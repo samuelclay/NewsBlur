@@ -2274,5 +2274,853 @@
 			<string>Got it. %@ similar stories moved down.</string>
 		</dict>
 	</dict>
+	<key>%1$@ said More like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%2$#@relevance_learned_0@</string>
+		<key>relevance_learned_0</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%1$@ said More like this on a similar story:</string>
+			<key>other</key>
+			<string>%1$@ said More like this on similar stories:</string>
+		</dict>
+	</dict>
+	<key>%1$@ said Less like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%2$#@relevance_learned_1@</string>
+		<key>relevance_learned_1</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%1$@ said Less like this on a similar story:</string>
+			<key>other</key>
+			<string>%1$@ said Less like this on similar stories:</string>
+		</dict>
+	</dict>
+	<key>A former teammate said More like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_2@</string>
+		<key>relevance_learned_2</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>A former teammate said More like this on a similar story:</string>
+			<key>other</key>
+			<string>A former teammate said More like this on similar stories:</string>
+		</dict>
+	</dict>
+	<key>A former teammate said Less like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_3@</string>
+		<key>relevance_learned_3</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>A former teammate said Less like this on a similar story:</string>
+			<key>other</key>
+			<string>A former teammate said Less like this on similar stories:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories you said More like this on:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_4@</string>
+		<key>relevance_learned_4</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Similar to a story you said More like this on:</string>
+			<key>other</key>
+			<string>Similar to stories you said More like this on:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories you said Less like this on:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_5@</string>
+		<key>relevance_learned_5</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Similar to a story you said Less like this on:</string>
+			<key>other</key>
+			<string>Similar to stories you said Less like this on:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories the team saved:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_6@</string>
+		<key>relevance_learned_6</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Similar to a story the team saved:</string>
+			<key>other</key>
+			<string>Similar to stories the team saved:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories you saved:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_7@</string>
+		<key>relevance_learned_7</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Similar to a story you saved:</string>
+			<key>other</key>
+			<string>Similar to stories you saved:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories the team shared:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_8@</string>
+		<key>relevance_learned_8</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Similar to a story the team shared:</string>
+			<key>other</key>
+			<string>Similar to stories the team shared:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories you shared:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_9@</string>
+		<key>relevance_learned_9</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Similar to a story you shared:</string>
+			<key>other</key>
+			<string>Similar to stories you shared:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories the team read:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_10@</string>
+		<key>relevance_learned_10</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Similar to a story the team read:</string>
+			<key>other</key>
+			<string>Similar to stories the team read:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories you read:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_11@</string>
+		<key>relevance_learned_11</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Similar to a story you read:</string>
+			<key>other</key>
+			<string>Similar to stories you read:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories the team opened:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_12@</string>
+		<key>relevance_learned_12</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Similar to a story the team opened:</string>
+			<key>other</key>
+			<string>Similar to stories the team opened:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories you opened:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_13@</string>
+		<key>relevance_learned_13</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Similar to a story you opened:</string>
+			<key>other</key>
+			<string>Similar to stories you opened:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories the team's training likes:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_14@</string>
+		<key>relevance_learned_14</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Similar to a story the team's training likes:</string>
+			<key>other</key>
+			<string>Similar to stories the team's training likes:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories your training likes:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_15@</string>
+		<key>relevance_learned_15</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Similar to a story your training likes:</string>
+			<key>other</key>
+			<string>Similar to stories your training likes:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories the team's training dislikes:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_16@</string>
+		<key>relevance_learned_16</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Similar to a story the team's training dislikes:</string>
+			<key>other</key>
+			<string>Similar to stories the team's training dislikes:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories your training dislikes:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_17@</string>
+		<key>relevance_learned_17</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Similar to a story your training dislikes:</string>
+			<key>other</key>
+			<string>Similar to stories your training dislikes:</string>
+		</dict>
+	</dict>
+	<key>Moved up because %1$@ pressed More like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%2$#@relevance_learned_18@</string>
+		<key>relevance_learned_18</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Moved up because %1$@ pressed More like this on a similar story:</string>
+			<key>other</key>
+			<string>Moved up because %1$@ pressed More like this on similar stories:</string>
+		</dict>
+	</dict>
+	<key>Moved down because %1$@ pressed Less like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%2$#@relevance_learned_19@</string>
+		<key>relevance_learned_19</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Moved down because %1$@ pressed Less like this on a similar story:</string>
+			<key>other</key>
+			<string>Moved down because %1$@ pressed Less like this on similar stories:</string>
+		</dict>
+	</dict>
+	<key>Moved up because a former teammate pressed More like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_20@</string>
+		<key>relevance_learned_20</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Moved up because a former teammate pressed More like this on a similar story:</string>
+			<key>other</key>
+			<string>Moved up because a former teammate pressed More like this on similar stories:</string>
+		</dict>
+	</dict>
+	<key>Moved down because a former teammate pressed Less like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_21@</string>
+		<key>relevance_learned_21</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Moved down because a former teammate pressed Less like this on a similar story:</string>
+			<key>other</key>
+			<string>Moved down because a former teammate pressed Less like this on similar stories:</string>
+		</dict>
+	</dict>
+	<key>Moved up because you pressed More like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_22@</string>
+		<key>relevance_learned_22</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Moved up because you pressed More like this on a similar story:</string>
+			<key>other</key>
+			<string>Moved up because you pressed More like this on similar stories:</string>
+		</dict>
+	</dict>
+	<key>Moved down because you pressed Less like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_23@</string>
+		<key>relevance_learned_23</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Moved down because you pressed Less like this on a similar story:</string>
+			<key>other</key>
+			<string>Moved down because you pressed Less like this on similar stories:</string>
+		</dict>
+	</dict>
+	<key>Read %1$@ of its %2$@ stories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%2$#@relevance_learned_24@</string>
+		<key>relevance_learned_24</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Read %1$@ of its %2$@ story</string>
+			<key>other</key>
+			<string>Read %1$@ of its %2$@ stories</string>
+		</dict>
+	</dict>
+	<key>Read %@ for a while</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_25@</string>
+		<key>relevance_learned_25</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Read %@ for a while</string>
+			<key>other</key>
+			<string>Read %@ for a while</string>
+		</dict>
+	</dict>
+	<key>Saved %@ stories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_26@</string>
+		<key>relevance_learned_26</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Saved %@ story</string>
+			<key>other</key>
+			<string>Saved %@ stories</string>
+		</dict>
+	</dict>
+	<key>Shared %@ stories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_27@</string>
+		<key>relevance_learned_27</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Shared %@ story</string>
+			<key>other</key>
+			<string>Shared %@ stories</string>
+		</dict>
+	</dict>
+	<key>Read for %@ seconds</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_28@</string>
+		<key>relevance_learned_28</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Read for %@ second</string>
+			<key>other</key>
+			<string>Read for %@ seconds</string>
+		</dict>
+	</dict>
+	<key>Opened for %@ seconds</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_29@</string>
+		<key>relevance_learned_29</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Opened for %@ second</string>
+			<key>other</key>
+			<string>Opened for %@ seconds</string>
+		</dict>
+	</dict>
+	<key>Read for %@ minutes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_30@</string>
+		<key>relevance_learned_30</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Read for %@ minute</string>
+			<key>other</key>
+			<string>Read for %@ minutes</string>
+		</dict>
+	</dict>
+	<key>Opened for %@ minutes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_31@</string>
+		<key>relevance_learned_31</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Opened for %@ minute</string>
+			<key>other</key>
+			<string>Opened for %@ minutes</string>
+		</dict>
+	</dict>
+	<key>All %@ in More and less</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_32@</string>
+		<key>relevance_learned_32</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>All %@ in More and less</string>
+			<key>other</key>
+			<string>All %@ in More and less</string>
+		</dict>
+	</dict>
+	<key>Show %@ stories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_33@</string>
+		<key>relevance_learned_33</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Show %@ story</string>
+			<key>other</key>
+			<string>Show %@ stories</string>
+		</dict>
+	</dict>
+	<key>Show %@ removed interests</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_34@</string>
+		<key>relevance_learned_34</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Show %@ removed interest</string>
+			<key>other</key>
+			<string>Show %@ removed interests</string>
+		</dict>
+	</dict>
+	<key>No interests yet. After %@ presses of More like this or Less like this on team stories, relevance learns what the team's presses have in common.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_35@</string>
+		<key>relevance_learned_35</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>No interests yet. After %@ press of More like this or Less like this on team stories, relevance learns what the team's presses have in common.</string>
+			<key>other</key>
+			<string>No interests yet. After %@ presses of More like this or Less like this on team stories, relevance learns what the team's presses have in common.</string>
+		</dict>
+	</dict>
+	<key>No interests yet. After %@ presses of More like this or Less like this, relevance learns what your presses have in common.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_36@</string>
+		<key>relevance_learned_36</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>No interests yet. After %@ press of More like this or Less like this, relevance learns what your presses have in common.</string>
+			<key>other</key>
+			<string>No interests yet. After %@ presses of More like this or Less like this, relevance learns what your presses have in common.</string>
+		</dict>
+	</dict>
+	<key>The team has made %@ since it last learned.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_37@</string>
+		<key>relevance_learned_37</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>The team has made %@ since it last learned.</string>
+			<key>other</key>
+			<string>The team has made %@ since it last learned.</string>
+		</dict>
+	</dict>
+	<key>The team has made %@ so far.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_38@</string>
+		<key>relevance_learned_38</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>The team has made %@ so far.</string>
+			<key>other</key>
+			<string>The team has made %@ so far.</string>
+		</dict>
+	</dict>
+	<key>You've made %@ since it last learned.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_39@</string>
+		<key>relevance_learned_39</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>You've made %@ since it last learned.</string>
+			<key>other</key>
+			<string>You've made %@ since it last learned.</string>
+		</dict>
+	</dict>
+	<key>You've made %@ so far.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_40@</string>
+		<key>relevance_learned_40</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>You've made %@ so far.</string>
+			<key>other</key>
+			<string>You've made %@ so far.</string>
+		</dict>
+	</dict>
+	<key>%@ credits</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_41@</string>
+		<key>relevance_learned_41</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ credit</string>
+			<key>other</key>
+			<string>%@ credits</string>
+		</dict>
+	</dict>
+	<key>%@ stories the team read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_42@</string>
+		<key>relevance_learned_42</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ story the team read</string>
+			<key>other</key>
+			<string>%@ stories the team read</string>
+		</dict>
+	</dict>
+	<key>%@ stories you read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_43@</string>
+		<key>relevance_learned_43</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ story you read</string>
+			<key>other</key>
+			<string>%@ stories you read</string>
+		</dict>
+	</dict>
+	<key>%@ saves and shares</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_44@</string>
+		<key>relevance_learned_44</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ save or share</string>
+			<key>other</key>
+			<string>%@ saves and shares</string>
+		</dict>
+	</dict>
+	<key>%@ presses</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_45@</string>
+		<key>relevance_learned_45</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ press</string>
+			<key>other</key>
+			<string>%@ presses</string>
+		</dict>
+	</dict>
+	<key>Totals for all %@ of you, on team folders only. Nobody's private reading is counted.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_46@</string>
+		<key>relevance_learned_46</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Totals for all %@ of you, on team folders only. Nobody's private reading is counted.</string>
+			<key>other</key>
+			<string>Totals for all %@ of you, on team folders only. Nobody's private reading is counted.</string>
+		</dict>
+	</dict>
+	<key>%@ stories to compare with</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_47@</string>
+		<key>relevance_learned_47</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ story to compare with</string>
+			<key>other</key>
+			<string>%@ stories to compare with</string>
+		</dict>
+	</dict>
+	<key>%@ sites ranked by habit</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_48@</string>
+		<key>relevance_learned_48</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ site ranked by habit</string>
+			<key>other</key>
+			<string>%@ sites ranked by habit</string>
+		</dict>
+	</dict>
+	<key>It forgets the team's presses, %@ of them in folders you see, and what it learned from the team's reading, saves and shares.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_49@</string>
+		<key>relevance_learned_49</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>It forgets the team's presses, %@ of them in folders you see, and what it learned from the team's reading, saves and shares.</string>
+			<key>other</key>
+			<string>It forgets the team's presses, %@ of them in folders you see, and what it learned from the team's reading, saves and shares.</string>
+		</dict>
+	</dict>
+	<key>It forgets your %@ presses and what it learned from your reading, saves and shares.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_50@</string>
+		<key>relevance_learned_50</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>It forgets your %@ press and what it learned from your reading, saves and shares.</string>
+			<key>other</key>
+			<string>It forgets your %@ presses and what it learned from your reading, saves and shares.</string>
+		</dict>
+	</dict>
+	<key>%@ more stories are ranked.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_51@</string>
+		<key>relevance_learned_51</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ more story is ranked.</string>
+			<key>other</key>
+			<string>%@ more stories are ranked.</string>
+		</dict>
+	</dict>
+	<key>Ranking %@ more stories. They'll sort when you open this again.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_52@</string>
+		<key>relevance_learned_52</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>Ranking %@ more story. It'll sort when you open this again.</string>
+			<key>other</key>
+			<string>Ranking %@ more stories. They'll sort when you open this again.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

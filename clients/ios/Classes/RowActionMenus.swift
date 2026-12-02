@@ -168,6 +168,10 @@ import UIKit
                 item.subtitle = button.subtitle
                 return item
             }
+            // RowActionMenus.swift: "Why it's here" after More and Less, for the same stories (RelevanceWhy.swift).
+            relevance.append(action("relevance-why", NBLocalization.text("Why it's here"), "questionmark.circle") {
+                RelevanceWhyPresenter.show(dictionary)
+            })
         }
         return [reading, relevance, saving, sharing, tools].filter { !$0.isEmpty }
     }

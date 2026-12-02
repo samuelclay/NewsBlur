@@ -1,0 +1,516 @@
+//
+//  RelevanceLearnedModel.swift
+//  NewsBlur
+//
+//  Copyright © 2026 NewsBlur. All rights reserved.
+//
+
+import Foundation
+
+/// RelevanceLearnedModel.swift: the state of "What relevance has learned" (RelevanceLearnedView.swift) and every request
+/// it makes, by the rules of RelevanceLearned.swift. Each list is kept apart by what it lists and whose side, so
+/// switching between Yours and the team never mixes their rows, and an answer for one lands only in its own list. A
+/// side's header and its interests are asked once when the side is first shown, whichever tab is open, since the
+/// header's rule needs the interests (RelevanceLearned.swift header).
+
+/// What is typed and chosen on a side's Interests tab, and the one edit that waits for its answer.
+struct RelevanceInterestState: Equatable {
+    struct Draft: Equatable {
+        var label: String
+        var description: String
+    }
+
+    var pending: RelevanceInterestEdit?
+    var addText = ""
+    var addDirection = 1
+    var addStrength = RelevanceLearnedRules.defaultStrength
+    var editing: [String: Draft] = [:]
+    var evidenceOpen: Set<String> = []
+    var removedOpen = false
+}
+
+/// The line under a row that says what its change did, or why it wasn't made, with its action.
+struct RelevanceRowNote {
+    var failed: Bool
+    var text: String
+    var actionTitle: String?
+    var action: (() -> Void)?
+}
+
+/// Reset's confirmation for a side.
+struct RelevanceResetState: Equatable {
+    var asking = false
+    var word = ""
+    var busy = false
+    var error: String?
+    var done: String?
+}
+
+@MainActor final class RelevanceLearnedModel: ObservableObject {
+    typealias Rules = RelevanceLearnedRules
+
+    let requests: TeamRequesting
+    let viewerId: Int?
+    let teamName: String?
+    let isTeamSite: (String) -> Bool
+    let titleOf: (String) -> String?
+    /// How a press is sent: the one presser the story rows use (RelevancePress.swift), which tests replace.
+    var sendPress: (RelevancePress, @escaping (Any?, Bool) -> Void) -> Void = { press, answered in
+        RelevancePressBridge.sendFromLearned(press, answered: answered)
+    }
+
+    @Published var scope: String
+    @Published var tab: String
+    @Published var lists: [String: RelevanceLearnedList] = [:]
+    @Published var profiles: [String: RelevanceLearnedProfile] = [:]
+    @Published var interestStates: [String: RelevanceInterestState] = [:]
+    @Published var notes: [String: RelevanceRowNote] = [:]
+    @Published var resets: [String: RelevanceResetState] = [:]
+    /// What the server holds of each press the screen lists (scope:story_hash), as last heard, which a failed press
+    /// goes back to.
+    private var confirmed: [String: (value: Int, userId: Int?, username: String?)] = [:]
+
+    var onTeam: Bool { teamName != nil }
+
+    init(requests: TeamRequesting, viewerId: Int?, teamName: String?, tab: String?, scope: String?,
+         isTeamSite: @escaping (String) -> Bool, titleOf: @escaping (String) -> String?) {
+        self.requests = requests
+        self.viewerId = viewerId
+        self.teamName = teamName.flatMap { $0.isEmpty ? nil : $0 }
+        self.isTeamSite = isTeamSite
+        self.titleOf = titleOf
+        let opening = Rules.opening(tab: tab, scope: scope, onTeam: self.teamName != nil)
+        self.tab = opening.tab
+        self.scope = opening.scope
+    }
+
+    // MARK: - Showing
+
+    func list(_ kind: String, _ scope: String? = nil) -> RelevanceLearnedList {
+        lists[Rules.listKey(kind, scope ?? self.scope)] ?? RelevanceLearnedList()
+    }
+
+    func profile(_ scope: String? = nil) -> RelevanceLearnedProfile { profiles[scope ?? self.scope] ?? RelevanceLearnedProfile() }
+
+    func interestState(_ scope: String? = nil) -> RelevanceInterestState { interestStates[scope ?? self.scope] ?? RelevanceInterestState() }
+
+    func resetState(_ scope: String? = nil) -> RelevanceResetState { resets[scope ?? self.scope] ?? RelevanceResetState() }
+
+    /// Asks what the shown tab and side need and haven't asked yet: the side's header and interests, and the tab's lists.
+    func show() {
+        if profiles[scope] == nil { loadProfile(scope) }
+        var kinds = Rules.tabLists(tab, scope: scope)
+        if !kinds.contains(Rules.interestsList) { kinds.insert(Rules.interestsList, at: 0) }
+        for kind in kinds where lists[Rules.listKey(kind, scope)] == nil {
+            load(kind, more: false, scope: scope)
+        }
+    }
+
+    func choose(tab: String) {
+        guard Rules.tabs().map(\.name).contains(tab) else { return }
+        self.tab = tab
+        show()
+    }
+
+    func choose(scope: String) {
+        guard scope == Rules.personal || (scope == Rules.team && onTeam) else { return }
+        self.scope = scope
+        show()
+    }
+
+    func load(_ kind: String, more: Bool, scope: String) {
+        let key = Rules.listKey(kind, scope)
+        let current = lists[key] ?? RelevanceLearnedList()
+        if current.loading { return }
+        let started = Rules.pageStarted(current, more: more)
+        lists[key] = started
+        requests.get(Rules.path(kind), Rules.pageParameters(current, scope: scope, more: more, kind: kind)) { [weak self] response in
+            guard let self, let list = self.lists[key], list.sequence == started.sequence else { return }
+            if let answer = response as? [String: Any], TeamReadStatus.intValue(answer["code"]) == 1 {
+                self.lists[key] = Rules.pageLoaded(list, kind: kind, answer: answer)
+                self.remember(kind: kind, scope: scope)
+            } else {
+                let failed = Rules.pageFailed(list, response: response)
+                self.lists[key] = failed
+                if failed.reload { self.load(kind, more: false, scope: scope) }
+            }
+        }
+    }
+
+    func loadProfile(_ scope: String) {
+        var profile = profiles[scope] ?? RelevanceLearnedProfile()
+        profile.loading = true
+        profile.error = nil
+        profile.sequence += 1
+        profile.deltaAsked = profile.pressDelta
+        let sequence = profile.sequence
+        profiles[scope] = profile
+        requests.get("/relevance/profile", ["scope": scope]) { [weak self] response in
+            guard let self, var profile = self.profiles[scope], profile.sequence == sequence else { return }
+            if let answer = response as? [String: Any], TeamReadStatus.intValue(answer["code"]) == 1 {
+                profile.answer = answer
+                profile.loaded = true
+                profile.loading = false
+                profile.error = nil
+                // RelevanceLearnedModel.swift: the answer holds the presses saved before it was asked.
+                profile.pressDelta -= profile.deltaAsked
+                profile.deltaAsked = 0
+                self.profiles[scope] = profile
+            } else {
+                self.profiles[scope] = Rules.profileFailed(profile, response: response)
+            }
+        }
+    }
+
+    func header() -> RelevanceLearnedHeader? {
+        let profile = profile()
+        guard profile.loaded else { return nil }
+        return Rules.header(profile, scope: scope, now: Date(), rankedByInterests: Rules.interestsRank(lists[Rules.listKey(Rules.interestsList, scope)]))
+    }
+
+    // MARK: - Interests
+
+    private func setInterestState(_ scope: String, _ change: (inout RelevanceInterestState) -> Void) {
+        var state = interestState(scope)
+        change(&state)
+        interestStates[scope] = state
+    }
+
+    static func noteKey(_ scope: String, interest id: String?) -> String { scope + ":interest:" + (id ?? "add") }
+
+    /// One edit of a side's interests, naming the revision the list holds. It shows at once and the next waits for its
+    /// answer. The answer is the side's interests as they are now. A refusal says the server's words at the edit and
+    /// keeps what was typed: interests_changed brings the interests as they are now, which the list takes, and offers
+    /// Save again; not_found asks for the list again. No answer offers Try again.
+    func sendInterest(_ edit: RelevanceInterestEdit, scope: String) {
+        let key = Rules.listKey(Rules.interestsList, scope)
+        guard let list = lists[key], list.loaded, interestState(scope).pending == nil else { return }
+        let place = Self.noteKey(scope, interest: edit.interestId)
+        let before = list.interests.map(\.id)
+        let sequence = list.sequence
+        setInterestState(scope) { $0.pending = edit }
+        notes[place] = nil
+        requests.post("/relevance/interest", Rules.interestRequest(edit, scope: scope, revision: list.revision)) { [weak self] response in
+            guard let self else { return }
+            self.setInterestState(scope) { $0.pending = nil }
+            guard let current = self.lists[key], current.sequence == sequence else { return }
+            if let answer = response as? [String: Any], TeamReadStatus.intValue(answer["code"]) == 1 {
+                var taken = current
+                taken.more = false
+                self.lists[key] = Rules.pageLoaded(taken, kind: Rules.interestsList, answer: answer)
+                let rows = self.lists[key]?.interests ?? []
+                if edit.action == "add" {
+                    self.setInterestState(scope) { $0.addText = ""; $0.addDirection = 1; $0.addStrength = Rules.defaultStrength }
+                    if let added = Rules.addedRow(rows, before: before, viewerId: self.viewerId),
+                       let note = Rules.addedNote(added, typed: edit.text ?? "") {
+                        self.notes[Self.noteKey(scope, interest: added.id)] = RelevanceRowNote(failed: false, text: note)
+                    }
+                } else if edit.label != nil || edit.description != nil {
+                    self.setInterestState(scope) { $0.editing[edit.interestId ?? ""] = nil }
+                    if let typed = edit.description,
+                       let note = Rules.editedNote(rows.first { $0.id == edit.interestId }, typed: typed) {
+                        self.notes[place] = RelevanceRowNote(failed: false, text: note)
+                    }
+                }
+            } else {
+                let failed = Rules.interestRefusal(response)
+                if failed.takes, let answer = response as? [String: Any] {
+                    var taken = current
+                    taken.more = false
+                    self.lists[key] = Rules.pageLoaded(taken, kind: Rules.interestsList, answer: answer)
+                } else if failed.reload {
+                    self.load(Rules.interestsList, more: false, scope: scope)
+                }
+                self.notes[place] = RelevanceRowNote(failed: true, text: failed.text, actionTitle: failed.actionTitle,
+                                                     action: failed.action == nil ? nil : { [weak self] in self?.resend(edit, scope: scope) })
+            }
+        }
+    }
+
+    /// Save again or Try again: an add or an edit in place sends what its field holds now, with the revision the list
+    /// holds now; any other edit is sent again as it was.
+    func resend(_ edit: RelevanceInterestEdit, scope: String) {
+        if edit.action == "add" {
+            add(scope: scope)
+        } else if edit.action == "edit", let id = edit.interestId, interestState(scope).editing[id] != nil {
+            saveEditor(id, scope: scope)
+        } else {
+            sendInterest(edit, scope: scope)
+        }
+    }
+
+    func interestRow(_ id: String, scope: String) -> RelevanceInterestRow? {
+        list(Rules.interestsList, scope).interests.first { $0.id == id }
+    }
+
+    /// More or Less, or a strength, chosen on an interest: one request each.
+    func editInterest(_ id: String, direction: Int? = nil, strength: Int? = nil) {
+        guard let row = interestRow(id, scope: scope) else { return }
+        if let direction, direction != row.direction {
+            sendInterest(RelevanceInterestEdit(action: "edit", interestId: id, direction: direction), scope: scope)
+        } else if let strength, strength != row.strength {
+            sendInterest(RelevanceInterestEdit(action: "edit", interestId: id, strength: strength), scope: scope)
+        }
+    }
+
+    /// Pause, Resume, Remove or Restore.
+    func changeInterest(_ id: String, action: String) {
+        guard interestRow(id, scope: scope) != nil else { return }
+        sendInterest(RelevanceInterestEdit(action: action, interestId: id), scope: scope)
+    }
+
+    func openEditor(_ id: String) {
+        guard let row = interestRow(id, scope: scope), interestState().pending == nil else { return }
+        setInterestState(scope) { $0.editing[id] = .init(label: row.label, description: row.description) }
+    }
+
+    func updateEditor(_ id: String, label: String? = nil, description: String? = nil) {
+        setInterestState(scope) { state in
+            guard var draft = state.editing[id] else { return }
+            if let label { draft.label = String(label.prefix(Rules.labelChars)) }
+            if let description { draft.description = String(description.prefix(Rules.descriptionChars)) }
+            state.editing[id] = draft
+        }
+    }
+
+    func closeEditor(_ id: String) {
+        if let pending = interestState().pending, pending.interestId == id, pending.label != nil || pending.description != nil { return }
+        setInterestState(scope) { $0.editing[id] = nil }
+        notes[Self.noteKey(scope, interest: id)] = nil
+    }
+
+    /// Save on an interest edited in place sends what changed; with nothing changed it closes.
+    func saveEditor(_ id: String, scope: String? = nil) {
+        let scope = scope ?? self.scope
+        guard let draft = interestState(scope).editing[id], let row = interestRow(id, scope: scope) else { return }
+        guard let edit = Rules.editorEdit(row, label: draft.label, description: draft.description) else {
+            setInterestState(scope) { $0.editing[id] = nil }
+            return
+        }
+        sendInterest(edit, scope: scope)
+    }
+
+    func updateAdd(text: String? = nil, direction: Int? = nil, strength: Int? = nil) {
+        setInterestState(scope) { state in
+            if let text { state.addText = String(text.prefix(Rules.descriptionChars)) }
+            if let direction { state.addDirection = direction }
+            if let strength { state.addStrength = strength }
+        }
+    }
+
+    /// Add with what is typed; with nothing typed it sends nothing.
+    func add(scope: String? = nil) {
+        let scope = scope ?? self.scope
+        let state = interestState(scope)
+        guard let edit = Rules.addEdit(text: state.addText, direction: state.addDirection, strength: state.addStrength) else { return }
+        sendInterest(edit, scope: scope)
+    }
+
+    func toggleEvidence(_ id: String) {
+        setInterestState(scope) { state in
+            if state.evidenceOpen.contains(id) { state.evidenceOpen.remove(id) } else { state.evidenceOpen.insert(id) }
+        }
+    }
+
+    func toggleRemoved() { setInterestState(scope) { $0.removedOpen.toggle() } }
+
+    // MARK: - Presses
+
+    private func remember(kind: String, scope: String) {
+        guard kind == Rules.history || kind == Rules.mine else { return }
+        for row in list(kind, scope).presses where !RelevancePresser.shared.waits(row.storyHash) {
+            confirmed[scope + ":" + row.storyHash] = (row.value, row.userId, row.username)
+        }
+    }
+
+    private func updatePressRows(_ scope: String, _ storyHash: String, _ change: (inout RelevancePressRow) -> Void) {
+        for kind in [Rules.history, Rules.mine] {
+            let key = Rules.listKey(kind, scope)
+            guard var list = lists[key] else { continue }
+            for index in list.presses.indices where list.presses[index].storyHash == storyHash { change(&list.presses[index]) }
+            lists[key] = list
+        }
+    }
+
+    func pressRow(_ storyHash: String, scope: String) -> RelevancePressRow? {
+        (list(Rules.history, scope).presses + list(Rules.mine, scope).presses).first { $0.storyHash == storyHash }
+    }
+
+    static func pressNoteKey(_ scope: String, _ storyHash: String) -> String { scope + ":press:" + storyHash }
+
+    /// More or Less pressed on a row of More and less: the other choice switches, the chosen one clears.
+    func press(_ storyHash: String, pressed: Int) {
+        guard let row = pressRow(storyHash, scope: scope) else { return }
+        let after = RelevancePressRules.nextValue(current: row.value, pressed: pressed)
+        send(storyHash: storyHash, before: row.value, after: after, from: "votes")
+    }
+
+    func clearPress(_ storyHash: String) {
+        guard let row = pressRow(storyHash, scope: scope), row.value != 0 else { return }
+        send(storyHash: storyHash, before: row.value, after: 0, from: "votes")
+    }
+
+    /// Remove on one of the person's own presses in What you taught clears it, and Undo presses it again as it was.
+    func removePress(_ storyHash: String, restore: Bool) {
+        guard let row = pressRow(storyHash, scope: scope) else { return }
+        if restore && row.value == 0 {
+            send(storyHash: storyHash, before: 0, after: row.lastValue, from: "taught")
+        } else if !restore && row.value != 0 {
+            send(storyHash: storyHash, before: row.value, after: 0, from: "taught")
+        }
+    }
+
+    /// A press shows at once and goes out on the one presser in the side of the list it was made in. A saved More or
+    /// Less on the team's side is the person's own from then on; a refused or failed one puts the row back to what
+    /// the server last confirmed.
+    func send(storyHash: String, before: Int, after: Int, from: String, undo: Bool = false) {
+        let scope = self.scope
+        var press = RelevancePress(storyHash: storyHash, before: before, after: after)
+        press.scope = scope
+        press.undo = undo
+        press.showsOnList = Rules.showsOnLoadedStory(scope: scope, isTeamSite: isTeamSite(String(storyHash.split(separator: ":").first ?? "")))
+        let confirmedKey = scope + ":" + storyHash
+        if confirmed[confirmedKey] == nil, let row = pressRow(storyHash, scope: scope) {
+            confirmed[confirmedKey] = (row.value, row.userId, row.username)
+        }
+        updatePressRows(scope, storyHash) { row in
+            row.value = after
+            if after != 0 { row.lastValue = after }
+        }
+        let noteKey = Self.pressNoteKey(scope, storyHash)
+        notes[noteKey] = nil
+        sendPress(press) { [weak self] response, isLatest in
+            guard let self else { return }
+            let answer = response as? [String: Any]
+            let saved = answer.map { TeamReadStatus.intValue($0["code"]) == 1 } ?? false
+            if saved {
+                let before = self.confirmed[confirmedKey] ?? (0, nil, nil)
+                let held: (value: Int, userId: Int?, username: String?) = after == 0 ? (0, before.userId, before.username) :
+                    (after, self.viewerId, NewsBlurAppDelegate.shared?.activeUsername)
+                self.confirmed[confirmedKey] = held
+                self.countPress(scope: scope, before: before, after: held)
+                if isLatest {
+                    self.updatePressRows(scope, storyHash) { row in
+                        row.value = held.value
+                        if held.value != 0 {
+                            row.userId = held.userId
+                            row.username = held.username
+                            row.date = ISO8601DateFormatter().string(from: Date())
+                        }
+                    }
+                }
+                if from == "votes" {
+                    let text = RelevancePressRules.savedText(press, answer: answer)
+                    let undoPress = RelevancePressRules.undo(press, answer: answer)
+                    self.notes[noteKey] = RelevanceRowNote(failed: false, text: text,
+                                                           actionTitle: press.undo ? nil : NBLocalization.text("Undo"),
+                                                           action: press.undo ? nil : { [weak self] in
+                        self?.send(storyHash: storyHash, before: undoPress.before, after: undoPress.after, from: from, undo: true)
+                    })
+                }
+            } else if isLatest {
+                let back = self.confirmed[confirmedKey] ?? (before, nil, nil)
+                self.updatePressRows(scope, storyHash) { row in
+                    row.value = back.value
+                    if back.value != 0 { row.lastValue = back.value }
+                }
+                let failure = RelevancePressRules.failedText(response)
+                self.notes[noteKey] = RelevanceRowNote(failed: true, text: failure.text,
+                                                       actionTitle: failure.retry ? NBLocalization.text("Retry") : nil,
+                                                       action: failure.retry ? { [weak self] in
+                    self?.send(storyHash: storyHash, before: back.value, after: after, from: from, undo: undo)
+                } : nil)
+            }
+        }
+    }
+
+    /// How a saved press moves the counts: the person's own presses the lists keep, and every press on the side, which
+    /// the header counts.
+    private func countPress(scope: String, before: (value: Int, userId: Int?, username: String?),
+                            after: (value: Int, userId: Int?, username: String?)) {
+        let standing = (after.value != 0 ? 1 : 0) - (before.value != 0 ? 1 : 0)
+        let own = (after.value != 0 && after.userId == viewerId ? 1 : 0) - (before.value != 0 && before.userId == viewerId ? 1 : 0)
+        for kind in [Rules.history, Rules.mine] {
+            let key = Rules.listKey(kind, scope)
+            lists[key]?.ownDelta += own
+        }
+        profiles[scope]?.pressDelta += standing
+    }
+
+    // MARK: - Contributions
+
+    static func contributionNoteKey(_ scope: String, _ key: String) -> String { scope + ":contribution:" + key }
+
+    /// Remove (restore false) or Undo (restore true) on one of the person's own contributions. It shows at once; a
+    /// failed one puts the row back and says why. On the team's side the answer brings the team's totals, and the
+    /// header is asked again to follow them.
+    func removeContribution(_ row: RelevanceContributionRow, restore: Bool) {
+        let scope = self.scope
+        let key = Rules.listKey(Rules.contributions, scope)
+        let noteKey = Self.contributionNoteKey(scope, row.key)
+        func setExcluded(_ excluded: Bool) {
+            guard var list = lists[key] else { return }
+            for index in list.contributions.indices where list.contributions[index].key == row.key {
+                list.contributions[index].excluded = excluded
+            }
+            lists[key] = list
+        }
+        setExcluded(!restore)
+        notes[noteKey] = nil
+        requests.post("/relevance/remove_contribution", Rules.removeRequest(row, scope: scope, restore: restore)) { [weak self] response in
+            guard let self else { return }
+            if let answer = response as? [String: Any], TeamReadStatus.intValue(answer["code"]) == 1 {
+                if let totals = answer["team_totals"] as? [String: Any] {
+                    self.lists[key]?.teamTotals = totals.compactMapValues { TeamReadStatus.intValue($0) }
+                }
+                if scope == Rules.team { self.loadProfile(scope) }
+            } else {
+                setExcluded(restore)
+                let failure = RelevancePressRules.failedText(response)
+                self.notes[noteKey] = RelevanceRowNote(failed: true, text: failure.text,
+                                                       actionTitle: failure.retry ? NBLocalization.text("Retry") : nil,
+                                                       action: failure.retry ? { [weak self] in self?.removeContribution(row, restore: restore) } : nil)
+            }
+        }
+    }
+
+    // MARK: - Reset
+
+    func askReset() {
+        resets[scope] = RelevanceResetState(asking: true)
+    }
+
+    func cancelReset() {
+        guard !resetState().busy else { return }
+        resets[scope] = RelevanceResetState()
+    }
+
+    func typeReset(_ word: String) { resets[scope]?.word = word }
+
+    /// Reset with a word that isn't the one sends nothing and says so; with it, Reset is sent once and can't be pressed
+    /// again while it waits. Once done, every list of the side is asked again from the top, and the header with them.
+    func confirmReset() {
+        let scope = self.scope
+        let state = resetState(scope)
+        guard state.asking, !state.busy else { return }
+        guard Rules.resetMatches(state.word) else {
+            resets[scope]?.error = Rules.resetMistyped()
+            return
+        }
+        resets[scope]?.busy = true
+        resets[scope]?.error = nil
+        requests.post("/relevance/reset", Rules.resetRequest(scope: scope, typed: state.word)) { [weak self] response in
+            guard let self else { return }
+            if let answer = response as? [String: Any], TeamReadStatus.intValue(answer["code"]) == 1 {
+                self.resets[scope] = RelevanceResetState(done: Rules.resetDone(scope))
+                for key in Rules.resetLists(scope) { self.lists[key] = nil }
+                self.confirmed = self.confirmed.filter { !$0.key.hasPrefix(scope + ":") }
+                self.profiles[scope] = nil
+                if self.scope == scope { self.show() }
+            } else {
+                self.resets[scope]?.busy = false
+                self.resets[scope]?.error = Rules.resetFailed(response).text
+            }
+        }
+    }
+}

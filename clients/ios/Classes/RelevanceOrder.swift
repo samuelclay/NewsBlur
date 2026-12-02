@@ -81,6 +81,11 @@ enum RelevanceMovePlace: Equatable {
     var collapsed: Set<Int>
     var loaded: [String: (tier: Int, unread: Bool, hidden: Bool)] = [:]
     var emptyRun = 0
+    /// How many of the list's stories the server is still ranking in the background (relevance_ranking), how many it
+    /// left unranked (relevance_unranked), and whether it has said they are ranked now (relevance:ranked).
+    var ranking = 0
+    var unranked = 0
+    var ranked = false
 
     init(key: String, collapsed: Set<Int> = []) {
         self.key = key
@@ -172,7 +177,35 @@ enum RelevanceRules {
             })
         }
         if answer.keys.contains("relevance_hidden") { state.hidden = TeamReadStatus.intValue(answer["relevance_hidden"]) ?? 0 }
+        if answer.keys.contains("relevance_ranking") { state.ranking = TeamReadStatus.intValue(answer["relevance_ranking"]) ?? 0 }
+        if answer.keys.contains("relevance_unranked") { state.unranked = TeamReadStatus.intValue(answer["relevance_unranked"]) ?? 0 }
         return true
+    }
+
+    // MARK: - Ranking in the background
+
+    /// A relevance:ranked:<snapshot> message (apps/relevance/tasks.py RankRelevanceList, also sent after a ranking run
+    /// that ran out of time part way) is for the open list when it names the list's snapshot. Returns whether it was.
+    static func heardRanked(_ state: RelevanceListState?, message: String) -> Bool {
+        let prefix = "relevance:ranked:"
+        guard let state, let snapshot = state.snapshot, message.hasPrefix(prefix) else { return false }
+        let named = message.dropFirst(prefix.count)
+        guard !named.isEmpty, named.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "_" }), String(named) == snapshot else {
+            return false
+        }
+        state.ranked = true
+        return true
+    }
+
+    /// What the list says once the server has ranked the stories it was still ranking, with Sort again.
+    static func rankedText(_ count: Int) -> String {
+        count > 0 ? NBLocalization.plural("%@ more stories are ranked.", groupedCount: count) : NBLocalization.text("More stories are ranked.")
+    }
+
+    /// What the list says while ranking is still under way in the background, or nil when it isn't.
+    static func rankingText(_ state: RelevanceListState) -> String? {
+        guard state.ranking > 0, !state.ranked else { return nil }
+        return NBLocalization.plural("Ranking %@ more stories. They'll sort when you open this again.", groupedCount: state.ranking)
     }
 
     /// A page can bring no story with more to come (stories gone from their site): one that adds none asks for the next
@@ -502,6 +535,7 @@ enum RelevanceRules {
             }
             state = fresh
             RelevanceRules.noteStories(fresh, stories)
+            if let text = RelevanceRules.rankingText(fresh) { notify?(text, nil) }
             return true
         }
         guard let state, state.key == key else { return false }
@@ -512,6 +546,21 @@ enum RelevanceRules {
         }
         RelevanceRules.noteStories(state, stories)
         return true
+    }
+
+    /// What the open list says about ranking in the background (RelevanceToast), and what Sort again does: the list
+    /// opens afresh, which takes a new snapshot. The open list never reorders on its own.
+    var notify: ((String, (title: String, action: () -> Void)?) -> Void)? = { text, action in
+        MainActor.assumeIsolated { RelevanceToast.show(text: text, action: action) }
+    }
+    var sortAgain: () -> Void = {
+        MainActor.assumeIsolated { NewsBlurAppDelegate.shared?.feedDetailViewController?.reloadStories() }
+    }
+
+    /// A relevance:ranked message heard live (RealtimeUpdates.swift): for the open list only, it offers Sort again.
+    func heardRanked(_ message: String) {
+        guard let state, state.served, RelevanceRules.heardRanked(state, message: message) else { return }
+        notify?(RelevanceRules.rankedText(state.ranking), (NBLocalization.text("Sort again"), { [weak self] in self?.sortAgain() }))
     }
 
     /// Whether the list has no more pages: the server's cursor ended it, or a page was refused.

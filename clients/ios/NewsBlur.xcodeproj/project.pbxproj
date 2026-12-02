@@ -1783,6 +1783,18 @@
 		1743E89439E994382AF84E37 /* RelevanceViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 295DFDD0B868C7E90A5174AB /* RelevanceViews.swift */; };
 		ACD8450E93A1CE518AD71FF6 /* RelevanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC71FB4639C17272EDDDA7D1 /* RelevanceTests.swift */; };
 		EAC378D0918D6B331AA27A3E /* RelevanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC71FB4639C17272EDDDA7D1 /* RelevanceTests.swift */; };
+		8A7A879F0184FE2847C26A7A /* RelevanceWhy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D3EFE9AFDB676EFF09F3873 /* RelevanceWhy.swift */; };
+		55993DB7E90BBC1E01BA8C01 /* RelevanceWhy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D3EFE9AFDB676EFF09F3873 /* RelevanceWhy.swift */; };
+		5C7F7082BA2A55011F409F7C /* RelevanceLearned.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9188A529DA3692EFCDC8C569 /* RelevanceLearned.swift */; };
+		29BB1C39D8A71C17ADFB1433 /* RelevanceLearned.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9188A529DA3692EFCDC8C569 /* RelevanceLearned.swift */; };
+		E93E693FF7517F53F50FA8D7 /* RelevanceLearnedModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 219A7F76C31CA4E0EFEDCA3A /* RelevanceLearnedModel.swift */; };
+		8CA1D9AC2AB3F9EBA1577E46 /* RelevanceLearnedModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 219A7F76C31CA4E0EFEDCA3A /* RelevanceLearnedModel.swift */; };
+		B45EAC1AA6E3ADF1819B31E3 /* RelevanceLearnedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32C7C6A449729B17FDDB5540 /* RelevanceLearnedView.swift */; };
+		A8269A5247F595A174AE1D68 /* RelevanceLearnedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32C7C6A449729B17FDDB5540 /* RelevanceLearnedView.swift */; };
+		29A594FDACAE9C7015C9E60D /* RelevanceFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBA84C5E200868A9273FD378 /* RelevanceFixtures.swift */; };
+		05EEEB60CC18B0744D3CF495 /* RelevanceFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBA84C5E200868A9273FD378 /* RelevanceFixtures.swift */; };
+		56CDAE775FB1CB1170A2E1EF /* RelevanceLearnedTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 064E47A47153795F667DF23D /* RelevanceLearnedTests.swift */; };
+		A18F2F66E481327A70A93A43 /* RelevanceLearnedTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 064E47A47153795F667DF23D /* RelevanceLearnedTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -3021,6 +3033,12 @@
 		2B5BFE925FF15E282253D6B3 /* RelevancePress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelevancePress.swift; sourceTree = "<group>"; };
 		295DFDD0B868C7E90A5174AB /* RelevanceViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelevanceViews.swift; sourceTree = "<group>"; };
 		CC71FB4639C17272EDDDA7D1 /* RelevanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelevanceTests.swift; sourceTree = "<group>"; };
+		5D3EFE9AFDB676EFF09F3873 /* RelevanceWhy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelevanceWhy.swift; sourceTree = "<group>"; };
+		9188A529DA3692EFCDC8C569 /* RelevanceLearned.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelevanceLearned.swift; sourceTree = "<group>"; };
+		219A7F76C31CA4E0EFEDCA3A /* RelevanceLearnedModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelevanceLearnedModel.swift; sourceTree = "<group>"; };
+		32C7C6A449729B17FDDB5540 /* RelevanceLearnedView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelevanceLearnedView.swift; sourceTree = "<group>"; };
+		DBA84C5E200868A9273FD378 /* RelevanceFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelevanceFixtures.swift; sourceTree = "<group>"; };
+		064E47A47153795F667DF23D /* RelevanceLearnedTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelevanceLearnedTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -3679,6 +3697,11 @@
 		431B857415A1324200DCE497 /* Story */ = {
 			isa = PBXGroup;
 			children = (
+				DBA84C5E200868A9273FD378 /* RelevanceFixtures.swift */,
+				32C7C6A449729B17FDDB5540 /* RelevanceLearnedView.swift */,
+				219A7F76C31CA4E0EFEDCA3A /* RelevanceLearnedModel.swift */,
+				9188A529DA3692EFCDC8C569 /* RelevanceLearned.swift */,
+				5D3EFE9AFDB676EFF09F3873 /* RelevanceWhy.swift */,
 				295DFDD0B868C7E90A5174AB /* RelevanceViews.swift */,
 				2B5BFE925FF15E282253D6B3 /* RelevancePress.swift */,
 				DA3536125A82B5ABE9B2205D /* RelevanceOrder.swift */,
@@ -4300,6 +4323,7 @@
 		C1D2E3F40516273849A00001 /* NewsBlurTests */ = {
 			isa = PBXGroup;
 			children = (
+				064E47A47153795F667DF23D /* RelevanceLearnedTests.swift */,
 				CC71FB4639C17272EDDDA7D1 /* RelevanceTests.swift */,
 				863BFBCD86F4708BFC29F858 /* TeamBillingTests.swift */,
 				8C30AA8534441F3F74D0498C /* TeamFoldersTests.swift */,
@@ -6192,6 +6216,11 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				29A594FDACAE9C7015C9E60D /* RelevanceFixtures.swift in Sources */,
+				B45EAC1AA6E3ADF1819B31E3 /* RelevanceLearnedView.swift in Sources */,
+				E93E693FF7517F53F50FA8D7 /* RelevanceLearnedModel.swift in Sources */,
+				5C7F7082BA2A55011F409F7C /* RelevanceLearned.swift in Sources */,
+				8A7A879F0184FE2847C26A7A /* RelevanceWhy.swift in Sources */,
 				6A854CF489251683204393BA /* RelevanceViews.swift in Sources */,
 				6D84932009F6A67145A0C543 /* RelevancePress.swift in Sources */,
 				B937F7978F29EE4C3B28A33F /* RelevanceOrder.swift in Sources */,
@@ -6524,6 +6553,11 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				05EEEB60CC18B0744D3CF495 /* RelevanceFixtures.swift in Sources */,
+				A8269A5247F595A174AE1D68 /* RelevanceLearnedView.swift in Sources */,
+				8CA1D9AC2AB3F9EBA1577E46 /* RelevanceLearnedModel.swift in Sources */,
+				29BB1C39D8A71C17ADFB1433 /* RelevanceLearned.swift in Sources */,
+				55993DB7E90BBC1E01BA8C01 /* RelevanceWhy.swift in Sources */,
 				1743E89439E994382AF84E37 /* RelevanceViews.swift in Sources */,
 				32D416CE044EE1043A83C80F /* RelevancePress.swift in Sources */,
 				6D13B1BAD30A3FD08756A2D0 /* RelevanceOrder.swift in Sources */,
@@ -6837,6 +6871,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				56CDAE775FB1CB1170A2E1EF /* RelevanceLearnedTests.swift in Sources */,
 				ACD8450E93A1CE518AD71FF6 /* RelevanceTests.swift in Sources */,
 				16481B01C268B1F7EB2E5068 /* TeamBillingTests.swift in Sources */,
 				096FEB7B68DEAB0089CD5786 /* TeamFoldersTests.swift in Sources */,
@@ -6914,6 +6949,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A18F2F66E481327A70A93A43 /* RelevanceLearnedTests.swift in Sources */,
 				EAC378D0918D6B331AA27A3E /* RelevanceTests.swift in Sources */,
 				BF27991DAF21F319AD8CBB3E /* TeamBillingTests.swift in Sources */,
 				790557D2AAC96C8B9EFB19A6 /* TeamFoldersTests.swift in Sources */,

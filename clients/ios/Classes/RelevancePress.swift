@@ -27,6 +27,12 @@ struct RelevancePress: Equatable {
     var undoMoved: String?
     /// Who made the team press the story had before, shown again if this press isn't saved.
     var beforeVotedBy: String?
+    /// The side a press made from a list of presses changes, personal or team (RelevanceLearnedModel.swift), as the
+    /// web's press_request sends it; nil for a press on a story, which goes to whoever's taste ranks its site.
+    var scope: String?
+    /// Whether the open story list's copy of the story shows this press: a press made from a list of presses shows
+    /// there only when its side ranks the story's site (RelevanceLearned.swift showsOnLoadedStory).
+    var showsOnList = true
 }
 
 /// What one of the two buttons says (relevance_press.js button).
@@ -92,6 +98,7 @@ enum RelevancePressRules {
             if let after = press.afterStoryHash { parameters["after_story_hash"] = after }
         }
         if let undoMoved = press.undoMoved { parameters["undo_moved"] = undoMoved }
+        if let scope = press.scope { parameters["scope"] = scope }
         return parameters
     }
 
@@ -105,6 +112,8 @@ enum RelevancePressRules {
     static func undo(_ press: RelevancePress, answer: [String: Any]?) -> RelevancePress {
         var undo = RelevancePress(storyHash: press.storyHash, before: press.after, after: press.before)
         undo.undo = true
+        undo.scope = press.scope
+        undo.showsOnList = press.showsOnList
         let moved = moved(answer, storyHash: press.storyHash)
         if press.snapshot != nil || !moved.isEmpty {
             undo.snapshot = press.snapshot
@@ -224,11 +233,17 @@ enum RelevancePressRules {
         send(press)
     }
 
-    func send(_ press: RelevancePress) {
+    /// Whether a press of this story waits for its answer, here or in the learned screen: the one store of waiting
+    /// presses both share.
+    func waits(_ storyHash: String) -> Bool { latest[storyHash] != nil }
+
+    /// Sends a press. answered, given by the learned screen, hears the answer (nil when none came) with whether this
+    /// press is still the story's latest, and says what the press did in its own row instead of the notice.
+    func send(_ press: RelevancePress, answered: ((_ response: Any?, _ isLatest: Bool) -> Void)? = nil) {
         sequence += 1
         let mine = sequence
         latest[press.storyHash] = mine
-        showPress?(press.storyHash, press.after, nil)
+        if press.showsOnList { showPress?(press.storyHash, press.after, nil) }
         requests.post("/relevance/feedback", RelevancePressRules.parameters(press)) { [weak self] response in
             guard let self else { return }
             let isLatest = self.latest[press.storyHash] == mine
@@ -236,11 +251,21 @@ enum RelevancePressRules {
             guard let answer = response as? [String: Any], TeamReadStatus.intValue(answer["code"]) == 1 else {
                 let failure = RelevancePressRules.failedText(response)
                 // RelevancePress.swift: the story goes back to what it was before this press, unless a later one decides.
-                if isLatest { self.showPress?(press.storyHash, press.before, press.beforeVotedBy) }
-                self.notify?(failure.text, failure.retry ? (NBLocalization.text("Retry"), { [weak self] in self?.send(press) }) : nil)
+                if isLatest && press.showsOnList { self.showPress?(press.storyHash, press.before, press.beforeVotedBy) }
+                if let answered {
+                    answered(response, isLatest)
+                } else {
+                    self.notify?(failure.text, failure.retry ? (NBLocalization.text("Retry"), { [weak self] in self?.send(press) }) : nil)
+                }
                 return
             }
-            if isLatest, let value = TeamReadStatus.intValue(answer["value"]) { self.showPress?(press.storyHash, value, nil) }
+            if isLatest, press.showsOnList, let value = TeamReadStatus.intValue(answer["value"]) {
+                self.showPress?(press.storyHash, value, nil)
+            }
+            if let answered {
+                answered(answer, isLatest)
+                return
+            }
             // RelevancePress.swift: moves only into the list and snapshot the press was made in, and only what no newer
             // press has decided.
             if let snapshot = press.snapshot, snapshot == self.listSnapshot() {
@@ -312,6 +337,15 @@ enum RelevancePressRules {
         RelevancePresser.shared.press(storyHash: hash, current: RelevancePressRules.value(of: story), pressed: value,
                                       snapshot: snapshot, afterStoryHash: hash,
                                       votedBy: story["relevance_voted_by"] as? String)
+    }
+
+    /// A press made from the learned screen (RelevanceLearnedModel.swift): its side, shown on the open list's copy
+    /// only when that side ranks the story's site there.
+    static func sendFromLearned(_ press: RelevancePress, answered: @escaping (Any?, Bool) -> Void) {
+        if let app = NewsBlurAppDelegate.shared, let collection = app.storiesCollection {
+            prepare(app: app, collection: collection)
+        }
+        RelevancePresser.shared.send(press, answered: answered)
     }
 
     /// RelevancePress.swift: the presser's hooks into the app, set once.

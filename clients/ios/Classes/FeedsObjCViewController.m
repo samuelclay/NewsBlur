@@ -2127,6 +2127,15 @@ static BOOL NBBoolPreferenceValue(id value) {
         }];
     }
 
+    // FeedsObjCViewController.m lists what relevance has learned for an account with relevance (RelevanceLearnedView.swift).
+    if (RelevanceLearnedPresenter.offered) {
+        [viewController addTitle:[NBLocalization text:@"What relevance has learned"]
+                       iconImage:[[UIImage systemImageNamed:@"lightbulb"] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate]
+                     destructive:NO selectionShouldDismiss:YES handler:^{
+            [RelevanceLearnedPresenter showFromMenu];
+        }];
+    }
+
     [viewController addFeedListTitle:[NBLocalization text:@"Support Forum"] iconName:@"feed-menu-feedback" selectionShouldDismiss:YES handler:^{
         NSURL *url = [NSURL URLWithString:@"https://forum.newsblur.com"];
         [[UIApplication sharedApplication] openURL:url options:@{} completionHandler:nil];

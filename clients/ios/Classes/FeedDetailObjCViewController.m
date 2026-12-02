@@ -6944,6 +6944,15 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
                     [self updateStoryTitlesHeaderPillState];
                 }
             }];
+            // FeedDetailObjCViewController.m: beside Relevance, while the list shows it, the way to what relevance has
+            // learned, as the web's order line links it (RelevanceLearnedView.swift).
+            if ([RelevanceLearnedPresenter offeredForCollection:appDelegate.storiesCollection]) {
+                [viewController addTitle:[NBLocalization text:@"What relevance has learned"]
+                               iconImage:[[UIImage systemImageNamed:@"lightbulb"] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate]
+                             destructive:NO selectionShouldDismiss:YES handler:^{
+                    [RelevanceLearnedPresenter showFromMenu];
+                }];
+            }
         } else {
         [viewController addSegmentedControlWithTitles:@[@"Newest first", @"Oldest"] selectIndex:[appDelegate.storiesCollection.activeOrder isEqualToString:@"newest"] ? 0 : 1 selectionShouldDismiss:YES handler:^(NSUInteger selectedIndex) {
             if (selectedIndex == 0) {

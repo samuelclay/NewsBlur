@@ -31,6 +31,8 @@ enum RealtimeUserMessage: Equatable {
     /// `relevance:vote:<story hash>:<value>:<user id>:<username>`: a press on a team story, a teammate's or this
     /// person's from another device (apps/relevance/moves.py announce_press, RelevancePress.swift).
     case relevanceVote(message: String)
+    /// `relevance:ranked:<snapshot>`: the stories of a list in relevance order are ranked now (RelevanceOrder.swift).
+    case relevanceRanked(message: String)
     case ignored
 
     init(_ message: String) {
@@ -65,6 +67,8 @@ enum RealtimeUserMessage: Equatable {
             self = .teamReader(message: message)
         } else if message.hasPrefix("relevance:vote:") {
             self = .relevanceVote(message: message)
+        } else if message.hasPrefix("relevance:ranked:") {
+            self = .relevanceRanked(message: message)
         } else {
             self = .ignored
         }
@@ -736,6 +740,8 @@ struct RealtimeNewStoryBuffer {
             TeamStoryList.heardReaderMessage(message)
         case .relevanceVote(let message):
             RelevancePressBridge.heard(message)
+        case .relevanceRanked(let message):
+            if RelevanceList.hasPlan { RelevanceList.shared.heardRanked(message) }
         case .ignored:
             break
         }
