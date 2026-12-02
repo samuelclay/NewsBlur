@@ -3593,13 +3593,14 @@
 
             // Already in add site view — handle navigation between sub-states
             if (this.flags['add_site_view'] && this.add_site_view) {
-                if (options.tab) {
+                if (options.tab || options.router) {
                     // reader.js: text handed over by the add-feed popover (reader_add_feed.js) goes along too,
                     // so the open view runs that search instead of only switching tabs.
                     this.add_site_view.navigate_to_state(options.tab, options.category, options.subcategory, {
                         search_id: options.search_id,
                         scroll_top: options.scroll_top,
                         initial_query: options.initial_query,
+                        shared_prompt: options.shared_prompt,
                         initial_url: options.initial_url
                     });
                 }
@@ -3631,13 +3632,16 @@
                 initial_subcategory: options.subcategory,
                 initial_url: options.initial_url,
                 initial_query: options.initial_query,
+                shared_prompt: options.shared_prompt,
                 initial_search_id: options.search_id,
                 initial_scroll_top: options.scroll_top
             });
             this.$s.$content_pane.append(this.add_site_view.$el);
 
             // Update URL (skip if navigated here via URL/back button — URL is already correct)
-            if (!options.router) {
+            if (!options.router && options.tab === 'describe') {
+                this.add_site_view.update_url();
+            } else if (!options.router) {
                 var slugify = function (s) {
                     return s.replace(/[^a-zA-Z0-9\s-]/g, '').replace(/\s+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').toLowerCase();
                 };
@@ -9543,6 +9547,7 @@
                     category: origin.category,
                     subcategory: origin.subcategory,
                     search_id: origin.search_id,
+                    shared_prompt: origin.shared_prompt,
                     scroll_top: origin.scroll_top
                 });
             });

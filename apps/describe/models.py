@@ -62,6 +62,8 @@ class MDescribeSearch(mongo.Document):
     phase_message = mongo.StringField()
     sub_queries = mongo.ListField(mongo.StringField())
     results = mongo.ListField(mongo.DictField())
+    # apps/describe/models.py: a history entry replayed from MDescribeResult only needs a count for the rail.
+    cached_result_count = mongo.IntField()
     error = mongo.StringField()
     stats = mongo.DictField()
     created_date = mongo.DateTimeField(default=datetime.datetime.now)
@@ -76,6 +78,7 @@ class MDescribeSearch(mongo.Document):
         "indexes": [
             {"fields": ["user_id", "-created_date"]},
             {"fields": ["request_id"]},
+            {"fields": ["prompt", "status", "-completed_date"]},
         ],
         "allow_inheritance": False,
         "strict": False,
@@ -100,6 +103,7 @@ class MDescribeSearch(mongo.Document):
         if search:
             search.prompt = prompt
             search.results = []
+            search.cached_result_count = None
             search.sub_queries = []
             search.error = None
             search.stats = {}
@@ -167,6 +171,8 @@ class MDescribeSearch(mongo.Document):
         if stats:
             self.stats = stats
         self.touch()
+        if not self.deleted:
+            MDescribeResult.store(self)
 
     def mark_error(self, error):
         self.status = STATUS_ERROR
@@ -258,12 +264,19 @@ class MDescribeSearch(mongo.Document):
             "phase": self.phase,
             "created_date": self.created_date.isoformat() if self.created_date else None,
             "completed_date": self.completed_date.isoformat() if self.completed_date else None,
-            "result_count": len(self.results),
+            "result_count": self.cached_result_count
+            if self.cached_result_count is not None
+            else len(self.results),
         }
 
-    def to_payload(self, hydrate=True):
+    def to_payload(self, hydrate=True, cached=None):
         """The full shape the Describe tab and the mobile apps render."""
         payload = self.summary()
+        if self.cached_result_count is not None:
+            cached = cached or MDescribeResult.objects.get(pk=self.prompt)
+            payload.update(cached.to_payload(hydrate=hydrate))
+            payload["request_id"] = self.request_id
+            return payload
         payload.update(
             {
                 "request_id": self.request_id,
@@ -275,6 +288,74 @@ class MDescribeSearch(mongo.Document):
             }
         )
         return payload
+
+
+class MDescribeResult(mongo.Document):
+    """The latest completed results for a prompt, independent of any reader's history."""
+
+    prompt = mongo.StringField(primary_key=True)
+    results = mongo.ListField(mongo.DictField())
+    sub_queries = mongo.ListField(mongo.StringField())
+    completed_date = mongo.DateTimeField()
+
+    meta = {"collection": "describe_results", "allow_inheritance": False}
+
+    @classmethod
+    def store(cls, search, legacy=False):
+        # apps/describe/models.py: a lookup importing old history must never replace a newer result.
+        operator = "set_on_insert" if legacy else "set"
+        fields = {
+            operator + "__" + field: getattr(search, field)
+            for field in ("results", "sub_queries", "completed_date")
+        }
+        return cls.objects(pk=search.prompt).modify(upsert=True, new=True, **fields)
+
+    @classmethod
+    def for_prompt(cls, prompt):
+        result = cls.objects(pk=prompt).first()
+        if result:
+            return result
+        legacy = (
+            MDescribeSearch.objects(prompt=prompt, status=STATUS_COMPLETE, cached_result_count=None)
+            .order_by("-completed_date")
+            .first()
+        )
+        return cls.store(legacy, legacy=True) if legacy else None
+
+    def remember_for_user(self, user_id, request_id):
+        """Record a replay in private history without copying the shared results or charging usage."""
+        now = datetime.datetime.now()
+        entry = (
+            MDescribeSearch.objects(user_id=user_id, prompt=self.prompt, status=STATUS_COMPLETE)
+            .order_by("-created_date")
+            .modify(
+                upsert=True,
+                new=True,
+                set__phase=STATUS_COMPLETE,
+                set__request_id=request_id,
+                set__created_date=now,
+                set__updated_date=now,
+                set__completed_date=self.completed_date,
+                set__cached_result_count=len(self.results),
+                unset__results=True,
+                unset__sub_queries=True,
+                unset__stats=True,
+                unset__usage_id=True,
+            )
+        )
+        MDescribeSearch.trim_history(user_id)
+        return entry
+
+    def to_payload(self, hydrate=True):
+        return {
+            "prompt": self.prompt,
+            "status": STATUS_COMPLETE,
+            "phase": STATUS_COMPLETE,
+            "completed_date": self.completed_date.isoformat() if self.completed_date else None,
+            "sub_queries": list(self.sub_queries),
+            "results": hydrate_results(self.results) if hydrate else list(self.results),
+            "result_count": len(self.results),
+        }
 
 
 class MDescribeUsage(mongo.Document):
@@ -433,7 +514,10 @@ def hydrate_results(results):
         return []
 
     feed_ids = [row["feed_id"] for row in results if not row.get("unsaved") and row.get("feed_id")]
-    feeds = {feed.pk: feed for feed in Feed.objects.filter(pk__in=feed_ids).select_related("data")}
+    feeds = {
+        feed.pk: feed
+        for feed in Feed.objects.filter(pk__in=feed_ids, branch_from_feed=None).select_related("data")
+    }
 
     # apps/describe/models.py: an unsaved web find becomes a real feed once someone subscribes to
     # or previews it, so look for one at its address before falling back to the stored snapshot.
