@@ -4,9 +4,10 @@ model_view() is what the model may see: the open folders by key, and where each 
 sits. The model answers with targets (the folders the result should have) and assignments (one
 folder per site); dead sites come from the rule in apps/reorganize/sites.py. build_proposal()
 resolves all of that against the stored folders into a proposal in plan.py's shape, and adds a move
-marked "removes_copy" that takes each site at the top level and in an open folder off the top level.
-The answer may be malformed or name folders and sites that do not exist; whatever cannot be used is
-dropped.
+marked "removes_copy" that takes each site at the top level and in an open folder off the top level,
+and one that takes each site out of a folder the design drops while the site stays in a folder it
+keeps. The answer may be malformed or name folders and sites that do not exist; whatever cannot be
+used is dropped.
 
 Suggested sites come after: final_folders() is what the folders will be once the proposal applies,
 and with_adds() files the sites picked for them into the proposal.
@@ -65,7 +66,9 @@ def build_proposal(
     spelling of the name. With allow_folder_changes False the targets are ignored and no folder op
     is proposed, so sites are only filed into folders the user already has. A site at the top level
     and in an open folder is also taken off the top level (_copy_removals), unless its feed id is in
-    `kept_at_top_level`. An answer with nothing usable and no such site gives an empty proposal.
+    `kept_at_top_level`, and a site in a folder the design drops and in one it keeps is taken out of
+    the dropped one (_dropped_folder_removals), which a remove op then takes away once it is empty.
+    An answer with nothing usable and no such site gives an empty proposal.
     """
     tree = FolderTree.from_list(folders)
     paths = tree.folder_keys()
@@ -78,14 +81,15 @@ def build_proposal(
     new_folders, ops = _folder_ops(resolved, paths)
     merges = [entry for entry in ops if entry["type"] == "merge"]
     moves = _site_moves(filed, placements, merges, tree, paths)
-    removals = _copy_removals(placements, moves, set(kept_at_top_level))
+    folder_removals = _dropped_folder_removals(placements, moves, _dropped_folders(resolved, paths, locks))
+    removals = _copy_removals(placements, moves + folder_removals, set(kept_at_top_level))
     if not (resolved or filed or dead_sites or removals):
         return {"folders": {}, "ops": [], "moves": [], "dead": [], "adds": []}
 
     proposal = {
         "folders": {**{key: {"path": path} for key, path in paths.items()}, **new_folders},
         "ops": _numbered(ops, "op"),
-        "moves": _numbered(moves + removals, "m"),
+        "moves": _numbered(moves + removals + folder_removals, "m"),
         "dead": _numbered(dead_sites, "d"),
     }
     proposal = sanitize_proposal(proposal, folders, locks)
@@ -425,8 +429,10 @@ def _copy_removals(placements, moves, kept_at_top_level):
     apply_plan adds the site nowhere for such a move, and "to" only names the folder the dialog
     shows the site staying in: the one it is in once `moves` are made with everything approved, so
     the first open folder that holds it now and keeps it, or else where the move of its folder copy
-    goes. A site whose only folder copies are in locked folders keeps its top-level copy, since the
-    reader fenced those folders off. Sites in two folders, neither the top level, are left alone.
+    goes. `moves` holds the removals out of dropped folders too, so a folder the site leaves that
+    way is never the one named. A site whose only folder copies are in locked folders keeps its
+    top-level copy, since the reader fenced those folders off. A site in two folders, neither the
+    top level, is _dropped_folder_removals()'s to look at.
     """
     moves_by_site = {}
     for move in moves:
@@ -450,6 +456,51 @@ def _copy_removals(placements, moves, kept_at_top_level):
         removals.append(
             {"feed_id": feed_id, "from": ROOT_KEY, "to": destination, "reason": "", "removes_copy": True}
         )
+    return removals
+
+
+def _dropped_folders(resolved, paths, locks):
+    """The keys of the open existing folders the design drops: no target of `resolved` carries one
+    on or merges it away. None when no target is usable, since a design that keeps no folder at all
+    is no design, and at the "tidy" level, which has no targets and changes no folder."""
+    if not resolved:
+        return set()
+    claimed = {key for target in resolved for key in target.claims}
+    return {key for key, path in paths.items() if key not in claimed and lock_for(path, locks) is None}
+
+
+def _dropped_folder_removals(placements, moves, dropped):
+    """A move marked "removes_copy" out of each folder in `dropped` that holds a site `moves` leave
+    there, when the site also stays in an open folder the design keeps or arrives in one.
+
+    It works as _copy_removals() does for the top level: apply_plan adds the site nowhere, and "to"
+    only names the folder the dialog shows the site staying in, the first open folder that holds it
+    now and keeps it, or else where one of its moves takes it. A site whose other copies are all in
+    locked folders, in folders the design drops too or at the top level keeps its copy, so no
+    removal leaves a site in no folder, and none comes out of a locked folder or because of one. A
+    site in two folders the design keeps stays in both, since being in two folders is often
+    deliberate.
+    """
+    moves_by_site = {}
+    for move in moves:
+        moves_by_site.setdefault(move["feed_id"], []).append(move)
+
+    removals = []
+    for feed_id, homes in placements.items():
+        held = [key for key, lock in homes if lock is None and key != ROOT_KEY]
+        if not any(key in dropped for key in held):
+            continue
+        own = moves_by_site.get(feed_id, [])
+        leaving = {move["from"] for move in own}
+        staying = [key for key in held if key not in dropped and key not in leaving]
+        staying += [move["to"] for move in own if move["to"] != ROOT_KEY and move["to"] not in dropped]
+        if not staying:
+            continue
+        for key in held:
+            if key in dropped and key not in leaving:
+                removals.append(
+                    {"feed_id": feed_id, "from": key, "to": staying[0], "reason": "", "removes_copy": True}
+                )
     return removals
 
 

@@ -1759,6 +1759,98 @@ class Test_TopLevelCopies(ViewsTestCase):
         self.assertEqual(homes(self.tree(), self.notes), [["Sorted"]])
 
 
+def top_folders(folders):
+    return sorted(next(iter(item)) for item in folders if isinstance(item, dict))
+
+
+class Test_DroppedFolderCopies(ViewsTestCase):
+    def setUp(self):
+        super().setUp()
+        # Simon's blog is in Tech and in Blogs / People. The design keeps Blogs / People and makes
+        # Handsets but has no Tech, so Tech's other sites go to Handsets and Simon's blog is filed where
+        # it already is, as the model filed it in the proposal this was reported on.
+        self.simon = self.add_site("Simon Willison's Weblog")
+        self.set_tree(
+            [
+                {"Tech": [self.gadgets, self.phones, self.laptops, self.simon]},
+                {"Blogs": [{"People": [self.notes, self.simon]}]},
+            ]
+        )
+        self.targets = [
+            target("t1", "Blogs", continues=["e1"]),
+            target("t2", "People", parent="t1", continues=["e2"]),
+            target("t3", "Handsets"),
+        ]
+        self.assignments = [assign(feed_id, "t3") for feed_id in (self.gadgets, self.phones, self.laptops)]
+        self.assignments.append(assign(self.simon, "t2", reason="Tech folder is being removed"))
+
+    def removal_id(self, summary):
+        return next(
+            entry["id"]
+            for entry in summary["proposal"]["moves"]
+            if entry["feed_id"] == self.simon and entry.get("removes_copy")
+        )
+
+    def test_a_site_also_in_a_kept_folder_leaves_the_folder_the_design_drops_and_the_folder_goes(self):
+        original = self.propose_ready()
+
+        self.assertEqual(copy_removals(original), [(self.simon, "e0", "e2")])
+        self.assertIn(
+            ("remove", "e0"), [(entry["type"], entry["folder"]) for entry in original["proposal"]["ops"]]
+        )
+        self.assertEqual(self.post("apply", proposal_id=original["id"])["code"], 1)
+        self.assertEqual(top_folders(self.tree()), ["Blogs", "Handsets"])
+        self.assertEqual(homes(self.tree(), self.simon), [["Blogs", "People"]])
+
+    def test_a_reader_who_turns_the_removal_down_keeps_the_site_in_both_and_the_folder(self):
+        original = self.propose_ready()
+        self.decide(original["id"], {"moves": {self.removal_id(original): {"arrive": False}}})
+
+        self.assertEqual(self.post("apply", proposal_id=original["id"])["code"], 1)
+
+        self.assertEqual(top_folders(self.tree()), ["Blogs", "Handsets", "Tech"])
+        self.assertEqual(homes(self.tree(), self.simon), [["Tech"], ["Blogs", "People"]])
+        self.assertEqual(homes(self.tree(), self.gadgets), [["Handsets"]])
+
+    def test_a_revision_whose_design_drops_the_folder_keeps_the_removal_and_the_readers_no(self):
+        original = self.propose_ready()
+        self.decide(original["id"], {"moves": {self.removal_id(original): {"arrive": False}}})
+        self.revision_moves = [assign(self.notes, "t3")]
+
+        revision = self.revise_ready(original["id"], "Put the field notes in Handsets.")
+
+        self.assertEqual(copy_removals(revision), [(self.simon, "e0", "e2")])
+        self.assertEqual(revision["decisions"]["moves"], {self.removal_id(revision): {"arrive": False}})
+
+    def test_a_site_also_at_the_top_level_is_said_to_stay_in_the_folder_the_design_keeps(self):
+        self.set_tree([self.simon] + self.tree())
+
+        original = self.propose_ready()
+
+        # Its top-level copy goes too, and both removals name Blogs / People, not the Tech that goes.
+        self.assertEqual(copy_removals(original), [(self.simon, "root", "e2"), (self.simon, "e0", "e2")])
+
+    def test_a_site_in_two_folders_the_design_keeps_stays_in_both(self):
+        self.targets.append(target("t4", "Tech", continues=["e0"]))
+
+        original = self.propose_ready()
+
+        self.assertNotIn(self.simon, [move[0] for move in moves_of(original["proposal"])])
+        self.assertNotIn("remove", [entry["type"] for entry in original["proposal"]["ops"]])
+
+    def test_a_site_whose_other_copy_is_in_a_locked_folder_keeps_its_copy_in_the_dropped_folder(self):
+        self.post("locks", keep='[["Blogs", "People"]]', skip="[]")
+        self.targets = [target("t1", "Blogs", continues=["e1"]), target("t3", "Handsets")]
+        self.assignments = self.assignments[:3]
+
+        original = self.propose_ready()
+
+        self.assertNotIn(self.simon, [move[0] for move in moves_of(original["proposal"])])
+        self.assertNotIn("remove", [entry["type"] for entry in original["proposal"]["ops"]])
+        self.assertEqual(self.post("apply", proposal_id=original["id"])["code"], 1)
+        self.assertEqual(homes(self.tree(), self.simon), [["Tech"], ["Blogs", "People"]])
+
+
 class Test_FolderSize(ViewsTestCase):
     def test_a_folder_size_the_dialog_does_not_offer_is_refused_and_starts_nothing(self):
         for value in ("15", "55", "210", "-10", "fifty", "50.0"):

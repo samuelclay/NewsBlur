@@ -194,11 +194,13 @@ class Test_FolderTargets(unittest.TestCase):
             [(op["folder"], op["into"], op["reason"]) for op in merges],
             [(BLOGLETS, BLOGS, "Same kind of writing")],
         )
+        # The design keeps no Any Broken Feeds, so site 30, also in Tech, which it keeps, leaves it.
         self.assertCountEqual(
-            moves_of(proposal), [(61, BLOGLETS, TECH), (1, "root", BLOGS), (60, BLOGLETS, BLOGS)]
+            moves_of(proposal),
+            [(61, BLOGLETS, TECH), (1, "root", BLOGS), (60, BLOGLETS, BLOGS), (30, ABF, TECH)],
         )
         reasons = {entry["feed_id"]: entry["reason"] for entry in proposal["moves"]}
-        self.assertEqual(reasons, {61: "Fits this folder", 1: "Fits this folder", 60: ""})
+        self.assertEqual(reasons, {61: "Fits this folder", 1: "Fits this folder", 60: "", 30: ""})
         self.assertEqual([op["folder"] for op in ops_of(proposal, "remove")], [WOOD])
         result = apply_cleanly(self, proposal)
         self.assertNotIn(("Bloglets",), folder_paths(result.folders))
