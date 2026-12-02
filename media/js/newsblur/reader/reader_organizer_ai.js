@@ -3380,7 +3380,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 row.signature = signature;
                 var declined = site.declined && this.preview_declined_text(site.declined);
                 var off = site.off && [pgettext('a mark on a site in the preview of the folders after applying, whose extra copy in the named folder is taken away',
-                    'No longer in %(folder)s'), { folder: site.off }];
+                    'No longer in %(folder)s'), { folder: this.list_text(site.off) }];
                 row.$el.toggleClass('NB-organizer-ai-preview-site-muted', site.muted)
                     // A dead site kept by hand is being kept, so its title isn't dimmed.
                     .toggleClass('NB-organizer-ai-preview-site-declined', !!site.declined && site.declined.kind != 'dead');
@@ -3419,10 +3419,12 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // for what leaves the tree. The top level's own sites come first, under a row of their own.
     //
     // A site that is part of a change carries `change`, {kind, id}, the change its ✗ turns down
-    // (decide_preview_change). One whose change the reader turned down shows where it stays, the
-    // way Apply leaves it, with `declined` saying what was turned down, so its pressed ✗ brings the
-    // change back: a move's site in the folder it stays in, a suggested site in the folder it would
-    // have joined, a muted site unmuted, and an extra copy still in the folder it was to leave.
+    // (decide_preview_change); a copy kept for a site leaving more than one place carries kind
+    // "moves" with every removal's id, comma separated. One whose change the reader turned down
+    // shows where it stays, the way Apply leaves it, with `declined` saying what was turned down, so
+    // its pressed ✗ brings the change back: a move's site in the folder it stays in, a suggested site
+    // in the folder it would have joined, a muted site unmuted, and an extra copy still in the folder
+    // it was to leave.
     describe_preview: function () {
         var review = this.review;
         var plan = review.plan;
@@ -3443,9 +3445,12 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             var stay_key = move.source_id + ' ' + feed_id;
             var turned_down = !state.happens && this.move_turned_down(move) && !_.has(declined_moves, stay_key);
             if (move.removes_copy) {
+                // A site can leave more than one place for the same folder, as the top level and a
+                // folder the design drops, so each copy it keeps gathers every removal that names it.
                 var kept_in = state.happens && this.copy_kept_in(move);
                 if (kept_in) {
-                    removals[kept_in.id + ' ' + feed_id] = { change: move.id, folder: source_name };
+                    var removal_key = kept_in.id + ' ' + feed_id;
+                    (removals[removal_key] = removals[removal_key] || []).push({ change: move.id, folder: source_name });
                 } else if (turned_down) {
                     declined_moves[stay_key] = { change: { kind: 'move', id: move.id }, kind: 'move' };
                 }
@@ -3507,8 +3512,13 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 } else if (site.muted) {
                     site.change = { kind: 'dead', id: muted[feed_id] };
                 } else if (removals[key]) {
-                    site.change = { kind: 'move', id: removals[key].change };
-                    site.off = removals[key].folder;
+                    // Every place the site leaves, under one ✗ that turns them all down
+                    // (decide_preview_change's "moves"); each then stays, pressed, where it is.
+                    var leaving = removals[key];
+                    site.change = leaving.length == 1
+                        ? { kind: 'move', id: leaving[0].change }
+                        : { kind: 'moves', id: _.pluck(leaving, 'change').join(',') };
+                    site.off = _.pluck(leaving, 'folder');
                 } else if (declined_moves[key]) {
                     site.change = declined_moves[key].change;
                     site.declined = { kind: 'move' };
@@ -3573,8 +3583,17 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // otherwise it turns the change down, the same decisions By folder's buttons write. The site's
     // row may move to another folder, so the focus follows it to its new ✗.
     decide_preview_change: function (kind, id, pressed, anchor) {
+        var ids = [id];
         if (kind == 'move') {
             this.decide_move_toggle(id, anchor);
+        } else if (kind == 'moves') {
+            // A site leaving more than one place (describe_preview): every removal is turned down at
+            // once, and the keyboard goes on to the first place it now stays, whose ✗ brings that one back.
+            ids = _.filter(id.split(','), _.bind(function (move_id) { return !!this.review.moves_by_id[move_id]; }, this));
+            if (!ids.length) return;
+            var changes = { moves: {} };
+            _.each(ids, function (move_id) { changes.moves[move_id] = { arrive: false }; });
+            this.change_decisions(changes, anchor);
         } else if (kind == 'add') {
             this.decide_add(id, pressed, anchor);
         } else if (kind == 'dead') {
@@ -3583,9 +3602,22 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             return;
         }
         var $reject = this.$review_preview.find('.NB-organizer-ai-preview-reject').filter(function () {
-            return $(this).attr('data-id') == id && $(this).attr('data-value') == kind;
+            return !$(this).hasClass('NB-hidden') && _.contains(ids, $(this).attr('data-id')) &&
+                (kind == 'moves' || $(this).attr('data-value') == kind);
         }).first();
         if ($reject.length) $reject.focus();
+    },
+
+    // Names as one phrase in the reader's language ("Top level and Boston"), with Intl.ListFormat
+    // where the browser has it, so a sentence's one folder can name several.
+    list_text: function (names) {
+        names = _.isArray(names) ? names : [names];
+        if (names.length < 2) return names[0] || '';
+        try {
+            return new Intl.ListFormat(document.documentElement.lang || undefined, { style: 'long', type: 'conjunction' }).format(names);
+        } catch (error) {
+            return names.join(', ');
+        }
     },
 
     // The feed list's own order for the sites in a folder (NEWSBLUR.Collections.Folders.comparator
