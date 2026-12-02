@@ -2380,7 +2380,7 @@ class UserSubscription(models.Model):
         its own name, which is how the web client saves it, so folders that share an own name
         share that setting. A team folder, team_root or a folder under it, takes only the setting
         the team keeps under its full path (apps/team/accounts.py), never one of the person's own
-        saved under an own name.
+        saved under an own name, and its walk ends at team_root, whose title may hold " - " too.
         Returns tuple of (days, source).
         """
         if not folder_title:
@@ -2397,6 +2397,11 @@ class UserSubscription(models.Model):
                 if days == 0:
                     return (None, f"folder:{setting_title}")  # Explicit "never auto-mark"
                 return (days, f"folder:{setting_title}")
+
+        # models.py: the team's top level folder is the last a team folder's walk checks, so a team titled
+        # "News - Desk" never takes the setting of a folder of the person's own named "News".
+        if in_team and folder_title == team_root:
+            return (None, "default")
 
         # Walk up to parent folder (split on " - ")
         if " - " in folder_title:

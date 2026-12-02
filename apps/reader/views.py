@@ -6969,15 +6969,16 @@ def save_folder_auto_mark_read(request):
     # Collect all feeds that might be affected (this folder and nested folders). The
     # setting applies to the folder at this full path and to every folder with this own
     # name, as UserSubscription._resolve_folder_auto_mark_read in apps/reader/models.py
-    # resolves it. views.py: a team folder's setting is kept under its full path alone, and a setting saved under an
-    # own name reaches only the person's own folders.
-    own_paths = set() if team_folder else set(flatten_tree(resolved_folders.personal_tree))
+    # resolves it. views.py: a team folder's setting is kept under its full path alone, and a setting on a folder of
+    # the person's own reaches only their own folders, even under a team titled "News - Desk" for one named "News".
+    own_paths = None if team_folder else set(flatten_tree(resolved_folders.personal_tree))
     for ft, feed_ids in flat_folders.items():
-        if (
-            ft == folder_path
-            or ft.startswith(folder_path + " - ")
-            or (ft in own_paths and folder_path in ft.split(" - "))
-        ):
+        in_folder = ft == folder_path or ft.startswith(folder_path + " - ")
+        if own_paths is None:
+            reached = in_folder
+        else:
+            reached = ft in own_paths and (in_folder or folder_path in ft.split(" - "))
+        if reached:
             affected_feeds.extend(feed_ids)
 
     if affected_feeds:

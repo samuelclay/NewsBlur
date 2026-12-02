@@ -185,7 +185,7 @@ def apply_proposal(user, proposal_doc):
                 _add_icons(user, _icons_to_add(user, proposal, plan, locks), added_icons, proposal_doc)
                 _recount_sites_whose_cutoff_changed(user, folders_before, plan.folders, settings_before)
                 muted_feed_ids = _mute(user, plan.mute_feed_ids)
-                unsubscribed_feed_ids = _unsubscribe(user, plan.unsubscribe_feed_ids)
+                unsubscribed_feed_ids = _unsubscribe(user, plan.unsubscribe_feed_ids, plan.team_sites)
                 _recount_subscribers_on_commit(user, unsubscribed_feed_ids)
                 added_subscription_ids = _subscribe(user, plan.added)
             # The profile's moves, the mutes and the new subscriptions are kept in Postgres, so they
@@ -573,18 +573,19 @@ def _unmute(user, feed_ids, team_sites=None):
             transaction.on_commit(lambda feed=feed: _recount_without_raising(user, feed))
 
 
-def _unsubscribe(user, feed_ids):
+def _unsubscribe(user, feed_ids, team_site_ids=frozenset()):
     """Delete the subscription behind each of `feed_ids`, which the new tree no longer lists, and
     return the feed ids of the subscriptions deleted.
 
     Each is found as UserSubscriptionFolders.delete_feed in apps/reader/models.py finds it: by the
-    feed id, or else through the feed a merged duplicate's id now points to. The caller has their
-    subscribers recounted (_recount_subscribers_on_commit), as delete_feed in apps/reader/views.py
-    recounts them.
+    feed id, or else through the feed a merged duplicate's id now points to. A subscription to one
+    of `team_site_ids`, the team sites the plan leaves alone, stays (_subscription_to). The caller
+    has their subscribers recounted (_recount_subscribers_on_commit), as delete_feed in
+    apps/reader/views.py recounts them.
     """
     unsubscribed = []
     for feed_id in feed_ids:
-        subscription = _subscription_to(user, feed_id)
+        subscription = _subscription_to(user, feed_id, team_site_ids)
         if subscription is None:
             continue
         subscription.delete()
@@ -608,11 +609,12 @@ def _refused_adds(user, plan, team_sites=None):
     subscribed_ids = set(
         UserSubscription.objects.filter(user=user, feed_id__in=feed_ids).values_list("feed_id", flat=True)
     )
-    active_count = _active_sites_after(user, plan)
-    limit = user.profile.add_feed_limit
-    team_room = None
+    team_room = active_count = limit = None
     if team_sites is not None:
         team_room = team_sites.room_for(feed_ids, without_ids=_leaving_subscriptions(user, plan))
+    else:
+        active_count = _active_sites_after(user, plan)
+        limit = user.profile.add_feed_limit
 
     refused = {}
     for entry_id, feed_id, _ in plan.added:
@@ -658,14 +660,15 @@ def _active_sites_after(user, plan):
 
 def _leaving_subscriptions(user, plan):
     """The ids of the user's active subscriptions `plan`'s mutes and unsubscribes take away, each
-    found as _mute() and _unsubscribe() find it."""
+    found as _mute() and _unsubscribe() find it, so a team site the plan leaves alone is not one of
+    them."""
     leaving = set(
         UserSubscription.objects.filter(user=user, feed_id__in=plan.mute_feed_ids, active=True).values_list(
             "pk", flat=True
         )
     )
     for feed_id in plan.unsubscribe_feed_ids:
-        subscription = _subscription_to(user, feed_id)
+        subscription = _subscription_to(user, feed_id, plan.team_sites)
         if subscription is not None and subscription.active:
             leaving.add(subscription.pk)
     return leaving
@@ -709,14 +712,19 @@ def _unsubscribe_added(user, subscription_ids):
     return feed_ids
 
 
-def _subscription_to(user, feed_id):
+def _subscription_to(user, feed_id, team_site_ids=frozenset()):
     """The user's subscription to `feed_id`, or else to the feed a merged duplicate's id now points
-    to, as UserSubscriptionFolders.delete_feed in apps/reader/models.py finds it, or None."""
+    to, as UserSubscriptionFolders.delete_feed in apps/reader/models.py finds it, or None. None too
+    for a subscription to one of `team_site_ids`, the team sites a plan leaves alone
+    (apps/reorganize/plan.py ApplyResult.team_sites), which a site's id reaches once its feed has
+    been merged into a team site's."""
     subscription = UserSubscription.objects.filter(user=user, feed_id=feed_id).first()
     if subscription is None:
         duplicate = DuplicateFeed.objects.filter(duplicate_feed_id=str(feed_id)).first()
         if duplicate is not None:
             subscription = UserSubscription.objects.filter(user=user, feed_id=duplicate.feed_id).first()
+    if subscription is not None and subscription.feed_id in team_site_ids:
+        return None
     return subscription
 
 

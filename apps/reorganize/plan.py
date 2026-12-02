@@ -81,6 +81,8 @@ class ApplyResult:
     FolderTree.folder_keys() names the folder in the tree before, "nN" for a folder the proposal
     created. `icons` holds (icon id, path) for each approved icon whose folder the new tree has,
     open, with its path there.
+    `team_sites` holds the team sites the plan leaves alone (team_sites()), which the caller leaves
+    alone too when it reaches one of them through another id, such as a merged duplicate's.
     """
 
     folders: list
@@ -97,6 +99,7 @@ class ApplyResult:
     redirected: int = 0
     final_paths: dict = field(default_factory=dict)
     icons: list = field(default_factory=list)
+    team_sites: frozenset = frozenset()
 
 
 class _Folder:
@@ -825,6 +828,7 @@ class _Applier:
             skipped=[{"id": entry_id, "reason": reason} for _, entry_id, reason in self.skipped],
             final_paths=self._final_paths(),
             icons=[(entry_id, folder.path()) for entry_id, folder in self.icons],
+            team_sites=self.team_sites,
         )
 
     def attached(self, folder):

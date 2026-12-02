@@ -17,9 +17,12 @@ Ways this can fail, listed before the code:
 Each test drives the reorganize endpoints, with the model replaced at call_model() in apps/reorganize/generate.py and
 queued runs run in this process, as apps/reorganize/test_views.py does."""
 
+import re
 from unittest.mock import patch
 
+from django.db import connection
 from django.test import TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 
 from apps.monitor.models import MLLMCost
 from apps.profile.models import Profile
@@ -38,6 +41,7 @@ from apps.reorganize.tasks import GenerateReorganizeProposal
 from apps.reorganize.test_apply import add, dead_site, icon_entry, move, op
 from apps.reorganize.test_derive import assign, target
 from apps.reorganize.test_generate import FakeModel, answer, digests_in
+from apps.rss_feeds.models import DuplicateFeed
 from apps.statistics.rllm_costs import RLLMCosts
 from apps.team.models import TeamMember
 from apps.team.test_folder_edits import ROOT
@@ -290,6 +294,49 @@ class Test_ReorganizeTeamOwner(ReorganizeTeamMixin, TestCase):
         self.assertEqual(self.subscribed(self.owner)[tides.pk], True)
         self.assertEqual(self.own_folders_of(self.owner), [{"Desk": []}, {"Council": [self.gazette.pk]}])
 
+    def test_a_dead_site_merged_into_a_team_site_since_leaves_that_subscription_and_frees_no_room(self):
+        retired, fresh = self.site("retired"), self.site("fresh")
+        self.own_folders(self.owner, [{"Desk": [self.weather.pk, retired.pk]}])
+        proposal_id = self.proposal_on(
+            self.owner, dead=[dead_site("d1", retired.pk, "unsubscribe")], adds=[add("a1", fresh.pk, "e0")]
+        )
+        # apps/reorganize/test_teams.py: since the proposal, retired has merged into the team's city, so the owner's
+        # Desk names the subscription to city by retired's id, as UserSubscriptionFolders.delete_feed finds it.
+        UserSubscription.objects.filter(user=self.owner, feed=retired).delete()
+        DuplicateFeed.objects.create(
+            duplicate_address=retired.feed_address, duplicate_feed_id=str(retired.pk), feed=self.city
+        )
+
+        with patch.object(Profile, "PRO_FEED_LIMIT", self.team_sites_count()):
+            response = self.reorganize(self.owner, "apply", proposal_id=proposal_id)
+
+        self.assertEqual(response["code"], 1, response)
+        self.assertEqual(self.skips(response), {"a1": SITE_LIMIT})
+        self.assertEqual(response["proposal"]["result"]["unsubscribed"], 0)
+        self.assertEqual(self.subscribed(self.owner).get(self.city.pk), True)
+        self.assertNotIn(fresh.pk, self.subscribed(self.owner))
+
+    def test_a_team_apply_looks_up_each_site_it_unsubscribes_from_as_often_as_one_on_no_team(self):
+        outsider = self.reader("outsider", plan="archive")
+
+        def lookups(user):
+            """How many queries the apply makes for the user's subscription to the one site it unsubscribes from."""
+            dead, fresh = self.site("dead-%s" % user.pk), self.site("fresh-%s" % user.pk)
+            self.own_folders(user, [{"Desk": [dead.pk]}])
+            proposal_id = self.proposal_on(
+                user, dead=[dead_site("d1", dead.pk, "unsubscribe")], adds=[add("a1", fresh.pk, "e0")]
+            )
+            with CaptureQueriesContext(connection) as queries:
+                response = self.reorganize(user, "apply", proposal_id=proposal_id)
+            self.assertEqual((response["code"], response["proposal"]["result"]["unsubscribed"]), (1, 1))
+            lookup = re.compile(r'"reader_usersubscription"\."feed_id" = %s\b' % dead.pk)
+            return sum(1 for query in queries.captured_queries if lookup.search(query["sql"]))
+
+        on_no_team = lookups(outsider)
+
+        self.assertGreater(on_no_team, 0)
+        self.assertEqual(lookups(self.owner), on_no_team)
+
 
 class Test_ReorganizeTeammates(ReorganizeTeamMixin, TestCase):
     def setUp(self):
@@ -345,7 +392,7 @@ class Test_ReorganizeTeammates(ReorganizeTeamMixin, TestCase):
         self.assertEqual((refused["code"], refused["reason"]), (-1, ARCHIVE_REQUIRED))
         self.assertFalse(refused["limits"]["can_apply"])
 
-    def test_runs_are_counted_per_person_and_sites_left_is_the_room_the_team_shares(self):
+    def test_runs_are_counted_per_person(self):
         self.own_folders(self.marta, [{"Desk": [self.nieman.pk, self.gazette.pk]}])
         self.model.design = lambda: answer({"targets": [target("t1", "Desk", continues=["e0"])]})
 
@@ -355,11 +402,28 @@ class Test_ReorganizeTeammates(ReorganizeTeamMixin, TestCase):
             self.propose_ready(self.marta)
 
         self.assertEqual((refused["code"], refused["reason"]), (-1, usage.DAILY_CAP))
-        room = Profile.PRO_FEED_LIMIT - self.team_sites_count()
-        self.assertEqual(
-            [self.status(user)["limits"]["sites_left"] for user in (self.owner, self.marta, self.rosa)],
-            [room] * 3,
+
+    def test_at_the_shared_limit_a_teammate_is_shown_no_room_and_apply_adds_a_site_a_teammate_follows(self):
+        self.own_folders(self.rosa, [{"Reading": [self.nieman.pk]}])
+        self.own_folders(self.marta, [{"Desk": [self.gazette.pk]}])
+        fresh = self.site("fresh")
+        proposal_id = self.proposal_on(
+            self.rosa, adds=[add("a1", self.gazette.pk, "e0"), add("a2", fresh.pk, "e0")]
         )
+
+        # apps/reorganize/test_teams.py: no room for a site the team does not follow yet.
+        with patch.object(Profile, "PRO_FEED_LIMIT", self.team_sites_count()):
+            shown = [
+                self.status(user)["limits"]["sites_left"] for user in (self.owner, self.marta, self.rosa)
+            ]
+            response = self.reorganize(self.rosa, "apply", proposal_id=proposal_id)
+
+        # apps/reorganize/test_teams.py: the review screen predicts nothing for someone on a team
+        # (media/js/newsblur/reader/reader_organizer_ai.js suggest_room), and the apply's result names what it left out.
+        self.assertEqual(shown, [None] * 3)
+        self.assertEqual(response["code"], 1, response)
+        self.assertEqual(self.skips(response), {"a2": SITE_LIMIT})
+        self.assertEqual(self.own_folders_of(self.rosa), [{"Reading": [self.nieman.pk, self.gazette.pk]}])
 
     def test_a_teammates_apply_adds_suggested_sites_only_while_the_team_has_room(self):
         self.own_folders(self.rosa, [{"Reading": [self.nieman.pk]}])

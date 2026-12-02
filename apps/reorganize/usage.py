@@ -34,7 +34,6 @@ from apps.reorganize.apply import NOT_FOUND
 from apps.reorganize.generate import NO_API_KEY, NOTHING_TO_ORGANIZE
 from apps.reorganize.models import FAILED, WORKING, MReorganizeProposal
 from apps.team.models import team_scope
-from apps.team.sites import TeamSites
 
 MONTHLY_RUNS = 1
 DAILY_RUNS = 10
@@ -111,10 +110,10 @@ def limits(user):
     Returns {"can_apply": whether the user may apply a proposal, "period": MONTH or ROLLING_DAY,
     "limit": runs allowed in it, "remaining": runs left in it, "next_date", "running": whether a run
     is working, "sites_left": how many more active sites the user's plan has room for, which caps the
-    suggested sites an apply adds, or None for no limit}. The period is ROLLING_DAY with Premium
-    Archive or Pro, and MONTH without unless the 24 hours are used up and the month is not. For
-    MONTH, next_date is when the month resets. For ROLLING_DAY it is when the next run counted now
-    stops counting, or None if no run counts.
+    suggested sites an apply adds, or None for no limit or on a team (sites_left)}. The period is
+    ROLLING_DAY with Premium Archive or Pro, and MONTH without unless the 24 hours are used up and
+    the month is not. For MONTH, next_date is when the month resets. For ROLLING_DAY it is when the
+    next run counted now stops counting, or None if no run counts.
     """
     now = clock()
     _fail_stale_runs(user.pk, now)
@@ -128,11 +127,13 @@ def limits(user):
 
 def sites_left(user):
     """How many more active sites `user`'s plan has room for, or None when it has no limit. The
-    limit is the one add_feed_ids() in apps/reader/subscription_batch.py enforces: for someone on an
-    active team, the room left in the sites everyone on the team shares (apps/team/sites.py)."""
-    scope = team_scope(user)
-    if scope:
-        return max(0, TeamSites(scope.team_id).room_for([]).room)
+    limit is the one add_feed_ids() in apps/reader/subscription_batch.py enforces. None too for
+    someone on an active team: the room the team shares depends on which sites teammates follow, a
+    suggested one that a teammate follows taking none and a muted one that a teammate still follows
+    freeing none, so only an apply counts it (apps/reorganize/apply.py _refused_adds) and its result
+    names each suggested site it leaves out."""
+    if team_scope(user):
+        return None
     limit = user.profile.add_feed_limit
     if not limit:
         return None

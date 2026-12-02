@@ -4549,7 +4549,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     },
 
     // How many more sites the reader's plan has room for once this apply has run, or null for no
-    // limit: the room the limits say there is now (sites_left in apps/reorganize/usage.py), and one
+    // limit and for a reader on a team, whose shared room only the apply counts (sites_left in
+    // apps/reorganize/usage.py is null for them): the room the limits say there is now, and one
     // more for each site that is still active and that the apply mutes or unsubscribes from, which
     // is how apps/reorganize/apply.py counts it. Null too for a reader who can't apply: the plan
     // that lets them apply has a limit of its own, so their current one is beside the point.

@@ -356,6 +356,52 @@ class Test_TeamFolderAutoMarkRead(TeamFolderCallersMixin, TestCase):
         )
         self.assertEqual([story["story_title"] for story in unread["stories"]], ["Older city story"])
 
+    def test_a_team_titled_news_desk_never_takes_the_setting_of_an_own_folder_named_news(self):
+        renamed = self.client_for(self.owner).post(
+            "/team/rename", {"team_id": self.team.pk, "name": "News - Desk"}
+        )
+        self.assertEqual(json.decode(renamed.content)["code"], 1, renamed.content)
+        rain = self.site("rain")
+        self.own_folders(self.owner, [{"Desk": [self.weather.pk]}, {"News": [rain.pk]}])
+        # apps/team/test_folder_callers.py: a setting on another team folder, so the folders a recount reads hold
+        # the team's (apps/reader/folders.py RecountFolders).
+        self.team_folder("Archive")
+        archived = self.reader_post(
+            self.owner,
+            "save_folder_auto_mark_read",
+            folder_title="News - Desk - Archive",
+            auto_mark_read_days=30,
+        )
+        self.assertEqual(archived["code"], 1)
+        UserSubscription.objects.filter(user=self.owner).update(needs_unread_recalc=False)
+
+        saved = self.reader_post(
+            self.owner, "save_folder_auto_mark_read", folder_title="News", auto_mark_read_days=1
+        )
+
+        self.assertEqual(saved["code"], 1)
+        self.assertEqual(
+            {feed.feed_title: self.sub(self.owner, feed).needs_unread_recalc for feed in (rain, self.city)},
+            {"rain": True, "city": False},
+        )
+        self.assertEqual(self.sub(self.owner, rain).get_effective_auto_mark_read_days(), (1, "folder:News"))
+        # apps/team/test_folder_callers.py: city in the team's City Hall and harbor in its top level folder have no
+        # folder setting, as weather in the owner's Desk has none.
+        no_setting = self.sub(self.owner, self.weather).get_effective_auto_mark_read_days()
+        self.assertEqual(
+            [
+                self.sub(self.owner, feed).get_effective_auto_mark_read_days()
+                for feed in (self.city, self.harbor)
+            ],
+            [no_setting, no_setting],
+        )
+        self.story(self.city, "Older city story", days_ago=2)
+        self.story(rain, "Older rain story", days_ago=2)
+        unread = self.reader_get(
+            self.owner, "river_stories", feeds=[self.city.pk, rain.pk], read_filter="unread"
+        )
+        self.assertEqual([story["story_title"] for story in unread["stories"]], ["Older city story"])
+
 
 class Test_TeamFolderSources(TeamFolderCallersMixin, TestCase):
     def setUp(self):
