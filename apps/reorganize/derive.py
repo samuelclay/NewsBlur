@@ -80,8 +80,9 @@ def build_proposal(
     dead_sites = _dead_sites(dead, sites)
     new_folders, ops = _folder_ops(resolved, paths)
     merges = [entry for entry in ops if entry["type"] == "merge"]
-    moves = _site_moves(filed, placements, merges, tree, paths)
-    folder_removals = _dropped_folder_removals(placements, moves, _dropped_folders(resolved, paths, locks))
+    dropped = _dropped_folders(resolved, paths, locks)
+    moves = _site_moves(filed, placements, merges, tree, paths, dropped)
+    folder_removals = _dropped_folder_removals(placements, moves, dropped)
     removals = _copy_removals(placements, moves + folder_removals, set(kept_at_top_level))
     if not (resolved or filed or dead_sites or removals):
         return {"folders": {}, "ops": [], "moves": [], "dead": [], "adds": []}
@@ -393,12 +394,15 @@ def _folder_ops(resolved, paths):
     return new_folders, creates + renames + nests + merges
 
 
-def _site_moves(filed, placements, merges, tree, paths):
+def _site_moves(filed, placements, merges, tree, paths, dropped):
     """A move for each filed site not yet in its destination, then the moves that empty merged folders.
 
-    A filed site leaves its first open folder, and leaves the top level only when it is in no open
-    folder, so a site in a folder and at the top level moves its folder copy and _copy_removals()
-    takes the top-level one."""
+    A filed site leaves its first open folder in `dropped`, the folders the design drops, or else its
+    first open folder, and leaves the top level only when it is in no open folder. So a site in a
+    folder the design drops and one it keeps moves its dropped copy and keeps the other, as a site in
+    two kept folders keeps the copy that does not move, and a site in a folder and at the top level
+    moves its folder copy and _copy_removals() takes the top-level one. Its copies in other dropped
+    folders are _dropped_folder_removals()'s."""
     moves = []
     for feed_id, (destination, reason) in filed.items():
         homes = placements[feed_id]
@@ -408,7 +412,7 @@ def _site_moves(filed, placements, merges, tree, paths):
         open_folders = [key for key in open_homes if key != ROOT_KEY]
         # A site only in "keep" folders leaves its first one, which apply_plan offers as a copy.
         if open_homes:
-            source = (open_folders or open_homes)[0]
+            source = ([key for key in open_folders if key in dropped] or open_folders or open_homes)[0]
         else:
             source = next(key for key, lock in homes if lock == "keep")
         moves.append({"feed_id": feed_id, "from": source, "to": destination, "reason": reason})

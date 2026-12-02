@@ -1830,6 +1830,44 @@ class Test_DroppedFolderCopies(ViewsTestCase):
         # Its top-level copy goes too, and both removals name Blogs / People, not the Tech that goes.
         self.assertEqual(copy_removals(original), [(self.simon, "root", "e2"), (self.simon, "e0", "e2")])
 
+    def file_into_a_third_folder(self, kept_first):
+        """Propose filing Simon's blog, in Tech and in Blogs / People, into the new Handsets folder,
+        with Blogs / People before Tech in the tree or after it, apply it, and check that the move
+        takes the Tech copy, so the site ends in Blogs / People and Handsets and Tech goes."""
+        tech = {"Tech": [self.gadgets, self.phones, self.laptops, self.simon]}
+        blogs = {"Blogs": [{"People": [self.notes, self.simon]}]}
+        self.set_tree([blogs, tech] if kept_first else [tech, blogs])
+        blogs_key, people_key, tech_key = ("e0", "e1", "e2") if kept_first else ("e1", "e2", "e0")
+        self.targets = [
+            target("t1", "Blogs", continues=[blogs_key]),
+            target("t2", "People", parent="t1", continues=[people_key]),
+            target("t3", "Handsets"),
+        ]
+        self.assignments = [
+            assign(feed_id, "t3") for feed_id in (self.gadgets, self.phones, self.laptops, self.simon)
+        ]
+
+        original = self.propose_ready()
+
+        simon_moves = [
+            (entry["from"], entry["to"], entry.get("removes_copy", False))
+            for entry in original["proposal"]["moves"]
+            if entry["feed_id"] == self.simon
+        ]
+        self.assertEqual(simon_moves, [(tech_key, "n0", False)])
+        self.assertIn(
+            ("remove", tech_key), [(entry["type"], entry["folder"]) for entry in original["proposal"]["ops"]]
+        )
+        self.assertEqual(self.post("apply", proposal_id=original["id"])["code"], 1)
+        self.assertEqual(top_folders(self.tree()), ["Blogs", "Handsets"])
+        self.assertEqual(homes(self.tree(), self.simon), [["Blogs", "People"], ["Handsets"]])
+
+    def test_a_site_filed_elsewhere_leaves_the_dropped_folder_though_the_kept_one_comes_first(self):
+        self.file_into_a_third_folder(kept_first=True)
+
+    def test_a_site_filed_elsewhere_leaves_the_dropped_folder_when_it_comes_first(self):
+        self.file_into_a_third_folder(kept_first=False)
+
     def test_a_site_in_two_folders_the_design_keeps_stays_in_both(self):
         self.targets.append(target("t4", "Tech", continues=["e0"]))
 
