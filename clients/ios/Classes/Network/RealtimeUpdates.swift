@@ -162,6 +162,10 @@ struct RealtimeStoryList: Equatable {
     /// The oldest-first list has loaded its last page, so a new story belongs at its end rather than in a page
     /// that hasn't loaded yet.
     let loadedLastPage: Bool
+    /// A list in relevance order: its snapshot, which places each new story in its group (RelevanceOrder.swift), and
+    /// the sites its pages name. nil for any other order.
+    var relevanceSnapshot: String? = nil
+    var relevanceFeeds: [String] = []
 }
 
 /// Decides which stories that arrived over the socket join the open list.
@@ -188,6 +192,8 @@ enum RealtimeNewStories {
                             knownHashes: Set<String>, listedTimestamps: [TimeInterval], now: Date) -> Bool {
         guard list.feedIds.contains(feedId), !knownHashes.contains(storyHash),
               timestamp <= now.timeIntervalSince1970 + futureTolerance else { return false }
+        // The server says where a new story goes in a list in relevance order, not its date.
+        if list.relevanceSnapshot != nil { return true }
         if list.oldestFirst {
             // Until the last page loads, pagination brings the story in at the right place.
             return list.loadedLastPage
@@ -235,10 +241,23 @@ enum RealtimeNewStories {
     /// classifiers hide (score below 0), even in a list showing every story or hidden ones; in Focus it needs a
     /// Focus score. Hidden stories still appear when the list loads.
     static func isOffered(_ story: [String: Any], list: RealtimeStoryList) -> Bool {
+        // A list in relevance order hides nothing by training, so it is offered every new story (reader.js
+        // realtime_offered_new_stories).
+        if list.relevanceSnapshot != nil { return true }
         let intelligence = story["intelligence"] as? [AnyHashable: Any] ?? [:]
         let score = NewsBlurAppDelegate.computeStoryScore(intelligence)
         guard score >= 0 else { return false }
         return boolValue(story["sticky"]) || score >= max(list.intelligence, 0)
+    }
+
+    /// What a fetch of announced stories asks /reader/river_stories for: the hashes, hidden stories included, and in a
+    /// list in relevance order also its snapshot and sites (RelevanceOrder.swift arrivalParameters).
+    static func fetchParameters(hashes: [String], list: RealtimeStoryList) -> [String: Any] {
+        var parameters: [String: Any] = ["h": hashes, "include_hidden": "true"]
+        if let snapshot = list.relevanceSnapshot {
+            parameters.merge(RelevanceRules.arrivalParameters(snapshot: snapshot, feeds: list.relevanceFeeds)) { kept, _ in kept }
+        }
+        return parameters
     }
 
     static func feedId(of story: [String: Any]) -> String {
@@ -1006,13 +1025,22 @@ struct RealtimeNewStoryBuffer {
         let order = collection.activeOrder ?? "newest"
         let readFilter = collection.activeReadFilter ?? "unread"
         let feedKey = collection.isRiverView ? "folder:\(collection.activeFolder ?? "")" : "feed:\(collection.activeFeedIdStr ?? "")"
-        return RealtimeStoryList(key: "\(feedKey)|\(order)|\(readFilter)|\(appDelegate.selectedIntelligence)|\(collection.showHiddenStories)",
+        var key = "\(feedKey)|\(order)|\(readFilter)|\(appDelegate.selectedIntelligence)|\(collection.showHiddenStories)"
+        // RealtimeUpdates.swift: a list in relevance order fetches its new stories with its snapshot, naming the sites its
+        // pages name (FeedDetailObjCViewController.m riverRequestURLForPage:), and a new snapshot is a new list.
+        let snapshot = RelevanceList.shared.snapshot(collection)
+        if let snapshot { key += "|\(snapshot)" }
+        let relevanceFeeds = snapshot != nil && collection.isRiverView ?
+            (collection.activeFolderFeeds ?? []).prefix(800).map { "\($0)" } : []
+        return RealtimeStoryList(key: key,
                                  feedIds: feedIds,
                                  oldestFirst: order == "oldest",
                                  unreadOnly: readFilter == "unread",
                                  intelligence: appDelegate.selectedIntelligence,
                                  showHiddenStories: collection.showHiddenStories,
-                                 loadedLastPage: feedDetail.pageFinished)
+                                 loadedLastPage: feedDetail.pageFinished,
+                                 relevanceSnapshot: snapshot,
+                                 relevanceFeeds: relevanceFeeds)
     }
 
     /// The sites Infrequent Site Stories holds, and marks read (apps/rss_feeds/models.py low_volume_feeds): those
@@ -1108,7 +1136,7 @@ struct RealtimeNewStoryBuffer {
         // apps/reader/views.py load_river_stories__redis reads at most 100 hashes.
         let hashes = newStories.takePending(limit: StoryScoreRefresher.batchSize)
         let generation = newStoryFetchGeneration
-        let parameters: [String: Any] = ["h": hashes, "include_hidden": "true"]
+        let parameters = RealtimeNewStories.fetchParameters(hashes: hashes, list: list)
         appDelegate.get("\(host)/reader/river_stories", parameters: parameters, success: { [weak self] _, response in
             MainActor.assumeIsolated {
                 guard let self, generation == self.newStoryFetchGeneration,
@@ -1131,7 +1159,19 @@ struct RealtimeNewStoryBuffer {
             return
         }
         let listedHashes = Set((collection.activeFeedStories ?? []).compactMap { ($0 as? [String: Any])?["story_hash"] as? String })
-        let kept = newStories.addFetched(results["stories"] as? [[String: Any]] ?? [],
+        var fetched = results["stories"] as? [[String: Any]] ?? []
+        if let snapshot = list.relevanceSnapshot {
+            // RealtimeUpdates.swift: in relevance order the answer's counts hold the new stories, and only those ranked
+            // above where the list's paging has reached wait for the pill; paging brings the rest. A refusal for an out of
+            // date order places none and says so above the list (RelevanceOrder.swift takeArrivals).
+            var answer = results
+            #if targetEnvironment(simulator)
+            answer = RelevanceFixtureRequests.arrivalAnswer(answer)
+            #endif
+            fetched = RelevanceList.shared.takeArrivals(answer, snapshot: snapshot, held: listedHashes) ?? []
+            appDelegate?.feedDetailViewController?.reload()
+        }
+        let kept = newStories.addFetched(fetched,
                                          userProfiles: results["user_profiles"] as? [Any] ?? [], list: list,
                                          listedHashes: listedHashes, requested: requested)
         Self.log("fetched \((results["stories"] as? [Any])?.count ?? 0) new stories, \(kept) belong in the list")
@@ -1170,6 +1210,10 @@ struct RealtimeNewStoryBuffer {
               let feedDetail = appDelegate.feedDetailViewController, let list = openStoryList(),
               list.key == newStoryListKey, !newStories.isEmpty else {
             clearNewStories()
+            return
+        }
+        if list.relevanceSnapshot != nil {
+            insertPlaced(list: list, into: feedDetail)
             return
         }
         guard newStories.needsNewestPage(list: list) else {
@@ -1217,6 +1261,33 @@ struct RealtimeNewStoryBuffer {
         })
     }
 
+    /// RealtimeUpdates.swift: the pill was tapped on a list in relevance order. Each fetched new story, all ranked above
+    /// where the list's paging had reached, joins the list once at the top of its group (RelevanceOrder.swift
+    /// insertArrivals), nothing listed moves, and the first of them is brought into view; the list never opens afresh.
+    /// Stories only counted stay counted for the next tap, the next of them fetched with the snapshot
+    /// (reader.js insert_relevance_new_stories).
+    private func insertPlaced(list: RealtimeStoryList, into feedDetail: FeedDetailViewController) {
+        let stories = newStories.stories
+        let profiles = newStories.userProfiles
+        newStories.remove(Set(stories.compactMap { $0["story_hash"] as? String }))
+        fetchRefilledStories()
+        showNewStoriesPill(list: list)
+        guard !stories.isEmpty else { return }
+        var openStoryHash: String?
+        feedDetail.presentNewStories(atBottom: false, inPlace: true, insert: { [weak self] in
+            guard let self, let appDelegate = self.appDelegate, let collection = appDelegate.storiesCollection,
+                  self.openStoryList()?.key == list.key else { return nil }
+            openStoryHash = appDelegate.storyPagesViewController?.currentPage?.activeStoryId
+            let added = RelevanceList.shared.insertArrivals(stories, collection: collection)
+            guard !added.isEmpty else { return nil }
+            if !profiles.isEmpty { collection.addFeedUserProfiles(profiles) }
+            return added.map { ($0, Int(collection.location(ofStoryId: $0))) }.filter { $0.1 >= 0 }
+                .sorted { $0.1 < $1.1 }.map(\.0)
+        }, reload: { [weak self] in
+            self?.redrawAfterInsert(openStoryHash: openStoryHash)
+        })
+    }
+
     /// Pins stories at the top of a newest-first list, or the end of an oldest-first one, sliding them in.
     private func insertPinned(_ stories: [[String: Any]], profiles: [Any], list: RealtimeStoryList,
                               into feedDetail: FeedDetailViewController) {
@@ -1239,15 +1310,20 @@ struct RealtimeNewStoryBuffer {
             }
             return locations.sorted { $0.1 < $1.1 }.map(\.0)
         }, reload: { [weak self] in
-            guard let appDelegate = self?.appDelegate, let collection = appDelegate.storiesCollection,
-                  let feedDetail = appDelegate.feedDetailViewController else { return }
-            feedDetail.reloadImmediately()
-            if let openStoryHash {
-                let location = collection.location(ofStoryId: openStoryHash)
-                if location >= 0 { appDelegate.storyPagesViewController.preserveCurrentPage(atLocation: location) }
-            }
-            appDelegate.storyPagesViewController.setNextPreviousButtons()
+            self?.redrawAfterInsert(openStoryHash: openStoryHash)
         })
+    }
+
+    /// Redraws the list after new stories joined it, keeping the story open in the story pages where it is.
+    private func redrawAfterInsert(openStoryHash: String?) {
+        guard let appDelegate, let collection = appDelegate.storiesCollection,
+              let feedDetail = appDelegate.feedDetailViewController else { return }
+        feedDetail.reloadImmediately()
+        if let openStoryHash {
+            let location = collection.location(ofStoryId: openStoryHash)
+            if location >= 0 { appDelegate.storyPagesViewController.preserveCurrentPage(atLocation: location) }
+        }
+        appDelegate.storyPagesViewController.setNextPreviousButtons()
     }
 
     /// Stories held for the pill, fetched, waiting to be fetched or only counted.

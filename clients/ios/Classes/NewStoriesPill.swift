@@ -689,18 +689,21 @@ extension FeedDetailViewController {
 
     /// Put the stories the pill was holding into the list and slide them into place: from above the top of a
     /// newest-first list, pushing the rows below them down, or rising into place at the end of an oldest-first one.
-    /// `insert` adds them to StoriesCollection and returns the hashes the list shows, in list order, or nil when it
-    /// added nothing; `reload` redraws the list. RealtimeUpdates.swift supplies both.
-    func presentNewStories(atBottom: Bool, insert: @escaping () -> [String]?, reload: @escaping () -> Void) {
+    /// `inPlace` is a list in relevance order, whose new stories each join their group wherever it is: they rise into
+    /// place, and the titles list brings the first of them into view. `insert` adds them to StoriesCollection and
+    /// returns the hashes the list shows, in list order, or nil when it added nothing; `reload` redraws the list.
+    /// RealtimeUpdates.swift supplies both.
+    func presentNewStories(atBottom: Bool, inPlace: Bool = false, insert: @escaping () -> [String]?,
+                           reload: @escaping () -> Void) {
         newStoriesTableArrival?.finish(cancelled: true)
         guard isViewLoaded, !isDashboard else {
             if insert() != nil { reload() }
             return
         }
         if isLegacyTable {
-            presentNewStoriesInTable(atBottom: atBottom, insert: insert, reload: reload)
+            presentNewStoriesInTable(atBottom: atBottom, inPlace: inPlace, insert: insert, reload: reload)
         } else {
-            presentNewStoriesInCards(atBottom: atBottom, insert: insert, reload: reload)
+            presentNewStoriesInCards(atBottom: atBottom, inPlace: inPlace, insert: insert, reload: reload)
         }
     }
 
@@ -709,10 +712,14 @@ extension FeedDetailViewController {
         newStoriesTableArrival?.finish(cancelled: true)
     }
 
-    private func presentNewStoriesInTable(atBottom: Bool, insert: @escaping () -> [String]?,
+    private func presentNewStoriesInTable(atBottom: Bool, inPlace: Bool, insert: @escaping () -> [String]?,
                                           reload: @escaping () -> Void) {
         guard let table = storyTitlesTable, table.window != nil, !table.isHidden else {
             if insert() != nil { reload() }
+            return
+        }
+        guard !inPlace else {
+            insertNewStoriesInTable(table, atBottom: atBottom, inPlace: true, insert: insert, reload: reload)
             return
         }
         let reduceMotion = ReaderMotion.reduceMotion
@@ -720,13 +727,13 @@ extension FeedDetailViewController {
         // NewStoriesPill.swift brings a newest-first list to its top before the stories go in, so the reader sees
         // them arrive. Scrolling up never passes a story, so mark-read-on-scroll leaves the list alone.
         guard !atBottom, table.contentOffset.y > top + 1 else {
-            insertNewStoriesInTable(table, atBottom: atBottom, insert: insert, reload: reload)
+            insertNewStoriesInTable(table, atBottom: atBottom, inPlace: false, insert: insert, reload: reload)
             return
         }
         if reduceMotion {
             newStoriesListScrollsItself()
             table.contentOffset = CGPoint(x: table.contentOffset.x, y: top)
-            insertNewStoriesInTable(table, atBottom: atBottom, insert: insert, reload: reload)
+            insertNewStoriesInTable(table, atBottom: atBottom, inPlace: false, insert: insert, reload: reload)
             return
         }
         let scroll = NewStoriesTableArrival(scrollingTable: table, to: top)
@@ -735,21 +742,21 @@ extension FeedDetailViewController {
             guard let self, self.newStoriesTableArrival === scroll else { return }
             self.newStoriesTableArrival = nil
             if finished, let table {
-                self.insertNewStoriesInTable(table, atBottom: atBottom, insert: insert, reload: reload)
+                self.insertNewStoriesInTable(table, atBottom: atBottom, inPlace: false, insert: insert, reload: reload)
             } else if insert() != nil {
                 reload()
             }
         }
     }
 
-    private func insertNewStoriesInTable(_ table: UITableView, atBottom: Bool, insert: () -> [String]?,
+    private func insertNewStoriesInTable(_ table: UITableView, atBottom: Bool, inPlace: Bool, insert: () -> [String]?,
                                          reload: () -> Void) {
         let reduceMotion = ReaderMotion.reduceMotion
         let oldOffset = table.contentOffset.y
         // NewStoriesPill.swift keeps a picture of the rows on screen: those pushed off the bottom of a newest-first
         // list no longer have cells, but must still slide down and away. It's taken after the screen catches up, as
         // tapping the inline row has just removed that row.
-        let snapshot = atBottom || reduceMotion ? nil : table.snapshotView(afterScreenUpdates: true)
+        let snapshot = atBottom || inPlace || reduceMotion ? nil : table.snapshotView(afterScreenUpdates: true)
         guard let hashes = insert() else { return }
         // NewStoriesPill.swift slides these rows itself, so ReaderMotion.swift's entrance must not also lift them.
         let session = ReaderMotion.session(self)
@@ -776,7 +783,7 @@ extension FeedDetailViewController {
         let visibleBottom = oldOffset + table.bounds.height - inset.bottom
         let motion: NewStoriesTableArrival.Motion
         var target = oldOffset
-        if atBottom {
+        if atBottom || inPlace {
             motion = reduceMotion ? .fade : .rise
             // NewStoriesPill.swift scrolls only when the first new row isn't already wholly on screen.
             if first.minY < visibleTop || first.minY + first.height > visibleBottom {
@@ -793,18 +800,24 @@ extension FeedDetailViewController {
             arrival.addLeavingRows(snapshot, oldOffset: oldOffset)
         }
         newStoriesTableArrival = arrival
+        // FeedDetailObjCViewController.m checkScroll: a list in relevance order moving itself to a new story placed in
+        // its group passes stories the reader hasn't read, and they stay unread.
+        if inPlace { holdsScrollMarkRead = true }
         arrival.start { [weak self, weak arrival] _ in
-            if let self, self.newStoriesTableArrival === arrival { self.newStoriesTableArrival = nil }
+            guard let self else { return }
+            if inPlace { self.holdsScrollMarkRead = false }
+            if self.newStoriesTableArrival === arrival { self.newStoriesTableArrival = nil }
         }
     }
 
-    private func presentNewStoriesInCards(atBottom: Bool, insert: @escaping () -> [String]?,
+    private func presentNewStoriesInCards(atBottom: Bool, inPlace: Bool, insert: @escaping () -> [String]?,
                                           reload: @escaping () -> Void) {
         let reduceMotion = ReaderMotion.reduceMotion
         let scrollView = gridScrollView
-        // NewStoriesPill.swift brings a newest-first list to its top first, so the reader sees the stories arrive.
+        // NewStoriesPill.swift brings a newest-first list to its top first, so the reader sees the stories arrive. A list
+        // in relevance order stays where the reader is: its new cards rise into their groups.
         var scrollsToTop = false
-        if !atBottom, let scrollView {
+        if !atBottom, !inPlace, let scrollView {
             let top = -scrollView.adjustedContentInset.top
             if scrollView.contentOffset.y > top + 1 {
                 scrollsToTop = !reduceMotion
@@ -817,7 +830,7 @@ extension FeedDetailViewController {
             let session = self.storyCache.motionSession
             hashes.forEach { session.markArriving($0) }
             // An oldest-first list scrolls down to its new end first; the cards rise once they're in view.
-            let scrollsToBottom = atBottom && scrollView != nil
+            let scrollsToBottom = atBottom && !inPlace && scrollView != nil
             let start = CACurrentMediaTime() + (scrollsToBottom && !reduceMotion ? NewStoriesArrivalTiming.scrollDuration : 0)
             let cache = self.storyCache
             let arrivals = cache.newStoryArrivals
@@ -826,7 +839,7 @@ extension FeedDetailViewController {
             let rowHeight: CGFloat = cache.isGrid ? cache.settings.gridHeight + 20 : 90
             let columns = cache.isGrid ? max(cache.settings.gridColumns, 1) : 1
             let onScreen = max(1, Int(ceil((scrollView?.bounds.height ?? 800) / rowHeight)) * columns)
-            let total = arrivals.plan(hashes: hashes, atBottom: atBottom, start: start, reduceMotion: reduceMotion,
+            let total = arrivals.plan(hashes: hashes, atBottom: atBottom || inPlace, start: start, reduceMotion: reduceMotion,
                                       onScreen: onScreen)
             if let cascade = arrivals.cascade {
                 // A lazy grid stops drawing the cards pushed off the bottom, so a one-card-per-row grid covers its

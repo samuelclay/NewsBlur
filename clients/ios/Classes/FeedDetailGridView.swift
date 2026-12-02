@@ -127,11 +127,17 @@ struct FeedDetailGridView: View {
 
     @ViewBuilder
     func makeCardLayout(reader: GeometryProxy) -> some View {
-        // FeedDetailGridView.swift puts the team's banner above a team folder's or site's cards, scrolling with them.
-        // Any other list keeps its layout exactly as it was.
-        if let banner = cache.teamBanner {
+        // FeedDetailGridView.swift puts the team's banner above a team folder's or site's cards, scrolling with them,
+        // and after it a list in relevance order's first run card (RelevanceViews.swift). Any other list keeps its layout
+        // exactly as it was.
+        if cache.teamBanner != nil || cache.relevanceIntro != nil {
             VStack(spacing: cache.isGrid ? 16 : 0) {
-                TeamBannerCard(banner: banner)
+                if let banner = cache.teamBanner {
+                    TeamBannerCard(banner: banner)
+                }
+                if let intro = cache.relevanceIntro, let controller = NewsBlurAppDelegate.shared?.feedDetailViewController {
+                    RelevanceIntroActions.view(intro, controller: controller)
+                }
                 makeCards(reader: reader)
             }
         } else {

@@ -53,6 +53,67 @@ struct RelevanceHeaderPlan: Equatable {
     var trailing: [RelevanceGroupHeader] = []
 }
 
+/// What sits above the first group of a list in relevance order (relevance_order.js intro,
+/// relevance_groups_view.js draw_intro): the first run card until the person dismisses it, and a line under it.
+struct RelevanceIntro: Equatable {
+    enum Card: Equatable {
+        /// What Relevance does, with "What it has learned".
+        case first
+        /// Every story is Neutral and nothing is still ranking, with "How it learns".
+        case nothing
+    }
+
+    enum Line: Equatable {
+        /// The card is dismissed and there is still nothing to go on: a quiet line says so.
+        case nothing
+        /// The server refused a page or a new story's place because the list's order is out of date: Refresh.
+        case stale
+    }
+
+    let card: Card?
+    let line: Line?
+
+    var cardText: String? {
+        switch card {
+        case .first?:
+            return NBLocalization.text("Relevance puts the stories you're most likely to want at the top. It learns from what you read, save, share and train, and from More like this and Less like this.")
+        case .nothing?:
+            return NBLocalization.text("Nothing to go on yet, so every story is Neutral for now. Press More like this or Less like this on a few stories and they'll start to sort.")
+        case nil:
+            return nil
+        }
+    }
+
+    var linkTitle: String? {
+        switch card {
+        case .first?: return NBLocalization.text("What it has learned")
+        case .nothing?: return NBLocalization.text("How it learns")
+        case nil: return nil
+        }
+    }
+
+    var lineText: String? {
+        switch line {
+        case .nothing?: return NBLocalization.text("Nothing to go on yet, so every story is Neutral for now.")
+        case .stale?: return NBLocalization.text("New stories arrived after this order was made.")
+        case nil: return nil
+        }
+    }
+
+    /// The line's button: Refresh, which opens the list afresh in a new order, for an out of date order only.
+    var lineAction: String? { line == .stale ? NBLocalization.text("Refresh") : nil }
+}
+
+/// Where a new story fetched by hash with the list's snapshot goes (relevance_order.js arrival_places).
+enum RelevanceArrivalPlace: Equatable {
+    /// Its place is above where paging has reached: it waits for the pill, which puts it there.
+    case insert
+    /// Its place is below: paging brings it.
+    case page
+    /// The list holds it already, or the server gave it no place (it isn't of this list).
+    case none
+}
+
 /// Where a story a press moved goes in the open list (relevance_order.js move_places).
 enum RelevanceMovePlace: Equatable {
     /// Loaded, and its new place is above where paging has got to: the row goes there.
@@ -86,6 +147,12 @@ enum RelevanceMovePlace: Equatable {
     var ranking = 0
     var unranked = 0
     var ranked = false
+    /// The newest story date, in seconds, the snapshot holds (relevance_newest), raised by each new story placed in it;
+    /// nil until the server says (relevance_order.js take_newest).
+    var newest: Int?
+    /// The server refused a page or a new story's place because the snapshot is out of date: the list says so above its
+    /// first group and offers Refresh.
+    var stale = false
 
     init(key: String, collapsed: Set<Int> = []) {
         self.key = key
@@ -154,14 +221,24 @@ enum RelevanceRules {
         return open.isEmpty ? "none" : open.map(String.init).joined(separator: ",")
     }
 
+    /// The server's reason when it refused a list's page or its new stories' places (apps/relevance/order.py respond:
+    /// code -1 with relevance_reason, an expired snapshot or a bad cursor), or nil (relevance_order.js refusal).
+    static func refusal(_ answer: [String: Any]) -> String? {
+        guard TeamReadStatus.intValue(answer["code"]).map({ $0 < 0 }) == true else { return nil }
+        return answer["relevance_reason"] as? String
+    }
+
     /// What a page's answer leaves the list with. Served in relevance order it carries the snapshot, the next page's
-    /// cursor (null at the end) and the counts. A refused page (an expired snapshot or a bad cursor) ends the list.
+    /// cursor (null at the end), the counts and the newest story date. A refused page (an expired snapshot or a bad
+    /// cursor) ends the list where it is, and the list says above its first group that its order is out of date, as a
+    /// refused new story does: one behaviour for both refusals.
     @discardableResult
     static func takeAnswer(_ state: RelevanceListState, _ answer: [String: Any]) -> Bool {
-        if let reason = answer["relevance_reason"] as? String, TeamReadStatus.intValue(answer["code"]).map({ $0 < 0 }) == true {
+        if let reason = refusal(answer) {
             state.refused = reason
             state.done = true
             state.served = true
+            state.stale = true
             return true
         }
         state.served = answer["order"] as? String == relevance
@@ -171,15 +248,118 @@ enum RelevanceRules {
             state.cursor = answer["relevance_cursor"] as? String
             state.done = state.cursor == nil
         }
+        takeTotals(state, answer)
+        if answer.keys.contains("relevance_ranking") { state.ranking = TeamReadStatus.intValue(answer["relevance_ranking"]) ?? 0 }
+        if answer.keys.contains("relevance_unranked") { state.unranked = TeamReadStatus.intValue(answer["relevance_unranked"]) ?? 0 }
+        return true
+    }
+
+    /// The list's totals an answer carries: each group's count and the bottom group's hidden count at the snapshot, and
+    /// the newest story date the snapshot holds, which only ever rises.
+    private static func takeTotals(_ state: RelevanceListState, _ answer: [String: Any]) {
         if let counts = answer["relevance_counts"] as? [String: Any] {
             state.counts = Dictionary(uniqueKeysWithValues: counts.compactMap { key, value in
                 Int(key).flatMap { tier in TeamReadStatus.intValue(value).map { (tier, $0) } }
             })
         }
         if answer.keys.contains("relevance_hidden") { state.hidden = TeamReadStatus.intValue(answer["relevance_hidden"]) ?? 0 }
-        if answer.keys.contains("relevance_ranking") { state.ranking = TeamReadStatus.intValue(answer["relevance_ranking"]) ?? 0 }
-        if answer.keys.contains("relevance_unranked") { state.unranked = TeamReadStatus.intValue(answer["relevance_unranked"]) ?? 0 }
+        if let newest = answer["relevance_newest"] as? NSNumber { raiseNewest(state, newest.intValue) }
+    }
+
+    private static func raiseNewest(_ state: RelevanceListState, _ timestamp: Int?) {
+        guard let timestamp else { return }
+        if state.newest.map({ timestamp > $0 }) ?? true { state.newest = timestamp }
+    }
+
+    // MARK: - Above the list
+
+    /// The first run card and the line under it (relevance_order.js intro). With nothing to go on yet (every unread
+    /// story Neutral, none still ranking or left unranked) the card says so and links "How it learns"; otherwise it says
+    /// what Relevance does and links "What it has learned". Dismissed, it gives way to a quiet line while there is still
+    /// nothing to go on. An out of date order's line, with Refresh, comes before any other. nil when there is nothing
+    /// to show. Ranking in the background is said by RelevanceToast (RelevancePress.swift), as piece 7 built it.
+    static func intro(_ state: RelevanceListState, _ stories: [[AnyHashable: Any]], dismissed: Bool) -> RelevanceIntro? {
+        let tallied = counts(state, stories).counts
+        let total = tiers.reduce(0) { $0 + (tallied[$1] ?? 0) }
+        let nothing = total > 0 && total == (tallied[0] ?? 0) && state.ranking == 0 && state.unranked == 0
+        let card: RelevanceIntro.Card? = dismissed ? nil : (nothing ? .nothing : .first)
+        let line: RelevanceIntro.Line? = state.stale ? .stale : (nothing && dismissed ? .nothing : nil)
+        guard card != nil || line != nil else { return nil }
+        return RelevanceIntro(card: card, line: line)
+    }
+
+    // MARK: - New stories
+
+    /// What a request for new stories by hash adds in a list in relevance order (relevance_order.js arrival_params):
+    /// the order and the list's snapshot, so the server places each one in its group and counts it there, and the sites
+    /// the list's pages name, when they name any.
+    static func arrivalParameters(snapshot: String, feeds: [String]) -> [String: Any] {
+        var parameters: [String: Any] = ["order": relevance, "relevance_snapshot": snapshot]
+        if !feeds.isEmpty { parameters["feeds"] = feeds }
+        return parameters
+    }
+
+    /// The rank of the last story the list's paging has reached, or nil once it has reached the end of the open groups
+    /// (relevance_order.js loaded_edge).
+    static func loadedEdge(_ state: RelevanceListState) -> Double? {
+        guard !state.done, let cursor = state.cursor else { return nil }
+        return Double(cursor.split(separator: ":").first ?? "")
+    }
+
+    static func rank(of story: [AnyHashable: Any]) -> Double? {
+        (story["relevance_rank"] as? NSNumber)?.doubleValue
+    }
+
+    static func rank(of story: [String: Any]) -> Double? {
+        (story["relevance_rank"] as? NSNumber)?.doubleValue
+    }
+
+    /// Where each new story fetched with the snapshot goes. The server puts it at the top of its group: above where the
+    /// list's paging has reached it joins the list there once, on the pill's tap; otherwise paging brings it. One the list
+    /// holds already (held), or one without a place, goes nowhere.
+    static func arrivalPlaces(_ state: RelevanceListState, _ arrivals: [[String: Any]],
+                              held: Set<String>) -> [RelevanceArrivalPlace] {
+        let edge = loadedEdge(state)
+        return arrivals.map { arrival in
+            guard let rank = rank(of: arrival), let hash = arrival["story_hash"] as? String, !held.contains(hash) else {
+                return .none
+            }
+            guard let edge else { return .insert }
+            return rank > edge ? .insert : .page
+        }
+    }
+
+    /// A new stories answer carries the list's counts with the new stories in them, and the newest story date the
+    /// snapshot holds now; each story given a place joined the snapshot, so its own date counts too
+    /// (relevance_order.js take_arrivals). Returns false for a refusal, which changes nothing.
+    @discardableResult
+    static func takeArrivals(_ state: RelevanceListState, _ answer: [String: Any]) -> Bool {
+        guard refusal(answer) == nil else { return false }
+        takeTotals(state, answer)
+        for arrival in (answer["stories"] as? [[String: Any]]) ?? [] where rank(of: arrival) != nil {
+            raiseNewest(state, TeamReadStatus.intValue(arrival["story_timestamp"]))
+        }
         return true
+    }
+
+    /// New stories joining a list in relevance order, each at its place among the stories loaded in the server's order:
+    /// before the first one ranked lower or without a rank (stories.js insert_by_rank, relevance_order.js rank_index).
+    /// One the list holds already is left out, and nothing listed moves. Returns the list after and the hashes added.
+    static func insertByRank(_ stories: [[AnyHashable: Any]],
+                             _ arrivals: [[String: Any]]) -> (stories: [[AnyHashable: Any]], added: [String]) {
+        var result = stories
+        var listed = Set(stories.compactMap { $0["story_hash"] as? String })
+        var added: [String] = []
+        for arrival in arrivals {
+            guard let hash = arrival["story_hash"] as? String, !listed.contains(hash), let rank = rank(of: arrival) else {
+                continue
+            }
+            let index = result.firstIndex { other in (Self.rank(of: other)).map { $0 < rank } ?? true } ?? result.count
+            result.insert(arrival as [AnyHashable: Any], at: index)
+            listed.insert(hash)
+            added.append(hash)
+        }
+        return (result, added)
     }
 
     // MARK: - Ranking in the background
@@ -625,6 +805,62 @@ enum RelevanceRules {
         groups(collection) ? state?.snapshot : nil
     }
 
+    // MARK: - Above the list
+
+    /// Whether the account has the plan now, and where the card's dismissal is kept: the live account unless a test
+    /// gives its own.
+    var hasPlanNow: () -> Bool = { RelevanceList.hasPlan }
+    var introStore = RelevanceIntroStore.live
+
+    /// The card and line above the first group of this collection's list (RelevanceViews.swift draws them), or nil: a
+    /// list not drawn in groups, an account without the plan, or nothing to show.
+    func intro(_ collection: StoriesCollection) -> RelevanceIntro? {
+        guard groups(collection), hasPlanNow(), let state else { return nil }
+        return RelevanceRules.intro(state, Self.stories(collection), dismissed: introStore.dismissed())
+    }
+
+    /// For FeedDetailObjCViewController.m: whether the titles list starts with the card's row.
+    @objc(hasIntroForCollection:)
+    func hasIntro(_ collection: StoriesCollection) -> Bool {
+        intro(collection) != nil
+    }
+
+    /// "Got it" or the card's close: kept in the account (RelevanceIntroStore), so the card stays dismissed on the web
+    /// and every app.
+    @MainActor func dismissIntro() {
+        introStore.dismiss()
+    }
+
+    // MARK: - New stories
+
+    /// A new stories answer (RealtimeUpdates.swift) for the open list of this snapshot, or nil when that list is no
+    /// longer open. A refusal marks the list out of date and places nothing. Otherwise the answer's counts, hidden count
+    /// and newest date are taken, and the new stories ranked above where paging has reached are returned for the pill;
+    /// the rest wait for paging. held are the stories the list holds.
+    func takeArrivals(_ answer: [String: Any], snapshot: String, held: Set<String>) -> [[String: Any]]? {
+        guard let state, state.served, state.snapshot == snapshot else { return nil }
+        guard RelevanceRules.takeArrivals(state, answer) else {
+            state.stale = true
+            return []
+        }
+        let arrivals = (answer["stories"] as? [[String: Any]]) ?? []
+        let places = RelevanceRules.arrivalPlaces(state, arrivals, held: held)
+        return zip(arrivals, places).filter { $0.1 == .insert }.map(\.0)
+    }
+
+    /// The pill's tap in the open list: each new story joins it once at its place, and from then on its group's count
+    /// follows what the reader does to it. Returns the hashes added.
+    func insertArrivals(_ arrivals: [[String: Any]], collection: StoriesCollection) -> [String] {
+        guard let state, state.served, state.key == collection.orderKey else { return [] }
+        let inserted = RelevanceRules.insertByRank(Self.stories(collection), arrivals)
+        guard !inserted.added.isEmpty else { return [] }
+        let added = Set(inserted.added)
+        RelevanceRules.noteStories(state, arrivals.filter { added.contains($0["story_hash"] as? String ?? "") }
+            .map { $0 as [AnyHashable: Any] })
+        collection.replaceStoriesKeepingReadState(inserted.stories)
+        return inserted.added
+    }
+
     /// The press's moves in the open list (RelevancePress.swift), only in the list and snapshot the press was made in.
     func takeMoves(_ answer: [String: Any], collection: StoriesCollection, snapshot: String?, afterHash: String?) {
         guard let state, state.served, state.key == collection.orderKey, let snapshot, state.snapshot == snapshot,
@@ -636,5 +872,44 @@ enum RelevanceRules {
         RelevanceRules.takeMoves(state, answer: answer, places: places,
                                  remaining: Set(after.compactMap { $0["story_hash"] as? String }))
         collection.replaceStoriesKeepingReadState(after)
+    }
+}
+
+/// RelevanceOrder.swift: where the first run card's dismissal is kept. The web keeps it in the account preference
+/// relevance_intro_dismissed (relevance_groups_view.js act dismiss, NEWSBLUR.assets.preference), which
+/// /profile/set_preference saves and every feed list load brings back in the user profile's preferences; the app reads
+/// and writes the same preference, so a card dismissed on the web stays dismissed in the app and the other way round.
+struct RelevanceIntroStore {
+    static let preferenceKey = "relevance_intro_dismissed"
+
+    /// The account's profile as the app holds it (NewsBlurAppDelegate.dictUserProfile), and how to keep it changed.
+    var profile: () -> [AnyHashable: Any]?
+    var setProfile: ([AnyHashable: Any]) -> Void
+    var requests: @MainActor () -> TeamRequesting
+
+    static var live: RelevanceIntroStore {
+        RelevanceIntroStore(profile: { NewsBlurAppDelegate.shared?.dictUserProfile },
+                            setProfile: { NewsBlurAppDelegate.shared?.dictUserProfile = $0 },
+                            requests: { RelevanceRequests.make(viewerId: nil) })
+    }
+
+    /// Whether the person has dismissed the card, here or on the web. The preferences come as a dictionary or as JSON
+    /// text, and the server keeps "true" as true (apps/profile/views.py set_preference).
+    func dismissed() -> Bool {
+        let value = ListenJSON.objectFromString(profile()?["preferences"])?[Self.preferenceKey]
+        if let number = value as? NSNumber { return number.boolValue }
+        return (value as? String) == "true"
+    }
+
+    /// Dismisses the card at once on the device, as FeedsObjCViewController.m keeps a preference it saves, and saves the
+    /// preference to the account. A save that fails leaves the card dismissed until the profile loads again.
+    @MainActor func dismiss() {
+        if var current = profile() {
+            var preferences = ListenJSON.objectFromString(current["preferences"]) ?? [:]
+            preferences[Self.preferenceKey] = true
+            current["preferences"] = preferences
+            setProfile(current)
+        }
+        requests().post("/profile/set_preference", [Self.preferenceKey: "true"]) { _ in }
     }
 }

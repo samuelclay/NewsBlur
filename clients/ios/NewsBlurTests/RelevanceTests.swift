@@ -752,4 +752,263 @@ import XCTest
         requests.sent[4].done(["code": 1, "value": 1, "moved": []])
         XCTAssertEqual(taken.count, count, "A press made before the list opened again moves nothing")
     }
+
+
+    // MARK: - Piece 8: the first run card and new stories placed in their groups
+
+    /// An account as the card's dismissal sees it: its profile, as the app holds it, changed in place.
+    private final class Account {
+        var profile: [AnyHashable: Any]?
+
+        init(preferences: Any?) {
+            profile = preferences.map { ["preferences": $0] }
+        }
+    }
+
+    private func introStore(_ account: Account, _ requests: Requests) -> RelevanceIntroStore {
+        RelevanceIntroStore(profile: { account.profile }, setProfile: { account.profile = $0 }, requests: { requests })
+    }
+
+    /// An open folder in relevance order holding these stories, as StoriesCollection.m holds a page's stories.
+    private func openFolder(_ name: String, stories: [[AnyHashable: Any]]) throws -> (NewsBlurAppDelegate, StoriesCollection, String) {
+        let app = NewsBlurAppDelegate()
+        app.selectedIntelligence = 0
+        app.recentlyReadStories = NSMutableDictionary()
+        let collection = StoriesCollection()
+        collection.appDelegate = app
+        collection.isRiverView = true
+        collection.activeFolder = name
+        collection.setStories(stories)
+        return (app, collection, try XCTUnwrap(collection.orderKey))
+    }
+
+    /// A new story as /reader/river_stories?h= answers it with the list's snapshot: with its group and rank when the
+    /// server placed it (apps/relevance/order.py _arrive), without them when it didn't.
+    private func arrival(_ hash: String, tier: Int? = nil, rank: Double? = nil, timestamp: Int = 1_733_000_000) -> [String: Any] {
+        var story: [String: Any] = ["story_hash": hash, "story_feed_id": 74, "read_status": 0, "story_timestamp": "\(timestamp)"]
+        if let tier { story["relevance_tier"] = tier }
+        if let rank { story["relevance_rank"] = rank }
+        return story
+    }
+
+    /// Rule: the card above a list in relevance order says what Relevance does and links what it has learned; with
+    /// nothing to go on yet (every unread story Neutral and none still ranking) it says so and links how it learns, and
+    /// once dismissed a quiet line says so instead. Only a list served in relevance order, for an account with the plan,
+    /// has it.
+    func test_theFirstRunCardsCases_andOnlyAListInRelevanceOrderWithThePlanHasIt() throws {
+        let state = RelevanceListState(key: "74:order")
+        RelevanceRules.takeAnswer(state, firstPage())
+        let first = try XCTUnwrap(RelevanceRules.intro(state, [], dismissed: false))
+        XCTAssertEqual(first, RelevanceIntro(card: .first, line: nil))
+        XCTAssertEqual(first.linkTitle, "What it has learned")
+        XCTAssertNil(RelevanceRules.intro(state, [], dismissed: true), "Dismissed, with stories sorted, nothing shows")
+
+        let neutral: [String: Any] = ["code": 1, "order": "relevance", "relevance_snapshot": "5f1c2a9e3b",
+                                      "relevance_cursor": NSNull(), "relevance_counts": ["0": 12, "2": 0],
+                                      "relevance_ranking": 0, "relevance_unranked": 0]
+        let nothing = RelevanceListState(key: "74:order")
+        RelevanceRules.takeAnswer(nothing, neutral)
+        let card = try XCTUnwrap(RelevanceRules.intro(nothing, [], dismissed: false))
+        XCTAssertEqual(card, RelevanceIntro(card: .nothing, line: nil))
+        XCTAssertEqual(card.linkTitle, "How it learns")
+        XCTAssertEqual(RelevanceRules.intro(nothing, [], dismissed: true)?.lineText,
+                       "Nothing to go on yet, so every story is Neutral for now.")
+        let ranking = RelevanceListState(key: "74:order")
+        var stillRanking = neutral
+        stillRanking["relevance_ranking"] = 40
+        RelevanceRules.takeAnswer(ranking, stillRanking)
+        XCTAssertEqual(RelevanceRules.intro(ranking, [], dismissed: false)?.card, .first,
+                       "Stories still ranking may sort yet, so it isn't nothing to go on")
+
+        let collection = StoriesCollection()
+        collection.isRiverView = true
+        collection.activeFolder = "Relevance card test"
+        let key = try XCTUnwrap(collection.orderKey)
+        let list = RelevanceList()
+        list.introStore = introStore(Account(preferences: [:]), Requests())
+        list.hasPlanNow = { true }
+        XCTAssertTrue(list.takeAnswer(firstPage(), key: key, page: 1))
+        XCTAssertEqual(list.intro(collection)?.card, .first)
+        list.hasPlanNow = { false }
+        XCTAssertNil(list.intro(collection), "An account without the plan never sees the card")
+        list.hasPlanNow = { true }
+        XCTAssertFalse(list.takeAnswer(["code": 1, "order": "newest", "stories": []], key: key, page: 1))
+        XCTAssertNil(list.intro(collection), "A list in another order has no card")
+    }
+
+    /// Rule: the titles list starts with the card's row only above a list drawn in its groups, and not once the card is
+    /// dismissed with nothing else to say.
+    func test_theTitlesListStartsWithTheCardsRow_onlyInRelevanceOrder() throws {
+        let (app, collection, key) = try openFolder("Relevance card row test", stories: [story("74:a", tier: 2)])
+        let list = RelevanceList.shared
+        let account = Account(preferences: [:])
+        list.introStore = introStore(account, Requests())
+        list.hasPlanNow = { true }
+        defer {
+            list.introStore = RelevanceIntroStore.live
+            list.hasPlanNow = { RelevanceList.hasPlan }
+            _ = list.takeAnswer(["code": 1, "order": "newest", "stories": []], key: key, page: 1)
+        }
+        let controller = FeedDetailViewController()
+        controller.appDelegate = app
+        controller.storiesCollection = collection
+        func rows() throws -> [[String: Any]] {
+            try XCTUnwrap(controller.perform(NSSelectorFromString("buildVisibleStoryRows"))?.takeUnretainedValue()
+                as? [[String: Any]])
+        }
+        XCTAssertTrue(list.takeAnswer(firstPage(), key: key, page: 1))
+        let grouped = try rows()
+        XCTAssertNil(grouped.first?["relevance_tier"], "The card's row comes first")
+        XCTAssertNil(grouped.first?["story_location"])
+        XCTAssertEqual(grouped.dropFirst().first?["relevance_tier"] as? Int, 2, "Then the first group's header")
+
+        account.profile = ["preferences": ["relevance_intro_dismissed": true]]
+        XCTAssertEqual(try rows().first?["relevance_tier"] as? Int, 2, "Dismissed, the list starts at its first group")
+
+        account.profile = ["preferences": [:]]
+        XCTAssertFalse(list.takeAnswer(["code": 1, "order": "newest", "stories": []], key: key, page: 1))
+        XCTAssertEqual(try rows().first?["story_location"] as? Int, 0, "Another order's list starts with its first story")
+    }
+
+    /// Rule: "Got it" keeps the dismissal where the web keeps it, the account preference relevance_intro_dismissed, so
+    /// a card dismissed in the app stays dismissed on the web and the other way round. The card goes at once.
+    func test_gotItKeepsTheDismissalInTheAccountPreference_whereTheWebReadsIt() throws {
+        let collection = StoriesCollection()
+        collection.isRiverView = true
+        collection.activeFolder = "Relevance got it test"
+        let key = try XCTUnwrap(collection.orderKey)
+        let requests = Requests()
+        // RelevanceTests.swift: /reader/feeds sends the preferences as JSON text.
+        let account = Account(preferences: "{\"timezone\": \"America/New_York\"}")
+        let list = RelevanceList()
+        list.introStore = introStore(account, requests)
+        list.hasPlanNow = { true }
+        XCTAssertTrue(list.takeAnswer(firstPage(), key: key, page: 1))
+        XCTAssertNotNil(list.intro(collection)?.card)
+
+        list.dismissIntro()
+        XCTAssertEqual(requests.sent.map(\.path), ["/profile/set_preference"])
+        XCTAssertEqual(requests.sent.first?.parameters, ["relevance_intro_dismissed": "true"])
+        XCTAssertNil(list.intro(collection), "The card goes before the server answers")
+        let preferences = account.profile?["preferences"] as? [String: Any]
+        XCTAssertEqual(preferences?["timezone"] as? String, "America/New_York", "The other preferences are kept")
+
+        let dismissedOnTheWeb: [Any] = [["relevance_intro_dismissed": true], "{\"relevance_intro_dismissed\": true}"]
+        for preferences in dismissedOnTheWeb {
+            list.introStore = introStore(Account(preferences: preferences), Requests())
+            XCTAssertNil(list.intro(collection), "Dismissed on the web: \(preferences)")
+        }
+    }
+
+    /// Rule: in relevance order the request for new stories by hash carries the list's order, snapshot and sites, so the
+    /// server places each one in its group; in any other order the request and which stories are fetched and offered
+    /// stay as they were.
+    func test_newStoriesAreAskedForWithTheSnapshotInRelevanceOrder_andAsBeforeInAnyOther() throws {
+        let relevance = RealtimeStoryList(key: "folder:News|relevance|unread|0|false|5f1c2a9e3b", feedIds: ["74", "75"],
+                                          oldestFirst: false, unreadOnly: true, intelligence: 0, showHiddenStories: false,
+                                          loadedLastPage: false, relevanceSnapshot: "5f1c2a9e3b", relevanceFeeds: ["74", "75"])
+        let asked = RealtimeNewStories.fetchParameters(hashes: ["74:n1", "75:n2"], list: relevance)
+        XCTAssertEqual(asked["h"] as? [String], ["74:n1", "75:n2"])
+        XCTAssertEqual(asked["include_hidden"] as? String, "true")
+        XCTAssertEqual(asked["order"] as? String, "relevance")
+        XCTAssertEqual(asked["relevance_snapshot"] as? String, "5f1c2a9e3b")
+        XCTAssertEqual(asked["feeds"] as? [String], ["74", "75"])
+        var site = relevance
+        site.relevanceFeeds = []
+        XCTAssertNil(RealtimeNewStories.fetchParameters(hashes: ["74:n1"], list: site)["feeds"],
+                     "A site's pages name no sites, so neither does its request")
+
+        let newest = RealtimeStoryList(key: "folder:News|newest|unread|0|false", feedIds: ["74", "75"], oldestFirst: false,
+                                       unreadOnly: true, intelligence: 0, showHiddenStories: false, loadedLastPage: false)
+        let before = RealtimeNewStories.fetchParameters(hashes: ["74:n1"], list: newest)
+        XCTAssertEqual(before.keys.sorted(), ["h", "include_hidden"])
+
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        func fetches(_ list: RealtimeStoryList) -> Bool {
+            RealtimeNewStories.shouldFetch(storyHash: "74:old", feedId: "74", timestamp: 900_000, list: list, knownHashes: [],
+                                           listedTimestamps: [999_000], now: now)
+        }
+        XCTAssertTrue(fetches(relevance), "The server places a story by its rank, not its date")
+        XCTAssertFalse(fetches(newest), "Newest first still leaves an older story to paging")
+        let hiddenByTraining: [String: Any] = ["story_hash": "74:h", "intelligence": ["feed": 0, "author": -1, "tags": 0, "title": 0]]
+        XCTAssertTrue(RealtimeNewStories.isOffered(hiddenByTraining, list: relevance), "Relevance hides nothing by training")
+        XCTAssertFalse(RealtimeNewStories.isOffered(hiddenByTraining, list: newest))
+    }
+
+    /// Rule: a new story the server placed above where the list's paging has reached joins the open list once, at its
+    /// rank in its group, and nothing listed moves; one placed below waits for paging, one the list holds already or one
+    /// without a place goes nowhere. The answer's counts, hidden count and newest date become the list's, so the group
+    /// headers count the new stories.
+    func test_aNewStoryAboveWherePagingReachedJoinsItsGroupAtItsRank_andOneBelowWaitsForPaging() throws {
+        let loaded = [story("74:a", tier: 2, rank: 4 * span + 500), story("74:b", tier: 2, rank: 4 * span + 100),
+                      story("74:c", tier: 0, rank: 2 * span + 900)]
+        let (app, collection, key) = try openFolder("Relevance arrival test", stories: loaded)
+        _ = app
+        let list = RelevanceList()
+        XCTAssertTrue(list.takeAnswer(firstPage(), key: key, page: 1))
+        let held = Set(["74:a", "74:b", "74:c"])
+        let answer: [String: Any] = [
+            "code": 1, "order": "relevance", "relevance_hidden": 3, "relevance_newest": 1_733_000_100,
+            "relevance_counts": ["2": 5, "1": 1, "0": 13, "-1": 4, "-2": 6],
+            "stories": [arrival("74:n1", tier: 2, rank: 4 * span + 300, timestamp: 1_733_000_500),
+                        arrival("74:low", tier: 0, rank: 2 * span + 50, timestamp: 1_733_000_900),
+                        arrival("74:b", tier: 2, rank: 4 * span + 100),
+                        arrival("74:n3", tier: 1, rank: 3 * span + 10),
+                        arrival("74:gone", timestamp: 1_733_009_999)],
+        ]
+        XCTAssertNil(list.takeArrivals(answer, snapshot: "0a0a0a0a0a", held: held), "Another snapshot's answer isn't this list's")
+        let waiting = try XCTUnwrap(list.takeArrivals(answer, snapshot: "5f1c2a9e3b", held: held))
+        XCTAssertEqual(waiting.compactMap { $0["story_hash"] as? String }, ["74:n1", "74:n3"],
+                       "Below the cursor's rank waits for paging; a held or unplaced story goes nowhere")
+        let state = try XCTUnwrap(list.state)
+        XCTAssertEqual(state.counts[2], 5)
+        XCTAssertEqual(state.hidden, 3)
+        XCTAssertEqual(state.newest, 1_733_000_900, "Each placed story joined the snapshot; an unplaced one didn't")
+
+        XCTAssertEqual(list.insertArrivals(waiting, collection: collection), ["74:n1", "74:n3"])
+        let order = RelevanceList.stories(collection).compactMap { $0["story_hash"] as? String }
+        XCTAssertEqual(order, ["74:a", "74:n1", "74:b", "74:n3", "74:c"])
+        let all = RelevanceList.stories(collection)
+        XCTAssertEqual(list.header(tier: 2, all: all)?.count, 5, "Highly relevant counts the new story")
+        XCTAssertEqual(list.header(tier: 1, all: all)?.count, 1)
+        XCTAssertEqual(list.insertArrivals(waiting, collection: collection), [], "A story the list holds joins it once")
+        XCTAssertEqual(RelevanceList.stories(collection).count, 5)
+
+        let ended = RelevanceListState(key: "74:order")
+        RelevanceRules.takeAnswer(ended, firstPage(cursor: nil))
+        XCTAssertEqual(RelevanceRules.arrivalPlaces(ended, [arrival("74:any", tier: -2, rank: 10)], held: []), [.insert],
+                       "Once paging has reached the end, every placed story joins at its place")
+    }
+
+    /// Rule: the server refusing a new story's place, or a page, because the list's order is out of date places nothing
+    /// and changes no count; the list says "New stories arrived after this order was made." above its first group with
+    /// Refresh, whether or not the card was dismissed.
+    func test_aRefusedOrderPlacesNothing_andSaysItIsOutOfDateWithRefresh() throws {
+        let collection = StoriesCollection()
+        collection.isRiverView = true
+        collection.activeFolder = "Relevance refusal test"
+        let key = try XCTUnwrap(collection.orderKey)
+        let list = RelevanceList()
+        list.introStore = introStore(Account(preferences: ["relevance_intro_dismissed": true]), Requests())
+        list.hasPlanNow = { true }
+        XCTAssertTrue(list.takeAnswer(firstPage(), key: key, page: 1))
+        XCTAssertNil(list.intro(collection))
+
+        let refused: [String: Any] = ["code": -1, "relevance_reason": "expired", "message": "Refresh to see the latest order.",
+                                      "relevance_counts": ["2": 99],
+                                      "stories": [arrival("74:n1", tier: 2, rank: 4 * span + 300)]]
+        XCTAssertEqual(list.takeArrivals(refused, snapshot: "5f1c2a9e3b", held: [])?.count, 0, "Nothing is placed")
+        XCTAssertEqual(list.state?.counts[2], 3, "The counts stay the list's")
+        let intro = try XCTUnwrap(list.intro(collection))
+        XCTAssertEqual(intro.lineText, "New stories arrived after this order was made.")
+        XCTAssertEqual(intro.lineAction, "Refresh")
+
+        let paged = RelevanceList()
+        paged.introStore = introStore(Account(preferences: [:]), Requests())
+        paged.hasPlanNow = { true }
+        XCTAssertTrue(paged.takeAnswer(firstPage(), key: key, page: 1))
+        XCTAssertTrue(paged.takeAnswer(["code": -1, "relevance_reason": "expired", "stories": []], key: key, page: 2))
+        XCTAssertTrue(paged.listEnded, "A refused page ends the list where it is")
+        XCTAssertEqual(paged.intro(collection), RelevanceIntro(card: .first, line: .stale))
+    }
 }

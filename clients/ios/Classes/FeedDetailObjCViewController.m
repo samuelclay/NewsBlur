@@ -58,7 +58,8 @@ typedef NS_ENUM(NSUInteger, FeedDetailVisibleRowType)
     FeedDetailVisibleRowTypeCluster,
     // NewStoriesPill.swift: the inline "N new stories" row at the top of the list while stories wait.
     FeedDetailVisibleRowTypeNewStories,
-    FeedDetailVisibleRowTypeRelevanceGroup
+    FeedDetailVisibleRowTypeRelevanceGroup,
+    FeedDetailVisibleRowTypeRelevanceIntro
 };
 
 static NSString * const FeedDetailVisibleRowTypeKey = @"type";
@@ -802,6 +803,11 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     // opened again; every other list builds its rows as before.
     if (startLocation == 0 && [RelevanceList.shared groupsCollection:storiesCollection]) {
         NSMutableArray<NSDictionary *> *rows = [NSMutableArray array];
+        // FeedDetailObjCViewController.m: the first run card and the out of date line sit above the first group, right
+        // after the team's banner in the table's header (RelevanceViews.swift).
+        if ([RelevanceList.shared hasIntroForCollection:storiesCollection]) {
+            [rows addObject:@{ FeedDetailVisibleRowTypeKey: @(FeedDetailVisibleRowTypeRelevanceIntro) }];
+        }
         for (NSDictionary *planned in [RelevanceList.shared rowPlanForCollection:storiesCollection]) {
             if (planned[@"tier"]) {
                 [rows addObject:@{ FeedDetailVisibleRowTypeKey: @(FeedDetailVisibleRowTypeRelevanceGroup),
@@ -4885,6 +4891,13 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         [headerCell configureWithTier:[rowDescriptor[FeedDetailVisibleRowRelevanceTierKey] integerValue] controller:self];
         return headerCell;
     }
+    if (rowDescriptor && [rowDescriptor[FeedDetailVisibleRowTypeKey] integerValue] == FeedDetailVisibleRowTypeRelevanceIntro) {
+        RelevanceIntroCell *introCell = [tableView dequeueReusableCellWithIdentifier:RelevanceIntroCell.reuseIdentifier];
+        if (!introCell) introCell = [[RelevanceIntroCell alloc] initWithStyle:UITableViewCellStyleDefault
+                                                               reuseIdentifier:RelevanceIntroCell.reuseIdentifier];
+        [introCell configureWithController:self];
+        return introCell;
+    }
     if (rowDescriptor && [rowDescriptor[FeedDetailVisibleRowTypeKey] integerValue] == FeedDetailVisibleRowTypeNewStories) {
         NewStoriesRowCell *rowCell = [tableView dequeueReusableCellWithIdentifier:NewStoriesRowCell.reuseIdentifier];
         if (!rowCell) rowCell = [[NewStoriesRowCell alloc] initWithStyle:UITableViewCellStyleDefault
@@ -5285,6 +5298,10 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         [RelevanceGroupActions toggleWithTier:[groupRow[FeedDetailVisibleRowRelevanceTierKey] integerValue] controller:self];
         return;
     }
+    if (groupRow && [groupRow[FeedDetailVisibleRowTypeKey] integerValue] == FeedDetailVisibleRowTypeRelevanceIntro) {
+        [tableView deselectRowAtIndexPath:indexPath animated:NO];
+        return;
+    }
     NSDictionary *clusterStory = [self clusterStoryForIndexPath:indexPath];
     if (clusterStory) {
         [tableView deselectRowAtIndexPath:indexPath animated:YES];
@@ -5556,6 +5573,10 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
     if (tableView == self.storyTitlesTable && self.isLegacyTable &&
         [self storyRowDescriptorForIndexPath:indexPath][FeedDetailVisibleRowRelevanceTierKey]) {
         return RelevanceGroupHeaderCell.height;
+    }
+    if (tableView == self.storyTitlesTable && self.isLegacyTable &&
+        [[self storyRowDescriptorForIndexPath:indexPath][FeedDetailVisibleRowTypeKey] integerValue] == FeedDetailVisibleRowTypeRelevanceIntro) {
+        return [RelevanceIntroCell heightForWidth:CGRectGetWidth(tableView.bounds) controller:self];
     }
     BOOL cacheRowHeight = tableView == self.storyTitlesTable && self.isLegacyTable &&
         !storiesCollection.isDailyBriefing && indexPath.section == 0 &&
@@ -6217,6 +6238,12 @@ finish_height_measurement:
     }
     [self fetchNextPageForCurrentViewport];
     if (!self.isMarkReadOnScroll) return;
+    // FeedDetailObjCViewController.m: while a list in relevance order brings a new story placed in its group into view
+    // (NewStoriesPill.swift), the stories it passes stay unread; marking resumes from wherever the list stops.
+    if (self.holdsScrollMarkRead) {
+        self.scrollingMarkReadRow = NSNotFound;
+        return;
+    }
 
     UITableView *table = self.storyTitlesTable;
     // FeedDetailObjCViewController.m waits for native sections before computing the mark-read scroll cursor.

@@ -154,6 +154,186 @@ enum RelevanceGroupText {
     }
 }
 
+// MARK: - Above the list
+
+enum RelevanceIntroLook {
+    static var cardFill: UIColor {
+        ThemeManager.shared.color(fromLightRGB: 0xFFFFFF, sepiaRGB: 0xFAF5ED, mediumRGB: 0x2C2C2E, darkRGB: 0x161616)
+    }
+    static var cardBorder: UIColor {
+        ThemeManager.shared.color(fromLightRGB: 0xD9DBD6, sepiaRGB: 0xD4C8B8, mediumRGB: 0x4A4A4C, darkRGB: 0x333333)
+    }
+}
+
+/// The first run card and the line under it, above the first group of a list in relevance order
+/// (relevance_groups_view.js draw_intro): the card's header with its close, what Relevance does or that there is
+/// nothing to go on yet, "Got it" and the link to what relevance has learned; then a quiet line, or the out of date line
+/// with Refresh.
+struct RelevanceIntroView: View {
+    let intro: RelevanceIntro
+    let dismiss: () -> Void
+    let learned: () -> Void
+    let refresh: () -> Void
+    /// RelevanceViews.swift: the theme the card is drawn in. The card's wording alone can stay the same across a theme
+    /// change, and SwiftUI keeps a view whose values didn't change, so without it the card kept the old theme's colors.
+    let theme = ThemeManager.shared.effectiveTheme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let text = intro.cardText, let link = intro.linkTitle {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "arrow.up.arrow.down")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundColor(Color(RelevanceLook.detail))
+                            .accessibilityHidden(true)
+                        Text(verbatim: NBLocalization.text("Relevance").uppercased())
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundColor(Color(RelevanceLook.detail))
+                            .accessibilityAddTraits(.isHeader)
+                        Rectangle()
+                            .fill(Color(RelevanceIntroLook.cardBorder))
+                            .frame(height: 1)
+                            .accessibilityHidden(true)
+                        Button(action: dismiss) {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundColor(Color(RelevanceLook.detail))
+                                .frame(width: 28, height: 22)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text(verbatim: NBLocalization.text("Dismiss")))
+                        .accessibilityIdentifier("relevance-intro-close")
+                    }
+                    Text(verbatim: text)
+                        .font(.system(size: 13))
+                        .foregroundColor(Color(RelevanceLook.text))
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 20) {
+                        Button(action: dismiss) {
+                            Text(verbatim: NBLocalization.text("Got it"))
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundColor(Color(RelevanceLook.action))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("relevance-intro-got-it")
+                        Button(action: learned) {
+                            Text(verbatim: link)
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundColor(Color(RelevanceLook.action))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("relevance-intro-learned")
+                    }
+                }
+                .padding(12)
+                .background(RoundedRectangle(cornerRadius: 8).fill(Color(RelevanceIntroLook.cardFill)))
+                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(RelevanceIntroLook.cardBorder), lineWidth: 1))
+            }
+            if let line = intro.lineText {
+                HStack(spacing: 10) {
+                    Text(verbatim: line)
+                        .font(.system(size: 12))
+                        .foregroundColor(Color(RelevanceLook.detail))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 4)
+                    if let action = intro.lineAction {
+                        Button(action: refresh) {
+                            Text(verbatim: action)
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundColor(Color(RelevanceLook.action))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("relevance-intro-refresh")
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(RelevanceLook.background))
+    }
+}
+
+/// RelevanceViews.swift: what the card and its line do, in the titles list and above the cards.
+@MainActor enum RelevanceIntroActions {
+    static func view(_ intro: RelevanceIntro, controller: FeedDetailObjCViewController) -> RelevanceIntroView {
+        RelevanceIntroView(intro: intro, dismiss: { [weak controller] in
+            RelevanceList.shared.dismissIntro()
+            controller?.reload()
+        }, learned: { [weak controller] in
+            guard let collection = controller?.storiesCollection else { return }
+            RelevanceLearnedPresenter.show(scope: isTeamList(collection) ? "team" : "personal", tab: nil)
+        }, refresh: { [weak controller] in
+            controller?.reloadStories()
+        })
+    }
+
+    /// The learned screen opens on the team's side for a team folder or site, as the web's card link does
+    /// (relevance_groups_view.js on_team), and on the person's own otherwise.
+    static func isTeamList(_ collection: StoriesCollection) -> Bool {
+        collection.isRiverView ? TeamFeedList.shared.isTeamFolder(collection.activeFolder)
+            : TeamFeedList.shared.isTeamSite(collection.activeFeedIdStr)
+    }
+}
+
+/// RelevanceViews.swift: the titles list's first row in relevance order, holding the card and its line
+/// (FeedDetailObjCViewController.m).
+@objcMembers final class RelevanceIntroCell: UITableViewCell {
+    static let reuseIdentifier = "RelevanceIntroCell"
+
+    private var host: UIHostingController<RelevanceIntroView>?
+    private static var heights: [String: CGFloat] = [:]
+
+    override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+        super.init(style: style, reuseIdentifier: reuseIdentifier)
+        selectionStyle = .none
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("RelevanceIntroCell is made in code") }
+
+    @objc(configureWithController:)
+    func configure(controller: FeedDetailObjCViewController) {
+        guard let collection = controller.storiesCollection, let intro = RelevanceList.shared.intro(collection) else { return }
+        let view = RelevanceIntroActions.view(intro, controller: controller)
+        if let host {
+            host.rootView = view
+        } else {
+            let host = UIHostingController(rootView: view)
+            host.view.backgroundColor = .clear
+            host.view.translatesAutoresizingMaskIntoConstraints = false
+            contentView.addSubview(host.view)
+            NSLayoutConstraint.activate([
+                host.view.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
+                host.view.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
+                host.view.topAnchor.constraint(equalTo: contentView.topAnchor),
+                host.view.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
+            ])
+            self.host = host
+        }
+        backgroundColor = RelevanceLook.background
+        accessibilityIdentifier = "relevance-intro"
+    }
+
+    /// The row's height for the list's width: the card and line as SwiftUI lays them out, worked out once per wording,
+    /// width and language.
+    @objc(heightForWidth:controller:)
+    static func height(width: CGFloat, controller: FeedDetailObjCViewController) -> CGFloat {
+        guard width > 0, let collection = controller.storiesCollection,
+              let intro = RelevanceList.shared.intro(collection) else { return 0 }
+        let key = [intro.cardText ?? "", intro.linkTitle ?? "", intro.lineText ?? "", intro.lineAction ?? "",
+                   "\(width)"].joined(separator: "|")
+        if let height = heights[key] { return height }
+        let host = UIHostingController(rootView: RelevanceIntroView(intro: intro, dismiss: {}, learned: {}, refresh: {}))
+        let height = ceil(host.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height)
+        heights[key] = height
+        return height
+    }
+}
+
 /// RelevanceViews.swift: what a group's header does.
 @MainActor @objcMembers final class RelevanceGroupActions: NSObject {
     /// Collapses or opens a group, remembered for the list. Paging walks the open groups only, so the list loads again

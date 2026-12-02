@@ -79,6 +79,8 @@ import SwiftUI
     @Published var teamBanner: TeamBanner?
     /// A list in relevance order's group headers, worked out once per reload (RelevanceOrder.swift), or nil.
     @Published var relevanceHeaders: RelevanceHeaderPlan?
+    /// The first run card and its line above a list in relevance order's first group (RelevanceViews.swift), or nil.
+    @Published var relevanceIntro: RelevanceIntro?
     @Published var openSwipeStoryID: String?
     
     static private(set) var cachedDashboard = [DashList]()
@@ -174,6 +176,7 @@ import SwiftUI
         }
         
         relevanceHeaders = RelevanceList.shared.headerPlan(storiesCollection)
+        relevanceIntro = RelevanceList.shared.intro(storiesCollection)
 
         if isNonGridStoryTitlesLayout {
             before = beforeSelection.flatMap { visibleRows(for: $0, selectedIndex: selectedIndex) }
@@ -214,6 +217,8 @@ import SwiftUI
         if let storiesCollection = appDelegate.storiesCollection {
             let headers = RelevanceList.shared.headerPlan(storiesCollection)
             if headers != relevanceHeaders { relevanceHeaders = headers }
+            let intro = RelevanceList.shared.intro(storiesCollection)
+            if intro != relevanceIntro { relevanceIntro = intro }
         }
         if story == selected {
             selected = Story(index: story.index)

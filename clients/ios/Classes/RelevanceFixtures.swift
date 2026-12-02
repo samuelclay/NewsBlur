@@ -128,5 +128,21 @@ enum RelevanceRequests {
             return ["code": -1, "reason": "invalid", "message": ""]
         }
     }
+
+    /// With relevance_fixture set to "stale", new stories fetched for a list in relevance order (RealtimeUpdates.swift)
+    /// are answered as the server answers a list whose order has run out (apps/relevance/order.py respond), which
+    /// otherwise takes an hour of the list sitting unused.
+    nonisolated static func arrivalAnswer(_ answer: [String: Any]) -> [String: Any] {
+        guard UserDefaults.standard.string(forKey: "relevance_fixture") == "stale" else { return answer }
+        var refused = answer
+        refused["code"] = -1
+        refused["relevance_reason"] = "snapshot_expired"
+        refused["message"] = "Refresh to see the latest order."
+        ["relevance_snapshot", "relevance_counts", "relevance_hidden", "relevance_newest"].forEach { refused[$0] = nil }
+        refused["stories"] = (answer["stories"] as? [[String: Any]] ?? []).map { story in
+            story.filter { $0.key != "relevance_tier" && $0.key != "relevance_rank" }
+        }
+        return refused
+    }
 }
 #endif
