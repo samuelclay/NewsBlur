@@ -613,7 +613,10 @@ class Test_ApplyProposal(TestCase):
             with self.assertRaises(AutoReconnect):
                 apply_proposal(self.user, proposal)
 
-        self.assertEqual(len(records[-1]["added_subscription_ids"]), 1)
+        subscriptions = [
+            fields["added_subscription_ids"] for fields in records if "added_subscription_ids" in fields
+        ]
+        self.assertEqual([len(ids) for ids in subscriptions], [1])
         self.assertFalse(self.follows(suggested))
         self.assertEqual(self.tree(self.user), before)
         self.assertEqual(self.stored(proposal).status, "applying")
@@ -1127,6 +1130,38 @@ class Test_ApplyProposal(TestCase):
         undo_proposal(self.user, self.stored(proposal))
 
         self.assertEqual(self.folder_icons(), {"Tech": ("emoji", "T", None, "lucide")})
+
+    def test_an_icon_the_reader_saves_like_a_proposed_one_survives_a_failed_apply_and_its_undo(self):
+        proposal = self.propose(
+            self.user,
+            icons=[icon_entry("i1", TECH), icon_entry("i2", OLD)],
+            dead=[dead_site("d1", self.silent, "mute")],
+        )
+        looked = apply._icons_to_add
+
+        def reader_saves_the_same_one_meanwhile(*args):
+            adding = looked(*args)
+            MFolderIcon.save_folder_icon(self.user.pk, "Tech", "preset", "newspaper", "#1e88e5", "lucide")
+            return adding
+
+        with patch.object(apply, "_icons_to_add", side_effect=reader_saves_the_same_one_meanwhile):
+            with patch.object(apply, "_mute", side_effect=DatabaseError("connection lost")):
+                with self.assertRaises(DatabaseError):
+                    apply_proposal(self.user, proposal)
+
+        self.assertEqual(self.folder_icons(), {"Tech": ("preset", "newspaper", "#1e88e5", "lucide")})
+        # Since then the reader gave Old the very icon the apply had given it and took away.
+        MFolderIcon.save_folder_icon(self.user.pk, "Old", "preset", "newspaper", "#1e88e5", "lucide")
+
+        self.assertEqual(undo_proposal(self.user, self.stored(proposal))["code"], "undone")
+
+        self.assertEqual(
+            self.folder_icons(),
+            {
+                "Tech": ("preset", "newspaper", "#1e88e5", "lucide"),
+                "Old": ("preset", "newspaper", "#1e88e5", "lucide"),
+            },
+        )
 
     def test_a_folder_named_too_long_to_save_an_icon_under_is_left_without_one(self):
         # A folder's name has no limit, but MFolderIcon.folder_title in apps/reader/models.py keeps

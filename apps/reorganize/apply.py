@@ -163,10 +163,12 @@ def apply_proposal(user, proposal_doc):
                 settings_before = _folder_settings(user)
                 written = write_folder_state(user, carried)
                 # After the folder settings have moved, so an icon a folder carries through a rename
-                # counts as its own. Recorded before any is saved, as the folder settings are.
-                added_icons = _icons_to_add(user, proposal, plan)
-                _record_undo(proposal_doc, icons=added_icons)
-                added_icons = _add_icons(user, added_icons)
+                # counts as its own. Unlike the folder settings, each is recorded only once it is
+                # saved (_add_icons), so neither undo nor _put_back() can take away an icon the
+                # reader saved, even one exactly like it, though one saved just as the process ends
+                # may stay after an undo.
+                _record_undo(proposal_doc, icons=[])
+                _add_icons(user, _icons_to_add(user, proposal, plan), added_icons, proposal_doc)
                 _recount_sites_whose_cutoff_changed(user, folders_before, plan.folders, settings_before)
                 muted_feed_ids = _mute(user, plan.mute_feed_ids)
                 unsubscribed_feed_ids = _unsubscribe(user, plan.unsubscribe_feed_ids)
@@ -184,7 +186,7 @@ def apply_proposal(user, proposal_doc):
             )
         except Exception:
             # Whatever failed, Postgres rolls back, and only MongoDB keeps what moved.
-            _put_back(user, carried, added_icons)
+            _put_back(user, carried, added_icons, proposal_doc)
             raise
         _reload_feeds_on_commit(user)
 
@@ -332,12 +334,15 @@ def _release(proposal_doc):
     proposal_doc.reload()
 
 
-def _put_back(user, carried, added_icons):
+def _put_back(user, carried, added_icons, proposal_doc):
     """Take away the icons an apply gave, and move back what write_folder_state() moved, as far as
     MongoDB allows now, after the apply failed. What stays is on the undo snapshot for
-    undo_proposal()."""
+    undo_proposal(), and the icons taken away leave it, so a later undo never deletes an icon the
+    reader gives the same folder since."""
     try:
-        _remove_added_icons(user, added_icons, [])
+        removed = []
+        _remove_added_icons(user, added_icons, removed)
+        _record_undo(proposal_doc, icons=[icon for icon in added_icons if icon not in removed])
         revert_folder_state(user, mongo_records(carried))
     except (PyMongoError, OperationError, DatabaseError) as error:
         logging.user(user, "~FBReorganize: ~FRcould not put back folder settings: %s" % type(error).__name__)
@@ -350,7 +355,7 @@ def _move_forward(user, reverted, removed_icons):
     try:
         write_folder_state(user, mongo_records(reverted))
         titles = icons.icon_titles(user.pk)
-        _add_icons(user, [icon for icon in removed_icons if icon["folder_title"] not in titles])
+        _add_icons(user, [icon for icon in removed_icons if icon["folder_title"] not in titles], [])
     except (PyMongoError, OperationError, DatabaseError) as error:
         logging.user(
             user, "~FBReorganize: ~FRcould not move folder settings forward again: %s" % type(error).__name__
@@ -435,14 +440,14 @@ def _icons_to_add(user, proposal, plan):
     return adding
 
 
-def _add_icons(user, adding):
-    """Save each of `adding`, as _icons_to_add() gives them, as a preset folder icon, and return
-    those saved. Each is written in one conditional upsert, so an icon the reader saves with the icon
+def _add_icons(user, adding, saved, proposal_doc=None):
+    """Save each of `adding`, as _icons_to_add() gives them, as a preset folder icon, adding each to
+    `saved` as soon as it is, and to the undo snapshot of `proposal_doc` when one is given. Each is
+    written in one conditional upsert, so an icon the reader saves with the icon
     picker after _icons_to_add() looked (save_folder_icon in apps/reader/views.py, which takes no
     lock this apply holds) is never replaced: the write only fills a title with no icon, or one set
     to show none, and the unique index on the user and title refuses an insert beside the reader's."""
     collection = MFolderIcon._get_collection()
-    saved = []
     for icon in adding:
         now = datetime.datetime.now()
         try:
@@ -467,7 +472,8 @@ def _add_icons(user, adding):
         except DuplicateKeyError:
             continue
         saved.append(icon)
-    return saved
+        if proposal_doc is not None:
+            MReorganizeProposal.objects(id=proposal_doc.id).update_one(push__undo__icons=icon)
 
 
 def _remove_added_icons(user, added, removed):
