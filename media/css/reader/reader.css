@@ -33425,6 +33425,26 @@ h5.NB-classifier-section-header {
     flex: none;
 }
 
+.NB-modal-organizer .NB-organizer-ai-preview-folder-row .NB-organizer-ai-preview-declined {
+    font-weight: normal;
+}
+
+/* A folder with a new icon (reader_organizer_ai.js fill_review_preview) has its ✗ beside its row,
+   since a button can't hold another, laid over the row's end, which leaves room for it. */
+.NB-modal-organizer .NB-organizer-ai-preview-folder {
+    position: relative;
+}
+
+.NB-modal-organizer .NB-organizer-ai-preview-folder-row-icon {
+    padding-inline-end: 36px;
+}
+
+.NB-modal-organizer .NB-organizer-ai-choice.NB-organizer-ai-preview-icon-reject {
+    position: absolute;
+    top: 3px;
+    inset-inline-end: 10px;
+}
+
 .NB-modal-organizer .NB-organizer-ai-preview-count {
     flex: none;
     margin-inline-start: auto;
@@ -33516,13 +33536,13 @@ h5.NB-classifier-section-header {
 
 /* The ✗ that turns a site's change down (fill_review_preview), By folder's toggle sized to the
    preview's shorter rows, after the marks at the line's end. */
-.NB-modal-organizer .NB-organizer-ai-choice.NB-organizer-ai-preview-reject {
+.NB-modal-organizer .NB-organizer-ai-choice:is(.NB-organizer-ai-preview-reject, .NB-organizer-ai-icon-reject) {
     flex: none;
     width: 20px;
     height: 20px;
 }
 
-.NB-modal-organizer .NB-organizer-ai-choice.NB-organizer-ai-preview-reject .NB-organizer-ai-choice-icon {
+.NB-modal-organizer .NB-organizer-ai-choice:is(.NB-organizer-ai-preview-reject, .NB-organizer-ai-icon-reject) .NB-organizer-ai-choice-icon {
     width: 9px;
     height: 9px;
 }
@@ -33678,6 +33698,15 @@ h5.NB-classifier-section-header {
 .NB-modal-organizer .NB-organizer-ai-card-gone .NB-organizer-ai-card-title {
     text-decoration: line-through;
     color: var(--nb-reorg-text-quiet);
+}
+
+/* A folder's new icon on its card's header (reader_organizer_ai.js fill_card_icon): its mark, New icon
+   or Icon skipped, and the ✗ that turns it down, after the folder's name. */
+.NB-modal-organizer .NB-organizer-ai-icon-choice {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
 }
 
 .NB-modal-organizer .NB-organizer-ai-card-count {

@@ -4,8 +4,9 @@ The design call decides the folders a user's sites should end up in. Each assign
 batch of sites into those folders. Both answer as JSON matching a schema here, in the shapes
 build_proposal() in apps/reorganize/derive.py takes. Each suggest call picks, for a batch of
 folders, which of the sites apps/reorganize/suggest.py found are worth suggesting. A revise call
-makes the one change a reader asks for to a ready proposal. Site text comes from the open web, so
-the messages carry it as data inside tags and the prompts say it is never instructions.
+makes the one change a reader asks for to a ready proposal. An icon call picks an icon and a color
+for each folder that will have none (apps/reorganize/icons.py). Site text comes from the open web,
+so the messages carry it as data inside tags and the prompts say it is never instructions.
 """
 
 import json
@@ -114,6 +115,28 @@ REVISE_TIDY_SCHEMA = {
         "leaves_top_level": SITE_IDS,
     },
     "required": ["assignments", "stays", "keeps_top_level", "leaves_top_level"],
+    "additionalProperties": False,
+}
+
+ICON_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "icons": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "folder": {"type": "string"},
+                    "set": {"type": "string"},
+                    "icon": {"type": "string"},
+                    "color": {"type": "string"},
+                },
+                "required": ["folder", "set", "icon", "color"],
+                "additionalProperties": False,
+            },
+        }
+    },
+    "required": ["icons"],
     "additionalProperties": False,
 }
 
@@ -263,6 +286,35 @@ fits.
 Answer with "folders", one entry for each folder in the message: "folder", its id, and "picks", at \
 most {count} of its candidates, best first, each as "feed_id", the candidate's id, and "reason", a \
 few words on why it fits, written in {language}."""
+
+# The same for every reader, so its long lists of names are cached across runs.
+ICON_SYSTEM = """You are choosing an icon for each of a NewsBlur reader's folders. {about}
+
+Each folder in the message is one line of JSON: its "id", its "name" (its path, with " / " between \
+nested folders) and "sites", the titles of some of the sites it will hold. {site_text}
+
+The icon shows beside the folder's name in the reader's list of sites, small and in one color. Choose \
+for each folder the icon that shows its subject most plainly at a glance, from either set below: \
+"lucide" icons are drawn in outline and "heroicons-solid" icons are filled. Prefer an icon for the \
+subject itself (a camera for photography, a rocket for space) to a generic one such as a folder, a \
+star or a document, and give folders on different subjects icons that tell them apart. Choose a color \
+from the list below that suits the subject, and vary the colors across folders.
+
+<icons set="lucide">
+{lucide}
+</icons>
+
+<icons set="heroicons-solid">
+{heroicons}
+</icons>
+
+<colors>
+{colors}
+</colors>
+
+Answer with "icons", one entry for each folder in the message: "folder", its id, "set", the set its \
+icon is from, "icon", the icon's name exactly as that set lists it, and "color", one of the colors \
+exactly as listed."""
 
 REVISE_SYSTEM = """You are revising a proposal to reorganize a NewsBlur reader's sites into folders. \
 {about}
@@ -448,6 +500,24 @@ def suggest_system(count, shown, instructions, language):
         language=language_name(language),
     )
     return [{"type": "text", "text": text, "cache_control": {"type": "ephemeral"}}]
+
+
+def icon_system(icons, colors):
+    """The icon call's system prompt, offering `icons`, {set: names}, and `colors`, which
+    apps/reorganize/icons.py reads from the icon picker."""
+    text = ICON_SYSTEM.format(
+        about=ABOUT_NEWSBLUR,
+        site_text=SITE_TEXT_IS_DATA,
+        lucide=", ".join(sorted(icons.get("lucide", ()))),
+        heroicons=", ".join(sorted(icons.get("heroicons-solid", ()))),
+        colors=", ".join(colors),
+    )
+    return [{"type": "text", "text": text, "cache_control": {"type": "ephemeral"}}]
+
+
+def icon_content(folders):
+    """The icon call's message: one line of JSON for each of `folders`, {"id", "name", "sites"}."""
+    return "<folders>\n%s\n</folders>" % "\n".join(_json(folder) for folder in folders)
 
 
 def revise_system(tidy, request, instructions, language, max_folder_sites):

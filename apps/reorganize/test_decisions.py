@@ -24,18 +24,29 @@ def add(add_id, feed_id, destination):
     return {"id": add_id, "feed_id": feed_id, "to": destination, "reason": "fits"}
 
 
-def proposal(folders, ops=(), moves=(), dead_sites=(), adds=()):
+def icon(icon_id, folder, name="newspaper"):
+    return {"id": icon_id, "folder": folder, "set": "lucide", "icon": name, "color": "#1e88e5"}
+
+
+def proposal(folders, ops=(), moves=(), dead_sites=(), adds=(), icons=()):
     return {
         "folders": folders,
         "ops": list(ops),
         "moves": list(moves),
         "dead": list(dead_sites),
         "adds": list(adds),
+        "icons": list(icons),
     }
 
 
-def decided(ops=None, moves=None, dead_sites=None, adds=None):
-    return {"ops": ops or {}, "moves": moves or {}, "dead": dead_sites or {}, "adds": adds or {}}
+def decided(ops=None, moves=None, dead_sites=None, adds=None, icons=None):
+    return {
+        "ops": ops or {},
+        "moves": moves or {},
+        "dead": dead_sites or {},
+        "adds": adds or {},
+        "icons": icons or {},
+    }
 
 
 REVIEWED = proposal(
@@ -148,6 +159,33 @@ class Test_CarryDecisions(unittest.TestCase):
         carried = carry_decisions(old, decided(adds={"a1": False, "a2": False}), new)
 
         self.assertEqual(carried, decided(adds={"a2": False}))
+
+    def test_a_turned_down_icon_stays_turned_down_for_its_folder_whatever_icon_the_revision_gives_it(self):
+        old = proposal(
+            {
+                "e0": {"path": ["Tech"]},
+                "e1": {"path": ["Sorted"]},
+                "n0": {"name": "Handsets", "parent": "e0"},
+            },
+            icons=[icon("i1", "e0"), icon("i2", "e1"), icon("i3", "n0")],
+        )
+        # A folder added ahead of Tech shifts its key, and the revision orders the icons another way
+        # and picks another one for Tech.
+        new = proposal(
+            {
+                "e0": {"path": ["Inbox"]},
+                "e1": {"path": ["Tech"]},
+                "e2": {"path": ["Sorted"]},
+                "n0": {"name": "Handsets", "parent": "e1"},
+            },
+            icons=[icon("i1", "n0"), icon("i2", "e2"), icon("i3", "e1", name="cpu")],
+        )
+
+        carried = carry_decisions(old, decided(icons={"i1": False, "i3": False}), new)
+
+        self.assertEqual(carried, decided(icons={"i3": False, "i1": False}))
+        # Sorted's icon was not turned down, so its new one is not either.
+        self.assertNotIn("i2", carried["icons"])
 
     def test_a_move_keeps_its_decision_when_folder_keys_are_renumbered(self):
         old = proposal(

@@ -25,6 +25,11 @@ SUGGEST_CALLS at most and through the same run, have the model pick from them. W
 into the proposal's "adds". Those calls can only ever cost suggestions: one that fails, is declined
 or runs out of time loses its folders' suggestions, and the proposal is ready all the same.
 
+Last, an icon call picks an icon for each folder the proposal leaves the reader that would show none
+(apps/reorganize/icons.py), sent alongside the suggest calls when there are any. Its answer goes into
+the proposal's "icons", and a revision keeps the icons of the earlier proposal for the folders it still
+leaves without one, and asks only about the rest. Like the suggest calls, it can only cost icons.
+
 Every outcome is a return value: {"code": READY, ...} or {"code": one of the failure codes below}.
 """
 
@@ -46,7 +51,7 @@ from pymongo.errors import PyMongoError
 
 from apps.ask_ai.providers import AnthropicProvider
 from apps.reader.models import UserSubscriptionFolders
-from apps.reorganize import prompts, suggest
+from apps.reorganize import icons, prompts, suggest
 from apps.reorganize.decisions import folder_identities
 from apps.reorganize.derive import (
     build_proposal,
@@ -97,6 +102,7 @@ DESIGN_EFFORT = "medium"
 ASSIGN_EFFORT = "low"
 SUGGEST_EFFORT = "low"
 REVISE_EFFORT = "medium"
+ICON_EFFORT = "low"
 
 # Suggest calls per run, each about an even share of the folders, and the most folders one call is
 # about. Progress counts every one of the SUGGEST_CALLS whether it is needed or not, so the run's
@@ -107,16 +113,18 @@ FOLDERS_PER_SUGGEST_CALL = 12
 # The progress steps generate_proposal() reports, in order. Each report says one more piece of
 # work is done: "sites" once, "design" once unless the level is "tidy", "assign" once per batch of
 # sites, and when the reader asks for new sites, "find_sites" once and "suggest" SUGGEST_CALLS
-# times, then "proposal" once. revise_proposal() reports "sites" and "revise", then "find_sites"
-# and "suggest" as generate_proposal() does when the reader asked for new sites, and "proposal".
+# times, with "icons" once among them, or on its own without them, then "proposal" once.
+# revise_proposal() reports "sites" and "revise", then "find_sites", "suggest" and "icons" as
+# generate_proposal() does, and "proposal".
 SITES_STEP = "sites"
 DESIGN_STEP = "design"
 ASSIGN_STEP = "assign"
 FIND_SITES_STEP = "find_sites"
 SUGGEST_STEP = "suggest"
+ICON_STEP = "icons"
 REVISE_STEP = "revise"
 PROPOSAL_STEP = "proposal"
-REVISE_STEPS = (SITES_STEP, REVISE_STEP, PROPOSAL_STEP)
+REVISE_STEPS = (SITES_STEP, REVISE_STEP, ICON_STEP, PROPOSAL_STEP)
 
 # A refusal and a max_tokens stop both leave no usable answer.
 DECLINED_STOP_REASONS = ("refusal", "max_tokens")
@@ -211,7 +219,8 @@ def generate_proposal(
         user,
         model_call or call_model,
         progress,
-        total=2 + (0 if tidy else 1) + len(batches) + (1 + SUGGEST_CALLS if find_sites else 0),
+        # "sites", "icons" and "proposal", then the design, the batches and the new sites.
+        total=3 + (0 if tidy else 1) + len(batches) + (1 + SUGGEST_CALLS if find_sites else 0),
         deadline=deadline,
         clock=clock,
     )
@@ -270,9 +279,18 @@ def generate_proposal(
 
     dead = dead_sites(sites) if find_dead else []
     proposal = build_proposal(folders, locks, targets, assignments, dead, allow_folder_changes=not tidy)
-    suggested = {}
+    icon_ask = _icon_ask(user, folders, locks, proposal, sites)
+    suggested, icon_result = {}, None
     if find_sites:
-        proposal, suggested = _suggest_sites(run, user, folders, locks, proposal, instructions, language)
+        proposal, suggested, icon_result = _suggest_sites(
+            run, user, folders, locks, proposal, instructions, language, icon_request=icon_ask["request"]
+        )
+    elif icon_ask["request"] is not None:
+        [icon_result] = run.call_all([icon_ask["request"]], ICON_STEP)
+    if icon_ask["request"] is None:
+        # No folder needs an icon, so that step is done already.
+        run.report(ICON_STEP)
+    proposal, icon_stats = _with_icons(proposal, icon_ask, icon_result, folders)
     run.report(PROPOSAL_STEP)
     return {
         "code": READY,
@@ -288,6 +306,7 @@ def generate_proposal(
             "batches": len(batches),
             "skipped_batches": len(failures),
             **suggested,
+            **icon_stats,
             # The calls back when the run ends. One still out then records its usage when it returns.
             **run.spent(),
         },
@@ -343,6 +362,10 @@ def revise_proposal(
     folders' suggestions. Progress reports REVISE_STEPS, one each, with "find_sites" once and
     "suggest" SUGGEST_CALLS times before the last when `find_sites` is set, all of them counted
     whether or not a folder is created, so the total is known from the first report.
+
+    Its icons are chosen once the revision is known to change something too (_icon_ask): each folder
+    it leaves without an icon keeps the earlier proposal's icon for the same folder, as `folder_now`
+    (_folders_now) matches them, and the model is asked about the rest, alongside the suggest calls.
 
     Returns as generate_proposal() does, or {"code": UNCHANGED, "stats"} when the revision would
     leave the reader with the same folders holding the same sites as the earlier proposal at that
@@ -450,9 +473,10 @@ def revise_proposal(
         kept_at_top_level=kept,
     )
     # Suggested sites come only with the reader's new site search, and the folders matched across the
-    # two proposals are worked out only when there are some or there could be.
+    # two proposals are worked out only when there are some or there could be, or there are icons to
+    # carry.
     folder_now = None
-    if find_sites or earlier_proposal.get("adds"):
+    if find_sites or earlier_proposal.get("adds") or earlier_proposal.get("icons"):
         folder_now = _folders_now(earlier_proposal, proposal, folders, locks, earlier_targets, targets)
         proposal = _carried_adds(earlier_proposal, proposal, folders, locks, folder_now)
         proposal = _without_unaskable_suggestions(user, folders, locks, proposal)
@@ -463,12 +487,27 @@ def revise_proposal(
         # and the reports that would have said so are made with the last one.
         run.report(PROPOSAL_STEP, run.total - run.done)
         return {"code": UNCHANGED, "stats": {"sites": len(sites), **run.spent()}}
-    suggested = {}
+    icon_ask = _icon_ask(user, folders, locks, proposal, sites, _carried_icons(earlier_proposal, folder_now))
+    suggested, icon_result = {}, None
     if find_sites:
         created = _created_folders(earlier_proposal, proposal, folders, locks, folder_now)
-        proposal, suggested = _suggest_sites(
-            run, user, folders, locks, proposal, instructions, language, asked=created
+        proposal, suggested, icon_result = _suggest_sites(
+            run,
+            user,
+            folders,
+            locks,
+            proposal,
+            instructions,
+            language,
+            asked=created,
+            icon_request=icon_ask["request"],
         )
+    elif icon_ask["request"] is not None:
+        [icon_result] = run.call_all([icon_ask["request"]], ICON_STEP)
+    if icon_ask["request"] is None:
+        # No folder needs an icon chosen, so that step is done already.
+        run.report(ICON_STEP)
+    proposal, icon_stats = _with_icons(proposal, icon_ask, icon_result, folders)
     run.report(PROPOSAL_STEP)
     return {
         "code": READY,
@@ -479,7 +518,7 @@ def revise_proposal(
             "kept_at_top_level": kept,
             "folders": {folder["key"]: folder["path"] for folder in view["folders"]},
         },
-        "stats": {"sites": len(sites), **suggested, **run.spent()},
+        "stats": {"sites": len(sites), **suggested, **icon_stats, **run.spent()},
     }
 
 
@@ -774,9 +813,13 @@ def pin_newsletters(targets, view):
     return entries
 
 
-def _suggest_sites(run, user, folders, locks, proposal, instructions, language, asked=None):
+def _suggest_sites(
+    run, user, folders, locks, proposal, instructions, language, asked=None, icon_request=None
+):
     """`proposal` with the new sites the model picked for its folders, up to SITES_FETCHED_PER_FOLDER
-    each and best first, after the suggested sites it holds already, and what to add to the stats.
+    each and best first, after the suggested sites it holds already, what to add to the stats, and
+    the answer to `icon_request` (_icon_ask), sent with the suggest calls so the two wait together,
+    or None without one.
 
     The folders are the open ones the proposal leaves the reader with every item approved, so a
     folder it creates can get sites and one it removes or merges away gets none, and with `asked`,
@@ -829,8 +872,14 @@ def _suggest_sites(run, user, folders, locks, proposal, instructions, language, 
         for batch in batches
     ]
 
+    # The icon call goes last, so a suggest call never waits for a worker behind it.
+    extra = [icon_request] if icon_request is not None else []
+    steps = [SUGGEST_STEP] * len(requests) + [ICON_STEP] * len(extra)
+    results = run.call_all(requests + extra, steps) if steps else []
+    icon_result = results[len(requests)] if extra else None
+
     picks, picked_ids, lost = [], set(), 0
-    for batch, result in zip(batches, run.call_all(requests, SUGGEST_STEP) if requests else []):
+    for batch, result in zip(batches, results[: len(requests)]):
         failure, entries = _answer_entries(result, "folders")
         if failure:
             lost += 1
@@ -840,15 +889,19 @@ def _suggest_sites(run, user, folders, locks, proposal, instructions, language, 
     if picks:
         # The suggested sites the proposal holds come first, so with_adds() keeps them and their ranks.
         proposal = with_adds(proposal, folders, locks, (proposal.get("adds") or []) + picks)
-    return proposal, {
-        "suggest_folders": found["queried"],
-        "suggest_candidates": sum(len(folder.candidates) for folder in candidate_folders),
-        "suggestions": len(proposal["adds"]),
-        "suggest_batches": len(batches),
-        "suggest_skipped_batches": lost,
-        "suggest_removed": found["removed"],
-        "suggest_out_of_time": out_of_time,
-    }
+    return (
+        proposal,
+        {
+            "suggest_folders": found["queried"],
+            "suggest_candidates": sum(len(folder.candidates) for folder in candidate_folders),
+            "suggestions": len(proposal["adds"]),
+            "suggest_batches": len(batches),
+            "suggest_skipped_batches": lost,
+            "suggest_removed": found["removed"],
+            "suggest_out_of_time": out_of_time,
+        },
+        icon_result,
+    )
 
 
 def _picked_sites(entries, batch, count, picked_ids):
@@ -877,6 +930,65 @@ def _picked_sites(entries, batch, count, picked_ids):
             taken[folder.key] += 1
             picks.append({"feed_id": feed_id, "to": folder.key, "reason": pick.get("reason")})
     return picks
+
+
+def _icon_ask(user, folders, locks, proposal, sites, earlier_icons=()):
+    """What choosing icons for `proposal` takes, as {"order": the keys of the folders that will
+    show no icon (icons.bare_folders()), in the new tree's order, "kept": {key: icon} from
+    `earlier_icons` (_carried_icons) for those of them it has one for, "asked": the keys of the rest,
+    "request": the call that asks about them, or None when there are none}.
+
+    A read of the user's folder icons that fails, or an icon picker that can't be read, leaves every
+    folder without a new icon, logged, since choosing icons never fails a run."""
+    try:
+        bare = icons.bare_folders(user.pk, folders, proposal, locks)
+    except PyMongoError as error:
+        logging.error(" ---> ~FRReorganize could not read folder icons: %s" % type(error).__name__)
+        bare = []
+    order = [folder["key"] for folder in bare]
+    kept = {}
+    for entry in earlier_icons:
+        if entry["folder"] in order and entry["folder"] not in kept and icons.is_allowed(entry):
+            kept[entry["folder"]] = entry
+    asked = [folder for folder in bare if folder["key"] not in kept] if icons.choices()["colors"] else []
+    request = None
+    if asked:
+        system, content, schema = icons.request(asked, sites)
+        request = (system, content, schema, ICON_EFFORT)
+    return {"order": order, "kept": kept, "asked": {folder["key"] for folder in asked}, "request": request}
+
+
+def _carried_icons(earlier_proposal, folder_now):
+    """The earlier proposal's icons, each with the key its folder has among the revision's final
+    folders, as `folder_now` (_folders_now) finds it, and without one whose folder is gone."""
+    carried = []
+    for entry in earlier_proposal.get("icons") or []:
+        key = folder_now(entry.get("folder")) if isinstance(entry, dict) and folder_now else None
+        if key is not None:
+            carried.append(dict(entry, folder=key))
+    return carried
+
+
+def _with_icons(proposal, ask, result, folders):
+    """`proposal` with an icon for each folder of `ask` (_icon_ask) that kept one or that the model's
+    `result` chose one for, in the new tree's order, and what to add to the stats. A call that
+    failed, was declined or ran out of time leaves the folders it was about without one, and the
+    proposal is ready all the same."""
+    chosen, failed = {}, False
+    if ask["request"] is not None:
+        failure, entries = _answer_entries(result, "icons")
+        if failure:
+            failed = True
+            logging.info(" ---> ~FYReorganize chose no folder icons: %s" % failure)
+        else:
+            chosen = {icon["folder"]: icon for icon in icons.chosen_icons(entries, ask["asked"])}
+    picked = {**ask["kept"], **chosen}
+    proposal = icons.with_icons(proposal, [picked[key] for key in ask["order"] if key in picked], folders)
+    return proposal, {
+        "icon_folders": len(ask["asked"]),
+        "icons": len(proposal["icons"]),
+        "icons_failed": failed,
+    }
 
 
 def _earlier_targets(answer, view):
@@ -1073,9 +1185,9 @@ class _Run:
     def call_all(self, requests, step):
         """ask() for each of `requests`, a list of (system, content, schema, effort), sent in order
         with up to ASSIGN_WORKERS out at once and each with the limits() of the moment it is sent,
-        reporting `step` as each one answers. Returns the results in the order of `requests`, with
-        None for each one the run's time ran out on: not sent because too little was left, or still
-        out at the deadline.
+        reporting `step` as each one answers, or with a list of steps, each request's own. Returns
+        the results in the order of `requests`, with None for each one the run's time ran out on:
+        not sent because too little was left, or still out at the deadline.
 
         A request is sent only when a worker is free to start it at once, and a worker still writing
         an earlier answer's usage is not, so the limits a call is sent with are the ones it starts
@@ -1092,6 +1204,7 @@ class _Run:
         A call that raises fails the run as soon as it is seen: the requests not yet sent never
         are, and the calls still out are not waited for.
         """
+        steps = step if isinstance(step, list) else [step] * len(requests)
         results = [None] * len(requests)
         unsent = deque(enumerate(requests))
         # The requests sent whose answers have not been taken, and the workers making a call or
@@ -1110,7 +1223,7 @@ class _Run:
                         sending = False
                         break
                     index, request = unsent.popleft()
-                    future = executor.submit(self.ask, index, request, step, limits, messages)
+                    future = executor.submit(self.ask, index, request, steps[index], limits, messages)
                     future.add_done_callback(partial(_worker_ended, messages, index))
                     out.add(index)
                     busy += 1
@@ -1140,15 +1253,15 @@ class _Run:
                 if error is not None:
                     raise error
                 results[index] = result
-                self.report(step)
+                self.report(steps[index])
         finally:
             # Never waits for a call still out, so a request that will not end cannot hold the run.
             executor.shutdown(wait=False, cancel_futures=True)
-        left = len(unsent) + len(out)
-        if left:
-            # One report for them all, since each report is a MongoDB write and a published event in
-            # apps/reorganize/tasks.py, made just when the run is short of time.
-            self.report(step, left)
+        # One report for them all, a step at a time, since each report is a MongoDB write and a
+        # published event in apps/reorganize/tasks.py, made just when the run is short of time.
+        left = Counter(steps[index] for index in sorted(out) + [index for index, _ in unsent])
+        for left_step, count in left.items():
+            self.report(left_step, count)
         return results
 
     def time_left(self):

@@ -281,6 +281,18 @@ msgstr[0] "%(count)s फ़ोल्डर जोड़ा गया"
 msgstr[1] "%(count)s फ़ोल्डर जोड़े गए"
 
 #, python-format
+msgid "%(count)s folder gets a new icon"
+msgid_plural "%(count)s folders get a new icon"
+msgstr[0] "%(count)s फ़ोल्डर को नया आइकन मिलेगा"
+msgstr[1] "%(count)s फ़ोल्डरों को नया आइकन मिलेगा"
+
+#, python-format
+msgid "%(count)s folder got a new icon"
+msgid_plural "%(count)s folders got a new icon"
+msgstr[0] "%(count)s फ़ोल्डर को नया आइकन मिला"
+msgstr[1] "%(count)s फ़ोल्डरों को नया आइकन मिला"
+
+#, python-format
 msgid "%(count)s folder is added"
 msgid_plural "%(count)s folders are added"
 msgstr[0] "%(count)s फ़ोल्डर जोड़ा जाएगा"
@@ -2417,6 +2429,9 @@ msgstr "अपना पसंदीदा AI मॉडल चुनें: Clau
 msgid "Choose your sites"
 msgstr "अपनी साइटें चुनें"
 
+msgid "Choosing folder icons"
+msgstr "फ़ोल्डर आइकन चुनना"
+
 msgid "Choosing sites for each folder"
 msgstr "हर फ़ोल्डर के लिए साइटें चुनना"
 
@@ -4318,6 +4333,10 @@ msgstr "मैं फ़ॉलो कर रहा/रही हूँ"
 msgid "IFTTT & Zapier"
 msgstr "IFTTT और Zapier"
 
+msgctxt "a mark on a folder whose new icon the reader turned down, so it keeps no icon"
+msgid "Icon skipped"
+msgstr "आइकन छोड़ दिया गया"
+
 msgid "Identify key people and relationships"
 msgstr "प्रमुख लोगों और संबंधों की पहचान करें"
 
@@ -5326,6 +5345,10 @@ msgstr "नए फ़ोल्डर का नाम..."
 #, python-format
 msgid "New folder under %(folder)s..."
 msgstr "%(folder)s के अंतर्गत नया फ़ोल्डर..."
+
+msgctxt "a mark on a folder that has no icon, which the AI gives one"
+msgid "New icon"
+msgstr "नया आइकन"
 
 msgid "New password"
 msgstr "नया पासवर्ड"
@@ -7610,6 +7633,9 @@ msgid "Skip this %(count)s site"
 msgid_plural "Skip these %(count)s sites"
 msgstr[0] "इस %(count)s साइट को छोड़ें"
 msgstr[1] "इन %(count)s साइटों को छोड़ें"
+
+msgid "Skip this icon"
+msgstr "इस आइकन को छोड़ें"
 
 msgid "Skip this site"
 msgstr "इस साइट को छोड़ें"

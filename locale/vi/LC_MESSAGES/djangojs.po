@@ -257,6 +257,16 @@ msgid_plural "%(count)s folders added"
 msgstr[0] "Đã thêm %(count)s thư mục"
 
 #, python-format
+msgid "%(count)s folder gets a new icon"
+msgid_plural "%(count)s folders get a new icon"
+msgstr[0] "%(count)s thư mục sẽ có biểu tượng mới"
+
+#, python-format
+msgid "%(count)s folder got a new icon"
+msgid_plural "%(count)s folders got a new icon"
+msgstr[0] "Đã đặt biểu tượng mới cho %(count)s thư mục"
+
+#, python-format
 msgid "%(count)s folder is added"
 msgid_plural "%(count)s folders are added"
 msgstr[0] "%(count)s thư mục sẽ được thêm"
@@ -2289,6 +2299,9 @@ msgstr "Chọn mô hình AI bạn muốn dùng: Claude, GPT, Gemini hoặc Grok"
 msgid "Choose your sites"
 msgstr "Chọn các trang của bạn"
 
+msgid "Choosing folder icons"
+msgstr "Chọn biểu tượng thư mục"
+
 msgid "Choosing sites for each folder"
 msgstr "Chọn trang web cho từng thư mục"
 
@@ -4184,6 +4197,10 @@ msgstr "Tôi đang theo dõi"
 msgid "IFTTT & Zapier"
 msgstr "IFTTT & Zapier"
 
+msgctxt "a mark on a folder whose new icon the reader turned down, so it keeps no icon"
+msgid "Icon skipped"
+msgstr "Đã bỏ qua biểu tượng"
+
 msgid "Identify key people and relationships"
 msgstr "Xác định những người chủ chốt và các mối quan hệ"
 
@@ -5182,6 +5199,10 @@ msgstr "Tên thư mục mới..."
 #, python-format
 msgid "New folder under %(folder)s..."
 msgstr "Thư mục mới trong %(folder)s..."
+
+msgctxt "a mark on a folder that has no icon, which the AI gives one"
+msgid "New icon"
+msgstr "Biểu tượng mới"
 
 msgid "New password"
 msgstr "Mật khẩu mới"
@@ -7447,6 +7468,9 @@ msgstr "Tua tới"
 msgid "Skip this %(count)s site"
 msgid_plural "Skip these %(count)s sites"
 msgstr[0] "Bỏ qua %(count)s trang web này"
+
+msgid "Skip this icon"
+msgstr "Bỏ qua biểu tượng này"
 
 msgid "Skip this site"
 msgstr "Bỏ qua trang web này"

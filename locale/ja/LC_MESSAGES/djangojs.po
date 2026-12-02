@@ -257,6 +257,16 @@ msgid_plural "%(count)s folders added"
 msgstr[0] "%(count)s個のフォルダーを追加"
 
 #, python-format
+msgid "%(count)s folder gets a new icon"
+msgid_plural "%(count)s folders get a new icon"
+msgstr[0] "%(count)s個のフォルダーに新しいアイコンを設定"
+
+#, python-format
+msgid "%(count)s folder got a new icon"
+msgid_plural "%(count)s folders got a new icon"
+msgstr[0] "%(count)s個のフォルダーに新しいアイコンを設定しました"
+
+#, python-format
 msgid "%(count)s folder is added"
 msgid_plural "%(count)s folders are added"
 msgstr[0] "フォルダーを%(count)s個追加"
@@ -2265,6 +2275,9 @@ msgstr "お好みのAIモデルを選択：Claude、GPT、Gemini、またはGrok
 msgid "Choose your sites"
 msgstr "サイトを選択"
 
+msgid "Choosing folder icons"
+msgstr "フォルダーのアイコンを選択"
+
 msgid "Choosing sites for each folder"
 msgstr "フォルダーごとのサイトを選択"
 
@@ -4127,6 +4140,10 @@ msgstr "フォロー中"
 msgid "IFTTT & Zapier"
 msgstr "IFTTTとZapier"
 
+msgctxt "a mark on a folder whose new icon the reader turned down, so it keeps no icon"
+msgid "Icon skipped"
+msgstr "アイコンをスキップ"
+
 msgid "Identify key people and relationships"
 msgstr "重要な人物と人間関係を特定する"
 
@@ -5107,6 +5124,10 @@ msgstr "新しいフォルダー名..."
 #, python-format
 msgid "New folder under %(folder)s..."
 msgstr "%(folder)sの下に新しいフォルダーを作成…"
+
+msgctxt "a mark on a folder that has no icon, which the AI gives one"
+msgid "New icon"
+msgstr "新しいアイコン"
 
 msgid "New password"
 msgstr "新しいパスワード"
@@ -7338,6 +7359,9 @@ msgstr "早送り"
 msgid "Skip this %(count)s site"
 msgid_plural "Skip these %(count)s sites"
 msgstr[0] "この%(count)s件のサイトをスキップ"
+
+msgid "Skip this icon"
+msgstr "このアイコンをスキップ"
 
 msgid "Skip this site"
 msgstr "このサイトをスキップ"

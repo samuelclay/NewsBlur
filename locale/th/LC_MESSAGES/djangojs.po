@@ -257,6 +257,16 @@ msgid_plural "%(count)s folders added"
 msgstr[0] "เพิ่มโฟลเดอร์แล้ว %(count)s"
 
 #, python-format
+msgid "%(count)s folder gets a new icon"
+msgid_plural "%(count)s folders get a new icon"
+msgstr[0] "โฟลเดอร์ %(count)s รายการจะได้ไอคอนใหม่"
+
+#, python-format
+msgid "%(count)s folder got a new icon"
+msgid_plural "%(count)s folders got a new icon"
+msgstr[0] "โฟลเดอร์ %(count)s รายการได้ไอคอนใหม่แล้ว"
+
+#, python-format
 msgid "%(count)s folder is added"
 msgid_plural "%(count)s folders are added"
 msgstr[0] "เพิ่มโฟลเดอร์ %(count)s รายการ"
@@ -2285,6 +2295,9 @@ msgstr "เลือกโมเดล AI ที่ต้องการ: Claude
 msgid "Choose your sites"
 msgstr "เลือกเว็บไซต์ของคุณ"
 
+msgid "Choosing folder icons"
+msgstr "เลือกไอคอนโฟลเดอร์"
+
 msgid "Choosing sites for each folder"
 msgstr "เลือกเว็บไซต์สำหรับแต่ละโฟลเดอร์"
 
@@ -4167,6 +4180,10 @@ msgstr "ฉันกำลังติดตาม"
 msgid "IFTTT & Zapier"
 msgstr "IFTTT และ Zapier"
 
+msgctxt "a mark on a folder whose new icon the reader turned down, so it keeps no icon"
+msgid "Icon skipped"
+msgstr "ข้ามไอคอนแล้ว"
+
 msgid "Identify key people and relationships"
 msgstr "ระบุบุคคลสำคัญและความสัมพันธ์"
 
@@ -5159,6 +5176,10 @@ msgstr "ชื่อโฟลเดอร์ใหม่..."
 #, python-format
 msgid "New folder under %(folder)s..."
 msgstr "โฟลเดอร์ใหม่ภายใต้ %(folder)s..."
+
+msgctxt "a mark on a folder that has no icon, which the AI gives one"
+msgid "New icon"
+msgstr "ไอคอนใหม่"
 
 msgid "New password"
 msgstr "รหัสผ่านใหม่"
@@ -7406,6 +7427,9 @@ msgstr "ข้ามไปข้างหน้า"
 msgid "Skip this %(count)s site"
 msgid_plural "Skip these %(count)s sites"
 msgstr[0] "ข้ามเว็บไซต์นี้ %(count)s แห่ง"
+
+msgid "Skip this icon"
+msgstr "ข้ามไอคอนนี้"
 
 msgid "Skip this site"
 msgstr "ข้ามเว็บไซต์นี้"

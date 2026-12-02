@@ -283,6 +283,18 @@ msgstr[0] "%(count)s pasta adicionada"
 msgstr[1] "%(count)s pastas adicionadas"
 
 #, python-format
+msgid "%(count)s folder gets a new icon"
+msgid_plural "%(count)s folders get a new icon"
+msgstr[0] "%(count)s pasta recebe um novo ícone"
+msgstr[1] "%(count)s pastas recebem um novo ícone"
+
+#, python-format
+msgid "%(count)s folder got a new icon"
+msgid_plural "%(count)s folders got a new icon"
+msgstr[0] "%(count)s pasta recebeu um novo ícone"
+msgstr[1] "%(count)s pastas receberam um novo ícone"
+
+#, python-format
 msgid "%(count)s folder is added"
 msgid_plural "%(count)s folders are added"
 msgstr[0] "%(count)s pasta será adicionada"
@@ -2423,6 +2435,9 @@ msgstr "Escolha seu modelo de IA preferido: Claude, GPT, Gemini ou Grok"
 msgid "Choose your sites"
 msgstr "Escolha seus sites"
 
+msgid "Choosing folder icons"
+msgstr "Escolhendo ícones de pasta"
+
 msgid "Choosing sites for each folder"
 msgstr "Escolhendo sites para cada pasta"
 
@@ -4328,6 +4343,10 @@ msgstr "Quem eu sigo"
 msgid "IFTTT & Zapier"
 msgstr "IFTTT e Zapier"
 
+msgctxt "a mark on a folder whose new icon the reader turned down, so it keeps no icon"
+msgid "Icon skipped"
+msgstr "Ícone ignorado"
+
 msgid "Identify key people and relationships"
 msgstr "Identifique pessoas importantes e seus relacionamentos"
 
@@ -5338,6 +5357,10 @@ msgstr "Nome da nova pasta..."
 #, python-format
 msgid "New folder under %(folder)s..."
 msgstr "Nova pasta dentro de %(folder)s..."
+
+msgctxt "a mark on a folder that has no icon, which the AI gives one"
+msgid "New icon"
+msgstr "Novo ícone"
 
 msgid "New password"
 msgstr "Nova senha"
@@ -7634,6 +7657,9 @@ msgid "Skip this %(count)s site"
 msgid_plural "Skip these %(count)s sites"
 msgstr[0] "Ignorar este %(count)s site"
 msgstr[1] "Ignorar estes %(count)s sites"
+
+msgid "Skip this icon"
+msgstr "Ignorar este ícone"
 
 msgid "Skip this site"
 msgstr "Ignorar este site"

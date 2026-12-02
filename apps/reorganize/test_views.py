@@ -21,7 +21,7 @@ from pymongo.errors import ServerSelectionTimeoutError
 
 from apps.monitor.models import MLLMCost
 from apps.profile.models import Profile
-from apps.reader.models import UserSubscription, UserSubscriptionFolders
+from apps.reader.models import MFolderIcon, UserSubscription, UserSubscriptionFolders
 from apps.reorganize import apply, generate, rollout, sites, tasks, usage
 from apps.reorganize.models import (
     FAILED,
@@ -50,7 +50,7 @@ from apps.statistics.models import MStatistics
 # apart from the ids other test modules use.
 FIRST_FEED_ID = 2_000_300_000
 
-NO_DECISIONS = {"ops": {}, "moves": {}, "dead": {}, "adds": {}}
+NO_DECISIONS = {"ops": {}, "moves": {}, "dead": {}, "adds": {}, "icons": {}}
 
 # The keys of the model's raw answer and of a proposal's undo snapshot.
 PRIVATE_KEYS = {
@@ -384,6 +384,7 @@ class Test_Decisions(ViewsTestCase):
             "moves": {gadgets_move: {"leave": False}, phones_move: {"arrive": False}},
             "dead": {},
             "adds": {},
+            "icons": {},
         }
         self.assertEqual((third["code"], third["decisions"]), (1, expected))
         self.assertEqual(self.status()["proposal"]["decisions"], expected)
@@ -716,7 +717,9 @@ class Test_SuggestedSites(DiscoverIndexMixin, ViewsTestCase):
         ranks = [(entry["feed_id"], entry["rank"]) for entry in revision["proposal"]["adds"]]
         self.assertEqual(ranks, [(entry["feed_id"], entry["rank"]) for entry in proposal["proposal"]["adds"]])
         # The revision creates no folder, so it asks for no sites, though Tech has a candidate left.
-        self.assertEqual([call["revises"] for call in self.model.calls[calls_before:]], [True])
+        self.assertEqual(
+            [call["revises"] for call in self.model.calls[calls_before:] if not call["icons"]], [True]
+        )
 
     def test_a_revision_takes_a_level_and_decision_saved_the_moment_before_it_replaces_the_proposal(self):
         proposal = self.propose_with_candidates("few")
@@ -947,7 +950,9 @@ class Test_SuggestedSites(DiscoverIndexMixin, ViewsTestCase):
             key for key, entry in revision["proposal"]["folders"].items() if entry.get("name") == "Weekly"
         )
         self.assertNotIn(weekly, {to for _, to, _ in self.adds_of(revision)})
-        self.assertEqual([call["revises"] for call in self.model.calls[calls_before:]], [True])
+        self.assertEqual(
+            [call["revises"] for call in self.model.calls[calls_before:] if not call["icons"]], [True]
+        )
 
     def revise_tech_into_newsletters(self):
         """A ready proposal that suggests Ars Technica for Tech and Serious Eats for Cooking, revised
@@ -1150,9 +1155,9 @@ class Test_Revise(ViewsTestCase):
         with patch.object(tasks._Run, "progress", record_progress):
             revision = self.revise_ready(original["id"], "Put the field notes with the handsets.")
 
-        [call] = self.model.calls[calls_before:]
+        [call] = [call for call in self.model.calls[calls_before:] if not call["icons"]]
         self.assertTrue(call["revises"])
-        self.assertEqual(steps, [("sites", 1, 3), ("revise", 2, 3), ("proposal", 3, 3)])
+        self.assertEqual(steps, [("sites", 1, 4), ("revise", 2, 4), ("icons", 3, 4), ("proposal", 4, 4)])
         # The call is shown where each site is now and where the proposal puts it.
         shown = sites_in(call["content"])
         self.assertEqual(shown[self.gadgets], (["Tech"], ["Sorted"]))
@@ -1400,7 +1405,7 @@ class Test_Revise(ViewsTestCase):
 
         self.revise_ready(original["id"], "Fewer folders.")
 
-        [call] = self.model.calls[calls_before:]
+        [call] = [call for call in self.model.calls[calls_before:] if not call["icons"]]
         shown = sites_in(call["content"])
         self.assertEqual((shown[self.notes][1], shown[loose][1]), ([generate.prompts.NO_OPEN_FOLDER], []))
 
@@ -1450,6 +1455,62 @@ class Test_Revise(ViewsTestCase):
             sorted([(self.gadgets, "e0", "e1"), (self.phones, "e0", "e1")]),
         )
 
+    def test_a_revision_keeps_its_folders_icons_and_turned_down_ones_and_asks_only_about_new_folders(self):
+        self.addCleanup(MFolderIcon.objects(user_id=self.user.pk).delete)
+        asked = []
+
+        def icon_each(folders):
+            # The first call gives each folder a newspaper, the next a cpu.
+            asked.append([folder["name"] for folder in folders])
+            name = "newspaper" if len(asked) == 1 else "cpu"
+            return answer(
+                {
+                    "icons": [
+                        {"folder": folder["id"], "set": "lucide", "icon": name, "color": "#1e88e5"}
+                        for folder in folders
+                    ]
+                }
+            )
+
+        def folder_names(summary):
+            folders = summary["proposal"]["folders"]
+            return {
+                entry["id"]: (folders[entry["folder"]].get("name") or folders[entry["folder"]]["path"][-1])
+                for entry in summary["proposal"]["icons"]
+            }
+
+        self.model.icons = icon_each
+        original = self.propose_ready()
+        names = folder_names(original)
+        handsets_icon = next(entry_id for entry_id, name in names.items() if name == "Handsets")
+        self.decide(original["id"], {"icons": {handsets_icon: False}})
+        # The revision adds a Journals folder for the field notes.
+        self.model.revise = lambda content: answer(
+            {
+                "targets": design_in(content) + [target("t4", "Journals")],
+                "assignments": [assign(self.notes, "t4")],
+            }
+        )
+
+        revision = self.revise_ready(original["id"], "Give the field notes a folder of their own.")
+
+        self.assertEqual(asked[1:], [["Journals"]])
+        names = folder_names(revision)
+        icons = {names[entry["id"]]: entry["icon"] for entry in revision["proposal"]["icons"]}
+        self.assertEqual(
+            icons, {"Tech": "newspaper", "Sorted": "newspaper", "Handsets": "newspaper", "Journals": "cpu"}
+        )
+        handsets_icon = next(entry_id for entry_id, name in names.items() if name == "Handsets")
+        self.assertEqual(revision["decisions"]["icons"], {handsets_icon: False})
+
+        self.assertEqual(self.post("apply", proposal_id=revision["id"])["code"], 1)
+
+        given = {
+            document.folder_title: document.icon_data
+            for document in MFolderIcon.objects(user_id=self.user.pk)
+        }
+        self.assertEqual(given, {"Tech": "newspaper", "Sorted": "newspaper", "Journals": "cpu"})
+
     def test_a_revision_call_carries_the_proposals_instructions_and_the_request(self):
         self.post("propose", level="reorganize", instructions="Never put a phone blog in Sorted.")
         self.run_queued()
@@ -1458,7 +1519,7 @@ class Test_Revise(ViewsTestCase):
 
         self.revise_ready(original["id"], "Put the field notes with the handsets.")
 
-        [call] = self.model.calls[calls_before:]
+        [call] = [call for call in self.model.calls[calls_before:] if not call["icons"]]
         self.assertIn("Never put a phone blog in Sorted.", call["text"])
         self.assertIn("Put the field notes with the handsets.", call["text"])
 
@@ -1472,7 +1533,7 @@ class Test_Revise(ViewsTestCase):
 
         self.revise_ready(original["id"], "Split News by country.")
 
-        [call] = self.model.calls[calls_before:]
+        [call] = [call for call in self.model.calls[calls_before:] if not call["icons"]]
         self.assertIn("Split News by country.", call["text"])
         self.assertEqual(
             {entry["id"]: (entry["name"], entry["continues"]) for entry in design_in(call["content"])},
@@ -1504,7 +1565,13 @@ class Test_Revise(ViewsTestCase):
         self.assertEqual([entry["feed_id"] for entry in current["proposal"]["moves"]], [self.gadgets])
         self.assertEqual(
             current["decisions"],
-            {"ops": {}, "moves": {move_id(current, self.gadgets): {"arrive": False}}, "dead": {}, "adds": {}},
+            {
+                "ops": {},
+                "moves": {move_id(current, self.gadgets): {"arrive": False}},
+                "dead": {},
+                "adds": {},
+                "icons": {},
+            },
         )
         self.assertEqual(self.stored(original).status, "replaced")
 

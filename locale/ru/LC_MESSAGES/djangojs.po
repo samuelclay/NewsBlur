@@ -306,6 +306,20 @@ msgstr[1] "%(count)s папки добавлены"
 msgstr[2] "%(count)s папок добавлено"
 
 #, python-format
+msgid "%(count)s folder gets a new icon"
+msgid_plural "%(count)s folders get a new icon"
+msgstr[0] "%(count)s папка получит новый значок"
+msgstr[1] "%(count)s папки получат новый значок"
+msgstr[2] "%(count)s папок получат новый значок"
+
+#, python-format
+msgid "%(count)s folder got a new icon"
+msgid_plural "%(count)s folders got a new icon"
+msgstr[0] "%(count)s папка получила новый значок"
+msgstr[1] "%(count)s папки получили новый значок"
+msgstr[2] "%(count)s папок получили новый значок"
+
+#, python-format
 msgid "%(count)s folder is added"
 msgid_plural "%(count)s folders are added"
 msgstr[0] "%(count)s папка будет добавлена"
@@ -2558,6 +2572,9 @@ msgstr "Выберите предпочтительную модель ИИ: Cla
 msgid "Choose your sites"
 msgstr "Выберите сайты"
 
+msgid "Choosing folder icons"
+msgstr "Выбор значков папок"
+
 msgid "Choosing sites for each folder"
 msgstr "Выбор сайтов для каждой папки"
 
@@ -4477,6 +4494,10 @@ msgstr "Мои подписки"
 msgid "IFTTT & Zapier"
 msgstr "IFTTT и Zapier"
 
+msgctxt "a mark on a folder whose new icon the reader turned down, so it keeps no icon"
+msgid "Icon skipped"
+msgstr "Значок пропущен"
+
 msgid "Identify key people and relationships"
 msgstr "Определите ключевых людей и связи между ними"
 
@@ -5501,6 +5522,10 @@ msgstr "Название новой папки..."
 #, python-format
 msgid "New folder under %(folder)s..."
 msgstr "Новая папка в разделе %(folder)s..."
+
+msgctxt "a mark on a folder that has no icon, which the AI gives one"
+msgid "New icon"
+msgstr "Новый значок"
 
 msgid "New password"
 msgstr "Новый пароль"
@@ -7822,6 +7847,9 @@ msgid_plural "Skip these %(count)s sites"
 msgstr[0] "Пропустить этот сайт (%(count)s)"
 msgstr[1] "Пропустить эти сайты (%(count)s)"
 msgstr[2] "Пропустить эти сайты (%(count)s)"
+
+msgid "Skip this icon"
+msgstr "Пропустить этот значок"
 
 msgid "Skip this site"
 msgstr "Пропустить этот сайт"

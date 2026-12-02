@@ -259,6 +259,16 @@ msgid_plural "%(count)s folders added"
 msgstr[0] "%(count)s klasör eklendi"
 
 #, python-format
+msgid "%(count)s folder gets a new icon"
+msgid_plural "%(count)s folders get a new icon"
+msgstr[0] "%(count)s klasör yeni simge alacak"
+
+#, python-format
+msgid "%(count)s folder got a new icon"
+msgid_plural "%(count)s folders got a new icon"
+msgstr[0] "%(count)s klasör yeni simge aldı"
+
+#, python-format
 msgid "%(count)s folder is added"
 msgid_plural "%(count)s folders are added"
 msgstr[0] "%(count)s klasör eklenecek"
@@ -2293,6 +2303,9 @@ msgstr "Tercih ettiğiniz yapay zekâ modelini seçin: Claude, GPT, Gemini veya 
 msgid "Choose your sites"
 msgstr "Sitelerinizi seçin"
 
+msgid "Choosing folder icons"
+msgstr "Klasör simgelerini seçme"
+
 msgid "Choosing sites for each folder"
 msgstr "Her klasör için site seçme"
 
@@ -4201,6 +4214,10 @@ msgstr "Takip Ettiklerim"
 msgid "IFTTT & Zapier"
 msgstr "IFTTT ve Zapier"
 
+msgctxt "a mark on a folder whose new icon the reader turned down, so it keeps no icon"
+msgid "Icon skipped"
+msgstr "Simge atlandı"
+
 msgid "Identify key people and relationships"
 msgstr "Önemli kişileri ve ilişkileri belirle"
 
@@ -5199,6 +5216,10 @@ msgstr "Yeni klasör adı..."
 #, python-format
 msgid "New folder under %(folder)s..."
 msgstr "%(folder)s altında yeni klasör..."
+
+msgctxt "a mark on a folder that has no icon, which the AI gives one"
+msgid "New icon"
+msgstr "Yeni simge"
 
 msgid "New password"
 msgstr "Yeni şifre"
@@ -7472,6 +7493,9 @@ msgstr "İleri atla"
 msgid "Skip this %(count)s site"
 msgid_plural "Skip these %(count)s sites"
 msgstr[0] "Bu %(count)s siteyi atla"
+
+msgid "Skip this icon"
+msgstr "Bu simgeyi atla"
 
 msgid "Skip this site"
 msgstr "Bu siteyi atla"

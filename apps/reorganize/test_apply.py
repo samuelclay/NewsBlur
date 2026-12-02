@@ -60,6 +60,10 @@ def add(add_id, feed_id, destination):
     return {"id": add_id, "feed_id": feed_id, "to": destination, "reason": "fits the folder"}
 
 
+def icon_entry(icon_id, folder, name="newspaper", color="#1e88e5", icon_set="lucide"):
+    return {"id": icon_id, "folder": folder, "set": icon_set, "icon": name, "color": color}
+
+
 class Test_ApplyProposal(TestCase):
     def setUp(self):
         self.user = self.make_user("reorganizer")
@@ -116,7 +120,16 @@ class Test_ApplyProposal(TestCase):
         return json.loads(UserSubscriptionFolders.objects.get(user=user).folders)
 
     def propose(
-        self, user, ops=(), moves=(), dead=(), new_folders=None, decisions=None, status="ready", adds=()
+        self,
+        user,
+        ops=(),
+        moves=(),
+        dead=(),
+        new_folders=None,
+        decisions=None,
+        status="ready",
+        adds=(),
+        icons=(),
     ):
         """A stored proposal made on the user's tree as it is now."""
         paths = FolderTree.from_list(self.tree(user)).folder_keys()
@@ -134,6 +147,7 @@ class Test_ApplyProposal(TestCase):
                 "moves": list(moves),
                 "dead": list(dead),
                 "adds": list(adds),
+                "icons": list(icons),
             },
             decisions=decisions or {},
         )
@@ -243,6 +257,18 @@ class Test_ApplyProposal(TestCase):
 
     def skips(self, response):
         return {item["id"]: item["reason"] for item in response["result"]["skipped"]}
+
+    def folder_icons(self):
+        """{folder title: (type, data, color, set)} for the user's folder icons."""
+        return {
+            document.folder_title: (
+                document.icon_type,
+                document.icon_data,
+                document.icon_color,
+                document.icon_set,
+            )
+            for document in MFolderIcon.objects(user_id=self.user.pk)
+        }
 
     @contextmanager
     def subscription_writes_fail(self):
@@ -576,18 +602,18 @@ class Test_ApplyProposal(TestCase):
         record_undo = apply._record_undo
         records = []
 
-        def lost_on_the_second(proposal_doc, **fields):
+        def lost_once_subscribed(proposal_doc, **fields):
             records.append(fields)
-            if len(records) == 2:
+            if "added_subscription_ids" in fields:
                 raise AutoReconnect("connection lost")
             record_undo(proposal_doc, **fields)
 
-        # The second record is saved once the subscriptions are made.
-        with patch.object(apply, "_record_undo", side_effect=lost_on_the_second):
+        # The record of the subscriptions is saved once they are made.
+        with patch.object(apply, "_record_undo", side_effect=lost_once_subscribed):
             with self.assertRaises(AutoReconnect):
                 apply_proposal(self.user, proposal)
 
-        self.assertEqual(len(records[1]["added_subscription_ids"]), 1)
+        self.assertEqual(len(records[-1]["added_subscription_ids"]), 1)
         self.assertFalse(self.follows(suggested))
         self.assertEqual(self.tree(self.user), before)
         self.assertEqual(self.stored(proposal).status, "applying")
@@ -938,14 +964,17 @@ class Test_ApplyProposal(TestCase):
             self.user,
             ops=[op("op1", "rename", TECH, name="Gadgets")],
             dead=[dead_site("d1", self.silent, "mute")],
+            icons=[icon_entry("i1", BLOGS)],
         )
 
-        # The tree is saved and the folder settings have followed the rename when muting fails.
+        # The tree is saved, the folder settings have followed the rename and Blogs has its icon
+        # when muting fails.
         with self.subscription_writes_fail():
             with self.assertRaises(DatabaseError):
                 apply_proposal(self.user, proposal)
 
         self.assertEqual(keys(), ("Tech", "Tech"))
+        self.assertNotIn("Blogs", self.folder_icons())
         self.assertEqual(self.tree(self.user), before)
         self.assertTrue(self.is_active(self.silent))
         self.assertEqual(self.stored(proposal).status, "applying")
@@ -967,14 +996,14 @@ class Test_ApplyProposal(TestCase):
         record_undo = apply._record_undo
         records = []
 
-        def lost_on_the_second(proposal_doc, **fields):
+        def lost_once_muted(proposal_doc, **fields):
             records.append(fields)
-            if len(records) == 2:
+            if "muted_feed_ids" in fields:
                 raise AutoReconnect("connection lost")
             record_undo(proposal_doc, **fields)
 
-        # The second record is saved once the tree, the folder settings and the mutes are written.
-        with patch.object(apply, "_record_undo", side_effect=lost_on_the_second):
+        # The record of the mutes is saved once the tree, the folder settings and the mutes are written.
+        with patch.object(apply, "_record_undo", side_effect=lost_once_muted):
             with self.assertRaises(AutoReconnect):
                 apply_proposal(self.user, proposal)
 
@@ -1013,17 +1042,20 @@ class Test_ApplyProposal(TestCase):
             self.user,
             ops=[op("op1", "rename", TECH, name="Gadgets")],
             dead=[dead_site("d1", self.silent, "mute")],
+            icons=[icon_entry("i1", BLOGS)],
         )
         apply_proposal(self.user, proposal)
         applied = self.tree(self.user)
 
-        # The tree and the folder settings are already put back when unmuting fails.
+        # The tree and the folder settings are already put back, and the icon taken away, when
+        # unmuting fails.
         with self.subscription_writes_fail():
             with self.assertRaises(DatabaseError):
                 undo_proposal(self.user, self.stored(proposal))
 
         self.assertEqual(self.tree(self.user), applied)
         self.assertEqual(keys(), ("Gadgets", "Gadgets"))
+        self.assertEqual(self.folder_icons()["Blogs"], ("preset", "newspaper", "#1e88e5", "lucide"))
         self.assertFalse(self.is_active(self.silent))
         self.assertEqual(self.stored(proposal).status, "applied")
 
@@ -1031,7 +1063,92 @@ class Test_ApplyProposal(TestCase):
 
         self.assertEqual(self.tree(self.user), before)
         self.assertEqual(keys(), ("Tech", "Tech"))
+        self.assertNotIn("Blogs", self.folder_icons())
         self.assertTrue(self.is_active(self.silent))
+
+    def test_approved_icons_are_saved_under_each_folders_name_then_and_undo_takes_away_only_those(self):
+        before = self.tree(self.user)
+        proposal = self.propose(
+            self.user,
+            ops=[op("op1", "rename", TECH, name="Gadgets"), op("op2", "create", "n0")],
+            new_folders={"n0": {"name": "Handsets", "parent": "root"}},
+            moves=[move("m1", self.phones, TECH, "n0")],
+            icons=[
+                icon_entry("i1", TECH),
+                icon_entry("i2", "n0", name="phone", color="#43a047"),
+                icon_entry("i3", OLD),
+                icon_entry("i4", PEOPLE, name="user", icon_set="heroicons-solid"),
+            ],
+            decisions={"icons": {"i3": False}},
+        )
+        # Blogs, and People inside it, are locked after the proposal was made.
+        MReorganizeLocks.save_locks(self.user.pk, keep=[], skip=[["Blogs"]])
+
+        response = apply_proposal(self.user, proposal)
+
+        # The web finds a folder's icon by the folder's own name.
+        self.assertEqual(
+            self.folder_icons(),
+            {
+                "Gadgets": ("preset", "newspaper", "#1e88e5", "lucide"),
+                "Handsets": ("preset", "phone", "#43a047", "lucide"),
+            },
+        )
+        self.assertEqual((response["result"]["icons"], self.skips(response)), (2, {}))
+
+        # Since then the reader picked another color for the Handsets icon, which is theirs now.
+        MFolderIcon.save_folder_icon(self.user.pk, "Handsets", "preset", "phone", "#e53935", "lucide")
+
+        self.assertEqual(undo_proposal(self.user, self.stored(proposal))["code"], "undone")
+
+        self.assertEqual(self.tree(self.user), before)
+        self.assertEqual(self.folder_icons(), {"Handsets": ("preset", "phone", "#e53935", "lucide")})
+
+    def test_an_icon_the_folder_was_given_since_the_proposal_is_never_replaced(self):
+        proposal = self.propose(
+            self.user, icons=[icon_entry("i1", TECH), icon_entry("i2", PEOPLE), icon_entry("i3", OLD)]
+        )
+        # The reader gave Tech an icon of their own, and a mobile app saved one for People by its path.
+        MFolderIcon.objects.create(
+            user_id=self.user.pk, folder_title="Tech", icon_type="emoji", icon_data="T"
+        )
+        MFolderIcon.objects.create(
+            user_id=self.user.pk, folder_title="Blogs - People", icon_type="preset", icon_data="user"
+        )
+
+        response = apply_proposal(self.user, proposal)
+
+        self.assertEqual(response["result"]["icons"], 1)
+        icons = self.folder_icons()
+        self.assertEqual(
+            (icons["Tech"][:2], icons["Blogs - People"][:2], icons["Old"][:2]),
+            (("emoji", "T"), ("preset", "user"), ("preset", "newspaper")),
+        )
+        self.assertNotIn("People", icons)
+
+        undo_proposal(self.user, self.stored(proposal))
+
+        self.assertEqual(set(self.folder_icons()), {"Tech", "Blogs - People"})
+        self.assertEqual(self.folder_icons()["Tech"][:2], ("emoji", "T"))
+
+    def test_undo_takes_away_a_new_icon_before_a_renamed_folders_icon_moves_back_to_that_name(self):
+        tech_icon = MFolderIcon.objects.create(
+            user_id=self.user.pk, folder_title="Tech", icon_type="emoji", icon_data="T"
+        )
+        # Tech's icon follows it to Gadgets, and Old takes the name Tech without an icon, so it is given one.
+        proposal = self.propose(
+            self.user,
+            ops=[op("op1", "rename", TECH, name="Gadgets"), op("op2", "rename", OLD, name="Tech")],
+            icons=[icon_entry("i1", OLD)],
+        )
+        apply_proposal(self.user, proposal)
+        self.assertEqual(self.folder_icons()["Tech"], ("preset", "newspaper", "#1e88e5", "lucide"))
+        self.assertEqual(MFolderIcon.objects.get(id=tech_icon.id).folder_title, "Gadgets")
+
+        undo_proposal(self.user, self.stored(proposal))
+
+        self.assertEqual(MFolderIcon.objects.get(id=tech_icon.id).folder_title, "Tech")
+        self.assertEqual(set(self.folder_icons()), {"Tech"})
 
     def story_sources(self):
         return MBriefingPreferences.objects.get(user_id=self.user.pk).story_sources

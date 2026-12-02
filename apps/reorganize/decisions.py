@@ -2,9 +2,9 @@
 
 Decisions take the shape apps/reorganize/plan.py reads: {"ops": {op id: False}, "moves": {move id:
 {"arrive": bool, "leave": bool, "to": the key of a folder the reader chose instead}}, "dead": {dead id:
-"keep" | "mute" | "unsubscribe"}, "adds": {add id: False}}. Every item without a decision is
-approved, so stored decisions hold only the choices a user made, and both functions here return every
-section.
+"keep" | "mute" | "unsubscribe"}, "adds": {add id: False}, "icons": {icon id: False}}. Every item
+without a decision is approved, so stored decisions hold only the choices a user made, and both
+functions here return every section.
 
 When a proposal is revised its items get new ids and its folders new keys, so carry_decisions()
 matches items by what they change. Folders are matched by identity: an existing folder by the path
@@ -23,7 +23,7 @@ from apps.reorganize.plan import (
 
 MOVE_SIDES = ("arrive", "leave")
 # Sections whose only decision is a rejection.
-REJECTABLE_SECTIONS = ("ops", "adds")
+REJECTABLE_SECTIONS = ("ops", "adds", "icons")
 
 
 def merge_decisions(stored, changes, proposal):
@@ -34,7 +34,7 @@ def merge_decisions(stored, changes, proposal):
     chose for the site, one in the proposal's folder map or the top level's, or null to go back to
     the proposal's own. Naming the proposal's own folder goes back to it too, so a stored "to" always
     means another folder, whichever client saved it. A move that removes an extra copy takes no
-    "to". An op or add change is false to reject, or null or true to clear the rejection. A dead
+    "to". An op, add or icon change is false to reject, or null or true to clear the rejection. A dead
     site change is one of DEAD_ACTIONS, or null to clear. Ids that are not in `proposal` and values
     of the wrong type are dropped, and an entry left with nothing set is removed.
     """
@@ -81,7 +81,8 @@ def carry_decisions(old_proposal, old_decisions, new_proposal):
     reader chose for a move is carried by its identity, and dropped when the revision has no folder
     with that identity. Ops are the same with the same type and folder, and for a rename the same
     new name, for a merge the same folder merged into, for a nest the same new parent. Dead sites
-    are the same with the same site, and adds with the same site and destination folder.
+    are the same with the same site, adds with the same site and destination folder, and icons with
+    the same folder, whichever icon the revision gives it.
     """
     old_decisions = merge_decisions(old_decisions, {}, old_proposal)
     old_change = _change_identities(old_proposal)
@@ -207,6 +208,11 @@ def _change_identities(proposal):
         destination = folder(entry.get("to"))
         if is_feed_id(entry.get("feed_id")) and destination is not None:
             identities["adds"][entry["id"]] = (entry["feed_id"], destination)
+
+    for entry in _entries(proposal, "icons"):
+        target = folder(entry.get("folder"))
+        if target is not None:
+            identities["icons"][entry["id"]] = target
     return identities
 
 

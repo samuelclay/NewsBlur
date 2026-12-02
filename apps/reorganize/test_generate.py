@@ -6,6 +6,7 @@ Every test drives generate_proposal() with a stand-in for the model and real dat
 import datetime
 import itertools
 import json
+import os
 import threading
 import time
 from types import SimpleNamespace
@@ -20,8 +21,8 @@ from django.test import TestCase, override_settings
 
 from apps.discover.models import PopularFeed
 from apps.monitor.models import MLLMCost
-from apps.reader.models import UserSubscription, UserSubscriptionFolders
-from apps.reorganize import generate, prompts, sites, suggest
+from apps.reader.models import MFolderIcon, UserSubscription, UserSubscriptionFolders
+from apps.reorganize import generate, icons, prompts, sites, suggest
 from apps.reorganize.generate import generate_proposal
 from apps.reorganize.models import DEFAULT_FOLDER_SIZE, NO_FOLDER_LIMIT
 from apps.reorganize.plan import FolderTree, apply_plan
@@ -56,15 +57,17 @@ def month_of(date):
 
 class FakeModel:
     """Stands in for the model. The design call gets design(), each assign call gets assign(feed_ids)
-    for the ids of the sites in its batch, and every call is recorded with the timeout and retries
-    it was sent with.
+    for the ids of the sites in its batch, the icon call gets icons(folders) for the folders its
+    message lists, and every call is recorded with the timeout and retries it was sent with.
 
     Assign calls come from several threads at once (generate.ASSIGN_WORKERS), so they are recorded
     in the order they arrive, and an assign handler that answers by batch should tell the batch by
     its feed ids rather than by how many calls came before it."""
 
-    def __init__(self, design=None, assign=None, suggest=None, revise=None):
+    def __init__(self, design=None, assign=None, suggest=None, revise=None, icons=None):
         self.design = design or (lambda: answer({"targets": []}))
+        # By default no folder gets an icon.
+        self.icons = icons or (lambda folders: answer({"icons": []}))
         self.assign = assign or (lambda feed_ids: answer({"assignments": []}))
         self.suggest = suggest or pick_every_candidate
         # A revise call gets revise(content), and by default keeps the design it was shown and moves nothing.
@@ -75,6 +78,7 @@ class FakeModel:
         revises = schema is prompts.REVISE_SCHEMA or schema is prompts.REVISE_TIDY_SCHEMA
         designs = not revises and "targets" in schema["properties"]
         suggests = "folders" in schema["properties"]
+        chooses_icons = "icons" in schema["properties"]
         system_text = "\n".join(block["text"] for block in system)
         text = system_text + "\n" + content
         self.calls.append(
@@ -82,6 +86,7 @@ class FakeModel:
                 "designs": designs,
                 "suggests": suggests,
                 "revises": revises,
+                "icons": chooses_icons,
                 "system": system_text,
                 "text": text,
                 "content": content,
@@ -95,14 +100,19 @@ class FakeModel:
             return self.design()
         if suggests:
             return self.suggest(folders_in(content))
+        if chooses_icons:
+            return self.icons(digests_in(content))
         return self.assign([digest["id"] for digest in digests_in(content)])
 
     def assign_calls(self):
         return [
             call
             for call in self.calls
-            if not call["designs"] and not call["suggests"] and not call["revises"]
+            if not call["designs"] and not call["suggests"] and not call["revises"] and not call["icons"]
         ]
+
+    def icon_calls(self):
+        return [call for call in self.calls if call["icons"]]
 
     def revise_calls(self):
         return [call for call in self.calls if call["revises"]]
@@ -703,7 +713,7 @@ class Test_FolderSize(GenerateTestCase):
 
 
 class Test_Requests(GenerateTestCase):
-    def test_an_sdk_answer_files_its_sites_and_its_usage_becomes_one_cost_record(self):
+    def test_an_sdk_answer_files_its_sites_and_each_calls_usage_becomes_one_cost_record(self):
         gadgets = self.add_site("Gadget Blog")
         self.set_tree([{"Inbox": [gadgets]}, {"Tech": []}])
 
@@ -715,7 +725,13 @@ class Test_Requests(GenerateTestCase):
                 self.messages = self
 
             def create(self, **request):
-                reply = json.dumps({"assignments": [assign(gadgets, "e1")]})
+                schema = request["extra_body"]["output_config"]["format"]["schema"]
+                if "icons" in schema["properties"]:
+                    reply = json.dumps(
+                        {"icons": [{"folder": "e1", "set": "lucide", "icon": "cpu", "color": "#1e88e5"}]}
+                    )
+                else:
+                    reply = json.dumps({"assignments": [assign(gadgets, "e1")]})
                 return SimpleNamespace(
                     stop_reason="end_turn",
                     content=[
@@ -734,10 +750,14 @@ class Test_Requests(GenerateTestCase):
             result = generate_proposal(self.user, "tidy", False, "", NO_LOCKS)
 
         self.assertEqual(moves_of(result["proposal"]), [(gadgets, "e0", "e1")])
+        self.assertEqual(
+            [(entry["folder"], entry["icon"]) for entry in result["proposal"]["icons"]], [("e1", "cpu")]
+        )
         self.wait_for_workers()
+        # The assign call's and the icon call's.
         self.assertEqual(
             [(record.input_tokens, record.output_tokens) for record in self.new_cost_records()],
-            [(1_200, 300)],
+            [(1_200, 300)] * 2,
         )
 
 
@@ -1171,15 +1191,16 @@ class Test_Batches(GenerateTestCase):
     def test_a_usage_write_that_fails_after_the_answer_is_in_is_logged_and_the_run_goes_on(self):
         self.set_tree([{"Inbox": self.site_ids[:10]}, {"Sorted": []}])
 
+        model = FakeModel(assign=self.answer_batches([]))
         with patch.object(LLMCostTracker, "record_usage", side_effect=ConnectionError("analytics down")):
             with self.assertLogs("newsblur", level="ERROR") as logged:
-                result = self.generate("tidy", FakeModel(assign=self.answer_batches([])))
+                result = self.generate("tidy", model)
                 # The write fails in the call's worker thread, after the run has its answer.
                 self.wait_for_workers()
 
         self.assertEqual(result["code"], generate.READY)
         self.assertEqual([feed_id for feed_id, _, _ in moves_of(result["proposal"])], self.site_ids[:10])
-        self.assertEqual(len([line for line in logged.output if "usage" in line]), 1)
+        self.assertEqual(len([line for line in logged.output if "usage" in line]), len(model.calls))
 
     def test_a_batch_whose_turn_comes_after_the_deadline_is_never_sent(self):
         # The first four batches go out together and answer at once, and each worker then holds on
@@ -1253,23 +1274,24 @@ class Test_Batches(GenerateTestCase):
         def handler(feed_ids):
             return dict(answer({"assignments": []}), input_tokens=60_000, output_tokens=1_000)
 
-        result = self.generate("tidy", FakeModel(assign=handler))
+        # The five assign calls and the icon call.
+        result = self.generate("tidy", FakeModel(assign=handler, icons=handler))
 
-        # Each call's prompt is short of the model's long-prompt price, while the five together are
+        # Each call's prompt is short of the model's long-prompt price, while the six together are
         # well past it.
         per_call = LLMCostTracker.calculate_cost(ANTHROPIC_MODEL, 60_000, 1_000)
-        priced_together = LLMCostTracker.calculate_cost(ANTHROPIC_MODEL, 300_000, 5_000)
-        self.assertLess(5 * per_call, priced_together, "the model no longer charges more for a long prompt")
+        priced_together = LLMCostTracker.calculate_cost(ANTHROPIC_MODEL, 360_000, 6_000)
+        self.assertLess(6 * per_call, priced_together, "the model no longer charges more for a long prompt")
         self.wait_for_workers()
         records = self.new_cost_records()
         self.assertEqual(
-            [(record.input_tokens, record.output_tokens) for record in records], [(60_000, 1_000)] * 5
+            [(record.input_tokens, record.output_tokens) for record in records], [(60_000, 1_000)] * 6
         )
-        self.assertAlmostEqual(sum(record.cost_usd for record in records), 5 * per_call)
+        self.assertAlmostEqual(sum(record.cost_usd for record in records), 6 * per_call)
         self.assertEqual(len({record.request_id for record in records} - {None}), 1)
-        self.assertAlmostEqual(result["stats"]["cost"], 5 * per_call)
+        self.assertAlmostEqual(result["stats"]["cost"], 6 * per_call)
         self.assertEqual(
-            (result["stats"]["input_tokens"], result["stats"]["output_tokens"]), (300_000, 5_000)
+            (result["stats"]["input_tokens"], result["stats"]["output_tokens"]), (360_000, 6_000)
         )
 
     def test_progress_never_goes_backwards_and_ends_at_its_total(self):
@@ -1378,6 +1400,184 @@ class Test_NothingToAsk(GenerateTestCase):
 
         self.assertEqual(self.generate("reorganize", model), {"code": generate.NOTHING_TO_ORGANIZE})
         self.assertEqual(model.calls, [])
+
+
+def icon_answer(*entries):
+    """An icon call's answer, each entry (folder key, set, name, color)."""
+    return answer(
+        {
+            "icons": [
+                {"folder": key, "set": icon_set, "icon": name, "color": color}
+                for key, icon_set, name, color in entries
+            ]
+        }
+    )
+
+
+def icons_of(proposal):
+    """{folder key: (set, name, color)} for the proposal's icons."""
+    return {entry["folder"]: (entry["set"], entry["icon"], entry["color"]) for entry in proposal["icons"]}
+
+
+class Test_Icons(GenerateTestCase):
+    def setUp(self):
+        super().setUp()
+        self.addCleanup(MFolderIcon.objects(user_id=self.user.pk).delete)
+        # The folder keys of each icon call, and its folders' names.
+        self.asked = []
+
+    def give_icon(self, title, icon_type="emoji"):
+        MFolderIcon.objects.create(
+            user_id=self.user.pk, folder_title=title, icon_type=icon_type, icon_data="x"
+        )
+
+    def newspaper_for_each(self, folders):
+        """An icon answer that gives every folder it is asked about the same icon."""
+        self.asked.append({folder["id"]: folder["name"] for folder in folders})
+        return icon_answer(*[(folder["id"], "lucide", "newspaper", "#1e88e5") for folder in folders])
+
+    def keys(self):
+        return {tuple(path): key for key, path in FolderTree.from_list(self.tree()).folder_keys().items()}
+
+    def test_only_folders_that_would_show_no_icon_are_asked_about_and_given_one(self):
+        site_ids = self.add_sites(6)
+        self.set_tree(
+            [
+                {"Tech": [site_ids[0]]},
+                {"Cooking": [site_ids[1]]},
+                {"Blogs": [site_ids[2], {"People": [site_ids[3]]}]},
+                {"Misc": [site_ids[4]]},
+                {"Archive": [{"Misc": [site_ids[5]]}]},
+            ]
+        )
+        # The web finds a folder's icon by its own name, and a mobile app may save one by its full
+        # path. An icon set to show none is no icon. Both folders named Misc would show an icon saved
+        # under that name, so neither gets one.
+        self.give_icon("Tech")
+        self.give_icon("Cooking", icon_type="none")
+        self.give_icon("Blogs - People", icon_type="preset")
+        keys = self.keys()
+        model = FakeModel(icons=self.newspaper_for_each)
+
+        result = self.generate("tidy", model)
+
+        bare = [keys[("Cooking",)], keys[("Blogs",)], keys[("Archive",)]]
+        self.assertEqual([list(asked) for asked in self.asked], [bare])
+        self.assertEqual(
+            icons_of(result["proposal"]), {key: ("lucide", "newspaper", "#1e88e5") for key in bare}
+        )
+        # Applied as proposed, every icon names a folder the new tree has.
+        applied = self.apply_cleanly(result["proposal"])
+        self.assertEqual(
+            [entry_id for entry_id, _ in applied.icons],
+            [entry["id"] for entry in result["proposal"]["icons"]],
+        )
+
+    def test_an_icon_follows_its_folder_through_a_rename_and_a_new_folder_named_like_one_shows_it(self):
+        gadgets, trips, notes, phones, pasta = (
+            self.add_site(title) for title in ("Gadget Blog", "Trips", "Field Notes", "Phones", "Pasta")
+        )
+        self.set_tree([{"Tech": [gadgets, phones]}, {"Travel": [trips, pasta]}, {"Sorted": [notes]}])
+        self.give_icon("Tech")
+        self.give_icon("Handsets")
+        model = FakeModel(
+            design=lambda: answer(
+                {
+                    "targets": [
+                        target("t1", "Gadgets", continues=["e0"]),
+                        target("t2", "Travel", continues=["e1"]),
+                        target("t3", "Sorted", continues=["e2"]),
+                        target("t4", "Handsets"),
+                        target("t5", "Recipes"),
+                    ]
+                }
+            ),
+            assign=lambda feed_ids: answer({"assignments": [assign(phones, "t4"), assign(pasta, "t5")]}),
+            icons=self.newspaper_for_each,
+        )
+
+        result = self.generate("reorganize", model)
+
+        self.assertEqual([sorted(asked.values()) for asked in self.asked], [["Recipes", "Sorted", "Travel"]])
+        self.assertEqual(len(result["proposal"]["icons"]), 3)
+
+    def test_an_icon_the_picker_does_not_offer_or_for_a_folder_not_asked_about_is_dropped(self):
+        site_ids = self.add_sites(4)
+        self.set_tree(
+            [{name: [feed_id]} for name, feed_id in zip(("Tech", "Cooking", "Travel", "Sorted"), site_ids)]
+        )
+        self.give_icon("Sorted")
+        model = FakeModel(
+            icons=lambda folders: icon_answer(
+                ("e0", "lucide", "\U0001f4bb", "#1e88e5"),
+                # Taken in lower case, as the picker writes names and colors.
+                ("e0", "lucide", "Cpu", "#1E88E5"),
+                ("e0", "lucide", "newspaper", "#1e88e5"),
+                ("e1", "heroicons-solid", "book-open", "#123456"),
+                ("e1", "emoji", "book-open", "#1e88e5"),
+                ("e2", "lucide", "not-an-icon", "#43a047"),
+                ("e2", "heroicons-solid", "camera", "#43a047"),
+                ("e3", "lucide", "cpu", "#1e88e5"),
+                ("e9", "lucide", "cpu", "#1e88e5"),
+            )
+        )
+
+        result = self.generate("tidy", model)
+
+        self.assertEqual(result["code"], generate.READY)
+        self.assertEqual(
+            icons_of(result["proposal"]),
+            {"e0": ("lucide", "cpu", "#1e88e5"), "e2": ("heroicons-solid", "camera", "#43a047")},
+        )
+
+    def test_an_icon_call_that_fails_or_is_declined_leaves_the_proposal_ready_without_icons(self):
+        gadgets = self.add_site("Gadget Blog")
+        self.set_tree([{"Inbox": [gadgets]}, {"Tech": []}])
+        for outcome in (declined(), answer(None, generate.ERROR_STOP_REASON), answer({"other": []})):
+            model = FakeModel(
+                assign=lambda feed_ids: answer({"assignments": [assign(gadgets, "e1")]}),
+                icons=lambda folders: outcome,
+            )
+
+            result = self.generate("tidy", model)
+
+            self.assertEqual(result["code"], generate.READY)
+            self.assertEqual(moves_of(result["proposal"]), [(gadgets, "e0", "e1")])
+            self.assertEqual(len(model.icon_calls()), 1)
+            self.assertEqual(result["proposal"]["icons"], [])
+            self.assertTrue(result["stats"]["icons_failed"])
+
+    def test_with_every_folder_showing_an_icon_no_icon_call_is_made_and_progress_ends_at_its_total(self):
+        self.set_tree([{"Tech": [self.add_site("Gadget Blog")]}, {"Sorted": [self.add_site("Notes")]}])
+        self.give_icon("Tech")
+        self.give_icon("Sorted")
+        model = FakeModel()
+        reports = []
+
+        result = self.generate(
+            "tidy", model, progress=lambda step, done, total: reports.append((done, total))
+        )
+
+        self.assertEqual(model.icon_calls(), [])
+        self.assertEqual(result["proposal"]["icons"], [])
+        self.assertEqual(reports[-1][0], reports[-1][1])
+
+    def test_every_icon_offered_is_one_the_picker_draws(self):
+        # The names and colors are read from the picker's source, so a change to how it lists them
+        # must not leave the model offered names with nothing to draw, or nothing at all.
+        offered = icons.choices()
+
+        self.assertEqual(set(offered["icons"]), {"lucide", "heroicons-solid"})
+        for icon_set, names in offered["icons"].items():
+            self.assertTrue(names, icon_set)
+            for name in names:
+                self.assertTrue(
+                    os.path.exists(
+                        os.path.join(settings.MEDIA_ROOT, "img", "icons", icon_set, name + ".svg")
+                    ),
+                    (icon_set, name),
+                )
+        self.assertTrue(offered["colors"])
 
 
 # Discover's feed index, swapped for one these tests own on the Elasticsearch they share with the dev

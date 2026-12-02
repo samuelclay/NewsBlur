@@ -117,11 +117,12 @@ def target_folders(folders, locks, targets):
 def final_folders(folders, proposal, locks):
     """The open folders the user will have once `proposal` applies with every item as proposed.
 
-    Returns {"folders": [{"key", "path", "feed_ids"}], "muted": feed ids the proposal mutes}, with
-    the folders in the new tree's document order. "key" is what an add names the folder by,
-    "path" its path then and "feed_ids" the sites directly in it then. A folder the proposal
-    removes or merges away is not there, and a new one it creates is. The plan engine works out the
-    new tree, so nothing here repeats its rules.
+    Returns {"folders": [{"key", "path", "feed_ids"}], "muted": feed ids the proposal mutes,
+    "tree": the stored list then, "path_changes": ApplyResult.path_changes}, with the folders in the
+    new tree's document order. "key" is what an add or an icon names the folder by, "path" its path
+    then and "feed_ids" the sites directly in it then. A folder the proposal removes or merges away
+    is not there, and a new one it creates is. The plan engine works out the new tree, so nothing
+    here repeats its rules.
     """
     result = apply_plan(folders, proposal, {}, locks)
     after = FolderTree.from_list(result.folders)
@@ -133,7 +134,12 @@ def final_folders(folders, proposal, locks):
         open_folders.append({"key": key, "path": path, "feed_ids": after.feeds_in(path)})
     order = {tuple(path): index for index, path in enumerate(after.folder_keys().values())}
     open_folders.sort(key=lambda folder: order[tuple(folder["path"])])
-    return {"folders": open_folders, "muted": set(result.mute_feed_ids)}
+    return {
+        "folders": open_folders,
+        "muted": set(result.mute_feed_ids),
+        "tree": result.folders,
+        "path_changes": result.path_changes,
+    }
 
 
 def with_adds(proposal, folders, locks, picks):

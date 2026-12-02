@@ -283,6 +283,18 @@ msgstr[0] "%(count)s Ordner hinzugefügt"
 msgstr[1] "%(count)s Ordner hinzugefügt"
 
 #, python-format
+msgid "%(count)s folder gets a new icon"
+msgid_plural "%(count)s folders get a new icon"
+msgstr[0] "%(count)s Ordner erhält ein neues Symbol"
+msgstr[1] "%(count)s Ordner erhalten ein neues Symbol"
+
+#, python-format
+msgid "%(count)s folder got a new icon"
+msgid_plural "%(count)s folders got a new icon"
+msgstr[0] "%(count)s Ordner hat ein neues Symbol erhalten"
+msgstr[1] "%(count)s Ordner haben ein neues Symbol erhalten"
+
+#, python-format
 msgid "%(count)s folder is added"
 msgid_plural "%(count)s folders are added"
 msgstr[0] "%(count)s Ordner wird hinzugefügt"
@@ -2443,6 +2455,9 @@ msgstr "Wähle dein bevorzugtes KI-Modell: Claude, GPT, Gemini oder Grok"
 msgid "Choose your sites"
 msgstr "Wähle deine Websites aus"
 
+msgid "Choosing folder icons"
+msgstr "Ordnersymbole auswählen"
+
 msgid "Choosing sites for each folder"
 msgstr "Websites für jeden Ordner auswählen"
 
@@ -4362,6 +4377,10 @@ msgstr "Ich folge"
 msgid "IFTTT & Zapier"
 msgstr "IFTTT & Zapier"
 
+msgctxt "a mark on a folder whose new icon the reader turned down, so it keeps no icon"
+msgid "Icon skipped"
+msgstr "Symbol übersprungen"
+
 msgid "Identify key people and relationships"
 msgstr "Wichtige Personen und Beziehungen identifizieren"
 
@@ -5379,6 +5398,10 @@ msgstr "Neuer Ordnername..."
 #, python-format
 msgid "New folder under %(folder)s..."
 msgstr "Neuen Ordner unter %(folder)s erstellen…"
+
+msgctxt "a mark on a folder that has no icon, which the AI gives one"
+msgid "New icon"
+msgstr "Neues Symbol"
 
 msgid "New password"
 msgstr "Neues Passwort"
@@ -7685,6 +7708,9 @@ msgid "Skip this %(count)s site"
 msgid_plural "Skip these %(count)s sites"
 msgstr[0] "Diese %(count)s Website überspringen"
 msgstr[1] "Diese %(count)s Websites überspringen"
+
+msgid "Skip this icon"
+msgstr "Dieses Symbol überspringen"
 
 msgid "Skip this site"
 msgstr "Diese Website überspringen"

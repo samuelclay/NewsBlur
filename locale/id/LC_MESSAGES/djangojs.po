@@ -281,6 +281,18 @@ msgstr[0] "%(count)s folder ditambahkan"
 msgstr[1] "%(count)s folder ditambahkan"
 
 #, python-format
+msgid "%(count)s folder gets a new icon"
+msgid_plural "%(count)s folders get a new icon"
+msgstr[0] "%(count)s folder mendapat ikon baru"
+msgstr[1] "%(count)s folder mendapat ikon baru"
+
+#, python-format
+msgid "%(count)s folder got a new icon"
+msgid_plural "%(count)s folders got a new icon"
+msgstr[0] "%(count)s folder telah mendapat ikon baru"
+msgstr[1] "%(count)s folder telah mendapat ikon baru"
+
+#, python-format
 msgid "%(count)s folder is added"
 msgid_plural "%(count)s folders are added"
 msgstr[0] "%(count)s folder akan ditambahkan"
@@ -2425,6 +2437,9 @@ msgstr "Pilih model AI yang Anda inginkan: Claude, GPT, Gemini, atau Grok"
 msgid "Choose your sites"
 msgstr "Pilih situs Anda"
 
+msgid "Choosing folder icons"
+msgstr "Memilih ikon folder"
+
 msgid "Choosing sites for each folder"
 msgstr "Memilih situs untuk setiap folder"
 
@@ -4335,6 +4350,10 @@ msgstr "Saya Mengikuti"
 msgid "IFTTT & Zapier"
 msgstr "IFTTT & Zapier"
 
+msgctxt "a mark on a folder whose new icon the reader turned down, so it keeps no icon"
+msgid "Icon skipped"
+msgstr "Ikon dilewati"
+
 msgid "Identify key people and relationships"
 msgstr "Identifikasi tokoh penting dan hubungan mereka"
 
@@ -5345,6 +5364,10 @@ msgstr "Nama folder baru..."
 #, python-format
 msgid "New folder under %(folder)s..."
 msgstr "Folder baru di bawah %(folder)s..."
+
+msgctxt "a mark on a folder that has no icon, which the AI gives one"
+msgid "New icon"
+msgstr "Ikon baru"
 
 msgid "New password"
 msgstr "Kata sandi baru"
@@ -7639,6 +7662,9 @@ msgid "Skip this %(count)s site"
 msgid_plural "Skip these %(count)s sites"
 msgstr[0] "Lewati %(count)s situs ini"
 msgstr[1] "Lewati %(count)s situs ini"
+
+msgid "Skip this icon"
+msgstr "Lewati ikon ini"
 
 msgid "Skip this site"
 msgstr "Lewati situs ini"

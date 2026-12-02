@@ -257,6 +257,16 @@ msgid_plural "%(count)s folders added"
 msgstr[0] "%(count)s개의 폴더가 추가되었습니다"
 
 #, python-format
+msgid "%(count)s folder gets a new icon"
+msgid_plural "%(count)s folders get a new icon"
+msgstr[0] "폴더 %(count)s개에 새 아이콘이 지정됩니다"
+
+#, python-format
+msgid "%(count)s folder got a new icon"
+msgid_plural "%(count)s folders got a new icon"
+msgstr[0] "폴더 %(count)s개에 새 아이콘이 지정되었습니다"
+
+#, python-format
 msgid "%(count)s folder is added"
 msgid_plural "%(count)s folders are added"
 msgstr[0] "폴더 %(count)s개를 추가합니다"
@@ -2265,6 +2275,9 @@ msgstr "선호하는 AI 모델을 선택하세요: Claude, GPT, Gemini 또는 Gr
 msgid "Choose your sites"
 msgstr "사이트 선택"
 
+msgid "Choosing folder icons"
+msgstr "폴더 아이콘 선택"
+
 msgid "Choosing sites for each folder"
 msgstr "폴더별 사이트 선택"
 
@@ -4133,6 +4146,10 @@ msgstr "팔로잉"
 msgid "IFTTT & Zapier"
 msgstr "IFTTT 및 Zapier"
 
+msgctxt "a mark on a folder whose new icon the reader turned down, so it keeps no icon"
+msgid "Icon skipped"
+msgstr "아이콘 건너뜀"
+
 msgid "Identify key people and relationships"
 msgstr "주요 인물과 관계 파악"
 
@@ -5115,6 +5132,10 @@ msgstr "새 폴더 이름..."
 #, python-format
 msgid "New folder under %(folder)s..."
 msgstr "%(folder)s 아래에 새 폴더 만들기..."
+
+msgctxt "a mark on a folder that has no icon, which the AI gives one"
+msgid "New icon"
+msgstr "새 아이콘"
 
 msgid "New password"
 msgstr "새 비밀번호"
@@ -7346,6 +7367,9 @@ msgstr "앞으로 건너뛰기"
 msgid "Skip this %(count)s site"
 msgid_plural "Skip these %(count)s sites"
 msgstr[0] "이 사이트 %(count)s개 건너뛰기"
+
+msgid "Skip this icon"
+msgstr "이 아이콘 건너뛰기"
 
 msgid "Skip this site"
 msgstr "이 사이트 건너뛰기"

@@ -196,6 +196,16 @@ def revert_folder_state(user, carried, reverted=None):
     return reverted
 
 
+def carried_keys(keys, path_changes, folders_before, folders_after):
+    """`keys`, the folder titles a store that holds both kinds of key (BY_EITHER) names folders by,
+    as plan_folder_state() would leave them once `path_changes` apply: each that would move under
+    its new key and the rest as they are. Nothing is read or written, so apps/reorganize/icons.py
+    can tell which folders will show an icon before a proposal is applied."""
+    keys = [key for key in keys if isinstance(key, str)]
+    moves = _settled_renames(keys, _renames(path_changes, folders_before, folders_after)[BY_EITHER])
+    return {moves.get(key, key) for key in keys}
+
+
 def mongo_records(carried):
     """The items of `carried` whose entries MongoDB keeps, so a Postgres rollback leaves them moved.
     The rest are the profile's, which commit or roll back with the transaction they are written in."""

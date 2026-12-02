@@ -257,6 +257,16 @@ msgid_plural "%(count)s folders added"
 msgstr[0] "已添加 %(count)s 个文件夹"
 
 #, python-format
+msgid "%(count)s folder gets a new icon"
+msgid_plural "%(count)s folders get a new icon"
+msgstr[0] "%(count)s 个文件夹将获得新图标"
+
+#, python-format
+msgid "%(count)s folder got a new icon"
+msgid_plural "%(count)s folders got a new icon"
+msgstr[0] "%(count)s 个文件夹已获得新图标"
+
+#, python-format
 msgid "%(count)s folder is added"
 msgid_plural "%(count)s folders are added"
 msgstr[0] "将添加 %(count)s 个文件夹"
@@ -2265,6 +2275,9 @@ msgstr "选择你偏好的 AI 模型：Claude、GPT、Gemini 或 Grok"
 msgid "Choose your sites"
 msgstr "选择你的网站"
 
+msgid "Choosing folder icons"
+msgstr "为文件夹选择图标"
+
 msgid "Choosing sites for each folder"
 msgstr "为每个文件夹选择网站"
 
@@ -4127,6 +4140,10 @@ msgstr "我关注的人"
 msgid "IFTTT & Zapier"
 msgstr "IFTTT 和 Zapier"
 
+msgctxt "a mark on a folder whose new icon the reader turned down, so it keeps no icon"
+msgid "Icon skipped"
+msgstr "已跳过图标"
+
 msgid "Identify key people and relationships"
 msgstr "识别重要人物及其关系"
 
@@ -5107,6 +5124,10 @@ msgstr "新文件夹名称…"
 #, python-format
 msgid "New folder under %(folder)s..."
 msgstr "在 %(folder)s 下新建文件夹…"
+
+msgctxt "a mark on a folder that has no icon, which the AI gives one"
+msgid "New icon"
+msgstr "新图标"
 
 msgid "New password"
 msgstr "新密码"
@@ -7338,6 +7359,9 @@ msgstr "快进"
 msgid "Skip this %(count)s site"
 msgid_plural "Skip these %(count)s sites"
 msgstr[0] "跳过这 %(count)s 个网站"
+
+msgid "Skip this icon"
+msgstr "跳过此图标"
 
 msgid "Skip this site"
 msgstr "跳过此网站"

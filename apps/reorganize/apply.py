@@ -3,13 +3,14 @@
 apply_proposal() claims the proposal, then runs apps/reorganize/plan.py with its stored decisions
 against the stored tree and the user's locks as they are at that moment, saves the new tree,
 carries folder settings with apps/reorganize/state.py, mutes or unsubscribes the sites the plan
-names, and subscribes the user to the suggested sites it adds, by the rules add_feed_ids() in
-apps/reader/subscription_batch.py follows and up to the plan's site limit. Only the suggested sites
-the reader's level offers take part (MReorganizeProposal.in_play() in apps/reorganize/models.py).
-undo_proposal()
-unsubscribes from the sites the apply added, puts the tree and those settings back and unmutes what
-the apply muted. Sites the apply unsubscribed from stay unsubscribed. Both mark for recounting the
-subscriptions whose sites changed folders.
+names, subscribes the user to the suggested sites it adds, by the rules add_feed_ids() in
+apps/reader/subscription_batch.py follows and up to the plan's site limit, and gives the folders it
+names their icons (apps/reorganize/icons.py), never over an icon a folder shows. Only the suggested
+sites the reader's level offers take part (MReorganizeProposal.in_play() in
+apps/reorganize/models.py). undo_proposal() unsubscribes from the sites the apply added, takes away
+the icons it gave that are still as it gave them, puts the tree and those settings back and unmutes
+what the apply muted. Sites the apply unsubscribed from stay unsubscribed. Both mark for recounting
+the subscriptions whose sites changed folders.
 
 Both hold the user's UserSubscriptionFolders row lock for the whole change. The proposal and most
 folder settings live in MongoDB, outside the Postgres transaction, so the undo snapshot is saved
@@ -38,6 +39,7 @@ from pymongo.errors import PyMongoError
 
 from apps.reader.models import (
     MFolderAutoMarkRead,
+    MFolderIcon,
     UserSubscription,
     UserSubscriptionFolders,
 )
@@ -50,6 +52,7 @@ from apps.reader.subscription_batch import (
     subscribe,
 )
 from apps.reader.tasks import MaintainFeedSubscriptions
+from apps.reorganize import icons
 from apps.reorganize.models import (
     APPLIED,
     APPLYING,
@@ -80,6 +83,8 @@ from utils import json_functions as json
 from utils import log as logging
 
 UNDO_DAYS = 30
+# What the undo snapshot keeps of each icon an apply gave a folder (_icons_to_add).
+ICON_FIELDS = ("folder_title", "icon_data", "icon_color", "icon_set")
 # A site this apply or undo unsubscribed a user from gets its total of subscriptions written at once
 # when its stored count is this or fewer. These are the sites whose count could decide whether they
 # can be added by id (_access_error in apps/reader/subscription_batch.py refuses one with a single
@@ -148,6 +153,7 @@ def apply_proposal(user, proposal_doc):
             _release(proposal_doc)
             raise
 
+        added_icons = []
         try:
             # A savepoint, so that after a failure the transaction can still run the queries
             # that put MongoDB back.
@@ -156,6 +162,11 @@ def apply_proposal(user, proposal_doc):
                 user_folders.save(update_fields=["folders"])
                 settings_before = _folder_settings(user)
                 written = write_folder_state(user, carried)
+                # After the folder settings have moved, so an icon a folder carries through a rename
+                # counts as its own. Recorded before any is saved, as the folder settings are.
+                added_icons = _icons_to_add(user, proposal, plan)
+                _record_undo(proposal_doc, icons=added_icons)
+                _add_icons(user, added_icons)
                 _recount_sites_whose_cutoff_changed(user, folders_before, plan.folders, settings_before)
                 muted_feed_ids = _mute(user, plan.mute_feed_ids)
                 unsubscribed_feed_ids = _unsubscribe(user, plan.unsubscribe_feed_ids)
@@ -172,7 +183,7 @@ def apply_proposal(user, proposal_doc):
             )
         except Exception:
             # Whatever failed, Postgres rolls back, and only MongoDB keeps what moved.
-            _put_back(user, carried)
+            _put_back(user, carried, added_icons)
             raise
         _reload_feeds_on_commit(user)
 
@@ -194,6 +205,7 @@ def apply_proposal(user, proposal_doc):
         # The moves made into a folder the reader chose instead of the proposal's, which "moved" and
         # "copied" also count.
         "redirected": plan.redirected,
+        "icons": len(added_icons),
     }
     _finish(proposal_doc, [APPLYING], set__status=APPLIED, set__result=result)
     return {"code": APPLIED_CODE, "result": result, "folders": plan.folders}
@@ -222,7 +234,7 @@ def undo_proposal(user, proposal_doc):
 
         folders_before = json.decode(user_folders.folders) or []
         carried = proposal_doc.undo.get("carried")
-        reverted = []
+        reverted, removed_icons = [], []
         try:
             # A savepoint, as in apply_proposal(), so that after a failure the transaction can still
             # run the queries that move MongoDB forward again, and the sites unsubscribed from here
@@ -246,13 +258,17 @@ def undo_proposal(user, proposal_doc):
                 user_folders.folders = json.encode(folders)
                 user_folders.save(update_fields=["folders"])
                 settings_before = _folder_settings(user)
+                # The icons go first: each is saved under a folder's name after the reorganization,
+                # which a folder setting moving back may need.
+                _remove_added_icons(user, proposal_doc.undo.get("icons") or [], removed_icons)
                 revert_folder_state(user, carried, reverted)
                 _recount_sites_whose_cutoff_changed(user, folders_before, folders, settings_before)
                 _unmute(user, proposal_doc.undo.get("muted_feed_ids", []))
         except Exception:
             # Postgres rolls back to the reorganized tree, so the folder settings MongoDB put back
-            # follow it again, and the proposal stays applied for the undo to be tried again.
-            _move_forward(user, reverted)
+            # follow it again, with the icons taken away, and the proposal stays applied for the undo
+            # to be tried again.
+            _move_forward(user, reverted, removed_icons)
             raise
         _reload_feeds_on_commit(user)
 
@@ -298,6 +314,7 @@ def _start_apply(proposal_doc, stored_folders):
             "carried": [],
             "muted_feed_ids": [],
             "added_subscription_ids": [],
+            "icons": [],
         },
     )
     return claimed == 1
@@ -314,20 +331,25 @@ def _release(proposal_doc):
     proposal_doc.reload()
 
 
-def _put_back(user, carried):
-    """Move back, as far as MongoDB allows now, what write_folder_state() moved there before an
-    apply failed. What stays moved is on the undo snapshot for undo_proposal()."""
+def _put_back(user, carried, added_icons):
+    """Take away the icons an apply gave, and move back what write_folder_state() moved, as far as
+    MongoDB allows now, after the apply failed. What stays is on the undo snapshot for
+    undo_proposal()."""
     try:
+        _remove_added_icons(user, added_icons, [])
         revert_folder_state(user, mongo_records(carried))
     except (PyMongoError, OperationError, DatabaseError) as error:
         logging.user(user, "~FBReorganize: ~FRcould not put back folder settings: %s" % type(error).__name__)
 
 
-def _move_forward(user, reverted):
+def _move_forward(user, reverted, removed_icons):
     """Move again to their new keys, as far as MongoDB allows now, the folder settings an undo put
-    back before it failed. One that stays back is already where the next undo would put it."""
+    back before it failed, and give back the icons it took away. One that stays back is already
+    where the next undo would put it."""
     try:
         write_folder_state(user, mongo_records(reverted))
+        titles = icons.icon_titles(user.pk)
+        _add_icons(user, [icon for icon in removed_icons if icon["folder_title"] not in titles])
     except (PyMongoError, OperationError, DatabaseError) as error:
         logging.user(
             user, "~FBReorganize: ~FRcould not move folder settings forward again: %s" % type(error).__name__
@@ -384,6 +406,64 @@ def _folder_titles(folders):
         feed_id: [PATH_SEPARATOR.join(path).strip() for path in paths]
         for feed_id, paths in FolderTree.from_list(folders).feed_folder_paths().items()
     }
+
+
+def _icons_to_add(user, proposal, plan):
+    """The icons this apply gives folders, as {"folder_title", "icon_data", "icon_color", "icon_set"}:
+    one for each of plan.icons (apps/reorganize/plan.py) whose entry in `proposal` still names an
+    icon the picker offers (icons.is_allowed()), for a folder that needs one now (icons.needs_icon()),
+    under the folder's own name, as the web saves a folder's icon. Reads the user's folder icons as
+    they are once the folder settings have moved."""
+    entries = {entry.get("id"): entry for entry in proposal.get("icons") or [] if isinstance(entry, dict)}
+    titles = icons.icon_titles(user.pk)
+    shared = icons.shared_names(plan.folders)
+    adding = []
+    for icon_id, path in plan.icons:
+        entry = entries.get(icon_id)
+        if entry is None or not icons.is_allowed(entry) or not icons.needs_icon(path, titles, shared):
+            continue
+        titles.add(path[-1])
+        adding.append(
+            {
+                "folder_title": path[-1],
+                "icon_data": entry["icon"],
+                "icon_color": entry["color"],
+                "icon_set": entry["set"],
+            }
+        )
+    return adding
+
+
+def _add_icons(user, adding):
+    """Save each of `adding`, as _icons_to_add() gives them, as a preset folder icon."""
+    for icon in adding:
+        MFolderIcon.save_folder_icon(
+            user.pk,
+            icon["folder_title"],
+            "preset",
+            icon_data=icon["icon_data"],
+            icon_color=icon["icon_color"],
+            icon_set=icon["icon_set"],
+        )
+
+
+def _remove_added_icons(user, added, removed):
+    """Delete each icon of `added`, the icons an apply gave (_icons_to_add()), that is still exactly
+    as it gave it, and add each deleted to `removed` as soon as it is. One the reader has changed or
+    deleted since is theirs, and stays as it is."""
+    for icon in added:
+        if not isinstance(icon, dict) or not all(isinstance(icon.get(name), str) for name in ICON_FIELDS):
+            continue
+        deleted = MFolderIcon.objects(
+            user_id=user.pk,
+            folder_title=icon["folder_title"],
+            icon_type="preset",
+            icon_data=icon["icon_data"],
+            icon_color=icon["icon_color"],
+            icon_set=icon["icon_set"],
+        ).delete()
+        if deleted:
+            removed.append(icon)
 
 
 def _record_undo(proposal_doc, **fields):

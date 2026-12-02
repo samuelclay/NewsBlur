@@ -378,6 +378,26 @@ msgstr[4] "تمت إضافة %(count)s مجلدًا"
 msgstr[5] "تمت إضافة %(count)s مجلد"
 
 #, python-format
+msgid "%(count)s folder gets a new icon"
+msgid_plural "%(count)s folders get a new icon"
+msgstr[0] "ستحصل %(count)s مجلدات على أيقونة جديدة"
+msgstr[1] "سيحصل %(count)s مجلد على أيقونة جديدة"
+msgstr[2] "سيحصل %(count)s مجلدان على أيقونة جديدة"
+msgstr[3] "ستحصل %(count)s مجلدات على أيقونة جديدة"
+msgstr[4] "سيحصل %(count)s مجلدًا على أيقونة جديدة"
+msgstr[5] "سيحصل %(count)s مجلد على أيقونة جديدة"
+
+#, python-format
+msgid "%(count)s folder got a new icon"
+msgid_plural "%(count)s folders got a new icon"
+msgstr[0] "حصلت %(count)s مجلدات على أيقونة جديدة"
+msgstr[1] "حصل %(count)s مجلد على أيقونة جديدة"
+msgstr[2] "حصل %(count)s مجلدان على أيقونة جديدة"
+msgstr[3] "حصلت %(count)s مجلدات على أيقونة جديدة"
+msgstr[4] "حصل %(count)s مجلدًا على أيقونة جديدة"
+msgstr[5] "حصل %(count)s مجلد على أيقونة جديدة"
+
+#, python-format
 msgid "%(count)s folder is added"
 msgid_plural "%(count)s folders are added"
 msgstr[0] "ستُضاف %(count)s مجلدات"
@@ -2918,6 +2938,9 @@ msgstr "اختر نموذج الذكاء الاصطناعي المفضل لدي�
 msgid "Choose your sites"
 msgstr "اختر مواقعك"
 
+msgid "Choosing folder icons"
+msgstr "اختيار أيقونات المجلدات"
+
 msgid "Choosing sites for each folder"
 msgstr "اختيار مواقع لكل مجلد"
 
@@ -4847,6 +4870,10 @@ msgstr "أتابع"
 msgid "IFTTT & Zapier"
 msgstr "IFTTT وZapier"
 
+msgctxt "a mark on a folder whose new icon the reader turned down, so it keeps no icon"
+msgid "Icon skipped"
+msgstr "تم تخطي الأيقونة"
+
 msgid "Identify key people and relationships"
 msgstr "حدّد الأشخاص الرئيسيين والعلاقات بينهم"
 
@@ -5899,6 +5926,10 @@ msgstr "اسم المجلد الجديد..."
 #, python-format
 msgid "New folder under %(folder)s..."
 msgstr "مجلد جديد ضمن %(folder)s..."
+
+msgctxt "a mark on a folder that has no icon, which the AI gives one"
+msgid "New icon"
+msgstr "أيقونة جديدة"
 
 msgid "New password"
 msgstr "كلمة المرور الجديدة"
@@ -8263,6 +8294,9 @@ msgstr[2] "تخطّي هذين الموقعين (%(count)s)"
 msgstr[3] "تخطّي هذه المواقع وعددها %(count)s"
 msgstr[4] "تخطّي هذه المواقع وعددها %(count)s"
 msgstr[5] "تخطّي هذه المواقع وعددها %(count)s"
+
+msgid "Skip this icon"
+msgstr "تخطّي هذه الأيقونة"
 
 msgid "Skip this site"
 msgstr "تخطّي هذا الموقع"

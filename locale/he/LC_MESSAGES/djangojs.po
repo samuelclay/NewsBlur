@@ -281,6 +281,18 @@ msgstr[0] "%(count)s תיקייה נוספה"
 msgstr[1] "%(count)s תיקיות נוספו"
 
 #, python-format
+msgid "%(count)s folder gets a new icon"
+msgid_plural "%(count)s folders get a new icon"
+msgstr[0] "%(count)s תיקייה תקבל סמל חדש"
+msgstr[1] "%(count)s תיקיות יקבלו סמל חדש"
+
+#, python-format
+msgid "%(count)s folder got a new icon"
+msgid_plural "%(count)s folders got a new icon"
+msgstr[0] "%(count)s תיקייה קיבלה סמל חדש"
+msgstr[1] "%(count)s תיקיות קיבלו סמל חדש"
+
+#, python-format
 msgid "%(count)s folder is added"
 msgid_plural "%(count)s folders are added"
 msgstr[0] "%(count)s תיקייה תתווסף"
@@ -2407,6 +2419,9 @@ msgstr "בחרו את מודל ה-AI המועדף עליכם: Claude, GPT, Gemin
 msgid "Choose your sites"
 msgstr "בחירת האתרים שלך"
 
+msgid "Choosing folder icons"
+msgstr "בחירת סמלים לתיקיות"
+
 msgid "Choosing sites for each folder"
 msgstr "בחירת אתרים לכל תיקייה"
 
@@ -4296,6 +4311,10 @@ msgstr "אני עוקב/ת"
 msgid "IFTTT & Zapier"
 msgstr "IFTTT ו־Zapier"
 
+msgctxt "a mark on a folder whose new icon the reader turned down, so it keeps no icon"
+msgid "Icon skipped"
+msgstr "הסמל דולג"
+
 msgid "Identify key people and relationships"
 msgstr "זיהוי אנשים מרכזיים והקשרים ביניהם"
 
@@ -5304,6 +5323,10 @@ msgstr "שם תיקייה חדש..."
 #, python-format
 msgid "New folder under %(folder)s..."
 msgstr "תיקייה חדשה בתוך %(folder)s..."
+
+msgctxt "a mark on a folder that has no icon, which the AI gives one"
+msgid "New icon"
+msgstr "סמל חדש"
 
 msgid "New password"
 msgstr "סיסמה חדשה"
@@ -7574,6 +7597,9 @@ msgid "Skip this %(count)s site"
 msgid_plural "Skip these %(count)s sites"
 msgstr[0] "דילוג על %(count)s אתר זה"
 msgstr[1] "דילוג על %(count)s האתרים האלה"
+
+msgid "Skip this icon"
+msgstr "דילוג על הסמל הזה"
 
 msgid "Skip this site"
 msgstr "דילוג על האתר הזה"

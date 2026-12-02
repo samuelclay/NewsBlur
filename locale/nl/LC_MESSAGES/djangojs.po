@@ -283,6 +283,18 @@ msgstr[0] "%(count)s map toegevoegd"
 msgstr[1] "%(count)s mappen toegevoegd"
 
 #, python-format
+msgid "%(count)s folder gets a new icon"
+msgid_plural "%(count)s folders get a new icon"
+msgstr[0] "%(count)s map krijgt een nieuw pictogram"
+msgstr[1] "%(count)s mappen krijgen een nieuw pictogram"
+
+#, python-format
+msgid "%(count)s folder got a new icon"
+msgid_plural "%(count)s folders got a new icon"
+msgstr[0] "%(count)s map heeft een nieuw pictogram gekregen"
+msgstr[1] "%(count)s mappen hebben een nieuw pictogram gekregen"
+
+#, python-format
 msgid "%(count)s folder is added"
 msgid_plural "%(count)s folders are added"
 msgstr[0] "%(count)s map wordt toegevoegd"
@@ -2421,6 +2433,9 @@ msgstr "Kies je favoriete AI-model: Claude, GPT, Gemini of Grok"
 msgid "Choose your sites"
 msgstr "Kies je sites"
 
+msgid "Choosing folder icons"
+msgstr "Mappictogrammen kiezen"
+
 msgid "Choosing sites for each folder"
 msgstr "Sites voor elke map kiezen"
 
@@ -4327,6 +4342,10 @@ msgstr "Ik volg"
 msgid "IFTTT & Zapier"
 msgstr "IFTTT en Zapier"
 
+msgctxt "a mark on a folder whose new icon the reader turned down, so it keeps no icon"
+msgid "Icon skipped"
+msgstr "Pictogram overgeslagen"
+
 msgid "Identify key people and relationships"
 msgstr "Belangrijke personen en relaties herkennen"
 
@@ -5337,6 +5356,10 @@ msgstr "Nieuwe mapnaam..."
 #, python-format
 msgid "New folder under %(folder)s..."
 msgstr "Nieuwe map onder %(folder)s..."
+
+msgctxt "a mark on a folder that has no icon, which the AI gives one"
+msgid "New icon"
+msgstr "Nieuw pictogram"
 
 msgid "New password"
 msgstr "Nieuw wachtwoord"
@@ -7635,6 +7658,9 @@ msgid "Skip this %(count)s site"
 msgid_plural "Skip these %(count)s sites"
 msgstr[0] "Deze %(count)s site overslaan"
 msgstr[1] "Deze %(count)s sites overslaan"
+
+msgid "Skip this icon"
+msgstr "Dit pictogram overslaan"
 
 msgid "Skip this site"
 msgstr "Deze site overslaan"

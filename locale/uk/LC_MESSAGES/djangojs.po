@@ -306,6 +306,20 @@ msgstr[1] "%(count)s папки додано"
 msgstr[2] "%(count)s папок додано"
 
 #, python-format
+msgid "%(count)s folder gets a new icon"
+msgid_plural "%(count)s folders get a new icon"
+msgstr[0] "%(count)s папка отримає нову піктограму"
+msgstr[1] "%(count)s папки отримають нову піктограму"
+msgstr[2] "%(count)s папок отримають нову піктограму"
+
+#, python-format
+msgid "%(count)s folder got a new icon"
+msgid_plural "%(count)s folders got a new icon"
+msgstr[0] "%(count)s папка отримала нову піктограму"
+msgstr[1] "%(count)s папки отримали нову піктограму"
+msgstr[2] "%(count)s папок отримали нову піктограму"
+
+#, python-format
 msgid "%(count)s folder is added"
 msgid_plural "%(count)s folders are added"
 msgstr[0] "%(count)s папку буде додано"
@@ -2554,6 +2568,9 @@ msgstr "Оберіть бажану модель ШІ: Claude, GPT, Gemini аб�
 msgid "Choose your sites"
 msgstr "Виберіть сайти"
 
+msgid "Choosing folder icons"
+msgstr "Вибір піктограм папок"
+
 msgid "Choosing sites for each folder"
 msgstr "Вибір сайтів для кожної папки"
 
@@ -4471,6 +4488,10 @@ msgstr "Я стежу"
 msgid "IFTTT & Zapier"
 msgstr "IFTTT і Zapier"
 
+msgctxt "a mark on a folder whose new icon the reader turned down, so it keeps no icon"
+msgid "Icon skipped"
+msgstr "Піктограму пропущено"
+
 msgid "Identify key people and relationships"
 msgstr "Визначте ключових людей і їхні зв’язки"
 
@@ -5495,6 +5516,10 @@ msgstr "Назва нової папки..."
 #, python-format
 msgid "New folder under %(folder)s..."
 msgstr "Нова папка в %(folder)s..."
+
+msgctxt "a mark on a folder that has no icon, which the AI gives one"
+msgid "New icon"
+msgstr "Нова піктограма"
 
 msgid "New password"
 msgstr "Новий пароль"
@@ -7814,6 +7839,9 @@ msgid_plural "Skip these %(count)s sites"
 msgstr[0] "Пропустити цей %(count)s сайт"
 msgstr[1] "Пропустити ці %(count)s сайти"
 msgstr[2] "Пропустити ці %(count)s сайтів"
+
+msgid "Skip this icon"
+msgstr "Пропустити цю піктограму"
 
 msgid "Skip this site"
 msgstr "Пропустити цей сайт"

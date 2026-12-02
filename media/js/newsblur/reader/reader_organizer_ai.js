@@ -111,10 +111,10 @@ _.extend(NEWSBLUR.ReaderOrganizerAI, {
     // they don't fit its rows (fill_folder_size_context).
     FOLDER_SIZE_NAMES: 3,
 
-    // The progress reports every revision makes in apps/reorganize/generate.py: "sites", "revise" and
-    // "proposal". One that can look for new sites makes more (revision_steps), and the progress screen
-    // uses that count as the total until the first report brings the real one.
-    REVISION_STEPS: 3,
+    // The progress reports every revision makes in apps/reorganize/generate.py: "sites", "revise",
+    // "icons" and "proposal". One that can look for new sites makes more (revision_steps), and the
+    // progress screen uses that count as the total until the first report brings the real one.
+    REVISION_STEPS: 4,
 
     // How long after a revision failed (the summary's "failed_revision" in apps/reorganize/views.py)
     // a reopened dialog still says why and puts its request back in the box. Later, it opens clean.
@@ -181,6 +181,14 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
     var FOLDER_REJECTED = 'folder_rejected';
     var ALREADY_SUBSCRIBED = 'already_subscribed';
     var EMPTY = 'empty';
+    // SECTIONS in plan.py, and those of them a reader can turn an item of down (REJECTABLE_SECTIONS
+    // in apps/reorganize/decisions.py).
+    var SECTIONS = ['ops', 'moves', 'dead', 'adds', 'icons'];
+    var REJECTABLE_SECTIONS = ['ops', 'adds', 'icons'];
+    // ICON_SETS and how an icon's name and color are written, as is_icon() in plan.py takes them.
+    var ICON_SETS = ['lucide', 'heroicons-solid'];
+    var ICON_NAME_PATTERN = /^[a-z0-9-]+$/;
+    var ICON_COLOR_PATTERN = /^#[0-9a-f]{6}$/;
 
     var as_dict = function (value) {
         return value && _.isObject(value) && !_.isArray(value) ? value : {};
@@ -209,6 +217,14 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
             return null;
         }
         return _.contains(RESERVED_FOLDER_NAMES, name) ? null : name;
+    };
+
+    // is_icon() in apps/reorganize/plan.py: whether an icon entry names a folder and is written the way
+    // a folder icon is saved.
+    var is_icon = function (entry) {
+        return _.isString(entry.folder) && _.contains(ICON_SETS, entry.set) &&
+            _.isString(entry.icon) && ICON_NAME_PATTERN.test(entry.icon) &&
+            _.isString(entry.color) && ICON_COLOR_PATTERN.test(entry.color);
     };
 
     // The entries of a proposal section that have a string id, first occurrence only.
@@ -359,8 +375,8 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
     };
 
     // resolve_decisions() in apps/reorganize/plan.py: moves resolve to "move", "both", "ask" (nothing
-    // until a copy is accepted) or "stay", ops to whether they are approved, dead sites to "keep",
-    // "mute", "unsubscribe" or null, and suggested sites as add_outcome() says.
+    // until a copy is accepted) or "stay", ops and icons to whether they are approved, dead sites to
+    // "keep", "mute", "unsubscribe" or null, and suggested sites as add_outcome() says.
     var resolve = function (proposal, decisions, tree, locks) {
         proposal = as_dict(proposal);
         decisions = as_dict(decisions);
@@ -368,6 +384,7 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
         var move_decisions = as_dict(decisions.moves);
         var dead_decisions = as_dict(decisions.dead);
         var add_decisions = as_dict(decisions.adds);
+        var icon_decisions = as_dict(decisions.icons);
         var folder_entries = as_dict(proposal.folders);
 
         var ops = {};
@@ -406,18 +423,23 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
             adds[entry.id] = add_outcome(entry, add_decisions[entry.id], rejected_folders, folder_entries, locks);
         });
 
-        return { moves: moves, ops: ops, dead: dead, adds: adds };
+        var icons = {};
+        _.each(entries(proposal, 'icons'), function (entry) {
+            icons[entry.id] = icon_decisions[entry.id] !== false;
+        });
+
+        return { moves: moves, ops: ops, dead: dead, adds: adds, icons: icons };
     };
 
     // merge_decisions() in apps/reorganize/decisions.py: `changes` holds only what changed. A move
     // side set to null clears it, as does a move's "to" (the folder the reader chose for it) set to
-    // null or to the folder the proposal already sends the site to, an op or a suggested site set to
-    // null or true clears its rejection, and a dead site set to null clears its choice. Ids that are
-    // not in the proposal are dropped.
+    // null or to the folder the proposal already sends the site to, an op, a suggested site or an
+    // icon set to null or true clears its rejection, and a dead site set to null clears its choice.
+    // Ids that are not in the proposal are dropped.
     var merge_decisions = function (stored, changes, proposal) {
         var ids = {};
-        var merged = { ops: {}, moves: {}, dead: {}, adds: {} };
-        _.each(['ops', 'moves', 'dead', 'adds'], function (section) {
+        var merged = { ops: {}, moves: {}, dead: {}, adds: {}, icons: {} };
+        _.each(SECTIONS, function (section) {
             ids[section] = {};
             _.each(entries(proposal, section), function (entry) { ids[section][entry.id] = true; });
         });
@@ -455,7 +477,7 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
             });
             if (choosable(entry_id, as_dict(value).to)) sides.to = value.to;
             if (_.size(sides)) entries_out[entry_id] = sides;
-        } else if (section == 'ops' || section == 'adds') {
+        } else if (_.contains(REJECTABLE_SECTIONS, section)) {
             if (value === false) entries_out[entry_id] = false;
         } else if (_.contains(DEAD_ACTIONS, value)) {
             entries_out[entry_id] = value;
@@ -487,7 +509,7 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
             } else {
                 delete entries_out[entry_id];
             }
-        } else if (section == 'ops' || section == 'adds') {
+        } else if (_.contains(REJECTABLE_SECTIONS, section)) {
             if (change === false) {
                 entries_out[entry_id] = false;
             } else if (change === null || change === true) {
@@ -559,6 +581,7 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
     //   adds:    {id: {approved, offered, happens, reason}} for suggested sites, `approved` as
     //            resolve() gives it (true, false, or null when the site can't be added) and `reason`
     //            why one that isn't turned down isn't added, as plan.py skips it
+    //   icons:   {id: {approved, offered, happens}} for the icons of folders that have none
     //   folders: [{id, key, name_before, name_after, place, before, after, arrivals, exists, fate, lock,
     //            feeds, arrived, added}]
     //            for the top level, every folder and every new folder, where `id` is
@@ -638,7 +661,10 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
                 return true;
             });
         };
-        var section_entries = { ops: validated('ops'), moves: validated('moves'), dead: validated('dead'), adds: validated('adds') };
+        var section_entries = {
+            ops: validated('ops'), moves: validated('moves'), dead: validated('dead'), adds: validated('adds'),
+            icons: validated('icons')
+        };
         var op_result = {};
         var skip = function (entry, reason) { op_result[entry.id] = reason; };
 
@@ -958,6 +984,29 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
             }
         });
 
+        // Icons: last, so an icon goes only to a folder the new tree has (_apply_icons in plan.py).
+        // One that names the top level, no folder of the proposal's or a folder an earlier one
+        // named, or that is not written as a folder icon is, is invalid. One whose folder isn't
+        // there, is locked or already has an icon through another key changes nothing.
+        var icon_results = {};
+        var icon_invalid = {};
+        var seen_icon_keys = {};
+        var iconed = {};
+        _.each(section_entries.icons, function (entry) {
+            var key = entry.folder;
+            var found = node_for(key);
+            var folder = found[0];
+            if (!is_icon(entry) || key == ROOT_KEY || seen_icon_keys[key] || found[1] == INVALID) {
+                icon_invalid[entry.id] = true;
+                return;
+            }
+            seen_icon_keys[key] = true;
+            if (!resolved.icons[entry.id]) return;
+            if (!folder || is_locked(folder) || iconed[folder.id]) return;
+            iconed[folder.id] = true;
+            icon_results[entry.id] = true;
+        });
+
         // Whether each item is on offer under the locks and with the folders as they are now.
         var start_node = function (key) {
             if (key == ROOT_KEY) return root;
@@ -988,7 +1037,7 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
             offered_ops[entry.id] = offered;
         });
 
-        var result = { resolved: resolved, moves: {}, ops: {}, dead: {}, adds: {}, folders: [], folder_ids: {} };
+        var result = { resolved: resolved, moves: {}, ops: {}, dead: {}, adds: {}, icons: {}, folders: [], folder_ids: {} };
         // A removal of an extra copy never looks at its "to", and is on offer while the site has
         // another copy to keep, since without one plan.py skips it rather than leave the site in no
         // folder. It is only asked once its source holds the site, so another folder holds it when
@@ -1039,6 +1088,15 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
                 offered: add_reasons[entry.id] != INVALID,
                 happens: !!add_results[entry.id],
                 reason: add_reasons[entry.id] || null
+            };
+        });
+        // An icon is on offer while its folder could still be given one: it is written as one, and
+        // its folder isn't locked now.
+        _.each(entries(proposal, 'icons'), function (entry) {
+            result.icons[entry.id] = {
+                approved: resolved.icons[entry.id],
+                offered: !icon_invalid[entry.id] && placeable(entry.folder),
+                happens: !!icon_results[entry.id]
             };
         });
 
@@ -1140,7 +1198,8 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
             ops: _.extend({}, earlier.ops, later.ops),
             moves: _.extend({}, earlier.moves),
             dead: _.extend({}, earlier.dead, later.dead),
-            adds: _.extend({}, earlier.adds, later.adds)
+            adds: _.extend({}, earlier.adds, later.adds),
+            icons: _.extend({}, earlier.icons, later.icons)
         };
         _.each(later.moves, function (sides, move_id) {
             combined.moves[move_id] = _.extend({}, combined.moves[move_id], sides);
@@ -2376,9 +2435,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     },
 
     // How many reports a revision makes (revise_proposal in apps/reorganize/generate.py): "sites",
-    // "revise" and "proposal", and when the proposal it revises looked for new sites, "find_sites"
-    // once and "suggest" SUGGEST_CALLS times before the last, whether or not the revision creates a
-    // folder to look for.
+    // "revise", "icons" and "proposal", and when the proposal it revises looked for new sites,
+    // "find_sites" once and "suggest" SUGGEST_CALLS times before the icons, whether or not the
+    // revision creates a folder to look for.
     revision_steps: function () {
         var counts = NEWSBLUR.ReaderOrganizerAI;
         return counts.REVISION_STEPS + (this.proposal.find_sites ? 1 + counts.SUGGEST_CALLS : 0);
@@ -2387,8 +2446,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // The run's steps, as apps/reorganize/generate.py reports them: each report says work has
     // finished and raises done, by one or, for a report that covers several, by more. The folder
     // sketch is skipped at Tidy, and sorting counts once per batch of sites. When new sites are asked
-    // for, finding them counts once and picking them SUGGEST_CALLS times after sorting, so each step
-    // ends a known count before the total.
+    // for, finding them counts once and picking them SUGGEST_CALLS times after sorting. Choosing
+    // folder icons counts once, alongside picking sites when there are any, and putting the proposal
+    // together once at the end, so each step ends a known count before the total.
     progress_steps: function (total) {
         var proposal = this.proposal;
         var site_count = proposal.sites || this.count_sites();
@@ -2399,42 +2459,48 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 { count: Inflector.commas(site_count) }, true),
             finished_at: 1
         }];
-        // A revision is one change to the proposal it revises, reported as "sites", "revise" and
-        // "proposal", one report each, with the two steps of looking for new sites before the last
-        // when that proposal looked for them (revision_steps). It looks only for the folders it
-        // creates, so with none to look for those two steps finish in one report. Its summary names
-        // the proposal it revises in `revises`, so the short list shows from the first frame, before
-        // any report arrives.
+        // A revision is one change to the proposal it revises, reported as "sites", "revise", "icons"
+        // and "proposal", one report each, with the two steps of looking for new sites before the
+        // icons when that proposal looked for them (revision_steps). It looks only for the folders
+        // it creates, so with none to look for those two steps finish in one report. Its summary
+        // names the proposal it revises in `revises`, so the short list shows from the first frame,
+        // before any report arrives.
+        var icons_label = gettext('Choosing folder icons');
         if (proposal.revises) {
             var revision_total = total || this.revision_steps();
             steps.push({ label: gettext('Making your change'), finished_at: 2 });
             if (proposal.find_sites) {
-                steps.push({ label: gettext('Finding sites to add'), finished_at: revision_total - picking - 1 });
-                steps.push({ label: gettext('Choosing sites for each folder'), finished_at: revision_total - 1 });
+                steps.push({ label: gettext('Finding sites to add'), finished_at: revision_total - picking - 2 });
+                steps.push({ label: gettext('Choosing sites for each folder'), finished_at: revision_total - 2 });
             }
+            steps.push({ label: icons_label, finished_at: revision_total - 1 });
             steps.push({ label: gettext('Putting the proposal together'), finished_at: revision_total });
             return steps;
         }
         if (proposal.level != 'tidy') {
             steps.push({ label: gettext('Sketching folders'), finished_at: 2 });
         }
+        // The dead site check runs after the last assign batch and before the next report
+        // (generate.py), "icons" or, looking for new sites, "find_sites", so it shares that report:
+        // it shows as the current step through that stretch and both finish together.
         if (!proposal.find_sites) {
-            steps.push({ label: gettext('Sorting sites into folders'), finished_at: finished_at(1) });
-            steps.push({
-                label: proposal.find_dead ? gettext('Checking for dead sites') : gettext('Putting the proposal together'),
-                finished_at: total || Infinity
-            });
+            steps.push({ label: gettext('Sorting sites into folders'), finished_at: finished_at(2) });
+            if (proposal.find_dead) {
+                steps.push({ label: gettext('Checking for dead sites'), finished_at: finished_at(1) });
+            }
+            steps.push({ label: icons_label, finished_at: finished_at(1) });
+            steps.push({ label: gettext('Putting the proposal together'), finished_at: total || Infinity });
             return steps;
         }
-        // Looking for new sites, the dead site check runs after the last assign batch and before the
-        // "find_sites" report (generate.py), so it shares that report with finding the sites: it
-        // shows as the current step through that stretch and both finish together.
-        steps.push({ label: gettext('Sorting sites into folders'), finished_at: finished_at(picking + 2) });
+        // The icon call goes out with the calls that pick new sites, so its report comes among
+        // theirs, and the two steps finish together.
+        steps.push({ label: gettext('Sorting sites into folders'), finished_at: finished_at(picking + 3) });
         if (proposal.find_dead) {
-            steps.push({ label: gettext('Checking for dead sites'), finished_at: finished_at(picking + 1) });
+            steps.push({ label: gettext('Checking for dead sites'), finished_at: finished_at(picking + 2) });
         }
-        steps.push({ label: gettext('Finding sites to add'), finished_at: finished_at(picking + 1) });
+        steps.push({ label: gettext('Finding sites to add'), finished_at: finished_at(picking + 2) });
         steps.push({ label: gettext('Choosing sites for each folder'), finished_at: finished_at(1) });
+        steps.push({ label: icons_label, finished_at: finished_at(1) });
         steps.push({ label: gettext('Putting the proposal together'), finished_at: total || Infinity });
         return steps;
     },
@@ -2486,6 +2552,10 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             adds: [],
             adds_by_id: {},
             suggested_feeds: {},
+            // The icons the proposal gives folders that have none, at most one a folder.
+            icons: [],
+            icons_by_id: {},
+            icons_by_folder: {},
             cards: [],
             cards_by_folder: {},
             list_rows: null,
@@ -2665,7 +2735,19 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         }, this));
         sort_by_title(review.adds);
 
+        // Each icon goes on its folder's card (fill_card_icon), so a folder the proposal changes in
+        // no other way gets a card for it.
+        _.each(_.isArray(data.icons) ? data.icons : [], function (entry) {
+            var folder_id = plan.folder_ids[entry.folder];
+            if (!folder_id || !plan.icons[entry.id] || _.has(review.icons_by_id, entry.id) || _.has(review.icons_by_folder, folder_id)) return;
+            var icon = { id: entry.id, entry: entry, folder_id: folder_id };
+            review.icons.push(icon);
+            review.icons_by_id[icon.id] = icon;
+            review.icons_by_folder[folder_id] = icon;
+        });
+
         var card_for = _.bind(this.review_card_for, this);
+        _.each(review.icons, function (icon) { card_for(icon.folder_id); });
         _.each(review.ops, _.bind(function (op) {
             op.line = this.make_op_line(op);
             card_for(op.folder_id).$ops.append(op.line.$el);
@@ -2884,6 +2966,14 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         // Folder and site names carry dir="auto", so each reads in its own direction while the
         // [dir="auto"] rule in reader.css lines it up with the page. The parent's name has a span of
         // its own, so the chevron after it follows the page's direction instead of the name's.
+        // A new icon for the folder, shown in the header with its mark and ✗ (fill_card_icon).
+        card.icon = this.review.icons_by_folder[folder_id] || null;
+        card.$icon_box = this.make_folder_icon(this.review_folder(folder_id), 'NB-organizer-ai-card-icon');
+        if (card.icon) {
+            card.$icon_mark = $.make('span', { className: 'NB-organizer-ai-op-tag NB-organizer-ai-icon-mark' });
+            card.$icon_no = this.make_choice_button('no', 'icon', card.icon.id, 'false').addClass('NB-organizer-ai-icon-reject');
+            card.$icon_choice = $.make('span', { className: 'NB-organizer-ai-icon-choice NB-hidden' }, [card.$icon_mark, card.$icon_no]);
+        }
         card.$parent_name = $.make('span', { className: 'NB-organizer-ai-card-parent-name', dir: 'auto' });
         card.$parent = $.make('span', { className: 'NB-organizer-ai-card-parent' }, [card.$parent_name]);
         card.$name = $.make('span', { className: 'NB-organizer-ai-card-title', dir: 'auto' });
@@ -2893,10 +2983,11 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         card.$note = $.make('div', { className: 'NB-organizer-ai-card-note' });
         card.$head = $.make('div', { className: 'NB-organizer-ai-card-head' }, [
             $.make('div', { className: 'NB-organizer-ai-card-name' }, [
-                this.make_folder_icon(this.review_folder(folder_id), 'NB-organizer-ai-card-icon'),
+                card.$icon_box,
                 card.$parent,
                 card.$name
             ]),
+            card.$icon_choice,
             card.$count,
             card.$tools
         ]);
@@ -2943,6 +3034,41 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             });
         }
         return $.make('span', { className: 'NB-organizer-ai-folder-icon-box', 'aria-hidden': 'true' }, [$icon]);
+    },
+
+    // What becomes of the new icon the proposal gives a folder: "new" when applying gives it,
+    // "skipped" when the reader turned it down while the folder is there to take it, or null when
+    // the folder has none on offer, or won't be there or open to take one.
+    review_icon_state: function (folder_id) {
+        var icon = this.review.icons_by_folder[folder_id];
+        var state = icon && this.review.plan.icons[icon.id];
+        if (!state || !state.offered) return null;
+        if (state.happens) return 'new';
+        var folder = this.review_folder(folder_id);
+        return state.approved === false && folder && folder.exists && !folder.lock ? 'skipped' : null;
+    },
+
+    // A folder's icon as it will be: the preset the proposal gives it, in its color, drawn as the
+    // feed list draws one (make_icon_element in jquery.newsblur.js), when applying gives it
+    // (review_icon_state), and otherwise the icon it has now (make_folder_icon).
+    make_review_folder_icon: function (folder, class_name) {
+        var icon = folder && this.review.icons_by_folder[folder.id];
+        if (!icon || this.review_icon_state(folder.id) != 'new') return this.make_folder_icon(folder, class_name);
+        var $icon = $.make_icon_element({
+            icon_url: NEWSBLUR.Globals.MEDIA_URL + 'img/icons/' + icon.entry.set + '/' + icon.entry.icon + '.svg',
+            icon_color: icon.entry.color,
+            is_preset: true,
+            image_class: class_name,
+            colored_class: class_name + ' NB-folder-icon-colored'
+        });
+        return $.make('span', { className: 'NB-organizer-ai-folder-icon-box', 'aria-hidden': 'true' }, [$icon]);
+    },
+
+    // The words that mark a folder's new icon beside its ✗, by review_icon_state.
+    icon_mark_text: function (state) {
+        return state == 'new'
+            ? pgettext('a mark on a folder that has no icon, which the AI gives one', 'New icon')
+            : pgettext('a mark on a folder whose new icon the reader turned down, so it keeps no icon', 'Icon skipped');
     },
 
     // A By folder row's title, and beside it the site's stale mark when it is a dead site
@@ -3330,15 +3456,17 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             var folder = this.review_folder(node.id);
             var $row = $.make('button', {
                 type: 'button',
-                className: 'NB-organizer-ai-preview-folder-row',
+                className: 'NB-organizer-ai-preview-folder-row' + (node.icon ? ' NB-organizer-ai-preview-folder-row-icon' : ''),
                 'data-review': 'preview_folder',
                 'data-id': node.id,
                 'aria-expanded': collapsed ? 'false' : 'true'
             }, [
                 $.make('span', { className: 'NB-organizer-ai-preview-chevron', 'aria-hidden': 'true' }),
-                this.make_folder_icon(folder, 'NB-organizer-ai-card-icon'),
+                this.make_review_folder_icon(folder, 'NB-organizer-ai-card-icon'),
                 $.make('span', { className: 'NB-organizer-ai-preview-folder-name', dir: 'auto' }).text(node.name),
                 node.is_new && $.make('span', { className: 'NB-organizer-ai-op-tag NB-organizer-ai-op-tag-create' }, gettext('New folder')),
+                node.icon == 'new' && $.make('span', { className: 'NB-organizer-ai-op-tag NB-organizer-ai-op-tag-create' }, this.icon_mark_text('new')),
+                node.icon == 'skipped' && $.make('span', { className: 'NB-organizer-ai-preview-declined' }, this.icon_mark_text('skipped')),
                 node.renamed_from && $.make('span', {
                     className: 'NB-organizer-ai-op-tag NB-organizer-ai-op-tag-rename',
                     title: this.sentence_text(gettext('“%(old)s” becomes “%(new)s”'), { old: node.renamed_from, 'new': node.name })
@@ -3350,8 +3478,15 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 node.lock == 'inherited' && $.make('span', { className: 'NB-organizer-ai-lock-icon' }),
                 $.make('span', { className: 'NB-organizer-ai-preview-count' }, Inflector.commas(node.count))
             ]);
+            // A button can't hold another, so a new icon's ✗ sits beside the row, over its end
+            // (reader.css), turning the icon down as By folder's does (decide_preview_change).
+            var icon_label = gettext('Skip this icon');
+            var $icon_reject = node.icon && this.make_choice_button('no', 'preview_reject', node.icon_id, 'icon')
+                .addClass('NB-organizer-ai-preview-reject NB-organizer-ai-preview-icon-reject')
+                .attr({ 'aria-pressed': node.icon == 'skipped' ? 'true' : 'false', title: icon_label, 'aria-label': icon_label });
             return $.make('li', { className: 'NB-organizer-ai-preview-folder' + (collapsed ? ' NB-organizer-ai-preview-collapsed' : '') }, [
                 $row,
+                $icon_reject,
                 $.make('ul', { className: 'NB-organizer-ai-preview-items' }, _.map(node.sites, function (site) {
                     return site_row(node, site);
                 }).concat(_.map(node.children, make_branch)))
@@ -3534,10 +3669,13 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             }, this));
             sites.sort(compare_sites);
             var path = this.review_folder_path(folder.id);
+            var icon_state = this.review_icon_state(folder.id);
             var node = {
                 id: folder.id,
                 name: this.review_folder_name(folder),
                 is_new: folder.is_new,
+                icon: icon_state,
+                icon_id: icon_state ? this.review.icons_by_folder[folder.id].id : null,
                 renamed_from: !folder.is_new && folder.name_before && folder.name_before != folder.name_after ? folder.name_before : null,
                 lock: !folder.lock ? null : path && path.length && this.own_lock(path) ? 'own' : 'inherited',
                 count: folder.after,
@@ -3598,6 +3736,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             this.decide_add(id, pressed, anchor);
         } else if (kind == 'dead') {
             this.decide_dead_toggle(id, anchor);
+        } else if (kind == 'icon') {
+            this.decide_icon(id, pressed, anchor);
         } else {
             return;
         }
@@ -3885,7 +4025,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.fill_unchanged(view == 'folders' && this.review_filter == 'all');
 
         var nothing_shown = !is_preview && !dead_visible && (is_list ? !routes_visible : !cards_visible);
-        var has_items = review.moves.length || review.ops.length || review.dead.length || review.adds.length;
+        var has_items = review.moves.length || review.ops.length || review.dead.length || review.adds.length || review.icons.length;
         this.$review_empty.toggleClass('NB-hidden', !nothing_shown)
             .text(has_items ? gettext('Nothing matches this filter.') : gettext('The AI found nothing to change.'));
 
@@ -4421,9 +4561,10 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         var filter = this.review_filter;
         var path = this.review_folder_path(card.id);
         var has_rows = counts.arriving || counts.leaving || counts.suggested;
+        var icon_state = card.icon ? this.review_icon_state(card.id) : null;
         var visible = filter == 'all'
-            ? !!(has_rows || counts.ops || folder.lock)
-            : !!(has_rows || (filter == 'no' && counts.rejected_ops));
+            ? !!(has_rows || counts.ops || folder.lock || icon_state)
+            : !!(has_rows || (filter == 'no' && (counts.rejected_ops || icon_state == 'skipped')));
         card.visible = visible;
 
         var other_sites = folder.before - _.size(counts.leaving_feeds);
@@ -4454,11 +4595,13 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             suggested: counts.suggested,
             leaving: counts.leaving,
             copies: folder.lock == 'keep',
-            note: note
+            note: note,
+            icon: icon_state
         };
         var signature = JSON.stringify(view);
         if (signature != card.signature) {
             card.signature = signature;
+            if (card.icon) this.fill_card_icon(card, folder, icon_state);
             card.$el.toggleClass('NB-hidden', !visible).toggleClass('NB-organizer-ai-card-gone', view.gone);
             card.$parent_name.text(view.parent);
             card.$parent.toggleClass('NB-hidden', !view.parent);
@@ -4473,6 +4616,20 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.fill_card_section(card, card.leaving, counts.leaving, view.copies ? 'copies' : 'leaving');
         this.fill_card_tools(card, path);
         return visible;
+    },
+
+    // A card's header with its folder's new icon (review_icon_state): the folder drawn with it and
+    // marked New icon, or, turned down, drawn as it is now and marked Icon skipped with its ✗ pressed.
+    // Without one on offer, the folder is drawn as it is now and nothing is marked.
+    fill_card_icon: function (card, folder, state) {
+        var $box = this.make_review_folder_icon(folder, 'NB-organizer-ai-card-icon');
+        card.$icon_box.replaceWith($box);
+        card.$icon_box = $box;
+        card.$icon_choice.toggleClass('NB-hidden', !state);
+        if (!state) return;
+        card.$icon_mark.text(this.icon_mark_text(state)).toggleClass('NB-organizer-ai-op-tag-create', state == 'new');
+        var label = gettext('Skip this icon');
+        card.$icon_no.attr({ 'aria-pressed': state == 'skipped' ? 'true' : 'false', title: label, 'aria-label': label });
     },
 
     fill_card_section: function (card, section, count, mode) {
@@ -4629,7 +4786,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // suggested site approved, so neither is ever to decide.
     review_tally: function () {
         var plan = this.review.plan;
-        var tally = { approved: 0, rejected: 0, open: 0, two_folders: 0, moved: 0, copied: 0, folders: 0, muted: 0, unsubscribed: 0, added: 0, suggested: 0 };
+        var tally = { approved: 0, rejected: 0, open: 0, two_folders: 0, moved: 0, copied: 0, folders: 0, muted: 0, unsubscribed: 0, added: 0, suggested: 0, icons: 0 };
         _.each(this.review.moves, function (move) {
             var state = plan.moves[move.id];
             if (!state.offered) return;
@@ -4687,6 +4844,17 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 tally.added += 1;
             }
         });
+        // A new icon counts as approved once applying gives it, and as rejected when turned down
+        // while its folder is there to take it (review_icon_state).
+        _.each(this.review.icons, _.bind(function (icon) {
+            var state = this.review_icon_state(icon.folder_id);
+            if (state == 'new') {
+                tally.approved += 1;
+                tally.icons += 1;
+            } else if (state == 'skipped') {
+                tally.rejected += 1;
+            }
+        }, this));
         return tally;
     },
 
@@ -4836,6 +5004,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             this.decide_dead_group(id, value, anchor);
         } else if (action == 'add') {
             this.decide_add(id, value == 'true', anchor);
+        } else if (action == 'icon') {
+            this.decide_icon(id, value == 'true', anchor);
         } else if (action == 'suggest_level') {
             this.decide_suggest_level(value, anchor);
         } else if (action == 'bulk') {
@@ -5077,6 +5247,15 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         if (!this.review.adds_by_id[add_id]) return;
         var changes = { adds: {} };
         changes.adds[add_id] = approve || this.decisions.adds[add_id] === false ? null : false;
+        this.change_decisions(changes, anchor);
+    },
+
+    // A new icon's ✗ toggles it, as a suggested site's does (decide_add). Turned down, its folder
+    // keeps no icon.
+    decide_icon: function (icon_id, approve, anchor) {
+        if (!this.review.icons_by_id[icon_id]) return;
+        var changes = { icons: {} };
+        changes.icons[icon_id] = approve || this.decisions.icons[icon_id] === false ? null : false;
         this.change_decisions(changes, anchor);
     },
 
@@ -5557,7 +5736,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             });
             if (!$row.length) return;
             $row.parents('.NB-organizer-ai-preview-collapsed').each(_.bind(function (index, branch) {
-                this.toggle_preview_folder($(branch).children('button').attr('data-id'), $(branch).children('button')[0]);
+                var $branch_row = $(branch).children('.NB-organizer-ai-preview-folder-row');
+                this.toggle_preview_folder($branch_row.attr('data-id'), $branch_row[0]);
             }, this));
             this.scroll_review_to($row, 0);
             this.pin_outline_folder(folder_id);
@@ -5855,7 +6035,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             ['folder', tally.removed, ngettext('%(count)s empty folder is removed', '%(count)s empty folders are removed', tally.removed)],
             ['mute', tally.muted, ngettext('%(count)s dead site is muted', '%(count)s dead sites are muted', tally.muted)],
             ['unsubscribe', tally.unsubscribed, ngettext('You unsubscribe from %(count)s dead site', 'You unsubscribe from %(count)s dead sites', tally.unsubscribed)],
-            ['add', tally.added, ngettext('You subscribe to %(count)s new site', 'You subscribe to %(count)s new sites', tally.added)]
+            ['add', tally.added, ngettext('You subscribe to %(count)s new site', 'You subscribe to %(count)s new sites', tally.added)],
+            ['folder', tally.icons, ngettext('%(count)s folder gets a new icon', '%(count)s folders get a new icon', tally.icons)]
         ];
         var room_text = this.suggest_room_sentence(this.suggest_room(), tally.added);
 
@@ -6107,7 +6288,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             ['folder', count('folders_removed'), ngettext('%(count)s empty folder removed', '%(count)s empty folders removed', count('folders_removed'))],
             ['mute', count('muted'), ngettext('%(count)s dead site muted', '%(count)s dead sites muted', count('muted'))],
             ['unsubscribe', count('unsubscribed'), ngettext('Unsubscribed from %(count)s dead site', 'Unsubscribed from %(count)s dead sites', count('unsubscribed'))],
-            ['add', count('added'), ngettext('Subscribed to %(count)s new site', 'Subscribed to %(count)s new sites', count('added'))]
+            ['add', count('added'), ngettext('Subscribed to %(count)s new site', 'Subscribed to %(count)s new sites', count('added'))],
+            ['folder', count('icons'), ngettext('%(count)s folder got a new icon', '%(count)s folders got a new icon', count('icons'))]
         ];
     },
 

@@ -8,19 +8,25 @@ the user's decisions say otherwise. Anything that no longer fits the tree is ski
 and everything else still applies.
 
 A proposal's sections are "ops" (folder changes), "moves" (sites changing folders), "dead" (sites to
-mute or unsubscribe from) and "adds" (sites the user does not follow yet, each suggested for one
-folder).
+mute or unsubscribe from), "adds" (sites the user does not follow yet, each suggested for one
+folder) and "icons" (a preset icon for a folder that has none, apps/reorganize/icons.py).
 
 This module imports only the standard library. Callers save the new tree, mute or unsubscribe the
-feeds it reports and subscribe the user to the feeds it adds.
+feeds it reports, subscribe the user to the feeds it adds and give the folders it names their icons.
 """
 
+import re
 from dataclasses import dataclass, field
 
 ROOT_KEY = "root"
 OP_TYPES = ("create", "rename", "nest", "merge", "remove")
 DEAD_ACTIONS = ("keep", "mute", "unsubscribe")
-SECTIONS = ("ops", "moves", "dead", "adds")
+SECTIONS = ("ops", "moves", "dead", "adds", "icons")
+# The icon sets an icon entry can name, and how its name and color are written, as save_folder_icon in
+# apps/reader/views.py checks them. apps/reorganize/icons.py holds the names and colors allowed.
+ICON_SETS = ("lucide", "heroicons-solid")
+ICON_NAME_PATTERN = re.compile(r"^[a-z0-9-]+$")
+ICON_COLOR_PATTERN = re.compile(r"^#[0-9a-f]{6}$")
 
 # Ids the clients give built-in rivers and sidebar sections (media/js/newsblur/reader/reader.js,
 # media/js/newsblur/views/sidebar.js, clients/ios/Classes/FeedChooserViewController.m). Settings
@@ -73,7 +79,8 @@ class ApplyResult:
     to_path) for each site added, in proposal order. `skipped` lists {"id", "reason"}.
     `final_paths` maps the key of every folder the new tree has to its path there: "eN" as
     FolderTree.folder_keys() names the folder in the tree before, "nN" for a folder the proposal
-    created.
+    created. `icons` holds (icon id, path) for each approved icon whose folder the new tree has,
+    open, with its path there.
     """
 
     folders: list
@@ -89,6 +96,7 @@ class ApplyResult:
     skipped: list = field(default_factory=list)
     redirected: int = 0
     final_paths: dict = field(default_factory=dict)
+    icons: list = field(default_factory=list)
 
 
 class _Folder:
@@ -256,6 +264,7 @@ def resolve_decisions(proposal, decisions, folders, locks):
     Moves resolve to "move", "both" (copy), "ask" (nothing until the user accepts a copy) or "stay".
     Ops resolve to True unless rejected. Dead sites resolve to "keep", "mute", "unsubscribe" or None.
     Adds resolve as _add_outcome() says: True, False when rejected, or None when they cannot happen.
+    Icons resolve to True unless rejected.
     """
     proposal = _as_dict(proposal)
     decisions = _as_dict(decisions)
@@ -263,6 +272,7 @@ def resolve_decisions(proposal, decisions, folders, locks):
     move_decisions = _as_dict(decisions.get("moves"))
     dead_decisions = _as_dict(decisions.get("dead"))
     add_decisions = _as_dict(decisions.get("adds"))
+    icon_decisions = _as_dict(decisions.get("icons"))
     folder_entries = _as_dict(proposal.get("folders"))
 
     ops = {
@@ -311,7 +321,11 @@ def resolve_decisions(proposal, decisions, folders, locks):
         )
         for entry in _entries(proposal, "adds", unique=True)
     }
-    return {"moves": moves, "ops": ops, "dead": dead, "adds": adds}
+    icons = {
+        entry["id"]: icon_decisions.get(entry["id"]) is not False
+        for entry in _entries(proposal, "icons", unique=True)
+    }
+    return {"moves": moves, "ops": ops, "dead": dead, "adds": adds, "icons": icons}
 
 
 def _add_outcome(entry, decision, rejected_folders, folder_entries, locks):
@@ -336,6 +350,20 @@ def _made_in(folder_entries, key):
         seen.add(key)
         key = _as_dict(folder_entries.get(key)).get("parent")
     return _recorded_path(folder_entries, key)
+
+
+def is_icon(entry):
+    """Whether an icon entry names a folder and is written as save_folder_icon in apps/reader/views.py
+    takes an icon: a set of ICON_SETS, a name of lowercase letters, digits and hyphens and a color
+    of six lowercase hex digits. Which names and colors it may use is apps/reorganize/icons.py's."""
+    return (
+        isinstance(entry.get("folder"), str)
+        and entry.get("set") in ICON_SETS
+        and isinstance(entry.get("icon"), str)
+        and ICON_NAME_PATTERN.match(entry["icon"]) is not None
+        and isinstance(entry.get("color"), str)
+        and ICON_COLOR_PATTERN.match(entry["color"]) is not None
+    )
 
 
 def removes_copy(entry):
@@ -449,7 +477,8 @@ def sanitize_proposal(proposal, folders, locks):
     The checks are apply_plan's own, run with every item approved, every move accepted as at least a
     copy and every dead site muted. Whatever apply_plan skips in that run, and
     any new folder that would end up empty, is removed until a run skips nothing. So an add survives
-    only into a folder the run keeps, of a site the user does not follow, once per site.
+    only into a folder the run keeps, of a site the user does not follow, once per site, and an icon
+    only for an open folder the run keeps, once per folder.
     """
     tree = FolderTree.from_list(folders)
     clean = _normalized_proposal(proposal)
@@ -525,7 +554,9 @@ def _normalized_proposal(proposal):
         if is_feed_id(entry.get("feed_id")) and isinstance(entry.get("to"), str)
     ]
 
-    return {"folders": folders, "ops": ops, "moves": moves, "dead": dead, "adds": adds}
+    icons = [dict(entry) for entry in _entries(proposal, "icons", unique=True) if is_icon(entry)]
+
+    return {"folders": folders, "ops": ops, "moves": moves, "dead": dead, "adds": adds, "icons": icons}
 
 
 def _point_matching_creates_at_existing_folders(proposal, tree):
@@ -586,6 +617,9 @@ def _point_matching_creates_at_existing_folders(proposal, tree):
         for field_name in ("from", "to"):
             if entry.get(field_name) in rewrites:
                 entry[field_name] = rewrites[entry[field_name]]
+    for entry in proposal["icons"]:
+        if entry["folder"] in rewrites:
+            entry["folder"] = rewrites[entry["folder"]]
     for key in rewrites:
         del folders[key]
     for entry in folders.values():
@@ -632,6 +666,8 @@ def _referenced_folders(proposal):
         referenced.update((entry.get("from"), entry.get("to")))
     for entry in proposal["adds"]:
         referenced.add(entry.get("to"))
+    for entry in proposal["icons"]:
+        referenced.add(entry.get("folder"))
 
     pending = [key for key in referenced if _is_new_key(key)]
     while pending:
@@ -689,6 +725,7 @@ class _Applier:
         self.merged, self.removed = [], []
         self.mute, self.unsubscribe = [], []
         self.added = []  # (add id, feed id, destination folder)
+        self.icons = []  # (icon id, folder)
 
     def run(self):
         for section in SECTIONS:
@@ -707,6 +744,8 @@ class _Applier:
         self._prune_empty_new_folders()
         self._apply_removes()
         self._prune_empty_new_folders()
+        # Last, so an icon goes only to a folder the new tree has.
+        self._apply_icons()
         self._check_invariants()
 
     def result(self):
@@ -744,6 +783,7 @@ class _Applier:
             ],
             skipped=[{"id": entry_id, "reason": reason} for _, entry_id, reason in self.skipped],
             final_paths=self._final_paths(),
+            icons=[(entry_id, folder.path()) for entry_id, folder in self.icons],
         )
 
     def attached(self, folder):
@@ -1163,6 +1203,34 @@ class _Applier:
             else:
                 destination.append(feed_id)
                 self.added.append((entry["id"], feed_id, destination))
+
+    def _apply_icons(self):
+        """Each approved icon whose folder the new tree has, open, for the caller to save.
+
+        An icon whose folder is not there, as a new folder whose create was turned down or that
+        ended up empty, or a folder merged or removed away, changes nothing, and neither does one
+        whose folder is locked or already has an icon from an earlier entry, through another key
+        that names the same folder. None of those is reported: they are no_ops, which
+        sanitize_proposal() drops. One the reader turned down is left out too. An entry that names
+        the top level, a key the proposal has no folder for, or a folder an earlier entry named is
+        skipped as INVALID, as is one whose icon, set or color is not written the way is_icon()
+        takes.
+        """
+        seen_keys, iconed = set(), set()
+        for entry in self.entries["icons"]:
+            key = entry.get("folder")
+            folder, reason = self._node(key)
+            if not is_icon(entry) or key == ROOT_KEY or key in seen_keys or reason == INVALID:
+                self._skip("icons", entry, INVALID)
+                continue
+            seen_keys.add(key)
+            if not self.resolved["icons"].get(entry["id"], True):
+                continue
+            if folder is None or self._is_locked(folder) or folder in iconed:
+                self.no_ops.add(("icons", entry["id"]))
+                continue
+            iconed.add(folder)
+            self.icons.append((entry["id"], folder))
 
     def _prune_empty_new_folders(self):
         # Deepest first, so a new folder holding only an empty new folder goes too.
