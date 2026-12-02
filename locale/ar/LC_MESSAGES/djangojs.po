@@ -170,6 +170,16 @@ msgstr[4] "%(badge)s لمدة تصل إلى %(count)s يومًا"
 msgstr[5] "%(badge)s لمدة تصل إلى %(count)s يوم"
 
 #, python-format
+msgid "%(before)s → %(count)s site"
+msgid_plural "%(before)s → %(count)s sites"
+msgstr[0] "%(before)s ← %(count)s موقع"
+msgstr[1] "%(before)s ← %(count)s موقع"
+msgstr[2] "%(before)s ← %(count)s موقعان"
+msgstr[3] "%(before)s ← %(count)s مواقع"
+msgstr[4] "%(before)s ← %(count)s موقعًا"
+msgstr[5] "%(before)s ← %(count)s موقع"
+
+#, python-format
 msgid "%(category)s topics"
 msgstr "موضوعات %(category)s"
 
@@ -186,6 +196,16 @@ msgstr[2] "%(count)s بايتان"
 msgstr[3] "%(count)s بايتات"
 msgstr[4] "%(count)s بايتًا"
 msgstr[5] "%(count)s بايت"
+
+#, python-format
+msgid "%(count)s change couldn't be made."
+msgid_plural "%(count)s changes couldn't be made."
+msgstr[0] "تعذّر إجراء %(count)s تغيير"
+msgstr[1] "تعذّر إجراء %(count)s تغيير"
+msgstr[2] "تعذّر إجراء %(count)s تغييرين"
+msgstr[3] "تعذّر إجراء %(count)s تغييرات"
+msgstr[4] "تعذّر إجراء %(count)s تغييرًا"
+msgstr[5] "تعذّر إجراء %(count)s تغيير"
 
 #, python-format
 msgid "%(count)s channel"
@@ -258,6 +278,26 @@ msgstr[4] "قبل %(count)s يومًا"
 msgstr[5] "قبل %(count)s يوم"
 
 #, python-format
+msgid "%(count)s dead site is muted"
+msgid_plural "%(count)s dead sites are muted"
+msgstr[0] "سيتم كتم %(count)s موقع غير نشط"
+msgstr[1] "سيتم كتم %(count)s موقع غير نشط"
+msgstr[2] "سيتم كتم %(count)s موقعين غير نشطين"
+msgstr[3] "سيتم كتم %(count)s مواقع غير نشطة"
+msgstr[4] "سيتم كتم %(count)s موقعًا غير نشط"
+msgstr[5] "سيتم كتم %(count)s موقع غير نشط"
+
+#, python-format
+msgid "%(count)s dead site muted"
+msgid_plural "%(count)s dead sites muted"
+msgstr[0] "تم كتم %(count)s موقع غير نشط"
+msgstr[1] "تم كتم %(count)s موقع غير نشط"
+msgstr[2] "تم كتم %(count)s موقعين غير نشطين"
+msgstr[3] "تم كتم %(count)s مواقع غير نشطة"
+msgstr[4] "تم كتم %(count)s موقعًا متوقفًا"
+msgstr[5] "تم كتم %(count)s موقعًا متوقفًا"
+
+#, python-format
 msgid "%(count)s dislike"
 msgid_plural "%(count)s dislikes"
 msgstr[0] "%(count)s حالة عدم إعجاب"
@@ -266,6 +306,26 @@ msgstr[2] "%(count)s حالتا عدم إعجاب"
 msgstr[3] "%(count)s حالات عدم إعجاب"
 msgstr[4] "%(count)s حالة عدم إعجاب"
 msgstr[5] "%(count)s حالة عدم إعجاب"
+
+#, python-format
+msgid "%(count)s empty folder is removed"
+msgid_plural "%(count)s empty folders are removed"
+msgstr[0] "ستُزال %(count)s مجلدات فارغة"
+msgstr[1] "ستُزال %(count)s مجلد فارغ"
+msgstr[2] "سيُزال %(count)s مجلدان فارغان"
+msgstr[3] "ستُزال %(count)s مجلدات فارغة"
+msgstr[4] "ستُزال %(count)s مجلدًا فارغًا"
+msgstr[5] "ستُزال %(count)s مجلدًا فارغًا"
+
+#, python-format
+msgid "%(count)s empty folder removed"
+msgid_plural "%(count)s empty folders removed"
+msgstr[0] "أُزيلت %(count)s من المجلدات الفارغة"
+msgstr[1] "أُزيل %(count)s من المجلد الفارغ"
+msgstr[2] "أُزيلت %(count)s من المجلدات الفارغة"
+msgstr[3] "أُزيلت %(count)s من المجلدات الفارغة"
+msgstr[4] "أُزيلت %(count)s من المجلدات الفارغة"
+msgstr[5] "أُزيلت %(count)s من المجلدات الفارغة"
 
 #, python-format
 msgid "%(count)s episode"
@@ -296,6 +356,119 @@ msgstr[2] "خلاصتان حتى الآن (%(count)s)"
 msgstr[3] "%(count)s خلاصات حتى الآن"
 msgstr[4] "%(count)s خلاصة حتى الآن"
 msgstr[5] "%(count)s خلاصة حتى الآن"
+
+#, python-format
+msgid "%(count)s flagged"
+msgid_plural "%(count)s flagged"
+msgstr[0] "تم وضع علامة على %(count)s"
+msgstr[1] "تم وضع علامة على %(count)s"
+msgstr[2] "تم وضع علامة على %(count)s"
+msgstr[3] "تم وضع علامة على %(count)s"
+msgstr[4] "تم وضع علامة على %(count)s"
+msgstr[5] "تم وضع علامة على %(count)s"
+
+#, python-format
+msgid "%(count)s folder added"
+msgid_plural "%(count)s folders added"
+msgstr[0] "أُضيفت %(count)s مجلدات"
+msgstr[1] "أُضيف %(count)s مجلد"
+msgstr[2] "أُضيف %(count)s مجلدان"
+msgstr[3] "تمت إضافة %(count)s مجلدات"
+msgstr[4] "تمت إضافة %(count)s مجلدًا"
+msgstr[5] "تمت إضافة %(count)s مجلد"
+
+#, python-format
+msgid "%(count)s folder gets a new icon"
+msgid_plural "%(count)s folders get a new icon"
+msgstr[0] "ستحصل %(count)s مجلدات على أيقونة جديدة"
+msgstr[1] "سيحصل %(count)s مجلد على أيقونة جديدة"
+msgstr[2] "سيحصل %(count)s مجلدان على أيقونة جديدة"
+msgstr[3] "ستحصل %(count)s مجلدات على أيقونة جديدة"
+msgstr[4] "سيحصل %(count)s مجلدًا على أيقونة جديدة"
+msgstr[5] "سيحصل %(count)s مجلد على أيقونة جديدة"
+
+#, python-format
+msgid "%(count)s folder got a new icon"
+msgid_plural "%(count)s folders got a new icon"
+msgstr[0] "حصلت %(count)s مجلدات على أيقونة جديدة"
+msgstr[1] "حصل %(count)s مجلد على أيقونة جديدة"
+msgstr[2] "حصل %(count)s مجلدان على أيقونة جديدة"
+msgstr[3] "حصلت %(count)s مجلدات على أيقونة جديدة"
+msgstr[4] "حصل %(count)s مجلدًا على أيقونة جديدة"
+msgstr[5] "حصل %(count)s مجلد على أيقونة جديدة"
+
+#, python-format
+msgid "%(count)s folder is added"
+msgid_plural "%(count)s folders are added"
+msgstr[0] "ستُضاف %(count)s مجلدات"
+msgstr[1] "سيُضاف %(count)s مجلد"
+msgstr[2] "سيُضاف %(count)s مجلدان"
+msgstr[3] "ستُضاف %(count)s مجلدات"
+msgstr[4] "سيُضاف %(count)s مجلدًا"
+msgstr[5] "سيُضاف %(count)s مجلدًا"
+
+#, python-format
+msgid "%(count)s folder is merged into another"
+msgid_plural "%(count)s folders are merged into others"
+msgstr[0] "سيتم دمج %(count)s من المجلدات في مجلدات أخرى"
+msgstr[1] "سيتم دمج %(count)s من المجلد في مجلد آخر"
+msgstr[2] "سيتم دمج %(count)s من المجلدات في مجلدات أخرى"
+msgstr[3] "سيتم دمج %(count)s من المجلدات في مجلدات أخرى"
+msgstr[4] "سيتم دمج %(count)s من المجلدات في مجلدات أخرى"
+msgstr[5] "سيتم دمج %(count)s من المجلدات في مجلدات أخرى"
+
+#, python-format
+msgctxt ""
+"under the folder size slider: how many folders hold more sites than the size, a number of sites, before "
+"their names"
+msgid "%(count)s folder is over %(size)s now:"
+msgid_plural "%(count)s folders are over %(size)s now:"
+msgstr[0] "%(count)s مجلدًا يتجاوز %(size)s الآن:"
+msgstr[1] "%(count)s مجلد يتجاوز %(size)s الآن:"
+msgstr[2] "%(count)s مجلدان يتجاوزان %(size)s الآن:"
+msgstr[3] "%(count)s مجلدات تتجاوز %(size)s الآن:"
+msgstr[4] "%(count)s مجلدًا يتجاوز %(size)s الآن:"
+msgstr[5] "%(count)s مجلد يتجاوز %(size)s الآن:"
+
+#, python-format
+msgid "%(count)s folder is renamed"
+msgid_plural "%(count)s folders are renamed"
+msgstr[0] "ستتم إعادة تسمية %(count)s من المجلدات"
+msgstr[1] "ستتم إعادة تسمية %(count)s من المجلد"
+msgstr[2] "ستتم إعادة تسمية %(count)s من المجلدات"
+msgstr[3] "ستتم إعادة تسمية %(count)s من المجلدات"
+msgstr[4] "ستتم إعادة تسمية %(count)s من المجلدات"
+msgstr[5] "ستتم إعادة تسمية %(count)s من المجلدات"
+
+#, python-format
+msgid "%(count)s folder merged into another"
+msgid_plural "%(count)s folders merged into others"
+msgstr[0] "دُمجت %(count)s من المجلدات في مجلدات أخرى"
+msgstr[1] "دُمج %(count)s من المجلد في مجلد آخر"
+msgstr[2] "دُمجت %(count)s من المجلدات في مجلدات أخرى"
+msgstr[3] "تم دمج %(count)s مجلدات مع مجلدات أخرى"
+msgstr[4] "تم دمج %(count)s مجلدًا مع مجلدات أخرى"
+msgstr[5] "تم دمج %(count)s مجلد مع مجلدات أخرى"
+
+#, python-format
+msgid "%(count)s folder moves inside another"
+msgid_plural "%(count)s folders move inside others"
+msgstr[0] "سينتقل %(count)s مجلد إلى مجلدات أخرى"
+msgstr[1] "سينتقل %(count)s مجلد إلى مجلد آخر"
+msgstr[2] "سينتقل %(count)s مجلدان إلى مجلدات أخرى"
+msgstr[3] "ستنتقل %(count)s مجلدات إلى مجلدات أخرى"
+msgstr[4] "سينتقل %(count)s مجلدًا إلى مجلدات أخرى"
+msgstr[5] "سينتقل %(count)s مجلد إلى مجلدات أخرى"
+
+#, python-format
+msgid "%(count)s folder renamed or moved"
+msgid_plural "%(count)s folders renamed or moved"
+msgstr[0] "تمت إعادة تسمية %(count)s مجلدات أو نقلها"
+msgstr[1] "تمت إعادة تسمية %(count)s مجلد أو نقله"
+msgstr[2] "تمت إعادة تسمية %(count)s مجلدين أو نقلهما"
+msgstr[3] "تمت إعادة تسمية %(count)s مجلدات أو نقلها"
+msgstr[4] "تمت إعادة تسمية %(count)s مجلدًا أو نقله"
+msgstr[5] "تمت إعادة تسمية %(count)s مجلد أو نقله"
 
 #, python-format
 msgid "%(count)s follower"
@@ -408,6 +581,17 @@ msgstr[4] "%(count)s شهرًا"
 msgstr[5] "%(count)s شهر"
 
 #, python-format
+msgctxt "the last item of a list of folders, after the folders it names: how many more there are"
+msgid "%(count)s more"
+msgid_plural "%(count)s more"
+msgstr[0] "%(count)s أخرى"
+msgstr[1] "%(count)s آخر"
+msgstr[2] "%(count)s آخران"
+msgstr[3] "%(count)s أخرى"
+msgstr[4] "%(count)s أخرى"
+msgstr[5] "%(count)s أخرى"
+
+#, python-format
 msgid "%(count)s new story"
 msgid_plural "%(count)s new stories"
 msgstr[0] "%(count)s قصة جديدة"
@@ -448,6 +632,16 @@ msgstr[4] "%(count)s عملية فتح"
 msgstr[5] "%(count)s عملية فتح"
 
 #, python-format
+msgid "%(count)s other site here is not part of any change."
+msgid_plural "%(count)s other sites here are not part of any change."
+msgstr[0] "يوجد هنا %(count)s موقع آخر غير مشمول بأي تغيير."
+msgstr[1] "يوجد هنا %(count)s موقع آخر غير مشمول بأي تغيير."
+msgstr[2] "يوجد هنا %(count)s موقعان آخران غير مشمولين بأي تغيير."
+msgstr[3] "يوجد هنا %(count)s مواقع أخرى غير مشمولة بأي تغيير."
+msgstr[4] "يوجد هنا %(count)s موقعًا آخر غير مشمول بأي تغيير."
+msgstr[5] "يوجد هنا %(count)s موقع آخر غير مشمول بأي تغيير."
+
+#, python-format
 msgid "%(count)s page"
 msgid_plural "%(count)s pages"
 msgstr[0] "%(count)s صفحة"
@@ -456,6 +650,16 @@ msgstr[2] "%(count)s صفحتان"
 msgstr[3] "%(count)s صفحات"
 msgstr[4] "%(count)s صفحة"
 msgstr[5] "%(count)s صفحة"
+
+#, python-format
+msgid "%(count)s per folder"
+msgid_plural "%(count)s per folder"
+msgstr[0] "%(count)s لكل مجلد"
+msgstr[1] "%(count)s لكل مجلد"
+msgstr[2] "%(count)s لكل مجلد"
+msgstr[3] "%(count)s لكل مجلد"
+msgstr[4] "%(count)s لكل مجلد"
+msgstr[5] "%(count)s لكل مجلد"
 
 #, python-format
 msgid "%(count)s podcast"
@@ -498,6 +702,63 @@ msgstr[4] "تم تحديد %(count)s"
 msgstr[5] "تم تحديد %(count)s"
 
 #, python-format
+msgctxt "how many suggested sites are currently chosen to be added, a short status shown before anything is applied"
+msgid "%(count)s set to add"
+msgid_plural "%(count)s set to add"
+msgstr[0] "تم تحديد %(count)s للإضافة"
+msgstr[1] "تم تحديد %(count)s للإضافة"
+msgstr[2] "تم اختيار %(count)s للإضافة"
+msgstr[3] "تم اختيار %(count)s للإضافة"
+msgstr[4] "تم اختيار %(count)s للإضافة"
+msgstr[5] "تم اختيار %(count)s للإضافة"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be kept, a short status shown before anything is applied"
+msgid "%(count)s set to keep"
+msgid_plural "%(count)s set to keep"
+msgstr[0] "تم تحديد %(count)s للإبقاء عليه"
+msgstr[1] "تم تحديد موقع واحد للإبقاء عليه: %(count)s"
+msgstr[2] "تم تحديد موقعين للإبقاء عليهما: %(count)s"
+msgstr[3] "تم تحديد %(count)s مواقع للإبقاء عليها"
+msgstr[4] "تم تحديد %(count)s موقعًا للإبقاء عليها"
+msgstr[5] "تم تحديد %(count)s موقع للإبقاء عليها"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be muted, a short status shown before anything is applied"
+msgid "%(count)s set to mute"
+msgid_plural "%(count)s set to mute"
+msgstr[0] "تم تحديد %(count)s للكتم"
+msgstr[1] "تم تحديد موقع واحد للكتم: %(count)s"
+msgstr[2] "تم تحديد موقعين للكتم: %(count)s"
+msgstr[3] "تم تحديد %(count)s مواقع للكتم"
+msgstr[4] "تم تحديد %(count)s موقعًا للكتم"
+msgstr[5] "تم تحديد %(count)s موقع للكتم"
+
+#, python-format
+msgctxt ""
+"how many suggested sites are currently chosen to be left out, a short status shown before anything is "
+"applied"
+msgid "%(count)s set to skip"
+msgid_plural "%(count)s set to skip"
+msgstr[0] "تم تحديد %(count)s للتخطي"
+msgstr[1] "تم تحديد %(count)s للتخطي"
+msgstr[2] "تم تحديد %(count)s للتخطي"
+msgstr[3] "تم تحديد %(count)s للتخطي"
+msgstr[4] "تم تحديد %(count)s للتخطي"
+msgstr[5] "تم تحديد %(count)s للتخطي"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be unsubscribed from, a short status shown before anything is applied"
+msgid "%(count)s set to unsubscribe"
+msgid_plural "%(count)s set to unsubscribe"
+msgstr[0] "تم تحديد %(count)s لإلغاء الاشتراك"
+msgstr[1] "تم تحديد موقع واحد لإلغاء الاشتراك: %(count)s"
+msgstr[2] "تم تحديد موقعين لإلغاء الاشتراك: %(count)s"
+msgstr[3] "تم تحديد %(count)s مواقع لإلغاء الاشتراك"
+msgstr[4] "تم تحديد %(count)s موقعًا لإلغاء الاشتراك"
+msgstr[5] "تم تحديد %(count)s موقع لإلغاء الاشتراك"
+
+#, python-format
 msgid "%(count)s share"
 msgid_plural "%(count)s shares"
 msgstr[0] "%(count)s مشاركة"
@@ -528,6 +789,16 @@ msgstr[4] "%(count)s موقعًا"
 msgstr[5] "%(count)s موقع"
 
 #, python-format
+msgid "%(count)s site added to a second folder"
+msgid_plural "%(count)s sites added to a second folder"
+msgstr[0] "أُضيف %(count)s موقع إلى مجلد ثانٍ"
+msgstr[1] "أُضيف %(count)s موقع إلى مجلد ثانٍ"
+msgstr[2] "أُضيف %(count)s موقعان إلى مجلد ثانٍ"
+msgstr[3] "أُضيفت %(count)s مواقع إلى مجلد ثانٍ"
+msgstr[4] "أُضيف %(count)s موقعًا إلى مجلد ثانٍ"
+msgstr[5] "أُضيف %(count)s موقع إلى مجلد ثانٍ"
+
+#, python-format
 msgid "%(count)s site available"
 msgid_plural "%(count)s sites available"
 msgstr[0] "لا توجد مواقع متاحة (%(count)s)"
@@ -536,6 +807,46 @@ msgstr[2] "موقعان متاحان (%(count)s)"
 msgstr[3] "%(count)s مواقع متاحة"
 msgstr[4] "%(count)s موقعًا متاحًا"
 msgstr[5] "%(count)s موقع متاح"
+
+#, python-format
+msgid "%(count)s site here, none part of any change."
+msgid_plural "%(count)s sites here, none part of any change."
+msgstr[0] "يوجد %(count)s موقعًا هنا، ولا يشمل أي تغيير."
+msgstr[1] "يوجد %(count)s موقع هنا، ولا يشمل أي تغيير."
+msgstr[2] "يوجد %(count)s موقعين هنا، ولا يشمل أي تغيير."
+msgstr[3] "يوجد %(count)s مواقع هنا، ولا يشمل أي تغيير."
+msgstr[4] "يوجد %(count)s موقعًا هنا، ولا يشمل أي تغيير."
+msgstr[5] "يوجد %(count)s موقع هنا، ولا يشمل أي تغيير."
+
+#, python-format
+msgid "%(count)s site is added to a second folder"
+msgid_plural "%(count)s sites are added to a second folder"
+msgstr[0] "ستُضاف %(count)s من المواقع إلى مجلد ثانٍ"
+msgstr[1] "سيُضاف %(count)s من الموقع إلى مجلد ثانٍ"
+msgstr[2] "ستُضاف %(count)s من المواقع إلى مجلد ثانٍ"
+msgstr[3] "ستُضاف %(count)s من المواقع إلى مجلد ثانٍ"
+msgstr[4] "ستُضاف %(count)s من المواقع إلى مجلد ثانٍ"
+msgstr[5] "ستُضاف %(count)s من المواقع إلى مجلد ثانٍ"
+
+#, python-format
+msgid "%(count)s site moved to another folder"
+msgid_plural "%(count)s sites moved to another folder"
+msgstr[0] "نُقلت %(count)s موقع إلى مجلد آخر"
+msgstr[1] "نُقل %(count)s موقع إلى مجلد آخر"
+msgstr[2] "نُقل %(count)s موقعين إلى مجلد آخر"
+msgstr[3] "نُقلت %(count)s مواقع إلى مجلد آخر"
+msgstr[4] "نُقل %(count)s موقعًا إلى مجلد آخر"
+msgstr[5] "نُقل %(count)s موقعًا إلى مجلد آخر"
+
+#, python-format
+msgid "%(count)s site moves to another folder"
+msgid_plural "%(count)s sites move to another folder"
+msgstr[0] "سينتقل %(count)s موقع إلى مجلد آخر"
+msgstr[1] "سينتقل %(count)s موقع إلى مجلد آخر"
+msgstr[2] "سينتقل %(count)s موقعان إلى مجلد آخر"
+msgstr[3] "ستنتقل %(count)s مواقع إلى مجلد آخر"
+msgstr[4] "سينتقل %(count)s موقعًا إلى مجلد آخر"
+msgstr[5] "سينتقل %(count)s موقع إلى مجلد آخر"
 
 #, python-format
 msgid "%(count)s site over limit"
@@ -548,6 +859,26 @@ msgstr[4] "تجاوز الحد بمقدار %(count)s موقعًا"
 msgstr[5] "تجاوز الحد بمقدار %(count)s موقع"
 
 #, python-format
+msgid "%(count)s site still has no decision and stays as it is."
+msgid_plural "%(count)s sites still have no decision and stay as they are."
+msgstr[0] "لا يزال %(count)s موقع بلا قرار، وسيبقى كما هو."
+msgstr[1] "لا يزال %(count)s موقع بلا قرار، وسيبقى كما هو."
+msgstr[2] "لا يزال %(count)s موقعان بلا قرار، وسيبقيان كما هما."
+msgstr[3] "لا تزال %(count)s مواقع بلا قرار، وستبقى كما هي."
+msgstr[4] "لا يزال %(count)s موقعًا بلا قرار، وسيبقى كما هو."
+msgstr[5] "لا يزال %(count)s موقع بلا قرار، وسيبقى كما هو."
+
+#, python-format
+msgid "%(count)s still to decide. Anything left undecided stays as it is."
+msgid_plural "%(count)s still to decide. Anything left undecided stays as it is."
+msgstr[0] "ما زال هناك %(count)s للبت فيها. ستبقى العناصر التي لم يُبت فيها كما هي."
+msgstr[1] "ما زال هناك %(count)s للبت فيها. ستبقى العناصر التي لم يُبت فيها كما هي."
+msgstr[2] "ما زال هناك %(count)s للبت فيها. ستبقى العناصر التي لم يُبت فيها كما هي."
+msgstr[3] "ما زال هناك %(count)s للبت فيها. ستبقى العناصر التي لم يُبت فيها كما هي."
+msgstr[4] "ما زال هناك %(count)s للبت فيها. ستبقى العناصر التي لم يُبت فيها كما هي."
+msgstr[5] "ما زال هناك %(count)s للبت فيها. ستبقى العناصر التي لم يُبت فيها كما هي."
+
+#, python-format
 msgid "%(count)s story"
 msgid_plural "%(count)s stories"
 msgstr[0] "%(count)s قصة"
@@ -556,6 +887,16 @@ msgstr[2] "%(count)s قصتان"
 msgstr[3] "%(count)s قصص"
 msgstr[4] "%(count)s قصة"
 msgstr[5] "%(count)s قصة"
+
+#, python-format
+msgid "%(count)s story a month"
+msgid_plural "%(count)s stories a month"
+msgstr[0] "%(count)s قصة شهريًا"
+msgstr[1] "قصة واحدة شهريًا (%(count)s)"
+msgstr[2] "قصتان شهريًا (%(count)s)"
+msgstr[3] "%(count)s قصص شهريًا"
+msgstr[4] "%(count)s قصةً شهريًا"
+msgstr[5] "%(count)s قصة شهريًا"
 
 #, python-format
 msgid "%(count)s story has been deleted."
@@ -640,6 +981,66 @@ msgstr[5] "%(count)s مشترك"
 #, python-format
 msgid "%(count)s subscribers"
 msgstr "%(count)s مشترك"
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because it can no longer be subscribed to."
+msgid_plural "%(count)s suggested sites weren't added because they can no longer be subscribed to."
+msgstr[0] "تعذرت إضافة %(count)s من المواقع المقترحة، إذ لم يعد الاشتراك فيها متاحًا."
+msgstr[1] "تعذرت إضافة موقع مقترح واحد (%(count)s)، إذ لم يعد الاشتراك فيه متاحًا."
+msgstr[2] "تعذرت إضافة موقعين مقترحين (%(count)s)، إذ لم يعد الاشتراك فيهما متاحًا."
+msgstr[3] "تعذرت إضافة %(count)s مواقع مقترحة، إذ لم يعد الاشتراك فيها متاحًا."
+msgstr[4] "تعذرت إضافة %(count)s موقعًا مقترحًا، إذ لم يعد الاشتراك فيها متاحًا."
+msgstr[5] "تعذرت إضافة %(count)s موقع مقترح، إذ لم يعد الاشتراك فيها متاحًا."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because its folder is gone."
+msgid_plural "%(count)s suggested sites weren't added because their folders are gone."
+msgstr[0] "لم تتم إضافة %(count)s من المواقع المقترحة لأن مجلداتها لم تعد موجودة."
+msgstr[1] "لم تتم إضافة موقع مقترح واحد (%(count)s) لأن مجلده لم يعد موجودًا."
+msgstr[2] "لم تتم إضافة موقعين مقترحين (%(count)s) لأن مجلداتهما لم تعد موجودة."
+msgstr[3] "لم تتم إضافة %(count)s من المواقع المقترحة لأن مجلداتها لم تعد موجودة."
+msgstr[4] "لم تتم إضافة %(count)s موقعًا مقترحًا لأن مجلداتها لم تعد موجودة."
+msgstr[5] "لم تتم إضافة %(count)s موقع مقترح لأن مجلداتها لم تعد موجودة."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because its folder is locked."
+msgid_plural "%(count)s suggested sites weren't added because their folders are locked."
+msgstr[0] "لم يُضف %(count)s من المواقع المقترحة لأن مجلداتها مقفلة."
+msgstr[1] "لم يُضف الموقع المقترح (%(count)s) لأن مجلده مقفل."
+msgstr[2] "لم تتم إضافة %(count)s من المواقع المقترحة لأن مجلداتها مقفلة."
+msgstr[3] "لم تتم إضافة %(count)s من المواقع المقترحة لأن مجلداتها مقفلة."
+msgstr[4] "لم تتم إضافة %(count)s من المواقع المقترحة لأن مجلداتها مقفلة."
+msgstr[5] "لم تتم إضافة %(count)s من المواقع المقترحة لأن مجلداتها مقفلة."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because you already follow it."
+msgid_plural "%(count)s suggested sites weren't added because you already follow them."
+msgstr[0] "لم يُضف %(count)s من المواقع المقترحة لأنك تتابعها بالفعل."
+msgstr[1] "لم يُضف الموقع المقترح (%(count)s) لأنك تتابعه بالفعل."
+msgstr[2] "لم يُضف الموقعان المقترحان (%(count)s) لأنك تتابعهما بالفعل."
+msgstr[3] "لم تُضف المواقع المقترحة وعددها %(count)s لأنك تتابعها بالفعل."
+msgstr[4] "لم يُضف %(count)s موقعًا مقترحًا لأنك تتابعها بالفعل."
+msgstr[5] "لم يُضف %(count)s موقع مقترح لأنك تتابعها بالفعل."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because your plan has no room for more sites."
+msgid_plural "%(count)s suggested sites weren't added because your plan has no room for more sites."
+msgstr[0] "لم يُضف %(count)s من المواقع المقترحة لعدم اتساع باقتك لمزيد من المواقع."
+msgstr[1] "لم يُضف الموقع المقترح (%(count)s) لعدم اتساع باقتك لمزيد من المواقع."
+msgstr[2] "لم يُضف الموقعان المقترحان (%(count)s) لعدم اتساع باقتك لمزيد من المواقع."
+msgstr[3] "لم تُضف المواقع المقترحة وعددها %(count)s لعدم اتساع باقتك لمزيد من المواقع."
+msgstr[4] "لم يُضف %(count)s موقعًا مقترحًا لعدم اتساع باقتك لمزيد من المواقع."
+msgstr[5] "لم يُضف %(count)s موقع مقترح لعدم اتساع باقتك لمزيد من المواقع."
+
+#, python-format
+msgid "%(count)s suggested site will be left out."
+msgid_plural "%(count)s suggested sites will be left out."
+msgstr[0] "سيتم استبعاد %(count)s من المواقع المقترحة."
+msgstr[1] "سيتم استبعاد موقع واحد مقترح (%(count)s)."
+msgstr[2] "سيتم استبعاد موقعين مقترحين (%(count)s)."
+msgstr[3] "سيتم استبعاد %(count)s مواقع مقترحة."
+msgstr[4] "سيتم استبعاد %(count)s موقعًا مقترحًا."
+msgstr[5] "سيتم استبعاد %(count)s موقع مقترح."
 
 #, python-format
 msgid "%(count)s video"
@@ -762,6 +1163,11 @@ msgid "%(feed_title)s notifications are set up"
 msgstr "تم إعداد إشعارات %(feed_title)s"
 
 #, python-format
+msgctxt "a folder in a list: its name, then how many sites are directly in it"
+msgid "%(folder)s (%(count)s)"
+msgstr "%(folder)s (%(count)s)"
+
+#, python-format
 msgid "%(icon)s are stories you don't like"
 msgstr "%(icon)s هي قصص لا تعجبك"
 
@@ -828,6 +1234,13 @@ msgstr "معاينة %(seconds)s"
 #, python-format
 msgid "%(shortcut)s to send"
 msgstr "%(shortcut)s للإرسال"
+
+#, python-format
+msgctxt ""
+"what a screen reader says for the folder size slider: the size it is set to, then which folders are over "
+"that size now"
+msgid "%(size)s. %(folders)s"
+msgstr "%(size)s. %(folders)s"
 
 #, python-format
 msgid "%(slot)s — %(date)s"
@@ -1254,6 +1667,10 @@ msgstr[3] "+ %(value_1)s مواقع إضافية"
 msgstr[4] "+ %(value_1)s موقعًا إضافيًا"
 msgstr[5] "+ %(value_1)s موقع إضافي"
 
+#, python-format
+msgid "+%(count)s"
+msgstr "+%(count)s"
+
 msgid "/month"
 msgstr "/شهريًا"
 
@@ -1356,8 +1773,15 @@ msgstr "صوت أوضح وأقرب"
 msgid "A credit is about one story through a text classifier. An image classifier uses about 10 credits a story."
 msgstr "يكفي الرصيد لمعالجة قصة واحدة تقريبًا باستخدام مصنّف نصوص. ويستهلك مصنّف الصور نحو 10 أرصدة لكل قصة."
 
+msgctxt "how many new sites to suggest for each folder: the fewest"
+msgid "A few"
+msgstr "قليل"
+
 msgid "A folder"
 msgstr "مجلد واحد"
+
+msgid "A folder it needs was renamed, moved or deleted after the proposal was made."
+msgstr "أُعيدت تسمية مجلد تحتاج إليه أو نُقل أو حُذف بعد تقديم المقترح."
 
 msgid "A folder of feeds read as one stream"
 msgstr "مجلد من الخلاصات يُقرأ كتدفّق واحد"
@@ -1368,6 +1792,12 @@ msgstr "مجموعة مختارة حديثًا من القصص التي شارك
 #, python-format
 msgid "A gift from %(value_1)s has been applied to your account."
 msgstr "تمت إضافة هدية من %(value_1)s إلى حسابك."
+
+msgid "A later reorganization was applied, so this one can no longer be undone."
+msgstr "تم تطبيق إعادة تنظيم لاحقة، لذا لم يعد بالإمكان التراجع عن هذه العملية."
+
+msgid "A proposal is already being made."
+msgstr "جارٍ إعداد اقتراح بالفعل."
 
 msgid "A second pass uses your hint to find the right pattern on the page."
 msgstr "تستخدم المحاولة الثانية تلميحك للعثور على النمط الصحيح في الصفحة."
@@ -1409,6 +1839,12 @@ msgstr "نموذج الذكاء الاصطناعي"
 msgid "AI finds the stories"
 msgstr "يعثر الذكاء الاصطناعي على القصص"
 
+msgid "AI is looking through your sites"
+msgstr "يبحث الذكاء الاصطناعي في مواقعك"
+
+msgid "AI is revising the proposal"
+msgstr "يجري الذكاء الاصطناعي تعديل الاقتراح"
+
 msgid "AI-curated summary of your top stories"
 msgstr "ملخص لأهم قصصك منسّق بالذكاء الاصطناعي"
 
@@ -1432,6 +1868,9 @@ msgstr "بالتأكيد. افتح أداة التدريب وأزل أي إشا�
 msgctxt "voice filter"
 msgid "Accent"
 msgstr "اللهجة"
+
+msgid "Accept all"
+msgstr "قبول الكل"
 
 msgid "Account"
 msgstr "الحساب"
@@ -1463,6 +1902,10 @@ msgstr[2] "أضف %(count)s وسمين للقصة"
 msgstr[3] "أضف %(count)s وسوم للقصة"
 msgstr[4] "أضف %(count)s وسمًا للقصة"
 msgstr[5] "أضف %(count)s وسم للقصة"
+
+#, python-format
+msgid "Add %(site)s to %(folder)s"
+msgstr "إضافة %(site)s إلى %(folder)s"
 
 #, python-format
 msgid "Add %(voice)s to rotation"
@@ -1518,6 +1961,20 @@ msgstr "إضافة موقع/مجلد"
 
 msgid "Add story list"
 msgstr "إضافة قائمة قصص"
+
+#, python-format
+msgid "Add the folder %(folder)s"
+msgstr "إضافة المجلد %(folder)s"
+
+#, python-format
+msgid "Add this %(count)s site"
+msgid_plural "Add these %(count)s sites"
+msgstr[0] "إضافة %(count)s من هذه المواقع"
+msgstr[1] "إضافة هذا الموقع (%(count)s)"
+msgstr[2] "إضافة هذين الموقعين (%(count)s)"
+msgstr[3] "إضافة %(count)s من هذه المواقع"
+msgstr[4] "إضافة %(count)s موقعًا من هذه المواقع"
+msgstr[5] "إضافة %(count)s موقع من هذه المواقع"
 
 msgid "Add to Chrome"
 msgstr "أضف إلى Chrome"
@@ -1633,6 +2090,9 @@ msgstr "اكتمل كل شيء!"
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "يتم جلب جميع الخلاصات كل 5-15 دقيقة"
 
+msgid "All moves"
+msgstr "كل عمليات النقل"
+
 #, python-format
 msgid "All patterns are case-insensitive by default. Use %(code)s for word boundaries to avoid partial matches."
 msgstr "الأنماط غير حساسة لحالة الأحرف افتراضيًا. استخدم %(code)s لحدود الكلمات لتجنب المطابقات الجزئية."
@@ -1659,6 +2119,9 @@ msgstr "النطاقات المسموح بها"
 msgid "Alphabetical"
 msgstr "أبجديًا"
 
+msgid "Also add, rename, merge, nest and remove folders."
+msgstr "أضف المجلدات وأعد تسميتها وادمجها واجعلها متداخلة وأزلها أيضًا."
+
 #, python-format
 msgid "Also delete %(value_1)s existing archive from this domain"
 msgid_plural "Also delete %(value_1)s existing archives from this domain"
@@ -1668,6 +2131,13 @@ msgstr[2] "احذف أيضًا %(value_1)s أرشيفين موجودين من ه
 msgstr[3] "احذف أيضًا %(value_1)s أرشيفات موجودة من هذا النطاق"
 msgstr[4] "احذف أيضًا %(value_1)s أرشيفًا موجودًا من هذا النطاق"
 msgstr[5] "احذف أيضًا %(value_1)s أرشيف موجود من هذا النطاق"
+
+#, python-format
+msgid "Also in %(folder)s"
+msgstr "أيضًا في %(folder)s"
+
+msgid "Also look for"
+msgstr "ابحث أيضًا عن"
 
 #, python-format
 msgid "Also published by %(value_1)s site"
@@ -1751,6 +2221,9 @@ msgstr "تتطلب إشعارات Android اشتراك Premium Archive"
 msgid "Animals"
 msgstr "الحيوانات"
 
+msgid "Another folder there already has this name."
+msgstr "يوجد مجلد آخر بهذا الاسم هناك بالفعل."
+
 msgid "Any"
 msgstr "أي تاريخ"
 
@@ -1763,6 +2236,9 @@ msgstr ""
 
 msgid "Any time"
 msgstr "في أي وقت"
+
+msgid "Anything the AI should know"
+msgstr "أي معلومات ينبغي أن يعرفها الذكاء الاصطناعي"
 
 msgid "Appearance"
 msgstr "المظهر"
@@ -1793,11 +2269,35 @@ msgstr[3] "تم تطبيق %(succeeded)s من أصل %(count)s عملية دمج
 msgstr[4] "تم تطبيق %(succeeded)s من أصل %(count)s عملية دمج (%(stories)s)"
 msgstr[5] "تم تطبيق %(succeeded)s من أصل %(count)s عملية دمج (%(stories)s)"
 
+#, python-format
+msgid "Applied on %(date)s."
+msgstr "طُبّق في %(date)s."
+
 msgid "Applies to"
 msgstr "ينطبق على"
 
 msgid "Apply"
 msgstr "تطبيق"
+
+#, python-format
+msgid "Apply %(count)s change"
+msgid_plural "Apply %(count)s changes"
+msgstr[0] "تطبيق %(count)s من التغييرات"
+msgstr[1] "تطبيق تغيير واحد (%(count)s)"
+msgstr[2] "تطبيق تغييرين (%(count)s)"
+msgstr[3] "تطبيق %(count)s تغييرات"
+msgstr[4] "تطبيق %(count)s تغييرًا"
+msgstr[5] "تطبيق %(count)s تغيير"
+
+#, python-format
+msgid "Apply %(count)s change?"
+msgid_plural "Apply %(count)s changes?"
+msgstr[0] "هل تريد تطبيق %(count)s تغييرًا؟"
+msgstr[1] "هل تريد تطبيق %(count)s تغيير؟"
+msgstr[2] "هل تريد تطبيق %(count)s تغييرين؟"
+msgstr[3] "هل تريد تطبيق %(count)s تغييرات؟"
+msgstr[4] "هل تريد تطبيق %(count)s تغييرًا؟"
+msgstr[5] "هل تريد تطبيق %(count)s تغيير؟"
 
 msgid "Apply All Merges"
 msgstr "تطبيق جميع عمليات الدمج"
@@ -1805,11 +2305,27 @@ msgstr "تطبيق جميع عمليات الدمج"
 msgid "Apply Split"
 msgstr "تطبيق التقسيم"
 
+msgid "Apply changes"
+msgstr "تطبيق التغييرات"
+
 msgid "Apply training across a folder"
 msgstr "طبّق التدريب على مجلد بأكمله"
 
 msgid "Apply training globally"
 msgstr "تطبيق التدريب على كل المواقع"
+
+msgid "Applying changes needs Premium Archive."
+msgstr "يتطلب تطبيق التغييرات اشتراك Premium Archive."
+
+msgid "Applying changes needs Premium Archive. Your decisions are saved and will be here after you upgrade."
+msgstr "يتطلب تطبيق التغييرات Premium Archive. تم حفظ قراراتك وستظل هنا بعد الترقية."
+
+#, python-format
+msgid "Applying it on %(date)s stopped partway, so some of your folders may have changed."
+msgstr "توقف تطبيق التغييرات في %(date)s في منتصف العملية، لذا ربما تكون بعض مجلداتك قد تغيّرت."
+
+msgid "Applying it stopped partway, so some of your folders may have changed."
+msgstr "توقف تطبيقه في منتصف العملية، لذا ربما تكون بعض مجلداتك قد تغيرت."
 
 msgid "Applying..."
 msgstr "جارٍ التطبيق..."
@@ -1834,6 +2350,16 @@ msgstr "هل التطبيقات مجانية؟"
 
 msgid "Are the apps open source?"
 msgstr "هل التطبيقات مفتوحة المصدر؟"
+
+#, python-format
+msgid "Arriving %(count)s"
+msgid_plural "Arriving %(count)s"
+msgstr[0] "مواقع قادمة %(count)s"
+msgstr[1] "مواقع قادمة %(count)s"
+msgstr[2] "مواقع قادمة %(count)s"
+msgstr[3] "مواقع قادمة %(count)s"
+msgstr[4] "مواقع قادمة %(count)s"
+msgstr[5] "مواقع قادمة %(count)s"
 
 msgid "Arrow keys"
 msgstr "مفاتيح الأسهم"
@@ -1864,6 +2390,9 @@ msgstr "يمكن لميزة «اسأل الذكاء الاصطناعي» تفر�
 
 msgid "Ask AI questions about stories"
 msgstr "اطرح على الذكاء الاصطناعي أسئلة عن القصص"
+
+msgid "Ask AI to revise"
+msgstr "اطلب من الذكاء الاصطناعي التعديل"
 
 msgid "Ask AI with a choice of models"
 msgstr "اسأل الذكاء الاصطناعي باستخدام نماذج متعددة"
@@ -2007,6 +2536,9 @@ msgstr "العودة إلى مدرّب التصنيف"
 msgid "Back to feeds"
 msgstr "العودة إلى الخلاصات"
 
+msgid "Back to review"
+msgstr "العودة إلى المراجعة"
+
 msgid "Back to stories"
 msgstr "العودة إلى القصص"
 
@@ -2095,6 +2627,9 @@ msgstr "مراجعات لكتب خيال علمي وفانتازيا جديدة"
 msgid "Bookmarklet"
 msgstr "أداة الإشارات المرجعية"
 
+msgid "Both"
+msgstr "كلاهما"
+
 msgid "Bottom"
 msgstr "أسفل"
 
@@ -2177,6 +2712,9 @@ msgstr "نقاط"
 
 msgid "Buttons"
 msgstr "الأزرار"
+
+msgid "By folder"
+msgstr "حسب المجلد"
 
 #, python-format
 msgid "CATEGORIES WITH 10+ STORIES (%(value_1)s)"
@@ -2307,8 +2845,14 @@ msgstr "حدّد ما يعجبك أعلاه..."
 msgid "Check your email..."
 msgstr "تحقّق من بريدك الإلكتروني..."
 
+msgid "Checking for dead sites"
+msgstr "جارٍ التحقق من المواقع المتوقفة"
+
 msgid "Checking recent pages..."
 msgstr "جارٍ التحقق من الصفحات الحديثة..."
+
+msgid "Checking your folder locks and latest proposal..."
+msgstr "جارٍ التحقق من أقفال المجلدات وأحدث مقترح لك..."
 
 msgid "Chinese"
 msgstr "الصينية"
@@ -2336,8 +2880,15 @@ msgstr[5] "اختر %(count)s من مواقعك"
 msgid "Choose Your sites"
 msgstr "اختر مواقعك"
 
+#, python-format
+msgid "Choose a folder for %(site)s"
+msgstr "اختر مجلدًا لـ %(site)s"
+
 msgid "Choose a story pattern"
 msgstr "اختر نمطًا للقصة"
+
+msgid "Choose another folder"
+msgstr "اختر مجلدًا آخر"
 
 msgid "Choose another language"
 msgstr "اختر لغة أخرى"
@@ -2347,6 +2898,15 @@ msgstr "اختر الفئات"
 
 msgid "Choose how many days back"
 msgstr "اختر عدد الأيام التي تريد الرجوع إليها"
+
+msgid "Choose how many new sites to look for, then try again."
+msgstr "اختر عدد المواقع الجديدة التي تريد البحث عنها، ثم حاول مرة أخرى."
+
+msgid "Choose how many sites a folder can hold, then try again."
+msgstr "اختر عدد المواقع التي يمكن أن يضمها المجلد، ثم حاول مرة أخرى."
+
+msgid "Choose how much to change, then try again."
+msgstr "اختر مقدار التغيير، ثم حاول مجددًا."
 
 msgid "Choose model"
 msgstr "اختر نموذجًا"
@@ -2377,6 +2937,12 @@ msgstr "اختر نموذج الذكاء الاصطناعي المفضل لدي�
 
 msgid "Choose your sites"
 msgstr "اختر مواقعك"
+
+msgid "Choosing folder icons"
+msgstr "اختيار أيقونات المجلدات"
+
+msgid "Choosing sites for each folder"
+msgstr "اختيار مواقع لكل مجلد"
 
 msgid "Classifier filter scope"
 msgstr "نطاق تصفية المصنّف"
@@ -2622,6 +3188,17 @@ msgstr "نسخ النص"
 msgid "Copy URL"
 msgstr "نسخ الرابط"
 
+#, python-format
+msgid "Copy from %(folder)s"
+msgstr "نسخ من %(folder)s"
+
+#, python-format
+msgid "Copy offered to %(folder)s"
+msgstr "نسخة معروضة على %(folder)s"
+
+msgid "Copy undecided"
+msgstr "النسخة غير محسومة"
+
 msgid "Copy your client secret now. You will only see it once."
 msgstr "انسخ سر العميل الآن. لن تتمكن من رؤيته إلا مرة واحدة."
 
@@ -2642,6 +3219,9 @@ msgstr "تعذّر تحميل الأسئلة الشائعة. يُرجى المح
 
 msgid "Could not load your applications. Try refreshing."
 msgstr "تعذّر تحميل تطبيقاتك. حاول تحديث الصفحة."
+
+msgid "Couldn't load Reorganize with AI."
+msgstr "تعذر تحميل إعادة التنظيم بالذكاء الاصطناعي."
 
 msgid "Couldn't load audio for this story."
 msgstr "تعذّر تحميل الصوت لهذه القصة."
@@ -2802,8 +3382,20 @@ msgstr "أيام"
 msgid "Days of unreads"
 msgstr "أيام القصص غير المقروءة"
 
+msgid "Dead sites"
+msgstr "مواقع متوقفة"
+
+msgid "Dead sites it muted are unmuted."
+msgstr "سيُلغى كتم المواقع المتوقفة التي تم كتمها."
+
+msgid "Dead sites that stopped publishing or keep failing"
+msgstr "مواقع توقفت عن النشر أو يتكرر تعذّر جلب محتواها"
+
 msgid "December"
 msgstr "ديسمبر"
+
+msgid "Decline all copies"
+msgstr "رفض جميع النسخ"
 
 msgid "Deep reads the community gave real time to"
 msgstr "قراءات معمّقة خصص لها المجتمع وقتًا حقيقيًا"
@@ -2974,6 +3566,9 @@ msgstr "تجاهل"
 msgid "Do I get a unique email address?"
 msgstr "هل سأحصل على عنوان بريد إلكتروني فريد؟"
 
+msgid "Do not put it here"
+msgstr "لا تضعه هنا"
+
 msgid "Do the apps work offline?"
 msgstr "هل تعمل التطبيقات دون اتصال بالإنترنت؟"
 
@@ -3004,6 +3599,9 @@ msgstr "لا تعرض معاينة، واعرض عنوان القصة فقط"
 
 msgid "Don't show a thumbnail"
 msgstr "لا تعرض صورة مصغّرة"
+
+msgid "Don't split folders for their size"
+msgstr "عدم تقسيم المجلدات حسب حجمها"
 
 msgid "Done"
 msgstr "تم"
@@ -3071,6 +3669,9 @@ msgstr "يجب تسمية كل تقسيم محدد وأن يحتوي على قص
 
 msgid "Each sender becomes its own feed, so you can train away the newsletters that overstay their welcome."
 msgstr "يصبح كل مُرسِل خلاصةً مستقلة، لتتمكن من تدريب النظام على استبعاد النشرات الإخبارية التي تطيل بقاءها."
+
+msgid "Each site starts with a suggested choice."
+msgstr "يبدأ كل موقع بخيار مقترح."
 
 msgid "Each tag gets its own RSS feed for sharing or piping into other tools"
 msgstr "يحصل كل وسم على خلاصة RSS خاصة به لمشاركتها أو تمريرها إلى أدوات أخرى"
@@ -3253,6 +3854,9 @@ msgstr "تُؤرشف كل قصة جديدة نهائيًا"
 msgid "Every saved-story tag has its own RSS feed, perfect for piping into IFTTT or Zapier."
 msgstr "لكل وسم للقصص المحفوظة خلاصة RSS خاصة به، مثالية لإرسال المحتوى إلى IFTTT أو Zapier."
 
+msgid "Every site is in a folder you left out. Open a folder so the AI has sites to look at."
+msgstr "كل موقع موجود في مجلد استثنيته. افتح مجلدًا ليتمكن الذكاء الاصطناعي من الاطلاع على المواقع."
+
 msgid "Every story archived and searchable forever"
 msgstr "أرشفة كل قصة وإمكانية البحث عنها إلى الأبد"
 
@@ -3273,6 +3877,9 @@ msgstr "الجميع"
 
 msgid "Everyone"
 msgstr "الجميع"
+
+msgid "Everything"
+msgstr "الكل"
 
 msgid "Everything NewsBlur can do, and how to try it"
 msgstr "كل ما يستطيع NewsBlur فعله وكيفية تجربته"
@@ -3423,6 +4030,21 @@ msgstr "تعذّر إرسال الاستعلام"
 msgid "Failed to subscribe"
 msgstr "تعذّر الاشتراك"
 
+msgctxt "the name of a group of sites whose feeds fail to load"
+msgid "Failing to fetch"
+msgstr "تعذّر الجلب"
+
+#, python-format
+msgctxt "a short heading: the name of a group of sites whose feeds fail to load, then how many there are"
+msgid "Failing to fetch %(count)s"
+msgid_plural "Failing to fetch %(count)s"
+msgstr[0] "تعذّر جلب %(count)s"
+msgstr[1] "تعذّر جلب موقع واحد: %(count)s"
+msgstr[2] "تعذّر جلب موقعين: %(count)s"
+msgstr[3] "تعذّر جلب %(count)s مواقع"
+msgstr[4] "تعذّر جلب %(count)s موقعًا"
+msgstr[5] "تعذّر جلب %(count)s موقع"
+
 msgid "Fashion"
 msgstr "الموضة"
 
@@ -3523,6 +4145,9 @@ msgstr "جارٍ جلب خلاصاتك"
 msgid "Fetching..."
 msgstr "جارٍ الجلب..."
 
+msgid "File sites into the folders you already have."
+msgstr "رتّب المواقع في المجلدات الموجودة لديك."
+
 msgid "Files"
 msgstr "الملفات"
 
@@ -3531,6 +4156,9 @@ msgstr "أيقونات ممتلئة"
 
 msgid "Film photography with notes on cameras and film stocks"
 msgstr "تصوير فوتوغرافي بالأفلام مع ملاحظات عن الكاميرات وأنواع الأفلام"
+
+msgid "Filter"
+msgstr "تصفية"
 
 msgid "Filter by date range"
 msgstr "تصفية حسب النطاق الزمني"
@@ -3578,6 +4206,10 @@ msgstr "لم تعثر عوامل التصفية على أي قصص في %(contex
 msgid "Filters found no stories in this view."
 msgstr "لم تعثر الفلاتر على أي قصص في هذا العرض."
 
+msgctxt "a view of the review that shows every folder and site as they will be after applying"
+msgid "Final preview"
+msgstr "المعاينة النهائية"
+
 msgid "Finance"
 msgstr "التمويل"
 
@@ -3604,6 +4236,9 @@ msgstr "اعثر على الخلاصات بوصفها"
 
 msgid "Find your unique NewsBlur email address in the Email Newsletters dialog"
 msgstr "اعثر على عنوان بريدك الإلكتروني الفريد في NewsBlur ضمن نافذة «النشرات الإخبارية عبر البريد الإلكتروني»"
+
+msgid "Finding sites to add"
+msgstr "جارٍ البحث عن مواقع لإضافتها"
 
 msgid "Fine-tune voice"
 msgstr "ضبط الصوت بدقة"
@@ -3658,14 +4293,24 @@ msgstr "إعدادات المجلد"
 msgid "Folder settings"
 msgstr "إعدادات المجلد"
 
+msgctxt "the slider for how many sites a folder can hold before the AI splits it"
+msgid "Folder size"
+msgstr "حجم المجلد"
+
 msgid "Folder unread counts"
 msgstr "أعداد غير المقروء في المجلدات"
 
 msgid "Folders"
 msgstr "المجلدات"
 
+msgid "Folders after"
+msgstr "المجلدات بعد التغييرات"
+
 msgid "Folders only"
 msgstr "المجلدات فقط"
+
+msgid "Folders updated"
+msgstr "تم تحديث المجلدات"
 
 msgid "Folders, feeds, and story titles"
 msgstr "المجلدات والخلاصات وعناوين القصص"
@@ -3863,6 +4508,10 @@ msgctxt "date range"
 msgid "From"
 msgstr "من"
 
+#, python-format
+msgid "From %(folder)s"
+msgstr "من %(folder)s"
+
 msgid "From infrequent sites"
 msgstr "من المواقع قليلة النشر"
 
@@ -3955,6 +4604,16 @@ msgstr "ابدأ"
 msgid "Get Started with Archive"
 msgstr "ابدأ باستخدام الأرشيف"
 
+#, python-format
+msgid "Get a proposed set of folders for your %(count)s site, then approve or reject each change."
+msgid_plural "Get a proposed set of folders for your %(count)s sites, then approve or reject each change."
+msgstr[0] "احصل على مجموعة مقترحة من المجلدات لمواقعك الـ %(count)s، ثم وافق على كل تغيير أو ارفضه."
+msgstr[1] "احصل على مجموعة مقترحة من المجلدات لموقعك الـ %(count)s، ثم وافق على كل تغيير أو ارفضه."
+msgstr[2] "احصل على مجموعة مقترحة من المجلدات لموقعيك الـ %(count)s، ثم وافق على كل تغيير أو ارفضه."
+msgstr[3] "احصل على مجموعة مقترحة من المجلدات لمواقعك الـ %(count)s، ثم وافق على كل تغيير أو ارفضه."
+msgstr[4] "احصل على مجموعة مقترحة من المجلدات لمواقعك الـ %(count)s، ثم وافق على كل تغيير أو ارفضه."
+msgstr[5] "احصل على مجموعة مقترحة من المجلدات لمواقعك الـ %(count)s، ثم وافق على كل تغيير أو ارفضه."
+
 msgid "Get a summary of your top stories, delivered on your schedule."
 msgstr "احصل على ملخص لأهم قصصك في الوقت الذي يناسبك."
 
@@ -4033,6 +4692,10 @@ msgstr "الترقية إلى Premium — 36 دولارًا سنويًا"
 #, python-format
 msgid "Go back to %(breadcrumb)s"
 msgstr "العودة إلى %(breadcrumb)s"
+
+#, python-format
+msgid "Goes inside %(folder)s"
+msgstr "ينتقل إلى داخل %(folder)s"
 
 msgid "Good Reads"
 msgstr "قراءات جيدة"
@@ -4144,6 +4807,9 @@ msgstr "إخفاء المواقع التي اشتركت فيها بالفعل"
 msgid "Hide story changes"
 msgstr "إخفاء تغييرات القصص"
 
+msgid "Hide them"
+msgstr "إخفاؤها"
+
 msgid "Highlight"
 msgstr "تمييز"
 
@@ -4189,6 +4855,9 @@ msgstr "كم عدد القصص التي يمكنني حفظها؟"
 msgid "How much emotion"
 msgstr "مقدار التعبير العاطفي"
 
+msgid "How much to change"
+msgstr "مقدار التغيير"
+
 msgid "How often"
 msgstr "عدد المرات"
 
@@ -4200,6 +4869,10 @@ msgstr "أتابع"
 
 msgid "IFTTT & Zapier"
 msgstr "IFTTT وZapier"
+
+msgctxt "a mark on a folder whose new icon the reader turned down, so it keeps no icon"
+msgid "Icon skipped"
+msgstr "تم تخطي الأيقونة"
 
 msgid "Identify key people and relationships"
 msgstr "حدّد الأشخاص الرئيسيين والعلاقات بينهم"
@@ -4290,6 +4963,9 @@ msgstr "في نافذة جديدة"
 msgid "In a pill"
 msgstr "في كبسولة"
 
+msgid "In both folders"
+msgstr "في كلا المجلدين"
+
 msgid "In rotation"
 msgstr "ضمن التناوب"
 
@@ -4302,6 +4978,10 @@ msgstr ""
 
 msgid "In this window"
 msgstr "في هذه النافذة"
+
+msgctxt "a filter of the review: the sites that would end up in two folders"
+msgid "In two folders"
+msgstr "في مجلدين"
 
 msgid "Include read"
 msgstr "تضمين المقروء"
@@ -4333,6 +5013,10 @@ msgstr "حد القصص الشهري للمواقع قليلة التحديث"
 msgid "Inline list"
 msgstr "قائمة مضمّنة"
 
+#, python-format
+msgid "Inside %(folder)s"
+msgstr "داخل %(folder)s"
+
 msgid "Insta-fetch stories"
 msgstr "جلب القصص فورًا"
 
@@ -4357,6 +5041,10 @@ msgid "Interactions"
 msgstr "التفاعلات"
 
 #, python-format
+msgid "Into %(folder)s, then removed"
+msgstr "إلى %(folder)s، ثم أُزيل"
+
+#, python-format
 msgid "Invalid regex: %(error)s"
 msgstr "تعبير نمطي غير صالح: %(error)s"
 
@@ -4377,6 +5065,31 @@ msgstr "هل يختلف هذا عن RSS؟"
 
 msgid "Is training free?"
 msgstr "هل التدريب مجاني؟"
+
+msgid "It has never had a story."
+msgstr "لم يسبق أن نشر قصة."
+
+msgid "It involves a folder you locked."
+msgstr "يتعلق الأمر بمجلد قمت بقفله."
+
+msgid "It needs a new folder you rejected."
+msgstr "يحتاج إلى مجلد جديد رفضته."
+
+msgid "It would have put a folder inside itself."
+msgstr "كان سيضع مجلدًا داخل نفسه."
+
+#, python-format
+msgid "It's been more than %(count)s day, so this reorganization can no longer be undone."
+msgid_plural "It's been more than %(count)s days, so this reorganization can no longer be undone."
+msgstr[0] "مرّ أكثر من %(count)s يوم، لذا لم يعد من الممكن التراجع عن إعادة التنظيم."
+msgstr[1] "مرّ أكثر من %(count)s يوم، لذا لم يعد من الممكن التراجع عن إعادة التنظيم."
+msgstr[2] "مرّ أكثر من %(count)s يومين، لذا لم يعد من الممكن التراجع عن إعادة التنظيم."
+msgstr[3] "مرّ أكثر من %(count)s أيام، لذا لم يعد من الممكن التراجع عن إعادة التنظيم."
+msgstr[4] "مرّ أكثر من %(count)s يومًا، لذا لم يعد من الممكن التراجع عن إعادة التنظيم."
+msgstr[5] "مرّ أكثر من %(count)s يوم، لذا لم يعد من الممكن التراجع عن إعادة التنظيم."
+
+msgid "Its folder is locked to keep its sites."
+msgstr "مجلده مقفل للحفاظ على المواقع الموجودة فيه."
 
 msgid "January"
 msgstr "يناير"
@@ -4414,14 +5127,26 @@ msgstr "العناوين فقط مع أقل قدر من التعليق"
 msgid "Just the headlines, no commentary"
 msgstr "العناوين فقط، بلا تعليق"
 
+msgid "Keep"
+msgstr "إبقاء"
+
+msgid "Keep all here"
+msgstr "الاحتفاظ بالجميع هنا"
+
 msgid "Keep classifiers running"
 msgstr "أبقِ المصنّفات قيد التشغيل"
 
 msgid "Keep fades, without movement."
 msgstr "الاحتفاظ بالتلاشي دون حركة."
 
+msgid "Keep it here"
+msgstr "الإبقاء عليه هنا"
+
 msgid "Keep others unread"
 msgstr "إبقاء القصص الأخرى غير مقروءة"
+
+msgid "Keep personal blogs together. Split Tech into smaller folders."
+msgstr "اجمع المدونات الشخصية معًا. قسّم مجلد التقنية إلى مجلدات أصغر."
 
 msgid "Keep read status"
 msgstr "الإبقاء على حالة القراءة"
@@ -4432,11 +5157,23 @@ msgstr "إبقاء الأزرار على الجانب الأيمن ظاهرة أ
 msgid "Keep stories separate"
 msgstr "إبقاء القصص منفصلة"
 
+msgid "Keep the new folders"
+msgstr "الاحتفاظ بالمجلدات الجديدة"
+
+msgid "Keep the photo blogs together. Split News by country."
+msgstr "أبقِ مدونات الصور معًا. قسّم الأخبار حسب البلد."
+
 msgid "Keep unread counts out of the window title"
 msgstr "إبقاء أعداد القصص غير المقروءة خارج عنوان النافذة"
 
 msgid "Keep up-to-date with NewsBlur"
 msgstr "ابقَ على اطلاع بآخر أخبار NewsBlur"
+
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down muting this "
+"dead site, so it stays as it is"
+msgid "Kept"
+msgstr "تم الإبقاء عليه"
 
 msgid "Keyboard"
 msgstr "لوحة المفاتيح"
@@ -4506,8 +5243,24 @@ msgstr "التخطيط"
 msgid "Leave unread"
 msgstr "اتركها غير مقروءة"
 
+#, python-format
+msgid "Leaving %(count)s"
+msgid_plural "Leaving %(count)s"
+msgstr[0] "مواقع مغادِرة %(count)s"
+msgstr[1] "مواقع مغادِرة %(count)s"
+msgstr[2] "مواقع مغادِرة %(count)s"
+msgstr[3] "مواقع مغادِرة %(count)s"
+msgstr[4] "مواقع مغادِرة %(count)s"
+msgstr[5] "مواقع مغادِرة %(count)s"
+
 msgid "Left"
 msgstr "يسار"
+
+msgid "Left out. Nothing in this folder changes."
+msgstr "تم الاستبعاد. لن يتغير شيء في هذا المجلد."
+
+msgid "Let NewsBlur organize your sites"
+msgstr "دع NewsBlur ينظّم مواقعك"
 
 msgid "Let's Get Started "
 msgstr "هيا نبدأ "
@@ -4633,8 +5386,21 @@ msgstr "الموقع"
 msgid "Lock"
 msgstr "قفل"
 
+msgid "Lock the folders the AI should leave alone"
+msgstr "قفل المجلدات التي ينبغي للذكاء الاصطناعي عدم تغييرها"
+
+msgid "Lock this folder"
+msgstr "قفل هذا المجلد"
+
 msgid "Locked"
 msgstr "مقفل"
+
+msgctxt "the state of a folder, an adjective on its lock toggle button"
+msgid "Locked"
+msgstr "مقفل"
+
+msgid "Locked with parent"
+msgstr "مقفل مع المجلد الأصل"
 
 msgid "Log In or Sign Up"
 msgstr "تسجيل الدخول أو إنشاء حساب"
@@ -4666,6 +5432,9 @@ msgstr "يتطلب الوصول إلى خادم MCP اشتراك Premium Archive
 msgid "Magazine"
 msgstr "مجلة"
 
+msgid "Making your change"
+msgstr "جارٍ تطبيق التغيير"
+
 msgid "Manage Categories"
 msgstr "إدارة الفئات"
 
@@ -4678,12 +5447,19 @@ msgstr "إدارة التدريب"
 msgid "Manage email settings"
 msgstr "إدارة إعدادات البريد الإلكتروني"
 
+msgid "Manually Organize"
+msgstr "تنظيم يدوي"
+
 #, python-format
 msgid "Manually by hitting %(first_key)s or %(second_key)s"
 msgstr "يدويًا بالضغط على %(first_key)s أو %(second_key)s"
 
 msgid "Manually or by clicking in the story"
 msgstr "يدويًا أو بالنقر داخل القصة"
+
+msgctxt "how many new sites to suggest for each folder: the most"
+msgid "Many"
+msgstr "كثير"
 
 msgid ""
 "Many feeds only include a summary. Text view extracts the full story from the original website and displays"
@@ -4871,6 +5647,10 @@ msgstr[3] "دمج %(count)s فئات في:"
 msgstr[4] "دمج %(count)s فئة في:"
 msgstr[5] "دمج %(count)s فئة في:"
 
+#, python-format
+msgid "Merge %(folder)s into %(into)s"
+msgstr "دمج %(folder)s في %(into)s"
+
 msgid "Merge into:"
 msgstr "دمج في:"
 
@@ -4958,6 +5738,20 @@ msgstr[4] "نقل %(count)s موقعًا"
 msgstr[5] "نقل %(count)s موقع"
 
 #, python-format
+msgid "Move %(site)s to %(folder)s"
+msgstr "نقل %(site)s إلى %(folder)s"
+
+#, python-format
+msgid "Move this %(count)s site"
+msgid_plural "Move these %(count)s sites"
+msgstr[0] "نقل %(count)s من المواقع"
+msgstr[1] "نقل هذا الموقع (%(count)s)"
+msgstr[2] "نقل هذين الموقعين (%(count)s)"
+msgstr[3] "نقل %(count)s من المواقع"
+msgstr[4] "نقل %(count)s من المواقع"
+msgstr[5] "نقل %(count)s من المواقع"
+
+#, python-format
 msgid "Move to %(folder)s"
 msgstr "نقل إلى %(folder)s"
 
@@ -4969,6 +5763,10 @@ msgstr "نُقل"
 
 msgid "Moved!"
 msgstr "تم النقل!"
+
+#, python-format
+msgid "Moves with %(folder)s as it merges."
+msgstr "ينتقل مع %(folder)s أثناء دمجه."
 
 msgid "Moving..."
 msgstr "جارٍ النقل..."
@@ -4985,6 +5783,10 @@ msgstr[2] "كتم %(count)s موقعين"
 msgstr[3] "كتم %(count)s مواقع"
 msgstr[4] "كتم %(count)s موقعًا"
 msgstr[5] "كتم %(count)s موقع"
+
+#, python-format
+msgid "Mute %(site)s"
+msgstr "كتم %(site)s"
 
 msgid "Mute Sites"
 msgstr "كتم المواقع"
@@ -5076,6 +5878,9 @@ msgstr ""
 msgid "Need at least 2 categories to merge"
 msgstr "يلزم وجود فئتين على الأقل لدمجهما"
 
+msgid "Nest"
+msgstr "تداخل"
+
 msgid "Nested"
 msgstr "متداخل"
 
@@ -5121,6 +5926,10 @@ msgstr "اسم المجلد الجديد..."
 #, python-format
 msgid "New folder under %(folder)s..."
 msgstr "مجلد جديد ضمن %(folder)s..."
+
+msgctxt "a mark on a folder that has no icon, which the AI gives one"
+msgid "New icon"
+msgstr "أيقونة جديدة"
 
 msgid "New password"
 msgstr "كلمة المرور الجديدة"
@@ -5250,6 +6059,9 @@ msgstr "لا تتوفر فئات. ستظهر الفئات هنا بعد إعدا
 msgid "No categories with 10+ stories available for splitting."
 msgstr "لا توجد فئات تضم 10 قصص أو أكثر لتقسيمها."
 
+msgid "No changes"
+msgstr "لا تغييرات"
+
 msgid "No channels found matching your filter."
 msgstr "لم يتم العثور على قنوات تطابق عامل التصفية."
 
@@ -5261,6 +6073,9 @@ msgstr "لا توجد حسابات متصلة"
 
 msgid "No content"
 msgstr "لا يوجد محتوى"
+
+msgid "No copy"
+msgstr "بلا نسخة"
 
 msgid "No feeds found"
 msgstr "لم يتم العثور على خلاصات"
@@ -5289,6 +6104,13 @@ msgstr "لم تُضف أي عناصر بعد."
 
 msgid "No limit"
 msgstr "بلا حد"
+
+#, python-format
+msgctxt ""
+"a mark on a site in the preview of the folders after applying, whose extra copy in the named folder is "
+"taken away"
+msgid "No longer in %(folder)s"
+msgstr "لم يعد في %(folder)s"
 
 msgid "No match"
 msgstr "لا توجد نتائج مطابقة"
@@ -5323,6 +6145,21 @@ msgstr "لا تتوفر اقتراحات للدمج. يجري تحليل الف�
 
 msgid "No merges to apply"
 msgstr "لا توجد عمليات دمج لتطبيقها"
+
+msgctxt "the name of a group of sites that have stopped publishing"
+msgid "No new stories"
+msgstr "لا توجد قصص جديدة"
+
+#, python-format
+msgctxt "a short heading: the name of a group of sites that have stopped publishing, then how many there are"
+msgid "No new stories %(count)s"
+msgid_plural "No new stories %(count)s"
+msgstr[0] "لا توجد قصص جديدة %(count)s"
+msgstr[1] "لا توجد قصة جديدة %(count)s"
+msgstr[2] "لا توجد قصتان جديدتان %(count)s"
+msgstr[3] "لا توجد قصص جديدة %(count)s"
+msgstr[4] "لا توجد قصة جديدة %(count)s"
+msgstr[5] "لا توجد قصة جديدة %(count)s"
 
 msgid "No newsletters found matching your filter."
 msgstr "لم يتم العثور على نشرات إخبارية تطابق الفلتر."
@@ -5395,6 +6232,10 @@ msgstr[5] "لم تُفهرس بعد أي قصص من %(count)s موقع من م�
 msgid "No stories published last month"
 msgstr "لم تُنشر أي قصص الشهر الماضي"
 
+#, python-format
+msgid "No stories since %(month)s."
+msgstr "لا توجد قصص منذ %(month)s."
+
 msgid "No stories to delete"
 msgstr "لا توجد قصص لحذفها"
 
@@ -5427,6 +6268,15 @@ msgstr "لا يوجد مزيد من الأشخاص لاقتراحهم. أحسن�
 
 msgid "None"
 msgstr "لا شيء"
+
+msgctxt "how many new sites to suggest for each folder: none at all"
+msgid "None"
+msgstr "لا شيء"
+
+#, python-format
+msgctxt "under the folder size slider: no folder holds more sites than the size, a number of sites"
+msgid "None of your folders is over %(size)s now."
+msgstr "لا يحتوي أيّ من مجلداتك الآن على أكثر من %(size)s."
 
 msgid "Not active"
 msgstr "غير نشط"
@@ -5461,8 +6311,26 @@ msgstr "ليس الأكثر قراءة، لكنه الأفضل استقبالً�
 msgid "Nothing"
 msgstr "لا شيء"
 
+msgid "Nothing changed."
+msgstr "لم يتغير شيء."
+
+msgid "Nothing changes."
+msgstr "لن يتغير شيء."
+
+msgid "Nothing goes into this folder, so it won't be made."
+msgstr "لن يُضاف شيء إلى هذا المجلد، لذلك لن يتم إنشاؤه."
+
 msgid "Nothing happens without your permission."
 msgstr "لا يحدث شيء دون إذنك."
+
+msgid "Nothing is left in this folder after the other changes."
+msgstr "لن يبقى شيء في هذا المجلد بعد التغييرات الأخرى."
+
+msgid "Nothing leaves this folder."
+msgstr "لن يغادر شيء هذا المجلد."
+
+msgid "Nothing matches this filter."
+msgstr "لا شيء يطابق عامل التصفية هذا."
 
 msgid "Nothing recorded."
 msgstr "لم يُسجّل شيء."
@@ -5525,6 +6393,16 @@ msgstr "معطّل"
 msgid "Offer them in an \"N new stories\" pill"
 msgstr "اعرضها في شارة «N قصة جديدة»"
 
+#, python-format
+msgid "Offered elsewhere as a copy %(count)s"
+msgid_plural "Offered elsewhere as copies %(count)s"
+msgstr[0] "معروضة في أماكن أخرى كنسخ %(count)s"
+msgstr[1] "معروضة في أماكن أخرى كنسخة %(count)s"
+msgstr[2] "معروضة في أماكن أخرى كنسخ %(count)s"
+msgstr[3] "معروضة في أماكن أخرى كنسخ %(count)s"
+msgstr[4] "معروضة في أماكن أخرى كنسخة %(count)s"
+msgstr[5] "معروضة في أماكن أخرى كنسخ %(count)s"
+
 msgid "Official NewsBlur Android App"
 msgstr "تطبيق Android الرسمي من NewsBlur"
 
@@ -5581,8 +6459,14 @@ msgstr "في Premium، يشمل البحث أحدث قصصك. وفي Premium Arc
 msgid "On reload"
 msgstr "عند إعادة التحميل"
 
+msgid "Once you propose again, your last reorganization can no longer be undone."
+msgstr "بمجرد تقديم مقترح جديد، لن يعود بإمكانك التراجع عن آخر إعادة تنظيم."
+
 msgid "One command with Docker"
 msgstr "أمر واحد باستخدام Docker"
+
+msgid "One of the proposed changes"
+msgstr "أحد التغييرات المقترحة"
 
 msgid "One sentence"
 msgstr "جملة واحدة"
@@ -6184,8 +7068,27 @@ msgstr "تفاصيل الملف الشخصي"
 msgid "Profile picture"
 msgstr "صورة الملف الشخصي"
 
+msgid "Progress"
+msgstr "التقدّم"
+
 msgid "Prompt"
 msgstr "المطالبة"
+
+msgid "Propose a new set of folders. Locked folders still stay."
+msgstr "اقترح مجموعة جديدة من المجلدات. ستبقى المجلدات المقفلة كما هي."
+
+msgid "Propose changes"
+msgstr "اقتراح تغييرات"
+
+msgctxt "a mark in the list of folders a site can be sent to: the folder the AI proposed for it"
+msgid "Proposed"
+msgstr "مقترح"
+
+msgid "Proposing again replaces the proposal you are reviewing."
+msgstr "سيؤدي تقديم مقترح جديد إلى استبدال المقترح الذي تراجعه."
+
+msgid "Proposing..."
+msgstr "جارٍ تقديم المقترح..."
 
 msgid "Protected:"
 msgstr "محمي:"
@@ -6204,6 +7107,13 @@ msgstr "انتهاء صلاحية الإشعارات الفورية"
 
 msgid "Push expires"
 msgstr "تنتهي صلاحية الإشعارات الفورية"
+
+#, python-format
+msgid "Put %(folder)s inside %(parent)s"
+msgstr "وضع %(folder)s داخل %(parent)s"
+
+msgid "Putting the proposal together"
+msgstr "جارٍ إعداد المقترح"
 
 msgid "Questions"
 msgstr "الأسئلة"
@@ -6332,6 +7242,16 @@ msgstr "تصفّح خلاصاتك: القصص غير المقروءة، والم
 msgid "Reading"
 msgstr "القراءة"
 
+#, python-format
+msgid "Reading %(count)s site"
+msgid_plural "Reading %(count)s sites"
+msgstr[0] "جارٍ قراءة %(count)s موقعًا"
+msgstr[1] "جارٍ قراءة %(count)s موقع"
+msgstr[2] "جارٍ قراءة %(count)s موقعين"
+msgstr[3] "جارٍ قراءة %(count)s مواقع"
+msgstr[4] "جارٍ قراءة %(count)s موقعًا"
+msgstr[5] "جارٍ قراءة %(count)s موقع"
+
 msgid "Reading article..."
 msgstr "جارٍ قراءة المقال..."
 
@@ -6439,6 +7359,16 @@ msgstr "تعبير نمطي"
 msgid "Regex requires %(tier_link)s"
 msgstr "يتطلب التعبير النمطي %(tier_link)s"
 
+msgid "Reject"
+msgstr "رفض"
+
+msgid "Reject all"
+msgstr "رفض الكل"
+
+msgctxt "a filter of the review: the changes the reader turned down"
+msgid "Rejected"
+msgstr "مرفوض"
+
 msgid "Related"
 msgstr "ذو صلة"
 
@@ -6473,6 +7403,10 @@ msgstr "إزالة من التالي"
 msgid "Remove from history"
 msgstr "إزالة من السجل"
 
+#, python-format
+msgid "Remove the folder %(folder)s"
+msgstr "إزالة المجلد %(folder)s"
+
 msgid "Remove this list"
 msgstr "إزالة هذه القائمة"
 
@@ -6504,6 +7438,10 @@ msgstr "إعادة تسمية هذا المجلد"
 msgid "Rename this site"
 msgstr "إعادة تسمية هذا الموقع"
 
+#, python-format
+msgid "Rename “%(old)s” to “%(new)s”"
+msgstr "إعادة تسمية «%(old)s» إلى «%(new)s»"
+
 msgid "Renamed"
 msgstr "تمت إعادة التسمية"
 
@@ -6519,6 +7457,15 @@ msgstr[5] "تغيّرت فئة %(count)s قصة إلى \"%(category)s\""
 
 msgid "Renaming..."
 msgstr "جارٍ إعادة التسمية..."
+
+msgid "Reorganize"
+msgstr "إعادة التنظيم"
+
+msgid "Reorganize again"
+msgstr "إعادة التنظيم مرة أخرى"
+
+msgid "Reorganize with AI"
+msgstr "إعادة التنظيم باستخدام الذكاء الاصطناعي"
 
 msgid "Request timed out"
 msgstr "انتهت مهلة الطلب"
@@ -6587,8 +7534,21 @@ msgstr "إعادة المحاولة"
 msgid "Retry fetching and parsing"
 msgstr "أعِد محاولة الجلب والتحليل"
 
+msgid "Review"
+msgstr "مراجعة"
+
 msgid "Reviews of new iOS apps with lots of screenshots"
 msgstr "مراجعات لتطبيقات iOS الجديدة مع الكثير من لقطات الشاشة"
+
+msgid "Revise proposal"
+msgstr "تعديل الاقتراح"
+
+#, python-format
+msgid "Revised as you asked: “%(request)s”"
+msgstr "عُدّل حسب طلبك: «%(request)s»"
+
+msgid "Revising..."
+msgstr "جارٍ التعديل..."
 
 msgid "Rewinding..."
 msgstr "جارٍ الرجوع..."
@@ -6756,6 +7716,9 @@ msgstr "حفظ القصص متاح في جميع الخطط. تتطلب الوس
 
 msgid "Saving..."
 msgstr "جارٍ الحفظ..."
+
+msgid "Say what the AI should change, then try again."
+msgstr "وضّح ما تريد من الذكاء الاصطناعي تغييره، ثم حاول مجددًا."
 
 msgid "Schedule when your briefing is generated"
 msgstr "حدّد موعد إنشاء موجزك"
@@ -6928,6 +7891,9 @@ msgstr "الأمان"
 msgid "See %(feature)s"
 msgstr "عرض %(feature)s"
 
+msgid "See a proposal"
+msgstr "عرض اقتراح"
+
 msgid "See all shortcuts"
 msgstr "عرض جميع الاختصارات"
 
@@ -7001,6 +7967,32 @@ msgstr "أرسل هذه القصة"
 msgid "Sending…"
 msgstr "جارٍ الإرسال…"
 
+#, python-format
+msgid ""
+"Sends the names, addresses and recent headlines of %(count)s site to the AI model. Nothing changes until "
+"you approve it."
+msgid_plural ""
+"Sends the names, addresses and recent headlines of %(count)s sites to the AI model. Nothing changes until "
+"you approve it."
+msgstr[0] ""
+"سيتم إرسال الأسماء والروابط وأحدث العناوين لـ %(count)s من المواقع إلى نموذج الذكاء الاصطناعي. لن يتغير شيء"
+" حتى توافق."
+msgstr[1] ""
+"سيتم إرسال الأسماء والروابط وأحدث العناوين لـ %(count)s موقع إلى نموذج الذكاء الاصطناعي. لن يتغير شيء حتى "
+"توافق."
+msgstr[2] ""
+"سيتم إرسال الأسماء والروابط وأحدث العناوين لموقعين (%(count)s) إلى نموذج الذكاء الاصطناعي. لن يتغير شيء حتى"
+" توافق."
+msgstr[3] ""
+"سيتم إرسال الأسماء والروابط وأحدث العناوين لـ %(count)s من المواقع إلى نموذج الذكاء الاصطناعي. لن يتغير شيء"
+" حتى توافق."
+msgstr[4] ""
+"سيتم إرسال الأسماء والروابط وأحدث العناوين لـ %(count)s من المواقع إلى نموذج الذكاء الاصطناعي. لن يتغير شيء"
+" حتى توافق."
+msgstr[5] ""
+"سيتم إرسال الأسماء والروابط وأحدث العناوين لـ %(count)s من المواقع إلى نموذج الذكاء الاصطناعي. لن يتغير شيء"
+" حتى توافق."
+
 msgid "Separate"
 msgstr "منفصل"
 
@@ -7016,6 +8008,9 @@ msgstr "خطأ في الخادم: %(status)s"
 
 msgid "Set a monthly limit, or turn usage billing off any time."
 msgstr "حدّد حدًا شهريًا، أو أوقف الفوترة حسب الاستخدام في أي وقت."
+
+msgid "Set up"
+msgstr "إعداد"
 
 msgid "Set up newsletters"
 msgstr "إعداد النشرات الإخبارية"
@@ -7186,6 +8181,13 @@ msgstr "إظهار لوحة المعلومات عند تحميل NewsBlur"
 msgid "Show the entire story, even if really, really long"
 msgstr "عرض القصة كاملة، حتى لو كانت طويلة جدًا جدًا"
 
+msgid "Show them"
+msgstr "إظهارها"
+
+#, python-format
+msgid "Show this move in %(folder)s"
+msgstr "إظهار هذا النقل في %(folder)s"
+
 msgid "Show tooltips"
 msgstr "إظهار التلميحات"
 
@@ -7265,8 +8267,17 @@ msgstr "المواقع"
 msgid "Sites and folders"
 msgstr "المواقع والمجلدات"
 
+msgid "Sites it unsubscribed you from are not brought back."
+msgstr "لن تُعاد المواقع التي أُلغي اشتراكك فيها."
+
 msgid "Sites updated up to 5x more often"
 msgstr "تُحدّث المواقع بمعدل يصل إلى 5 أضعاف"
+
+msgid "Sites you've subscribed to since then stay."
+msgstr "ستبقى المواقع التي اشتركت فيها منذ ذلك الحين."
+
+msgid "Sketching folders"
+msgstr "رسم مخطط للمجلدات"
 
 msgid "Skip Back"
 msgstr "تخطي للخلف"
@@ -7274,8 +8285,30 @@ msgstr "تخطي للخلف"
 msgid "Skip Forward"
 msgstr "تخطٍ إلى الأمام"
 
+#, python-format
+msgid "Skip this %(count)s site"
+msgid_plural "Skip these %(count)s sites"
+msgstr[0] "تخطّي %(count)s من المواقع"
+msgstr[1] "تخطّي هذا الموقع (%(count)s)"
+msgstr[2] "تخطّي هذين الموقعين (%(count)s)"
+msgstr[3] "تخطّي هذه المواقع وعددها %(count)s"
+msgstr[4] "تخطّي هذه المواقع وعددها %(count)s"
+msgstr[5] "تخطّي هذه المواقع وعددها %(count)s"
+
+msgid "Skip this icon"
+msgstr "تخطّي هذه الأيقونة"
+
+msgid "Skip this site"
+msgstr "تخطّي هذا الموقع"
+
 msgid "Skip this step "
 msgstr "تخطَّ هذه الخطوة "
+
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down this suggested"
+" site, so it is not added"
+msgid "Skipped"
+msgstr "تم التخطي"
 
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "خلاصات صغيرة ذات أسرع قاعدة مشتركين نموًا"
@@ -7304,8 +8337,18 @@ msgstr "الاتصالات الاجتماعية"
 msgid "Social features"
 msgstr "الميزات الاجتماعية"
 
+msgctxt "how many new sites to suggest for each folder: a middling number"
+msgid "Some"
+msgstr "بعض"
+
+msgid "Something went wrong while making the proposal. Please try again."
+msgstr "حدث خطأ أثناء إنشاء الاقتراح. يُرجى المحاولة مرة أخرى."
+
 msgid "Something went wrong while searching."
 msgstr "حدث خطأ أثناء البحث."
+
+msgid "Something went wrong. Please try again."
+msgstr "حدث خطأ. يُرجى المحاولة مرة أخرى."
 
 #, python-format
 msgid "Sorry, nobody matches \"%(value_1)s\"."
@@ -7353,6 +8396,9 @@ msgstr "رتّب تدفّق الأخبار من الأقدم إلى الأحدث
 
 msgid "Sort, filter, and display options"
 msgstr "خيارات الترتيب والتصفية والعرض"
+
+msgid "Sorting sites into folders"
+msgstr "ترتيب المواقع في مجلدات"
 
 msgid "Source feeds"
 msgstr "الخلاصات المصدرية"
@@ -7405,6 +8451,16 @@ msgstr[5] "اكتمل التقسيم: أُعيد تصنيف %(count)s قصة"
 msgid "Split failed to apply"
 msgstr "تعذّر تطبيق التقسيم"
 
+#, python-format
+msgid "Split folders over %(count)s site"
+msgid_plural "Split folders over %(count)s sites"
+msgstr[0] "قسّم المجلدات التي تضم أكثر من %(count)s موقعًا"
+msgstr[1] "قسّم المجلدات التي تضم أكثر من %(count)s موقع"
+msgstr[2] "قسّم المجلدات التي تضم أكثر من %(count)s موقعين"
+msgstr[3] "قسّم المجلدات التي تضم أكثر من %(count)s مواقع"
+msgstr[4] "قسّم المجلدات التي تضم أكثر من %(count)s موقعًا"
+msgstr[5] "قسّم المجلدات التي تضم أكثر من %(count)s موقع"
+
 msgid "Split functionality coming soon"
 msgstr "ميزة التقسيم قريبًا"
 
@@ -7447,6 +8503,9 @@ msgstr "النجوم"
 msgid "Start Training Site by Site"
 msgstr "ابدأ التدريب موقعًا تلو الآخر"
 
+msgid "Start fresh"
+msgstr "البدء من جديد"
+
 msgid "Starting analysis..."
 msgstr "جارٍ بدء التحليل..."
 
@@ -7477,11 +8536,33 @@ msgstr "الإحصاءات"
 msgid "Status"
 msgstr "الحالة"
 
+msgid "Stay"
+msgstr "البقاء"
+
 msgid "Stay on the same feed/folder"
 msgstr "ابقَ في الخلاصة/المجلد نفسه"
 
 msgid "Stay put"
 msgstr "ابقَ في مكانك"
+
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down its move, so "
+"it stays in this folder"
+msgid "Staying"
+msgstr "سيبقى هنا"
+
+#, python-format
+msgid "Stays, because %(count)s site stays in it."
+msgid_plural "Stays, because %(count)s sites stay in it."
+msgstr[0] "سيبقى، لأن %(count)s موقعًا سيبقى فيه."
+msgstr[1] "سيبقى، لأن %(count)s موقع سيبقى فيه."
+msgstr[2] "سيبقى، لأن %(count)s موقعين سيبقيان فيه."
+msgstr[3] "سيبقى، لأن %(count)s مواقع ستبقى فيه."
+msgstr[4] "سيبقى، لأن %(count)s موقعًا ستبقى فيه."
+msgstr[5] "سيبقى، لأن %(count)s موقع ستبقى فيه."
+
+msgid "Stays, because a folder inside it stays."
+msgstr "يبقى، لأن مجلدًا بداخله سيبقى."
 
 msgid "Steadier or more varied"
 msgstr "أكثر ثباتًا أو تنوعًا"
@@ -7747,6 +8828,16 @@ msgstr "اشترك في منتديات فرعية كخلاصات RSS."
 msgid "Subscribed"
 msgstr "تم الاشتراك"
 
+#, python-format
+msgid "Subscribed to %(count)s new site"
+msgid_plural "Subscribed to %(count)s new sites"
+msgstr[0] "تم الاشتراك في %(count)s من المواقع الجديدة"
+msgstr[1] "تم الاشتراك في موقع جديد واحد (%(count)s)"
+msgstr[2] "تم الاشتراك في موقعين جديدين (%(count)s)"
+msgstr[3] "تم الاشتراك في %(count)s مواقع جديدة"
+msgstr[4] "تم الاشتراك في %(count)s موقعًا جديدًا"
+msgstr[5] "تم الاشتراك في %(count)s موقع جديد"
+
 msgid "Subscribed with errors"
 msgstr "تم الاشتراك مع وجود أخطاء"
 
@@ -7765,8 +8856,33 @@ msgstr "جارٍ الاشتراك..."
 msgid "Subscription tiers"
 msgstr "مستويات الاشتراك"
 
+msgid "Suggest new sites"
+msgstr "اقتراح مواقع جديدة"
+
+msgctxt "a filter of the review: the new sites suggested for the reader's folders"
+msgid "Suggested"
+msgstr "مقترحة"
+
+msgctxt "a mark on a site the AI suggested adding, in the preview of the folders after applying"
+msgid "Suggested"
+msgstr "مقترح"
+
+#, python-format
+msgctxt "a short heading over the new sites suggested for a folder, then how many there are"
+msgid "Suggested %(count)s"
+msgid_plural "Suggested %(count)s"
+msgstr[0] "مواقع مقترحة %(count)s"
+msgstr[1] "مواقع مقترحة %(count)s"
+msgstr[2] "مواقع مقترحة %(count)s"
+msgstr[3] "مواقع مقترحة %(count)s"
+msgstr[4] "مواقع مقترحة %(count)s"
+msgstr[5] "مواقع مقترحة %(count)s"
+
 msgid "Suggested questions"
 msgstr "أسئلة مقترحة"
+
+msgid "Suggested sites"
+msgstr "المواقع المقترحة"
 
 msgid "Summarize"
 msgstr "لخّص"
@@ -7924,11 +9040,39 @@ msgstr "شكرًا لك! لديك %(bold_start)sحساب Premium Pro%(bold_end)s
 msgid "That change could not be saved"
 msgstr "تعذّر حفظ هذا التغيير"
 
+msgid "That didn't change the proposal. Try saying it another way."
+msgstr "لم يغيّر ذلك الاقتراح. حاول صياغته بطريقة أخرى."
+
 msgid "That search could not be loaded."
 msgstr "تعذّر تحميل هذا البحث."
 
 msgid "That search is no longer in your history."
 msgstr "لم يعد هذا البحث في سجلك."
+
+#, python-format
+msgid "The %(count)s dead site it unsubscribed you from is not brought back."
+msgid_plural "The %(count)s dead sites it unsubscribed you from are not brought back."
+msgstr[0] "لن تتم استعادة %(count)s من المواقع المتوقفة التي أُلغي الاشتراك فيها."
+msgstr[1] "لن تتم استعادة %(count)s موقع متوقف أُلغي الاشتراك فيه."
+msgstr[2] "لن تتم استعادة %(count)s من المواقع المتوقفة التي أُلغي الاشتراك فيها."
+msgstr[3] "لن تتم استعادة %(count)s من المواقع المتوقفة التي أُلغي الاشتراك فيها."
+msgstr[4] "لن تتم استعادة %(count)s من المواقع المتوقفة التي أُلغي الاشتراك فيها."
+msgstr[5] "لن تتم استعادة %(count)s من المواقع المتوقفة التي أُلغي الاشتراك فيها."
+
+msgid "The AI couldn't finish a proposal for your sites. Please try again."
+msgstr "تعذّر على الذكاء الاصطناعي إكمال اقتراح لمواقعك. يُرجى المحاولة مرة أخرى."
+
+msgid "The AI found nothing to change."
+msgstr "لم يجد الذكاء الاصطناعي شيئًا لتغييره."
+
+msgid "The AI had trouble answering. Please try again."
+msgstr "واجه الذكاء الاصطناعي مشكلة في الإجابة. يُرجى المحاولة مرة أخرى."
+
+msgid "The AI isn't available right now. Please try again later."
+msgstr "الذكاء الاصطناعي غير متاح حاليًا. يُرجى المحاولة لاحقًا."
+
+msgid "The AI leaves this folder and its sites alone."
+msgstr "يترك الذكاء الاصطناعي هذا المجلد ومواقعه دون تغيير."
 
 msgid "The AI service took too long to respond. Please try again."
 msgstr "استغرق رد خدمة الذكاء الاصطناعي وقتًا طويلًا. يُرجى المحاولة مرة أخرى."
@@ -7966,6 +9110,12 @@ msgstr "مدونة NewsBlur"
 
 msgid "The audio stream was interrupted."
 msgstr "انقطع البث الصوتي."
+
+msgid "The changes couldn't be applied. Please try again."
+msgstr "تعذّر تطبيق التغييرات. يُرجى المحاولة مرة أخرى."
+
+msgid "The folder still had sites or folders in it, so it stayed."
+msgstr "ظل المجلد كما هو لاحتوائه على مواقع أو مجلدات."
 
 #, python-format
 msgid "The full %(icon)s Text view is a %(link_start)spremium feature%(link_end)s."
@@ -8017,11 +9167,23 @@ msgstr "عطّل الناشر الصفحة الأصلية."
 msgid "The page HTML is fetched and parsed to extract content structure."
 msgstr "يُجلب HTML الصفحة ويُحلل لاستخراج بنية المحتوى."
 
+msgid "The proposal described it in a way that couldn't be applied."
+msgstr "صيغ الاقتراح بطريقة يتعذر تطبيقها."
+
+msgid "The proposal took too long and was stopped. Please try again."
+msgstr "استغرق إعداد الاقتراح وقتًا طويلًا وتم إيقافه. يُرجى المحاولة مرة أخرى."
+
+msgid "The reorganization couldn't be undone. Please try again."
+msgstr "تعذّر التراجع عن إعادة التنظيم. يُرجى المحاولة مرة أخرى."
+
 msgid "The search could not be started."
 msgstr "تعذّر بدء البحث."
 
 msgid "The site itself, as you would see it in a browser"
 msgstr "الموقع نفسه كما تراه في المتصفح"
+
+msgid "The site was no longer where the proposal expected it."
+msgstr "لم يعد الموقع في الموضع الذي توقعه المقترح."
 
 msgid "The story on its own page on the site"
 msgstr "القصة في صفحتها الخاصة على الموقع"
@@ -8099,6 +9261,13 @@ msgstr "حدثت مشكلة أثناء تحميل صورتك."
 msgid "There was an error trying to logout, ouch."
 msgstr "حدث خطأ أثناء محاولة تسجيل الخروج، يا للأسف."
 
+msgid ""
+"There was nothing for the AI to organize. Open more of your folders, or choose Reorganize so it can add "
+"folders."
+msgstr ""
+"لم يجد الذكاء الاصطناعي شيئًا لتنظيمه. افتح المزيد من مجلداتك، أو اختر «إعادة التنظيم» ليتمكن من إضافة "
+"مجلدات."
+
 msgid "There's no limit. Save as many stories as you want and they're kept forever."
 msgstr "لا يوجد حد. احفظ أي عدد تريده من القصص وستظل محفوظة إلى الأبد."
 
@@ -8114,6 +9283,11 @@ msgid ""
 msgstr ""
 "هذه النطاقات محظورة افتراضيًا (محركات البحث ووسائل التواصل الاجتماعي وغيرها). أضفها إلى «النطاقات المسموح "
 "بها» أعلاه لتجاوز الحظر."
+
+msgid ""
+"These sites are set to stay in their old folder and are also offered to a new one. Pick where each should "
+"live."
+msgstr "تم ضبط هذه المواقع لتبقى في مجلداتها القديمة، كما اقتُرحت لمجلد جديد. اختر المجلد المناسب لكل موقع."
 
 msgid "They redeem it."
 msgstr "يستردّونه."
@@ -8135,6 +9309,12 @@ msgstr "هذا الأسبوع"
 
 msgid "This Year"
 msgstr "هذا العام"
+
+msgid "This change couldn't be made."
+msgstr "تعذّر إجراء هذا التغيير."
+
+msgid "This change doesn't fit with your other choices."
+msgstr "هذا التغيير لا يتوافق مع اختياراتك الأخرى."
 
 msgid ""
 "This example requests read access. Generate a fresh state value for each sign-in and verify it when the "
@@ -8168,12 +9348,36 @@ msgstr[3] "تم استخدام %(count)s أرصدة هذا الشهر"
 msgstr[4] "تم استخدام %(count)s رصيدًا هذا الشهر"
 msgstr[5] "تم استخدام %(count)s رصيد هذا الشهر"
 
+msgid "This proposal can't be changed right now."
+msgstr "لا يمكن تغيير هذا المقترح الآن."
+
+msgid "This proposal couldn't be found."
+msgstr "تعذّر العثور على هذا المقترح."
+
+msgid "This proposal has already been applied."
+msgstr "تم تطبيق هذا الاقتراح من قبل."
+
+msgid "This proposal isn't ready to apply."
+msgstr "هذا الاقتراح غير جاهز للتطبيق."
+
+msgid "This proposal was replaced by a newer one."
+msgstr "استُبدل هذا الاقتراح بآخر أحدث."
+
 #, python-format
 msgid "This read stories list is a %(link_start)spremium feature%(link_end)s."
 msgstr "قائمة القصص المقروءة هذه من %(link_start)sميزات Premium%(link_end)s."
 
 msgid "This removes the tag from all saved stories. Stories will remain saved without this tag."
 msgstr "سيؤدي هذا إلى إزالة الوسم من جميع القصص المحفوظة. ستظل القصص محفوظة من دون هذا الوسم."
+
+msgid "This reorganization can no longer be undone."
+msgstr "لم يعد من الممكن التراجع عن إعادة التنظيم هذه."
+
+msgid "This reorganization didn't finish"
+msgstr "لم تكتمل إعادة التنظيم"
+
+msgid "This reorganization isn't applied, so there's nothing to undo."
+msgstr "لم تُطبَّق إعادة التنظيم هذه، لذا لا يوجد ما يمكن التراجع عنه."
 
 msgid "This site"
 msgstr "هذا الموقع"
@@ -8229,6 +9433,9 @@ msgstr "امنح إعجابك للكتّاب أو الوسوم أو الكلما
 
 msgid "Thursday"
 msgstr "الخميس"
+
+msgid "Tidy"
+msgstr "ترتيب"
 
 msgid "Tier"
 msgstr "الباقة"
@@ -8294,6 +9501,14 @@ msgctxt "date range"
 msgid "To"
 msgstr "إلى"
 
+#, python-format
+msgid "To %(folder)s"
+msgstr "إلى %(folder)s"
+
+msgctxt "a filter of the review: the changes still waiting for a decision"
+msgid "To decide"
+msgstr "بانتظار القرار"
+
 msgid ""
 "To read your email newsletters in NewsBlur, forward your newsletters to your custom email address shown "
 "above."
@@ -8347,6 +9562,9 @@ msgid "Top Domains"
 msgstr "أهم النطاقات"
 
 msgid "Top Level"
+msgstr "المستوى الأعلى"
+
+msgid "Top level"
 msgstr "المستوى الأعلى"
 
 msgid "Top stories"
@@ -8451,6 +9669,12 @@ msgstr "الثلاثاء"
 msgid "Tuesday"
 msgstr "الثلاثاء"
 
+msgctxt ""
+"a button on a site in the preview of the folders after applying: turns down the change that brings or marks"
+" it"
+msgid "Turn down this change"
+msgstr "رفض هذا التغيير"
+
 msgid "Turn off automatic briefing generation"
 msgstr "إيقاف إنشاء الموجز تلقائيًا"
 
@@ -8525,6 +9749,21 @@ msgstr "غير مصنّف"
 msgid "Understood as: %(description)s"
 msgstr "تم الفهم على النحو التالي: %(description)s"
 
+msgid "Undo"
+msgstr "تراجع"
+
+msgid "Undo puts your folders back as they were before it started."
+msgstr "يعيدك التراجع إلى حالة مجلداتك قبل بدء العملية."
+
+msgid "Undo this reorganization"
+msgstr "التراجع عن إعادة التنظيم هذه"
+
+msgid "Undo this reorganization?"
+msgstr "هل تريد التراجع عن إعادة التنظيم هذه؟"
+
+msgid "Undoing..."
+msgstr "جارٍ التراجع..."
+
 msgid "Unfavorited"
 msgstr "أُزيل من المفضلة"
 
@@ -8596,6 +9835,49 @@ msgstr "إلغاء حفظ هذه القصة"
 
 msgid "Unshared"
 msgstr "غير مشارك"
+
+msgid "Unsubscribe"
+msgstr "إلغاء الاشتراك"
+
+#, python-format
+msgid "Unsubscribe from %(site)s"
+msgstr "إلغاء الاشتراك من %(site)s"
+
+#, python-format
+msgid "Unsubscribed from %(count)s dead site"
+msgid_plural "Unsubscribed from %(count)s dead sites"
+msgstr[0] "أُلغيت الاشتراكات في %(count)s موقع غير نشط"
+msgstr[1] "أُلغيت الاشتراكات في %(count)s موقع غير نشط"
+msgstr[2] "أُلغيت الاشتراكات في %(count)s موقعين غير نشطين"
+msgstr[3] "أُلغيت الاشتراكات في %(count)s مواقع غير نشطة"
+msgstr[4] "أُلغيت الاشتراكات في %(count)s موقعًا غير نشط"
+msgstr[5] "أُلغيت الاشتراكات في %(count)s موقع غير نشط"
+
+#, python-format
+msgid ""
+"Unsubscribing from %(count)s dead site can't be undone. Undo puts your folders back, but doesn't subscribe "
+"you again."
+msgid_plural ""
+"Unsubscribing from %(count)s dead sites can't be undone. Undo puts your folders back, but doesn't subscribe"
+" you again."
+msgstr[0] ""
+"لا يمكن التراجع عن إلغاء الاشتراك في %(count)s من المواقع المتوقفة. يعيد التراجع مجلداتك، لكنه لا يعيد "
+"الاشتراك فيها."
+msgstr[1] ""
+"لا يمكن التراجع عن إلغاء الاشتراك في %(count)s من المواقع المتوقفة. يعيد التراجع مجلداتك، لكنه لا يعيد "
+"الاشتراك فيها."
+msgstr[2] ""
+"لا يمكن التراجع عن إلغاء الاشتراك في %(count)s من المواقع المتوقفة. يعيد التراجع مجلداتك، لكنه لا يعيد "
+"الاشتراك فيها."
+msgstr[3] ""
+"لا يمكن التراجع عن إلغاء الاشتراك في %(count)s من المواقع المتوقفة. يعيد التراجع مجلداتك، لكنه لا يعيد "
+"الاشتراك فيها."
+msgstr[4] ""
+"لا يمكن التراجع عن إلغاء الاشتراك في %(count)s من المواقع المتوقفة. يعيد التراجع مجلداتك، لكنه لا يعيد "
+"الاشتراك فيها."
+msgstr[5] ""
+"لا يمكن التراجع عن إلغاء الاشتراك في %(count)s من المواقع المتوقفة. يعيد التراجع مجلداتك، لكنه لا يعيد "
+"الاشتراك فيها."
 
 msgid "Untitled"
 msgstr "بلا عنوان"
@@ -9168,6 +10450,9 @@ msgstr "أمس، %(time)s"
 msgid "You"
 msgstr "أنت"
 
+msgid "You already follow this site."
+msgstr "أنت تتابع هذا الموقع بالفعل."
+
 msgid "You already have a search running. Wait for it to finish first."
 msgstr "لديك بحث جارٍ بالفعل. انتظر حتى يكتمل أولاً."
 
@@ -9245,6 +10530,10 @@ msgid "You can train per-feed for free, or per-folder and globally on Premium Ar
 msgstr "يمكنك التدريب لكل خلاصة مجانًا، أو لكل مجلد وعلى مستوى عام مع Premium Archive."
 
 #, python-format
+msgid "You can undo this until %(date)s."
+msgstr "يمكنك التراجع عن هذا حتى %(date)s."
+
+#, python-format
 msgid "You follow %(count)s site. Premium makes all of them better."
 msgid_plural "You follow %(count)s sites. Premium makes all of them better."
 msgstr[0] "تتابع %(count)s من المواقع. ومع Premium تصبح جميعها أفضل."
@@ -9253,6 +10542,19 @@ msgstr[2] "تتابع %(count)s من المواقع. ومع Premium تصبح ج�
 msgstr[3] "تتابع %(count)s من المواقع. ومع Premium تصبح جميعها أفضل."
 msgstr[4] "تتابع %(count)s من المواقع. ومع Premium تصبح جميعها أفضل."
 msgstr[5] "تتابع %(count)s من المواقع. ومع Premium تصبح جميعها أفضل."
+
+#, python-format
+msgid "You get %(count)s proposal a month. Applying one needs Premium Archive."
+msgid_plural "You get %(count)s proposals a month. Applying one needs Premium Archive."
+msgstr[0] "تحصل على %(count)s مقترحًا شهريًا. يتطلب تطبيق أي منها اشتراك Premium Archive."
+msgstr[1] "تحصل على %(count)s مقترح شهريًا. يتطلب تطبيق أي منها اشتراك Premium Archive."
+msgstr[2] "تحصل على %(count)s مقترحين شهريًا. يتطلب تطبيق أي منهما اشتراك Premium Archive."
+msgstr[3] "تحصل على %(count)s مقترحات شهريًا. يتطلب تطبيق أي منها اشتراك Premium Archive."
+msgstr[4] "تحصل على %(count)s مقترحًا شهريًا. يتطلب تطبيق أي منها اشتراك Premium Archive."
+msgstr[5] "تحصل على %(count)s مقترح شهريًا. يتطلب تطبيق أي منها اشتراك Premium Archive."
+
+msgid "You get one proposal a month. Applying one needs Premium Archive."
+msgstr "لديك اقتراح واحد شهريًا. يتطلب تطبيقه اشتراك Premium Archive."
 
 #, python-format
 msgid "You have a %(bold_start)sfree account%(bold_end)s."
@@ -9300,6 +10602,26 @@ msgstr "يجب تسجيل الدخول لمشاركة قصة."
 msgid "You only pay for credits past your plan's."
 msgstr "لن تدفع إلا مقابل الأرصدة التي تتجاوز ما تتضمنه باقتك."
 
+#, python-format
+msgid "You subscribe to %(count)s new site"
+msgid_plural "You subscribe to %(count)s new sites"
+msgstr[0] "ستشترك في %(count)s من المواقع الجديدة"
+msgstr[1] "ستشترك في موقع جديد واحد (%(count)s)"
+msgstr[2] "ستشترك في موقعين جديدين (%(count)s)"
+msgstr[3] "ستشترك في %(count)s مواقع جديدة"
+msgstr[4] "ستشترك في %(count)s موقعًا جديدًا"
+msgstr[5] "ستشترك في %(count)s موقع جديد"
+
+#, python-format
+msgid "You unsubscribe from %(count)s dead site"
+msgid_plural "You unsubscribe from %(count)s dead sites"
+msgstr[0] "ستُلغي اشتراكك في %(count)s مواقع متوقفة"
+msgstr[1] "ستُلغي اشتراكك في %(count)s موقع متوقف"
+msgstr[2] "ستُلغي اشتراكك في %(count)s موقعين متوقفين"
+msgstr[3] "ستُلغي اشتراكك في %(count)s مواقع متوقفة"
+msgstr[4] "ستُلغي اشتراكك في %(count)s موقعًا متوقفًا"
+msgstr[5] "ستُلغي اشتراكك في %(count)s موقع متوقف"
+
 msgid "You will be emailed within a minute or three."
 msgstr "ستصلك رسالة بريد إلكتروني خلال دقيقة أو ثلاث."
 
@@ -9327,6 +10649,56 @@ msgstr "أنت جاهز للبدء! نأمل أن تستمتع بـ NewsBlur."
 #, python-format
 msgid "You've been gifted %(value_1)s of %(value_2)s!"
 msgstr "لقد أُهديت %(value_1)s من اشتراك %(value_2)s!"
+
+msgid "You've had this month's proposal."
+msgstr "لقد استخدمت مقترح هذا الشهر."
+
+#, python-format
+msgid "You've had this month's proposal. The next one is available on %(date)s."
+msgstr "لقد استنفدت مقترح هذا الشهر. يتاح المقترح التالي في %(date)s."
+
+#, python-format
+msgid "You've made %(count)s proposal in the last day."
+msgid_plural "You've made %(count)s proposals in the last day."
+msgstr[0] "قدمت %(count)s مقترحًا خلال اليوم الماضي."
+msgstr[1] "قدمت %(count)s مقترح خلال اليوم الماضي."
+msgstr[2] "قدمت %(count)s مقترحين خلال اليوم الماضي."
+msgstr[3] "قدمت %(count)s مقترحات خلال اليوم الماضي."
+msgstr[4] "قدمت %(count)s مقترحًا خلال اليوم الماضي."
+msgstr[5] "قدمت %(count)s مقترحًا خلال اليوم الماضي."
+
+#, python-format
+msgid "You've made %(count)s proposal in the last day. The next one is available on %(date)s."
+msgid_plural "You've made %(count)s proposals in the last day. The next one is available on %(date)s."
+msgstr[0] "قدمت %(count)s مقترحًا خلال اليوم الماضي. يمكنك تقديم المقترح التالي في %(date)s."
+msgstr[1] "قدمت %(count)s مقترحًا خلال اليوم الماضي. يمكنك تقديم المقترح التالي في %(date)s."
+msgstr[2] "قدمت %(count)s مقترحين خلال اليوم الماضي. يمكنك تقديم المقترح التالي في %(date)s."
+msgstr[3] "قدمت %(count)s مقترحات خلال اليوم الماضي. يمكنك تقديم المقترح التالي في %(date)s."
+msgstr[4] "قدمت %(count)s مقترحًا خلال اليوم الماضي. يمكنك تقديم المقترح التالي في %(date)s."
+msgstr[5] "قدمت %(count)s مقترحًا خلال اليوم الماضي. يمكنك تقديم المقترح التالي في %(date)s."
+
+#, python-format
+msgid "You've made %(count)s revision in the last day."
+msgid_plural "You've made %(count)s revisions in the last day."
+msgstr[0] "أجريت %(count)s تعديلًا خلال اليوم الماضي."
+msgstr[1] "أجريت %(count)s تعديلًا خلال اليوم الماضي."
+msgstr[2] "أجريت %(count)s تعديلين خلال اليوم الماضي."
+msgstr[3] "أجريت %(count)s تعديلات خلال اليوم الماضي."
+msgstr[4] "أجريت %(count)s تعديلًا خلال اليوم الماضي."
+msgstr[5] "أجريت %(count)s تعديلًا خلال اليوم الماضي."
+
+#, python-format
+msgid "You've made %(count)s revision in the last day. The next one is available on %(date)s."
+msgid_plural "You've made %(count)s revisions in the last day. The next one is available on %(date)s."
+msgstr[0] "أجريت %(count)s تعديلًا خلال اليوم الماضي. يمكنك إجراء التعديل التالي في %(date)s."
+msgstr[1] "أجريت %(count)s تعديلًا خلال اليوم الماضي. يمكنك إجراء التعديل التالي في %(date)s."
+msgstr[2] "أجريت %(count)s تعديلين خلال اليوم الماضي. يمكنك إجراء التعديل التالي في %(date)s."
+msgstr[3] "أجريت %(count)s تعديلات خلال اليوم الماضي. يمكنك إجراء التعديل التالي في %(date)s."
+msgstr[4] "أجريت %(count)s تعديلًا خلال اليوم الماضي. يمكنك إجراء التعديل التالي في %(date)s."
+msgstr[5] "أجريت %(count)s تعديلًا خلال اليوم الماضي. يمكنك إجراء التعديل التالي في %(date)s."
+
+msgid "You've reached today's limit on proposals."
+msgstr "بلغت الحد اليومي للمقترحات."
 
 #, python-format
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."
@@ -9383,6 +10755,10 @@ msgstr "تطبيقاتك متوقفة مؤقتًا حتى يصبح لديك اش
 msgid "Your archived stories remain accessible, but new stories follow the standard retention policy."
 msgstr "ستظل قصصك المؤرشفة متاحة، لكن القصص الجديدة تخضع لسياسة الاحتفاظ المعتادة."
 
+msgctxt "a mark on a site the reader sent to a folder of their own choosing instead of the one the AI proposed"
+msgid "Your choice"
+msgstr "اختيارك"
+
 #, python-format
 msgid "Your chosen voice isn't available right now, so %(voice)s is reading this story."
 msgstr "الصوت الذي اخترته غير متاح الآن، لذا يقرأ %(voice)s هذه القصة."
@@ -9390,14 +10766,46 @@ msgstr "الصوت الذي اخترته غير متاح الآن، لذا يق�
 msgid "Your cookie has expired — Please login again"
 msgstr "انتهت صلاحية ملف تعريف الارتباط — يُرجى تسجيل الدخول مجددًا"
 
+#, python-format
+msgid "Your current folders are saved first, so this can be undone for %(count)s day."
+msgid_plural "Your current folders are saved first, so this can be undone for %(count)s days."
+msgstr[0] "سيتم حفظ مجلداتك الحالية أولًا، لتتمكن من التراجع عن ذلك خلال %(count)s يومًا."
+msgstr[1] "سيتم حفظ مجلداتك الحالية أولًا، لتتمكن من التراجع عن ذلك خلال %(count)s يوم."
+msgstr[2] "سيتم حفظ مجلداتك الحالية أولًا، لتتمكن من التراجع عن ذلك خلال %(count)s يومين."
+msgstr[3] "سيتم حفظ مجلداتك الحالية أولًا، لتتمكن من التراجع عن ذلك خلال %(count)s أيام."
+msgstr[4] "سيتم حفظ مجلداتك الحالية أولًا، لتتمكن من التراجع عن ذلك خلال %(count)s يومًا."
+msgstr[5] "سيتم حفظ مجلداتك الحالية أولًا، لتتمكن من التراجع عن ذلك خلال %(count)s يوم."
+
+msgid "Your decisions"
+msgstr "قراراتك"
+
 msgid "Your email"
 msgstr "بريدك الإلكتروني"
 
 msgid "Your filters may be hiding sites — open Options to widen them."
 msgstr "قد تخفي عوامل التصفية لديك بعض المواقع — افتح «الخيارات» لتوسيع نطاقها."
 
+msgid "Your folders are back to how they were before the reorganization."
+msgstr "عادت مجلداتك إلى حالتها قبل إعادة التنظيم."
+
+msgid "Your folders go back to how they were before this reorganization."
+msgstr "ستعود مجلداتك إلى حالتها قبل إعادة التنظيم هذه."
+
 msgid "Your inbox stays clean"
 msgstr "يبقى صندوق الوارد مرتبًا"
+
+#, python-format
+msgctxt ""
+"under the folder size slider when folders have no size limit; the folder is its name, then how many sites "
+"are in it"
+msgid "Your largest folder is %(folder)s."
+msgstr "أكبر مجلد لديك هو %(folder)s."
+
+msgid "Your last choice couldn't be saved, so this shows the choices that are saved. Please try again."
+msgstr "تعذّر حفظ اختيارك الأخير، لذا يعرض هذا الاختيارات المحفوظة. يُرجى المحاولة مرة أخرى."
+
+msgid "Your locked folders couldn't be saved. Please try again."
+msgstr "تعذر حفظ المجلدات المقفلة. يُرجى المحاولة مرة أخرى."
 
 msgid "Your name"
 msgstr "اسمك"
@@ -9409,6 +10817,19 @@ msgstr "تم إيقاف مصنّفات اللغة الطبيعية مؤقتًا 
 #, python-format
 msgid "Your natural language classifiers reached your %(limit)s monthly limit and are paused until %(date)s."
 msgstr "بلغت مصنّفات اللغة الطبيعية حدك الشهري البالغ %(limit)s، وأُوقفت مؤقتًا حتى %(date)s."
+
+msgid "Your plan has no room for more sites, so these won't be added."
+msgstr "لا تتسع باقتك لمزيد من المواقع، لذا لن تُضاف هذه المواقع."
+
+#, python-format
+msgid "Your plan has room for %(count)s more site."
+msgid_plural "Your plan has room for %(count)s more sites."
+msgstr[0] "تتسع باقتك لإضافة %(count)s من المواقع."
+msgstr[1] "تتسع باقتك لإضافة موقع واحد (%(count)s)."
+msgstr[2] "تتسع باقتك لإضافة موقعين (%(count)s)."
+msgstr[3] "تتسع باقتك لإضافة %(count)s مواقع."
+msgstr[4] "تتسع باقتك لإضافة %(count)s موقعًا."
+msgstr[5] "تتسع باقتك لإضافة %(count)s موقع."
 
 msgid "Your premium account is paid until:"
 msgstr "حساب Premium الخاص بك مدفوع حتى:"
@@ -9431,8 +10852,17 @@ msgstr "سيُحتسب اشتراكك بالتناسب مع المدة المت�
 msgid "Your subscription will no longer automatically renew."
 msgstr "لن يُجدَّد اشتراكك تلقائيًا بعد الآن."
 
+msgid "a folder"
+msgstr "مجلد"
+
+msgid "a site you no longer follow"
+msgstr "موقع لم تعد تتابعه"
+
 msgid "and auto-follow them"
 msgstr "ومتابعتهم تلقائيًا"
+
+msgid "approved"
+msgstr "موافَق عليها"
 
 msgid "artificial intelligence"
 msgstr "الذكاء الاصطناعي"
@@ -9620,6 +11050,9 @@ msgstr "الحوسبة الكمومية"
 msgid "recipient@example.com"
 msgstr "recipient@example.com"
 
+msgid "rejected"
+msgstr "مرفوضة"
+
 msgid "remote work"
 msgstr "العمل عن بُعد"
 
@@ -9662,6 +11095,9 @@ msgstr "سلسلة التوريد"
 msgid "this list"
 msgstr "هذه القائمة"
 
+msgid "to decide"
+msgstr "بانتظار القرار"
+
 msgid "trade policy"
 msgstr "سياسة التجارة"
 
@@ -9685,6 +11121,14 @@ msgstr "الحوسبة القديمة"
 
 msgid "web standards"
 msgstr "معايير الويب"
+
+#, python-format
+msgid "“%(old)s” becomes “%(new)s”"
+msgstr "«%(old)s» يصبح «%(new)s»"
+
+#, python-format
+msgid "−%(count)s"
+msgstr "−%(count)s"
 
 #, python-format
 msgid "✓ %(count)s of %(total)s image matches this classifier"

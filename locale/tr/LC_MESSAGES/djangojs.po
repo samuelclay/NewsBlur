@@ -151,6 +151,11 @@ msgid_plural "%(badge)s for up to %(count)s days"
 msgstr[0] "%(badge)s, en fazla %(count)s gün boyunca"
 
 #, python-format
+msgid "%(before)s → %(count)s site"
+msgid_plural "%(before)s → %(count)s sites"
+msgstr[0] "%(before)s → %(count)s site"
+
+#, python-format
 msgid "%(category)s topics"
 msgstr "%(category)s konuları"
 
@@ -162,6 +167,11 @@ msgstr "%(comments)s ve %(replies)s"
 msgid "%(count)s byte"
 msgid_plural "%(count)s bytes"
 msgstr[0] "%(count)s bayt"
+
+#, python-format
+msgid "%(count)s change couldn't be made."
+msgid_plural "%(count)s changes couldn't be made."
+msgstr[0] "%(count)s değişiklik yapılamadı."
 
 #, python-format
 msgid "%(count)s channel"
@@ -199,9 +209,29 @@ msgid_plural "%(count)s days ago"
 msgstr[0] "%(count)s gün önce"
 
 #, python-format
+msgid "%(count)s dead site is muted"
+msgid_plural "%(count)s dead sites are muted"
+msgstr[0] "%(count)s çalışmayan site sessize alınacak"
+
+#, python-format
+msgid "%(count)s dead site muted"
+msgid_plural "%(count)s dead sites muted"
+msgstr[0] "%(count)s çalışmayan site sessize alındı"
+
+#, python-format
 msgid "%(count)s dislike"
 msgid_plural "%(count)s dislikes"
 msgstr[0] "%(count)s beğenmeme"
+
+#, python-format
+msgid "%(count)s empty folder is removed"
+msgid_plural "%(count)s empty folders are removed"
+msgstr[0] "%(count)s boş klasör kaldırılacak"
+
+#, python-format
+msgid "%(count)s empty folder removed"
+msgid_plural "%(count)s empty folders removed"
+msgstr[0] "%(count)s boş klasör kaldırıldı"
 
 #, python-format
 msgid "%(count)s episode"
@@ -217,6 +247,64 @@ msgstr[0] "%(count)s akış"
 msgid "%(count)s feed so far"
 msgid_plural "%(count)s feeds so far"
 msgstr[0] "Şu ana kadar %(count)s akış"
+
+#, python-format
+msgid "%(count)s flagged"
+msgid_plural "%(count)s flagged"
+msgstr[0] "%(count)s işaretlendi"
+
+#, python-format
+msgid "%(count)s folder added"
+msgid_plural "%(count)s folders added"
+msgstr[0] "%(count)s klasör eklendi"
+
+#, python-format
+msgid "%(count)s folder gets a new icon"
+msgid_plural "%(count)s folders get a new icon"
+msgstr[0] "%(count)s klasör yeni simge alacak"
+
+#, python-format
+msgid "%(count)s folder got a new icon"
+msgid_plural "%(count)s folders got a new icon"
+msgstr[0] "%(count)s klasör yeni simge aldı"
+
+#, python-format
+msgid "%(count)s folder is added"
+msgid_plural "%(count)s folders are added"
+msgstr[0] "%(count)s klasör eklenecek"
+
+#, python-format
+msgid "%(count)s folder is merged into another"
+msgid_plural "%(count)s folders are merged into others"
+msgstr[0] "%(count)s klasör başka bir klasörle birleştirilecek"
+
+#, python-format
+msgctxt ""
+"under the folder size slider: how many folders hold more sites than the size, a number of sites, before "
+"their names"
+msgid "%(count)s folder is over %(size)s now:"
+msgid_plural "%(count)s folders are over %(size)s now:"
+msgstr[0] "Şu anda %(size)s sınırını aşan %(count)s klasör:"
+
+#, python-format
+msgid "%(count)s folder is renamed"
+msgid_plural "%(count)s folders are renamed"
+msgstr[0] "%(count)s klasör yeniden adlandırılacak"
+
+#, python-format
+msgid "%(count)s folder merged into another"
+msgid_plural "%(count)s folders merged into others"
+msgstr[0] "%(count)s klasör başka bir klasörle birleştirildi"
+
+#, python-format
+msgid "%(count)s folder moves inside another"
+msgid_plural "%(count)s folders move inside others"
+msgstr[0] "%(count)s klasör başka bir klasörün içine taşınacak"
+
+#, python-format
+msgid "%(count)s folder renamed or moved"
+msgid_plural "%(count)s folders renamed or moved"
+msgstr[0] "%(count)s klasör yeniden adlandırıldı veya taşındı"
 
 #, python-format
 msgid "%(count)s follower"
@@ -274,6 +362,12 @@ msgid_plural "%(count)s months"
 msgstr[0] "%(count)s ay"
 
 #, python-format
+msgctxt "the last item of a list of folders, after the folders it names: how many more there are"
+msgid "%(count)s more"
+msgid_plural "%(count)s more"
+msgstr[0] "%(count)s tane daha"
+
+#, python-format
 msgid "%(count)s new story"
 msgid_plural "%(count)s new stories"
 msgstr[0] "%(count)s yeni haber"
@@ -294,9 +388,19 @@ msgid_plural "%(count)s opens"
 msgstr[0] "%(count)s açılış"
 
 #, python-format
+msgid "%(count)s other site here is not part of any change."
+msgid_plural "%(count)s other sites here are not part of any change."
+msgstr[0] "Değişiklikten etkilenmeyen %(count)s başka site"
+
+#, python-format
 msgid "%(count)s page"
 msgid_plural "%(count)s pages"
 msgstr[0] "%(count)s sayfa"
+
+#, python-format
+msgid "%(count)s per folder"
+msgid_plural "%(count)s per folder"
+msgstr[0] "Klasör başına %(count)s"
 
 #, python-format
 msgid "%(count)s podcast"
@@ -319,6 +423,38 @@ msgid_plural "%(count)s selected"
 msgstr[0] "%(count)s seçildi"
 
 #, python-format
+msgctxt "how many suggested sites are currently chosen to be added, a short status shown before anything is applied"
+msgid "%(count)s set to add"
+msgid_plural "%(count)s set to add"
+msgstr[0] "%(count)s site eklenecek"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be kept, a short status shown before anything is applied"
+msgid "%(count)s set to keep"
+msgid_plural "%(count)s set to keep"
+msgstr[0] "%(count)s tutulacak"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be muted, a short status shown before anything is applied"
+msgid "%(count)s set to mute"
+msgid_plural "%(count)s set to mute"
+msgstr[0] "%(count)s sessize alınacak"
+
+#, python-format
+msgctxt ""
+"how many suggested sites are currently chosen to be left out, a short status shown before anything is "
+"applied"
+msgid "%(count)s set to skip"
+msgid_plural "%(count)s set to skip"
+msgstr[0] "%(count)s site atlanacak"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be unsubscribed from, a short status shown before anything is applied"
+msgid "%(count)s set to unsubscribe"
+msgid_plural "%(count)s set to unsubscribe"
+msgstr[0] "%(count)s abonelikten çıkarılacak"
+
+#, python-format
 msgid "%(count)s share"
 msgid_plural "%(count)s shares"
 msgstr[0] "%(count)s paylaşım"
@@ -334,9 +470,34 @@ msgid_plural "%(count)s sites"
 msgstr[0] "%(count)s site"
 
 #, python-format
+msgid "%(count)s site added to a second folder"
+msgid_plural "%(count)s sites added to a second folder"
+msgstr[0] "%(count)s site ikinci bir klasöre eklendi"
+
+#, python-format
 msgid "%(count)s site available"
 msgid_plural "%(count)s sites available"
 msgstr[0] "%(count)s site mevcut"
+
+#, python-format
+msgid "%(count)s site here, none part of any change."
+msgid_plural "%(count)s sites here, none part of any change."
+msgstr[0] "%(count)s site burada, hiçbiri değişiklik kapsamında değil."
+
+#, python-format
+msgid "%(count)s site is added to a second folder"
+msgid_plural "%(count)s sites are added to a second folder"
+msgstr[0] "%(count)s site ikinci bir klasöre eklenecek"
+
+#, python-format
+msgid "%(count)s site moved to another folder"
+msgid_plural "%(count)s sites moved to another folder"
+msgstr[0] "%(count)s site başka bir klasöre taşındı"
+
+#, python-format
+msgid "%(count)s site moves to another folder"
+msgid_plural "%(count)s sites move to another folder"
+msgstr[0] "%(count)s site başka bir klasöre taşınacak"
 
 #, python-format
 msgid "%(count)s site over limit"
@@ -344,9 +505,24 @@ msgid_plural "%(count)s sites over limit"
 msgstr[0] "Sınırı %(count)s site aşıyor"
 
 #, python-format
+msgid "%(count)s site still has no decision and stays as it is."
+msgid_plural "%(count)s sites still have no decision and stay as they are."
+msgstr[0] "%(count)s site için hâlâ karar verilmedi; site olduğu yerde kalıyor."
+
+#, python-format
+msgid "%(count)s still to decide. Anything left undecided stays as it is."
+msgid_plural "%(count)s still to decide. Anything left undecided stays as it is."
+msgstr[0] "Karar verilecek %(count)s öğe kaldı. Karar verilmeyenler olduğu gibi kalır."
+
+#, python-format
 msgid "%(count)s story"
 msgid_plural "%(count)s stories"
 msgstr[0] "%(count)s haber"
+
+#, python-format
+msgid "%(count)s story a month"
+msgid_plural "%(count)s stories a month"
+msgstr[0] "Ayda %(count)s haber"
 
 #, python-format
 msgid "%(count)s story has been deleted."
@@ -391,6 +567,36 @@ msgstr[0] "%(count)s abone"
 #, python-format
 msgid "%(count)s subscribers"
 msgstr "%(count)s abone"
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because it can no longer be subscribed to."
+msgid_plural "%(count)s suggested sites weren't added because they can no longer be subscribed to."
+msgstr[0] "Artık abone olunamadığından %(count)s önerilen site eklenmedi."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because its folder is gone."
+msgid_plural "%(count)s suggested sites weren't added because their folders are gone."
+msgstr[0] "Klasörü artık mevcut olmadığından %(count)s önerilen site eklenmedi."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because its folder is locked."
+msgid_plural "%(count)s suggested sites weren't added because their folders are locked."
+msgstr[0] "Klasörü kilitli olduğundan %(count)s önerilen site eklenmedi."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because you already follow it."
+msgid_plural "%(count)s suggested sites weren't added because you already follow them."
+msgstr[0] "%(count)s önerilen site eklenmedi; siteyi zaten takip ediyorsunuz."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because your plan has no room for more sites."
+msgid_plural "%(count)s suggested sites weren't added because your plan has no room for more sites."
+msgstr[0] "Planınızda daha fazla site için yer olmadığından %(count)s önerilen site eklenmedi."
+
+#, python-format
+msgid "%(count)s suggested site will be left out."
+msgid_plural "%(count)s suggested sites will be left out."
+msgstr[0] "%(count)s önerilen site eklenmeyecek."
 
 #, python-format
 msgid "%(count)s video"
@@ -463,6 +669,11 @@ msgid "%(feed_title)s notifications are set up"
 msgstr "%(feed_title)s bildirimleri ayarlandı"
 
 #, python-format
+msgctxt "a folder in a list: its name, then how many sites are directly in it"
+msgid "%(folder)s (%(count)s)"
+msgstr "%(folder)s (%(count)s)"
+
+#, python-format
 msgid "%(icon)s are stories you don't like"
 msgstr "%(icon)s, beğenmediğiniz haberlerdir"
 
@@ -521,6 +732,13 @@ msgstr "%(seconds)s sn. önizleme"
 #, python-format
 msgid "%(shortcut)s to send"
 msgstr "Göndermek için %(shortcut)s"
+
+#, python-format
+msgctxt ""
+"what a screen reader says for the folder size slider: the size it is set to, then which folders are over "
+"that size now"
+msgid "%(size)s. %(folders)s"
+msgstr "%(size)s. %(folders)s"
 
 #, python-format
 msgid "%(slot)s — %(date)s"
@@ -912,6 +1130,10 @@ msgid "+ %(value_1)s more site"
 msgid_plural "+ %(value_1)s more sites"
 msgstr[0] "+ %(value_1)s site daha"
 
+#, python-format
+msgid "+%(count)s"
+msgstr "+%(count)s"
+
 msgid "/month"
 msgstr "/ay"
 
@@ -1001,8 +1223,15 @@ msgstr ""
 "Bir kredi, bir haberin metin sınıflandırıcısından geçirilmesine yeter. Görsel sınıflandırıcısı bir haber "
 "için yaklaşık 10 kredi kullanır."
 
+msgctxt "how many new sites to suggest for each folder: the fewest"
+msgid "A few"
+msgstr "Az"
+
 msgid "A folder"
 msgstr "Bir klasör"
+
+msgid "A folder it needs was renamed, moved or deleted after the proposal was made."
+msgstr "Öneri oluşturulduktan sonra gerekli bir klasörün adı değiştirildi, klasör taşındı veya silindi."
 
 msgid "A folder of feeds read as one stream"
 msgstr "Tek bir haber akışı olarak okunan bir klasör"
@@ -1013,6 +1242,12 @@ msgstr "NewsBlur okurlarının paylaştığı haberlerden her saat seçilen tapt
 #, python-format
 msgid "A gift from %(value_1)s has been applied to your account."
 msgstr "%(value_1)s tarafından gönderilen hediye hesabınıza tanımlandı."
+
+msgid "A later reorganization was applied, so this one can no longer be undone."
+msgstr "Daha sonraki bir yeniden düzenleme uygulandığı için bu işlem artık geri alınamaz."
+
+msgid "A proposal is already being made."
+msgstr "Bir öneri zaten hazırlanıyor."
 
 msgid "A second pass uses your hint to find the right pattern on the page."
 msgstr "İkinci geçişte, sayfadaki doğru deseni bulmak için verdiğiniz ipucu kullanılır."
@@ -1049,6 +1284,12 @@ msgstr "Yapay zekâ modeli"
 msgid "AI finds the stories"
 msgstr "Haberleri yapay zekâ bulur"
 
+msgid "AI is looking through your sites"
+msgstr "Yapay zekâ sitelerinizi inceliyor"
+
+msgid "AI is revising the proposal"
+msgstr "Yapay zekâ öneriyi yeniden düzenliyor"
+
 msgid "AI-curated summary of your top stories"
 msgstr "En önemli haberlerinizin yapay zekâ tarafından derlenmiş özeti"
 
@@ -1072,6 +1313,9 @@ msgstr "Elbette. Eğiticiyi açın ve sıfırlamak için beğeni ya da beğenmem
 msgctxt "voice filter"
 msgid "Accent"
 msgstr "Aksan"
+
+msgid "Accept all"
+msgstr "Tümünü kabul et"
 
 msgid "Account"
 msgstr "Hesap"
@@ -1098,6 +1342,10 @@ msgstr "Ekle"
 msgid "Add %(count)s story tag"
 msgid_plural "Add %(count)s story tags"
 msgstr[0] "%(count)s haber etiketi ekle"
+
+#, python-format
+msgid "Add %(site)s to %(folder)s"
+msgstr "%(site)s sitesini %(folder)s klasörüne ekle"
 
 #, python-format
 msgid "Add %(voice)s to rotation"
@@ -1153,6 +1401,15 @@ msgstr "Site/klasör ekle"
 
 msgid "Add story list"
 msgstr "Haber listesi ekle"
+
+#, python-format
+msgid "Add the folder %(folder)s"
+msgstr "%(folder)s klasörünü ekle"
+
+#, python-format
+msgid "Add this %(count)s site"
+msgid_plural "Add these %(count)s sites"
+msgstr[0] "Bu %(count)s siteyi ekle"
 
 msgid "Add to Chrome"
 msgstr "Chrome'a ekle"
@@ -1260,6 +1517,9 @@ msgstr "Hepsi tamam!"
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "Tüm akışlar her 5-15 dakikada bir alınır"
 
+msgid "All moves"
+msgstr "Tüm taşımalar"
+
 #, python-format
 msgid "All patterns are case-insensitive by default. Use %(code)s for word boundaries to avoid partial matches."
 msgstr ""
@@ -1288,10 +1548,20 @@ msgstr "İzin Verilen Alan Adları"
 msgid "Alphabetical"
 msgstr "Alfabetik"
 
+msgid "Also add, rename, merge, nest and remove folders."
+msgstr "Ayrıca klasör ekleyin, adlarını değiştirin, birleştirin, iç içe yerleştirin ve kaldırın."
+
 #, python-format
 msgid "Also delete %(value_1)s existing archive from this domain"
 msgid_plural "Also delete %(value_1)s existing archives from this domain"
 msgstr[0] "Bu alan adındaki mevcut %(value_1)s arşivi de sil"
+
+#, python-format
+msgid "Also in %(folder)s"
+msgstr "%(folder)s klasöründe de"
+
+msgid "Also look for"
+msgstr "Şunları da ara"
 
 #, python-format
 msgid "Also published by %(value_1)s site"
@@ -1360,6 +1630,9 @@ msgstr "Android bildirimleri için Premium Archive gerekir"
 msgid "Animals"
 msgstr "Hayvanlar"
 
+msgid "Another folder there already has this name."
+msgstr "Orada başka bir klasör zaten bu ada sahip."
+
 msgid "Any"
 msgstr "Herhangi bir tarih"
 
@@ -1372,6 +1645,9 @@ msgstr ""
 
 msgid "Any time"
 msgstr "Tüm zamanlar"
+
+msgid "Anything the AI should know"
+msgstr "Yapay zekânın bilmesi gereken bir şey var mı?"
 
 msgid "Appearance"
 msgstr "Görünüm"
@@ -1392,11 +1668,25 @@ msgid "Applied %(succeeded)s of %(count)s merge (%(stories)s)"
 msgid_plural "Applied %(succeeded)s of %(count)s merges (%(stories)s)"
 msgstr[0] "%(succeeded)s / %(count)s birleştirme uygulandı (%(stories)s)"
 
+#, python-format
+msgid "Applied on %(date)s."
+msgstr "%(date)s tarihinde uygulandı."
+
 msgid "Applies to"
 msgstr "Şunlar için geçerli"
 
 msgid "Apply"
 msgstr "Uygula"
+
+#, python-format
+msgid "Apply %(count)s change"
+msgid_plural "Apply %(count)s changes"
+msgstr[0] "%(count)s değişikliği uygula"
+
+#, python-format
+msgid "Apply %(count)s change?"
+msgid_plural "Apply %(count)s changes?"
+msgstr[0] "%(count)s değişiklik uygulansın mı?"
 
 msgid "Apply All Merges"
 msgstr "Tüm birleştirmeleri uygula"
@@ -1404,11 +1694,29 @@ msgstr "Tüm birleştirmeleri uygula"
 msgid "Apply Split"
 msgstr "Bölmeyi uygula"
 
+msgid "Apply changes"
+msgstr "Değişiklikleri uygula"
+
 msgid "Apply training across a folder"
 msgstr "Eğitimi bir klasörde uygula"
 
 msgid "Apply training globally"
 msgstr "Eğitimi tüm sitelere uygula"
+
+msgid "Applying changes needs Premium Archive."
+msgstr "Değişiklikleri uygulamak için Premium Archive gerekir."
+
+msgid "Applying changes needs Premium Archive. Your decisions are saved and will be here after you upgrade."
+msgstr ""
+"Değişiklikleri uygulamak için Premium Archive gerekir. Kararlarınız kaydedildi; yükselttikten sonra burada "
+"olacak."
+
+#, python-format
+msgid "Applying it on %(date)s stopped partway, so some of your folders may have changed."
+msgstr "%(date)s tarihinde uygulama işlemi yarıda kaldı; bu nedenle bazı klasörleriniz değişmiş olabilir."
+
+msgid "Applying it stopped partway, so some of your folders may have changed."
+msgstr "Uygulama yarıda durdu; bu nedenle bazı klasörleriniz değişmiş olabilir."
 
 msgid "Applying..."
 msgstr "Uygulanıyor..."
@@ -1433,6 +1741,11 @@ msgstr "Uygulamalar ücretsiz mi?"
 
 msgid "Are the apps open source?"
 msgstr "Uygulamalar açık kaynaklı mı?"
+
+#, python-format
+msgid "Arriving %(count)s"
+msgid_plural "Arriving %(count)s"
+msgstr[0] "Gelen %(count)s"
 
 msgid "Arrow keys"
 msgstr "Ok tuşları"
@@ -1465,6 +1778,9 @@ msgstr ""
 
 msgid "Ask AI questions about stories"
 msgstr "Haberler hakkında yapay zekâya soru sor"
+
+msgid "Ask AI to revise"
+msgstr "Düzeltme yapması için Yapay zekâya sor"
 
 msgid "Ask AI with a choice of models"
 msgstr "Model seçerek yapay zekâya sorun"
@@ -1598,6 +1914,9 @@ msgstr "Sınıflandırıcı eğitimine dön"
 msgid "Back to feeds"
 msgstr "Akışlara dön"
 
+msgid "Back to review"
+msgstr "İncelemeye dön"
+
 msgid "Back to stories"
 msgstr "Haberlere dön"
 
@@ -1686,6 +2005,9 @@ msgstr "Yeni bilim kurgu ve fantastik kitapları hakkında incelemeler"
 msgid "Bookmarklet"
 msgstr "Yer imi uygulaması"
 
+msgid "Both"
+msgstr "İkisi de"
+
 msgid "Bottom"
 msgstr "Alt"
 
@@ -1770,6 +2092,9 @@ msgstr "Madde işaretleri"
 
 msgid "Buttons"
 msgstr "Düğmeler"
+
+msgid "By folder"
+msgstr "Klasöre göre"
 
 #, python-format
 msgid "CATEGORIES WITH 10+ STORIES (%(value_1)s)"
@@ -1895,8 +2220,14 @@ msgstr "Yukarıdan beğendiklerinizi seçin..."
 msgid "Check your email..."
 msgstr "E-postanızı kontrol edin..."
 
+msgid "Checking for dead sites"
+msgstr "Artık güncellenmeyen siteler kontrol ediliyor"
+
 msgid "Checking recent pages..."
 msgstr "Son sayfalar kontrol ediliyor..."
+
+msgid "Checking your folder locks and latest proposal..."
+msgstr "Klasör kilitleriniz ve en son teklifiniz kontrol ediliyor..."
 
 msgid "Chinese"
 msgstr "Çince"
@@ -1914,8 +2245,15 @@ msgstr[0] "%(count)s sitenizi seçin"
 msgid "Choose Your sites"
 msgstr "Sitelerinizi seçin"
 
+#, python-format
+msgid "Choose a folder for %(site)s"
+msgstr "%(site)s için bir klasör seçin"
+
 msgid "Choose a story pattern"
 msgstr "Bir haber kalıbı seçin"
+
+msgid "Choose another folder"
+msgstr "Başka bir klasör seçin"
 
 msgid "Choose another language"
 msgstr "Başka bir dil seçin"
@@ -1925,6 +2263,15 @@ msgstr "Kategorileri seçin"
 
 msgid "Choose how many days back"
 msgstr "Kaç gün geriye gidileceğini seçin"
+
+msgid "Choose how many new sites to look for, then try again."
+msgstr "Aranacak yeni site sayısını seçin ve yeniden deneyin."
+
+msgid "Choose how many sites a folder can hold, then try again."
+msgstr "Bir klasörün kaç site içerebileceğini seçin ve tekrar deneyin."
+
+msgid "Choose how much to change, then try again."
+msgstr "Ne kadar değişiklik istediğinizi seçin, ardından yeniden deneyin."
 
 msgid "Choose model"
 msgstr "Model seç"
@@ -1955,6 +2302,12 @@ msgstr "Tercih ettiğiniz yapay zekâ modelini seçin: Claude, GPT, Gemini veya 
 
 msgid "Choose your sites"
 msgstr "Sitelerinizi seçin"
+
+msgid "Choosing folder icons"
+msgstr "Klasör simgelerini seçme"
+
+msgid "Choosing sites for each folder"
+msgstr "Her klasör için site seçme"
 
 msgid "Classifier filter scope"
 msgstr "Sınıflandırıcı filtresinin kapsamı"
@@ -2203,6 +2556,17 @@ msgstr "Metni kopyala"
 msgid "Copy URL"
 msgstr "URL'yi kopyala"
 
+#, python-format
+msgid "Copy from %(folder)s"
+msgstr "%(folder)s konumundan kopyala"
+
+#, python-format
+msgid "Copy offered to %(folder)s"
+msgstr "Kopyası %(folder)s klasörüne önerildi"
+
+msgid "Copy undecided"
+msgstr "Kopyalama kararı verilmedi"
+
 msgid "Copy your client secret now. You will only see it once."
 msgstr "İstemci gizli anahtarınızı şimdi kopyalayın. Bu anahtarı yalnızca bir kez görebilirsiniz."
 
@@ -2223,6 +2587,9 @@ msgstr "SSS yüklenemedi. Lütfen tekrar deneyin."
 
 msgid "Could not load your applications. Try refreshing."
 msgstr "Uygulamalarınız yüklenemedi. Sayfayı yenilemeyi deneyin."
+
+msgid "Couldn't load Reorganize with AI."
+msgstr "Yapay zekâyla Yeniden düzenle yüklenemedi."
 
 msgid "Couldn't load audio for this story."
 msgstr "Bu haberin sesi yüklenemedi."
@@ -2383,8 +2750,20 @@ msgstr "Gün"
 msgid "Days of unreads"
 msgstr "Okunmamışların gün sayısı"
 
+msgid "Dead sites"
+msgstr "Çalışmayan siteler"
+
+msgid "Dead sites it muted are unmuted."
+msgstr "Sessize alınan çalışmayan sitelerin sesi açılır."
+
+msgid "Dead sites that stopped publishing or keep failing"
+msgstr "Yayın yapmayı bırakan veya sürekli hata veren çalışmayan siteler"
+
 msgid "December"
 msgstr "Aralık"
+
+msgid "Decline all copies"
+msgstr "Tüm kopyaları reddet"
 
 msgid "Deep reads the community gave real time to"
 msgstr "Topluluğun zaman ayırdığı kapsamlı okumalar"
@@ -2552,6 +2931,9 @@ msgstr "Kapat"
 msgid "Do I get a unique email address?"
 msgstr "Bana özel bir e-posta adresi veriliyor mu?"
 
+msgid "Do not put it here"
+msgstr "Buraya koymayın"
+
 msgid "Do the apps work offline?"
 msgstr "Uygulamalar çevrimdışı çalışıyor mu?"
 
@@ -2582,6 +2964,9 @@ msgstr "Önizlemeyi gösterme, yalnızca haber başlığını göster"
 
 msgid "Don't show a thumbnail"
 msgstr "Küçük resim gösterme"
+
+msgid "Don't split folders for their size"
+msgstr "Klasörleri boyutlarına göre bölme"
 
 msgid "Done"
 msgstr "Bitti"
@@ -2651,6 +3036,9 @@ msgid "Each sender becomes its own feed, so you can train away the newsletters t
 msgstr ""
 "Her gönderen ayrı bir akış olur; böylece gelen kutunuzu gereğinden fazla dolduran bültenleri eğitimle "
 "ayıklayabilirsiniz."
+
+msgid "Each site starts with a suggested choice."
+msgstr "Her site için varsayılan bir seçim önerilir."
 
 msgid "Each tag gets its own RSS feed for sharing or piping into other tools"
 msgstr "Her etiketin paylaşmak veya diğer araçlara aktarmak için kendine ait bir RSS akışı vardır"
@@ -2834,6 +3222,11 @@ msgstr ""
 "Kaydedilen her haber etiketinin kendine ait bir RSS akışı vardır; IFTTT veya Zapier'e aktarmak için "
 "idealdir."
 
+msgid "Every site is in a folder you left out. Open a folder so the AI has sites to look at."
+msgstr ""
+"Tüm siteler, kapsam dışında bıraktığınız bir klasörde. Yapay zekânın inceleyebileceği siteler olması için "
+"bir klasör açın."
+
 msgid "Every story archived and searchable forever"
 msgstr "Her haber sonsuza dek arşivlenir ve aranabilir"
 
@@ -2854,6 +3247,9 @@ msgstr "Herkes"
 
 msgid "Everyone"
 msgstr "Herkes"
+
+msgid "Everything"
+msgstr "Tümü"
 
 msgid "Everything NewsBlur can do, and how to try it"
 msgstr "NewsBlur'ın yapabildikleri ve nasıl deneyebileceğiniz"
@@ -3004,6 +3400,16 @@ msgstr "Sorgu gönderilemedi"
 msgid "Failed to subscribe"
 msgstr "Abone olunamadı"
 
+msgctxt "the name of a group of sites whose feeds fail to load"
+msgid "Failing to fetch"
+msgstr "Yüklenemeyenler"
+
+#, python-format
+msgctxt "a short heading: the name of a group of sites whose feeds fail to load, then how many there are"
+msgid "Failing to fetch %(count)s"
+msgid_plural "Failing to fetch %(count)s"
+msgstr[0] "Yüklenemeyen %(count)s"
+
 msgid "Fashion"
 msgstr "Moda"
 
@@ -3104,6 +3510,9 @@ msgstr "Akışlarınız alınıyor"
 msgid "Fetching..."
 msgstr "Getiriliyor..."
 
+msgid "File sites into the folders you already have."
+msgstr "Siteleri mevcut klasörlerinize yerleştirin."
+
 msgid "Files"
 msgstr "Dosyalar"
 
@@ -3112,6 +3521,9 @@ msgstr "Dolu Simgeler"
 
 msgid "Film photography with notes on cameras and film stocks"
 msgstr "Fotoğraf makineleri ve film türleri hakkında notlarla analog fotoğrafçılık"
+
+msgid "Filter"
+msgstr "Filtrele"
 
 msgid "Filter by date range"
 msgstr "Tarih aralığına göre filtrele"
@@ -3161,6 +3573,10 @@ msgstr "Filtreler %(context)s içinde haber bulamadı."
 msgid "Filters found no stories in this view."
 msgstr "Bu görünümde filtrelerle eşleşen haber yok."
 
+msgctxt "a view of the review that shows every folder and site as they will be after applying"
+msgid "Final preview"
+msgstr "Son önizleme"
+
 msgid "Finance"
 msgstr "Finans"
 
@@ -3187,6 +3603,9 @@ msgstr "Akışları açıklayarak bulun"
 
 msgid "Find your unique NewsBlur email address in the Email Newsletters dialog"
 msgstr "Benzersiz NewsBlur e-posta adresinizi E-posta Bültenleri iletişim kutusunda bulun"
+
+msgid "Finding sites to add"
+msgstr "Eklenecek siteler bulunuyor"
 
 msgid "Fine-tune voice"
 msgstr "Sesi ince ayarlayın"
@@ -3243,14 +3662,24 @@ msgstr "Klasör Ayarları"
 msgid "Folder settings"
 msgstr "Klasör ayarları"
 
+msgctxt "the slider for how many sites a folder can hold before the AI splits it"
+msgid "Folder size"
+msgstr "Klasör boyutu"
+
 msgid "Folder unread counts"
 msgstr "Klasörlerin okunmamış haber sayıları"
 
 msgid "Folders"
 msgstr "Klasörler"
 
+msgid "Folders after"
+msgstr "Sonraki klasörler"
+
 msgid "Folders only"
 msgstr "Yalnızca klasörler"
+
+msgid "Folders updated"
+msgstr "Klasörler güncellendi"
 
 msgid "Folders, feeds, and story titles"
 msgstr "Klasörler, akışlar ve haber başlıkları"
@@ -3433,6 +3862,10 @@ msgctxt "date range"
 msgid "From"
 msgstr "Başlangıç"
 
+#, python-format
+msgid "From %(folder)s"
+msgstr "%(folder)s kaynağından"
+
 msgid "From infrequent sites"
 msgstr "Seyrek güncellenen sitelerden"
 
@@ -3525,6 +3958,11 @@ msgstr "Başlayın"
 msgid "Get Started with Archive"
 msgstr "Arşivi Kullanmaya Başlayın"
 
+#, python-format
+msgid "Get a proposed set of folders for your %(count)s site, then approve or reject each change."
+msgid_plural "Get a proposed set of folders for your %(count)s sites, then approve or reject each change."
+msgstr[0] "%(count)s siteniz için önerilen klasör düzenini alın, ardından her değişikliği onaylayın veya reddedin."
+
 msgid "Get a summary of your top stories, delivered on your schedule."
 msgstr "Öne çıkan haberlerinizin özetini, belirlediğiniz zamanda alın."
 
@@ -3603,6 +4041,10 @@ msgstr "Premium'a geç — yılda 36 $"
 #, python-format
 msgid "Go back to %(breadcrumb)s"
 msgstr "%(breadcrumb)s sayfasına geri dön"
+
+#, python-format
+msgid "Goes inside %(folder)s"
+msgstr "%(folder)s içine girer"
 
 msgid "Good Reads"
 msgstr "Okumaya Değer"
@@ -3709,6 +4151,9 @@ msgstr "Zaten abone olduğunuz siteleri gizle"
 msgid "Hide story changes"
 msgstr "Haber değişikliklerini gizle"
 
+msgid "Hide them"
+msgstr "Onları gizle"
+
 msgid "Highlight"
 msgstr "Vurgula"
 
@@ -3754,6 +4199,9 @@ msgstr "Kaç haber kaydedebilirim?"
 msgid "How much emotion"
 msgstr "Duygu yoğunluğu"
 
+msgid "How much to change"
+msgstr "Ne kadar değişiklik yapılsın"
+
 msgid "How often"
 msgstr "Ne sıklıkla"
 
@@ -3765,6 +4213,10 @@ msgstr "Takip Ettiklerim"
 
 msgid "IFTTT & Zapier"
 msgstr "IFTTT ve Zapier"
+
+msgctxt "a mark on a folder whose new icon the reader turned down, so it keeps no icon"
+msgid "Icon skipped"
+msgstr "Simge atlandı"
 
 msgid "Identify key people and relationships"
 msgstr "Önemli kişileri ve ilişkileri belirle"
@@ -3852,6 +4304,9 @@ msgstr "Yeni pencerede"
 msgid "In a pill"
 msgstr "Hap içinde"
 
+msgid "In both folders"
+msgstr "Her iki klasörde"
+
 msgid "In rotation"
 msgstr "Döngüde"
 
@@ -3864,6 +4319,10 @@ msgstr ""
 
 msgid "In this window"
 msgstr "Bu pencerede"
+
+msgctxt "a filter of the review: the sites that would end up in two folders"
+msgid "In two folders"
+msgstr "İki klasörde"
 
 msgid "Include read"
 msgstr "Okunanları dahil et"
@@ -3895,6 +4354,10 @@ msgstr "Seyrek haber eşiği (aylık)"
 msgid "Inline list"
 msgstr "Satır içi liste"
 
+#, python-format
+msgid "Inside %(folder)s"
+msgstr "%(folder)s içinde"
+
 msgid "Insta-fetch stories"
 msgstr "Haberleri anında getir"
 
@@ -3921,6 +4384,10 @@ msgid "Interactions"
 msgstr "Etkileşimler"
 
 #, python-format
+msgid "Into %(folder)s, then removed"
+msgstr "Önce %(folder)s klasörüne taşındı, sonra kaldırıldı"
+
+#, python-format
 msgid "Invalid regex: %(error)s"
 msgstr "Geçersiz regex: %(error)s"
 
@@ -3941,6 +4408,26 @@ msgstr "Bu RSS'den farklı mı?"
 
 msgid "Is training free?"
 msgstr "Eğitim ücretsiz mi?"
+
+msgid "It has never had a story."
+msgstr "Hiç haber yayınlamadı."
+
+msgid "It involves a folder you locked."
+msgstr "Kilitli bir klasörünüzü içeriyor."
+
+msgid "It needs a new folder you rejected."
+msgstr "Reddettiğiniz yeni bir klasör gerekiyor."
+
+msgid "It would have put a folder inside itself."
+msgstr "Bir klasörü kendi içine koymuş olurdu."
+
+#, python-format
+msgid "It's been more than %(count)s day, so this reorganization can no longer be undone."
+msgid_plural "It's been more than %(count)s days, so this reorganization can no longer be undone."
+msgstr[0] "%(count)s günden fazla zaman geçtiğinden bu yeniden düzenleme artık geri alınamaz."
+
+msgid "Its folder is locked to keep its sites."
+msgstr "Sitelerini korumak için klasörü kilitli."
 
 msgid "January"
 msgstr "Ocak"
@@ -3978,14 +4465,26 @@ msgstr "Yalnızca başlıklar, en az yorumla"
 msgid "Just the headlines, no commentary"
 msgstr "Yalnızca başlıklar, yorum yok"
 
+msgid "Keep"
+msgstr "Tut"
+
+msgid "Keep all here"
+msgstr "Buradakilerin tümünü tut"
+
 msgid "Keep classifiers running"
 msgstr "Sınıflandırıcıları çalışır durumda tut"
 
 msgid "Keep fades, without movement."
 msgstr "Solma geçişlerini koru, hareketi kaldır."
 
+msgid "Keep it here"
+msgstr "Burada tut"
+
 msgid "Keep others unread"
 msgstr "Diğerlerini okunmamış bırak"
+
+msgid "Keep personal blogs together. Split Tech into smaller folders."
+msgstr "Kişisel blogları bir arada tutun. Teknoloji klasörünü daha küçük klasörlere ayırın."
 
 msgid "Keep read status"
 msgstr "Okunma durumunu koru"
@@ -3996,11 +4495,23 @@ msgstr "Okurken sağ taraftaki düğmeleri görünür tut"
 msgid "Keep stories separate"
 msgstr "Haberleri ayrı tut"
 
+msgid "Keep the new folders"
+msgstr "Yeni klasörleri koru"
+
+msgid "Keep the photo blogs together. Split News by country."
+msgstr "Fotoğraf bloglarını bir arada tutun. Haberleri ülkeye göre ayırın."
+
 msgid "Keep unread counts out of the window title"
 msgstr "Okunmamış sayılarını pencere başlığında gösterme"
 
 msgid "Keep up-to-date with NewsBlur"
 msgstr "NewsBlur ile güncel kalın"
+
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down muting this "
+"dead site, so it stays as it is"
+msgid "Kept"
+msgstr "Tutuldu"
 
 msgid "Keyboard"
 msgstr "Klavye"
@@ -4070,8 +4581,19 @@ msgstr "Düzen"
 msgid "Leave unread"
 msgstr "Okunmamış bırak"
 
+#, python-format
+msgid "Leaving %(count)s"
+msgid_plural "Leaving %(count)s"
+msgstr[0] "Ayrılan %(count)s"
+
 msgid "Left"
 msgstr "Sol"
+
+msgid "Left out. Nothing in this folder changes."
+msgstr "Dışarıda bırakıldı. Bu klasörde hiçbir şey değişmez."
+
+msgid "Let NewsBlur organize your sites"
+msgstr "Sitelerinizi NewsBlur düzenlesin"
 
 msgid "Let's Get Started "
 msgstr "Hadi başlayalım "
@@ -4197,8 +4719,21 @@ msgstr "Konum"
 msgid "Lock"
 msgstr "Kilitle"
 
+msgid "Lock the folders the AI should leave alone"
+msgstr "Yapay zekânın dokunmaması gereken klasörleri kilitle"
+
+msgid "Lock this folder"
+msgstr "Bu klasörü kilitle"
+
 msgid "Locked"
 msgstr "Kilitli"
+
+msgctxt "the state of a folder, an adjective on its lock toggle button"
+msgid "Locked"
+msgstr "Kilitli"
+
+msgid "Locked with parent"
+msgstr "Üst klasörle birlikte kilitlendi"
 
 msgid "Log In or Sign Up"
 msgstr "Giriş Yap veya Kaydol"
@@ -4230,6 +4765,9 @@ msgstr "MCP sunucusuna erişmek için Premium Archive veya Premium Pro gerekir."
 msgid "Magazine"
 msgstr "Dergi"
 
+msgid "Making your change"
+msgstr "Değişikliğiniz yapılıyor"
+
 msgid "Manage Categories"
 msgstr "Kategorileri yönet"
 
@@ -4242,12 +4780,19 @@ msgstr "Eğitimi yönet"
 msgid "Manage email settings"
 msgstr "E-posta ayarlarını yönet"
 
+msgid "Manually Organize"
+msgstr "Elle düzenle"
+
 #, python-format
 msgid "Manually by hitting %(first_key)s or %(second_key)s"
 msgstr "%(first_key)s veya %(second_key)s tuşuna basarak elle"
 
 msgid "Manually or by clicking in the story"
 msgstr "Elle veya habere tıklayarak"
+
+msgctxt "how many new sites to suggest for each folder: the most"
+msgid "Many"
+msgstr "Çok"
 
 msgid ""
 "Many feeds only include a summary. Text view extracts the full story from the original website and displays"
@@ -4412,6 +4957,10 @@ msgid "Merge %(count)s category into:"
 msgid_plural "Merge %(count)s categories into:"
 msgstr[0] "%(count)s kategoriyi şununla birleştir:"
 
+#, python-format
+msgid "Merge %(folder)s into %(into)s"
+msgstr "%(folder)s klasörünü %(into)s klasörüyle birleştir"
+
 msgid "Merge into:"
 msgstr "Şununla birleştir:"
 
@@ -4489,6 +5038,15 @@ msgid_plural "Move %(count)s sites"
 msgstr[0] "%(count)s siteyi taşı"
 
 #, python-format
+msgid "Move %(site)s to %(folder)s"
+msgstr "%(site)s klasörünü %(folder)s klasörüne taşı"
+
+#, python-format
+msgid "Move this %(count)s site"
+msgid_plural "Move these %(count)s sites"
+msgstr[0] "Bu %(count)s siteyi taşı"
+
+#, python-format
 msgid "Move to %(folder)s"
 msgstr "%(folder)s konumuna taşı"
 
@@ -4501,6 +5059,10 @@ msgstr "Taşındı"
 msgid "Moved!"
 msgstr "Taşındı!"
 
+#, python-format
+msgid "Moves with %(folder)s as it merges."
+msgstr "Birleştirilirken %(folder)s ile birlikte taşınır."
+
 msgid "Moving..."
 msgstr "Taşınıyor..."
 
@@ -4511,6 +5073,10 @@ msgstr "Sessize al"
 msgid "Mute %(count)s site"
 msgid_plural "Mute %(count)s sites"
 msgstr[0] "%(count)s siteyi sessize al"
+
+#, python-format
+msgid "Mute %(site)s"
+msgstr "%(site)s sessize al"
 
 msgid "Mute Sites"
 msgstr "Siteleri sessize al"
@@ -4602,6 +5168,9 @@ msgstr ""
 msgid "Need at least 2 categories to merge"
 msgstr "Birleştirmek için en az 2 kategori gerekli"
 
+msgid "Nest"
+msgstr "İç içe yerleştir"
+
 msgid "Nested"
 msgstr "İç içe"
 
@@ -4647,6 +5216,10 @@ msgstr "Yeni klasör adı..."
 #, python-format
 msgid "New folder under %(folder)s..."
 msgstr "%(folder)s altında yeni klasör..."
+
+msgctxt "a mark on a folder that has no icon, which the AI gives one"
+msgid "New icon"
+msgstr "Yeni simge"
 
 msgid "New password"
 msgstr "Yeni şifre"
@@ -4776,6 +5349,9 @@ msgstr "Kullanılabilir kategori yok. Yapılandırıldıklarında kategoriler bu
 msgid "No categories with 10+ stories available for splitting."
 msgstr "Bölmek için 10 veya daha fazla haberi olan kategori yok."
 
+msgid "No changes"
+msgstr "Değişiklik yok"
+
 msgid "No channels found matching your filter."
 msgstr "Filtrenizle eşleşen kanal bulunamadı."
 
@@ -4787,6 +5363,9 @@ msgstr "Bağlı hesap yok"
 
 msgid "No content"
 msgstr "İçerik yok"
+
+msgid "No copy"
+msgstr "Kopyalanmıyor"
 
 msgid "No feeds found"
 msgstr "Akış bulunamadı"
@@ -4815,6 +5394,13 @@ msgstr "Henüz öğe eklenmedi."
 
 msgid "No limit"
 msgstr "Sınır yok"
+
+#, python-format
+msgctxt ""
+"a mark on a site in the preview of the folders after applying, whose extra copy in the named folder is "
+"taken away"
+msgid "No longer in %(folder)s"
+msgstr "Artık %(folder)s içinde değil"
 
 msgid "No match"
 msgstr "Eşleşme yok"
@@ -4849,6 +5435,16 @@ msgstr "Birleştirme önerisi yok. Kategoriler benzerlik açısından analiz edi
 
 msgid "No merges to apply"
 msgstr "Uygulanacak birleştirme yok"
+
+msgctxt "the name of a group of sites that have stopped publishing"
+msgid "No new stories"
+msgstr "Yeni haber yayımlamayanlar"
+
+#, python-format
+msgctxt "a short heading: the name of a group of sites that have stopped publishing, then how many there are"
+msgid "No new stories %(count)s"
+msgid_plural "No new stories %(count)s"
+msgstr[0] "Yeni haber yok %(count)s"
 
 msgid "No newsletters found matching your filter."
 msgstr "Filtrenizle eşleşen bülten bulunamadı."
@@ -4916,6 +5512,10 @@ msgstr[0] "İlgili haberler için %(count)s sitenizden henüz hiçbir haber dizi
 msgid "No stories published last month"
 msgstr "Geçen ay haber yayımlanmadı"
 
+#, python-format
+msgid "No stories since %(month)s."
+msgstr "%(month)s tarihinden beri haber yok."
+
 msgid "No stories to delete"
 msgstr "Silinecek haber yok"
 
@@ -4948,6 +5548,15 @@ msgstr "Önerilecek kimse kalmadı. Harika iş!"
 
 msgid "None"
 msgstr "Hiçbiri"
+
+msgctxt "how many new sites to suggest for each folder: none at all"
+msgid "None"
+msgstr "Hiç"
+
+#, python-format
+msgctxt "under the folder size slider: no folder holds more sites than the size, a number of sites"
+msgid "None of your folders is over %(size)s now."
+msgstr "Klasörlerinizin hiçbiri şu anda %(size)s sınırını aşmıyor."
 
 msgid "Not active"
 msgstr "Etkin değil"
@@ -4982,8 +5591,26 @@ msgstr "En çok okunanlar değil; en iyi karşılananlar ve büyük siteler yeri
 msgid "Nothing"
 msgstr "Hiçbir şey"
 
+msgid "Nothing changed."
+msgstr "Hiçbir şey değişmedi."
+
+msgid "Nothing changes."
+msgstr "Hiçbir şey değişmiyor."
+
+msgid "Nothing goes into this folder, so it won't be made."
+msgstr "Bu klasöre hiçbir şey eklenmiyor, bu yüzden klasör oluşturulmayacak."
+
 msgid "Nothing happens without your permission."
 msgstr "İzniniz olmadan hiçbir şey olmaz."
+
+msgid "Nothing is left in this folder after the other changes."
+msgstr "Diğer değişikliklerden sonra bu klasörde hiçbir şey kalmıyor."
+
+msgid "Nothing leaves this folder."
+msgstr "Bu klasörden hiçbir şey ayrılmıyor."
+
+msgid "Nothing matches this filter."
+msgstr "Bu filtreyle eşleşen bir şey yok."
 
 msgid "Nothing recorded."
 msgstr "Kaydedilen bir şey yok."
@@ -5046,6 +5673,11 @@ msgstr "Kapalı"
 msgid "Offer them in an \"N new stories\" pill"
 msgstr "Bunları “N yeni haber” rozetiyle göster"
 
+#, python-format
+msgid "Offered elsewhere as a copy %(count)s"
+msgid_plural "Offered elsewhere as copies %(count)s"
+msgstr[0] "Başka klasörlere kopya olarak önerilen %(count)s"
+
 msgid "Official NewsBlur Android App"
 msgstr "Resmî NewsBlur Android uygulaması"
 
@@ -5099,8 +5731,14 @@ msgstr ""
 msgid "On reload"
 msgstr "Yeniden yüklemede"
 
+msgid "Once you propose again, your last reorganization can no longer be undone."
+msgstr "Yeniden öneride bulunduğunuzda son düzenlemeniz artık geri alınamaz."
+
 msgid "One command with Docker"
 msgstr "Docker ile tek komut"
+
+msgid "One of the proposed changes"
+msgstr "Önerilen değişikliklerden biri"
 
 msgid "One sentence"
 msgstr "Tek cümle"
@@ -5672,8 +6310,27 @@ msgstr "Profil Ayrıntıları"
 msgid "Profile picture"
 msgstr "Profil resmi"
 
+msgid "Progress"
+msgstr "İlerleme"
+
 msgid "Prompt"
 msgstr "İstem"
+
+msgid "Propose a new set of folders. Locked folders still stay."
+msgstr "Yeni bir klasör düzeni önerin. Kilitli klasörler yerinde kalır."
+
+msgid "Propose changes"
+msgstr "Değişiklik öner"
+
+msgctxt "a mark in the list of folders a site can be sent to: the folder the AI proposed for it"
+msgid "Proposed"
+msgstr "Önerilen"
+
+msgid "Proposing again replaces the proposal you are reviewing."
+msgstr "Yeniden öneride bulunursanız incelemekte olduğunuz önerinin yerini alır."
+
+msgid "Proposing..."
+msgstr "Öneri hazırlanıyor..."
 
 msgid "Protected:"
 msgstr "Korunan:"
@@ -5692,6 +6349,13 @@ msgstr "Push Aboneliğinin Bitişi"
 
 msgid "Push expires"
 msgstr "Push aboneliğinin bitişi"
+
+#, python-format
+msgid "Put %(folder)s inside %(parent)s"
+msgstr "%(folder)s öğesini %(parent)s içine koy"
+
+msgid "Putting the proposal together"
+msgstr "Öneri hazırlanıyor"
 
 msgid "Questions"
 msgstr "Sorular"
@@ -5812,6 +6476,11 @@ msgstr "Akışlarınızı okuyun: okunmamış haberler, klasörler, arama ve eti
 msgid "Reading"
 msgstr "Okuma"
 
+#, python-format
+msgid "Reading %(count)s site"
+msgid_plural "Reading %(count)s sites"
+msgstr[0] "%(count)s site okunuyor"
+
 msgid "Reading article..."
 msgstr "Makale okunuyor..."
 
@@ -5919,6 +6588,16 @@ msgstr "Regex"
 msgid "Regex requires %(tier_link)s"
 msgstr "Regex için %(tier_link)s gerekir"
 
+msgid "Reject"
+msgstr "Reddet"
+
+msgid "Reject all"
+msgstr "Tümünü reddet"
+
+msgctxt "a filter of the review: the changes the reader turned down"
+msgid "Rejected"
+msgstr "Reddedildi"
+
 msgid "Related"
 msgstr "İlgili"
 
@@ -5953,6 +6632,10 @@ msgstr "Sıradan çıkar"
 msgid "Remove from history"
 msgstr "Geçmişten kaldır"
 
+#, python-format
+msgid "Remove the folder %(folder)s"
+msgstr "%(folder)s klasörünü kaldır"
+
 msgid "Remove this list"
 msgstr "Bu listeyi kaldır"
 
@@ -5984,6 +6667,10 @@ msgstr "Bu klasörü yeniden adlandır"
 msgid "Rename this site"
 msgstr "Bu sitenin adını değiştir"
 
+#, python-format
+msgid "Rename “%(old)s” to “%(new)s”"
+msgstr "“%(old)s” adını “%(new)s” olarak değiştir"
+
 msgid "Renamed"
 msgstr "Yeniden adlandırıldı"
 
@@ -5994,6 +6681,15 @@ msgstr[0] "Kategori \"%(category)s\" olarak yeniden adlandırıldı (%(count)s h
 
 msgid "Renaming..."
 msgstr "Yeniden adlandırılıyor..."
+
+msgid "Reorganize"
+msgstr "Yeniden düzenle"
+
+msgid "Reorganize again"
+msgstr "Yeniden düzenle"
+
+msgid "Reorganize with AI"
+msgstr "Yapay zekâyla yeniden düzenle"
 
 msgid "Request timed out"
 msgstr "İstek zaman aşımına uğradı"
@@ -6062,8 +6758,21 @@ msgstr "Yeniden dene"
 msgid "Retry fetching and parsing"
 msgstr "Getirmeyi ve ayrıştırmayı yeniden dene"
 
+msgid "Review"
+msgstr "Gözden geçir"
+
 msgid "Reviews of new iOS apps with lots of screenshots"
 msgstr "Ekran görüntüleriyle dolu yeni iOS uygulamalarının incelemeleri"
+
+msgid "Revise proposal"
+msgstr "Öneriyi düzenle"
+
+#, python-format
+msgid "Revised as you asked: “%(request)s”"
+msgstr "İstediğiniz gibi düzenlendi: “%(request)s”"
+
+msgid "Revising..."
+msgstr "Gözden geçiriliyor..."
 
 msgid "Rewinding..."
 msgstr "Geri sarılıyor..."
@@ -6225,6 +6934,9 @@ msgstr ""
 
 msgid "Saving..."
 msgstr "Kaydediliyor..."
+
+msgid "Say what the AI should change, then try again."
+msgstr "Yapay zekânın neyi değiştirmesi gerektiğini yazıp yeniden deneyin."
 
 msgid "Schedule when your briefing is generated"
 msgstr "Özetinizin ne zaman oluşturulacağını planlayın"
@@ -6399,6 +7111,9 @@ msgstr "Güvenlik"
 msgid "See %(feature)s"
 msgstr "%(feature)s öğesine bakın"
 
+msgid "See a proposal"
+msgstr "Bir öneriye göz atın"
+
 msgid "See all shortcuts"
 msgstr "Tüm kısayolları gör"
 
@@ -6472,6 +7187,17 @@ msgstr "Bu haberi gönder"
 msgid "Sending…"
 msgstr "Gönderiliyor…"
 
+#, python-format
+msgid ""
+"Sends the names, addresses and recent headlines of %(count)s site to the AI model. Nothing changes until "
+"you approve it."
+msgid_plural ""
+"Sends the names, addresses and recent headlines of %(count)s sites to the AI model. Nothing changes until "
+"you approve it."
+msgstr[0] ""
+"%(count)s sitenin adları, adresleri ve son başlıkları yapay zekâ modeline gönderilir. Siz onaylayana kadar "
+"hiçbir şey değişmez."
+
 msgid "Separate"
 msgstr "Ayrı"
 
@@ -6487,6 +7213,9 @@ msgstr "Sunucu hatası: %(status)s"
 
 msgid "Set a monthly limit, or turn usage billing off any time."
 msgstr "Aylık bir sınır belirleyin veya kullanıma dayalı faturalandırmayı istediğiniz zaman kapatın."
+
+msgid "Set up"
+msgstr "Kur"
 
 msgid "Set up newsletters"
 msgstr "Bültenleri ayarla"
@@ -6656,6 +7385,13 @@ msgstr "NewsBlur açıldığında kontrol panelini göster"
 msgid "Show the entire story, even if really, really long"
 msgstr "Çok, çok uzun olsa bile haberin tamamını göster"
 
+msgid "Show them"
+msgstr "Onları göster"
+
+#, python-format
+msgid "Show this move in %(folder)s"
+msgstr "Bu taşımayı %(folder)s içinde göster"
+
 msgid "Show tooltips"
 msgstr "Araç ipuçlarını göster"
 
@@ -6735,8 +7471,17 @@ msgstr "Siteler"
 msgid "Sites and folders"
 msgstr "Siteler ve klasörler"
 
+msgid "Sites it unsubscribed you from are not brought back."
+msgstr "Aboneliğinizi iptal ettiği siteler geri eklenmez."
+
 msgid "Sites updated up to 5x more often"
 msgstr "Siteler 5 kata kadar daha sık güncellenir"
+
+msgid "Sites you've subscribed to since then stay."
+msgstr "O zamandan beri abone olduğunuz siteler kalır."
+
+msgid "Sketching folders"
+msgstr "Klasörler tasarlanıyor"
 
 msgid "Skip Back"
 msgstr "Geri atla"
@@ -6744,8 +7489,25 @@ msgstr "Geri atla"
 msgid "Skip Forward"
 msgstr "İleri atla"
 
+#, python-format
+msgid "Skip this %(count)s site"
+msgid_plural "Skip these %(count)s sites"
+msgstr[0] "Bu %(count)s siteyi atla"
+
+msgid "Skip this icon"
+msgstr "Bu simgeyi atla"
+
+msgid "Skip this site"
+msgstr "Bu siteyi atla"
+
 msgid "Skip this step "
 msgstr "Bu adımı atla "
+
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down this suggested"
+" site, so it is not added"
+msgid "Skipped"
+msgstr "Atlandı"
 
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "Abone sayısı en hızlı artan küçük yayın akışları"
@@ -6774,8 +7536,18 @@ msgstr "Sosyal Bağlantılar"
 msgid "Social features"
 msgstr "Sosyal özellikler"
 
+msgctxt "how many new sites to suggest for each folder: a middling number"
+msgid "Some"
+msgstr "Orta"
+
+msgid "Something went wrong while making the proposal. Please try again."
+msgstr "Öneri oluşturulurken bir hata oluştu. Lütfen yeniden deneyin."
+
 msgid "Something went wrong while searching."
 msgstr "Arama sırasında bir sorun oluştu."
+
+msgid "Something went wrong. Please try again."
+msgstr "Bir sorun oluştu. Lütfen yeniden deneyin."
 
 #, python-format
 msgid "Sorry, nobody matches \"%(value_1)s\"."
@@ -6824,6 +7596,9 @@ msgstr "Haber Akışını, akış seçenekleri menüsünden eskiden yeniye veya 
 msgid "Sort, filter, and display options"
 msgstr "Sıralama, filtre ve görüntüleme seçenekleri"
 
+msgid "Sorting sites into folders"
+msgstr "Siteler klasörlere ayrılıyor"
+
 msgid "Source feeds"
 msgstr "Kaynak akışlar"
 
@@ -6865,6 +7640,11 @@ msgstr[0] "Bölme tamamlandı: %(count)s haber yeniden kategorilendirildi"
 msgid "Split failed to apply"
 msgstr "Bölme uygulanamadı"
 
+#, python-format
+msgid "Split folders over %(count)s site"
+msgid_plural "Split folders over %(count)s sites"
+msgstr[0] "%(count)s siteyi aşan klasörleri böl"
+
 msgid "Split functionality coming soon"
 msgstr "Bölme işlevi yakında geliyor"
 
@@ -6904,6 +7684,9 @@ msgstr "Yıldızlar"
 msgid "Start Training Site by Site"
 msgstr "Site Site Eğitmeye Başla"
 
+msgid "Start fresh"
+msgstr "Sıfırdan başla"
+
 msgid "Starting analysis..."
 msgstr "Analiz başlatılıyor..."
 
@@ -6934,11 +7717,28 @@ msgstr "İstatistikler"
 msgid "Status"
 msgstr "Durum"
 
+msgid "Stay"
+msgstr "Kal"
+
 msgid "Stay on the same feed/folder"
 msgstr "Aynı akışta/klasörde kal"
 
 msgid "Stay put"
 msgstr "Olduğu yerde kalsın"
+
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down its move, so "
+"it stays in this folder"
+msgid "Staying"
+msgstr "Yerinde kalıyor"
+
+#, python-format
+msgid "Stays, because %(count)s site stays in it."
+msgid_plural "Stays, because %(count)s sites stay in it."
+msgstr[0] "%(count)s site bu klasörde kaldığı için burada kalıyor."
+
+msgid "Stays, because a folder inside it stays."
+msgstr "İçindeki bir klasör kalacağı için kalır."
 
 msgid "Steadier or more varied"
 msgstr "Daha dengeli veya daha çeşitli"
@@ -7196,6 +7996,11 @@ msgstr "Subreddit'lere RSS akışı olarak abone olun."
 msgid "Subscribed"
 msgstr "Abone olundu"
 
+#, python-format
+msgid "Subscribed to %(count)s new site"
+msgid_plural "Subscribed to %(count)s new sites"
+msgstr[0] "%(count)s yeni siteye abone olundu"
+
 msgid "Subscribed with errors"
 msgstr "Hatalarla abone olundu"
 
@@ -7214,8 +8019,28 @@ msgstr "Abone olunuyor..."
 msgid "Subscription tiers"
 msgstr "Abonelik paketleri"
 
+msgid "Suggest new sites"
+msgstr "Yeni siteler öner"
+
+msgctxt "a filter of the review: the new sites suggested for the reader's folders"
+msgid "Suggested"
+msgstr "Önerilen"
+
+msgctxt "a mark on a site the AI suggested adding, in the preview of the folders after applying"
+msgid "Suggested"
+msgstr "Önerilen"
+
+#, python-format
+msgctxt "a short heading over the new sites suggested for a folder, then how many there are"
+msgid "Suggested %(count)s"
+msgid_plural "Suggested %(count)s"
+msgstr[0] "%(count)s öneri"
+
 msgid "Suggested questions"
 msgstr "Önerilen sorular"
+
+msgid "Suggested sites"
+msgstr "Önerilen siteler"
 
 msgid "Summarize"
 msgstr "Özetle"
@@ -7373,11 +8198,34 @@ msgstr "Teşekkürler! %(bold_start)sPremium Pro hesabınız%(bold_end)s var."
 msgid "That change could not be saved"
 msgstr "Bu değişiklik kaydedilemedi"
 
+msgid "That didn't change the proposal. Try saying it another way."
+msgstr "Bu, öneriyi değiştirmedi. Başka bir şekilde ifade etmeyi deneyin."
+
 msgid "That search could not be loaded."
 msgstr "Bu arama yüklenemedi."
 
 msgid "That search is no longer in your history."
 msgstr "Bu arama artık geçmişinizde yok."
+
+#, python-format
+msgid "The %(count)s dead site it unsubscribed you from is not brought back."
+msgid_plural "The %(count)s dead sites it unsubscribed you from are not brought back."
+msgstr[0] "Aboneliği iptal edilen %(count)s çalışmayan site geri getirilmez."
+
+msgid "The AI couldn't finish a proposal for your sites. Please try again."
+msgstr "Yapay zekâ siteleriniz için bir öneri hazırlayamadı. Lütfen yeniden deneyin."
+
+msgid "The AI found nothing to change."
+msgstr "Yapay zekâ değiştirilecek bir şey bulamadı."
+
+msgid "The AI had trouble answering. Please try again."
+msgstr "Yapay zekâ yanıt verirken sorun yaşadı. Lütfen yeniden deneyin."
+
+msgid "The AI isn't available right now. Please try again later."
+msgstr "Yapay zekâ şu anda kullanılamıyor. Lütfen daha sonra yeniden deneyin."
+
+msgid "The AI leaves this folder and its sites alone."
+msgstr "Yapay zekâ bu klasöre ve sitelerine dokunmaz."
 
 msgid "The AI service took too long to respond. Please try again."
 msgstr "Yapay zekâ hizmetinin yanıt vermesi çok uzun sürdü. Lütfen tekrar deneyin."
@@ -7416,6 +8264,12 @@ msgstr "NewsBlur Blogu"
 
 msgid "The audio stream was interrupted."
 msgstr "Ses akışı kesintiye uğradı."
+
+msgid "The changes couldn't be applied. Please try again."
+msgstr "Değişiklikler uygulanamadı. Lütfen yeniden deneyin."
+
+msgid "The folder still had sites or folders in it, so it stayed."
+msgstr "Klasörde hâlâ siteler veya klasörler vardı, bu yüzden yerinde kaldı."
 
 #, python-format
 msgid "The full %(icon)s Text view is a %(link_start)spremium feature%(link_end)s."
@@ -7469,11 +8323,23 @@ msgstr "Orijinal sayfa yayıncı tarafından devre dışı bırakıldı."
 msgid "The page HTML is fetched and parsed to extract content structure."
 msgstr "Sayfanın HTML'i içerik yapısını çıkarmak için alınıp ayrıştırılır."
 
+msgid "The proposal described it in a way that couldn't be applied."
+msgstr "Öneride, uygulanamayacak bir şekilde açıklanmış."
+
+msgid "The proposal took too long and was stopped. Please try again."
+msgstr "Öneri çok uzun sürdüğü için durduruldu. Lütfen yeniden deneyin."
+
+msgid "The reorganization couldn't be undone. Please try again."
+msgstr "Yeniden düzenleme geri alınamadı. Lütfen yeniden deneyin."
+
 msgid "The search could not be started."
 msgstr "Arama başlatılamadı."
 
 msgid "The site itself, as you would see it in a browser"
 msgstr "Tarayıcıda göreceğiniz hâliyle sitenin kendisi"
+
+msgid "The site was no longer where the proposal expected it."
+msgstr "Site artık önerinin beklediği yerde değil."
 
 msgid "The story on its own page on the site"
 msgstr "Haberin sitedeki kendi sayfası"
@@ -7543,6 +8409,13 @@ msgstr "Fotoğrafınız yüklenirken bir sorun oluştu."
 msgid "There was an error trying to logout, ouch."
 msgstr "Çıkış yapmaya çalışırken bir hata oluştu, tüh."
 
+msgid ""
+"There was nothing for the AI to organize. Open more of your folders, or choose Reorganize so it can add "
+"folders."
+msgstr ""
+"Yapay zekânın düzenleyebileceği hiçbir şey yoktu. Daha fazla klasörünüzü açın veya klasör ekleyebilmesi "
+"için Yeniden düzenle’yi seçin."
+
 msgid "There's no limit. Save as many stories as you want and they're kept forever."
 msgstr "Sınır yok. İstediğiniz kadar haber kaydedin; sonsuza kadar saklanırlar."
 
@@ -7558,6 +8431,13 @@ msgid ""
 msgstr ""
 "Bu alan adları varsayılan olarak engellenir (arama motorları, sosyal medya vb.). Engeli kaldırmak için "
 "bunları yukarıdaki \"İzin Verilen Alan Adları\" bölümüne ekleyin."
+
+msgid ""
+"These sites are set to stay in their old folder and are also offered to a new one. Pick where each should "
+"live."
+msgstr ""
+"Bu siteler eski klasörlerinde kalacak şekilde ayarlandı ve yeni bir klasöre de önerildi. Her birinin hangi "
+"klasörde yer alacağını seçin."
 
 msgid "They redeem it."
 msgstr "Alıcı bağlantıyı kullanır."
@@ -7579,6 +8459,12 @@ msgstr "Bu hafta"
 
 msgid "This Year"
 msgstr "Bu Yıl"
+
+msgid "This change couldn't be made."
+msgstr "Bu değişiklik yapılamadı."
+
+msgid "This change doesn't fit with your other choices."
+msgstr "Bu değişiklik diğer seçimlerinizle uyuşmuyor."
 
 msgid ""
 "This example requests read access. Generate a fresh state value for each sign-in and verify it when the "
@@ -7611,12 +8497,36 @@ msgid "This month's %(count)s credit is used."
 msgid_plural "This month's %(count)s credits are used."
 msgstr[0] "Bu ayın %(count)s kredisi kullanıldı."
 
+msgid "This proposal can't be changed right now."
+msgstr "Bu öneri şu anda değiştirilemiyor."
+
+msgid "This proposal couldn't be found."
+msgstr "Bu öneri bulunamadı."
+
+msgid "This proposal has already been applied."
+msgstr "Bu öneri zaten uygulandı."
+
+msgid "This proposal isn't ready to apply."
+msgstr "Bu öneri uygulanmaya hazır değil."
+
+msgid "This proposal was replaced by a newer one."
+msgstr "Bu önerinin yerini daha yeni bir öneri aldı."
+
 #, python-format
 msgid "This read stories list is a %(link_start)spremium feature%(link_end)s."
 msgstr "Okunmuş haberler listesi bir %(link_start)sPremium özelliktir%(link_end)s."
 
 msgid "This removes the tag from all saved stories. Stories will remain saved without this tag."
 msgstr "Bu işlem etiketi kaydedilmiş tüm haberlerden kaldırır. Haberler etiketsiz olarak kaydedilmeye devam eder."
+
+msgid "This reorganization can no longer be undone."
+msgstr "Bu yeniden düzenleme artık geri alınamaz."
+
+msgid "This reorganization didn't finish"
+msgstr "Bu yeniden düzenleme tamamlanmadı"
+
+msgid "This reorganization isn't applied, so there's nothing to undo."
+msgstr "Bu yeniden düzenleme uygulanmadı; bu nedenle geri alınacak bir şey yok."
 
 msgid "This site"
 msgstr "Bu site"
@@ -7672,6 +8582,9 @@ msgstr "Beğendiğiniz yazarları, etiketleri veya başlık anahtar kelimelerini
 
 msgid "Thursday"
 msgstr "Perşembe"
+
+msgid "Tidy"
+msgstr "Düzenle"
 
 msgid "Tier"
 msgstr "Paket"
@@ -7737,6 +8650,14 @@ msgctxt "date range"
 msgid "To"
 msgstr "Bitiş"
 
+#, python-format
+msgid "To %(folder)s"
+msgstr "%(folder)s hedefine"
+
+msgctxt "a filter of the review: the changes still waiting for a decision"
+msgid "To decide"
+msgstr "Karar bekliyor"
+
 msgid ""
 "To read your email newsletters in NewsBlur, forward your newsletters to your custom email address shown "
 "above."
@@ -7787,6 +8708,9 @@ msgid "Top Domains"
 msgstr "En Popüler Alan Adları"
 
 msgid "Top Level"
+msgstr "En üst düzey"
+
+msgid "Top level"
 msgstr "En üst düzey"
 
 msgid "Top stories"
@@ -7893,6 +8817,12 @@ msgstr "Sal"
 msgid "Tuesday"
 msgstr "Salı"
 
+msgctxt ""
+"a button on a site in the preview of the folders after applying: turns down the change that brings or marks"
+" it"
+msgid "Turn down this change"
+msgstr "Bu değişikliği reddet"
+
 msgid "Turn off automatic briefing generation"
 msgstr "Otomatik özet oluşturmayı kapat"
 
@@ -7961,6 +8891,21 @@ msgstr "Kategorize edilmemiş"
 #, python-format
 msgid "Understood as: %(description)s"
 msgstr "Şöyle anlaşıldı: %(description)s"
+
+msgid "Undo"
+msgstr "Geri al"
+
+msgid "Undo puts your folders back as they were before it started."
+msgstr "Geri al, klasörlerinizi işlem başlamadan önceki hâline getirir."
+
+msgid "Undo this reorganization"
+msgstr "Bu yeniden düzenlemeyi geri al"
+
+msgid "Undo this reorganization?"
+msgstr "Bu düzenleme geri alınsın mı?"
+
+msgid "Undoing..."
+msgstr "Geri alınıyor..."
 
 msgid "Unfavorited"
 msgstr "Favorilerden çıkarıldı"
@@ -8033,6 +8978,29 @@ msgstr "Bu haberi kaydedilenlerden kaldır"
 
 msgid "Unshared"
 msgstr "Paylaşım kaldırıldı"
+
+msgid "Unsubscribe"
+msgstr "Abonelikten çık"
+
+#, python-format
+msgid "Unsubscribe from %(site)s"
+msgstr "%(site)s aboneliğinden çık"
+
+#, python-format
+msgid "Unsubscribed from %(count)s dead site"
+msgid_plural "Unsubscribed from %(count)s dead sites"
+msgstr[0] "%(count)s çalışmayan sitenin aboneliğinden çıkıldı"
+
+#, python-format
+msgid ""
+"Unsubscribing from %(count)s dead site can't be undone. Undo puts your folders back, but doesn't subscribe "
+"you again."
+msgid_plural ""
+"Unsubscribing from %(count)s dead sites can't be undone. Undo puts your folders back, but doesn't subscribe"
+" you again."
+msgstr[0] ""
+"%(count)s çalışmayan site için abonelikten çıkma işlemi geri alınamaz. Geri alma klasörlerinizi eski hâline"
+" getirir ancak sizi yeniden abone yapmaz."
 
 msgid "Untitled"
 msgstr "Başlıksız"
@@ -8563,6 +9531,9 @@ msgstr "Dün, %(time)s"
 msgid "You"
 msgstr "Siz"
 
+msgid "You already follow this site."
+msgstr "Bu siteyi zaten takip ediyorsunuz."
+
 msgid "You already have a search running. Wait for it to finish first."
 msgstr "Zaten devam eden bir aramanız var. Önce tamamlanmasını bekleyin."
 
@@ -8622,9 +9593,21 @@ msgstr ""
 "genel olarak uygulayabilirsiniz."
 
 #, python-format
+msgid "You can undo this until %(date)s."
+msgstr "%(date)s tarihine kadar bu işlemi geri alabilirsiniz."
+
+#, python-format
 msgid "You follow %(count)s site. Premium makes all of them better."
 msgid_plural "You follow %(count)s sites. Premium makes all of them better."
 msgstr[0] "%(count)s siteyi takip ediyorsunuz. Premium hepsini daha iyi hale getirir."
+
+#, python-format
+msgid "You get %(count)s proposal a month. Applying one needs Premium Archive."
+msgid_plural "You get %(count)s proposals a month. Applying one needs Premium Archive."
+msgstr[0] "Ayda %(count)s öneri hakkınız var. Bir öneriyi uygulamak için Premium Archive gerekir."
+
+msgid "You get one proposal a month. Applying one needs Premium Archive."
+msgstr "Ayda bir öneri alabilirsiniz. Bir öneriyi uygulamak için Premium Archive gerekir."
 
 #, python-format
 msgid "You have a %(bold_start)sfree account%(bold_end)s."
@@ -8672,6 +9655,16 @@ msgstr "Bir haberi paylaşmak için giriş yapmalısınız."
 msgid "You only pay for credits past your plan's."
 msgstr "Yalnızca planınızdaki kredi sınırını aşan krediler için ödeme yaparsınız."
 
+#, python-format
+msgid "You subscribe to %(count)s new site"
+msgid_plural "You subscribe to %(count)s new sites"
+msgstr[0] "%(count)s yeni siteye abone oluyorsunuz"
+
+#, python-format
+msgid "You unsubscribe from %(count)s dead site"
+msgid_plural "You unsubscribe from %(count)s dead sites"
+msgstr[0] "%(count)s çalışmayan sitenin aboneliğinden çıkacaksınız"
+
 msgid "You will be emailed within a minute or three."
 msgstr "Bir iki dakika içinde e-postayla bilgilendirileceksiniz."
 
@@ -8701,6 +9694,36 @@ msgstr "Başlamaya hazırsınız! NewsBlur'ı beğeneceğinizi umuyoruz."
 #, python-format
 msgid "You've been gifted %(value_1)s of %(value_2)s!"
 msgstr "Size %(value_1)s süreyle %(value_2)s hediye edildi!"
+
+msgid "You've had this month's proposal."
+msgstr "Bu ayın önerisini zaten aldınız."
+
+#, python-format
+msgid "You've had this month's proposal. The next one is available on %(date)s."
+msgstr "Bu ayki öneri hakkınızı kullandınız. Bir sonraki öneri %(date)s tarihinde kullanılabilir."
+
+#, python-format
+msgid "You've made %(count)s proposal in the last day."
+msgid_plural "You've made %(count)s proposals in the last day."
+msgstr[0] "Son bir günde %(count)s öneri oluşturdunuz."
+
+#, python-format
+msgid "You've made %(count)s proposal in the last day. The next one is available on %(date)s."
+msgid_plural "You've made %(count)s proposals in the last day. The next one is available on %(date)s."
+msgstr[0] "Son 24 saat içinde %(count)s öneri oluşturdunuz. Bir sonraki öneri %(date)s tarihinde kullanılabilir."
+
+#, python-format
+msgid "You've made %(count)s revision in the last day."
+msgid_plural "You've made %(count)s revisions in the last day."
+msgstr[0] "Son bir günde %(count)s düzenleme yaptınız."
+
+#, python-format
+msgid "You've made %(count)s revision in the last day. The next one is available on %(date)s."
+msgid_plural "You've made %(count)s revisions in the last day. The next one is available on %(date)s."
+msgstr[0] "Son 24 saat içinde %(count)s düzenleme yaptınız. Bir sonraki düzenleme %(date)s tarihinde kullanılabilir."
+
+msgid "You've reached today's limit on proposals."
+msgstr "Bugünkü öneri sınırına ulaştınız."
 
 #, python-format
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."
@@ -8754,6 +9777,10 @@ msgstr "Hesabınızda etkin bir Premium Pro olana kadar uygulamalarınız durakl
 msgid "Your archived stories remain accessible, but new stories follow the standard retention policy."
 msgstr "Arşivlediğiniz haberlere erişmeye devam edebilirsiniz; yeni haberler standart saklama politikasına tabidir."
 
+msgctxt "a mark on a site the reader sent to a folder of their own choosing instead of the one the AI proposed"
+msgid "Your choice"
+msgstr "Seçiminiz"
+
 #, python-format
 msgid "Your chosen voice isn't available right now, so %(voice)s is reading this story."
 msgstr "Seçtiğiniz ses şu anda kullanılamıyor; bu nedenle bu haberi %(voice)s okuyor."
@@ -8761,14 +9788,41 @@ msgstr "Seçtiğiniz ses şu anda kullanılamıyor; bu nedenle bu haberi %(voice
 msgid "Your cookie has expired — Please login again"
 msgstr "Çerezinizin süresi doldu — Lütfen yeniden giriş yapın"
 
+#, python-format
+msgid "Your current folders are saved first, so this can be undone for %(count)s day."
+msgid_plural "Your current folders are saved first, so this can be undone for %(count)s days."
+msgstr[0] "Önce mevcut klasörleriniz kaydedilir; böylece bu işlem %(count)s gün boyunca geri alınabilir."
+
+msgid "Your decisions"
+msgstr "Kararlarınız"
+
 msgid "Your email"
 msgstr "E-posta adresiniz"
 
 msgid "Your filters may be hiding sites — open Options to widen them."
 msgstr "Filtreleriniz bazı siteleri gizliyor olabilir — kapsamı genişletmek için Seçenekler'i açın."
 
+msgid "Your folders are back to how they were before the reorganization."
+msgstr "Klasörleriniz, yeniden düzenleme öncesindeki hâline döndü."
+
+msgid "Your folders go back to how they were before this reorganization."
+msgstr "Klasörleriniz bu düzenlemeden önceki hâline dönecek."
+
 msgid "Your inbox stays clean"
 msgstr "Gelen kutunuz düzenli kalsın"
+
+#, python-format
+msgctxt ""
+"under the folder size slider when folders have no size limit; the folder is its name, then how many sites "
+"are in it"
+msgid "Your largest folder is %(folder)s."
+msgstr "En büyük klasörünüz: %(folder)s."
+
+msgid "Your last choice couldn't be saved, so this shows the choices that are saved. Please try again."
+msgstr "Son seçiminiz kaydedilemedi; burada kayıtlı seçimleriniz gösteriliyor. Lütfen yeniden deneyin."
+
+msgid "Your locked folders couldn't be saved. Please try again."
+msgstr "Kilitli klasörleriniz kaydedilemedi. Lütfen yeniden deneyin."
 
 msgid "Your name"
 msgstr "Adınız"
@@ -8780,6 +9834,14 @@ msgstr "Doğal dil sınıflandırıcılarınız %(date)s tarihine kadar duraklat
 #, python-format
 msgid "Your natural language classifiers reached your %(limit)s monthly limit and are paused until %(date)s."
 msgstr "Doğal dil sınıflandırıcılarınız %(limit)s aylık sınırınıza ulaştı ve %(date)s tarihine kadar duraklatıldı."
+
+msgid "Your plan has no room for more sites, so these won't be added."
+msgstr "Planınızda daha fazla site için yer yok, bu nedenle bunlar eklenmeyecek."
+
+#, python-format
+msgid "Your plan has room for %(count)s more site."
+msgid_plural "Your plan has room for %(count)s more sites."
+msgstr[0] "Planınızda %(count)s site daha için yer var."
 
 msgid "Your premium account is paid until:"
 msgstr "Premium hesabınız şu tarihe kadar ödenmiştir:"
@@ -8802,8 +9864,17 @@ msgstr "Aboneliğinizin ücreti orantılı olarak hesaplanacaktır"
 msgid "Your subscription will no longer automatically renew."
 msgstr "Aboneliğiniz artık otomatik olarak yenilenmeyecek."
 
+msgid "a folder"
+msgstr "bir klasör"
+
+msgid "a site you no longer follow"
+msgstr "Artık takip etmediğiniz bir site"
+
 msgid "and auto-follow them"
 msgstr "ve otomatik olarak takip edin"
+
+msgid "approved"
+msgstr "onaylandı"
 
 msgid "artificial intelligence"
 msgstr "yapay zekâ"
@@ -8986,6 +10057,9 @@ msgstr "kuantum bilişim"
 msgid "recipient@example.com"
 msgstr "recipient@example.com"
 
+msgid "rejected"
+msgstr "reddedildi"
+
 msgid "remote work"
 msgstr "uzaktan çalışma"
 
@@ -9028,6 +10102,9 @@ msgstr "tedarik zinciri"
 msgid "this list"
 msgstr "bu liste"
 
+msgid "to decide"
+msgstr "karar bekliyor"
+
 msgid "trade policy"
 msgstr "ticaret politikası"
 
@@ -9051,6 +10128,14 @@ msgstr "eski bilgisayar teknolojileri"
 
 msgid "web standards"
 msgstr "web standartları"
+
+#, python-format
+msgid "“%(old)s” becomes “%(new)s”"
+msgstr "“%(old)s”, “%(new)s” olur"
+
+#, python-format
+msgid "−%(count)s"
+msgstr "−%(count)s"
 
 #, python-format
 msgid "✓ %(count)s of %(total)s image matches this classifier"

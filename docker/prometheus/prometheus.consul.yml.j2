@@ -201,6 +201,17 @@ scrape_configs:
       relabel_configs:
         - target_label: instance
           replacement: '{{ monitor_server }}:443'
+    # Reorganize with AI usage (apps/monitor/views/newsblur_reorganize.py). Every number covers the
+    # last 24 hours or 30 days, so a slow scrape loses nothing.
+    - job_name: 'reorganize'
+      scrape_interval: 5m
+      static_configs:
+        - targets: ['{{ monitor_server }}']
+      metrics_path: /monitor/reorganize
+      scheme: https
+      relabel_configs:
+        - target_label: instance
+          replacement: '{{ monitor_server }}:443'
     - job_name: 'domain_fetch'
       static_configs:
         - targets: ['{{ monitor_server }}']

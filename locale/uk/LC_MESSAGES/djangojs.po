@@ -158,6 +158,13 @@ msgstr[1] "%(badge)s на строк до %(count)s днів"
 msgstr[2] "%(badge)s на строк до %(count)s днів"
 
 #, python-format
+msgid "%(before)s → %(count)s site"
+msgid_plural "%(before)s → %(count)s sites"
+msgstr[0] "%(before)s → %(count)s сайт"
+msgstr[1] "%(before)s → %(count)s сайти"
+msgstr[2] "%(before)s → %(count)s сайтів"
+
+#, python-format
 msgid "%(category)s topics"
 msgstr "Теми: %(category)s"
 
@@ -171,6 +178,13 @@ msgid_plural "%(count)s bytes"
 msgstr[0] "%(count)s байт"
 msgstr[1] "%(count)s байти"
 msgstr[2] "%(count)s байтів"
+
+#, python-format
+msgid "%(count)s change couldn't be made."
+msgid_plural "%(count)s changes couldn't be made."
+msgstr[0] "Не вдалося виконати %(count)s зміну."
+msgstr[1] "Не вдалося виконати %(count)s зміни."
+msgstr[2] "Не вдалося виконати %(count)s змін."
 
 #, python-format
 msgid "%(count)s channel"
@@ -222,11 +236,39 @@ msgstr[1] "%(count)s дні тому"
 msgstr[2] "%(count)s днів тому"
 
 #, python-format
+msgid "%(count)s dead site is muted"
+msgid_plural "%(count)s dead sites are muted"
+msgstr[0] "%(count)s неактивний сайт буде вимкнено"
+msgstr[1] "%(count)s неактивні сайти буде вимкнено"
+msgstr[2] "%(count)s неактивних сайтів буде вимкнено"
+
+#, python-format
+msgid "%(count)s dead site muted"
+msgid_plural "%(count)s dead sites muted"
+msgstr[0] "%(count)s неактивний сайт вимкнено"
+msgstr[1] "%(count)s неактивні сайти вимкнено"
+msgstr[2] "%(count)s неактивних сайтів вимкнено"
+
+#, python-format
 msgid "%(count)s dislike"
 msgid_plural "%(count)s dislikes"
 msgstr[0] "%(count)s дизлайк"
 msgstr[1] "%(count)s дизлайки"
 msgstr[2] "%(count)s дизлайків"
+
+#, python-format
+msgid "%(count)s empty folder is removed"
+msgid_plural "%(count)s empty folders are removed"
+msgstr[0] "%(count)s порожню папку буде видалено"
+msgstr[1] "%(count)s порожні папки буде видалено"
+msgstr[2] "%(count)s порожніх папок буде видалено"
+
+#, python-format
+msgid "%(count)s empty folder removed"
+msgid_plural "%(count)s empty folders removed"
+msgstr[0] "%(count)s порожню папку видалено"
+msgstr[1] "%(count)s порожні папки видалено"
+msgstr[2] "%(count)s порожніх папок видалено"
 
 #, python-format
 msgid "%(count)s episode"
@@ -248,6 +290,86 @@ msgid_plural "%(count)s feeds so far"
 msgstr[0] "Поки що %(count)s стрічка"
 msgstr[1] "Поки що %(count)s стрічки"
 msgstr[2] "Поки що %(count)s стрічок"
+
+#, python-format
+msgid "%(count)s flagged"
+msgid_plural "%(count)s flagged"
+msgstr[0] "%(count)s позначено"
+msgstr[1] "%(count)s позначено"
+msgstr[2] "%(count)s позначено"
+
+#, python-format
+msgid "%(count)s folder added"
+msgid_plural "%(count)s folders added"
+msgstr[0] "%(count)s папку додано"
+msgstr[1] "%(count)s папки додано"
+msgstr[2] "%(count)s папок додано"
+
+#, python-format
+msgid "%(count)s folder gets a new icon"
+msgid_plural "%(count)s folders get a new icon"
+msgstr[0] "%(count)s папка отримає нову піктограму"
+msgstr[1] "%(count)s папки отримають нову піктограму"
+msgstr[2] "%(count)s папок отримають нову піктограму"
+
+#, python-format
+msgid "%(count)s folder got a new icon"
+msgid_plural "%(count)s folders got a new icon"
+msgstr[0] "%(count)s папка отримала нову піктограму"
+msgstr[1] "%(count)s папки отримали нову піктограму"
+msgstr[2] "%(count)s папок отримали нову піктограму"
+
+#, python-format
+msgid "%(count)s folder is added"
+msgid_plural "%(count)s folders are added"
+msgstr[0] "%(count)s папку буде додано"
+msgstr[1] "%(count)s папки буде додано"
+msgstr[2] "%(count)s папок буде додано"
+
+#, python-format
+msgid "%(count)s folder is merged into another"
+msgid_plural "%(count)s folders are merged into others"
+msgstr[0] "%(count)s папку буде об’єднано з іншою"
+msgstr[1] "%(count)s папки буде об’єднано з іншими"
+msgstr[2] "%(count)s папок буде об’єднано з іншими"
+
+#, python-format
+msgctxt ""
+"under the folder size slider: how many folders hold more sites than the size, a number of sites, before "
+"their names"
+msgid "%(count)s folder is over %(size)s now:"
+msgid_plural "%(count)s folders are over %(size)s now:"
+msgstr[0] "Тепер %(count)s папка перевищує %(size)s:"
+msgstr[1] "Тепер %(count)s папки перевищують %(size)s:"
+msgstr[2] "Тепер %(count)s папок перевищують %(size)s:"
+
+#, python-format
+msgid "%(count)s folder is renamed"
+msgid_plural "%(count)s folders are renamed"
+msgstr[0] "%(count)s папку буде перейменовано"
+msgstr[1] "%(count)s папки буде перейменовано"
+msgstr[2] "%(count)s папок буде перейменовано"
+
+#, python-format
+msgid "%(count)s folder merged into another"
+msgid_plural "%(count)s folders merged into others"
+msgstr[0] "%(count)s папку об’єднано з іншою"
+msgstr[1] "%(count)s папки об’єднано з іншими"
+msgstr[2] "%(count)s папок об’єднано з іншими"
+
+#, python-format
+msgid "%(count)s folder moves inside another"
+msgid_plural "%(count)s folders move inside others"
+msgstr[0] "%(count)s папка переміститься всередину іншої"
+msgstr[1] "%(count)s папки перемістяться всередину інших"
+msgstr[2] "%(count)s папок перемістяться всередину інших"
+
+#, python-format
+msgid "%(count)s folder renamed or moved"
+msgid_plural "%(count)s folders renamed or moved"
+msgstr[0] "%(count)s папку перейменовано або переміщено"
+msgstr[1] "%(count)s папки перейменовано або переміщено"
+msgstr[2] "%(count)s папок перейменовано або переміщено"
 
 #, python-format
 msgid "%(count)s follower"
@@ -327,6 +449,14 @@ msgstr[1] "%(count)s місяці"
 msgstr[2] "%(count)s місяців"
 
 #, python-format
+msgctxt "the last item of a list of folders, after the folders it names: how many more there are"
+msgid "%(count)s more"
+msgid_plural "%(count)s more"
+msgstr[0] "ще %(count)s"
+msgstr[1] "ще %(count)s"
+msgstr[2] "ще %(count)s"
+
+#, python-format
 msgid "%(count)s new story"
 msgid_plural "%(count)s new stories"
 msgstr[0] "%(count)s нова стаття"
@@ -355,11 +485,25 @@ msgstr[1] "%(count)s відкриття"
 msgstr[2] "%(count)s відкриттів"
 
 #, python-format
+msgid "%(count)s other site here is not part of any change."
+msgid_plural "%(count)s other sites here are not part of any change."
+msgstr[0] "Ще %(count)s сайт тут не є частиною жодної зміни."
+msgstr[1] "Ще %(count)s сайти тут не є частиною жодної зміни."
+msgstr[2] "Ще %(count)s сайтів тут не є частиною жодної зміни."
+
+#, python-format
 msgid "%(count)s page"
 msgid_plural "%(count)s pages"
 msgstr[0] "%(count)s сторінка"
 msgstr[1] "%(count)s сторінки"
 msgstr[2] "%(count)s сторінок"
+
+#, python-format
+msgid "%(count)s per folder"
+msgid_plural "%(count)s per folder"
+msgstr[0] "%(count)s на папку"
+msgstr[1] "%(count)s на папку"
+msgstr[2] "%(count)s на папку"
 
 #, python-format
 msgid "%(count)s podcast"
@@ -390,6 +534,48 @@ msgstr[1] "Вибрано %(count)s"
 msgstr[2] "Вибрано %(count)s"
 
 #, python-format
+msgctxt "how many suggested sites are currently chosen to be added, a short status shown before anything is applied"
+msgid "%(count)s set to add"
+msgid_plural "%(count)s set to add"
+msgstr[0] "%(count)s вибрано для додавання"
+msgstr[1] "%(count)s вибрано для додавання"
+msgstr[2] "%(count)s вибрано для додавання"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be kept, a short status shown before anything is applied"
+msgid "%(count)s set to keep"
+msgid_plural "%(count)s set to keep"
+msgstr[0] "%(count)s сайт позначено для збереження"
+msgstr[1] "%(count)s сайти позначено для збереження"
+msgstr[2] "%(count)s сайтів позначено для збереження"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be muted, a short status shown before anything is applied"
+msgid "%(count)s set to mute"
+msgid_plural "%(count)s set to mute"
+msgstr[0] "%(count)s сайт позначено для вимкнення"
+msgstr[1] "%(count)s сайти позначено для вимкнення"
+msgstr[2] "%(count)s сайтів позначено для вимкнення"
+
+#, python-format
+msgctxt ""
+"how many suggested sites are currently chosen to be left out, a short status shown before anything is "
+"applied"
+msgid "%(count)s set to skip"
+msgid_plural "%(count)s set to skip"
+msgstr[0] "%(count)s вибрано для пропуску"
+msgstr[1] "%(count)s вибрано для пропуску"
+msgstr[2] "%(count)s вибрано для пропуску"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be unsubscribed from, a short status shown before anything is applied"
+msgid "%(count)s set to unsubscribe"
+msgid_plural "%(count)s set to unsubscribe"
+msgstr[0] "%(count)s сайт позначено для відписки"
+msgstr[1] "%(count)s сайти позначено для відписки"
+msgstr[2] "%(count)s сайтів позначено для відписки"
+
+#, python-format
 msgid "%(count)s share"
 msgid_plural "%(count)s shares"
 msgstr[0] "%(count)s поширення"
@@ -411,11 +597,46 @@ msgstr[1] "%(count)s сайти"
 msgstr[2] "%(count)s сайтів"
 
 #, python-format
+msgid "%(count)s site added to a second folder"
+msgid_plural "%(count)s sites added to a second folder"
+msgstr[0] "%(count)s сайт додано до другої папки"
+msgstr[1] "%(count)s сайти додано до другої папки"
+msgstr[2] "%(count)s сайтів додано до другої папки"
+
+#, python-format
 msgid "%(count)s site available"
 msgid_plural "%(count)s sites available"
 msgstr[0] "Доступний %(count)s сайт"
 msgstr[1] "Доступні %(count)s сайти"
 msgstr[2] "Доступно %(count)s сайтів"
+
+#, python-format
+msgid "%(count)s site here, none part of any change."
+msgid_plural "%(count)s sites here, none part of any change."
+msgstr[0] "%(count)s сайт залишиться тут, жодна зміна його не стосується."
+msgstr[1] "%(count)s сайти залишаться тут, жодна зміна їх не стосується."
+msgstr[2] "%(count)s сайтів залишаться тут, жодна зміна їх не стосується."
+
+#, python-format
+msgid "%(count)s site is added to a second folder"
+msgid_plural "%(count)s sites are added to a second folder"
+msgstr[0] "%(count)s сайт буде додано до другої папки"
+msgstr[1] "%(count)s сайти буде додано до другої папки"
+msgstr[2] "%(count)s сайтів буде додано до другої папки"
+
+#, python-format
+msgid "%(count)s site moved to another folder"
+msgid_plural "%(count)s sites moved to another folder"
+msgstr[0] "%(count)s сайт переміщено до іншої папки"
+msgstr[1] "%(count)s сайти переміщено до іншої папки"
+msgstr[2] "%(count)s сайтів переміщено до іншої папки"
+
+#, python-format
+msgid "%(count)s site moves to another folder"
+msgid_plural "%(count)s sites move to another folder"
+msgstr[0] "%(count)s сайт переміститься до іншої папки"
+msgstr[1] "%(count)s сайти перемістяться до іншої папки"
+msgstr[2] "%(count)s сайтів перемістяться до іншої папки"
 
 #, python-format
 msgid "%(count)s site over limit"
@@ -425,11 +646,32 @@ msgstr[1] "%(count)s сайти понад ліміт"
 msgstr[2] "%(count)s сайтів понад ліміт"
 
 #, python-format
+msgid "%(count)s site still has no decision and stays as it is."
+msgid_plural "%(count)s sites still have no decision and stay as they are."
+msgstr[0] "Щодо %(count)s сайту рішення ще не прийнято — він залишиться без змін."
+msgstr[1] "Щодо %(count)s сайтів рішення ще не прийнято — вони залишаться без змін."
+msgstr[2] "Щодо %(count)s сайтів рішення ще не прийнято — вони залишаться без змін."
+
+#, python-format
+msgid "%(count)s still to decide. Anything left undecided stays as it is."
+msgid_plural "%(count)s still to decide. Anything left undecided stays as it is."
+msgstr[0] "Ще %(count)s потрібно вирішити. Усе, що залишиться невирішеним, буде без змін."
+msgstr[1] "Ще %(count)s потрібно вирішити. Усе, що залишиться невирішеним, буде без змін."
+msgstr[2] "Ще %(count)s потрібно вирішити. Усе, що залишиться невирішеним, буде без змін."
+
+#, python-format
 msgid "%(count)s story"
 msgid_plural "%(count)s stories"
 msgstr[0] "%(count)s стаття"
 msgstr[1] "%(count)s статті"
 msgstr[2] "%(count)s статей"
+
+#, python-format
+msgid "%(count)s story a month"
+msgid_plural "%(count)s stories a month"
+msgstr[0] "%(count)s стаття на місяць"
+msgstr[1] "%(count)s статті на місяць"
+msgstr[2] "%(count)s статей на місяць"
 
 #, python-format
 msgid "%(count)s story has been deleted."
@@ -490,6 +732,48 @@ msgstr[2] "%(count)s підписників"
 #, python-format
 msgid "%(count)s subscribers"
 msgstr "Підписників: %(count)s"
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because it can no longer be subscribed to."
+msgid_plural "%(count)s suggested sites weren't added because they can no longer be subscribed to."
+msgstr[0] "%(count)s запропонований сайт не додано, бо на нього більше не можна підписатися."
+msgstr[1] "%(count)s запропоновані сайти не додано, бо на них більше не можна підписатися."
+msgstr[2] "%(count)s запропонованих сайтів не додано, бо на них більше не можна підписатися."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because its folder is gone."
+msgid_plural "%(count)s suggested sites weren't added because their folders are gone."
+msgstr[0] "%(count)s рекомендований сайт не додано, оскільки його папки більше не існує."
+msgstr[1] "%(count)s рекомендовані сайти не додано, оскільки їхніх папок більше не існує."
+msgstr[2] "%(count)s рекомендованих сайтів не додано, оскільки їхніх папок більше не існує."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because its folder is locked."
+msgid_plural "%(count)s suggested sites weren't added because their folders are locked."
+msgstr[0] "%(count)s рекомендований сайт не додано, оскільки його папку заблоковано."
+msgstr[1] "%(count)s рекомендовані сайти не додано, оскільки їхні папки заблоковано."
+msgstr[2] "%(count)s рекомендованих сайтів не додано, оскільки їхні папки заблоковано."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because you already follow it."
+msgid_plural "%(count)s suggested sites weren't added because you already follow them."
+msgstr[0] "%(count)s рекомендований сайт не додано, оскільки ви вже стежите за ним."
+msgstr[1] "%(count)s рекомендовані сайти не додано, оскільки ви вже стежите за ними."
+msgstr[2] "%(count)s рекомендованих сайтів не додано, оскільки ви вже стежите за ними."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because your plan has no room for more sites."
+msgid_plural "%(count)s suggested sites weren't added because your plan has no room for more sites."
+msgstr[0] "%(count)s рекомендований сайт не додано, оскільки у вашому тарифному плані немає місця для нових сайтів."
+msgstr[1] "%(count)s рекомендовані сайти не додано, оскільки у вашому тарифному плані немає місця для нових сайтів."
+msgstr[2] "%(count)s рекомендованих сайтів не додано, оскільки у вашому тарифному плані немає місця для нових сайтів."
+
+#, python-format
+msgid "%(count)s suggested site will be left out."
+msgid_plural "%(count)s suggested sites will be left out."
+msgstr[0] "%(count)s рекомендований сайт не буде враховано."
+msgstr[1] "%(count)s рекомендовані сайти не буде враховано."
+msgstr[2] "%(count)s рекомендованих сайтів не буде враховано."
 
 #, python-format
 msgid "%(count)s video"
@@ -582,6 +866,11 @@ msgid "%(feed_title)s notifications are set up"
 msgstr "Сповіщення %(feed_title)s налаштовано"
 
 #, python-format
+msgctxt "a folder in a list: its name, then how many sites are directly in it"
+msgid "%(folder)s (%(count)s)"
+msgstr "%(folder)s (%(count)s)"
+
+#, python-format
 msgid "%(icon)s are stories you don't like"
 msgstr "%(icon)s — це статті, які вам не подобаються"
 
@@ -646,6 +935,13 @@ msgstr "Попередній перегляд %(seconds)s"
 #, python-format
 msgid "%(shortcut)s to send"
 msgstr "%(shortcut)s — надіслати"
+
+#, python-format
+msgctxt ""
+"what a screen reader says for the folder size slider: the size it is set to, then which folders are over "
+"that size now"
+msgid "%(size)s. %(folders)s"
+msgstr "%(size)s. %(folders)s"
 
 #, python-format
 msgid "%(slot)s — %(date)s"
@@ -1051,6 +1347,10 @@ msgstr[0] "+ ще %(value_1)s сайт"
 msgstr[1] "+ ще %(value_1)s сайти"
 msgstr[2] "+ ще %(value_1)s сайтів"
 
+#, python-format
+msgid "+%(count)s"
+msgstr "+%(count)s"
+
 msgid "/month"
 msgstr "/місяць"
 
@@ -1146,8 +1446,15 @@ msgstr ""
 "Один кредит — це приблизно одна стаття, оброблена текстовим класифікатором. Класифікатор зображень "
 "використовує приблизно 10 кредитів на статтю."
 
+msgctxt "how many new sites to suggest for each folder: the fewest"
+msgid "A few"
+msgstr "Кілька"
+
 msgid "A folder"
 msgstr "Папка"
+
+msgid "A folder it needs was renamed, moved or deleted after the proposal was made."
+msgstr "Потрібну папку перейменували, перемістили або видалили після створення пропозиції."
 
 msgid "A folder of feeds read as one stream"
 msgstr "Папка стрічок, які читаються як один потік"
@@ -1158,6 +1465,12 @@ msgstr "Добірка статей, якими поділилися читач�
 #, python-format
 msgid "A gift from %(value_1)s has been applied to your account."
 msgstr "Подарунок від %(value_1)s застосовано до вашого облікового запису."
+
+msgid "A later reorganization was applied, so this one can no longer be undone."
+msgstr "Було застосовано пізнішу реорганізацію, тому скасувати цю вже не можна."
+
+msgid "A proposal is already being made."
+msgstr "Пропозицію вже готують."
 
 msgid "A second pass uses your hint to find the right pattern on the page."
 msgstr "На другому проході підказка допоможе знайти потрібний шаблон на сторінці."
@@ -1196,6 +1509,12 @@ msgstr "Модель ШІ"
 msgid "AI finds the stories"
 msgstr "ШІ знаходить статті"
 
+msgid "AI is looking through your sites"
+msgstr "ШІ переглядає ваші сайти"
+
+msgid "AI is revising the proposal"
+msgstr "ШІ змінює пропозицію"
+
 msgid "AI-curated summary of your top stories"
 msgstr "Добірка найважливіших статей за допомогою ШІ"
 
@@ -1219,6 +1538,9 @@ msgstr "Авжеж. Відкрийте тренер і видаліть будь
 msgctxt "voice filter"
 msgid "Accent"
 msgstr "Акцент"
+
+msgid "Accept all"
+msgstr "Прийняти всі"
 
 msgid "Account"
 msgstr "Обліковий запис"
@@ -1247,6 +1569,10 @@ msgid_plural "Add %(count)s story tags"
 msgstr[0] "Додати %(count)s тег статті"
 msgstr[1] "Додати %(count)s теги статті"
 msgstr[2] "Додати %(count)s тегів статті"
+
+#, python-format
+msgid "Add %(site)s to %(folder)s"
+msgstr "Додати %(site)s до %(folder)s"
 
 #, python-format
 msgid "Add %(voice)s to rotation"
@@ -1304,6 +1630,17 @@ msgstr "Додати сайт/папку"
 
 msgid "Add story list"
 msgstr "Додати список статей"
+
+#, python-format
+msgid "Add the folder %(folder)s"
+msgstr "Додати папку %(folder)s"
+
+#, python-format
+msgid "Add this %(count)s site"
+msgid_plural "Add these %(count)s sites"
+msgstr[0] "Додати цей сайт %(count)s"
+msgstr[1] "Додати ці %(count)s сайти"
+msgstr[2] "Додати ці %(count)s сайтів"
 
 msgid "Add to Chrome"
 msgstr "Додати в Chrome"
@@ -1415,6 +1752,9 @@ msgstr "Готово!"
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "Усі стрічки оновлюються кожні 5–15 хвилин"
 
+msgid "All moves"
+msgstr "Усі переміщення"
+
 #, python-format
 msgid "All patterns are case-insensitive by default. Use %(code)s for word boundaries to avoid partial matches."
 msgstr ""
@@ -1443,12 +1783,22 @@ msgstr "Дозволені домени"
 msgid "Alphabetical"
 msgstr "За алфавітом"
 
+msgid "Also add, rename, merge, nest and remove folders."
+msgstr "Також додавати, перейменовувати, об’єднувати, вкладати й видаляти папки."
+
 #, python-format
 msgid "Also delete %(value_1)s existing archive from this domain"
 msgid_plural "Also delete %(value_1)s existing archives from this domain"
 msgstr[0] "Також видалити %(value_1)s наявний архів із цього домену"
 msgstr[1] "Також видалити %(value_1)s наявні архіви цього домену"
 msgstr[2] "Також видалити %(value_1)s наявних архівів цього домену"
+
+#, python-format
+msgid "Also in %(folder)s"
+msgstr "Також у %(folder)s"
+
+msgid "Also look for"
+msgstr "Також шукати"
 
 #, python-format
 msgid "Also published by %(value_1)s site"
@@ -1523,6 +1873,9 @@ msgstr "Для сповіщень Android потрібен Premium Archive"
 msgid "Animals"
 msgstr "Тварини"
 
+msgid "Another folder there already has this name."
+msgstr "Там уже є інша папка з такою назвою."
+
 msgid "Any"
 msgstr "Будь-який"
 
@@ -1535,6 +1888,9 @@ msgstr ""
 
 msgid "Any time"
 msgstr "У будь-який час"
+
+msgid "Anything the AI should know"
+msgstr "Що ще має знати ШІ"
 
 msgid "Appearance"
 msgstr "Вигляд"
@@ -1559,11 +1915,29 @@ msgstr[0] "Застосовано %(succeeded)s із %(count)s об’єднан
 msgstr[1] "Застосовано %(succeeded)s із %(count)s об’єднань (%(stories)s)"
 msgstr[2] "Застосовано %(succeeded)s із %(count)s об’єднань (%(stories)s)"
 
+#, python-format
+msgid "Applied on %(date)s."
+msgstr "Застосовано %(date)s."
+
 msgid "Applies to"
 msgstr "Застосовується до"
 
 msgid "Apply"
 msgstr "Застосувати"
+
+#, python-format
+msgid "Apply %(count)s change"
+msgid_plural "Apply %(count)s changes"
+msgstr[0] "Застосувати %(count)s зміну"
+msgstr[1] "Застосувати %(count)s зміни"
+msgstr[2] "Застосувати %(count)s змін"
+
+#, python-format
+msgid "Apply %(count)s change?"
+msgid_plural "Apply %(count)s changes?"
+msgstr[0] "Застосувати %(count)s зміну?"
+msgstr[1] "Застосувати %(count)s зміни?"
+msgstr[2] "Застосувати %(count)s змін?"
 
 msgid "Apply All Merges"
 msgstr "Застосувати всі об’єднання"
@@ -1571,11 +1945,29 @@ msgstr "Застосувати всі об’єднання"
 msgid "Apply Split"
 msgstr "Застосувати розділення"
 
+msgid "Apply changes"
+msgstr "Застосувати зміни"
+
 msgid "Apply training across a folder"
 msgstr "Застосувати навчання до всієї папки"
 
 msgid "Apply training globally"
 msgstr "Застосувати навчання до всіх сайтів"
+
+msgid "Applying changes needs Premium Archive."
+msgstr "Для застосування змін потрібен Premium Archive."
+
+msgid "Applying changes needs Premium Archive. Your decisions are saved and will be here after you upgrade."
+msgstr ""
+"Щоб застосувати зміни, потрібен Premium Archive. Ваші рішення збережено — вони будуть тут, коли ви "
+"перейдете на цей план."
+
+#, python-format
+msgid "Applying it on %(date)s stopped partway, so some of your folders may have changed."
+msgstr "Застосування змін від %(date)s перервалося на півдорозі, тому деякі папки могли змінитися."
+
+msgid "Applying it stopped partway, so some of your folders may have changed."
+msgstr "Застосування змін зупинилося на півдорозі, тому деякі ваші папки могли змінитися."
 
 msgid "Applying..."
 msgstr "Застосування..."
@@ -1600,6 +1992,13 @@ msgstr "Застосунки безкоштовні?"
 
 msgid "Are the apps open source?"
 msgstr "Чи є застосунки відкритими?"
+
+#, python-format
+msgid "Arriving %(count)s"
+msgid_plural "Arriving %(count)s"
+msgstr[0] "Надходить: %(count)s"
+msgstr[1] "Надходять: %(count)s"
+msgstr[2] "Надходить: %(count)s"
 
 msgid "Arrow keys"
 msgstr "Клавіші зі стрілками"
@@ -1630,6 +2029,9 @@ msgstr "Функція «Запитати ШІ» може спершу розш�
 
 msgid "Ask AI questions about stories"
 msgstr "Ставте ШІ запитання про статті"
+
+msgid "Ask AI to revise"
+msgstr "Попросити ШІ відредагувати"
 
 msgid "Ask AI with a choice of models"
 msgstr "Запитати ШІ, обравши модель"
@@ -1769,6 +2171,9 @@ msgstr "Назад до навчання класифікаторів"
 msgid "Back to feeds"
 msgstr "Назад до стрічок"
 
+msgid "Back to review"
+msgstr "Повернутися до перевірки"
+
 msgid "Back to stories"
 msgstr "Назад до статей"
 
@@ -1859,6 +2264,9 @@ msgstr "Огляди нових науково-фантастичних і фе�
 msgid "Bookmarklet"
 msgstr "Букмарклет"
 
+msgid "Both"
+msgstr "Обидва"
+
 msgid "Bottom"
 msgstr "Унизу"
 
@@ -1943,6 +2351,9 @@ msgstr "Тези"
 
 msgid "Buttons"
 msgstr "Кнопки"
+
+msgid "By folder"
+msgstr "За папками"
 
 #, python-format
 msgid "CATEGORIES WITH 10+ STORIES (%(value_1)s)"
@@ -2070,8 +2481,14 @@ msgstr "Позначте вище те, що вам подобається…"
 msgid "Check your email..."
 msgstr "Перевірте пошту..."
 
+msgid "Checking for dead sites"
+msgstr "Перевірка недоступних сайтів"
+
 msgid "Checking recent pages..."
 msgstr "Перевірка нещодавніх сторінок..."
+
+msgid "Checking your folder locks and latest proposal..."
+msgstr "Перевіряємо блокування папок і останню пропозицію..."
 
 msgid "Chinese"
 msgstr "Китайська"
@@ -2093,8 +2510,15 @@ msgstr[2] "Виберіть %(count)s сайтів"
 msgid "Choose Your sites"
 msgstr "Виберіть свої сайти"
 
+#, python-format
+msgid "Choose a folder for %(site)s"
+msgstr "Виберіть папку для %(site)s"
+
 msgid "Choose a story pattern"
 msgstr "Виберіть шаблон статті"
+
+msgid "Choose another folder"
+msgstr "Вибрати іншу папку"
 
 msgid "Choose another language"
 msgstr "Вибрати іншу мову"
@@ -2104,6 +2528,15 @@ msgstr "Виберіть категорії"
 
 msgid "Choose how many days back"
 msgstr "Виберіть, на скільки днів назад"
+
+msgid "Choose how many new sites to look for, then try again."
+msgstr "Виберіть, скільки нових сайтів шукати, а потім спробуйте ще раз."
+
+msgid "Choose how many sites a folder can hold, then try again."
+msgstr "Виберіть, скільки сайтів може містити папка, і спробуйте ще раз."
+
+msgid "Choose how much to change, then try again."
+msgstr "Виберіть масштаб змін і спробуйте ще раз."
 
 msgid "Choose model"
 msgstr "Вибрати модель"
@@ -2134,6 +2567,12 @@ msgstr "Оберіть бажану модель ШІ: Claude, GPT, Gemini аб�
 
 msgid "Choose your sites"
 msgstr "Виберіть сайти"
+
+msgid "Choosing folder icons"
+msgstr "Вибір піктограм папок"
+
+msgid "Choosing sites for each folder"
+msgstr "Вибір сайтів для кожної папки"
 
 msgid "Classifier filter scope"
 msgstr "Область дії фільтра класифікатора"
@@ -2378,6 +2817,17 @@ msgstr "Копіювати текст"
 msgid "Copy URL"
 msgstr "Копіювати URL"
 
+#, python-format
+msgid "Copy from %(folder)s"
+msgstr "Скопіювати з %(folder)s"
+
+#, python-format
+msgid "Copy offered to %(folder)s"
+msgstr "Копію запропоновано для папки %(folder)s"
+
+msgid "Copy undecided"
+msgstr "Копіювання не вирішено"
+
 msgid "Copy your client secret now. You will only see it once."
 msgstr "Скопіюйте секретний ключ клієнта зараз. Побачити його можна буде лише один раз."
 
@@ -2398,6 +2848,9 @@ msgstr "Не вдалося завантажити розділ поширени
 
 msgid "Could not load your applications. Try refreshing."
 msgstr "Не вдалося завантажити ваші програми. Спробуйте оновити сторінку."
+
+msgid "Couldn't load Reorganize with AI."
+msgstr "Не вдалося завантажити «Реорганізація за допомогою ШІ»."
 
 msgid "Couldn't load audio for this story."
 msgstr "Не вдалося завантажити аудіо для цієї статті."
@@ -2559,8 +3012,20 @@ msgstr "Дні"
 msgid "Days of unreads"
 msgstr "Період непрочитаних статей"
 
+msgid "Dead sites"
+msgstr "Неактивні сайти"
+
+msgid "Dead sites it muted are unmuted."
+msgstr "Непрацюючі сайти, які було вимкнено, буде знову ввімкнено."
+
+msgid "Dead sites that stopped publishing or keep failing"
+msgstr "Неактивні сайти, які припинили публікувати або постійно не відповідають"
+
 msgid "December"
 msgstr "Грудень"
+
+msgid "Decline all copies"
+msgstr "Відхилити всі копії"
 
 msgid "Deep reads the community gave real time to"
 msgstr "Глибокі матеріали, яким спільнота приділила час"
@@ -2730,6 +3195,9 @@ msgstr "Закрити"
 msgid "Do I get a unique email address?"
 msgstr "Чи отримаю я унікальну адресу електронної пошти?"
 
+msgid "Do not put it here"
+msgstr "Не розміщувати тут"
+
 msgid "Do the apps work offline?"
 msgstr "Чи працюють застосунки офлайн?"
 
@@ -2760,6 +3228,9 @@ msgstr "Не показувати попередній перегляд, від�
 
 msgid "Don't show a thumbnail"
 msgstr "Не показувати мініатюру"
+
+msgid "Don't split folders for their size"
+msgstr "Не розділяти папки за розміром"
 
 msgid "Done"
 msgstr "Готово"
@@ -2831,6 +3302,9 @@ msgid "Each sender becomes its own feed, so you can train away the newsletters t
 msgstr ""
 "Кожен відправник стає окремою стрічкою, тож ви можете приховати розсилки, які затрималися надовше, ніж "
 "треба."
+
+msgid "Each site starts with a suggested choice."
+msgstr "Для кожного сайту вже вибрано рекомендований варіант."
 
 msgid "Each tag gets its own RSS feed for sharing or piping into other tools"
 msgstr "Для кожного тегу створюється окрема RSS-стрічка, якою можна ділитися або передавати її в інші інструменти"
@@ -3014,6 +3488,9 @@ msgstr "Кожна нова стаття зберігається в архів�
 msgid "Every saved-story tag has its own RSS feed, perfect for piping into IFTTT or Zapier."
 msgstr "Для кожного тегу збережених статей є окрема RSS-стрічка — зручно передавати її в IFTTT або Zapier."
 
+msgid "Every site is in a folder you left out. Open a folder so the AI has sites to look at."
+msgstr "Усі сайти містяться в папках, які ви не вибрали. Відкрийте папку, щоб ШІ мав сайти для аналізу."
+
 msgid "Every story archived and searchable forever"
 msgstr "Кожна стаття зберігається в архіві й доступна для пошуку назавжди"
 
@@ -3034,6 +3511,9 @@ msgstr "Усі"
 
 msgid "Everyone"
 msgstr "Усі"
+
+msgid "Everything"
+msgstr "Усе"
 
 msgid "Everything NewsBlur can do, and how to try it"
 msgstr "Усе, що вміє NewsBlur, і як це спробувати"
@@ -3184,6 +3664,18 @@ msgstr "Не вдалося надіслати запит"
 msgid "Failed to subscribe"
 msgstr "Не вдалося підписатися"
 
+msgctxt "the name of a group of sites whose feeds fail to load"
+msgid "Failing to fetch"
+msgstr "Не вдається завантажити"
+
+#, python-format
+msgctxt "a short heading: the name of a group of sites whose feeds fail to load, then how many there are"
+msgid "Failing to fetch %(count)s"
+msgid_plural "Failing to fetch %(count)s"
+msgstr[0] "Не вдається завантажити %(count)s"
+msgstr[1] "Не вдається завантажити %(count)s"
+msgstr[2] "Не вдається завантажити %(count)s"
+
 msgid "Fashion"
 msgstr "Мода"
 
@@ -3284,6 +3776,9 @@ msgstr "Завантажуємо ваші стрічки"
 msgid "Fetching..."
 msgstr "Завантаження..."
 
+msgid "File sites into the folders you already have."
+msgstr "Розкладіть сайти за наявними папками."
+
 msgid "Files"
 msgstr "Файли"
 
@@ -3292,6 +3787,9 @@ msgstr "Заповнені піктограми"
 
 msgid "Film photography with notes on cameras and film stocks"
 msgstr "Плівкова фотографія з нотатками про камери та фотоплівку"
+
+msgid "Filter"
+msgstr "Фільтр"
 
 msgid "Filter by date range"
 msgstr "Фільтрувати за діапазоном дат"
@@ -3339,6 +3837,10 @@ msgstr "Фільтри не знайшли статей у %(context)s."
 msgid "Filters found no stories in this view."
 msgstr "Фільтри не знайшли жодної статті в цьому поданні."
 
+msgctxt "a view of the review that shows every folder and site as they will be after applying"
+msgid "Final preview"
+msgstr "Підсумковий попередній перегляд"
+
 msgid "Finance"
 msgstr "Фінанси"
 
@@ -3365,6 +3867,9 @@ msgstr "Знайти стрічки за описом"
 
 msgid "Find your unique NewsBlur email address in the Email Newsletters dialog"
 msgstr "Знайдіть свою унікальну адресу NewsBlur у вікні «Поштові розсилки»."
+
+msgid "Finding sites to add"
+msgstr "Пошук сайтів для додавання"
 
 msgid "Fine-tune voice"
 msgstr "Налаштувати голос"
@@ -3421,14 +3926,24 @@ msgstr "Налаштування папки"
 msgid "Folder settings"
 msgstr "Налаштування папки"
 
+msgctxt "the slider for how many sites a folder can hold before the AI splits it"
+msgid "Folder size"
+msgstr "Розмір папки"
+
 msgid "Folder unread counts"
 msgstr "Кількість непрочитаних у папках"
 
 msgid "Folders"
 msgstr "Папки"
 
+msgid "Folders after"
+msgstr "Папки після змін"
+
 msgid "Folders only"
 msgstr "Лише папки"
+
+msgid "Folders updated"
+msgstr "Папки оновлено"
 
 msgid "Folders, feeds, and story titles"
 msgstr "Папки, стрічки та заголовки статей"
@@ -3617,6 +4132,10 @@ msgctxt "date range"
 msgid "From"
 msgstr "Від"
 
+#, python-format
+msgid "From %(folder)s"
+msgstr "З %(folder)s"
+
 msgid "From infrequent sites"
 msgstr "З нечасто оновлюваних сайтів"
 
@@ -3709,6 +4228,13 @@ msgstr "Почати"
 msgid "Get Started with Archive"
 msgstr "Початок роботи з архівом"
 
+#, python-format
+msgid "Get a proposed set of folders for your %(count)s site, then approve or reject each change."
+msgid_plural "Get a proposed set of folders for your %(count)s sites, then approve or reject each change."
+msgstr[0] "Отримайте пропозицію щодо папок для вашого сайту %(count)s, а потім схваліть або відхиліть кожну зміну."
+msgstr[1] "Отримайте пропозицію щодо папок для ваших сайтів (%(count)s), а потім схваліть або відхиліть кожну зміну."
+msgstr[2] "Отримайте пропозицію щодо папок для ваших сайтів (%(count)s), а потім схваліть або відхиліть кожну зміну."
+
 msgid "Get a summary of your top stories, delivered on your schedule."
 msgstr "Отримуйте добірку найважливіших статей у зручний для вас час."
 
@@ -3787,6 +4313,10 @@ msgstr "Перейти на Premium — $36 на рік"
 #, python-format
 msgid "Go back to %(breadcrumb)s"
 msgstr "Повернутися до %(breadcrumb)s"
+
+#, python-format
+msgid "Goes inside %(folder)s"
+msgstr "Переміщується всередину %(folder)s"
 
 msgid "Good Reads"
 msgstr "Хороші статті"
@@ -3895,6 +4425,9 @@ msgstr "Приховувати сайти, на які ви вже підпис�
 msgid "Hide story changes"
 msgstr "Приховати зміни в статті"
 
+msgid "Hide them"
+msgstr "Приховати їх"
+
 msgid "Highlight"
 msgstr "Виділити"
 
@@ -3940,6 +4473,9 @@ msgstr "Скільки статей можна зберегти?"
 msgid "How much emotion"
 msgstr "Рівень емоційності"
 
+msgid "How much to change"
+msgstr "Обсяг змін"
+
 msgid "How often"
 msgstr "Як часто"
 
@@ -3951,6 +4487,10 @@ msgstr "Я стежу"
 
 msgid "IFTTT & Zapier"
 msgstr "IFTTT і Zapier"
+
+msgctxt "a mark on a folder whose new icon the reader turned down, so it keeps no icon"
+msgid "Icon skipped"
+msgstr "Піктограму пропущено"
 
 msgid "Identify key people and relationships"
 msgstr "Визначте ключових людей і їхні зв’язки"
@@ -4042,6 +4582,9 @@ msgstr "У новому вікні"
 msgid "In a pill"
 msgstr "У вигляді пігулки"
 
+msgid "In both folders"
+msgstr "В обох папках"
+
 msgid "In rotation"
 msgstr "У чергуванні"
 
@@ -4054,6 +4597,10 @@ msgstr ""
 
 msgid "In this window"
 msgstr "У цьому вікні"
+
+msgctxt "a filter of the review: the sites that would end up in two folders"
+msgid "In two folders"
+msgstr "У двох папках"
 
 msgid "Include read"
 msgstr "Включити прочитані"
@@ -4085,6 +4632,10 @@ msgstr "Поріг нечасто оновлюваних сайтів"
 msgid "Inline list"
 msgstr "Вбудований список"
 
+#, python-format
+msgid "Inside %(folder)s"
+msgstr "Усередині %(folder)s"
+
 msgid "Insta-fetch stories"
 msgstr "Миттєво завантажити статті"
 
@@ -4111,6 +4662,10 @@ msgid "Interactions"
 msgstr "Взаємодії"
 
 #, python-format
+msgid "Into %(folder)s, then removed"
+msgstr "До %(folder)s, потім видалено"
+
+#, python-format
 msgid "Invalid regex: %(error)s"
 msgstr "Некоректний регулярний вираз: %(error)s"
 
@@ -4131,6 +4686,28 @@ msgstr "Чим це відрізняється від RSS?"
 
 msgid "Is training free?"
 msgstr "Навчання безкоштовне?"
+
+msgid "It has never had a story."
+msgstr "У ньому ще не було жодної статті."
+
+msgid "It involves a folder you locked."
+msgstr "Це стосується папки, яку ви заблокували."
+
+msgid "It needs a new folder you rejected."
+msgstr "Потрібна нова папка, яку ви відхилили."
+
+msgid "It would have put a folder inside itself."
+msgstr "Це створило б папку всередині неї самої."
+
+#, python-format
+msgid "It's been more than %(count)s day, so this reorganization can no longer be undone."
+msgid_plural "It's been more than %(count)s days, so this reorganization can no longer be undone."
+msgstr[0] "Минув понад %(count)s день, тому впорядкування більше не можна скасувати."
+msgstr[1] "Минуло понад %(count)s дні, тому впорядкування більше не можна скасувати."
+msgstr[2] "Минуло понад %(count)s днів, тому впорядкування більше не можна скасувати."
+
+msgid "Its folder is locked to keep its sites."
+msgstr "Папку заблоковано, щоб зберегти в ній сайти."
 
 msgid "January"
 msgstr "Січень"
@@ -4168,14 +4745,26 @@ msgstr "Лише заголовки з мінімумом коментарів"
 msgid "Just the headlines, no commentary"
 msgstr "Лише заголовки, без коментарів"
 
+msgid "Keep"
+msgstr "Залишити"
+
+msgid "Keep all here"
+msgstr "Залишити все тут"
+
 msgid "Keep classifiers running"
 msgstr "Підтримувати роботу класифікаторів"
 
 msgid "Keep fades, without movement."
 msgstr "Зберегти плавну появу та зникнення без руху."
 
+msgid "Keep it here"
+msgstr "Залишити тут"
+
 msgid "Keep others unread"
 msgstr "Залишити інші непрочитаними"
+
+msgid "Keep personal blogs together. Split Tech into smaller folders."
+msgstr "Залишити особисті блоги разом. Розділити «Технології» на менші папки."
 
 msgid "Keep read status"
 msgstr "Зберегти статус прочитання"
@@ -4186,11 +4775,23 @@ msgstr "Залишати кнопки праворуч видимими під �
 msgid "Keep stories separate"
 msgstr "Не групувати статті"
 
+msgid "Keep the new folders"
+msgstr "Залишити нові папки"
+
+msgid "Keep the photo blogs together. Split News by country."
+msgstr "Залишити фотоблоги разом. Розділити новини за країнами."
+
 msgid "Keep unread counts out of the window title"
 msgstr "Не показувати кількість непрочитаних у заголовку вікна"
 
 msgid "Keep up-to-date with NewsBlur"
 msgstr "Будьте в курсі новин NewsBlur"
+
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down muting this "
+"dead site, so it stays as it is"
+msgid "Kept"
+msgstr "Залишено"
 
 msgid "Keyboard"
 msgstr "Клавіатура"
@@ -4260,8 +4861,21 @@ msgstr "Макет"
 msgid "Leave unread"
 msgstr "Залишити непрочитаним"
 
+#, python-format
+msgid "Leaving %(count)s"
+msgid_plural "Leaving %(count)s"
+msgstr[0] "Перемістити з %(count)s"
+msgstr[1] "Перемістити з %(count)s"
+msgstr[2] "Залишає %(count)s"
+
 msgid "Left"
 msgstr "Ліворуч"
+
+msgid "Left out. Nothing in this folder changes."
+msgstr "Пропущено. У цій папці нічого не зміниться."
+
+msgid "Let NewsBlur organize your sites"
+msgstr "Дозволити NewsBlur впорядкувати ваші сайти"
 
 msgid "Let's Get Started "
 msgstr "Почнімо "
@@ -4387,8 +5001,21 @@ msgstr "Розташування"
 msgid "Lock"
 msgstr "Заблокувати"
 
+msgid "Lock the folders the AI should leave alone"
+msgstr "Заблокувати папки, які ШІ має залишити без змін"
+
+msgid "Lock this folder"
+msgstr "Заблокувати цю папку"
+
 msgid "Locked"
 msgstr "Заблоковано"
+
+msgctxt "the state of a folder, an adjective on its lock toggle button"
+msgid "Locked"
+msgstr "Заблоковано"
+
+msgid "Locked with parent"
+msgstr "Заблоковано разом із батьківською папкою"
 
 msgid "Log In or Sign Up"
 msgstr "Увійти або зареєструватися"
@@ -4420,6 +5047,9 @@ msgstr "Для доступу до сервера MCP потрібен тари�
 msgid "Magazine"
 msgstr "Журнал"
 
+msgid "Making your change"
+msgstr "Внесення зміни"
+
 msgid "Manage Categories"
 msgstr "Керувати категоріями"
 
@@ -4432,12 +5062,19 @@ msgstr "Керування навчанням"
 msgid "Manage email settings"
 msgstr "Керувати налаштуваннями електронної пошти"
 
+msgid "Manually Organize"
+msgstr "Упорядкувати вручну"
+
 #, python-format
 msgid "Manually by hitting %(first_key)s or %(second_key)s"
 msgstr "Вручну, натиснувши %(first_key)s або %(second_key)s"
 
 msgid "Manually or by clicking in the story"
 msgstr "Вручну або клацнувши статтю"
+
+msgctxt "how many new sites to suggest for each folder: the most"
+msgid "Many"
+msgstr "Багато"
 
 msgid ""
 "Many feeds only include a summary. Text view extracts the full story from the original website and displays"
@@ -4612,6 +5249,10 @@ msgstr[0] "Об’єднати %(count)s категорію з:"
 msgstr[1] "Об’єднати %(count)s категорії в:"
 msgstr[2] "Об’єднати %(count)s категорій у:"
 
+#, python-format
+msgid "Merge %(folder)s into %(into)s"
+msgstr "Об’єднати %(folder)s з %(into)s"
+
 msgid "Merge into:"
 msgstr "Об’єднати з:"
 
@@ -4693,6 +5334,17 @@ msgstr[1] "Перемістити %(count)s сайти"
 msgstr[2] "Перемістити %(count)s сайтів"
 
 #, python-format
+msgid "Move %(site)s to %(folder)s"
+msgstr "Перемістити %(site)s до %(folder)s"
+
+#, python-format
+msgid "Move this %(count)s site"
+msgid_plural "Move these %(count)s sites"
+msgstr[0] "Перемістити цей сайт %(count)s"
+msgstr[1] "Перемістити ці сайти %(count)s"
+msgstr[2] "Перемістити ці сайти %(count)s"
+
+#, python-format
 msgid "Move to %(folder)s"
 msgstr "Перемістити до %(folder)s"
 
@@ -4704,6 +5356,10 @@ msgstr "Переміщено"
 
 msgid "Moved!"
 msgstr "Переміщено!"
+
+#, python-format
+msgid "Moves with %(folder)s as it merges."
+msgstr "Переміщується разом із %(folder)s під час об’єднання."
 
 msgid "Moving..."
 msgstr "Переміщення..."
@@ -4717,6 +5373,10 @@ msgid_plural "Mute %(count)s sites"
 msgstr[0] "Вимкнути %(count)s сайт"
 msgstr[1] "Вимкнути %(count)s сайти"
 msgstr[2] "Вимкнути %(count)s сайтів"
+
+#, python-format
+msgid "Mute %(site)s"
+msgstr "Вимкнути %(site)s"
 
 msgid "Mute Sites"
 msgstr "Вимкнути сайти"
@@ -4808,6 +5468,9 @@ msgstr ""
 msgid "Need at least 2 categories to merge"
 msgstr "Для об’єднання потрібно щонайменше 2 категорії"
 
+msgid "Nest"
+msgstr "Вкласти"
+
 msgid "Nested"
 msgstr "Вкладені"
 
@@ -4853,6 +5516,10 @@ msgstr "Назва нової папки..."
 #, python-format
 msgid "New folder under %(folder)s..."
 msgstr "Нова папка в %(folder)s..."
+
+msgctxt "a mark on a folder that has no icon, which the AI gives one"
+msgid "New icon"
+msgstr "Нова піктограма"
 
 msgid "New password"
 msgstr "Новий пароль"
@@ -4982,6 +5649,9 @@ msgstr "Категорій немає. Вони з’являться тут п�
 msgid "No categories with 10+ stories available for splitting."
 msgstr "Немає категорій із 10 або більше статтями для розділення."
 
+msgid "No changes"
+msgstr "Без змін"
+
 msgid "No channels found matching your filter."
 msgstr "За вашим фільтром каналів не знайдено."
 
@@ -4993,6 +5663,9 @@ msgstr "Немає підключених облікових записів"
 
 msgid "No content"
 msgstr "Немає вмісту"
+
+msgid "No copy"
+msgstr "Без копії"
 
 msgid "No feeds found"
 msgstr "Стрічок не знайдено"
@@ -5021,6 +5694,13 @@ msgstr "Ще нічого не додано."
 
 msgid "No limit"
 msgstr "Без обмежень"
+
+#, python-format
+msgctxt ""
+"a mark on a site in the preview of the folders after applying, whose extra copy in the named folder is "
+"taken away"
+msgid "No longer in %(folder)s"
+msgstr "Більше не в %(folder)s"
 
 msgid "No match"
 msgstr "Збігів немає"
@@ -5055,6 +5735,18 @@ msgstr "Немає пропозицій щодо об’єднання. Кате
 
 msgid "No merges to apply"
 msgstr "Немає об’єднань для застосування"
+
+msgctxt "the name of a group of sites that have stopped publishing"
+msgid "No new stories"
+msgstr "Немає нових статей"
+
+#, python-format
+msgctxt "a short heading: the name of a group of sites that have stopped publishing, then how many there are"
+msgid "No new stories %(count)s"
+msgid_plural "No new stories %(count)s"
+msgstr[0] "Немає нових статей %(count)s"
+msgstr[1] "Немає нових статей %(count)s"
+msgstr[2] "Немає нових статей %(count)s"
 
 msgid "No newsletters found matching your filter."
 msgstr "За вашим фільтром розсилок не знайдено."
@@ -5124,6 +5816,10 @@ msgstr[2] "Статті з ваших %(count)s сайтів ще не проі�
 msgid "No stories published last month"
 msgstr "Минулого місяця статей не опубліковано"
 
+#, python-format
+msgid "No stories since %(month)s."
+msgstr "Немає статей із %(month)s."
+
 msgid "No stories to delete"
 msgstr "Немає статей для видалення"
 
@@ -5156,6 +5852,15 @@ msgstr "Більше нікого не залишилося для рекоме�
 
 msgid "None"
 msgstr "Немає"
+
+msgctxt "how many new sites to suggest for each folder: none at all"
+msgid "None"
+msgstr "Жодного"
+
+#, python-format
+msgctxt "under the folder size slider: no folder holds more sites than the size, a number of sites"
+msgid "None of your folders is over %(size)s now."
+msgstr "Тепер жодна з ваших папок не перевищує %(size)s."
 
 msgid "Not active"
 msgstr "Неактивно"
@@ -5190,8 +5895,26 @@ msgstr "Не найчитаніші, але найкраще сприйняті,
 msgid "Nothing"
 msgstr "Нічого"
 
+msgid "Nothing changed."
+msgstr "Нічого не змінено."
+
+msgid "Nothing changes."
+msgstr "Нічого не змінюється."
+
+msgid "Nothing goes into this folder, so it won't be made."
+msgstr "У цю папку нічого не потрапляє, тож її не буде створено."
+
 msgid "Nothing happens without your permission."
 msgstr "Без вашого дозволу нічого не відбувається."
+
+msgid "Nothing is left in this folder after the other changes."
+msgstr "Після інших змін у цій папці нічого не залишиться."
+
+msgid "Nothing leaves this folder."
+msgstr "З цієї папки нічого не видаляється."
+
+msgid "Nothing matches this filter."
+msgstr "За цим фільтром нічого не знайдено."
 
 msgid "Nothing recorded."
 msgstr "Нічого не записано."
@@ -5254,6 +5977,13 @@ msgstr "Вимкнено"
 msgid "Offer them in an \"N new stories\" pill"
 msgstr "Показувати їх у бульбашці «N нових статей»"
 
+#, python-format
+msgid "Offered elsewhere as a copy %(count)s"
+msgid_plural "Offered elsewhere as copies %(count)s"
+msgstr[0] "Запропоновано в інших папках як копію: %(count)s"
+msgstr[1] "Запропоновано в інших папках як копії: %(count)s"
+msgstr[2] "Запропоновано в інших папках як копій: %(count)s"
+
 msgid "Official NewsBlur Android App"
 msgstr "Офіційний застосунок NewsBlur для Android"
 
@@ -5309,8 +6039,14 @@ msgstr ""
 msgid "On reload"
 msgstr "Після перезавантаження"
 
+msgid "Once you propose again, your last reorganization can no longer be undone."
+msgstr "Коли ви знову надішлете пропозицію, останню реорганізацію вже не можна буде скасувати."
+
 msgid "One command with Docker"
 msgstr "Одна команда з Docker"
+
+msgid "One of the proposed changes"
+msgstr "Одна із запропонованих змін"
 
 msgid "One sentence"
 msgstr "Одне речення"
@@ -5894,8 +6630,27 @@ msgstr "Дані профілю"
 msgid "Profile picture"
 msgstr "Зображення профілю"
 
+msgid "Progress"
+msgstr "Хід виконання"
+
 msgid "Prompt"
 msgstr "Запит"
+
+msgid "Propose a new set of folders. Locked folders still stay."
+msgstr "Запропонуйте новий набір папок. Заблоковані папки залишаться."
+
+msgid "Propose changes"
+msgstr "Запропонувати зміни"
+
+msgctxt "a mark in the list of folders a site can be sent to: the folder the AI proposed for it"
+msgid "Proposed"
+msgstr "Запропоновано"
+
+msgid "Proposing again replaces the proposal you are reviewing."
+msgstr "Повторна пропозиція замінить ту, яку ви переглядаєте."
+
+msgid "Proposing..."
+msgstr "Надсилання пропозиції…"
 
 msgid "Protected:"
 msgstr "Захищений:"
@@ -5914,6 +6669,13 @@ msgstr "Термін дії push-підписки"
 
 msgid "Push expires"
 msgstr "Термін дії push-підписки"
+
+#, python-format
+msgid "Put %(folder)s inside %(parent)s"
+msgstr "Помістіть %(folder)s у %(parent)s"
+
+msgid "Putting the proposal together"
+msgstr "Підготовка пропозиції"
 
 msgid "Questions"
 msgstr "Запитання"
@@ -6042,6 +6804,13 @@ msgstr "Читайте свої стрічки: непрочитані стат�
 msgid "Reading"
 msgstr "Читання"
 
+#, python-format
+msgid "Reading %(count)s site"
+msgid_plural "Reading %(count)s sites"
+msgstr[0] "Читання %(count)s сайту"
+msgstr[1] "Читання %(count)s сайтів"
+msgstr[2] "Читання %(count)s сайтів"
+
 msgid "Reading article..."
 msgstr "Завантаження статті..."
 
@@ -6149,6 +6918,16 @@ msgstr "Регулярний вираз"
 msgid "Regex requires %(tier_link)s"
 msgstr "Для регулярних виразів потрібен %(tier_link)s"
 
+msgid "Reject"
+msgstr "Відхилити"
+
+msgid "Reject all"
+msgstr "Відхилити всі"
+
+msgctxt "a filter of the review: the changes the reader turned down"
+msgid "Rejected"
+msgstr "Відхилено"
+
 msgid "Related"
 msgstr "Пов’язані"
 
@@ -6183,6 +6962,10 @@ msgstr "Видалити з черги «Далі»"
 msgid "Remove from history"
 msgstr "Видалити з історії"
 
+#, python-format
+msgid "Remove the folder %(folder)s"
+msgstr "Видалити папку %(folder)s"
+
 msgid "Remove this list"
 msgstr "Видалити цей список"
 
@@ -6214,6 +6997,10 @@ msgstr "Перейменувати цю папку"
 msgid "Rename this site"
 msgstr "Перейменувати цей сайт"
 
+#, python-format
+msgid "Rename “%(old)s” to “%(new)s”"
+msgstr "Перейменувати «%(old)s» на «%(new)s»"
+
 msgid "Renamed"
 msgstr "Перейменовано"
 
@@ -6226,6 +7013,15 @@ msgstr[2] "Перейменовано %(count)s статей на «%(category)s
 
 msgid "Renaming..."
 msgstr "Перейменування..."
+
+msgid "Reorganize"
+msgstr "Реорганізувати"
+
+msgid "Reorganize again"
+msgstr "Упорядкувати ще раз"
+
+msgid "Reorganize with AI"
+msgstr "Упорядкувати за допомогою ШІ"
 
 msgid "Request timed out"
 msgstr "Час очікування запиту минув"
@@ -6294,8 +7090,21 @@ msgstr "Повторити"
 msgid "Retry fetching and parsing"
 msgstr "Повторити завантаження й обробку"
 
+msgid "Review"
+msgstr "Переглянути"
+
 msgid "Reviews of new iOS apps with lots of screenshots"
 msgstr "Огляди нових програм для iOS із великою кількістю знімків екрана"
+
+msgid "Revise proposal"
+msgstr "Змінити пропозицію"
+
+#, python-format
+msgid "Revised as you asked: “%(request)s”"
+msgstr "Змінено за вашим запитом: «%(request)s»"
+
+msgid "Revising..."
+msgstr "Перегляд…"
 
 msgid "Rewinding..."
 msgstr "Повернення назад..."
@@ -6459,6 +7268,9 @@ msgstr "Зберігати статті можна в будь-якому пла
 
 msgid "Saving..."
 msgstr "Збереження..."
+
+msgid "Say what the AI should change, then try again."
+msgstr "Скажіть, що саме має змінити ШІ, і спробуйте ще раз."
 
 msgid "Schedule when your briefing is generated"
 msgstr "Заплануйте час створення вашого огляду"
@@ -6633,6 +7445,9 @@ msgstr "Безпека"
 msgid "See %(feature)s"
 msgstr "Переглянути %(feature)s"
 
+msgid "See a proposal"
+msgstr "Переглянути пропозицію"
+
 msgid "See all shortcuts"
 msgstr "Переглянути всі клавіатурні скорочення"
 
@@ -6706,6 +7521,23 @@ msgstr "Надіслати цю статтю"
 msgid "Sending…"
 msgstr "Надсилання…"
 
+#, python-format
+msgid ""
+"Sends the names, addresses and recent headlines of %(count)s site to the AI model. Nothing changes until "
+"you approve it."
+msgid_plural ""
+"Sends the names, addresses and recent headlines of %(count)s sites to the AI model. Nothing changes until "
+"you approve it."
+msgstr[0] ""
+"До моделі ШІ буде надіслано назви, адреси та свіжі заголовки %(count)s сайту. Нічого не зміниться, доки ви "
+"не схвалите пропозицію."
+msgstr[1] ""
+"До моделі ШІ буде надіслано назви, адреси та свіжі заголовки %(count)s сайтів. Нічого не зміниться, доки ви"
+" не схвалите пропозицію."
+msgstr[2] ""
+"До моделі ШІ буде надіслано назви, адреси та свіжі заголовки %(count)s сайтів. Нічого не зміниться, доки ви"
+" не схвалите пропозицію."
+
 msgid "Separate"
 msgstr "Окремо"
 
@@ -6721,6 +7553,9 @@ msgstr "Помилка сервера: %(status)s"
 
 msgid "Set a monthly limit, or turn usage billing off any time."
 msgstr "Установіть місячний ліміт або вимкніть оплату за використання будь-коли."
+
+msgid "Set up"
+msgstr "Налаштувати"
 
 msgid "Set up newsletters"
 msgstr "Налаштуйте інформаційні розсилки"
@@ -6894,6 +7729,13 @@ msgstr "Показувати панель керування під час за�
 msgid "Show the entire story, even if really, really long"
 msgstr "Показувати всю статтю, навіть якщо вона дуже-дуже довга"
 
+msgid "Show them"
+msgstr "Показати їх"
+
+#, python-format
+msgid "Show this move in %(folder)s"
+msgstr "Показати це переміщення в %(folder)s"
+
 msgid "Show tooltips"
 msgstr "Показувати підказки"
 
@@ -6973,8 +7815,17 @@ msgstr "Сайти"
 msgid "Sites and folders"
 msgstr "Сайти й папки"
 
+msgid "Sites it unsubscribed you from are not brought back."
+msgstr "Сайти, від яких ви відписалися, не буде відновлено."
+
 msgid "Sites updated up to 5x more often"
 msgstr "Сайти оновлюються до 5 разів частіше"
+
+msgid "Sites you've subscribed to since then stay."
+msgstr "Сайти, на які ви підписалися відтоді, залишаться."
+
+msgid "Sketching folders"
+msgstr "Створення ескізу папок"
 
 msgid "Skip Back"
 msgstr "Перемотування назад"
@@ -6982,8 +7833,27 @@ msgstr "Перемотування назад"
 msgid "Skip Forward"
 msgstr "Перемотування вперед"
 
+#, python-format
+msgid "Skip this %(count)s site"
+msgid_plural "Skip these %(count)s sites"
+msgstr[0] "Пропустити цей %(count)s сайт"
+msgstr[1] "Пропустити ці %(count)s сайти"
+msgstr[2] "Пропустити ці %(count)s сайтів"
+
+msgid "Skip this icon"
+msgstr "Пропустити цю піктограму"
+
+msgid "Skip this site"
+msgstr "Пропустити цей сайт"
+
 msgid "Skip this step "
 msgstr "Пропустити цей крок "
+
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down this suggested"
+" site, so it is not added"
+msgid "Skipped"
+msgstr "Пропущено"
 
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "Невеликі стрічки з найшвидшим зростанням кількості підписників"
@@ -7012,8 +7882,18 @@ msgstr "Соціальні зв’язки"
 msgid "Social features"
 msgstr "Соціальні функції"
 
+msgctxt "how many new sites to suggest for each folder: a middling number"
+msgid "Some"
+msgstr "Деякі"
+
+msgid "Something went wrong while making the proposal. Please try again."
+msgstr "Під час створення пропозиції сталася помилка. Спробуйте ще раз."
+
 msgid "Something went wrong while searching."
 msgstr "Під час пошуку сталася помилка."
+
+msgid "Something went wrong. Please try again."
+msgstr "Щось пішло не так. Спробуйте ще раз."
 
 #, python-format
 msgid "Sorry, nobody matches \"%(value_1)s\"."
@@ -7062,6 +7942,9 @@ msgstr "У параметрах стрічки можна впорядкуват
 msgid "Sort, filter, and display options"
 msgstr "Параметри сортування, фільтрації та відображення"
 
+msgid "Sorting sites into folders"
+msgstr "Сортування сайтів за папками"
+
 msgid "Source feeds"
 msgstr "Стрічки-джерела"
 
@@ -7107,6 +7990,13 @@ msgstr[2] "Поділ завершено: змінено категорію дл
 msgid "Split failed to apply"
 msgstr "Не вдалося застосувати поділ"
 
+#, python-format
+msgid "Split folders over %(count)s site"
+msgid_plural "Split folders over %(count)s sites"
+msgstr[0] "Розділити папки, у яких понад %(count)s сайт"
+msgstr[1] "Розділити папки, у яких понад %(count)s сайти"
+msgstr[2] "Розділити папки, у яких понад %(count)s сайтів"
+
 msgid "Split functionality coming soon"
 msgstr "Функція розділення з’явиться незабаром"
 
@@ -7146,6 +8036,9 @@ msgstr "Зірочки"
 msgid "Start Training Site by Site"
 msgstr "Навчати окремо для кожного сайту"
 
+msgid "Start fresh"
+msgstr "Почати з нуля"
+
 msgid "Starting analysis..."
 msgstr "Починаємо аналіз..."
 
@@ -7176,11 +8069,30 @@ msgstr "Статистика"
 msgid "Status"
 msgstr "Статус"
 
+msgid "Stay"
+msgstr "Залишитися"
+
 msgid "Stay on the same feed/folder"
 msgstr "Залишатися в тій самій стрічці/папці"
 
 msgid "Stay put"
 msgstr "Залишити без змін"
+
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down its move, so "
+"it stays in this folder"
+msgid "Staying"
+msgstr "Залишається"
+
+#, python-format
+msgid "Stays, because %(count)s site stays in it."
+msgid_plural "Stays, because %(count)s sites stay in it."
+msgstr[0] "Залишається, бо в ній залишається %(count)s сайт."
+msgstr[1] "Залишається, бо в ній залишаються %(count)s сайти."
+msgstr[2] "Залишається, бо в ній залишається %(count)s сайтів."
+
+msgid "Stays, because a folder inside it stays."
+msgstr "Залишається, бо папка всередині неї залишається."
 
 msgid "Steadier or more varied"
 msgstr "Стабільніший або різноманітніший"
@@ -7442,6 +8354,13 @@ msgstr "Підпишіться на сабреддіти як на RSS-стрі�
 msgid "Subscribed"
 msgstr "Ви підписані"
 
+#, python-format
+msgid "Subscribed to %(count)s new site"
+msgid_plural "Subscribed to %(count)s new sites"
+msgstr[0] "Ви підписалися на %(count)s новий сайт"
+msgstr[1] "Ви підписалися на %(count)s нові сайти"
+msgstr[2] "Ви підписалися на %(count)s нових сайтів"
+
 msgid "Subscribed with errors"
 msgstr "Підписано з помилками"
 
@@ -7460,8 +8379,30 @@ msgstr "Підписка..."
 msgid "Subscription tiers"
 msgstr "Рівні підписки"
 
+msgid "Suggest new sites"
+msgstr "Запропонувати нові сайти"
+
+msgctxt "a filter of the review: the new sites suggested for the reader's folders"
+msgid "Suggested"
+msgstr "Рекомендовані"
+
+msgctxt "a mark on a site the AI suggested adding, in the preview of the folders after applying"
+msgid "Suggested"
+msgstr "Рекомендований"
+
+#, python-format
+msgctxt "a short heading over the new sites suggested for a folder, then how many there are"
+msgid "Suggested %(count)s"
+msgid_plural "Suggested %(count)s"
+msgstr[0] "Запропоновано %(count)s сайт"
+msgstr[1] "Запропоновано %(count)s сайти"
+msgstr[2] "Запропоновано %(count)s сайтів"
+
 msgid "Suggested questions"
 msgstr "Запропоновані запитання"
+
+msgid "Suggested sites"
+msgstr "Рекомендовані сайти"
 
 msgid "Summarize"
 msgstr "Підсумувати"
@@ -7619,11 +8560,36 @@ msgstr "Дякуємо! У вас %(bold_start)sобліковий запис Pr
 msgid "That change could not be saved"
 msgstr "Не вдалося зберегти цю зміну"
 
+msgid "That didn't change the proposal. Try saying it another way."
+msgstr "Це не змінило пропозицію. Спробуйте сказати це інакше."
+
 msgid "That search could not be loaded."
 msgstr "Не вдалося завантажити цей пошук."
 
 msgid "That search is no longer in your history."
 msgstr "Цього пошуку більше немає у вашій історії."
+
+#, python-format
+msgid "The %(count)s dead site it unsubscribed you from is not brought back."
+msgid_plural "The %(count)s dead sites it unsubscribed you from are not brought back."
+msgstr[0] "%(count)s непрацюючий сайт, від підписки на який вас відписано, не буде відновлено."
+msgstr[1] "%(count)s непрацюючі сайти, від підписки на які вас відписано, не буде відновлено."
+msgstr[2] "%(count)s непрацюючих сайтів, від підписки на які вас відписано, не буде відновлено."
+
+msgid "The AI couldn't finish a proposal for your sites. Please try again."
+msgstr "ШІ не вдалося завершити пропозицію щодо ваших сайтів. Спробуйте ще раз."
+
+msgid "The AI found nothing to change."
+msgstr "ШІ не знайшов, що змінити."
+
+msgid "The AI had trouble answering. Please try again."
+msgstr "ШІ не вдалося підготувати відповідь. Спробуйте ще раз."
+
+msgid "The AI isn't available right now. Please try again later."
+msgstr "ШІ наразі недоступний. Спробуйте пізніше."
+
+msgid "The AI leaves this folder and its sites alone."
+msgstr "ШІ не змінює цю папку та сайти в ній."
 
 msgid "The AI service took too long to respond. Please try again."
 msgstr "Служба ШІ надто довго не відповідала. Спробуйте ще раз."
@@ -7661,6 +8627,12 @@ msgstr "Блог NewsBlur"
 
 msgid "The audio stream was interrupted."
 msgstr "Відтворення аудіо перервано."
+
+msgid "The changes couldn't be applied. Please try again."
+msgstr "Не вдалося застосувати зміни. Спробуйте ще раз."
+
+msgid "The folder still had sites or folders in it, so it stayed."
+msgstr "У папці ще були сайти або папки, тому її залишили."
 
 #, python-format
 msgid "The full %(icon)s Text view is a %(link_start)spremium feature%(link_end)s."
@@ -7714,11 +8686,23 @@ msgstr "Видавець вимкнув оригінальну сторінку.
 msgid "The page HTML is fetched and parsed to extract content structure."
 msgstr "HTML-код сторінки завантажується та аналізується для визначення структури вмісту."
 
+msgid "The proposal described it in a way that couldn't be applied."
+msgstr "Пропозицію сформульовано так, що її неможливо застосувати."
+
+msgid "The proposal took too long and was stopped. Please try again."
+msgstr "Пропозицію готували надто довго, тому процес зупинено. Спробуйте ще раз."
+
+msgid "The reorganization couldn't be undone. Please try again."
+msgstr "Не вдалося скасувати впорядкування. Спробуйте ще раз."
+
 msgid "The search could not be started."
 msgstr "Не вдалося почати пошук."
 
 msgid "The site itself, as you would see it in a browser"
 msgstr "Сам сайт — таким, яким ви побачили б його у браузері"
+
+msgid "The site was no longer where the proposal expected it."
+msgstr "Сайт більше не був там, де його очікувала побачити пропозиція."
 
 msgid "The story on its own page on the site"
 msgstr "Стаття на окремій сторінці сайту"
@@ -7792,6 +8776,13 @@ msgstr "Не вдалося завантажити ваше фото."
 msgid "There was an error trying to logout, ouch."
 msgstr "Під час виходу сталася помилка. Ой."
 
+msgid ""
+"There was nothing for the AI to organize. Open more of your folders, or choose Reorganize so it can add "
+"folders."
+msgstr ""
+"ШІ не знайшов нічого, що можна впорядкувати. Відкрийте більше своїх папок або виберіть «Реорганізувати», "
+"щоб ШІ міг додати папки."
+
 msgid "There's no limit. Save as many stories as you want and they're kept forever."
 msgstr "Обмежень немає. Зберігайте скільки завгодно статей — вони залишаться у вас назавжди."
 
@@ -7807,6 +8798,13 @@ msgid ""
 msgstr ""
 "Ці домени заблоковано за замовчуванням (пошукові системи, соціальні мережі тощо). Додайте їх до розділу "
 "«Дозволені домени» вище, щоб скасувати блокування."
+
+msgid ""
+"These sites are set to stay in their old folder and are also offered to a new one. Pick where each should "
+"live."
+msgstr ""
+"Ці сайти мають залишитися у старих папках, але їх також пропонується перемістити до нової. Виберіть папку "
+"для кожного сайту."
 
 msgid "They redeem it."
 msgstr "Вони використовують його."
@@ -7828,6 +8826,12 @@ msgstr "Цього тижня"
 
 msgid "This Year"
 msgstr "Цього року"
+
+msgid "This change couldn't be made."
+msgstr "Не вдалося внести цю зміну."
+
+msgid "This change doesn't fit with your other choices."
+msgstr "Ця зміна не узгоджується з іншими вашими варіантами."
 
 msgid ""
 "This example requests read access. Generate a fresh state value for each sign-in and verify it when the "
@@ -7864,12 +8868,36 @@ msgstr[0] "Використано %(count)s кредит цього місяця
 msgstr[1] "Використано %(count)s кредити цього місяця."
 msgstr[2] "Використано %(count)s кредитів цього місяця."
 
+msgid "This proposal can't be changed right now."
+msgstr "Зараз цю пропозицію не можна змінити."
+
+msgid "This proposal couldn't be found."
+msgstr "Не вдалося знайти цю пропозицію."
+
+msgid "This proposal has already been applied."
+msgstr "Цю пропозицію вже застосовано."
+
+msgid "This proposal isn't ready to apply."
+msgstr "Цю пропозицію ще не можна застосувати."
+
+msgid "This proposal was replaced by a newer one."
+msgstr "Цю пропозицію замінила новіша."
+
 #, python-format
 msgid "This read stories list is a %(link_start)spremium feature%(link_end)s."
 msgstr "Список прочитаних статей — це %(link_start)sфункція Premium%(link_end)s."
 
 msgid "This removes the tag from all saved stories. Stories will remain saved without this tag."
 msgstr "Цей тег буде вилучено з усіх збережених статей. Статті залишаться збереженими без цього тегу."
+
+msgid "This reorganization can no longer be undone."
+msgstr "Цю реорганізацію вже не можна скасувати."
+
+msgid "This reorganization didn't finish"
+msgstr "Реорганізацію не завершено"
+
+msgid "This reorganization isn't applied, so there's nothing to undo."
+msgstr "Цю реорганізацію не застосовано, тож скасовувати нічого."
 
 msgid "This site"
 msgstr "Цей сайт"
@@ -7926,6 +8954,9 @@ msgstr "Позначайте вподобаних авторів, теги чи 
 
 msgid "Thursday"
 msgstr "Четвер"
+
+msgid "Tidy"
+msgstr "Упорядкувати"
 
 msgid "Tier"
 msgstr "Рівень"
@@ -7991,6 +9022,14 @@ msgctxt "date range"
 msgid "To"
 msgstr "До"
 
+#, python-format
+msgid "To %(folder)s"
+msgstr "До %(folder)s"
+
+msgctxt "a filter of the review: the changes still waiting for a decision"
+msgid "To decide"
+msgstr "До розгляду"
+
 msgid ""
 "To read your email newsletters in NewsBlur, forward your newsletters to your custom email address shown "
 "above."
@@ -8041,6 +9080,9 @@ msgid "Top Domains"
 msgstr "Популярні домени"
 
 msgid "Top Level"
+msgstr "Верхній рівень"
+
+msgid "Top level"
 msgstr "Верхній рівень"
 
 msgid "Top stories"
@@ -8145,6 +9187,12 @@ msgstr "Вт"
 msgid "Tuesday"
 msgstr "Вівторок"
 
+msgctxt ""
+"a button on a site in the preview of the folders after applying: turns down the change that brings or marks"
+" it"
+msgid "Turn down this change"
+msgstr "Відхилити цю зміну"
+
 msgid "Turn off automatic briefing generation"
 msgstr "Вимкнути автоматичне створення оглядів"
 
@@ -8215,6 +9263,21 @@ msgstr "Без категорії"
 #, python-format
 msgid "Understood as: %(description)s"
 msgstr "Зрозуміло як: %(description)s"
+
+msgid "Undo"
+msgstr "Скасувати"
+
+msgid "Undo puts your folders back as they were before it started."
+msgstr "Скасування поверне папки до стану, у якому вони були до початку."
+
+msgid "Undo this reorganization"
+msgstr "Скасувати цю реорганізацію"
+
+msgid "Undo this reorganization?"
+msgstr "Скасувати цю реорганізацію?"
+
+msgid "Undoing..."
+msgstr "Скасування…"
 
 msgid "Unfavorited"
 msgstr "Видалено з обраного"
@@ -8287,6 +9350,37 @@ msgstr "Скасувати збереження цієї статті"
 
 msgid "Unshared"
 msgstr "Не поширено"
+
+msgid "Unsubscribe"
+msgstr "Відписатися"
+
+#, python-format
+msgid "Unsubscribe from %(site)s"
+msgstr "Скасувати підписку на %(site)s"
+
+#, python-format
+msgid "Unsubscribed from %(count)s dead site"
+msgid_plural "Unsubscribed from %(count)s dead sites"
+msgstr[0] "Відписалися від %(count)s неактивного сайту"
+msgstr[1] "Відписалися від %(count)s неактивних сайтів"
+msgstr[2] "Відписалися від %(count)s неактивних сайтів"
+
+#, python-format
+msgid ""
+"Unsubscribing from %(count)s dead site can't be undone. Undo puts your folders back, but doesn't subscribe "
+"you again."
+msgid_plural ""
+"Unsubscribing from %(count)s dead sites can't be undone. Undo puts your folders back, but doesn't subscribe"
+" you again."
+msgstr[0] ""
+"Відписку від %(count)s неактивного сайту не можна скасувати. Відновлення поверне папки, але не підпише вас "
+"на сайт знову."
+msgstr[1] ""
+"Відписку від %(count)s неактивних сайтів не можна скасувати. Відновлення поверне папки, але не підпише вас "
+"на сайти знову."
+msgstr[2] ""
+"Відписку від %(count)s неактивних сайтів не можна скасувати. Відновлення поверне папки, але не підпише вас "
+"на сайти знову."
 
 msgid "Untitled"
 msgstr "Без назви"
@@ -8839,6 +9933,9 @@ msgstr "Учора, %(time)s"
 msgid "You"
 msgstr "Ви"
 
+msgid "You already follow this site."
+msgstr "Ви вже стежите за цим сайтом."
+
 msgid "You already have a search running. Wait for it to finish first."
 msgstr "Пошук уже виконується. Дочекайтеся його завершення."
 
@@ -8904,11 +10001,25 @@ msgid "You can train per-feed for free, or per-folder and globally on Premium Ar
 msgstr "Можна безкоштовно навчати окремі стрічки або навчати папки й усі стрічки загалом із Premium Archive."
 
 #, python-format
+msgid "You can undo this until %(date)s."
+msgstr "Ви можете скасувати це до %(date)s."
+
+#, python-format
 msgid "You follow %(count)s site. Premium makes all of them better."
 msgid_plural "You follow %(count)s sites. Premium makes all of them better."
 msgstr[0] "Ви стежите за %(count)s сайтом. Premium покращить їх усі."
 msgstr[1] "Ви стежите за %(count)s сайтами. Premium покращить їх усі."
 msgstr[2] "Ви стежите за %(count)s сайтами. Premium покращить їх усі."
+
+#, python-format
+msgid "You get %(count)s proposal a month. Applying one needs Premium Archive."
+msgid_plural "You get %(count)s proposals a month. Applying one needs Premium Archive."
+msgstr[0] "Вам доступна %(count)s пропозиція на місяць. Щоб застосувати її, потрібна підписка Premium Archive."
+msgstr[1] "Вам доступні %(count)s пропозиції на місяць. Щоб застосувати одну з них, потрібна підписка Premium Archive."
+msgstr[2] "Вам доступно %(count)s пропозицій на місяць. Щоб застосувати одну з них, потрібна підписка Premium Archive."
+
+msgid "You get one proposal a month. Applying one needs Premium Archive."
+msgstr "Ви отримуєте одну пропозицію на місяць. Щоб застосувати її, потрібен Premium Archive."
 
 #, python-format
 msgid "You have a %(bold_start)sfree account%(bold_end)s."
@@ -8956,6 +10067,20 @@ msgstr "Щоб поширити статтю, потрібно увійти."
 msgid "You only pay for credits past your plan's."
 msgstr "Ви платите лише за кредити понад ліміт вашого тарифу."
 
+#, python-format
+msgid "You subscribe to %(count)s new site"
+msgid_plural "You subscribe to %(count)s new sites"
+msgstr[0] "Ви підпишетеся на %(count)s новий сайт"
+msgstr[1] "Ви підпишетеся на %(count)s нові сайти"
+msgstr[2] "Ви підпишетеся на %(count)s нових сайтів"
+
+#, python-format
+msgid "You unsubscribe from %(count)s dead site"
+msgid_plural "You unsubscribe from %(count)s dead sites"
+msgstr[0] "Ви відпишетеся від %(count)s непрацюючого сайту"
+msgstr[1] "Ви відпишетеся від %(count)s неактивного сайту"
+msgstr[2] "Ви відпишетеся від %(count)s неактивних сайтів"
+
 msgid "You will be emailed within a minute or three."
 msgstr "Ви отримаєте листа за хвилину-дві."
 
@@ -8985,6 +10110,44 @@ msgstr "Усе готово! Сподіваємося, вам сподобаєт
 #, python-format
 msgid "You've been gifted %(value_1)s of %(value_2)s!"
 msgstr "Вам подарували %(value_1)s із %(value_2)s!"
+
+msgid "You've had this month's proposal."
+msgstr "Ви вже отримали пропозицію за цей місяць."
+
+#, python-format
+msgid "You've had this month's proposal. The next one is available on %(date)s."
+msgstr "Ви вже отримали пропозицію цього місяця. Наступна буде доступна %(date)s."
+
+#, python-format
+msgid "You've made %(count)s proposal in the last day."
+msgid_plural "You've made %(count)s proposals in the last day."
+msgstr[0] "За останню добу ви подали %(count)s пропозицію."
+msgstr[1] "За останню добу ви подали %(count)s пропозиції."
+msgstr[2] "За останню добу ви подали %(count)s пропозицій."
+
+#, python-format
+msgid "You've made %(count)s proposal in the last day. The next one is available on %(date)s."
+msgid_plural "You've made %(count)s proposals in the last day. The next one is available on %(date)s."
+msgstr[0] "За останню добу ви надіслали %(count)s пропозицію. Наступна буде доступна %(date)s."
+msgstr[1] "За останню добу ви надіслали %(count)s пропозиції. Наступна буде доступна %(date)s."
+msgstr[2] "За останню добу ви надіслали %(count)s пропозицій. Наступна буде доступна %(date)s."
+
+#, python-format
+msgid "You've made %(count)s revision in the last day."
+msgid_plural "You've made %(count)s revisions in the last day."
+msgstr[0] "За останню добу ви внесли %(count)s правку."
+msgstr[1] "За останню добу ви внесли %(count)s правки."
+msgstr[2] "За останню добу ви внесли %(count)s правок."
+
+#, python-format
+msgid "You've made %(count)s revision in the last day. The next one is available on %(date)s."
+msgid_plural "You've made %(count)s revisions in the last day. The next one is available on %(date)s."
+msgstr[0] "За останню добу ви внесли %(count)s правку. Наступна буде доступна %(date)s."
+msgstr[1] "За останню добу ви внесли %(count)s правки. Наступна буде доступна %(date)s."
+msgstr[2] "За останню добу ви внесли %(count)s правок. Наступна буде доступна %(date)s."
+
+msgid "You've reached today's limit on proposals."
+msgstr "Ви досягли сьогоднішнього ліміту пропозицій."
 
 #, python-format
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."
@@ -9038,6 +10201,10 @@ msgstr "Ваші застосунки призупинено, доки у ваш
 msgid "Your archived stories remain accessible, but new stories follow the standard retention policy."
 msgstr "Заархівовані статті залишаються доступними, але для нових діє стандартний строк зберігання."
 
+msgctxt "a mark on a site the reader sent to a folder of their own choosing instead of the one the AI proposed"
+msgid "Your choice"
+msgstr "Ваш вибір"
+
 #, python-format
 msgid "Your chosen voice isn't available right now, so %(voice)s is reading this story."
 msgstr "Вибраний вами голос зараз недоступний, тому цю статтю читає %(voice)s."
@@ -9045,14 +10212,43 @@ msgstr "Вибраний вами голос зараз недоступний, 
 msgid "Your cookie has expired — Please login again"
 msgstr "Термін дії cookie минув — увійдіть знову"
 
+#, python-format
+msgid "Your current folders are saved first, so this can be undone for %(count)s day."
+msgid_plural "Your current folders are saved first, so this can be undone for %(count)s days."
+msgstr[0] "Спершу буде збережено ваші поточні папки, тож зміни можна буде скасувати протягом %(count)s дня."
+msgstr[1] "Спершу буде збережено ваші поточні папки, тож зміни можна буде скасувати протягом %(count)s днів."
+msgstr[2] "Спершу буде збережено ваші поточні папки, тож зміни можна буде скасувати протягом %(count)s днів."
+
+msgid "Your decisions"
+msgstr "Ваші рішення"
+
 msgid "Your email"
 msgstr "Ваша електронна адреса"
 
 msgid "Your filters may be hiding sites — open Options to widen them."
 msgstr "Ваші фільтри можуть приховувати сайти — відкрийте «Параметри», щоб розширити їх."
 
+msgid "Your folders are back to how they were before the reorganization."
+msgstr "Папки відновлено до попереднього стану."
+
+msgid "Your folders go back to how they were before this reorganization."
+msgstr "Ваші папки повернуться до стану, у якому були до впорядкування."
+
 msgid "Your inbox stays clean"
 msgstr "У вашій поштовій скриньці буде лад"
+
+#, python-format
+msgctxt ""
+"under the folder size slider when folders have no size limit; the folder is its name, then how many sites "
+"are in it"
+msgid "Your largest folder is %(folder)s."
+msgstr "Найбільша ваша папка — %(folder)s."
+
+msgid "Your last choice couldn't be saved, so this shows the choices that are saved. Please try again."
+msgstr "Не вдалося зберегти ваш останній вибір, тому тут показано збережені варіанти. Спробуйте ще раз."
+
+msgid "Your locked folders couldn't be saved. Please try again."
+msgstr "Не вдалося зберегти заблоковані папки. Спробуйте ще раз."
 
 msgid "Your name"
 msgstr "Ваше ім’я"
@@ -9064,6 +10260,16 @@ msgstr "Ваші класифікатори природної мови приз
 #, python-format
 msgid "Your natural language classifiers reached your %(limit)s monthly limit and are paused until %(date)s."
 msgstr "Класифікатори природної мови досягли вашого місячного ліміту %(limit)s і призупинені до %(date)s."
+
+msgid "Your plan has no room for more sites, so these won't be added."
+msgstr "У вашому тарифному плані немає місця для нових сайтів, тож ці сайти не буде додано."
+
+#, python-format
+msgid "Your plan has room for %(count)s more site."
+msgid_plural "Your plan has room for %(count)s more sites."
+msgstr[0] "У вашому тарифному плані є місце ще для %(count)s сайту."
+msgstr[1] "У вашому тарифному плані є місце ще для %(count)s сайтів."
+msgstr[2] "У вашому тарифному плані є місце ще для %(count)s сайтів."
 
 msgid "Your premium account is paid until:"
 msgstr "Ваш преміум-акаунт оплачено до:"
@@ -9086,8 +10292,17 @@ msgstr "Вартість підписки буде перерахована пр
 msgid "Your subscription will no longer automatically renew."
 msgstr "Ваша підписка більше не поновлюватиметься автоматично."
 
+msgid "a folder"
+msgstr "папку"
+
+msgid "a site you no longer follow"
+msgstr "сайт, за яким ви більше не стежите"
+
 msgid "and auto-follow them"
 msgstr "і автоматично стежити за ними"
+
+msgid "approved"
+msgstr "схвалено"
 
 msgid "artificial intelligence"
 msgstr "штучний інтелект"
@@ -9272,6 +10487,9 @@ msgstr "квантові обчислення"
 msgid "recipient@example.com"
 msgstr "recipient@example.com"
 
+msgid "rejected"
+msgstr "відхилено"
+
 msgid "remote work"
 msgstr "віддалена робота"
 
@@ -9314,6 +10532,9 @@ msgstr "ланцюг постачання"
 msgid "this list"
 msgstr "цей список"
 
+msgid "to decide"
+msgstr "потрібно вирішити"
+
 msgid "trade policy"
 msgstr "торговельна політика"
 
@@ -9337,6 +10558,14 @@ msgstr "вінтажні обчислювальні технології"
 
 msgid "web standards"
 msgstr "вебстандарти"
+
+#, python-format
+msgid "“%(old)s” becomes “%(new)s”"
+msgstr "«%(old)s» стане «%(new)s»"
+
+#, python-format
+msgid "−%(count)s"
+msgstr "−%(count)s"
 
 #, python-format
 msgid "✓ %(count)s of %(total)s image matches this classifier"

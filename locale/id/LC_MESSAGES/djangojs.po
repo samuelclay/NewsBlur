@@ -153,6 +153,12 @@ msgstr[0] "%(badge)s berlaku hingga %(count)s hari"
 msgstr[1] "%(badge)s berlaku hingga %(count)s hari"
 
 #, python-format
+msgid "%(before)s → %(count)s site"
+msgid_plural "%(before)s → %(count)s sites"
+msgstr[0] "%(before)s → %(count)s situs"
+msgstr[1] "%(before)s → %(count)s situs"
+
+#, python-format
 msgid "%(category)s topics"
 msgstr "Topik %(category)s"
 
@@ -165,6 +171,12 @@ msgid "%(count)s byte"
 msgid_plural "%(count)s bytes"
 msgstr[0] "%(count)s byte"
 msgstr[1] "%(count)s byte"
+
+#, python-format
+msgid "%(count)s change couldn't be made."
+msgid_plural "%(count)s changes couldn't be made."
+msgstr[0] "%(count)s perubahan tidak dapat dilakukan."
+msgstr[1] "%(count)s perubahan tidak dapat dilakukan."
 
 #, python-format
 msgid "%(count)s channel"
@@ -209,10 +221,34 @@ msgstr[0] "%(count)s hari yang lalu"
 msgstr[1] "%(count)s hari yang lalu"
 
 #, python-format
+msgid "%(count)s dead site is muted"
+msgid_plural "%(count)s dead sites are muted"
+msgstr[0] "%(count)s situs yang tidak aktif akan dibisukan"
+msgstr[1] "%(count)s situs yang tidak aktif akan dibisukan"
+
+#, python-format
+msgid "%(count)s dead site muted"
+msgid_plural "%(count)s dead sites muted"
+msgstr[0] "%(count)s situs yang tidak aktif dibisukan"
+msgstr[1] "%(count)s situs yang tidak aktif dibisukan"
+
+#, python-format
 msgid "%(count)s dislike"
 msgid_plural "%(count)s dislikes"
 msgstr[0] "%(count)s tidak suka"
 msgstr[1] "%(count)s tidak suka"
+
+#, python-format
+msgid "%(count)s empty folder is removed"
+msgid_plural "%(count)s empty folders are removed"
+msgstr[0] "%(count)s folder kosong akan dihapus"
+msgstr[1] "%(count)s folder kosong akan dihapus"
+
+#, python-format
+msgid "%(count)s empty folder removed"
+msgid_plural "%(count)s empty folders removed"
+msgstr[0] "%(count)s folder kosong dihapus"
+msgstr[1] "%(count)s folder kosong dihapus"
 
 #, python-format
 msgid "%(count)s episode"
@@ -231,6 +267,75 @@ msgid "%(count)s feed so far"
 msgid_plural "%(count)s feeds so far"
 msgstr[0] "%(count)s feed sejauh ini"
 msgstr[1] "%(count)s feed sejauh ini"
+
+#, python-format
+msgid "%(count)s flagged"
+msgid_plural "%(count)s flagged"
+msgstr[0] "%(count)s ditandai"
+msgstr[1] "%(count)s ditandai"
+
+#, python-format
+msgid "%(count)s folder added"
+msgid_plural "%(count)s folders added"
+msgstr[0] "%(count)s folder ditambahkan"
+msgstr[1] "%(count)s folder ditambahkan"
+
+#, python-format
+msgid "%(count)s folder gets a new icon"
+msgid_plural "%(count)s folders get a new icon"
+msgstr[0] "%(count)s folder mendapat ikon baru"
+msgstr[1] "%(count)s folder mendapat ikon baru"
+
+#, python-format
+msgid "%(count)s folder got a new icon"
+msgid_plural "%(count)s folders got a new icon"
+msgstr[0] "%(count)s folder telah mendapat ikon baru"
+msgstr[1] "%(count)s folder telah mendapat ikon baru"
+
+#, python-format
+msgid "%(count)s folder is added"
+msgid_plural "%(count)s folders are added"
+msgstr[0] "%(count)s folder akan ditambahkan"
+msgstr[1] "%(count)s folder akan ditambahkan"
+
+#, python-format
+msgid "%(count)s folder is merged into another"
+msgid_plural "%(count)s folders are merged into others"
+msgstr[0] "%(count)s folder akan digabung dengan folder lain"
+msgstr[1] "%(count)s folder akan digabung dengan folder lain"
+
+#, python-format
+msgctxt ""
+"under the folder size slider: how many folders hold more sites than the size, a number of sites, before "
+"their names"
+msgid "%(count)s folder is over %(size)s now:"
+msgid_plural "%(count)s folders are over %(size)s now:"
+msgstr[0] "%(count)s folder sekarang melebihi %(size)s:"
+msgstr[1] "%(count)s folder sekarang melebihi %(size)s:"
+
+#, python-format
+msgid "%(count)s folder is renamed"
+msgid_plural "%(count)s folders are renamed"
+msgstr[0] "%(count)s folder akan diganti namanya"
+msgstr[1] "%(count)s folder akan diganti namanya"
+
+#, python-format
+msgid "%(count)s folder merged into another"
+msgid_plural "%(count)s folders merged into others"
+msgstr[0] "%(count)s folder digabung dengan folder lain"
+msgstr[1] "%(count)s folder digabung dengan folder lain"
+
+#, python-format
+msgid "%(count)s folder moves inside another"
+msgid_plural "%(count)s folders move inside others"
+msgstr[0] "%(count)s folder akan dipindahkan ke dalam folder lain"
+msgstr[1] "%(count)s folder akan dipindahkan ke dalam folder lain"
+
+#, python-format
+msgid "%(count)s folder renamed or moved"
+msgid_plural "%(count)s folders renamed or moved"
+msgstr[0] "%(count)s folder diganti nama atau dipindahkan"
+msgstr[1] "%(count)s folder diganti nama atau dipindahkan"
 
 #, python-format
 msgid "%(count)s follower"
@@ -299,6 +404,13 @@ msgstr[0] "%(count)s bulan"
 msgstr[1] "%(count)s bulan"
 
 #, python-format
+msgctxt "the last item of a list of folders, after the folders it names: how many more there are"
+msgid "%(count)s more"
+msgid_plural "%(count)s more"
+msgstr[0] "%(count)s lagi"
+msgstr[1] "%(count)s lagi"
+
+#, python-format
 msgid "%(count)s new story"
 msgid_plural "%(count)s new stories"
 msgstr[0] "%(count)s artikel baru"
@@ -323,10 +435,22 @@ msgstr[0] "%(count)s kali dibuka"
 msgstr[1] "%(count)s kali dibuka"
 
 #, python-format
+msgid "%(count)s other site here is not part of any change."
+msgid_plural "%(count)s other sites here are not part of any change."
+msgstr[0] "%(count)s situs lain di sini tidak termasuk dalam perubahan apa pun."
+msgstr[1] "%(count)s situs lain di sini tidak termasuk dalam perubahan apa pun."
+
+#, python-format
 msgid "%(count)s page"
 msgid_plural "%(count)s pages"
 msgstr[0] "%(count)s halaman"
 msgstr[1] "%(count)s halaman"
+
+#, python-format
+msgid "%(count)s per folder"
+msgid_plural "%(count)s per folder"
+msgstr[0] "%(count)s per folder"
+msgstr[1] "%(count)s per folder"
 
 #, python-format
 msgid "%(count)s podcast"
@@ -353,6 +477,43 @@ msgstr[0] "%(count)s dipilih"
 msgstr[1] "%(count)s dipilih"
 
 #, python-format
+msgctxt "how many suggested sites are currently chosen to be added, a short status shown before anything is applied"
+msgid "%(count)s set to add"
+msgid_plural "%(count)s set to add"
+msgstr[0] "%(count)s ditandai untuk ditambahkan"
+msgstr[1] "%(count)s ditandai untuk ditambahkan"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be kept, a short status shown before anything is applied"
+msgid "%(count)s set to keep"
+msgid_plural "%(count)s set to keep"
+msgstr[0] "%(count)s situs akan dipertahankan"
+msgstr[1] "%(count)s situs akan dipertahankan"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be muted, a short status shown before anything is applied"
+msgid "%(count)s set to mute"
+msgid_plural "%(count)s set to mute"
+msgstr[0] "%(count)s situs akan dibisukan"
+msgstr[1] "%(count)s situs akan dibisukan"
+
+#, python-format
+msgctxt ""
+"how many suggested sites are currently chosen to be left out, a short status shown before anything is "
+"applied"
+msgid "%(count)s set to skip"
+msgid_plural "%(count)s set to skip"
+msgstr[0] "%(count)s ditandai untuk dilewati"
+msgstr[1] "%(count)s ditandai untuk dilewati"
+
+#, python-format
+msgctxt "how many sites are currently chosen to be unsubscribed from, a short status shown before anything is applied"
+msgid "%(count)s set to unsubscribe"
+msgid_plural "%(count)s set to unsubscribe"
+msgstr[0] "%(count)s situs akan berhenti berlangganan"
+msgstr[1] "%(count)s situs akan berhenti berlangganan"
+
+#, python-format
 msgid "%(count)s share"
 msgid_plural "%(count)s shares"
 msgstr[0] "%(count)s kali dibagikan"
@@ -371,10 +532,40 @@ msgstr[0] "%(count)s situs"
 msgstr[1] "%(count)s situs"
 
 #, python-format
+msgid "%(count)s site added to a second folder"
+msgid_plural "%(count)s sites added to a second folder"
+msgstr[0] "%(count)s situs telah ditambahkan ke folder kedua"
+msgstr[1] "%(count)s situs telah ditambahkan ke folder kedua"
+
+#, python-format
 msgid "%(count)s site available"
 msgid_plural "%(count)s sites available"
 msgstr[0] "%(count)s situs tersedia"
 msgstr[1] "%(count)s situs tersedia"
+
+#, python-format
+msgid "%(count)s site here, none part of any change."
+msgid_plural "%(count)s sites here, none part of any change."
+msgstr[0] "%(count)s situs di sini, tidak termasuk dalam perubahan apa pun."
+msgstr[1] "%(count)s situs di sini, tidak termasuk dalam perubahan apa pun."
+
+#, python-format
+msgid "%(count)s site is added to a second folder"
+msgid_plural "%(count)s sites are added to a second folder"
+msgstr[0] "%(count)s situs akan ditambahkan ke folder kedua"
+msgstr[1] "%(count)s situs akan ditambahkan ke folder kedua"
+
+#, python-format
+msgid "%(count)s site moved to another folder"
+msgid_plural "%(count)s sites moved to another folder"
+msgstr[0] "%(count)s situs telah dipindahkan ke folder lain"
+msgstr[1] "%(count)s situs telah dipindahkan ke folder lain"
+
+#, python-format
+msgid "%(count)s site moves to another folder"
+msgid_plural "%(count)s sites move to another folder"
+msgstr[0] "%(count)s situs akan dipindahkan ke folder lain"
+msgstr[1] "%(count)s situs akan dipindahkan ke folder lain"
 
 #, python-format
 msgid "%(count)s site over limit"
@@ -383,10 +574,28 @@ msgstr[0] "%(count)s situs melebihi batas"
 msgstr[1] "%(count)s situs melebihi batas"
 
 #, python-format
+msgid "%(count)s site still has no decision and stays as it is."
+msgid_plural "%(count)s sites still have no decision and stay as they are."
+msgstr[0] "%(count)s situs belum memiliki keputusan dan tetap seperti semula."
+msgstr[1] "%(count)s situs belum memiliki keputusan dan tetap seperti semula."
+
+#, python-format
+msgid "%(count)s still to decide. Anything left undecided stays as it is."
+msgid_plural "%(count)s still to decide. Anything left undecided stays as it is."
+msgstr[0] "%(count)s belum diputuskan. Apa pun yang belum diputuskan akan tetap seperti semula."
+msgstr[1] "%(count)s belum diputuskan. Apa pun yang belum diputuskan akan tetap seperti semula."
+
+#, python-format
 msgid "%(count)s story"
 msgid_plural "%(count)s stories"
 msgstr[0] "%(count)s artikel"
 msgstr[1] "%(count)s artikel"
+
+#, python-format
+msgid "%(count)s story a month"
+msgid_plural "%(count)s stories a month"
+msgstr[0] "%(count)s artikel per bulan"
+msgstr[1] "%(count)s artikel per bulan"
 
 #, python-format
 msgid "%(count)s story has been deleted."
@@ -439,6 +648,46 @@ msgstr[1] "%(count)s pelanggan"
 #, python-format
 msgid "%(count)s subscribers"
 msgstr "%(count)s pelanggan"
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because it can no longer be subscribed to."
+msgid_plural "%(count)s suggested sites weren't added because they can no longer be subscribed to."
+msgstr[0] "%(count)s situs yang disarankan tidak ditambahkan karena sudah tidak dapat dilanggan."
+msgstr[1] "%(count)s situs yang disarankan tidak ditambahkan karena sudah tidak dapat dilanggan."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because its folder is gone."
+msgid_plural "%(count)s suggested sites weren't added because their folders are gone."
+msgstr[0] "%(count)s situs yang disarankan tidak ditambahkan karena foldernya sudah tidak ada."
+msgstr[1] "%(count)s situs yang disarankan tidak ditambahkan karena foldernya sudah tidak ada."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because its folder is locked."
+msgid_plural "%(count)s suggested sites weren't added because their folders are locked."
+msgstr[0] "%(count)s situs yang disarankan tidak ditambahkan karena foldernya terkunci."
+msgstr[1] "%(count)s situs yang disarankan tidak ditambahkan karena foldernya terkunci."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because you already follow it."
+msgid_plural "%(count)s suggested sites weren't added because you already follow them."
+msgstr[0] "%(count)s situs yang disarankan tidak ditambahkan karena Anda sudah mengikutinya."
+msgstr[1] "%(count)s situs yang disarankan tidak ditambahkan karena Anda sudah mengikutinya."
+
+#, python-format
+msgid "%(count)s suggested site wasn't added because your plan has no room for more sites."
+msgid_plural "%(count)s suggested sites weren't added because your plan has no room for more sites."
+msgstr[0] ""
+"%(count)s situs yang disarankan tidak ditambahkan karena paket Anda tidak menyediakan ruang untuk situs "
+"tambahan."
+msgstr[1] ""
+"%(count)s situs yang disarankan tidak ditambahkan karena paket Anda tidak menyediakan ruang untuk situs "
+"tambahan."
+
+#, python-format
+msgid "%(count)s suggested site will be left out."
+msgid_plural "%(count)s suggested sites will be left out."
+msgstr[0] "%(count)s situs yang disarankan tidak akan disertakan."
+msgstr[1] "%(count)s situs yang disarankan tidak akan disertakan."
 
 #, python-format
 msgid "%(count)s video"
@@ -521,6 +770,11 @@ msgid "%(feed_title)s notifications are set up"
 msgstr "Notifikasi %(feed_title)s telah disiapkan"
 
 #, python-format
+msgctxt "a folder in a list: its name, then how many sites are directly in it"
+msgid "%(folder)s (%(count)s)"
+msgstr "%(folder)s (%(count)s)"
+
+#, python-format
 msgid "%(icon)s are stories you don't like"
 msgstr "%(icon)s adalah artikel yang tidak Anda sukai"
 
@@ -583,6 +837,13 @@ msgstr "Pratinjau %(seconds)s"
 #, python-format
 msgid "%(shortcut)s to send"
 msgstr "%(shortcut)s untuk mengirim"
+
+#, python-format
+msgctxt ""
+"what a screen reader says for the folder size slider: the size it is set to, then which folders are over "
+"that size now"
+msgid "%(size)s. %(folders)s"
+msgstr "%(size)s. %(folders)s"
 
 #, python-format
 msgid "%(slot)s — %(date)s"
@@ -981,6 +1242,10 @@ msgid_plural "+ %(value_1)s more sites"
 msgstr[0] "+ %(value_1)s situs lainnya"
 msgstr[1] "+ %(value_1)s situs lainnya"
 
+#, python-format
+msgid "+%(count)s"
+msgstr "+%(count)s"
+
 msgid "/month"
 msgstr "/bulan"
 
@@ -1073,8 +1338,15 @@ msgstr ""
 "Satu kredit kira-kira cukup untuk memproses satu artikel dengan pengklasifikasi teks. Pengklasifikasi "
 "gambar menggunakan sekitar 10 kredit per artikel."
 
+msgctxt "how many new sites to suggest for each folder: the fewest"
+msgid "A few"
+msgstr "Sedikit"
+
 msgid "A folder"
 msgstr "Sebuah folder"
+
+msgid "A folder it needs was renamed, moved or deleted after the proposal was made."
+msgstr "Folder yang diperlukan telah diganti namanya, dipindahkan, atau dihapus setelah usulan dibuat."
 
 msgid "A folder of feeds read as one stream"
 msgstr "Folder feed yang dibaca sebagai satu aliran"
@@ -1085,6 +1357,12 @@ msgstr "Pilihan artikel terbaru yang dibagikan pembaca NewsBlur, dipilih setiap 
 #, python-format
 msgid "A gift from %(value_1)s has been applied to your account."
 msgstr "Hadiah dari %(value_1)s telah diterapkan ke akun Anda."
+
+msgid "A later reorganization was applied, so this one can no longer be undone."
+msgstr "Penataan ulang yang lebih baru telah diterapkan, sehingga penataan ulang ini tidak dapat diurungkan."
+
+msgid "A proposal is already being made."
+msgstr "Usulan sedang dibuat."
 
 msgid "A second pass uses your hint to find the right pattern on the page."
 msgstr "Tahap kedua menggunakan petunjuk Anda untuk menemukan pola yang tepat di halaman."
@@ -1122,6 +1400,12 @@ msgstr "Model AI"
 msgid "AI finds the stories"
 msgstr "AI menemukan artikel"
 
+msgid "AI is looking through your sites"
+msgstr "AI sedang menelusuri situs Anda"
+
+msgid "AI is revising the proposal"
+msgstr "AI sedang merevisi usulan"
+
 msgid "AI-curated summary of your top stories"
 msgstr "Ringkasan pilihan AI dari artikel teratas Anda"
 
@@ -1145,6 +1429,9 @@ msgstr "Tentu. Buka pelatih, lalu hapus tanda suka atau tidak suka untuk mengatu
 msgctxt "voice filter"
 msgid "Accent"
 msgstr "Aksen"
+
+msgid "Accept all"
+msgstr "Terima semua"
 
 msgid "Account"
 msgstr "Akun"
@@ -1172,6 +1459,10 @@ msgid "Add %(count)s story tag"
 msgid_plural "Add %(count)s story tags"
 msgstr[0] "Tambahkan %(count)s tag artikel"
 msgstr[1] "Tambahkan %(count)s tag artikel"
+
+#, python-format
+msgid "Add %(site)s to %(folder)s"
+msgstr "Tambahkan %(site)s ke %(folder)s"
 
 #, python-format
 msgid "Add %(voice)s to rotation"
@@ -1227,6 +1518,16 @@ msgstr "Tambahkan situs/folder"
 
 msgid "Add story list"
 msgstr "Tambahkan daftar artikel"
+
+#, python-format
+msgid "Add the folder %(folder)s"
+msgstr "Tambahkan folder %(folder)s"
+
+#, python-format
+msgid "Add this %(count)s site"
+msgid_plural "Add these %(count)s sites"
+msgstr[0] "Tambahkan %(count)s situs ini"
+msgstr[1] "Tambahkan %(count)s situs ini"
 
 msgid "Add to Chrome"
 msgstr "Tambahkan ke Chrome"
@@ -1336,6 +1637,9 @@ msgstr "Selesai!"
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "Semua feed diambil setiap 5–15 menit"
 
+msgid "All moves"
+msgstr "Semua pemindahan"
+
 #, python-format
 msgid "All patterns are case-insensitive by default. Use %(code)s for word boundaries to avoid partial matches."
 msgstr ""
@@ -1364,11 +1668,21 @@ msgstr "Domain yang Diizinkan"
 msgid "Alphabetical"
 msgstr "Urut abjad"
 
+msgid "Also add, rename, merge, nest and remove folders."
+msgstr "Selain itu, tambahkan, ganti nama, gabungkan, jadikan folder bertingkat, dan hapus folder."
+
 #, python-format
 msgid "Also delete %(value_1)s existing archive from this domain"
 msgid_plural "Also delete %(value_1)s existing archives from this domain"
 msgstr[0] "Hapus juga %(value_1)s arsip yang sudah ada dari domain ini"
 msgstr[1] "Hapus juga %(value_1)s arsip yang sudah ada dari domain ini"
+
+#, python-format
+msgid "Also in %(folder)s"
+msgstr "Juga di %(folder)s"
+
+msgid "Also look for"
+msgstr "Cari juga"
 
 #, python-format
 msgid "Also published by %(value_1)s site"
@@ -1440,6 +1754,9 @@ msgstr "Notifikasi Android memerlukan Premium Archive"
 msgid "Animals"
 msgstr "Hewan"
 
+msgid "Another folder there already has this name."
+msgstr "Folder lain di sana sudah menggunakan nama ini."
+
 msgid "Any"
 msgstr "Kapan saja"
 
@@ -1452,6 +1769,9 @@ msgstr ""
 
 msgid "Any time"
 msgstr "Kapan saja"
+
+msgid "Anything the AI should know"
+msgstr "Hal yang perlu diketahui AI"
 
 msgid "Appearance"
 msgstr "Tampilan"
@@ -1474,11 +1794,27 @@ msgid_plural "Applied %(succeeded)s of %(count)s merges (%(stories)s)"
 msgstr[0] "Menerapkan %(succeeded)s dari %(count)s penggabungan (%(stories)s)"
 msgstr[1] "Berhasil menerapkan %(succeeded)s dari %(count)s penggabungan (%(stories)s)"
 
+#, python-format
+msgid "Applied on %(date)s."
+msgstr "Diterapkan pada %(date)s."
+
 msgid "Applies to"
 msgstr "Berlaku untuk"
 
 msgid "Apply"
 msgstr "Terapkan"
+
+#, python-format
+msgid "Apply %(count)s change"
+msgid_plural "Apply %(count)s changes"
+msgstr[0] "Terapkan %(count)s perubahan"
+msgstr[1] "Terapkan %(count)s perubahan"
+
+#, python-format
+msgid "Apply %(count)s change?"
+msgid_plural "Apply %(count)s changes?"
+msgstr[0] "Terapkan %(count)s perubahan?"
+msgstr[1] "Terapkan %(count)s perubahan?"
 
 msgid "Apply All Merges"
 msgstr "Terapkan Semua Penggabungan"
@@ -1486,11 +1822,29 @@ msgstr "Terapkan Semua Penggabungan"
 msgid "Apply Split"
 msgstr "Terapkan Pemisahan"
 
+msgid "Apply changes"
+msgstr "Terapkan perubahan"
+
 msgid "Apply training across a folder"
 msgstr "Terapkan pelatihan ke seluruh folder"
 
 msgid "Apply training globally"
 msgstr "Terapkan pelatihan secara global"
+
+msgid "Applying changes needs Premium Archive."
+msgstr "Penerapan perubahan memerlukan Premium Archive."
+
+msgid "Applying changes needs Premium Archive. Your decisions are saved and will be here after you upgrade."
+msgstr ""
+"Menerapkan perubahan memerlukan Premium Archive. Keputusan Anda disimpan dan akan tersedia di sini setelah "
+"Anda meningkatkan."
+
+#, python-format
+msgid "Applying it on %(date)s stopped partway, so some of your folders may have changed."
+msgstr "Penerapan pada %(date)s terhenti di tengah jalan, sehingga beberapa folder Anda mungkin telah berubah."
+
+msgid "Applying it stopped partway, so some of your folders may have changed."
+msgstr "Penerapan terhenti di tengah jalan, sehingga beberapa folder Anda mungkin telah berubah."
 
 msgid "Applying..."
 msgstr "Menerapkan..."
@@ -1515,6 +1869,12 @@ msgstr "Apakah aplikasinya gratis?"
 
 msgid "Are the apps open source?"
 msgstr "Apakah aplikasi ini bersumber terbuka?"
+
+#, python-format
+msgid "Arriving %(count)s"
+msgid_plural "Arriving %(count)s"
+msgstr[0] "Masuk %(count)s"
+msgstr[1] "Masuk %(count)s"
 
 msgid "Arrow keys"
 msgstr "Tombol panah"
@@ -1545,6 +1905,9 @@ msgstr "Tanya AI dapat mentranskripsikan podcast atau video terlebih dahulu, lal
 
 msgid "Ask AI questions about stories"
 msgstr "Ajukan pertanyaan kepada AI tentang artikel"
+
+msgid "Ask AI to revise"
+msgstr "Minta AI merevisi"
 
 msgid "Ask AI with a choice of models"
 msgstr "Tanya AI dengan pilihan model"
@@ -1682,6 +2045,9 @@ msgstr "Kembali ke pelatih pengklasifikasi"
 msgid "Back to feeds"
 msgstr "Kembali ke feed"
 
+msgid "Back to review"
+msgstr "Kembali ke peninjauan"
+
 msgid "Back to stories"
 msgstr "Kembali ke artikel"
 
@@ -1770,6 +2136,9 @@ msgstr "Ulasan buku fiksi ilmiah dan fantasi terbaru"
 msgid "Bookmarklet"
 msgstr "Bookmarklet"
 
+msgid "Both"
+msgstr "Keduanya"
+
 msgid "Bottom"
 msgstr "Bawah"
 
@@ -1854,6 +2223,9 @@ msgstr "Poin-poin"
 
 msgid "Buttons"
 msgstr "Tombol"
+
+msgid "By folder"
+msgstr "Menurut folder"
 
 #, python-format
 msgid "CATEGORIES WITH 10+ STORIES (%(value_1)s)"
@@ -1980,8 +2352,14 @@ msgstr "Centang yang Anda suka di atas..."
 msgid "Check your email..."
 msgstr "Periksa email Anda..."
 
+msgid "Checking for dead sites"
+msgstr "Memeriksa situs yang tidak aktif"
+
 msgid "Checking recent pages..."
 msgstr "Memeriksa halaman terbaru..."
+
+msgid "Checking your folder locks and latest proposal..."
+msgstr "Memeriksa kunci folder dan proposal terbaru Anda..."
 
 msgid "Chinese"
 msgstr "Bahasa Mandarin"
@@ -2001,8 +2379,15 @@ msgstr[1] "Pilih %(count)s situs Anda"
 msgid "Choose Your sites"
 msgstr "Pilih situs Anda"
 
+#, python-format
+msgid "Choose a folder for %(site)s"
+msgstr "Pilih folder untuk %(site)s"
+
 msgid "Choose a story pattern"
 msgstr "Pilih pola artikel"
+
+msgid "Choose another folder"
+msgstr "Pilih folder lain"
 
 msgid "Choose another language"
 msgstr "Pilih bahasa lain"
@@ -2012,6 +2397,15 @@ msgstr "Pilih kategori"
 
 msgid "Choose how many days back"
 msgstr "Pilih berapa hari ke belakang"
+
+msgid "Choose how many new sites to look for, then try again."
+msgstr "Pilih jumlah situs baru yang ingin dicari, lalu coba lagi."
+
+msgid "Choose how many sites a folder can hold, then try again."
+msgstr "Pilih jumlah situs yang dapat ditampung folder, lalu coba lagi."
+
+msgid "Choose how much to change, then try again."
+msgstr "Pilih seberapa banyak yang ingin diubah, lalu coba lagi."
 
 msgid "Choose model"
 msgstr "Pilih model"
@@ -2042,6 +2436,12 @@ msgstr "Pilih model AI yang Anda inginkan: Claude, GPT, Gemini, atau Grok"
 
 msgid "Choose your sites"
 msgstr "Pilih situs Anda"
+
+msgid "Choosing folder icons"
+msgstr "Memilih ikon folder"
+
+msgid "Choosing sites for each folder"
+msgstr "Memilih situs untuk setiap folder"
 
 msgid "Classifier filter scope"
 msgstr "Cakupan filter pengklasifikasi"
@@ -2285,6 +2685,17 @@ msgstr "Salin Teks"
 msgid "Copy URL"
 msgstr "Salin URL"
 
+#, python-format
+msgid "Copy from %(folder)s"
+msgstr "Salin dari %(folder)s"
+
+#, python-format
+msgid "Copy offered to %(folder)s"
+msgstr "Salinan ditawarkan kepada %(folder)s"
+
+msgid "Copy undecided"
+msgstr "Salinan belum diputuskan"
+
 msgid "Copy your client secret now. You will only see it once."
 msgstr "Salin rahasia klien Anda sekarang. Anda hanya dapat melihatnya sekali."
 
@@ -2305,6 +2716,9 @@ msgstr "FAQ tidak dapat dimuat. Silakan coba lagi."
 
 msgid "Could not load your applications. Try refreshing."
 msgstr "Tidak dapat memuat aplikasi Anda. Coba segarkan."
+
+msgid "Couldn't load Reorganize with AI."
+msgstr "Tidak dapat memuat Atur Ulang dengan AI."
 
 msgid "Couldn't load audio for this story."
 msgstr "Audio untuk artikel ini tidak dapat dimuat."
@@ -2466,8 +2880,20 @@ msgstr "Hari"
 msgid "Days of unreads"
 msgstr "Masa belum dibaca"
 
+msgid "Dead sites"
+msgstr "Situs mati"
+
+msgid "Dead sites it muted are unmuted."
+msgstr "Pembisuan situs mati dibatalkan."
+
+msgid "Dead sites that stopped publishing or keep failing"
+msgstr "Situs mati yang berhenti menerbitkan atau terus mengalami kegagalan"
+
 msgid "December"
 msgstr "Desember"
+
+msgid "Decline all copies"
+msgstr "Tolak semua salinan"
 
 msgid "Deep reads the community gave real time to"
 msgstr "Bacaan mendalam yang benar-benar disimak komunitas"
@@ -2636,6 +3062,9 @@ msgstr "Tutup"
 msgid "Do I get a unique email address?"
 msgstr "Apakah saya mendapatkan alamat email unik?"
 
+msgid "Do not put it here"
+msgstr "Jangan taruh di sini"
+
 msgid "Do the apps work offline?"
 msgstr "Apakah aplikasi bisa digunakan secara offline?"
 
@@ -2666,6 +3095,9 @@ msgstr "Jangan tampilkan pratinjau, hanya tampilkan judul artikel"
 
 msgid "Don't show a thumbnail"
 msgstr "Jangan tampilkan gambar mini"
+
+msgid "Don't split folders for their size"
+msgstr "Jangan pisahkan folder berdasarkan ukurannya"
 
 msgid "Done"
 msgstr "Selesai"
@@ -2737,6 +3169,9 @@ msgid "Each sender becomes its own feed, so you can train away the newsletters t
 msgstr ""
 "Setiap pengirim menjadi feed tersendiri, sehingga Anda dapat melatih sistem agar mengabaikan buletin email "
 "yang terlalu sering dikirim."
+
+msgid "Each site starts with a suggested choice."
+msgstr "Setiap situs memiliki pilihan yang disarankan."
 
 msgid "Each tag gets its own RSS feed for sharing or piping into other tools"
 msgstr "Setiap tag memiliki feed RSS tersendiri untuk dibagikan atau disalurkan ke alat lain"
@@ -2919,6 +3354,9 @@ msgstr "Setiap artikel baru diarsipkan secara permanen"
 msgid "Every saved-story tag has its own RSS feed, perfect for piping into IFTTT or Zapier."
 msgstr "Setiap tag artikel tersimpan memiliki feed RSS sendiri, cocok untuk diteruskan ke IFTTT atau Zapier."
 
+msgid "Every site is in a folder you left out. Open a folder so the AI has sites to look at."
+msgstr "Semua situs berada di folder yang Anda kecualikan. Buka folder agar AI dapat melihat situs."
+
 msgid "Every story archived and searchable forever"
 msgstr "Semua artikel diarsipkan dan dapat dicari selamanya"
 
@@ -2939,6 +3377,9 @@ msgstr "Semua orang"
 
 msgid "Everyone"
 msgstr "Semua orang"
+
+msgid "Everything"
+msgstr "Semua"
 
 msgid "Everything NewsBlur can do, and how to try it"
 msgstr "Semua yang dapat dilakukan NewsBlur dan cara mencobanya"
@@ -3089,6 +3530,17 @@ msgstr "Gagal mengirim kueri"
 msgid "Failed to subscribe"
 msgstr "Gagal berlangganan"
 
+msgctxt "the name of a group of sites whose feeds fail to load"
+msgid "Failing to fetch"
+msgstr "Gagal dimuat"
+
+#, python-format
+msgctxt "a short heading: the name of a group of sites whose feeds fail to load, then how many there are"
+msgid "Failing to fetch %(count)s"
+msgid_plural "Failing to fetch %(count)s"
+msgstr[0] "%(count)s situs gagal dimuat"
+msgstr[1] "%(count)s situs gagal dimuat"
+
 msgid "Fashion"
 msgstr "Mode"
 
@@ -3189,6 +3641,9 @@ msgstr "Mengambil feed Anda"
 msgid "Fetching..."
 msgstr "Mengambil..."
 
+msgid "File sites into the folders you already have."
+msgstr "Kelompokkan situs ke dalam folder yang sudah Anda miliki."
+
 msgid "Files"
 msgstr "File"
 
@@ -3197,6 +3652,9 @@ msgstr "Ikon Terisi"
 
 msgid "Film photography with notes on cameras and film stocks"
 msgstr "Fotografi film dengan catatan tentang kamera dan jenis film"
+
+msgid "Filter"
+msgstr "Filter"
 
 msgid "Filter by date range"
 msgstr "Filter berdasarkan rentang tanggal"
@@ -3246,6 +3704,10 @@ msgstr "Filter tidak menemukan artikel di %(context)s."
 msgid "Filters found no stories in this view."
 msgstr "Filter tidak menemukan artikel di tampilan ini."
 
+msgctxt "a view of the review that shows every folder and site as they will be after applying"
+msgid "Final preview"
+msgstr "Pratinjau akhir"
+
 msgid "Finance"
 msgstr "Keuangan"
 
@@ -3272,6 +3734,9 @@ msgstr "Temukan feed dengan mendeskripsikannya"
 
 msgid "Find your unique NewsBlur email address in the Email Newsletters dialog"
 msgstr "Temukan alamat email NewsBlur unik Anda di dialog Buletin Email"
+
+msgid "Finding sites to add"
+msgstr "Mencari situs untuk ditambahkan"
 
 msgid "Fine-tune voice"
 msgstr "Sesuaikan suara"
@@ -3328,14 +3793,24 @@ msgstr "Pengaturan Folder"
 msgid "Folder settings"
 msgstr "Pengaturan folder"
 
+msgctxt "the slider for how many sites a folder can hold before the AI splits it"
+msgid "Folder size"
+msgstr "Ukuran folder"
+
 msgid "Folder unread counts"
 msgstr "Jumlah artikel belum dibaca di folder"
 
 msgid "Folders"
 msgstr "Folder"
 
+msgid "Folders after"
+msgstr "Folder setelahnya"
+
 msgid "Folders only"
 msgstr "Hanya folder"
+
+msgid "Folders updated"
+msgstr "Folder diperbarui"
 
 msgid "Folders, feeds, and story titles"
 msgstr "Folder, feed, dan judul artikel"
@@ -3521,6 +3996,10 @@ msgctxt "date range"
 msgid "From"
 msgstr "Dari"
 
+#, python-format
+msgid "From %(folder)s"
+msgstr "Dari %(folder)s"
+
 msgid "From infrequent sites"
 msgstr "Dari situs yang jarang diperbarui"
 
@@ -3613,6 +4092,12 @@ msgstr "Mulai"
 msgid "Get Started with Archive"
 msgstr "Mulai Menggunakan Arsip"
 
+#, python-format
+msgid "Get a proposed set of folders for your %(count)s site, then approve or reject each change."
+msgid_plural "Get a proposed set of folders for your %(count)s sites, then approve or reject each change."
+msgstr[0] "Dapatkan usulan folder untuk %(count)s situs Anda, lalu setujui atau tolak setiap perubahan."
+msgstr[1] "Dapatkan usulan folder untuk %(count)s situs Anda, lalu setujui atau tolak setiap perubahan."
+
 msgid "Get a summary of your top stories, delivered on your schedule."
 msgstr "Dapatkan ringkasan artikel teratas Anda, dikirim sesuai jadwal yang Anda tentukan."
 
@@ -3691,6 +4176,10 @@ msgstr "Dapatkan Premium — $36/tahun"
 #, python-format
 msgid "Go back to %(breadcrumb)s"
 msgstr "Kembali ke %(breadcrumb)s"
+
+#, python-format
+msgid "Goes inside %(folder)s"
+msgstr "Berada di dalam %(folder)s"
 
 msgid "Good Reads"
 msgstr "Bacaan Bagus"
@@ -3798,6 +4287,9 @@ msgstr "Sembunyikan situs yang sudah Anda ikuti"
 msgid "Hide story changes"
 msgstr "Sembunyikan perubahan artikel"
 
+msgid "Hide them"
+msgstr "Sembunyikan"
+
 msgid "Highlight"
 msgstr "Sorot"
 
@@ -3843,6 +4335,9 @@ msgstr "Berapa banyak artikel yang bisa saya simpan?"
 msgid "How much emotion"
 msgstr "Seberapa banyak emosi"
 
+msgid "How much to change"
+msgstr "Seberapa banyak yang akan diubah"
+
 msgid "How often"
 msgstr "Seberapa sering"
 
@@ -3854,6 +4349,10 @@ msgstr "Saya Mengikuti"
 
 msgid "IFTTT & Zapier"
 msgstr "IFTTT & Zapier"
+
+msgctxt "a mark on a folder whose new icon the reader turned down, so it keeps no icon"
+msgid "Icon skipped"
+msgstr "Ikon dilewati"
 
 msgid "Identify key people and relationships"
 msgstr "Identifikasi tokoh penting dan hubungan mereka"
@@ -3942,6 +4441,9 @@ msgstr "Di jendela baru"
 msgid "In a pill"
 msgstr "Dalam kapsul"
 
+msgid "In both folders"
+msgstr "Di kedua folder"
+
 msgid "In rotation"
 msgstr "Dalam rotasi"
 
@@ -3954,6 +4456,10 @@ msgstr ""
 
 msgid "In this window"
 msgstr "Di jendela ini"
+
+msgctxt "a filter of the review: the sites that would end up in two folders"
+msgid "In two folders"
+msgstr "Di dua folder"
 
 msgid "Include read"
 msgstr "Sertakan yang sudah dibaca"
@@ -3985,6 +4491,10 @@ msgstr "Artikel yang jarang muncul per bulan"
 msgid "Inline list"
 msgstr "Daftar sebaris"
 
+#, python-format
+msgid "Inside %(folder)s"
+msgstr "Di dalam %(folder)s"
+
 msgid "Insta-fetch stories"
 msgstr "Ambil artikel secara instan"
 
@@ -4011,6 +4521,10 @@ msgid "Interactions"
 msgstr "Interaksi"
 
 #, python-format
+msgid "Into %(folder)s, then removed"
+msgstr "Ke %(folder)s, lalu dihapus"
+
+#, python-format
 msgid "Invalid regex: %(error)s"
 msgstr "Regex tidak valid: %(error)s"
 
@@ -4031,6 +4545,27 @@ msgstr "Apakah ini berbeda dari RSS?"
 
 msgid "Is training free?"
 msgstr "Apakah pelatihan gratis?"
+
+msgid "It has never had a story."
+msgstr "Situs ini belum pernah memiliki artikel."
+
+msgid "It involves a folder you locked."
+msgstr "Ini melibatkan folder yang Anda kunci."
+
+msgid "It needs a new folder you rejected."
+msgstr "Folder baru diperlukan, tetapi Anda menolaknya."
+
+msgid "It would have put a folder inside itself."
+msgstr "Folder akan ditempatkan di dalam dirinya sendiri."
+
+#, python-format
+msgid "It's been more than %(count)s day, so this reorganization can no longer be undone."
+msgid_plural "It's been more than %(count)s days, so this reorganization can no longer be undone."
+msgstr[0] "Sudah lebih dari %(count)s hari, jadi penataan ulang ini tidak dapat dibatalkan lagi."
+msgstr[1] "Sudah lebih dari %(count)s hari, jadi penataan ulang ini tidak dapat dibatalkan lagi."
+
+msgid "Its folder is locked to keep its sites."
+msgstr "Foldernya dikunci agar situs-situsnya tetap berada di dalamnya."
 
 msgid "January"
 msgstr "Januari"
@@ -4068,14 +4603,26 @@ msgstr "Hanya judul dengan sedikit komentar"
 msgid "Just the headlines, no commentary"
 msgstr "Hanya judul, tanpa komentar"
 
+msgid "Keep"
+msgstr "Pertahankan"
+
+msgid "Keep all here"
+msgstr "Simpan semua di sini"
+
 msgid "Keep classifiers running"
 msgstr "Jaga agar pengklasifikasi tetap berjalan"
 
 msgid "Keep fades, without movement."
 msgstr "Pertahankan efek pudar, tanpa gerakan."
 
+msgid "Keep it here"
+msgstr "Tetap di sini"
+
 msgid "Keep others unread"
 msgstr "Biarkan yang lain tetap belum dibaca"
+
+msgid "Keep personal blogs together. Split Tech into smaller folders."
+msgstr "Gabungkan blog pribadi. Pisahkan Teknologi ke folder yang lebih kecil."
 
 msgid "Keep read status"
 msgstr "Pertahankan status telah dibaca"
@@ -4086,11 +4633,23 @@ msgstr "Tetap tampilkan tombol di sisi kanan saat membaca"
 msgid "Keep stories separate"
 msgstr "Pisahkan artikel"
 
+msgid "Keep the new folders"
+msgstr "Pertahankan folder baru"
+
+msgid "Keep the photo blogs together. Split News by country."
+msgstr "Gabungkan blog foto. Pisahkan berita berdasarkan negara."
+
 msgid "Keep unread counts out of the window title"
 msgstr "Jangan tampilkan jumlah artikel belum dibaca di judul jendela"
 
 msgid "Keep up-to-date with NewsBlur"
 msgstr "Ikuti perkembangan terbaru NewsBlur"
+
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down muting this "
+"dead site, so it stays as it is"
+msgid "Kept"
+msgstr "Dipertahankan"
 
 msgid "Keyboard"
 msgstr "Papan ketik"
@@ -4160,8 +4719,20 @@ msgstr "Tata letak"
 msgid "Leave unread"
 msgstr "Biarkan belum dibaca"
 
+#, python-format
+msgid "Leaving %(count)s"
+msgid_plural "Leaving %(count)s"
+msgstr[0] "Meninggalkan %(count)s"
+msgstr[1] "Meninggalkan %(count)s"
+
 msgid "Left"
 msgstr "Kiri"
+
+msgid "Left out. Nothing in this folder changes."
+msgstr "Dikecualikan. Tidak ada yang berubah di folder ini."
+
+msgid "Let NewsBlur organize your sites"
+msgstr "Biarkan NewsBlur mengatur situs Anda"
 
 msgid "Let's Get Started "
 msgstr "Mari Mulai "
@@ -4287,8 +4858,21 @@ msgstr "Lokasi"
 msgid "Lock"
 msgstr "Kunci"
 
+msgid "Lock the folders the AI should leave alone"
+msgstr "Kunci folder yang harus dibiarkan oleh AI"
+
+msgid "Lock this folder"
+msgstr "Kunci folder ini"
+
 msgid "Locked"
 msgstr "Terkunci"
+
+msgctxt "the state of a folder, an adjective on its lock toggle button"
+msgid "Locked"
+msgstr "Terkunci"
+
+msgid "Locked with parent"
+msgstr "Terkunci bersama folder induk"
 
 msgid "Log In or Sign Up"
 msgstr "Masuk atau Daftar"
@@ -4320,6 +4904,9 @@ msgstr "Akses server MCP memerlukan Premium Archive atau Premium Pro."
 msgid "Magazine"
 msgstr "Majalah"
 
+msgid "Making your change"
+msgstr "Menerapkan perubahan Anda"
+
 msgid "Manage Categories"
 msgstr "Kelola Kategori"
 
@@ -4332,12 +4919,19 @@ msgstr "Kelola Pelatihan"
 msgid "Manage email settings"
 msgstr "Kelola pengaturan email"
 
+msgid "Manually Organize"
+msgstr "Atur secara manual"
+
 #, python-format
 msgid "Manually by hitting %(first_key)s or %(second_key)s"
 msgstr "Secara manual dengan menekan %(first_key)s atau %(second_key)s"
 
 msgid "Manually or by clicking in the story"
 msgstr "Secara manual atau dengan mengeklik artikel"
+
+msgctxt "how many new sites to suggest for each folder: the most"
+msgid "Many"
+msgstr "Banyak"
 
 msgid ""
 "Many feeds only include a summary. Text view extracts the full story from the original website and displays"
@@ -4507,6 +5101,10 @@ msgid_plural "Merge %(count)s categories into:"
 msgstr[0] "Gabungkan %(count)s kategori ke:"
 msgstr[1] "Gabungkan %(count)s kategori ke:"
 
+#, python-format
+msgid "Merge %(folder)s into %(into)s"
+msgstr "Gabungkan %(folder)s ke dalam %(into)s"
+
 msgid "Merge into:"
 msgstr "Gabungkan ke:"
 
@@ -4586,6 +5184,16 @@ msgstr[0] "Pindahkan %(count)s situs"
 msgstr[1] "Pindahkan %(count)s situs"
 
 #, python-format
+msgid "Move %(site)s to %(folder)s"
+msgstr "Pindahkan %(site)s ke %(folder)s"
+
+#, python-format
+msgid "Move this %(count)s site"
+msgid_plural "Move these %(count)s sites"
+msgstr[0] "Pindahkan %(count)s situs ini"
+msgstr[1] "Pindahkan %(count)s situs ini"
+
+#, python-format
 msgid "Move to %(folder)s"
 msgstr "Pindahkan ke %(folder)s"
 
@@ -4598,6 +5206,10 @@ msgstr "Dipindahkan"
 msgid "Moved!"
 msgstr "Dipindahkan!"
 
+#, python-format
+msgid "Moves with %(folder)s as it merges."
+msgstr "Ikut dipindahkan bersama %(folder)s saat folder tersebut digabung."
+
 msgid "Moving..."
 msgstr "Memindahkan..."
 
@@ -4609,6 +5221,10 @@ msgid "Mute %(count)s site"
 msgid_plural "Mute %(count)s sites"
 msgstr[0] "Bisukan %(count)s situs"
 msgstr[1] "Bisukan %(count)s situs"
+
+#, python-format
+msgid "Mute %(site)s"
+msgstr "Bisukan %(site)s"
 
 msgid "Mute Sites"
 msgstr "Bisukan Situs"
@@ -4700,6 +5316,9 @@ msgstr ""
 msgid "Need at least 2 categories to merge"
 msgstr "Perlu setidaknya 2 kategori untuk digabungkan"
 
+msgid "Nest"
+msgstr "Jadikan bertingkat"
+
 msgid "Nested"
 msgstr "Bertingkat"
 
@@ -4745,6 +5364,10 @@ msgstr "Nama folder baru..."
 #, python-format
 msgid "New folder under %(folder)s..."
 msgstr "Folder baru di bawah %(folder)s..."
+
+msgctxt "a mark on a folder that has no icon, which the AI gives one"
+msgid "New icon"
+msgstr "Ikon baru"
 
 msgid "New password"
 msgstr "Kata sandi baru"
@@ -4874,6 +5497,9 @@ msgstr "Tidak ada kategori. Kategori akan muncul di sini setelah dikonfigurasi."
 msgid "No categories with 10+ stories available for splitting."
 msgstr "Tidak ada kategori dengan 10+ artikel yang tersedia untuk dipisahkan."
 
+msgid "No changes"
+msgstr "Tidak ada perubahan"
+
 msgid "No channels found matching your filter."
 msgstr "Tidak ditemukan kanal yang cocok dengan filter Anda."
 
@@ -4885,6 +5511,9 @@ msgstr "Tidak ada akun yang terhubung"
 
 msgid "No content"
 msgstr "Tidak ada konten"
+
+msgid "No copy"
+msgstr "Tanpa salinan"
 
 msgid "No feeds found"
 msgstr "Feed tidak ditemukan"
@@ -4913,6 +5542,13 @@ msgstr "Belum ada item yang ditambahkan."
 
 msgid "No limit"
 msgstr "Tanpa batas"
+
+#, python-format
+msgctxt ""
+"a mark on a site in the preview of the folders after applying, whose extra copy in the named folder is "
+"taken away"
+msgid "No longer in %(folder)s"
+msgstr "Tidak lagi di %(folder)s"
 
 msgid "No match"
 msgstr "Tidak ada yang cocok"
@@ -4947,6 +5583,17 @@ msgstr "Tidak ada saran penggabungan. Kategori dianalisis berdasarkan kemiripann
 
 msgid "No merges to apply"
 msgstr "Tidak ada penggabungan yang perlu diterapkan"
+
+msgctxt "the name of a group of sites that have stopped publishing"
+msgid "No new stories"
+msgstr "Tidak ada artikel baru"
+
+#, python-format
+msgctxt "a short heading: the name of a group of sites that have stopped publishing, then how many there are"
+msgid "No new stories %(count)s"
+msgid_plural "No new stories %(count)s"
+msgstr[0] "Artikel baru %(count)s"
+msgstr[1] "Artikel baru %(count)s"
 
 msgid "No newsletters found matching your filter."
 msgstr "Tidak ada buletin yang cocok dengan filter Anda."
@@ -5015,6 +5662,10 @@ msgstr[1] "Belum ada artikel dari %(count)s situs Anda yang diindeks untuk artik
 msgid "No stories published last month"
 msgstr "Tidak ada artikel yang diterbitkan bulan lalu"
 
+#, python-format
+msgid "No stories since %(month)s."
+msgstr "Tidak ada artikel sejak %(month)s."
+
 msgid "No stories to delete"
 msgstr "Tidak ada artikel untuk dihapus"
 
@@ -5047,6 +5698,15 @@ msgstr "Tidak ada lagi yang bisa direkomendasikan. Bagus!"
 
 msgid "None"
 msgstr "Tidak ada"
+
+msgctxt "how many new sites to suggest for each folder: none at all"
+msgid "None"
+msgstr "Tidak ada"
+
+#, python-format
+msgctxt "under the folder size slider: no folder holds more sites than the size, a number of sites"
+msgid "None of your folders is over %(size)s now."
+msgstr "Tidak ada folder Anda yang sekarang melebihi %(size)s."
 
 msgid "Not active"
 msgstr "Tidak aktif"
@@ -5083,8 +5743,26 @@ msgstr ""
 msgid "Nothing"
 msgstr "Tidak ada"
 
+msgid "Nothing changed."
+msgstr "Tidak ada yang berubah."
+
+msgid "Nothing changes."
+msgstr "Tidak ada perubahan."
+
+msgid "Nothing goes into this folder, so it won't be made."
+msgstr "Tidak ada yang akan dimasukkan ke folder ini, jadi folder tidak akan dibuat."
+
 msgid "Nothing happens without your permission."
 msgstr "Tidak ada yang terjadi tanpa izin Anda."
+
+msgid "Nothing is left in this folder after the other changes."
+msgstr "Tidak ada yang tersisa di folder ini setelah perubahan lainnya."
+
+msgid "Nothing leaves this folder."
+msgstr "Tidak ada yang keluar dari folder ini."
+
+msgid "Nothing matches this filter."
+msgstr "Tidak ada yang cocok dengan filter ini."
 
 msgid "Nothing recorded."
 msgstr "Tidak ada yang tercatat."
@@ -5147,6 +5825,12 @@ msgstr "Nonaktif"
 msgid "Offer them in an \"N new stories\" pill"
 msgstr "Tampilkan dalam pil \"N artikel baru\""
 
+#, python-format
+msgid "Offered elsewhere as a copy %(count)s"
+msgid_plural "Offered elsewhere as copies %(count)s"
+msgstr[0] "Ditawarkan di folder lain sebagai salinan %(count)s"
+msgstr[1] "Ditawarkan di folder lain sebagai salinan %(count)s"
+
 msgid "Official NewsBlur Android App"
 msgstr "Aplikasi Android resmi NewsBlur"
 
@@ -5203,8 +5887,14 @@ msgstr ""
 msgid "On reload"
 msgstr "Saat dimuat ulang"
 
+msgid "Once you propose again, your last reorganization can no longer be undone."
+msgstr "Setelah Anda mengajukan usulan lagi, penataan ulang terakhir tidak dapat dibatalkan lagi."
+
 msgid "One command with Docker"
 msgstr "Satu perintah dengan Docker"
+
+msgid "One of the proposed changes"
+msgstr "Salah satu perubahan yang diusulkan"
 
 msgid "One sentence"
 msgstr "Satu kalimat"
@@ -5776,8 +6466,27 @@ msgstr "Detail Profil"
 msgid "Profile picture"
 msgstr "Foto profil"
 
+msgid "Progress"
+msgstr "Progres"
+
 msgid "Prompt"
 msgstr "Prompt"
+
+msgid "Propose a new set of folders. Locked folders still stay."
+msgstr "Ajukan susunan folder baru. Folder yang dikunci tetap ada."
+
+msgid "Propose changes"
+msgstr "Ajukan perubahan"
+
+msgctxt "a mark in the list of folders a site can be sent to: the folder the AI proposed for it"
+msgid "Proposed"
+msgstr "Usulan"
+
+msgid "Proposing again replaces the proposal you are reviewing."
+msgstr "Mengajukan usulan lagi akan menggantikan usulan yang sedang Anda tinjau."
+
+msgid "Proposing..."
+msgstr "Mengajukan usulan..."
 
 msgid "Protected:"
 msgstr "Dilindungi:"
@@ -5796,6 +6505,13 @@ msgstr "Masa Berlaku Push"
 
 msgid "Push expires"
 msgstr "Push kedaluwarsa"
+
+#, python-format
+msgid "Put %(folder)s inside %(parent)s"
+msgstr "Letakkan %(folder)s di dalam %(parent)s"
+
+msgid "Putting the proposal together"
+msgstr "Menyusun usulan"
 
 msgid "Questions"
 msgstr "Pertanyaan"
@@ -5920,6 +6636,12 @@ msgstr "Baca feed Anda: artikel belum dibaca, folder, pencarian, dan artikel ter
 msgid "Reading"
 msgstr "Membaca"
 
+#, python-format
+msgid "Reading %(count)s site"
+msgid_plural "Reading %(count)s sites"
+msgstr[0] "Membaca %(count)s situs"
+msgstr[1] "Membaca %(count)s situs"
+
 msgid "Reading article..."
 msgstr "Memuat artikel..."
 
@@ -6027,6 +6749,16 @@ msgstr "Regex"
 msgid "Regex requires %(tier_link)s"
 msgstr "Regex memerlukan %(tier_link)s"
 
+msgid "Reject"
+msgstr "Tolak"
+
+msgid "Reject all"
+msgstr "Tolak semua"
+
+msgctxt "a filter of the review: the changes the reader turned down"
+msgid "Rejected"
+msgstr "Ditolak"
+
 msgid "Related"
 msgstr "Terkait"
 
@@ -6061,6 +6793,10 @@ msgstr "Hapus dari Berikutnya"
 msgid "Remove from history"
 msgstr "Hapus dari riwayat"
 
+#, python-format
+msgid "Remove the folder %(folder)s"
+msgstr "Hapus folder %(folder)s"
+
 msgid "Remove this list"
 msgstr "Hapus daftar ini"
 
@@ -6092,6 +6828,10 @@ msgstr "Ganti nama folder ini"
 msgid "Rename this site"
 msgstr "Ganti nama situs ini"
 
+#, python-format
+msgid "Rename “%(old)s” to “%(new)s”"
+msgstr "Ganti nama “%(old)s” menjadi “%(new)s”"
+
 msgid "Renamed"
 msgstr "Nama diubah"
 
@@ -6103,6 +6843,15 @@ msgstr[1] "Kategori %(count)s artikel diganti namanya menjadi \"%(category)s\""
 
 msgid "Renaming..."
 msgstr "Mengganti nama..."
+
+msgid "Reorganize"
+msgstr "Atur ulang"
+
+msgid "Reorganize again"
+msgstr "Atur ulang"
+
+msgid "Reorganize with AI"
+msgstr "Atur ulang dengan AI"
 
 msgid "Request timed out"
 msgstr "Waktu permintaan habis"
@@ -6171,8 +6920,21 @@ msgstr "Coba lagi"
 msgid "Retry fetching and parsing"
 msgstr "Coba lagi mengambil dan mengurai"
 
+msgid "Review"
+msgstr "Tinjau"
+
 msgid "Reviews of new iOS apps with lots of screenshots"
 msgstr "Ulasan aplikasi iOS baru dengan banyak tangkapan layar"
+
+msgid "Revise proposal"
+msgstr "Revisi usulan"
+
+#, python-format
+msgid "Revised as you asked: “%(request)s”"
+msgstr "Direvisi sesuai permintaan Anda: “%(request)s”"
+
+msgid "Revising..."
+msgstr "Merevisi..."
 
 msgid "Rewinding..."
 msgstr "Memutar kembali..."
@@ -6334,6 +7096,9 @@ msgstr "Menyimpan artikel tersedia di semua paket. Tag dan feed RSS tag memerluk
 
 msgid "Saving..."
 msgstr "Menyimpan..."
+
+msgid "Say what the AI should change, then try again."
+msgstr "Sebutkan perubahan yang harus dilakukan AI, lalu coba lagi."
 
 msgid "Schedule when your briefing is generated"
 msgstr "Jadwalkan waktu pembuatan ringkasan Anda"
@@ -6508,6 +7273,9 @@ msgstr "Keamanan"
 msgid "See %(feature)s"
 msgstr "Lihat %(feature)s"
 
+msgid "See a proposal"
+msgstr "Lihat usulan"
+
 msgid "See all shortcuts"
 msgstr "Lihat semua pintasan"
 
@@ -6581,6 +7349,20 @@ msgstr "Kirim artikel ini"
 msgid "Sending…"
 msgstr "Mengirim…"
 
+#, python-format
+msgid ""
+"Sends the names, addresses and recent headlines of %(count)s site to the AI model. Nothing changes until "
+"you approve it."
+msgid_plural ""
+"Sends the names, addresses and recent headlines of %(count)s sites to the AI model. Nothing changes until "
+"you approve it."
+msgstr[0] ""
+"Nama, alamat, dan judul terbaru dari %(count)s situs akan dikirim ke model AI. Tidak ada yang berubah "
+"sampai Anda menyetujuinya."
+msgstr[1] ""
+"Nama, alamat, dan judul terbaru dari %(count)s situs akan dikirim ke model AI. Tidak ada yang berubah "
+"sampai Anda menyetujuinya."
+
 msgid "Separate"
 msgstr "Terpisah"
 
@@ -6596,6 +7378,9 @@ msgstr "Kesalahan server: %(status)s"
 
 msgid "Set a monthly limit, or turn usage billing off any time."
 msgstr "Tetapkan batas bulanan, atau nonaktifkan penagihan berdasarkan pemakaian kapan saja."
+
+msgid "Set up"
+msgstr "Siapkan"
 
 msgid "Set up newsletters"
 msgstr "Siapkan newsletter"
@@ -6768,6 +7553,13 @@ msgstr "Tampilkan dasbor saat memuat NewsBlur"
 msgid "Show the entire story, even if really, really long"
 msgstr "Tampilkan seluruh artikel, meskipun sangat, sangat panjang"
 
+msgid "Show them"
+msgstr "Tampilkan"
+
+#, python-format
+msgid "Show this move in %(folder)s"
+msgstr "Tampilkan pemindahan ini di %(folder)s"
+
 msgid "Show tooltips"
 msgstr "Tampilkan tooltip"
 
@@ -6847,8 +7639,17 @@ msgstr "Situs"
 msgid "Sites and folders"
 msgstr "Situs dan folder"
 
+msgid "Sites it unsubscribed you from are not brought back."
+msgstr "Anda tidak akan berlangganan kembali ke situs yang sebelumnya Anda hentikan langganannya."
+
 msgid "Sites updated up to 5x more often"
 msgstr "Situs diperbarui hingga 5 kali lebih sering"
+
+msgid "Sites you've subscribed to since then stay."
+msgstr "Situs yang Anda langgani sejak saat itu akan tetap ada."
+
+msgid "Sketching folders"
+msgstr "Menyusun rancangan folder"
 
 msgid "Skip Back"
 msgstr "Mundur"
@@ -6856,8 +7657,26 @@ msgstr "Mundur"
 msgid "Skip Forward"
 msgstr "Lewati ke Depan"
 
+#, python-format
+msgid "Skip this %(count)s site"
+msgid_plural "Skip these %(count)s sites"
+msgstr[0] "Lewati %(count)s situs ini"
+msgstr[1] "Lewati %(count)s situs ini"
+
+msgid "Skip this icon"
+msgstr "Lewati ikon ini"
+
+msgid "Skip this site"
+msgstr "Lewati situs ini"
+
 msgid "Skip this step "
 msgstr "Lewati langkah ini "
+
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down this suggested"
+" site, so it is not added"
+msgid "Skipped"
+msgstr "Dilewati"
 
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "Feed kecil dengan basis pelanggan yang tumbuh paling cepat"
@@ -6886,8 +7705,18 @@ msgstr "Koneksi Sosial"
 msgid "Social features"
 msgstr "Fitur sosial"
 
+msgctxt "how many new sites to suggest for each folder: a middling number"
+msgid "Some"
+msgstr "Beberapa"
+
+msgid "Something went wrong while making the proposal. Please try again."
+msgstr "Terjadi kesalahan saat membuat usulan. Silakan coba lagi."
+
 msgid "Something went wrong while searching."
 msgstr "Terjadi kesalahan saat mencari."
+
+msgid "Something went wrong. Please try again."
+msgstr "Terjadi kesalahan. Silakan coba lagi."
 
 #, python-format
 msgid "Sorry, nobody matches \"%(value_1)s\"."
@@ -6936,6 +7765,9 @@ msgstr "Urutkan aliran dari yang terlama atau terbaru melalui popover opsi feed.
 msgid "Sort, filter, and display options"
 msgstr "Opsi urutkan, filter, dan tampilan"
 
+msgid "Sorting sites into folders"
+msgstr "Mengurutkan situs ke dalam folder"
+
 msgid "Source feeds"
 msgstr "Feed sumber"
 
@@ -6979,6 +7811,12 @@ msgstr[1] "Pemisahan selesai: %(count)s artikel dikategorikan ulang"
 msgid "Split failed to apply"
 msgstr "Gagal menerapkan pemisahan"
 
+#, python-format
+msgid "Split folders over %(count)s site"
+msgid_plural "Split folders over %(count)s sites"
+msgstr[0] "Pisahkan folder yang berisi lebih dari %(count)s situs"
+msgstr[1] "Pisahkan folder yang berisi lebih dari %(count)s situs"
+
 msgid "Split functionality coming soon"
 msgstr "Fungsi pisah akan segera hadir"
 
@@ -7017,6 +7855,9 @@ msgstr "Bintang"
 msgid "Start Training Site by Site"
 msgstr "Mulai Latih per Situs"
 
+msgid "Start fresh"
+msgstr "Mulai dari awal"
+
 msgid "Starting analysis..."
 msgstr "Memulai analisis..."
 
@@ -7047,11 +7888,29 @@ msgstr "Statistik"
 msgid "Status"
 msgstr "Status"
 
+msgid "Stay"
+msgstr "Tetap"
+
 msgid "Stay on the same feed/folder"
 msgstr "Tetap di feed/folder yang sama"
 
 msgid "Stay put"
 msgstr "Tetap di tempat"
+
+msgctxt ""
+"a state shown on a site in the preview of the folders after applying: the reader turned down its move, so "
+"it stays in this folder"
+msgid "Staying"
+msgstr "Tetap di sini"
+
+#, python-format
+msgid "Stays, because %(count)s site stays in it."
+msgid_plural "Stays, because %(count)s sites stay in it."
+msgstr[0] "Tetap, karena %(count)s situs tetap berada di dalamnya."
+msgstr[1] "Tetap, karena %(count)s situs tetap berada di dalamnya."
+
+msgid "Stays, because a folder inside it stays."
+msgstr "Tetap karena folder di dalamnya tetap ada."
 
 msgid "Steadier or more varied"
 msgstr "Lebih stabil atau lebih bervariasi"
@@ -7313,6 +8172,12 @@ msgstr "Berlangganan subreddit sebagai feed RSS."
 msgid "Subscribed"
 msgstr "Berlangganan"
 
+#, python-format
+msgid "Subscribed to %(count)s new site"
+msgid_plural "Subscribed to %(count)s new sites"
+msgstr[0] "Berlangganan ke %(count)s situs baru"
+msgstr[1] "Berlangganan ke %(count)s situs baru"
+
 msgid "Subscribed with errors"
 msgstr "Berlangganan dengan kesalahan"
 
@@ -7331,8 +8196,29 @@ msgstr "Berlangganan..."
 msgid "Subscription tiers"
 msgstr "Tingkatan langganan"
 
+msgid "Suggest new sites"
+msgstr "Sarankan situs baru"
+
+msgctxt "a filter of the review: the new sites suggested for the reader's folders"
+msgid "Suggested"
+msgstr "Disarankan"
+
+msgctxt "a mark on a site the AI suggested adding, in the preview of the folders after applying"
+msgid "Suggested"
+msgstr "Disarankan"
+
+#, python-format
+msgctxt "a short heading over the new sites suggested for a folder, then how many there are"
+msgid "Suggested %(count)s"
+msgid_plural "Suggested %(count)s"
+msgstr[0] "%(count)s disarankan"
+msgstr[1] "Disarankan %(count)s"
+
 msgid "Suggested questions"
 msgstr "Pertanyaan yang disarankan"
+
+msgid "Suggested sites"
+msgstr "Situs yang disarankan"
 
 msgid "Summarize"
 msgstr "Ringkas"
@@ -7490,11 +8376,35 @@ msgstr "Terima kasih! Anda memiliki %(bold_start)sakun Premium Pro%(bold_end)s."
 msgid "That change could not be saved"
 msgstr "Perubahan tersebut tidak dapat disimpan"
 
+msgid "That didn't change the proposal. Try saying it another way."
+msgstr "Itu tidak mengubah usulan. Coba sampaikan dengan cara lain."
+
 msgid "That search could not be loaded."
 msgstr "Pencarian tersebut tidak dapat dimuat."
 
 msgid "That search is no longer in your history."
 msgstr "Pencarian tersebut tidak lagi ada dalam riwayat Anda."
+
+#, python-format
+msgid "The %(count)s dead site it unsubscribed you from is not brought back."
+msgid_plural "The %(count)s dead sites it unsubscribed you from are not brought back."
+msgstr[0] "Situs mati %(count)s yang Anda berhenti ikuti tidak dipulihkan."
+msgstr[1] "Situs-situs mati %(count)s yang Anda berhenti ikuti tidak dipulihkan."
+
+msgid "The AI couldn't finish a proposal for your sites. Please try again."
+msgstr "AI tidak dapat menyelesaikan usulan untuk situs Anda. Silakan coba lagi."
+
+msgid "The AI found nothing to change."
+msgstr "AI tidak menemukan apa pun untuk diubah."
+
+msgid "The AI had trouble answering. Please try again."
+msgstr "AI kesulitan menjawab. Silakan coba lagi."
+
+msgid "The AI isn't available right now. Please try again later."
+msgstr "AI sedang tidak tersedia. Silakan coba lagi nanti."
+
+msgid "The AI leaves this folder and its sites alone."
+msgstr "AI tidak akan mengubah folder ini dan situs-situs di dalamnya."
 
 msgid "The AI service took too long to respond. Please try again."
 msgstr "Layanan AI terlalu lama merespons. Silakan coba lagi."
@@ -7533,6 +8443,12 @@ msgstr "Blog NewsBlur"
 
 msgid "The audio stream was interrupted."
 msgstr "Aliran audio terputus."
+
+msgid "The changes couldn't be applied. Please try again."
+msgstr "Perubahan tidak dapat diterapkan. Silakan coba lagi."
+
+msgid "The folder still had sites or folders in it, so it stayed."
+msgstr "Folder tersebut masih berisi situs atau folder, jadi folder itu tetap ada."
 
 #, python-format
 msgid "The full %(icon)s Text view is a %(link_start)spremium feature%(link_end)s."
@@ -7586,11 +8502,23 @@ msgstr "Halaman asli telah dinonaktifkan oleh penerbit."
 msgid "The page HTML is fetched and parsed to extract content structure."
 msgstr "HTML halaman diambil dan diurai untuk mengekstrak struktur konten."
 
+msgid "The proposal described it in a way that couldn't be applied."
+msgstr "Usulan tersebut menjelaskannya dengan cara yang tidak dapat diterapkan."
+
+msgid "The proposal took too long and was stopped. Please try again."
+msgstr "Proses pembuatan usulan terlalu lama dan dihentikan. Silakan coba lagi."
+
+msgid "The reorganization couldn't be undone. Please try again."
+msgstr "Penataan ulang tidak dapat dibatalkan. Silakan coba lagi."
+
 msgid "The search could not be started."
 msgstr "Pencarian tidak dapat dimulai."
 
 msgid "The site itself, as you would see it in a browser"
 msgstr "Situs itu sendiri, seperti yang Anda lihat di browser"
+
+msgid "The site was no longer where the proposal expected it."
+msgstr "Situs tersebut tidak lagi berada di lokasi yang diperkirakan oleh usulan."
 
 msgid "The story on its own page on the site"
 msgstr "Artikel di halaman tersendiri pada situs"
@@ -7662,6 +8590,13 @@ msgstr "Terjadi masalah saat mengunggah foto Anda."
 msgid "There was an error trying to logout, ouch."
 msgstr "Terjadi kesalahan saat mencoba keluar. Aduh."
 
+msgid ""
+"There was nothing for the AI to organize. Open more of your folders, or choose Reorganize so it can add "
+"folders."
+msgstr ""
+"Tidak ada yang dapat diatur oleh AI. Buka lebih banyak folder Anda, atau pilih Atur ulang agar AI dapat "
+"menambahkan folder."
+
 msgid "There's no limit. Save as many stories as you want and they're kept forever."
 msgstr "Tidak ada batas. Simpan artikel sebanyak yang Anda mau, dan semuanya akan disimpan selamanya."
 
@@ -7677,6 +8612,13 @@ msgid ""
 msgstr ""
 "Domain-domain ini diblokir secara default (mesin pencari, media sosial, dll.). Tambahkan ke \"Domain yang "
 "Diizinkan\" di atas untuk mengizinkannya."
+
+msgid ""
+"These sites are set to stay in their old folder and are also offered to a new one. Pick where each should "
+"live."
+msgstr ""
+"Situs-situs ini tetap berada di folder lama dan juga ditawarkan untuk dipindahkan ke folder baru. Pilih "
+"folder untuk masing-masing situs."
 
 msgid "They redeem it."
 msgstr "Mereka menukarkannya."
@@ -7698,6 +8640,12 @@ msgstr "Minggu Ini"
 
 msgid "This Year"
 msgstr "Tahun Ini"
+
+msgid "This change couldn't be made."
+msgstr "Perubahan ini tidak dapat dilakukan."
+
+msgid "This change doesn't fit with your other choices."
+msgstr "Perubahan ini tidak sesuai dengan pilihan Anda yang lain."
 
 msgid ""
 "This example requests read access. Generate a fresh state value for each sign-in and verify it when the "
@@ -7733,12 +8681,36 @@ msgid_plural "This month's %(count)s credits are used."
 msgstr[0] "Kredit bulan ini sebanyak %(count)s telah digunakan."
 msgstr[1] "Kredit bulan ini sebanyak %(count)s telah digunakan."
 
+msgid "This proposal can't be changed right now."
+msgstr "Usulan ini tidak dapat diubah sekarang."
+
+msgid "This proposal couldn't be found."
+msgstr "Usulan ini tidak dapat ditemukan."
+
+msgid "This proposal has already been applied."
+msgstr "Usulan ini sudah diterapkan."
+
+msgid "This proposal isn't ready to apply."
+msgstr "Usulan ini belum siap diterapkan."
+
+msgid "This proposal was replaced by a newer one."
+msgstr "Usulan ini telah digantikan oleh usulan yang lebih baru."
+
 #, python-format
 msgid "This read stories list is a %(link_start)spremium feature%(link_end)s."
 msgstr "Daftar artikel yang telah dibaca ini adalah %(link_start)sfitur premium%(link_end)s."
 
 msgid "This removes the tag from all saved stories. Stories will remain saved without this tag."
 msgstr "Ini akan menghapus tag dari semua artikel tersimpan. Artikel akan tetap tersimpan tanpa tag ini."
+
+msgid "This reorganization can no longer be undone."
+msgstr "Penataan ulang ini tidak dapat dibatalkan lagi."
+
+msgid "This reorganization didn't finish"
+msgstr "Penataan ulang ini tidak selesai"
+
+msgid "This reorganization isn't applied, so there's nothing to undo."
+msgstr "Penataan ulang ini belum diterapkan, jadi tidak ada yang perlu diurungkan."
 
 msgid "This site"
 msgstr "Situs ini"
@@ -7795,6 +8767,9 @@ msgstr "Beri tanda suka pada penulis, tag, atau kata kunci judul yang Anda sukai
 
 msgid "Thursday"
 msgstr "Kamis"
+
+msgid "Tidy"
+msgstr "Rapikan"
 
 msgid "Tier"
 msgstr "Paket"
@@ -7860,6 +8835,14 @@ msgctxt "date range"
 msgid "To"
 msgstr "Sampai"
 
+#, python-format
+msgid "To %(folder)s"
+msgstr "Ke %(folder)s"
+
+msgctxt "a filter of the review: the changes still waiting for a decision"
+msgid "To decide"
+msgstr "Untuk diputuskan"
+
 msgid ""
 "To read your email newsletters in NewsBlur, forward your newsletters to your custom email address shown "
 "above."
@@ -7912,6 +8895,9 @@ msgstr "Domain Teratas"
 
 msgid "Top Level"
 msgstr "Level Teratas"
+
+msgid "Top level"
+msgstr "Tingkat teratas"
 
 msgid "Top stories"
 msgstr "Artikel teratas"
@@ -8017,6 +9003,12 @@ msgstr "Sel"
 msgid "Tuesday"
 msgstr "Selasa"
 
+msgctxt ""
+"a button on a site in the preview of the folders after applying: turns down the change that brings or marks"
+" it"
+msgid "Turn down this change"
+msgstr "Tolak perubahan ini"
+
 msgid "Turn off automatic briefing generation"
 msgstr "Nonaktifkan pembuatan ringkasan otomatis"
 
@@ -8087,6 +9079,21 @@ msgstr "Tanpa kategori"
 #, python-format
 msgid "Understood as: %(description)s"
 msgstr "Dipahami sebagai: %(description)s"
+
+msgid "Undo"
+msgstr "Urungkan"
+
+msgid "Undo puts your folders back as they were before it started."
+msgstr "Urungkan untuk mengembalikan folder Anda seperti sebelum proses dimulai."
+
+msgid "Undo this reorganization"
+msgstr "Urungkan penataan ulang ini"
+
+msgid "Undo this reorganization?"
+msgstr "Batalkan penataan ulang ini?"
+
+msgid "Undoing..."
+msgstr "Mengurungkan..."
 
 msgid "Unfavorited"
 msgstr "Dihapus dari favorit"
@@ -8159,6 +9166,33 @@ msgstr "Batal simpan artikel ini"
 
 msgid "Unshared"
 msgstr "Tidak dibagikan"
+
+msgid "Unsubscribe"
+msgstr "Berhenti berlangganan"
+
+#, python-format
+msgid "Unsubscribe from %(site)s"
+msgstr "Berhenti berlangganan dari %(site)s"
+
+#, python-format
+msgid "Unsubscribed from %(count)s dead site"
+msgid_plural "Unsubscribed from %(count)s dead sites"
+msgstr[0] "Berhenti berlangganan dari %(count)s situs yang tidak aktif"
+msgstr[1] "Berhenti berlangganan dari %(count)s situs yang tidak aktif"
+
+#, python-format
+msgid ""
+"Unsubscribing from %(count)s dead site can't be undone. Undo puts your folders back, but doesn't subscribe "
+"you again."
+msgid_plural ""
+"Unsubscribing from %(count)s dead sites can't be undone. Undo puts your folders back, but doesn't subscribe"
+" you again."
+msgstr[0] ""
+"Berhenti berlangganan dari %(count)s situs yang tidak aktif tidak dapat dibatalkan. Mengurungkan tindakan "
+"ini akan mengembalikan folder Anda, tetapi tidak akan membuat Anda berlangganan lagi."
+msgstr[1] ""
+"Berhenti berlangganan dari %(count)s situs yang tidak aktif tidak dapat dibatalkan. Mengurungkan tindakan "
+"ini akan mengembalikan folder Anda, tetapi tidak akan membuat Anda berlangganan lagi."
 
 msgid "Untitled"
 msgstr "Tanpa judul"
@@ -8701,6 +9735,9 @@ msgstr "Kemarin, %(time)s"
 msgid "You"
 msgstr "Anda"
 
+msgid "You already follow this site."
+msgstr "Anda sudah mengikuti situs ini."
+
 msgid "You already have a search running. Wait for it to finish first."
 msgstr "Anda sudah menjalankan pencarian. Tunggu hingga selesai terlebih dahulu."
 
@@ -8762,10 +9799,23 @@ msgid "You can train per-feed for free, or per-folder and globally on Premium Ar
 msgstr "Anda dapat melatih per feed secara gratis, atau per folder dan secara global dengan Premium Archive."
 
 #, python-format
+msgid "You can undo this until %(date)s."
+msgstr "Anda dapat membatalkan tindakan ini hingga %(date)s."
+
+#, python-format
 msgid "You follow %(count)s site. Premium makes all of them better."
 msgid_plural "You follow %(count)s sites. Premium makes all of them better."
 msgstr[0] "Anda mengikuti %(count)s situs. Premium membuat semuanya lebih baik."
 msgstr[1] "Anda mengikuti %(count)s situs. Premium membuat semuanya lebih baik."
+
+#, python-format
+msgid "You get %(count)s proposal a month. Applying one needs Premium Archive."
+msgid_plural "You get %(count)s proposals a month. Applying one needs Premium Archive."
+msgstr[0] "Anda mendapat %(count)s usulan per bulan. Penerapannya memerlukan Premium Archive."
+msgstr[1] "Anda mendapat %(count)s usulan per bulan. Penerapannya memerlukan Premium Archive."
+
+msgid "You get one proposal a month. Applying one needs Premium Archive."
+msgstr "Anda mendapat satu usulan per bulan. Untuk menerapkannya, diperlukan Premium Archive."
 
 #, python-format
 msgid "You have a %(bold_start)sfree account%(bold_end)s."
@@ -8813,6 +9863,18 @@ msgstr "Anda harus masuk untuk membagikan artikel."
 msgid "You only pay for credits past your plan's."
 msgstr "Anda hanya membayar kredit yang melebihi jatah paket."
 
+#, python-format
+msgid "You subscribe to %(count)s new site"
+msgid_plural "You subscribe to %(count)s new sites"
+msgstr[0] "Anda berlangganan %(count)s situs baru"
+msgstr[1] "Anda berlangganan %(count)s situs baru"
+
+#, python-format
+msgid "You unsubscribe from %(count)s dead site"
+msgid_plural "You unsubscribe from %(count)s dead sites"
+msgstr[0] "Anda berhenti mengikuti %(count)s situs mati"
+msgstr[1] "Anda berhenti mengikuti %(count)s situs mati"
+
 msgid "You will be emailed within a minute or three."
 msgstr "Email akan dikirim kepada Anda dalam satu atau tiga menit."
 
@@ -8842,6 +9904,40 @@ msgstr "Anda siap memulai! Semoga Anda menikmati NewsBlur."
 #, python-format
 msgid "You've been gifted %(value_1)s of %(value_2)s!"
 msgstr "Anda mendapat hadiah %(value_1)s %(value_2)s!"
+
+msgid "You've had this month's proposal."
+msgstr "Anda sudah menerima usulan bulan ini."
+
+#, python-format
+msgid "You've had this month's proposal. The next one is available on %(date)s."
+msgstr "Anda telah menggunakan usulan bulan ini. Usulan berikutnya tersedia pada %(date)s."
+
+#, python-format
+msgid "You've made %(count)s proposal in the last day."
+msgid_plural "You've made %(count)s proposals in the last day."
+msgstr[0] "Anda telah membuat %(count)s usulan dalam sehari terakhir."
+msgstr[1] "Anda telah membuat %(count)s usulan dalam sehari terakhir."
+
+#, python-format
+msgid "You've made %(count)s proposal in the last day. The next one is available on %(date)s."
+msgid_plural "You've made %(count)s proposals in the last day. The next one is available on %(date)s."
+msgstr[0] "Anda telah membuat %(count)s usulan dalam sehari terakhir. Usulan berikutnya tersedia pada %(date)s."
+msgstr[1] "Anda telah membuat %(count)s usulan dalam sehari terakhir. Usulan berikutnya tersedia pada %(date)s."
+
+#, python-format
+msgid "You've made %(count)s revision in the last day."
+msgid_plural "You've made %(count)s revisions in the last day."
+msgstr[0] "Anda telah membuat %(count)s revisi dalam sehari terakhir."
+msgstr[1] "Anda telah membuat %(count)s revisi dalam sehari terakhir."
+
+#, python-format
+msgid "You've made %(count)s revision in the last day. The next one is available on %(date)s."
+msgid_plural "You've made %(count)s revisions in the last day. The next one is available on %(date)s."
+msgstr[0] "Anda telah membuat %(count)s revisi dalam sehari terakhir. Revisi berikutnya tersedia pada %(date)s."
+msgstr[1] "Anda telah membuat %(count)s revisi dalam sehari terakhir. Revisi berikutnya tersedia pada %(date)s."
+
+msgid "You've reached today's limit on proposals."
+msgstr "Anda telah mencapai batas usulan hari ini."
 
 #, python-format
 msgid "You've reached your limit of %(value_1)s sites. Mute some sites or upgrade your account to add more."
@@ -8896,6 +9992,10 @@ msgstr "Aplikasi Anda dijeda hingga akun Anda memiliki Premium Pro aktif."
 msgid "Your archived stories remain accessible, but new stories follow the standard retention policy."
 msgstr "Artikel yang Anda arsipkan tetap dapat diakses, tetapi artikel baru mengikuti kebijakan retensi standar."
 
+msgctxt "a mark on a site the reader sent to a folder of their own choosing instead of the one the AI proposed"
+msgid "Your choice"
+msgstr "Pilihan Anda"
+
 #, python-format
 msgid "Your chosen voice isn't available right now, so %(voice)s is reading this story."
 msgstr "Suara yang Anda pilih tidak tersedia saat ini, jadi %(voice)s sedang membacakan artikel ini."
@@ -8903,14 +10003,48 @@ msgstr "Suara yang Anda pilih tidak tersedia saat ini, jadi %(voice)s sedang mem
 msgid "Your cookie has expired — Please login again"
 msgstr "Cookie Anda telah kedaluwarsa — Silakan masuk lagi"
 
+#, python-format
+msgid "Your current folders are saved first, so this can be undone for %(count)s day."
+msgid_plural "Your current folders are saved first, so this can be undone for %(count)s days."
+msgstr[0] ""
+"Folder Anda saat ini disimpan terlebih dahulu, sehingga perubahan ini dapat dibatalkan selama %(count)s "
+"hari."
+msgstr[1] ""
+"Folder Anda saat ini disimpan terlebih dahulu, sehingga perubahan ini dapat dibatalkan selama %(count)s "
+"hari."
+
+msgid "Your decisions"
+msgstr "Pilihan Anda"
+
 msgid "Your email"
 msgstr "Email Anda"
 
 msgid "Your filters may be hiding sites — open Options to widen them."
 msgstr "Filter Anda mungkin menyembunyikan situs — buka Opsi untuk memperluasnya."
 
+msgid "Your folders are back to how they were before the reorganization."
+msgstr "Folder Anda kembali seperti sebelum ditata ulang."
+
+msgid "Your folders go back to how they were before this reorganization."
+msgstr "Folder Anda akan dikembalikan seperti semula sebelum penataan ulang ini."
+
 msgid "Your inbox stays clean"
 msgstr "Kotak masuk Anda tetap rapi"
+
+#, python-format
+msgctxt ""
+"under the folder size slider when folders have no size limit; the folder is its name, then how many sites "
+"are in it"
+msgid "Your largest folder is %(folder)s."
+msgstr "Folder terbesar Anda adalah %(folder)s."
+
+msgid "Your last choice couldn't be saved, so this shows the choices that are saved. Please try again."
+msgstr ""
+"Pilihan terakhir Anda tidak dapat disimpan, jadi yang ditampilkan adalah pilihan yang tersimpan. Silakan "
+"coba lagi."
+
+msgid "Your locked folders couldn't be saved. Please try again."
+msgstr "Folder Anda yang terkunci tidak dapat disimpan. Silakan coba lagi."
 
 msgid "Your name"
 msgstr "Nama Anda"
@@ -8922,6 +10056,15 @@ msgstr "Pengklasifikasi bahasa alami Anda dijeda hingga %(date)s."
 #, python-format
 msgid "Your natural language classifiers reached your %(limit)s monthly limit and are paused until %(date)s."
 msgstr "Pengklasifikasi bahasa alami Anda mencapai batas bulanan sebesar %(limit)s dan dijeda hingga %(date)s."
+
+msgid "Your plan has no room for more sites, so these won't be added."
+msgstr "Paket Anda tidak menyediakan ruang untuk situs tambahan, jadi situs-situs ini tidak akan ditambahkan."
+
+#, python-format
+msgid "Your plan has room for %(count)s more site."
+msgid_plural "Your plan has room for %(count)s more sites."
+msgstr[0] "Paket Anda masih menyediakan ruang untuk %(count)s situs lagi."
+msgstr[1] "Paket Anda masih menyediakan ruang untuk %(count)s situs lagi."
 
 msgid "Your premium account is paid until:"
 msgstr "Akun premium Anda telah dibayar hingga:"
@@ -8944,8 +10087,17 @@ msgstr "Biaya langganan Anda akan dihitung secara prorata"
 msgid "Your subscription will no longer automatically renew."
 msgstr "Langganan Anda tidak akan diperpanjang otomatis lagi."
 
+msgid "a folder"
+msgstr "sebuah folder"
+
+msgid "a site you no longer follow"
+msgstr "situs yang tidak lagi Anda ikuti"
+
 msgid "and auto-follow them"
 msgstr "dan ikuti mereka secara otomatis"
+
+msgid "approved"
+msgstr "disetujui"
 
 msgid "artificial intelligence"
 msgstr "kecerdasan buatan"
@@ -9129,6 +10281,9 @@ msgstr "komputasi kuantum"
 msgid "recipient@example.com"
 msgstr "recipient@example.com"
 
+msgid "rejected"
+msgstr "ditolak"
+
 msgid "remote work"
 msgstr "kerja jarak jauh"
 
@@ -9171,6 +10326,9 @@ msgstr "rantai pasokan"
 msgid "this list"
 msgstr "daftar ini"
 
+msgid "to decide"
+msgstr "perlu diputuskan"
+
 msgid "trade policy"
 msgstr "kebijakan perdagangan"
 
@@ -9194,6 +10352,14 @@ msgstr "komputasi lawas"
 
 msgid "web standards"
 msgstr "standar web"
+
+#, python-format
+msgid "“%(old)s” becomes “%(new)s”"
+msgstr "“%(old)s” menjadi “%(new)s”"
+
+#, python-format
+msgid "−%(count)s"
+msgstr "−%(count)s"
 
 #, python-format
 msgid "✓ %(count)s of %(total)s image matches this classifier"

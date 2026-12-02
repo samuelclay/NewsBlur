@@ -1,4 +1,9 @@
-"""Add known public feeds without the URL discovery/fetch path in reader/views.py."""
+"""Add known public feeds without the URL discovery/fetch path in reader/views.py.
+
+add_feed_ids() subscribes a user to feeds by id. Its checks and steps are also functions here, so
+apps/reorganize/apply.py subscribes a reader to suggested sites by the same rules while it holds
+the folder tree it is saving itself.
+"""
 
 import re
 
@@ -15,6 +20,13 @@ from apps.rss_feeds.models import Feed
 from apps.social.models import MSocialServices
 from utils import json_functions as json
 from utils.folder_paths import InvalidFolderPath, resolve_folder_path
+
+# Domains whose publishers asked not to be read through NewsBlur. add_url in apps/reader/views.py
+# refuses them too.
+BANNED_URLS = [
+    "brentozar.com",
+]
+TWITTER_ADDRESS = re.compile(r"(https?://)?twitter.com/\w+/?$")
 
 
 def _destination(tree, folder_path, folder, new_folder):
@@ -84,9 +96,56 @@ def _access_error(user, feed, subscribed, public_catalog_ids, banned_urls, twitt
         return "This feed is not available to subscribe by ID."
     if any(domain in feed.feed_address for domain in banned_urls):
         return "The publisher of this website has banned NewsBlur."
-    if re.match(r"(https?://)?twitter.com/\w+/?$", feed.feed_address):
+    if TWITTER_ADDRESS.match(feed.feed_address):
         return twitter_error
     return None
+
+
+def twitter_error_for(user, feeds, subscribed_ids):
+    """_access_error()'s refusal for a Twitter feed among `feeds` the user does not follow yet, or
+    None. It asks the remote account, so it is called once, before any database lock is taken."""
+    if any(feed.pk not in subscribed_ids and TWITTER_ADDRESS.match(feed.feed_address) for feed in feeds):
+        return _twitter_access_error(user)
+    return None
+
+
+def public_catalog_ids(feed_ids):
+    """Those of `feed_ids` in the curated public catalog, which _access_error() lets anyone add."""
+    return set(
+        PopularFeed.objects.filter(is_active=True, feed_id__in=list(feed_ids)).values_list(
+            "feed_id", flat=True
+        )
+    )
+
+
+def at_site_limit(sub, active, active_count, limit):
+    """Whether subscribing to a feed, or turning `sub` on, as `active` would take the user past `limit`
+    active sites, the plan's add_feed_limit (None for no limit)."""
+    return bool(active and (not sub or not sub.active) and limit and active_count >= limit)
+
+
+def subscribe(user, feed, sub, active):
+    """Create the user's subscription to `feed`, or turn `sub` on when `active`.
+
+    Returns (subscription, created, activated), where `activated` says the user has one more
+    active site than before."""
+    created = sub is None
+    was_active = sub.active if sub else False
+    if created:
+        sub = UserSubscription.objects.create(user=user, feed=feed, active=active, needs_unread_recalc=True)
+    elif active and not sub.active:
+        sub.active = True
+        sub.needs_unread_recalc = True
+        sub.save(update_fields=["active", "needs_unread_recalc"])
+    return sub, created, active and not was_active
+
+
+def queue_maintenance(user, changed, feed_ids):
+    """Queue MaintainFeedSubscriptions in apps/reader/tasks.py for the subscriptions just made, once
+    the outermost transaction commits. `changed` lists (feed id, created) for each subscription that
+    is new or newly active, and `feed_ids` every feed added."""
+    # subscription_batch.py queues maintenance only after the outermost transaction commits.
+    transaction.on_commit(lambda: MaintainFeedSubscriptions.delay(user.pk, changed, feed_ids))
 
 
 def add_feed_ids(
@@ -108,12 +167,7 @@ def add_feed_ids(
         UserSubscription.objects.filter(user=user, feed_id__in=feeds).values_list("feed_id", flat=True)
     )
     # subscription_batch.py checks the remote account once, before acquiring either database lock.
-    twitter_error = None
-    if any(
-        feed.pk not in subscribed_ids and re.match(r"(https?://)?twitter.com/\w+/?$", feed.feed_address)
-        for feed in feeds.values()
-    ):
-        twitter_error = _twitter_access_error(user)
+    twitter_error = twitter_error_for(user, feeds.values(), subscribed_ids)
     with transaction.atomic():
         # Serialize bundle requests even before a user's folder row exists. Lock the
         # folder row too so other callers that lock it share the same serialization.
@@ -125,9 +179,7 @@ def add_feed_ids(
         subscriptions = {
             sub.feed_id: sub for sub in UserSubscription.objects.filter(user=user, feed_id__in=feeds)
         }
-        public_catalog_ids = set(
-            PopularFeed.objects.filter(is_active=True, feed_id__in=feeds).values_list("feed_id", flat=True)
-        )
+        public_ids = public_catalog_ids(feeds)
         active_count = UserSubscription.objects.filter(user=user, active=True).count()
         limit = user.profile.add_feed_limit
         active = auto_active or user.profile.is_premium
@@ -140,10 +192,8 @@ def add_feed_ids(
             sub = subscriptions.get(feed_id)
             message = "Invalid feed ID." if feed_id is None else "Feed not found." if feed is None else None
             if not message:
-                message = _access_error(
-                    user, feed, sub is not None, public_catalog_ids, banned_urls, twitter_error
-                )
-            if not message and active and (not sub or not sub.active) and limit and active_count >= limit:
+                message = _access_error(user, feed, sub is not None, public_ids, banned_urls, twitter_error)
+            if not message and at_site_limit(sub, active, active_count, limit):
                 message = (
                     "You've reached your limit of %s sites. Mute some sites or upgrade your account to add more."
                     % limit
@@ -153,29 +203,19 @@ def add_feed_ids(
                     {"feed_id": value if feed_id is None else feed_id, "code": -1, "message": message}
                 )
                 continue
-            created = sub is None
-            was_active = sub.active if sub else False
-            if created:
-                sub = UserSubscription.objects.create(
-                    user=user, feed=feed, active=active, needs_unread_recalc=True
-                )
-            elif active and not sub.active:
-                sub.active = True
-                sub.needs_unread_recalc = True
-                sub.save(update_fields=["active", "needs_unread_recalc"])
-            if active and not was_active:
+            sub, created, activated = subscribe(user, feed, sub, active)
+            if activated:
                 active_count += 1
             if feed_id not in destination:
                 destination.append(feed_id)
-            if created or (active and not was_active):
+            if created or activated:
                 changed.append((feed.pk, created))
             results.append({"feed_id": feed_id, "code": 1, "message": "", "created": created})
         successful_ids = [item["feed_id"] for item in results if item["code"] == 1]
         if successful_ids:
             folders.folders = json.encode(tree)
             folders.save(update_fields=["folders"])
-            # subscription_batch.py queues maintenance only after the outermost transaction commits.
-            transaction.on_commit(lambda: MaintainFeedSubscriptions.delay(user.pk, changed, successful_ids))
+            queue_maintenance(user, changed, successful_ids)
             transaction.on_commit(
                 lambda: redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL).publish(
                     user.username, "reload:feeds"

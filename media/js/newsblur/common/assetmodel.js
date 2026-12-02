@@ -2059,6 +2059,87 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         }, pre_callback, error_callback);
     },
 
+    // Reorganize with AI (apps/reorganize/views.py), for the Organize sites dialog's AI tab in
+    // reader_organizer_ai.js. Each refusal reaches error_callback as {code: -1, reason}.
+
+    reorganize_status: function (callback, error_callback) {
+        this.make_request('/reorganize/status', {}, callback, error_callback, {
+            request_type: 'GET',
+            ajax_group: 'rapid'
+        });
+    },
+
+    reorganize_save_locks: function (keep, skip, callback, error_callback) {
+        this.make_request('/reorganize/locks', {
+            'keep': $.toJSON(keep),
+            'skip': $.toJSON(skip)
+        }, callback, error_callback);
+    },
+
+    // `options.find_sites` asks for new sites that fit the reader's folders too, `options.site_amount`
+    // ("few", "some" or "many") of them for each folder. `options.max_folder_sites` is how many sites
+    // a folder may hold before the AI splits it, or 0 for no limit.
+    reorganize_propose: function (options, callback, error_callback) {
+        this.make_request('/reorganize/propose', {
+            'level': options.level,
+            'find_dead': options.find_dead ? 'true' : 'false',
+            'find_sites': options.find_sites ? 'true' : 'false',
+            'site_amount': options.site_amount,
+            'max_folder_sites': options.max_folder_sites,
+            'instructions': options.instructions
+        }, callback, error_callback);
+    },
+
+    // `site_amount`, when given, is the review's Suggested sites level to save with the decisions.
+    reorganize_save_decisions: function (proposal_id, decisions, callback, error_callback, site_amount) {
+        var data = {
+            'proposal_id': proposal_id,
+            'decisions': $.toJSON(decisions)
+        };
+        if (site_amount) data.site_amount = site_amount;
+        this.make_request('/reorganize/decisions', data, callback, error_callback);
+    },
+
+    reorganize_revise: function (proposal_id, request, callback, error_callback) {
+        this.make_request('/reorganize/revise', {
+            'proposal_id': proposal_id,
+            'request': request
+        }, callback, error_callback);
+    },
+
+    // An apply or undo rewrites every folder at once and can take a while on a large account. It is
+    // never sent twice: a second apply would be refused, so a lost answer is found out from status.
+    reorganize_apply: function (proposal_id, callback, error_callback) {
+        this.make_request('/reorganize/apply', {
+            'proposal_id': proposal_id
+        }, callback, error_callback, {
+            timeout: 60000,
+            retry: false
+        });
+    },
+
+    reorganize_undo: function (proposal_id, callback, error_callback) {
+        this.make_request('/reorganize/undo', {
+            'proposal_id': proposal_id
+        }, callback, error_callback, {
+            timeout: 60000,
+            retry: false
+        });
+    },
+
+    // What became of the growth prompt that invites a reader into Reorganize with AI
+    // (reader_growth_prompts.js): "shown", "clicked" or "dismissed", counted for its rollout. Sent once
+    // and forgotten, outside the queue, so a failure is never retried, never shown and never holds up
+    // the prompt or the dialog.
+    reorganize_prompt_event: function (event) {
+        this.make_request('/reorganize/prompt', {
+            'event': event
+        }, null, null, {
+            ajax_group: 'rapid',
+            retry: false
+        });
+    },
+
     preference: function (preference, value, callback) {
         if (typeof value == 'undefined') {
             var pref = NEWSBLUR.Preferences[preference];

@@ -19,6 +19,7 @@ from apps.ask_ai.prompts import get_prompts_for_frontend
 from apps.ask_ai.providers import get_models_for_frontend
 from apps.reader.forms import FeatureForm
 from apps.reader.models import Feature
+from apps.reorganize import rollout
 from apps.social.models import MSocialProfile
 from utils import log as logging
 from utils.story_functions import localized_date, uses_english_dates
@@ -358,6 +359,14 @@ def commify(n):
 @register.simple_tag
 def settings_value(name):
     return getattr(settings, name, "")
+
+
+@register.simple_tag
+def organize_prompt_percent():
+    """Today's share of readers, 0 to 100, that the growth prompt inviting them into Reorganize with
+    AI reaches, as a bare number for NEWSBLUR.Globals in templates/base.html
+    (apps/reorganize/rollout.py)."""
+    return rollout.page_percent()
 
 
 @register.filter
