@@ -34,6 +34,8 @@ If a site belongs somewhere other than where the AI put it, click the folder on 
 
 **Suggested sites.** The proposal also suggests a few sites you don't follow yet for each folder, from NewsBlur's Discover index, each with the reason it was picked. The Suggested sites switch shows none, a few, some or many of them without running the proposal again.
 
+**Folder icons.** Each folder without an icon gets one picked from the icon picker's icons and colors, marked as new so you can turn it down, and a folder that already has an icon keeps it.
+
 ### Asking for a change
 
 When a proposal is mostly right but not quite, you don't have to fix it row by row. Say what you want changed in **Ask AI to revise** and press **Revise proposal**. It makes just that change in about ten seconds and leaves the rest of the proposal and your decisions alone. To start over entirely, go back to Set up and propose again.

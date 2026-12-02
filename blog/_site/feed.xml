@@ -10,7 +10,7 @@
   <link href="/feed-page-2.xml" rel="next" type="application/atom+xml" />
   
 
-  <updated>2026-12-01T23:18:12-05:00</updated>
+  <updated>2026-12-02T10:14:49-05:00</updated>
   <id>https://blog.newsblur.com/feed.xml</id>
   <title type="html">The NewsBlur Blog</title>
   
@@ -55,6 +55,8 @@ A new sound of an old instrument.
 <p><strong>Dead sites.</strong> Sites that are failing to fetch and haven’t had a story in six months start out set to unsubscribe, and sites with no new stories in two years start out muted. Each group has a switch for Keep, Mute or Unsubscribe, and you can still change any single site.</p>
 
 <p><strong>Suggested sites.</strong> The proposal also suggests a few sites you don’t follow yet for each folder, from NewsBlur’s Discover index, each with the reason it was picked. The Suggested sites switch shows none, a few, some or many of them without running the proposal again.</p>
+
+<p><strong>Folder icons.</strong> Each folder without an icon gets one picked from the icon picker’s icons and colors, marked as new so you can turn it down, and a folder that already has an icon keeps it.</p>
 
 <h3 id="asking-for-a-change">Asking for a change</h3>
 
