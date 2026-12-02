@@ -18,7 +18,7 @@ Open **Organize Sites** and it starts on Reorganize with AI. Lock the folders yo
 
 <img src="/assets/reorganize-setup.png" alt="The setup screen. On the left, every folder with its site count and a lock, with People locked. On the right, the choice of Tidy, Reorganize or Start fresh, a slider that splits folders over 60 sites and notes that Newsletters has 242, checkboxes for dead sites and suggested sites, a box for instructions, and the Propose changes button" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;">
 
-The model gets each site's name, hostname, tagline, tags and a few recent headlines, along with your folder names. A locked folder and the sites in it are never sent. A proposal for 700 sites takes about a minute and a half, and less for fewer.
+The model gets each site's name, hostname, tagline, tags and a few recent headlines, along with your folder names. A locked folder's name is never sent, and neither is any site that's only in locked folders. A proposal for 700 sites takes about a minute and a half, and less for fewer.
 
 ### Reviewing it
 
@@ -44,7 +44,7 @@ When a proposal is mostly right but not quite, you don't have to fix it row by r
 
 Press **Apply** and your folders change all at once, in every app. A folder that's renamed or moved keeps its icon, saved searches and other settings, and you get an email with a backup of your subscriptions from before the change.
 
-If you change your mind, **Undo** puts your folders back for 30 days. It brings back muted sites and drops the suggested sites you were subscribed to, but it can't resubscribe you to the sites you unsubscribed from. The backup email still lists those.
+If you change your mind, **Undo** puts your folders back for 30 days, until you apply another proposal. It brings back muted sites and drops the suggested sites you were subscribed to, but it can't resubscribe you to the sites you unsubscribed from. The backup email still lists those.
 
 ### Where to find it
 
