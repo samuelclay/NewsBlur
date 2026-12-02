@@ -935,6 +935,25 @@ def visible_copies_match(members, page_stories, other_stories, feeds_by_id):
     return len(source_ids) >= 2 and len(article_keys) == 1 and None not in article_keys
 
 
+def off_page_preview(content_z, feed_id, hidden_text_filters=None):
+    """An off-page member's first 500 characters for the expanded cluster preview.
+
+    The reader's Hide Text patterns (apps/analyzer/hidden_text.py) clean the whole body first,
+    so the cut never splits a passage.
+    """
+    import zlib
+
+    content = ""
+    if content_z:
+        try:
+            content = zlib.decompress(content_z).decode("utf-8", errors="replace")
+        except Exception:
+            content = ""
+    if content and hidden_text_filters is not None:
+        content, _ = hidden_text_filters.apply_to_html(content, feed_id)
+    return content[:500]
+
+
 def apply_clustering_to_stories(
     stories,
     user,
@@ -1036,8 +1055,6 @@ def apply_clustering_to_stories(
                     if off_page_limit and cid_count >= off_page_limit:
                         break
 
-    import zlib
-
     from apps.analyzer.models import (
         apply_classifier_authors,
         apply_classifier_feeds,
@@ -1091,6 +1108,10 @@ def apply_clustering_to_stories(
     feed_title_map = {fid: (feed.feed_title or "") for fid, feed in feeds_by_id.items()}
 
     off_page_metadata = {}
+    # Compressed bodies of off-page members, turned into previews only for the members that make
+    # it into cluster_stories below, so members the cluster checks drop are never decompressed or
+    # run through Hide Text.
+    off_page_content_z = {}
     if off_page_hashes:
         # Build the list of fields to fetch from MongoDB
         only_fields = [
@@ -1168,18 +1189,7 @@ def apply_clustering_to_stories(
 
                 # Include content preview only for expanded mode
                 if include_expanded_data:
-                    content = ""
-                    if hasattr(story, "story_content_z") and story.story_content_z:
-                        try:
-                            content = zlib.decompress(story.story_content_z).decode("utf-8", errors="replace")
-                        except Exception:
-                            content = ""
-                    # The whole body is cleaned before the cut, so the cut never splits a passage.
-                    if hidden_text_filters is not None:
-                        content, _ = hidden_text_filters.apply_to_html(content, story.story_feed_id)
-                    if len(content) > 500:
-                        content = content[:500]
-                    meta["story_content"] = content
+                    off_page_content_z[story.story_hash] = getattr(story, "story_content_z", None)
 
                 off_page_metadata[story.story_hash] = meta
 
@@ -1303,6 +1313,10 @@ def apply_clustering_to_stories(
                 # Off-page member fetched from MongoDB — tag with tier before emitting
                 entry = dict(off_page_metadata[member_hash])
                 entry["cluster_tier"] = member_tier
+                if include_expanded_data:
+                    entry["story_content"] = off_page_preview(
+                        off_page_content_z.get(member_hash), entry["story_feed_id"], hidden_text_filters
+                    )
                 cluster_stories.append(entry)
 
         if cluster_stories:

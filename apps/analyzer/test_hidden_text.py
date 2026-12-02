@@ -183,13 +183,16 @@ class Test_HiddenTextRemoval(SimpleTestCase):
         self.assertNotIn("Sponsored", stories[2]["story_content"])
 
     def test_a_regex_that_runs_out_on_another_regexs_leftovers_still_runs_on_later_stories(self):
+        # A clock only SlowOnce moves, so the next regex always gets exactly 40% of the limit.
+        now = [0.0]
+
         class SlowOnce:
             calls = 0
 
             def finditer(self, text, timeout):
                 SlowOnce.calls += 1
                 if SlowOnce.calls == 1:
-                    time.sleep(STORY_TIME_BUDGET_SECONDS * 0.6)
+                    now[0] += STORY_TIME_BUDGET_SECONDS * 0.6
                 return iter(())
 
         class NeedsHalfTheLimit:
@@ -218,7 +221,7 @@ class Test_HiddenTextRemoval(SimpleTestCase):
         with patch(
             "apps.analyzer.hidden_text.compile_hidden_text_pattern",
             side_effect=lambda text, is_regex: compiled[text],
-        ):
+        ), patch("apps.analyzer.hidden_text.time.monotonic", side_effect=lambda: now[0]):
             filters.apply_to_stories(stories)
 
         self.assertIn("Sponsored", stories[0]["story_content"])
