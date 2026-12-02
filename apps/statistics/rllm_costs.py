@@ -160,6 +160,7 @@ class RLLMCosts:
         "relevance_interests",
         "transcription",
         "webfeed",
+        "reorganize",
         "search_story_embedding",
         "search_query_embedding",
         "search_feed_embedding",

@@ -348,6 +348,7 @@ Other useful endpoints: `vitals.crashrate`, `vitals.anrrate`, `vitals.errors.cou
 - `?test=growth` - Test growth prompts (bypasses premium check and cooldowns)
 - `?test=growth1` - Test feed_added growth prompt
 - `?test=growth2` - Test stories_read growth prompt
+- `?test=growth3` - Test the organize growth prompt that opens Reorganize with AI (shows on any plan and site count, every load, and saves nothing)
 - `?test=faq` - Open the FAQ dialog on load (also works as `?next=faq`)
 - `?test=feedchooser` - Open the feed chooser modal on load (also works as `?next=feedchooser`)
 - `?test=premium` - Open the premium upgrade modal on load (also works as `?next=premium`)

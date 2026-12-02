@@ -177,6 +177,26 @@ html[dir="rtl"] .NB-callout-mouse-indicator .NB-callout-container .NB-callout-ar
     transform: none;
 }
 
+/* reader_rtl.css: the All moves view of Reorganize with AI (reader_organizer_ai.js) reads from a
+   site's old folder to its new one, so the arrow between them points toward the inline end. So
+   does the arrow on each site's link to its other folder in the By folder view. */
+html[dir="rtl"] .NB-modal-organizer .NB-organizer-ai-route-arrow,
+html[dir="rtl"] .NB-modal-organizer .NB-organizer-ai-jump-arrow {
+    transform: scaleX(-1);
+}
+
+/* reader_rtl.css: a closed folder's chevron in the Final preview points toward the inline end, left
+   on a right-to-left page as it points right on a left-to-right one. */
+html[dir="rtl"] .NB-modal-organizer .NB-organizer-ai-preview-collapsed > .NB-organizer-ai-preview-folder-row .NB-organizer-ai-preview-chevron {
+    transform: rotate(90deg);
+}
+
+/* reader_rtl.css: the bar on the folder Folders after marks as the one in view (reader.css
+   .NB-organizer-ai-outline-folder[aria-current]) sits on its leading edge, the right. */
+html[dir="rtl"] .NB-modal-organizer .NB-organizer-ai-outline-folder[aria-current] {
+    box-shadow: inset -2px 0 0 var(--nb-reorg-accent);
+}
+
 
 /* ================================================= */
 /* = 5. Sliding controls                            = */

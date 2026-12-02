@@ -95,12 +95,15 @@ class TeamSites:
         Team.objects.select_for_update().get(pk=scope.team_id)
         return cls(scope.team_id)
 
-    def room_for(self, feed_ids, without_user_id=None):
+    def room_for(self, feed_ids, without_user_id=None, without_ids=()):
         """The team's room for these sites. without_user_id leaves one teammate's own sites out of the count,
-        for a choice that replaces all of them."""
+        for a choice that replaces all of them. without_ids leaves out the subscriptions with those ids, which the
+        change asking is about to mute or delete (apps/reorganize/apply.py)."""
         sites = _active_sites(self.member_ids)
         if without_user_id:
             sites = sites.exclude(user_id=without_user_id)
+        if without_ids:
+            sites = sites.exclude(pk__in=list(without_ids))
         followed = set(sites.filter(feed_id__in=feed_ids).values_list("feed_id", flat=True))
         return TeamRoom(followed, site_limit() - sites.values("feed_id").distinct().count())
 

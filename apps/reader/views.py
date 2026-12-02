@@ -81,7 +81,14 @@ from apps.analyzer.models import (
     sort_classifiers_by_feed,
 )
 from apps.profile.models import MCustomStyling, MDashboardRiver, MGiftCode, MRedeemedCode, MReferral, Profile
-from apps.reader.folders import ANY_PARENT, iter_tree_paths, move_folder_path, resolve_folders, tree_feed_ids
+from apps.reader.folders import (
+    ANY_PARENT,
+    flatten_tree,
+    iter_tree_paths,
+    move_folder_path,
+    resolve_folders,
+    tree_feed_ids,
+)
 from apps.reader.forms import FeatureForm, LoginForm, SignupForm
 from apps.reader.metrics import (
     READER_LOAD_PHASE_DURATION,
@@ -130,6 +137,7 @@ except:
 import tweepy
 
 from apps.categories.models import MCategory
+from apps.reader.subscription_batch import BANNED_URLS
 from apps.reader.tasks import MarkStoriesAsUnread
 from apps.rss_feeds.page_importer import PageImporter
 from apps.rss_feeds.tasks import ScheduleImmediateFetches
@@ -165,9 +173,6 @@ from utils.user_functions import ajax_login_required, extract_user_agent, get_us
 from utils.view_functions import RequestDeduplicator, get_argument_or_404, is_true, render_to, required_params
 from vendor.timezones.utilities import localtime_for_timezone
 
-BANNED_URLS = [
-    "brentozar.com",
-]
 ALLOWED_SUBDOMAINS = [
     "dev",
     "www",
@@ -6961,9 +6966,18 @@ def save_folder_auto_mark_read(request):
     flat_folders = resolved_folders.flatten_folders()
     affected_feeds = []
 
-    # Collect all feeds that might be affected (this folder and nested folders)
+    # Collect all feeds that might be affected (this folder and nested folders). The
+    # setting applies to the folder at this full path and to every folder with this own
+    # name, as UserSubscription._resolve_folder_auto_mark_read in apps/reader/models.py
+    # resolves it. views.py: a team folder's setting is kept under its full path alone, and a setting saved under an
+    # own name reaches only the person's own folders.
+    own_paths = set() if team_folder else set(flatten_tree(resolved_folders.personal_tree))
     for ft, feed_ids in flat_folders.items():
-        if ft == folder_path or ft.startswith(folder_path + " - "):
+        if (
+            ft == folder_path
+            or ft.startswith(folder_path + " - ")
+            or (ft in own_paths and folder_path in ft.split(" - "))
+        ):
             affected_feeds.extend(feed_ids)
 
     if affected_feeds:

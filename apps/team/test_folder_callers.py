@@ -299,6 +299,63 @@ class Test_TeamFolderAutoMarkRead(TeamFolderCallersMixin, TestCase):
             {"Old city story": 1, "Old weather story": 0},
         )
 
+    def test_a_nested_team_folder_takes_its_parents_setting_until_it_has_its_own_and_never_an_own_folders(
+        self,
+    ):
+        # apps/team/test_folder_callers.py: the owner has a folder of their own named like the team's Budget, with a
+        # setting saved under that name, as the web saves one.
+        budget, rain = self.site("budget"), self.site("rain")
+        self.team_folder("Budget", parent=self.city_hall, feeds=[budget])
+        self.own_folders(self.owner, [{"Desk": [self.weather.pk]}, {"Budget": [rain.pk]}])
+        team_budget = CITY_HALL + " - Budget"
+
+        for folder_title, days in (("Budget", 9), (CITY_HALL, 2)):
+            saved = self.reader_post(
+                self.owner, "save_folder_auto_mark_read", folder_title=folder_title, auto_mark_read_days=days
+            )
+            self.assertEqual(saved["code"], 1)
+
+        self.assertEqual(
+            self.sub(self.owner, budget).get_effective_auto_mark_read_days(), (2, "folder:" + CITY_HALL)
+        )
+        self.assertEqual(self.sub(self.owner, rain).get_effective_auto_mark_read_days(), (9, "folder:Budget"))
+
+        saved = self.reader_post(
+            self.owner, "save_folder_auto_mark_read", folder_title=team_budget, auto_mark_read_days=5
+        )
+
+        self.assertEqual(saved["code"], 1)
+        self.assertEqual(
+            self.sub(self.owner, budget).get_effective_auto_mark_read_days(), (5, "folder:" + team_budget)
+        )
+        self.assertEqual(
+            self.sub(self.owner, self.city).get_effective_auto_mark_read_days(), (2, "folder:" + CITY_HALL)
+        )
+
+    def test_a_setting_on_an_own_folder_never_reaches_the_team_folder_of_its_name(self):
+        rain = self.site("rain")
+        self.own_folders(self.owner, [{"Desk": [self.weather.pk]}, {"City Hall": [rain.pk]}])
+
+        for folder_title, days in (("City Hall", 1), ("Harbor Dispatch", 30)):
+            saved = self.reader_post(
+                self.owner, "save_folder_auto_mark_read", folder_title=folder_title, auto_mark_read_days=days
+            )
+            self.assertEqual(saved["code"], 1)
+
+        self.assertEqual(
+            self.sub(self.owner, rain).get_effective_auto_mark_read_days(), (1, "folder:City Hall")
+        )
+        self.assertEqual(
+            self.sub(self.owner, self.city).get_effective_auto_mark_read_days(),
+            (30, "folder:Harbor Dispatch"),
+        )
+        self.story(self.city, "Older city story", days_ago=2)
+        self.story(rain, "Older rain story", days_ago=2)
+        unread = self.reader_get(
+            self.owner, "river_stories", feeds=[self.city.pk, rain.pk], read_filter="unread"
+        )
+        self.assertEqual([story["story_title"] for story in unread["stories"]], ["Older city story"])
+
 
 class Test_TeamFolderSources(TeamFolderCallersMixin, TestCase):
     def setUp(self):

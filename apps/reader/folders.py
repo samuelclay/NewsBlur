@@ -223,6 +223,13 @@ class ResolvedFolders:
         del team_flat_folders[" "]
         return team_flat_folders
 
+    @property
+    def team_root(self):
+        """The flat path of the team's top level folder in the merged tree, or None when it holds no team folder.
+        Every team folder's flat path is it or starts with it and " - " (apps/reader/models.py
+        UserSubscription._resolve_folder_auto_mark_read)."""
+        return self.team.root_title if self.team else None
+
     def find_feed_folders(self, feed_id):
         return tree_feed_folders(self.tree, feed_id)
 

@@ -163,17 +163,23 @@ class UnreadWindow:
         self.is_archive = self.profile.is_archive
         self.folder_settings = None
         self.feed_folder_mapping = None
+        self.team_root = None
         if self.is_archive:
             folders = folder_trees.RecountFolders(user)
             self.folder_settings = folders.settings()
-            self.feed_folder_mapping = folders.resolved(self.folder_settings).feed_folder_mapping()
+            resolved = folders.resolved(self.folder_settings)
+            self.feed_folder_mapping = resolved.feed_folder_mapping()
+            self.team_root = resolved.team_root
 
     def read_date(self, usersub):
         """The Unix time a subscription's unread stories start at."""
         effective_cutoff = self.cutoff_date
         if self.is_archive:
             auto_mark_read_cutoff = usersub.get_auto_mark_read_cutoff(
-                self.folder_settings, self.feed_folder_mapping, user_profile=self.profile
+                self.folder_settings,
+                self.feed_folder_mapping,
+                user_profile=self.profile,
+                team_root=self.team_root,
             )
             if auto_mark_read_cutoff:
                 effective_cutoff = max(auto_mark_read_cutoff, self.cutoff_date)
@@ -441,13 +447,16 @@ class UserSubscription(models.Model):
         # Pre-fetch folder settings and feed-to-folder mapping for auto_mark_read calculation
         folder_settings = None
         feed_folder_mapping = None
+        team_root = None
         if is_archive and any(team_window_user(us, user_id) is None for us in usersubs):
             # A recount hands in the folder settings and folders it has read already (apps/reader/folders.py
             # RecountFolders).
             folders = recount_folders or folder_trees.RecountFolders(user)
             folder_settings = folders.settings()
             # Pre-compute feed-to-folder mapping to avoid N+1 queries
-            feed_folder_mapping = folders.resolved(folder_settings).feed_folder_mapping()
+            resolved = folders.resolved(folder_settings)
+            feed_folder_mapping = resolved.feed_folder_mapping()
+            team_root = resolved.team_root
 
         # usersub_count = len(usersubs)
         for us in usersubs:
@@ -466,7 +475,7 @@ class UserSubscription(models.Model):
                 if is_archive:
                     archive_feeds.add(us.feed_id)
                     auto_mark_read_cutoff = us.get_auto_mark_read_cutoff(
-                        folder_settings, feed_folder_mapping, user_profile=user.profile
+                        folder_settings, feed_folder_mapping, user_profile=user.profile, team_root=team_root
                     )
                     if auto_mark_read_cutoff:
                         effective_cutoff = max(auto_mark_read_cutoff, cutoff_date)
@@ -961,15 +970,16 @@ class UserSubscription(models.Model):
         usersubs_by_feed = {sub.feed_id: sub for sub in usersubs if sub.feed_id in feed_ids}
         folder_settings = None
         feed_folder_mapping = None
+        team_root = None
         if user.profile.is_archive and any(
             team_window_user(us, user_id) is None for us in usersubs_by_feed.values()
         ):
             folder_settings = {}
             for setting in MFolderAutoMarkRead.get_folder_settings_for_user(user_id):
                 folder_settings[setting.folder_title] = setting.auto_mark_read_days
-            feed_folder_mapping = folder_trees.resolve_folders(
-                user, folder_paths=folder_settings
-            ).feed_folder_mapping()
+            resolved = folder_trees.resolve_folders(user, folder_paths=folder_settings)
+            feed_folder_mapping = resolved.feed_folder_mapping()
+            team_root = resolved.team_root
 
         read_dates = {}
         for feed_id, us in usersubs_by_feed.items():
@@ -982,7 +992,7 @@ class UserSubscription(models.Model):
             effective_cutoff = cutoff_date
             if user.profile.is_archive:
                 auto_mark_read_cutoff = us.get_auto_mark_read_cutoff(
-                    folder_settings, feed_folder_mapping, user_profile=user.profile
+                    folder_settings, feed_folder_mapping, user_profile=user.profile, team_root=team_root
                 )
                 if auto_mark_read_cutoff:
                     effective_cutoff = max(auto_mark_read_cutoff, cutoff_date)
@@ -2307,7 +2317,12 @@ class UserSubscription(models.Model):
         return data
 
     def get_effective_auto_mark_read_days(
-        self, folder_settings=None, feed_folder_mapping=None, user_profile=None, recount_folders=None
+        self,
+        folder_settings=None,
+        feed_folder_mapping=None,
+        user_profile=None,
+        recount_folders=None,
+        team_root=None,
     ):
         """
         Returns the effective auto_mark_read_days setting following inheritance:
@@ -2322,6 +2337,8 @@ class UserSubscription(models.Model):
             user_profile: Pre-fetched Profile to avoid N+1 queries on self.user.profile
             recount_folders: The recount's apps/reader/folders.py RecountFolders, which reads the folder settings
                              and folders once for every step of a recount
+            team_root: With feed_folder_mapping, the flat path of the team's top level folder among those folders
+                       (apps/reader/folders.py ResolvedFolders.team_root), or None when it holds no team folder
         """
         # First check if feed has explicit setting
         if self.auto_mark_read_days is not None:
@@ -2338,11 +2355,13 @@ class UserSubscription(models.Model):
         if feed_folder_mapping is not None:
             feed_folders = feed_folder_mapping.get(self.feed_id, [])
         else:
-            feed_folders = folders.resolved(folder_settings).find_feed_folders(self.feed_id)
+            resolved = folders.resolved(folder_settings)
+            feed_folders = resolved.find_feed_folders(self.feed_id)
+            team_root = resolved.team_root
 
         # Walk up the folder hierarchy for each folder containing the feed
         for folder_title in feed_folders:
-            days, source = self._resolve_folder_auto_mark_read(folder_title, folder_settings)
+            days, source = self._resolve_folder_auto_mark_read(folder_title, folder_settings, team_root)
             if days is not None or source.startswith("folder:"):
                 return (days, source)
 
@@ -2353,31 +2372,46 @@ class UserSubscription(models.Model):
 
         return (None, "default")
 
-    def _resolve_folder_auto_mark_read(self, folder_title, folder_settings):
+    def _resolve_folder_auto_mark_read(self, folder_title, folder_settings, team_root=None):
         """
         Walk up folder hierarchy to find auto_mark_read_days setting.
         Folder titles use " - " as hierarchy separator (e.g., "Parent - Child - Grandchild").
+        At each level a setting saved under the folder's full path wins over one saved under
+        its own name, which is how the web client saves it, so folders that share an own name
+        share that setting. A team folder, team_root or a folder under it, takes only the setting
+        the team keeps under its full path (apps/team/accounts.py), never one of the person's own
+        saved under an own name.
         Returns tuple of (days, source).
         """
         if not folder_title:
             return (None, "default")
 
         # Check this folder's setting
-        if folder_title in folder_settings:
-            days = folder_settings[folder_title]
-            if days == 0:
-                return (None, f"folder:{folder_title}")  # Explicit "never auto-mark"
-            return (days, f"folder:{folder_title}")
+        own_name = folder_title.split(" - ")[-1]
+        in_team = bool(team_root) and (
+            folder_title == team_root or folder_title.startswith(team_root + " - ")
+        )
+        for setting_title in (folder_title,) if in_team else (folder_title, own_name):
+            if setting_title in folder_settings:
+                days = folder_settings[setting_title]
+                if days == 0:
+                    return (None, f"folder:{setting_title}")  # Explicit "never auto-mark"
+                return (days, f"folder:{setting_title}")
 
         # Walk up to parent folder (split on " - ")
         if " - " in folder_title:
             parent_folder = " - ".join(folder_title.split(" - ")[:-1])
-            return self._resolve_folder_auto_mark_read(parent_folder, folder_settings)
+            return self._resolve_folder_auto_mark_read(parent_folder, folder_settings, team_root)
 
         return (None, "default")
 
     def get_auto_mark_read_cutoff(
-        self, folder_settings=None, feed_folder_mapping=None, user_profile=None, recount_folders=None
+        self,
+        folder_settings=None,
+        feed_folder_mapping=None,
+        user_profile=None,
+        recount_folders=None,
+        team_root=None,
     ):
         """
         Returns the unread cutoff date based on auto_mark_read_days setting.
@@ -2389,9 +2423,14 @@ class UserSubscription(models.Model):
             feed_folder_mapping: Pre-fetched dict of feed_id -> list of folder titles
             user_profile: Pre-fetched Profile to avoid N+1 queries on self.user.profile
             recount_folders: The recount's apps/reader/folders.py RecountFolders
+            team_root: As get_effective_auto_mark_read_days takes it
         """
         days, source = self.get_effective_auto_mark_read_days(
-            folder_settings, feed_folder_mapping, user_profile=user_profile, recount_folders=recount_folders
+            folder_settings,
+            feed_folder_mapping,
+            user_profile=user_profile,
+            recount_folders=recount_folders,
+            team_root=team_root,
         )
         if days is None:
             return None

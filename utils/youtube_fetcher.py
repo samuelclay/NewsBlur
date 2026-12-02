@@ -110,6 +110,12 @@ class YoutubeFetcher:
         rss = feedgenerator.Atom1Feed(**data)
 
         for video in videos["items"]:
+            actual_start = (video.get("liveStreamingDetails") or {}).get("actualStartTime")
+            # apps/rss_feeds/models.py keeps the first story date, so wait for the
+            # broadcast to start before the waiting room's upload date can stick.
+            # Normal refreshes revisit only the first 50 playlist entries.
+            if not actual_start and video["snippet"].get("liveBroadcastContent") in ("upcoming", "live"):
+                continue
             thumbnail = video["snippet"]["thumbnails"].get("maxres")
             if not thumbnail:
                 thumbnail = video["snippet"]["thumbnails"].get("high")
@@ -164,7 +170,7 @@ class YoutubeFetcher:
                 "author_name": username or title,
                 "categories": ["short video"] if 0 < duration_sec < 180 else [],
                 "unique_id": "tag:youtube.com,2008:video:%s" % video["id"],
-                "pubdate": dateutil.parser.parse(video["snippet"]["publishedAt"]),
+                "pubdate": dateutil.parser.parse(actual_start or video["snippet"]["publishedAt"]),
             }
             story_data = {key: strip_xml_control_characters(value) for key, value in story_data.items()}
             rss.add_item(**story_data)
@@ -350,8 +356,9 @@ class YoutubeFetcher:
         for i in range(0, len(uncached_video_ids), 50):
             chunk = uncached_video_ids[i : i + 50]
             videos_json = requests.get(
-                "https://www.googleapis.com/youtube/v3/videos?part=contentDetails%%2Csnippet%%2Cstatistics&id=%s&key=%s"
-                % (",".join(chunk), settings.YOUTUBE_API_KEY)
+                "https://www.googleapis.com/youtube/v3/videos"
+                "?part=contentDetails,snippet,statistics,liveStreamingDetails"
+                f"&id={','.join(chunk)}&key={settings.YOUTUBE_API_KEY}"
             )
             videos = json.decode(videos_json.content)
             if self.check_api_error(videos):

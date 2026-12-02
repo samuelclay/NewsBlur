@@ -10,7 +10,7 @@
   <link href="/feed-page-2.xml" rel="next" type="application/atom+xml" />
   
 
-  <updated>2026-12-01T00:56:08-05:00</updated>
+  <updated>2026-12-02T10:30:24-05:00</updated>
   <id>https://blog.newsblur.com/feed.xml</id>
   <title type="html">The NewsBlur Blog</title>
   
@@ -20,6 +20,80 @@ A new sound of an old instrument.
   
   
 
+  
+  <entry>
+    <title type="html">Reorganize your sites with AI</title>
+    <link href="https://blog.newsblur.com/2026/12/03/reorganize-your-sites-with-ai/" rel="alternate" type="text/html" title="Reorganize your sites with AI" />
+    <published>2026-12-03T12:00:00-05:00</published>
+    <updated>2026-12-03T12:00:00-05:00</updated>
+    <id>https://blog.newsblur.com/2026/12/03/reorganize-your-sites-with-ai</id>
+    <content type="html" xml:base="https://blog.newsblur.com/2026/12/03/reorganize-your-sites-with-ai/">
+      <![CDATA[<p>Folders make sense on the day you make them. A few years later, sites have ended up in folders you no longer think in, one folder holds two hundred sites, and plenty of what you follow stopped publishing long ago. I follow about 700 sites in a few dozen folders, and sorting that out by hand is a weekend I never get around to.</p>
+
+<p>So Organize Sites has a new tab, <strong>Reorganize with AI</strong>. An AI model looks at your sites and folders and proposes a better arrangement, along with a few new sites that fit your folders. You go through the proposal, turn down whatever you disagree with, and apply the rest. Nothing changes until you press Apply.</p>
+
+<p><img src="/assets/reorganize-review.png" alt="The review screen of Reorganize with AI, showing the Art folder. Four sites arrive from other folders, five new sites are suggested, and APOD leaves for Science. Beside the list are the counts of approved and rejected changes, the switches for dead sites and suggested sites, and the folders as they will be after applying" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<h3 id="asking-for-a-proposal">Asking for a proposal</h3>
+
+<p>Open <strong>Organize Sites</strong> and it starts on Reorganize with AI. Lock the folders you want left alone, pick how much it’s allowed to change, and press <strong>Propose changes</strong>. If there’s something it should know, like which folders you think of as one subject, write it in the box.</p>
+
+<p><img src="/assets/reorganize-setup.png" alt="The setup screen. On the left, every folder with its site count and a lock, with People locked. On the right, the choice of Tidy, Reorganize or Start fresh, a slider that splits folders over 60 sites and notes that Newsletters has 242, checkboxes for dead sites and suggested sites, a box for instructions, and the Propose changes button" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p>The model gets each site’s name, hostname, tagline, tags and a few recent headlines, along with your folder names. A locked folder’s name is never sent, and neither is any site that’s only in locked folders. A proposal for 700 sites takes about a minute and a half, and less for fewer.</p>
+
+<h3 id="reviewing-it">Reviewing it</h3>
+
+<p>There are three ways to go through it. <strong>By folder</strong> goes folder by folder, showing what leaves and what arrives. <strong>All moves</strong> lists every move once. <strong>Final preview</strong> shows your whole folder list the way it will look after you apply.</p>
+
+<p><img src="/assets/reorganize-final-preview.png" alt="Final preview, showing the Code folder as it will be after applying. Most sites are marked with the folder they come from, like People, Tech or Top level, one is marked Suggested, and one suggestion has its X pressed and reads Skipped" style="width: 70%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p>If a site belongs somewhere other than where the AI put it, click the folder on its row in By folder and pick another one. The list holds every folder you’ll have after the reorganization, including the new ones.</p>
+
+<p><img src="/assets/reorganize-choose-folder.png" alt="The folder list open on Julia Evans, who is leaving the People folder. Code is checked and marked Proposed, People is marked Keep it here, and the other folders are listed in order with their icons" style="width: 70%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p><strong>Dead sites.</strong> Sites that are failing to fetch and haven’t had a story in six months start out set to unsubscribe, and sites with no new stories in two years start out muted. Each group has a switch for Keep, Mute or Unsubscribe, and you can still change any single site.</p>
+
+<p><strong>Suggested sites.</strong> The proposal also suggests a few sites you don’t follow yet for each folder, from NewsBlur’s Discover index, each with the reason it was picked. The Suggested sites switch shows none, a few, some or many of them without running the proposal again.</p>
+
+<p><strong>Folder icons.</strong> The proposal also suggests an icon and a color, from the icon picker’s own, for folders that don’t have one. Each is marked as new so you can turn it down, and a folder that already has an icon keeps it.</p>
+
+<h3 id="asking-for-a-change">Asking for a change</h3>
+
+<p>When a proposal is mostly right but not quite, you don’t have to fix it row by row. Say what you want changed in <strong>Ask AI to revise</strong> and press <strong>Revise proposal</strong>. It makes just that change in about ten seconds and leaves the rest of the proposal and your decisions alone. To start over entirely, go back to Set up and propose again.</p>
+
+<p><img src="/assets/reorganize-revise.png" alt="The bottom of the review sidebar. Folders after lists each folder with how many sites it gains and loses, and under it the Ask AI to revise box reads Give the Apple blogs a folder of their own, above the Revise proposal and Apply 633 changes buttons" style="width: 30%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<h3 id="applying-and-undoing">Applying, and undoing</h3>
+
+<p>Press <strong>Apply</strong> and your folders change all at once, in every app. A folder that’s renamed or moved keeps its icon, saved searches and other settings, and you get an email with a backup of your subscriptions from before the change.</p>
+
+<p>If you change your mind, <strong>Undo</strong> puts your folders back for 30 days, until you apply another proposal. It brings back muted sites and drops the suggested sites you were subscribed to, but it can’t resubscribe you to the sites you unsubscribed from. The backup email still lists those.</p>
+
+<h3 id="where-to-find-it">Where to find it</h3>
+
+<p>Organize Sites is in the manage menu under the gear at the bottom of the sidebar, and in the Manage NewsBlur box on the dashboard. It now opens on Reorganize with AI, and the organizer you know is right beside it under <strong>Manually Organize</strong>.</p>
+
+<p><img src="/assets/reorganize-manage-menu.png" alt="The top of the Manage NewsBlur menu, with Organize Sites under Mute Sites" style="width: 40%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<h3 id="availability">Availability</h3>
+
+<p>Anyone can ask for one proposal a month and review it. Applying a proposal takes <a href="https://newsblur.com/?next=premium">Premium Archive or Premium Pro</a>.</p>
+
+<p>Reorganize with AI is live on the web now. If it files a site somewhere that makes no sense, tell me which site and which folder on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
+]]>
+    </content>
+    
+    
+    
+    <category term="web" />
+    
+    
+    <summary type="html">
+      <![CDATA[Folders make sense on the day you make them. A few years later, sites have ended up in folders you no longer think in, one folder holds two hundred sites, and plenty of what you follow stopped publishing long ago. I follow about 700 sites in a few dozen folders,...]]>
+    </summary>
+    
+  </entry>
   
   <entry>
     <title type="html">Describe what you want to read, and NewsBlur finds the feeds</title>
@@ -1965,185 +2039,6 @@ A new sound of an old instrument.
     
     <summary type="html">
       <![CDATA[The Intelligence Trainer has always worked with exact matches. You type a keyword, a tag, an author name, and NewsBlur filters on that literal string. Regex mode added flexibility, but you still need to know exactly what to type. If you want to hide clickbait, you’d have to enumerate every...]]>
-    </summary>
-    
-  </entry>
-  
-  <entry>
-    <title type="html">The NewsBlur CLI Tool, AI Skill, and MCP Server</title>
-    <link href="https://blog.newsblur.com/2026/04/01/mcp-server-and-cli/" rel="alternate" type="text/html" title="The NewsBlur CLI Tool, AI Skill, and MCP Server" />
-    <published>2026-04-01T00:00:00-04:00</published>
-    <updated>2026-04-01T00:00:00-04:00</updated>
-    <id>https://blog.newsblur.com/2026/04/01/mcp-server-and-cli</id>
-    <content type="html" xml:base="https://blog.newsblur.com/2026/04/01/mcp-server-and-cli/">
-      <![CDATA[<p>NewsBlur has always had an API. Every feature in the web app, the iOS app, and the Android app runs through it. But APIs are for developers. Today I’m shipping three new ways to interact with your NewsBlur: a command-line tool that puts your entire NewsBlur in your terminal, an AI skill that teaches your agent every CLI command without eating your context window, and an MCP server that connects any MCP-compatible agent directly to your account.</p>
-
-<h3 id="quickstart">Quickstart</h3>
-
-<p><strong>CLI tool</strong> — install and log in:</p>
-
-<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>uv pip <span class="nb">install </span>newsblur-cli
-newsblur auth login
-</code></pre></div></div>
-
-<p><strong>AI skill</strong> — install into Claude Code, Cursor, Windsurf, or any Skills-compatible tool:</p>
-
-<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>npx skills add samuelclay/newsblur-cli-skill
-</code></pre></div></div>
-
-<p><strong>MCP server</strong> — connect from Claude Code, Claude Desktop, Codex, or any MCP client:</p>
-
-<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>claude mcp add --transport http newsblur https://newsblur.com/mcp/
-</code></pre></div></div>
-
-<p>All three require a <a href="https://newsblur.com/?next=premium">Premium Archive</a> or Premium Pro subscription. On first use, a browser window opens for OAuth authorization. Your token is stored locally and you can revoke access at any time.</p>
-
-<hr />
-
-<h3 id="cli-tool">CLI tool</h3>
-
-<p>Everything you do in NewsBlur, from your terminal. Full documentation is on the <a href="https://newsblur.com/features/cli">CLI feature page</a>.</p>
-
-<p><strong>Read stories</strong> from feeds, folders, or everything at once:</p>
-
-<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>newsblur stories list                          <span class="c"># unread stories</span>
-newsblur stories list <span class="nt">--folder</span> Tech <span class="nt">--limit</span> 5  <span class="c"># filter by folder</span>
-newsblur stories search <span class="s2">"machine learning"</span>     <span class="c"># full-text search</span>
-newsblur stories saved <span class="nt">--tag</span> research          <span class="c"># saved stories by tag</span>
-newsblur stories infrequent                    <span class="c"># rarely-publishing feeds</span>
-newsblur stories original 123:abc456           <span class="c"># fetch full article text</span>
-</code></pre></div></div>
-
-<p><strong>Get your daily briefing</strong> with AI-curated summaries:</p>
-
-<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>newsblur briefing                              <span class="c"># today's briefing</span>
-newsblur briefing <span class="nt">--limit</span> 1                    <span class="c"># just the latest</span>
-newsblur briefing <span class="nt">--json</span>                       <span class="c"># structured output</span>
-</code></pre></div></div>
-
-<p><strong>Manage feeds and folders:</strong></p>
-
-<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>newsblur feeds list                            <span class="c"># all subscriptions</span>
-newsblur feeds folders                         <span class="c"># folder tree with counts</span>
-newsblur feeds add https://example.com         <span class="c"># subscribe</span>
-newsblur feeds add https://blog.com <span class="nt">-f</span> Tech    <span class="c"># subscribe into a folder</span>
-newsblur feeds remove 42                       <span class="c"># unsubscribe</span>
-newsblur feeds organize move_feed <span class="nt">--feed-id</span> 42 <span class="nt">--from</span> News <span class="nt">--to</span> Tech
-</code></pre></div></div>
-
-<p><strong>Take actions on stories:</strong></p>
-
-<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>newsblur save 123:abc <span class="nt">--tag</span> ai <span class="nt">--tag</span> research  <span class="c"># save with tags</span>
-newsblur unsave 123:abc                        <span class="c"># remove from saved</span>
-newsblur <span class="nb">read</span> <span class="nt">--feed</span> 42                        <span class="c"># mark feed as read</span>
-newsblur share 123:abc <span class="nt">--comment</span> <span class="s2">"Worth reading"</span>
-</code></pre></div></div>
-
-<p><strong>Train your intelligence classifiers:</strong></p>
-
-<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>newsblur train show <span class="nt">--feed</span> 42                  <span class="c"># view current training</span>
-newsblur train like <span class="nt">--feed</span> 42 <span class="nt">--author</span> <span class="s2">"Name"</span>  <span class="c"># train a like</span>
-newsblur train dislike <span class="nt">--feed</span> 42 <span class="nt">--tag</span> sponsor <span class="c"># train a dislike</span>
-</code></pre></div></div>
-
-<p><strong>Discover new feeds:</strong></p>
-
-<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>newsblur discover search <span class="s2">"machine learning"</span>    <span class="c"># search by topic</span>
-newsblur discover similar <span class="nt">--feed</span> 42            <span class="c"># find similar feeds</span>
-newsblur discover trending                     <span class="c"># trending feeds</span>
-</code></pre></div></div>
-
-<p>Every command supports <code class="language-plaintext highlighter-rouge">--json</code> for structured output you can pipe to jq or use in scripts, and <code class="language-plaintext highlighter-rouge">--raw</code> for unformatted text. There’s also a global <code class="language-plaintext highlighter-rouge">--server</code> flag for self-hosted NewsBlur instances:</p>
-
-<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>newsblur <span class="nt">--server</span> https://my-newsblur.example.com auth login
-newsblur briefing <span class="nt">--json</span> | jq <span class="s1">'.items[0].section_summaries'</span>
-</code></pre></div></div>
-
-<p><img src="/assets/mcp-cli.png" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<h3 id="ai-skill">AI skill</h3>
-
-<p>The CLI is great on its own, but it’s even better when your AI agent knows every command. The NewsBlur CLI skill teaches your agent the full command reference: every subcommand, every flag, every output format. Install it with one command and your agent can read feeds, search stories, train classifiers, and manage subscriptions on your behalf.</p>
-
-<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>npx skills add samuelclay/newsblur-cli-skill
-</code></pre></div></div>
-
-<p>The <code class="language-plaintext highlighter-rouge">npx skills add</code> command works with any tool that supports the Skills standard: Claude Code, Cursor, Windsurf, and dozens more.</p>
-
-<p><img src="/assets/mcp-skill-top.png" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 0 auto;display: block;" />
-<img src="/assets/mcp-skill-output.png" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 0 auto 24px;display: block;" /></p>
-
-<p>The skill has a major advantage over the MCP server for agents that support it: context efficiency. The MCP server returns raw JSON that lands in your agent’s context window. Ask for your saved ESP32 stories and you’ll burn through nearly 40,000 tokens on a single response. The skill runs the CLI instead, which returns clean, formatted text. Same query, same results, about a third of the tokens. In testing, the MCP server used 39,553 tokens for a saved stories query. The same query through the skill used 11,735.</p>
-
-<p>If your tool supports skills, use the skill. If it only supports MCP, use the MCP server. If you just want to script your NewsBlur from the terminal, use the CLI directly.</p>
-
-<h3 id="mcp-server">MCP server</h3>
-
-<p>MCP (Model Context Protocol) is an open standard that lets AI agents connect to external tools and data. With the NewsBlur MCP server, Claude, Codex, Cursor, Windsurf, and any other MCP-compatible agent can read your feeds, manage your stories, train your classifiers, and organize your subscriptions.</p>
-
-<p><img src="/assets/mcp-stories-query.png" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 0 auto;display: block;" />
-<img src="/assets/mcp-stories-output.png" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 0 auto 24px;display: block;" /></p>
-
-<p>The server exposes 22 tools that cover everything you do in NewsBlur:</p>
-
-<p><strong>Reading</strong> — List feeds and folders with unread counts. Load stories from any feed, folder, or all subscriptions at once. Filter by unread, focus, or starred. Search across your entire archive with full-text search. Pull the original article text from the source. Get your AI daily briefing. Browse stories from your rarely-publishing infrequent feeds.</p>
-
-<p><strong>Actions</strong> — Mark stories as read by hash, by feed, or by folder. Save stories with tags, notes, and highlights. Subscribe and unsubscribe. Move feeds between folders. Rename feeds and folders. Share stories to your Blurblog.</p>
-
-<p><strong>Intelligence</strong> — View your trained classifiers across all feeds. Train new likes and dislikes by author, tag, title, or text content. The full range of training levels is available, including the new super dislike that overrides all other positive scores.</p>
-
-<p><strong>Discovery</strong> — Search for new feeds by topic. Find feeds similar to ones you already follow. Browse trending feeds.</p>
-
-<p>For Claude Code:</p>
-
-<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>claude mcp add --transport http newsblur https://newsblur.com/mcp/
-</code></pre></div></div>
-
-<p>For Claude Desktop, add this to your <code class="language-plaintext highlighter-rouge">claude_desktop_config.json</code>:</p>
-
-<div class="language-json highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="p">{</span><span class="w">
-  </span><span class="nl">"newsblur"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
-    </span><span class="nl">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"http"</span><span class="p">,</span><span class="w">
-    </span><span class="nl">"url"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://newsblur.com/mcp/"</span><span class="w">
-  </span><span class="p">}</span><span class="w">
-</span><span class="p">}</span><span class="w">
-</span></code></pre></div></div>
-
-<p>Codex, Cursor, and Windsurf each have their own config format. Setup instructions for all of them are on the <a href="https://newsblur.com/features/mcp">MCP Server feature page</a>.</p>
-
-<h3 id="readonly-mode">Readonly mode</h3>
-
-<p>Giving an AI agent access to your NewsBlur is powerful, but maybe you want to start with guardrails. The CLI has a readonly mode that blocks all write operations: no saving, no sharing, no training, no subscribing, no marking as read. Your agent can read your feeds and search your stories, but it cannot change anything.</p>
-
-<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>newsblur auth <span class="nb">readonly</span> <span class="nt">--on</span>
-</code></pre></div></div>
-
-<p>With readonly on, any write command returns an error instead of executing. The agent sees your data but cannot touch it.</p>
-
-<p>The important part is what happens when you turn it off. Disabling readonly mode logs you out and requires you to re-authenticate in the browser:</p>
-
-<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>newsblur auth <span class="nb">readonly</span> <span class="nt">--off</span>
-<span class="c"># "You have been logged out and must re-authenticate."</span>
-newsblur auth login
-</code></pre></div></div>
-
-<p>This is deliberate. An AI agent cannot silently toggle readonly off and start making changes. Only a human sitting at a browser can re-authorize write access. If you hand the CLI to an agent and want to be sure it stays read-only, it will.</p>
-
-<h3 id="availability">Availability</h3>
-
-<p>The CLI, AI skill, and MCP server are available now for <a href="https://newsblur.com/?next=premium">Premium Archive</a> and Premium Pro subscribers. See the <a href="https://newsblur.com/features/mcp">MCP Server</a> and <a href="https://newsblur.com/features/cli">CLI Tool</a> feature pages for full documentation.</p>
-
-<p>If you have ideas for new tools, workflows, or improvements, please share them on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
-]]>
-    </content>
-    
-    
-    
-    <category term="web" />
-    
-    
-    <summary type="html">
-      <![CDATA[NewsBlur has always had an API. Every feature in the web app, the iOS app, and the Android app runs through it. But APIs are for developers. Today I’m shipping three new ways to interact with your NewsBlur: a command-line tool that puts your entire NewsBlur in your terminal, an...]]>
     </summary>
     
   </entry>

@@ -1091,6 +1091,9 @@ class Test_TeamFolderRequestsCost(TeamFolderRequestsMixin, TestCase):
     learned about team folders. A Pro account on no team looks up its team once on each, unless every folder the
     request names is one of its own and it makes no top level folder."""
 
+    # apps/team/test_folder_requests.py: delete_folder, delete_feeds_by_folder and move_feeds_by_folder_to_folder
+    # send the backup email of a bulk change, and count its export as apps/feed_import/models.py
+    # OPMLExporter.fetch_feeds reads it, every subscription's site in one query.
     BEFORE = {
         "add_url": 27,
         "add_url_by_path": 28,
@@ -1098,14 +1101,14 @@ class Test_TeamFolderRequestsCost(TeamFolderRequestsMixin, TestCase):
         "add_folder": 4,
         "delete_feed": 17,
         "delete_feed_by_url": 19,
-        "delete_folder": 16,
-        "delete_feeds_by_folder": 17,
+        "delete_folder": 10,
+        "delete_feeds_by_folder": 11,
         "rename_folder": 9,
         "rename_folder_by_path": 10,
         "move_feed_to_folder": 7,
         "move_feed_to_folders": 7,
         "move_folder_to_folder": 11,
-        "move_feeds_by_folder_to_folder": 16,
+        "move_feeds_by_folder_to_folder": 10,
         "save_feed_order": 5,
     }
 
