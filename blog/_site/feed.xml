@@ -10,7 +10,7 @@
   <link href="/feed-page-2.xml" rel="next" type="application/atom+xml" />
   
 
-  <updated>2026-12-01T22:30:36-05:00</updated>
+  <updated>2026-12-01T22:30:57-05:00</updated>
   <id>https://blog.newsblur.com/feed.xml</id>
   <title type="html">The NewsBlur Blog</title>
   
@@ -73,10 +73,6 @@ A new sound of an old instrument.
 <p>Organize Sites is in the manage menu under the gear at the bottom of the sidebar, and in the Manage NewsBlur box on the dashboard. It now opens on Reorganize with AI, and the organizer you know is right beside it under <strong>By hand</strong>.</p>
 
 <p><img src="/assets/reorganize-manage-menu.png" alt="The top of the Manage NewsBlur menu, with Organize Sites under Mute Sites" style="width: 40%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p>If you follow 20 or more sites, you may also see this once when NewsBlur loads. It’s going out to a small share of readers first and to more each day.</p>
-
-<p><img src="/assets/reorganize-growth-prompt.png" alt="A card in the corner of the reader titled Let NewsBlur organize your sites, reading Get a proposed set of folders for your 698 sites, then approve or reject each change, with See a proposal and Maybe later buttons" style="width: 50%;margin: 24px auto;display: block;" /></p>
 
 <h3 id="availability">Availability</h3>
 
