@@ -327,6 +327,7 @@ class MDescribeResult(mongo.Document):
     results = mongo.ListField(mongo.DictField())
     sub_queries = mongo.ListField(mongo.StringField())
     started_date = mongo.DateTimeField()
+    source_search_id = mongo.ObjectIdField()
     completed_date = mongo.DateTimeField()
 
     meta = {"collection": "describe_results", "allow_inheritance": False}
@@ -337,16 +338,17 @@ class MDescribeResult(mongo.Document):
             name: getattr(search, name) for name in ("prompt", "results", "sub_queries", "completed_date")
         }
         fields["started_date"] = search.created_date
+        fields["source_search_id"] = search.pk
         shared = cls.objects(pk=result_key(search.prompt))
         on_insert = {"set_on_insert__" + name: value for name, value in fields.items()}
         if legacy:
             return shared.modify(upsert=True, new=True, **on_insert)
-        # apps/describe/models.py: initialize a missing entry in full. If it exists, compare start times
-        # in the update so an older task finishing late cannot overwrite a newer task's results.
+        # apps/describe/models.py: use the same (created_date, id) order as the history lookup below.
         if shared.modify(upsert=True, **on_insert) is not None:
-            shared.filter(started_date__lte=search.created_date).update_one(
-                **{"set__" + name: value for name, value in fields.items()}
+            replaceable = mongo.Q(started_date__lt=search.created_date) | mongo.Q(
+                started_date=search.created_date, source_search_id__not__gt=search.pk
             )
+            shared.filter(replaceable).update_one(**{"set__" + name: value for name, value in fields.items()})
 
     @classmethod
     def for_prompt(cls, prompt):

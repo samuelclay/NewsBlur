@@ -277,7 +277,10 @@ class Test_DescribeViews(DescribeMongoTestCase):
         older.results = [{"feed_id": 51}]
         older.save()
         newer = MDescribeSearch.start(self.user.pk + 1, prompt, "newer")
+        # apps/describe/models.py: MongoDB truncates timestamps to milliseconds.
+        newer.created_date = older.created_date
         newer.results = [{"feed_id": 52}]
+        newer.save()
         newer.mark_complete()
         older.mark_complete()
         self.assertEqual(MDescribeResult.for_prompt(prompt).results, newer.results)
