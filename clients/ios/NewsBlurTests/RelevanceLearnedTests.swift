@@ -578,6 +578,87 @@ import XCTest
         XCTAssertEqual(removals().count, 4)
     }
 
+    /// Rule (round 70, the same on the web and Android): a page of What you taught and a Remove that cross. While the
+    /// request waits, a page keeps the reader's choice. A page asked before the answer and arriving after it is older
+    /// than the write: the row shows what the server confirmed, and the team's totals what the answer brought. A page
+    /// asked after the answer is newer and wins. A failed request with no answer before it leaves nothing to keep, so
+    /// the next page wins even if it was asked before the failure.
+    func test_aPageAskedBeforeAContributionsAnswerShowsWhatItConfirmed_andOneAskedAfterWins() throws {
+        let requests = Requests()
+        let model = shownModel(requests, scope: "team", teamName: "Harbor Dispatch", tab: "taught")
+        func page(excluded: Bool, read: Int) -> [String: Any] {
+            ["code": 1, "scope": "team", "next_cursor": NSNull(), "team_totals": ["read": read],
+             "contributions": [["story_hash": "134:aaa", "story_feed_id": 134, "kind": "read", "seconds": 95, "excluded": excluded]]]
+        }
+        func pageAsked() throws -> Requests.Sent {
+            model.load(Rules.contributions, more: false, scope: "team")
+            return try XCTUnwrap(requests.gets("/relevance/contributions").last)
+        }
+        func row() throws -> RelevanceContributionRow { try XCTUnwrap(model.list(Rules.contributions).contributions.first) }
+        func removal() throws -> Requests.Sent { try XCTUnwrap(requests.posts("/relevance/remove_contribution").last) }
+        try XCTUnwrap(requests.gets("/relevance/contributions").last).done(page(excluded: false, read: 9))
+
+        model.removeContribution(try row(), restore: false)
+        try pageAsked().done(page(excluded: false, read: 9))
+        XCTAssertEqual(try row().excluded, true, "A page while the removal waits keeps the reader's choice")
+
+        let older = try pageAsked()
+        try removal().done(["code": 1, "team_totals": ["read": 8]])
+        older.done(page(excluded: false, read: 9))
+        XCTAssertEqual(try row().excluded, true, "A page asked before the answer shows what the server confirmed")
+        XCTAssertEqual(model.list(Rules.contributions).teamTotals?["read"], 8, "and the totals the answer brought")
+
+        try pageAsked().done(page(excluded: false, read: 9))
+        XCTAssertEqual(try row().excluded, false, "A page asked after the answer is newer: undone on another device")
+        XCTAssertEqual(model.list(Rules.contributions).teamTotals?["read"], 9)
+
+        model.removeContribution(try row(), restore: false)
+        let during = try pageAsked()
+        try removal().done(nil)
+        XCTAssertEqual(try row().excluded, false, "The failure puts the row back")
+        during.done(page(excluded: true, read: 8))
+        XCTAssertEqual(try row().excluded, true, "With no answer to keep, any page is at least as new and wins")
+    }
+
+    /// Rule: the same crossing for a press from More and less. The shared presser only knows which presses wait, so the
+    /// screen keeps the rest: while a press waits a page keeps the reader's choice; a page asked before the press's
+    /// answer and arriving after it shows what the server confirmed, and the person's own count keeps the press; a page
+    /// asked after the answer wins.
+    func test_aPageOfPressesAskedBeforeAPresssAnswerShowsWhatItConfirmed_andOneAskedAfterWins() throws {
+        let requests = Requests()
+        let pressRequests = Requests()
+        let presser = RelevancePresser(requests: pressRequests)
+        let model = shownModel(requests, tab: "votes")
+        model.sendPress = { press, answered in presser.send(press, answered: answered) }
+        model.pressWaits = { presser.waits($0) }
+        func page(value: Int, own: Int) -> [String: Any] {
+            ["code": 1, "scope": "personal", "next_cursor": NSNull(), "own_press_count": own,
+             "presses": [["story_hash": "9:bbb", "story_feed_id": 9, "story_title": "Ferries", "date": "2026-11-20T10:00:00Z",
+                          "value": value, "user_id": maya, "username": "maya"]]]
+        }
+        func pageAsked() throws -> Requests.Sent {
+            model.load(Rules.history, more: false, scope: "personal")
+            return try XCTUnwrap(requests.gets("/relevance/history").last)
+        }
+        func value() -> Int? { model.list(Rules.history).presses.first?.value }
+        func count() -> Int { Rules.taughtPresses(model.list(Rules.history), viewerId: maya, scope: "personal").count }
+        try XCTUnwrap(requests.gets("/relevance/history").last).done(page(value: 1, own: 1))
+
+        model.clearPress("9:bbb")
+        try pageAsked().done(page(value: 1, own: 1))
+        XCTAssertEqual(value(), 0, "A page while the press waits keeps the reader's choice")
+
+        let older = try pageAsked()
+        try XCTUnwrap(pressRequests.posts("/relevance/feedback").last).done(["code": 1, "value": 0])
+        older.done(page(value: 1, own: 1))
+        XCTAssertEqual(value(), 0, "A page asked before the answer shows what the server confirmed")
+        XCTAssertEqual(count(), 0, "and the person's own count keeps the press")
+
+        try pageAsked().done(page(value: 1, own: 1))
+        XCTAssertEqual(value(), 1, "A page asked after the answer is newer: pressed again on another device")
+        XCTAssertEqual(count(), 1)
+    }
+
     /// Rule: an answer asked before a reset never lands after it. The header and the interests asked before Reset are
     /// dropped when they come late, and the ones asked after it land.
     func test_answersAskedBeforeAResetDoNotLandAfterIt() throws {

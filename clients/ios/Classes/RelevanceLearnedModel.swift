@@ -78,16 +78,25 @@ struct RelevanceResetState: Equatable {
     @Published var notes: [String: RelevanceRowNote] = [:]
     @Published var resets: [String: RelevanceResetState] = [:]
     /// What the server holds of each press the screen lists (scope:story_hash), as last heard, which a failed press
-    /// goes back to.
+    /// goes back to; the reader's latest choice while a press waits; and the stamp of the last saved press (see
+    /// pageAskedBefore).
     private var confirmed: [String: (value: Int, userId: Int?, username: String?)] = [:]
+    private var pressesChosen: [String: Int] = [:]
+    private var pressStamps: [String: Int] = [:]
+    /// Whether a press of a story waits for its answer, here or from the story list: the one store both share
+    /// (RelevancePress.swift), which tests replace with their own presser's.
+    var pressWaits: (String) -> Bool = { RelevancePresser.shared.waits($0) }
     /// The last request number of each side, for its lists and its header. It only grows, through a reset too, so an
     /// answer asked before the reset can never match a list or header asked after it.
     private var sequences: [String: Int] = [:]
     /// Each contribution's removal (scope:contribution:key): whether the server holds it removed, as last heard; what
-    /// the reader chose last; and whether a request for it waits. One request per contribution at a time.
+    /// the reader chose last; whether a request for it waits; and the stamp of its last answer (see pageAskedBefore).
+    /// One request per contribution at a time. The team's totals the last answer brought keep a stamp the same way.
     private var contributionsConfirmed: [String: Bool] = [:]
     private var contributionsChosen: [String: Bool] = [:]
     private var contributionsWaiting: Set<String> = []
+    private var contributionStamps: [String: Int] = [:]
+    private var contributionTotals: [String: (stamp: Int, totals: [String: Int])] = [:]
 
     var onTeam: Bool { teamName != nil }
 
@@ -143,6 +152,17 @@ struct RelevanceResetState: Equatable {
         return next
     }
 
+    /// A write's stamp: the side's request number when the write's answer came. Every page of the side takes the next
+    /// number when it is asked, so a page whose number is at or below the stamp was asked before the answer and is
+    /// older than the write; one above it was asked after and is newer (the same rule as reader_relevance.js
+    /// apply_states and RelevanceLearnedModel.kt applyStates).
+    private func stamp(_ scope: String) -> Int { sequences[scope] ?? 0 }
+
+    private static func pageAskedBefore(_ page: Int, stamp: Int?) -> Bool {
+        guard let stamp else { return false }
+        return page <= stamp
+    }
+
     func load(_ kind: String, more: Bool, scope: String) {
         let key = Rules.listKey(kind, scope)
         let current = lists[key] ?? RelevanceLearnedList()
@@ -154,9 +174,9 @@ struct RelevanceResetState: Equatable {
             guard let self, let list = self.lists[key], list.sequence == started.sequence else { return }
             if let answer = response as? [String: Any], TeamReadStatus.intValue(answer["code"]) == 1 {
                 self.lists[key] = Rules.pageLoaded(list, kind: kind, answer: answer)
-                self.remember(kind: kind, scope: scope)
+                self.keepPressChoices(kind: kind, scope: scope, page: started.sequence)
                 if kind == Rules.interestsList { self.followEditors(scope) }
-                if kind == Rules.contributions { self.keepContributionChoices(scope) }
+                if kind == Rules.contributions { self.keepContributionChoices(scope, page: started.sequence) }
             } else {
                 let failed = Rules.pageFailed(list, response: response)
                 self.lists[key] = failed
@@ -358,11 +378,33 @@ struct RelevanceResetState: Equatable {
 
     // MARK: - Presses
 
-    private func remember(kind: String, scope: String) {
-        guard kind == Rules.history || kind == Rules.mine else { return }
-        for row in list(kind, scope).presses where !RelevancePresser.shared.waits(row.storyHash) {
-            confirmed[scope + ":" + row.storyHash] = (row.value, row.userId, row.username)
+    /// A page of presses (More and less, or the person's own on What you taught) by the rule of pageAskedBefore. While a
+    /// press of a story waits, its row shows the reader's latest choice, or the page when the press was made in the
+    /// story list. A page asked before the last saved press's answer shows what the server confirmed, and the press's
+    /// state stays. A newer page is what the server holds, and the state is forgotten.
+    private func keepPressChoices(kind: String, scope: String, page: Int) {
+        let key = Rules.listKey(kind, scope)
+        guard kind == Rules.history || kind == Rules.mine, var list = lists[key] else { return }
+        for index in list.presses.indices {
+            let confirmedKey = scope + ":" + list.presses[index].storyHash
+            if pressWaits(list.presses[index].storyHash) {
+                guard let chosen = pressesChosen[confirmedKey] else { continue }
+                list.presses[index].value = chosen
+                if chosen != 0 { list.presses[index].lastValue = chosen }
+            } else if Self.pageAskedBefore(page, stamp: pressStamps[confirmedKey]), let held = confirmed[confirmedKey] {
+                list.presses[index].value = held.value
+                if held.value != 0 {
+                    list.presses[index].lastValue = held.value
+                    list.presses[index].userId = held.userId
+                    list.presses[index].username = held.username
+                }
+            } else {
+                let row = list.presses[index]
+                confirmed[confirmedKey] = (row.value, row.userId, row.username)
+                pressStamps[confirmedKey] = nil
+            }
         }
+        lists[key] = list
     }
 
     private func updatePressRows(_ scope: String, _ storyHash: String, _ change: (inout RelevancePressRow) -> Void) {
@@ -419,10 +461,12 @@ struct RelevanceResetState: Equatable {
             row.value = after
             if after != 0 { row.lastValue = after }
         }
+        pressesChosen[confirmedKey] = after
         let noteKey = Self.pressNoteKey(scope, storyHash)
         notes[noteKey] = nil
         sendPress(press) { [weak self] response, isLatest in
             guard let self else { return }
+            if isLatest { self.pressesChosen[confirmedKey] = nil }
             let answer = response as? [String: Any]
             let saved = answer.map { TeamReadStatus.intValue($0["code"]) == 1 } ?? false
             if saved {
@@ -430,6 +474,7 @@ struct RelevanceResetState: Equatable {
                 let held: (value: Int, userId: Int?, username: String?) = after == 0 ? (0, before.userId, before.username) :
                     (after, self.viewerId, NewsBlurAppDelegate.shared?.activeUsername)
                 self.confirmed[confirmedKey] = held
+                self.pressStamps[confirmedKey] = self.stamp(scope)
                 self.countPress(scope: scope, before: before, after: held)
                 if isLatest {
                     self.updatePressRows(scope, storyHash) { row in
@@ -527,8 +572,10 @@ struct RelevanceResetState: Equatable {
             guard let chosen = self.contributionsChosen[choiceKey] else { return }
             if let answer = response as? [String: Any], TeamReadStatus.intValue(answer["code"]) == 1 {
                 self.contributionsConfirmed[choiceKey] = excluded
-                if let totals = answer["team_totals"] as? [String: Any] {
-                    self.lists[key]?.teamTotals = totals.compactMapValues { TeamReadStatus.intValue($0) }
+                self.contributionStamps[choiceKey] = self.stamp(scope)
+                if let totals = (answer["team_totals"] as? [String: Any])?.compactMapValues({ TeamReadStatus.intValue($0) }) {
+                    self.lists[key]?.teamTotals = totals
+                    self.contributionTotals[scope] = (self.stamp(scope), totals)
                 }
                 if scope == Rules.team { self.loadProfile(scope) }
                 if chosen != excluded { self.sendContribution(row, scope: scope) }
@@ -545,18 +592,29 @@ struct RelevanceResetState: Equatable {
         }
     }
 
-    /// A page of What you taught that arrives while a contribution's request waits draws the row as the reader left
-    /// it; with nothing waiting, the page is what the server holds.
-    private func keepContributionChoices(_ scope: String) {
+    /// A page of What you taught by the rule of pageAskedBefore. While a contribution's request waits, its row shows
+    /// the reader's latest choice. A page asked before the contribution's last answer shows what the server confirmed,
+    /// and the state stays. A newer page is what the server holds, and the state is forgotten; so is the state a failed
+    /// request left with no answer before it, which has no stamp. The team's totals follow the same rule.
+    private func keepContributionChoices(_ scope: String, page: Int) {
         let prefix = Self.contributionNoteKey(scope, "")
         for row in list(Rules.contributions, scope).contributions {
             let choiceKey = prefix + row.key
             if contributionsWaiting.contains(choiceKey), let chosen = contributionsChosen[choiceKey] {
                 setContributionExcluded(scope, row.key, chosen)
+            } else if Self.pageAskedBefore(page, stamp: contributionStamps[choiceKey]),
+                      let held = contributionsConfirmed[choiceKey] {
+                setContributionExcluded(scope, row.key, held)
             } else {
                 contributionsChosen[choiceKey] = nil
                 contributionsConfirmed[choiceKey] = nil
+                contributionStamps[choiceKey] = nil
             }
+        }
+        if let kept = contributionTotals[scope], Self.pageAskedBefore(page, stamp: kept.stamp) {
+            lists[Rules.listKey(Rules.contributions, scope)]?.teamTotals = kept.totals
+        } else {
+            contributionTotals[scope] = nil
         }
     }
 
@@ -591,9 +649,13 @@ struct RelevanceResetState: Equatable {
                 self.resets[scope] = RelevanceResetState(done: Rules.resetDone(scope))
                 for key in Rules.resetLists(scope) { self.lists[key] = nil }
                 self.confirmed = self.confirmed.filter { !$0.key.hasPrefix(scope + ":") }
+                self.pressesChosen = self.pressesChosen.filter { !$0.key.hasPrefix(scope + ":") }
+                self.pressStamps = self.pressStamps.filter { !$0.key.hasPrefix(scope + ":") }
                 let contributionPrefix = Self.contributionNoteKey(scope, "")
                 self.contributionsChosen = self.contributionsChosen.filter { !$0.key.hasPrefix(contributionPrefix) }
                 self.contributionsConfirmed = self.contributionsConfirmed.filter { !$0.key.hasPrefix(contributionPrefix) }
+                self.contributionStamps = self.contributionStamps.filter { !$0.key.hasPrefix(contributionPrefix) }
+                self.contributionTotals[scope] = nil
                 self.profiles[scope] = nil
                 if self.scope == scope { self.show() }
             } else {

@@ -124,7 +124,10 @@ struct RelevanceLearnedList: Equatable {
     var restarted = false
     var reload = false
     var ownPressCount: Int?
+    /// The person's own presses saved since the count came, and how many of them were saved when the page now asked
+    /// was asked, which its count holds already (as RelevanceLearnedProfile's pressDelta and deltaAsked).
     var ownDelta = 0
+    var deltaAsked = 0
     var sequence = 0
     var revision = 0
     var learning: RelevanceLearning?
@@ -268,6 +271,7 @@ enum RelevanceLearnedRules {
         list.reload = false
         list.more = more
         list.sequence += 1
+        list.deltaAsked = list.ownDelta
         return list
     }
 
@@ -372,8 +376,10 @@ enum RelevanceLearnedRules {
         if list.more { result.restarted = false }
         if let own = answer["own_press_count"], let count = TeamReadStatus.intValue(own) {
             result.ownPressCount = count
-            result.ownDelta = 0
+            // RelevanceLearned.swift: the count holds the presses saved before the page was asked, not those saved since.
+            result.ownDelta = list.ownDelta - list.deltaAsked
         }
+        result.deltaAsked = 0
         return result
     }
 
