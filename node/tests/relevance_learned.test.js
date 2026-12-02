@@ -1207,3 +1207,111 @@ test('answers asked before a reset don\'t land after it: each side\'s lists and 
     page.answer(interests()[2], interests_answer('personal', [interest('new')]));
     assert.deepEqual(plain([dialog.profile('personal').answer.presses, dialog.list(rules.INTERESTS, 'personal').rows.map(row => row.id)]), [0, ['new']]);
 });
+
+test('a page of What you taught asked before a change\'s answer shows what the answer confirmed, one asked after it wins, and a failed request leaves the stamp of the last answer, so with none any page wins', () => {
+    const page = learned_dialog(PRO, { team: true });
+    const dialog = page.open({ tab: 'taught', scope: 'team' });
+    page.answer(page.sent('/relevance/history')[0], { code: 1, next_cursor: null, feeds: {}, presses: [] });
+    const contributions = excluded => ({ code: 1, scope: 'team', next_cursor: null, feeds: {}, contributions: [contribution('41:9f0e1d', 'save', null, 5, excluded)] });
+    const pages = () => page.sent('/relevance/contributions');
+    page.answer(pages()[0], contributions(false));
+    const key = '41:9f0e1d:save';
+    const saved = () => dialog.contribution_row('team', key).excluded;
+    const removes = () => page.sent('/relevance/remove_contribution');
+    const reload = () => dialog.load_list(rules.CONTRIBUTIONS, false, 'team');
+
+    // A page that arrives while the removal waits shows the removal.
+    dialog.change_contribution(key, false, 'team');
+    reload();
+    page.answer(pages()[1], contributions(false));
+    assert.equal(saved(), true);
+    // A page asked before the removal's answer arrives after it, and after an Undo that failed: it still lists the
+    // save as taught, and the row shows the removal the server confirmed.
+    reload();
+    page.answer(removes()[0], { code: 1, story_hash: '41:9f0e1d', kind: 'save', scope: 'team', excluded: true });
+    dialog.change_contribution(key, true, 'team');
+    page.fail(removes()[1]);
+    page.answer(pages()[2], contributions(false));
+    assert.equal(saved(), true);
+    // A page asked after the answer is newer: the save was put back in another session.
+    reload();
+    page.answer(pages()[3], contributions(false));
+    assert.equal(saved(), false);
+
+    // A removal that fails with nothing confirmed for it since: a page asked before the failure is as new as anything
+    // the dialog knows, and wins.
+    dialog.change_contribution(key, false, 'team');
+    reload();
+    page.fail(removes()[2]);
+    assert.equal(saved(), false);
+    page.answer(pages()[4], contributions(true));
+    assert.deepEqual([saved(), removes().length], [true, 3]);
+});
+
+test('a page of More and less asked before a press\'s answer shows what the answer confirmed, which a press that fails after it goes back to; one asked after the answer wins; one that arrives while the press waits shows the press', () => {
+    const page = learned_dialog(PRO, { team: true });
+    const dialog = page.open({ tab: 'votes' });
+    const presses = value => ({ code: 1, next_cursor: null, feeds: {}, presses: [press('627:a1b2c3', value, MAYA, 'maya', 2)] });
+    const pages = () => page.sent('/relevance/history');
+    page.answer(pages()[0], presses(1));
+    const shown = () => dialog.press_row('personal', '627:a1b2c3').value;
+    const feedback = () => page.sent('/relevance/feedback');
+    const reload = () => dialog.load_list(rules.HISTORY, false, 'personal');
+
+    dialog.press_from_list('627:a1b2c3', -1);
+    reload();
+    page.answer(pages()[1], presses(1));
+    assert.equal(shown(), -1);
+    // Asked before the Less is answered and arriving after it, the page still says More: the row says Less, and a
+    // More that fails next goes back to Less.
+    reload();
+    page.answer(feedback()[0], { code: 1, value: -1 });
+    page.answer(pages()[2], presses(1));
+    assert.equal(shown(), -1);
+    dialog.press_from_list('627:a1b2c3', 1);
+    page.fail(feedback()[1]);
+    assert.equal(shown(), -1);
+    // A page asked after the answer is newer: More was pressed again in another session.
+    reload();
+    page.answer(pages()[3], presses(1));
+    assert.equal(shown(), 1);
+});
+
+test('the person\'s own press count keeps a press saved while a page of their presses was on its way, and takes the count a page asked after it brings', () => {
+    const page = learned_dialog(PRO, { team: true });
+    const dialog = page.open({ tab: 'taught', scope: 'team' });
+    const mine = (own_press_count, value) => ({ code: 1, scope: 'team', next_cursor: 'c1', press_count: 30, own_press_count, feeds: {},
+        presses: [press('109:a', value, MAYA, 'maya', 1), press('109:b', -1, MAYA, 'maya', 2)] });
+    const pages = () => page.sent('/relevance/history');
+    page.answer(pages()[0], mine(7, 1));
+    const yours = () => rules.taught_presses(dialog.list(rules.MINE, 'team'), MAYA, 'team');
+    const reload = () => dialog.load_list(rules.MINE, false, 'team');
+
+    // maya removes a press, and a page asked before its answer arrives after it, still counting it: 6 stand.
+    dialog.remove_press('109:a', false);
+    reload();
+    page.answer(page.sent('/relevance/feedback')[0], { code: 1, value: 0 });
+    page.answer(pages()[1], mine(7, 1));
+    assert.deepEqual([yours().count, dialog.press_row('team', '109:a').value], [6, 0]);
+    // A page asked after the answer counts it already.
+    reload();
+    page.answer(pages()[2], mine(6, 1));
+    assert.equal(yours().count, 6);
+});
+
+test('the team\'s header asked before a removal\'s answer and arriving after the one asked once it was saved keeps the newer totals', () => {
+    const page = learned_dialog(PRO, { team: true });
+    const dialog = page.open({ tab: 'taught', scope: 'team' });
+    const headers = () => page.sent('/relevance/profile');
+    page.answer(headers()[0], profile_answer('team'));
+    page.answer(page.sent('/relevance/contributions')[0], { code: 1, scope: 'team', next_cursor: null, feeds: {},
+        contributions: [contribution('109:e51613', 'read', 180, 1)] });
+    const sentence = () => rules.header(dialog.profile('team'), 'team', 'en', new Date(NOW)).title;
+
+    dialog.change_contribution('109:e51613:read', false, 'team');
+    dialog.load_profile('team');
+    page.answer(page.sent('/relevance/remove_contribution')[0], { code: 1, excluded: true });
+    page.answer(headers()[2], profile_answer('team', { totals: { stories_read: 411, saves_and_shares: 38, presses: 21, people: 5 } }));
+    page.answer(headers()[1], profile_answer('team'));
+    assert.equal(sentence(), 'Learned from 411 stories the team read, 38 saves and shares, and 21 presses.');
+});

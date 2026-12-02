@@ -123,9 +123,11 @@
             retry: false,
             restarted: false,
             // relevance_learned.js: how many of a press list's presses are the person's own, as its first page may
-            // say, with the change the dialog's own saved presses made since.
+            // say, with the change the dialog's own saved presses made since, and what that change was when the
+            // list's latest page was asked (own_asked).
             own_press_count: null,
             own_delta: 0,
+            own_asked: 0,
             sequence: 0
         };
     }
@@ -148,7 +150,8 @@
     }
 
     function page_started(list, more) {
-        return copy(list, { loading: true, error: null, retry: false, reload: false, more: !!more, sequence: list.sequence + 1 });
+        return copy(list, { loading: true, error: null, retry: false, reload: false, more: !!more, sequence: list.sequence + 1,
+            own_asked: list.own_delta || 0 });
     }
 
     // relevance_learned.js: a row of the More and less tab from one press in the answer. value is what the dialog
@@ -263,8 +266,9 @@
     // relevance_learned.js: a page arrived. The first page replaces the list, a later one goes after it, leaving out
     // any row already listed. A list ends when the server gives no next cursor. How many of the presses are the
     // person's own comes with the first page only (apps/relevance/views.py feedback_history), and the list keeps it
-    // for every page after. A count a page brings starts its change from the dialog's saved presses again at
-    // nothing.
+    // for every page after. A count a page brings holds the presses the dialog saved before the page was asked, so
+    // only those it saved while the page was on its way still count on top of it, as the header's do
+    // (profile_loaded).
     function page_loaded(list, kind, answer) {
         var rows = rows_of(kind, answer);
         var merged = rows;
@@ -295,7 +299,8 @@
             retry: false,
             restarted: list.more ? false : list.restarted,
             own_press_count: has_own_count ? answer.own_press_count : list.own_press_count,
-            own_delta: has_own_count ? 0 : list.own_delta
+            own_delta: has_own_count ? (list.own_delta || 0) - (list.own_asked || 0) : list.own_delta,
+            own_asked: 0
         });
     }
 

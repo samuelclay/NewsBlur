@@ -29,14 +29,17 @@ NEWSBLUR.ReaderRelevance = function (options) {
     // reader_relevance.js: lists holds each list by what it lists and whose profile (relevance_learned.js list_key).
     // Presses still being made are kept in the store the reader's story rows share (press_store), and
     // contribution_states holds, per profile, each contribution changed in the dialog: what the server last confirmed
-    // it holds, the person's latest choice, which the row shows, and whether its one request is still out. A request
-    // that fails puts the row back to what the server confirmed. notes are the lines a press or a change leaves under its
+    // it holds with the stamp of that answer (page_stamp), the person's latest choice, which the row shows, and whether
+    // its one request is still out. A request that fails puts the row back to what the server confirmed.
+    // press_records holds, per press list, what the server confirmed of each press saved in the dialog, with the stamp
+    // of that answer, for a page asked before the answer (apply_states). notes are the lines a press or a change leaves under its
     // row. profiles holds what the header knows of each profile, asked once a profile whichever tab is open, and
     // resets each profile's Reset, asked in place at the bottom.
     this.lists = {};
     this.profiles = {};
     this.resets = {};
     this.contribution_states = {};
+    this.press_records = {};
     // reader_relevance.js: interest_states holds, per profile, the Interests tab's own state: the edit waiting for its
     // answer (one at a time, since each names the revision the last answer gave), what is typed in the add field and
     // in each interest being edited in place, which interests show their stories, and whether Removed is open.
@@ -1204,6 +1207,9 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
         _.each(_.keys(this.contribution_states), function (key) {
             if (this.contribution_states[key].scope == scope) delete this.contribution_states[key];
         }, this);
+        _.each(_.keys(this.press_records), function (key) {
+            if (this.press_records[key].scope == scope) delete this.press_records[key];
+        }, this);
         _.each(_.keys(this.notes), function (key) {
             if (key.indexOf(scope + ':') === 0) this.clear_note(key);
         }, this);
@@ -1260,7 +1266,7 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
             if (this.lists[key].sequence !== sequence) return;
             this.lists[key] = this.rules.page_loaded(this.lists[key], kind, answer);
             if (kind == this.rules.INTERESTS) this.follow_interest_editors(scope);
-            this.apply_states(scope);
+            this.apply_states(scope, kind, sequence);
             this.render();
         }, this), _.bind(function (response) {
             if (this.lists[key].sequence !== sequence) return;
@@ -1304,10 +1310,10 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
     // ===========
 
     // reader_relevance.js: a story's rows in a profile's press lists: More and less's, and on the team's profile the
-    // person's own (relevance_learned.js MINE), which can both list it.
-    press_rows: function (scope, story_hash) {
+    // person's own (relevance_learned.js MINE), which can both list it, or in one of them (only).
+    press_rows: function (scope, story_hash, only) {
         var rows = [];
-        _.each([this.rules.HISTORY, this.rules.MINE], function (kind) {
+        _.each(only ? [only] : [this.rules.HISTORY, this.rules.MINE], function (kind) {
             var list = this.lists[this.rules.list_key(kind, scope)];
             var row = list && _.find(list.rows, function (each) { return each.story_hash == story_hash; });
             if (row) rows.push(row);
@@ -1377,7 +1383,9 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
         this.clear_note(key);
         this.render();
         this.model.save_relevance_press(press_rules.press_request(press), _.bind(function (answer) {
-            if (this.press_saved(entry, press, answer)) {
+            var latest = this.press_saved(entry, press, answer);
+            this.record_press(entry);
+            if (latest) {
                 this.set_status('saved');
                 // reader_relevance.js: the reader's copies show what the server holds now, the person's press.
                 this.show_on_reader(press, entry.confirmed.value, entry.confirmed.username);
@@ -1421,17 +1429,33 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
         return latest;
     },
 
+    // reader_relevance.js: what the server confirmed of a press once its answer came, kept for each press list of the
+    // profile with the answer's stamp (page_stamp), so a page of that list asked before the answer shows it
+    // (apply_states). The entry kept is what the store's entry was once answered: nothing waits in it.
+    record_press: function (entry) {
+        var place = this.entry_place(entry);
+        var kept = { key: entry.key, confirmed: _.clone(entry.confirmed), pending: null, taken: entry.taken };
+        _.each([this.rules.HISTORY, this.rules.MINE], function (kind) {
+            var key = this.rules.list_key(kind, place.scope);
+            if (!this.lists[key]) return;
+            this.press_records[key + ':' + place.story_hash] = { scope: place.scope, kind: kind, entry: kept,
+                stamp: this.page_stamp(kind, place.scope) };
+        }, this);
+    },
+
     // reader_relevance.js: a story's rows show its latest press while it waits, or else what the server confirmed,
-    // with who made the press the server holds and when. A teammate's press the person made theirs joins their own
-    // presses in What you taught at once, also when that list was loaded before.
-    draw_press: function (entry) {
+    // with who made the press the server holds and when, in every press list of the profile or in one (kind). A
+    // teammate's press the person made theirs joins their own presses in What you taught at once, also when that
+    // list was loaded before.
+    draw_press: function (entry, kind) {
         var place = this.entry_place(entry);
         var shown = this.press_store().shown(entry);
-        var rows = this.press_rows(place.scope, place.story_hash);
+        var rows = this.press_rows(place.scope, place.story_hash, kind);
         var mine = this.lists[this.rules.list_key(this.rules.MINE, place.scope)];
-        if (entry.taken && rows.length && mine && mine.loaded &&
+        var source = rows[0] || this.press_row(place.scope, place.story_hash);
+        if (entry.taken && source && (!kind || kind == this.rules.MINE) && mine && mine.loaded &&
             !_.find(mine.rows, function (row) { return row.story_hash == place.story_hash; })) {
-            var row = _.clone(rows[0]);
+            var row = _.clone(source);
             mine.rows = [row].concat(mine.rows);
             rows.push(row);
         }
@@ -1454,17 +1478,37 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
         this.render();
     },
 
-    // reader_relevance.js: a page that arrives while presses or changes are still being made shows them as the
-    // dialog knows them: a contribution with a request out shows the person's latest choice. One with nothing out
-    // shows what the page says the server holds, and its state is forgotten, since the page is newer.
-    apply_states: function (scope) {
-        _.each(this.press_store().entries, function (entry) {
+    // reader_relevance.js: the stamp a write's answer gets: how many pages of the list (kind) on the profile had been
+    // asked by then. A list's sequence counts its page requests and only grows, also through a reset (reset_profile_done),
+    // so a page whose own number is at or below the stamp was asked before the answer and is older than the write.
+    page_stamp: function (kind, scope) {
+        var list = this.lists[this.rules.list_key(kind, scope)];
+        return list ? list.sequence : 0;
+    },
+
+    // reader_relevance.js: a page of a list (kind), asked as request number sequence, shows the presses and changes
+    // made in the dialog as the dialog knows them:
+    // - a press or a contribution with a request out shows the person's latest choice;
+    // - one whose answer came after the page was asked (the page's number at or below the answer's stamp) shows what
+    //   the answer confirmed, which stays known for the next page;
+    // - one whose answer came before the page was asked shows what the page says, which is newer, and the dialog
+    //   forgets what it knew of it.
+    apply_states: function (scope, kind, sequence) {
+        var store = this.press_store();
+        _.each(store.entries, function (entry) {
             if (this.entry_place(entry).scope == scope) this.draw_press(entry);
         }, this);
+        _.each(_.keys(this.press_records), function (key) {
+            var record = this.press_records[key];
+            if (record.scope != scope || record.kind != kind || store.entries[record.entry.key]) return;
+            if (sequence <= record.stamp) this.draw_press(record.entry, kind);
+            else delete this.press_records[key];
+        }, this);
+        if (kind != this.rules.CONTRIBUTIONS) return;
         _.each(_.keys(this.contribution_states), function (key) {
             var state = this.contribution_states[key];
             if (state.scope != scope) return;
-            if (state.waiting) this.draw_contribution(state);
+            if (state.waiting || (state.stamp !== undefined && sequence <= state.stamp)) this.draw_contribution(state);
             else delete this.contribution_states[key];
         }, this);
     },
@@ -1494,6 +1538,14 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
             row.username = heard.username;
             row.date = heard.date;
         });
+        // reader_relevance.js: what the server holds now is the teammate's press, also for a page asked before it.
+        _.each(this.press_records, function (record) {
+            if (record.scope != scope || this.entry_place(record.entry).story_hash != heard.story_hash) return;
+            var confirmed = record.entry.confirmed;
+            record.entry = _.extend({}, record.entry, { confirmed: heard.value ?
+                { value: heard.value, user_id: heard.user_id, username: heard.username, date: heard.date } :
+                _.extend({}, confirmed, { value: 0 }) });
+        }, this);
         var history = this.lists[this.rules.list_key(this.rules.HISTORY, scope)];
         if (!rows.length && heard.value && history && history.loaded && !history.loading) {
             this.load_list(this.rules.HISTORY, false, scope);
@@ -1531,10 +1583,11 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
     },
 
     // reader_relevance.js: the one request out for a contribution, asking for the latest choice. Its answer says
-    // whether the server now leaves it out, the profile's header is asked again for its counts, and a choice made
-    // meanwhile that differs goes next. A refusal or a failure puts the row back to what the server holds, and says
-    // why under it while that choice is still the one the person wants. An answer that comes after a reset of the
-    // profile, which forgets the contribution's state, changes nothing.
+    // whether the server now leaves it out, stamped with the last page of What you taught asked by then (page_stamp),
+    // the profile's header is asked again for its counts, and a choice made meanwhile that differs goes next. A
+    // refusal or a failure puts the row back to what the server last confirmed, with the stamp of that answer, and
+    // says why under it while that choice is still the one the person wants. An answer that comes after a reset of
+    // the profile, which forgets the contribution's state, changes nothing.
     send_contribution: function (key, state) {
         var excluded = state.chosen;
         var change = { row_key: state.row_key, restore: !excluded, scope: state.scope };
@@ -1543,6 +1596,7 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
             if (this.contribution_states[key] !== state) return;
             state.waiting = false;
             state.confirmed = !!answer.excluded;
+            state.stamp = this.page_stamp(this.rules.CONTRIBUTIONS, state.scope);
             // reader_relevance.js: what the profile learned from changed, so its header is asked again.
             this.load_profile(state.scope);
             if (state.chosen != state.confirmed) this.send_contribution(key, state);
