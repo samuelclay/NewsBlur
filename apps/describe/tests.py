@@ -287,6 +287,22 @@ class Test_DescribeViews(DescribeMongoTestCase):
         MDescribeResult.objects.delete()
         self.assertEqual(MDescribeResult.for_prompt(prompt).results, newer.results)
 
+    def test_rerun_of_an_old_history_id_wins_against_an_earlier_start(self):
+        prompt = "local trail reports"
+        history = MDescribeSearch.start(self.user.pk, prompt, "first")
+        history.mark_complete()
+        slow = MDescribeSearch.start(self.user.pk + 1, prompt, "slow")
+        slow.created_date -= datetime.timedelta(minutes=1)
+        slow.results = [{"feed_id": 61}]
+        slow.save()
+        rerun = MDescribeSearch.start(self.user.pk, prompt, "rerun", search_id=history.pk)
+        rerun.results = [{"feed_id": 62}]
+        rerun.mark_complete()
+        slow.mark_complete()
+        self.assertEqual(MDescribeResult.for_prompt(prompt).results, rerun.results)
+        MDescribeResult.objects.delete()
+        self.assertEqual(MDescribeResult.for_prompt(prompt).results, rerun.results)
+
     @patch("apps.describe.views.DescribeFeedsSearch.apply_async")
     @override_settings(DESCRIBE_SEARCH_QUEUE="describe_test_queue")
     def test_start_creates_a_search_and_queues_the_task(self, apply_async):
