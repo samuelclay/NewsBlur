@@ -17,6 +17,7 @@ from django.db.models.query import QuerySet
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from kombu.exceptions import OperationalError
+from mongoengine.queryset import QuerySet as MongoQuerySet
 from pymongo.collection import Collection
 from pymongo.errors import AutoReconnect
 
@@ -1162,6 +1163,55 @@ class Test_ApplyProposal(TestCase):
                 "Old": ("preset", "newspaper", "#1e88e5", "lucide"),
             },
         )
+
+    def test_an_icon_the_reader_changes_before_a_failed_apply_puts_back_is_never_undone_later(self):
+        proposal = self.propose(
+            self.user,
+            icons=[icon_entry("i1", TECH), icon_entry("i2", OLD)],
+            dead=[dead_site("d1", self.silent, "mute")],
+        )
+
+        def reader_changes_one_then_the_apply_fails(*args):
+            MFolderIcon.save_folder_icon(self.user.pk, "Tech", "preset", "newspaper", "#e53935", "lucide")
+            raise DatabaseError("connection lost")
+
+        with patch.object(apply, "_mute", side_effect=reader_changes_one_then_the_apply_fails):
+            with self.assertRaises(DatabaseError):
+                apply_proposal(self.user, proposal)
+
+        self.assertEqual(self.folder_icons(), {"Tech": ("preset", "newspaper", "#e53935", "lucide")})
+        # The reader goes back to the color the apply had given Tech.
+        MFolderIcon.save_folder_icon(self.user.pk, "Tech", "preset", "newspaper", "#1e88e5", "lucide")
+
+        self.assertEqual(undo_proposal(self.user, self.stored(proposal))["code"], "undone")
+
+        self.assertEqual(self.folder_icons(), {"Tech": ("preset", "newspaper", "#1e88e5", "lucide")})
+
+    def test_an_icon_a_failed_apply_took_back_before_mongodb_failed_is_never_undone_later(self):
+        proposal = self.propose(
+            self.user,
+            icons=[icon_entry("i1", TECH), icon_entry("i2", OLD)],
+            dead=[dead_site("d1", self.silent, "mute")],
+        )
+        delete = MongoQuerySet.delete
+
+        def lost_on_old(queryset, *args, **kwargs):
+            if queryset._document is MFolderIcon and queryset._query.get("folder_title") == "Old":
+                raise AutoReconnect("connection lost")
+            return delete(queryset, *args, **kwargs)
+
+        with patch.object(apply, "_mute", side_effect=DatabaseError("connection lost")):
+            with patch.object(MongoQuerySet, "delete", lost_on_old):
+                with self.assertRaises(DatabaseError):
+                    apply_proposal(self.user, proposal)
+
+        self.assertEqual(self.folder_icons(), {"Old": ("preset", "newspaper", "#1e88e5", "lucide")})
+        # The reader gave Tech the very icon the apply had given it and took back.
+        MFolderIcon.save_folder_icon(self.user.pk, "Tech", "preset", "newspaper", "#1e88e5", "lucide")
+
+        self.assertEqual(undo_proposal(self.user, self.stored(proposal))["code"], "undone")
+
+        self.assertEqual(self.folder_icons(), {"Tech": ("preset", "newspaper", "#1e88e5", "lucide")})
 
     def test_a_folder_named_too_long_to_save_an_icon_under_is_left_without_one(self):
         # A folder's name has no limit, but MFolderIcon.folder_title in apps/reader/models.py keeps

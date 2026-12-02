@@ -337,12 +337,17 @@ def _release(proposal_doc):
 def _put_back(user, carried, added_icons, proposal_doc):
     """Take away the icons an apply gave, and move back what write_folder_state() moved, as far as
     MongoDB allows now, after the apply failed. What stays is on the undo snapshot for
-    undo_proposal(), and the icons taken away leave it, so a later undo never deletes an icon the
-    reader gives the same folder since."""
+    undo_proposal(). Each icon looked at leaves it, whether it was taken away or the reader had
+    already changed it, and even when MongoDB fails before the rest are looked at, so a later undo
+    never deletes an icon the reader gives the same folder since."""
     try:
-        removed = []
-        _remove_added_icons(user, added_icons, removed)
-        _record_undo(proposal_doc, icons=[icon for icon in added_icons if icon not in removed])
+        looked_at = []
+        try:
+            for icon in added_icons:
+                _remove_added_icons(user, [icon], [])
+                looked_at.append(icon)
+        finally:
+            _record_undo(proposal_doc, icons=[icon for icon in added_icons if icon not in looked_at])
         revert_folder_state(user, mongo_records(carried))
     except (PyMongoError, OperationError, DatabaseError) as error:
         logging.user(user, "~FBReorganize: ~FRcould not put back folder settings: %s" % type(error).__name__)
