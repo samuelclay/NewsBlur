@@ -3928,9 +3928,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 { folder: destination_name });
             view.jump_title = move.removes_copy ? '' : gettext('Choose another folder');
             view.jump_locked = !!destination && !!destination.lock;
-            // The card's own merge row already names the folder its sites go to, unless the reader
-            // sent this one elsewhere.
-            view.jump = !this.merge_governs(move, destination_id);
+            // Every leaving row names its folder, a site that goes with its folder's merge too: the
+            // merge row says where the folder goes, and this is where the reader sends the one site
+            // somewhere else.
             if (move.removes_copy) {
                 // Nothing arrives, so there is no row to go to: the pill says where the site stays.
                 view.jump = false;
@@ -4000,9 +4000,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         return row.visible;
     },
 
-    // Whether a leaving row goes where its folder's merge row sends every site of the folder, which
-    // that row already says. Only a merge row that is offered counts, since only one shows. A site the
-    // reader sent elsewhere (move_destination_id) isn't governed by it.
+    // Whether a leaving row goes where its folder's merge row sends every site of the folder, so a
+    // bulk choice leaves it to that row (bulk_rows). Only a merge row that is offered counts, since
+    // only one shows. A site the reader sent elsewhere (move_destination_id) isn't governed by it.
     merge_governs: function (move, destination_id) {
         var review = this.review;
         destination_id = destination_id || this.move_destination_id(move);
