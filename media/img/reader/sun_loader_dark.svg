@@ -1,18 +1,16 @@
-<svg width="80px"  height="80px"  xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid" class="lds-sunny">
-    <circle cx="50" cy="50" r="25" ng-attr-fill="{{config.c1}}" fill="#DBD5BA"></circle>
-    <g transform="rotate(60 50 50)">
-      <path d="M43 23L57 23L50 10Z" transform="rotate(30 50 50)" ng-attr-fill="{{config.c2}}" fill="#B28872"></path>
-      <path d="M43 23L57 23L50 10Z" transform="rotate(60 50 50)" ng-attr-fill="{{config.c2}}" fill="#B28872"></path>
-      <path d="M43 23L57 23L50 10Z" transform="rotate(90 50 50)" ng-attr-fill="{{config.c2}}" fill="#B28872"></path>
-      <path d="M43 23L57 23L50 10Z" transform="rotate(120 50 50)" ng-attr-fill="{{config.c2}}" fill="#B28872"></path>
-      <path d="M43 23L57 23L50 10Z" transform="rotate(150 50 50)" ng-attr-fill="{{config.c2}}" fill="#B28872"></path>
-      <path d="M43 23L57 23L50 10Z" transform="rotate(180 50 50)" ng-attr-fill="{{config.c2}}" fill="#B28872"></path>
-      <path d="M43 23L57 23L50 10Z" transform="rotate(210 50 50)" ng-attr-fill="{{config.c2}}" fill="#B28872"></path>
-      <path d="M43 23L57 23L50 10Z" transform="rotate(240 50 50)" ng-attr-fill="{{config.c2}}" fill="#B28872"></path>
-      <path d="M43 23L57 23L50 10Z" transform="rotate(270 50 50)" ng-attr-fill="{{config.c2}}" fill="#B28872"></path>
-      <path d="M43 23L57 23L50 10Z" transform="rotate(300 50 50)" ng-attr-fill="{{config.c2}}" fill="#B28872"></path>
-      <path d="M43 23L57 23L50 10Z" transform="rotate(330 50 50)" ng-attr-fill="{{config.c2}}" fill="#B28872"></path>
-      <path d="M43 23L57 23L50 10Z" transform="rotate(360 50 50)" ng-attr-fill="{{config.c2}}" fill="#B28872"></path>
-      <animateTransform attributeName="transform" type="rotate" calcMode="linear" values="0 50 50;180 50 50" keyTimes="0;1" dur="5.3s" begin="0s" repeatCount="indefinite"></animateTransform>
+<?xml version="1.0"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 100 100" role="img">
+  <title>NewsBlur</title>
+  <defs>
+    <clipPath id="rays">
+      <path transform="translate(50 50) scale(.1902) translate(-298.604 -297.28)" d="M473.329,122.554 l-120.625,44.115L298.604,50.181l-54.101,116.489l-120.625-44.115l44.114,120.625L51.504,297.28l116.488,54.101l-44.114,120.625 l120.625-44.114l54.101,116.488l54.101-116.488l120.625,44.114l-44.115-120.625l116.489-54.101l-116.489-54.101L473.329,122.554z"/>
+    </clipPath>
+  </defs>
+  <g transform="translate(3 3) scale(.94)" fill="#B28872">
+    <g>
+    <path clip-path="url(#rays)" fill-rule="evenodd" d="M0 0H100V100H0Z M74.5 50a24.5 24.5 0 1 0 -49 0a24.5 24.5 0 1 0 49 0Z"/>
+      <animateTransform attributeName="transform" type="rotate" from="0 50 50" to="360 50 50" dur="10.6s" repeatCount="indefinite"/>
     </g>
-  </svg>
+    <circle fill="#DBD5BA" cx="50" cy="50" r="20.5"/>
+  </g>
+</svg>

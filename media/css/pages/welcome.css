@@ -136,7 +136,7 @@
     width: 28px;
     height: 28px;
     flex-shrink: 0;
-    background: url(/media/img/logo_512.png) no-repeat center center;
+    background: url(/media/img/brand/mark.svg) no-repeat center center;
     background-size: 28px;
     filter: drop-shadow(0 1px 4px rgba(217, 166, 33, 0.3));
 }

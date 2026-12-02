@@ -58,7 +58,7 @@ _.extend(NEWSBLUR.ReaderIntro.prototype, {
                 gettext('Welcome to NewsBlur'),
                 $.make('div', { className: 'NB-divider' })
             ]),
-            $.make('img', { className: 'NB-intro-spinning-logo', src: NEWSBLUR.Globals.MEDIA_URL + 'img/logo_512.png' }),
+            $.make('img', { className: 'NB-intro-spinning-logo', src: NEWSBLUR.Globals.MEDIA_URL + 'img/brand/mark.svg' }),
             $.make('div', { className: 'NB-page NB-page-0' }),
             $.make('div', { className: 'NB-page NB-page-1' }, [
                 $.make('h4', { className: 'NB-page-1-started' }, gettext("So much time and so little to do. Strike that! Reverse it."))
@@ -138,7 +138,7 @@ _.extend(NEWSBLUR.ReaderIntro.prototype, {
                         $.make('td', { className: 'NB-intro-uptodate-follow NB-intro-uptodate-follow-twitter' }, [
                             $.make('input', { type: 'checkbox', id: 'NB-intro-uptodate-follow-newsblur' }),
                             $.make('label', { 'for': 'NB-intro-uptodate-follow-newsblur' }, [
-                                $.make('img', { src: NEWSBLUR.Globals.MEDIA_URL + '/img/logo_128.png', style: 'border-color: #505050;' }),
+                                $.make('img', { src: NEWSBLUR.Globals.MEDIA_URL + '/img/brand/mark.svg', style: 'border-color: #505050;' }),
                                 $.make('span', '@newsblur')
                             ]),
                             $.make('iframe', { allowtransparency: "true", frameborder: "0", scrolling: "no", src: "//platform.twitter.com/widgets/follow_button.html?screen_name=newsblur", width: 260, height: 20 })
@@ -147,7 +147,7 @@ _.extend(NEWSBLUR.ReaderIntro.prototype, {
                     $.make('tr', { className: 'NB-intro-uptodate-subscribe' }, [
                         $.make('td', { className: 'NB-intro-uptodate-follow' }, [
                             $.make('div', [
-                                $.make('img', { src: '/media/img/favicon.png' }),
+                                $.make('img', { src: '/media/img/brand/mark.svg' }),
                                 gettext('Popular Shared Stories')
                             ]),
                             $.make('div', { className: 'NB-intro-uptodate-follow-popular NB-modal-submit-green NB-modal-submit-button' }, [
@@ -157,7 +157,7 @@ _.extend(NEWSBLUR.ReaderIntro.prototype, {
                         ]),
                         $.make('td', { className: 'NB-intro-uptodate-follow' }, [
                             $.make('div', [
-                                $.make('img', { src: '/media/img/favicon.png' }),
+                                $.make('img', { src: '/media/img/brand/mark.svg' }),
                                 gettext('The NewsBlur Blog')
                             ]),
                             $.make('div', { className: 'NB-intro-uptodate-follow-blog NB-modal-submit-green NB-modal-submit-button' }, [

@@ -1,0 +1,97 @@
+<?xml version="1.0"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="408" height="100" viewBox="0 0 408 100" role="img">
+  <title>NewsBlur</title>
+  <defs>
+    <linearGradient gradientUnits="userSpaceOnUse" id="nbsunb" x1="0" y1="0" x2="0" y2="100">
+      <stop offset="0" stop-color="#EAAB42"/>
+      <stop offset="0.1" stop-color="#E39B2D"/>
+      <stop offset="0.42" stop-color="#D1751D"/>
+      <stop offset="0.67" stop-color="#C56015"/>
+      <stop offset="1" stop-color="#C56015"/>
+    </linearGradient>
+    <linearGradient gradientUnits="userSpaceOnUse" id="nbsunr" x1="26" y1="28" x2="68" y2="78">
+      <stop offset="0" stop-color="#F7E5A9"/>
+      <stop offset="0.45" stop-color="#F8E599"/>
+      <stop offset="1" stop-color="#FCE55F"/>
+    </linearGradient>
+    <linearGradient gradientUnits="userSpaceOnUse" id="nbsunf" x1="25" y1="18" x2="64" y2="85">
+      <stop offset="0" stop-color="#E7B66D"/>
+      <stop offset="1" stop-color="#E39B2D"/>
+    </linearGradient>
+  </defs>
+  <circle cx="50" cy="50" r="50" fill="url(#nbsunb)"/>
+  <g transform="translate(3 3) scale(.94)">
+    <defs>
+      <clipPath id="nbsunsil">
+        <path transform="translate(50 50) scale(.1902) translate(-298.604 -297.28)" d="M473.329,122.554 l-120.625,44.115L298.604,50.181l-54.101,116.489l-120.625-44.115l44.114,120.625L51.504,297.28l116.488,54.101l-44.114,120.625 l120.625-44.114l54.101,116.488l54.101-116.488l120.625,44.114l-44.115-120.625l116.489-54.101l-116.489-54.101L473.329,122.554z"/>
+      </clipPath>
+    </defs>
+    <g clip-path="url(#nbsunsil)">
+      <defs>
+        <clipPath id="nbsungap">
+          <path clip-rule="evenodd" d="M0 0H100V100H0Z M74.5 50a24.5 24.5 0 1 0 -49 0a24.5 24.5 0 1 0 49 0Z"/>
+        </clipPath>
+      </defs>
+      <g clip-path="url(#nbsungap)">
+        <g fill="url(#nbsunr)">
+          <rect x="0" y="0" width="100" height="100" rx="0" fill="url(#nbsunr)"/>
+        </g>
+        <g fill="url(#nbsunf)">
+          <g transform="rotate(0 50 50)">
+            <path d="M50 3L61 25.4L50 28Z"/>
+          </g>
+          <g transform="rotate(45 50 50)">
+            <path d="M50 3L61 25.4L50 28Z"/>
+          </g>
+          <g transform="rotate(90 50 50)">
+            <path d="M50 3L61 25.4L50 28Z"/>
+          </g>
+          <g transform="rotate(135 50 50) translate(100 0) scale(-1 1)">
+            <path d="M50 3L61 25.4L50 28Z"/>
+          </g>
+          <g transform="rotate(180 50 50) translate(100 0) scale(-1 1)">
+            <path d="M50 3L61 25.4L50 28Z"/>
+          </g>
+          <g transform="rotate(225 50 50) translate(100 0) scale(-1 1)">
+            <path d="M50 3L61 25.4L50 28Z"/>
+          </g>
+          <g transform="rotate(270 50 50) translate(100 0) scale(-1 1)">
+            <path d="M50 3L61 25.4L50 28Z"/>
+          </g>
+          <g transform="rotate(315 50 50)">
+            <path d="M50 3L61 25.4L50 28Z"/>
+          </g>
+        </g>
+      </g>
+    </g>
+    <g fill="url(#nbsunr)">
+      <circle cx="50" cy="50" r="20.5"/>
+    </g>
+  </g>
+  <g id="wordmark" fill="#16234B" transform="translate(111 19) scale(0.9)">
+    <g id="letter-N" transform="translate(0 71.7) scale(1.05) translate(0 -71.7)">
+      <path d="M26 71.7L11.7 32.8L11.7 71.7L0 71.7L0 1.2L10.1 1.2L24.1 39.6L24.1 1.2L35.9 1.2L35.9 71.7Z"/>
+    </g>
+    <g id="letter-E" transform="translate(46.195 71.7) scale(1) translate(-44.4 -71.7)">
+      <path d="M44.4 71.7L44.4 1.2L70.4 1.2L70.4 12.7L56.7 12.7L56.7 28L69.7 28L69.7 39.4L56.7 39.4L56.7 60.3L70.9 60.3L70.9 71.7Z"/>
+    </g>
+    <g id="letter-W" transform="translate(74.495 71.7) scale(1) translate(-72.7 -71.7)">
+      <path d="M119.1 71.7L108.5 71.7L102.1 31.4L95.7 71.7L85.1 71.7L72.7 1.2L85.1 1.2L91.2 42.6L97.4 1.2L106.8 1.2L113 42.6L119.2 1.2L131.5 1.2Z"/>
+    </g>
+    <g id="letter-S" transform="translate(135.095 71.7) scale(1) translate(-133.3 -71.7)">
+      <path d="M161.9 55.2Q161.9 59.2 160.55 62.45Q159.2 65.7 156.7 68.05Q154.2 70.4 150.65 71.65Q147.1 72.9 142.8 72.9Q140.3 72.9 137.8 72.45Q135.3 72 133.3 71.2L133.3 59.1Q138.2 60.9 141.9 60.9Q145.4 60.9 147.5 59.25Q149.6 57.6 149.6 54.7Q149.6 51.4 146.4 45.7L145 43.2L140.7 35.7L138.9 32.5Q136 27.3 134.65 23.05Q133.3 18.8 133.3 14.9Q133.3 8 137.4 4Q141.5 0 148.7 0Q153.3 0 158.6 1.5L158.6 13.4Q156.3 12.4 154.55 12Q152.8 11.6 151.1 11.6Q148.4 11.6 146.9 12.9Q145.4 14.2 145.4 16.5Q145.4 18.1 145.95 19.55Q146.5 21 148.3 24.1Q148.7 24.7 148.8 24.8L154.4 34.8Q155.5 36.7 156.2 37.9Q156.9 39.1 157.4 40Q157.9 40.9 158.25 41.75Q158.6 42.6 159.1 43.8Q160.6 47.1 161.25 49.8Q161.9 52.5 161.9 55.2Z"/>
+    </g>
+    <g id="letter-B" transform="translate(170.195 71.7) scale(1.05) translate(-168.4 -71.7)">
+      <path d="M191.9 50.2Q191.9 47.3 190.65 44.9Q189.4 42.5 187.4 41.3Q186 40.5 184.65 40.2Q183.3 39.9 180.4 39.7L180.4 61.1Q191.9 60.5 191.9 50.2ZM190.2 20.2Q190.2 15.7 187.95 13.75Q185.7 11.8 180.4 11.6L180.4 29.3L180.8 29.3Q190.2 29.3 190.2 20.2ZM204.5 51.1Q204.5 56.8 202.05 61.55Q199.6 66.3 195.5 68.6Q192.5 70.3 188.95 71Q185.4 71.7 179.6 71.7L168.4 71.7L168.4 1.2L179.6 1.2Q182.4 1.2 184.5 1.35Q186.6 1.5 188.3 1.8Q190 2.1 191.45 2.65Q192.9 3.2 194.4 4.1Q198.1 6.1 200.25 10.2Q202.4 14.3 202.4 19.3Q202.4 24 200.65 27.55Q198.9 31.1 195.1 34.3Q200 37.1 202.25 41.1Q204.5 45.1 204.5 51.1Z"/>
+    </g>
+    <g id="letter-L" transform="translate(214.9 71.7) scale(1) translate(-211.3 -71.7)">
+      <path d="M211.3 71.7L211.3 1.2L223.6 1.2L223.6 60.3L237.8 60.3L237.8 71.7Z"/>
+    </g>
+    <g id="letter-U" transform="translate(246.1 71.7) scale(1) translate(-242.5 -71.7)">
+      <path d="M278.4 53.9Q278.4 63.2 273.8 68.05Q269.2 72.9 260.4 72.9Q251.6 72.9 247.05 68.05Q242.5 63.2 242.5 53.9L242.5 1.2L254.8 1.2L254.8 49.7Q254.8 51.4 254.85 52.6Q254.9 53.8 255 54.8Q255.2 57.5 256.65 59.05Q258.1 60.6 260.4 60.6Q263.8 60.6 265.1 57.7Q265.7 56.5 265.85 54.9Q266 53.3 266 49.7L266 1.2L278.4 1.2L278.4 53.9Z"/>
+    </g>
+    <g id="letter-R" transform="translate(290.5 71.7) scale(1) translate(-286.9 -71.7)">
+      <path d="M310.5 25Q310.5 21.2 309.4 18.4Q308.3 15.6 306.2 14.1Q304.8 13.1 303.35 12.75Q301.9 12.4 299 12.3L299 39L299.3 39Q310.5 39 310.5 25ZM311.3 71.7L298.9 47.5L298.9 71.7L286.9 71.7L286.9 1.2L295.1 1.2Q298.4 1.2 300.85 1.35Q303.3 1.5 305.3 1.85Q307.3 2.2 309 2.8Q310.7 3.4 312.5 4.3Q317.5 6.8 320.35 12.4Q323.2 18 323.2 25.3Q323.2 30.1 321.85 34.45Q320.5 38.8 318 42Q317.3 42.9 316.7 43.55Q316.1 44.2 315.4 44.85Q314.7 45.5 313.8 46.15Q312.9 46.8 311.6 47.7L325 71.7Z"/>
+    </g>
+  </g>
+</svg>
