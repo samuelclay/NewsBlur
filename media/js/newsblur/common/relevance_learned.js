@@ -599,20 +599,46 @@
         return { action: 'add', text: draft.text, direction: draft.direction, strength: draft.strength };
     }
 
+    // relevance_learned.js: an interest edited in place: its label and description as typed, and as the editor opened
+    // with them (opened_label, opened_description), which tell what the person changed.
+    function new_editor_draft(row) {
+        return { label: row.label, description: row.description, opened_label: row.label, opened_description: row.description };
+    }
+
     // relevance_learned.js: the edit Save makes from a label and description changed in place: only the fields that
-    // differ from the interest as listed, with the spaces the server takes out taken out, or null when neither does.
+    // differ from what the editor opened with, with the spaces the server takes out taken out, or null when neither
+    // does. A field the person didn't change is never sent, so Save again after the interests changed doesn't send
+    // back a teammate's earlier text.
     function editor_edit(row, draft) {
         var edit = { action: 'edit', interest_id: row.id };
         var changed = false;
-        if (normalized(draft.label) != normalized(row.label)) {
+        if (normalized(draft.label) != normalized(draft.opened_label)) {
             edit.label = draft.label;
             changed = true;
         }
-        if (normalized(draft.description) != normalized(row.description)) {
+        if (normalized(draft.description) != normalized(draft.opened_description)) {
             edit.description = draft.description;
             changed = true;
         }
         return changed ? edit : null;
+    }
+
+    // relevance_learned.js: an open editor once the list takes the interests as they are now (an edit's answer, an
+    // interests_changed refusal, a page): a field the person left as it opened follows the interest's new value, on
+    // screen and in what the editor opened with; a field they changed keeps what they typed. An interest no longer
+    // listed leaves the editor as it is.
+    function editor_followed(draft, row) {
+        if (!row) return draft;
+        var followed = copy(draft, {});
+        if (normalized(draft.label) == normalized(draft.opened_label)) {
+            followed.label = row.label;
+            followed.opened_label = row.label;
+        }
+        if (normalized(draft.description) == normalized(draft.opened_description)) {
+            followed.description = row.description;
+            followed.opened_description = row.description;
+        }
+        return followed;
     }
 
     // relevance_learned.js: an interest as the tab shows it while an edit of it waits for its answer: as the edit
@@ -1091,7 +1117,9 @@
         interest_request: interest_request,
         new_add_draft: new_add_draft,
         add_edit: add_edit,
+        new_editor_draft: new_editor_draft,
         editor_edit: editor_edit,
+        editor_followed: editor_followed,
         interest_shown: interest_shown,
         interest_groups: interest_groups,
         interest_who: interest_who,

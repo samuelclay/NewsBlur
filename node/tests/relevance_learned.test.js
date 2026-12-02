@@ -442,28 +442,10 @@ test('a teammate\'s press switched on the team\'s profile is the person\'s own o
     assert.deepEqual([plain(yours().rows.map(each => each.story_hash)), yours().count], [['109:e51613', '109:aaa111', '109:bbb222'], 5]);
 });
 
-test('two requests on a row that both fail leave it as the server last confirmed it, for a contribution and for a press', () => {
+test('two requests on a press that both fail leave it as the server last confirmed it', () => {
     const page = learned_dialog(PRO, { team: true, stories: [{ ...ferry_cranes, relevance_vote: 1 }] });
     const dialog = page.open({ tab: 'taught', scope: 'team' });
     page.answer(page.sent('/relevance/history')[0], { code: 1, next_cursor: null, feeds: {}, presses: [press('109:e51613', 1, MAYA, 'maya', 1)] });
-    page.answer(page.sent('/relevance/contributions')[0], { code: 1, next_cursor: null, feeds: {}, team_total: 1,
-        contributions: [contribution('41:9f0e1d', 'save', null, 5)] });
-    const saved = () => dialog.contribution_row('team', '41:9f0e1d:save').excluded;
-    const removes = () => page.sent('/relevance/remove_contribution');
-
-    // Remove, then its Undo before the Remove is answered, and both fail: the save still teaches.
-    dialog.change_contribution('41:9f0e1d:save', false, 'team');
-    dialog.change_contribution('41:9f0e1d:save', true, 'team');
-    page.fail(removes()[0]);
-    page.fail(removes()[1]);
-    assert.deepEqual([saved(), dialog.notes['team:41:9f0e1d:save'].action], [false, 'retry']);
-    // A Remove that saves and an Undo that fails leave it removed, as the server has it.
-    dialog.change_contribution('41:9f0e1d:save', false, 'team');
-    dialog.change_contribution('41:9f0e1d:save', true, 'team');
-    page.answer(removes()[2], { code: 1, story_hash: '41:9f0e1d', kind: 'save', scope: 'team', excluded: true });
-    assert.equal(saved(), false);
-    page.fail(removes()[3]);
-    assert.equal(saved(), true);
 
     // More and less: maya's More switched to Less, then cleared, and both fail: More, in the list and the reader.
     dialog.switch_to_tab('votes');
@@ -1084,4 +1066,144 @@ test('a side that learned nothing has nothing to go on only while no interest of
     assert.deepEqual(plain(page.sent('/relevance/interests').map(request => request.data)), [{ scope: 'personal' }, { scope: 'team' }]);
     dialog.reset_profile_done('personal');
     assert.deepEqual(plain(page.sent('/relevance/interests').map(request => request.data)).slice(2), [{ scope: 'personal' }]);
+});
+
+test('Save again sends only the fields the person changed from what the editor opened with, and a field left as it opened follows the interests as they are now', () => {
+    const page = learned_dialog(PRO, { team: true });
+    const dialog = page.open({ tab: 'interests', scope: 'team' });
+    page.answer(page.sent('/relevance/interests')[0], interests_answer('team',
+        [interest('i1', { ...ADDED, label: 'Port cranes', description: 'Cranes and berths at the port.' })], { revision: 7 }));
+    const edits = () => page.sent('/relevance/interest');
+    const state = dialog.interest_state('team');
+    const changed = { code: -1, reason: 'interests_changed',
+        message: 'These interests changed while you were editing. Your edit is still here, so save it again to apply it.' };
+
+    // maya changes the label only, while priya changes the description from another session.
+    dialog.open_interest_editor('i1');
+    state.editing.i1.label = 'Harbor cranes';
+    dialog.save_interest_editor('i1');
+    assert.deepEqual(plain(edits()[0].data), { scope: 'team', revision: '7', action: 'edit', interest_id: 'i1', label: 'Harbor cranes' });
+    page.answer(edits()[0], interests_answer('team', [interest('i1', { ...ADDED, label: 'Port cranes',
+        description: 'Cranes, berths and tugboats in the harbor.', edited_by: PRIYA, edited_by_username: 'priya' })], { ...changed, revision: 9 }));
+    // The label keeps what maya typed; the description she left alone shows priya's.
+    assert.deepEqual(plain([state.editing.i1.label, state.editing.i1.description]), ['Harbor cranes', 'Cranes, berths and tugboats in the harbor.']);
+    dialog.note_action('team:interest:i1');
+    assert.deepEqual(plain(edits()[1].data), { scope: 'team', revision: '9', action: 'edit', interest_id: 'i1', label: 'Harbor cranes' });
+    page.answer(edits()[1], interests_answer('team', [interest('i1', { ...ADDED, label: 'Harbor cranes',
+        description: 'Cranes, berths and tugboats in the harbor.' })], { revision: 10 }));
+
+    // A description maya changed keeps her text when the list is read again, and the label she left follows priya's.
+    dialog.open_interest_editor('i1');
+    state.editing.i1.description = 'Harbor cranes and the ships they load';
+    dialog.load_list(rules.INTERESTS, false, 'team');
+    page.answer(page.sent('/relevance/interests')[1], interests_answer('team', [interest('i1', { ...ADDED, label: 'Cranes',
+        description: 'Cranes and tugboats.' })], { revision: 11 }));
+    assert.deepEqual(plain([state.editing.i1.label, state.editing.i1.description]), ['Cranes', 'Harbor cranes and the ships they load']);
+    dialog.save_interest_editor('i1');
+    assert.deepEqual(plain(edits()[2].data),
+        { scope: 'team', revision: '11', action: 'edit', interest_id: 'i1', description: 'Harbor cranes and the ships they load' });
+});
+
+test('Try again on a failed More or Less or strength sends that change again with the revision the list holds now, and leaves the open editor as typed', () => {
+    const page = learned_dialog(PRO, { team: true });
+    const dialog = page.open({});
+    page.answer(page.sent('/relevance/interests')[0], interests_answer('personal', [interest('i1', { label: 'Port cranes' })], { revision: 7 }));
+    const edits = () => page.sent('/relevance/interest');
+    const state = dialog.interest_state('personal');
+    dialog.open_interest_editor('i1');
+    state.editing.i1.label = 'Harbor cr';
+
+    dialog.edit_interest_field('i1', 'direction', -1);
+    page.fail(edits()[0]);
+    dialog.note_action('personal:interest:i1');
+    assert.deepEqual(plain(edits()[1].data), { scope: 'personal', revision: '7', action: 'edit', interest_id: 'i1', direction: '-1' });
+    page.answer(edits()[1], interests_answer('personal', [interest('i1', { label: 'Port cranes', direction: -1 })], { revision: 8 }));
+    assert.equal(state.editing.i1.label, 'Harbor cr');
+
+    // A strength refused because the interests changed goes again with the revision the refusal brought.
+    dialog.edit_interest_field('i1', 'strength', 3);
+    page.answer(edits()[2], interests_answer('personal', [interest('i1', { label: 'Port cranes', direction: -1 })],
+        { code: -1, reason: 'interests_changed', message: 'These interests changed while you were editing.', revision: 10 }));
+    dialog.note_action('personal:interest:i1');
+    assert.deepEqual(plain(edits().slice(2).map(request => request.data)), [
+        { scope: 'personal', revision: '8', action: 'edit', interest_id: 'i1', strength: '3' },
+        { scope: 'personal', revision: '10', action: 'edit', interest_id: 'i1', strength: '3' }]);
+    assert.equal(state.editing.i1.label, 'Harbor cr');
+});
+
+test('Remove and Undo on a contribution go one request at a time: the row shows the latest choice at once, a choice made while one waits goes after its answer only when it differs from what the server then holds, and a page arriving while one waits keeps the choice', () => {
+    const page = learned_dialog(PRO, { team: true });
+    const dialog = page.open({ tab: 'taught', scope: 'team' });
+    page.answer(page.sent('/relevance/history')[0], { code: 1, next_cursor: null, feeds: {}, presses: [] });
+    const contributions = excluded => ({ code: 1, scope: 'team', next_cursor: null, feeds: {}, contributions: [contribution('41:9f0e1d', 'save', null, 5, excluded)] });
+    page.answer(page.sent('/relevance/contributions')[0], contributions(false));
+    const key = '41:9f0e1d:save';
+    const saved = () => dialog.contribution_row('team', key).excluded;
+    const removes = () => page.sent('/relevance/remove_contribution');
+    const confirmed = (request, excluded) => page.answer(request, { code: 1, story_hash: '41:9f0e1d', kind: 'save', scope: 'team', excluded });
+
+    // Remove, then Undo while the Remove waits: one request, and the row shows the Undo at once.
+    dialog.change_contribution(key, false, 'team');
+    dialog.change_contribution(key, true, 'team');
+    assert.deepEqual([removes().length, saved()], [1, false]);
+    // A page of What you taught that arrives meanwhile, already leaving it out, keeps the person's choice.
+    dialog.load_list(rules.CONTRIBUTIONS, false, 'team');
+    page.answer(page.sent('/relevance/contributions')[1], contributions(true));
+    assert.equal(saved(), false);
+    // The server left it out, so the Undo goes next.
+    confirmed(removes()[0], true);
+    assert.deepEqual(plain(removes().map(request => request.data)), [{ story_hash: '41:9f0e1d', kind: 'save', scope: 'team' },
+        { story_hash: '41:9f0e1d', kind: 'save', scope: 'team', restore: '1' }]);
+    confirmed(removes()[1], false);
+    assert.deepEqual([removes().length, saved()], [2, false]);
+
+    // Remove, Undo and Remove again before the first answer: the server confirms the latest, so nothing more goes.
+    dialog.change_contribution(key, false, 'team');
+    dialog.change_contribution(key, true, 'team');
+    dialog.change_contribution(key, false, 'team');
+    confirmed(removes()[2], true);
+    assert.deepEqual([removes().length, saved()], [3, true]);
+
+    // Undo, then Remove while it waits, and the Undo fails: the row is as the server holds it, and nothing is offered,
+    // since the person no longer wants the Undo. An Undo that fails while it is still wanted offers Retry.
+    dialog.change_contribution(key, true, 'team');
+    dialog.change_contribution(key, false, 'team');
+    page.fail(removes()[3]);
+    assert.deepEqual([removes().length, saved(), dialog.notes['team:' + key]], [4, true, undefined]);
+    dialog.change_contribution(key, true, 'team');
+    page.fail(removes()[4]);
+    assert.deepEqual([saved(), dialog.notes['team:' + key].action], [true, 'retry']);
+
+    // With nothing waiting, a page shows what the server holds, as another session left it.
+    dialog.load_list(rules.CONTRIBUTIONS, false, 'team');
+    page.answer(page.sent('/relevance/contributions')[2], contributions(false));
+    assert.equal(saved(), false);
+});
+
+test('answers asked before a reset don\'t land after it: each side\'s lists and header keep counting their requests through the reset', () => {
+    const page = learned_dialog(PRO, { team: true });
+    const dialog = page.open({});
+    const headers = () => page.sent('/relevance/profile');
+    const interests = () => page.sent('/relevance/interests');
+    // maya's header and interests, then the team's, are on their way when she resets her own side.
+    dialog.switch_scope('team');
+    dialog.switch_scope('personal');
+    dialog.ask_reset();
+    dialog.reset_state('personal').word = 'reset';
+    dialog.confirm_reset();
+    page.answer(page.sent('/relevance/reset')[0], { code: 1, scope: 'personal' });
+    assert.deepEqual(plain([headers().map(request => request.data.scope), interests().map(request => request.data.scope)]),
+        [['personal', 'team', 'personal'], ['personal', 'team', 'personal']]);
+
+    page.answer(headers()[0], profile_answer('personal', { presses: 21 }));
+    page.answer(interests()[0], interests_answer('personal', [interest('old')]));
+    assert.deepEqual([dialog.profile('personal').loaded, dialog.list(rules.INTERESTS, 'personal').loaded], [false, false]);
+    // The team's side wasn't reset, so its answers land.
+    page.answer(headers()[1], profile_answer('team'));
+    page.answer(interests()[1], interests_answer('team', [interest('t1')]));
+    assert.deepEqual(plain([dialog.profile('team').loaded, dialog.list(rules.INTERESTS, 'team').rows.map(row => row.id)]), [true, ['t1']]);
+
+    page.answer(headers()[2], profile_answer('personal', { learned: false, presses: 0 }));
+    page.answer(interests()[2], interests_answer('personal', [interest('new')]));
+    assert.deepEqual(plain([dialog.profile('personal').answer.presses, dialog.list(rules.INTERESTS, 'personal').rows.map(row => row.id)]), [0, ['new']]);
 });

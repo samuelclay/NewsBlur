@@ -29,8 +29,8 @@ NEWSBLUR.ReaderRelevance = function (options) {
     // reader_relevance.js: lists holds each list by what it lists and whose profile (relevance_learned.js list_key).
     // Presses still being made are kept in the store the reader's story rows share (press_store), and
     // contribution_states holds, per profile, each contribution changed in the dialog: what the server last confirmed
-    // it holds, and the latest request still waiting, which is what the row shows until it is answered. A request that
-    // fails puts the row back to what the server confirmed. notes are the lines a press or a change leaves under its
+    // it holds, the person's latest choice, which the row shows, and whether its one request is still out. A request
+    // that fails puts the row back to what the server confirmed. notes are the lines a press or a change leaves under its
     // row. profiles holds what the header knows of each profile, asked once a profile whichever tab is open, and
     // resets each profile's Reset, asked in place at the bottom.
     this.lists = {};
@@ -628,7 +628,7 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
     open_interest_editor: function (interest_id) {
         var row = this.interest_row(this.scope, interest_id);
         if (!row || this.interest_state().pending) return;
-        this.interest_state().editing[interest_id] = { label: row.label, description: row.description };
+        this.interest_state().editing[interest_id] = this.rules.new_editor_draft(row);
         this.render();
         var $input = $('.NB-relevance-interest-input[data-field="label"][data-interest="' + interest_id + '"]', this.$modal);
         if ($input.length) $input[0].focus({ preventScroll: true });
@@ -643,7 +643,18 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
         this.render();
     },
 
-    // reader_relevance.js: Save on an interest edited in place sends what changed; with nothing changed it closes.
+    // reader_relevance.js: whenever the list takes a profile's interests as they are now (an edit's answer, an
+    // interests_changed refusal, a page), each open editor's untouched fields follow them (relevance_learned.js
+    // editor_followed).
+    follow_interest_editors: function (scope) {
+        var state = this.interest_state(scope);
+        _.each(_.keys(state.editing), function (interest_id) {
+            state.editing[interest_id] = this.rules.editor_followed(state.editing[interest_id], this.interest_row(scope, interest_id));
+        }, this);
+    },
+
+    // reader_relevance.js: Save on an interest edited in place sends what the person changed from what it opened
+    // with; with nothing changed it closes.
     save_interest_editor: function (interest_id) {
         var draft = this.interest_state().editing[interest_id];
         var row = this.interest_row(this.scope, interest_id);
@@ -669,12 +680,14 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
         this.send_interest_edit(edit, scope);
     },
 
-    // reader_relevance.js: Save again or Try again after an edit wasn't made: an add or an edit in place sends what
-    // its field holds now, and any other edit is sent again as it was, each with the revision the list holds now.
+    // reader_relevance.js: Save again or Try again after an edit wasn't made: an add, or a label or description edited
+    // in place whose editor is still open, sends what its fields hold now, and any other edit (More or Less, a
+    // strength, Pause and the rest) is sent again as it was, each with the revision the list holds now.
     resend_interest: function (edit, scope) {
+        var in_place = edit.label !== undefined || edit.description !== undefined;
         if (edit.action == 'add') {
             this.add_interest(scope);
-        } else if (edit.action == 'edit' && this.interest_state(scope).editing[edit.interest_id] && scope == this.scope) {
+        } else if (in_place && this.interest_state(scope).editing[edit.interest_id] && scope == this.scope) {
             this.save_interest_editor(edit.interest_id);
         } else {
             this.send_interest_edit(edit, scope);
@@ -704,6 +717,7 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
             state.pending = null;
             if (this.lists[key].sequence !== sequence) return this.render();
             this.lists[key] = this.rules.interests_taken(this.lists[key], answer);
+            this.follow_interest_editors(scope);
             if (edit.action == 'add') {
                 state.add = this.rules.new_add_draft();
                 var added = this.rules.added_row(this.lists[key].rows, before, NEWSBLUR.Globals.user_id);
@@ -722,8 +736,12 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
             state.pending = null;
             var failed = this.rules.interest_refusal(response);
             if (this.lists[key].sequence === sequence) {
-                if (failed.takes) this.lists[key] = this.rules.interests_taken(this.lists[key], response);
-                else if (failed.reload) this.load_list(this.rules.INTERESTS, false, scope);
+                if (failed.takes) {
+                    this.lists[key] = this.rules.interests_taken(this.lists[key], response);
+                    this.follow_interest_editors(scope);
+                } else if (failed.reload) {
+                    this.load_list(this.rules.INTERESTS, false, scope);
+                }
             }
             this.clear_note(place);
             this.notes[place] = { kind: 'failed', text: failed.text, action: failed.action ? 'interest' : null, action_title: failed.action_title,
@@ -1241,6 +1259,7 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
         this.model[fetch](this.rules.page_params(list, scope, more, kind), _.bind(function (answer) {
             if (this.lists[key].sequence !== sequence) return;
             this.lists[key] = this.rules.page_loaded(this.lists[key], kind, answer);
+            if (kind == this.rules.INTERESTS) this.follow_interest_editors(scope);
             this.apply_states(scope);
             this.render();
         }, this), _.bind(function (response) {
@@ -1436,13 +1455,17 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
     },
 
     // reader_relevance.js: a page that arrives while presses or changes are still being made shows them as the
-    // dialog knows them.
+    // dialog knows them: a contribution with a request out shows the person's latest choice. One with nothing out
+    // shows what the page says the server holds, and its state is forgotten, since the page is newer.
     apply_states: function (scope) {
         _.each(this.press_store().entries, function (entry) {
             if (this.entry_place(entry).scope == scope) this.draw_press(entry);
         }, this);
-        _.each(this.contribution_states, function (state) {
-            if (state.scope == scope) this.draw_contribution(state);
+        _.each(_.keys(this.contribution_states), function (key) {
+            var state = this.contribution_states[key];
+            if (state.scope != scope) return;
+            if (state.waiting) this.draw_contribution(state);
+            else delete this.contribution_states[key];
         }, this);
     },
 
@@ -1488,45 +1511,58 @@ _.extend(NEWSBLUR.ReaderRelevance.prototype, NEWSBLUR.SettingsDialog, {
     },
 
     // reader_relevance.js: Remove (restore false) or Undo (restore true) on one of the person's own contributions.
-    // The row changes at once. Every answer that saves tells the dialog whether the server now leaves it out, and the
-    // profile's header is asked again for its counts after the change. The latest change decides what the row says:
-    // a refusal or a failure puts it back to what the server last confirmed, however many changes were made on the
-    // row meanwhile, and says why under it.
+    // The row shows the latest choice at once. One request per contribution is out at a time, so the server takes
+    // them in the order they were made: a choice made while one waits goes once its answer comes, and only when it
+    // differs from what the server then holds (send_contribution).
     change_contribution: function (row_key, restore, scope) {
         var row = this.contribution_row(scope, row_key);
         if (!row || row.excluded == !restore) return;
         var key = scope + ':' + row_key;
         if (!this.contribution_states[key]) {
-            this.contribution_states[key] = { scope: scope, row_key: row_key, confirmed: !!row.excluded, pending: null };
+            this.contribution_states[key] = { scope: scope, row_key: row_key, story_hash: row.story_hash, kind: row.kind,
+                confirmed: !!row.excluded, chosen: !!row.excluded, waiting: false };
         }
         var state = this.contribution_states[key];
-        var change = { row_key: row_key, restore: !!restore, scope: scope };
-        state.pending = change;
+        state.chosen = !restore;
         this.draw_contribution(state);
         this.clear_note(key);
+        if (!state.waiting) this.send_contribution(key, state);
         this.render();
-        this.model.remove_relevance_contribution(this.rules.remove_request(row, scope, restore), _.bind(function (answer) {
+    },
+
+    // reader_relevance.js: the one request out for a contribution, asking for the latest choice. Its answer says
+    // whether the server now leaves it out, the profile's header is asked again for its counts, and a choice made
+    // meanwhile that differs goes next. A refusal or a failure puts the row back to what the server holds, and says
+    // why under it while that choice is still the one the person wants. An answer that comes after a reset of the
+    // profile, which forgets the contribution's state, changes nothing.
+    send_contribution: function (key, state) {
+        var excluded = state.chosen;
+        var change = { row_key: state.row_key, restore: !excluded, scope: state.scope };
+        state.waiting = true;
+        this.model.remove_relevance_contribution(this.rules.remove_request(state, state.scope, !excluded), _.bind(function (answer) {
+            if (this.contribution_states[key] !== state) return;
+            state.waiting = false;
             state.confirmed = !!answer.excluded;
-            if (state.pending === change) {
-                state.pending = null;
-                this.set_status('saved');
-            }
-            this.draw_contribution(state);
             // reader_relevance.js: what the profile learned from changed, so its header is asked again.
-            this.load_profile(scope);
+            this.load_profile(state.scope);
+            if (state.chosen != state.confirmed) this.send_contribution(key, state);
+            else this.set_status('saved');
+            this.draw_contribution(state);
             this.render();
         }, this), _.bind(function (response) {
-            if (state.pending !== change) return;
-            state.pending = null;
+            if (this.contribution_states[key] !== state) return;
+            state.waiting = false;
+            var still_wanted = state.chosen == excluded;
+            state.chosen = state.confirmed;
             this.draw_contribution(state);
-            this.show_note(key, NEWSBLUR.relevance_press.failed_toast(response), { change: change });
+            if (still_wanted) this.show_note(key, NEWSBLUR.relevance_press.failed_toast(response), { change: change });
             this.render();
         }, this));
     },
 
     draw_contribution: function (state) {
         var row = this.contribution_row(state.scope, state.row_key);
-        if (row) row.excluded = state.pending ? !state.pending.restore : state.confirmed;
+        if (row) row.excluded = state.chosen;
     },
 
     // =========
