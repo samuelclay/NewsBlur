@@ -1079,7 +1079,8 @@ Core:
   - [x] T. Team relevance: the team's profile on the owner's account, mixed lists, who taught what, transfer
   - [x] I1 to I3. iOS: the order and groups, More and Less, Why and "What relevance has learned"
   - [ ] I4. iOS: the first run card, a new story placed in its group in an open list, and a look at all of it on a Mac
-  - [ ] A1 to A3. Android
+  - [x] A1 to A3. Android: the order and groups, More and Less, Why and "What relevance has learned", and the first run card
+  - [ ] A4. Android: a new story placed in its group in an open list
 - [ ] 10. Web Push and the other notification groundwork
 - [ ] 11. Team notification rules, the checkup grid, test notifications (web, iOS, Android)
 - [ ] 12. Slack, Microsoft Teams and webhook channels
