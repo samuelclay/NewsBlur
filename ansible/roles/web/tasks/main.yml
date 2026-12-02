@@ -50,6 +50,10 @@
   when: "'staging' in group_names"
   tags: env
 
+- import_tasks: staging_settings.yml
+  when: "'staging' in group_names"
+  tags: env
+
 - name: Copy app env
   copy:
     src: /srv/secrets-newsblur/settings/app_env.py

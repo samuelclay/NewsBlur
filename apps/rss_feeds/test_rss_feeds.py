@@ -5,6 +5,7 @@ import sys
 import zlib
 from unittest.mock import MagicMock, patch
 
+import feedparser
 import httpx
 import redis
 import requests
@@ -6285,6 +6286,54 @@ class Test_YouTubeQuota(TestCase):
         urls = [call.args[0] for call in mock_get.call_args_list]
         self.assertTrue(all("/channels?" not in url for url in urls), urls)
         self.assertIn("playlistId=UUabc123", urls[0])
+
+    @patch("utils.youtube_fetcher.requests.get")
+    def test_scheduled_video_first_appears_at_its_actual_start(self, mock_get):
+        """Storing the waiting room would freeze the story at its old upload date."""
+        from utils.story_functions import extract_story_date
+        from utils.youtube_fetcher import YoutubeFetcher
+
+        payload = json.decode(self.VIDEOS_JSON)
+        video = payload["items"][0]
+        video["snippet"]["publishedAt"] = "2024-10-11T05:35:40Z"
+        video["snippet"]["liveBroadcastContent"] = "upcoming"
+        mock_get.side_effect = self._route(
+            [("/playlistItems?", self.PLAYLIST_ITEMS_JSON), ("/videos?", json.encode(payload))]
+        )
+        waiting = feedparser.parse(YoutubeFetcher(self.feed).fetch())
+        self.assertEqual(waiting.version, "atom10")
+        self.assertEqual(waiting.entries, [])
+
+        video["snippet"]["liveBroadcastContent"] = "live"
+        basic_details = json.encode(payload)
+        video["liveStreamingDetails"] = {
+            "scheduledStartTime": "2024-11-16T10:45:00Z",
+            "actualStartTime": "2024-11-16T10:45:10Z",
+        }
+        mock_get.side_effect = self._route(
+            [
+                ("/playlistItems?", self.PLAYLIST_ITEMS_JSON),
+                ("liveStreamingDetails", json.encode(payload)),
+                ("/videos?", basic_details),
+            ]
+        )
+        (started,) = feedparser.parse(YoutubeFetcher(self.feed).fetch()).entries
+        self.assertEqual(extract_story_date(started), datetime.datetime(2024, 11, 16, 10, 45, 10))
+
+    @patch("utils.youtube_fetcher.requests.get")
+    def test_released_upload_with_an_unused_broadcast_schedule_stays_visible(self, mock_get):
+        from utils.youtube_fetcher import YoutubeFetcher
+
+        payload = json.decode(self.VIDEOS_JSON)
+        video = payload["items"][0]
+        video["snippet"]["liveBroadcastContent"] = "none"
+        video["liveStreamingDetails"] = {"scheduledStartTime": "2026-06-15T12:00:00Z"}
+        mock_get.side_effect = self._route(
+            [("/playlistItems?", self.PLAYLIST_ITEMS_JSON), ("/videos?", json.encode(payload))]
+        )
+
+        (uploaded,) = feedparser.parse(YoutubeFetcher(self.feed).fetch()).entries
+        self.assertEqual(uploaded.published_parsed[:6], (2026, 6, 10, 17, 0, 22))
 
     @patch("utils.youtube_fetcher.requests.get")
     def test_video_metadata_strips_xml_control_characters(self, mock_get):

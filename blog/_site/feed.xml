@@ -10,7 +10,7 @@
   <link href="/feed-page-2.xml" rel="next" type="application/atom+xml" />
   
 
-  <updated>2026-12-01T01:18:02-05:00</updated>
+  <updated>2026-12-02T10:55:01-05:00</updated>
   <id>https://blog.newsblur.com/feed.xml</id>
   <title type="html">The NewsBlur Blog</title>
   
@@ -20,6 +20,80 @@ A new sound of an old instrument.
   
   
 
+  
+  <entry>
+    <title type="html">Reorganize your sites with AI</title>
+    <link href="https://blog.newsblur.com/2026/12/03/reorganize-your-sites-with-ai/" rel="alternate" type="text/html" title="Reorganize your sites with AI" />
+    <published>2026-12-03T12:00:00-05:00</published>
+    <updated>2026-12-03T12:00:00-05:00</updated>
+    <id>https://blog.newsblur.com/2026/12/03/reorganize-your-sites-with-ai</id>
+    <content type="html" xml:base="https://blog.newsblur.com/2026/12/03/reorganize-your-sites-with-ai/">
+      <![CDATA[<p>Folders make sense on the day you make them. A few years later, sites have ended up in folders you no longer think in, one folder holds two hundred sites, and plenty of what you follow stopped publishing long ago. I follow about 700 sites in a few dozen folders, and sorting that out by hand is a weekend I never get around to.</p>
+
+<p>So Organize Sites has a new tab, <strong>Reorganize with AI</strong>. An AI model looks at your sites and folders and proposes a better arrangement, along with a few new sites that fit your folders. You go through the proposal, turn down whatever you disagree with, and apply the rest. Nothing changes until you press Apply.</p>
+
+<p><img src="/assets/reorganize-review.png" alt="The review screen of Reorganize with AI, showing the Art folder. Four sites arrive from other folders, five new sites are suggested, and APOD leaves for Science. Beside the list are the counts of approved and rejected changes, the switches for dead sites and suggested sites, and the folders as they will be after applying" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<h3 id="asking-for-a-proposal">Asking for a proposal</h3>
+
+<p>Open <strong>Organize Sites</strong> and it starts on Reorganize with AI. Lock the folders you want left alone, pick how much it’s allowed to change, and press <strong>Propose changes</strong>. If there’s something it should know, like which folders you think of as one subject, write it in the box.</p>
+
+<p><img src="/assets/reorganize-setup.png" alt="The setup screen. On the left, every folder with its site count and a lock, with People locked. On the right, the choice of Tidy, Reorganize or Start fresh, a slider that splits folders over 60 sites and notes that Newsletters has 242, checkboxes for dead sites and suggested sites, a box for instructions, and the Propose changes button" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p>The model gets each site’s name, hostname, tagline, tags and a few recent headlines, along with your folder names. A locked folder’s name is never sent, and neither is any site that’s only in locked folders. A proposal for 700 sites takes about a minute and a half, and less for fewer.</p>
+
+<h3 id="reviewing-it">Reviewing it</h3>
+
+<p>There are three ways to go through it. <strong>By folder</strong> goes folder by folder, showing what leaves and what arrives. <strong>All moves</strong> lists every move once. <strong>Final preview</strong> shows your whole folder list the way it will look after you apply.</p>
+
+<p><img src="/assets/reorganize-final-preview.png" alt="Final preview, showing the Code folder as it will be after applying. Most sites are marked with the folder they come from, like People, Tech or Top level, one is marked Suggested, and one suggestion has its X pressed and reads Skipped" style="width: 70%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p>If a site belongs somewhere other than where the AI put it, click the folder on its row in By folder and pick another one. The list holds every folder you’ll have after the reorganization, including the new ones.</p>
+
+<p><img src="/assets/reorganize-choose-folder.png" alt="The folder list open on Julia Evans, who is leaving the People folder. Code is checked and marked Proposed, People is marked Keep it here, and the other folders are listed in order with their icons" style="width: 70%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p><strong>Dead sites.</strong> Sites that are failing to fetch and haven’t had a story in six months start out set to unsubscribe, and sites with no new stories in two years start out muted. Each group has a switch for Keep, Mute or Unsubscribe, and you can still change any single site.</p>
+
+<p><strong>Suggested sites.</strong> The proposal also suggests a few sites you don’t follow yet for each folder, from NewsBlur’s Discover index, each with the reason it was picked. The Suggested sites switch shows none, a few, some or many of them without running the proposal again.</p>
+
+<p><strong>Folder icons.</strong> The proposal also suggests an icon and a color, from the icon picker’s own, for folders that don’t have one. Each is marked as new so you can turn it down, and a folder that already has an icon keeps it.</p>
+
+<h3 id="asking-for-a-change">Asking for a change</h3>
+
+<p>When a proposal is mostly right but not quite, you don’t have to fix it row by row. Say what you want changed in <strong>Ask AI to revise</strong> and press <strong>Revise proposal</strong>. It makes just that change in about ten seconds and leaves the rest of the proposal and your decisions alone. To start over entirely, go back to Set up and propose again.</p>
+
+<p><img src="/assets/reorganize-revise.png" alt="The bottom of the review sidebar. Folders after lists each folder with how many sites it gains and loses, and under it the Ask AI to revise box reads Give the Apple blogs a folder of their own, above the Revise proposal and Apply 633 changes buttons" style="width: 30%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<h3 id="applying-and-undoing">Applying, and undoing</h3>
+
+<p>Press <strong>Apply</strong> and your folders change all at once, in every app. A folder that’s renamed or moved keeps its icon, saved searches and other settings, and you get an email with a backup of your subscriptions from before the change.</p>
+
+<p>If you change your mind, <strong>Undo</strong> puts your folders back for 30 days, until you apply another proposal. It brings back muted sites and drops the suggested sites you were subscribed to, but it can’t resubscribe you to the sites you unsubscribed from. The backup email still lists those.</p>
+
+<h3 id="where-to-find-it">Where to find it</h3>
+
+<p>Organize Sites is in the manage menu under the gear at the bottom of the sidebar, and in the Manage NewsBlur box on the dashboard. It now opens on Reorganize with AI, and the organizer you know is right beside it under <strong>Manually Organize</strong>.</p>
+
+<p><img src="/assets/reorganize-manage-menu.png" alt="The top of the Manage NewsBlur menu, with Organize Sites under Mute Sites" style="width: 40%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<h3 id="availability">Availability</h3>
+
+<p>Anyone can ask for one proposal a month and review it. Applying a proposal takes <a href="https://newsblur.com/?next=premium">Premium Archive or Premium Pro</a>.</p>
+
+<p>Reorganize with AI is live on the web now. If it files a site somewhere that makes no sense, tell me which site and which folder on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
+]]>
+    </content>
+    
+    
+    
+    <category term="web" />
+    
+    
+    <summary type="html">
+      <![CDATA[Folders make sense on the day you make them. A few years later, sites have ended up in folders you no longer think in, one folder holds two hundred sites, and plenty of what you follow stopped publishing long ago. I follow about 700 sites in a few dozen folders,...]]>
+    </summary>
+    
+  </entry>
   
   <entry>
     <title type="html">Describe what you want to read, and NewsBlur finds the feeds</title>
@@ -2010,101 +2084,6 @@ A new sound of an old instrument.
     
     <summary type="html">
       <![CDATA[When you share a story on NewsBlur, sometimes the whole article isn’t the point. You want to call out a specific paragraph, a key finding, a sentence that made you think. Until now, you’d have to manually copy-paste text into the comment box and add your own formatting. Now you...]]>
-    </summary>
-    
-  </entry>
-  
-  <entry>
-    <title type="html">Natural language text and image classifiers: Train your feeds with plain English</title>
-    <link href="https://blog.newsblur.com/2026/04/02/natural-language-text-and-image-classifiers/" rel="alternate" type="text/html" title="Natural language text and image classifiers: Train your feeds with plain English" />
-    <published>2026-04-02T00:00:00-04:00</published>
-    <updated>2026-04-02T00:00:00-04:00</updated>
-    <id>https://blog.newsblur.com/2026/04/02/natural-language-text-and-image-classifiers</id>
-    <content type="html" xml:base="https://blog.newsblur.com/2026/04/02/natural-language-text-and-image-classifiers/">
-      <![CDATA[<p>The Intelligence Trainer has always worked with exact matches. You type a keyword, a tag, an author name, and NewsBlur filters on that literal string. Regex mode added flexibility, but you still need to know exactly what to type. If you want to hide clickbait, you’d have to enumerate every clickbait pattern you can think of. If you want to focus on stories about local government accountability, good luck expressing that as a regex.</p>
-
-<p>Natural language classifiers let you describe what you want in plain English. Instead of matching keywords, NewsBlur sends your description and each story to an AI model that understands what you mean. Write “stories about practical cooking techniques, not restaurant reviews” and it just works. Write “product launch announcements” and it finds them regardless of how each site phrases it. And with image classifiers, you can filter on what’s actually shown in a story’s photos, not just what’s written in the text.</p>
-
-<h3 id="text-classifiers">Text classifiers</h3>
-
-<p>Open the Intelligence Trainer on any feed and you’ll see a new section: <strong>Natural Language Text Classifier</strong>. Type a description of what you want to focus on or hide, and press Enter. Not sure if your prompt will catch the right stories? Click <strong>Test on this story</strong> to see how the classifier would score it before you save, so you can refine your wording.</p>
-
-<p><img src="/assets/nl-text-classifier-input.png" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p>Your prompt is saved as a classifier pill, just like title and author classifiers. Toggle it between focus (green) and hidden (red) to control whether matching stories are promoted or suppressed. You can add multiple prompts per feed, and each one works independently.</p>
-
-<p>When you save a new prompt, NewsBlur immediately classifies your recent stories against it. Within a few seconds, you’ll see stories re-sort as the classifications come in. From then on, every new story is classified as it arrives.</p>
-
-<p>The classifier sends each story’s title and content to the AI model along with your description. The model decides whether the story matches, doesn’t match, or is clearly the opposite of what you described. That three-way classification means a “focus” prompt can also actively hide stories that are the antithesis of your interest.</p>
-
-<p>When a text classifier matches, you’ll see a colored pill in the story header showing which prompt matched.</p>
-
-<p><img src="/assets/nl-classifier-story-pills-text.png" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<h3 id="image-classifiers">Image classifiers</h3>
-
-<p>Image classifiers work the same way, but they look at the photos in each story instead of the text. Describe what you want to see (or hide) visually, and the AI model examines each image to decide if it matches.</p>
-
-<p><img src="/assets/nl-image-classifier-input.png" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p>Some examples:</p>
-
-<ul>
-  <li><strong>“Charts and data visualizations”</strong> — Focus on stories with graphs, tables, or infographics</li>
-  <li><strong>“Screenshots of user interfaces”</strong> — Find product announcements that include actual UI screenshots</li>
-  <li><strong>“Nature and landscape photography”</strong> — Surface photography posts in mixed-content feeds</li>
-  <li><strong>“Memes”</strong> — Hide (or focus on) image macros and memes</li>
-</ul>
-
-<p>The image classifier is strict about what counts as a match. It only triggers when the subject is literally visible as the main focus of the image, not when something is vaguely related or appears in a logo or watermark. “Food photos” matches a photo of a plate of pasta, not a restaurant storefront.</p>
-
-<p>Image classifier matches also show as pills in the story header, just like text classifiers.</p>
-
-<p><img src="/assets/nl-classifier-story-pills-image.png" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<h3 id="combining-with-classifier-notifications">Combining with classifier notifications</h3>
-
-<p>Natural language classifiers become even more powerful when paired with <a href="/2026/03/27/super-dislikes-and-classifier-notifications/">per-classifier notifications</a>. Set up a text classifier like “breaking news about AI regulation” on a high-volume news feed, then attach a notification to that classifier pill. You’ll get a push notification or email only when a story matches your natural language description, not every time the feed publishes.</p>
-
-<p>This turns NewsBlur into a semantic alert system. Instead of monitoring keywords, you’re monitoring concepts. A classifier for “security vulnerabilities in open source libraries” will catch stories whether they say “CVE,” “zero-day,” “supply chain attack,” or any other phrasing. Add a notification and you have a monitoring pipeline that understands what you care about.</p>
-
-<h3 id="scoping">Scoping</h3>
-
-<p>Like all classifiers in NewsBlur, natural language classifiers support three scope levels:</p>
-
-<ul>
-  <li><strong>Per site</strong> — Applies only to the feed you’re training (default)</li>
-  <li><strong>Per folder</strong> — Applies to every feed in the folder</li>
-  <li><strong>Global</strong> — Applies to every feed you subscribe to</li>
-</ul>
-
-<p>A global text classifier like “sponsored content” can hide promotional stories across your entire feed list with a single prompt.</p>
-
-<h3 id="usage-based-billing">Usage-based billing</h3>
-
-<p>Natural language classifiers use AI models to evaluate every story, which means there’s a real cost per classification. Rather than bundling this into a fixed subscription tier, NewsBlur uses usage-based billing so you only pay for what you use.</p>
-
-<p>Text classifications cost roughly a tenth of a cent per story. Image classifications cost more because they process image data, roughly half a cent per story. The actual cost depends on story length and image count, but for a typical feed publishing 30 stories a month with one text classifier, you’d pay about 5 cents a month.</p>
-
-<p>You can set a monthly spending limit to cap your costs. If you hit the limit, classification pauses until the next billing cycle. Your existing cached results still show, but new stories won’t be classified until the limit resets.</p>
-
-<p><img src="/assets/nl-classifier-billing.png" style="width: 60%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<h3 id="availability">Availability</h3>
-
-<p>Natural language text and image classifiers are available now on the web for Premium subscribers with usage-based billing enabled. Enable it from <strong>Manage &gt; Account</strong> to get started.</p>
-
-<p>If you have feedback or ideas for improvements, please share them on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
-]]>
-    </content>
-    
-    
-    
-    <category term="web" />
-    
-    
-    <summary type="html">
-      <![CDATA[The Intelligence Trainer has always worked with exact matches. You type a keyword, a tag, an author name, and NewsBlur filters on that literal string. Regex mode added flexibility, but you still need to know exactly what to type. If you want to hide clickbait, you’d have to enumerate every...]]>
     </summary>
     
   </entry>

@@ -100,14 +100,21 @@ class OPMLExporter(Importer):
         return feed_attrs
 
     def fetch_feeds(self):
-        subs = UserSubscription.objects.filter(user=self.user)
-        self.feeds = []
-        for sub in subs:
-            try:
-                self.feeds.append((sub.feed_id, sub.canonical()))
-            except Feed.DoesNotExist:
-                continue
-        self.feeds = dict(self.feeds)
+        # Only what an outline holds (make_feed_row), read with every subscription's feed in one
+        # query. UserSubscription.canonical() in apps/reader/models.py loads each feed and its
+        # favicon one at a time, which took seconds for an account with hundreds of sites, and the
+        # backup email of a bulk change waits on this export (Profile.send_opml_export_email in
+        # apps/profile/models.py).
+        subs = UserSubscription.objects.filter(user=self.user).select_related("feed")
+        self.feeds = {
+            sub.feed_id: {
+                "id": sub.feed_id,
+                "feed_title": sub.user_title or sub.feed.feed_title,
+                "feed_link": sub.feed.feed_link,
+                "feed_address": sub.feed.feed_address,
+            }
+            for sub in subs
+        }
 
     @property
     def feed_count(self):

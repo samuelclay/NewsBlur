@@ -484,6 +484,7 @@ INSTALLED_APPS = (
     "apps.ask_ai",
     "apps.listen",
     "apps.webfeed",
+    "apps.reorganize",
     "apps.archive_extension",
     "apps.mcp",
     "apps.archive_assistant",
@@ -594,6 +595,11 @@ CELERY_TASK_QUEUES = {
 }
 CELERY_TASK_DEFAULT_QUEUE = "work_queue"
 
+# settings.py: the queue apps/reorganize/tasks.py sends reorganization runs to. Staging runs no Celery worker
+# of its own and shares production's broker, so its deploy (ansible/roles/web/tasks/staging_services.yml) sets
+# this to a queue only staging's task-staging worker reads; production workers don't have unmerged tasks.
+REORGANIZE_QUEUE = "work_queue"
+
 # settings.py: the queue apps/describe/views.py sends Describe searches to. Staging runs no Celery worker of
 # its own and shares production's broker, so its deploy (ansible/roles/web/tasks/staging_services.yml) sets
 # this to a queue only staging's task-staging worker reads; production workers don't have unmerged tasks.
@@ -632,6 +638,7 @@ CELERY_IMPORTS = (
     "apps.search.tasks",
     "apps.statistics.tasks",
     "apps.ask_ai.tasks",
+    "apps.reorganize.tasks",
     "apps.describe.tasks",
     "apps.archive_extension.tasks",
     "apps.archive_assistant.tasks",

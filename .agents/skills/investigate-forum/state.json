@@ -115,19 +115,25 @@
     "13799": {
       "title": "Subscription renewal through Apple not recognized",
       "url": "https://forum.newsblur.com/t/subscription-renewal-through-apple-not-recognized/13799",
-      "status": "merged",
+      "status": "done",
       "tier": 2,
-      "handled_at": "2026-09-28T15:00:00.439Z",
-      "last_posted_at": "2026-09-27T22:16:17.643Z",
+      "handled_at": "2026-12-01T18:34:49.935Z",
+      "last_posted_at": "2026-12-01T18:36:43.064Z",
       "pr": null,
       "branch": "main",
       "worktree": null,
-      "merge_commit": "c5e7c6887d50b71c181a8ae7523cede08906e6e0",
-      "deploy": "Production deployed with make deploy + make celery, then scoped task restart to pull the dependency image. All 14 app servers succeeded; all 17 task containers healthy; all 6 Django backends UP. Staging also deployed.",
-      "note": "Post 3: aaronem was Free despite an active Apple Premium subscription. Verified production entitlement with Apple Server API and signed transaction verification, restored Premium through 2027-08-09 13:52:29 UTC, and recorded the actual renewal exactly once. Prior notification endpoint only emailed admins. Added verified V2 renewal handling, exact expiration, replay protection, conservative ownership matching, and official library dependencies. Full Django suite: 1,218 passed locally and in GitHub. Android CI and iOS package/app-hosted tests passed; optional nonblocking iOS UI smoke run remains in progress (run 36436506902). Staging accepts a real signed Apple TEST payload; renewal replay preserves one payment. Sam approved production deployment. Production Version 2 saved and persisted after reload. Apple production TEST e31f261a-4bcd-45dc-b0c0-870f4c419b06 reported SUCCESS and matched the new handler log on happ-web-01 at 2026-09-28 14:56:31 UTC. Invalid signature returned HTTP 400. Post-deploy account read confirmed Premium and exactly one renewal. Sandbox URL is staging.newsblur.com with V2; automatic sandbox delivery to staging was not confirmed in logs, while automatic production delivery was verified end to end. AGENTS.md forum workflow updated. New Apple key securely stored and pushed to private secrets repository; temporary credential copies removed. Reply drafted, not posted.",
-      "reply": "Sorry about this. Apple had your renewal, but NewsBlur missed it. I've restored your Premium account through August 9, 2027. I also fixed our Apple renewal notification processing so future renewals can update your account directly. Your Premium access should be back on all your devices now.",
+      "merge_commit": "9ab5110b96092717bbff94947f4eef788ebebed6",
+      "deploy": "Post 6 account repair verified in production. General restore fix deployed to production with make deploy. All 14 hosts succeeded and all six Django backends were UP on 9ab5110b96. The deployed server verified the signed Apple renewal and exactly one current payment. Django CI passed 2,068 tests.",
+      "note": "Post 6: Apple verified an active renewal through December 1, 2027. NewsBlur recorded an old restored receipt before skipping the current transaction as a recent duplicate. With approval, reconciled the December 1 row and applied the signed renewal. Independent production read confirmed Premium, the exact Apple expiration and one renewal payment.",
+      "reply": "Apple confirmed your December 1 renewal. NewsBlur picked up an older receipt first and treated the renewal as a duplicate. I’ve restored your Premium through December 1, 2027 and linked the subscription to your account for future renewals. If the app still shows Free, quit and reopen it.",
       "question": null,
-      "deployed_at": "2026-09-28T15:00:00.443Z"
+      "deployed_at": "2026-12-01T18:50:09.877Z",
+      "previous_resolution": {
+        "note": "Post 3: aaronem was Free despite an active Apple Premium subscription. Verified production entitlement with Apple Server API and signed transaction verification, restored Premium through 2027-08-09 13:52:29 UTC, and recorded the actual renewal exactly once. Prior notification endpoint only emailed admins. Added verified V2 renewal handling, exact expiration, replay protection, conservative ownership matching, and official library dependencies. Full Django suite: 1,218 passed locally and in GitHub. Android CI and iOS package/app-hosted tests passed; optional nonblocking iOS UI smoke run remains in progress (run 36436506902). Staging accepts a real signed Apple TEST payload; renewal replay preserves one payment. Sam approved production deployment. Production Version 2 saved and persisted after reload. Apple production TEST e31f261a-4bcd-45dc-b0c0-870f4c419b06 reported SUCCESS and matched the new handler log on happ-web-01 at 2026-09-28 14:56:31 UTC. Invalid signature returned HTTP 400. Post-deploy account read confirmed Premium and exactly one renewal. Sandbox URL is staging.newsblur.com with V2; automatic sandbox delivery to staging was not confirmed in logs, while automatic production delivery was verified end to end. AGENTS.md forum workflow updated. New Apple key securely stored and pushed to private secrets repository; temporary credential copies removed. Reply drafted, not posted.",
+        "deploy": "Production deployed with make deploy + make celery, then scoped task restart to pull the dependency image. All 14 app servers succeeded; all 17 task containers healthy; all 6 Django backends UP. Staging also deployed.",
+        "deployed_at": "2026-09-28T15:00:00.443Z",
+        "merge_commit": "c5e7c6887d50b71c181a8ae7523cede08906e6e0"
+      }
     },
     "13848": {
       "title": "Android app not correctly wrapping titles",
@@ -520,14 +526,14 @@
       "title": "Turn down the brightness on the new dark mode for web",
       "url": "https://forum.newsblur.com/t/turn-down-the-brightness-on-the-new-dark-mode-for-web/13976",
       "status": "merged",
-      "tier": 2,
-      "handled_at": "2026-11-26T04:40:46Z",
-      "last_posted_at": "2026-11-25T22:41:28.667Z",
+      "tier": 1,
+      "handled_at": "2026-12-01T17:45:00Z",
+      "last_posted_at": "2026-12-01T16:54:12.457Z",
       "pr": "https://github.com/samuelclay/NewsBlur/pull/2234",
       "branch": "web-gray-warm-themes",
       "worktree": ".worktree/web-gray-warm-themes",
-      "note": "PK1 found the Nov 24 slate dark theme too bright; Sam promised a gray option and a sepia theme in the thread. #2234 adds Gray (the new dark structure in neutral grays, softer text) and Warm (sepia) to the web, an iOS style picker (Auto plus four circles), Auto remembering a light and a dark theme, and a redesigned Preferences dialog. Merged ecc1254163 after two review rounds, plus one follow-up fix on main (adefc3223e). Web deployed with make deploy_static on 2026-11-26 (all 14 app hosts ok, new bundles verified live). The blog post is on main and goes out with the #2235 session's deploy (make blog). Reply is ready to post: Gray is live.",
-      "reply": "Gray is live on the web now. It's the new dark mode with the blue taken out, in neutral grays a little lighter than the old dark mode, and the text is a soft gray instead of bright white. Warm, the sepia theme from the apps, is in too.\n\nThe theme row in the manage menu (the gear at the bottom left) is now Auto followed by four circles: Light, Warm, Gray and Dark. Auto remembers which dark theme you picked, so choose Gray once and Auto will use Gray whenever your system goes dark. Let me know if the contrast still feels off and I'll tune it.",
+      "note": "PK1 found the Nov 24 slate dark theme too bright; Sam promised a gray option and a sepia theme in the thread. #2234 adds Gray (the new dark structure in neutral grays, softer text) and Warm (sepia) to the web, an iOS style picker (Auto plus four circles), Auto remembering a light and a dark theme, and a redesigned Preferences dialog. Merged ecc1254163 after two review rounds, plus one follow-up fix on main (adefc3223e). Web deployed with make deploy_static on 2026-11-26 (all 14 app hosts ok, new bundles verified live). The blog post is on main and goes out with the #2235 session's deploy (make blog). Reply is ready to post: Gray is live. FOLLOW-UP 2026-12-01: Guybrush and ck42de reported Gray looking like Dark and Warm like Light; Sam could not get Auto to stick. Cause: merging main into describe-feeds dropped the closing brace of the last Describe rule in css/reader/darkmode.css, so the minified production bundle nested every stylesheet after it (mobile, jQuery UI, graymode, sepiamode) under that rule. Not reproducible in dev, where files load one by one. Fixed in b4b578f002 on main with a brace-balance test for every bundle, deployed with make deploy_static on 2026-12-01 (all 14 app hosts ok, live bundle checked). Reply below is ready to post.",
+      "reply": "Fixed and deployed. Give the page a refresh and Gray and Warm are back, and Auto picks them up again.\n\nA merge on my end dropped a single closing brace from the dark theme's stylesheet. All of the stylesheets get squashed into one file on the live site, so that one open rule swallowed everything that came after it, which happened to be the Gray and Warm themes. Your theme picks were being saved the whole time, they just had no colors to show. I added a test so a lost brace can't ship again.",
       "question": null
     },
     "13927": {
@@ -556,6 +562,20 @@
       "worktree": ".worktree/forum-13982-hide-text",
       "note": "Sam asked for it as a Premium Archive trainer filter on web, iOS and Android. Server strips matching text from story bodies and the Text view; Show hidden text reveals it. Reply assumes deploy (make deploy_static + make celery); the app trainer sections ship with the next iOS and Android releases.",
       "reply": "This is now built in for Premium Archive. Open the trainer on one of those stories and there's a new Hide Text section right under Story Text. Type the text you want gone and use * for the parts that change, like `The post * appeared first on *` or `A lil somethin somethin:`. It shows you what it will remove from that story before you save, and you can apply it to one site, a folder, or all your sites. The story still shows up, just without that text, and a \"Show hidden text\" link at the top of the story brings it back. Premium Pro accounts can also use regex.",
+      "question": null
+    },
+    "13995": {
+      "title": "Text is invisible in cutom css and javascript fields",
+      "url": "https://forum.newsblur.com/t/text-is-invisible-in-cutom-css-and-javascript-fields/13995",
+      "status": "reply-drafted",
+      "tier": 1,
+      "handled_at": "2026-12-01T18:31:48Z",
+      "last_posted_at": "2026-12-01T18:09:31.794Z",
+      "pr": null,
+      "branch": null,
+      "worktree": null,
+      "note": "Not reproducible, no code change. leonick is on Gray with about 80 lines of custom CSS and no custom JS (read from prod). The Custom CSS field reads #d6d6d6 on #2b2b2b in Chromium and Firefox under: local CSS, today's prod bundle, this morning's unclosed Describe bundle (Gray falls back to Dark, text still visible), every CSS commit on main since Gray shipped Nov 25, and with leonick's own stylesheet applied. The screenshot's colors (#2f2f2f dialog, #272727 field, no field border) match no NewsBlur palette and it lacks the Credits tab prod serves, so it points at a stale page or an extension or userstyle recoloring the page. Reply asks for a hard refresh, a private window and the browser.",
+      "reply": "I can't reproduce this one. I loaded your exact custom CSS into the Gray theme in both Chrome and Firefox and the text in those two fields shows up light gray on dark, and nothing in your stylesheet touches them. Your screenshot is also missing the Credits tab that sits between Payments and Emails now, so that page was running an older copy of the site. Can you do a hard refresh (Ctrl+Shift+R) and look again? If the text is still invisible, try a private window with extensions off, since the colors in your screenshot don't match the Gray theme and something like Dark Reader or a userstyle would explain that. If it still happens there, let me know which browser and OS you're on.",
       "question": null
     }
   }

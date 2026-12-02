@@ -1,0 +1,396 @@
+"""The endpoints the web Organize sites dialog calls to make, review, revise, apply and undo a
+reorganization of the user's sites and folders, and the one the growth prompt that invites readers
+into it reports to (prompt_event).
+
+Every response is JSON. Success is {"code": 1, ...}. A refusal is {"code": -1, "reason": a machine
+code}, which the dialog turns into a sentence in the reader's language, so no response carries
+English text. Proposals go out as summary(), which leaves out the model's raw answer and the undo
+snapshot. An id that names no proposal of the signed-in user's, or no proposal at all, is refused
+with apply.NOT_FOUND.
+"""
+
+import datetime
+
+from bson import ObjectId
+from django.views.decorators.http import require_http_methods
+from kombu.exceptions import OperationalError
+from pymongo import ReadPreference
+
+from apps.reader.models import UserSubscriptionFolders
+from apps.reorganize import apply, decisions, rollout, sites, tasks, usage
+from apps.reorganize.models import (
+    APPLIED,
+    APPLYING,
+    DEFAULT_SITE_AMOUNT,
+    FAILED,
+    PROMPT_EVENTS,
+    READY,
+    REPLACED,
+    SITE_AMOUNTS,
+    UNDONE,
+    MReorganizeLocks,
+    MReorganizePromptDay,
+    MReorganizeProposal,
+)
+from apps.reorganize.plan import FolderTree, is_feed_id
+from apps.rss_feeds.models import FeedData
+from utils import json_functions as json
+from utils import log as logging
+from utils.languages import normalize_language
+from utils.user_functions import ajax_login_required
+from utils.view_functions import is_true
+
+INVALID_LOCKS = "invalid_locks"  # a lock path is not a list of folder names
+INVALID_DECISIONS = "invalid_decisions"  # the decisions are not a JSON object
+INVALID_EVENT = "invalid_event"  # a growth prompt event that is not one of PROMPT_EVENTS
+
+# Statuses whose summary carries the proposal and the decisions made on it.
+REVIEWED_STATUSES = (READY, REPLACED, APPLYING, APPLIED, UNDONE)
+APPLIED_STATUSES = (APPLYING, APPLIED, UNDONE)
+
+
+@ajax_login_required
+@require_http_methods(["GET"])
+@json.json_view
+def status(request):
+    """Everything the dialog needs to open: the limits, the locks, and the current proposal."""
+    user = request.user
+    # Read first, since usage.limits() fails a run left working too long and current() should show it so.
+    limits = _limits(user)
+    current = MReorganizeProposal.current(user.pk)
+    return {
+        "code": 1,
+        "limits": limits,
+        "locks": MReorganizeLocks.for_user(user.pk),
+        "proposal": summary(user, current) if current else None,
+    }
+
+
+@ajax_login_required
+@require_http_methods(["POST"])
+@json.json_view
+def save_locks(request):
+    """Replace the user's locks with `keep` and `skip`, each a JSON list of folder paths.
+
+    A path that names no folder the user has is dropped. Anything else that is not a list of
+    folder names refuses the whole request.
+    """
+    user = request.user
+    keep = _lock_paths(request.POST.get("keep"))
+    skip = _lock_paths(request.POST.get("skip"))
+    if keep is None or skip is None:
+        return {"code": -1, "reason": INVALID_LOCKS}
+
+    paths = list(FolderTree.from_list(_stored_folders(user)).folder_keys().values())
+    MReorganizeLocks.save_locks(
+        user.pk,
+        keep=[path for path in keep if path in paths],
+        skip=[path for path in skip if path in paths],
+    )
+    locks = MReorganizeLocks.for_user(user.pk)
+    logging.user(
+        request,
+        "~FBReorganize: locked ~SB%s~SN kept and ~SB%s~SN skipped folders"
+        % (len(locks["keep"]), len(locks["skip"])),
+    )
+    return {"code": 1, "locks": locks}
+
+
+@ajax_login_required
+@require_http_methods(["POST"])
+@json.json_view
+def propose(request):
+    """Start a proposal at `level`, finding dead sites when `find_dead`, suggesting new sites when
+    `find_sites`, `site_amount` of them a folder, splitting folders that would hold more than
+    `max_folder_sites` sites (0 for no limit), with the user's `instructions`."""
+    user = request.user
+    try:
+        started = tasks.start_proposal(
+            user,
+            request.POST.get("level"),
+            is_true(request.POST.get("find_dead")),
+            request.POST.get("instructions", ""),
+            _interface_language(request),
+            find_sites=is_true(request.POST.get("find_sites")),
+            site_amount=request.POST.get("site_amount"),
+            max_folder_sites=request.POST.get("max_folder_sites"),
+        )
+    except OperationalError:
+        return {"code": -1, "reason": tasks.RUN_FAILED, "limits": _limits(user)}
+    return _started_response(user, started)
+
+
+@ajax_login_required
+@require_http_methods(["POST"])
+@json.json_view
+def save_decisions(request):
+    """Merge `decisions`, a JSON object of only what changed, into a ready proposal's decisions, and
+    save `site_amount`, the reader's level of suggested sites, when it is sent. A request with only
+    the level may leave `decisions` out. The reader's choices about suggested sites are kept for
+    every one, offered at that level or not, so one turned down stays turned down when the level
+    drops and comes back up."""
+    proposal_doc = _users_proposal(request)
+    if proposal_doc is None:
+        return {"code": -1, "reason": apply.NOT_FOUND}
+    site_amount = request.POST.get("site_amount")
+    if site_amount is not None and site_amount not in SITE_AMOUNTS:
+        return {"code": -1, "reason": tasks.UNKNOWN_SITE_AMOUNT}
+    raw = request.POST.get("decisions")
+    try:
+        changes = {} if site_amount is not None and not raw else json.decode(raw or "")
+    except ValueError:
+        changes = None
+    if not isinstance(changes, dict):
+        return {"code": -1, "reason": INVALID_DECISIONS}
+    refusal = tasks.ready_refusal(proposal_doc)
+    if refusal:
+        return {"code": -1, "reason": refusal}
+
+    before = decisions.merge_decisions(proposal_doc.decisions, {}, proposal_doc.proposal)
+    after = decisions.merge_decisions(proposal_doc.decisions, changes, proposal_doc.proposal)
+    if not MReorganizeProposal.change_decisions(proposal_doc.id, before, after, site_amount):
+        proposal_doc.reload()
+        return {"code": -1, "reason": tasks.ready_refusal(proposal_doc) or apply.NOT_READY}
+    proposal_doc.reload()
+    return {"code": 1, "decisions": _decisions(proposal_doc)}
+
+
+@ajax_login_required
+@require_http_methods(["POST"])
+@json.json_view
+def revise(request):
+    """Start a revision of a ready proposal as `request`, the user's own words, asks."""
+    user = request.user
+    proposal_doc = _users_proposal(request)
+    if proposal_doc is None:
+        return {"code": -1, "reason": apply.NOT_FOUND}
+    try:
+        started = tasks.start_revision(user, proposal_doc, request.POST.get("request", ""))
+    except OperationalError:
+        return {"code": -1, "reason": tasks.RUN_FAILED, "limits": _limits(user)}
+    return _started_response(user, started)
+
+
+@ajax_login_required
+@require_http_methods(["POST"])
+@json.json_view
+def apply_proposal(request):
+    """Apply a ready proposal with its stored decisions."""
+    user = request.user
+    proposal_doc = _users_proposal(request)
+    if proposal_doc is None:
+        return {"code": -1, "reason": apply.NOT_FOUND}
+    if proposal_doc.status == REPLACED:
+        return {"code": -1, "reason": REPLACED}
+
+    applied = apply.apply_proposal(user, proposal_doc)
+    if applied["code"] != apply.APPLIED_CODE:
+        return {"code": -1, "reason": applied["code"], "limits": _limits(user)}
+    proposal_doc.reload()
+    logging.user(request, "~FBReorganize: applied a ~SB%s~SN proposal" % proposal_doc.level)
+    return {
+        "code": 1,
+        "proposal": summary(user, proposal_doc),
+        "folders": applied["folders"],
+        "limits": _limits(user),
+    }
+
+
+@ajax_login_required
+@require_http_methods(["POST"])
+@json.json_view
+def undo_proposal(request):
+    """Put back what an applied proposal changed."""
+    user = request.user
+    proposal_doc = _users_proposal(request)
+    if proposal_doc is None:
+        return {"code": -1, "reason": apply.NOT_FOUND}
+
+    undone = apply.undo_proposal(user, proposal_doc)
+    if undone["code"] != apply.UNDONE_CODE:
+        return {"code": -1, "reason": undone["code"]}
+    proposal_doc.reload()
+    logging.user(request, "~FBReorganize: undid a ~SB%s~SN proposal" % proposal_doc.level)
+    return {"code": 1, "proposal": summary(user, proposal_doc), "folders": undone["folders"]}
+
+
+@ajax_login_required
+@require_http_methods(["POST"])
+@json.json_view
+def prompt_event(request):
+    """Count what became of the growth prompt that invites the reader into Reorganize with AI
+    (media/js/newsblur/reader/reader_growth_prompts.js): `event` is one of PROMPT_EVENTS, counted on
+    today's MReorganizePromptDay under the reader's plan."""
+    event = request.POST.get("event")
+    if event not in PROMPT_EVENTS:
+        return {"code": -1, "reason": INVALID_EVENT}
+    plan = usage.ARCHIVE_PLAN if usage.archive_readers([request.user.pk]) else usage.OTHER_PLAN
+    MReorganizePromptDay.count(rollout.today(), event, plan)
+    return {"code": 1}
+
+
+def summary(user, proposal_doc):
+    """What the dialog shows of one proposal. Site titles and icons are left out, since the web
+    client already has every subscription by feed id, except for the suggested sites the reader
+    does not follow yet, which "suggested_feeds" describes. "failed_revision" is the proposal's
+    latest revision that failed (_failed_revision), so the dialog can say why however it learns of
+    the failure."""
+    can_undo = proposal_doc.status in (APPLYING, APPLIED) and apply.undo_refusal(user, proposal_doc) is None
+    data = {
+        "id": str(proposal_doc.id),
+        "status": proposal_doc.status,
+        "level": proposal_doc.level,
+        "find_dead": bool(proposal_doc.find_dead),
+        "find_sites": bool(proposal_doc.find_sites),
+        "site_amount": proposal_doc.site_amount or DEFAULT_SITE_AMOUNT,
+        "max_folder_sites": proposal_doc.folder_size(),
+        "instructions": proposal_doc.instructions or "",
+        "progress": proposal_doc.progress or None,
+        "error": proposal_doc.error or None,
+        "created_date": _iso(proposal_doc.created_date),
+        "request_id": proposal_doc.request_id,
+        "revises": str(proposal_doc.revises) if proposal_doc.revises else None,
+        "revision_request": proposal_doc.revision_request or None,
+        "sites": (proposal_doc.stats or {}).get("sites"),
+        "can_undo": can_undo,
+        "undo_until": None,
+        "failed_revision": _failed_revision(proposal_doc),
+    }
+    if proposal_doc.status in REVIEWED_STATUSES:
+        data["proposal"] = proposal_doc.proposal
+        data["decisions"] = _decisions(proposal_doc)
+        data["suggested_feeds"] = suggested_feeds(user, proposal_doc.proposal)
+    if proposal_doc.status in APPLIED_STATUSES:
+        data["result"] = proposal_doc.result or None
+        data["applied_date"] = _iso(proposal_doc.applied_date)
+        if can_undo:
+            data["undo_until"] = _iso(proposal_doc.applied_date + datetime.timedelta(days=apply.UNDO_DAYS))
+    return data
+
+
+def _failed_revision(proposal_doc):
+    """{"id", "error", "request", "finished_date"} for the newest revision of `proposal_doc` that
+    failed, or None. A revision that succeeds replaces the proposal it revises, so the proposal the
+    dialog shows is only ever named by revisions that failed or are still working."""
+    failed = (
+        MReorganizeProposal.objects(user_id=proposal_doc.user_id, revises=proposal_doc.id, status=FAILED)
+        .read_preference(ReadPreference.PRIMARY)
+        .order_by("-created_date", "-id")
+        .first()
+    )
+    if failed is None:
+        return None
+    return {
+        "id": str(failed.id),
+        "error": failed.error or None,
+        "request": failed.revision_request or "",
+        # A run failed as stale (apps/reorganize/usage.py) has no finished_date, since it never
+        # finished its work, but updated_date is when it was failed, and a failed run is never
+        # updated after.
+        "finished_date": _iso(failed.finished_date or failed.updated_date),
+    }
+
+
+def suggested_feeds(user, proposal):
+    """{feed id: what the dialog shows of a site} for every site the proposal's "adds" suggest.
+
+    The keys are the names the web client's feed models use, so $.favicon in
+    media/js/vendor/jquery.newsblur.js draws one's icon as it draws a subscription's. "address" is
+    the hostname the model was shown (apps/reorganize/sites.py). A site that no longer exists is
+    left out, and so is one that subscribing would now refuse, by the checks an apply makes of each
+    site (available_feeds() in apps/reorganize/apply.py), so the dialog never shows a site an apply
+    could not add. The plan's site limit and sites the user follows already are not checked here.
+    """
+    feed_ids = [
+        entry.get("feed_id") for entry in (proposal or {}).get("adds") or [] if isinstance(entry, dict)
+    ]
+    feed_ids = [feed_id for feed_id in feed_ids if is_feed_id(feed_id)]
+    if not feed_ids:
+        return {}
+    feeds = apply.available_feeds(user, feed_ids)
+    taglines = dict(FeedData.objects.filter(feed_id__in=list(feeds)).values_list("feed_id", "feed_tagline"))
+    described = {}
+    for feed in feeds.values():
+        described[str(feed.pk)] = {
+            "id": feed.pk,
+            "feed_title": feed.feed_title,
+            "feed_link": feed.feed_link or "",
+            "address": sites._address({"feed_link": feed.feed_link, "feed_address": feed.feed_address}),
+            "tagline": sites._text(taglines.get(feed.pk), sites.TAGLINE_LIMIT),
+            "num_subscribers": feed.num_subscribers,
+            "average_stories_per_month": feed.average_stories_per_month,
+            "favicon_url": feed.favicon_url,
+            "favicon_color": feed.favicon_color,
+        }
+    return described
+
+
+def _started_response(user, started):
+    """The response to a start. A refusal carries next_date, when its limit next lets one start or
+    None, since limits shows that date only for first proposals and a revision has its own ceiling
+    (usage.DAILY_REVISIONS). It carries "limit" too, the size of that ceiling for a "daily_revisions"
+    refusal, so the dialog keeps no copy of it, and None for any other refusal."""
+    if started["code"] != tasks.STARTED:
+        return {
+            "code": -1,
+            "reason": started["code"],
+            "next_date": _iso(started.get("next_date")),
+            "limit": started.get("limit"),
+            "limits": _limits(user),
+        }
+    return {"code": 1, "proposal": summary(user, started["proposal"]), "limits": _limits(user)}
+
+
+def _users_proposal(request):
+    """The signed-in user's proposal named by `proposal_id`, or None."""
+    proposal_id = request.POST.get("proposal_id") or ""
+    if not ObjectId.is_valid(proposal_id):
+        return None
+    return (
+        MReorganizeProposal.objects(id=proposal_id, user_id=request.user.pk)
+        .read_preference(ReadPreference.PRIMARY)
+        .first()
+    )
+
+
+def _decisions(proposal_doc):
+    """The stored decisions in all three sections, holding only choices about the proposal's items."""
+    return decisions.merge_decisions(proposal_doc.decisions, {}, proposal_doc.proposal)
+
+
+def _lock_paths(value):
+    """The folder paths in a JSON list, or None unless every path is a list of non-empty names."""
+    try:
+        paths = json.decode(value or "[]")
+    except ValueError:
+        return None
+    if not isinstance(paths, list):
+        return None
+    for path in paths:
+        if not (isinstance(path, list) and path and all(isinstance(name, str) and name for name in path)):
+            return None
+    return paths
+
+
+def _limits(user):
+    limits = usage.limits(user)
+    return dict(limits, next_date=_iso(limits["next_date"]))
+
+
+def _interface_language(request):
+    """The language the reader's interface is in, which apps/profile/language.py resolves on every
+    request from their choice or their browser."""
+    language = normalize_language(getattr(request, "LANGUAGE_CODE", None))
+    return language if language and language != "auto" else "en"
+
+
+def _stored_folders(user):
+    folders = UserSubscriptionFolders.objects.filter(user=user).values_list("folders", flat=True).first()
+    if not folders:
+        return []
+    return json.decode(folders)
+
+
+def _iso(moment):
+    """A naive UTC date as ISO 8601 with its time zone, which every browser parses the same way."""
+    return moment.strftime("%Y-%m-%dT%H:%M:%SZ") if moment else None

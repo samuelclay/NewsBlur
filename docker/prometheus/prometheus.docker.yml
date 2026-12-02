@@ -134,6 +134,16 @@ scrape_configs:
       scheme: https
       tls_config:
         insecure_skip_verify: true
+    # Reorganize with AI usage (apps/monitor/views/newsblur_reorganize.py). Every number covers the
+    # last 24 hours or 30 days, so a slow scrape loses nothing.
+    - job_name: 'reorganize'
+      scrape_interval: 5m
+      static_configs:
+        - targets: ['haproxy']
+      metrics_path: /monitor/reorganize
+      scheme: https
+      tls_config:
+        insecure_skip_verify: true
     - job_name: 'scrapingbee_usage'
       static_configs:
         - targets: ['haproxy']

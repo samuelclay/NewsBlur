@@ -1,6 +1,8 @@
-NEWSBLUR.ReaderOrganizer = function (user_id, options) {
+NEWSBLUR.ReaderOrganizer = function (options) {
     var defaults = {
-        width: 800,
+        width: 870,
+        // The tab the dialog opens on: "ai" (Reorganize with AI) or "hand" (Manually Organize).
+        tab: 'ai',
         sorting: 'alphabetical',
         onOpen: _.bind(function () {
             this.resize_modal();
@@ -20,11 +22,54 @@ _.extend(NEWSBLUR.ReaderOrganizer.prototype, {
 
     init: function () {
         this.reset_feeds();
+        this.ai = new NEWSBLUR.ReaderOrganizerAI(this);
+        this.opening_tab = this.options.tab == 'hand' ? 'hand' : 'ai';
         this.make_modal();
-        this.open_modal();
+        // The dialog is made with its first tab showing, since it is hidden until it fades in and a
+        // switch then would measure nothing. Reorganize with AI starts loading its status during the
+        // fade, and once the dialog shows it can measure the title row for its steps
+        // (reader_organizer_ai.js shown). Manually Organize fits its site list to the window in onOpen.
+        if (this.opening_tab == 'ai') {
+            this.open_modal(_.bind(function () { this.ai.shown(); }, this));
+            this.ai.open();
+        } else {
+            this.open_modal();
+        }
 
         this.$modal.bind('click', $.rescope(this.handle_click, this));
         this.$modal.bind('change', $.rescope(this.handle_change, this));
+        // The AI tab's steps move between the title row and their own row as the window narrows, and
+        // its screen takes the height the window now leaves it (reader_organizer_ai.js fit_screen).
+        $(window).bind('resize.organizer', _.debounce(_.bind(function () {
+            if (!this.$modal.hasClass('NB-organizer-tab-ai')) return;
+            this.ai.place_steps();
+            this.ai.fit_screen();
+            this.resize();
+        }, this), 150));
+    },
+
+    switch_tab: function (tab) {
+        // The AI tab holds the height the Manually Organize tab has now while its first status loads
+        // (reader_organizer_ai.js show_first_load), so the dialog neither collapses nor jumps.
+        var held_height = tab == 'ai' ? $('.NB-tab-hand', this.$modal).outerHeight() : null;
+        NEWSBLUR.Modal.prototype.switch_tab.call(this, tab);
+        this.$modal.toggleClass('NB-organizer-tab-ai', tab == 'ai');
+        if (tab == 'ai') {
+            this.ai.place_steps();
+            this.ai.open(held_height);
+        }
+        this.resize();
+        // Opened on the AI tab, the dialog had no height for this one to fit its site list to the
+        // window with, so it fits it now, as onOpen does when the dialog opens here.
+        if (tab == 'hand') {
+            this.resize_modal();
+            this.resize();
+        }
+    },
+
+    handle_modal_closed: function () {
+        $(window).unbind('resize.organizer');
+        this.ai.close();
     },
 
     reset_feeds: function () {
@@ -36,68 +81,84 @@ _.extend(NEWSBLUR.ReaderOrganizer.prototype, {
     make_modal: function () {
         var self = this;
 
-        this.$modal = $.make('div', { className: 'NB-modal NB-modal-organizer' }, [
-            $.make('h2', { className: 'NB-modal-title' }, [
-                $.make('div', { className: 'NB-modal-loading' }),
-                $.make('div', { className: 'NB-icon' }),
-                gettext('Organize sites'),
-                $.make('div', { className: 'NB-icon-dropdown' })
+        // The title row holds a slot between the title and the tabs where the Reorganize with AI
+        // tab puts its steps when they fit (reader_organizer_ai.js place_steps).
+        this.$title_steps = $.make('div', { className: 'NB-organizer-titlebar-steps' });
+        // Reorganize with AI is the first tab and, unless options.tab says otherwise, the one the
+        // dialog opens on; Manually Organize is the older way, a click away.
+        var on_ai = this.opening_tab == 'ai';
+        this.$modal = $.make('div', { className: 'NB-modal NB-modal-organizer' + (on_ai ? ' NB-organizer-tab-ai' : '') }, [
+            $.make('div', { className: 'NB-organizer-titlebar' }, [
+                $.make('div', { className: 'NB-modal-tabs' }, [
+                    $.make('div', { className: 'NB-modal-tab NB-modal-tab-ai' + (on_ai ? ' NB-active' : '') }, gettext('Reorganize with AI')),
+                    $.make('div', { className: 'NB-modal-tab NB-modal-tab-hand' + (on_ai ? '' : ' NB-active') }, gettext('Manually Organize'))
+                ]),
+                $.make('h2', { className: 'NB-modal-title' }, [
+                    $.make('div', { className: 'NB-modal-loading' }),
+                    $.make('div', { className: 'NB-icon' }),
+                    gettext('Organize sites'),
+                    $.make('div', { className: 'NB-icon-dropdown' })
+                ]),
+                this.$title_steps
             ]),
-            $.make('div', { className: 'NB-organizer-sidebar' }, [
-                $.make('div', { className: 'NB-organizer-sidebar-hierarchy' }, [
-                    $.make('div', { className: 'NB-organizer-sidebar-title' }, gettext('Show Folders')),
-                    $.make('div', { className: 'NB-organizer-sidebar-container' }, [
-                        $.make('ul', { className: 'segmented-control' }, [
-                            $.make('li', { className: 'NB-organizer-hierarchy NB-organizer-hierarchy-nested NB-active' }, gettext('Nested')),
-                            $.make('li', { className: 'NB-organizer-hierarchy NB-organizer-hierarchy-flat' }, gettext('Flat'))
+            $.make('div', { className: 'NB-tab NB-tab-hand' + (on_ai ? '' : ' NB-active') }, [
+                $.make('div', { className: 'NB-organizer-sidebar' }, [
+                    $.make('div', { className: 'NB-organizer-sidebar-hierarchy' }, [
+                        $.make('div', { className: 'NB-organizer-sidebar-title' }, gettext('Show Folders')),
+                        $.make('div', { className: 'NB-organizer-sidebar-container' }, [
+                            $.make('ul', { className: 'segmented-control' }, [
+                                $.make('li', { className: 'NB-organizer-hierarchy NB-organizer-hierarchy-nested NB-active' }, gettext('Nested')),
+                                $.make('li', { className: 'NB-organizer-hierarchy NB-organizer-hierarchy-flat' }, gettext('Flat'))
+                            ])
+                        ])
+                    ]),
+                    $.make('div', { className: 'NB-organizer-sidebar-move' }, [
+                        $.make('div', { className: 'NB-organizer-sidebar-title' }, gettext('Move to folder')),
+                        $.make('div', { className: 'NB-organizer-sidebar-container' }, [
+                            NEWSBLUR.utils.make_folders(),
+                            $.make('div', { className: 'NB-icon-add', title: gettext("Add folder") }),
+                            $.make('div', { className: "NB-add-folder NB-hidden" }, [
+                                $.make('div', { className: 'NB-icon-subfolder' }),
+                                $.make('input', { type: 'text', id: 'NB-add-folder', className: 'NB-input NB-add-folder-input', name: 'new_folder_name', placeholder: gettext("New folder name...") })
+                            ]),
+                            $.make('div', { className: 'NB-error-move NB-error' }),
+                            $.make('div', { className: 'NB-modal-submit-button NB-modal-submit-green NB-disabled NB-action-move' }, gettext('Move')),
+                            $.make('div', { className: 'NB-loading' })
+                        ])
+                    ]),
+                    $.make('div', { className: 'NB-organizer-sidebar-delete' }, [
+                        $.make('div', { className: 'NB-organizer-sidebar-title' }, gettext('Delete sites')),
+                        $.make('div', { className: 'NB-organizer-sidebar-container' }, [
+                            $.make('div', { className: 'NB-error-delete NB-error' }),
+                            $.make('div', { className: 'NB-modal-submit-button NB-modal-submit-red NB-disabled NB-action-delete' }, gettext('Delete')),
+                            $.make('div', { className: 'NB-loading' })
+                        ])
+                    ]),
+                    $.make('div', { className: 'NB-organizer-sidebar-jump' }, [
+                        $.make('div', { className: 'NB-organizer-sidebar-title' }, gettext('Jump to Folder')),
+                        $.make('div', { className: 'NB-organizer-sidebar-container' }, [
+                            this.make_folders()
                         ])
                     ])
                 ]),
-                $.make('div', { className: 'NB-organizer-sidebar-move' }, [
-                    $.make('div', { className: 'NB-organizer-sidebar-title' }, gettext('Move to folder')),
-                    $.make('div', { className: 'NB-organizer-sidebar-container' }, [
-                        NEWSBLUR.utils.make_folders(),
-                        $.make('div', { className: 'NB-icon-add', title: gettext("Add folder") }),
-                        $.make('div', { className: "NB-add-folder NB-hidden" }, [
-                            $.make('div', { className: 'NB-icon-subfolder' }),
-                            $.make('input', { type: 'text', id: 'NB-add-folder', className: 'NB-input NB-add-folder-input', name: 'new_folder_name', placeholder: gettext("New folder name...") })
-                        ]),
-                        $.make('div', { className: 'NB-error-move NB-error' }),
-                        $.make('div', { className: 'NB-modal-submit-button NB-modal-submit-green NB-disabled NB-action-move' }, gettext('Move')),
-                        $.make('div', { className: 'NB-loading' })
+                $.make('div', { className: 'NB-organizer-actionbar' }, [
+                    $.make('div', { className: 'NB-organizer-sorts' }, [
+                        $.make('div', { className: 'NB-organizer-action-title' }, gettext('Sort ')),
+                        $.make('div', { className: 'NB-organizer-action NB-action-alphabetical NB-active' }, gettext('Name')),
+                        $.make('div', { className: 'NB-organizer-action NB-action-subscribers' }, gettext('Subscribers')),
+                        $.make('div', { className: 'NB-organizer-action NB-action-frequency' }, gettext('Frequency')),
+                        $.make('div', { className: 'NB-organizer-action NB-action-recency' }, gettext('Recency')),
+                        $.make('div', { className: 'NB-organizer-action NB-action-mostused' }, gettext('Opens'))
+                    ]),
+                    $.make('div', { className: 'NB-organizer-selects' }, [
+                        $.make('div', { className: 'NB-organizer-action-title' }, gettext('Select')),
+                        $.make('div', { className: 'NB-organizer-action NB-action-select-all' }, gettext('All')),
+                        $.make('div', { className: 'NB-organizer-action NB-action-select-none' }, gettext('None'))
                     ])
                 ]),
-                $.make('div', { className: 'NB-organizer-sidebar-delete' }, [
-                    $.make('div', { className: 'NB-organizer-sidebar-title' }, gettext('Delete sites')),
-                    $.make('div', { className: 'NB-organizer-sidebar-container' }, [
-                        $.make('div', { className: 'NB-error-delete NB-error' }),
-                        $.make('div', { className: 'NB-modal-submit-button NB-modal-submit-red NB-disabled NB-action-delete' }, gettext('Delete')),
-                        $.make('div', { className: 'NB-loading' })
-                    ])
-                ]),
-                $.make('div', { className: 'NB-organizer-sidebar-jump' }, [
-                    $.make('div', { className: 'NB-organizer-sidebar-title' }, gettext('Jump to Folder')),
-                    $.make('div', { className: 'NB-organizer-sidebar-container' }, [
-                        this.make_folders()
-                    ])
-                ])
+                this.make_feeds()
             ]),
-            $.make('div', { className: 'NB-organizer-actionbar' }, [
-                $.make('div', { className: 'NB-organizer-sorts' }, [
-                    $.make('div', { className: 'NB-organizer-action-title' }, gettext('Sort ')),
-                    $.make('div', { className: 'NB-organizer-action NB-action-alphabetical NB-active' }, gettext('Name')),
-                    $.make('div', { className: 'NB-organizer-action NB-action-subscribers' }, gettext('Subscribers')),
-                    $.make('div', { className: 'NB-organizer-action NB-action-frequency' }, gettext('Frequency')),
-                    $.make('div', { className: 'NB-organizer-action NB-action-recency' }, gettext('Recency')),
-                    $.make('div', { className: 'NB-organizer-action NB-action-mostused' }, gettext('Opens'))
-                ]),
-                $.make('div', { className: 'NB-organizer-selects' }, [
-                    $.make('div', { className: 'NB-organizer-action-title' }, gettext('Select')),
-                    $.make('div', { className: 'NB-organizer-action NB-action-select-all' }, gettext('All')),
-                    $.make('div', { className: 'NB-organizer-action NB-action-select-none' }, gettext('None'))
-                ])
-            ]),
-            this.make_feeds()
+            this.ai.$tab.toggleClass('NB-active', on_ai)
         ]);
     },
 
@@ -180,6 +241,15 @@ _.extend(NEWSBLUR.ReaderOrganizer.prototype, {
 
     replace_folders: function () {
         $(".NB-folders", this.$modal).replaceWith(NEWSBLUR.utils.make_folders());
+    },
+
+    // reader_organizer_ai.js calls this once an apply or undo has loaded the folders again, so this
+    // tab lists them as they are now, as move_feeds does after a move.
+    refresh_feeds: function () {
+        this.reset_feeds();
+        $(".NB-feedlist", this.$modal).replaceWith(this.make_feeds());
+        this.change_selection();
+        this.replace_folders();
     },
 
     // =============
@@ -342,6 +412,13 @@ _.extend(NEWSBLUR.ReaderOrganizer.prototype, {
 
     handle_click: function (elem, e) {
         var self = this;
+
+        $.targetIs(e, { tagSelector: '.NB-modal-tab' },
+            _.bind(function ($t, $p) {
+                e.preventDefault();
+
+                this.switch_tab($t.hasClass('NB-modal-tab-ai') ? 'ai' : 'hand');
+            }, this));
 
         $.targetIs(e, { tagSelector: '.NB-organizer-action', childOf: '.NB-organizer-sorts' },
             _.bind(function ($t, $p) {

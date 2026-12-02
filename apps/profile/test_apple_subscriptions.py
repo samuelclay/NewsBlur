@@ -51,6 +51,106 @@ class Test_AppleSubscriptions(TestCase):
     def apply(self, **changes):
         return apply_verified_apple_transaction({**self.payload, **changes}, now=self.now)
 
+    def replay_old_purchase(self):
+        old_purchase = self.now - datetime.timedelta(days=740)
+        old_transaction = {
+            **self.payload,
+            "transactionId": "1000000000099",
+            "purchaseDate": int(old_purchase.timestamp() * 1000),
+            "expiresDate": int((old_purchase + datetime.timedelta(days=365)).timestamp() * 1000),
+        }
+        # PremiumManager.m replayed an old purchase before delivering the current one.
+        self.original.payment_identifier = old_transaction["transactionId"]
+        self.original.payment_date = self.purchase - datetime.timedelta(seconds=49)
+        self.original.save()
+        self.client.force_login(self.user)
+        return old_transaction
+
+    def post_renewal_receipt(self):
+        return self.client.post(
+            "/profile/save_ios_receipt/",
+            {
+                "transaction_identifier": self.payload["transactionId"],
+                "product_identifier": self.payload["productId"],
+            },
+        )
+
+    def test_ios_restore_recovers_renewal_after_an_old_receipt_was_replayed(self):
+        old_transaction = self.replay_old_purchase()
+        with patch(
+            "apps.profile.apple_notifications.fetch_apple_restore_transactions",
+            return_value=(old_transaction, self.payload),
+        ):
+            for _ in range(2):
+                response = self.post_renewal_receipt()
+                self.assertEqual(response.status_code, 200)
+                self.assertTrue(response.json()["is_premium"])
+        self.user.profile.refresh_from_db()
+        self.assertTrue(self.user.profile.is_premium)
+        self.assertEqual(self.user.profile.premium_expire, self.expiration)
+        restored = self.user.payments.get(payment_identifier=self.payload["transactionId"])
+        self.assertEqual(restored.apple_original_transaction_id, self.payload["originalTransactionId"])
+        self.assertEqual(restored.apple_expires_date, self.expiration)
+        self.original.refresh_from_db()
+        self.assertEqual(self.original.payment_date, self.now - datetime.timedelta(days=740))
+        self.assertEqual(self.user.payments.count(), 2)
+
+    def test_ios_restore_leaves_conflicting_subscription_ownership_untouched(self):
+        old_transaction = self.replay_old_purchase()
+        other = User.objects.create_user(username="other-owner")
+        other.payments.create(
+            payment_date=self.purchase,
+            payment_amount=36,
+            payment_provider="ios-subscription",
+            payment_identifier=self.payload["originalTransactionId"],
+        )
+        with patch(
+            "apps.profile.apple_notifications.fetch_apple_restore_transactions",
+            return_value=(old_transaction, self.payload),
+        ):
+            self.assertEqual(self.post_renewal_receipt().status_code, 200)
+        self.original.refresh_from_db()
+        self.assertIsNone(self.original.apple_original_transaction_id)
+        self.assertEqual(self.user.payments.count(), 1)
+        self.assertFalse(Profile.objects.get(user=self.user).is_premium)
+
+    def test_ios_restore_links_renewal_after_legacy_receipt_activated_premium(self):
+        old_transaction = self.replay_old_purchase()
+        Profile.objects.filter(user=self.user).update(
+            is_premium=True, premium_expire=self.expiration - datetime.timedelta(seconds=49)
+        )
+        with patch(
+            "apps.profile.apple_notifications.fetch_apple_restore_transactions",
+            return_value=(old_transaction, self.payload),
+        ) as fetch:
+            self.assertTrue(self.post_renewal_receipt().json()["is_premium"])
+            self.assertTrue(self.post_renewal_receipt().json()["is_premium"])
+        self.assertEqual(Profile.objects.get(user=self.user).premium_expire, self.expiration)
+        self.assertEqual(self.user.payments.filter(apple_expires_date=self.expiration).count(), 1)
+        self.assertEqual(fetch.call_count, 1)
+
+    def test_ios_restore_can_retry_after_apple_is_unavailable(self):
+        from apps.profile.apple_notifications import AppleRestoreUnavailable
+
+        old_transaction = self.replay_old_purchase()
+        with patch(
+            "apps.profile.apple_notifications.fetch_apple_restore_transactions",
+            side_effect=[AppleRestoreUnavailable(), (old_transaction, self.payload)],
+        ):
+            self.assertEqual(self.post_renewal_receipt().status_code, 503)
+            self.assertEqual(self.user.payments.count(), 1)
+            self.assertTrue(self.post_renewal_receipt().json()["is_premium"])
+
+    def test_unrelated_restore_identifier_cannot_link_an_active_subscription(self):
+        historical = self.replay_old_purchase()
+        with patch(
+            "apps.profile.apple_notifications.fetch_apple_restore_transactions",
+            return_value=(historical, {**self.payload, "transactionId": "1888888999900"}),
+        ):
+            self.assertFalse(self.post_renewal_receipt().json()["is_premium"])
+        self.original.refresh_from_db()
+        self.assertIsNone(self.original.apple_original_transaction_id)
+
     def test_renewal_restores_free_account_with_verified_expiration(self):
         self.assertEqual(self.apply()["status"], "processed")
         profile = Profile.objects.get(user=self.user)

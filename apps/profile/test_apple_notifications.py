@@ -4,6 +4,7 @@ import json
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
+from appstoreserverlibrary.api_client import APIError, APIException
 from appstoreserverlibrary.models.Environment import Environment
 from appstoreserverlibrary.models.JWSTransactionDecodedPayload import (
     JWSTransactionDecodedPayload,
@@ -18,13 +19,38 @@ from django.urls import reverse
 from apps.profile.apple_notifications import (
     APPLE_APP_ID,
     APPLE_BUNDLE_ID,
+    AppleRestoreUnavailable,
     apple_verifier,
+    fetch_apple_restore_transactions,
     process_apple_notification,
     verify_apple_notification,
 )
 
 
 class Test_AppleNotifications(TestCase):
+    @patch("apps.profile.apple_notifications.apple_verifier")
+    @patch("apps.profile.apple_notifications._restore_client")
+    def test_active_status_from_a_different_subscription_cannot_restore_this_purchase(self, client, verifier):
+        old = JWSTransactionDecodedPayload(transactionId="101", originalTransactionId="100")
+        unrelated = JWSTransactionDecodedPayload(transactionId="202", originalTransactionId="200")
+        verifier.return_value.verify_and_decode_signed_transaction.side_effect = [old, unrelated]
+        item = SimpleNamespace(status=1, originalTransactionId="100", signedTransactionInfo="current")
+        client.return_value.get_all_subscription_statuses.return_value.data = [
+            SimpleNamespace(lastTransactions=[item])
+        ]
+        self.assertIsNone(fetch_apple_restore_transactions("101"))
+
+    @patch("apps.profile.apple_notifications._restore_client")
+    def test_apple_outage_can_be_retried(self, client):
+        for error in (
+            APIException(503),
+            APIException(404, APIError.ORIGINAL_TRANSACTION_ID_NOT_FOUND_RETRYABLE),
+        ):
+            with self.subTest(error=error):
+                client.return_value.get_transaction_info.side_effect = error
+                with self.assertRaises(AppleRestoreUnavailable):
+                    fetch_apple_restore_transactions("101")
+
     @patch("apps.profile.views.mail_admins")
     def test_unsigned_notification_is_rejected_without_email(self, mail_admins):
         response = self.client.post(
