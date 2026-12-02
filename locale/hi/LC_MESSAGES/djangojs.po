@@ -2362,8 +2362,15 @@ msgstr[1] "अपनी %(count)s साइटें चुनें"
 msgid "Choose Your sites"
 msgstr "अपनी साइटें चुनें"
 
+#, python-format
+msgid "Choose a folder for %(site)s"
+msgstr "%(site)s के लिए फ़ोल्डर चुनें"
+
 msgid "Choose a story pattern"
 msgstr "लेख पैटर्न चुनें"
+
+msgid "Choose another folder"
+msgstr "दूसरा फ़ोल्डर चुनें"
 
 msgid "Choose another language"
 msgstr "कोई दूसरी भाषा चुनें"
@@ -6425,6 +6432,10 @@ msgstr "फ़ोल्डरों का नया सेट प्रस्�
 msgid "Propose changes"
 msgstr "बदलाव प्रस्तावित करें"
 
+msgctxt "a mark in the list of folders a site can be sent to: the folder the AI proposed for it"
+msgid "Proposed"
+msgstr "प्रस्तावित"
+
 msgid "Proposing again replaces the proposal you are reviewing."
 msgstr "दोबारा प्रस्ताव देने पर आपके द्वारा समीक्षा किया जा रहा प्रस्ताव बदल जाएगा।"
 
@@ -9912,6 +9923,10 @@ msgstr "आपके खाते में सक्रिय Premium Pro ह�
 
 msgid "Your archived stories remain accessible, but new stories follow the standard retention policy."
 msgstr "आपके आर्काइव किए गए लेख उपलब्ध रहेंगे, लेकिन नए लेख सामान्य संग्रहण नीति के अनुसार रखे जाएंगे।"
+
+msgctxt "a mark on a site the reader sent to a folder of their own choosing instead of the one the AI proposed"
+msgid "Your choice"
+msgstr "आपकी पसंद"
 
 #, python-format
 msgid "Your chosen voice isn't available right now, so %(voice)s is reading this story."

@@ -2210,8 +2210,15 @@ msgstr[0] "選擇你的 %(count)s 個網站"
 msgid "Choose Your sites"
 msgstr "選擇你的網站"
 
+#, python-format
+msgid "Choose a folder for %(site)s"
+msgstr "為 %(site)s 選擇資料夾"
+
 msgid "Choose a story pattern"
 msgstr "選擇文章模式"
+
+msgid "Choose another folder"
+msgstr "選擇其他資料夾"
 
 msgid "Choose another language"
 msgstr "選擇其他語言"
@@ -6180,6 +6187,10 @@ msgstr "提出一組新的資料夾配置。已鎖定的資料夾仍會保留。
 msgid "Propose changes"
 msgstr "提出變更"
 
+msgctxt "a mark in the list of folders a site can be sent to: the folder the AI proposed for it"
+msgid "Proposed"
+msgstr "建議"
+
 msgid "Proposing again replaces the proposal you are reviewing."
 msgstr "再次提出提案會取代你正在檢視的提案。"
 
@@ -9538,6 +9549,10 @@ msgstr "你的應用程式已暫停，直到你的帳戶啟用 Premium Pro。"
 
 msgid "Your archived stories remain accessible, but new stories follow the standard retention policy."
 msgstr "你封存的文章仍可存取，但新文章將依照標準保留政策處理。"
+
+msgctxt "a mark on a site the reader sent to a folder of their own choosing instead of the one the AI proposed"
+msgid "Your choice"
+msgstr "你的選擇"
 
 #, python-format
 msgid "Your chosen voice isn't available right now, so %(voice)s is reading this story."

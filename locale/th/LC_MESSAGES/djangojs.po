@@ -2230,8 +2230,15 @@ msgstr[0] "เลือกเว็บไซต์ %(count)s แห่ง"
 msgid "Choose Your sites"
 msgstr "เลือกเว็บไซต์ของคุณ"
 
+#, python-format
+msgid "Choose a folder for %(site)s"
+msgstr "เลือกโฟลเดอร์สำหรับ %(site)s"
+
 msgid "Choose a story pattern"
 msgstr "เลือกรูปแบบบทความ"
+
+msgid "Choose another folder"
+msgstr "เลือกโฟลเดอร์อื่น"
 
 msgid "Choose another language"
 msgstr "เลือกภาษาอื่น"
@@ -6236,6 +6243,10 @@ msgstr "เสนอชุดโฟลเดอร์ใหม่ โฟลเ�
 msgid "Propose changes"
 msgstr "เสนอการเปลี่ยนแปลง"
 
+msgctxt "a mark in the list of folders a site can be sent to: the folder the AI proposed for it"
+msgid "Proposed"
+msgstr "ข้อเสนอ"
+
 msgid "Proposing again replaces the proposal you are reviewing."
 msgstr "การเสนอใหม่จะแทนที่ข้อเสนอที่คุณกำลังตรวจสอบ"
 
@@ -9646,6 +9657,10 @@ msgstr "แอปพลิเคชันของคุณหยุดชั่
 
 msgid "Your archived stories remain accessible, but new stories follow the standard retention policy."
 msgstr "คุณยังเข้าถึงบทความที่เก็บถาวรไว้ได้ แต่บทความใหม่จะเป็นไปตามนโยบายการเก็บรักษามาตรฐาน"
+
+msgctxt "a mark on a site the reader sent to a folder of their own choosing instead of the one the AI proposed"
+msgid "Your choice"
+msgstr "คุณเลือกเอง"
 
 #, python-format
 msgid "Your chosen voice isn't available right now, so %(voice)s is reading this story."

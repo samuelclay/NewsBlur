@@ -2210,8 +2210,15 @@ msgstr[0] "사이트 %(count)s개 선택"
 msgid "Choose Your sites"
 msgstr "사이트 선택"
 
+#, python-format
+msgid "Choose a folder for %(site)s"
+msgstr "%(site)s의 폴더 선택"
+
 msgid "Choose a story pattern"
 msgstr "스토리 패턴 선택"
+
+msgid "Choose another folder"
+msgstr "다른 폴더 선택"
 
 msgid "Choose another language"
 msgstr "다른 언어 선택"
@@ -6188,6 +6195,10 @@ msgstr "새 폴더 구성을 제안하세요. 잠긴 폴더는 그대로 유지�
 msgid "Propose changes"
 msgstr "변경 사항 제안"
 
+msgctxt "a mark in the list of folders a site can be sent to: the folder the AI proposed for it"
+msgid "Proposed"
+msgstr "제안"
+
 msgid "Proposing again replaces the proposal you are reviewing."
 msgstr "다시 제안하면 검토 중인 제안이 대체됩니다."
 
@@ -9550,6 +9561,10 @@ msgstr "계정에 프리미엄 프로가 활성화될 때까지 앱 사용이 �
 
 msgid "Your archived stories remain accessible, but new stories follow the standard retention policy."
 msgstr "보관한 스토리는 계속 볼 수 있지만, 새 스토리에는 기본 보관 정책이 적용됩니다."
+
+msgctxt "a mark on a site the reader sent to a folder of their own choosing instead of the one the AI proposed"
+msgid "Your choice"
+msgstr "내 선택"
 
 #, python-format
 msgid "Your chosen voice isn't available right now, so %(voice)s is reading this story."

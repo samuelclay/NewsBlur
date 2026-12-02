@@ -2238,8 +2238,15 @@ msgstr[0] "%(count)s sitenizi seçin"
 msgid "Choose Your sites"
 msgstr "Sitelerinizi seçin"
 
+#, python-format
+msgid "Choose a folder for %(site)s"
+msgstr "%(site)s için bir klasör seçin"
+
 msgid "Choose a story pattern"
 msgstr "Bir haber kalıbı seçin"
+
+msgid "Choose another folder"
+msgstr "Başka bir klasör seçin"
 
 msgid "Choose another language"
 msgstr "Başka bir dil seçin"
@@ -6294,6 +6301,10 @@ msgstr "Yeni bir klasör düzeni önerin. Kilitli klasörler yerinde kalır."
 msgid "Propose changes"
 msgstr "Değişiklik öner"
 
+msgctxt "a mark in the list of folders a site can be sent to: the folder the AI proposed for it"
+msgid "Proposed"
+msgstr "Önerilen"
+
 msgid "Proposing again replaces the proposal you are reviewing."
 msgstr "Yeniden öneride bulunursanız incelemekte olduğunuz önerinin yerini alır."
 
@@ -9741,6 +9752,10 @@ msgstr "Hesabınızda etkin bir Premium Pro olana kadar uygulamalarınız durakl
 
 msgid "Your archived stories remain accessible, but new stories follow the standard retention policy."
 msgstr "Arşivlediğiniz haberlere erişmeye devam edebilirsiniz; yeni haberler standart saklama politikasına tabidir."
+
+msgctxt "a mark on a site the reader sent to a folder of their own choosing instead of the one the AI proposed"
+msgid "Your choice"
+msgstr "Seçiminiz"
 
 #, python-format
 msgid "Your chosen voice isn't available right now, so %(voice)s is reading this story."

@@ -2863,8 +2863,15 @@ msgstr[5] "اختر %(count)s من مواقعك"
 msgid "Choose Your sites"
 msgstr "اختر مواقعك"
 
+#, python-format
+msgid "Choose a folder for %(site)s"
+msgstr "اختر مجلدًا لـ %(site)s"
+
 msgid "Choose a story pattern"
 msgstr "اختر نمطًا للقصة"
+
+msgid "Choose another folder"
+msgstr "اختر مجلدًا آخر"
 
 msgid "Choose another language"
 msgstr "اختر لغة أخرى"
@@ -7042,6 +7049,10 @@ msgstr "اقترح مجموعة جديدة من المجلدات. ستبقى ا�
 msgid "Propose changes"
 msgstr "اقتراح تغييرات"
 
+msgctxt "a mark in the list of folders a site can be sent to: the folder the AI proposed for it"
+msgid "Proposed"
+msgstr "مقترح"
+
 msgid "Proposing again replaces the proposal you are reviewing."
 msgstr "سيؤدي تقديم مقترح جديد إلى استبدال المقترح الذي تراجعه."
 
@@ -10709,6 +10720,10 @@ msgstr "تطبيقاتك متوقفة مؤقتًا حتى يصبح لديك اش
 
 msgid "Your archived stories remain accessible, but new stories follow the standard retention policy."
 msgstr "ستظل قصصك المؤرشفة متاحة، لكن القصص الجديدة تخضع لسياسة الاحتفاظ المعتادة."
+
+msgctxt "a mark on a site the reader sent to a folder of their own choosing instead of the one the AI proposed"
+msgid "Your choice"
+msgstr "اختيارك"
 
 #, python-format
 msgid "Your chosen voice isn't available right now, so %(voice)s is reading this story."

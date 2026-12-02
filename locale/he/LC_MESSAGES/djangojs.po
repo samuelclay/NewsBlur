@@ -2352,8 +2352,15 @@ msgstr[1] "בחירת %(count)s אתרים"
 msgid "Choose Your sites"
 msgstr "בחירת האתרים שלך"
 
+#, python-format
+msgid "Choose a folder for %(site)s"
+msgstr "בחירת תיקייה עבור %(site)s"
+
 msgid "Choose a story pattern"
 msgstr "בחרו תבנית כתבה"
+
+msgid "Choose another folder"
+msgstr "בחירת תיקייה אחרת"
 
 msgid "Choose another language"
 msgstr "בחירת שפה אחרת"
@@ -6397,6 +6404,10 @@ msgstr "הציעו קבוצה חדשה של תיקיות. התיקיות הנע�
 msgid "Propose changes"
 msgstr "הצעת שינויים"
 
+msgctxt "a mark in the list of folders a site can be sent to: the folder the AI proposed for it"
+msgid "Proposed"
+msgstr "הצעת ה-AI"
+
 msgid "Proposing again replaces the proposal you are reviewing."
 msgstr "הגשת הצעה מחדש תחליף את ההצעה שבבדיקה שלך."
 
@@ -9836,6 +9847,10 @@ msgstr "היישומים שלך מושהים עד שיהיה לחשבון שלך
 
 msgid "Your archived stories remain accessible, but new stories follow the standard retention policy."
 msgstr "הכתבות שבארכיון יישארו נגישות, אך על כתבות חדשות תחול מדיניות השמירה הרגילה."
+
+msgctxt "a mark on a site the reader sent to a folder of their own choosing instead of the one the AI proposed"
+msgid "Your choice"
+msgstr "הבחירה שלך"
 
 #, python-format
 msgid "Your chosen voice isn't available right now, so %(voice)s is reading this story."

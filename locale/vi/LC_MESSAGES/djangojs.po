@@ -2234,8 +2234,15 @@ msgstr[0] "Chọn %(count)s trang web"
 msgid "Choose Your sites"
 msgstr "Chọn các trang của bạn"
 
+#, python-format
+msgid "Choose a folder for %(site)s"
+msgstr "Chọn thư mục cho %(site)s"
+
 msgid "Choose a story pattern"
 msgstr "Chọn mẫu bài viết"
+
+msgid "Choose another folder"
+msgstr "Chọn thư mục khác"
 
 msgid "Choose another language"
 msgstr "Chọn ngôn ngữ khác"
@@ -6271,6 +6278,10 @@ msgstr "Đề xuất một bộ thư mục mới. Các thư mục đã khóa v�
 msgid "Propose changes"
 msgstr "Đề xuất thay đổi"
 
+msgctxt "a mark in the list of folders a site can be sent to: the folder the AI proposed for it"
+msgid "Proposed"
+msgstr "Được đề xuất"
+
 msgid "Proposing again replaces the proposal you are reviewing."
 msgstr "Đề xuất lại sẽ thay thế đề xuất bạn đang xem xét."
 
@@ -9717,6 +9728,10 @@ msgid "Your archived stories remain accessible, but new stories follow the stand
 msgstr ""
 "Bạn vẫn có thể truy cập các bài viết đã lưu trữ, nhưng bài viết mới sẽ tuân theo chính sách lưu giữ tiêu "
 "chuẩn."
+
+msgctxt "a mark on a site the reader sent to a folder of their own choosing instead of the one the AI proposed"
+msgid "Your choice"
+msgstr "Bạn đã chọn"
 
 #, python-format
 msgid "Your chosen voice isn't available right now, so %(voice)s is reading this story."

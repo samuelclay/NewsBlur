@@ -2210,8 +2210,15 @@ msgstr[0] "サイトを%(count)s件選択"
 msgid "Choose Your sites"
 msgstr "サイトを選択"
 
+#, python-format
+msgid "Choose a folder for %(site)s"
+msgstr "%(site)sのフォルダーを選択"
+
 msgid "Choose a story pattern"
 msgstr "記事のパターンを選択"
+
+msgid "Choose another folder"
+msgstr "別のフォルダーを選択"
 
 msgid "Choose another language"
 msgstr "別の言語を選択"
@@ -6180,6 +6187,10 @@ msgstr "新しいフォルダー構成を提案します。ロックされたフ
 msgid "Propose changes"
 msgstr "変更を提案"
 
+msgctxt "a mark in the list of folders a site can be sent to: the folder the AI proposed for it"
+msgid "Proposed"
+msgstr "提案"
+
 msgid "Proposing again replaces the proposal you are reviewing."
 msgstr "再度提案すると、現在確認中の提案が置き換えられます。"
 
@@ -9540,6 +9551,10 @@ msgstr "アカウントでプレミアム Proが有効になるまで、アプ�
 
 msgid "Your archived stories remain accessible, but new stories follow the standard retention policy."
 msgstr "アーカイブした記事には引き続きアクセスできますが、新しい記事には通常の保存期間ポリシーが適用されます。"
+
+msgctxt "a mark on a site the reader sent to a folder of their own choosing instead of the one the AI proposed"
+msgid "Your choice"
+msgstr "自分で選択"
 
 #, python-format
 msgid "Your chosen voice isn't available right now, so %(voice)s is reading this story."

@@ -2366,8 +2366,15 @@ msgstr[1] "Kies je %(count)s sites"
 msgid "Choose Your sites"
 msgstr "Kies je sites"
 
+#, python-format
+msgid "Choose a folder for %(site)s"
+msgstr "Kies een map voor %(site)s"
+
 msgid "Choose a story pattern"
 msgstr "Kies een artikelpatroon"
+
+msgid "Choose another folder"
+msgstr "Kies een andere map"
 
 msgid "Choose another language"
 msgstr "Kies een andere taal"
@@ -6442,6 +6449,10 @@ msgstr "Stel een nieuwe set mappen voor. Vergrendelde mappen blijven staan."
 msgid "Propose changes"
 msgstr "Wijzigingen voorstellen"
 
+msgctxt "a mark in the list of folders a site can be sent to: the folder the AI proposed for it"
+msgid "Proposed"
+msgstr "Voorgesteld"
+
 msgid "Proposing again replaces the proposal you are reviewing."
 msgstr "Als je opnieuw een voorstel indient, wordt het voorstel dat je bekijkt vervangen."
 
@@ -9950,6 +9961,10 @@ msgstr "Je applicaties zijn gepauzeerd totdat je account een actief Premium Pro-
 
 msgid "Your archived stories remain accessible, but new stories follow the standard retention policy."
 msgstr "Je gearchiveerde artikelen blijven toegankelijk, maar voor nieuwe artikelen geldt het standaardbewaarbeleid."
+
+msgctxt "a mark on a site the reader sent to a folder of their own choosing instead of the one the AI proposed"
+msgid "Your choice"
+msgstr "Jouw keuze"
 
 #, python-format
 msgid "Your chosen voice isn't available right now, so %(voice)s is reading this story."

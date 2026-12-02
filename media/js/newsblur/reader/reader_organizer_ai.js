@@ -5327,15 +5327,17 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         if (covered > 0) scroller.scrollTop += covered;
     },
 
-    // Below the row's folder, right edges lined up, or above it when there is more room there, as
-    // tall as the room allows. A phone puts it along the bottom of the screen instead (mobile.css).
+    // Below the row's folder, end edges lined up so it opens over the review (the right edges, or the
+    // left ones in a right-to-left language), or above it when there is more room there, as tall as
+    // the room allows. A phone puts it along the bottom of the screen instead (mobile.css).
     place_folder_chooser: function () {
         var chooser = this.folder_chooser;
         if ($('body').hasClass('NB-mobile')) return;
         var $el = chooser.$el;
         var box = chooser.button.getBoundingClientRect();
         var width = Math.min(Math.max($el.outerWidth(), 240), 360, window.innerWidth - 16);
-        var left = Math.max(8, Math.min(box.right - width, window.innerWidth - width - 8));
+        var rtl = window.getComputedStyle(chooser.button).direction == 'rtl';
+        var left = Math.max(8, Math.min(rtl ? box.left : box.right - width, window.innerWidth - width - 8));
         var below = window.innerHeight - box.bottom - 12;
         var above = box.top - 12;
         var natural = $el[0].scrollHeight + 2;

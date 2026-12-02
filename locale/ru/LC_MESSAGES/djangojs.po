@@ -2503,8 +2503,15 @@ msgstr[2] "Выберите %(count)s сайтов"
 msgid "Choose Your sites"
 msgstr "Выберите сайты"
 
+#, python-format
+msgid "Choose a folder for %(site)s"
+msgstr "Выберите папку для %(site)s"
+
 msgid "Choose a story pattern"
 msgstr "Выберите шаблон статей"
+
+msgid "Choose another folder"
+msgstr "Выберите другую папку"
 
 msgid "Choose another language"
 msgstr "Выбрать другой язык"
@@ -6618,6 +6625,10 @@ msgstr "Предложить новый набор папок. Заблокир�
 msgid "Propose changes"
 msgstr "Предложить изменения"
 
+msgctxt "a mark in the list of folders a site can be sent to: the folder the AI proposed for it"
+msgid "Proposed"
+msgstr "Предложено"
+
 msgid "Proposing again replaces the proposal you are reviewing."
 msgstr "Если вы отправите новое предложение, оно заменит то, которое вы сейчас проверяете."
 
@@ -10178,6 +10189,10 @@ msgid "Your archived stories remain accessible, but new stories follow the stand
 msgstr ""
 "Заархивированные статьи останутся доступными, но для новых статей будет действовать стандартный срок "
 "хранения."
+
+msgctxt "a mark on a site the reader sent to a folder of their own choosing instead of the one the AI proposed"
+msgid "Your choice"
+msgstr "Выбрано вами"
 
 #, python-format
 msgid "Your chosen voice isn't available right now, so %(voice)s is reading this story."

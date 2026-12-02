@@ -2368,8 +2368,15 @@ msgstr[1] "Escolha seus %(count)s sites"
 msgid "Choose Your sites"
 msgstr "Escolha seus sites"
 
+#, python-format
+msgid "Choose a folder for %(site)s"
+msgstr "Escolha uma pasta para %(site)s"
+
 msgid "Choose a story pattern"
 msgstr "Escolha um padrão de artigo"
+
+msgid "Choose another folder"
+msgstr "Escolha outra pasta"
 
 msgid "Choose another language"
 msgstr "Escolher outro idioma"
@@ -6441,6 +6448,10 @@ msgstr "Propor um novo conjunto de pastas. As pastas bloqueadas serão mantidas.
 msgid "Propose changes"
 msgstr "Propor alterações"
 
+msgctxt "a mark in the list of folders a site can be sent to: the folder the AI proposed for it"
+msgid "Proposed"
+msgstr "Proposta"
+
 msgid "Proposing again replaces the proposal you are reviewing."
 msgstr "Fazer uma nova proposta substitui a proposta que você está analisando."
 
@@ -9948,6 +9959,10 @@ msgstr "Seus aplicativos estão pausados até que sua conta tenha o Premium Pro 
 
 msgid "Your archived stories remain accessible, but new stories follow the standard retention policy."
 msgstr "Seus artigos arquivados continuam acessíveis, mas os novos seguem a política padrão de retenção."
+
+msgctxt "a mark on a site the reader sent to a folder of their own choosing instead of the one the AI proposed"
+msgid "Your choice"
+msgstr "Escolhida por você"
 
 #, python-format
 msgid "Your chosen voice isn't available right now, so %(voice)s is reading this story."

@@ -2370,8 +2370,15 @@ msgstr[1] "Pilih %(count)s situs Anda"
 msgid "Choose Your sites"
 msgstr "Pilih situs Anda"
 
+#, python-format
+msgid "Choose a folder for %(site)s"
+msgstr "Pilih folder untuk %(site)s"
+
 msgid "Choose a story pattern"
 msgstr "Pilih pola artikel"
+
+msgid "Choose another folder"
+msgstr "Pilih folder lain"
 
 msgid "Choose another language"
 msgstr "Pilih bahasa lain"
@@ -6448,6 +6455,10 @@ msgstr "Ajukan susunan folder baru. Folder yang dikunci tetap ada."
 msgid "Propose changes"
 msgstr "Ajukan perubahan"
 
+msgctxt "a mark in the list of folders a site can be sent to: the folder the AI proposed for it"
+msgid "Proposed"
+msgstr "Usulan"
+
 msgid "Proposing again replaces the proposal you are reviewing."
 msgstr "Mengajukan usulan lagi akan menggantikan usulan yang sedang Anda tinjau."
 
@@ -9954,6 +9965,10 @@ msgstr "Aplikasi Anda dijeda hingga akun Anda memiliki Premium Pro aktif."
 
 msgid "Your archived stories remain accessible, but new stories follow the standard retention policy."
 msgstr "Artikel yang Anda arsipkan tetap dapat diakses, tetapi artikel baru mengikuti kebijakan retensi standar."
+
+msgctxt "a mark on a site the reader sent to a folder of their own choosing instead of the one the AI proposed"
+msgid "Your choice"
+msgstr "Pilihan Anda"
 
 #, python-format
 msgid "Your chosen voice isn't available right now, so %(voice)s is reading this story."

@@ -2388,8 +2388,15 @@ msgstr[1] "Wähle deine %(count)s Websites"
 msgid "Choose Your sites"
 msgstr "Wähle deine Websites"
 
+#, python-format
+msgid "Choose a folder for %(site)s"
+msgstr "Wähle einen Ordner für %(site)s"
+
 msgid "Choose a story pattern"
 msgstr "Wähle ein Artikelmuster"
+
+msgid "Choose another folder"
+msgstr "Anderen Ordner auswählen"
 
 msgid "Choose another language"
 msgstr "Andere Sprache auswählen"
@@ -6490,6 +6497,10 @@ msgstr "Schlage eine neue Ordnerstruktur vor. Gesperrte Ordner bleiben erhalten.
 msgid "Propose changes"
 msgstr "Änderungen vorschlagen"
 
+msgctxt "a mark in the list of folders a site can be sent to: the folder the AI proposed for it"
+msgid "Proposed"
+msgstr "Vorgeschlagen"
+
 msgid "Proposing again replaces the proposal you are reviewing."
 msgstr "Wenn du erneut einen Vorschlag machst, wird der Vorschlag ersetzt, den du gerade überprüfst."
 
@@ -10013,6 +10024,10 @@ msgid "Your archived stories remain accessible, but new stories follow the stand
 msgstr ""
 "Deine archivierten Artikel bleiben zugänglich, neue Artikel unterliegen jedoch der standardmäßigen "
 "Aufbewahrungsfrist."
+
+msgctxt "a mark on a site the reader sent to a folder of their own choosing instead of the one the AI proposed"
+msgid "Your choice"
+msgstr "Deine Wahl"
 
 #, python-format
 msgid "Your chosen voice isn't available right now, so %(voice)s is reading this story."
