@@ -632,23 +632,25 @@ def _carried_adds(earlier_proposal, proposal, folders, locks, folder_now):
 
 
 def _without_unaskable_suggestions(user, folders, locks, proposal):
-    """`proposal` without the suggested sites for each folder a proposal would not ask about: one it
-    leaves with too few active sites (suggest.askable_folders(), the rule find_candidates() asks
-    by), or one inside Newsletters (_suggestable_folders). So a folder a revision empties, or moves
-    into Newsletters, loses the suggestions it carried. A read of the reader's subscriptions that
-    fails leaves the suggestions as they are, so counting never fails a revision."""
+    """`proposal` without the suggested sites for each folder a proposal would not ask about: one
+    inside Newsletters (_suggestable_folders), or one it leaves with too few active sites
+    (suggest.askable_folders(), the rule find_candidates() asks by). So a folder a revision empties,
+    or moves into Newsletters, loses the suggestions it carried. A read of the reader's subscriptions
+    that fails leaves the counting out, so it never fails a revision, and where each folder ends up
+    still decides."""
     if not proposal.get("adds"):
         return proposal
     after = final_folders(folders, proposal, locks)
+    suggestable = _suggestable_folders(after)
+    askable = {folder["key"] for folder in suggestable}
     # The run is outside any transaction (apps/reorganize/tasks.py), so a failed Postgres read leaves
     # the queries after it working.
     try:
-        askable = suggest.askable_folders(user, _suggestable_folders(after), after["muted"])
+        askable = suggest.askable_folders(user, suggestable, after["muted"])
     except DatabaseError as error:
         logging.error(
             " ---> ~FRReorganize could not count a revision's active sites: %s" % type(error).__name__
         )
-        return proposal
     kept = [entry for entry in proposal["adds"] if entry["to"] in askable]
     if len(kept) == len(proposal["adds"]):
         return proposal
