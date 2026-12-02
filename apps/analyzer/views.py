@@ -111,8 +111,11 @@ def save_classifier(request):
     )
 
     # Hide Text patterns change what a story shows, not its score, so a save of only those
-    # skips the unread recount below.
-    only_hidden_text = all(key in HIDDEN_TEXT_KEYS or key in SAVE_CONTEXT_KEYS for key in post.keys())
+    # skips the unread recount below. A save with no changes at all still marks the site
+    # trained, as it did before Hide Text.
+    only_hidden_text = any(key in HIDDEN_TEXT_KEYS for key in post.keys()) and all(
+        key in HIDDEN_TEXT_KEYS or key in SAVE_CONTEXT_KEYS for key in post.keys()
+    )
 
     # Mark subscription as dirty, so unread counts can be recalculated
     usersub = None

@@ -426,6 +426,17 @@ class Test_HiddenTextStories(TransactionTestCase):
         self.assertIn('<del class="NB-hidden-text">', shown["story_content"])
         self.assertTrue(shown["has_hidden_text"])
 
+    def test_a_save_with_no_changes_still_marks_the_site_trained(self):
+        UserSubscription.objects.filter(user=self.user, feed_id=1).update(
+            is_trained=False, needs_unread_recalc=False
+        )
+
+        self.client.post("/classifier/save", {"feed_id": 1})
+
+        usersub = UserSubscription.objects.get(user=self.user, feed_id=1)
+        self.assertTrue(usersub.is_trained)
+        self.assertTrue(usersub.needs_unread_recalc)
+
     def test_text_view_hides_text_unless_asked_to_show_it(self):
         self.train("Sponsored by *")
         # The article text as MStory caches it: zlib bytes, read back as bytes.
