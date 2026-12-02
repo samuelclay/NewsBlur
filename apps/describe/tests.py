@@ -189,7 +189,7 @@ class Test_DescribeViews(DescribeMongoTestCase):
     def test_existing_result_is_reused_across_accounts_and_can_be_refreshed(self, enqueue):
         other = make_user("earlier_search", archive=True)
         feed = make_feed(2)
-        prompt = "reports from bike tours"
+        prompt = "旅" * 500
         # apps/describe/tests.py: a completed row written before the shared cache existed.
         original = MDescribeSearch(
             user_id=other.pk,
@@ -261,6 +261,28 @@ class Test_DescribeViews(DescribeMongoTestCase):
         full.mark_complete()
         search.mark_complete(stats={"note": "ran out of time"})
         self.assertEqual(MDescribeResult.for_prompt(prompt).results, full.results)
+        weak = MDescribeSearch.start(self.user.pk, prompt, "empty")
+        weak.mark_complete()
+        self.assertEqual(MDescribeResult.for_prompt(prompt).results, full.results)
+        weak.results = [{"feed_id": make_feed(53).pk}]
+        weak.mark_complete(stats={"hunt_failed": True})
+        self.assertEqual(MDescribeResult.for_prompt(prompt).results, full.results)
+        MDescribeResult.objects.delete()
+        self.assertEqual(MDescribeResult.for_prompt(prompt).results, full.results)
+
+    def test_older_overlapping_run_cannot_replace_newer_results(self):
+        prompt = "long distance hiking journals"
+        older = MDescribeSearch.start(self.user.pk, prompt, "older")
+        older.created_date -= datetime.timedelta(minutes=1)
+        older.results = [{"feed_id": 51}]
+        older.save()
+        newer = MDescribeSearch.start(self.user.pk + 1, prompt, "newer")
+        newer.results = [{"feed_id": 52}]
+        newer.mark_complete()
+        older.mark_complete()
+        self.assertEqual(MDescribeResult.for_prompt(prompt).results, newer.results)
+        MDescribeResult.objects.delete()
+        self.assertEqual(MDescribeResult.for_prompt(prompt).results, newer.results)
 
     @patch("apps.describe.views.DescribeFeedsSearch.apply_async")
     @override_settings(DESCRIBE_SEARCH_QUEUE="describe_test_queue")
@@ -285,7 +307,9 @@ class Test_DescribeViews(DescribeMongoTestCase):
 
     @patch("apps.describe.views.DescribeFeedsSearch.apply_async")
     def test_free_users_are_told_to_upgrade(self, apply_async):
-        MDescribeSearch.start(self.user.pk, "ios app reviews", "previous-run").mark_complete()
+        cached = MDescribeSearch.start(self.user.pk, "ios app reviews", "previous-run")
+        cached.results = [{"feed_id": make_feed(54).pk}]
+        cached.mark_complete()
         self.client.logout()
         make_user("free_views_user")
         self.client.login(username="free_views_user", password="pw")

@@ -7,6 +7,7 @@ without re-running the pipeline in apps/describe/pipeline.py.
 """
 
 import datetime
+import hashlib
 import html
 import re
 from urllib.parse import urlparse
@@ -41,6 +42,11 @@ URL_BREAKOUT_RE = re.compile(r"[\"'()\\<>\s\x00-\x1f\x7f]")
 
 SOURCE_INDEX = "index"
 SOURCE_WEB = "web"
+
+
+def result_key(prompt):
+    # apps/describe/models.py: 500 Unicode characters can exceed MongoDB 4.0's index key limit.
+    return hashlib.sha256(prompt.encode("utf-8")).hexdigest()
 
 
 class MDescribeSearch(mongo.Document):
@@ -78,7 +84,7 @@ class MDescribeSearch(mongo.Document):
         "indexes": [
             {"fields": ["user_id", "-created_date"]},
             {"fields": ["request_id"]},
-            {"fields": ["prompt", "status", "-completed_date"]},
+            {"fields": ["#prompt"]},
         ],
         "allow_inheritance": False,
         "strict": False,
@@ -152,10 +158,11 @@ class MDescribeSearch(mongo.Document):
         searches = list(cls.objects(user_id=user_id).order_by("-created_date", "-id")[:HISTORY_LIMIT])
         for search in searches:
             search.expire_if_stale()
-        prompts = [search.prompt for search in searches if search.cached_result_count is not None]
-        cached = MDescribeResult.objects.only("completed_date", "results.feed_id", "results.unsaved").in_bulk(
-            prompts
+        keys = [result_key(search.prompt) for search in searches if search.cached_result_count is not None]
+        results = MDescribeResult.objects(pk__in=keys).only(
+            "prompt", "completed_date", "results.feed_id", "results.unsaved"
         )
+        cached = {result.prompt: result for result in results} if keys else {}
         sources = [
             (search, cached.get(search.prompt) if search.cached_result_count is not None else search)
             for search in searches
@@ -186,8 +193,13 @@ class MDescribeSearch(mongo.Document):
         if stats:
             self.stats = stats
         self.touch()
-        # apps/describe/pipeline.py sets a note when a timeout ends the run with partial results.
-        if not self.deleted and "note" not in self.stats:
+        # apps/describe/pipeline.py preserves partial and empty results in the owner's history.
+        if (
+            not self.deleted
+            and self.results
+            and "note" not in self.stats
+            and not self.stats.get("hunt_failed")
+        ):
             MDescribeResult.store(self)
 
     def mark_error(self, error):
@@ -288,7 +300,7 @@ class MDescribeSearch(mongo.Document):
         """The full shape the Describe tab and the mobile apps render."""
         source = self
         if self.cached_result_count is not None:
-            source = cached or MDescribeResult.objects(pk=self.prompt).first()
+            source = cached or MDescribeResult.objects(pk=result_key(self.prompt)).first()
         rows = source.results if source is not None else []
         results = hydrate_results(rows) if hydrate else list(rows)
         payload = self.summary(source, len(results))
@@ -297,7 +309,9 @@ class MDescribeSearch(mongo.Document):
                 "request_id": self.request_id,
                 "phase_message": self.phase_message,
                 "sub_queries": list(source.sub_queries) if source is not None else [],
-                "error": self.error if source is not None else gettext("That search could not be loaded."),
+                "error": self.error
+                if source is not None
+                else gettext("Something went wrong while searching. Please try again."),
                 "stats": dict(self.stats or {}),
                 "results": results,
             }
@@ -308,33 +322,47 @@ class MDescribeSearch(mongo.Document):
 class MDescribeResult(mongo.Document):
     """The latest completed results for a prompt, independent of any reader's history."""
 
-    prompt = mongo.StringField(primary_key=True)
+    id = mongo.StringField(primary_key=True)
+    prompt = mongo.StringField(required=True)
     results = mongo.ListField(mongo.DictField())
     sub_queries = mongo.ListField(mongo.StringField())
+    started_date = mongo.DateTimeField()
     completed_date = mongo.DateTimeField()
 
     meta = {"collection": "describe_results", "allow_inheritance": False}
 
     @classmethod
     def store(cls, search, legacy=False):
-        # apps/describe/models.py: a lookup importing old history must never replace a newer result.
-        operator = "set_on_insert" if legacy else "set"
         fields = {
-            operator + "__" + field: getattr(search, field)
-            for field in ("results", "sub_queries", "completed_date")
+            name: getattr(search, name) for name in ("prompt", "results", "sub_queries", "completed_date")
         }
-        return cls.objects(pk=search.prompt).modify(upsert=True, new=True, **fields)
+        fields["started_date"] = search.created_date
+        shared = cls.objects(pk=result_key(search.prompt))
+        on_insert = {"set_on_insert__" + name: value for name, value in fields.items()}
+        if legacy:
+            return shared.modify(upsert=True, new=True, **on_insert)
+        # apps/describe/models.py: initialize a missing entry in full. If it exists, compare start times
+        # in the update so an older task finishing late cannot overwrite a newer task's results.
+        if shared.modify(upsert=True, **on_insert) is not None:
+            shared.filter(started_date__lte=search.created_date).update_one(
+                **{"set__" + name: value for name, value in fields.items()}
+            )
 
     @classmethod
     def for_prompt(cls, prompt):
-        result = cls.objects(pk=prompt).first()
+        result = cls.objects(pk=result_key(prompt)).first()
         if result:
             return result
         legacy = (
             MDescribeSearch.objects(
-                prompt=prompt, status=STATUS_COMPLETE, cached_result_count=None, stats__note__exists=False
+                prompt=prompt,
+                status=STATUS_COMPLETE,
+                cached_result_count=None,
+                results__0__exists=True,
+                stats__note__exists=False,
+                stats__hunt_failed__ne=True,
             )
-            .order_by("-completed_date")
+            .order_by("-created_date", "-id")
             .first()
         )
         return cls.store(legacy, legacy=True) if legacy else None
