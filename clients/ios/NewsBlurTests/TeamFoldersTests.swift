@@ -83,6 +83,14 @@ import XCTest
         ]]
     }
 
+    /// The demo listing with one more folder, as a create answers it with the new folder's id.
+    private func listingWith(_ added: [String: Any], madeId: Int? = nil) -> [String: Any] {
+        var json = listingJSON()
+        json["folders"] = (json["folders"] as! [[String: Any]]) + [added]
+        if let madeId { json["folder_id"] = madeId }
+        return json
+    }
+
     private func listing(canEdit: Bool = true, zzMode: String = "shared") -> TeamFolderListing {
         TeamFolderListing(json: listingJSON(canEdit: canEdit, zzMode: zzMode))!
     }
@@ -447,6 +455,59 @@ import XCTest
         requests.last("/team/folders/rename")?.done(renamed)
         staleRead.done(listingJSON())
         XCTAssertEqual(model.listing?.folder(9)?.title, "Zz 2")
+    }
+
+    /// Rule: the days before Coverage calls a folder out are saved like any other change, so a Coverage read asked before
+    /// the save went through never puts the old number back, and Coverage is read again once the save is in.
+    func test_aCoverageReadAskedBeforeTheCallOutDaysWereSavedNeverPutsTheOldNumberBack() throws {
+        let requests = Requests()
+        let dialog = loadedFolders("owner", viewerId: 23, requests: requests, tab: .coverage)
+        requests.last("/team/coverage")?.done(coverageJSON())
+        let model = dialog.folders
+        model.loadCoverage()
+        let staleRead = try XCTUnwrap(requests.sent.last)
+        let reads = requests.sent.filter { $0.path == "/team/coverage" }.count
+        model.setStaleDays(14)
+        XCTAssertEqual(model.shownStaleDays, 14, "The pick shows at once while it saves")
+        var saved = coverageJSON()
+        saved["stale_days"] = 14
+        try XCTUnwrap(requests.last("/team/coverage/stale_days")).done(saved)
+        staleRead.done(coverageJSON())
+        XCTAssertEqual(model.coverage?.staleDays, 14, "The older read is dropped")
+        XCTAssertEqual(requests.sent.filter { $0.path == "/team/coverage" }.count, reads + 1,
+                       "Coverage is read again once nothing is out")
+    }
+
+    /// Rule: a folder made from a field empties that field, and the new folder's settings open with nothing typed in
+    /// them. The top level folder's settings make a folder in the top level folder, as the list's New folder does, so
+    /// the field is told apart by where it was typed, not by the folder it made the new one in.
+    func test_aFolderMadeEmptiesTheFieldItWasTypedIn_andTheNewFolderOpensWithNothingTyped() throws {
+        let requests = Requests()
+        let dialog = loadedFolders("owner", viewerId: 23, requests: requests)
+        let model = dialog.folders
+        let root = try XCTUnwrap(model.listing?.root)
+        model.open(root.folderId, fromCoverage: false)
+        model.subfolderTitle = "Zz new"
+        model.make(model.subfolderTitle, parentId: nil, from: .settings)
+        let made = try XCTUnwrap(requests.last("/team/folders/create"))
+        XCTAssertEqual(made.parameters, ["team_id": "1", "title": "Zz new"], "The top level folder takes no parent_id")
+        model.send(.assignees(folderId: root.folderId, isRoot: true, userIds: [23]))
+        made.done(listingWith(folder(99, 1, ["Zz new"]), madeId: 99))
+        XCTAssertEqual(model.subfolderTitle, "",
+                       "The top level folder's own field is emptied, though a later change kept its answer from being drawn")
+        try XCTUnwrap(requests.last("/team/folders/assignees")).done(listingWith(folder(99, 1, ["Zz new"])))
+
+        model.open(9, fromCoverage: false)
+        model.subfolderTitle = "Half typed"
+        model.backToList()
+        model.newFolderOpen = true
+        model.newFolderTitle = "Zz list"
+        model.make(model.newFolderTitle, parentId: nil, from: .list)
+        try XCTUnwrap(requests.last("/team/folders/create")).done(listingWith(folder(98, 1, ["Zz list"]), madeId: 98))
+        XCTAssertEqual(model.opened, TeamOpenFolder(folderId: 98, fromCoverage: false))
+        XCTAssertEqual(model.newFolderTitle, "")
+        XCTAssertFalse(model.newFolderOpen)
+        XCTAssertEqual(model.subfolderTitle, "", "Nothing typed for another folder shows in the new folder's settings")
     }
 
     // MARK: - Where the tab is

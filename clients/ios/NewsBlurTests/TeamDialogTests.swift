@@ -119,7 +119,8 @@ import XCTest
         XCTAssertTrue(TeamDialogViewer(userId: nil, username: "priya").isSelf(memberTeam.members[2]),
                       "Before the feed list gives the viewer's id, they are known by their username")
 
-        // TeamDialogTests.swift: the hand over goes to anyone but the owner, and only a comped team is taken over here.
+        // TeamDialogTests.swift: the hand over goes to anyone but the owner, and only a comped team is accepted with nothing
+        // to pay.
         XCTAssertEqual(TeamDialogRules.handOverCandidates(owner).map(\.username), ["devon", "priya", "jordan"])
         let asked: [String: Any] = ["pending_owner_id": 24, "pending_owner": "devon", "expire_date": "2026-12-07 10:00:00",
                                     "is_pending_owner": true, "plan": "team", "monthly_price": 0]
@@ -129,7 +130,7 @@ import XCTest
         var paid = asked
         paid["monthly_price"] = 79
         XCTAssertFalse(TeamDialogRules.acceptsHandOverInApp(try XCTUnwrap(team("manager", transfer: paid).transfer)),
-                       "Taking over a team that is paid for is buying its plan, which waits for the App Store plans")
+                       "Taking over a team that is paid for is buying its plan")
     }
 
     // MARK: - What each control sends
@@ -498,14 +499,19 @@ import XCTest
     func test_anInviteLinkOpensTheJoinScreenWhereverItCameFrom() {
         let token = "ZkOeKF5uL2SPq2e7MBRPfXqvvz_INN-G"
         func link(_ text: String) -> TeamInviteLink? { TeamJoinRules.link(in: text) }
-        XCTAssertEqual(link("https://www.newsblur.com/team/join/\(token)"), TeamInviteLink(token: token, host: "www.newsblur.com"))
-        XCTAssertEqual(link("https://localhost/team/join/\(token)/"), TeamInviteLink(token: token, host: "localhost"))
-        XCTAssertEqual(link("www.newsblur.com/team/join/\(token)"), TeamInviteLink(token: token, host: "www.newsblur.com"),
+        let site = TeamInviteOrigin(host: "www.newsblur.com")
+        XCTAssertEqual(link("https://www.newsblur.com/team/join/\(token)"), TeamInviteLink(token: token, origin: site))
+        XCTAssertEqual(link("https://localhost:8586/team/join/\(token)/"),
+                       TeamInviteLink(token: token, origin: TeamInviteOrigin(host: "localhost", port: 8586)))
+        XCTAssertEqual(link("http://Reader.Example.invalid/team/join/\(token)"),
+                       TeamInviteLink(token: token, origin: TeamInviteOrigin(host: "reader.example.invalid", port: 80)),
+                       "The scheme's own port when none is written")
+        XCTAssertEqual(link("www.newsblur.com/team/join/\(token)"), TeamInviteLink(token: token, origin: site),
                        "A link pasted without its scheme")
-        XCTAssertEqual(link("newsblur://team/join/\(token)"), TeamInviteLink(token: token, host: nil), "The app's own scheme")
+        XCTAssertEqual(link("newsblur://team/join/\(token)"), TeamInviteLink(token: token, origin: nil), "The app's own scheme")
         XCTAssertEqual(link("https://www.newsblur.com/?next=team_join&team_invite=\(token)"),
-                       TeamInviteLink(token: token, host: "www.newsblur.com"), "A link sent before invites had their own path")
-        XCTAssertEqual(link(" \(token) "), TeamInviteLink(token: token, host: nil), "The token alone")
+                       TeamInviteLink(token: token, origin: site), "A link sent before invites had their own path")
+        XCTAssertEqual(link(" \(token) "), TeamInviteLink(token: token, origin: nil), "The token alone")
         XCTAssertNil(link("https://www.newsblur.com/briefing?story=abc"))
         XCTAssertNil(link("newsblur://subscribe?url=https://example.invalid/feed"))
         XCTAssertNil(link("https://www.newsblur.com/team/join/"))
@@ -513,8 +519,9 @@ import XCTest
         XCTAssertNil(link("not a link"))
     }
 
-    /// Rule: an invite link's token goes only to the server that made it. One made on another host than the server the app
+    /// Rule: an invite link's token goes only to the server that made it. One made on another server than the one the app
     /// uses is said to be so and sends nothing; the app's own link and a token alone name no server and go to the app's.
+    /// Only newsblur.com and www.newsblur.com are one server; any other must match by host and port.
     func test_anInviteLinkFromAnotherServerSendsItsTokenNowhere() {
         let token = "ZkOeKF5uL2SPq2e7MBRPfXqvvz_INN-G"
         func opening(_ text: String, _ server: String?) -> TeamInviteOpening {
@@ -522,8 +529,17 @@ import XCTest
         }
         XCTAssertEqual(opening("https://newsblur.com/team/join/\(token)", "https://www.newsblur.com"), .invite(token: token),
                        "newsblur.com with or without www is one server")
-        XCTAssertEqual(opening("https://localhost/team/join/\(token)", "https://localhost:8586"), .invite(token: token),
-                       "The site's domain carries no port")
+        XCTAssertEqual(opening("https://www.newsblur.com:443/team/join/\(token)", "https://newsblur.com"), .invite(token: token))
+        XCTAssertEqual(opening("https://localhost:8586/team/join/\(token)", "https://localhost:8586"), .invite(token: token),
+                       "The same host and port")
+        XCTAssertEqual(opening("https://localhost/team/join/\(token)", "https://localhost:8586"), .otherServer(host: "localhost"),
+                       "Another port on the same host can be another installation")
+        XCTAssertEqual(opening("https://reader.example.invalid:8443/team/join/\(token)", "https://reader.example.invalid:9443"),
+                       .otherServer(host: "reader.example.invalid:8443"))
+        XCTAssertEqual(opening("https://www.reader.example.invalid/team/join/\(token)", "https://reader.example.invalid"),
+                       .otherServer(host: "www.reader.example.invalid"), "www. is one server only for newsblur.com")
+        XCTAssertEqual(opening("https://www.newsblur.com:8443/team/join/\(token)", "https://www.newsblur.com"),
+                       .otherServer(host: "www.newsblur.com:8443"))
         XCTAssertEqual(opening("https://www.newsblur.com/team/join/\(token)", "https://reader.example.invalid"),
                        .otherServer(host: "www.newsblur.com"))
         XCTAssertEqual(opening("https://www.newsblur.com.example.invalid/team/join/\(token)", "https://www.newsblur.com"),
@@ -545,6 +561,14 @@ import XCTest
         opened.load()
         XCTAssertEqual(opened.state, .otherServer(host: "www.newsblur.com"))
         XCTAssertTrue(requests.sent.isEmpty, "A link opened from elsewhere asks nothing either")
+
+        let otherPort = TeamJoinModel(token: nil, server: "https://localhost:8586", requests: requests)
+        otherPort.pasted = "https://localhost:8587/team/join/\(token)"
+        otherPort.openPasted()
+        XCTAssertTrue(requests.sent.isEmpty, "No preview goes to a server on another port")
+        XCTAssertNil(otherPort.token)
+        XCTAssertEqual(otherPort.pasteProblem,
+                       "This invite was made on localhost:8587, and this app uses localhost:8586, so it wasn't opened and nothing was sent. Open it on localhost:8587.")
     }
 
     /// Rule: a dismissed dialog or join screen keeps nothing alive. Its buttons reach their sheet weakly, so with the

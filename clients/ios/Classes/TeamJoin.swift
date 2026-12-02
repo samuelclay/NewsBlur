@@ -46,11 +46,31 @@ struct TeamJoinInvite: Equatable {
     }
 }
 
-/// An invite as it was opened or pasted: its token, and the host its link names, nil for the app's own newsblur:// link
-/// and a token on its own.
+/// A server as an invite link or the app's own url names it: its host, and its port, the scheme's own (443 for https,
+/// 80 for http) when none is written.
+struct TeamInviteOrigin: Equatable {
+    let host: String
+    let port: Int
+
+    init(host: String, port: Int = 443) {
+        self.host = host.lowercased()
+        self.port = port
+    }
+
+    init?(url: URL) {
+        guard let host = url.host?.lowercased(), !host.isEmpty else { return nil }
+        self.init(host: host, port: url.port ?? (url.scheme?.lowercased() == "http" ? 80 : 443))
+    }
+
+    /// How the screen names it: the host, with the port when it isn't the scheme's own.
+    var name: String { port == 443 || port == 80 ? host : "\(host):\(port)" }
+}
+
+/// An invite as it was opened or pasted: its token, and the server its link names, nil for the app's own newsblur://
+/// link and a token on its own.
 struct TeamInviteLink: Equatable {
     let token: String
-    let host: String?
+    let origin: TeamInviteOrigin?
 }
 
 /// What opening an invite does (TeamJoinRules.opening).
@@ -96,56 +116,67 @@ enum TeamJoinRules {
         if let url = URL(string: "https://" + trimmed), let link = link(in: url) {
             return link
         }
-        return isToken(trimmed) ? TeamInviteLink(token: trimmed, host: nil) : nil
+        return isToken(trimmed) ? TeamInviteLink(token: trimmed, origin: nil) : nil
     }
 
     static func link(in url: URL) -> TeamInviteLink? {
         let scheme = url.scheme?.lowercased()
         var parts = url.path.split(separator: "/").map(String.init)
-        let host: String?
+        let origin: TeamInviteOrigin?
         if scheme == "newsblur" {
             guard url.host?.lowercased() == "team" else { return nil }
             parts.insert("team", at: 0)
-            host = nil
+            origin = nil
         } else if scheme == "https" || scheme == "http" {
-            guard let named = url.host?.lowercased(), !named.isEmpty else { return nil }
-            host = named
+            guard let named = TeamInviteOrigin(url: url) else { return nil }
+            origin = named
         } else {
             return nil
         }
         if parts.count == 3, parts[0] == "team", parts[1] == "join", isToken(parts[2]) {
-            return TeamInviteLink(token: parts[2], host: host)
+            return TeamInviteLink(token: parts[2], origin: origin)
         }
         let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
         if query.first(where: { $0.name == "next" })?.value == "team_join",
            let token = query.first(where: { $0.name == "team_invite" })?.value, isToken(token) {
-            return TeamInviteLink(token: token, host: host)
+            return TeamInviteLink(token: token, origin: origin)
         }
         return nil
     }
 
     /// What opening an invite does. An invite link is for the team on the server that made it, so its token goes only to
-    /// that server: when the link names another host than the server the app uses (server, the app's url, signed in or
+    /// that server: when the link names another server than the one the app uses (server, the app's url, signed in or
     /// about to be), nothing is sent and the screen says so. The app's own newsblur:// link and a token on its own name
     /// no server, so they go to the app's: someone pasting a token into this app, or a page handing this app its own
     /// link, means this app's server, and the token joins nothing before Join is pressed.
     static func opening(_ link: TeamInviteLink?, server: String?) -> TeamInviteOpening {
         guard let link else { return .notInvite }
-        guard let host = link.host else { return .invite(token: link.token) }
-        return sameServer(host, as: server) ? .invite(token: link.token) : .otherServer(host: host)
+        guard let origin = link.origin else { return .invite(token: link.token) }
+        return sameServer(origin, as: server) ? .invite(token: link.token) : .otherServer(host: origin.name)
     }
 
-    /// Whether a link's host is the app's server: the same host, with or without www. (newsblur.com writes its links with
-    /// the site's domain, and a server's port isn't in them).
-    static func sameServer(_ host: String, as server: String?) -> Bool {
-        guard let serverHost = server.flatMap({ URL(string: $0) })?.host?.lowercased(), !serverHost.isEmpty else { return false }
-        func bare(_ name: String) -> String { name.hasPrefix("www.") ? String(name.dropFirst(4)) : name }
-        return bare(host.lowercased()) == bare(serverHost)
+    /// TeamJoin.swift: the one pair of names that are one server, NewsBlur's own, on the scheme's own port. Any other
+    /// server's host and port must match exactly: www.<host> or another port can be someone else's server.
+    static let newsblurHosts: Set<String> = ["newsblur.com", "www.newsblur.com"]
+    private static let schemePorts: Set<Int> = [80, 443]
+
+    /// Whether a link names the app's server: the same host and port, or newsblur.com and www.newsblur.com, which are
+    /// one server.
+    static func sameServer(_ link: TeamInviteOrigin, as server: String?) -> Bool {
+        guard let app = serverOrigin(server) else { return false }
+        if link == app { return true }
+        return newsblurHosts.contains(link.host) && newsblurHosts.contains(app.host) &&
+            schemePorts.contains(link.port) && schemePorts.contains(app.port)
     }
 
-    /// The server the app uses, as the reader knows it.
+    /// The server the app uses (NewsBlurAppDelegate.m url, which always carries its scheme), as an origin.
+    static func serverOrigin(_ server: String?) -> TeamInviteOrigin? {
+        server.flatMap { URL(string: $0.trimmingCharacters(in: .whitespacesAndNewlines)) }.flatMap(TeamInviteOrigin.init(url:))
+    }
+
+    /// The server the app uses, as the reader knows it: its host, with the port when it isn't the scheme's own.
     static func serverName(_ server: String?) -> String {
-        server.flatMap { URL(string: $0) }?.host ?? server ?? ""
+        serverOrigin(server)?.name ?? server ?? ""
     }
 
     static func otherServerText(host: String, server: String?) -> String {

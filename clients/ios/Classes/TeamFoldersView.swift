@@ -25,6 +25,12 @@ enum TeamFolderPending: Equatable {
     case days(Int)
 }
 
+/// The field a new folder's name was typed in: the list's New folder, or New folder inside in a folder's settings,
+/// whose top level folder's form makes it in the top level folder just as the list's does.
+enum TeamNewFolderForm: Equatable {
+    case list, settings
+}
+
 /// The folder whose settings are open, nil for the top level folder, and whether Coverage opened them.
 struct TeamOpenFolder: Equatable {
     let folderId: Int?
@@ -90,6 +96,8 @@ enum TeamCoverageArrangement: String, Equatable {
     private var coverageStale = true
     private var listingAfterChanges = false
     private var coverageAfterChanges = false
+    /// The field each folder being made was typed in, by its change's key, so that field is the one cleared.
+    private var makingFrom: [String: TeamNewFolderForm] = [:]
 
     /// opening is the folder whose settings the dialog opens on, once the folders are in.
     init(requests: TeamRequesting, viewer: TeamDialogViewer, opening: Int?) {
@@ -267,12 +275,7 @@ enum TeamCoverageArrangement: String, Equatable {
     // MARK: - Where the tab is
 
     func open(_ folderId: Int?, fromCoverage: Bool) {
-        goneNotice = nil
-        question = nil
-        siteDraft = ""
-        subfolderTitle = ""
-        assigningFolder = nil
-        assigningPerson = nil
+        letGoOfFolderDrafts()
         guard let listing, !listingStale || listing.folder(folderId) != nil else {
             opening = TeamOpenFolder(folderId: folderId, fromCoverage: fromCoverage)
             return
@@ -283,6 +286,16 @@ enum TeamCoverageArrangement: String, Equatable {
         }
         opened = TeamOpenFolder(folderId: folder.folderId, fromCoverage: fromCoverage)
         titleDraft = folder.title
+    }
+
+    /// What was typed or opened for the folder whose settings were showing, let go of when another folder's open.
+    private func letGoOfFolderDrafts() {
+        goneNotice = nil
+        question = nil
+        siteDraft = ""
+        subfolderTitle = ""
+        assigningFolder = nil
+        assigningPerson = nil
     }
 
     func backToList() {
@@ -364,6 +377,16 @@ enum TeamCoverageArrangement: String, Equatable {
         }
     }
 
+    /// Makes a folder named in one of the two fields, and remembers which, since the list's and the top level folder's
+    /// both make it in the top level folder and send the same change.
+    func make(_ title: String, parentId: Int?, from form: TeamNewFolderForm) {
+        let change = TeamFolderSettingChange.create(title: title.trimmingCharacters(in: .whitespacesAndNewlines), parentId: parentId)
+        guard !busy.contains(change.key) else { return }
+        makingFrom[change.key] = form
+        send(change)
+        if !busy.contains(change.key) { makingFrom[change.key] = nil }
+    }
+
     private static func pendingValue(_ change: TeamFolderSettingChange) -> TeamFolderPending? {
         switch change {
         case let .audience(_, _, audience): return .audience(audience)
@@ -386,6 +409,7 @@ enum TeamCoverageArrangement: String, Equatable {
         let key = change.key
         busy.remove(key)
         pending[key] = nil
+        let form = makingFrom.removeValue(forKey: key)
         changesOut -= 1
         switch TeamMenus.outcome(response) {
         case let .refused(message, notThere):
@@ -399,7 +423,7 @@ enum TeamCoverageArrangement: String, Equatable {
         case let .done(folderId):
             let fresh = TeamFolderListing(json: response)
             if let fresh, sent == changesSent { take(fresh) }
-            followed(change, folderId: folderId, fresh: fresh)
+            followed(change, folderId: folderId, fresh: fresh, form: form)
             dialog?.showStatus(NBLocalization.text("Saved"))
             after?(change)
         }
@@ -407,17 +431,21 @@ enum TeamCoverageArrangement: String, Equatable {
     }
 
     /// What a change that went through leaves on screen.
-    private func followed(_ change: TeamFolderSettingChange, folderId: Int?, fresh: TeamFolderListing?) {
+    private func followed(_ change: TeamFolderSettingChange, folderId: Int?, fresh: TeamFolderListing?, form: TeamNewFolderForm?) {
         switch change {
         case let .create(title, parentId):
-            if parentId == nil {
+            // TeamFoldersView.swift: the field the name was typed in is emptied, whichever folder it made it in.
+            switch form ?? (parentId == nil ? .list : .settings) {
+            case .list:
                 if newFolderTitle.trimmingCharacters(in: .whitespacesAndNewlines) == title { newFolderTitle = "" }
                 newFolderOpen = false
-            } else if subfolderTitle.trimmingCharacters(in: .whitespacesAndNewlines) == title {
-                subfolderTitle = ""
+            case .settings:
+                if subfolderTitle.trimmingCharacters(in: .whitespacesAndNewlines) == title { subfolderTitle = "" }
             }
-            // TeamFoldersView.swift: a new folder's settings open once it is made, as on the web.
+            // TeamFoldersView.swift: a new folder's settings open once it is made, as on the web, with nothing typed in
+            // them from the folder that was open before.
             if let folderId, let folder = listing?.folder(folderId) {
+                letGoOfFolderDrafts()
                 opened = TeamOpenFolder(folderId: folder.folderId, fromCoverage: false)
                 titleDraft = folder.title
             }
@@ -459,7 +487,9 @@ enum TeamCoverageArrangement: String, Equatable {
     }
 
     /// How many days a folder can go unread before Coverage calls it out (apps/team/views.py coverage_stale_days),
-    /// answered with the whole of Coverage as it is after.
+    /// answered with the whole of Coverage as it is after. It is a change like the folders' own: a Coverage read asked
+    /// before it went through is dropped, its answer is drawn only while no later change was sent, and once every
+    /// change is in Coverage is read again.
     func setStaleDays(_ days: Int) {
         let key = "stale_days"
         guard let coverage, let teamId = team?.id, coverage.canEdit, days != shownStaleDays, !busy.contains(key) else { return }
@@ -467,18 +497,28 @@ enum TeamCoverageArrangement: String, Equatable {
         errors[key] = nil
         pending[key] = .days(days)
         dialog?.showSaving()
+        changesSent += 1
+        changesOut += 1
+        if changesOut > 1 { overlapped = true }
+        let sent = changesSent
         requests.post(TeamCoverageRules.staleDaysRequest(teamId: teamId, days: days)) { [weak self] response in
             guard let self else { return }
             self.busy.remove(key)
             self.pending[key] = nil
+            self.changesOut -= 1
             switch TeamMenus.outcome(response) {
             case let .refused(message, _):
                 self.errors[key] = message
                 self.dialog?.clearStatus()
             case .done:
-                if let fresh = TeamCoverage(json: response) { self.coverage = fresh }
+                if let fresh = TeamCoverage(json: response), sent == self.changesSent {
+                    self.coverage = fresh
+                } else {
+                    self.coverageAfterChanges = true
+                }
                 self.dialog?.showStatus(NBLocalization.text("Saved"))
             }
+            self.settle()
         }
     }
 }
@@ -575,7 +615,7 @@ struct TeamFolderListView: View {
 
     @ViewBuilder private var newFolder: some View {
         if model.newFolderOpen {
-            TeamNewFolderField(model: model, title: $model.newFolderTitle, parentId: nil) {
+            TeamNewFolderField(model: model, title: $model.newFolderTitle, parentId: nil, form: .list) {
                 model.newFolderOpen = false
             }
         } else {
@@ -610,6 +650,7 @@ struct TeamNewFolderField: View {
     @ObservedObject var model: TeamFoldersModel
     @Binding var title: String
     let parentId: Int?
+    let form: TeamNewFolderForm
     var cancel: (() -> Void)?
 
     private var key: String { TeamFolderSettingChange.create(title: "", parentId: parentId).key }
@@ -633,7 +674,7 @@ struct TeamNewFolderField: View {
     }
 
     private func make() {
-        model.send(.create(title: title.trimmingCharacters(in: .whitespacesAndNewlines), parentId: parentId))
+        model.make(title, parentId: parentId, from: form)
     }
 }
 
@@ -873,7 +914,8 @@ struct TeamFolderIdentityGroup: View {
             if controls.editable {
                 TeamRowDivider()
                 TeamRow(title: String(format: NBLocalization.text("New folder inside %@"), folder.title)) {
-                    TeamNewFolderField(model: model, title: $model.subfolderTitle, parentId: folder.isRoot ? nil : folder.folderId)
+                    TeamNewFolderField(model: model, title: $model.subfolderTitle, parentId: folder.isRoot ? nil : folder.folderId,
+                                       form: .settings)
                 }
             }
         }
