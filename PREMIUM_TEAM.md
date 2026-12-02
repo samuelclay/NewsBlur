@@ -1101,6 +1101,7 @@ Extensions, in the order of the sections above, each on all three platforms wher
 Launch:
 
 - [ ] 27. The home screen widget and the Mac menu bar (section 20)
+- [ ] 27b. Add `/team/join/*` to the Apple association file once the iOS and Mac builds with the join screen are released, so an emailed invite link opens the app. Until then invite links open the web's join screen, and `newsblur://team/join/<token>` and a pasted link open the app's. Android builds with the join screen open invite links without a server change
 - [ ] 28. Translations for every new string
 - [ ] 29. Screenshots for every section
 - [ ] 30. The feature page and the welcome page section
