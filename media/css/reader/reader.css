@@ -32368,7 +32368,7 @@ h5.NB-classifier-section-header {
 }
 
 /* reader_organizer.js: both tabs grow with their content instead of the fixed height other
-   dialogs give their tabs, so the By hand tab lays out as it did before it had tabs. These
+   dialogs give their tabs, so the Manually Organize tab lays out as it did before it had tabs. These
    outrank the .NB-modal .NB-tab rules in modals.css, which loads after this file. */
 .NB-modal.NB-modal-organizer .NB-tab {
     height: auto;
@@ -34828,7 +34828,9 @@ h5.NB-classifier-section-header {
 
 /* The lines between segments are the switch's own color showing through a 1px gap, so when a
    language's labels don't fit on one row the segments wrap whole onto the next, each row filled
-   and divided like the first. A label wraps inside its segment only at a space. */
+   and divided like the first. A label wraps inside its segment only at a space. The segments'
+   side padding is as narrow as the Suggested sites switch's, so Keep, Mute and Unsubscribe fit on
+   one row of the review's sidebar in English. */
 .NB-modal-organizer .NB-organizer-ai-dead-switch {
     display: flex;
     flex-wrap: wrap;
@@ -34840,7 +34842,7 @@ h5.NB-classifier-section-header {
 
 .NB-modal-organizer .NB-organizer-ai-dead-switch .NB-organizer-ai-switch-option {
     flex: 1 1 auto;
-    padding: 3px 8px;
+    padding: 3px 4px;
     line-height: 14px;
     text-align: center;
     background-color: var(--nb-reorg-control);

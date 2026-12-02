@@ -1177,7 +1177,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // = Status =
     // ==========
 
-    // `held_height` is the height the dialog's By hand tab had when the reader switched here, which
+    // `held_height` is the height the dialog's Manually Organize tab had when the reader switched here, which
     // the first load keeps (show_first_load).
     open: function (held_height) {
         if (held_height) this.held_height = held_height;
@@ -1373,7 +1373,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.organizer.resize();
     },
 
-    // Keeps the tab at the height the By hand tab had (open), or at the height this tab last had in
+    // Keeps the tab at the height the Manually Organize tab had (open), or at the height this tab last had in
     // this page or browser if that is taller, so a later open doesn't grow when its screen arrives.
     // Never shorter than the setup screen usually is, and never taller than the dialog can grow in
     // this window: the dialog's container is at most 80px shorter than the window

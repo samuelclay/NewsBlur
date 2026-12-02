@@ -1,7 +1,7 @@
 NEWSBLUR.ReaderOrganizer = function (options) {
     var defaults = {
         width: 800,
-        // The tab the dialog opens on: "ai" (Reorganize with AI) or "hand" (By hand).
+        // The tab the dialog opens on: "ai" (Reorganize with AI) or "hand" (Manually Organize).
         tab: 'ai',
         sorting: 'alphabetical',
         onOpen: _.bind(function () {
@@ -28,7 +28,7 @@ _.extend(NEWSBLUR.ReaderOrganizer.prototype, {
         // The dialog is made with its first tab showing, since it is hidden until it fades in and a
         // switch then would measure nothing. Reorganize with AI starts loading its status during the
         // fade, and once the dialog shows it can measure the title row for its steps
-        // (reader_organizer_ai.js shown). By hand fits its site list to the window in onOpen.
+        // (reader_organizer_ai.js shown). Manually Organize fits its site list to the window in onOpen.
         if (this.opening_tab == 'ai') {
             this.open_modal(_.bind(function () { this.ai.shown(); }, this));
             this.ai.open();
@@ -49,7 +49,7 @@ _.extend(NEWSBLUR.ReaderOrganizer.prototype, {
     },
 
     switch_tab: function (tab) {
-        // The AI tab holds the height the By hand tab has now while its first status loads
+        // The AI tab holds the height the Manually Organize tab has now while its first status loads
         // (reader_organizer_ai.js show_first_load), so the dialog neither collapses nor jumps.
         var held_height = tab == 'ai' ? $('.NB-tab-hand', this.$modal).outerHeight() : null;
         NEWSBLUR.Modal.prototype.switch_tab.call(this, tab);
@@ -85,13 +85,13 @@ _.extend(NEWSBLUR.ReaderOrganizer.prototype, {
         // tab puts its steps when they fit (reader_organizer_ai.js place_steps).
         this.$title_steps = $.make('div', { className: 'NB-organizer-titlebar-steps' });
         // Reorganize with AI is the first tab and, unless options.tab says otherwise, the one the
-        // dialog opens on; By hand is the older way, a click away.
+        // dialog opens on; Manually Organize is the older way, a click away.
         var on_ai = this.opening_tab == 'ai';
         this.$modal = $.make('div', { className: 'NB-modal NB-modal-organizer' + (on_ai ? ' NB-organizer-tab-ai' : '') }, [
             $.make('div', { className: 'NB-organizer-titlebar' }, [
                 $.make('div', { className: 'NB-modal-tabs' }, [
                     $.make('div', { className: 'NB-modal-tab NB-modal-tab-ai' + (on_ai ? ' NB-active' : '') }, gettext('Reorganize with AI')),
-                    $.make('div', { className: 'NB-modal-tab NB-modal-tab-hand' + (on_ai ? '' : ' NB-active') }, gettext('By hand'))
+                    $.make('div', { className: 'NB-modal-tab NB-modal-tab-hand' + (on_ai ? '' : ' NB-active') }, gettext('Manually Organize'))
                 ]),
                 $.make('h2', { className: 'NB-modal-title' }, [
                     $.make('div', { className: 'NB-modal-loading' }),
