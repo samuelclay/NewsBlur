@@ -948,6 +948,43 @@ class Test_SuggestedSites(DiscoverIndexMixin, ViewsTestCase):
         self.assertNotIn(weekly, {to for _, to, _ in self.adds_of(revision)})
         self.assertEqual([call["revises"] for call in self.model.calls[calls_before:]], [True])
 
+    def test_a_folder_a_revision_moves_inside_newsletters_loses_its_suggestions(self):
+        letters = [self.add_site("Letter %d" % index) for index in range(3)]
+        self.set_tree(
+            [
+                {"Tech": [self.gadgets, self.phones, self.laptops]},
+                {"Sorted": [self.notes]},
+                {"Newsletters": letters},
+            ]
+        )
+        self.post("propose", level="reorganize", find_sites="true")
+        self.run_queued()
+        original = self.status()["proposal"]
+        self.assertEqual(self.adds_of(original), [(self.suggested, "e0", 1)])
+
+        def tech_inside_newsletters(content):
+            design = design_in(content)
+            newsletters = next(entry["id"] for entry in design if entry["name"] == "Newsletters")
+            targets = [
+                target(
+                    entry["id"],
+                    entry["name"],
+                    newsletters if entry["name"] == "Tech" else entry["parent"],
+                    entry["continues"],
+                )
+                for entry in design
+            ]
+            return answer({"targets": targets, "assignments": []})
+
+        self.model.revise = tech_inside_newsletters
+
+        revision = self.revise_ready(original["id"], "Move Tech inside Newsletters.")
+
+        # Tech keeps its three sites and is now inside Newsletters, where nothing is suggested.
+        nests = [entry["folder"] for entry in revision["proposal"]["ops"] if entry["type"] == "nest"]
+        self.assertEqual(nests, ["e0"])
+        self.assertEqual(self.adds_of(revision), [])
+
     def test_a_suggestion_for_a_new_folder_follows_it_when_a_revision_renames_it(self):
         # Every Tech site moves to the new Handsets folder, so the suggestion is for that folder.
         self.assignments = [assign(feed_id, "t3") for feed_id in (self.gadgets, self.phones, self.laptops)]

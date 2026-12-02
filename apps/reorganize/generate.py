@@ -632,18 +632,18 @@ def _carried_adds(earlier_proposal, proposal, folders, locks, folder_now):
 
 
 def _without_unaskable_suggestions(user, folders, locks, proposal):
-    """`proposal` without the suggested sites for each folder it leaves with too few active sites to
-    be asked about (suggest.askable_folders(), the rule find_candidates() asks by), since a proposal
-    never suggests sites for such a folder, so one a revision empties loses the suggestions it
-    carried. A read of the reader's subscriptions that fails leaves the suggestions as they are, so
-    counting never fails a revision."""
+    """`proposal` without the suggested sites for each folder a proposal would not ask about: one it
+    leaves with too few active sites (suggest.askable_folders(), the rule find_candidates() asks
+    by), or one inside Newsletters (_suggestable_folders). So a folder a revision empties, or moves
+    into Newsletters, loses the suggestions it carried. A read of the reader's subscriptions that
+    fails leaves the suggestions as they are, so counting never fails a revision."""
     if not proposal.get("adds"):
         return proposal
     after = final_folders(folders, proposal, locks)
     # The run is outside any transaction (apps/reorganize/tasks.py), so a failed Postgres read leaves
     # the queries after it working.
     try:
-        askable = suggest.askable_folders(user, after["folders"], after["muted"])
+        askable = suggest.askable_folders(user, _suggestable_folders(after), after["muted"])
     except DatabaseError as error:
         logging.error(
             " ---> ~FRReorganize could not count a revision's active sites: %s" % type(error).__name__
@@ -653,6 +653,12 @@ def _without_unaskable_suggestions(user, folders, locks, proposal):
     if len(kept) == len(proposal["adds"]):
         return proposal
     return with_adds(proposal, folders, locks, kept)
+
+
+def _suggestable_folders(after):
+    """The folders of `after` (derive.final_folders()) that sites can be suggested for: every open
+    one but the Newsletters folder and the folders inside it, which hold what arrives by email."""
+    return [folder for folder in after["folders"] if folder["path"][:1] != [NEWSLETTERS_FOLDER]]
 
 
 def _created_folders(earlier_proposal, proposal, folders, locks, folder_now):
@@ -697,7 +703,9 @@ def _folders_now(earlier_proposal, proposal, folders, locks, earlier_targets, ta
         proposal, folders={**{key: {"path": path} for key, path in paths.items()}, **proposal["folders"]}
     )
     identity = folder_identities(known)
-    final_keys = [folder["key"] for folder in final_folders(folders, proposal, locks)["folders"]]
+    # A dict, so the folders keep their order and a key is looked up at the same cost however many
+    # folders there are.
+    final_keys = dict.fromkeys(folder["key"] for folder in final_folders(folders, proposal, locks)["folders"])
     keys = {}
     for key in final_keys:
         folder_identity = identity(key)
@@ -788,7 +796,7 @@ def _suggest_sites(run, user, folders, locks, proposal, instructions, language, 
     found = {"folders": [], "queried": 0, "removed": {}}
     if looks and not out_of_time:
         after = final_folders(folders, proposal, locks)
-        open_folders = [folder for folder in after["folders"] if folder["path"][:1] != [NEWSLETTERS_FOLDER]]
+        open_folders = _suggestable_folders(after)
         try:
             found = suggest.find_candidates(
                 user,
