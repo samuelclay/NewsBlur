@@ -42,6 +42,12 @@ import XCTest
 
     private let span = RelevanceRules.tierSpan
 
+    /// A card of the relevance layouts, with nothing but its identity and hash.
+    private struct Card: RelevanceCard {
+        let id: String
+        let hash: String
+    }
+
     /// A story of a page in relevance order: its group and rank, read or not.
     private func story(_ hash: String, tier: Int, rank: Double? = nil, read: Bool = false, hidden: Bool = false) -> [AnyHashable: Any] {
         var story: [AnyHashable: Any] = ["story_hash": hash, "story_feed_id": 74, "relevance_tier": tier,
@@ -392,21 +398,23 @@ import XCTest
         RelevanceRules.takeAnswer(state, firstPage(cursor: nil))
         let loaded = [story("74:a", tier: 2), story("74:b", tier: 0), story("74:c", tier: 0), story("74:d", tier: -1)]
         let plan = RelevanceRules.headerPlan(state, visible: loaded, all: loaded)
-        let cards = loaded.enumerated().map { Story(index: $0.offset, dictionary: $0.element) }
-        func drawn(_ layout: RelevanceWideLayout) -> [Int] {
+        // RelevanceTests.swift: plain cards with their hashes, so the test reads nothing the app has loaded (a card Story
+        // looks up its site in the app's feed list).
+        let cards = loaded.compactMap { ($0["story_hash"] as? String).map { Card(id: $0, hash: $0) } }
+        func drawn(_ layout: RelevanceWideLayout<Card>) -> [Int] {
             (layout.before.flatMap(\.headers) + layout.openStory + layout.after.flatMap(\.headers) + plan.trailing).map(\.tier)
         }
 
-        let first = RelevanceWideLayout.layout(before: [cards[0]], selected: cards[1], after: [cards[2], cards[3]], plan: plan)
+        let first = RelevanceWideLayout<Card>.layout(before: [cards[0]], selected: cards[1], after: [cards[2], cards[3]], plan: plan)
         XCTAssertEqual(first.openStory.map(\.tier), [0], "Neutral's header sits above the open story, its first")
         XCTAssertEqual(drawn(first), [2, 0, -1], "Every header once, in order")
         XCTAssertEqual(first.after.first?.headers ?? [], [], "The rest of Neutral follows the open story under no second header")
 
-        let alone = RelevanceWideLayout.layout(before: Array(cards[0...2]), selected: cards[3], after: [], plan: plan)
+        let alone = RelevanceWideLayout<Card>.layout(before: Array(cards[0...2]), selected: cards[3], after: [], plan: plan)
         XCTAssertEqual(alone.openStory.map(\.tier), [-1], "A group whose only loaded story is open keeps its header")
         XCTAssertEqual(drawn(alone), [2, 0, -1])
 
-        let middle = RelevanceWideLayout.layout(before: Array(cards[0...1]), selected: cards[2], after: [cards[3]], plan: plan)
+        let middle = RelevanceWideLayout<Card>.layout(before: Array(cards[0...1]), selected: cards[2], after: [cards[3]], plan: plan)
         XCTAssertEqual(middle.openStory, [])
         XCTAssertEqual(drawn(middle), [2, 0, -1])
     }
@@ -436,33 +444,99 @@ import XCTest
         XCTAssertEqual(rows.compactMap { $0["relevance_tier"] as? Int }, [0], "Neutral's header, to open it again")
     }
 
-    /// Rule: a group's Mark as read is one bulk read the team can undo, the first time and on every retry. One the
-    /// server didn't take puts the stories back to unread on the device and offers Retry, which sends the same bulk
-    /// read again; nothing goes through the queue of single unsent reads.
-    func test_aGroupsMarkIsOneBulkReadOnEveryTry_andAFailurePutsTheStoriesBack() throws {
-        let stories: [[AnyHashable: Any]] = [["story_hash": "74:aaa000", "story_feed_id": 74],
-                                             ["story_hash": "75:bbb111", "story_feed_id": 75],
-                                             ["story_hash": "74:ccc222", "story_feed_id": 74]]
+    /// The open list as a group's Mark as read sees it, kept here: each story by hash and each site's unread count,
+    /// which the app's own marks of one story move by one. A read of a clustered story also reads its copies, as the
+    /// app's mark does with cluster marking on; an unread puts back only the story itself.
+    @MainActor private final class GroupMarkList {
+        var stories: [String: [AnyHashable: Any]]
+        var counts: [String: Int]
+
+        init(_ stories: [[AnyHashable: Any]], counts: [String: Int]) {
+            self.stories = Dictionary(uniqueKeysWithValues: stories.compactMap { story in
+                (story["story_hash"] as? String).map { ($0, story) }
+            })
+            self.counts = counts
+        }
+
+        func read(_ hash: String) -> Bool { TeamReadStatus.intValue(stories[hash]?["read_status"]) == 1 }
+
+        func children(_ hash: String) -> [Int] {
+            ((stories[hash]?["cluster_stories"] as? [[AnyHashable: Any]]) ?? []).map { TeamReadStatus.intValue($0["read_status"]) ?? 0 }
+        }
+
+        func set(_ story: [AnyHashable: Any], read: Bool) {
+            guard let hash = story["story_hash"] as? String, var current = stories[hash] else { return }
+            current["read_status"] = read ? 1 : 0
+            if read, let children = current["cluster_stories"] as? [[AnyHashable: Any]] {
+                current["cluster_stories"] = children.map { child -> [AnyHashable: Any] in
+                    var copy = child
+                    copy["read_status"] = 1
+                    return copy
+                }
+            }
+            stories[hash] = current
+            let site = String(describing: current["story_feed_id"] ?? "")
+            counts[site, default: 0] += read ? -1 : 1
+        }
+
+        var store: RelevanceGroupMarkStore {
+            RelevanceGroupMarkStore(story: { [unowned self] in self.stories[$0] },
+                                    isUnread: { TeamReadStatus.intValue($0["read_status"]) != 1 },
+                                    markRead: { [unowned self] in self.set($0, read: true) },
+                                    markUnread: { [unowned self] in self.set($0, read: false) },
+                                    restoreCluster: { [unowned self] hash, children in self.stories[hash]?["cluster_stories"] = children },
+                                    redraw: {})
+        }
+    }
+
+    /// Rule: a group's Mark as read is one bulk read the team can undo, the first time and on every retry. Each try
+    /// marks on the device only the group's stories unread at that moment, so a site's count moves once per story
+    /// that changed. A try the server didn't take puts back exactly what that try changed, a clustered story's copies
+    /// as they were, and offers Retry; nothing goes through the queue of single unsent reads.
+    func test_aGroupsMarkIsOneBulkReadOnEveryTry_andPutsBackOnlyWhatEachTryChanged() throws {
+        let list = GroupMarkList([["story_hash": "74:aaa000", "story_feed_id": 74, "read_status": 0],
+                                  ["story_hash": "75:bbb111", "story_feed_id": 75, "read_status": 0],
+                                  ["story_hash": "74:ccc222", "story_feed_id": 74, "read_status": 0,
+                                   "cluster_stories": [["story_hash": "76:ccc333", "read_status": 0],
+                                                       ["story_hash": "77:ccc444", "read_status": 1]]],
+                                  ["story_hash": "74:ddd333", "story_feed_id": 74, "read_status": 1]],
+                                 counts: ["74": 2, "75": 1])
+        let group = ["74:aaa000", "75:bbb111", "74:ccc222", "74:ddd333"]
         var posted: [[String: Any]] = []
-        var answers = [false, true]
-        var putBack = 0
+        var pending: [(Bool) -> Void] = []
         var retry: (() -> Void)?
         var sent = 0
-        RelevanceGroupMark.send(stories, post: { parameters, done in
+        RelevanceGroupMark.attempt(group, store: list.store, post: { parameters, done in
             posted.append(parameters)
-            done(answers.removeFirst())
-        }, putBack: { putBack += 1 }, offerRetry: { retry = $0 }, sent: { sent += 1 })
-        XCTAssertEqual(posted.first?["story_hash"] as? [String], ["74:aaa000", "75:bbb111", "74:ccc222"])
-        XCTAssertEqual(posted.first?["team_bulk"] as? String, "1", "One bulk read the team can undo")
-        XCTAssertEqual(putBack, 1, "The stories go back to unread on the device")
-        XCTAssertEqual(sent, 0)
+            pending.append(done)
+        }, offerRetry: { retry = $0 }, sent: { sent += 1 })
+        XCTAssertEqual(list.counts, ["74": 0, "75": 0], "The group's unread stories are read on the device at once")
+        XCTAssertEqual(list.children("74:ccc222"), [1, 1])
+        XCTAssertEqual(posted.last?["story_hash"] as? [String], group)
+        XCTAssertEqual(posted.last?["team_bulk"] as? String, "1", "One bulk read the team can undo")
+
+        pending.removeFirst()(false)
+        XCTAssertEqual(list.counts, ["74": 2, "75": 1], "A failure puts back what the try changed")
+        XCTAssertEqual(list.children("74:ccc222"), [0, 1], "and the clustered copies as they were")
+        XCTAssertTrue(list.read("74:ddd333"), "A story read before the mark stays read")
+
+        list.set(list.stories["75:bbb111"]!, read: true)
         try XCTUnwrap(retry, "Retry is offered")()
-        XCTAssertEqual(posted.count, 2)
-        XCTAssertEqual(posted.last?["story_hash"] as? [String], ["74:aaa000", "75:bbb111", "74:ccc222"],
-                       "Retry sends the same bulk read")
+        XCTAssertEqual(list.counts, ["74": 0, "75": 0], "Retry marks only what is unread now, so no count moves twice")
+        XCTAssertEqual(posted.last?["story_hash"] as? [String], group, "Retry sends the same bulk read")
         XCTAssertEqual(posted.last?["team_bulk"] as? String, "1")
+
+        list.set(list.stories["74:aaa000"]!, read: false)
+        pending.removeFirst()(false)
+        XCTAssertEqual(list.counts, ["74": 2, "75": 0],
+                       "The put back skips a story already unread again and one this try didn't change")
+        XCTAssertTrue(list.read("75:bbb111"), "The reader's own read stands")
+
+        try XCTUnwrap(retry)()
+        pending.removeFirst()(true)
         XCTAssertEqual(sent, 1)
-        XCTAssertEqual(putBack, 1)
+        XCTAssertEqual(list.counts, ["74": 0, "75": 0])
+        XCTAssertEqual(posted.count, 3)
     }
 
     /// Rule: each story's press is its own, and in a list the newest press decides each row it moved and the counts.

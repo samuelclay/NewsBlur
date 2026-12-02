@@ -295,7 +295,8 @@ struct FeedDetailGridView: View {
             makeRelevanceGridGroups(RelevanceCardGroup.groups(cache.before + [cache.selected].compactMap { $0 } + cache.after,
                                                               plan: plan), reader: reader)
         } else {
-            let layout = RelevanceWideLayout.layout(before: cache.before, selected: cache.selected, after: cache.after, plan: plan)
+            let layout = RelevanceWideLayout<Story>.layout(before: cache.before, selected: cache.selected, after: cache.after,
+                                                           plan: plan)
             makeRelevanceGridGroups(layout.before, reader: reader)
             if cache.isGridView {
                 EmptyView()
@@ -319,12 +320,12 @@ struct FeedDetailGridView: View {
     @ViewBuilder
     func makeOpenStoryRelevanceHeaders() -> some View {
         if cache.isGridView, !cache.isPhoneOrCompact, let plan = cache.relevanceHeaders {
-            makeRelevanceHeaders(RelevanceWideLayout.openStoryHeaders(plan, selected: cache.selected))
+            makeRelevanceHeaders(RelevanceWideLayout<Story>.openStoryHeaders(plan, selected: cache.selected))
         }
     }
 
     @ViewBuilder
-    func makeRelevanceGridGroups(_ groups: [RelevanceCardGroup], reader: GeometryProxy) -> some View {
+    func makeRelevanceGridGroups(_ groups: [RelevanceCardGroup<Story>], reader: GeometryProxy) -> some View {
         ForEach(groups) { group in
             Section(header: makeRelevanceHeaders(group.headers)) {
                 ForEach(group.stories, id: \.id) { story in
@@ -354,16 +355,25 @@ struct CardKey : @preconcurrency PreferenceKey {
     }
 }
 
+/// FeedDetailGridView.swift: what the relevance layouts need of a card: its identity and its story hash, which the
+/// header plan is keyed by. Story is one; the layout rules need nothing else of it.
+@MainActor protocol RelevanceCard {
+    var id: String { get }
+    var hash: String { get }
+}
+
+extension Story: RelevanceCard {}
+
 /// FeedDetailGridView.swift: the grid's cards in relevance order, cut where a group's headers go.
-@MainActor struct RelevanceCardGroup: Identifiable {
+@MainActor struct RelevanceCardGroup<Card: RelevanceCard>: Identifiable {
     let id: String
     let headers: [RelevanceGroupHeader]
-    let stories: [Story]
+    let stories: [Card]
 
-    static func groups(_ stories: [Story], plan: RelevanceHeaderPlan) -> [RelevanceCardGroup] {
-        var groups: [RelevanceCardGroup] = []
+    static func groups(_ stories: [Card], plan: RelevanceHeaderPlan) -> [RelevanceCardGroup<Card>] {
+        var groups: [RelevanceCardGroup<Card>] = []
         var headers: [RelevanceGroupHeader] = []
-        var run: [Story] = []
+        var run: [Card] = []
         for story in stories {
             if let above = plan.before[story.hash], !above.isEmpty {
                 if let first = run.first { groups.append(RelevanceCardGroup(id: first.id, headers: headers, stories: run)) }
@@ -380,16 +390,16 @@ struct CardKey : @preconcurrency PreferenceKey {
 /// FeedDetailGridView.swift: the wide layouts in relevance order, where the open story shows in the story view between
 /// the cards before it and after it. The headers keyed to the open story go above the story view, so every header of
 /// the plan is drawn once wherever the open story sits, also when it is first, or alone, in its group.
-@MainActor struct RelevanceWideLayout {
-    let before: [RelevanceCardGroup]
+@MainActor struct RelevanceWideLayout<Card: RelevanceCard> {
+    let before: [RelevanceCardGroup<Card>]
     let openStory: [RelevanceGroupHeader]
-    let after: [RelevanceCardGroup]
+    let after: [RelevanceCardGroup<Card>]
 
-    static func openStoryHeaders(_ plan: RelevanceHeaderPlan, selected: Story?) -> [RelevanceGroupHeader] {
+    static func openStoryHeaders(_ plan: RelevanceHeaderPlan, selected: Card?) -> [RelevanceGroupHeader] {
         selected.flatMap { plan.before[$0.hash] } ?? []
     }
 
-    static func layout(before: [Story], selected: Story?, after: [Story], plan: RelevanceHeaderPlan) -> RelevanceWideLayout {
+    static func layout(before: [Card], selected: Card?, after: [Card], plan: RelevanceHeaderPlan) -> RelevanceWideLayout<Card> {
         RelevanceWideLayout(before: RelevanceCardGroup.groups(before, plan: plan),
                             openStory: openStoryHeaders(plan, selected: selected),
                             after: RelevanceCardGroup.groups(after, plan: plan))

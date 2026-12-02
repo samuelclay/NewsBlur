@@ -175,33 +175,59 @@ enum RelevanceGroupText {
     }
 }
 
+/// RelevanceViews.swift: the stories a group's Mark as read changes on the device, as the open list holds them.
+/// RelevanceGroupMark works through this, so the rules are the same in the app and in its tests.
+@MainActor struct RelevanceGroupMarkStore {
+    /// The story as the open list holds it now, or nil when it has left the list.
+    var story: (String) -> [AnyHashable: Any]?
+    var isUnread: ([AnyHashable: Any]) -> Bool
+    /// The app's own marks of one story on the device, which also move its site's unread counts by one.
+    var markRead: ([AnyHashable: Any]) -> Void
+    var markUnread: ([AnyHashable: Any]) -> Void
+    /// Puts a story's clustered copies back as they were, read or unread, in the list and in the first page cache.
+    var restoreCluster: (String, [Any]) -> Void
+    /// Draws the list again after a change.
+    var redraw: () -> Void
+
+    /// The open list's stories in the app (StoriesCollection.m).
+    static func live(app: NewsBlurAppDelegate, collection: StoriesCollection,
+                     controller: FeedDetailObjCViewController) -> RelevanceGroupMarkStore {
+        RelevanceGroupMarkStore(story: { collection.activeFeedStory(withHash: $0) },
+                                isUnread: { collection.isStoryUnread($0) },
+                                markRead: { collection.markStoryRead($0) },
+                                markUnread: { collection.markStoryUnread($0) },
+                                restoreCluster: { hash, children in
+            guard var story = collection.activeFeedStory(withHash: hash) else { return }
+            story["cluster_stories"] = children
+            collection.replaceStory(story, withId: hash)
+            if (app.activeStory?["story_hash"] as? String) == hash { app.activeStory = story }
+            guard let account = app.activeUsername, !account.isEmpty else { return }
+            for case let child as NSDictionary in children {
+                StoryFirstPageCache.shared.record(story: child, fields: ["read_status"], account: account, host: app.url)
+            }
+        }, redraw: {
+            collection.calculateStoryLocations()
+            controller.reload()
+        })
+    }
+}
+
 /// RelevanceViews.swift: what a group's Mark as read sends: always one bulk read, the first time and on every retry.
-/// It marks on the device at once. A mark the server doesn't take puts the group's stories back to unread on the device
-/// and offers Retry, which sends the same bulk read again. The app's queue of unsent reads isn't used: it keeps single
-/// reads and sends them without team_bulk (NewsBlurAppDelegate.m queueReadStories:, syncQueuedReadStories:), which on
-/// team sites would change the team's read state with no undo kept.
+/// Each try marks on the device only the group's stories unread at that moment, so a site's count moves once per story
+/// that changed. A try the server doesn't take puts back exactly what that try changed, clustered copies included, and
+/// offers Retry. The app's queue of unsent reads isn't used: it keeps single reads and sends them without team_bulk
+/// (NewsBlurAppDelegate.m queueReadStories:, syncQueuedReadStories:), which on team sites would change the team's read
+/// state with no undo kept.
 @MainActor enum RelevanceGroupMark {
     static func mark(_ stories: [[AnyHashable: Any]], app: NewsBlurAppDelegate, collection: StoriesCollection,
                      controller: FeedDetailObjCViewController) {
-        let show: (Bool) -> Void = { read in
-            for story in stories {
-                if read { collection.markStoryRead(story) } else { collection.markStoryUnread(story) }
-            }
-            collection.calculateStoryLocations()
-            controller.reload()
-        }
-        show(true)
         guard let server = app.url else { return }
-        send(stories, post: { parameters, done in
+        let store = RelevanceGroupMarkStore.live(app: app, collection: collection, controller: controller)
+        attempt(stories.compactMap { $0["story_hash"] as? String }, store: store, post: { parameters, done in
             app.post("\(server)/reader/mark_story_hashes_as_read", parameters: parameters,
                      success: { _, _ in done(true) }, failure: { _, _ in done(false) })
-        }, putBack: {
-            show(false)
         }, offerRetry: { retry in
-            RelevanceToast.show(text: failedText, action: (NBLocalization.text("Retry"), {
-                show(true)
-                retry()
-            }))
+            RelevanceToast.show(text: failedText, action: (NBLocalization.text("Retry"), retry))
         }, sent: {
             app.feedsViewController?.reloadFeedTitlesTable()
         })
@@ -210,23 +236,49 @@ enum RelevanceGroupText {
     static var failedText: String { NBLocalization.text("Couldn't mark these stories read.") }
 
     /// One bulk read, which on team sites the team keeps to undo as it keeps a site's mark (apps/reader/views.py
-    /// mark_story_hashes_as_read team_bulk, as the web's mark_relevance_stories sends).
-    static func parameters(_ stories: [[AnyHashable: Any]]) -> [String: Any] {
-        ["story_hash": stories.compactMap { $0["story_hash"] as? String }, "team_bulk": "1"]
+    /// mark_story_hashes_as_read team_bulk, as the web's mark_relevance_stories sends). Every try names the whole group;
+    /// the server leaves a story already read as it is.
+    static func parameters(_ hashes: [String]) -> [String: Any] {
+        ["story_hash": hashes, "team_bulk": "1"]
     }
 
-    /// Sends the group's bulk read. On a failure the stories go back to unread on the device (putBack) and Retry is
-    /// offered, which sends the same bulk read again, with the same failure handling.
-    static func send(_ stories: [[AnyHashable: Any]], post: @escaping ([String: Any], @escaping (Bool) -> Void) -> Void,
-                     putBack: @escaping () -> Void, offerRetry: @escaping (@escaping () -> Void) -> Void,
-                     sent: @escaping () -> Void) {
-        post(parameters(stories)) { ok in
+    /// Marks read on the device the group's stories unread now, and returns them as they were before, their clustered
+    /// copies included.
+    static func markLocally(_ hashes: [String], store: RelevanceGroupMarkStore) -> [(hash: String, before: [AnyHashable: Any])] {
+        var changed: [(hash: String, before: [AnyHashable: Any])] = []
+        for hash in hashes {
+            guard let story = store.story(hash), store.isUnread(story) else { continue }
+            changed.append((hash, story))
+            store.markRead(story)
+        }
+        if !changed.isEmpty { store.redraw() }
+        return changed
+    }
+
+    /// Puts back what one try changed: each story it marked that is still read goes back to unread, and its clustered
+    /// copies go back to what they were.
+    static func putBack(_ changed: [(hash: String, before: [AnyHashable: Any])], store: RelevanceGroupMarkStore) {
+        for (hash, before) in changed {
+            guard let story = store.story(hash), !store.isUnread(story) else { continue }
+            store.markUnread(story)
+            if let children = before["cluster_stories"] as? [Any] { store.restoreCluster(hash, children) }
+        }
+        if !changed.isEmpty { store.redraw() }
+    }
+
+    /// One try: marks on the device, sends the bulk read, and if the server doesn't take it puts back what this try
+    /// changed and offers Retry, which is another try.
+    static func attempt(_ hashes: [String], store: RelevanceGroupMarkStore,
+                        post: @escaping ([String: Any], @escaping (Bool) -> Void) -> Void,
+                        offerRetry: @escaping (@escaping () -> Void) -> Void, sent: @escaping () -> Void) {
+        let changed = markLocally(hashes, store: store)
+        post(parameters(hashes)) { ok in
             if ok {
                 sent()
                 return
             }
-            putBack()
-            offerRetry { send(stories, post: post, putBack: putBack, offerRetry: offerRetry, sent: sent) }
+            putBack(changed, store: store)
+            offerRetry { attempt(hashes, store: store, post: post, offerRetry: offerRetry, sent: sent) }
         }
     }
 }
