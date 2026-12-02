@@ -50,10 +50,11 @@ CREDITS_PER_CENT = 1_000
 # interests from their More and Less presses (apps/relevance/matching.py, apps/relevance/interests.py). They spend
 # only the credits a plan includes, and only while less than INCLUDED_ONLY_FRACTION of the month's are used, so
 # natural language classifiers keep the rest: each request is reserved before it is made (reserve_included_only) and
-# never made when its most possible cost would take the month past that line, so none of them ever reaches credits
-# past the plan, and none of them is ever charged, usage billing or not. Their spending is counted in the month like
-# every other credit feature's, and by feature too (included_only_state), so the credits screen can tell them from
-# classifiers.
+# never made when its most possible cost would take the month past that line. Their spending is settled apart
+# (_SPEND_INCLUDED_ONLY): the month counts it only as far as keeps the month below the included credits, even when
+# classifiers spent past them while the request was in flight, so it never creates or enlarges credits past the plan,
+# and none of it is ever charged, usage billing or not. It is counted in full by feature (included_only_state), so
+# the credits screen can tell it from classifiers.
 INCLUDED_ONLY_FEATURES = ("relevance_matching", "relevance_interests")
 
 # ai_credits.py: The features LLMCostTracker records for AI filters and relevance. Ask AI, briefings and
@@ -187,6 +188,31 @@ end
 redis.call('INCRBY', KEYS[2], ARGV[2])
 redis.call('EXPIRE', KEYS[2], tonumber(ARGV[3]))
 return 1
+"""
+
+# ai_credits.py: Settles what one INCLUDED_ONLY_FEATURES request cost (ARGV[1], in millionths of a dollar) in one step,
+# whatever else is being spent at the same moment. The month's count (KEYS[1]) and the day's (KEYS[2]) take only the
+# part that keeps the month below the plan's included credits (ARGV[2]), so this request never takes the month to them
+# or past them, and so never creates or enlarges what _count_overage counts and never pauses classifiers. Its whole
+# cost goes into its feature's field (ARGV[3]) of the month's hash by feature (KEYS[3]), and the part the month
+# didn't take into that hash's past_included field. ARGV[4] and ARGV[5] are the month's and the day's lifetimes.
+# Returns the part the month took.
+_SPEND_INCLUDED_ONLY = """
+local cost, included = tonumber(ARGV[1]), tonumber(ARGV[2])
+local used = tonumber(redis.call('GET', KEYS[1]) or '0')
+local counted = math.min(cost, math.max(0, included - 1 - used))
+if counted > 0 then
+    redis.call('INCRBY', KEYS[1], counted)
+    redis.call('EXPIRE', KEYS[1], tonumber(ARGV[4]))
+    redis.call('INCRBY', KEYS[2], counted)
+    redis.call('EXPIRE', KEYS[2], tonumber(ARGV[5]))
+end
+redis.call('HINCRBY', KEYS[3], ARGV[3], cost)
+if cost > counted then
+    redis.call('HINCRBY', KEYS[3], 'past_included', cost - counted)
+end
+redis.call('EXPIRE', KEYS[3], tonumber(ARGV[4]))
+return counted
 """
 
 # ai_credits.py: Gives back what one request reserved (ARGV[1]) once it is done, when the reservations (KEYS[1]) are
@@ -486,6 +512,9 @@ def spend(user_id, feature, cost_usd):
     counts in the owner's month and day, goes past the plan onto the owner's unbilled credits, and
     the owner is the one emailed. Returns that account's profile, or None when this request counts
     against no one's credits.
+
+    ai_credits.py: An INCLUDED_ONLY_FEATURES request is settled apart (_SPEND_INCLUDED_ONLY): the month
+    counts it only below the included credits, so it never counts overage, queues a charge or emails.
     """
     if feature not in CREDIT_FEATURES or not user_id or is_unlimited():
         return None
@@ -505,14 +534,27 @@ def spend(user_id, feature, cost_usd):
     cost_micro = max(1, int(round(cost_usd * 1_000_000)))
     local_now = _now_local(profile)
     month = _month(local_now)
+    if feature in INCLUDED_ONLY_FEATURES:
+        # ai_credits.py: their spending is settled apart, and never reaches what usage billing charges or what pauses
+        # classifiers, so nothing below runs for it: no overage, no charge and no email come of it.
+        _redis().eval(
+            _SPEND_INCLUDED_ONLY,
+            3,
+            _month_key(credits_user_id, month),
+            _day_key(credits_user_id, local_now.date()),
+            _included_only_key(credits_user_id, month),
+            cost_micro,
+            included_micro,
+            feature,
+            MONTH_KEY_TTL,
+            DAY_KEY_TTL,
+        )
+        return profile
     pipe = _redis().pipeline()
     pipe.incrby(_month_key(credits_user_id, month), cost_micro)
     pipe.expire(_month_key(credits_user_id, month), MONTH_KEY_TTL)
     pipe.incrby(_day_key(credits_user_id, local_now.date()), cost_micro)
     pipe.expire(_day_key(credits_user_id, local_now.date()), DAY_KEY_TTL)
-    if feature in INCLUDED_ONLY_FEATURES:
-        pipe.hincrby(_included_only_key(credits_user_id, month), feature, cost_micro)
-        pipe.expire(_included_only_key(credits_user_id, month), MONTH_KEY_TTL)
     used_micro = pipe.execute()[0]
     previous_micro = used_micro - cost_micro
 

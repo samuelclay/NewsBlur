@@ -11,9 +11,10 @@ What is asked. A story is asked about only when all of these hold:
   marks with REASON_UNPLACED (apps/relevance/scorer.py _decide). The design started from a fixed band, a score
   between -0.45 and 0.45; the rule as built asks exactly the stories whose group an answer can change and no other,
   for the weights and cuts as they are.
-One request asks every counting interest about every story of a batch of apps/analyzer/jev.py TEXT_STORIES_PER_REQUEST,
-"Is story sN about any of these: <description>?" with the story's title and its first 1,000 characters
-(jev.classify_text), as AI filters ask.
+Stories are grouped by the interests each has no answer for yet, and one request asks every one of those interests
+about every story of a batch of apps/analyzer/jev.py TEXT_STORIES_PER_REQUEST, "Is story sN about any of these:
+<description>?" with the story's title and its first 1,000 characters (jev.classify_text), as AI filters ask. An
+interest added later is asked about alone: what was answered for the others is never asked or paid for again.
 
 When. At fetch time, for a hot site's new stories, once ScoreFetchedStories has scored them for every profile
 (apps/relevance/fetched.py, match_fetched), and for the unplaced stories of a list just opened in relevance order, up
@@ -43,6 +44,7 @@ miss. A server without the decision model configured asks nothing."""
 
 import time
 import uuid
+from collections import defaultdict
 
 import redis
 from celery.exceptions import SoftTimeLimitExceeded
@@ -110,8 +112,9 @@ def unplaced(scores):
 def match_stories(key, learned, stories, account=None):
     """Ask the decision model about stories, dicts as Feed.format_stories makes them, for the profile key's counting
     interests (learned, its LearnedProfile), as the module docstring lays out: the interests each story has no answer
-    for yet, claimed for this run, a request of TEXT_STORIES_PER_REQUEST stories at a time, each reserved against the
-    credits first, and the stories answered scored again and kept. account is the User the profile is kept on when the
+    for yet, claimed for this run, a request of TEXT_STORIES_PER_REQUEST stories at a time asking only those (_requests),
+    each reserved against the credits first and counted against the day only then, its answers kept only over this
+    run's claims and its stories scored again and kept at once. account is the User the profile is kept on when the
     caller holds it. Returns {"asked": stories sent in requests, "answered": stories answered, "matched": those
     matching an interest, "resting": None or why it asked nothing more (RESTING_PLAN, RESTING_CREDITS, PAST_DAY or
     NO_MODEL)}."""
@@ -141,19 +144,13 @@ def match_stories(key, learned, stories, account=None):
     if not wanted:
         return outcome
     run, now = uuid.uuid4().hex[:12], int(time.time())
+    claim = verdicts.claim_value(run, now)
     lifetimes = _lifetimes(account, {feed_id_of(story_hash) for story_hash in wanted})
     claimed = verdicts.claim(learned.profile_id, wanted, lifetimes, run, now=now)
     held = {story_hash: wanted[story_hash] for story_hash in claimed}
-    filters = [(interest.token, interest.description) for interest in learned.interests]
     answers = {}
     try:
-        for batch in chunks(claimed, jev.TEXT_STORIES_PER_REQUEST):
-            allowed = _count_asked(learned.profile_id, len(batch))
-            if allowed < len(batch):
-                outcome["resting"] = PAST_DAY
-                batch = batch[:allowed]
-                if not batch:
-                    break
+        for filters, batch in _requests(learned, claimed, wanted):
             batch_stories = [stories[story_hash] for story_hash in batch]
             bound = jev.text_request_tokens_bound(filters, batch_stories)
             hold = ai_credits.reserve_included_only(
@@ -163,8 +160,17 @@ def match_stories(key, learned, stories, account=None):
                 outcome["resting"] = RESTING_CREDITS
                 break
             try:
-                probabilities = jev.classify_text(
-                    filters, batch_stories, key.account_id, feature=FEATURE, metadata={"scope": key.scope}
+                # matching.py: a batch counts against the day only once its request is going out.
+                allowed = _count_asked(learned.profile_id, len(batch))
+                if allowed < len(batch):
+                    outcome["resting"] = PAST_DAY
+                    batch, batch_stories = batch[:allowed], batch_stories[:allowed]
+                probabilities = (
+                    jev.classify_text(
+                        filters, batch_stories, key.account_id, feature=FEATURE, metadata={"scope": key.scope}
+                    )
+                    if batch
+                    else {}
                 )
             finally:
                 ai_credits.release_included_only(hold)
@@ -176,21 +182,39 @@ def match_stories(key, learned, stories, account=None):
                 for story_hash in batch
                 if all(story_hash in probabilities.get(token, {}) for token, _ in filters)
             }
-            verdicts.write_answers(learned.profile_id, batch_answers)
+            kept = verdicts.write_answers(learned.profile_id, batch_answers, claim)
             for story_hash in batch_answers:
                 held.pop(story_hash, None)
-            answers.update(batch_answers)
+            if kept:
+                # matching.py: each batch's stories are scored again as soon as its answers are kept, so a later
+                # batch that fails or runs out of time leaves no kept answer behind a score that doesn't count it.
+                score_stories(key, [stories[story_hash] for story_hash in sorted(kept)], recompute=True)
+            answers.update((story_hash, batch_answers[story_hash]) for story_hash in kept)
             if outcome["resting"]:
                 break
     finally:
         # matching.py: whatever stopped the run, a failure, its time running out or the day's or the month's limit,
         # what it claimed and didn't answer is given back, to be asked again.
-        verdicts.release(learned.profile_id, held, verdicts.claim_value(run, now))
+        verdicts.release(learned.profile_id, held, claim)
     outcome["answered"] = len(answers)
     outcome["matched"] = sum(1 for matched in answers.values() if any(matched.values()))
-    if answers:
-        score_stories(key, [stories[story_hash] for story_hash in sorted(answers)], recompute=True)
     return outcome
+
+
+def _requests(learned, claimed, wanted):
+    """[(filters, story hashes)] of the requests that ask about the claimed stories: stories grouped by the interests
+    each has no answer for, wanted {story hash: [interest tokens]}, and each group asked about only those interests,
+    every one of them about every story of a batch of TEXT_STORIES_PER_REQUEST, so what was answered before is never
+    asked or paid for again."""
+    descriptions = {interest.token: interest.description for interest in learned.interests}
+    groups = defaultdict(list)
+    for story_hash in claimed:
+        groups[tuple(wanted[story_hash])].append(story_hash)
+    return [
+        ([(token, descriptions[token]) for token in tokens], batch)
+        for tokens, group in groups.items()
+        for batch in chunks(group, jev.TEXT_STORIES_PER_REQUEST)
+    ]
 
 
 def _lifetimes(account, feed_ids):

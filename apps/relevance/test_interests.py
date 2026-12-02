@@ -29,6 +29,7 @@ from apps.relevance.access import RelevanceProfileKey
 from apps.relevance.fetched import score_fetched_stories
 from apps.relevance.learned import learned_profile
 from apps.relevance.models import (
+    INTEREST_ADDED,
     INTEREST_LEARNED,
     RESCORE_REQUESTS_KEY,
     SCOPE_PERSONAL,
@@ -40,6 +41,7 @@ from apps.relevance.models import (
     interest_keys,
     profile_member,
     scored_sites_key,
+    stories_asked_key,
     verdicts_key,
 )
 from apps.relevance.scorer import kept_score
@@ -69,14 +71,19 @@ REAL_DESCRIBE_FILTER = jev.describe_filter
 class TitleJev(FakeJev):
     """apps/relevance/test_interests.py: the decision model's stand-in (apps/analyzer/test_jev.py FakeJev) answering
     each question from the title of the story it names: a match when the title holds one of the words matches gives
-    the description asked about. A request with a story titled in failing fails, its one retry too."""
+    the description asked about. A request with a story titled in failing fails, its one retry too. meanwhile, when
+    given, is called with each request's number, counted from 1, before it is answered: what happens while it is out.
+    """
 
-    def __init__(self, matches=None, failing=(), **kwargs):
+    def __init__(self, matches=None, failing=(), meanwhile=None, **kwargs):
         super().__init__(**kwargs)
         self.matches = matches or {}
         self.failing = set(failing)
+        self.meanwhile = meanwhile
 
     def post(self, url, headers=None, json=None, timeout=None):
+        if self.meanwhile:
+            self.meanwhile(len(self.requests) + 1)
         titles = {story["id"]: story["title"] for story in json["state"]["stories"]}
 
         def probability(instructions):
@@ -212,6 +219,17 @@ class InterestHelpers:
         with patch("apps.relevance.interests.anthropic.Anthropic") as client:
             client.return_value.messages.create.side_effect = create
             yield client
+
+    def rewritten(self, description):
+        """What the chat model answers describe_filter (apps/analyzer/jev.py) with: description."""
+        block = MagicMock()
+        block.type, block.name = "tool_use", "describe_filter"
+        block.input = {"description": description}
+        response = MagicMock()
+        response.content = [block]
+        response.usage.input_tokens = 690
+        response.usage.output_tokens = 35
+        return response
 
     def learn(self):
         """The learning the last rebuild queued, run in place."""
@@ -362,6 +380,58 @@ class Test_RelevanceInterestLearning(InterestsMixin, TestCase):
         )
         self.rebuild(user)
         self.assertEqual(self.learnings.call_count, 2)
+
+    def test_learning_keeps_a_full_profile_within_its_cap(self):
+        self.chat_configured.return_value = True
+        user, site = self.solo["archive"]
+        stories = self.stories(site, "Ferry drill", "Lifeboat checks", "Pier lights")
+        for story in stories.values():
+            self.pressed(user, story, 1)
+        now = datetime.datetime.utcnow()
+        # apps/relevance/test_interests.py: one short of the cap set by hand, and one removed, which doesn't count.
+        held = [
+            MRelevanceInterest(
+                interest_id=secrets.token_hex(4),
+                token=secrets.token_hex(3),
+                label="Mine %02d" % number,
+                description="topic %02d" % number,
+                direction=1,
+                strength=2,
+                source=INTEREST_ADDED,
+                set_by_hand=True,
+                removed=number == 0,
+                created_date=now,
+                updated_date=now,
+            )
+            for number in range(interests.INTERESTS_CAP)
+        ]
+        MRelevanceProfile.objects(account_id=user.pk, scope=SCOPE_PERSONAL).update_one(
+            set__interests=held, set__interests_revision=1
+        )
+        self.rebuild(user)
+        with self.chat_model(
+            *(
+                {
+                    "label": label,
+                    "description": label.lower(),
+                    "direction": "more",
+                    "strength": 2,
+                    "evidence": [title],
+                }
+                for label, title in (
+                    ("Ferries", "Ferry drill"),
+                    ("Lifeboats", "Lifeboat checks"),
+                    ("Lights", "Pier lights"),
+                )
+            )
+        ):
+            self.assertEqual(self.learn(), interests.LEARNED)
+
+        kept = self.stored(self.key(user))
+        self.assertEqual(
+            sum(1 for interest in kept.values() if not interest.removed), interests.INTERESTS_CAP
+        )
+        self.assertEqual([label for label in kept if not label.startswith("Mine")], ["Ferries"])
 
     def test_a_server_without_the_chat_model_learns_no_interests(self):
         user, site = self.solo["archive"]
@@ -582,19 +652,9 @@ class Test_RelevanceInterestEdits(InterestsMixin, TestCase):
         self.chat_configured.return_value = True
         self.describe.side_effect = REAL_DESCRIBE_FILTER
 
-        def rewritten(description):
-            block = MagicMock()
-            block.type, block.name = "tool_use", "describe_filter"
-            block.input = {"description": description}
-            response = MagicMock()
-            response.content = [block]
-            response.usage.input_tokens = 690
-            response.usage.output_tokens = 35
-            return response
-
         with patch("apps.analyzer.jev.anthropic.Anthropic") as client:
             create = client.return_value.messages.create
-            create.return_value = rewritten("harbor safety")
+            create.return_value = self.rewritten("harbor safety")
             added = self.added(user, text)
             self.assertEqual((added["label"], added["description"]), (text, "harbor safety"))
             self.assertGreater(self.month_used(user)["relevance_interests"], 0)
@@ -605,6 +665,38 @@ class Test_RelevanceInterestEdits(InterestsMixin, TestCase):
             asked = create.call_count
             self.assertEqual(self.added(user, resting, direction="less")["description"], resting)
             self.assertEqual(create.call_count, asked)
+
+    def test_a_typed_interest_is_saved_before_its_rewrite_so_a_refused_edit_costs_nothing(self):
+        user, _ = self.solo["archive"]
+        first, text = (
+            "%s %s" % (words, uuid.uuid4().hex[:6]) for words in ("Lighthouses", "Harbor safety talk")
+        )
+        described = redis.Redis(connection_pool=settings.REDIS_POOL)
+        for typed in (first, text):
+            self.addCleanup(described.delete, jev._description_cache_key(typed, "focus", False))
+        mine = self.added(user, first)
+        self.chat_configured.return_value = True
+        self.describe.side_effect = REAL_DESCRIBE_FILTER
+
+        def rewrite_while_another_edit_lands(**request):
+            # apps/relevance/test_interests.py: while the rewrite is asked for, the person pauses another interest in
+            # another window.
+            paused = self.edit(user, "pause", interest_id=mine["id"])
+            self.assertEqual(paused["code"], 1, paused)
+            return self.rewritten("harbor safety")
+
+        with patch("apps.analyzer.jev.anthropic.Anthropic") as client:
+            create = client.return_value.messages.create
+            create.side_effect = rewrite_while_another_edit_lands
+            stale = self.edit(user, "add", revision=0, text=text, direction="more", strength="2")
+            self.assertEqual((stale["reason"], create.call_count), ("interests_changed", 0))
+
+            added = self.edit(user, "add", text=text, direction="more", strength="2")
+        self.assertEqual(added["code"], 1, added)
+        self.assertEqual(create.call_count, 1)
+        shown = {interest["label"]: interest for interest in self.interests_of(user)["interests"]}
+        self.assertEqual(shown[text]["description"], "harbor safety")
+        self.assertTrue(shown[first]["paused"])
 
 
 class Test_RelevanceTeamInterests(InterestsMixin, TestCase):
@@ -796,6 +888,31 @@ class Test_RelevanceMatchWeights(InterestsMixin, TestCase):
         self.assertEqual(tiers["Crime report"], 1)
         self.assertEqual(tiers["Harbor crime"], 2)
 
+    def test_an_interest_added_later_is_asked_about_alone_and_the_answers_kept_before_stay(self):
+        user, site = self.matched_site()
+        before = learned_profile(self.key(user))
+
+        self.added(user, "storms", direction="more", strength=1)
+        self.tiers_of(self.pages(user, site))
+        # apps/relevance/test_interests.py: asked again about harbors, the stand-in would answer no for every story.
+        with self.asking({"harbor": (), "crime": ("crime",), "storms": ("quiet",)}) as api:
+            self.assertEqual(self.run_matchings(), 3)
+        self.assertEqual(api.asked(), [["Crime report", "Harbor crime", "Quiet day"]])
+        self.assertEqual(
+            {
+                question["instructions"].rsplit(": ", 1)[1]
+                for question in api.requests[0]["questions"].values()
+            },
+            {"storms?"},
+        )
+        harbor_crime = self.titled["Harbor crime"].story_hash
+        kept = read_verdicts(learned_profile(self.key(user)), [harbor_crime])[harbor_crime]
+        self.assertEqual(kept[before.interests[0].token], 1)
+        self.assertEqual(
+            {title: tier for title, tier in self.tiers_of(self.pages(user, site)).items()},
+            {"Harbor news": 2, "Crime report": -1, "Quiet day": 1, "Harbor crime": 1},
+        )
+
     def test_a_reset_forgets_the_interests_and_what_matching_kept_for_them(self):
         user, site = self.matched_site()
         profile_id = learned_profile(self.key(user)).profile_id
@@ -928,6 +1045,91 @@ class Test_RelevanceMatchingCredits(InterestsMixin, TestCase):
         self.assertIsNone(r.get(overage))
         self.assertEqual(charges.call_count, 0)
 
+    def test_classifiers_spending_past_the_plan_while_matching_asks_are_charged_and_matching_never_is(self):
+        from apps.analyzer.test_ai_credits import FakeStripeInvoices
+        from apps.profile.tasks import ChargeAICreditOverage, EmailAICreditsPaused
+
+        queued = [self.patch(task, "delay") for task in (ChargeAICreditOverage, EmailAICreditsPaused)]
+        user, site = self.solo["archive"]
+        Profile.objects.filter(user=user).update(is_usage_billing=True, stripe_id="cus_relevance")
+        self.story(site, "Harbor news")
+        self.added(user, "harbor")
+        profile = Profile.objects.get(user=user)
+        included = ai_credits.monthly_credits(profile) * ai_credits.MICRODOLLARS_PER_CREDIT
+        self.spend_month(user, included // 2)
+        self.unread(user)
+        self.open_list(user, site)
+
+        def classifiers_spend(number):
+            # apps/relevance/test_interests.py: with the request out, its credits reserved, classifiers spend 2,000
+            # credits past the plan.
+            ai_credits.spend(user.pk, "story_classification", (included // 2 + 20_000) / 1_000_000)
+
+        with self.asking({"harbor": ("harbor",)}, meanwhile=classifiers_spend):
+            self.assertEqual(self.run_matchings(), 1)
+
+        r = redis.Redis(connection_pool=settings.REDIS_POOL)
+        month = DEC_10.strftime("%Y-%m")
+        self.assertEqual(int(r.get(ai_credits._month_key(user.pk, month))), included + 20_000)
+        spent = r.hgetall(ai_credits._included_only_key(user.pk, month))
+        self.assertEqual(int(spent["past_included"]), int(spent["relevance_matching"]))
+        self.assertEqual(ai_credits.unbilled_credits(profile), 2000)
+        with FakeStripeInvoices().installed():
+            self.assertEqual(ai_credits.charge_unbilled(profile, minimum_credits=1), 2000)
+        self.assertEqual([task.call_count for task in queued], [0, 0])
+
+    def test_learning_holds_its_reservation_until_its_spending_is_counted(self):
+        self.chat_configured.return_value = True
+        user, site = self.solo["archive"]
+        for place, title in enumerate(("Ferry drill", "Lifeboat checks", "Pier lights")):
+            self.pressed(user, self.story(site, title, days_ago=1 + place / 10), 1)
+        self.rebuild(user)
+        line = ai_credits.included_only_line(Profile.objects.get(user=user))
+        counted = ai_credits.spend
+        meanwhile = []
+
+        def spending(user_id, feature, cost_usd):
+            # apps/relevance/test_interests.py: another request asking for what is left below the line, at the moment
+            # learning's spending is about to be counted.
+            if feature == interests.FEATURE:
+                hold = ai_credits.reserve_included_only(
+                    Profile.objects.get(user_id=user_id).credits_profile, line
+                )
+                meanwhile.append(hold)
+                ai_credits.release_included_only(hold)
+            return counted(user_id, feature, cost_usd)
+
+        self.patch(ai_credits, "spend", side_effect=spending)
+        with self.chat_model(
+            {
+                "label": "Harbor safety",
+                "description": "safety at the harbor",
+                "direction": "more",
+                "strength": 2,
+                "evidence": ["Ferry drill"],
+            }
+        ):
+            self.assertEqual(self.learn(), interests.LEARNED)
+        self.assertEqual(meanwhile, [None])
+        self.assertGreater(self.month_used(user)["relevance_interests"], 0)
+
+    def test_a_batch_the_credits_refuse_takes_none_of_the_days_stories(self):
+        user, site = self.solo["archive"]
+        self.story(site, "Harbor news")
+        self.added(user, "harbor")
+        self.spend_month(user, ai_credits.included_only_line(Profile.objects.get(user=user)))
+        self.unread(user)
+        self.open_list(user, site)
+        with self.asking({"harbor": ("harbor",)}) as api:
+            self.assertEqual(self.run_matchings(), 0)
+        self.assertEqual(api.requests, [])
+        profile_id = learned_profile(self.key(user)).profile_id
+        today = datetime.datetime.utcnow().date()
+        days = [(today - datetime.timedelta(days=days)).strftime("%Y%m%d") for days in (-1, 0, 1)]
+        self.assertEqual(
+            [self.relevance_redis.get(stories_asked_key(profile_id, day)) for day in days], [None] * 3
+        )
+
 
 class Test_RelevanceMatchingFailures(InterestsMixin, TestCase):
     first_ids = FAILURE_IDS
@@ -970,6 +1172,68 @@ class Test_RelevanceMatchingFailures(InterestsMixin, TestCase):
         with self.asking({"harbor": ("1",)}) as api:
             self.assertEqual(self.run_matchings(), len(failed))
         self.assertEqual(sorted(title for titles in api.asked() for title in titles), sorted(failed))
+
+    def test_an_answer_arriving_after_its_claim_is_gone_or_taken_over_is_dropped(self):
+        user, site = self.solo["archive"]
+        stories = [
+            self.story(site, title, days_ago=1 + place / 10) for place, title in enumerate(("Harbor a", "B"))
+        ]
+        self.added(user, "harbor")
+        self.unread(user)
+        learned = learned_profile(self.key(user))
+        answers = verdicts_key(learned.profile_id, site.pk)
+        token = learned.interests[0].token
+
+        self.open_list(user, site)
+        # apps/relevance/test_interests.py: the site's answers end while the request is out, as a reset or the end of
+        # their lifetime does.
+        with self.asking(
+            {"harbor": ("harbor",)}, meanwhile=lambda number: self.relevance_redis.delete(answers)
+        ):
+            self.assertEqual(self.run_matchings(), 0)
+        self.assertEqual(self.relevance_redis.exists(answers), 0)
+
+        self.open_list(user, site)
+        other = "?%d|another" % int(datetime.datetime.utcnow().timestamp())
+        taken = "%s:%s" % (token, stories[1].story_hash)
+
+        def taken_over(number):
+            self.relevance_redis.hset(answers, taken, other)
+
+        with self.asking({"harbor": ("harbor",)}, meanwhile=taken_over):
+            self.assertEqual(self.run_matchings(), 1)
+        self.assertEqual(self.answered(user, stories), {"Harbor a": "1", "B": "?"})
+        self.assertEqual(self.relevance_redis.hget(answers, taken), other)
+        self.assertGreater(self.relevance_redis.ttl(answers), 0)
+
+    def test_a_batch_that_runs_out_of_time_leaves_the_batches_before_it_scored_with_their_answers(self):
+        from celery.exceptions import SoftTimeLimitExceeded
+
+        user, site = self.solo["archive"]
+        stories = [self.story(site, "Story %02d" % number, days_ago=1 + number / 100) for number in range(25)]
+        self.added(user, "harbor")
+        self.unread(user)
+        self.open_list(user, site)
+
+        def second_runs_out(number):
+            if number == 2:
+                raise SoftTimeLimitExceeded()
+
+        with self.asking({"harbor": ("1",)}, meanwhile=second_runs_out) as api:
+            self.assertEqual(self.run_matchings(), 0)
+        first = set(api.asked()[0])
+        self.assertEqual(len(first), 20)
+        key = self.key(user)
+        for story in stories:
+            with self.subTest(story=story.story_title):
+                reasons = kept_score(key, site.pk, story.story_hash).reasons
+                if story.story_title in first:
+                    self.assertTrue(any(reason.startswith(("I:", "I0")) for reason in reasons), reasons)
+                else:
+                    self.assertIn("I?", reasons)
+        self.assertEqual(
+            {value for title, value in self.answered(user, stories).items() if title not in first}, {None}
+        )
 
 
 class Test_RelevanceInterestsCost(InterestsMixin, TestCase):

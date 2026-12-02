@@ -18,7 +18,9 @@ answer, as the scorer keeps a site's scores (apps/relevance/scorer.py score_days
 Claims. Before a request asks about a story, the fields it lacks are claimed in one step on the server for that run
 (CLAIM_SCRIPT): a story whose fields another run holds is left to it, so two requests that meet one story, a fetch's
 and an opening's or two openings', ask it once. A claim holds "?<Unix time>|<run>" until the run writes the answer or
-gives it back, and one older than CLAIM_SECONDS was left by a run that stopped, which the next run takes over. A story
+gives it back, and one older than CLAIM_SECONDS was left by a run that stopped, which the next run takes over. An
+answer is kept only over its own run's claim (WRITE_SCRIPT), so one that arrives after its hash ended or was reset,
+or after another run took the field over, is dropped. A story
 a request didn't answer, because it failed, timed out or answered for some stories only, is given back, never kept as
 a miss, and asked again later."""
 
@@ -76,6 +78,25 @@ for story = 1, #KEYS do
   end
 end
 return claimed
+"""
+# verdicts.py: keep one run's answers. KEYS[i] is a hash, ARGV[1] the run's claim, then for each key how many fields
+# and each field and its answer. A field is written only while it still holds that claim, which the claim gave its hash
+# a lifetime with, so a hash that ended or was deleted meanwhile is never made again without one. Returns the fields
+# written.
+WRITE_SCRIPT = """
+local written = {}
+local at = 2
+for key = 1, #KEYS do
+  local count = tonumber(ARGV[at])
+  for place = at + 1, at + 2 * count - 1, 2 do
+    if redis.call('HGET', KEYS[key], ARGV[place]) == ARGV[1] then
+      redis.call('HSET', KEYS[key], ARGV[place], ARGV[place + 1])
+      written[#written + 1] = ARGV[place]
+    end
+  end
+  at = at + 1 + 2 * count
+end
+return written
 """
 # verdicts.py: give back the fields one run claimed and didn't answer. KEYS[i] is a hash, ARGV[1] the run's claim, then
 # for each key how many fields and the fields. A field goes only while it still holds that claim.
@@ -163,19 +184,30 @@ def claim_value(run, now):
     return "?%s|%s" % (int(now), run)
 
 
-def write_answers(profile_id, answers):
-    """Keep answers, {story hash: {interest token: True for a match}}, over the run's claims, in one round trip."""
+def write_answers(profile_id, answers, run_claim):
+    """Keep answers, {story hash: {interest token: True for a match}}, each field only while it still holds this run's
+    claim (WRITE_SCRIPT), in one step. A hash that ended, or was deleted by a reset, while the request was out holds no
+    claim, so an answer arriving late is dropped rather than made into a hash that would never end, and a field another
+    run took over keeps that run's. Returns the story hashes all of whose answers were kept."""
     if not answers:
-        return
+        return set()
     by_site = {}
     for story_hash, matched in answers.items():
         fields = by_site.setdefault(feed_id_of(story_hash), {})
         for token, match in matched.items():
             fields[verdict_field(token, story_hash)] = MATCH if match else MISS
-    pipeline = relevance_redis().pipeline(transaction=False)
+    keys, args = [], [run_claim]
     for feed_id, fields in sorted(by_site.items()):
-        pipeline.hset(verdicts_key(profile_id, feed_id), mapping=fields)
-    pipeline.execute()
+        keys.append(verdicts_key(profile_id, feed_id))
+        args.append(len(fields))
+        for field, value in sorted(fields.items()):
+            args.extend([field, value])
+    written = set(relevance_redis().eval(WRITE_SCRIPT, len(keys), *keys, *args))
+    return {
+        story_hash
+        for story_hash, matched in answers.items()
+        if all(verdict_field(token, story_hash) in written for token in matched)
+    }
 
 
 def release(profile_id, claimed, run_claim):

@@ -350,21 +350,23 @@ def _learn(key, account, profile, now):
             tool_choice={"type": "tool", "name": LEARN_TOOL["name"]},
             messages=[{"role": "user", "content": content}],
         )
+        # interests.py: recorded while the hold still counts, so no request reserving meanwhile finds the month
+        # without this learning's cost in it, neither reserved nor spent.
+        if response.usage:
+            LLMCostTracker.record_usage(
+                provider="anthropic",
+                model=ANTHROPIC_MODEL,
+                feature=FEATURE,
+                input_tokens=response.usage.input_tokens,
+                output_tokens=response.usage.output_tokens,
+                user_id=key.account_id,
+                metadata={"scope": key.scope, "presses": len(presses)},
+            )
     except anthropic.AnthropicError as e:
         logging.debug(" ***> ~FRRelevance interests of %s:%s couldn't be learned: %s" % (key + (e,)))
         return FAILED
     finally:
         ai_credits.release_included_only(hold)
-    if response.usage:
-        LLMCostTracker.record_usage(
-            provider="anthropic",
-            model=ANTHROPIC_MODEL,
-            feature=FEATURE,
-            input_tokens=response.usage.input_tokens,
-            output_tokens=response.usage.output_tokens,
-            user_id=key.account_id,
-            metadata={"scope": key.scope, "presses": len(presses)},
-        )
     proposed = None
     for block in response.content:
         if block.type == "tool_use" and block.name == LEARN_TOOL["name"]:
@@ -427,16 +429,21 @@ def _fitting(proposed, by_id):
 def _merged(stored, learned, now):
     """The interests after a learning: every one someone set or touched (is_protected) as it is, then what was learned,
     leaving out any with the label or description of one of those, a learned one that comes back with the description
-    of one learned before keeping its id and token."""
+    of one learned before keeping its id and token, and only as many as keep the interests not removed within
+    INTERESTS_CAP, which adding and restoring keep too."""
     protected = [interest for interest in stored if is_protected(interest)]
     taken = {_same(interest.label) for interest in protected} | {
         _same(interest.description) for interest in protected
     }
     before = {_same(interest.description): interest for interest in stored if not is_protected(interest)}
     merged = list(protected)
+    room = INTERESTS_CAP - sum(1 for interest in protected if not interest.removed)
     for item in learned:
+        if room <= 0:
+            break
         if _same(item["label"]) in taken or _same(item["description"]) in taken:
             continue
+        room -= 1
         taken.update((_same(item["label"]), _same(item["description"])))
         previous = before.get(_same(item["description"]))
         merged.append(
@@ -497,7 +504,11 @@ def edit_interest(user, key, accounts, action, fields, revision):
     """Make one edit to the profile key's interests for this person, whose SiteAccounts accounts are: action one of
     ACTIONS, fields the request's interest_id, label, description (or for add, text), direction and strength, and
     revision the interests_revision the person saw. Returns a reason it wasn't made ("interests_changed" when someone
-    changed them since, "not_found", "invalid", "too_many"), or None once it is."""
+    changed them since, "not_found", "invalid", "too_many"), or None once it is.
+
+    A description typed by the person is saved as typed first, and only once the edit is saved is its neutral rewrite
+    asked for (_rewrite_saved), so an edit refused for any reason costs no credits, and one that someone else's edit
+    follows while the rewrite is asked for still stands."""
     now = datetime.datetime.utcnow()
     profile = (
         MRelevanceProfile.objects(account_id=key.account_id, scope=key.scope)
@@ -509,6 +520,8 @@ def edit_interest(user, key, accounts, action, fields, revision):
     interests = list(profile.interests or []) if profile else []
     scored_before = scoring_signature(interests)
     team = is_team_scope(key.scope)
+    # interests.py: the interest whose typed description is rewritten once the edit is saved, or None.
+    typed = None
 
     if action == ADD:
         text = " ".join((fields.get("text") or fields.get("description") or "").split())
@@ -519,22 +532,21 @@ def edit_interest(user, key, accounts, action, fields, revision):
             return "invalid"
         if len([interest for interest in interests if not interest.removed]) >= INTERESTS_CAP:
             return "too_many"
-        interests.append(
-            MRelevanceInterest(
-                interest_id=_new_id(),
-                token=_new_token(),
-                label=label,
-                description=_rewritten(key, text, direction),
-                direction=direction,
-                strength=strength,
-                source=INTEREST_ADDED,
-                set_by_hand=True,
-                added_by=user.pk,
-                edited_by=user.pk,
-                created_date=now,
-                updated_date=now,
-            )
+        typed = MRelevanceInterest(
+            interest_id=_new_id(),
+            token=_new_token(),
+            label=label,
+            description=text,
+            direction=direction,
+            strength=strength,
+            source=INTEREST_ADDED,
+            set_by_hand=True,
+            added_by=user.pk,
+            edited_by=user.pk,
+            created_date=now,
+            updated_date=now,
         )
+        interests.append(typed)
     else:
         pressed = _evidence_presses(key, interests)
         interest = next(
@@ -549,9 +561,12 @@ def edit_interest(user, key, accounts, action, fields, revision):
         if interest is None:
             return "not_found"
         if action == EDIT:
-            reason = _changed(key, interest, fields)
+            described = interest.description
+            reason = _changed(interest, fields)
             if reason:
                 return reason
+            if interest.description != described:
+                typed = interest
         elif action in (PAUSE, RESUME):
             interest.paused = action == PAUSE
         elif action in (REMOVE, RESTORE):
@@ -569,9 +584,34 @@ def edit_interest(user, key, accounts, action, fields, revision):
         profile = MRelevanceProfile.objects(account_id=key.account_id, scope=key.scope).only("id").first()
     if not _write(profile, interests, revision or None):
         return "interests_changed"
+    if typed is not None:
+        _rewrite_saved(key, typed)
     if scoring_signature(interests) != scored_before:
         forget_scores_for(key)
     return None
+
+
+def _rewrite_saved(key, interest):
+    """Replace the description of an interest just saved as the person typed it with its neutral rewrite (_rewritten),
+    with a new token, as long as the interest still holds that description and token: someone's later edit of it
+    stands. A rewrite that comes back as typed changes nothing."""
+    text, token = interest.description, interest.token
+    description = _rewritten(key, text, interest.direction)
+    if description == text:
+        return
+    MRelevanceProfile._get_collection().update_one(
+        {
+            "account_id": key.account_id,
+            "scope": key.scope,
+            "interests": {
+                "$elemMatch": {"interest_id": interest.interest_id, "token": token, "description": text}
+            },
+        },
+        {
+            "$set": {"interests.$.description": description, "interests.$.token": _new_token()},
+            "$inc": {"interests_revision": 1},
+        },
+    )
 
 
 def _strength(text):
@@ -582,10 +622,10 @@ def _strength(text):
     return strength if strength in (1, 2, 3) else None
 
 
-def _changed(key, interest, fields):
-    """Apply an edit's fields to an interest, each only when given: a label, a description, which a new one gets the
-    neutral rewrite for and a new token with, a direction and a strength. It is set by hand from then on. Returns
-    "invalid" for a field that doesn't fit, or None."""
+def _changed(interest, fields):
+    """Apply an edit's fields to an interest, each only when given: a label, a description, kept as typed with a new
+    token (its neutral rewrite comes once the edit is saved, edit_interest), a direction and a strength. It is set by
+    hand from then on. Returns "invalid" for a field that doesn't fit, or None."""
     label = fields.get("label")
     description = fields.get("description")
     direction = fields.get("direction")
@@ -608,7 +648,7 @@ def _changed(key, interest, fields):
         if not description or len(description) > DESCRIPTION_CHARS:
             return "invalid"
         if description != interest.description:
-            interest.description = _rewritten(key, description, interest.direction)
+            interest.description = description
             interest.token = _new_token()
     interest.set_by_hand = True
     return None
