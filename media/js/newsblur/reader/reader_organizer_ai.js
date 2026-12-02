@@ -5954,31 +5954,32 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.set_loading(true);
         this.start_folder_change();
         this.model.reorganize_apply(proposal.id, _.bind(function (data) {
-            this.finish_folder_change(true, _.bind(function () {
-                this.applying = false;
-                this.set_loading(false);
-                this.update(data);
-            }, this));
+            // The applied screen shows only the server's answer, so it goes up as soon as the apply
+            // answers, and the folders load behind it.
+            this.applying = false;
+            this.set_loading(false);
+            this.finish_folder_change(true);
+            this.update(data);
         }, this), _.bind(function (data) {
             this.apply_failed(proposal.id, data);
         }, this));
     },
 
     // A refusal changed nothing, except already_applied, where another client may have applied it.
-    // A request that failed may have applied some or all of it.
+    // A request that failed may have applied some or all of it. Either way the reader hears at once,
+    // without waiting on the folders to load.
     apply_failed: function (proposal_id, data) {
         var reason = this.refusal_reason(data);
-        this.finish_folder_change(!reason || reason == 'already_applied', _.bind(function () {
-            this.applying = false;
-            this.set_loading(false);
-            if (this.closed) return;
-            if (data && data.limits) this.limits = data.limits;
-            if (reason == 'archive_required') {
-                this.render();
-                return;
-            }
-            this.show_server_state(proposal_id, reason == 'not_ready' ? 'apply_not_ready' : (reason || 'apply_failed'));
-        }, this));
+        this.applying = false;
+        this.set_loading(false);
+        this.finish_folder_change(!reason || reason == 'already_applied');
+        if (this.closed) return;
+        if (data && data.limits) this.limits = data.limits;
+        if (reason == 'archive_required') {
+            this.render();
+            return;
+        }
+        this.show_server_state(proposal_id, reason == 'not_ready' ? 'apply_not_ready' : (reason || 'apply_failed'));
     },
 
     // The reason in a refusal from apps/reorganize/views.py, or null for a request that failed.
@@ -6022,20 +6023,37 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // are loading, so NEWSBLUR.reader.flags.reloading_feeds, which makes reader.js skip it, is held
     // from the request until they have loaded, and they load once.
     start_folder_change: function () {
+        this.folder_changes_answering = (this.folder_changes_answering || 0) + 1;
         NEWSBLUR.reader.flags['reloading_feeds'] = true;
     },
 
+    // Called once the apply or undo request answers. When it `changed` the folders, they load again,
+    // each load after the one before, so a load asked for before an undo never lands after the
+    // undo's own, and Set up, which lists the folders, is drawn again if it is showing. `callback`
+    // runs once they have loaded, or at once when nothing changed and no load is waiting. The flag
+    // is let go once the last load is in and no other apply or undo is still answering.
     finish_folder_change: function (changed, callback) {
+        this.folder_changes_answering -= 1;
+        var previous = this.folders_loaded || $.when();
+        var loaded = this.folders_loaded = $.Deferred();
         var finish = _.bind(function () {
-            NEWSBLUR.reader.flags['reloading_feeds'] = false;
-            if (changed && !this.closed) this.organizer.refresh_feeds();
-            callback();
+            loaded.resolve();
+            if (this.folders_loaded === loaded && !this.folder_changes_answering) {
+                NEWSBLUR.reader.flags['reloading_feeds'] = false;
+            }
+            if (changed && !this.closed) {
+                this.organizer.refresh_feeds();
+                if (this.screen == 'setup' && this.current_screen() == 'setup') this.render();
+            }
+            if (callback) callback();
         }, this);
-        if (!changed) {
-            finish();
-            return;
-        }
-        this.model.load_feeds(finish, finish);
+        previous.always(_.bind(function () {
+            if (changed) {
+                this.model.load_feeds(finish, finish);
+            } else {
+                finish();
+            }
+        }, this));
     },
 
     // ==================
