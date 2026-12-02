@@ -1037,8 +1037,9 @@ Core:
 - [ ] 4. Shared dialog pieces from Preferences, the team dialog with Members and Billing tabs, the join screen, the upgrade dialog row and callouts (web, iOS, Android)
   - [x] Web: the shared dialog pieces, the team dialog with Members, Activity and Billing tabs, the staff Team section, Team in the settings menu and the dashboard list
   - [x] Web: the join screen, the upgrade dialog row with Stripe and PayPal, the contact form, callouts
-  - [ ] iOS and macOS
-  - [ ] Android
+  - [x] iOS and macOS: the team dialog with Members, Activity, Folders, Coverage and Billing, the join screen, and the "For teams" row in the premium screen with buying through the App Store
+  - [x] Android: the same screens, with buying through Google Play
+  - [ ] iOS, macOS and Android: the callouts for an account on no team (the line on the Premium Pro card, "Share this folder with a team" in the folder menu), a look at the team dialog on a Mac, and a purchase made in each store's test setting once the products of step 3b exist
 - [ ] 5 to 9. The core: team folders, read status, assignments and coverage, with team sites held on the owner's account and read through it. On the server and the web first, in these parts:
   - [x] a. Team folder tables, the merged folder list, team folders in both feed list responses
   - [x] b. Every other folder caller on the merged list, and the owner sees every folder
@@ -1056,8 +1057,9 @@ Core:
   - [x] n. Coverage on the server and the web
   - [x] o. Read receipts and personal modes on the server
   - [x] p. The read mode cards and receipt counts on the web
-  - [ ] q. iOS and macOS for all of the above
-  - [ ] r. Android for all of the above
+  - [x] q. iOS and macOS for all of the above: the team's section of the feed list, its menus and "Move to team", the banner, "Read by", marking with its confirmation and Undo, a folder's settings with its read mode, and Coverage
+  - [x] r. Android for all of the above
+  - [ ] s. iOS, macOS and Android: choosing a team folder's icon (the apps show the icon and say it is chosen on the web), the "One for the team" group in a folder's settings, and a role change reaching an open app without a reload
 - [ ] Sort by relevance, on the server and the web first, in these parts (the AI matching parts after the AI credits work is on main and merged in; team relevance after parts i and j):
   - [x] S1. `apps/relevance`: profiles, presses and signals, and the gate that costs other accounts nothing
   - [x] S2. More and Less: the endpoint, the history, each story's press in story payloads
