@@ -98,15 +98,34 @@ class Test_ChosenFolders(unittest.TestCase):
         for change in ({"m1": {"to": "e9"}}, {"m1": {"to": 0}}, {"m3": {"to": "e1"}}):
             self.assertEqual(merge_decisions({}, {"moves": change}, reviewed), decided(), change)
 
+    def test_the_proposals_own_folder_is_no_choice_and_naming_it_clears_one(self):
+        # The proposal sends m1 to e1, so "e1" from any client means the reader chose nothing.
+        self.assertEqual(merge_decisions({}, {"moves": {"m1": {"to": "e1"}}}, REVIEWED), decided())
+        stored = merge_decisions({}, {"moves": {"m1": {"to": "n0", "leave": False}}}, REVIEWED)
+        stored = merge_decisions(stored, {"moves": {"m1": {"to": "e1"}}}, REVIEWED)
+        self.assertEqual(stored, decided(moves={"m1": {"leave": False}}))
+        # A stored one is dropped the next time the decisions are merged.
+        self.assertEqual(merge_decisions(decided(moves={"m1": {"to": "e1"}}), {}, REVIEWED), decided())
+
     def test_a_chosen_folder_follows_its_identity_into_a_revision_and_goes_with_it(self):
-        old_decisions = decided(moves={"m1": {"to": "n0"}, "m2": {"to": "e1", "leave": False}})
-        # The keys are renumbered, Handsets is still made and Sorted is gone.
-        revised = proposal(
-            {"e1": {"path": ["Tech"]}, "n3": {"name": "Handsets", "parent": "root"}},
-            ops=[op("op1", "create", "n3")],
-            moves=[move("m5", GADGETS, "e1", "n3"), move("m6", PHONES, "e1", "n3")],
+        # Both sites were proposed for Sorted. The reader sent one to the new Handsets folder and the
+        # other to Archive.
+        old = dict(
+            REVIEWED,
+            folders=dict(REVIEWED["folders"], e5={"path": ["Archive"]}),
+            moves=[move("m1", GADGETS, "e0", "e1"), move("m2", PHONES, "e0", "e1")],
         )
-        old = dict(REVIEWED, moves=[move("m1", GADGETS, "e0", "n0"), move("m2", PHONES, "e0", "n0")])
+        old_decisions = decided(moves={"m1": {"to": "n0"}, "m2": {"to": "e5", "leave": False}})
+        # The keys are renumbered, Handsets is still made and Archive is gone.
+        revised = proposal(
+            {
+                "e1": {"path": ["Tech"]},
+                "e2": {"path": ["Sorted"]},
+                "n3": {"name": "Handsets", "parent": "root"},
+            },
+            ops=[op("op1", "create", "n3")],
+            moves=[move("m5", GADGETS, "e1", "e2"), move("m6", PHONES, "e1", "e2")],
+        )
 
         carried = carry_decisions(old, old_decisions, revised)
 

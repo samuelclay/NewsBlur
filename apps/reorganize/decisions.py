@@ -32,36 +32,44 @@ def merge_decisions(stored, changes, proposal):
     A move change is {"arrive": ..., "leave": ..., "to": ...} with every key optional: arrive and
     leave each true, false, or null to clear that side, and "to" the key of the folder the reader
     chose for the site, one in the proposal's folder map or the top level's, or null to go back to
-    the proposal's own. A move that removes an extra copy takes no "to". An op or add change is
-    false to reject, or null or true to clear the rejection. A dead site change is one of
-    DEAD_ACTIONS, or null to clear. Ids that are not in `proposal` and values of the wrong type are
-    dropped, and an entry left with nothing set is removed.
+    the proposal's own. Naming the proposal's own folder goes back to it too, so a stored "to" always
+    means another folder, whichever client saved it. A move that removes an extra copy takes no
+    "to". An op or add change is false to reject, or null or true to clear the rejection. A dead
+    site change is one of DEAD_ACTIONS, or null to clear. Ids that are not in `proposal` and values
+    of the wrong type are dropped, and an entry left with nothing set is removed.
     """
     ids = {section: _entry_ids(proposal, section) for section in SECTIONS}
-    choosable = _choosable_folders(proposal)
+    folders = _move_folders(proposal)
     merged = {section: {} for section in SECTIONS}
     stored = _as_dict(stored)
     for section in SECTIONS:
         for entry_id, value in _as_dict(stored.get(section)).items():
             if entry_id in ids[section]:
-                _set_choice(merged[section], section, entry_id, value, choosable.get(entry_id, ()))
+                _set_choice(merged[section], section, entry_id, value, folders.get(entry_id, NO_FOLDERS))
 
     changes = _as_dict(changes)
     for section in SECTIONS:
         for entry_id, change in _as_dict(changes.get(section)).items():
             if entry_id in ids[section]:
-                _change_choice(merged[section], section, entry_id, change, choosable.get(entry_id, ()))
+                _change_choice(merged[section], section, entry_id, change, folders.get(entry_id, NO_FOLDERS))
     return merged
 
 
-def _choosable_folders(proposal):
-    """{move id: the folder keys a reader can choose for it}: every key in the proposal's folder map
-    and the top level's, and none for a move that removes an extra copy, which adds its site
-    nowhere (chosen_folder() in apps/reorganize/plan.py)."""
+# A move with no folder of its own and none to choose: _move_folders().
+NO_FOLDERS = (None, frozenset())
+
+
+def _move_folders(proposal):
+    """{move id: (proposed, choosable)}: the key of the folder the proposal sends the move's site to,
+    and the keys a reader can choose in its place, which are every other key in the proposal's folder
+    map and the top level's. A move that removes an extra copy adds its site nowhere (chosen_folder()
+    in apps/reorganize/plan.py), so it has neither."""
     keys = frozenset(_as_dict(_as_dict(proposal).get("folders"))) | {ROOT_KEY}
-    return {
-        entry["id"]: (frozenset() if removes_copy(entry) else keys) for entry in _entries(proposal, "moves")
-    }
+    folders = {}
+    for entry in _entries(proposal, "moves"):
+        proposed = entry.get("to") if isinstance(entry.get("to"), str) else None
+        folders[entry["id"]] = NO_FOLDERS if removes_copy(entry) else (proposed, keys - {proposed})
+    return folders
 
 
 def carry_decisions(old_proposal, old_decisions, new_proposal):
@@ -108,11 +116,12 @@ def carry_decisions(old_proposal, old_decisions, new_proposal):
     return merge_decisions({}, carried, new_proposal)
 
 
-def _set_choice(entries, section, entry_id, value, choosable):
-    """Store an already merged choice, if it is one. `choosable` holds the folder keys a move's
-    "to" may name."""
+def _set_choice(entries, section, entry_id, value, folders):
+    """Store an already merged choice, if it is one. `folders` is the move's pair from
+    _move_folders(), whose second half holds the folder keys its "to" may name."""
     if section == "moves":
         value = _as_dict(value)
+        choosable = folders[1]
         sides = {side: value[side] for side in MOVE_SIDES if _is_bool(value.get(side))}
         if isinstance(value.get("to"), str) and value["to"] in choosable:
             sides["to"] = value["to"]
@@ -125,7 +134,7 @@ def _set_choice(entries, section, entry_id, value, choosable):
         entries[entry_id] = value
 
 
-def _change_choice(entries, section, entry_id, change, choosable):
+def _change_choice(entries, section, entry_id, change, folders):
     if section == "moves":
         if not isinstance(change, dict):
             return
@@ -138,7 +147,9 @@ def _change_choice(entries, section, entry_id, change, choosable):
             elif _is_bool(change[side]):
                 sides[side] = change[side]
         if "to" in change:
-            if change["to"] is None:
+            proposed, choosable = folders
+            # The proposal's own folder is no choice at all, so naming it clears one as null does.
+            if change["to"] is None or (proposed is not None and change["to"] == proposed):
                 sides.pop("to", None)
             elif isinstance(change["to"], str) and change["to"] in choosable:
                 sides["to"] = change["to"]

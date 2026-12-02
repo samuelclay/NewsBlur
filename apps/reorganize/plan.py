@@ -65,8 +65,9 @@ class ApplyResult:
     """The new stored list and what changed on the way to it.
 
     `moved` and `copied` hold (feed_id, from_path, to_path) with each folder's final path, and
-    to_path None for a move that removed an extra copy, which adds its site nowhere. `redirected`
-    counts those of them made into a folder the reader chose instead of the proposal's.
+    to_path None for a move that removed an extra copy, which adds its site nowhere. Neither holds
+    a site the apply unsubscribes as dead. `redirected` counts those of them made into a folder the
+    reader chose instead of the proposal's.
     `path_changes` lists {"old", "new"} for every existing folder whose path ended up different,
     `merged` lists {"old", "into"} and `removed` lists old paths. `added` holds (add id, feed_id,
     to_path) for each site added, in proposal order. `skipped` lists {"id", "reason"}.
@@ -684,7 +685,7 @@ class _Applier:
         self.skipped = []  # (section, id, reason)
         self.no_ops = set()  # (section, id) of approved ops that would change nothing
         self.moved, self.copied = [], []  # (feed id, source folder, destination folder)
-        self.redirected = 0  # moves and copies made into a folder the reader chose
+        self.redirected = []  # the site of each move or copy made into a folder the reader chose
         self.merged, self.removed = [], []
         self.mute, self.unsubscribe = [], []
         self.added = []  # (add id, feed id, destination folder)
@@ -726,7 +727,7 @@ class _Applier:
                 for feed_id, source, destination in self.copied
                 if feed_id not in unsubscribed
             ],
-            redirected=self.redirected,
+            redirected=sum(1 for feed_id in self.redirected if feed_id not in unsubscribed),
             created=[folder.path() for _, folder in self.created_folders if self.attached(folder)],
             path_changes=[
                 {"old": old_path, "new": folder.path()}
@@ -989,7 +990,7 @@ class _Applier:
             if outcome == "move" or not already_there:
                 (self.moved if outcome == "move" else self.copied).append((feed_id, source, destination))
                 if chosen_folder(entry, self.move_decisions.get(entry["id"])) is not None:
-                    self.redirected += 1
+                    self.redirected.append(feed_id)
 
     def _without_removals_leaving_sites_nowhere(self, planned):
         """`planned` without each removal that would leave its site in no folder once every move in

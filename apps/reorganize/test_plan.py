@@ -253,6 +253,20 @@ class Test_ChosenFolders(unittest.TestCase):
         self.assertIn(31, tree_of(top).feeds_in([]))
         self.assertNotIn(31, tree_of(top).feeds_in(["Tech"]))
 
+    def test_a_site_unsubscribed_as_dead_is_not_counted_as_sent_to_a_chosen_folder(self):
+        # Both sites are sent to Science by the reader, and 31 is also unsubscribed as dead, which
+        # takes its move out of what the result reports.
+        proposal = make_proposal(
+            moves=[move("m1", 31, TECH, BLOGS), move("m2", 32, TECH, BLOGS)],
+            dead=[dead_site("d1", 31, "unsubscribe")],
+        )
+        decisions = {"moves": {"m1": {"to": SCIENCE}, "m2": {"to": SCIENCE}}}
+
+        result = apply_plan(TREE, proposal, decisions, NO_LOCKS)
+
+        self.assertEqual(result.moved, [(32, ["Tech"], ["Science"])])
+        self.assertEqual(result.redirected, 1)
+
     def test_a_choice_that_cannot_be_honoured_leaves_the_site_where_it_is_unreported(self):
         cases = {
             "its own source": (make_proposal(moves=[move("m1", 31, TECH, BLOGS)]), TECH, {}, NO_LOCKS),
