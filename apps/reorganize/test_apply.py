@@ -1210,6 +1210,25 @@ class Test_ApplyProposal(TestCase):
 
         self.assertEqual(self.needs_recount(), {self.gadgets})
 
+    def test_a_site_leaving_a_folder_named_with_spaces_around_it_has_its_unread_count_recalculated(self):
+        # The reader strips a folder's full title before it looks up the folder's setting
+        # (UserSubscriptionFolders.get_feed_folder_mapping in apps/reader/models.py), so Gadgets in
+        # "Tech " keeps the week saved under "Tech" until it moves to Blogs.
+        MFolderAutoMarkRead.objects.create(user_id=self.user.pk, folder_title="Tech", auto_mark_read_days=7)
+        self.set_tree(self.user, [{"Tech ": [self.gadgets]}, {"Blogs": [self.essays]}])
+        proposal = self.propose(self.user, moves=[move("m1", self.gadgets, "e0", "e1")])
+        UserSubscription.objects.filter(user=self.user).update(needs_unread_recalc=False)
+
+        apply_proposal(self.user, proposal)
+
+        self.assertEqual(self.tree(self.user), [{"Tech ": []}, {"Blogs": [self.essays, self.gadgets]}])
+        self.assertEqual(self.needs_recount(), {self.gadgets})
+        UserSubscription.objects.filter(user=self.user).update(needs_unread_recalc=False)
+
+        undo_proposal(self.user, proposal)
+
+        self.assertEqual(self.needs_recount(), {self.gadgets})
+
     def test_a_site_whose_folder_lost_its_auto_mark_read_setting_has_its_unread_count_recalculated(self):
         # Tech's setting follows Tech to its new name, Gear, while Gadgets is filed into Old, which
         # takes the name Tech. Gadgets still sits in a folder named Tech, now without the setting.
@@ -1242,6 +1261,8 @@ class Test_ApplyProposal(TestCase):
 
         def apply_queries(name, count):
             user = self.make_user(name)
+            # New keeps a week, so every moved site's unread cutoff changes and each is compared.
+            MFolderAutoMarkRead.objects.create(user_id=user.pk, folder_title="New", auto_mark_read_days=7)
             moving = [self.subscribe(user, "%s-moving-%d" % (name, index)) for index in range(count)]
             silent = [self.subscribe(user, "%s-silent-%d" % (name, index)) for index in range(count)]
             self.set_tree(user, [{"Old": moving + silent}, {"New": []}])

@@ -377,10 +377,11 @@ def _folder_settings(user):
 
 
 def _folder_titles(folders):
-    """{feed id: the full titles of the folders it sits in, in order, "" for the top level}, the
-    shape UserSubscriptionFolders.get_feed_folder_mapping in apps/reader/models.py gives."""
+    """{feed id: the full titles of the folders it sits in, in order, "" for the top level}, as
+    UserSubscriptionFolders.get_feed_folder_mapping in apps/reader/models.py gives them, stripped of
+    the spaces around them, so a setting is found under the title the reader looks it up by."""
     return {
-        feed_id: [PATH_SEPARATOR.join(path) for path in paths]
+        feed_id: [PATH_SEPARATOR.join(path).strip() for path in paths]
         for feed_id, paths in FolderTree.from_list(folders).feed_folder_paths().items()
     }
 
