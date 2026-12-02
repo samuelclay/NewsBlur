@@ -5899,12 +5899,14 @@ class Test_TeamPlayBilling(TeamProMixin, TestCase):
         owned = {username: answer["replace_token_owned"] for username, answer in asked.items()}
         self.assertEqual(owned, {"buyer": True, "playowner": False})
         # apps/team/tests.py: a purchase no account has on file is placed by the orders Google names for it: it is the
-        # account's whose payments they are, a renewal's order counted after the first order's two dots. A purchase
-        # nothing on record places is not answered for.
+        # account's whose payments they are, a renewal's order counted after the first order's two dots, also when the
+        # purchase is on file for no account. A purchase Google knows that no account's records name is not answered
+        # for. One Google has no record of can't be placed, so the check is refused.
         play_reader = self.reader("playreader", "premium", premium_expire=self.now + self.days(335))
         self.subscribe(None, "legacy-first", product=self.PRO)
         self.play.subscribe(None, "legacy-renewed", self.PRO, self.month_from_now, "GPA.legacy-renewed..5")
         self.subscribe(None, "legacy-unpaid", product=self.PRO)
+        GooglePlayIds.objects.create(user=None, purchase_token="legacy-first", product_id=self.PRO)
         for order_id in ("GPA.legacy-first", "GPA.legacy-renewed..3"):
             PaymentHistory.objects.create(
                 user=play_reader,
@@ -5915,20 +5917,20 @@ class Test_TeamPlayBilling(TeamProMixin, TestCase):
             )
 
         def placed(user, token):
-            return self.get(user, "play_purchase", replace_token=token).get(
-                "replace_token_owned", "not answered"
-            )
+            answer = self.get(user, "play_purchase", replace_token=token)
+            return answer.get("replace_token_owned", answer.get("reason", "not answered"))
 
         self.assertEqual(
             {
                 token: (placed(play_reader, token), placed(buyer, token))
-                for token in ("legacy-first", "legacy-renewed")
+                for token in ("legacy-first", "legacy-renewed", "legacy-unpaid", "never-stored-token")
             },
-            {"legacy-first": (True, False), "legacy-renewed": (True, False)},
-        )
-        self.assertEqual(
-            [placed(buyer, token) for token in ("legacy-unpaid", "never-stored-token")],
-            ["not answered", "not answered"],
+            {
+                "legacy-first": (True, False),
+                "legacy-renewed": (True, False),
+                "legacy-unpaid": ("not answered", "not answered"),
+                "never-stored-token": ("play_not_answering", "play_not_answering"),
+            },
         )
 
         account_id = self.get(buyer, "play_purchase")["obfuscated_account_id"]
