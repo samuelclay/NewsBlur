@@ -20,6 +20,7 @@ model, caches it, and every question uses that description.
 import base64
 import hashlib
 import io
+import json
 import math
 import re
 import socket
@@ -50,6 +51,9 @@ MATCH_THRESHOLD = 0.6
 # request near 4,000 tokens, well inside Jev's short-context mode (about 32 KB of text).
 TEXT_STORIES_PER_REQUEST = 20
 STORY_TEXT_CHARS = 1000
+# jev.py: what text_request_tokens_bound adds for each story and each question of a request beyond its text, more
+# than the framing the Decisions API wraps around them.
+REQUEST_TOKENS_OVERHEAD = 16
 
 # Every request with an image runs in TypeSafe's long-context mode, so image filters get
 # their own requests and never slow down or degrade the text ones. Each story with images
@@ -104,12 +108,16 @@ def _description_cache_key(prompt_text, classifier_type, include_images):
     return "%s:%s" % (DESCRIPTION_CACHE_PREFIX, digest)
 
 
-def describe_filter(prompt_text, classifier_type="focus", include_images=False, user_id=None):
+def describe_filter(
+    prompt_text, classifier_type="focus", include_images=False, user_id=None, feature="classifier_description"
+):
     """The neutral description of the stories a filter matches, e.g. "Hide anything about sports" -> "sports".
 
     Cached for 90 days per filter text and direction. When no chat model is configured or
     the call fails, the filter text is used as written, which still works for filters
-    typed as plain topics.
+    typed as plain topics. feature is what the rewrite's cost is recorded as: an interest a
+    reader types for Sort by relevance is rewritten the same way and spends as relevance's
+    own (apps/relevance/interests.py).
     """
     prompt_text = (prompt_text or "").strip()
     if not prompt_text:
@@ -167,7 +175,7 @@ def describe_filter(prompt_text, classifier_type="focus", include_images=False, 
         LLMCostTracker.record_usage(
             provider="anthropic",
             model=ANTHROPIC_MODEL,
-            feature="classifier_description",
+            feature=feature,
             input_tokens=response.usage.input_tokens,
             output_tokens=response.usage.output_tokens,
             user_id=user_id,
@@ -348,29 +356,48 @@ def _chunks(items, size):
     return [items[i : i + size] for i in range(0, len(items), size)]
 
 
-def _classify_text(filters, stories, user_id):
+def _text_request(filters, batch):
+    """(state, questions) of one text request asking every filter, [(key, description)], about every story of batch."""
+    state = {"stories": []}
+    for i, story in enumerate(batch):
+        title, text = story_plain_text(story)
+        state["stories"].append({"id": "s%d" % i, "title": title, "text": text})
+    questions = {}
+    for i in range(len(batch)):
+        for j, (_, description) in enumerate(filters):
+            # jev.py: Readers often list several topics in one filter ("recipes, college
+            # sports and veganism"). Asked whether a story is "about this", Jev looks for
+            # all of them at once, so it's asked about "any of these".
+            questions["s%d_f%d" % (i, j)] = {
+                "type": "noul",
+                "instructions": "Is story s%d about any of these: %s?" % (i, description),
+            }
+    return state, questions
+
+
+def text_request_tokens_bound(filters, stories):
+    """The most input tokens one text request asking every filter about every story can be billed for, as
+    classify_text makes it for at most TEXT_STORIES_PER_REQUEST stories: every byte of its text in UTF-8 counted as a
+    token, which no tokenizer exceeds, and REQUEST_TOKENS_OVERHEAD more for each story and each question.
+    apps/relevance/matching.py reserves credits for this before the request is made."""
+    state, questions = _text_request(filters, stories)
+    text = json.dumps(state, ensure_ascii=False) + json.dumps(questions, ensure_ascii=False)
+    return len(text.encode("utf-8")) + REQUEST_TOKENS_OVERHEAD * (len(stories) + len(questions))
+
+
+def classify_text(filters, stories, user_id, feature="story_classification", metadata=None):
+    """{filter key: {story_hash: probability}} of every text filter, [(key, description)], asked about every story, in
+    requests of TEXT_STORIES_PER_REQUEST stories, each recorded as feature with metadata. A story missing from a
+    filter's dict wasn't answered because its request failed, so the caller leaves it unasked."""
     results = {}
     for batch in _chunks(stories, TEXT_STORIES_PER_REQUEST):
-        state = {"stories": []}
-        for i, story in enumerate(batch):
-            title, text = story_plain_text(story)
-            state["stories"].append({"id": "s%d" % i, "title": title, "text": text})
-        questions = {}
-        for i in range(len(batch)):
-            for j, (_, description) in enumerate(filters):
-                # jev.py: Readers often list several topics in one filter ("recipes, college
-                # sports and veganism"). Asked whether a story is "about this", Jev looks for
-                # all of them at once, so it's asked about "any of these".
-                questions["s%d_f%d" % (i, j)] = {
-                    "type": "noul",
-                    "instructions": "Is story s%d about any of these: %s?" % (i, description),
-                }
+        state, questions = _text_request(filters, batch)
         probabilities = _decide(
             state,
             questions,
-            feature="story_classification",
+            feature=feature,
             user_id=user_id,
-            metadata={"story_count": len(batch), "filter_count": len(filters)},
+            metadata=dict(metadata or {}, story_count=len(batch), filter_count=len(filters)),
         )
         if probabilities is None:
             continue
@@ -462,7 +489,7 @@ def classify_stories(filters, stories, user_id=None):
 
     probabilities = {}
     if text_filters:
-        probabilities.update(_classify_text(text_filters, stories, user_id))
+        probabilities.update(classify_text(text_filters, stories, user_id))
     if image_filters:
         probabilities.update(_classify_images(image_filters, stories, user_id))
 

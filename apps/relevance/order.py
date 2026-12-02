@@ -69,7 +69,11 @@ In the background. Stories the request couldn't rank (past SCORED_IN_REQUEST, wa
 under an older revision of their profile) are ranked by a task (rank_list), at most one at a time for a list: its
 lease, RLVg:<user id>:<list>, is taken by the opening that queues it and holds the list's newest snapshot, which is
 told relevance:ranked:<snapshot id> over the person's own channel once the ranking is done, so the list can offer to
-sort again. A snapshot is never reordered under the reader. A person's first opening in a day (RLVo:<user id>) queues
+sort again. For a profile with interests, the opening also notes the list's sites as hot for it (RLVh,
+apps/relevance/verdicts.py) in the snapshot's own round trip, and queues AI matching of the stories whose group an
+answer can change, up to apps/relevance/matching.py MATCHED_PER_OPENING, the newest first (MatchRelevanceList), which
+tells the snapshot the same way once anything was answered. A snapshot is never reordered under the reader. A
+person's first opening in a day (RLVo:<user id>) queues
 what relevance needs on their sites (apps/relevance/fetched.py start_relevance): their sites indexed for discovery,
 which turns similarity on. The request itself only makes the profiles it ranks with and counts their accounts as
 using relevance.
@@ -108,6 +112,7 @@ from apps.relevance.access import (
     has_relevance,
     relevance_profile_for,
 )
+from apps.relevance.matching import MATCHED_PER_OPENING, match_later, unplaced
 from apps.relevance.models import (
     RELEVANCE_ACCOUNTS_KEY,
     date_copy_key,
@@ -127,6 +132,7 @@ from apps.relevance.scorer import (
     forget_scores,
     score_list,
 )
+from apps.relevance.verdicts import note_hot_sites
 from apps.rss_feeds.models import Feed, MStory
 from apps.team.accounts import feed_id_of, site_accounts
 from utils import log as logging
@@ -604,7 +610,10 @@ class RelevanceList:
                     accounts=accounts,
                 )
             )
-        scores, unranked, profiles = rank_candidates(self.user, candidates, keep=not self.measuring)
+        learned = {}
+        scores, unranked, profiles = rank_candidates(
+            self.user, candidates, keep=not self.measuring, learned=learned
+        )
         self.scores = scores
         timestamps = dict(candidates)
         entries = sorted(
@@ -689,6 +698,17 @@ class RelevanceList:
             ranking_lease = len(pipeline)
             pipeline.set(lease, self.snapshot, nx=True, ex=RANKING_LEASE_SECONDS)
             pipeline.set(lease, self.snapshot, xx=True, keepttl=True)
+        interested = {key: profile for key, profile in learned.items() if profile.interests}
+        if interested:
+            # order.py: the list's sites, hot now for each profile with interests that ranks them, so AI matching asks
+            # about their stories (apps/relevance/verdicts.py), noted in the snapshot's own round trip.
+            hot = defaultdict(set)
+            for feed_id in readable:
+                ranking = relevance_profile_for(self.user, feed_id)
+                if ranking in interested:
+                    hot[ranking].add(feed_id)
+            for profile_key, feed_ids in sorted(hot.items()):
+                note_hot_sites(pipeline, interested[profile_key].profile_id, feed_ids, now)
         results = pipeline.execute()
         metrics.count_list_opened(metrics.ORDER_RELEVANCE)
         for profile_key in ranked_by:
@@ -697,6 +717,16 @@ class RelevanceList:
             start_relevance_later(self.user, ranked_by[0])
         if ranking_lease is not None and results[ranking_lease]:
             rank_later(self.user, self.signature, self.snapshot, waiting)
+        if interested:
+            asking = set(unplaced(scores))
+            to_match = defaultdict(list)
+            for story_hash, _ in candidates:
+                if story_hash in asking and profiles.get(story_hash) in interested:
+                    to_match[profiles[story_hash]].append(story_hash)
+                    if sum(len(story_hashes) for story_hashes in to_match.values()) >= MATCHED_PER_OPENING:
+                        break
+            if to_match:
+                match_later(self.user, self.snapshot, to_match)
         return entries
 
     def _read_snapshot(self, limit, readable):
@@ -1038,13 +1068,13 @@ def list_candidates(
     return newest[:CANDIDATES_CAP], len(newest) > CANDIDATES_CAP
 
 
-def rank_candidates(user, candidates, load=None, keep=True):
+def rank_candidates(user, candidates, load=None, keep=True, learned=None):
     """({story hash: StoryScore}, [story hashes left unranked], {story hash: the profile key that ranks it}) of the
     candidates, [(story hash, timestamp)], each by the profile that ranks its site for the person. The profiles are
     asked in the order of their newest story, and SCORED_IN_REQUEST missing scores are shared out in that order,
     loaded with load (story hashes to formatted stories), or from Mongo when none is given. A story gone from the
     site's stories is left out. A story no profile answers for is placed in Neutral, unranked. keep false keeps no
-    score it computes."""
+    score it computes. learned, a dict, is given what each profile asked has learned, by its key."""
     keys = {}
     by_key = defaultdict(list)
     profiles = {}
@@ -1071,7 +1101,9 @@ def rank_candidates(user, candidates, load=None, keep=True):
     budget = SCORED_IN_REQUEST
     for key, stories in by_key.items():
         account = user if key.account_id == user.pk else owner
-        answer, left = score_list(key, stories, load=loaded, limit=budget, account=account, keep=keep)
+        answer, left = score_list(
+            key, stories, load=loaded, limit=budget, account=account, keep=keep, learned_into=learned
+        )
         left = set(left)
         budget -= sum(
             1 for story_hash, entry in answer.items() if not entry.cached and story_hash not in left

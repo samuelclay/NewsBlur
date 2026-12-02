@@ -2,8 +2,8 @@
 (apps/relevance/feedback.py); each person's own contributions, what they read, saved and shared, and removing one
 from what relevance learns (apps/relevance/contributions.py); why a story is in its tier (apps/relevance/why.py), what
 a profile learned about its sites (apps/relevance/habits.py), what the learned dialog says of a profile
-(apps/relevance/summary.py), and resetting a profile (apps/relevance/reset.py). Each refuses an account without
-relevance before it asks anything else."""
+(apps/relevance/summary.py), a profile's interests and editing them (apps/relevance/interests.py), and resetting a
+profile (apps/relevance/reset.py). Each refuses an account without relevance before it asks anything else."""
 
 from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_GET, require_POST
@@ -18,6 +18,8 @@ from apps.relevance.contributions import (
 from apps.relevance.feedback import press_history, record_press
 from apps.relevance.habits import sites_page
 from apps.relevance.handover import reset_refusal
+from apps.relevance.interests import ACTIONS as INTEREST_ACTIONS
+from apps.relevance.interests import edit_interest, interests_answer
 from apps.relevance.models import (
     SCOPE_PERSONAL,
     SCOPES,
@@ -63,6 +65,19 @@ LEARNED_MESSAGES = {
         "The team is moving to its new owner's account, which takes a few minutes. Try again once it's done."
     ),
 }
+# views.py: the same reasons where they name the interests relevance learned or a person set.
+INTEREST_MESSAGES = {
+    "not_allowed": gettext_lazy("Relevance comes with Premium Archive."),
+    "invalid_scope": gettext_lazy("Choose your own relevance or your team's."),
+    "invalid": gettext_lazy(
+        "Give the interest a description of up to 200 characters, More or Less, and a strength from 1 to 3."
+    ),
+    "not_found": gettext_lazy("That interest is no longer there."),
+    "interests_changed": gettext_lazy(
+        "These interests changed while you were editing. Your edit is still here, so save it again to apply it."
+    ),
+    "too_many": gettext_lazy("That's as many interests as relevance keeps. Remove one to add another."),
+}
 PRESS_VALUES = {"1": 1, "-1": -1, "0": 0}
 
 
@@ -76,6 +91,10 @@ def _contribution_failure(reason):
 
 def _learned_failure(reason):
     return _failure(reason, LEARNED_MESSAGES)
+
+
+def _interest_failure(reason):
+    return _failure(reason, INTEREST_MESSAGES)
 
 
 def _scope_profile(user, scope):
@@ -309,6 +328,76 @@ def profile(request):
     it has learned anything, where its rebuilds stand, and how many presses, examples and sites it has, with the
     totals it learned from (apps/relevance/summary.py profile_summary). On the team's, team_name too."""
     return profile_answer(get_user(request), request.GET.get("scope", SCOPE_PERSONAL))
+
+
+def interests_answer_for(user, scope):
+    """What GET /relevance/interests answers this person for this scope."""
+    if not has_relevance(user):
+        return _interest_failure("not_allowed")
+    reason, key = _scope_profile(user, scope)
+    if reason:
+        return _interest_failure(reason)
+    accounts = site_accounts(user)
+    answer = dict(code=1, scope=public_scope(key.scope), **interests_answer(user, key, accounts))
+    if is_team_scope(key.scope):
+        answer["team_name"] = accounts.team.name
+    return answer
+
+
+@ajax_login_required
+@require_GET
+@json.json_view
+def interests(request):
+    """The interests of the person's own profile (scope=personal) or their team's (scope=team), as data
+    (apps/relevance/interests.py interests_answer): revision, which an edit names; interests, each with its id,
+    label, description, direction (1 More, -1 Less), strength (1 to 3), source (learned or added), set_by_hand,
+    paused, removed, counts (whether it counts now), added_by and edited_by with their usernames, updated_date, and
+    evidence, the presses it was learned from, each with its story's hash, site, title, link and date, its value,
+    supports (whether it is pressed the interest's way) and on a team's who pressed it; learning (available,
+    learned_date, presses_since, learns_after); and matching, whether AI matching rests on the profile's credits
+    (resting, reason plan or credits, until, the day it resumes) and the credits each part of relevance spent this
+    month (used). On a team's, only learned interests with a press on a team site the person sees, and team_name.
+    """
+    return interests_answer_for(get_user(request), request.GET.get("scope", SCOPE_PERSONAL))
+
+
+@ajax_login_required
+@require_POST
+@json.json_view
+def interest(request):
+    """One edit to the interests of the person's own profile (scope=personal) or their team's (scope=team), any
+    teammate's to make on the team's. revision is the interests' revision the person saw, and action one of add,
+    edit, pause, resume, remove and restore. add takes text, the interest in the person's own words, which is
+    rewritten into a neutral description (apps/analyzer/jev.py describe_filter), label (the text when not given),
+    direction (1 or more, -1 or less) and strength (1 to 3, 2 when not given). The others take interest_id, and edit
+    any of label, description, direction and strength. Answers as GET /relevance/interests does once it is made, and
+    otherwise refuses with a reason: interests_changed when someone changed them since revision, with the interests as
+    they are now beside it, so the person's draft can be kept and saved again."""
+    user = get_user(request)
+    if not has_relevance(user):
+        return _interest_failure("not_allowed")
+    reason, key = _scope_profile(user, request.POST.get("scope", SCOPE_PERSONAL))
+    if reason:
+        return _interest_failure(reason)
+    action = request.POST.get("action", "")
+    try:
+        revision = int(request.POST.get("revision", ""))
+    except ValueError:
+        return _interest_failure("invalid")
+    if action not in INTEREST_ACTIONS:
+        return _interest_failure("invalid")
+    fields = {
+        name: request.POST[name]
+        for name in ("interest_id", "label", "description", "text", "direction", "strength")
+        if name in request.POST
+    }
+    accounts = site_accounts(user)
+    reason = edit_interest(user, key, accounts, action, fields, revision)
+    if reason == "interests_changed":
+        return dict(_interest_failure(reason), **interests_answer(user, key, accounts))
+    if reason:
+        return _interest_failure(reason)
+    return interests_answer_for(user, public_scope(key.scope))
 
 
 @ajax_login_required

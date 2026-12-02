@@ -49,6 +49,7 @@ from sentry_sdk import capture_exception
 
 from apps.reader.models import UserSubscription
 from apps.relevance.access import RelevanceProfileKey
+from apps.relevance.matching import match_fetched
 from apps.relevance.models import (
     SCOPE_PERSONAL,
     add_relevance_account,
@@ -261,7 +262,7 @@ def score_fetched_stories(feed_id, story_hashes):
     "failed": how many failed, "stories": how many stories were scored, "pending": how many story scores wait for an
     embedding}.
     """
-    outcome = {"profiles": 0, "past_cap": 0, "failed": 0, "stories": 0, "pending": 0}
+    outcome = {"profiles": 0, "past_cap": 0, "failed": 0, "stories": 0, "pending": 0, "matched": 0}
     if not story_hashes:
         return outcome
     candidates = fetch_candidates(feed_id)
@@ -285,16 +286,17 @@ def score_fetched_stories(feed_id, story_hashes):
         [candidate.key.account_id for candidate in chosen if candidate.trained],
         keys=[candidate.key for candidate in chosen],
     )
+    scored, learned = {}, {}
     for place, candidate in enumerate(chosen):
         try:
-            scores = score_stories(candidate.key, stories, batch=batch)
+            scores = score_stories(candidate.key, stories, batch=batch, learned_into=learned)
         except SoftTimeLimitExceeded:
             logging.debug(
                 " ---> ~FBRelevance scoring of site ~SB%s~SN ran out of time, %s profiles left to their lists"
                 % (feed_id, len(chosen) - place)
             )
             outcome["past_cap"] += len(chosen) - place
-            break
+            return outcome
         except Exception as e:
             # fetched.py: whatever one profile's scoring raises, the others are scored all the same, and Sentry is
             # told.
@@ -307,6 +309,15 @@ def score_fetched_stories(feed_id, story_hashes):
             continue
         outcome["profiles"] += 1
         outcome["pending"] += sum(1 for entry in scores.values() if entry.pending)
+        scored[candidate.key] = scores
+    # fetched.py: AI matching asks about the stories only once every profile is scored, so a slow answer never keeps a
+    # profile from its scores (apps/relevance/matching.py).
+    try:
+        matched = match_fetched(feed_id, stories, [candidate.key for candidate in chosen], scored, learned)
+        outcome["matched"] = matched["answered"]
+        outcome["failed"] += matched["failed"]
+    except SoftTimeLimitExceeded:
+        logging.debug(" ---> ~FBRelevance matching on site ~SB%s~SN ran out of time" % feed_id)
     return outcome
 
 

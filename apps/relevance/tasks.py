@@ -5,8 +5,10 @@ refresh_profile) when a press or a collection asked for it (apps/relevance/refre
 profiles used lately; scoring a fetch's new stories for the profiles that rank their site
 (apps/relevance/fetched.py); for a list opened in relevance order, ranking the stories its opening couldn't and
 starting what relevance needs on a person's sites (apps/relevance/order.py); scoring again what a change to
-training forgot, telling the open lists it reaches (apps/relevance/rescoring.py); and finishing what a team's hand over
-left of carrying its relevance to the new owner's account (apps/relevance/handover.py)."""
+training forgot, telling the open lists it reaches (apps/relevance/rescoring.py); learning a profile's interests from
+its presses (apps/relevance/interests.py) and asking AI matching about an opened list's stories
+(apps/relevance/matching.py); and finishing what a team's hand over left of carrying its relevance to the new owner's
+account (apps/relevance/handover.py)."""
 
 import datetime
 
@@ -21,6 +23,8 @@ from apps.relevance.fetched import (
     start_relevance,
 )
 from apps.relevance.handover import carry_left_over
+from apps.relevance.interests import learn_interests
+from apps.relevance.matching import MATCHING_SECONDS, MATCHING_SOFT_SECONDS, match_list
 from apps.relevance.models import (
     COLLECTING_PROFILES_KEY,
     WAITING_PROFILES_KEY,
@@ -187,6 +191,31 @@ def RescoreTrainedProfile(account_id, scope):
             )
         )
     return outcome
+
+
+# tasks.py: queued by a profile's rebuild once enough presses were made since its interests were last learned, no more
+# than once a day (apps/relevance/interests.py settle_after_rebuild), never from a web request, on the default queue with
+# the other relevance tasks. One chat model request, under the profile's own lease.
+@app.task(name="relevance-learn-interests")
+def LearnRelevanceInterests(account_id, scope):
+    outcome = learn_interests(RelevanceProfileKey(account_id, scope))
+    logging.debug(" ---> ~FBRelevance interests of ~SB%s:%s~SN: %s" % (account_id, scope, outcome))
+    return outcome
+
+
+# tasks.py: queued by a list opened in relevance order with stories AI matching should ask about
+# (apps/relevance/order.py), on the default queue with the other relevance tasks. It tells the list's snapshot once
+# anything was answered.
+@app.task(
+    name="relevance-match-list",
+    soft_time_limit=MATCHING_SOFT_SECONDS,
+    time_limit=MATCHING_SECONDS,
+)
+def MatchRelevanceList(user_id, snapshot, profiles):
+    answered = match_list(user_id, snapshot, profiles)
+    if answered:
+        logging.debug(" ---> ~FBRelevance matched ~SB%s~SN stories of a list of %s" % (answered, user_id))
+    return answered
 
 
 # tasks.py: asked for by a hand over's final pass over the team's relevance when it left something, a collection still

@@ -9,7 +9,9 @@ What a reset forgets, of that one profile, everything recorded before its moment
 - what it learned: its document is replaced by one holding only when it was made, reset and used, and a new attempt
   token, so no process answers from what it learned before (apps/relevance/learned.py keys its cache by the
   document's reset as well as its revision) and a rebuild that was working on it changes nothing
-  (apps/relevance/builder.py Attempt writes only while the profile holds its token);
+  (apps/relevance/builder.py Attempt writes only while the profile holds its token); its interests, learned or set by
+  hand, go with it, and so does what AI matching answered for them and the sites it asked about (RLVt, RLVh, RLVz,
+  apps/relevance/verdicts.py);
 - every score kept for it (apps/relevance/scorer.py forget_scores), the nudges presses made in lists among them, and
   the record of what its presses moved (RLVm, press_moves_key), so no switch, clear or Undo of a press from before
   takes back or puts back a nudge (apps/relevance/moves.py), and the sites waiting for a rescoring after training
@@ -70,7 +72,8 @@ What it costs: the plan check, the confirmation, the two leases (one SET each, a
 holds one, one more a tenth of a second, for at most RESET_LEASE_WAIT_SECONDS each, then one script each giving it
 back), the wait for the moment, one replacement of the profile, one delete of its presses and one of its signals, one
 Redis script forgetting its waiting reads, one a CLEARED_BATCH entries forgetting what its cleared presses kept, two
-round trips forgetting its scores, one deleting what its presses moved, three for the open lists (their snapshots,
+round trips forgetting its scores, one deleting what its presses moved, one find of the profile's id and a round trip
+a profile reading its sites and one deleting what AI matching kept for it, three for the open lists (their snapshots,
 what each holds, and deleting those it ranks), one publishing to those lists' people, one counting
 the account among those using relevance, and for a team's one insert into the Activity, whatever the profile's
 size."""
@@ -91,6 +94,7 @@ from apps.relevance.models import (
     add_relevance_account,
     cleared_presses_key,
     draining_reads_key,
+    interest_keys,
     is_team_scope,
     press_moves_key,
     relevance_redis,
@@ -191,6 +195,11 @@ def reset_profile(user, key, accounts):
     # reset.py: after the scores, so a nudge a press wrote before them went with them, and its record with it, and the
     # sites waiting to be scored again or claimed by a rescoring, which the reset has forgotten every score of.
     r.delete(press_moves_key(*key), rescore_sites_key(*key), rescore_claim_key(*key))
+    # reset.py: the replacement kept the document's id and holds no interests, so what AI matching answered for the
+    # interests it had, and the sites it asked about, named by that id (apps/relevance/verdicts.py), go too.
+    profile_id = MRelevanceProfile.objects(account_id=key.account_id, scope=key.scope).scalar("id").first()
+    if profile_id:
+        r.delete(*interest_keys(r, [str(profile_id)]))
     lists = _forget_lists(r, user, key, accounts)
     presses, signals = _forget_before(key, reset_date)
     add_relevance_account(key.account_id)

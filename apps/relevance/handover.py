@@ -50,8 +50,11 @@ one person are one contribution, the stronger, as a collection makes them. Of tw
 reset later stands, and with no reset between them the one made first: it holds what the team learned before
 the flip, while one made since holds only its use and at most what a rebuild learned from the presses made
 since, which the rebuild this asks for learns again. Its attempt token is replaced as it moves, so a rebuild
-that was working on it publishes nothing (apps/relevance/builder.py Attempt), as a reset replaces it. A press
-or signal dated before the profile's reset is not carried, since the reset forgot it
+that was working on it publishes nothing (apps/relevance/builder.py Attempt), as a reset replaces it. The team's
+interests, learned and set by hand, with who set each, are kept on the profile (apps/relevance/interests.py), so
+they move with it, and what AI matching keeps for them, the sites it asks about and what it answered, is named by the
+profile's document (apps/relevance/verdicts.py), which moves in place, so it holds for the new account as it is.
+A press or signal dated before the profile's reset is not carried, since the reset forgot it
 (apps/relevance/reset.py).
 
 Kept scores, score generations and open lists are derived, and are forgotten rather than moved: the previous

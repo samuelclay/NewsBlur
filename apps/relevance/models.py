@@ -31,8 +31,12 @@ apps/relevance/feedback.py. So is the record of what each of a profile's presses
 nudged in its kept scores, for an hour from its last press (RLVm), apps/relevance/moves.py. So are the sites whose
 training changed since a profile's scores were last computed again for it (RLVp), the sites a rescoring of it has
 claimed (RLVj), the profiles waiting for that (RLVx) and those whose rescoring is being queued (RLVy),
-apps/relevance/rescoring.py."""
+apps/relevance/rescoring.py. And, named by each profile's document so they go with it when a hand over moves it, the
+sites its lists in relevance order were opened with lately (RLVh), what AI matching answered about their stories for
+its interests (RLVt) and how many stories it asked about in a day (RLVz), apps/relevance/verdicts.py and
+apps/relevance/matching.py. A profile's interests are kept on it (MRelevanceInterest, apps/relevance/interests.py)."""
 
+import datetime
 import re
 import time
 
@@ -96,6 +100,11 @@ STATE_BUILDING = "building"
 STATE_BUILT = "built"
 STATE_FAILED = "failed"
 
+# models.py: where an interest came from (MRelevanceInterest.source): learned from the profile's presses, or added by
+# someone in their own words.
+INTEREST_LEARNED = "learned"
+INTEREST_ADDED = "added"
+
 
 class MRelevanceExample(mongo.EmbeddedDocument):
     """One story a profile learned from (apps/relevance/builder.py): the strongest thing its people did with it, or
@@ -114,6 +123,42 @@ class MRelevanceExample(mongo.EmbeddedDocument):
     # models.py: the place in positive_centroids (sign 1) or negative_centroids (sign -1) of the centroid the story
     # belongs to, or None without a vector.
     centroid = mongo.IntField()
+
+    meta = {"strict": False}
+
+
+class MRelevanceInterest(mongo.EmbeddedDocument):
+    """One interest of a profile (apps/relevance/interests.py): what stories about it are, which way it ranks them and
+    how strongly, learned from the profile's presses or added by someone in their own words, and asked of stories by
+    AI matching (apps/relevance/matching.py)."""
+
+    # models.py: short and random, the interest's name in reasons ("I:<id>") and in edits, kept through every edit.
+    interest_id = mongo.StringField(required=True)
+    # models.py: the name of what matching asked of stories about description. A new description gets a new token, so
+    # what was asked about the old one is never read again.
+    token = mongo.StringField(required=True)
+    label = mongo.StringField()
+    # models.py: a neutral description of what stories it matches are about, the question matching asks.
+    description = mongo.StringField()
+    # models.py: 1 to rank stories it matches up, -1 to rank them down.
+    direction = mongo.IntField(choices=(1, -1))
+    # models.py: 1 to 3, how much a match counts.
+    strength = mongo.IntField(min_value=1, max_value=3)
+    source = mongo.StringField(choices=(INTEREST_LEARNED, INTEREST_ADDED))
+    # models.py: someone changed it or added it, so learning again never changes, removes or brings it back, and a
+    # match counts twice.
+    set_by_hand = mongo.BooleanField(default=False)
+    paused = mongo.BooleanField(default=False)
+    # models.py: removed by someone, kept so it can be restored and so learning never brings it back.
+    removed = mongo.BooleanField(default=False)
+    # models.py: the stories whose presses a learned interest was learned from. It counts while one of them still
+    # carries a press its way.
+    evidence = mongo.ListField(mongo.StringField())
+    # models.py: who added it by hand, and who changed it last, by user id.
+    added_by = mongo.IntField()
+    edited_by = mongo.IntField()
+    created_date = mongo.DateTimeField()
+    updated_date = mongo.DateTimeField()
 
     meta = {"strict": False}
 
@@ -166,6 +211,17 @@ class MRelevanceProfile(mongo.Document):
     # reading dated from it on (apps/relevance/builder.py measured_since). None for a profile never reset. Optional,
     # like every field here.
     reset_date = mongo.DateTimeField()
+    # models.py: the profile's interests (apps/relevance/interests.py), written whole, each write raising
+    # interests_revision by one and applying only while the revision is the one its writer read, so no two writes
+    # lose each other. A reset replaces them with none.
+    interests = mongo.ListField(mongo.EmbeddedDocumentField(MRelevanceInterest))
+    interests_revision = mongo.IntField()
+    # models.py: how many presses were made on the profile since its interests were last learned, raised by each
+    # press's own write of the profile (apps/relevance/feedback.py), and when they were last learned.
+    interests_presses = mongo.IntField()
+    interests_learned_date = mongo.DateTimeField()
+    # models.py: until when one learning of the interests holds the profile, so two never run at once.
+    interests_lease = mongo.DateTimeField()
 
     meta = {
         "collection": "relevance_profile",
@@ -386,6 +442,45 @@ def rescore_claim_key(account_id, scope):
     return "RLVj:%s:%s" % (account_id, scope)
 
 
+def hot_sites_key(profile_id):
+    """The sorted set of the sites lists in relevance order ranked by a profile were opened with, each scored with
+    when it last was, kept for apps/relevance/verdicts.py HOT_SITES_KEPT_DAYS: the sites AI matching asks about, and so
+    every site it holds answers for (verdicts_key). Named by the profile's document, which a hand over moves whole to
+    the team's new owner (apps/relevance/handover.py), so it goes with the profile."""
+    return "RLVh:%s" % profile_id
+
+
+def verdicts_key(profile_id, feed_id):
+    """The hash of what AI matching answered for a profile's interests about one site's stories (apps/relevance/
+    verdicts.py): field "<interest token>:<story hash>", "1" for a match, "0" for a miss, or a claim while a request
+    asks it. Named by the profile's document, as hot_sites_key is."""
+    return "RLVt:%s:%s" % (profile_id, feed_id)
+
+
+def stories_asked_key(profile_id, day):
+    """How many stories AI matching asked about for a profile on one UTC day ("YYYYMMDD"), held to
+    apps/relevance/matching.py STORIES_ASKED_PER_DAY."""
+    return "RLVz:%s:%s" % (profile_id, day)
+
+
+def interest_keys(r, profile_ids):
+    """Every key holding what AI matching keeps for these profile documents: their hot sites, what was answered for
+    each of those sites, and the stories asked today and yesterday, read with one command a profile."""
+    keys = []
+    today = datetime.datetime.utcnow().date()
+    for profile_id in profile_ids:
+        keys.append(hot_sites_key(profile_id))
+        keys.extend(
+            verdicts_key(profile_id, feed_id)
+            for feed_id in sorted(r.zrange(hot_sites_key(profile_id), 0, -1))
+        )
+        keys.extend(
+            stories_asked_key(profile_id, (today - datetime.timedelta(days=days)).strftime("%Y%m%d"))
+            for days in (0, 1)
+        )
+    return keys
+
+
 def snapshot_key(user_id, snapshot):
     """The sorted set holding the order of one opening of a list in relevance order, each story scored with its rank
     (apps/relevance/order.py)."""
@@ -463,8 +558,9 @@ def delete_account_relevance(user_id):
     a rescoring claimed (rescore_sites_key, rescore_claim_key) and their kept scores
     (scores_key), found through the set of sites each profile has scores for, one command a profile; the snapshots of
     the lists it opened in relevance order (snapshot_key, snapshot_info_key), found through its set of them, the
-    leases of their background rankings and the mark of its day's first opening; and its place among the accounts that
-    use relevance. The
+    leases of their background rankings and the mark of its day's first opening; what AI matching keeps for its
+    profiles' documents, their hot sites, what was answered about those sites' stories and the stories asked lately
+    (interest_keys); and its place among the accounts that use relevance. The
     presses it made on a team's sites stay with the team, like its training on them, with its user id, and its reads
     waiting in a team owner's list are dropped by that list's next drain, which keeps only teammates' reads. Returns
     (presses, signals) removed.
@@ -485,6 +581,11 @@ def delete_account_relevance(user_id):
     )
     for document in (MRelevanceProfile, MRelevanceFeedback, MRelevanceSignal):
         scopes.update(document.objects(account_id=user_id).distinct("scope"))
+    # models.py: what AI matching keeps for the account's profiles is named by their documents, read before they go.
+    matching = interest_keys(
+        r,
+        sorted(str(profile_id) for profile_id in MRelevanceProfile.objects(account_id=user_id).scalar("id")),
+    )
 
     MRelevanceProfile.objects(account_id=user_id).delete()
     presses = MRelevanceFeedback.objects(account_id=user_id).delete()
@@ -515,6 +616,7 @@ def delete_account_relevance(user_id):
         *[key(user_id, snapshot) for snapshot in snapshots for key in (snapshot_key, snapshot_info_key)],
         *[ranking_lease_key(user_id, signature) for signature in lists],
         opened_key(user_id),
+        *matching,
     )
     members = [profile_member(user_id, scope) for scope in sorted(scopes)]
     for key in (WAITING_PROFILES_KEY, COLLECTING_PROFILES_KEY):

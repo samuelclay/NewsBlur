@@ -27,11 +27,19 @@ first, and a reason is given only when it decided the tier or moved it:
   named.
 - site: the site's affinity and the habits behind it (apps/relevance/habits.py facts_json): how much of it the
   person, or the team, reads, reads for long, saves and shares, and its own training.
+- interest: the story matches one of the profile's interests (apps/relevance/interests.py), as AI matching answered
+  (apps/relevance/matching.py), one reason for each interest it matches, the heaviest first: interest_id, label and
+  description ("It matches your interest in <label>"), direction (1 More, -1 Less), strength and set_by_hand. On a
+  team's profile, label and description are None for a learned interest none of whose presses is on a team site the
+  person sees, as the interests list leaves it out for them.
 - waiting: the story's embedding isn't ready yet, so it couldn't be compared with what the profile learned. Given
   only for a story its score places, since a press or its training decides a story whatever its embedding.
+- interests_unasked: AI matching hasn't asked about the story for the profile's interests yet, and what it answers
+  can move the story. Given only for a story neither a press nor its training decides.
 - nothing: nothing to go on, with cause: nothing_learned (the profile has learned nothing yet), no_embedding (the
   story has no embedding to compare and its site no habits), no_habits (the profile has nothing to compare stories
-  with and the site no habits), or weak (what there is points neither way enough to move the story).
+  with and the site no habits), no_interest_match (AI matching was answered for the story and it matches none of the
+  profile's interests), or weak (what there is points neither way enough to move the story).
 A part of the score moved the tier when the story would sit in another tier without it, counted as having nothing to
 say (0) and its weight kept, which is decided true. A story above or below Neutral by its score always gives one
 reason at least: when no part alone moved it, the strongest part that pushed it there, with decided false. Which
@@ -51,7 +59,9 @@ expired, one signal find; for a site reason the site's habits (apps/relevance/ha
 trips and two Mongo finds); for an AI filter's reason the story views' verdict reads once more, with its words; one SQL
 query of the sites to draw; and a username query only for a presser no longer on the team. For a story neither pressed
 nor decided by its training, one Redis HGET of its kept score, for the nudges presses on similar stories made, and one
-find of those presses only when there are any. No model is asked anything, and nothing is written."""
+find of those presses only when there are any. For a profile with interests, one Redis round trip of what AI matching
+answered about the story, and for an interest reason one find of the profile's interests, and on a team's one find of
+their presses. No model is asked anything, and nothing is written."""
 
 from django.contrib.auth.models import User
 
@@ -70,6 +80,7 @@ from apps.analyzer.models import (
 from apps.relevance import vectors
 from apps.relevance.access import relevance_profile_for
 from apps.relevance.habits import facts_json, site_drawings, site_facts
+from apps.relevance.interests import visible
 from apps.relevance.learned import learned_profile
 from apps.relevance.models import (
     EXAMPLE_LESS,
@@ -82,7 +93,11 @@ from apps.relevance.models import (
 )
 from apps.relevance.scorer import (
     NEUTRAL,
+    REASON_INTEREST,
+    REASON_NO_INTEREST,
+    REASON_UNPLACED,
     SCORE_PLACES,
+    interest_part,
     kept_score,
     nudged_amount,
     nudged_tier,
@@ -91,6 +106,7 @@ from apps.relevance.scorer import (
     tier_for,
 )
 from apps.relevance.training import AI_FILTER_KIND, story_training
+from apps.relevance.verdicts import read_verdicts
 from apps.rss_feeds.models import Feed, MStory
 from apps.team.accounts import feed_id_of, site_accounts
 
@@ -104,10 +120,13 @@ KIND_SITE = "site"
 KIND_WAITING = "waiting"
 KIND_NOTHING = "nothing"
 KIND_PRESSED_SIMILAR = "pressed_similar"
+KIND_INTEREST = "interest"
+KIND_INTERESTS_UNASKED = "interests_unasked"
 
 NOTHING_LEARNED = "nothing_learned"
 NO_EMBEDDING = "no_embedding"
 NO_HABITS = "no_habits"
+NO_INTEREST_MATCH = "no_interest_match"
 WEAK = "weak"
 
 # why.py: what a story's own training (apps/relevance/training.py STORY_KINDS) is called in a reason, whether it is a
@@ -167,6 +186,7 @@ def explain(user, story_hash, wait=vectors.REQUEST_WAIT_SECONDS):
         .only("value", "user_id", "updated_date")
         .first()
     )
+    answered = read_verdicts(learned, [story_hash]).get(story_hash)
 
     vector, pending, examples, found, same_revision = None, False, [], {}, True
     if learned.has_similarity and Feed.objects.filter(pk=feed_id, discover_indexed=True).exists():
@@ -176,7 +196,9 @@ def explain(user, story_hash, wait=vectors.REQUEST_WAIT_SECONDS):
         pending = found is None or story_hash not in found
         found = found or {}
         vector = found.get(story_hash)
-    entry, parts = score_parts(learned, story, training, vector, pending, press.value if press else None)
+    entry, parts = score_parts(
+        learned, story, training, vector, pending, press.value if press else None, verdicts=answered
+    )
     nudged = None
     if not press and not training.score:
         nudged = _pressed_similar(key, accounts, team, feed_id, story_hash, learned, entry)
@@ -209,9 +231,13 @@ def explain(user, story_hash, wait=vectors.REQUEST_WAIT_SECONDS):
             elif code.startswith(("F+", "F-")):
                 facts = site_facts(key, accounts, [feed_id], reset_date=learned.reset_date)[feed_id]
                 reasons.append(dict(kind=KIND_SITE, decided=decided, **facts_json(feed_id, value, facts)))
+            elif code.startswith(REASON_INTEREST):
+                reasons.extend(_interest_reasons(key, accounts, team, learned, answered, decided))
     _draw_examples(key, team, reasons, people, feed_ids)
     if pending and not press and not training.score:
         reasons.append({"kind": KIND_WAITING})
+    if REASON_UNPLACED in entry.reasons and not press and not training.score:
+        reasons.append({"kind": KIND_INTERESTS_UNASKED})
     if not reasons:
         reasons.append({"kind": KIND_NOTHING, "cause": _nothing_cause(learned, parts, vector is not None)})
 
@@ -379,9 +405,59 @@ def _moving_parts(entry, parts):
     return sorted(moving, key=lambda moved: -abs(moved[0][0] * moved[0][1]))
 
 
+def _interest_reasons(key, accounts, team, learned, answered, decided):
+    """One interest reason for each of the profile's interests the story matched, the heaviest first, from the
+    interests as kept on the profile, one find, and on a team's profile one find of their presses: what Why names of
+    it, its label and description, are None for a learned interest of the team's none of whose presses is on a team
+    site the person sees, as the interests list leaves it out for them (apps/relevance/interests.py visible).
+    """
+    part = interest_part(learned, answered)
+    matched = [code[len(REASON_INTEREST) :] for code in part.reasons if code.startswith(REASON_INTEREST)]
+    profile = MRelevanceProfile.objects(account_id=key.account_id, scope=key.scope).only("interests").first()
+    stored = {interest.interest_id: interest for interest in (profile.interests if profile else None) or []}
+    pressed = _interest_presses(
+        key, [stored[interest_id] for interest_id in matched if interest_id in stored]
+    )
+    reasons = []
+    for interest_id in matched:
+        interest = stored.get(interest_id)
+        if interest is None:
+            continue
+        shown = visible(interest, accounts, team, pressed)
+        reasons.append(
+            {
+                "kind": KIND_INTEREST,
+                "interest_id": interest_id,
+                "label": interest.label if shown else None,
+                "description": interest.description if shown else None,
+                "direction": interest.direction,
+                "strength": interest.strength,
+                "set_by_hand": bool(interest.set_by_hand),
+                "decided": decided,
+            }
+        )
+    return reasons
+
+
+def _interest_presses(key, interests):
+    """{story hash: press} of the presses of these interests' evidence on a team's profile, in one find, or {} on a
+    person's own, whose every interest the person sees."""
+    evidence = sorted({story_hash for interest in interests for story_hash in interest.evidence})
+    if not is_team_scope(key.scope) or not evidence:
+        return {}
+    return {
+        press.story_hash: press
+        for press in MRelevanceFeedback.objects(
+            account_id=key.account_id, scope=key.scope, story_hash__in=evidence
+        ).only("story_hash")
+    }
+
+
 def _nothing_cause(learned, parts, compared):
     """Why nothing moved a story out of Neutral: compared is whether it had an embedding to compare."""
-    if not learned.has_similarity and not learned.affinity:
+    if any(code == REASON_NO_INTEREST for _, _, code in parts):
+        return NO_INTEREST_MATCH
+    if not learned.has_similarity and not learned.affinity and not learned.interests:
         return NOTHING_LEARNED
     if not any(code for _, _, code in parts):
         if not learned.has_similarity:

@@ -10,5 +10,7 @@ urlpatterns = [
     url(r"^why/?$", views.why, name="relevance-why"),
     url(r"^sites/?$", views.sites, name="relevance-sites"),
     url(r"^profile/?$", views.profile, name="relevance-profile"),
+    url(r"^interests/?$", views.interests, name="relevance-interests"),
+    url(r"^interest/?$", views.interest, name="relevance-interest"),
     url(r"^reset/?$", views.reset, name="relevance-reset"),
 ]

@@ -58,6 +58,7 @@ from apps.analyzer.models import ClassifierContext, MClassifierPrompt
 from apps.reader.models import UserSubscription
 from apps.relevance import vectors
 from apps.relevance.access import has_relevance
+from apps.relevance.interests import settle_after_rebuild
 from apps.relevance.learned import pack_vectors, raw_similarity, unpack_vectors
 from apps.relevance.models import (
     EXAMPLE_LESS,
@@ -221,7 +222,19 @@ def refresh_profile(key):
             return BUSY
         profile = (
             MRelevanceProfile.objects(account_id=key.account_id, scope=key.scope)
-            .only("id", "account_id", "scope", "revision", "fingerprint", "attempt", "reset_date")
+            .only(
+                "id",
+                "account_id",
+                "scope",
+                "revision",
+                "fingerprint",
+                "attempt",
+                "reset_date",
+                "interests",
+                "interests_revision",
+                "interests_presses",
+                "interests_learned_date",
+            )
             .first()
         )
         if not profile:
@@ -237,12 +250,21 @@ def refresh_profile(key):
             learned = learn(key, sites, reset_date=profile.reset_date)
             if learned is None:
                 return attempt.failed(SEARCH_UNAVAILABLE)
-            return attempt.write(learned)
+            outcome = attempt.write(learned)
         except (PyMongoError, RedisError, DatabaseError) as e:
             return attempt.failed(type(e).__name__)
         except Exception:
             attempt.failed(ERROR)
             raise
+    if outcome in (REBUILT, UNCHANGED):
+        # builder.py: a rebuild is what every press asks for, so it is where a profile's interests are kept in step
+        # with its presses (apps/relevance/interests.py), from the document read above, asking nothing more of a
+        # profile without learned interests or presses since its interests were learned.
+        try:
+            settle_after_rebuild(key, profile)
+        except (PyMongoError, RedisError) as e:
+            logging.debug(" ***> ~FRRelevance interests of %s:%s weren't settled: %s" % (key + (e,)))
+    return outcome
 
 
 def rebuild_state(profile, now=None):

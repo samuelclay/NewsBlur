@@ -16,10 +16,14 @@ score_stories(key, stories) decides each story by these rules, the strongest fir
    and cut into tiers (tier_for). The parts:
    - similarity, tanh(z / SIMILARITY_SCALE) of the story's calibrated similarity z to what the profile learned
      (apps/relevance/learned.py), when the profile has similarity and the story has an embedding;
-   - interests (interest_part), when the profile has interests the story matches;
+   - interests (interest_part), once AI matching answered anything about the story for the profile's interests
+     (apps/relevance/matching.py): the interests it matched, each its direction times its weight, twice for one set
+     by hand, or 0 when it matched none;
    - the site's affinity, once the profile has been built: its learned value, or 0 for a site with none.
    A story with no part that carries anything, from a profile that learned nothing or with no embedding on a site
-   without an affinity, is Neutral with the reason REASON_NOTHING.
+   without an affinity, is Neutral with the reason REASON_NOTHING. A story with interests not answered yet whose tier
+   the answers could change, with every one of them matched one way or the other, carries REASON_UNPLACED, which is
+   what AI matching asks about; one its training places, or whose tier no answer can change, is never asked about.
 
 The training is the profile's own: a person's own profile is scored with their own training, and a team's with the
 team's, kept on its owner's account (the owner's training on each team site and on the team folders that hold it, and
@@ -36,6 +40,8 @@ Reasons are short codes, the one that decided the tier first and the rest by how
   negative centroid n (the examples of each centroid are on the profile, apps/relevance/models.py
   MRelevanceExample.centroid); S+ or S- alone when the profile has no centroid of that sign.
 - F+, F-: the site's affinity lifts or lowers it.
+- I:<interest id>: it matches that interest of the profile's; I0: AI matching was answered for it and it matches none;
+  I?: AI matching hasn't been answered for it yet and its answer can change its tier.
 - N: nothing to go on.
 - M<amount>@<story hash>: a More or Less press on that story, made in a list in relevance order, nudged this similar
   one by amount ten thousandths of a score (apps/relevance/moves.py), written into its kept score ahead of the other
@@ -70,8 +76,9 @@ revision); one Mongo find of the presses. Only
 when a story has no kept score: one SQL query of the account's subscriptions to the sites, the training's own queries
 (six classifier finds when a site is trained, and for AI filters the story views' count, prompts and verdict reads),
 one SQL query of which sites are indexed and one Elasticsearch request for the missing embeddings when the profile
-has similarity, waited for at most apps/relevance/vectors.py REQUEST_WAIT_SECONDS, and one Redis round trip keeping
-the new scores. Nothing here asks a model anything.
+has similarity, waited for at most apps/relevance/vectors.py REQUEST_WAIT_SECONDS, one Redis round trip reading what AI
+matching answered when the profile has interests (apps/relevance/verdicts.py), and one Redis round trip keeping the new
+scores. Nothing here asks a model anything: AI matching asks, in tasks, and the scores it changes are computed again.
 
 A list opened in relevance order (apps/relevance/order.py) asks score_list instead, which reads every kept score the
 same way and computes at most as many missing ones as the request can afford, leaving the rest Neutral for now.
@@ -217,6 +224,19 @@ return kept
 REASON_MORE = "V+"
 REASON_LESS = "V-"
 REASON_NOTHING = "N"
+# scorer.py: an interest the story matched, "I:<interest id>", one for each, the heaviest first; none of the interests
+# matched, once something about the story was answered; and a story AI matching should ask about (_decide).
+REASON_INTEREST = "I:"
+REASON_NO_INTEREST = "I0"
+REASON_UNPLACED = "I?"
+
+# scorer.py: the interest weight (apps/relevance/learned.py interest_weight) one match needs to count fully: one learned
+# interest of strength 3, or one set by hand of strength 2 or more. A weaker match counts in proportion, and matches
+# together add up, held between -1 and 1.
+INTEREST_FULL_WEIGHT = 3
+# scorer.py: the interests part of a story's score (interest_part): its value, its reasons, whether anything was
+# answered so that it counts, and the least and the most its value can be once every interest is answered.
+InterestPart = namedtuple("InterestPart", ["value", "reasons", "answered", "low", "high"])
 
 # scorer.py: what score_stories answers for each story. tier is +2 to -2; score the score before the cuts, between -1
 # and 1, without presses or training; reasons the codes, the deciding one first; revision the profile's revision it
@@ -225,16 +245,28 @@ REASON_NOTHING = "N"
 StoryScore = namedtuple("StoryScore", ["tier", "score", "reasons", "revision", "stale", "cached", "pending"])
 
 
-def score_stories(key, stories, batch=None):
+def score_stories(key, stories, batch=None, learned_into=None, recompute=False):
     """{story hash: StoryScore} of these stories for the profile key (apps/relevance/access.py RelevanceProfileKey),
     as the module docstring lays out. stories are dicts as apps/rss_feeds/models.py Feed.format_stories makes them,
     with story_content for text training. A story on a site the profile doesn't rank is left out, and so is every
     story when the profile's account has no relevance, or a team's profile isn't its account's own team's. batch is a
-    SiteBatch of these stories that other profiles share, or None."""
-    return _scored(key, stories, batch=batch)[0]
+    SiteBatch of these stories that other profiles share, or None. learned_into, a dict, is given what the profile
+    has learned (apps/relevance/learned.py LearnedProfile) under key once it is read. recompute computes and keeps
+    every story whatever is kept for it, as AI matching does with stories it has answers for
+    (apps/relevance/matching.py)."""
+    return _scored(key, stories, batch=batch, learned_into=learned_into, recompute=recompute)[0]
 
 
-def score_list(key, stories, load, limit, account=None, wait=vectors.REQUEST_WAIT_SECONDS, keep=True):
+def score_list(
+    key,
+    stories,
+    load,
+    limit,
+    account=None,
+    wait=vectors.REQUEST_WAIT_SECONDS,
+    keep=True,
+    learned_into=None,
+):
     """score_stories for a list opened in relevance order (apps/relevance/order.py), whose stories may be many more
     than a request can compute: ({story hash: StoryScore}, [story hashes left unscored]). stories are dicts holding
     only story_hash and story_feed_id, in the order their scores should be computed in. Every kept score is read, in
@@ -244,8 +276,18 @@ def score_list(key, stories, load, limit, account=None, wait=vectors.REQUEST_WAI
     pending, since nothing scored them, and listed as left, for the background ranking. The presses on every story go
     on top, those left included. account is the User the profile is kept on when the caller holds it already, which
     saves reading it again. wait is how long one embeddings request may wait, a person's wait unless the caller is a
-    task (apps/relevance/vectors.py), and keep false computes without keeping anything, for measuring."""
-    return _scored(key, stories, load=load, limit=limit, account=account, wait=wait, keep=keep)
+    task (apps/relevance/vectors.py), and keep false computes without keeping anything, for measuring. learned_into
+    as score_stories takes it."""
+    return _scored(
+        key,
+        stories,
+        load=load,
+        limit=limit,
+        account=account,
+        wait=wait,
+        keep=keep,
+        learned_into=learned_into,
+    )
 
 
 def _scored(
@@ -257,6 +299,8 @@ def _scored(
     account=None,
     wait=vectors.REQUEST_WAIT_SECONDS,
     keep=True,
+    learned_into=None,
+    recompute=False,
 ):
     """score_stories, and with load score_list: (answer, left)."""
     stories = {story["story_hash"]: story for story in stories if story.get("story_hash")}
@@ -279,7 +323,11 @@ def _scored(
     # computed from a profile read before a forgetting are never kept after it.
     generations = {}
     kept = _kept_scores(key, stories, generations, batch=batch)
+    if recompute:
+        kept = {}
     learned = learned_profile(key)
+    if learned_into is not None:
+        learned_into[key] = learned
     scores = {
         story_hash: entry._replace(stale=entry.revision != learned.revision)
         for story_hash, entry in kept.items()
@@ -347,12 +395,35 @@ def score_days(account, auto_mark_read_days=None):
     return max(1, min(SCORE_DAYS_CAP, days))
 
 
-def interest_part(learned, story_hash):
-    """The interests part of a story's score, (value between -1 and 1, reason), from the profile's interests the
-    story matches, or None when the profile has no interests to match it with, which leaves the part and its weight
-    (INTEREST_WEIGHT) out. LearnedProfile carries no interests, so every story's score is its similarity and its
-    site's affinity."""
-    return None
+def interest_part(learned, verdicts):
+    """The interests part of a story's score (InterestPart) from what AI matching answered for the profile's counting
+    interests about it, verdicts {interest token: 1 for a match, 0 for a miss} (apps/relevance/verdicts.py), or None
+    for a profile without interests. Its value is the matched interests' directions times their weights
+    (apps/relevance/learned.py interest_weight) over INTEREST_FULL_WEIGHT, held between -1 and 1; it counts in the
+    score, with INTEREST_WEIGHT, once anything about the story was answered, a miss counting as 0, and is left out,
+    with its weight, while nothing was. low and high are the least and the most it can be once every interest not
+    answered yet is."""
+    if not learned.interests:
+        return None
+    verdicts = verdicts or {}
+    matched = [interest for interest in learned.interests if verdicts.get(interest.token) == 1]
+    unknown = [interest for interest in learned.interests if interest.token not in verdicts]
+    total = sum(interest.direction * interest.weight for interest in matched)
+    reasons = tuple(
+        REASON_INTEREST + interest.interest_id
+        for interest in sorted(matched, key=lambda interest: (-interest.weight, interest.interest_id))
+    )
+    return InterestPart(
+        value=_interest_value(total),
+        reasons=reasons or (REASON_NO_INTEREST,),
+        answered=len(unknown) < len(learned.interests),
+        low=_interest_value(total + sum(i.direction * i.weight for i in unknown if i.direction < 0)),
+        high=_interest_value(total + sum(i.direction * i.weight for i in unknown if i.direction > 0)),
+    )
+
+
+def _interest_value(total):
+    return max(-1.0, min(1.0, total / INTEREST_FULL_WEIGHT))
 
 
 def forget_scores(key, feed_ids=None, story_hashes=None, also=None):
@@ -550,6 +621,13 @@ def _compute(key, account, accounts, learned, stories, batch=None, wait=vectors.
     training = story_training(context, stories, feed_ids)
     found, waiting = _story_vectors(learned, stories, batch, wait)
     similarities = _similarities(learned, found)
+    verdicts = {}
+    if learned.interests:
+        # scorer.py: apps/relevance/verdicts.py reads this module's SCORE_DAYS_CAP, so it is imported here, and only for
+        # a profile with interests.
+        from apps.relevance.verdicts import read_verdicts
+
+        verdicts = read_verdicts(learned, [story["story_hash"] for story in stories])
 
     computed = {}
     for story in stories:
@@ -561,6 +639,7 @@ def _compute(key, account, accounts, learned, stories, batch=None, wait=vectors.
             training.get(story_hash, UNTRAINED),
             similarities.get(story_hash),
             pending=story_hash in waiting,
+            verdicts=verdicts.get(story_hash),
         )
     days = {
         feed_id: score_days(account, subscriptions.get(feed_id, (False, None))[1]) for feed_id in feed_ids
@@ -619,26 +698,35 @@ def _similarities(learned, found):
     return parts
 
 
-def _decide(learned, story_hash, feed_id, training, similarity, pending):
-    """A story's StoryScore from its own training (apps/relevance/training.py StoryTraining) and its similarity part
-    (_similarities), or None for no embedding, by the rules of the module docstring, without presses."""
-    parts = []
-    if similarity is not None:
-        parts.append((SIMILARITY_WEIGHT,) + similarity)
-    interest = interest_part(learned, story_hash)
-    if interest is not None:
-        parts.append((INTEREST_WEIGHT,) + interest)
-    if learned.revision:
-        affinity = learned.affinity.get(feed_id, 0.0)
-        parts.append((AFFINITY_WEIGHT, affinity, "F+" if affinity > 0 else "F-" if affinity < 0 else None))
+def _combined(parts):
+    """The score of these parts, [(weight, value, reason)]: their weighted values over the weights present, held
+    between -1 and 1 and rounded to SCORE_PLACES."""
     weights = sum(weight for weight, _, _ in parts)
     score = sum(weight * value for weight, value, _ in parts) / weights if weights else 0.0
     # scorer.py: adding 0.0 turns a rounded -0.0 into 0.0.
-    score = round(max(-1.0, min(1.0, score)), SCORE_PLACES) + 0.0
-    signals = [
-        reason
-        for _, reason in sorted((-abs(weight * value), reason) for weight, value, reason in parts if reason)
-    ]
+    return round(max(-1.0, min(1.0, score)), SCORE_PLACES) + 0.0
+
+
+def _decide(learned, story_hash, feed_id, training, similarity, pending, verdicts=None):
+    """A story's StoryScore from its own training (apps/relevance/training.py StoryTraining), its similarity part
+    (_similarities), or None for no embedding, and what AI matching answered about it, verdicts (interest_part), by
+    the rules of the module docstring, without presses. A story its training doesn't decide, whose tier with every
+    interest not answered yet matched one way differs from its tier with them matched the other, carries
+    REASON_UNPLACED last among its reasons, for AI matching to ask about (apps/relevance/matching.py)."""
+    parts = []
+    if similarity is not None:
+        parts.append((SIMILARITY_WEIGHT,) + similarity)
+    if learned.revision:
+        affinity = learned.affinity.get(feed_id, 0.0)
+        parts.append((AFFINITY_WEIGHT, affinity, "F+" if affinity > 0 else "F-" if affinity < 0 else None))
+    ranked = [(-abs(weight * value), reason, (reason,)) for weight, value, reason in parts if reason]
+    interest = interest_part(learned, verdicts)
+    counted = list(parts)
+    if interest is not None and interest.answered:
+        counted.append((INTEREST_WEIGHT, interest.value, interest.reasons[0]))
+        ranked.append((-abs(INTEREST_WEIGHT * interest.value), interest.reasons[0], interest.reasons))
+    score = _combined(counted)
+    signals = [code for _, _, codes in sorted(ranked) for code in codes]
 
     if training.score:
         tier = TRAINED_LIKE_TIER if training.score > 0 else TRAINED_DISLIKE_TIER
@@ -646,6 +734,11 @@ def _decide(learned, story_hash, feed_id, training, similarity, pending):
     else:
         tier = tier_for(score)
         reasons = signals or [REASON_NOTHING]
+        if interest is not None and interest.low != interest.high:
+            lowest = _combined(parts + [(INTEREST_WEIGHT, interest.low, None)])
+            highest = _combined(parts + [(INTEREST_WEIGHT, interest.high, None)])
+            if tier_for(lowest) != tier_for(highest):
+                reasons.append(REASON_UNPLACED)
     return StoryScore(
         tier=tier,
         score=score,
@@ -747,24 +840,26 @@ def nudged_tier(score, amounts):
     return tier_for(round(score + nudged_amount(amounts), SCORE_PLACES))
 
 
-def score_parts(learned, story, training, vector=None, pending=False, press=None):
+def score_parts(learned, story, training, vector=None, pending=False, press=None, verdicts=None):
     """(StoryScore, parts) of one story decided now from what the caller read for it, by the rules score_stories
     decides by, reading and keeping no score, so apps/relevance/why.py can say what decides a story's tier without
     changing anything: learned is the profile's LearnedProfile, story a dict as Feed.format_stories makes it, training
     its own training (apps/relevance/training.py StoryTraining), vector its embedding or None, pending whether that
-    embedding isn't ready yet, and press the press on it, 1, -1 or None. parts are [(weight, value, reason)] of each
-    part of the score that is present, as _decide counts them, a part with nothing to say having no reason."""
+    embedding isn't ready yet, press the press on it, 1, -1 or None, and verdicts what AI matching answered about it
+    (interest_part). parts are [(weight, value, reason)] of each part of the score that is present, as _decide counts
+    them, a part with nothing to say having no reason; the interests part's reason is its first, the heaviest
+    interest matched or REASON_NO_INTEREST."""
     story_hash = story["story_hash"]
     similarity = None
     if vector is not None and learned.has_similarity:
         similarity = _similarities(learned, {story_hash: vector}).get(story_hash)
-    entry = _decide(learned, story_hash, story["story_feed_id"], training, similarity, pending)
+    entry = _decide(learned, story_hash, story["story_feed_id"], training, similarity, pending, verdicts)
     parts = []
     if similarity is not None:
         parts.append((SIMILARITY_WEIGHT,) + similarity)
-    interest = interest_part(learned, story_hash)
-    if interest is not None:
-        parts.append((INTEREST_WEIGHT,) + interest)
+    interest = interest_part(learned, verdicts)
+    if interest is not None and interest.answered:
+        parts.append((INTEREST_WEIGHT, interest.value, interest.reasons[0]))
     if learned.revision:
         affinity = learned.affinity.get(story["story_feed_id"], 0.0)
         parts.append((AFFINITY_WEIGHT, affinity, "F+" if affinity > 0 else "F-" if affinity < 0 else None))

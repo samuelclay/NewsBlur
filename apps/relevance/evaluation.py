@@ -569,8 +569,9 @@ def _tier(setting, story_hash, entry, moment, pressed, profile):
     NUDGE_LIMIT by the other stories' presses like it made after it was published and before moment."""
     if entry.training.score:
         return 2 if entry.training.score > 0 else -2
-    # evaluation.py: no profile has interests yet (apps/relevance/scorer.py interest_part), so their weight is never
-    # counted; it stays in a setting for when they come.
+    # evaluation.py: the measure reads none of what AI matching answered for a profile's interests
+    # (apps/relevance/scorer.py interest_part), so their weight is never counted; it stays in a setting for when it
+    # does.
     similarity_weight, _, affinity_weight = setting.weights
     parts = []
     if entry.similarity is not None:
