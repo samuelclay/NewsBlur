@@ -89,6 +89,10 @@ struct TeamDialogTeam: Equatable {
     let members: [TeamDialogMember]
     let transfer: TeamDialogTransfer?
     let canEditFolders: Bool
+    /// Whether the team's members may change its folders, nil when the answer doesn't say (Team.members_may_edit_folders).
+    let membersEditFolders: Bool?
+    /// Whether the viewer may change that (the owner and managers).
+    let canChangeMembersEditFolders: Bool
     /// Who bills the team ("stripe", "paypal", "app_store", "play"), "comp" for a team NewsBlur comps, nil before it
     /// is billed or when this answer carries no billing.
     let billingProvider: String?
@@ -112,6 +116,8 @@ struct TeamDialogTeam: Equatable {
         self.seatsUsed = TeamReadStatus.intValue(team["seats_used"]) ?? members.count
         self.transfer = TeamDialogTransfer(json: team["transfer"])
         self.canEditFolders = (team["can_edit_folders"] as? NSNumber)?.boolValue == true
+        self.membersEditFolders = (team["members_edit_folders"] as? NSNumber)?.boolValue
+        self.canChangeMembersEditFolders = (team["can_change_members_edit_folders"] as? NSNumber)?.boolValue == true
         if let billing = team["billing"] as? [String: Any] {
             self.billingProvider = (billing["comped"] as? NSNumber)?.boolValue == true ? "comp" : billing["provider"] as? String
         } else {
@@ -170,8 +176,8 @@ enum TeamDialogTab: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Folders and Coverage come with a later update of the app, and Billing with the team plans in the App Store.
-    var isComing: Bool { self == .folders || self == .coverage || self == .billing }
+    /// Billing comes with the team plans in the App Store.
+    var isComing: Bool { self == .billing }
 }
 
 /// One change the dialog sends, each to its own endpoint of apps/team/views.py.
@@ -190,6 +196,7 @@ enum TeamDialogChange: Equatable {
     case acceptHandOver
     case undo(undoId: Int)
     case moreSeats(teamName: String, seats: String, note: String)
+    case membersEditFolders(allowed: Bool)
 
     /// The control the change belongs to, which shows the change's refusal and stays off while it is out.
     var key: String {
@@ -205,6 +212,7 @@ enum TeamDialogChange: Equatable {
         case .declineHandOver, .acceptHandOver: return "transfer"
         case let .undo(undoId): return "undo:\(undoId)"
         case .moreSeats: return "contact"
+        case .membersEditFolders: return "members_edit_folders"
         }
     }
 }
@@ -301,6 +309,9 @@ enum TeamDialogRules {
             parameters["team_name"] = teamName
             parameters["seats"] = seats
             parameters["note"] = note
+        case let .membersEditFolders(allowed):
+            path = "/team/members_edit_folders"
+            parameters["allowed"] = allowed ? "true" : "false"
         }
         return TeamMenuRequest(path: path, parameters: parameters)
     }
@@ -512,16 +523,9 @@ enum TeamDialogText {
         String(format: NBLocalization.text("You left %@. Your account is back on its own plan."), teamName)
     }
 
-    /// The Folders, Coverage and Billing tabs until they come to the app.
+    /// The Billing tab until it comes to the app.
     static func comingText(_ tab: TeamDialogTab) -> String {
-        switch tab {
-        case .folders:
-            return NBLocalization.text("The team's folders and each folder's settings come to the app in a coming update. Until then, they are in the team dialog on the web.")
-        case .coverage:
-            return NBLocalization.text("Coverage, with who is assigned to each folder, how much is unread and who last read it, comes to the app in a coming update. Until then, it is in the team dialog on the web.")
-        default:
-            return NBLocalization.text("The team's plan and its billing come to the app in a coming update. Until then, they are in the team dialog on the web.")
-        }
+        NBLocalization.text("The team's plan and its billing come to the app in a coming update. Until then, they are in the team dialog on the web.")
     }
 }
 

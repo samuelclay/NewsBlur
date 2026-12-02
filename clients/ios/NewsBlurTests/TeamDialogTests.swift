@@ -466,7 +466,7 @@ import XCTest
 
     func test_joiningSendsTheTokenOnce_andAFailedRequestKeepsTheScreen() throws {
         let requests = Requests()
-        let model = TeamJoinModel(token: "ZkOeKF5uL2SPq2e7MBRPfXqvvz_INN-G", requests: requests)
+        let model = TeamJoinModel(token: "ZkOeKF5uL2SPq2e7MBRPfXqvvz_INN-G", server: "https://www.newsblur.com", requests: requests)
         var joined = 0
         model.joined = { joined += 1 }
         model.load()
@@ -484,7 +484,7 @@ import XCTest
         XCTAssertEqual(model.state, .joined(teamName: "Harbor Dispatch"))
         XCTAssertEqual(joined, 1, "Joining reloads the feed list once")
 
-        let pasted = TeamJoinModel(token: nil, requests: requests)
+        let pasted = TeamJoinModel(token: nil, server: "https://www.newsblur.com", requests: requests)
         pasted.pasted = "https://newsblur.com/blog/"
         pasted.openPasted()
         XCTAssertEqual(pasted.pasteProblem, "That isn't a team invite link. Check that the whole link was copied.")
@@ -497,18 +497,126 @@ import XCTest
 
     func test_anInviteLinkOpensTheJoinScreenWhereverItCameFrom() {
         let token = "ZkOeKF5uL2SPq2e7MBRPfXqvvz_INN-G"
-        XCTAssertEqual(TeamJoinRules.token(in: "https://www.newsblur.com/team/join/\(token)"), token)
-        XCTAssertEqual(TeamJoinRules.token(in: "https://localhost/team/join/\(token)/"), token)
-        XCTAssertEqual(TeamJoinRules.token(in: "www.newsblur.com/team/join/\(token)"), token, "A link pasted without its scheme")
-        XCTAssertEqual(TeamJoinRules.token(in: "newsblur://team/join/\(token)"), token, "The app's own scheme")
-        XCTAssertEqual(TeamJoinRules.token(in: "https://www.newsblur.com/?next=team_join&team_invite=\(token)"), token,
-                       "A link sent before invites had their own path")
-        XCTAssertEqual(TeamJoinRules.token(in: " \(token) "), token, "The token alone")
-        XCTAssertNil(TeamJoinRules.token(in: "https://www.newsblur.com/briefing?story=abc"))
-        XCTAssertNil(TeamJoinRules.token(in: "newsblur://subscribe?url=https://example.invalid/feed"))
-        XCTAssertNil(TeamJoinRules.token(in: "https://www.newsblur.com/team/join/"))
-        XCTAssertNil(TeamJoinRules.token(in: "feed://team/join/\(token)"))
-        XCTAssertNil(TeamJoinRules.token(in: "not a link"))
+        func link(_ text: String) -> TeamInviteLink? { TeamJoinRules.link(in: text) }
+        XCTAssertEqual(link("https://www.newsblur.com/team/join/\(token)"), TeamInviteLink(token: token, host: "www.newsblur.com"))
+        XCTAssertEqual(link("https://localhost/team/join/\(token)/"), TeamInviteLink(token: token, host: "localhost"))
+        XCTAssertEqual(link("www.newsblur.com/team/join/\(token)"), TeamInviteLink(token: token, host: "www.newsblur.com"),
+                       "A link pasted without its scheme")
+        XCTAssertEqual(link("newsblur://team/join/\(token)"), TeamInviteLink(token: token, host: nil), "The app's own scheme")
+        XCTAssertEqual(link("https://www.newsblur.com/?next=team_join&team_invite=\(token)"),
+                       TeamInviteLink(token: token, host: "www.newsblur.com"), "A link sent before invites had their own path")
+        XCTAssertEqual(link(" \(token) "), TeamInviteLink(token: token, host: nil), "The token alone")
+        XCTAssertNil(link("https://www.newsblur.com/briefing?story=abc"))
+        XCTAssertNil(link("newsblur://subscribe?url=https://example.invalid/feed"))
+        XCTAssertNil(link("https://www.newsblur.com/team/join/"))
+        XCTAssertNil(link("feed://team/join/\(token)"))
+        XCTAssertNil(link("not a link"))
+    }
+
+    /// Rule: an invite link's token goes only to the server that made it. One made on another host than the server the app
+    /// uses is said to be so and sends nothing; the app's own link and a token alone name no server and go to the app's.
+    func test_anInviteLinkFromAnotherServerSendsItsTokenNowhere() {
+        let token = "ZkOeKF5uL2SPq2e7MBRPfXqvvz_INN-G"
+        func opening(_ text: String, _ server: String?) -> TeamInviteOpening {
+            TeamJoinRules.opening(TeamJoinRules.link(in: text), server: server)
+        }
+        XCTAssertEqual(opening("https://newsblur.com/team/join/\(token)", "https://www.newsblur.com"), .invite(token: token),
+                       "newsblur.com with or without www is one server")
+        XCTAssertEqual(opening("https://localhost/team/join/\(token)", "https://localhost:8586"), .invite(token: token),
+                       "The site's domain carries no port")
+        XCTAssertEqual(opening("https://www.newsblur.com/team/join/\(token)", "https://reader.example.invalid"),
+                       .otherServer(host: "www.newsblur.com"))
+        XCTAssertEqual(opening("https://www.newsblur.com.example.invalid/team/join/\(token)", "https://www.newsblur.com"),
+                       .otherServer(host: "www.newsblur.com.example.invalid"))
+        XCTAssertEqual(opening("https://www.newsblur.com/team/join/\(token)", nil), .otherServer(host: "www.newsblur.com"))
+        XCTAssertEqual(opening("newsblur://team/join/\(token)", "https://reader.example.invalid"), .invite(token: token))
+        XCTAssertEqual(opening(token, "https://reader.example.invalid"), .invite(token: token))
+        XCTAssertEqual(opening("https://www.newsblur.com/blog/", "https://www.newsblur.com"), .notInvite)
+
+        let requests = Requests()
+        let pasted = TeamJoinModel(token: nil, server: "https://reader.example.invalid", requests: requests)
+        pasted.pasted = "https://www.newsblur.com/team/join/\(token)"
+        pasted.openPasted()
+        XCTAssertTrue(requests.sent.isEmpty, "Nothing is sent to a server the invite wasn't made on")
+        XCTAssertNil(pasted.token)
+        XCTAssertEqual(pasted.pasteProblem,
+                       "This invite was made on www.newsblur.com, and this app uses reader.example.invalid, so it wasn't opened and nothing was sent. Open it on www.newsblur.com.")
+        let opened = TeamJoinModel(otherServer: "www.newsblur.com", server: "https://reader.example.invalid", requests: requests)
+        opened.load()
+        XCTAssertEqual(opened.state, .otherServer(host: "www.newsblur.com"))
+        XCTAssertTrue(requests.sent.isEmpty, "A link opened from elsewhere asks nothing either")
+    }
+
+    /// Rule: a dismissed dialog or join screen keeps nothing alive. Its buttons reach their sheet weakly, so with the
+    /// sheet gone its model goes too, and the model's feed list observer with it, so no closed dialog reads the team again.
+    func test_aClosedDialogOrJoinScreenLetsGoOfItsModel() {
+        weak var dialogModel: TeamDialogModel?
+        weak var dialog: UIViewController?
+        weak var joinModel: TeamJoinModel?
+        weak var join: UIViewController?
+        let requests = Requests()
+        autoreleasepool {
+            let model = TeamDialogModel(tab: .members, viewer: viewer(23), requests: requests)
+            let host = TeamDialogPresenter.makeDialog(model: model, account: "maya")
+            dialogModel = model
+            dialog = host
+            let joining = TeamJoinModel(token: nil, server: nil, requests: requests)
+            let screen = TeamJoinScreen.makeScreen(model: joining)
+            joinModel = joining
+            join = screen
+        }
+        XCTAssertNil(dialog)
+        XCTAssertNil(dialogModel)
+        XCTAssertNil(join)
+        XCTAssertNil(joinModel)
+        NotificationCenter.default.post(name: TeamFeedList.didUpdateNotification, object: nil)
+        XCTAssertTrue(requests.sent.isEmpty, "No closed dialog reads the team when the feed list loads")
+    }
+
+    /// Rule: a read of the team asked before a change went through never draws the team as it was before that change.
+    func test_aTeamReadAskedBeforeAChangeWentThroughNeverUndoesIt() throws {
+        let requests = Requests()
+        let model = loadedModel("owner", viewerId: 23, requests: requests)
+        model.teamFeedListChanged()
+        let olderRead = try XCTUnwrap(requests.sent.last)
+        XCTAssertEqual(olderRead.path, "/team/")
+        model.send(.rename(name: "Harbor Desk"))
+        requests.sent.last?.done(["code": 1, "team": teamJSON("owner", name: "Harbor Desk")])
+        XCTAssertEqual(model.team?.name, "Harbor Desk")
+        olderRead.done(["code": 1, "team": teamJSON("owner")])
+        XCTAssertEqual(model.team?.name, "Harbor Desk", "The read that left before the rename answered is dropped")
+
+        model.teamFeedListChanged()
+        requests.sent.last?.done(["code": 1, "team": teamJSON("owner", name: "Harbor Desk")])
+        XCTAssertEqual(model.team?.name, "Harbor Desk", "A read asked after it is drawn")
+    }
+
+    /// Rule: Show more leaves out entries already shown, since the log pages newest first by offset and an entry logged
+    /// between pages pushes the last ones shown onto the next, and a page that adds nothing asks for the one after it.
+    func test_showMoreLeavesOutEntriesAlreadyShown_andAsksOnUntilAPageAddsOne() throws {
+        func entry(_ id: Int) -> [String: Any] {
+            ["id": id, "action": "member_left", "actor": "jordan", "details": [String: Any](), "date": "2026-11-30 10:00:00"]
+        }
+        let requests = Requests()
+        let model = loadedModel("owner", viewerId: 23, requests: requests)
+        model.select(.activity)
+        requests.sent.last?.done(activityJSON([entry(10), entry(9)], hasMore: true))
+
+        model.loadMoreActivity()
+        requests.sent.last?.done(activityJSON([entry(9), entry(8)], hasMore: true))
+        XCTAssertEqual(model.activity.map(\.id), [10, 9, 8], "An entry shown already isn't listed twice")
+
+        model.loadMoreActivity()
+        XCTAssertEqual(requests.sent.last?.parameters["page"], "3")
+        requests.sent.last?.done(activityJSON([entry(8)], hasMore: true))
+        XCTAssertEqual(requests.sent.last?.parameters["page"], "4", "A page that adds nothing asks for the next")
+        requests.sent.last?.done(activityJSON([entry(7)], hasMore: false))
+        XCTAssertEqual(model.activity.map(\.id), [10, 9, 8, 7])
+        XCTAssertFalse(model.activityHasMore)
+        let asked = requests.sent.count
+        model.loadMoreActivity()
+        requests.sent.last?.done(activityJSON([entry(7)], hasMore: false))
+        XCTAssertEqual(requests.sent.count, asked + 1, "With no more, a page that adds nothing asks no further")
     }
 
     // MARK: - More seats

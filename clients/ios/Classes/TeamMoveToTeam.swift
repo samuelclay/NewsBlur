@@ -88,6 +88,26 @@ struct TeamMoveSiteStatus: Equatable {
     /// done hears the answer, or nil when none came.
     func get(_ path: String, _ parameters: [String: String], done: @escaping (Any?) -> Void)
     func post(_ path: String, _ parameters: [String: String], done: @escaping (Any?) -> Void)
+    /// A post with list parameters too, each sent as repeated keys, as a folder's user_ids are
+    /// (apps/team/views.py _user_ids).
+    func post(_ path: String, _ parameters: [String: String], lists: [String: [String]], done: @escaping (Any?) -> Void)
+}
+
+extension TeamRequesting {
+    /// A connection that sends no lists, as the test doubles of earlier screens are, sends the rest as an ordinary post.
+    /// AppTeamRequests sends the lists.
+    func post(_ path: String, _ parameters: [String: String], lists: [String: [String]], done: @escaping (Any?) -> Void) {
+        post(path, parameters, done: done)
+    }
+
+    /// A request with no lists is an ordinary post.
+    func post(_ request: TeamMenuRequest, done: @escaping (Any?) -> Void) {
+        if request.lists.isEmpty {
+            post(request.path, request.parameters, done: done)
+        } else {
+            post(request.path, request.parameters, lists: request.lists, done: done)
+        }
+    }
 }
 
 /// The app's own connection to the server. An answer that comes after the account changed is dropped.
@@ -100,7 +120,14 @@ struct TeamMoveSiteStatus: Equatable {
         request(path, parameters, post: true, done: done)
     }
 
-    private func request(_ path: String, _ parameters: [String: String], post: Bool, done: @escaping (Any?) -> Void) {
+    /// AFNetworking sends an array as repeated "name[]" keys, which the server reads (apps/team/views.py _user_ids).
+    func post(_ path: String, _ parameters: [String: String], lists: [String: [String]], done: @escaping (Any?) -> Void) {
+        var all: [String: Any] = parameters
+        for (name, values) in lists { all[name] = values }
+        request(path, all, post: true, done: done)
+    }
+
+    private func request(_ path: String, _ parameters: [String: Any], post: Bool, done: @escaping (Any?) -> Void) {
         guard let app = NewsBlurAppDelegate.shared, let host = app.url else { return done(nil) }
         let account = app.activeUsername
         let success: (URLSessionDataTask?, Any?) -> Void = { _, response in

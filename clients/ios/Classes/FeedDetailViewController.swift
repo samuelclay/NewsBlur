@@ -531,6 +531,15 @@ class FeedDetailViewController: FeedDetailObjCViewController {
         super.viewDidLoad()
         
         changedLayout()
+        // FeedDetailViewController.swift: a team folder's read mode, who gets it and who is assigned come with the feed
+        // list, so an open list draws its banner and its stories' read pills again whenever the feed list loads.
+        NotificationCenter.default.addObserver(self, selector: #selector(teamFeedListDidUpdate),
+                                               name: TeamFeedList.didUpdateNotification, object: nil)
+    }
+
+    @objc private func teamFeedListDidUpdate() {
+        guard isViewLoaded, TeamFeedList.shared.isOnTeam else { return }
+        reload()
     }
 
     fileprivate func refreshDailyBriefingPresentation() {

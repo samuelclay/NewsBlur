@@ -46,6 +46,21 @@ struct TeamJoinInvite: Equatable {
     }
 }
 
+/// An invite as it was opened or pasted: its token, and the host its link names, nil for the app's own newsblur:// link
+/// and a token on its own.
+struct TeamInviteLink: Equatable {
+    let token: String
+    let host: String?
+}
+
+/// What opening an invite does (TeamJoinRules.opening).
+enum TeamInviteOpening: Equatable {
+    case invite(token: String)
+    /// A link made on another server, whose token is sent nowhere.
+    case otherServer(host: String)
+    case notInvite
+}
+
 /// The screen for an invite.
 enum TeamJoinState: Equatable {
     case loading
@@ -58,6 +73,8 @@ enum TeamJoinState: Equatable {
     /// The invite can't be used, for the server's reason, or "failed" when no answer came.
     case refused(reason: String, message: String?)
     case joined(teamName: String?)
+    /// A link made on another server than the app's, opened without a request.
+    case otherServer(host: String)
 }
 
 enum TeamJoinRules {
@@ -66,39 +83,74 @@ enum TeamJoinRules {
                                         "team_inactive", "seat_limit", "removed_by_team", "already_member",
                                         "already_on_team"]
 
-    /// The invite token in what was opened or pasted: an invite link, https://<host>/team/join/<token>; the app's own
-    /// newsblur://team/join/<token>; the web's /?next=team_join&team_invite=<token>, which links sent before the path
-    /// existed use; or the token itself (apps/team/models.py TeamInvite.new_token, letters, digits, - and _).
-    static func token(in text: String) -> String? {
+    /// The invite in what was opened or pasted, with the host its link names: an invite link,
+    /// https://<host>/team/join/<token>, or the web's /?next=team_join&team_invite=<token>, which links sent before the
+    /// path existed use; the app's own newsblur://team/join/<token>; or the token itself (apps/team/models.py
+    /// TeamInvite.new_token, letters, digits, - and _). The last two name no host.
+    static func link(in text: String) -> TeamInviteLink? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
         if let url = URL(string: trimmed), url.scheme != nil {
-            return token(in: url)
+            return link(in: url)
         }
-        if let url = URL(string: "https://" + trimmed), let token = token(in: url) {
-            return token
+        if let url = URL(string: "https://" + trimmed), let link = link(in: url) {
+            return link
         }
-        return isToken(trimmed) ? trimmed : nil
+        return isToken(trimmed) ? TeamInviteLink(token: trimmed, host: nil) : nil
     }
 
-    static func token(in url: URL) -> String? {
+    static func link(in url: URL) -> TeamInviteLink? {
         let scheme = url.scheme?.lowercased()
         var parts = url.path.split(separator: "/").map(String.init)
+        let host: String?
         if scheme == "newsblur" {
             guard url.host?.lowercased() == "team" else { return nil }
             parts.insert("team", at: 0)
-        } else if scheme != "https" && scheme != "http" {
+            host = nil
+        } else if scheme == "https" || scheme == "http" {
+            guard let named = url.host?.lowercased(), !named.isEmpty else { return nil }
+            host = named
+        } else {
             return nil
         }
         if parts.count == 3, parts[0] == "team", parts[1] == "join", isToken(parts[2]) {
-            return parts[2]
+            return TeamInviteLink(token: parts[2], host: host)
         }
         let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
         if query.first(where: { $0.name == "next" })?.value == "team_join",
            let token = query.first(where: { $0.name == "team_invite" })?.value, isToken(token) {
-            return token
+            return TeamInviteLink(token: token, host: host)
         }
         return nil
+    }
+
+    /// What opening an invite does. An invite link is for the team on the server that made it, so its token goes only to
+    /// that server: when the link names another host than the server the app uses (server, the app's url, signed in or
+    /// about to be), nothing is sent and the screen says so. The app's own newsblur:// link and a token on its own name
+    /// no server, so they go to the app's: someone pasting a token into this app, or a page handing this app its own
+    /// link, means this app's server, and the token joins nothing before Join is pressed.
+    static func opening(_ link: TeamInviteLink?, server: String?) -> TeamInviteOpening {
+        guard let link else { return .notInvite }
+        guard let host = link.host else { return .invite(token: link.token) }
+        return sameServer(host, as: server) ? .invite(token: link.token) : .otherServer(host: host)
+    }
+
+    /// Whether a link's host is the app's server: the same host, with or without www. (newsblur.com writes its links with
+    /// the site's domain, and a server's port isn't in them).
+    static func sameServer(_ host: String, as server: String?) -> Bool {
+        guard let serverHost = server.flatMap({ URL(string: $0) })?.host?.lowercased(), !serverHost.isEmpty else { return false }
+        func bare(_ name: String) -> String { name.hasPrefix("www.") ? String(name.dropFirst(4)) : name }
+        return bare(host.lowercased()) == bare(serverHost)
+    }
+
+    /// The server the app uses, as the reader knows it.
+    static func serverName(_ server: String?) -> String {
+        server.flatMap { URL(string: $0) }?.host ?? server ?? ""
+    }
+
+    static func otherServerText(host: String, server: String?) -> String {
+        String(format: NBLocalization.text("This invite was made on %1$@, and this app uses %2$@, so it wasn't opened and nothing was sent. Open it on %1$@."),
+               host, serverName(server))
     }
 
     private static func isToken(_ text: String) -> Bool {
@@ -251,12 +303,23 @@ enum TeamJoinRules {
     @Published private(set) var pasteProblem: String?
 
     let requests: TeamRequesting
+    /// The server the app uses (NewsBlurAppDelegate.m url), which an invite link has to name.
+    let server: String?
     /// Joining changed the account's plan and folders, which the feed list shows once it loads again.
     var joined: (() -> Void)?
 
-    init(token: String?, requests: TeamRequesting) {
+    init(token: String?, server: String?, requests: TeamRequesting) {
         self.token = token
+        self.server = server
         self.requests = requests
+    }
+
+    /// The screen for a link made on another server: it says so and asks nothing.
+    init(otherServer host: String, server: String?, requests: TeamRequesting) {
+        self.token = nil
+        self.server = server
+        self.requests = requests
+        self.state = .otherServer(host: host)
     }
 
     func load() {
@@ -271,13 +334,16 @@ enum TeamJoinRules {
 
     /// Opens the link that was pasted, or says it isn't one.
     func openPasted() {
-        guard let token = TeamJoinRules.token(in: pasted) else {
+        switch TeamJoinRules.opening(TeamJoinRules.link(in: pasted), server: server) {
+        case let .invite(token):
+            pasteProblem = nil
+            self.token = token
+            load()
+        case let .otherServer(host):
+            pasteProblem = TeamJoinRules.otherServerText(host: host, server: server)
+        case .notInvite:
             pasteProblem = NBLocalization.text("That isn't a team invite link. Check that the whole link was copied.")
-            return
         }
-        pasteProblem = nil
-        self.token = token
-        load()
     }
 
     func join() {
@@ -334,7 +400,13 @@ struct TeamJoinView: View {
     }
 
     @ViewBuilder private var content: some View {
-        if model.token == nil {
+        if case let .otherServer(host) = model.state {
+            TeamNotice(kind: .warning, title: NBLocalization.text("This invite is for another server"),
+                       text: TeamJoinRules.otherServerText(host: host, server: model.server))
+            buttons {
+                TeamButton(title: NBLocalization.text("Close"), style: .primary, action: close)
+            }
+        } else if model.token == nil {
             pasteEntry
         } else {
             switch model.state {
@@ -359,6 +431,8 @@ struct TeamJoinView: View {
                     }
                     TeamButton(title: NBLocalization.text("Close"), style: .plain, action: close)
                 }
+            case .otherServer:
+                EmptyView()
             case let .joined(teamName):
                 TeamNotice(kind: .info, title: String(format: NBLocalization.text("You joined %@"), teamName ?? NBLocalization.text("the team")),
                            text: NBLocalization.text("Its folders are at the top of your feed list."))
@@ -468,38 +542,56 @@ extension TeamJoinState {
 /// TeamJoin.swift: where the join screen opens from. A link opened before anyone is signed in waits until an account
 /// has signed in and its feed list has loaded (TeamFeedList.didUpdateNotification), then opens once.
 @MainActor @objcMembers final class TeamJoinScreen: NSObject {
-    private static var pendingToken: String?
+    private static var pendingLink: TeamInviteLink?
     private static var observer: NSObjectProtocol?
 
     /// An invite link opened in the app: the app's own newsblur://team/join/<token>, or an invite link the system hands
-    /// the app (apps/team/models.py TeamInvite.join_url). Returns false for any other link.
+    /// the app (apps/team/models.py TeamInvite.join_url). Returns false for any other link. Whether its server is the
+    /// app's is judged as the screen opens, against the server the app uses then.
     @objc(openLink:) static func open(link url: URL) -> Bool {
-        guard let token = TeamJoinRules.token(in: url) else { return false }
+        guard let link = TeamJoinRules.link(in: url) else { return false }
         guard TeamDialogPresenter.readerIsShowing else {
-            pendingToken = token
+            pendingLink = link
             waitForSignIn()
             return true
         }
-        present(token: token)
+        present(link)
         return true
     }
 
     /// "Have an invite link?": the screen with a field for a pasted link.
     @objc static func presentPasteEntry() {
-        present(token: nil)
+        present(TeamJoinModel(token: nil, server: NewsBlurAppDelegate.shared?.url, requests: AppTeamRequests()))
     }
 
-    static func present(token: String?) {
-        let model = TeamJoinModel(token: token, requests: AppTeamRequests())
+    private static func present(_ link: TeamInviteLink) {
+        let server = NewsBlurAppDelegate.shared?.url
+        switch TeamJoinRules.opening(link, server: server) {
+        case let .invite(token):
+            present(TeamJoinModel(token: token, server: server, requests: AppTeamRequests()))
+        case let .otherServer(host):
+            present(TeamJoinModel(otherServer: host, server: server, requests: AppTeamRequests()))
+        case .notInvite:
+            break
+        }
+    }
+
+    static func present(_ model: TeamJoinModel) {
         model.joined = { NewsBlurAppDelegate.shared?.reloadFeedsView(false) }
-        var controller: TeamSheetHost<TeamJoinView>?
+        let host = makeScreen(model: model)
+        TeamDialogPresenter.prepareSheet(host)
+        TeamMarkRead.topPresenter()?.present(host, animated: true)
+    }
+
+    /// The join screen's sheet. Its buttons reach it weakly, so once it is dismissed nothing keeps it or its model.
+    static func makeScreen(model: TeamJoinModel) -> TeamSheetHost<TeamJoinView> {
+        weak var controller: TeamSheetHost<TeamJoinView>?
         let view = TeamJoinView(model: model, close: { controller?.dismiss(animated: true) }, openTeam: {
             controller?.dismiss(animated: true) { TeamDialogPresenter.present(tab: .members) }
         })
         let host = TeamSheetHost(rootView: view)
         controller = host
-        TeamDialogPresenter.prepareSheet(host)
-        TeamMarkRead.topPresenter()?.present(host, animated: true)
+        return host
     }
 
     private static func waitForSignIn() {
@@ -511,16 +603,16 @@ extension TeamJoinState {
 
     /// The feed list can load while the login screen is still going away, so the screen waits for it, a second at a time.
     private static func openPending(tries: Int) {
-        guard let token = pendingToken else { return }
+        guard let link = pendingLink else { return }
         guard TeamDialogPresenter.readerIsShowing else {
             if tries > 0 {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1) { openPending(tries: tries - 1) }
             }
             return
         }
-        pendingToken = nil
+        pendingLink = nil
         if let observer { NotificationCenter.default.removeObserver(observer) }
         observer = nil
-        present(token: token)
+        present(link)
     }
 }

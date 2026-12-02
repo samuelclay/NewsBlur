@@ -99,6 +99,9 @@ struct TeamMenuItem: Equatable {
 struct TeamMenuRequest: Equatable {
     let path: String
     let parameters: [String: String]
+    /// Parameters that carry a list, such as a folder's user_ids, sent as repeated keys (TeamMoveToTeam.swift
+    /// AppTeamRequests).
+    var lists: [String: [String]] = [:]
 }
 
 /// A change to the team's folders from a menu (apps/team/views.py).

@@ -9,12 +9,12 @@ import SwiftUI
 import UIKit
 
 /// TeamDialogView.swift: the team dialog, a sheet with the web dialog's five tabs (media/js/newsblur/reader/reader_team.js):
-/// Members, with roles, invites, the join link, handing the team over and leaving; Folders and Coverage, which come to
-/// the app in a coming update; Activity, the team's log with Undo on a bulk mark for 7 days; and Billing, which comes with
-/// the team plans in the App Store. It is drawn from GET /team/ (apps/team/views.py load_team), each control sends its
-/// own change and the dialog draws the team the server answers with. It reads the team again whenever the feed list
-/// loads (TeamFeedList.didUpdateNotification), which a teammate's change reaches through the realtime reload:feeds. The
-/// rules it follows are in TeamDialog.swift and TeamActivityLog.swift.
+/// Members, with roles, invites, the join link, handing the team over and leaving; Folders, with each folder's settings
+/// (TeamFoldersView.swift); Coverage (TeamCoverageView.swift); Activity, the team's log with Undo on a bulk mark for 7
+/// days; and Billing, which comes with the team plans in the App Store. It is drawn from GET /team/ (apps/team/views.py
+/// load_team), each control sends its own change and the dialog draws the team the server answers with. It reads the
+/// team again whenever the feed list loads (TeamFeedList.didUpdateNotification), which a teammate's change reaches
+/// through the realtime reload:feeds. The rules it follows are in TeamDialog.swift and TeamActivityLog.swift.
 
 /// What the dialog asks before a change that can't be taken back by the same person: removing a teammate, leaving,
 /// asking a teammate to take the team over, and undoing a bulk mark.
@@ -64,6 +64,11 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     @Published private(set) var activityError: String?
     /// What each Undo pressed in the log said, by its undo record.
     @Published private(set) var undoResults: [Int: TeamUndoResult] = [:]
+    /// Who edits the team's folders as picked while that change is out, shown at once.
+    @Published private(set) var pendingMembersEdit: Bool?
+
+    /// The Folders and Coverage tabs (TeamFoldersView.swift, TeamCoverageView.swift).
+    let folders: TeamFoldersModel
 
     /// The folder whose settings opened the dialog, for the Folders tab.
     let folderId: Int?
@@ -87,6 +92,8 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         self.folderId = folderId
         self.viewer = viewer
         self.requests = requests
+        self.folders = TeamFoldersModel(requests: requests, viewer: viewer, opening: tab == .folders ? folderId : nil)
+        folders.dialog = self
     }
 
     deinit {
@@ -111,6 +118,7 @@ struct TeamDialogQuestion: Identifiable, Equatable {
             }
             self.take(TeamDialogTeam(json: answer["team"]))
             if self.tab == .activity, self.activityStale { self.loadActivity(page: 1) }
+            if self.team != nil { self.folders.show(self.tab) }
         }
     }
 
@@ -118,6 +126,7 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     func teamFeedListChanged() {
         activityStale = true
         reload()
+        folders.feedListChanged(showing: tab)
     }
 
     private func take(_ fresh: TeamDialogTeam?) {
@@ -134,6 +143,14 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     func select(_ tab: TeamDialogTab) {
         self.tab = tab
         if tab == .activity, activityStale, team != nil { loadActivity(page: 1) }
+        if team != nil { folders.show(tab) }
+    }
+
+    /// A folder's settings, from a menu or the banner while the dialog is open, or from Coverage.
+    func openFolder(_ folderId: Int?, fromCoverage: Bool = false) {
+        tab = .folders
+        folders.open(folderId, fromCoverage: fromCoverage)
+        if team != nil { folders.show(.folders) }
     }
 
     // MARK: - Changes
@@ -183,6 +200,7 @@ struct TeamDialogQuestion: Identifiable, Equatable {
             return
         }
         if case let .changeRole(userId, role) = change { pendingRoles[userId] = role }
+        if case let .membersEditFolders(allowed) = change { pendingMembersEdit = allowed }
         if case let .invite(emails, role) = change {
             send(.invite(emails: emails.trimmingCharacters(in: .whitespacesAndNewlines),
                          role: TeamDialogRules.inviteRole(team, picked: role)), checked: team)
@@ -219,6 +237,7 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         busy.remove(change.key)
         changesOut -= 1
         if case let .changeRole(userId, _) = change { pendingRoles[userId] = nil }
+        if case .membersEditFolders = change { pendingMembersEdit = nil }
         if case let .undo(undoId) = change {
             undone(undoId, response: response)
         } else {
@@ -228,6 +247,9 @@ struct TeamDialogQuestion: Identifiable, Equatable {
                 status = nil
             case let .done(fresh):
                 activityStale = true
+                // TeamDialogView.swift: a read of the team still out was asked before this change went through, so its
+                // answer may not hold it; it is dropped, and a later feed list load reads the team again.
+                loadsSent += 1
                 if change == .leave {
                     leftTeam = team?.name
                     team = nil
@@ -236,6 +258,9 @@ struct TeamDialogQuestion: Identifiable, Equatable {
                     take(fresh)
                 }
                 followSent(change, response: response)
+                // TeamDialogView.swift: who may edit the team's folders changed, so the folders and Coverage are read
+                // again for what this viewer may now press.
+                if case .membersEditFolders = change { folders.editingChanged() }
                 showStatus(savedMessage(change))
                 after?(change, response)
             }
@@ -293,10 +318,21 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         }
     }
 
+    /// The pill while one of the Folders or Coverage changes is out, and cleared by its refusal.
+    func showSaving() {
+        status = NBLocalization.text("Saving...")
+    }
+
+    func clearStatus() {
+        status = nil
+    }
+
     // MARK: - Activity
 
-    /// A page of the log (GET /team/activity), PAGE_SIZE entries at a time. Reading the first page again supersedes any
-    /// page still out.
+    /// A page of the log (GET /team/activity), PAGE_SIZE entries at a time, newest first, by offset. Reading the first
+    /// page again supersedes any page still out. An entry logged between two pages pushes the last ones shown onto the
+    /// next page, so entries already shown are left out by id, and a page that adds nothing asks for the one after it
+    /// until one does or the server says there are no more.
     func loadActivity(page: Int) {
         guard let team else { return }
         if page > 1, activityLoading { return }
@@ -314,9 +350,17 @@ struct TeamDialogQuestion: Identifiable, Equatable {
                 return
             }
             let entries = (answer["activities"] as? [Any] ?? []).compactMap(TeamActivityEntry.init(json:))
-            self.activity = page == 1 ? entries : self.activity + entries
+            let hasMore = (answer["has_more"] as? NSNumber)?.boolValue == true
             self.activityPage = page
-            self.activityHasMore = (answer["has_more"] as? NSNumber)?.boolValue == true
+            self.activityHasMore = hasMore
+            if page == 1 {
+                self.activity = entries
+                return
+            }
+            let shown = Set(self.activity.map(\.id))
+            let added = entries.filter { !shown.contains($0.id) }
+            self.activity += added
+            if added.isEmpty, hasMore { self.loadActivity(page: page + 1) }
         }
     }
 
@@ -354,6 +398,8 @@ struct TeamDialogView: View {
             }
             // TeamDialogView.swift: scrolling puts the keyboard away, since a multi-line field keeps it up otherwise.
             .scrollDismissesKeyboard(.immediately)
+            // TeamDialogView.swift: each tab opens at its top, not where the last one was scrolled to.
+            .id(model.tab)
         }
         .background(TeamSheetLook.background.ignoresSafeArea())
         .alert(Text(verbatim: model.question?.title ?? ""), isPresented: Binding(
@@ -453,7 +499,9 @@ struct TeamDialogView: View {
                 switch model.tab {
                 case .members: TeamMembersTab(model: model, team: team)
                 case .activity: TeamActivityTab(model: model, team: team)
-                default: TeamComingTab(tab: model.tab, folderId: model.folderId)
+                case .folders: TeamFoldersTab(dialog: model, model: model.folders, team: team)
+                case .coverage: TeamCoverageTab(dialog: model, model: model.folders, team: team)
+                default: TeamComingTab(tab: model.tab)
                 }
             }
         }
@@ -913,38 +961,19 @@ struct TeamActivityTab: View {
     }
 }
 
-// MARK: - Folders, Coverage and Billing
+// MARK: - Billing
 
-/// The tabs that come to the app in a coming update, until then in the team dialog on the web.
+/// Billing, which comes to the app with the team plans in the App Store, until then in the team dialog on the web.
 struct TeamComingTab: View {
     let tab: TeamDialogTab
-    let folderId: Int?
 
     var body: some View {
         TeamGroup(title: tab.title) {
-            VStack(alignment: .leading, spacing: 10) {
-                if tab == .folders, let folder = folderId.flatMap({ TeamFeedList.shared.entry(withId: $0) }) {
-                    HStack(spacing: 8) {
-                        Image(systemName: folder.isRoot ? "person.3.fill" : "folder.fill")
-                            .foregroundColor(TeamSheetLook.accent)
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(NBLocalization.text("Team folder settings"))
-                                .font(TeamSheetLook.font("WhitneySSm-Medium", 15, .body))
-                                .foregroundColor(TeamSheetLook.text)
-                            Text(verbatim: folder.title)
-                                .font(TeamSheetLook.font("WhitneySSm-Book", 14, .subheadline))
-                                .foregroundColor(TeamSheetLook.detail)
-                        }
-                    }
-                    .accessibilityElement(children: .combine)
-                }
-                Text(verbatim: TeamDialogText.comingText(tab))
-                    .font(TeamSheetLook.font("WhitneySSm-Book", 15, .body))
-                    .foregroundColor(TeamSheetLook.text)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(14)
+            Text(verbatim: TeamDialogText.comingText(tab))
+                .font(TeamSheetLook.font("WhitneySSm-Book", 15, .body))
+                .foregroundColor(TeamSheetLook.text)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(14)
         }
     }
 }
@@ -1322,7 +1351,11 @@ struct TeamSeatsMeter: View {
     static func present(tab: TeamDialogTab = .members, folderId: Int? = nil) {
         guard TeamFeedList.shared.isOnTeam, readerIsShowing, let app = NewsBlurAppDelegate.shared else { return }
         if let current, current.presentingViewController != nil, let currentModel {
-            currentModel.select(tab)
+            if tab == .folders, let folderId {
+                currentModel.openFolder(folderId)
+            } else {
+                currentModel.select(tab)
+            }
             return
         }
         let account = app.activeUsername
@@ -1336,11 +1369,27 @@ struct TeamSeatsMeter: View {
             case let .undo(undoId):
                 TeamMarkRead.removeNotice(undoId: undoId)
                 TeamMarkRead.followUndo(response as? [String: Any])
+            case .membersEditFolders:
+                NewsBlurAppDelegate.shared?.reloadFeedsView(false)
             default:
                 break
             }
         }
-        var controller: TeamSheetHost<TeamDialogView>?
+        // TeamDialogView.swift: a change to the team's folders shows in the feed list at once, and a refusal saying the
+        // folder or site is gone reads the feed list again too, as the team's menus do (TeamMenuActions.swift send).
+        model.folders.after = { _ in NewsBlurAppDelegate.shared?.reloadFeedsView(false) }
+        let host = makeDialog(model: model, account: account)
+        prepareSheet(host)
+        TeamMarkRead.topPresenter()?.present(host, animated: true)
+        current = host
+        currentModel = model
+        model.reload()
+    }
+
+    /// The dialog's sheet, following the feed list while it is open. Nothing holds the sheet but whoever presents it:
+    /// its Close reaches it weakly, so once it is dismissed the sheet and its model go, and the model's observer with them.
+    static func makeDialog(model: TeamDialogModel, account: String?) -> TeamSheetHost<TeamDialogView> {
+        weak var controller: TeamSheetHost<TeamDialogView>?
         let host = TeamSheetHost(rootView: TeamDialogView(model: model, close: { controller?.dismiss(animated: true) }))
         controller = host
         model.observer = NotificationCenter.default.addObserver(forName: TeamFeedList.didUpdateNotification, object: nil,
@@ -1355,11 +1404,7 @@ struct TeamSeatsMeter: View {
                 model.teamFeedListChanged()
             }
         }
-        prepareSheet(host)
-        TeamMarkRead.topPresenter()?.present(host, animated: true)
-        current = host
-        currentModel = model
-        model.reload()
+        return host
     }
 
     @objc static func presentTeam() {
