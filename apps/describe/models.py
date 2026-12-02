@@ -369,7 +369,6 @@ class MDescribeResult(mongo.Document):
             "prompt": self.prompt,
             "status": STATUS_COMPLETE,
             "phase": STATUS_COMPLETE,
-            "completed_date": self.completed_date.isoformat() if self.completed_date else None,
             "sub_queries": list(self.sub_queries),
             "results": results,
             "result_count": len(results),

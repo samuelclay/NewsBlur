@@ -171,19 +171,15 @@ class Test_DescribeViews(DescribeMongoTestCase):
         resumed = json.decode(self.client.get(url, {"prompt": prompt}).content)["search"]
         self.assertEqual(resumed["id"], str(search.pk))
         self.assertEqual(resumed["status"], "running")
-        shared = {"prompt": "  " + prompt + "  ", "share_token": resumed["share_token"]}
+        shared = {"prompt": "  " + prompt + "  "}
         self.client.logout()
         self.assertIsNone(json.decode(self.client.get(url, shared).content)["search"])
         search.mark_complete()
         search.delete()
 
         result = json.decode(self.client.get(url, shared).content)["search"]
-        self.assertIsNone(json.decode(self.client.get(url, {"prompt": prompt}).content)["search"])
-        self.assertIsNone(
-            json.decode(self.client.get(url, dict(shared, share_token="invalid")).content)["search"]
-        )
         self.assertEqual(result["results"][0]["feed"]["id"], feed.pk)
-        for private_field in ("id", "request_id", "user_id", "usage_id"):
+        for private_field in ("id", "request_id", "user_id", "usage_id", "created_date", "completed_date"):
             self.assertNotIn(private_field, result)
         self.assertEqual(self.client.post("/discover/describe/start", {"prompt": prompt}).status_code, 403)
         self.assertEqual(self.client.post("/reader/add_url", {"url": feed.feed_address}).status_code, 403)
@@ -204,9 +200,8 @@ class Test_DescribeViews(DescribeMongoTestCase):
         ).save()
         start = "/discover/describe/start"
         guest = Client()
-        self.assertIsNone(
-            json.decode(guest.get("/discover/describe/lookup", {"prompt": prompt}).content)["search"]
-        )
+        public = json.decode(guest.get("/discover/describe/lookup", {"prompt": prompt}).content)["search"]
+        self.assertEqual(public["results"][0]["feed_id"], feed.pk)
         result = json.decode(self.client.post(start, {"prompt": prompt}).content)["search"]
         self.assertEqual(result["status"], STATUS_COMPLETE)
         self.assertEqual(result["results"][0]["feed_id"], feed.pk)
