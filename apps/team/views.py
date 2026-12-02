@@ -16,7 +16,7 @@ from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_POST
 
 from apps.profile.apple_subscriptions import app_account_token
-from apps.profile.models import Profile
+from apps.profile.models import GooglePlayIds, Profile
 from apps.profile.tasks import EmailStaffNotification
 from apps.reader.folders import resolve_folders
 from apps.reader.subscription_batch import team_site_refusals
@@ -258,9 +258,10 @@ def play_purchase(request):
     (apps/team/play_billing.py).
 
     A plan of one's own bought before purchases carried an account id names no account. Before a team purchase replaces
-    one, the app sends its purchase token as replace_token and is told whether it is one of the Google Play purchases
-    kept for this account (replace_token_owned), so a plan another account pays for on the same Google account is
-    left as it is."""
+    one, the app sends its purchase token as replace_token. When an account has that purchase on file the answer says
+    whether it is this one (replace_token_owned), so a plan another account pays for on the same Google account is
+    left as it is. A purchase no account has on file is not answered for, and the app replaces it as it does a plan
+    of the account's own (apps/team/play_billing.py _replaces_own_plan reads it the same way)."""
     user = get_user(request)
     refusal = team_purchase_refusal(user, Team.PROVIDER_PLAY)
     if refusal:
@@ -268,7 +269,11 @@ def play_purchase(request):
     answer = {"code": 1, "obfuscated_account_id": play_account_id(user.pk)}
     replace_token = request.POST.get("replace_token") or request.GET.get("replace_token")
     if replace_token:
-        answer["replace_token_owned"] = user.google_play_ids.filter(purchase_token=replace_token).exists()
+        holders = set(
+            GooglePlayIds.objects.filter(purchase_token=replace_token).values_list("user_id", flat=True)
+        )
+        if holders:
+            answer["replace_token_owned"] = user.pk in holders
     return answer
 
 

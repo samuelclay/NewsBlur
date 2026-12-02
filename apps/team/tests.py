@@ -5898,6 +5898,10 @@ class Test_TeamPlayBilling(TeamProMixin, TestCase):
         }
         owned = {username: answer["replace_token_owned"] for username, answer in asked.items()}
         self.assertEqual(owned, {"buyer": True, "playowner": False})
+        # apps/team/tests.py: a purchase no account has on file is not answered for, and the app replaces it.
+        self.assertNotIn(
+            "replace_token_owned", self.get(buyer, "play_purchase", replace_token="never-stored-token")
+        )
 
         account_id = self.get(buyer, "play_purchase")["obfuscated_account_id"]
         self.subscribe(None, "buyer", externalAccountIdentifiers={"obfuscatedExternalAccountId": account_id})
