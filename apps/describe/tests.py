@@ -12,6 +12,7 @@ from unittest.mock import patch
 import requests
 from django.contrib.auth.models import User
 from django.test import Client, TestCase, override_settings
+from mongoengine import NotUniqueError
 
 from apps.describe.models import (
     HISTORY_LIMIT,
@@ -290,6 +291,8 @@ class Test_DescribeViews(DescribeMongoTestCase):
     def test_rerun_of_an_old_history_id_wins_against_an_earlier_start(self):
         prompt = "local trail reports"
         history = MDescribeSearch.start(self.user.pk, prompt, "first")
+        history.created_date -= datetime.timedelta(minutes=2)
+        history.save()
         history.mark_complete()
         slow = MDescribeSearch.start(self.user.pk + 1, prompt, "slow")
         slow.created_date -= datetime.timedelta(minutes=1)
@@ -302,6 +305,20 @@ class Test_DescribeViews(DescribeMongoTestCase):
         self.assertEqual(MDescribeResult.for_prompt(prompt).results, rerun.results)
         MDescribeResult.objects.delete()
         self.assertEqual(MDescribeResult.for_prompt(prompt).results, rerun.results)
+
+    def test_concurrent_first_insert_keeps_both_runs_complete(self):
+        prompt = "travel sketches"
+        first = MDescribeSearch.start(self.user.pk, prompt, "first")
+        first.results = [{"feed_id": 71}]
+        second = MDescribeSearch.start(self.user.pk + 1, prompt, "second")
+        second.results = [{"feed_id": 72}]
+        first.mark_complete()
+        # apps/describe/models.py: Mongo 4.0 can reject the losing insert even though the winning
+        # insert, represented by first, already supplies the shared row for the conditional update.
+        with patch.object(type(MDescribeResult.objects), "modify", side_effect=NotUniqueError):
+            second.mark_complete()
+        self.assertEqual(second.reload().status, STATUS_COMPLETE)
+        self.assertEqual(MDescribeResult.for_prompt(prompt).results, second.results)
 
     @patch("apps.describe.views.DescribeFeedsSearch.apply_async")
     @override_settings(DESCRIBE_SEARCH_QUEUE="describe_test_queue")

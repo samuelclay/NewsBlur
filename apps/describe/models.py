@@ -341,14 +341,18 @@ class MDescribeResult(mongo.Document):
         fields["source_search_id"] = search.pk
         shared = cls.objects(pk=result_key(search.prompt))
         on_insert = {"set_on_insert__" + name: value for name, value in fields.items()}
-        if legacy:
-            return shared.modify(upsert=True, new=True, **on_insert)
+        try:
+            stored = shared.modify(upsert=True, new=legacy, **on_insert)
+        except mongo.NotUniqueError:
+            # apps/describe/models.py: MongoDB 4.0 can report a duplicate when another upsert wins.
+            stored = shared.first()
+        if legacy or stored is None:
+            return stored
         # apps/describe/models.py: use the same (created_date, id) order as the history lookup below.
-        if shared.modify(upsert=True, **on_insert) is not None:
-            replaceable = mongo.Q(started_date__lt=search.created_date) | mongo.Q(
-                started_date=search.created_date, source_search_id__not__gt=search.pk
-            )
-            shared.filter(replaceable).update_one(**{"set__" + name: value for name, value in fields.items()})
+        replaceable = mongo.Q(started_date__lt=search.created_date) | mongo.Q(
+            started_date=search.created_date, source_search_id__not__gt=search.pk
+        )
+        shared.filter(replaceable).update_one(**{"set__" + name: value for name, value in fields.items()})
 
     @classmethod
     def for_prompt(cls, prompt):
