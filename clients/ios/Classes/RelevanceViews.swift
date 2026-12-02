@@ -184,13 +184,18 @@ enum RelevanceGroupText {
     /// Whether a story that has left the open list is still read on the device. The app remembers each story it marks
     /// read until it is marked unread again, in whatever list, or the feed list loads the server's counts.
     var isReadOffList: (String) -> Bool
+    /// A story that has left the open list as the device holds it now: the story the app still has open when it is
+    /// this one, else its offline copy, or nil when the device keeps neither.
+    var heldOffList: (String) -> [AnyHashable: Any]?
     /// The app's own marks of one story on the device, which also move its site's unread counts by one and write its
     /// offline copy. The list's copy of the story is the one marked; a story that has left the list is marked as given.
     var markRead: ([AnyHashable: Any]) -> Void
     var markUnread: ([AnyHashable: Any]) -> Void
-    /// Puts the story, with its clustered copies as given, in the list if it is there, and records the named copies'
-    /// read states in the first page cache.
-    var restoreCopies: ([AnyHashable: Any], Set<String>) -> Void
+    /// Puts the story in the open list in place of the list's copy, when the list has it.
+    var putInList: ([AnyHashable: Any]) -> Void
+    /// Records clustered copies' read states in the first page cache by hash, whether or not their story's cluster
+    /// still has them.
+    var recordCopies: ([[AnyHashable: Any]]) -> Void
     /// Draws the list again after a change.
     var redraw: () -> Void
 
@@ -200,20 +205,36 @@ enum RelevanceGroupText {
         RelevanceGroupMarkStore(story: { collection.activeFeedStory(withHash: $0) },
                                 isUnread: { collection.isStoryUnread($0) },
                                 isReadOffList: { (app.recentlyReadStories?[$0] as? Bool) == true },
-                                markRead: { collection.markStoryRead($0) },
+                                heldOffList: { hash in
+            if let open = app.activeStory, (open["story_hash"] as? String) == hash { return open }
+            return offlineStory(hash, database: app.database)
+        }, markRead: { collection.markStoryRead($0) },
                                 markUnread: { collection.markStoryUnread($0) },
-                                restoreCopies: { story, hashes in
-            guard let hash = story["story_hash"] as? String else { return }
-            if collection.activeFeedStory(withHash: hash) != nil { collection.replaceStory(story, withId: hash) }
+                                putInList: { story in
+            guard let hash = story["story_hash"] as? String, collection.activeFeedStory(withHash: hash) != nil else { return }
+            collection.replaceStory(story, withId: hash)
+        }, recordCopies: { copies in
             guard let account = app.activeUsername, !account.isEmpty else { return }
-            for case let copy as NSDictionary in RelevanceGroupMark.copies(story)
-            where (copy["story_hash"] as? String).map(hashes.contains) == true {
-                StoryFirstPageCache.shared.record(story: copy, fields: ["read_status"], account: account, host: app.url)
+            for copy in copies {
+                StoryFirstPageCache.shared.record(story: copy as NSDictionary, fields: ["read_status"], account: account, host: app.url)
             }
         }, redraw: {
             collection.calculateStoryLocations()
             controller.reload()
         })
+    }
+
+    /// A story's offline copy as StoriesCollection.m last wrote it to the stories table, or nil when there is none.
+    static func offlineStory(_ hash: String, database: FMDatabaseQueue?) -> [AnyHashable: Any]? {
+        var story: [AnyHashable: Any]?
+        database?.inDatabase { db in
+            guard let rows = db?.executeQuery("SELECT story_json FROM stories WHERE story_hash = ?", withArgumentsIn: [hash]) else { return }
+            if rows.next(), let data = rows.string(forColumn: "story_json")?.data(using: .utf8) {
+                story = (try? JSONSerialization.jsonObject(with: data)) as? [AnyHashable: Any]
+            }
+            rows.close()
+        }
+        return story
     }
 }
 
@@ -252,8 +273,8 @@ enum RelevanceGroupText {
         let hash: String
         /// The story as it was before the try marked it.
         let before: [AnyHashable: Any]
-        /// The clustered copies the try marked with it, by hash, each with the read state it had before.
-        let copies: [String: Any]
+        /// The clustered copies the try marked with it, by hash, each as it was before.
+        let copies: [String: [AnyHashable: Any]]
     }
 
     /// A story's clustered copies.
@@ -261,30 +282,31 @@ enum RelevanceGroupText {
         (story["cluster_stories"] as? [Any]) ?? []
     }
 
-    /// The clustered copies whose read state differs between a story before and after a mark, by hash, each with the
-    /// read state it had before.
-    static func changedCopies(before: [AnyHashable: Any], after: [AnyHashable: Any]) -> [String: Any] {
-        var earlier: [String: Any] = [:]
+    /// The clustered copies whose read state differs between a story before and after a mark, by hash, each as it was
+    /// before.
+    static func changedCopies(before: [AnyHashable: Any], after: [AnyHashable: Any]) -> [String: [AnyHashable: Any]] {
+        var earlier: [String: [AnyHashable: Any]] = [:]
         for case let copy as [AnyHashable: Any] in copies(before) {
-            if let hash = copy["story_hash"] as? String { earlier[hash] = copy["read_status"] ?? 0 }
+            if let hash = copy["story_hash"] as? String { earlier[hash] = copy }
         }
-        var changed: [String: Any] = [:]
+        var changed: [String: [AnyHashable: Any]] = [:]
         for case let copy as [AnyHashable: Any] in copies(after) {
             guard let hash = copy["story_hash"] as? String, let was = earlier[hash],
-                  TeamReadStatus.intValue(was) != TeamReadStatus.intValue(copy["read_status"]) else { continue }
+                  TeamReadStatus.intValue(was["read_status"]) != TeamReadStatus.intValue(copy["read_status"]) else { continue }
             changed[hash] = was
         }
         return changed
     }
 
     /// The story with the named clustered copies' read states put back, and every other copy as the story has it now.
-    static func restoring(_ copiesBefore: [String: Any], in story: [AnyHashable: Any]) -> [AnyHashable: Any] {
+    /// A named copy the story no longer has stays out.
+    static func restoring(_ copiesBefore: [String: [AnyHashable: Any]], in story: [AnyHashable: Any]) -> [AnyHashable: Any] {
         guard !copiesBefore.isEmpty, story["cluster_stories"] is [Any] else { return story }
         var restored = story
         restored["cluster_stories"] = copies(story).map { item -> Any in
             guard var copy = item as? [AnyHashable: Any], let hash = copy["story_hash"] as? String,
                   let was = copiesBefore[hash] else { return item }
-            copy["read_status"] = was
+            copy["read_status"] = was["read_status"] ?? 0
             return copy
         }
         return restored
@@ -304,16 +326,23 @@ enum RelevanceGroupText {
     }
 
     /// Puts back what one try changed: each story it marked that is still read on the device goes back to unread,
-    /// whether or not it is still in the open list, with the clustered copies the try marked back as they were and
-    /// every other copy as it is now. The copies are put back first, so the unread mark writes the story's offline copy
-    /// with them. A story that has left the list is put back from how it was before the try.
+    /// whether or not it is still in the open list, and the clustered copies the try marked go back to their read
+    /// states from before. Only those read states change, in the story as the device holds it now: the list's copy;
+    /// for a story that has left the list, the story the app still has open when it is this one, else its offline
+    /// copy, and the copy saved before the try only when the device keeps neither. Every other field and copy stays as
+    /// it is now, and a copy the story no longer has stays out of it, while the first page cache gets back the read
+    /// state of every copy the try marked. The copies are put in the list first, so the unread mark writes the story's
+    /// offline copy with them.
     static func putBack(_ changed: [Change], store: RelevanceGroupMarkStore) {
         for change in changed {
             let listed = store.story(change.hash)
             let stillRead = listed.map { !store.isUnread($0) } ?? store.isReadOffList(change.hash)
             guard stillRead else { continue }
-            let story = restoring(change.copies, in: listed ?? change.before)
-            if !change.copies.isEmpty { store.restoreCopies(story, Set(change.copies.keys)) }
+            let story = restoring(change.copies, in: listed ?? store.heldOffList(change.hash) ?? change.before)
+            if !change.copies.isEmpty {
+                store.putInList(story)
+                store.recordCopies(Array(change.copies.values))
+            }
             store.markUnread(story)
         }
         if !changed.isEmpty { store.redraw() }

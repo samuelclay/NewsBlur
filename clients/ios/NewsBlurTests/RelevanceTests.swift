@@ -483,11 +483,12 @@ import XCTest
             RelevanceGroupMarkStore(story: { [unowned self] in self.stories[$0] },
                                     isUnread: { TeamReadStatus.intValue($0["read_status"]) != 1 },
                                     isReadOffList: { _ in false },
+                                    heldOffList: { _ in nil },
                                     markRead: { [unowned self] in self.set($0, read: true) },
                                     markUnread: { [unowned self] in self.set($0, read: false) },
-                                    restoreCopies: { [unowned self] story, _ in
+                                    putInList: { [unowned self] story in
                 if let hash = story["story_hash"] as? String, self.stories[hash] != nil { self.stories[hash] = story }
-            }, redraw: {})
+            }, recordCopies: { _ in }, redraw: {})
         }
     }
 
@@ -546,6 +547,11 @@ import XCTest
         override func reload() {}
     }
 
+    /// An app whose server address is a fixture's, so the first page cache it records into is its own.
+    @MainActor private final class GroupMarkApp: NewsBlurAppDelegate {
+        override var url: String! { "https://relevance-put-back.invalid" }
+    }
+
     /// The offline story table's rows (StoriesCollection.m writes them as it marks): each story's saved copy by hash,
     /// and the hashes it keeps as unread.
     private func offlineRows(_ database: FMDatabaseQueue) -> (stories: [String: [String: Any]], unread: Set<String>) {
@@ -579,14 +585,17 @@ import XCTest
     }
 
     /// Rule: a group's Mark as read the server didn't take is put back on the device in the app's own list for every
-    /// story the try read that is still read: one that has left the open list from how it was before the try, but not
-    /// one marked unread since; the clustered copies the try read go back to unread in the cluster as it is now, a copy
-    /// added meanwhile kept; and the story's offline copy is written with the copies put back.
+    /// story the try read that is still read, also one that has left the open list, but not one marked unread since.
+    /// Only the read states the try changed go back, in the story as the device holds it now: the list's copy, the
+    /// story still open, or the offline copy, so a save and a copy added or removed meanwhile stay. The offline copy is
+    /// written with the copies put back, and the first page cache gets back every copy the try read, also one a refresh
+    /// took out of its cluster.
     func test_aFailedGroupMarkPutsBackStoriesThatLeftTheList_andOnlyTheCopiesItRead_offlineToo() throws {
-        let app = NewsBlurAppDelegate()
-        app.activeUsername = nil
+        let app = GroupMarkApp()
+        let account = "relevance-put-back-" + UUID().uuidString
+        app.activeUsername = account
         app.dictFeeds = ["74": ["id": 74, "feed_title": "Harbor notes"], "75": ["id": 75, "feed_title": "Dock log"]]
-        app.dictUnreadCounts = ["74": ["ps": 0, "nt": 3, "ng": 0], "75": ["ps": 0, "nt": 1, "ng": 0]]
+        app.dictUnreadCounts = ["74": ["ps": 0, "nt": 4, "ng": 0], "75": ["ps": 0, "nt": 1, "ng": 0]]
         app.recentlyReadFeeds = []
         app.recentlyReadStories = [:]
         app.unreadStoryHashes = [:]
@@ -604,7 +613,12 @@ import XCTest
                                              "read_status": 0, "intelligence": neutral,
                                              "cluster_stories": [["story_hash": "76:ccc333", "read_status": 0],
                                                                  ["story_hash": "77:ccc444", "read_status": 1]]]
-        collection.activeFeedStories = [first, second, clustered]
+        let offList: [AnyHashable: Any] = ["story_hash": "74:eee444", "story_feed_id": 74, "story_timestamp": 0,
+                                           "read_status": 0, "intelligence": neutral,
+                                           "cluster_stories": [["story_hash": "80:eee555", "read_status": 0],
+                                                               ["story_hash": "81:eee666", "read_status": 0]]]
+        collection.activeFeedStories = [first, second, clustered, offList]
+        app.activeStory = first
         let database = try XCTUnwrap(FMDatabaseQueue(path: ":memory:"))
         app.database = database
         defer {
@@ -618,7 +632,7 @@ import XCTest
                               "CREATE TABLE unread_counts (feed_id INTEGER PRIMARY KEY, ps INTEGER, nt INTEGER, ng INTEGER)"] {
                 XCTAssertTrue(db.executeUpdate(statement, withArgumentsIn: []))
             }
-            for story in [first, second, clustered] {
+            for story in [first, second, clustered, offList] {
                 let json = String(data: try! JSONSerialization.data(withJSONObject: story), encoding: .utf8)!
                 let row: [Any] = [story["story_hash"]!, story["story_feed_id"]!, story["story_timestamp"]!]
                 XCTAssertTrue(db.executeUpdate("INSERT INTO stories VALUES (?, ?, ?, ?)", withArgumentsIn: row + [json]))
@@ -633,37 +647,65 @@ import XCTest
             }
             return states
         }
-        let group = ["74:aaa000", "75:bbb111", "74:ccc222"]
+        let request = try XCTUnwrap(StoryFirstPageRequest(account: account, host: app.url, url: app.url + "/reader/feed/74?page=1"))
+        func cachedRead(_ hash: String) -> Int? {
+            let answer = StoryFirstPageCache.shared.overlay(["stories": [["story_hash": hash, "read_status": -1]]],
+                                                            request: request, revision: 0)
+            return TeamReadStatus.intValue((answer["stories"] as? [[String: Any]])?.first?["read_status"])
+        }
+        let group = ["74:aaa000", "75:bbb111", "74:ccc222", "74:eee444"]
         var pending: [(Bool) -> Void] = []
         RelevanceGroupMark.attempt(group, store: .live(app: app, collection: collection, controller: GroupMarkTitles()),
                                    post: { _, done in pending.append(done) }, offerRetry: { _ in }, sent: {})
         XCTAssertEqual([count("74"), count("75")], [1, 0])
         XCTAssertEqual(copies(collection.activeFeedStory(withHash: "74:ccc222")), ["76:ccc333": 1, "77:ccc444": 1])
+        XCTAssertEqual(["80:eee555", "81:eee666"].map(cachedRead), [1, 1])
         waitForOfflineRows(database, "The marks are written offline") { $0.unread.isEmpty }
 
-        // RelevanceTests.swift: before the answer comes, the reader opens a list with the clustered story, which a
-        // refresh gave another copy, and neither of the others; and marks the second story unread from elsewhere.
+        // RelevanceTests.swift: before the answer comes, the reader saves the first story, which stays open; opens a
+        // list with the clustered story, which a refresh gave another copy, and none of the others; and marks the
+        // second story unread from elsewhere. Another list writes the last story's offline copy, saved, with one
+        // clustered copy gone and another added.
+        var open = try XCTUnwrap(app.activeStory)
+        open["starred"] = 1
+        app.activeStory = open
         var refreshed = try XCTUnwrap(collection.activeFeedStory(withHash: "74:ccc222"))
         refreshed["cluster_stories"] = ((refreshed["cluster_stories"] as? [Any]) ?? []) + [["story_hash": "78:ccc555", "read_status": 0]]
         collection.activeFeedStories = [refreshed, ["story_hash": "79:ddd999", "story_feed_id": 79, "read_status": 0]]
         collection.markStoryUnread(second)
         XCTAssertEqual(count("75"), 1)
+        var elsewhere = try XCTUnwrap(offlineRows(database).stories["74:eee444"])
+        elsewhere["starred"] = 1
+        elsewhere["cluster_stories"] = [["story_hash": "80:eee555", "read_status": 1], ["story_hash": "82:eee777", "read_status": 1]]
+        database.inDatabase { db in
+            let json = String(data: try! JSONSerialization.data(withJSONObject: elsewhere), encoding: .utf8)!
+            XCTAssertEqual(db?.executeUpdate("UPDATE stories SET story_json = ? WHERE story_hash = '74:eee444'", withArgumentsIn: [json]), true)
+        }
         waitForOfflineRows(database, "The second story's unread is written offline") { $0.unread == ["75:bbb111"] }
 
         try XCTUnwrap(pending.first)(false)
-        XCTAssertEqual(count("74"), 3, "Both stories of the site are unread again, the one that left the list too")
+        XCTAssertEqual(count("74"), 4, "The site's stories are unread again, those that left the list too")
         XCTAssertEqual(count("75"), 1, "A story marked unread since is not put back a second time")
         XCTAssertTrue(collection.isStoryUnread(first))
+        XCTAssertEqual(TeamReadStatus.intValue(app.activeStory["read_status"]), 0)
+        XCTAssertEqual(TeamReadStatus.intValue(app.activeStory["starred"]), 1, "The open story keeps what changed since the try")
         let restored = collection.activeFeedStory(withHash: "74:ccc222")
         XCTAssertEqual(TeamReadStatus.intValue(restored?["read_status"]), 0)
         XCTAssertEqual(copies(restored), ["76:ccc333": 0, "77:ccc444": 1, "78:ccc555": 0],
                        "Only the copy the try read is unread again; the copy read before stays read, the added one stays")
+        XCTAssertEqual(["76:ccc333", "80:eee555", "81:eee666"].map(cachedRead), [0, 0, 0],
+                       "The first page cache gets back every copy the try read, the one taken out of its cluster too")
         waitForOfflineRows(database, "The put back is written offline") { $0.unread == Set(group) }
         let offline = offlineRows(database).stories
         XCTAssertEqual(TeamReadStatus.intValue(offline["74:aaa000"]?["read_status"]), 0)
+        XCTAssertEqual(TeamReadStatus.intValue(offline["74:aaa000"]?["starred"]), 1)
         XCTAssertEqual(TeamReadStatus.intValue(offline["74:ccc222"]?["read_status"]), 0)
         XCTAssertEqual(copies(offline["74:ccc222"]), ["76:ccc333": 0, "77:ccc444": 1, "78:ccc555": 0],
                        "The offline copy has the clustered copies as the list has them")
+        XCTAssertEqual(TeamReadStatus.intValue(offline["74:eee444"]?["read_status"]), 0)
+        XCTAssertEqual(TeamReadStatus.intValue(offline["74:eee444"]?["starred"]), 1)
+        XCTAssertEqual(copies(offline["74:eee444"]), ["80:eee555": 0, "82:eee777": 1],
+                       "A story off the list is put back in its offline copy as it is now, the removed copy left out")
     }
 
     /// Rule: each story's press is its own, and in a list the newest press decides each row it moved and the counts.
