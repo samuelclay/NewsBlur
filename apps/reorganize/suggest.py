@@ -332,13 +332,21 @@ def health_problem(feed):
     return None
 
 
-def find_candidates(user, folders, muted=(), folder_limit=None):
+def askable_folders(user, folders, muted=()):
+    """The keys of the folders of `folders` that find_candidates() can ask about, with `folders` and
+    `muted` as it takes them (_active_sites)."""
+    return set(_active_sites(folders, _subscriptions(user), muted))
+
+
+def find_candidates(user, folders, muted=(), folder_limit=None, asked=None):
     """The folders worth asking the model about, each with its candidates.
 
     `folders` is the list derive.final_folders() in apps/reorganize/derive.py returns, and `muted`
     the sites the proposal mutes. A folder can be asked about when at least MIN_ACTIVE_SITES of the
-    sites that will be directly in it are active: the reader follows them, and neither the reader
-    nor the proposal has muted them. Of those, up to `folder_limit` are chosen, the ones with the
+    sites that will be directly in it are active (_active_sites). With `asked`, only the folders
+    whose keys it holds can be, as a revision asks only about the folders it creates; the others
+    still count as the reader's, so no candidate is a site already in one of them, such as a site
+    suggested for it. Of those, up to `folder_limit` are chosen, the ones with the
     most active sites and the first of them on a tie, before any vector is read, so only their
     sites' vectors are. A chosen folder is asked about when at least one of its active sites has a
     stored vector, and its vector is the mean of theirs. A chosen folder with none is not asked
@@ -347,21 +355,9 @@ def find_candidates(user, folders, muted=(), folder_limit=None):
     Returns {"folders": [SuggestFolder] in the order of `folders`, holding only the folders with
     candidates, "queried": how many folders were asked about, "removed": {rule: feeds removed}}.
     """
-    subscriptions = {
-        row["feed_id"]: row
-        for row in UserSubscription.objects.filter(user=user).values("feed_id", "user_title", "active")
-    }
-    muted = set(muted)
-    active = {}
-    for folder in folders:
-        feed_ids = [
-            feed_id
-            for feed_id in folder["feed_ids"]
-            if feed_id in subscriptions and subscriptions[feed_id]["active"] and feed_id not in muted
-        ]
-        if len(feed_ids) >= MIN_ACTIVE_SITES:
-            active[folder["key"]] = feed_ids
-    chosen = list(active)
+    subscriptions = _subscriptions(user)
+    active = _active_sites(folders, subscriptions, muted)
+    chosen = [key for key in active if asked is None or key in asked]
     if folder_limit is not None and len(chosen) > folder_limit:
         chosen = sorted(chosen, key=lambda key: -len(active[key]))[:folder_limit]
 
@@ -408,6 +404,32 @@ def find_candidates(user, folders, muted=(), folder_limit=None):
             )
         )
     return {"folders": suggest_folders, "queried": len(queried), "removed": removed}
+
+
+def _subscriptions(user):
+    """{feed id: {"feed_id", "user_title", "active"}} for each of `user`'s subscriptions."""
+    return {
+        row["feed_id"]: row
+        for row in UserSubscription.objects.filter(user=user).values("feed_id", "user_title", "active")
+    }
+
+
+def _active_sites(folders, subscriptions, muted):
+    """{folder key: its active feed ids} for each folder of `folders` with at least MIN_ACTIVE_SITES
+    of them. A site is active when the reader follows it, in `subscriptions`, and neither the reader
+    nor the proposal has muted it, the proposal's mutes being `muted`. A suggested site in a folder
+    is one the reader does not follow yet, so it never counts."""
+    muted = set(muted)
+    active = {}
+    for folder in folders:
+        feed_ids = [
+            feed_id
+            for feed_id in folder["feed_ids"]
+            if feed_id in subscriptions and subscriptions[feed_id]["active"] and feed_id not in muted
+        ]
+        if len(feed_ids) >= MIN_ACTIVE_SITES:
+            active[folder["key"]] = feed_ids
+    return active
 
 
 def _feed_rows(user, feeds, newest):

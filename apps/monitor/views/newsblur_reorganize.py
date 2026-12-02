@@ -219,12 +219,13 @@ class Reorganize(View):
         run alike. Run time covers every finished run, by whether it made a proposal ("ready"), was a
         revision that changed nothing ("unchanged") or failed otherwise ("failed").
 
-        A first proposal makes many model calls, and a revision one small call that edits a proposal
+        A first proposal makes many model calls, and a revision one small call that edits a proposal,
+        with suggest calls for the folders it creates when the proposal looked for new sites
         (apps/reorganize/generate.py), so tokens, cost, sites and run time are given by kind, which
         keeps a run of revisions from pulling a proposal's per-run figures down. Only first proposals
-        search for dead and new sites or take the reader's instructions, and only they have batches,
-        so those count first proposals alone; a revision only copies the options of the proposal it
-        revises.
+        choose to search for dead and new sites or take the reader's instructions, and only they
+        have batches, so those count first proposals alone; a revision only copies the options of
+        the proposal it revises.
         """
         kinds = Counter((run.get("level"), self.kind(run)) for run in runs)
         for level in LEVELS:

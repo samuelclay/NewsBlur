@@ -31,12 +31,15 @@ from apps.reorganize.models import (
 from apps.reorganize.tasks import GenerateReorganizeProposal
 from apps.reorganize.test_derive import assign, homes, moves_of, target
 from apps.reorganize.test_generate import (
+    COOKING,
+    LETTERS,
     TECH,
     DiscoverIndexMixin,
     FakeModel,
     answer,
     declined,
     design_in,
+    folders_in,
     sites_in,
 )
 from apps.rss_feeds.models import Feed, MStory
@@ -560,8 +563,9 @@ class Test_SuggestedSites(DiscoverIndexMixin, ViewsTestCase):
         self.index_feed(self.suggested, "Ars Technica", self.topic(TECH), "https://www.arstechnica.com/", 40)
         self.refresh()
 
-    def add_suggestable(self, title, domain):
-        """A site near Tech's subject that the reader does not follow, which a proposal can suggest."""
+    def add_suggestable(self, title, domain, dimension=TECH):
+        """A site near `dimension`, Tech's subject unless another is given, that the reader does not
+        follow, which a proposal can suggest."""
         feed_id = self.next_feed_id
         self.next_feed_id += 1
         Feed.objects.create(
@@ -575,8 +579,60 @@ class Test_SuggestedSites(DiscoverIndexMixin, ViewsTestCase):
             stories_last_month=90,
             average_stories_per_month=90,
         )
-        self.index_feed(feed_id, title, self.topic(TECH), "https://www.%s/" % domain, 40)
+        self.index_feed(feed_id, title, self.topic(dimension), "https://www.%s/" % domain, 40)
         return feed_id
+
+    def add_indexed_site(self, title, dimension):
+        """A site the reader follows, with a vector near `dimension`."""
+        feed_id = self.add_site(title)
+        self.index_feed(feed_id, title, self.topic(dimension))
+        return feed_id
+
+    def adds_of(self, summary):
+        return [(entry["feed_id"], entry["to"], entry["rank"]) for entry in summary["proposal"]["adds"]]
+
+    def revise_reporting(self, proposal_id, request):
+        """revise_ready(), checking that the revision's progress only rises and ends at the total its
+        first report gave, so the dialog's bar fills once whether or not it looks for sites."""
+        reports = []
+        save_progress = tasks._Run.progress
+
+        def record_progress(run, step, done, total):
+            reports.append((step, done, total))
+            save_progress(run, step, done, total)
+
+        with patch.object(tasks._Run, "progress", record_progress):
+            revision = self.revise_ready(proposal_id, request)
+        dones = [done for _, done, _ in reports]
+        self.assertEqual(dones, sorted(dones))
+        self.assertEqual({total for _, _, total in reports}, {dones[-1]})
+        self.assertEqual(reports[-1][0], generate.PROPOSAL_STEP)
+        return revision
+
+    def propose_then_split_tech(self):
+        """A ready proposal for a Tech of six sites with eight candidates, which suggests five of them
+        for Tech, and a revise answer that moves three of Tech's sites into a new Gadgets folder.
+        Returns (the proposal's summary, the ids of the three candidates it left)."""
+        extra = [self.add_indexed_site("Tech Site %d" % index, TECH) for index in range(3)]
+        self.set_tree([{"Tech": [self.gadgets, self.phones, self.laptops] + extra}, {"Sorted": [self.notes]}])
+        candidates = {self.suggested} | {
+            self.add_suggestable("Tech Candidate %d" % index, "tech-candidate-%d.example.com" % index)
+            for index in range(7)
+        }
+        self.refresh()
+        self.post("propose", level="reorganize", find_sites="true")
+        self.run_queued()
+        original = self.status()["proposal"]
+        self.assertEqual(
+            [(to, rank) for _, to, rank in self.adds_of(original)], [("e0", n) for n in range(1, 6)]
+        )
+        self.model.revise = lambda content: answer(
+            {
+                "targets": design_in(content) + [target("t4", "Gadgets")],
+                "assignments": [assign(feed_id, "t4") for feed_id in extra],
+            }
+        )
+        return original, candidates - {feed_id for feed_id, _, _ in self.adds_of(original)}
 
     def propose_with_candidates(self, site_amount):
         """A ready proposal asked at `site_amount` for Tech, which has six candidates, Ars Technica
@@ -644,6 +700,7 @@ class Test_SuggestedSites(DiscoverIndexMixin, ViewsTestCase):
 
     def test_a_revision_keeps_the_level_and_the_ranks(self):
         proposal = self.propose_with_candidates("few")
+        calls_before = len(self.model.calls)
         self.revision_moves = [assign(self.notes, "t1")]
         started = self.post("revise", proposal_id=proposal["id"], request="Put the field notes in Tech.")
         self.assertEqual(started["code"], 1, started)
@@ -657,6 +714,8 @@ class Test_SuggestedSites(DiscoverIndexMixin, ViewsTestCase):
         self.assertEqual(revision["site_amount"], "many")
         ranks = [(entry["feed_id"], entry["rank"]) for entry in revision["proposal"]["adds"]]
         self.assertEqual(ranks, [(entry["feed_id"], entry["rank"]) for entry in proposal["proposal"]["adds"]])
+        # The revision creates no folder, so it asks for no sites, though Tech has a candidate left.
+        self.assertEqual([call["revises"] for call in self.model.calls[calls_before:]], [True])
 
     def test_a_revision_takes_a_level_and_decision_saved_the_moment_before_it_replaces_the_proposal(self):
         proposal = self.propose_with_candidates("few")
@@ -750,6 +809,11 @@ class Test_SuggestedSites(DiscoverIndexMixin, ViewsTestCase):
         Feed.objects.filter(pk=self.notes).update(
             creation=datetime.date(2020, 1, 1), last_story_date=datetime.datetime.utcnow()
         )
+        # A fourth Tech site keeps Tech at three active sites once the laptop blog leaves it.
+        tablets = self.add_site("Tablet Times")
+        self.set_tree(
+            [{"Tech": [self.gadgets, self.phones, self.laptops, tablets]}, {"Sorted": [self.notes]}]
+        )
         self.post("propose", level="reorganize", find_dead="true", find_sites="true")
         self.run_queued()
         original = self.status()["proposal"]
@@ -781,6 +845,108 @@ class Test_SuggestedSites(DiscoverIndexMixin, ViewsTestCase):
         self.assertEqual(merged["proposal"]["adds"], [])
         self.assertEqual(merged["proposal"]["dead"], original["proposal"]["dead"])
         self.assertIn((self.laptops, "e0", "n0"), moves_of(merged["proposal"]))
+
+    def test_a_folder_a_revision_leaves_with_too_few_active_sites_loses_its_suggestions(self):
+        cooking = [self.add_indexed_site("Kitchen %d" % index, COOKING) for index in range(3)]
+        self.set_tree(
+            [
+                {"Tech": [self.gadgets, self.phones, self.laptops]},
+                {"Sorted": [self.notes]},
+                {"Cooking": cooking},
+            ]
+        )
+        self.targets.append(target("t4", "Cooking", continues=["e2"]))
+        recipes = self.add_suggestable("Serious Eats", "seriouseats.example.com", COOKING)
+        self.refresh()
+        self.post("propose", level="reorganize", find_sites="true")
+        self.run_queued()
+        original = self.status()["proposal"]
+        self.assertEqual(self.adds_of(original), [(self.suggested, "e0", 1), (recipes, "e2", 1)])
+        self.revision_moves = [assign(self.laptops, "t2")]
+
+        revision = self.revise_reporting(original["id"], "Put the laptop blog in Sorted.")
+
+        # Tech is down to two sites, too few to be asked about, so Ars Technica goes. Cooking still has
+        # its three and keeps its suggestion.
+        self.assertEqual(self.adds_of(revision), [(recipes, "e2", 1)])
+
+    def test_a_revision_suggests_sites_for_a_folder_it_creates_and_none_suggested_already(self):
+        original, left = self.propose_then_split_tech()
+        calls_before = len(self.model.calls)
+
+        revision = self.revise_reporting(original["id"], "Put three of the Tech sites in a Gadgets folder.")
+
+        gadgets = next(
+            key for key, entry in revision["proposal"]["folders"].items() if entry.get("name") == "Gadgets"
+        )
+        # Tech keeps its three sites and its five suggestions, and Gadgets is offered only the three
+        # candidates no folder has, best first.
+        tech_adds = [entry for entry in self.adds_of(revision) if entry[1] == "e0"]
+        self.assertEqual(tech_adds, [entry for entry in self.adds_of(original) if entry[1] == "e0"])
+        gadget_adds = [(feed_id, rank) for feed_id, to, rank in self.adds_of(revision) if to == gadgets]
+        self.assertEqual(sorted(feed_id for feed_id, _ in gadget_adds), sorted(left))
+        self.assertEqual([rank for _, rank in gadget_adds], [1, 2, 3])
+        [suggest_call] = [call for call in self.model.calls[calls_before:] if call["suggests"]]
+        shown = {
+            folder["header"]["id"]: sorted(candidate["id"] for candidate in folder["candidates"])
+            for folder in folders_in(suggest_call["content"])
+        }
+        self.assertEqual(shown, {gadgets: sorted(left)})
+        stats = self.stored(revision).stats
+        self.assertEqual(
+            (stats["suggest_folders"], stats["suggest_batches"], stats["suggest_skipped_batches"]), (1, 1, 0)
+        )
+        self.assertEqual(stats["input_tokens"], 100 * len(self.model.calls[calls_before:]))
+
+    def test_a_failed_suggest_call_leaves_the_revision_ready_with_the_suggestions_it_carries(self):
+        original, _ = self.propose_then_split_tech()
+        self.model.suggest = lambda folders: declined()
+
+        revision = self.revise_ready(original["id"], "Put three of the Tech sites in a Gadgets folder.")
+
+        self.assertEqual(self.adds_of(revision), self.adds_of(original))
+        stats = self.stored(revision).stats
+        self.assertEqual((stats["suggest_batches"], stats["suggest_skipped_batches"]), (1, 1))
+
+    def test_a_folder_a_revision_creates_inside_newsletters_gets_no_suggestions(self):
+        letters = [self.add_indexed_site("Letter %d" % index, LETTERS) for index in range(3)]
+        self.set_tree(
+            [
+                {"Tech": [self.gadgets, self.phones, self.laptops]},
+                {"Sorted": [self.notes]},
+                {"Newsletters": letters},
+            ]
+        )
+        self.post("propose", level="reorganize", find_sites="true")
+        self.run_queued()
+        original = self.status()["proposal"]
+        # A site near the newsletters' subject appears only now, so the proposal could not have
+        # suggested it for Tech, and it would be Weekly's candidate if Weekly were asked about.
+        self.add_suggestable("Morning Digest", "morningdigest.example.com", LETTERS)
+        self.refresh()
+        calls_before = len(self.model.calls)
+
+        def weekly_inside_newsletters(content):
+            design = design_in(content)
+            newsletters = next(entry["id"] for entry in design if entry["name"] == "Newsletters")
+            return answer(
+                {
+                    "targets": design + [target("t5", "Weekly", parent=newsletters)],
+                    "assignments": [assign(feed_id, "t5") for feed_id in letters],
+                }
+            )
+
+        self.model.revise = weekly_inside_newsletters
+
+        revision = self.revise_ready(
+            original["id"], "Put the newsletters in a Weekly folder inside Newsletters."
+        )
+
+        weekly = next(
+            key for key, entry in revision["proposal"]["folders"].items() if entry.get("name") == "Weekly"
+        )
+        self.assertNotIn(weekly, {to for _, to, _ in self.adds_of(revision)})
+        self.assertEqual([call["revises"] for call in self.model.calls[calls_before:]], [True])
 
     def test_a_suggestion_for_a_new_folder_follows_it_when_a_revision_renames_it(self):
         # Every Tech site moves to the new Handsets folder, so the suggestion is for that folder.

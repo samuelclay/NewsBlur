@@ -14,15 +14,16 @@ revise_proposal() makes the one change a reader asks for to a ready proposal, wi
 The model sees the proposal's design and where the proposal puts every site, and answers with the
 design after the change and only the sites the change moves. Everything else carries over from the
 earlier proposal: its other assignments, the sites the reader keeps at the top level, its dead sites
-that still look dead, and its suggested sites for every folder that is still there. A revision that
-changes nothing the proposal does fails as UNCHANGED, and the earlier proposal stays current. A whole
-new proposal is always a fresh generate_proposal() run.
+that still look dead, and its suggested sites for every folder that is still there with enough
+active sites to be asked about. A revision that changes nothing the proposal does fails as
+UNCHANGED, and the earlier proposal stays current. A whole new proposal is always a fresh
+generate_proposal() run.
 
 When the reader asks for new sites, apps/reorganize/suggest.py then finds candidates for the folders
-the proposal leaves them, and suggest calls, SUGGEST_CALLS at most and through the same run, have
-the model pick from them. What it picks goes into the proposal's "adds". Those calls can only ever
-cost suggestions: one that fails, is declined or runs out of time loses its folders' suggestions,
-and the proposal is ready all the same.
+the proposal leaves them, a revision's only for the folders it creates, and suggest calls,
+SUGGEST_CALLS at most and through the same run, have the model pick from them. What it picks goes
+into the proposal's "adds". Those calls can only ever cost suggestions: one that fails, is declined
+or runs out of time loses its folders' suggestions, and the proposal is ready all the same.
 
 Every outcome is a return value: {"code": READY, ...} or {"code": one of the failure codes below}.
 """
@@ -106,7 +107,8 @@ FOLDERS_PER_SUGGEST_CALL = 12
 # The progress steps generate_proposal() reports, in order. Each report says one more piece of
 # work is done: "sites" once, "design" once unless the level is "tidy", "assign" once per batch of
 # sites, and when the reader asks for new sites, "find_sites" once and "suggest" SUGGEST_CALLS
-# times, then "proposal" once. revise_proposal() reports "sites", "revise" and "proposal", once each.
+# times, then "proposal" once. revise_proposal() reports "sites" and "revise", then "find_sites"
+# and "suggest" as generate_proposal() does when the reader asked for new sites, and "proposal".
 SITES_STEP = "sites"
 DESIGN_STEP = "design"
 ASSIGN_STEP = "assign"
@@ -307,6 +309,7 @@ def revise_proposal(
     model_call=None,
     deadline=None,
     clock=time.monotonic,
+    find_sites=False,
 ):
     """Make the change the reader's `request` asks for to a ready proposal and return the revision.
 
@@ -326,14 +329,25 @@ def revise_proposal(
     The earlier proposal's dead sites carry over while the rule in apps/reorganize/sites.py still
     finds them dead, as it finds them now (_still_dead), and so do its suggested sites for every
     folder still there (_carried_adds), every one of them at every rank, so the reader's level
-    `site_amount` can still change. What the call is shown and whether the revision changed anything
-    count only the suggested sites that level offers (adds_in_play() in apps/reorganize/models.py).
-    The answer returned holds every assignment and every site kept at the top level, so a revision
-    of the revision starts from all of it. Progress reports REVISE_STEPS, one each.
+    `site_amount` can still change, except for a folder the revision leaves with too few active
+    sites to be asked about, whose suggestions go (_without_unaskable_suggestions). What the call is
+    shown and whether the revision changed anything count only the suggested sites that level offers
+    (adds_in_play() in apps/reorganize/models.py). The answer returned holds every assignment and
+    every site kept at the top level, so a revision of the revision starts from all of it.
+
+    With `find_sites`, which a revision takes from the proposal it revises, each folder the revision
+    creates that the earlier proposal did not (_created_folders) is asked about as a proposal's
+    folders are (_suggest_sites), once the revision is known to change something, so one that changes
+    nothing or creates no folder makes no suggest call. A folder the earlier proposal already made is
+    not asked about again. Those calls are bound by `deadline` too, and can only cost the new
+    folders' suggestions. Progress reports REVISE_STEPS, one each, with "find_sites" once and
+    "suggest" SUGGEST_CALLS times before the last when `find_sites` is set, all of them counted
+    whether or not a folder is created, so the total is known from the first report.
 
     Returns as generate_proposal() does, or {"code": UNCHANGED, "stats"} when the revision would
     leave the reader with the same folders holding the same sites as the earlier proposal at that
-    level (_does_the_same), with the same stats a revision that changed something has.
+    level (_does_the_same), with the same stats a revision that changed something has but those of
+    the suggestions it never looked for.
     """
     if not AnthropicProvider().is_configured():
         return {"code": NO_API_KEY}
@@ -348,7 +362,12 @@ def revise_proposal(
     if not sites:
         return {"code": NOTHING_TO_ORGANIZE}
     run = _Run(
-        user, model_call or call_model, progress, total=len(REVISE_STEPS), deadline=deadline, clock=clock
+        user,
+        model_call or call_model,
+        progress,
+        total=len(REVISE_STEPS) + (1 + SUGGEST_CALLS if find_sites else 0),
+        deadline=deadline,
+        clock=clock,
     )
     run.report(SITES_STEP)
 
@@ -430,13 +449,27 @@ def revise_proposal(
         allow_folder_changes=not tidy,
         kept_at_top_level=kept,
     )
-    proposal = _carried_adds(earlier_proposal, proposal, folders, locks, earlier_targets, targets)
-    run.report(PROPOSAL_STEP)
+    # Suggested sites come only with the reader's new site search, and the folders matched across the
+    # two proposals are worked out only when there are some or there could be.
+    folder_now = None
+    if find_sites or earlier_proposal.get("adds"):
+        folder_now = _folders_now(earlier_proposal, proposal, folders, locks, earlier_targets, targets)
+        proposal = _carried_adds(earlier_proposal, proposal, folders, locks, folder_now)
+        proposal = _without_unaskable_suggestions(user, folders, locks, proposal)
     if _does_the_same(
         folders, locks, adds_in_play(earlier_proposal, site_amount), adds_in_play(proposal, site_amount)
     ):
-        # The call was made all the same, so what it cost is kept with the run.
+        # The call was made all the same, so what it cost is kept with the run. No site is looked for,
+        # and the reports that would have said so are made with the last one.
+        run.report(PROPOSAL_STEP, run.total - run.done)
         return {"code": UNCHANGED, "stats": {"sites": len(sites), **run.spent()}}
+    suggested = {}
+    if find_sites:
+        created = _created_folders(earlier_proposal, proposal, folders, locks, folder_now)
+        proposal, suggested = _suggest_sites(
+            run, user, folders, locks, proposal, instructions, language, asked=created
+        )
+    run.report(PROPOSAL_STEP)
     return {
         "code": READY,
         "proposal": proposal,
@@ -446,7 +479,7 @@ def revise_proposal(
             "kept_at_top_level": kept,
             "folders": {folder["key"]: folder["path"] for folder in view["folders"]},
         },
-        "stats": {"sites": len(sites), **run.spent()},
+        "stats": {"sites": len(sites), **suggested, **run.spent()},
     }
 
 
@@ -582,28 +615,80 @@ def _earlier_assignments(answer, view, tidy):
     return earlier
 
 
-def _carried_adds(earlier_proposal, proposal, folders, locks, earlier_targets, targets):
+def _carried_adds(earlier_proposal, proposal, folders, locks, folder_now):
     """`proposal` with each of the earlier proposal's suggested sites, for the same folder while the
-    proposal still leaves the reader that folder.
+    proposal still leaves the reader that folder, as `folder_now` (_folders_now) finds it. One whose
+    folder is removed or merged away is dropped, and with_adds() in apps/reorganize/derive.py then
+    drops any the proposal cannot make."""
+    earlier_adds = [entry for entry in earlier_proposal.get("adds") or [] if isinstance(entry, dict)]
+    if not earlier_adds:
+        return proposal
+    picks = []
+    for entry in earlier_adds:
+        key = folder_now(entry.get("to"))
+        if key is not None:
+            picks.append({"feed_id": entry.get("feed_id"), "to": key, "reason": entry.get("reason")})
+    return with_adds(proposal, folders, locks, picks)
+
+
+def _without_unaskable_suggestions(user, folders, locks, proposal):
+    """`proposal` without the suggested sites for each folder it leaves with too few active sites to
+    be asked about (suggest.askable_folders(), the rule find_candidates() asks by), since a proposal
+    never suggests sites for such a folder, so one a revision empties loses the suggestions it
+    carried. A read of the reader's subscriptions that fails leaves the suggestions as they are, so
+    counting never fails a revision."""
+    if not proposal.get("adds"):
+        return proposal
+    after = final_folders(folders, proposal, locks)
+    # The run is outside any transaction (apps/reorganize/tasks.py), so a failed Postgres read leaves
+    # the queries after it working.
+    try:
+        askable = suggest.askable_folders(user, after["folders"], after["muted"])
+    except DatabaseError as error:
+        logging.error(
+            " ---> ~FRReorganize could not count a revision's active sites: %s" % type(error).__name__
+        )
+        return proposal
+    kept = [entry for entry in proposal["adds"] if entry["to"] in askable]
+    if len(kept) == len(proposal["adds"]):
+        return proposal
+    return with_adds(proposal, folders, locks, kept)
+
+
+def _created_folders(earlier_proposal, proposal, folders, locks, folder_now):
+    """The keys of the new folders among `proposal`'s final folders (derive.final_folders()) that no
+    final folder of the earlier proposal is now, as `folder_now` (_folders_now) matches them. A new
+    folder the earlier proposal made is matched by the target that makes it or by its identity, so
+    one the revision renames or moves is not created by it, whether or not it has suggestions."""
+    paths = FolderTree.from_list(folders).folder_keys()
+    earlier = {
+        folder_now(folder["key"]) for folder in final_folders(folders, earlier_proposal, locks)["folders"]
+    }
+    return {
+        folder["key"]
+        for folder in final_folders(folders, proposal, locks)["folders"]
+        if folder["key"] not in paths and folder["key"] not in earlier
+    }
+
+
+def _folders_now(earlier_proposal, proposal, folders, locks, earlier_targets, targets):
+    """A function from a folder key of `earlier_proposal` to the key the same folder has among
+    `proposal`'s final folders (derive.final_folders()), or None when `proposal` leaves the reader
+    no such folder.
 
     A new folder the earlier proposal creates is the target in `earlier_targets` that creates it, so
-    while `targets`, the proposal's, keep that target id, the suggestion follows it whatever it is
-    now called. Every other folder is matched by the identity folder_identities() in
-    apps/reorganize/decisions.py gives it, so a suggestion follows its folder through a rename or a
-    move. One whose folder is removed or merged away is dropped, and with_adds() in
-    apps/reorganize/derive.py then drops any the proposal cannot make.
+    while `targets`, the proposal's, keep that target id, it is the folder that target makes, whatever
+    it is now called. Every other folder is matched by the identity folder_identities() in
+    apps/reorganize/decisions.py gives it, so a folder is found through a rename or a move.
 
     The earlier proposal numbered its new folders ("n0", "n1", ...) against the tree as it was then,
     and derive.target_folders() numbers them against the tree as it is now, so a folder the reader
     has made or deleted since can shift that numbering. A new folder is therefore found by its
     identity, its name and parent: the earlier target whose new folder now has the identity the
-    earlier proposal gives the suggestion's folder is the one that made it, wherever the numbering
-    puts it. Two earlier new folders with the same identity can't be told apart, so neither is tied
-    to a target, and their suggestions are matched by identity like the rest.
+    earlier proposal gives the folder is the one that made it, wherever the numbering puts it. Two
+    earlier new folders with the same identity can't be told apart, so neither is tied to a target,
+    and they are matched by identity like the rest.
     """
-    earlier_adds = [entry for entry in earlier_proposal.get("adds") or [] if isinstance(entry, dict)]
-    if not earlier_adds:
-        return proposal
     earlier_identity = folder_identities(earlier_proposal)
     # A folder the proposal has no entry for (a locked one, or every folder when the answer gave
     # nothing usable) is known by its path now.
@@ -627,14 +712,13 @@ def _carried_adds(earlier_proposal, proposal, folders, locks, earlier_targets, t
     created_by = {made: target_ids[0] for made, target_ids in made_by.items() if len(target_ids) == 1}
     keys_by_target, _ = target_folders(folders, locks, targets)
 
-    picks = []
-    for entry in earlier_adds:
-        key = keys_by_target.get(created_by.get(earlier_identity(entry.get("to"))))
+    def folder_now(earlier_key):
+        key = keys_by_target.get(created_by.get(earlier_identity(earlier_key)))
         if key not in final_keys:
-            key = keys.get(earlier_identity(entry.get("to")))
-        if key is not None:
-            picks.append({"feed_id": entry.get("feed_id"), "to": key, "reason": entry.get("reason")})
-    return with_adds(proposal, folders, locks, picks)
+            key = keys.get(earlier_identity(earlier_key))
+        return key
+
+    return folder_now
 
 
 def pin_newsletters(targets, view):
@@ -680,30 +764,38 @@ def pin_newsletters(targets, view):
     return entries
 
 
-def _suggest_sites(run, user, folders, locks, proposal, instructions, language):
+def _suggest_sites(run, user, folders, locks, proposal, instructions, language, asked=None):
     """`proposal` with the new sites the model picked for its folders, up to SITES_FETCHED_PER_FOLDER
-    each and best first, and what to add to the stats.
+    each and best first, after the suggested sites it holds already, and what to add to the stats.
 
     The folders are the open ones the proposal leaves the reader with every item approved, so a
-    folder it creates can get sites and one it removes or merges away gets none. The Newsletters
-    folder and every folder inside it hold what arrives by email, so they get none either. Reading
-    the candidates or asking
+    folder it creates can get sites and one it removes or merges away gets none, and with `asked`,
+    only those whose keys it holds, as a revision asks only about the folders it creates. The
+    Newsletters folder and every folder inside it hold what arrives by email, so they get none
+    either. No site is suggested twice or is one already in a folder, a suggested one included
+    (suggest.find_candidates()). Reading the candidates or asking
     the model can only cost suggestions: a store that cannot be read, Postgres included, means none,
     and a suggest call that fails, is declined or runs out of time costs its folders theirs.
 
-    With too little time left to send a suggest call, the candidates are not looked for at all,
-    since the reads of Elasticsearch, Redis and MongoDB that find them are not bound by the run's
-    deadline. Every step is still reported, so progress reaches its total.
+    With too little time left to send a suggest call, or with no folder in `asked`, the candidates
+    are not looked for at all, since the reads of Elasticsearch, Redis and MongoDB that find them are
+    not bound by the run's deadline. Every step is still reported, so progress reaches its total.
+    "suggestions" in the stats counts every suggested site the proposal holds, carried ones too.
     """
     count = SITES_FETCHED_PER_FOLDER
-    out_of_time = run.limits() is None
+    looks = asked is None or bool(asked)
+    out_of_time = looks and run.limits() is None
     found = {"folders": [], "queried": 0, "removed": {}}
-    if not out_of_time:
+    if looks and not out_of_time:
         after = final_folders(folders, proposal, locks)
         open_folders = [folder for folder in after["folders"] if folder["path"][:1] != [NEWSLETTERS_FOLDER]]
         try:
             found = suggest.find_candidates(
-                user, open_folders, after["muted"], folder_limit=SUGGEST_CALLS * FOLDERS_PER_SUGGEST_CALL
+                user,
+                open_folders,
+                after["muted"],
+                folder_limit=SUGGEST_CALLS * FOLDERS_PER_SUGGEST_CALL,
+                asked=asked,
             )
         # The run is outside any transaction (apps/reorganize/tasks.py), so a failed Postgres read
         # leaves the queries after it working.
@@ -735,7 +827,9 @@ def _suggest_sites(run, user, folders, locks, proposal, instructions, language):
             continue
         picks += _picked_sites(entries, batch, count, picked_ids)
 
-    proposal = with_adds(proposal, folders, locks, picks)
+    if picks:
+        # The suggested sites the proposal holds come first, so with_adds() keeps them and their ranks.
+        proposal = with_adds(proposal, folders, locks, (proposal.get("adds") or []) + picks)
     return proposal, {
         "suggest_folders": found["queried"],
         "suggest_candidates": sum(len(folder.candidates) for folder in candidate_folders),

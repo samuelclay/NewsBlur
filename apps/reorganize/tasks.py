@@ -6,7 +6,8 @@ generate_proposal() from apps/reorganize/generate.py with those saved locks and 
 on the proposal.
 
 start_revision() queues the same task to make the one change the user asks for to a ready proposal,
-which revise_proposal() in apps/reorganize/generate.py does with a single model call. Once the
+which revise_proposal() in apps/reorganize/generate.py does with a single model call, and suggest
+calls for the folders it creates when the proposal looked for new sites. Once the
 revision is ready it holds the decisions apps/reorganize/decisions.py carries over, and the proposal
 it revises is replaced. A revision that fails leaves that proposal as it was.
 
@@ -249,6 +250,8 @@ def GenerateReorganizeProposal(proposal_id):
                 site_amount=revised.site_amount or DEFAULT_SITE_AMOUNT,
                 progress=run.progress,
                 deadline=deadline,
+                # start_revision() copied it from the proposal revised, as the dialog reads it.
+                find_sites=bool(proposal_doc.find_sites),
             )
         else:
             outcome = generate_proposal(
