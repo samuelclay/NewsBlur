@@ -1,6 +1,6 @@
 NEWSBLUR.ReaderOrganizer = function (options) {
     var defaults = {
-        width: 800,
+        width: 870,
         // The tab the dialog opens on: "ai" (Reorganize with AI) or "hand" (Manually Organize).
         tab: 'ai',
         sorting: 'alphabetical',
