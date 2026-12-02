@@ -1907,6 +1907,8 @@ class Test_DroppedFolderCopies(ViewsTestCase):
 
         self.assertNotIn(self.simon, [move[0] for move in moves_of(original["proposal"])])
         self.assertNotIn(("remove", "e0"), [(op["type"], op["folder"]) for op in original["proposal"]["ops"]])
+        self.assertEqual(self.post("apply", proposal_id=original["id"])["code"], 1)
+        self.assertEqual(homes(self.tree(), self.simon), [["Tech"], ["Blogs", "People"]])
 
     def test_a_site_in_two_folders_the_design_keeps_stays_in_both(self):
         self.targets.append(target("t4", "Tech", continues=["e0"]))
