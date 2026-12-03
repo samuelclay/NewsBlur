@@ -314,6 +314,62 @@ class Test_TeamClientBilling(RateChangeMixin, TestCase):
             cursor.execute("ANALYZE team_teamcharge")
             cursor.execute("ANALYZE profile_paymenthistory")
 
-        plan = subscription_charges(Team.objects.get(pk=team.pk).billing_reference)[:1].explain()
+        lookup, params = subscription_charges(Team.objects.get(pk=team.pk).billing_reference)[
+            :1
+        ].query.sql_with_params()
+        with connection.cursor() as cursor:
+            cursor.execute("EXPLAIN (FORMAT JSON) " + lookup, params)
+            [plan] = cursor.fetchone()
 
-        self.assertIn("Index Scan using team_charge_subscription", plan)
+        # Whichever way PostgreSQL scans an index, an index scan or a bitmap index scan, its node names the index.
+        def index_names(node):
+            names = [node["Index Name"]] if "Index Name" in node else []
+            return names + [name for child in node.get("Plans", []) for name in index_names(child)]
+
+        self.assertIn("team_charge_subscription", index_names(plan[0]["Plan"]))
+
+    def test_the_largest_maximum_team_size_clients_are_told_is_the_largest_the_server_takes(self):
+        self.pin_clock(self.at(10, 20, 12))
+        buyer = self.reader("buyer")
+        self.stripe.known_customer(buyer)
+        largest = Profile.objects.get(user=buyer).canonical()["team_rates"]["max_seat_limit"]
+
+        # The start step: the largest size goes to Stripe, and one more is refused before it does.
+        self.assertEqual(self.refusal(self.team_checkout(buyer, seat_limit=str(largest + 1))), "choose_size")
+        location = self.team_checkout(buyer, seat_limit=str(largest))
+        self.assertTrue(location.startswith("https://checkout.stripe.com/"), location)
+        # The size control of the team staff comped (TeamProMixin): the same bound, and the refusal keeps its sentence.
+        self.assertEqual(self.get(self.owner, "")["team"]["max_seat_limit"], largest)
+        too_large = self.post(self.owner, "seat_limit", team_id=self.team.pk, seat_limit=str(largest + 1))
+        self.assertEqual(too_large["reason"], "invalid_seat_limit")
+        self.assertTrue(too_large["message"])
+        changed = self.post(self.owner, "seat_limit", team_id=self.team.pk, seat_limit=str(largest))
+        self.assertEqual(changed["team"]["seat_limit"], largest)
+
+    def test_a_switch_between_the_team_plans_is_charged_at_the_rates_the_billing_tab_gives_for_this_month(
+        self,
+    ):
+        owner, subscription, team = self.bought("deskowner", self.at(5, 20, 12))
+        fay = self.joins("fay", team, self.at(5, 21))
+        self.month(subscription, self.at(6, 1))
+        # Newer rates are sold from June 2, and the owner is told they reach the team on August 1.
+        self.offer_new_rates(self.at(6, 2, 9))
+        self.hourly(self.at(6, 2, 10))
+        billing = self.billing(owner, self.at(6, 10))
+        enterprise = billing["rates"][Team.PLAN_TEAM_ENTERPRISE]
+        self.assertNotEqual(
+            enterprise["base_cents"], billing["offered_rates"][Team.PLAN_TEAM_ENTERPRISE]["base_cents"]
+        )
+        self.assertEqual(billing["next_rates"]["from_month"], self.at(8, 1))
+
+        self.profile_post(owner, "switch_stripe_subscription", plan=Team.PLAN_TEAM_ENTERPRISE)
+        self.reads(fay, self.at(6, 11))
+        july = self.renews(subscription, self.at(7, 1))
+        self.run_bills(self.at(7, 1, 0, 5))
+
+        # Stripe now bills the Enterprise base the Billing tab gave for June, and June's teammate at its teammate rate.
+        self.assertEqual(
+            self.stripe.price_amount(subscription["items"].data[0].price.id), enterprise["base_cents"]
+        )
+        [item] = self.stripe.items_on(july)
+        self.assertEqual(item.amount, enterprise["teammate_cents"])

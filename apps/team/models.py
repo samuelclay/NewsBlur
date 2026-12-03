@@ -53,7 +53,8 @@ class Team(models.Model):
     # models.py: the maximum team size of a team staff start, until staff or its owner change it (set_seat_limit). A
     # bought team's comes from the size its owner chose before paying (apps/team/billing.py record_team_payment).
     DEFAULT_SEAT_LIMIT = 10
-    # models.py: the largest number the seat_limit column holds. The maximum team size has no ceiling of its own.
+    # models.py: the largest number the seat_limit column holds. The maximum team size has no ceiling of its own, so this
+    # is the largest one the server takes (chosen_seat_limit), which clients are told as max_seat_limit.
     SEAT_LIMIT_COLUMN_MAX = 2147483647
     NAME_MAX_LENGTH = 100
     # models.py: counts invite_sent activity, so re-sending a live invite counts against it too.
@@ -670,8 +671,10 @@ class Team(models.Model):
             "plan": self.plan,
             "status": self.status,
             # models.py: the team's maximum size, owner included, how many hold a seat now, and whether this viewer
-            # may change the maximum, as only the owner may (set_seat_limit).
+            # may change the maximum, as only the owner may (set_seat_limit), up to the largest it takes
+            # (chosen_seat_limit).
             "seat_limit": self.seat_limit,
+            "max_seat_limit": self.SEAT_LIMIT_COLUMN_MAX,
             "seats_used": len(members),
             "can_change_seat_limit": membership.role == TeamMember.ROLE_OWNER,
             "role": membership.role,

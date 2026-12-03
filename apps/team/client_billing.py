@@ -119,8 +119,12 @@ def rates_canonical(rate_version):
 
 def offered_rates_canonical():
     """The rates a team is sold at now (apps/team/rates.py offered_rates), for every account: the upgrade dialog's team
-    cards, the apps' line that team plans are bought on the web, and the version a checkout posts."""
-    return rates_canonical(rates.offered_rates())
+    cards, the apps' line that team plans are bought on the web, and the version a checkout posts. With them, the largest
+    maximum team size a checkout takes (max_seat_limit, Team.chosen_seat_limit), so the start step refuses a larger one
+    before it asks Stripe."""
+    data = rates_canonical(rates.offered_rates())
+    data["max_seat_limit"] = Team.SEAT_LIMIT_COLUMN_MAX
+    return data
 
 
 def team_plans_url(owns_active_team):
