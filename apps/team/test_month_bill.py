@@ -8,12 +8,16 @@ events and whichever of the task and the backstop runs."""
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
-from django.db import DatabaseError
+from django.db import DatabaseError, connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 
+from apps.profile.models import Profile
+from apps.profile.tasks import EmailStaffNotification
 from apps.team import months
 from apps.team.billing import end_comp
-from apps.team.models import Team, TeamBillingMonth
+from apps.team.models import Team, TeamBillingMonth, TeamMonthlyReader
+from apps.team.tasks import TeamProGrants
 from apps.team.tests import TeamStripeMixin, utc_time
 
 
@@ -244,8 +248,13 @@ class Test_TeamMonthBill(MonthBillMixin, TestCase):
         self.assertEqual(self.stripe.items, [])
         self.assertEqual(self.span(team, self.at(9, 10)).status, TeamBillingMonth.STATUS_OPEN)
 
-    def test_a_declined_card_on_a_switch_between_the_team_plans_keeps_the_team_on_its_plan(self):
+    def test_a_declined_card_on_a_switch_between_the_team_plans_keeps_the_teams_plan_and_its_waiting_switch(
+        self,
+    ):
         owner, subscription, team = self.bought("deskowner", self.at(5, 10))
+        # The owner has asked to move to Pro of their own once the month paid for ends.
+        self.pin_clock(self.at(5, 11))
+        self.profile_post(owner, "switch_stripe_subscription", plan="pro")
         self.stripe.declines.add(subscription.customer)
         self.pin_clock(self.at(5, 12))
 
@@ -254,8 +263,76 @@ class Test_TeamMonthBill(MonthBillMixin, TestCase):
         query = parse_qs(urlparse(response["Location"]).query)
         self.assertEqual((query["next"], query["team_purchase"]), (["team"], ["card_declined"]))
         self.assertEqual(self.stripe.plan_of(subscription.plan.id), Team.PLAN_TEAM)
-        self.assertEqual(self.owned_team(owner).plan, Team.PLAN_TEAM)
         self.assertEqual(subscription.status, "active")
+        # Pro still waits for June 1 in Stripe, and Stripe's next notice leaves the team as it was.
+        phases = self.stripe.schedules[subscription.schedule]["phases"]
+        self.assertEqual(
+            (phases[0]["end_date"], phases[1]["items"][0]["price"]),
+            (self.at(6, 1), Profile.plan_to_stripe_price("pro")),
+        )
+        self.stripe_event("customer.subscription.updated", self.stripe.subscription_event(subscription))
+        team = self.owned_team(owner)
+        self.assertEqual((team.plan, team.pending_plan), (Team.PLAN_TEAM, "pro"))
+
+    def test_an_individual_subscribers_renewal_draft_costs_the_webhook_one_lookup_of_open_spans(self):
+        subscriber = self.reader("subscriber", "premium")
+        self.stripe.known_customer(subscriber)
+        subscription = self.stripe.subscribe(subscriber, "premium")
+        self.stripe.renew(subscription)
+
+        with CaptureQueriesContext(connection) as queries:
+            self.stripe_event(
+                "invoice.created", self.stripe.invoice_created_event(subscription.latest_invoice)
+            )
+            # An invoice of no subscription, as for credits, looks nothing up.
+            self.stripe_event(
+                "invoice.created", {"id": "in_of_no_subscription", "customer": subscription.customer}
+            )
+
+        [lookup] = [query["sql"] for query in queries.captured_queries]
+        self.assertIn('FROM "team_teambillingmonth"', lookup)
+        self.queued_bills.assert_not_called()
+
+    def test_the_payer_is_never_billed_as_a_teammate_of_their_own_span(self):
+        owner, subscription, team = self.bought("deskowner", self.at(7, 10))
+        lin = self.joins("lin", team, self.at(7, 10, 1))
+        self.reads(lin, self.at(7, 11))
+        # The owner is a reader of the span they pay for, as a hand over at the turn of a month, or a fix made to the
+        # data, can leave them.
+        TeamMonthlyReader.objects.create(
+            team=team,
+            user_id=owner.pk,
+            username=owner.username,
+            span_start=months.as_datetime(self.at(7, 10)),
+            first_read_date=months.as_datetime(self.at(7, 12)),
+        )
+
+        august = self.renews(subscription, self.at(8, 1))
+        self.run_bills(self.at(8, 1, 0, 5))
+
+        # Lin's 21 days and 23 hours of July's 31 are $4.25, so $4, and the owner's own seat adds nothing.
+        [item] = self.stripe.items_on(august)
+        self.assertEqual(item.amount, 400)
+        self.assertEqual(self.shares(self.span(team, self.at(7, 10))), [("lin", 425)])
+
+    def test_a_line_already_on_the_draft_is_kept_when_stripes_key_no_longer_answers(self):
+        owner, subscription, team = self.bought("deskowner", self.at(3, 10))
+        hal = self.joins("hal", team, self.at(3, 10, 1))
+        self.reads(hal, self.at(3, 11))
+        april = self.renews(subscription, self.at(4, 1))
+        with patch.object(TeamBillingMonth, "save", side_effect=DatabaseError("the connection was lost")):
+            with self.assertRaises(DatabaseError):
+                self.run_bills(self.at(4, 1, 0, 5))
+        # Stripe no longer gives back what the item's idempotency key made, as it doesn't a day on.
+        self.stripe.idempotency.clear()
+
+        self.pin_clock(self.at(4, 1, 0, 6))
+        self.stripe_event("invoice.created", self.stripe.invoice_created_event(april))
+        self.run_bills(self.at(4, 1, 0, 10))
+
+        [item] = self.stripe.items_on(april)
+        self.assertEqual(self.span(team, self.at(3, 10)).stripe_item_id, item.id)
+        self.assertEqual((len(self.stripe.items), self.stripe.item_requests), (1, 1))
 
 
 class Test_TeamLastMonth(MonthBillMixin, TestCase):
@@ -385,3 +462,69 @@ class Test_TeamLastMonth(MonthBillMixin, TestCase):
         self.assertEqual(self.stripe.charged(owner)[1:], [2900, 400])
         self.assertEqual(self.span(team, self.at(9, 10)).stripe_invoice_id, invoice["id"])
         self.assertFalse(TeamBillingMonth.objects.filter(team=self.team).exists())
+
+    def test_a_month_stripe_can_never_bill_is_tried_for_three_days_then_left_to_staff_who_hear_once(self):
+        owner, subscription, team = self.bought("deskowner", self.at(9, 10))
+        jo = self.joins("jo", team, self.at(9, 10, 1))
+        self.reads(jo, self.at(9, 11))
+        october = self.renews(subscription, self.at(10, 1), notify=False)
+        self.charge_draft(subscription, october, self.at(10, 1, 1))
+        # The owner's Stripe customer is deleted, and Stripe bills it no more.
+        self.stripe.deleted_customers.add(subscription.customer)
+
+        # The hourly backstop tries it for three days.
+        for at in (self.at(10, 1, 3), self.at(10, 2, 3), self.at(10, 3, 23)):
+            self.backstop(at)
+        september = self.span(team, self.at(9, 10))
+        self.assertEqual((september.status, self.staff_events()), (TeamBillingMonth.STATUS_OPEN, []))
+        self.backstop(self.at(10, 4, 0, 30))
+
+        # Then it is failed with what it comes to, 20 days and 23 hours of September's 30, $4, and staff are told.
+        september.refresh_from_db()
+        self.assertEqual(
+            (september.status, september.teammates, september.teammates_cents, september.stripe_invoice_id),
+            (TeamBillingMonth.STATUS_FAILED, 1, 400, None),
+        )
+        self.assertEqual(self.staff_events(), ["team_span_not_billed"])
+        body = EmailStaffNotification.delay.call_args.kwargs["body"]
+        self.assertIn(team.name, body)
+        self.assertIn("$4.00", body)
+        # It is tried no more, and staff hear of it once.
+        for at in (self.at(10, 4, 1, 30), self.at(10, 5, 3)):
+            self.pin_clock(at)
+            self.committed(TeamProGrants)
+            self.queued_bills.assert_not_called()
+        self.assertEqual(self.staff_events(), ["team_span_not_billed"])
+        self.assertEqual(self.stripe.items, [])
+
+    def test_a_hand_over_after_a_switch_up_refunds_all_the_base_paid_for_the_rest_of_the_month(self):
+        self.settle_hand_overs()
+        owner, subscription, team = self.bought("deskowner", self.at(10, 10, 12))
+        november = self.renews(subscription, self.at(11, 1))
+        self.run_bills(self.at(11, 1, 0, 5))
+        self.charge_draft(subscription, november, self.at(11, 1, 1))
+        # Enterprise from November 11: Stripe charges 20 of November's 30 days of the $20 difference.
+        self.pin_clock(self.at(11, 11))
+        self.profile_post(owner, "switch_stripe_subscription", plan=Team.PLAN_TEAM_ENTERPRISE)
+        self.assertEqual(self.stripe.charged(owner)[1:], [2900, 1333])
+        self.pin_clock(self.at(11, 15))
+        heir, team = self.heir_of(owner)
+        mail_sent = len(self.mail_to(owner))
+
+        # The heir pays on November 20 at midnight, when 11 of its 30 days are left.
+        self.pin_clock(self.at(11, 20))
+        self.stripe.known_customer(heir)
+        self.team_checkout(heir)
+        self.stripe.complete_checkout(heir)
+        self.stripe_event("invoice.paid", self.stripe.invoice_event(self.stripe.subscriptions[-1]))
+
+        # The old owner gets back Enterprise's base for those 11 days, $17.96, from both of their November charges:
+        # 11 of 30 days of Team's $29 from the renewal, and 11 of the 20 days the switch's $13.33 paid for.
+        self.assertEqual(self.owned_team(heir).pk, team.pk)
+        renewal, switch = [
+            charge for charge in self.stripe.charges if charge.customer == subscription.customer
+        ][1:]
+        self.assertEqual(renewal.amount_refunded + switch.amount_refunded, int(4900 * 11 / 30))
+        self.assertEqual((renewal.amount_refunded, switch.amount_refunded), (1063, 733))
+        [old_owner_email] = self.mail_to(owner)[mail_sent:]
+        self.assertIn("$17.96", old_owner_email.body)

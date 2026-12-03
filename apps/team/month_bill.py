@@ -27,6 +27,7 @@ from django.utils.dates import MONTHS
 from django.utils.translation import ngettext
 
 from apps.profile.models import Profile
+from apps.profile.tasks import EmailStaffNotification
 from apps.team import months, rates
 from apps.team.models import TeamBillingMonth, TeamMonthlyReader, TeamSeatStint
 from apps.team.tasks import BillTeamMonth
@@ -41,6 +42,11 @@ BILL_AFTER = 5 * 60
 # month_bill.py: how long after a span ends the hourly backstop bills it if it is still open, by when its renewal draft
 # has been charged with or without it.
 BACKSTOP_AFTER = 2 * 60 * 60
+# month_bill.py: how long after a span ends Stripe may go on refusing to bill it before it is failed, tried no more,
+# and staff are told: past the 24 hours Stripe keeps an idempotency key, which can hold a span's item back that long,
+# and past an outage of Stripe's, while the month is still recent enough for staff to settle with the owner. Time, not
+# a count of tries, so an hour the backstop didn't run takes nothing from the span.
+GIVE_UP_AFTER = 3 * 24 * 60 * 60
 
 
 class SpanBill(NamedTuple):
@@ -169,19 +175,20 @@ def bill_ended_spans(subscription_id, invoice_id=None):
     """BillTeamMonth (apps/team/tasks.py): every span subscription_id paid for that has ended and is still open is
     billed, onto invoice_id, the renewal draft Stripe opened, while it is still a draft of that subscription, or with no
     invoice_id onto an invoice of its own charged to the payer's card. A draft Stripe has already finalized is left
-    alone, and the hourly backstop bills its spans. A span Stripe errors on stays open for the backstop too. Returns
-    the ids of the spans billed."""
+    alone, and the hourly backstop bills its spans. A span Stripe errors on stays open for the backstop too, until
+    GIVE_UP_AFTER from its end, when it is failed and staff are told once (_give_up). Returns the ids of the spans
+    billed."""
     now = months.now_unix()
-    span_ids = list(
+    spans = list(
         TeamBillingMonth.objects.filter(
             billing_reference=subscription_id,
             status=TeamBillingMonth.STATUS_OPEN,
             span_end__lte=months.as_datetime(now),
         )
         .order_by("span_start")
-        .values_list("pk", flat=True)
+        .values_list("pk", "span_end")
     )
-    if not span_ids:
+    if not spans:
         return []
     stripe.api_key = settings.STRIPE_SECRET
     draft = None
@@ -200,15 +207,75 @@ def bill_ended_spans(subscription_id, invoice_id=None):
             )
             return []
     billed = []
-    for span_id in span_ids:
+    for span_id, span_end in spans:
         try:
             if _bill_span(span_id, draft, now):
                 billed.append(span_id)
         except stripe.error.StripeError as e:
-            logging.error(
-                "~BR~FWTeam billing span %s not billed, the backstop tries again: %s" % (span_id, e)
-            )
+            if now - months.as_unix(span_end) >= GIVE_UP_AFTER:
+                _give_up(span_id, e)
+            else:
+                logging.error(
+                    "~BR~FWTeam billing span %s not billed, the backstop tries again: %s" % (span_id, e)
+                )
     return billed
+
+
+def _give_up(span_id, error):
+    """A span Stripe has refused to bill since it ended GIVE_UP_AFTER ago, as for a customer Stripe no longer has, is
+    failed under its row lock, so nothing tries it again, with what it comes to kept on it (span_bill). Only the try
+    that fails it tells staff, with the team, the payer and the amount: they bill it by hand in Stripe and set it
+    billed, set it open for the backstop to try again, or waive it."""
+    with transaction.atomic():
+        span = (
+            TeamBillingMonth.objects.select_for_update(of=("self",))
+            .select_related("team")
+            .filter(pk=span_id, status=TeamBillingMonth.STATUS_OPEN)
+            .first()
+        )
+        if not span:
+            return
+        bill = span_bill(span)
+        span.status = TeamBillingMonth.STATUS_FAILED
+        span.rate_version = bill.rate_version
+        span.teammate_cents = bill.teammate_cents
+        span.teammates = len(bill.shares)
+        span.teammates_cents = bill.total_cents
+        span.shares = bill.shares
+        span.save(
+            update_fields=[
+                "status",
+                "rate_version",
+                "teammate_cents",
+                "teammates",
+                "teammates_cents",
+                "shares",
+            ]
+        )
+    payer = Profile.objects.filter(user_id=span.payer_id).select_related("user").first()
+    payer_name = payer.user.username if payer else "account %s" % span.payer_id
+    logging.error("~BR~FWTeam billing span %s failed, staff are told: %s" % (span_id, error))
+    EmailStaffNotification.delay(
+        event_type="team_span_not_billed",
+        subject="Team teammates not billed: %s" % payer_name,
+        body="Stripe has refused to bill %s teammates of %s (team %s), paid for by %s through %s, for %s to %s: $%.2f. "
+        "It is tried no more (%s). Look in Stripe for an invoice item whose newsblur_team_span is %s first, since an "
+        "earlier try may have made one. Then bill it in Stripe by hand and set TeamBillingMonth %s to billed, set it to "
+        "open for the hourly backstop to try again, or set it to waived."
+        % (
+            span.teammates,
+            span.team.name,
+            span.team_id,
+            payer_name,
+            span.billing_reference,
+            span.span_start,
+            span.span_end,
+            span.teammates_cents / 100.0,
+            error,
+            span_key(span),
+            span.pk,
+        ),
+    )
 
 
 def invoice_subscription(invoice):

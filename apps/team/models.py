@@ -1796,7 +1796,13 @@ class TeamBillingMonth(models.Model):
     STATUS_OPEN = "open"
     STATUS_BILLED = "billed"
     STATUS_WAIVED = "waived"
-    STATUS_CHOICES = ((STATUS_OPEN, "Open"), (STATUS_BILLED, "Billed"), (STATUS_WAIVED, "Waived"))
+    STATUS_FAILED = "failed"
+    STATUS_CHOICES = (
+        (STATUS_OPEN, "Open"),
+        (STATUS_BILLED, "Billed"),
+        (STATUS_WAIVED, "Waived"),
+        (STATUS_FAILED, "Failed, for staff to settle"),
+    )
 
     team = models.ForeignKey(Team, related_name="billing_months", on_delete=models.CASCADE)
     span_start = models.DateTimeField()
@@ -1808,11 +1814,13 @@ class TeamBillingMonth(models.Model):
     plan = models.CharField(max_length=32, choices=Team.PLAN_CHOICES)
     # models.py: open until its teammates are billed, which a span whose teammates come to less than a dollar is too,
     # with nothing charged, or until the payment for its base is taken back by a full refund or a dispute, which
-    # waives it (apps/team/month_bill.py). A span is billed once, so whatever bills it acts only on an open one.
+    # waives it (apps/team/month_bill.py). One Stripe still refuses to bill days after it ended is failed: tried no
+    # more, with what it comes to kept for staff, who bill it by hand, set it open to be tried again, or waive it. A
+    # span is billed once, so whatever bills it acts only on an open one.
     status = models.CharField(max_length=16, choices=STATUS_CHOICES, default=STATUS_OPEN)
     # models.py: what billing the span's teammates writes: the rate version and teammate cents it billed at
-    # (apps/team/rates.py), how many teammates and the cents charged for them, the Stripe invoice and invoice item that
-    # carry the charge, and when. Empty while it is open.
+    # (apps/team/rates.py), how many teammates and the cents charged for them, or for a failed span the cents it
+    # comes to, the Stripe invoice and invoice item that carry the charge, and when. Empty while it is open.
     rate_version = models.PositiveSmallIntegerField(null=True, blank=True)
     teammate_cents = models.PositiveIntegerField(null=True, blank=True)
     teammates = models.PositiveIntegerField(null=True, blank=True)
@@ -1831,6 +1839,15 @@ class TeamBillingMonth(models.Model):
             models.UniqueConstraint(
                 fields=["team", "span_start"], name="team_billing_month_one_span_per_start"
             ),
+        ]
+        indexes = [
+            # models.py: Stripe's invoice.created, sent for every subscription's invoices, asks for a subscription's
+            # open spans before the webhook answers, and the hourly backstop for the open spans that have ended
+            # (apps/team/month_bill.py). Only open spans are looked up, and they are few.
+            models.Index(
+                fields=["billing_reference"], condition=Q(status="open"), name="team_billing_month_open_ref"
+            ),
+            models.Index(fields=["span_end"], condition=Q(status="open"), name="team_billing_month_open_end"),
         ]
 
     def __str__(self):

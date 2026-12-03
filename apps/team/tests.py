@@ -3110,8 +3110,11 @@ class FakeStripeBilling:
         # tests.py: every invoice item Stripe made, each made once however often a request with its key came.
         self.items = []
         self.idempotency = {}
-        # tests.py: the customers whose card Stripe declines.
+        # tests.py: every request to make an invoice item, those an idempotency key answered among them.
+        self.item_requests = 0
+        # tests.py: the customers whose card Stripe declines, and those deleted, whom Stripe bills no more.
         self.declines = set()
+        self.deleted_customers = set()
         for plan, (price_id, lookup_key, amount) in self.TEAM_PRICES.items():
             self.prices[price_id] = self._price(price_id, lookup_key, amount, active=True)
         for price_id, lookup_key, amount in self.ARCHIVED_PRICES:
@@ -3292,11 +3295,13 @@ class FakeStripeBilling:
         self.subscriptions.append(subscription)
         return subscription
 
-    def _set_price(self, item, price_id):
-        price = self.prices.get(price_id) or stripe.Price.construct_from(
+    def _price_object(self, price_id):
+        return self.prices.get(price_id) or stripe.Price.construct_from(
             {"id": price_id, "object": "price", "lookup_key": None, "metadata": {}}, "sk_test"
         )
-        item["price"] = price
+
+    def _set_price(self, item, price_id):
+        item["price"] = self._price_object(price_id)
         item["plan"] = stripe.Plan.construct_from(
             {"id": price_id, "object": "plan", "active": True}, "sk_test"
         )
@@ -3371,32 +3376,23 @@ class FakeStripeBilling:
     def card(self, user):
         return "pm_card_%s" % user.username
 
-    def invoice(self, subscription, status, amount, billing_reason="subscription_cycle", paid_at=None):
+    def invoice(
+        self, subscription, status, amount, billing_reason="subscription_cycle", paid_at=None, lines=None
+    ):
         """A new latest invoice for the subscription, for amount in cents, its line charging the subscription's
-        price over its current period. billing_reason is why Stripe made it: the subscription starting, a new
-        period, or a change to the subscription such as a switch. The customer's balance pays toward it first, and
-        a total below zero is credited to the balance. A paid one has its charge, unless what is left to pay is
-        below Stripe's least charge."""
+        price over its current period, or the lines given. billing_reason is why Stripe made it: the subscription
+        starting, a new period, or a change to the subscription such as a switch. The customer's balance pays toward
+        it first, and a total below zero is credited to the balance. A paid one has its charge, unless what is left to
+        pay is below Stripe's least charge."""
         price = subscription["items"].data[0].price
         invoice_id = self._new_invoice(
             subscription.customer,
             status,
             billing_reason,
             subscription=subscription.id,
-            lines=[
-                {
-                    "type": "subscription",
-                    "amount": amount,
-                    "price": {
-                        "id": price.id,
-                        "lookup_key": price.get("lookup_key"),
-                        "metadata": dict(price.get("metadata") or {}),
-                    },
-                    "period": {
-                        "start": subscription.current_period_start,
-                        "end": subscription.current_period_end,
-                    },
-                }
+            lines=lines
+            or [
+                self._line(price, amount, subscription.current_period_start, subscription.current_period_end)
             ],
         )
         if paid_at:
@@ -3404,6 +3400,19 @@ class FakeStripeBilling:
         subscription["latest_invoice"] = invoice_id
         if status == "paid":
             self._collect(invoice_id)
+
+    def _line(self, price, amount, start, end):
+        """An invoice line charging, or crediting below zero, a price over a service period."""
+        return {
+            "type": "subscription",
+            "amount": amount,
+            "price": {
+                "id": price.id,
+                "lookup_key": price.get("lookup_key"),
+                "metadata": dict(price.get("metadata") or {}),
+            },
+            "period": {"start": start, "end": end},
+        }
 
     def _new_invoice(
         self, customer, status, billing_reason, subscription=None, lines=(), takes_pending=True, **more
@@ -3550,11 +3559,19 @@ class FakeStripeBilling:
             }
         return made
 
+    def _refuse_deleted(self, customer):
+        if customer in self.deleted_customers:
+            raise stripe.error.InvalidRequestError(
+                "No such customer: '%s'" % customer, "customer", code="resource_missing"
+            )
+
     def _create_item(self, idempotency_key=None, **params):
         """stripe.InvoiceItem.create: on the draft invoice it names, which Stripe refuses once the invoice is
         finalized, or without one waiting for the customer's next invoice."""
+        self.item_requests += 1
 
         def make():
+            self._refuse_deleted(params["customer"])
             invoice_id = params.get("invoice")
             if invoice_id:
                 invoice = self.invoices.get(invoice_id)
@@ -3608,6 +3625,7 @@ class FakeStripeBilling:
         customer's next invoice unless told to take them."""
 
         def make():
+            self._refuse_deleted(params["customer"])
             invoice_id = self._new_invoice(
                 params["customer"],
                 "draft",
@@ -3623,11 +3641,15 @@ class FakeStripeBilling:
 
         return self._idempotent(idempotency_key, "invoice", params, make)
 
-    def _list_invoices(self, customer=None, created=None, limit=None, status=None):
+    def _list_invoices(
+        self, customer=None, subscription=None, created=None, limit=None, status=None, expand=None
+    ):
+        """stripe.Invoice.list, newest first, each with its lines and its charge, as expand=["data.charge"] gives it."""
         found = [
             self._invoice(invoice_id)
             for invoice_id, invoice in reversed(list(self.invoices.items()))
             if (customer is None or invoice["customer"] == customer)
+            and (subscription is None or invoice["subscription"] == subscription)
             and (not created or invoice["created"] >= created.get("gte", 0))
             and (status is None or invoice["status"] == status)
         ]
@@ -3695,14 +3717,22 @@ class FakeStripeBilling:
             new_period = changes.get("billing_cycle_anchor") == "now" or (old_plan in self.ANNUAL_PLANS) != (
                 new_plan in self.ANNUAL_PLANS
             )
+            proration = None
             if new_period:
                 # tests.py: a new billing interval, or a new anchor, starts a new period now and charges it whole.
                 amount = self.amount(new_plan)
             else:
-                # tests.py: the change in price for what is left of the period, charged or, when it is less, credited.
+                # tests.py: the change in price for what is left of the period, charged or, when it is less, credited,
+                # on two lines over what is left of it, as Stripe prorates: a credit for the old price and a charge
+                # for the new.
                 start, end = subscription.current_period_start, subscription.current_period_end
                 left = max(end - now, 0) / (end - start)
                 amount = int(round((self.amount(new_plan) - self.amount(old_plan)) * left))
+                credit = -int(round(self.amount(old_plan) * left))
+                proration = [
+                    self._line(subscription["items"].data[0].price, credit, now, end),
+                    self._line(self._price_object(changes["items"][0]["price"]), amount - credit, now, end),
+                ]
             invoiced = changes.get("proration_behavior") == "always_invoice"
             declined = invoiced and amount >= self.MINIMUM_CHARGE and subscription.customer in self.declines
             if declined and changes.get("payment_behavior") == "error_if_incomplete":
@@ -3718,7 +3748,13 @@ class FakeStripeBilling:
                 subscription["current_period_start"] = now
                 subscription["current_period_end"] = now + self.MONTH
             if invoiced:
-                self.invoice(subscription, "open" if declined else "paid", amount, "subscription_update")
+                self.invoice(
+                    subscription,
+                    "open" if declined else "paid",
+                    amount,
+                    "subscription_update",
+                    lines=proration,
+                )
                 if declined:
                     subscription["status"] = "past_due"
         return subscription

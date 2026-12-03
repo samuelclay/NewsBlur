@@ -14,6 +14,7 @@ from django.conf import settings
 from django.db import transaction
 
 from apps.profile.models import PaymentHistory, Profile
+from apps.profile.tasks import EmailStaffNotification
 from apps.team import months, rates
 from apps.team.billing import (
     end_team_now,
@@ -34,6 +35,9 @@ CHECKOUT_MAX_OPEN = 24 * 60 * 60
 # stripe_billing.py: a team's checkout session closes by the 1st its subscription is anchored to, so none opens in the
 # last half hour before a 1st, nor in the minute before that while the request reaches Stripe.
 MONTH_TURNING = CHECKOUT_MIN_OPEN + 60
+# stripe_billing.py: how far before a hand over its refund looks for the invoices that paid the base for the time after
+# it: a month, and a day more for a first part month bought late on the last day of the month before.
+BASE_LOOKBACK = 32 * 24 * 60 * 60
 
 
 class TeamCheckout(NamedTuple):
@@ -177,7 +181,8 @@ def switch_team_plan(profile, plan):
     base for what is left of the month, or credits it to the owner's balance on a move down, and invoices it now
     (always_invoice). The subscription keeps renewing on the 1st, and the team's plan changes once that invoice is
     paid (sync_team_subscriptions). A card Stripe declines for that invoice leaves the subscription and the team on
-    the plan they had (error_if_incomplete), and the owner is sent back with "card_declined". Choosing the plan the
+    the plan they had (error_if_incomplete) with any switch to a plan of the owner's own still waiting for the month's
+    end (_schedule_again), and the owner is sent back with "card_declined". Choosing the plan the
     team is on drops a switch to a plan of the owner's own that waits for the month's end. Returns TeamSwitch, not
     switched when no active team of theirs is billed by a Stripe subscription on a team plan, for the caller to sell
     one through Stripe Checkout (team_checkout)."""
@@ -204,6 +209,10 @@ def switch_team_plan(profile, plan):
                 profile.user, "~BR~FRNo Stripe price for %s, so the team stays on %s" % (plan, current_plan)
             )
             return TeamSwitch()
+    # stripe_billing.py: Stripe changes a subscription a schedule manages only through the schedule, so a switch to a
+    # plan of the owner's own waiting for the month's end is released first, and made again from the subscription if
+    # Stripe declines the card for this one.
+    waiting_price = _scheduled_price(subscription) if price_id else None
     release_schedule(subscription)
     if price_id:
         try:
@@ -221,10 +230,31 @@ def switch_team_plan(profile, plan):
                 profile.user,
                 "~FRTeam plan switch from %s to %s declined, the team stays: %s" % (current_plan, plan, e),
             )
+            if waiting_price:
+                _schedule_again(profile, subscription.id, waiting_price)
             return TeamSwitch(refusal="card_declined")
         logging.user(profile.user, "~FCTeam plan switched from %s to %s at once" % (current_plan, plan))
     profile.setup_premium_history()
     return TeamSwitch(switched=True)
+
+
+def _schedule_again(profile, subscription_id, price_id):
+    """The switch to a plan of the owner's own that was waiting for the month's end, released for a switch between the
+    team plans that Stripe then declined, is scheduled again from the subscription as it still is (_schedule_switch),
+    so the owner's team keeps its plan and its waiting switch. When Stripe can't make it, staff are told, since the
+    team would renew on the 1st instead."""
+    try:
+        _schedule_switch(stripe.Subscription.retrieve(subscription_id), price_id)
+    except stripe.error.StripeError as e:
+        logging.user(profile.user, "~BR~FRTeam switch down to %s not scheduled again: %s" % (price_id, e))
+        EmailStaffNotification.delay(
+            event_type="team_switch_down_lost",
+            subject="Team switch down not scheduled again: %s" % profile.user.username,
+            body="%s's switch from their team to %s at the month's end was released for a switch between the team "
+            "plans that Stripe declined, and Stripe refused to schedule it again (%s). Their team renews on the 1st "
+            "unless it is scheduled by hand on subscription %s."
+            % (profile.user.username, price_id, e, subscription_id),
+        )
 
 
 def is_team_subscription(profile, subscription):
@@ -304,59 +334,94 @@ def release_schedule(subscription):
 
 
 def refund_unused_month(user, subscription_id, at):
-    """Refunds, on the charge a team's Stripe subscription last made, what is left after at of the base that charge
-    paid, prorated over the period the base paid for, as when its owner hands the team on (apps/team/billing.py
-    settle_former_owners_plan). The base is the invoice's line for a team plan's price (_base_line): the teammates of
-    the month before, billed on the same invoice (apps/team/month_bill.py), were used and are never refunded.
-    Profile.refund_prorated_stripe_payment prorates the account's latest charge over a year instead. What was refunded
-    on the charge already counts toward it, and no more than the charge is ever refunded. Returns the dollars refunded,
-    or None when Stripe shows nothing paid that is left to refund. Errors from Stripe reach the caller."""
+    """Refunds the old owner of a team handed on at at the base they paid through the team's Stripe subscription for
+    the time after at (apps/team/billing.py settle_former_owners_plan). Every paid invoice of the subscription from the
+    month before at gives what its lines for a team plan's price paid for the time after at (_unused_base): a
+    renewal's or a first payment's base, and a switch between the team plans, whose credit for the plan it left
+    counts against the plan it moved to. A switch down credited the owner's Stripe balance, which they keep, so it
+    lowers what is refunded. The teammates billed on a renewal (apps/team/month_bill.py) were used and are never
+    refunded. What was refunded on those charges already counts toward it. The total, in cents with the fraction
+    dropped, comes back from the charges of those invoices, newest first, each up to its own share and then up to what
+    is left of it (_spread_refund), and is one payment row. Profile.refund_prorated_stripe_payment prorates the
+    account's latest charge over a year instead. Returns the dollars refunded, or None when Stripe shows nothing paid
+    that is left to refund. Errors from Stripe reach the caller."""
     stripe.api_key = settings.STRIPE_SECRET
-    status, _, invoice = _paid_period(stripe.Subscription.retrieve(subscription_id))
-    charge = invoice.get("charge") if status == "paid" else None
-    base = _base_line(invoice) if charge else None
-    if not base or base[2] <= at:
+    at = at.timestamp()
+    shares = []
+    for invoice in stripe.Invoice.list(
+        subscription=subscription_id,
+        status="paid",
+        created={"gte": int(at) - BASE_LOOKBACK},
+        expand=["data.charge"],
+        limit=100,
+    ).auto_paging_iter():
+        charge = invoice.get("charge")
+        usable = isinstance(charge, dict) and not charge.get("disputed")
+        shares.append((charge if usable else None, _unused_base(invoice, at)))
+    charges = [charge for charge, _ in shares if charge]
+    refunded_before = sum(charge.get("amount_refunded") or 0 for charge in charges)
+    total = int(sum(share for _, share in shares)) - refunded_before
+    if total <= 0:
         return None
-    amount, start, end = base
-    # stripe_billing.py: a period that began after at, as a renewal charged just before a hand over at the turn of a
-    # month did, is unused whole, and never more than its base.
-    unused = int(amount * min(1, (end - at) / (end - start)))
-    cents = min(unused, charge["amount"]) - (charge.get("amount_refunded") or 0)
-    if cents <= 0:
+
+    refunded, refund_ids = 0, []
+    try:
+        for charge_id, cents in _spread_refund(total, shares):
+            refund_ids.append(stripe.Refund.create(charge=charge_id, amount=cents).id)
+            refunded += cents
+    finally:
+        # stripe_billing.py: one row for all of it, so the day's rows sum to what went back, even when Stripe refused
+        # a later part.
+        if refunded:
+            PaymentHistory.objects.create(
+                user=user,
+                payment_date=datetime.datetime.now(),
+                payment_amount=-int(round(refunded / 100.0)),
+                payment_provider="stripe",
+                payment_identifier=refund_ids[0],
+                refunded=True,
+            )
+    if not refunded:
         return None
-    refund = stripe.Refund.create(charge=charge["id"], amount=cents)
-    dollars = cents / 100.0
-    PaymentHistory.objects.create(
-        user=user,
-        payment_date=datetime.datetime.now(),
-        payment_amount=-int(round(dollars)),
-        payment_provider="stripe",
-        payment_identifier=refund.id,
-        refunded=True,
-    )
+    dollars = refunded / 100.0
     logging.user(
         user, "~FRRefunded the unused month of team subscription %s: $%.2f" % (subscription_id, dollars)
     )
     return dollars
 
 
-def _base_line(invoice):
-    """(cents, start, end) of the team plan's base an invoice charged and the service period it paid for: its first
-    line that charged anything for a team plan's price (price_plan). None when it has none."""
+def _unused_base(invoice, at):
+    """The cents, unrounded, an invoice paid for a team plan's base for the time after at, a Unix time: each of its
+    lines for a team plan's price prorated by how much of its service period is after at, a credit counting against.
+    A period that began after at, as a renewal charged just before a hand over at the turn of a month, is all unused.
+    """
+    unused = 0.0
     for line in (invoice.get("lines") or {}).get("data") or []:
         period = line.get("period") or {}
-        if (
-            price_plan(line.get("price")) in TEAM_PLANS
-            and (line.get("amount") or 0) > 0
-            and period.get("start")
-            and period.get("end")
-        ):
-            return (
-                line["amount"],
-                datetime.datetime.fromtimestamp(period["start"]),
-                datetime.datetime.fromtimestamp(period["end"]),
-            )
-    return None
+        start, end = period.get("start"), period.get("end")
+        if price_plan(line.get("price")) not in TEAM_PLANS or not start or not end or end <= start:
+            continue
+        unused += (line.get("amount") or 0) * max(0, end - max(start, at)) / (end - start)
+    return unused
+
+
+def _spread_refund(total, shares):
+    """[(charge id, cents)] that refund total from the charges in shares, [(charge or None, unused cents)] newest first:
+    each charge first up to its own share, then any cents left up to what is left of each unrefunded."""
+    room = {}
+    taken = {}
+    left = total
+    for charge, share in shares:
+        if not charge:
+            continue
+        room[charge["id"]] = charge["amount"] - (charge.get("amount_refunded") or 0)
+        taken[charge["id"]] = max(0, min(int(share), room[charge["id"]], left))
+        left -= taken[charge["id"]]
+    for charge_id in taken:
+        more = min(room[charge_id] - taken[charge_id], left)
+        taken[charge_id] += more
+        left -= more
+    return [(charge_id, cents) for charge_id, cents in taken.items() if cents > 0]
 
 
 def _team_billing(user_id):
@@ -487,6 +552,12 @@ def _end_team_switched_down(user, subscription, plan):
 
 def _scheduled_plan(subscription):
     """The plan a scheduled switch down moves the subscription to once its current phase ends, or None."""
+    price_id = _scheduled_price(subscription)
+    return Profile.stripe_price_plan(price_id) if price_id else None
+
+
+def _scheduled_price(subscription):
+    """The id of the price a scheduled switch down moves the subscription to once its current phase ends, or None."""
     schedule_id = subscription.get("schedule")
     if not schedule_id:
         return None
@@ -494,7 +565,7 @@ def _scheduled_plan(subscription):
     current_end = (schedule.get("current_phase") or {}).get("end_date")
     for phase in schedule.get("phases") or []:
         if current_end and phase.get("start_date", 0) >= current_end:
-            return Profile.stripe_price_plan(_phase_price_id(phase["items"][0]))
+            return _phase_price_id(phase["items"][0])
     return None
 
 
