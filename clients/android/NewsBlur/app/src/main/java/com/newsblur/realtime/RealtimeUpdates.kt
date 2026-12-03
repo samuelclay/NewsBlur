@@ -939,9 +939,10 @@ class RealtimeUpdates internal constructor(
             val list = RelevanceLists.peek(fs)
             if (list != null && list.answered && list.snapshot != null) {
                 if (unplacedNewStories.isNotEmpty()) {
-                    unplacedNewStories.forEach { hash -> unfetchedNewStories.remove(hash)?.let { pendingNewStories[hash] = it } }
+                    // RealtimeUpdates.kt: they stay counted while their fetch is out, and its answer takes them out of
+                    // the count (fetchNewStories), so the pill stays up and a tap meanwhile opens the list afresh.
+                    unplacedNewStories.forEach { hash -> unfetchedNewStories[hash]?.let { pendingNewStories[hash] = it } }
                     unplacedNewStories.clear()
-                    publishUnfetchedLocked(fs)
                 }
                 if (pendingNewStories.isNotEmpty() && newStoryFetchJob?.isActive != true) {
                     newStoryFetchJob = scope.launch { fetchNewStories(fs) }

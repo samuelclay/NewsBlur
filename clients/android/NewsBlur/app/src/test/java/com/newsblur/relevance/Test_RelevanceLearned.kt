@@ -36,6 +36,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 // Test_RelevanceLearned.kt: "Why it's here" (RelevanceWhy.kt), "What relevance has learned" (RelevanceLearned.kt and
 // RelevanceLearnedModel.kt) and what sits above a list in relevance order (RelevanceList.kt intro), against the web's
@@ -968,17 +970,27 @@ class Test_RelevanceLearned {
             every { prefs.getBoolean(any(), any()) } answers { kept[firstArg()] ?: secondArg() }
             every { prefs.putBoolean(any(), any()) } answers { kept[firstArg()] = secondArg() }
             val asked = RelevanceIntroPreference.feedListAsked()
+            val answered = CountDownLatch(1)
             var saver: Thread? = null
             // Test_RelevanceLearned.kt: Got it's answer comes on another thread once the feed list answer has passed its
-            // check and before it is written; the hook stands the test between the two.
+            // check and before it is written, the hook standing the test between the two. The writer is let go only once
+            // the saver, past its answer, either waits on the lock or has written; neither within the time fails the test.
             RelevanceIntroPreference.betweenCheckAndWrite = {
-                saver =
+                val thread =
                     Thread {
-                        RelevanceIntroPreference.dismiss(prefs, CoroutineScope(Dispatchers.Unconfined)) { _, _ -> true }
-                    }.apply {
-                        start()
-                        join(300)
+                        RelevanceIntroPreference.dismiss(prefs, CoroutineScope(Dispatchers.Unconfined)) { _, _ ->
+                            answered.countDown()
+                            true
+                        }
                     }
+                saver = thread
+                thread.start()
+                assertTrue("Got it's answer never came", answered.await(5, TimeUnit.SECONDS))
+                val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+                while (thread.isAlive && thread.state != Thread.State.BLOCKED) {
+                    assertTrue("the saver neither waited on the lock nor wrote", System.nanoTime() < deadline)
+                    Thread.sleep(1)
+                }
             }
             try {
                 RelevanceIntroPreference.accountLoaded(prefs, json("""{"relevance_intro_dismissed": false}"""), asked) { _, _ -> true }

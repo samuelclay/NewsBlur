@@ -430,6 +430,52 @@ class Test_RealtimeUpdates {
         }
 
     @Test
+    fun test_stories_counted_after_a_failed_first_page_stay_counted_while_their_placement_is_asked_and_a_tap_meanwhile_opens_the_list_afresh() =
+        runTest {
+            RelevanceLists.clear()
+            try {
+                every { prefs.getString(any(), any()) } returns "none"
+                every { prefs.getStoryOrder(any()) } returns StoryOrder.RELEVANCE
+                val folder = FeedSet.folder("Reading", linkedSetOf("1", "2"))
+                val list = RelevanceLists.list(folder, prefs)!!
+                // Test_RealtimeUpdates.kt: the placement's answer is held until the test lets it go.
+                val placement = CompletableDeferred<StoriesResponse>()
+                val asked = mutableListOf<List<String>>()
+                coEvery { storyApi.getStoriesByHash(any(), any(), any()) } coAnswers {
+                    asked += firstArg<List<String>>()
+                    placement.await()
+                }
+                val added = mutableListOf<Map<String, Long>>()
+                placesInSession(added)
+                val realtime = realtime()
+                realtime.setOpenStoryList(folder)
+                realtime.announce("1:early")
+                settle()
+                list.firstPageFailed()
+                settle()
+                assertEquals(1, realtime.newStories.value.count)
+                // Test_RealtimeUpdates.kt: a refresh brings the snapshot, and the story's placement is asked.
+                list.restart()
+                list.takeAnswer(RelevanceList.Answer("relevance", "snap1", "${rank(0, 50)}:1:last", mapOf("0" to 5), 0, false, null))
+                settle()
+                assertEquals(listOf(listOf("1:early")), asked)
+                // Test_RealtimeUpdates.kt: while it is out the pill still counts the story, and a tap opens the list afresh.
+                assertEquals(1, realtime.newStories.value.count)
+                assertEquals(null, realtime.placeNewStoriesForTap(folder, 7L))
+                // Test_RealtimeUpdates.kt: the list opens afresh (ItemsList.java restartReadingSession, then SyncService.kt's
+                // first page), and the placement answers after: it places nothing and the pill stays down.
+                realtime.resetNewStories(folder)
+                list.restart()
+                placement.complete(StoriesResponse().apply { stories = arrayOf(story("1:early").placed(0, 60)) })
+                settle()
+                assertEquals(0, realtime.newStories.value.count)
+                assertTrue(added.isEmpty())
+            } finally {
+                RelevanceLists.clear()
+            }
+        }
+
+    @Test
     fun test_a_new_story_fetched_before_the_list_started_again_has_the_tap_open_the_list_afresh() =
         runTest {
             RelevanceLists.clear()
