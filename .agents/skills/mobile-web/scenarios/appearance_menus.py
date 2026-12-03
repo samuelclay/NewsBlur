@@ -1,0 +1,224 @@
+"""
+appearance_menus.py: screenshots of the Feeds, Story titles and Style menus
+(media/js/newsblur/views/appearance_popover.js) open over the reader, and of a few of their choices.
+
+Saves nothing: the requests that would store a preference or a read story are answered here.
+
+--args is a semicolon list, all optional:
+    theme=light,dark     themes (default: light)
+    folder=Tech          folder to open
+    set=st_bar:none,fl_counts:round   preferences to change before shooting (named <name>-set.png)
+"""
+
+import json
+
+DESKTOP_UA = (
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 (KHTML, like Gecko) "
+    "Chrome/130.0 Safari/537.36"
+)
+VIEWPORT = {"width": 1440, "height": 900, "mobile": False, "touch": False, "user_agent": DESKTOP_UA}
+STUBBED = [
+    "**/profile/set_view_setting**",
+    "**/profile/set_preference**",
+    "**/reader/mark_story_hashes_as_read**",
+    "**/reader/mark_feed_stories_as_read**",
+]
+
+
+def parse_args(raw):
+    options = {}
+    for part in (raw or "").split(";"):
+        if "=" in part:
+            key, value = part.split("=", 1)
+            options[key.strip()] = [item.strip() for item in value.split(",") if item.strip()]
+    return options
+
+
+def shot(ctx, name):
+    path = ctx.out / f"{name}.png"
+    ctx.page.screenshot(path=str(path))
+    print(f"shot {path.name}")
+
+
+def close_popover(ctx):
+    # Escape with no menu open would close the folder, so only press it when one is showing.
+    if ctx.evaluate("$('.NB-popover').length"):
+        ctx.page.keyboard.press("Escape")
+    ctx.wait(500)
+
+
+def run(ctx):
+    options = parse_args(ctx.args)
+    folder = options.get("folder", ["Tech"])[0]
+    for pattern in STUBBED:
+        ctx.page.route(
+            pattern,
+            lambda route: route.fulfill(
+                status=200, content_type="application/json", body=json.dumps({"code": 1, "result": "ok"})
+            ),
+        )
+    ctx.login("/")
+    # typography.com serves the reader's webfonts to newsblur.com only; load the repo's own copy.
+    ctx.page.add_style_tag(url="/media/fonts/818924/C5E93226B259A94D9.css")
+    ctx.wait(1500)
+    ctx.evaluate(f"NEWSBLUR.assets.view_setting('river:{folder}', {{read_filter: 'all'}})")
+    ctx.page.locator(f".NB-feedlist .folder_title:has-text('{folder}') >> visible=true").first.click()
+    ctx.page.wait_for_function("NEWSBLUR.assets.stories.length > 3", timeout=60000)
+    ctx.evaluate("NEWSBLUR.reader.switch_story_layout('split')")
+    ctx.wait(2500)
+    ctx.evaluate("(() => { var s = NEWSBLUR.assets.stories.at(1); if (s) s.set('selected', true); })()")
+    ctx.wait(2500)
+
+    if "presets" in options:
+        # Each Story titles preset in Split and in List.
+        for layout in ("list", "split"):
+            ctx.evaluate(f"NEWSBLUR.reader.switch_story_layout('{layout}')")
+            ctx.wait(2500)
+            for preset in options["presets"]:
+                ctx.evaluate(f"NEWSBLUR.Appearance.choose_preset('titles', '{preset}')")
+                ctx.wait(1500)
+                ctx.evaluate("(() => { $('#story_titles').scrollTop(0); })()")
+                shot(ctx, f"preset-{layout}-{preset}")
+        ctx.evaluate("NEWSBLUR.Appearance.choose_preset('titles', 'standard')")
+        ctx.check_no_page_errors()
+        return
+
+    if "dashboard" in options:
+        # On the dashboard only the Feeds button is showing; the tabs still reach the other two.
+        ctx.page.keyboard.press("Escape")
+        ctx.wait(1500)
+        ctx.page.locator(".NB-appearance-trigger-feeds >> visible=true").first.click()
+        ctx.wait(700)
+        for area in ("titles", "detail", "feeds"):
+            ctx.page.locator(f".NB-appearance-tab[data-area={area}]").first.click()
+            ctx.wait(1500)
+            ctx.check(f"the {area} tab opens on the dashboard", ctx.evaluate(f"$('.NB-popover:visible .NB-appearance-{area}').length == 1"))
+        shot(ctx, "dashboard-tabs")
+        ctx.check_no_page_errors()
+        return
+
+    for theme in options.get("theme", ["light"]):
+        suffix = "" if theme == "light" else "-" + theme
+        ctx.evaluate(f"NEWSBLUR.reader.switch_theme('{theme}')")
+        ctx.wait(800)
+        shot(ctx, "reader" + suffix)
+        for area, selector in (
+            ("feeds", ".NB-appearance-trigger-feeds"),
+            ("titles", ".NB-appearance-trigger-titles"),
+            ("style", ".NB-taskbar-options"),
+        ):
+            ctx.page.locator(f"{selector} >> visible=true").first.click()
+            ctx.wait(900)
+            gap = ctx.evaluate("(() => { var p = $('.NB-popover:visible')[0].getBoundingClientRect(); var b = $('%s:visible')[0].getBoundingClientRect(); return Math.round(Math.min(Math.abs(p.top - b.bottom), Math.abs(b.top - p.bottom))); })()" % selector)
+            ctx.check(f"the {area} menu hangs from its button", gap < 30, f"{gap}px away")
+            wrapped = ctx.evaluate("(() => $('.NB-popover:visible .NB-appearance-options, .NB-popover:visible .NB-appearance-heading').filter(function () { var mids = $(this).children(':visible').map(function () { var r = this.getBoundingClientRect(); return Math.round((r.top + r.bottom) / 2); }).get(); return _.max(mids) - _.min(mids) > 6; }).map(function () { return $(this).prev().text() || 'heading'; }).get().join(', '))()")
+            ctx.check(f"no row wraps in the {area} menu", wrapped == "", wrapped)
+            shot(ctx, f"menu-{area}{suffix}")
+            # The menus scroll; a second shot shows the rest.
+            ctx.evaluate("(() => { $('.NB-appearance-popover').scrollTop(9999); })()")
+            ctx.wait(300)
+            shot(ctx, f"menu-{area}{suffix}-end")
+            close_popover(ctx)
+        # The tabs at the top of a menu move between the three.
+        ctx.page.locator(".NB-appearance-trigger-feeds >> visible=true").first.click()
+        ctx.wait(700)
+        ctx.page.locator(".NB-appearance-tab[data-area=detail]").first.click()
+        ctx.wait(1500)
+        ctx.check("the Story tab opens the Story menu", ctx.evaluate("$('.NB-style-popover:visible .NB-appearance-detail').length == 1"))
+        shot(ctx, "tabs-story" + suffix)
+        ctx.page.locator(".NB-appearance-tab[data-area=titles]").first.click()
+        ctx.wait(1500)
+        ctx.check("the Story titles tab opens that menu", ctx.evaluate("$('.NB-appearance-popover:visible .NB-appearance-titles').length == 1"))
+        shot(ctx, "tabs-titles" + suffix)
+        close_popover(ctx)
+        # The header's title redraws itself (counts changing); the Story titles button must survive,
+        # in a folder and in a single site.
+        ctx.evaluate("(() => { var v = NEWSBLUR.app.story_titles_header.view; if (v && v.render) v.render(); })()")
+        ctx.wait(400)
+        ctx.check("the Story titles button survives a folder title redraw", ctx.evaluate("$('.NB-appearance-trigger-titles:visible').length == 1"))
+        feed_id = ctx.evaluate("(() => { var f = NEWSBLUR.assets.feeds.find(function (f) { return f.get('active') && f.get('ps') + f.get('nt') > 0; }); return f && f.id; })()")
+        if feed_id:
+            ctx.evaluate(f"NEWSBLUR.reader.open_feed({feed_id})")
+            ctx.wait(4000)
+            ctx.check("the Story titles button shows for a single site", ctx.evaluate("$('.NB-appearance-trigger-titles:visible').length == 1"))
+            ctx.evaluate(f"(() => {{ var f = NEWSBLUR.assets.get_feed({feed_id}); f.set('nt', f.get('nt') + 1); f.trigger('change:nt'); var v = NEWSBLUR.app.story_titles_header.view; if (v && v.render) v.render(); }})()")
+            ctx.wait(500)
+            ctx.check("the Story titles button survives a site title redraw", ctx.evaluate("$('.NB-appearance-trigger-titles:visible').length == 1"))
+            shot(ctx, "single-site" + suffix)
+            ctx.page.locator(f".NB-feedlist .folder_title:has-text('{folder}') >> visible=true").first.click()
+            ctx.wait(4000)
+
+        # Feed list spacing must not move story titles, even before story titles have their own.
+        ctx.evaluate("(() => { delete NEWSBLUR.Preferences.story_title_density; delete NEWSBLUR.Preferences.story_title_size; NEWSBLUR.reader.apply_story_styling(); })()")
+        row_before = ctx.evaluate("$('#story_titles .NB-story-title:visible').eq(2).outerHeight()")
+        feed_before = ctx.evaluate("$('.NB-feedlist .feed:visible').first().outerHeight()")
+        other = "comfortable" if ctx.evaluate("NEWSBLUR.Preferences.density") == "compact" else "compact"
+        ctx.page.locator(".NB-appearance-trigger-feeds >> visible=true").first.click()
+        ctx.wait(700)
+        ctx.page.locator(f".NB-appearance-popover [data-pref=density][data-value={other}]").first.click()
+        ctx.wait(600)
+        ctx.check("feed list spacing leaves unset story titles alone", row_before == ctx.evaluate("$('#story_titles .NB-story-title:visible').eq(2).outerHeight()"))
+        ctx.check("the feed list took the new spacing", feed_before != ctx.evaluate("$('.NB-feedlist .feed:visible').first().outerHeight()"))
+        ctx.page.locator(f".NB-appearance-popover [data-pref=density]:not([data-value={other}])").first.click()
+        close_popover(ctx)
+
+        # Size and spacing are separate for the feed list and for story titles.
+        before = ctx.evaluate("[$('.NB-feedlist .feed_title:visible').first().css('font-size'), $('.NB-feedlist .feed:visible').first().outerHeight()]")
+        ctx.page.locator(".NB-appearance-trigger-titles >> visible=true").first.click()
+        ctx.wait(700)
+        ctx.page.locator(".NB-appearance-popover [data-pref=story_title_size][data-value=xl]").first.click()
+        ctx.page.locator(".NB-appearance-popover [data-pref=story_title_density][data-value=comfortable]").first.click()
+        ctx.wait(600)
+        after = ctx.evaluate("[$('.NB-feedlist .feed_title:visible').first().css('font-size'), $('.NB-feedlist .feed:visible').first().outerHeight()]")
+        ctx.check("story title size and spacing leave the feed list alone", before == after, f"{before} -> {after}")
+        ctx.check("story titles took the new size", ctx.evaluate("$('body').hasClass('NB-theme-feed-size-xl') && $('body').hasClass('NB-density-comfortable')"))
+        shot(ctx, "separate-size" + suffix)
+        ctx.page.locator(".NB-appearance-popover [data-pref=story_title_size][data-value=m]").first.click()
+        ctx.page.locator(".NB-appearance-popover [data-pref=story_title_density][data-value=compact]").first.click()
+        close_popover(ctx)
+        title_before = ctx.evaluate("$('#story_titles .NB-storytitles-title:visible').first().css('font-size')")
+        ctx.page.locator(".NB-appearance-trigger-feeds >> visible=true").first.click()
+        ctx.wait(700)
+        ctx.page.locator(".NB-appearance-popover [data-pref=feed_size][data-value=xl]").first.click()
+        ctx.wait(600)
+        ctx.check("feed list size leaves story titles alone", title_before == ctx.evaluate("$('#story_titles .NB-storytitles-title:visible').first().css('font-size')"))
+        ctx.check("the feed list took the new size", ctx.evaluate("$('.NB-feedlist .feed_title:visible').first().css('font-size')") != before[0])
+        shot(ctx, "separate-feeds" + suffix)
+        ctx.page.locator(".NB-appearance-popover [data-pref=feed_size][data-value=m]").first.click()
+        close_popover(ctx)
+        # Click through real controls: an option, a switch, an older setting and a preset.
+        ctx.page.locator(".NB-appearance-trigger-titles >> visible=true").first.click()
+        ctx.wait(700)
+        for selector in (
+            "[data-pref=st_bar][data-value=none]",
+            "[data-pref=st_author]",
+            "[data-pref=story_title_density][data-value=comfortable]",
+            "[data-preset=bold]",
+        ):
+            if "preset" in selector:
+                shot(ctx, "custom-titles" + suffix)
+            ctx.page.locator(f".NB-appearance-popover {selector}").first.click()
+            ctx.wait(400)
+        ctx.check(
+            "clicking a preset applies it",
+            ctx.evaluate("$('body').hasClass('NB-st-title-larger') && $('body').hasClass('NB-st-bar-bar')"),
+        )
+        shot(ctx, "clicked-titles" + suffix)
+        close_popover(ctx)
+        ctx.page.locator(".NB-taskbar-options >> visible=true").first.click()
+        ctx.wait(700)
+        for selector in ("[data-pref=story_size][data-value=m]", "[data-pref=sd_tags][data-value=hash]", "[data-pref=feed_view_single_story][data-value='1']"):
+            ctx.page.locator(f".NB-appearance-popover {selector}").first.click()
+            ctx.wait(500)
+        ctx.check("clicking a story option applies it", ctx.evaluate("$('body').hasClass('NB-sd-tags-hash')"))
+        close_popover(ctx)
+        if "set" in options:
+            for pair in options["set"]:
+                pref, value = pair.split(":")
+                ctx.evaluate(f"NEWSBLUR.assets.preference('{pref}', '{value}')")
+            ctx.evaluate("NEWSBLUR.reader.apply_story_styling()")
+            # The clicks above may have left no story open; the audit needs one with tags and an author.
+            ctx.evaluate("(() => { NEWSBLUR.StoryOptionsPopover.prototype.update_single_story(0); var s = NEWSBLUR.assets.stories.find(function (s) { return (s.get('story_tags') || []).length && s.get('story_authors'); }) || NEWSBLUR.assets.stories.at(0); NEWSBLUR.assets.stories.each(function (o) { o.set('selected', false); }); s.set('selected', true); })()")
+            ctx.wait(2500)
+            shot(ctx, "reader-set" + suffix)
+    ctx.check_no_page_errors()
