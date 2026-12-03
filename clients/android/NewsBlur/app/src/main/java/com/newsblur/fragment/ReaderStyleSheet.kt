@@ -83,6 +83,16 @@ class ReaderStyleSheet : BottomSheetDialogFragment() {
             dialog.window?.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         }
 
+    // ReaderStyleSheet.kt: a home screen widget draws its stories from the Story titles choices
+    // (widget/WidgetStoryRow.kt), so it is redrawn once the sheet closes.
+    override fun onDismiss(dialog: android.content.DialogInterface) {
+        super.onDismiss(dialog)
+        val context = context ?: return
+        if (com.newsblur.widget.WidgetUtils.hasActiveAppWidgets(context)) {
+            com.newsblur.widget.WidgetUtils.updateWidget(context)
+        }
+    }
+
     override fun onStart() {
         super.onStart()
         val dialog = dialog as? BottomSheetDialog ?: return
