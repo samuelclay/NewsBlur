@@ -9,6 +9,7 @@
 //  is the screen that changes them.
 //
 
+import WidgetKit
 import Foundation
 
 /// One of the three screens a reader can style.
@@ -123,6 +124,25 @@ class ReaderAppearance: NSObject {
         pinInherited(for: key)
         defaults.set(newValue, forKey: key)
         NotificationCenter.default.post(name: didChangeNotification, object: key)
+        shareWithWidget()
+    }
+
+    // MARK: - Widget
+
+    /// The Story titles choices a widget row can show. Widget Extension/WidgetStoryView.swift reads them.
+    private static let widgetStyleKeys = ["st_title", "st_place", "st_meta", "st_site", "st_author", "st_time", "st_bar"]
+
+    /// Copies those choices to the app group, where the widget can read them, and redraws the widgets
+    /// when one changed. Called on every change and once at launch (ReaderAppearanceView.swift).
+    @objc static func shareWithWidget() {
+        guard let group = UserDefaults(suiteName: "group.com.newsblur.NewsBlur-Group") else { return }
+        var style = [String: String]()
+        for key in widgetStyleKeys {
+            style[key] = value(key)
+        }
+        if let shared = group.dictionary(forKey: "widget:story_style") as? [String: String], shared == style { return }
+        group.set(style, forKey: "widget:story_style")
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     /// Before the feed list's size or spacing changes, story titles keep the value they were following,
@@ -413,6 +433,7 @@ class ReaderAppearance: NSObject {
             defaults.set(presetValue(preset, key: key, standard: all.first), forKey: key)
         }
         NotificationCenter.default.post(name: didChangeNotification, object: nil)
+        shareWithWidget()
     }
 
     // MARK: - What the style screen offers

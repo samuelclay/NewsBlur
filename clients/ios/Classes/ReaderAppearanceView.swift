@@ -267,6 +267,8 @@ class ReaderAppearanceRefresher: NSObject {
 
     func start() {
         guard observer == nil else { return }
+        // ReaderAppearanceView.swift: widgets installed before this version get the choices at first launch.
+        ReaderAppearance.shareWithWidget()
         observer = NotificationCenter.default.addObserver(forName: ReaderAppearance.didChangeNotification,
                                                           object: nil, queue: .main) { notification in
             ReaderAppearanceRefresher.refresh(changedKey: notification.object as? String)
