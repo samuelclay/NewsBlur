@@ -637,6 +637,12 @@ class Test_TeamReadModesCost(ReadModesMixin, TestCase):
         return measured
 
     def test_a_teammate_pays_one_query_a_listing_for_reading_sites_on_their_own_read_state(self):
+        # test_read_modes.py: tomas's first read of the month, which records once that he read in it
+        # (apps/team/accounts.py note_reading), is behind him before either measure, each in the same month.
+        self.pin_clock(self.mid_month())
+        own = self.site("tomas-own")
+        self.follow(self.tomas, own)
+        self.mark_read(self.tomas, self.story(own, "Own notes"))
         shared = self.costs(User.objects.get(pk=self.tomas.pk))
         self.set_mode(self.owner, self.receipts, RECEIPTS)
 

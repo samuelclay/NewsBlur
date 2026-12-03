@@ -496,6 +496,9 @@ def share_story(request, token=None):
         )
         accounts.record_reads([shared_story.story_hash])
         accounts.announce_reads([shared_story.story_hash])
+        # views.py: sharing a story is reading it, which a team bills a teammate for, as a share read through the
+        # person's own blurblog above counts it (apps/team/accounts.py note_reading).
+        accounts.note_reading()
 
     if created_share:
         # views.py: a new share teaches relevance at the next hourly collection (apps/relevance/signals.py

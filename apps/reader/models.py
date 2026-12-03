@@ -2205,6 +2205,11 @@ class UserSubscription(models.Model):
         self.last_read_date = datetime.datetime.now()
         UserSubscription.objects.filter(pk=self.pk).update(last_read_date=self.last_read_date)
 
+        # models.py: stories marked read one by one are the person's reading, which a team bills a teammate for
+        # (apps/team/accounts.py note_reading).
+        if accounts and story_hashes and not aggregated:
+            accounts.note_reading()
+
         return data
 
     @classmethod

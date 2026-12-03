@@ -20,7 +20,8 @@ A team's sites are held on one account, its owner's (apps/team/sites.py), and ev
   (apps/team/sites.py TeamSites), with a timed mute that hasn't run out put back. A site the team had muted before
   the lapse was never set aside, so it stays muted.
 - The owner can't delete their account while anyone else holds a seat on the team (account_deletion_refusal), and
-  deleting it with nobody else on the team deletes the team with it (end_team_with_owner).
+  deleting it with nobody else on the team deletes the team with it (end_team_with_owner). A teammate's seat goes
+  with their account, and the time they held it ends then (end_seat_with_account).
 
 Setting aside and bringing back can touch every one of the team's sites, so they run in a task, PARKING_BATCH_SIZE
 sites at a time, each batch in a short transaction under the team row lock, from a TeamParking row the lapse or the
@@ -40,7 +41,14 @@ from apps.profile.models import Profile
 from apps.reader.folders import iter_tree_paths
 from apps.reader.models import UserSubscription
 from apps.team.folders import TeamFolderTree, _personal_tree, publish_reload, team_seats
-from apps.team.models import Team, TeamFeed, TeamMember, TeamParkedSite, TeamParking
+from apps.team.models import (
+    Team,
+    TeamFeed,
+    TeamMember,
+    TeamParkedSite,
+    TeamParking,
+    TeamSeatStint,
+)
 from apps.team.read_rows import (
     end_person_read_rows,
     end_team_read_rows,
@@ -403,6 +411,19 @@ def end_team_with_owner(user):
         team.delete()
         transaction.on_commit(lambda: _delete_team_keys(team_id))
     return None
+
+
+def end_seat_with_account(user):
+    """A teammate is deleting their account (apps/profile/models.py Profile.delete_user), and their seat goes with it,
+    deleted with the account rather than ended (TeamMember.mark_removed), which would email and settle an account that
+    is going. The time they held it ends now (TeamSeatStint), so a span bills them for the part of the month they held
+    a seat and no more, and what they read stays (TeamMonthlyReader keeps a plain user id). Call it in the transaction
+    that deletes the account: each team is locked, as every change to who holds a seat is made, so a revival at the
+    same moment opens no stint for a seat that is going."""
+    team_ids = TeamSeatStint.objects.filter(user_id=user.pk, end_date=None).values_list("team_id", flat=True)
+    for team_id in sorted(set(team_ids)):
+        Team.objects.select_for_update().filter(pk=team_id).first()
+        TeamSeatStint.close_seats(team_id, user_id=user.pk)
 
 
 def _delete_team_keys(team_id):

@@ -3848,6 +3848,10 @@ def mark_story_hashes_as_read(request):
         feed_ids, friend_ids = RUserStory.mark_story_hashes_read(
             request.user.pk, story_hashes, username=request.user.username
         )
+    # views.py: a story newly marked read, one the person hadn't, is their reading, which a team bills a teammate for
+    # (apps/team/accounts.py note_reading). A bulk read is nobody's reading of each story.
+    if story_hashes and not team_bulk:
+        accounts.note_reading()
 
     for read_user_id, read_hashes in accounts.split(marked_alone).items():
         read_profile = request.user.profile if read_user_id == request.user.pk else accounts.owner.profile

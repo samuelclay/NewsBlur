@@ -1504,6 +1504,10 @@ class MSocialSubscription(mongo.Document):
             read_hashes = [story_hash for story_hash in read_hashes if story_hash]
             if not (mark_all_read or aggregated):
                 accounts.record_reads(read_hashes)
+                # models.py: stories read one by one through a blurblog are the person's reading, which a team bills a
+                # teammate for (apps/team/accounts.py note_reading).
+                if read_hashes:
+                    accounts.note_reading()
             accounts.announce_reads(read_hashes)
 
         return data
@@ -1561,6 +1565,9 @@ class MSocialSubscription(mongo.Document):
         if accounts:
             accounts.record_reads(read_hashes)
             accounts.announce_reads(read_hashes)
+            # models.py: the person's reading, as mark_story_ids_as_read counts it.
+            if read_hashes:
+                accounts.note_reading()
         return data
 
     def mark_feed_read(self, cutoff_date=None, force=False):

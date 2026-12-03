@@ -831,7 +831,11 @@ class Profile(models.Model):
         # models.py: the owner of a team others are on keeps their account, which holds the team's sites, and a team
         # nobody else is on goes with its owner's account (apps/team/lifecycle.py). Every way of deleting an account
         # comes through here, so this holds for each.
-        from apps.team.lifecycle import account_deletion_refusal, end_team_with_owner
+        from apps.team.lifecycle import (
+            account_deletion_refusal,
+            end_seat_with_account,
+            end_team_with_owner,
+        )
 
         refusal = account_deletion_refusal(self.user) or end_team_with_owner(self.user)
         if refusal:
@@ -937,7 +941,11 @@ class Profile(models.Model):
         stripe_ids.delete()
 
         logging.user(self.user, "Deleting user: %s" % self.user)
-        self.user.delete()
+        # models.py: a teammate's seat is deleted with the account, and the time they held it ends in the same
+        # transaction, so the team's billing counts it up to now (apps/team/lifecycle.py end_seat_with_account).
+        with transaction.atomic():
+            end_seat_with_account(self.user)
+            self.user.delete()
 
     def start_premium_trial(self):
         """Start a 30-day premium trial for existing free user."""

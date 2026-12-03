@@ -748,6 +748,11 @@ class TeamMember(models.Model):
     # already has the team's name, so neither folder's sites hide the other's (apps/team/folders.py). Empty means
     # the team's name. Set on joining, when the team starts and when it is renamed, and kept so it doesn't shift.
     folder_title = models.CharField(max_length=255, null=True, blank=True)
+    # models.py: the span of the team's billing this teammate last read a story in, keyed as TeamMonthlyReader keys
+    # it, so once their first read of a span is recorded every other read in it compares the seat the request already
+    # holds and writes nothing (apps/team/accounts.py TeamAccounts.note_reading). Empty until their first read, and
+    # kept when they leave and come back, since the span's record of them stays too.
+    active_month = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         unique_together = ("team", "user")
@@ -1880,6 +1885,39 @@ class TeamSeatStint(models.Model):
         if user_id is not None:
             stints = stints.filter(user_id=user_id)
         stints.update(end_date=months.as_datetime(months.now_unix()))
+
+
+class TeamMonthlyReader(models.Model):
+    """A teammate who read at least one story while on the team, on its sites or their own, in a span of the team's
+    billing (TeamBillingMonth), and so is billed for that span. A span is keyed by its start, the later of its calendar
+    month's 1st in UTC and when the subscription billing the team began billing it (apps/team/months.py span_start); a
+    comp's month and the part of a month before a team's first payment are keyed by the 1st and belong to no paid span.
+    Written once per teammate and span, on their first read in it (apps/team/accounts.py TeamAccounts.note_reading),
+    and kept when they leave or delete their account, so their share of the span is still billed. The owner, who pays
+    for the span, has none."""
+
+    team = models.ForeignKey(Team, related_name="monthly_readers", on_delete=models.CASCADE)
+    # models.py: a plain id and the name it had, so the record outlives the account and the receipt can name them.
+    user_id = models.IntegerField()
+    username = models.CharField(max_length=150)
+    span_start = models.DateTimeField()
+    first_read_date = models.DateTimeField()
+
+    class Meta:
+        constraints = [
+            # models.py: a teammate is one reader of a span however many of their first reads land at once.
+            models.UniqueConstraint(
+                fields=["team", "user_id", "span_start"], name="team_monthly_reader_once_per_span"
+            ),
+        ]
+
+    def __str__(self):
+        return "%s read on %s in the span from %s, first at %s" % (
+            self.username,
+            self.team_id,
+            self.span_start,
+            self.first_read_date,
+        )
 
 
 def profile_photos(user_ids):

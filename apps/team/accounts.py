@@ -30,6 +30,7 @@ from collections import namedtuple
 import redis
 from django.conf import settings
 from django.contrib.auth.models import User
+from django.db import transaction
 from django.db.models import Exists, OuterRef, Q, Subquery
 
 from apps.reader.folders import retitled_path, tree_feed_ids
@@ -41,13 +42,21 @@ from apps.reader.models import (
     unread_filter,
 )
 from apps.rss_feeds.models import MStory
+from apps.team import months
 from apps.team.folders import (
     OWNER_PROFILE_DEFERRED,
     forget_seat,
     seat_and_overlay_data,
     team_site_map,
 )
-from apps.team.models import TeamFeed, TeamFolder, TeamMember, TeamReadRow, TeamSiteMute
+from apps.team.models import (
+    TeamFeed,
+    TeamFolder,
+    TeamMember,
+    TeamMonthlyReader,
+    TeamReadRow,
+    TeamSiteMute,
+)
 from apps.team.read_rows import lay_over, start_own_read_states
 from apps.team.reads import read_time, reader_message, team_reads, write_team_reads
 
@@ -297,8 +306,16 @@ class SiteAccounts:
 
     def record_reads(self, story_hashes, last_read=True):
         """write_reads in a pipeline of its own, sent only when it has something to write. Only the stories the
-        person reads for the first time are announced, since an app may send every story it has read on each sync.
+        person reads for the first time are announced, since an app may send every story it has read on each sync,
+        and a first read is the person's reading (note_reading).
         """
+
+    def note_reading(self):
+        """The person read a story now, one they marked read themselves, on a site of the team's or their own: for a
+        teammate the team's billing counts them active in this span (apps/team/models.py TeamMonthlyReader). Marking a
+        whole site, a folder or everything read is not reading, and nor is a story sent again that was read already,
+        so the code that marks stories calls this only for a story it newly marked read one by one or first recorded
+        as the person's read. Nothing, and no query or Redis command, for an account on no team."""
 
     def announce_reads(self, story_hashes, unread=False):
         """Tell everyone else who reads the team's read state of these stories' sites that they are now read, or
@@ -756,7 +773,41 @@ class TeamAccounts(SiteAccounts):
             pipeline, self.team_id, self.user_id, recorded, last_read=last_read
         )
         results = pipeline.execute()
-        self.announce_readers([story_hash for story_hash, index in first_reads if results[index]], now)
+        read_first = [story_hash for story_hash, index in first_reads if results[index]]
+        self.announce_readers(read_first, now)
+        if read_first:
+            self.note_reading()
+
+    def note_reading(self):
+        """A teammate's first read of a span (apps/team/months.py span_start, the moment taken from team billing's
+        clock) writes, in one transaction, the span on their seat where it isn't there yet and their record as one of
+        the span's readers, a record already there left as it is, so two first reads at once leave one. Every other
+        read compares the span with the seat this request read with the team (apps/team/folders.py active_seat) and
+        runs nothing. The owner, whose subscription pays for the span, is never one of its readers, and a former owner
+        still holding the team's state during a hand over is a teammate again (Team.state_holder_id)."""
+        if self.user_id == self.team.owner_id:
+            return
+        now = months.now_unix()
+        span_start = months.span_start(now, self.team.billed_since)
+        if self.seat.active_month == span_start:
+            return
+        with transaction.atomic():
+            TeamMember.objects.filter(pk=self.seat.pk).exclude(active_month=span_start).update(
+                active_month=span_start
+            )
+            TeamMonthlyReader.objects.bulk_create(
+                [
+                    TeamMonthlyReader(
+                        team_id=self.team_id,
+                        user_id=self.user_id,
+                        username=self.user.username,
+                        span_start=span_start,
+                        first_read_date=months.as_datetime(now),
+                    )
+                ],
+                ignore_conflicts=True,
+            )
+        self.seat.active_month = span_start
 
     def announce_readers(self, story_hashes, now=None, unread=False):
         by_site = {}
