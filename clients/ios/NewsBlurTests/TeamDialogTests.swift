@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 
 @testable import NewsBlur
@@ -198,6 +199,61 @@ import XCTest
         let unsized = try XCTUnwrap(TeamDialogTeam(json: json))
         XCTAssertNil(unsized.seatLimit, "An answer without a size gets none made up")
         XCTAssertFalse(TeamDialogText.isFull(unsized))
+    }
+
+    /// Rule: the owner's formatted bill (an amount and a date for every reader) is built only to draw the Billing tab,
+    /// and once for each payload: never while another tab shows, however often the dialog redraws, and not again when
+    /// the same payload is redrawn. The dialog is drawn for real, with 200 readers on the bill.
+    func test_theBillIsBuiltOnlyToDrawBilling_onceForEachPayload() throws {
+        var json = teamJSON("owner", provider: "stripe")
+        var billing = json["billing"] as? [String: Any] ?? [:]
+        billing["active_teammates"] = (0..<200).map { index -> [String: Any] in
+            ["user_id": 1000 + index, "username": "reader\(index)", "first_read_date": 1798761600 + index * 60, "cents": 600]
+        }
+        json["billing"] = billing
+        let requests = Requests()
+        let model = TeamDialogModel(tab: .members, viewer: viewer(23), requests: requests)
+        var builds = 0
+        model.buildBill = { team in
+            builds += 1
+            return TeamBillingRules.tab(team)
+        }
+        model.reload()
+        requests.sent.last?.done(["code": 1, "team": json])
+
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previousWindow = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        let host = UIHostingController(rootView: TeamDialogView(model: model, close: {}))
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer {
+            window.isHidden = true
+            previousWindow?.makeKeyAndVisible()
+        }
+        func redraw(_ times: Int) {
+            for _ in 0..<times {
+                model.objectWillChange.send()
+                RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+                host.view.layoutIfNeeded()
+            }
+        }
+
+        redraw(6)
+        XCTAssertEqual(TeamDialogRules.tabs(model.team).last, .billing, "The owner gets the Billing tab")
+        XCTAssertEqual(builds, 0, "Members, with the Billing tab in the bar, builds no bill")
+        model.select(.billing)
+        redraw(6)
+        XCTAssertEqual(builds, 1, "Billing builds the bill once, however often it is redrawn")
+
+        // TeamDialogTests.swift: the team is read again, a new payload, which is built once more.
+        model.reload()
+        requests.sent.last?.done(["code": 1, "team": json])
+        redraw(4)
+        XCTAssertEqual(builds, 2)
+        model.select(.members)
+        redraw(4)
+        XCTAssertEqual(builds, 2, "Going back to Members builds nothing")
     }
 
     /// Rule: Billing is the owner's alone. A manager or member gets no Billing tab, even from an answer that carried

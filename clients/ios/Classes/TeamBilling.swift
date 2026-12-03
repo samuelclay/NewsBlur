@@ -270,10 +270,19 @@ struct TeamBillingTab: Equatable {
 }
 
 enum TeamBillingRules {
+    /// Whether the viewer gets the Billing tab: the owner, whose answers alone carry billing (reader_team.js tabs). It
+    /// reads the role and the payload and formats nothing, so the tab bar can ask on every redraw.
+    static func isShown(_ team: TeamDialogTeam?) -> Bool {
+        guard let team else { return false }
+        return team.role == "owner" && team.billing != nil
+    }
+
     /// The Billing tab, the owner's alone: nil for anyone else, whose answers carry no billing (reader_team.js tabs,
-    /// billing_state). A comp shows that it is free and none of the money; a team whose plan ended shows when.
+    /// billing_state). A comp shows that it is free and none of the money; a team whose plan ended shows when. It
+    /// formats every reader's amount and date, so the dialog builds it only to draw the tab, once for each payload
+    /// (TeamDialogModel.billingTab in TeamDialogView.swift).
     static func tab(_ team: TeamDialogTeam) -> TeamBillingTab? {
-        guard team.role == "owner", let billing = team.billing else { return nil }
+        guard isShown(team), let billing = team.billing else { return nil }
         let ended = !team.isActive
         let money = { (cents: Int) in TeamMoney.text(cents, currency: billing.currency) }
         var tab = TeamBillingTab(plan: team.plan, ended: ended, comped: billing.comped,

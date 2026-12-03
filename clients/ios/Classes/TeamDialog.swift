@@ -250,9 +250,10 @@ enum TeamDialogRules {
     }
 
     /// The tabs this viewer gets: Billing is the owner's alone, as only the owner's answers carry billing
-    /// (reader_team.js tabs). Before the team is read there is no Billing.
+    /// (reader_team.js tabs). Before the team is read there is no Billing. Read from the role and the payload, with
+    /// nothing formatted, since the tab bar asks on every redraw.
     static func tabs(_ team: TeamDialogTeam?) -> [TeamDialogTab] {
-        TeamDialogTab.allCases.filter { tab in tab != .billing || team.flatMap(TeamBillingRules.tab) != nil }
+        TeamDialogTab.allCases.filter { tab in tab != .billing || TeamBillingRules.isShown(team) }
     }
 
     /// The tab drawn: the one picked, or Members when the viewer doesn't get it, as a manager or member doesn't get

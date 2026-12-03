@@ -38,8 +38,16 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     }
 
     @Published private(set) var load: Load = .loading
-    @Published private(set) var team: TeamDialogTeam?
+    @Published private(set) var team: TeamDialogTeam? {
+        // TeamDialogView.swift: a new payload's bill is built again the next time the Billing tab is drawn.
+        didSet { billBuilt = false }
+    }
     @Published private(set) var tab: TeamDialogTab
+    /// How the owner's formatted bill is built (TeamBillingRules.tab), which tests replace to count the builds.
+    var buildBill: (TeamDialogTeam) -> TeamBillingTab? = TeamBillingRules.tab
+    /// The formatted bill of the payload shown, once the Billing tab has been drawn for it.
+    private var bill: TeamBillingTab?
+    private var billBuilt = false
     @Published private(set) var busy: Set<String> = []
     @Published private(set) var errors: [String: String] = [:]
     /// The pill beside the title: what a change is doing, or what it did.
@@ -96,6 +104,15 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     }
 
     var abilities: TeamDialogAbilities { team.map(TeamDialogRules.abilities) ?? TeamDialogAbilities() }
+
+    /// The owner's formatted bill, for drawing the Billing tab. It formats every reader's amount and date, so it is
+    /// built the first time the tab is drawn for a payload and kept until the next one, never for another tab.
+    func billingTab() -> TeamBillingTab? {
+        if billBuilt { return bill }
+        bill = team.flatMap(buildBill)
+        billBuilt = true
+        return bill
+    }
 
     // MARK: - Reading the team
 
@@ -500,7 +517,7 @@ struct TeamDialogView: View {
                 case .folders: TeamFoldersTab(dialog: model, model: model.folders, team: team)
                 case .coverage: TeamCoverageTab(dialog: model, model: model.folders, team: team)
                 case .billing:
-                    if let billing = TeamBillingRules.tab(team) {
+                    if let billing = model.billingTab() {
                         TeamBillingTabView(team: team, tab: billing, plansURL: TeamPlanViewer.current.plansURL)
                     }
                 }
