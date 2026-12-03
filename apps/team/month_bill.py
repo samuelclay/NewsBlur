@@ -223,9 +223,8 @@ def bill_ended_spans(subscription_id, invoice_id=None):
 
 def _give_up(span_id, error):
     """A span Stripe has refused to bill since it ended GIVE_UP_AFTER ago, as for a customer Stripe no longer has, is
-    failed under its row lock, so nothing tries it again, with what it comes to kept on it (span_bill). Only the try
-    that fails it tells staff, with the team, the payer and the amount: they bill it by hand in Stripe and set it
-    billed, set it open for the backstop to try again, or waive it."""
+    failed under its row lock, so nothing tries it again, with what it comes to kept on it (span_bill), and staff are
+    told once, now or by the hourly task (_tell_staff_span_failed)."""
     with transaction.atomic():
         span = (
             TeamBillingMonth.objects.select_for_update(of=("self",))
@@ -252,30 +251,62 @@ def _give_up(span_id, error):
                 "shares",
             ]
         )
+    logging.error("~BR~FWTeam billing span %s failed, staff are told: %s" % (span_id, error))
+    _tell_staff_span_failed(span_id, error)
+
+
+def tell_staff_of_failed_spans():
+    """Run hourly by TeamProGrants (apps/team/tasks.py): staff are told of each failed span they haven't been, as when
+    the notice couldn't be queued the hour it failed (_tell_staff_span_failed)."""
+    untold = TeamBillingMonth.objects.filter(status=TeamBillingMonth.STATUS_FAILED, staff_told_date=None)
+    for span_id in list(untold.values_list("pk", flat=True)):
+        _tell_staff_span_failed(span_id)
+
+
+def _tell_staff_span_failed(span_id, error=None):
+    """Staff hear of a failed span once, with the team, the payer and the amount: they bill it by hand in Stripe and set
+    it billed, set it open for the backstop to try again, or waive it. Once is kept by claiming the span, a conditional
+    update of its staff_told_date from empty, before the notice is queued, so of two runs at once only one sends it,
+    and by undoing the claim when queueing fails, so the next hour sends it. Returns whether it was queued."""
+    told_at = months.as_datetime(months.now_unix())
+    claimed = TeamBillingMonth.objects.filter(
+        pk=span_id, status=TeamBillingMonth.STATUS_FAILED, staff_told_date=None
+    ).update(staff_told_date=told_at)
+    if not claimed:
+        return False
+    span = TeamBillingMonth.objects.select_related("team").get(pk=span_id)
     payer = Profile.objects.filter(user_id=span.payer_id).select_related("user").first()
     payer_name = payer.user.username if payer else "account %s" % span.payer_id
-    logging.error("~BR~FWTeam billing span %s failed, staff are told: %s" % (span_id, error))
-    EmailStaffNotification.delay(
-        event_type="team_span_not_billed",
-        subject="Team teammates not billed: %s" % payer_name,
-        body="Stripe has refused to bill %s teammates of %s (team %s), paid for by %s through %s, for %s to %s: $%.2f. "
-        "It is tried no more (%s). Look in Stripe for an invoice item whose newsblur_team_span is %s first, since an "
-        "earlier try may have made one. Then bill it in Stripe by hand and set TeamBillingMonth %s to billed, set it to "
-        "open for the hourly backstop to try again, or set it to waived."
-        % (
-            span.teammates,
-            span.team.name,
-            span.team_id,
-            payer_name,
-            span.billing_reference,
-            span.span_start,
-            span.span_end,
-            span.teammates_cents / 100.0,
-            error,
-            span_key(span),
-            span.pk,
-        ),
-    )
+    try:
+        EmailStaffNotification.delay(
+            event_type="team_span_not_billed",
+            subject="Team teammates not billed: %s" % payer_name,
+            body="Stripe has refused to bill %s teammates of %s (team %s), paid for by %s through %s, for %s to %s: "
+            "$%.2f. It is tried no more (%s). Look in Stripe for an invoice item whose newsblur_team_span is %s first, "
+            "since an earlier try may have made one. Then bill it in Stripe by hand and set TeamBillingMonth %s to "
+            "billed, set it to open for the hourly backstop to try again, or set it to waived."
+            % (
+                span.teammates,
+                span.team.name,
+                span.team_id,
+                payer_name,
+                span.billing_reference,
+                span.span_start,
+                span.span_end,
+                span.teammates_cents / 100.0,
+                error or "Stripe's answer was logged when it failed",
+                span_key(span),
+                span.pk,
+            ),
+        )
+    except Exception as e:
+        # month_bill.py: whatever stopped the notice being queued, the span waits for the next hour to tell staff.
+        TeamBillingMonth.objects.filter(pk=span_id, staff_told_date=told_at).update(staff_told_date=None)
+        logging.error(
+            "~BR~FWStaff not told of failed team billing span %s, the next hour tries: %r" % (span_id, e)
+        )
+        return False
+    return True
 
 
 def invoice_subscription(invoice):

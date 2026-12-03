@@ -7,6 +7,7 @@ subscription (switch_team_plan), and a switch from a team plan to a plan of the 
 month already paid for, through a Stripe subscription schedule."""
 
 import datetime
+import math
 from typing import NamedTuple, Optional
 
 import stripe
@@ -181,8 +182,9 @@ def switch_team_plan(profile, plan):
     base for what is left of the month, or credits it to the owner's balance on a move down, and invoices it now
     (always_invoice). The subscription keeps renewing on the 1st, and the team's plan changes once that invoice is
     paid (sync_team_subscriptions). A card Stripe declines for that invoice leaves the subscription and the team on
-    the plan they had (error_if_incomplete) with any switch to a plan of the owner's own still waiting for the month's
-    end (_schedule_again), and the owner is sent back with "card_declined". Choosing the plan the
+    the plan they had (error_if_incomplete), and the owner is sent back with "card_declined"; any other error Stripe
+    answers reaches the caller. Either way a switch to a plan of the owner's own still waits for the month's end
+    (_schedule_again). Choosing the plan the
     team is on drops a switch to a plan of the owner's own that waits for the month's end. Returns TeamSwitch, not
     switched when no active team of theirs is billed by a Stripe subscription on a team plan, for the caller to sell
     one through Stripe Checkout (team_checkout)."""
@@ -211,7 +213,7 @@ def switch_team_plan(profile, plan):
             return TeamSwitch()
     # stripe_billing.py: Stripe changes a subscription a schedule manages only through the schedule, so a switch to a
     # plan of the owner's own waiting for the month's end is released first, and made again from the subscription if
-    # Stripe declines the card for this one.
+    # Stripe refuses this one.
     waiting_price = _scheduled_price(subscription) if price_id else None
     release_schedule(subscription)
     if price_id:
@@ -225,13 +227,18 @@ def switch_team_plan(profile, plan):
                 payment_behavior="error_if_incomplete",
                 items=[{"id": subscription["items"]["data"][0]["id"], "price": price_id}],
             )
-        except stripe.error.CardError as e:
+        except stripe.error.StripeError as e:
+            # stripe_billing.py: whatever Stripe answered, the switch waiting for the month's end is made again from
+            # the subscription as Stripe now has it, so it is never lost. A declined card sends the owner back to the
+            # team dialog, and any other error reaches the view as it did.
             logging.user(
                 profile.user,
-                "~FRTeam plan switch from %s to %s declined, the team stays: %s" % (current_plan, plan, e),
+                "~FRTeam plan switch from %s to %s refused, the team stays: %s" % (current_plan, plan, e),
             )
             if waiting_price:
                 _schedule_again(profile, subscription.id, waiting_price)
+            if not isinstance(e, stripe.error.CardError):
+                raise
             return TeamSwitch(refusal="card_declined")
         logging.user(profile.user, "~FCTeam plan switched from %s to %s at once" % (current_plan, plan))
     profile.setup_premium_history()
@@ -240,9 +247,9 @@ def switch_team_plan(profile, plan):
 
 def _schedule_again(profile, subscription_id, price_id):
     """The switch to a plan of the owner's own that was waiting for the month's end, released for a switch between the
-    team plans that Stripe then declined, is scheduled again from the subscription as it still is (_schedule_switch),
-    so the owner's team keeps its plan and its waiting switch. When Stripe can't make it, staff are told, since the
-    team would renew on the 1st instead."""
+    team plans that Stripe then refused, is scheduled again from the subscription as Stripe has it (_schedule_switch),
+    so the owner's team keeps its waiting switch. When Stripe can't make it, staff are told, since the team would
+    renew on the 1st instead."""
     try:
         _schedule_switch(stripe.Subscription.retrieve(subscription_id), price_id)
     except stripe.error.StripeError as e:
@@ -251,7 +258,7 @@ def _schedule_again(profile, subscription_id, price_id):
             event_type="team_switch_down_lost",
             subject="Team switch down not scheduled again: %s" % profile.user.username,
             body="%s's switch from their team to %s at the month's end was released for a switch between the team "
-            "plans that Stripe declined, and Stripe refused to schedule it again (%s). Their team renews on the 1st "
+            "plans that Stripe refused, and Stripe refused to schedule it again (%s). Their team renews on the 1st "
             "unless it is scheduled by hand on subscription %s."
             % (profile.user.username, price_id, e, subscription_id),
         )
@@ -334,12 +341,14 @@ def release_schedule(subscription):
 
 
 class BaseRefund(NamedTuple):
-    """What refund_unused_month gave back of the base left unused at a hand over: the dollars refunded, the dollars that
-    were owed, and Stripe's error when it refused the rest."""
+    """What refund_unused_month gave back of the base left unused at a hand over: the dollars refunded, the dollars
+    owed back to the cards that paid it, Stripe's error when it refused the rest, and the dollars of it the owner paid
+    from their Stripe balance, which no card refund gives back."""
 
     refunded: float
     owed: float
     error: Optional[str] = None
+    from_credit: float = 0.0
 
 
 def refund_unused_month(user, subscription_id, at):
@@ -347,17 +356,20 @@ def refund_unused_month(user, subscription_id, at):
     the time after at (apps/team/billing.py settle_former_owners_plan). Every paid invoice of the subscription from the
     month before at gives what its lines for a team plan's price paid for the time after at (_unused_base): a
     renewal's or a first payment's base, and a switch between the team plans, whose credit for the plan it left
-    counts against the plan it moved to. A switch down credited the owner's Stripe balance, which they keep, so it
-    lowers what is refunded. The teammates billed on a renewal (apps/team/month_bill.py) were used and are never
-    refunded. What was refunded on those charges already counts toward it. The total, in cents with the fraction
-    dropped, comes back from the charges of those invoices, newest first, each up to its own share and then up to what
-    is left of it (_spread_refund), and is one payment row. When Stripe refuses a part, nothing more is asked for, the
-    row holds what went back, and the result says what didn't. Profile.refund_prorated_stripe_payment prorates the
-    account's latest charge over a year instead. Returns a BaseRefund, or None when Stripe shows nothing paid that is
-    left to refund. Errors from Stripe before any refund reach the caller."""
+    counts against the plan it moved to. An invoice whose payment is disputed counts for nothing, since the dispute
+    takes that payment back. One the owner's Stripe balance paid in full has no charge to refund: a switch down's,
+    which credited the balance, lowers what is refunded, and a base the balance paid is said in the result
+    (from_credit) and given back by no card. The teammates billed on a renewal (apps/team/month_bill.py) were used and
+    are never refunded (_base_paid). What was refunded on the charges that paid for the time after at already counts
+    toward it. The total, in cents with the fraction dropped, comes back from those charges, newest first, each up to
+    its own share and never from one charge for another's (_spread_refund), and is one payment row. When Stripe
+    refuses a part, nothing more is asked for, the row holds what went back, and the result says what didn't.
+    Profile.refund_prorated_stripe_payment prorates the account's latest charge over a year instead. Returns a
+    BaseRefund, or None when Stripe shows nothing paid that is left to refund. Errors from Stripe before any refund
+    reach the caller."""
     stripe.api_key = settings.STRIPE_SECRET
     at = at.timestamp()
-    shares = []
+    shares, credits, from_credit = [], 0.0, 0.0
     for invoice in stripe.Invoice.list(
         subscription=subscription_id,
         status="paid",
@@ -366,13 +378,22 @@ def refund_unused_month(user, subscription_id, at):
         limit=100,
     ).auto_paging_iter():
         charge = invoice.get("charge")
-        usable = isinstance(charge, dict) and not charge.get("disputed")
-        shares.append((charge if usable else None, _unused_base(invoice, at)))
-    charges = [charge for charge, _ in shares if charge]
-    refunded_before = sum(charge.get("amount_refunded") or 0 for charge in charges)
-    total = int(sum(share for _, share in shares)) - refunded_before
+        charge = charge if isinstance(charge, dict) and charge.get("amount") else None
+        if charge and charge.get("disputed"):
+            # stripe_billing.py: a disputed payment comes back through its dispute, so nothing of it counts here.
+            continue
+        share = _unused_base(invoice, at)
+        if charge:
+            shares.append((charge, share, _base_paid(invoice, charge)))
+        elif share < 0:
+            credits += share
+        else:
+            from_credit += share
+    refunded_before = sum(charge.get("amount_refunded") or 0 for charge, share, _ in shares if share > 0)
+    total = int(sum(share for _, share, _ in shares) + credits) - refunded_before
+    from_credit = int(from_credit) / 100.0
     if total <= 0:
-        return None
+        return BaseRefund(0.0, 0.0, None, from_credit) if from_credit else None
 
     refunded, refund_ids, error = 0, [], None
     try:
@@ -402,7 +423,7 @@ def refund_unused_month(user, subscription_id, at):
         "~FRRefunded the unused month of team subscription %s: $%.2f of $%.2f"
         % (subscription_id, refunded / 100.0, total / 100.0),
     )
-    return BaseRefund(refunded / 100.0, total / 100.0, error)
+    return BaseRefund(refunded / 100.0, total / 100.0, error, from_credit)
 
 
 def _unused_base(invoice, at):
@@ -420,21 +441,33 @@ def _unused_base(invoice, at):
     return unused
 
 
+def _base_paid(invoice, charge):
+    """The cents of a charge that paid a team plan's base and are not yet refunded: the charge less what was refunded
+    on it and less every other line it paid, the teammates of a renewal among them, so a refund never gives back
+    teammates billed for a month already used. A balance that paid part of the invoice is taken to have paid its base,
+    the least the card could have paid of it."""
+    others = sum(
+        line.get("amount") or 0
+        for line in (invoice.get("lines") or {}).get("data") or []
+        if price_plan(line.get("price")) not in TEAM_PLANS and (line.get("amount") or 0) > 0
+    )
+    return max(0, charge["amount"] - (charge.get("amount_refunded") or 0) - others)
+
+
 def _spread_refund(total, shares):
-    """[(charge id, cents)] that refund total from the charges in shares, [(charge or None, unused cents)] newest first:
-    each charge first up to its own share, then any cents left up to what is left of each unrefunded."""
-    room = {}
+    """[(charge id, cents)] that refund total from the charges in shares, [(charge, unused cents, base cents left on
+    it)] newest first: each charge up to its own share with the fraction dropped, and then the cents the dropped
+    fractions leave, a cent at most for each, never past its share or the base left on it. What one charge can't give
+    back is never taken from another."""
     taken = {}
     left = total
-    for charge, share in shares:
-        if not charge:
-            continue
-        room[charge["id"]] = charge["amount"] - (charge.get("amount_refunded") or 0)
-        taken[charge["id"]] = max(0, min(int(share), room[charge["id"]], left))
+    for charge, share, base in shares:
+        taken[charge["id"]] = max(0, min(int(share), base, left))
         left -= taken[charge["id"]]
-    for charge_id in taken:
-        more = min(room[charge_id] - taken[charge_id], left)
-        taken[charge_id] += more
+    for charge, share, base in shares:
+        more = max(0, min(math.ceil(share), base) - taken[charge["id"]])
+        more = min(more, left)
+        taken[charge["id"]] += more
         left -= more
     return [(charge_id, cents) for charge_id, cents in taken.items() if cents > 0]
 

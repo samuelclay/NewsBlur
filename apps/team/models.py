@@ -1839,6 +1839,9 @@ class TeamBillingMonth(models.Model):
     # span, those seconds as [start, end] Unix times, and their cents before the total was rounded down
     # (apps/team/month_bill.py span_bill). Empty while it is open.
     shares = models.JSONField(null=True, blank=True)
+    # models.py: when staff were told of a failed span, empty until the notice is queued, so the hourly task sends one
+    # whose queueing failed (apps/team/month_bill.py tell_staff_of_failed_spans).
+    staff_told_date = models.DateTimeField(null=True, blank=True)
     created_date = models.DateTimeField(default=datetime.datetime.now)
 
     class Meta:
@@ -1855,6 +1858,12 @@ class TeamBillingMonth(models.Model):
                 fields=["billing_reference"], condition=Q(status="open"), name="team_billing_month_open_ref"
             ),
             models.Index(fields=["span_end"], condition=Q(status="open"), name="team_billing_month_open_end"),
+            # models.py: and each hour for the failed spans staff haven't been told of, which are fewer still.
+            models.Index(
+                fields=["span_end"],
+                condition=Q(status="failed", staff_told_date=None),
+                name="team_billing_month_untold",
+            ),
         ]
 
     def __str__(self):

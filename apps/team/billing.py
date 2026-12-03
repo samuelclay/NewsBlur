@@ -369,6 +369,10 @@ def settle_former_owners_plan(user, team, provider, reference, handed_over_at):
         problem = repr(e)
     if result and result.error:
         problem = result.error
+    elif result and result.from_credit:
+        problem = "$%.2f of it was paid from their account credit, which no card refund gives back" % (
+            result.from_credit
+        )
     refund = result.refunded if result and result.refunded else None
     if refund is None:
         logging.user(user, "~FRNo refund for a team handed over: %s" % problem)
@@ -376,25 +380,28 @@ def settle_former_owners_plan(user, team, provider, reference, handed_over_at):
             event_type="team_handover_not_refunded",
             subject="Team handed over, unused month not refunded: %s" % user.username,
             body="%s handed %s to %s, but the unused part of the month their %s subscription %s last paid for wasn't "
-            "refunded (%s). It needs a look, and a refund by hand if one is due."
+            "refunded (%s). It needs a look, and a refund or an account credit by hand if one is due."
             % (user.username, team.name, new_owner, provider, reference, problem),
         )
-    elif result.error:
+    elif result.error or result.from_credit or result.refunded < result.owed:
+        if not result.error and not result.from_credit:
+            problem = "part of it was paid from their account credit, which no card refund gives back"
+        unused = result.owed + result.from_credit
         logging.user(user, "~FRPart of a team's unused month not refunded: %s" % problem)
         EmailStaffNotification.delay(
             event_type="team_handover_partly_refunded",
             subject="Team handed over, unused month partly refunded: %s" % user.username,
             body="%s handed %s to %s. Of the $%.2f unused of the month their %s subscription %s last paid for, $%.2f "
-            "was refunded and Stripe refused the other $%.2f (%s). That part needs a refund by hand."
+            "was refunded and the other $%.2f wasn't (%s). That part needs a refund or an account credit by hand."
             % (
                 user.username,
                 team.name,
                 new_owner,
-                result.owed,
+                unused,
                 provider,
                 reference,
                 result.refunded,
-                result.owed - result.refunded,
+                unused - result.refunded,
                 problem,
             ),
         )

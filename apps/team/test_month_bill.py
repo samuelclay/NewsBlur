@@ -8,6 +8,7 @@ events and whichever of the task and the backstop runs."""
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
+import stripe
 from django.db import DatabaseError, connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
@@ -45,6 +46,31 @@ class MonthBillMixin(TeamStripeMixin):
 
     def shares(self, span):
         return [(share["username"], share["cents"]) for share in span.shares]
+
+    def handed_over(self, owner, asked_at, paid_at):
+        """apps/team/test_month_bill.py: the owner asks a new teammate to take the team over at asked_at, who pays for it
+        through Stripe Checkout at paid_at, Unix times. Returns the heir."""
+        self.pin_clock(asked_at)
+        heir, _ = self.heir_of(owner)
+        self.pin_clock(paid_at)
+        self.stripe.known_customer(heir)
+        self.team_checkout(heir)
+        self.stripe.complete_checkout(heir)
+        self.stripe_event("invoice.paid", self.stripe.invoice_event(self.stripe.subscriptions[-1]))
+        return heir
+
+    def charges_of(self, subscription):
+        """apps/team/test_month_bill.py: every charge Stripe made to the subscription's customer, oldest first."""
+        return [charge for charge in self.stripe.charges if charge.customer == subscription.customer]
+
+    def staff_notice(self, event_type):
+        """apps/team/test_month_bill.py: the body of the one staff notice of event_type."""
+        [body] = [
+            call.kwargs["body"]
+            for call in EmailStaffNotification.delay.call_args_list
+            if call.kwargs["event_type"] == event_type
+        ]
+        return body
 
 
 class Test_TeamMonthBill(MonthBillMixin, TestCase):
@@ -528,3 +554,130 @@ class Test_TeamLastMonth(MonthBillMixin, TestCase):
         self.assertEqual((renewal.amount_refunded, switch.amount_refunded), (1063, 733))
         [old_owner_email] = self.mail_to(owner)[mail_sent:]
         self.assertIn("$17.96", old_owner_email.body)
+
+    def test_a_hand_over_gives_back_nothing_of_a_disputed_renewal_and_takes_no_other_charge_for_it(self):
+        self.settle_hand_overs()
+        owner, subscription, team = self.bought("deskowner", self.at(10, 10, 12))
+        november = self.renews(subscription, self.at(11, 1))
+        self.run_bills(self.at(11, 1, 0, 5))
+        self.charge_draft(subscription, november, self.at(11, 1, 1))
+        # Enterprise from November 11, and the next day the owner disputes November's renewal. The team stays, since
+        # the switch's payment, the subscription's latest, is not disputed.
+        self.pin_clock(self.at(11, 11))
+        self.profile_post(owner, "switch_stripe_subscription", plan=Team.PLAN_TEAM_ENTERPRISE)
+        renewal, switch = self.charges_of(subscription)[1:]
+        self.pin_clock(self.at(11, 12))
+        renewal["disputed"] = True
+        self.stripe_event("charge.dispute.created", {"id": "dp_1", "charge": renewal.id})
+        self.assertEqual(self.owned_team(owner).status, Team.STATUS_ACTIVE)
+
+        self.handed_over(owner, self.at(11, 15), self.at(11, 20))
+
+        # Only 11 of the 20 days the switch's $13.33 paid for come back, $7.33. The renewal's base comes back through
+        # its dispute, and no other charge gives it back again.
+        self.assertEqual((renewal.amount_refunded, switch.amount_refunded), (0, 733))
+        self.assertNotIn("team_handover_partly_refunded", self.staff_events())
+
+    def test_a_hand_over_gives_no_card_back_a_base_the_account_credit_paid_and_tells_staff(self):
+        self.settle_hand_overs()
+        owner, subscription, team = self.bought("deskowner", self.at(10, 25, 12))
+        # $40 of credit on the owner's Stripe balance pays November's renewal whole.
+        self.stripe.balances[subscription.customer] = -4000
+        november = self.renews(subscription, self.at(11, 1))
+        self.run_bills(self.at(11, 1, 0, 5))
+        self.charge_draft(subscription, november, self.at(11, 1, 1))
+        [purchase] = self.charges_of(subscription)
+
+        self.handed_over(owner, self.at(11, 15), self.at(11, 20))
+
+        # 11 of November's 30 days of $29, $10.63, were paid from credit: nothing comes back from the card that paid
+        # for October's days, and staff are told what is owed.
+        self.assertEqual(purchase.amount_refunded, 0)
+        self.assertIn("$10.63", self.staff_notice("team_handover_not_refunded"))
+
+    def test_a_hand_over_refunds_only_the_base_a_card_paid_and_never_the_teammates_it_paid(self):
+        self.settle_hand_overs()
+        owner, subscription, team = self.bought("deskowner", self.at(10, 25, 12))
+        ana = self.joins("ana", team, self.at(10, 26))
+        self.reads(ana, self.at(10, 27))
+        # November's renewal is $29 and October's teammates $1: $25 of credit pays part of it, and the card $5.
+        self.stripe.balances[subscription.customer] = -2500
+        november = self.renews(subscription, self.at(11, 1))
+        self.run_bills(self.at(11, 1, 0, 5))
+        self.charge_draft(subscription, november, self.at(11, 1, 1))
+        purchase, renewal = self.charges_of(subscription)
+        self.assertEqual(renewal.amount, 500)
+
+        self.handed_over(owner, self.at(11, 15), self.at(11, 20))
+
+        # Of the $10.63 of base left unused, the $4 of base the card paid comes back. October's teammates' $1 stays,
+        # nothing comes from the card that paid for October's days, and staff are told of the rest.
+        self.assertEqual((purchase.amount_refunded, renewal.amount_refunded), (0, 400))
+        body = self.staff_notice("team_handover_partly_refunded")
+        for amount in ("$10.63", "$4.00", "$6.63"):
+            self.assertIn(amount, body)
+
+    def test_any_stripe_error_on_a_switch_between_the_team_plans_keeps_the_waiting_switch(self):
+        owner, subscription, team = self.bought("deskowner", self.at(5, 10))
+        self.pin_clock(self.at(5, 11))
+        self.profile_post(owner, "switch_stripe_subscription", plan="pro")
+        modify = stripe.Subscription.modify
+
+        for error in (
+            stripe.error.RateLimitError("Too many requests."),
+            stripe.error.APIConnectionError("Timeout"),
+        ):
+            with self.subTest(error=type(error).__name__):
+
+                def refuses_the_switch(subscription_id, **changes):
+                    if changes.get("items"):
+                        raise error
+                    return modify(subscription_id, **changes)
+
+                self.pin_clock(self.at(5, 12))
+                with patch.object(stripe.Subscription, "modify", side_effect=refuses_the_switch):
+                    # The owner gets the server's error page, as for any error Stripe answers.
+                    with self.assertRaises(type(error)):
+                        self.profile_post(owner, "switch_stripe_subscription", plan=Team.PLAN_TEAM_ENTERPRISE)
+
+                # Pro still waits for June 1 in Stripe, and the team is as it was.
+                phases = self.stripe.schedules[subscription.schedule]["phases"]
+                self.assertEqual(
+                    (phases[0]["end_date"], phases[1]["items"][0]["price"]),
+                    (self.at(6, 1), Profile.plan_to_stripe_price("pro")),
+                )
+                self.assertEqual(self.stripe.plan_of(subscription.plan.id), Team.PLAN_TEAM)
+                self.stripe_event(
+                    "customer.subscription.updated", self.stripe.subscription_event(subscription)
+                )
+                team = self.owned_team(owner)
+                self.assertEqual((team.plan, team.pending_plan), (Team.PLAN_TEAM, "pro"))
+
+    def test_staff_hear_once_of_a_month_stripe_never_billed_when_the_queue_is_down_the_hour_it_fails(self):
+        owner, subscription, team = self.bought("deskowner", self.at(9, 10))
+        jo = self.joins("jo", team, self.at(9, 10, 1))
+        self.reads(jo, self.at(9, 11))
+        october = self.renews(subscription, self.at(10, 1), notify=False)
+        self.charge_draft(subscription, october, self.at(10, 1, 1))
+        self.stripe.deleted_customers.add(subscription.customer)
+        for at in (self.at(10, 1, 3), self.at(10, 2, 3)):
+            self.backstop(at)
+        queue = {"down": True, "sent": []}
+
+        def queue_notice(**notice):
+            if queue["down"]:
+                raise ConnectionError("the task queue can't be reached")
+            queue["sent"].append(notice["event_type"])
+
+        EmailStaffNotification.delay.side_effect = queue_notice
+
+        # The month fails three days after it ended, while the task queue can't be reached.
+        self.backstop(self.at(10, 4, 0, 30))
+        september = self.span(team, self.at(9, 10))
+        self.assertEqual((september.status, queue["sent"]), (TeamBillingMonth.STATUS_FAILED, []))
+
+        # The next hour tells staff, and no hour after it.
+        queue["down"] = False
+        for at in (self.at(10, 4, 1, 30), self.at(10, 4, 2, 30), self.at(10, 5, 3)):
+            self.backstop(at)
+        self.assertEqual(queue["sent"], ["team_span_not_billed"])

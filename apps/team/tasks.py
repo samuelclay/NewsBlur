@@ -255,9 +255,11 @@ def TeamProGrants():
 
     # tasks.py: a span of a team's billing still open a while after it ended, whose renewal draft was charged without
     # its teammates, is billed on an invoice of its own (apps/team/month_bill.py). It imports this module.
-    from apps.team.month_bill import bill_spans_left_open
+    from apps.team.month_bill import bill_spans_left_open, tell_staff_of_failed_spans
 
     bill_spans_left_open()
+    # tasks.py: and staff hear of a span Stripe would never bill whose notice couldn't be queued when it failed.
+    tell_staff_of_failed_spans()
 
 
 # tasks.py: queued five minutes after Stripe opens a team subscription's renewal draft on the 1st, with that draft, so
