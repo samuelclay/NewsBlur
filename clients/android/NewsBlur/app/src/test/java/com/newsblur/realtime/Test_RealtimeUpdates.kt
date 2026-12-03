@@ -350,6 +350,86 @@ class Test_RealtimeUpdates {
         }
 
     @Test
+    fun test_new_stories_waiting_on_a_first_page_that_fails_are_counted_and_the_tap_opens_the_list_afresh_with_nothing_running_meanwhile() =
+        runTest {
+            RelevanceLists.clear()
+            try {
+                every { prefs.getString(any(), any()) } returns "none"
+                every { prefs.getStoryOrder(any()) } returns StoryOrder.RELEVANCE
+                // Test_RealtimeUpdates.kt: every look at the waiting stories asks this first, so it counts them.
+                var looks = 0
+                every { prefs.isNewStoriesPillEnabled() } answers {
+                    looks += 1
+                    true
+                }
+                val folder = FeedSet.folder("Reading", linkedSetOf("1", "2"))
+                val list = RelevanceLists.list(folder, prefs)!!
+                val asked = mutableListOf<List<String>>()
+                coEvery { storyApi.getStoriesByHash(any(), any(), any()) } answers {
+                    asked += firstArg<List<String>>()
+                    StoriesResponse().apply { stories = emptyArray() }
+                }
+                val realtime = realtime()
+                realtime.setOpenStoryList(folder)
+                realtime.announce("1:early")
+                settle()
+                val waiting = looks
+                settle()
+                settle()
+                assertEquals(waiting, looks)
+                assertEquals(0, realtime.newStories.value.count)
+                // Test_RealtimeUpdates.kt: the first page doesn't come (SyncService.kt), so the story is counted unplaced.
+                list.firstPageFailed()
+                settle()
+                assertEquals(1, realtime.newStories.value.count)
+                assertTrue(asked.isEmpty())
+                val counted = looks
+                settle()
+                settle()
+                assertEquals(counted, looks)
+                assertEquals(null, realtime.placeNewStoriesForTap(folder, 7L))
+            } finally {
+                RelevanceLists.clear()
+            }
+        }
+
+    @Test
+    fun test_new_stories_counted_after_a_failed_first_page_are_fetched_with_the_snapshot_a_refresh_brings() =
+        runTest {
+            RelevanceLists.clear()
+            try {
+                every { prefs.getString(any(), any()) } returns "none"
+                every { prefs.getStoryOrder(any()) } returns StoryOrder.RELEVANCE
+                val folder = FeedSet.folder("Reading", linkedSetOf("1", "2"))
+                val list = RelevanceLists.list(folder, prefs)!!
+                val asked = mutableListOf<List<Pair<String, String>>>()
+                coEvery { storyApi.getStoriesByHash(any(), any(), any()) } answers {
+                    asked += thirdArg<List<Pair<String, String>>>()
+                    StoriesResponse().apply { stories = arrayOf(story("1:early").placed(0, 60)) }
+                }
+                val added = mutableListOf<Map<String, Long>>()
+                placesInSession(added)
+                val realtime = realtime()
+                realtime.setOpenStoryList(folder)
+                realtime.announce("1:early")
+                settle()
+                list.firstPageFailed()
+                settle()
+                assertEquals(1, realtime.newStories.value.unfetchedCount)
+                // Test_RealtimeUpdates.kt: the reader refreshes, and the first page asked again answers.
+                list.restart()
+                list.takeAnswer(RelevanceList.Answer("relevance", "snap1", "${rank(0, 50)}:1:last", mapOf("0" to 5), 0, false, null))
+                settle()
+                assertEquals(listOf(listOf("order" to "relevance", "relevance_snapshot" to "snap1", "f" to "1", "f" to "2")), asked)
+                assertEquals(NewStories(folder, listOf("1:early"), NewStories.Placement.TOP), realtime.newStories.value)
+                assertEquals(listOf("1:early"), realtime.placeNewStoriesForTap(folder, 7L))
+                assertEquals(listOf(mapOf("1:early" to rank(0, 60))), added)
+            } finally {
+                RelevanceLists.clear()
+            }
+        }
+
+    @Test
     fun test_a_new_story_fetched_before_the_list_started_again_has_the_tap_open_the_list_afresh() =
         runTest {
             RelevanceLists.clear()

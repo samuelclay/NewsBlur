@@ -1,6 +1,7 @@
 package com.newsblur.relevance
 
 import android.content.Context
+import androidx.annotation.VisibleForTesting
 import com.google.gson.JsonObject
 import com.newsblur.network.UserApi
 import com.newsblur.preference.PrefsRepo
@@ -38,6 +39,16 @@ object RelevanceIntroPreference {
     @Volatile
     private var savedAt = 0
 
+    // RelevanceIntroPreference.kt: held while a feed list answer is checked against savedAt and written, and while a
+    // saved dismissal is written (sent), so a dismissal saved meanwhile can't fall between the check and the write.
+    // Never held across a request.
+    private val written = Any()
+
+    /** Run between accountLoaded's check and its write, with the lock held: only Test_RelevanceLearned.kt sets it. */
+    @VisibleForTesting
+    @Volatile
+    internal var betweenCheckAndWrite: (() -> Unit)? = null
+
     /** A feed list request starts (SyncService.kt): its number, which accountLoaded is given with its answer. */
     fun feedListAsked(): Int = feedListsAsked.incrementAndGet()
 
@@ -73,7 +84,12 @@ object RelevanceIntroPreference {
         send: suspend (String, String) -> Boolean,
     ) {
         val onAccount = accountValue(preferences)
-        if (onAccount || asked > savedAt) prefs.putBoolean(ACCOUNT, onAccount)
+        synchronized(written) {
+            if (onAccount || asked > savedAt) {
+                betweenCheckAndWrite?.invoke()
+                prefs.putBoolean(ACCOUNT, onAccount)
+            }
+        }
         if (!prefs.getBoolean(DEVICE, false)) return
         if (onAccount || send(KEY, true.toString())) sent(prefs)
     }
@@ -85,9 +101,11 @@ object RelevanceIntroPreference {
     }
 
     private fun sent(prefs: PrefsRepo) {
-        savedAt = feedListsAsked.get()
-        prefs.putBoolean(ACCOUNT, true)
-        prefs.putBoolean(DEVICE, false)
+        synchronized(written) {
+            savedAt = feedListsAsked.get()
+            prefs.putBoolean(ACCOUNT, true)
+            prefs.putBoolean(DEVICE, false)
+        }
     }
 
     /** The account's preferences request, for a screen that doesn't hold one (database/StoryViewAdapter.kt). */

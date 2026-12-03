@@ -750,7 +750,12 @@ open class SyncService :
                     )
                 currentCoroutineContext().ensureActive()
 
-                if (!isStoryResponseGood(apiResponse)) return
+                if (!isStoryResponseGood(apiResponse)) {
+                    // SyncService.kt: a list in relevance order whose first page didn't come says so, so the new stories
+                    // that wait for its snapshot are counted for the pill to open it afresh (realtime/RealtimeUpdates.kt).
+                    if (pageNumber == 1) relevanceList?.firstPageFailed()
+                    return
+                }
 
                 // SyncService.kt refreshes only a confirmed empty first API page, never an empty SQL cursor.
                 if (TryFeedStoryFetcher.shouldRefresh(fs, pageNumber, apiResponse, tryFeedStore.isTryFeed(fs.getSingleFeed()))) {

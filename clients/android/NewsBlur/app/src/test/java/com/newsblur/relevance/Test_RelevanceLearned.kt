@@ -961,6 +961,35 @@ class Test_RelevanceLearned {
         }
 
     @Test
+    fun test_got_it_saved_between_a_feed_list_answers_check_and_its_write_leaves_the_card_away() =
+        runTest {
+            val kept = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+            val prefs = mockk<PrefsRepo>()
+            every { prefs.getBoolean(any(), any()) } answers { kept[firstArg()] ?: secondArg() }
+            every { prefs.putBoolean(any(), any()) } answers { kept[firstArg()] = secondArg() }
+            val asked = RelevanceIntroPreference.feedListAsked()
+            var saver: Thread? = null
+            // Test_RelevanceLearned.kt: Got it's answer comes on another thread once the feed list answer has passed its
+            // check and before it is written; the hook stands the test between the two.
+            RelevanceIntroPreference.betweenCheckAndWrite = {
+                saver =
+                    Thread {
+                        RelevanceIntroPreference.dismiss(prefs, CoroutineScope(Dispatchers.Unconfined)) { _, _ -> true }
+                    }.apply {
+                        start()
+                        join(300)
+                    }
+            }
+            try {
+                RelevanceIntroPreference.accountLoaded(prefs, json("""{"relevance_intro_dismissed": false}"""), asked) { _, _ -> true }
+            } finally {
+                RelevanceIntroPreference.betweenCheckAndWrite = null
+            }
+            saver?.join(5_000)
+            assertTrue(RelevanceIntroPreference.dismissed(prefs))
+        }
+
+    @Test
     fun test_the_first_run_card_shows_until_dismissed_and_says_when_there_is_nothing_to_go_on() {
         fun list(
             counts: Map<String, Int>,

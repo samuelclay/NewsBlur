@@ -104,10 +104,14 @@ class RelevanceList(
         private set
 
     // RelevanceList.kt: this opening's first page has answered (takeAnswer), so the list holds the snapshot new stories
-    // are asked for with, or never will (served in another order, or refused). Until then new stories wait
-    // (realtime/RealtimeUpdates.kt fetchNewStories).
+    // are asked for with, or never will (served in another order, or refused); or it didn't come (failed). Until one or
+    // the other, new stories wait (realtime/RealtimeUpdates.kt fetchNewStories), told of each by pageOutcomes.
     @Volatile
     var answered = false
+        private set
+
+    @Volatile
+    var failed = false
         private set
     private var counts: Map<Int, Int> = emptyMap()
     private var hidden = 0
@@ -145,6 +149,7 @@ class RelevanceList(
         ranked = false
         stale = false
         answered = false
+        failed = false
         counts = emptyMap()
         hidden = 0
         emptyRun = 0
@@ -155,11 +160,17 @@ class RelevanceList(
     /**
      * What a page's answer leaves the list with. Served in relevance order it carries the snapshot, the next page's
      * cursor (null at the end) and the counts; a refused page ends the list where it is. Returns whether the answer was
-     * in relevance order.
+     * in relevance order. Whoever waits on the list's pages is told (pageOutcomes).
      */
     @Synchronized
     fun takeAnswer(answer: Answer): Boolean {
         answered = true
+        val served = takeServed(answer)
+        pageOutcomes?.invoke(key)
+        return served
+    }
+
+    private fun takeServed(answer: Answer): Boolean {
         if (answer.refused != null) {
             refused = answer.refused
             done = true
@@ -175,6 +186,16 @@ class RelevanceList(
         answer.ranking?.let { ranking = it }
         answer.unranked?.let { unranked = it }
         return true
+    }
+
+    /**
+     * This opening's first page didn't come (SyncService.kt: offline, a timeout, a server error): it holds no snapshot
+     * until a page asked again answers. Whoever waits on the list's pages is told (pageOutcomes).
+     */
+    @Synchronized
+    fun firstPageFailed() {
+        failed = true
+        pageOutcomes?.invoke(key)
     }
 
     /**
@@ -469,6 +490,14 @@ class RelevanceList(
 
     companion object {
         const val RELEVANCE = "relevance"
+
+        /**
+         * Told a list's key each time one of its pages is taken or its first page fails (realtime/RealtimeUpdates.kt,
+         * for the new stories that wait on it). It is called while the list's lock is held, so it only hands the key
+         * on and takes no lock itself.
+         */
+        @Volatile
+        var pageOutcomes: ((String) -> Unit)? = null
 
         private val RANKED = Regex("^relevance:ranked:(\\w+)$")
 

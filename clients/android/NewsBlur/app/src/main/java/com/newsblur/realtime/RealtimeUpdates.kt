@@ -177,6 +177,10 @@ class RealtimeUpdates internal constructor(
     // with its date in seconds. A refill (refillLocked) fetches some while they stay counted here until they land.
     private val unfetchedNewStories = LinkedHashMap<String, Long>()
     private val newStoryTimestamps = HashMap<String, Long>()
+
+    // Counted stories of a list in relevance order that no snapshot could place yet (offerUnplacedLocked); a refill
+    // leaves them be, and a page bringing the snapshot fetches them (relevanceOutcome).
+    private val unplacedNewStories = LinkedHashSet<String>()
     private var newStoryFetchJob: Job? = null
     private val _newStories = MutableStateFlow(NewStories.NONE)
     val newStories: StateFlow<NewStories> = _newStories.asStateFlow()
@@ -185,6 +189,9 @@ class RealtimeUpdates internal constructor(
         for (event in RealtimeMessage.EVENTS) {
             socketClient.subscribeArguments(event) { arguments -> onSocketEvent(event, arguments) }
         }
+        // RealtimeUpdates.kt: each page a list in relevance order takes, or its failed first page, ends the wait of the
+        // new stories held for its snapshot; the list's lock is held when it says so, so the step runs in scope.
+        RelevanceList.pageOutcomes = { key -> scope.launch { relevanceOutcome(key) } }
     }
 
     // ===== Lifecycle =====
@@ -919,11 +926,51 @@ class RealtimeUpdates internal constructor(
             story.isStoryVisibleInState(filters.stateFilter) &&
             (filters.readFilter == ReadFilter.ALL || !story.read)
 
+    /**
+     * A list in relevance order took a page or its first page failed (relevance/RelevanceList.kt pageOutcomes, handed on
+     * in scope, since the list's lock is held then). When it is the open list: with its snapshot, the new stories that
+     * waited, and those counted unplaced, are fetched with it; with no snapshot to be had, the waiting ones are counted
+     * unplaced. A list still waiting on its first page keeps its stories waiting.
+     */
+    private fun relevanceOutcome(key: String) {
+        synchronized(lock) {
+            val fs = openList ?: return
+            if (!placesByRank(fs) || RelevanceLists.keyOf(fs) != key) return
+            val list = RelevanceLists.peek(fs)
+            if (list != null && list.answered && list.snapshot != null) {
+                if (unplacedNewStories.isNotEmpty()) {
+                    unplacedNewStories.forEach { hash -> unfetchedNewStories.remove(hash)?.let { pendingNewStories[hash] = it } }
+                    unplacedNewStories.clear()
+                    publishUnfetchedLocked(fs)
+                }
+                if (pendingNewStories.isNotEmpty() && newStoryFetchJob?.isActive != true) {
+                    newStoryFetchJob = scope.launch { fetchNewStories(fs) }
+                }
+            } else if (list == null || list.failed || list.answered) {
+                offerUnplacedLocked(fs)
+            }
+        }
+    }
+
+    // RealtimeUpdates.kt: new stories a list in relevance order can't place yet are counted, as stories past the cap
+    // are, and the pill's tap opens the list afresh, which sorts them in (placeNewStoriesForTap). They are fetched with
+    // the snapshot if a page of the list brings one first (relevanceOutcome).
+    private fun offerUnplacedLocked(fs: FeedSet) {
+        if (pendingNewStories.isEmpty()) return
+        pendingNewStories.forEach { (hash, seconds) ->
+            unfetchedNewStories.putIfAbsent(hash, seconds)
+            unplacedNewStories += hash
+        }
+        pendingNewStories.clear()
+        publishUnfetchedLocked(fs)
+    }
+
     private fun clearNewStoriesLocked() {
         newStoryFetchJob?.cancel()
         newStoryFetchJob = null
         pendingNewStories.clear()
         unfetchedNewStories.clear()
+        unplacedNewStories.clear()
         newStoryTimestamps.clear()
         _newStories.value = NewStories.NONE
     }
@@ -943,7 +990,7 @@ class RealtimeUpdates internal constructor(
     ) {
         val room = NEW_STORIES_CAP - loadedSecondsLocked(fs).size - pendingNewStories.size
         if (room <= 0) return
-        val counted = unfetchedNewStories.filterKeys { it !in pendingNewStories }
+        val counted = unfetchedNewStories.filterKeys { it !in pendingNewStories && it !in unplacedNewStories }
         if (counted.isEmpty()) return
         NewStoryRules.pickForTap(counted, room, newestFirst).forEach { pendingNewStories[it] = counted.getValue(it) }
         if (newStoryFetchJob?.isActive == true) return
@@ -1018,14 +1065,16 @@ class RealtimeUpdates internal constructor(
                     return
                 }
                 // RealtimeUpdates.kt: a list in relevance order asks for its new stories with the snapshot its first page
-                // brings, so they wait for that page's answer (relevance/RelevanceList.kt answered), asking again shortly.
-                if (placesByRank(fs) && RelevanceLists.peek(fs)?.answered != true) {
-                    newStoryFetchJob =
-                        scope.launch {
-                            delay(NEW_STORY_THROTTLE_MILLIS)
-                            fetchNewStories(fs)
-                        }
-                    return
+                // brings, so they wait, with nothing scheduled, until the list says how that page went
+                // (relevanceOutcome). With no snapshot to be had (the list isn't held, its first page didn't come, or
+                // came without one) they are counted unplaced instead.
+                if (placesByRank(fs)) {
+                    val list = RelevanceLists.peek(fs)
+                    if (list == null || list.failed || (list.answered && list.snapshot == null)) {
+                        offerUnplacedLocked(fs)
+                        return
+                    }
+                    if (!list.answered) return
                 }
                 // Load only those among the 20 a tap would show, with what's loaded already; newer arrivals since may
                 // have pushed some waiting stories out of them, and those are counted instead.
@@ -1141,6 +1190,7 @@ class RealtimeUpdates internal constructor(
             pendingNewStories.keys.removeAll(read)
             val unfetchedBefore = unfetchedNewStories.size
             unfetchedNewStories.keys.removeAll(read)
+            unplacedNewStories.removeAll(read)
             if (remaining.size == current.storyHashes.size && unfetchedNewStories.size == unfetchedBefore) return
             _newStories.value =
                 if (remaining.isEmpty() && unfetchedNewStories.isEmpty()) {
