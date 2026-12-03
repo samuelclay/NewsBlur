@@ -222,6 +222,11 @@ final class Test_Localization: XCTestCase {
         // LocalizationTests.swift catches UnreadCountView.m drawing an Arabic feed list's counts on the right.
         let counts = UnreadCountView(frame: CGRect(x: 0, y: 0, width: 300, height: 40))
         counts.appDelegate = NewsBlurAppDelegate.shared
+        // The pill this samples is the square count style; a simulator left on another style (ReaderAppearance.swift)
+        // draws no pill to find.
+        let previousStyle = UserDefaults.standard.object(forKey: "fl_counts")
+        UserDefaults.standard.set("square", forKey: "fl_counts")
+        defer { UserDefaults.standard.set(previousStyle, forKey: "fl_counts") }
         func render(rightToLeft: Bool) -> UIImage {
             let format = UIGraphicsImageRendererFormat()
             format.scale = 1

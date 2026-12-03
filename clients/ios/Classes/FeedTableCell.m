@@ -165,8 +165,9 @@ static UIFont *textFont = nil;
 
 
 - (UIFontDescriptor *)fontDescriptorUsingPreferredSize:(NSString *)textStyle {
-    UIFontDescriptor *fontDescriptor = appDelegate.fontDescriptorTitleSize;
-    if (fontDescriptor) return fontDescriptor;
+    // FeedTableCell.m: the feed list sizes itself; appDelegate.fontDescriptorTitleSize belongs to story titles
+    // (ReaderAppearance.swift), which can be set apart.
+    UIFontDescriptor *fontDescriptor;
     NSUserDefaults *userPreferences = [NSUserDefaults standardUserDefaults];
 
     fontDescriptor = [UIFontDescriptor preferredFontDescriptorWithTextStyle:textStyle];

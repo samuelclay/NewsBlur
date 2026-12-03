@@ -282,7 +282,8 @@ import ObjectiveC.runtime
             contentWidth: StoryTextLayoutRequest.contentWidth(boundsWidth: size.width, imageStyle: imageStyle, hasImage: hasImage),
             boundsHeight: size.height, fontPointSize: app.fontDescriptorTitleSize.pointSize,
             textSize: Int(cell.textSize.rawValue), shortTitles: cell.isShort, river: cell.isRiverOrSocial,
-            comfortMargin: margin, riverPadding: (cell.isRiverOrSocial ? 20 : -10) + margin,
+            comfortMargin: margin,
+            riverPadding: ReaderAppearance.storyRowTopPadding(river: cell.isRiverOrSocial, comfortMargin: margin),
             hasImage: hasImage, paragraphStyle: style)
     }
 
@@ -318,7 +319,12 @@ import ObjectiveC.runtime
         let block: @convention(block) (FeedDetailTableCellView, CGRect, CGRect, UIFontDescriptor,
                                       NSMutableParagraphStyle, CGFloat, CGFloat, Bool) -> Void = { view, bounds, rect, descriptor, style, margin, river, _ in
             let cell = view.cell!
-            let titleFont = UIFont(name: "WhitneySSm-Medium", size: descriptor.pointSize + 1)!
+            // StoryTextLayoutPerformanceTests.swift: the reference follows the Story titles choices
+            // (ReaderAppearance.swift) the same way FeedDetailTableCell.m draws them.
+            let titleFont = ReaderAppearance.titleFont(size: descriptor.pointSize + 1, read: false)
+            let bottom = ReaderAppearance.storyRowBottomReserve(river: cell.isRiverOrSocial)
+            let between = ReaderAppearance.storyRowBetweenReserve(river: cell.isRiverOrSocial)
+            let topLine = ReaderAppearance.storyMetaPlace(river: cell.isRiverOrSocial) == "above"
             var titleRows: CGFloat = cell.isShort ? 1.5 : 4
             if !cell.isShort && cell.textSize.rawValue >= 2 {
                 titleRows = min((bounds.height - 24) / titleFont.pointSize - 2, 4)
@@ -330,15 +336,15 @@ import ObjectiveC.runtime
             var contentSize = CGSize.zero
             var gap: CGFloat = 0
             if let content = cell.storyContent, !content.isEmpty {
-                let font = UIFont(name: "WhitneySSm-Book", size: descriptor.pointSize - 1)!
+                let font = ReaderAppearance.previewFont(size: descriptor.pointSize - 1)
                 var rows: CGFloat = cell.isShort ? 1.5 : 3
                 if !cell.isShort && cell.textSize.rawValue >= 2 {
-                    rows = max(3, (bounds.height - 30 - margin - (14 + river + titleSize.height)) / font.pointSize)
+                    rows = max(3, (bounds.height - 12 - bottom - between - margin - (14 + river + titleSize.height)) / font.pointSize)
                 }
                 contentSize = (content as NSString).boundingRect(with: CGSize(width: rect.width, height: font.pointSize * rows),
                     options: options, attributes: [.font: font, .paragraphStyle: style], context: nil).size
-                gap = max((bounds.height - 18 - margin - (cell.isRiverOrSocial ? river : 0)
-                    - titleSize.height - contentSize.height) / 3, 2)
+                gap = max((bounds.height - bottom - margin - (topLine ? river : 0)
+                    - titleSize.height - contentSize.height - between) / 3, 2)
             }
             view.setValue(NSValue(cgSize: titleSize), forKey: "cachedRegularTitleSize")
             view.setValue(NSValue(cgSize: contentSize), forKey: "cachedRegularContentSize")

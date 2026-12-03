@@ -181,6 +181,146 @@ class ReaderAppearance: NSObject {
         }
     }
 
+    // MARK: - Story rows (FeedDetailTableCell.m, StoryTextLayoutCache.swift, FeedDetailObjCViewController.m)
+
+    /// The story list's base font, from its own size choice. The feed list keeps its own in FeedTableCell.m.
+    @objc(titleFontDescriptorWithTextStyle:)
+    static func titleFontDescriptor(textStyle: String) -> UIFontDescriptor {
+        var descriptor = UIFontDescriptor.preferredFontDescriptor(withTextStyle: UIFont.TextStyle(rawValue: textStyle))
+        if !defaults.bool(forKey: "use_system_font_size") {
+            switch titleFontSize {
+            case "xs": descriptor = descriptor.withSize(11)
+            case "small": descriptor = descriptor.withSize(13)
+            case "medium": descriptor = descriptor.withSize(14)
+            case "large": descriptor = descriptor.withSize(16)
+            case "xl": descriptor = descriptor.withSize(18)
+            default: break
+            }
+        }
+        return descriptor
+    }
+
+    /// The story title's font at a row's base size. Only the "regular weight" read style changes it for a read story.
+    @objc(titleFontWithSize:read:)
+    static func titleFont(size: CGFloat, read: Bool) -> UIFont {
+        let name: String
+        if read && isValue("st_read", "weight") {
+            name = "WhitneySSm-Book"
+        } else {
+            switch value("st_title") {
+            case "medium": name = "WhitneySSm-Medium"
+            case "bold", "larger": name = "WhitneySSm-Bold"
+            default: name = "WhitneySSm-Semibold"
+            }
+        }
+        let scaled = (size * titleScale * 2).rounded() / 2
+        return UIFont(name: name, size: scaled) ?? UIFont.systemFont(ofSize: scaled, weight: .semibold)
+    }
+
+    @objc(previewFontWithSize:)
+    static func previewFont(size: CGFloat) -> UIFont {
+        let scaled = isValue("st_preview", "small") ? (size * 0.88 * 2).rounded() / 2 : size
+        return UIFont(name: "WhitneySSm-Book", size: scaled) ?? UIFont.systemFont(ofSize: scaled)
+    }
+
+    /// Whether a row has a byline at all: the site shows only where stories from several sites are mixed.
+    @objc(storyMetaVisibleWithRiver:)
+    static func storyMetaVisible(river: Bool) -> Bool {
+        (river && isOn("st_site")) || isOn("st_author") || isOn("st_time")
+    }
+
+    /// Where the byline sits: "below" the preview, "between" the title and preview, "above" the title, or "" for none.
+    @objc(storyMetaPlaceWithRiver:)
+    static func storyMetaPlace(river: Bool) -> String {
+        storyMetaVisible(river: river) ? value("st_place") : ""
+    }
+
+    /// Space above the title: room for the byline when it leads the row.
+    @objc(storyRowTopPaddingWithRiver:comfortMargin:)
+    static func storyRowTopPadding(river: Bool, comfortMargin: CGFloat) -> CGFloat {
+        (storyMetaPlace(river: river) == "above" ? 20 : -10) + comfortMargin
+    }
+
+    /// Space kept under the preview: the byline's line when it closes the row, otherwise a small margin.
+    @objc(storyRowBottomReserveWithRiver:)
+    static func storyRowBottomReserve(river: Bool) -> CGFloat {
+        storyMetaPlace(river: river) == "below" ? 18 : 4
+    }
+
+    /// Space kept between the title and the preview for a byline that sits there.
+    @objc(storyRowBetweenReserveWithRiver:)
+    static func storyRowBetweenReserve(river: Bool) -> CGFloat {
+        storyMetaPlace(river: river) == "between" ? 18 : 0
+    }
+
+    /// How much taller or shorter a row is than one with its byline below the preview.
+    @objc(storyRowHeightAdjustmentWithRiver:)
+    static func storyRowHeightAdjustment(river: Bool) -> CGFloat {
+        switch storyMetaPlace(river: river) {
+        case "above": return 16
+        case "between": return 4
+        case "below": return 0
+        default: return -14
+        }
+    }
+
+    /// How far a read story moves toward the read colors: 1 is fully faded.
+    @objc static var readBlend: CGFloat {
+        switch value("st_read") {
+        case "soft": return 0.5
+        case "weight": return 0.15
+        default: return 1.0
+        }
+    }
+
+    /// Opacity for a read story's image, site icon and marks, given the opacity they have when fully faded.
+    @objc(readAlphaFromFaded:)
+    static func readAlpha(faded: CGFloat) -> CGFloat {
+        1 - (1 - faded) * readBlend
+    }
+
+    @objc(mixColor:withColor:amount:)
+    static func mix(_ first: UIColor, _ second: UIColor, amount: CGFloat) -> UIColor {
+        var r1: CGFloat = 0, g1: CGFloat = 0, b1: CGFloat = 0, a1: CGFloat = 0
+        var r2: CGFloat = 0, g2: CGFloat = 0, b2: CGFloat = 0, a2: CGFloat = 0
+        first.getRed(&r1, green: &g1, blue: &b1, alpha: &a1)
+        second.getRed(&r2, green: &g2, blue: &b2, alpha: &a2)
+        return UIColor(red: r1 + (r2 - r1) * amount, green: g1 + (g2 - g1) * amount,
+                       blue: b1 + (b2 - b1) * amount, alpha: a1 + (a2 - a1) * amount)
+    }
+
+    /// The story image's size on a row, and whether it sits inset with rounded corners. A zero height means
+    /// the image runs the height of the row.
+    @objc(storyImageWidthForStyle:)
+    static func storyImageWidth(style: String) -> CGFloat {
+        let small = ["small", "small_left", "small_right"].contains(style)
+        if isValue("st_image", "wide") { return small ? 72 : 108 }
+        return small ? 60 : 80
+    }
+
+    @objc(storyImageHeightForStyle:)
+    static func storyImageHeight(style: String) -> CGFloat {
+        switch value("st_image") {
+        case "square": return storyImageWidth(style: style)
+        case "wide": return (storyImageWidth(style: style) * 0.66).rounded()
+        default: return 0
+        }
+    }
+
+    @objc(storyImageIsInsetForStyle:)
+    static func storyImageIsInset(style: String) -> Bool {
+        ["small", "small_left", "small_right"].contains(style) || !isValue("st_image", "tall")
+    }
+
+    /// How far the text moves toward the row's edge when the unread mark is hidden.
+    @objc static var storyDotShift: CGFloat { isOn("st_dot") ? 0 : 14 }
+
+    /// Every choice that changes a story row's measurements, for cache keys.
+    @objc static var storyLayoutSignature: String {
+        ["st_title", "st_place", "st_site", "st_author", "st_time", "st_dot", "st_preview", "st_image", "st_read",
+         titleFontSizeKey, titleSpacingKey].map { value($0) }.joined(separator: ",")
+    }
+
     /// Radius of an unread count: square corners, a full pill, or no badge at all.
     static var countsStyle: String { value("fl_counts") }
 

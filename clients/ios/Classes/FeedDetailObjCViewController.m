@@ -907,8 +907,9 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         @"short_titles": @([self isShortTitles]),
         @"text_size": [preferences stringForKey:@"story_list_preview_text_size"] ?: @"",
         @"image_size": [preferences stringForKey:@"story_list_preview_images_size"] ?: @"",
-        @"spacing": [preferences stringForKey:@"feed_list_spacing"] ?: @"",
-        @"font_size": [preferences stringForKey:@"feed_list_font_size"] ?: @"",
+        @"spacing": [ReaderAppearance choiceForKey:ReaderAppearance.titleSpacingKey],
+        @"font_size": [ReaderAppearance choiceForKey:ReaderAppearance.titleFontSizeKey],
+        @"style": [ReaderAppearance storyLayoutSignature],
         @"system_font_size": @([preferences boolForKey:@"use_system_font_size"]),
         @"content_size": self.traitCollection.preferredContentSizeCategory ?: @"",
         @"intelligence": @(appDelegate.selectedIntelligence),
@@ -4596,11 +4597,12 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 
     NSUserDefaults *preferences = [NSUserDefaults standardUserDefaults];
     NSString *imageStyle = [preferences stringForKey:@"story_list_preview_images_size"] ?: @"";
-    CGFloat comfortMargin = [[preferences stringForKey:@"feed_list_spacing"] isEqualToString:@"compact"] ? 0 : 10;
+    CGFloat comfortMargin = [ReaderAppearance titleSpacingIsCompact] ? 0 : 10;
     BOOL river = storiesCollection.isRiverView || storiesCollection.isSavedView ||
         storiesCollection.isReadView || storiesCollection.isWidgetView || storiesCollection.isSocialView ||
         storiesCollection.isSocialRiverView;
-    CGFloat riverPadding = (river ? 20 : -10) + comfortMargin;
+    // FeedDetailObjCViewController.m matches FeedDetailTableCell.m: only a byline above the title pads the top.
+    CGFloat riverPadding = [ReaderAppearance storyRowTopPaddingWithRiver:river comfortMargin:comfortMargin];
     UIFontDescriptor *fontDescriptor = [self fontDescriptorUsingPreferredSize:UIFontTextStyleCaption1];
     NSMutableParagraphStyle *paragraphStyle = [[NSMutableParagraphStyle defaultParagraphStyle] mutableCopy];
     paragraphStyle.lineBreakMode = NSLineBreakByWordWrapping;
@@ -5510,8 +5512,7 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
     CGFloat rowHeight;
 
     if (clusterStory) {
-        NSString *spacing = [[NSUserDefaults standardUserDefaults] objectForKey:@"feed_list_spacing"];
-        BOOL isComfortable = ![spacing isEqualToString:@"compact"];
+        BOOL isComfortable = ![ReaderAppearance titleSpacingIsCompact];
         rowHeight = isComfortable ? 42.0f : 36.0f;
     } else if (storyCount && location == storyCount) {
         if (!self.pageFinished) {
@@ -5526,19 +5527,20 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
             }
         }
     } else {
-        NSInteger height = kTableViewRowHeight;
-        if (storiesCollection.isRiverView ||
+        // FeedDetailObjCViewController.m: every row carries one byline, so a mixed list is no taller than a single
+        // site's; the byline's position (ReaderAppearance.swift) adds or removes its line.
+        BOOL riverRows = storiesCollection.isRiverView ||
             storiesCollection.isSavedView ||
             storiesCollection.isReadView ||
             storiesCollection.isWidgetView ||
             storiesCollection.isSocialView ||
-            storiesCollection.isSocialRiverView) {
-            height = kTableViewRiverRowHeight;
-        }
+            storiesCollection.isSocialRiverView;
+        NSInteger height = kTableViewRowHeight;
+        height += (NSInteger)[ReaderAppearance storyRowHeightAdjustmentWithRiver:riverRows];
         if ([self isShortTitles]) {
             height = height - kTableViewShortRowDifference;
         }
-        NSString *spacing = [[NSUserDefaults standardUserDefaults] objectForKey:@"feed_list_spacing"];
+        NSString *spacing = [ReaderAppearance choiceForKey:ReaderAppearance.titleSpacingKey];
         if ([spacing isEqualToString:@"compact"]) {
             height -= kTableViewShortRowDifference;
         } else {
@@ -5555,11 +5557,12 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
                                     storiesCollection.isWidgetView ||
                                     storiesCollection.isSocialView ||
                                     storiesCollection.isSocialRiverView) ? @"river" : @"feed";
-            heightCacheKey = [NSString stringWithFormat:@"%@|%@|%ld|%@|%.1f|%d",
+            heightCacheKey = [NSString stringWithFormat:@"%@|%@|%ld|%@|%@|%.1f|%d",
                               [self storyRenderCacheKeyForStory:story location:location],
                               layoutMode,
                               (long)self.textSize,
                               spacing ?: @"default",
+                              [ReaderAppearance storyLayoutSignature],
                               fontDescriptor.pointSize,
                               [self isShortTitles]];
             NSNumber *cachedHeight = [self.storyHeightCache objectForKey:heightCacheKey];
@@ -5568,7 +5571,7 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
                 goto finish_height_measurement;
             }
         }
-        UIFont *font = [UIFont fontWithName:@"WhitneySSm-Medium" size:fontDescriptor.pointSize + 1];
+        UIFont *font = [ReaderAppearance titleFontWithSize:fontDescriptor.pointSize + 1 read:NO];
         if ([self isShortTitles] && self.textSize != FeedDetailTextSizeTitleOnly) {
             rowHeight = height + font.pointSize * 3.25;
         } else if (self.textSize != FeedDetailTextSizeTitleOnly) {
@@ -5976,26 +5979,10 @@ finish_height_measurement:
 }
 
 - (UIFontDescriptor *)fontDescriptorUsingPreferredSize:(NSString *)textStyle {
+    // FeedDetailObjCViewController.m: story titles have their own size (ReaderAppearance.swift), apart from the feed list's.
     UIFontDescriptor *fontDescriptor = appDelegate.fontDescriptorTitleSize;
     if (fontDescriptor) return fontDescriptor;
-    
-    fontDescriptor = [UIFontDescriptor preferredFontDescriptorWithTextStyle:textStyle];
-    NSUserDefaults *userPreferences = [NSUserDefaults standardUserDefaults];
-    
-    if (![userPreferences boolForKey:@"use_system_font_size"]) {
-        if ([[userPreferences stringForKey:@"feed_list_font_size"] isEqualToString:@"xs"]) {
-            fontDescriptor = [fontDescriptor fontDescriptorWithSize:10.0f];
-        } else if ([[userPreferences stringForKey:@"feed_list_font_size"] isEqualToString:@"small"]) {
-            fontDescriptor = [fontDescriptor fontDescriptorWithSize:12.0f];
-        } else if ([[userPreferences stringForKey:@"feed_list_font_size"] isEqualToString:@"medium"]) {
-            fontDescriptor = [fontDescriptor fontDescriptorWithSize:13.0f];
-        } else if ([[userPreferences stringForKey:@"feed_list_font_size"] isEqualToString:@"large"]) {
-            fontDescriptor = [fontDescriptor fontDescriptorWithSize:16.0f];
-        } else if ([[userPreferences stringForKey:@"feed_list_font_size"] isEqualToString:@"xl"]) {
-            fontDescriptor = [fontDescriptor fontDescriptorWithSize:18.0f];
-        }
-    }
-
+    fontDescriptor = [ReaderAppearance titleFontDescriptorWithTextStyle:textStyle];
     appDelegate.fontDescriptorTitleSize = fontDescriptor;
     return fontDescriptor;
 }

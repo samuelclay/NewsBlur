@@ -27,6 +27,10 @@ import UIKit
     private let riverPadding: CGFloat
     private let hasImage: Bool
     private let paragraphStyle: NSParagraphStyle
+    // StoryTextLayoutCache.swift: the Story titles choices (ReaderAppearance.swift) that move or resize the text.
+    private let topLine: Bool
+    private let bottomReserve: CGFloat
+    private let betweenReserve: CGFloat
     private let requestHash: Int
     let byteCost: Int
 
@@ -38,8 +42,11 @@ import UIKit
         self.preview = preview.copy() as! NSString
         self.contentWidth = contentWidth
         self.boundsHeight = boundsHeight
-        titleFont = UIFont(name: "WhitneySSm-Medium", size: fontPointSize + 1)!
-        previewFont = UIFont(name: "WhitneySSm-Book", size: fontPointSize - 1)!
+        titleFont = ReaderAppearance.titleFont(size: fontPointSize + 1, read: false)
+        previewFont = ReaderAppearance.previewFont(size: fontPointSize - 1)
+        topLine = ReaderAppearance.storyMetaPlace(river: river) == "above"
+        bottomReserve = ReaderAppearance.storyRowBottomReserve(river: river)
+        betweenReserve = ReaderAppearance.storyRowBetweenReserve(river: river)
         self.textSize = textSize
         self.shortTitles = shortTitles
         self.river = river
@@ -61,6 +68,12 @@ import UIKit
         hasher.combine(riverPadding)
         hasher.combine(hasImage)
         hasher.combine(paragraphStyle.hash)
+        hasher.combine(titleFont.fontName)
+        hasher.combine(titleFont.pointSize)
+        hasher.combine(previewFont.pointSize)
+        hasher.combine(topLine)
+        hasher.combine(bottomReserve)
+        hasher.combine(betweenReserve)
         requestHash = hasher.finalize()
         super.init()
     }
@@ -75,15 +88,16 @@ import UIKit
             && textSize == other.textSize && shortTitles == other.shortTitles && river == other.river
             && comfortMargin == other.comfortMargin && riverPadding == other.riverPadding
             && hasImage == other.hasImage && paragraphStyle.isEqual(other.paragraphStyle)
+            && topLine == other.topLine && bottomReserve == other.bottomReserve
+            && betweenReserve == other.betweenReserve
     }
 
     @objc(contentWidthForBoundsWidth:imageStyle:hasImage:)
     class func contentWidth(boundsWidth: CGFloat, imageStyle: String, hasImage: Bool) -> CGFloat {
-        let small = ["small", "small_left", "small_right"].contains(imageStyle)
         let left = ["small_left", "large_left"].contains(imageStyle)
-        let imageWidth: CGFloat = small ? 60 : 80
-        let margin: CGFloat = small ? 14 : 0
-        var width = boundsWidth - 24 - 18 - margin
+        let imageWidth = ReaderAppearance.storyImageWidth(style: imageStyle)
+        let margin: CGFloat = imageStyle != "none" && ReaderAppearance.storyImageIsInset(style: imageStyle) ? 14 : 0
+        var width = boundsWidth - 24 - 18 - margin + ReaderAppearance.storyDotShift
         if left || (imageStyle != "none" && hasImage) { width -= imageWidth }
         return width
     }
@@ -106,16 +120,17 @@ import UIKit
             var previewRows: CGFloat = shortTitles ? 1.5 : 3
             if !shortTitles && (textSize == 2 || textSize == 3) {
                 let titleBottom = 14 + riverPadding + titleSize.height
-                previewRows = max(3, (boundsHeight - 30 - comfortMargin - titleBottom) / previewFont.pointSize)
+                previewRows = max(3, (boundsHeight - 12 - bottomReserve - betweenReserve - comfortMargin - titleBottom)
+                                  / previewFont.pointSize)
             }
             let previewStarted = ReaderPerformance.start()
             previewSize = preview.boundingRect(
                 with: CGSize(width: contentWidth, height: previewFont.pointSize * previewRows), options: options,
                 attributes: [.font: previewFont, .paragraphStyle: paragraphStyle], context: nil).size
             if previewStarted > 0 { ReaderPerformance.finish("story.preview.layout", since: previewStarted) }
-            let dateY = boundsHeight - 18 - comfortMargin
-            let topEdge = river ? riverPadding : 0
-            gap = max((dateY - topEdge - titleSize.height - previewSize.height) / 3, 2)
+            let dateY = boundsHeight - bottomReserve - comfortMargin
+            let topEdge = topLine ? riverPadding : 0
+            gap = max((dateY - topEdge - titleSize.height - previewSize.height - betweenReserve) / 3, 2)
         }
         return StoryTextLayout(titleSize: titleSize, previewSize: previewSize, contentGap: gap)
     }

@@ -642,10 +642,10 @@ struct CardContentView: View {
             }
             
             HStack(alignment: .top) {
-                if let unreadImage {
+                if let unreadImage, ReaderAppearance.isOn("st_dot") {
                     Image(uiImage: unreadImage)
                         .resizable()
-                        .opacity(story.isRead ? 0.15 : 1)
+                        .opacity(story.isRead ? ReaderAppearance.readAlpha(faded: 0.15) : 1)
                         .frame(width: 10, height: 10)
                         .padding(.top, 4)
                         .padding(.leading, 5)
@@ -670,7 +670,10 @@ struct CardContentView: View {
                         }
                         
                         Text(story.title)
-                            .font(font(named: "WhitneySSm-Medium", size: 16).bold())
+                            // FeedDetailCardView.swift: cards take the title weight and size chosen for story
+                            // titles (ReaderAppearance.swift), as the list rows in FeedDetailTableCell.m do.
+                            .font(font(named: ReaderAppearance.titleFont(size: 16, read: story.isRead).fontName,
+                                       size: 16 * ReaderAppearance.titleScale))
                             .foregroundColor(titleColor)
                             .lineLimit(titleLimit)
                             .truncationMode(.tail)
