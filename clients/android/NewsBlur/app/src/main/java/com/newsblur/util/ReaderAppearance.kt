@@ -115,6 +115,16 @@ class ReaderAppearance(
         }
     }
 
+    // Typed setters for the size and spacing controls in the list menus (MainFeedListMenuPopup.kt, ItemListMenuPopup.kt).
+
+    fun setFeedTextSize(size: Float) = set(FEED_SIZE, sizeValue(size))
+
+    fun setFeedSpacingStyle(style: SpacingStyle) = set(FEED_SPACING, spacingValue(style.name))
+
+    fun setTitleTextSize(size: Float) = set(TITLE_SIZE, sizeValue(size))
+
+    fun setTitleSpacingStyle(style: SpacingStyle) = set(TITLE_SPACING, spacingValue(style.name))
+
     // Typed answers for the story list (StoryViewAdapter.kt).
 
     val titleTextSize: Float get() = sizeFor(value(TITLE_SIZE))

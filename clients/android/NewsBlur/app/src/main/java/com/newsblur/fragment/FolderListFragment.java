@@ -953,7 +953,8 @@ public void checkOpenFolderPreferences() {
     }
 
     public void setListTextSize(ListTextSize listTextSize) {
-        prefsRepo.setListTextSize(listTextSize.getSize());
+        // FolderListFragment.java goes through ReaderAppearance.kt so the story list keeps its own size.
+        new ReaderAppearance(requireContext()).setFeedTextSize(listTextSize.getSize());
         if (adapter != null) {
             adapter.setTextSize(listTextSize.getSize());
             adapter.notifyDataSetChanged();
@@ -961,7 +962,7 @@ public void checkOpenFolderPreferences() {
     }
 
     public void setSpacingStyle(SpacingStyle spacingStyle) {
-        prefsRepo.setSpacingStyle(spacingStyle);
+        new ReaderAppearance(requireContext()).setFeedSpacingStyle(spacingStyle);
         if (adapter != null) {
             adapter.setSpacingStyle(spacingStyle);
             adapter.notifyDataSetChanged();

@@ -77,6 +77,18 @@
         android:ellipsize="end"
         android:singleLine="true" />
 
+    <!-- StoryRowStyle.kt shows the time here, at the byline's far edge, for the "time on right" byline style. -->
+    <TextView
+        android:id="@+id/story_item_byline_time"
+        style="?storyFeedTitleText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_alignBaseline="@id/story_item_feedtitle"
+        android:layout_alignEnd="@id/story_item_feedtitle"
+        android:layout_marginEnd="8dp"
+        android:singleLine="true"
+        android:visibility="gone" />
+
     <ImageView
         android:id="@+id/story_item_saved_icon"
         android:src="@drawable/ic_saved"

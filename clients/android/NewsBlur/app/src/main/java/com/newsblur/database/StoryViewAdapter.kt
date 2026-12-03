@@ -53,6 +53,7 @@ import com.newsblur.util.ImageLoader
 import com.newsblur.util.ImageLoader.PhotoToLoad
 import com.newsblur.util.Log
 import com.newsblur.util.PrefConstants.ThemeValue
+import com.newsblur.util.ReaderAppearance
 import com.newsblur.util.SpacingStyle
 import com.newsblur.util.StoryClusterBadgeViewBinder
 import com.newsblur.util.StoryRowThumbnailVerticalMode
@@ -130,6 +131,8 @@ class StoryViewAdapter(
     private var singleFeed = false
     private var textSize: Float
     private val storyMediumTypeface by lazy { ResourcesCompat.getFont(context, R.font.whitney_ssm_medium_bas) }
+    private val appearance = ReaderAppearance(context)
+    private val rowStyle = StoryRowStyle(context, appearance)
     private val storyBookTypeface by lazy { ResourcesCompat.getFont(context, R.font.whitney_ssm_book_bas) }
     private var thumbnailStyle: ThumbnailStyle
     private var spacingStyle: SpacingStyle
@@ -164,10 +167,11 @@ class StoryViewAdapter(
 
         applyFeedSetFlags(fs)
 
-        textSize = prefsRepo.getListTextSize()
+        // StoryViewAdapter.kt: story titles have their own size and spacing (ReaderAppearance.kt), apart from the feed list's.
+        textSize = appearance.titleTextSize
         userId = prefsRepo.getUserDetails().id
         thumbnailStyle = prefsRepo.getThumbnailStyle()
-        spacingStyle = prefsRepo.getSpacingStyle()
+        spacingStyle = appearance.titleSpacingStyle
 
         setHasStableIds(true)
     }
@@ -1140,6 +1144,20 @@ class StoryViewAdapter(
         var storyAuthor: TextView = view.findViewById(R.id.story_item_author)
         var storySnippet: TextView = view.findViewById(R.id.story_item_content)
         val storyMetadata: View = view.findViewById(R.id.story_item_metadata)
+        val rowViews =
+            StoryRowViews(
+                barOne = leftBarOne,
+                barTwo = leftBarTwo,
+                dot = intelDot,
+                bylineIcon = feedIconView,
+                byline = feedTitleView,
+                bylineTime = view.findViewById(R.id.story_item_byline_time),
+                title = storyTitleView,
+                preview = storySnippet,
+                oldMetadata = storyMetadata,
+                saved = savedView,
+                shared = sharedView,
+            )
     }
 
     inner class ClusterRowViewHolder(
@@ -1387,14 +1405,26 @@ class StoryViewAdapter(
         val feedColor = StoryRowPalette.feedTitleArgb(theme, isRead)
         val headingColor = StoryRowPalette.storyTitleArgb(theme, isRead)
         val metadataColor = StoryRowPalette.metadataArgb(theme, isRead)
-        vh.feedTitleView.typeface = if (isRead) storyBookTypeface else storyMediumTypeface
-        val textColors = mutableListOf(vh.feedTitleView to feedColor, vh.storyTitleView to headingColor, vh.storyDate to metadataColor)
+        val textColors = mutableListOf<Pair<TextView, Int>>()
+        var imageAlpha = if (isRead) READ_STORY_ALPHA_B255 else 255
         if (vh is StoryRowViewHolder) {
-            textColors += vh.storyAuthor to metadataColor
-            textColors += vh.storySnippet to metadataColor
+            // StoryViewAdapter.kt: rows fade read stories as far as the Read stories style choice says (StoryRowStyle.kt).
+            val theme = prefsRepo.getResolvedTheme(context)
+            val unreadHeading = StoryRowPalette.storyTitleArgb(theme, false)
+            val unreadMetadata = StoryRowPalette.metadataArgb(theme, false)
+            val unreadFeed = StoryRowPalette.feedTitleArgb(theme, false)
+            val byline = rowStyle.readColor(unreadFeed, feedColor, isRead)
+            vh.storyTitleView.typeface = rowStyle.titleTypeface(isRead)
+            textColors += vh.feedTitleView to byline
+            textColors += vh.rowViews.bylineTime to byline
+            textColors += vh.storyTitleView to rowStyle.readColor(unreadHeading, headingColor, isRead)
+            textColors += vh.storySnippet to rowStyle.readColor(rowStyle.previewColor(unreadMetadata, unreadHeading), metadataColor, isRead)
+            imageAlpha = rowStyle.readAlpha(READ_STORY_ALPHA_B255, isRead)
+        } else {
+            vh.feedTitleView.typeface = if (isRead) storyBookTypeface else storyMediumTypeface
+            textColors += listOf(vh.feedTitleView to feedColor, vh.storyTitleView to headingColor, vh.storyDate to metadataColor)
         }
         textColors.forEach { it.first.alpha = 1f }
-        val imageAlpha = if (isRead) READ_STORY_ALPHA_B255 else 255
         val images = listOfNotNull(vh.intelDot, vh.feedIconView, vh.thumbViewLeft, vh.thumbViewRight, vh.thumbTileView)
         vh.readStateAnimator.update(
             textColors = textColors,
@@ -1502,9 +1532,16 @@ class StoryViewAdapter(
             // the view will display a stale, recycled thumb before the new one loads if the old is not cleared
             if (thumbnailStyle.isLeft()) {
                 val thumbSizeGuess = vh.thumbViewLeft.measuredHeight
-                bindThumbnail(vh, vh.thumbViewLeft, story.thumbnailUrl, thumbSizeGuess)
                 vh.thumbViewRight.visibility = View.GONE
-                vh.thumbViewLeft.visibility = View.VISIBLE
+                // StoryViewAdapter.kt: a story with no image gives its text the full row, as it does with the image on the right.
+                if (TextUtils.isEmpty(story.thumbnailUrl)) {
+                    vh.thumbLoader?.cancel = true
+                    vh.lastThumbView = null
+                    vh.thumbViewLeft.visibility = View.GONE
+                } else {
+                    bindThumbnail(vh, vh.thumbViewLeft, story.thumbnailUrl, thumbSizeGuess)
+                    vh.thumbViewLeft.visibility = View.VISIBLE
+                }
             } else if (thumbnailStyle.isRight()) {
                 val thumbSizeGuess = vh.thumbViewRight.measuredHeight
                 vh.thumbViewLeft.visibility = View.GONE
@@ -1550,7 +1587,8 @@ class StoryViewAdapter(
             params.removeRule(RelativeLayout.ALIGN_PARENT_TOP)
             params.removeRule(RelativeLayout.ALIGN_PARENT_BOTTOM)
 
-            when (layout.verticalMode) {
+            val hasSetShape = thumbView != null && rowStyle.applyImageShape(thumbView, params, thumbnailStyle.isSmall(), layout.widthPx)
+            if (!hasSetShape) when (layout.verticalMode) {
                 StoryRowThumbnailVerticalMode.CENTERED -> {
                     params.addRule(RelativeLayout.CENTER_VERTICAL)
                     val targetThumbView = thumbView
@@ -1638,6 +1676,19 @@ class StoryViewAdapter(
             }
         }
 
+        // StoryViewAdapter.kt: the Story titles style choices arrange the byline, title and preview last (StoryRowStyle.kt).
+        rowStyle.apply(
+            vh.rowViews,
+            StoryRowByline(
+                site = if (singleFeed) null else story.extern_feedTitle,
+                author = story.authors,
+                time = StoryUtils.formatShortDate(context, story.timestamp),
+            ),
+            typography,
+            spacingStyle,
+            isRead = !ignoreReadStatus && story.read,
+            feedColor = UIUtils.decodeColourValue(story.extern_feedColor, Color.GRAY),
+        )
     }
 
     /** The "N new stories" row standing in for NewStoriesPill.kt once it steps aside (ItemSetFragment.java). */

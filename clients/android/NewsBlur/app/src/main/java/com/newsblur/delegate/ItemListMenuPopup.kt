@@ -186,7 +186,7 @@ class ItemListMenuPopup(
             }
         }
 
-        binding.groupTextSize.addView(ListMenuSegments.fontSize(activity) { id ->
+        binding.groupTextSize.addView(ListMenuSegments.fontSize(activity, ReaderAppearance(activity).titleTextSize) { id ->
             handleTextSizeSelection(binding, popupWindow, anchor, id)
         })
         binding.groupTheme.addView(ListMenuSegments.theme(activity) { id ->
