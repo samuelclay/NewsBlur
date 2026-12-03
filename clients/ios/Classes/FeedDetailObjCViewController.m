@@ -6771,9 +6771,14 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     // so it is found from either of the story list's menus.
     NSString *gearStyleTitle = [NSString stringWithFormat:@"%@ · %@", [NBLocalization text:@"Style"],
                                 [ReaderAppearance currentPresetTitleForArea:ReaderAppearanceAreaTitles]];
+    // On iPad the Style popover points at the gear that opened this menu, a bar item in the vertical toolbar.
+    UIBarButtonItem *gearItem = [sender isKindOfClass:[UIBarButtonItem class]] ? sender : nil;
+    UIView *gearView = [sender isKindOfClass:[UIView class]] ? sender : nil;
     [viewController addFeedListTitle:gearStyleTitle systemIconName:@"slider.horizontal.3" selectionShouldDismiss:YES handler:^{
+        BOOL isPhone = self.appDelegate.isPhone;
+        UIView *anchorView = gearView.window != nil ? gearView : (gearItem == nil ? self.settingsBarButton.customView : nil);
         [ReaderAppearancePresenter presentArea:ReaderAppearanceAreaTitles fromViewController:self
-                                    sourceView:self.appDelegate.isPhone ? nil : self.storyTitlesHeaderBar.optionsPill barButtonItem:nil];
+                                    sourceView:isPhone ? nil : anchorView barButtonItem:isPhone ? nil : gearItem];
     }];
 
     UINavigationController *navController = self.navigationController ?: appDelegate.storyPagesViewController.navigationController;
