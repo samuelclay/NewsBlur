@@ -3,6 +3,8 @@ refund or reversal was for. Both serve plans of an account's own as well as team
 or a hand over stops the owner's own Stripe and PayPal renewals (apps/team/tasks.py StopRenewalsMadeBefore), and
 PayPal's refund notices for any plan name only the sale (apps/profile/views.py paypal_webhooks)."""
 
+import stripe
+from django.conf import settings
 from django.contrib.auth.models import User
 
 from apps.profile.models import PaypalIds, Profile
@@ -10,10 +12,13 @@ from apps.team.grants import PROVIDER_ERRORS, renewing_subscriptions
 from utils import log as logging
 
 
-def stop_renewals_made_before(user, started_at, kept_id=None):
+def stop_renewals_made_before(user, started_at, kept_id=None, credit_unused=False):
     """Run by StopRenewalsMadeBefore (apps/team/tasks.py): every Stripe and PayPal subscription this account made
     before started_at, a Unix time, that still renews stops at the end of the period paid for, one at a time, since
-    Profile.cancel_premium_paypal stops only the first it finds. kept_id, the subscription that bills the team now,
+    Profile.cancel_premium_paypal stops only the first it finds. With credit_unused, for a team subscription that
+    starts billing the account's team (apps/team/stripe_billing.py sync_stripe_event), a Stripe one ends at once
+    instead and Stripe credits its unused part to the account's balance, which pays toward the account's next
+    invoices; a PayPal one still runs to the end of its period. kept_id, the subscription that bills the team now,
     and the AI filter usage billing subscription keep running (apps/team/grants.py renewing_subscriptions). Returns
     True once Stripe and PayPal confirm none of them renews. Errors from Stripe or PayPal reach the task, which
     retries."""
@@ -22,7 +27,10 @@ def stop_renewals_made_before(user, started_at, kept_id=None):
         return False
     profile = Profile.objects.get(user=user)
     for provider, subscription_id in renewing:
-        if provider == "stripe":
+        if provider == "stripe" and credit_unused:
+            stripe.api_key = settings.STRIPE_SECRET
+            stripe.Subscription.cancel(subscription_id, prorate=True, invoice_now=True)
+        elif provider == "stripe":
             profile.cancel_premium_stripe(subscription_ids=[subscription_id])
         else:
             profile.cancel_premium_paypal(force=True, subscription_ids=[subscription_id])

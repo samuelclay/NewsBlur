@@ -87,25 +87,26 @@ def SettleOwnPlanOnJoin(self, grant_id, joined_at, subscription=None):
 
 
 # tasks.py: queued once a Stripe subscription starts billing a team (apps/team/stripe_billing.py), with when it was
-# paid for and its id as kept_id, or once a hand over has settled the old owner's subscription (apps/team/billing.py
-# settle_former_owners_plan), with when the team changed hands. The account's Stripe and PayPal subscriptions made
-# before then, apart from kept_id, stop renewing. One Stripe or PayPal can't stop or confirm stopped is retried, and
-# after the last retry staff are told, since the account would otherwise pay twice.
+# paid for, its id as kept_id and credit_unused, or once a hand over has settled the old owner's subscription
+# (apps/team/billing.py settle_former_owners_plan), with when the team changed hands. The account's Stripe and PayPal
+# subscriptions made before then, apart from kept_id, stop renewing, and with credit_unused a Stripe one ends at once
+# with its unused part credited (apps/team/renewals.py). One Stripe or PayPal can't stop or confirm stopped is
+# retried, and after the last retry staff are told, since the account would otherwise pay twice.
 @app.task(name="team-stop-renewals-made-before", bind=True, max_retries=3)
-def StopRenewalsMadeBefore(self, user_id, started_at, kept_id=None):
+def StopRenewalsMadeBefore(self, user_id, started_at, kept_id=None, credit_unused=False):
     user = User.objects.filter(pk=user_id).first()
     if not user:
         return
     problem = "a renewal that isn't confirmed off"
     try:
-        if stop_renewals_made_before(user, started_at, kept_id):
+        if stop_renewals_made_before(user, started_at, kept_id, credit_unused):
             return
     except Exception as e:
         logging.user(user, "~FRCouldn't stop renewals made before a team subscription: %r" % e)
         problem = repr(e)
     if self.request.retries < self.max_retries:
         raise self.retry(
-            kwargs=dict(user_id=user_id, started_at=started_at, kept_id=kept_id),
+            kwargs=dict(user_id=user_id, started_at=started_at, kept_id=kept_id, credit_unused=credit_unused),
             countdown=60 * 2**self.request.retries,
         )
     EmailStaffNotification.delay(

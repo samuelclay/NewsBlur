@@ -1,9 +1,11 @@
 import base64
+import calendar
 import copy
 import datetime
 import re
 import smtplib
 import threading
+import time
 from unittest.mock import MagicMock, patch
 from urllib.parse import parse_qs, urlparse
 
@@ -14,6 +16,7 @@ from dateutil.relativedelta import relativedelta
 from django.contrib.auth.models import User
 from django.core import mail
 from django.core.cache import cache
+from django.core.cache.backends.locmem import LocMemCache
 from django.core.mail import EmailMultiAlternatives
 from django.db import DatabaseError, connection, transaction
 from django.test import Client, TestCase, TransactionTestCase, override_settings
@@ -58,7 +61,7 @@ from apps.rss_feeds.models import Feed
 from apps.rss_feeds.tasks import ScheduleImmediateFetches, SchedulePremiumSetup
 from apps.social.models import MSocialProfile
 from apps.statistics.models import MStatistics
-from apps.team import read_rows, state_move, stripe_billing
+from apps.team import months, rates, read_rows, state_move, stripe_billing
 from apps.team.billing import record_team_payment, start_comp_team
 from apps.team.grants import activate_team, deactivate_team, release_team_pro
 from apps.team.models import (
@@ -67,6 +70,7 @@ from apps.team.models import (
     TeamInvite,
     TeamMember,
     TeamProGrant,
+    TeamRateAgreement,
     team_owner_id,
     team_scope,
 )
@@ -117,6 +121,11 @@ PLANS = {
         is_premium=True, is_premium_trial=False, is_archive=True, is_archive_extra=False, is_pro=True
     ),
 }
+
+
+def utc_time(year, month, day, hour=0, minute=0):
+    """apps/team/tests.py: a moment on the UTC calendar, as a Unix time."""
+    return int(datetime.datetime(year, month, day, hour, minute, tzinfo=datetime.timezone.utc).timestamp())
 
 
 class TeamClientMixin:
@@ -847,9 +856,39 @@ class TeamProMixin(TeamClientMixin):
         self.owner = User.objects.create_user(username="owner", email="owner@example.com")
         self.team = self.create_team(self.owner)
         self.token = self.join_link_token(self.team, self.owner)
+        self.billing_clock = None
 
     def days(self, count):
         return datetime.timedelta(days=count)
+
+    def pin_clock(self, unix_time):
+        """apps/team/tests.py: the clock team billing reads (apps/team/months.py), and FakeStripeBilling with it, says
+        unix_time from now on."""
+        self.patch(months, "now_unix", return_value=unix_time)
+        self.billing_clock = unix_time
+
+    def mid_month(self):
+        """apps/team/tests.py: noon UTC on the 15th of this month, as a Unix time. A team bought then is anchored to the
+        next 1st, which is still to come, and neither the half hour before a 1st nor a part month too short to charge
+        comes into it, whenever the test runs."""
+        today = datetime.datetime.now(datetime.timezone.utc)
+        return utc_time(today.year, today.month, 15, 12)
+
+    def common_year(self):
+        """apps/team/tests.py: the first year to come whose February has 28 days."""
+        return next(year for year in range(self.now.year + 1, self.now.year + 9) if not calendar.isleap(year))
+
+    def team_checkout(self, user, plan=Team.PLAN_TEAM, path="stripe_checkout", **post):
+        """apps/team/tests.py: the team dialog's buy button, posting plan, the rates its buyer agreed to and the maximum
+        team size they chose, each as post gives it or else as the dialog does, and a value of None left out. Team
+        billing's clock is pinned to the middle of the month unless the test pinned it. Returns where the reader is
+        sent."""
+        if self.billing_clock is None:
+            self.pin_clock(self.mid_month())
+        data = dict(dict(plan=plan, agreed_plan=plan, agreed_rate_version="1", seat_limit="5"), **post)
+        return self.profile_post(
+            user, path, **{key: value for key, value in data.items() if value is not None}
+        )["Location"]
 
     def reader(self, username, plan="free", premium_expire=None, feeds=0):
         user = User.objects.create_user(username=username, email="%s@example.com" % username)
@@ -2556,7 +2595,7 @@ class Test_TeamBilling(TeamProMixin, TestCase):
         owner_billing = billing(owner)
         self.assertEqual(
             (owner_billing["provider"], owner_billing["comped"], owner_billing["monthly_price"]),
-            (Team.PROVIDER_STRIPE, False, 129),
+            (Team.PROVIDER_STRIPE, False, 49),
         )
         self.assertEqual(dateutil.parser.parse(owner_billing["paid_through"]), paid_through)
         self.assertIsNone(billing(manager))
@@ -2764,8 +2803,8 @@ class Test_TeamTransfer(TeamProMixin, TestCase):
                 transfer["monthly_price"],
             )
 
-        self.assertEqual(seen(old_owner), ("heir", False, 79, False, 79))
-        self.assertEqual(seen(heir), ("heir", True, 79, True, 79))
+        self.assertEqual(seen(old_owner), ("heir", False, 29, False, 29))
+        self.assertEqual(seen(heir), ("heir", True, 29, True, 29))
         self.assertEqual(seen(member), ("member", True, 0, True, 0))
         runs_out = Profile.objects.get(user=heir).canonical()["team_transfer_expire_date"]
         self.assertAlmostEqual(runs_out, (self.now + self.days(Team.TRANSFER_DAYS)).timestamp(), delta=60)
@@ -2780,7 +2819,7 @@ class Test_TeamTransfer(TeamProMixin, TestCase):
         grants = {user.username: self.grant(user).pk for user in (old_owner, heir, teammate)}
         self.ask(old_owner, heir, team)
         [request_email] = self.mail_to(heir)
-        self.assertIn("$79", request_email.body)
+        self.assertIn("$29", request_email.body)
         mail.outbox = []
 
         # Only the teammate asked takes the team over by paying.
@@ -3013,21 +3052,35 @@ class Test_TeamTransfer(TeamProMixin, TestCase):
 
 
 class FakeStripeBilling:
-    """apps/team/tests.py: Stripe's records for every customer in a test: subscriptions with their latest invoice
-    and any schedule, the charges, and what switching, scheduling, cancelling and refunding do there, including what
-    Stripe refuses. A test that reaches Stripe's API anyway fails."""
+    """apps/team/tests.py: Stripe's records for every customer in a test: the prices and their lookup keys,
+    subscriptions with their latest invoice and any schedule, the charges and each customer's balance, Checkout
+    sessions, and what switching, scheduling, cancelling and refunding do there, including what Stripe refuses. Its
+    clock is the one team billing reads (apps/team/months.py now_unix), which a test may set. A test that reaches
+    Stripe's API anyway fails."""
 
     MONTH = 31 * 24 * 3600
     YEAR = 365 * 24 * 3600
     ANNUAL_PLANS = ("premium", "archive", "archive_extra")
-    AMOUNTS = {
-        "premium": 36,
-        "archive": 99,
-        "archive_extra": 159,
-        "pro": 29,
-        "team": 79,
-        "team_enterprise": 129,
+    # tests.py: what each plan of an account's own costs, in cents.
+    AMOUNTS = {"premium": 3600, "archive": 9900, "archive_extra": 15900, "pro": 2900}
+    # tests.py: the team plans' monthly prices as they are set up in Stripe, written out here so the tests don't read
+    # them from the code under test: the base prices by their lookup keys, and the $79 and $129 prices that came
+    # before them, archived.
+    TEAM_PRICES = {
+        Team.PLAN_TEAM: ("price_team_base_29", "newsblur-premium-team-base-29", 2900),
+        Team.PLAN_TEAM_ENTERPRISE: (
+            "price_enterprise_base_49",
+            "newsblur-premium-team-enterprise-base-49",
+            4900,
+        ),
     }
+    ARCHIVED_PRICES = (
+        ("price_team_79", "newsblur-premium-team-79", 7900),
+        ("price_enterprise_129", "newsblur-premium-team-enterprise-129", 12900),
+    )
+    # tests.py: the least Stripe charges a card. A smaller invoice is marked paid with no charge, and what it was for
+    # is carried on the customer's balance to the next invoice.
+    MINIMUM_CHARGE = 50
 
     def __init__(self, test):
         self.subscriptions = []
@@ -3035,22 +3088,35 @@ class FakeStripeBilling:
         self.charges = []
         self.schedules = {}
         self.released = []
+        self.sessions = []
+        # tests.py: each customer's balance in cents, below zero while Stripe holds a credit for them.
+        self.balances = {}
+        self.prices = {}
+        for plan, (price_id, lookup_key, amount) in self.TEAM_PRICES.items():
+            self.prices[price_id] = self._price(price_id, lookup_key, amount, active=True)
+        for price_id, lookup_key, amount in self.ARCHIVED_PRICES:
+            self.prices[price_id] = self._price(price_id, lookup_key, amount, active=False)
         test.patch(
             stripe._api_requestor._APIRequestor,
             "request_raw",
             side_effect=AssertionError("a test reached Stripe's API"),
         )
+        # tests.py: the price a lookup key found is kept in a cache of this test's own, so nothing another test or
+        # the dev server cached reaches it.
+        test.patch(rates, "cache", new=LocMemCache("team-rates-%s" % id(self), {}))
         test.patch(stripe.Customer, "retrieve", side_effect=self._customer)
         test.patch(
             stripe.Customer,
             "list",
             side_effect=lambda email: [self._customer(self.customer_id(User.objects.get(email=email)))],
         )
+        self.price_list = test.patch(stripe.Price, "list", side_effect=self._list_prices)
         test.patch(stripe.Charge, "list", side_effect=self._charges)
         test.patch(stripe.Charge, "retrieve", side_effect=self.charge)
         test.patch(stripe.Subscription, "list", side_effect=self._subscriptions)
         test.patch(stripe.Subscription, "retrieve", side_effect=self.subscription)
         self.modify = test.patch(stripe.Subscription, "modify", side_effect=self._modify)
+        self.cancel = test.patch(stripe.Subscription, "cancel", side_effect=self._cancel)
         test.patch(stripe.Invoice, "retrieve", side_effect=self._invoice)
         test.patch(stripe.SubscriptionSchedule, "create", side_effect=self._create_schedule)
         test.patch(stripe.SubscriptionSchedule, "modify", side_effect=self._modify_schedule)
@@ -3060,12 +3126,49 @@ class FakeStripeBilling:
             "retrieve",
             side_effect=lambda schedule_id: self.schedules[schedule_id],
         )
-        self.checkout = test.patch(
-            stripe.checkout.Session,
-            "create",
-            return_value=MagicMock(url="https://checkout.stripe.com/c/pay/cs_1"),
-        )
+        self.checkout = test.patch(stripe.checkout.Session, "create", side_effect=self._create_session)
         test.patch(stripe.Refund, "create", side_effect=self.refund)
+
+    def now(self):
+        return int(months.now_unix())
+
+    def _price(self, price_id, lookup_key, amount, active):
+        return stripe.Price.construct_from(
+            {
+                "id": price_id,
+                "object": "price",
+                "lookup_key": lookup_key,
+                "unit_amount": amount,
+                "active": active,
+                "recurring": {"interval": "month", "interval_count": 1},
+                "metadata": {},
+            },
+            "sk_test",
+        )
+
+    def _list_prices(self, lookup_keys=None, active=None, limit=None):
+        found = [
+            price
+            for price in self.prices.values()
+            if (lookup_keys is None or price.lookup_key in lookup_keys)
+            and (active is None or price.active == active)
+        ]
+        return MagicMock(data=found[:limit] if limit else found)
+
+    def price_id(self, plan):
+        """The id of the price Stripe sells plan at: a team plan's base, or the price of one of an account's own."""
+        if plan in self.TEAM_PRICES:
+            return self.TEAM_PRICES[plan][0]
+        return Profile.plan_to_stripe_price(plan)
+
+    def plan_of(self, price_id):
+        team_plan = next((plan for plan, price in self.TEAM_PRICES.items() if price[0] == price_id), None)
+        return team_plan or Profile.stripe_price_plan(price_id)
+
+    def amount(self, plan):
+        if plan in self.TEAM_PRICES:
+            return self.TEAM_PRICES[plan][2]
+        return self.AMOUNTS.get(plan, 100)
 
     def customer_id(self, user):
         return "cus_%s" % user.username
@@ -3102,6 +3205,9 @@ class FakeStripeBilling:
     def charge(self, charge_id):
         return next(charge for charge in self.charges if charge.id == charge_id)
 
+    def balance(self, user):
+        return self.balances.get(self.customer_id(user), 0)
+
     def subscribe(
         self,
         user,
@@ -3111,25 +3217,37 @@ class FakeStripeBilling:
         status="active",
         prices=None,
     ):
-        """A subscription as Stripe Checkout leaves it, its first invoice paid unless told otherwise. prices gives
-        it several items, as the AI filter usage billing subscription has."""
+        """A subscription as Stripe leaves it, its first invoice paid unless told otherwise. prices gives it several
+        items, as the AI filter usage billing subscription has."""
         annual = plan in self.ANNUAL_PLANS
-        end = period_end or datetime.datetime.now() + datetime.timedelta(days=365 if annual else 31)
-        end = int(end.timestamp())
+        now = self.now()
+        end = int(period_end.timestamp()) if period_end else now + (self.YEAR if annual else self.MONTH)
+        subscription = self._new_subscription(
+            user,
+            prices or [self.price_id(plan)],
+            now - 30 * 24 * 3600,
+            end - (self.YEAR if annual else self.MONTH),
+            end,
+        )
+        subscription["status"] = status
+        self.invoice(subscription, invoice_status, self.amount(plan), "subscription_create")
+        return subscription
+
+    def _new_subscription(self, user, prices, created, period_start, period_end, metadata=None):
         index = len(self.subscriptions) + 1
-        prices = prices or [Profile.plan_to_stripe_price(plan)]
         subscription = stripe.Subscription.construct_from(
             {
                 "id": "sub_%s" % index,
                 "object": "subscription",
-                "created": int((datetime.datetime.now() - datetime.timedelta(days=30)).timestamp()),
+                "created": created,
                 "customer": self.customer_id(user),
-                "status": status,
+                "status": "active",
                 "cancel_at": None,
                 "cancel_at_period_end": False,
                 "schedule": None,
-                "current_period_start": end - (self.YEAR if annual else self.MONTH),
-                "current_period_end": end,
+                "metadata": dict(metadata or {}),
+                "current_period_start": period_start,
+                "current_period_end": period_end,
                 "items": {
                     "object": "list",
                     "data": [
@@ -3142,28 +3260,91 @@ class FakeStripeBilling:
             "sk_test",
         )
         for item, price in zip(subscription["items"].data, prices):
-            item["price"] = stripe.Price.construct_from(
-                {"id": price, "object": "price", "metadata": {}}, "sk_test"
-            )
-            item["plan"] = stripe.Plan.construct_from(
-                {"id": price, "object": "plan", "active": True}, "sk_test"
-            )
+            self._set_price(item, price)
         subscription["plan"] = subscription["items"].data[0].plan if len(prices) == 1 else None
         self.subscriptions.append(subscription)
-        self.invoice(subscription, invoice_status, self.AMOUNTS.get(plan, 1), "subscription_create")
         return subscription
 
+    def _set_price(self, item, price_id):
+        price = self.prices.get(price_id) or stripe.Price.construct_from(
+            {"id": price_id, "object": "price", "lookup_key": None, "metadata": {}}, "sk_test"
+        )
+        item["price"] = price
+        item["plan"] = stripe.Plan.construct_from(
+            {"id": price_id, "object": "plan", "active": True}, "sk_test"
+        )
+
     def set_plan(self, subscription, plan):
-        price = Profile.plan_to_stripe_price(plan)
         item = subscription["items"].data[0]
-        item["price"] = stripe.Price.construct_from({"id": price, "object": "price"}, "sk_test")
-        item["plan"] = stripe.Plan.construct_from({"id": price, "object": "plan", "active": True}, "sk_test")
+        self._set_price(item, self.price_id(plan))
         subscription["plan"] = item.plan
 
-    def invoice(self, subscription, status, amount, billing_reason="subscription_cycle"):
-        """A new latest invoice for the subscription. A paid one has its charge. billing_reason is why Stripe made
-        it: the subscription starting, a new period, or a change to the subscription such as a switch. Its line
-        charges for the subscription's price over its current period."""
+    def _create_session(self, **params):
+        """stripe.checkout.Session.create, which refuses what Stripe refuses: a session open for less than 30
+        minutes or more than a day, an anchor that isn't in the subscription's first month, a price that isn't
+        active."""
+        now = self.now()
+        expires_at = params.get("expires_at", now + 24 * 3600)
+        if not now + 30 * 60 <= expires_at <= now + 24 * 3600:
+            raise stripe.error.InvalidRequestError(
+                "expires_at must be 30 minutes to 24 hours away.", "expires_at"
+            )
+        anchor = (params.get("subscription_data") or {}).get("billing_cycle_anchor")
+        if anchor is not None and not now < anchor <= now + self.MONTH:
+            raise stripe.error.InvalidRequestError(
+                "billing_cycle_anchor must fall in the first period.", "billing_cycle_anchor"
+            )
+        for line_item in params["line_items"]:
+            price = self.prices.get(line_item["price"])
+            if line_item["price"] in self.prices and not price.active:
+                raise stripe.error.InvalidRequestError("The price is not active.", "line_items")
+        session = stripe.checkout.Session.construct_from(
+            dict(
+                params,
+                id="cs_%s" % (len(self.sessions) + 1),
+                object="checkout.session",
+                url="https://checkout.stripe.com/c/pay/cs_%s" % (len(self.sessions) + 1),
+                expires_at=expires_at,
+            ),
+            "sk_test",
+        )
+        self.sessions.append(session)
+        return session
+
+    def complete_checkout(self, user, session=None, at=None):
+        """The buyer pays on Stripe's page at at, a Unix time, or now: Stripe makes the subscription the session
+        describes and pays its first invoice. With an anchor, the first period runs from then to the anchor and,
+        with proration, its invoice charges the price's share of the month that ends at the anchor, or nothing
+        without. A session that has expired can't be paid."""
+        session = session or self.sessions[-1]
+        at = at or self.now()
+        if at >= session.expires_at:
+            raise stripe.error.InvalidRequestError("This Checkout Session has expired.", None)
+        price_id = session.line_items[0]["price"]
+        data = session.get("subscription_data") or {}
+        anchor = data.get("billing_cycle_anchor")
+        amount = (
+            self.prices[price_id].unit_amount
+            if price_id in self.prices
+            else self.amount(self.plan_of(price_id))
+        )
+        if anchor and data.get("proration_behavior", "create_prorations") == "create_prorations":
+            month_length = anchor - months.month_start(anchor - 1)
+            amount = int(round(amount * (anchor - at) / month_length))
+        elif anchor:
+            amount = 0
+        subscription = self._new_subscription(
+            user, [price_id], at, at, anchor or at + self.MONTH, metadata=data.get("metadata")
+        )
+        self.invoice(subscription, "paid", amount, "subscription_create", paid_at=at)
+        return subscription
+
+    def invoice(self, subscription, status, amount, billing_reason="subscription_cycle", paid_at=None):
+        """A new latest invoice for the subscription, for amount in cents, its line charging the subscription's
+        price over its current period. billing_reason is why Stripe made it: the subscription starting, a new
+        period, or a change to the subscription such as a switch. The customer's balance pays toward it first, and
+        a total below zero is credited to the balance. A paid one has its charge, unless what is left to pay is
+        below Stripe's least charge."""
         invoice_id = "in_%s" % (len(self.invoices) + 1)
         price = subscription["items"].data[0].price
         self.invoices[invoice_id] = {
@@ -3171,11 +3352,16 @@ class FakeStripeBilling:
             "status": status,
             "subscription": subscription.id,
             "billing_reason": billing_reason,
+            "total": amount,
             "lines": {
                 "data": [
                     {
-                        "amount": amount * 100,
-                        "price": {"id": price.id, "metadata": dict(price.get("metadata") or {})},
+                        "amount": amount,
+                        "price": {
+                            "id": price.id,
+                            "lookup_key": price.get("lookup_key"),
+                            "metadata": dict(price.get("metadata") or {}),
+                        },
                         "period": {
                             "start": subscription.current_period_start,
                             "end": subscription.current_period_end,
@@ -3184,11 +3370,24 @@ class FakeStripeBilling:
                 ]
             },
         }
+        if paid_at:
+            self.invoices[invoice_id]["status_transitions"] = {"paid_at": paid_at}
         subscription["latest_invoice"] = invoice_id
         if status == "paid":
-            self.charge_invoice(invoice_id, amount)
+            self._collect(invoice_id)
+
+    def _collect(self, invoice_id):
+        invoice = self.invoices[invoice_id]
+        customer = self.subscription(invoice["subscription"]).customer
+        due = invoice["total"] + self.balances.get(customer, 0)
+        self.balances[customer] = min(due, 0)
+        if due >= self.MINIMUM_CHARGE:
+            self.charge_invoice(invoice_id, due)
+        elif due > 0:
+            self.balances[customer] = due
 
     def charge_invoice(self, invoice_id, amount):
+        """A charge of amount cents that paid the invoice."""
         subscription = self.subscription(self.invoices[invoice_id]["subscription"])
         charge = stripe.Charge.construct_from(
             {
@@ -3196,9 +3395,10 @@ class FakeStripeBilling:
                 "object": "charge",
                 "customer": subscription.customer,
                 "invoice": invoice_id,
-                "amount": amount * 100,
+                "amount": amount,
                 "amount_refunded": 0,
-                "created": int(datetime.datetime.now().timestamp()),
+                "created": self.invoices[invoice_id].get("status_transitions", {}).get("paid_at")
+                or self.now(),
                 "status": "succeeded",
                 "refunded": False,
                 "disputed": False,
@@ -3215,7 +3415,7 @@ class FakeStripeBilling:
         invoice["charge"] = self.charge(charge_id).to_dict_recursive() if charge_id else None
         if invoice["status"] == "paid" and "status_transitions" not in invoice:
             # tests.py: Stripe records when an invoice was paid, which here is when its charge was made.
-            paid_at = invoice["charge"]["created"] if charge_id else int(datetime.datetime.now().timestamp())
+            paid_at = invoice["charge"]["created"] if charge_id else self.now()
             invoice["status_transitions"] = {"paid_at": paid_at}
         return stripe.Invoice.construct_from(invoice, "sk_test")
 
@@ -3229,12 +3429,12 @@ class FakeStripeBilling:
         subscription["current_period_start"] = start
         subscription["current_period_end"] = start + self.MONTH
         subscription["status"] = status
-        self.invoice(subscription, invoice_status, 79)
+        self.invoice(subscription, invoice_status, self.amount(self.plan_of(subscription.plan.id)))
 
     def pay_latest_invoice(self, subscription):
         invoice = self.invoices[subscription.latest_invoice]
         invoice["status"] = "paid"
-        self.charge_invoice(invoice["id"], self.AMOUNTS[Profile.stripe_price_plan(subscription.plan.id)])
+        self._collect(invoice["id"])
         subscription["status"] = "active"
 
     def _modify(self, subscription_id, **changes):
@@ -3249,16 +3449,41 @@ class FakeStripeBilling:
                 subscription.current_period_end if changes["cancel_at_period_end"] else None
             )
         if changes.get("items"):
-            old_plan = Profile.stripe_price_plan(subscription.plan.id)
-            new_plan = Profile.stripe_price_plan(changes["items"][0]["price"])
+            now = self.now()
+            old_plan = self.plan_of(subscription.plan.id)
+            new_plan = self.plan_of(changes["items"][0]["price"])
             self.set_plan(subscription, new_plan)
-            if (old_plan in self.ANNUAL_PLANS) != (new_plan in self.ANNUAL_PLANS):
-                # tests.py: a new billing interval starts its first period now.
-                now = int(datetime.datetime.now().timestamp())
+            if changes.get("billing_cycle_anchor") == "now" or (old_plan in self.ANNUAL_PLANS) != (
+                new_plan in self.ANNUAL_PLANS
+            ):
+                # tests.py: a new billing interval, or a new anchor, starts a new period now and charges it whole.
                 subscription["current_period_start"] = now
                 subscription["current_period_end"] = now + self.MONTH
+                amount = self.amount(new_plan)
+            else:
+                # tests.py: the change in price for what is left of the period, charged or, when it is less, credited.
+                start, end = subscription.current_period_start, subscription.current_period_end
+                left = max(end - now, 0) / (end - start)
+                amount = int(round((self.amount(new_plan) - self.amount(old_plan)) * left))
             if changes.get("proration_behavior") == "always_invoice":
-                self.invoice(subscription, "paid", 50, "subscription_update")
+                self.invoice(subscription, "paid", amount, "subscription_update")
+        return subscription
+
+    def _cancel(self, subscription_id, prorate=False, invoice_now=False):
+        """stripe.Subscription.cancel: the subscription ends now. With prorate, Stripe credits the unused part of
+        the period to the customer's balance, on a final invoice with invoice_now or on the next one without.
+        """
+        subscription = self.subscription(subscription_id)
+        now = self.now()
+        if prorate:
+            start, end = subscription.current_period_start, subscription.current_period_end
+            unused = int(
+                round(self.amount(self.plan_of(subscription.plan.id)) * max(end - now, 0) / (end - start))
+            )
+            customer = subscription.customer
+            self.balances[customer] = self.balances.get(customer, 0) - unused
+        subscription["status"] = "canceled"
+        subscription["ended_at"] = now
         return subscription
 
     def _create_schedule(self, from_subscription):
@@ -3306,14 +3531,14 @@ class FakeStripeBilling:
         charges that period's invoice. A charge that fails leaves the invoice open and the subscription past
         due."""
         schedule = self.schedules[subscription.schedule]
-        plan = Profile.stripe_price_plan(schedule["phases"][1]["items"][0]["price"])
+        plan = self.plan_of(schedule["phases"][1]["items"][0]["price"])
         start = subscription.current_period_end
         self.set_plan(subscription, plan)
         subscription["current_period_start"] = start
         subscription["current_period_end"] = start + (self.YEAR if plan in self.ANNUAL_PLANS else self.MONTH)
         subscription["schedule"] = None
         subscription["status"] = "active" if invoice_status == "paid" else "past_due"
-        self.invoice(subscription, invoice_status, self.AMOUNTS[plan])
+        self.invoice(subscription, invoice_status, self.amount(plan))
 
     def refund(self, charge, amount=None):
         charge = self.charge(charge)
@@ -3329,9 +3554,16 @@ class FakeStripeBilling:
             "status": "active",
             "plan": {"id": subscription.plan.id, "active": True},
             "cancel_at": subscription.cancel_at,
+            "metadata": dict(subscription.get("metadata") or {}),
             "items": {
                 "data": [
-                    {"price": {"id": item.price.id, "metadata": dict(item.price.get("metadata") or {})}}
+                    {
+                        "price": {
+                            "id": item.price.id,
+                            "lookup_key": item.price.get("lookup_key"),
+                            "metadata": dict(item.price.get("metadata") or {}),
+                        }
+                    }
                     for item in subscription["items"].data
                 ]
             },
@@ -3377,6 +3609,171 @@ class Test_TeamStripeBilling(TeamProMixin, TestCase):
         self.stripe_event("invoice.paid", self.stripe.invoice_event(subscription))
         self.assertEqual(self.owned_team(owner).billing_reference, subscription.id)
         return owner, subscription
+
+    def buy_team(self, user, plan=Team.PLAN_TEAM, path="stripe_checkout", **post):
+        """apps/team/tests.py: user agrees to plan's rates and a maximum team size in the team dialog, pays on Stripe
+        Checkout, and Stripe tells NewsBlur the first invoice is paid. Returns the subscription Checkout made.
+        """
+        self.stripe.known_customer(user)
+        location = self.team_checkout(user, plan, path, **post)
+        self.assertTrue(location.startswith("https://checkout.stripe.com/"), location)
+        subscription = self.stripe.complete_checkout(user)
+        self.stripe_event("invoice.paid", self.stripe.invoice_event(subscription))
+        return subscription
+
+    def refusal(self, location):
+        """apps/team/tests.py: why a team checkout was refused, from where the reader was sent, or None."""
+        return parse_qs(urlparse(location).query).get("team_purchase", [None])[0]
+
+    def test_a_team_bought_on_any_day_renews_from_the_next_1st_at_midnight_utc(self):
+        year = self.common_year()
+        # Each buyer, when they buy, the 1st their team is anchored to, and what Stripe charges for the part month.
+        purchases = [
+            # An hour before February: under Stripe's least charge, so the invoice is paid with no charge at all.
+            ("lastday", utc_time(year, 1, 31, 23), utc_time(year, 2, 1), None),
+            # 18 and a half of a February's 28 days are left.
+            ("february", utc_time(year, 2, 10, 12), utc_time(year, 3, 1), round(2900 * 18.5 / 28)),
+            ("december", utc_time(year, 12, 16), utc_time(year + 1, 1, 1), round(2900 * 16 / 31)),
+        ]
+        # The server's clock and the buyers' own are 14 hours ahead of UTC, where January 31 at 23:00 is February 1.
+        with self.settings(TIME_ZONE="Pacific/Kiritimati"):
+            self.assertEqual(datetime.datetime.fromtimestamp(purchases[0][1]).day, 1)
+            for username, bought_at, first_of_month, first_charge in purchases:
+                with self.subTest(username):
+                    self.pin_clock(bought_at)
+                    buyer = self.reader(username)
+                    Profile.objects.filter(user=buyer).update(timezone="Pacific/Kiritimati")
+
+                    subscription = self.buy_team(buyer)
+
+                    self.assertEqual(
+                        self.owned_team(buyer).paid_through, datetime.datetime.fromtimestamp(first_of_month)
+                    )
+                    charges = [
+                        charge.amount
+                        for charge in self.stripe.charges
+                        if charge.customer == subscription.customer
+                    ]
+                    self.assertEqual(charges, [first_charge] if first_charge else [])
+                    self.assertEqual(self.plan_of(buyer), "pro")
+
+    def test_a_team_checkout_closes_by_the_1st_its_subscription_is_anchored_to(self):
+        first_of_month = utc_time(self.common_year(), 3, 1)
+        early, late = self.reader("early"), self.reader("late")
+        for user in (early, late):
+            self.stripe.known_customer(user)
+        # Ten days before the 1st the session stays open as long as Stripe keeps one.
+        self.pin_clock(first_of_month - 10 * 24 * 3600)
+        self.assertTrue(self.team_checkout(early).startswith("https://checkout.stripe.com/"))
+
+        # Ten hours before it, the session closes at the 1st, so it can't be paid once the month it was for has begun.
+        self.pin_clock(first_of_month - 10 * 3600)
+        self.team_checkout(late)
+
+        with self.assertRaises(stripe.error.InvalidRequestError):
+            self.stripe.complete_checkout(late, at=first_of_month + 3600)
+        self.assertIsNone(self.owned_team(late))
+
+    def test_no_team_checkout_opens_in_the_half_hour_before_a_1st(self):
+        year = self.common_year()
+        buyer = self.reader("buyer")
+        self.stripe.known_customer(buyer)
+        self.pin_clock(utc_time(year, 4, 30, 23, 40))
+
+        location = urlparse(self.team_checkout(buyer))
+
+        self.assertEqual(
+            (parse_qs(location.query)["team_purchase"], parse_qs(location.query)["retry_at"]),
+            (["month_turning"], [str(utc_time(year, 5, 1))]),
+        )
+        self.stripe.checkout.assert_not_called()
+        self.assertFalse(TeamRateAgreement.objects.filter(user_id=buyer.pk).exists())
+        # Forty minutes before the 1st it still opens, and from the 1st on it is anchored to the 1st after.
+        for bought_at, first_of_month in (
+            (utc_time(year, 4, 30, 23, 20), utc_time(year, 5, 1)),
+            (utc_time(year, 5, 1), utc_time(year, 6, 1)),
+        ):
+            self.pin_clock(bought_at)
+            self.team_checkout(buyer)
+            anchor = self.stripe.checkout.call_args.kwargs["subscription_data"]["billing_cycle_anchor"]
+            self.assertEqual(anchor, first_of_month)
+
+    def test_a_team_checkout_needs_the_rates_agreed_to_and_a_maximum_team_size(self):
+        buyer = self.reader("buyer")
+        self.stripe.known_customer(buyer)
+        refused = [
+            (dict(agreed_plan=None, agreed_rate_version=None), "agree_to_rates"),
+            (dict(agreed_plan=Team.PLAN_TEAM_ENTERPRISE), "agree_to_rates"),
+            (dict(agreed_rate_version="0"), "agree_to_rates"),
+            (dict(seat_limit=None), "choose_size"),
+            (dict(seat_limit="0"), "choose_size"),
+            (dict(seat_limit="ten"), "choose_size"),
+        ]
+        for post, reason in refused:
+            with self.subTest(post=post):
+                self.assertEqual(self.refusal(self.team_checkout(buyer, Team.PLAN_TEAM, **post)), reason)
+        self.stripe.checkout.assert_not_called()
+        self.assertFalse(TeamRateAgreement.objects.exists())
+
+        location = self.team_checkout(buyer, Team.PLAN_TEAM_ENTERPRISE, seat_limit="12")
+
+        [session] = self.stripe.sessions
+        self.assertEqual(location, session.url)
+        [agreement] = TeamRateAgreement.objects.all()
+        self.assertEqual(
+            (
+                agreement.user_id,
+                agreement.plan,
+                agreement.seat_limit,
+                agreement.checkout_session_id,
+                agreement.team,
+            ),
+            (buyer.pk, Team.PLAN_TEAM_ENTERPRISE, 12, session.id, None),
+        )
+        # Both plans' rates as the dialog showed them, whichever was chosen.
+        self.assertEqual(
+            (
+                agreement.team_base_cents,
+                agreement.team_teammate_cents,
+                agreement.enterprise_base_cents,
+                agreement.enterprise_teammate_cents,
+            ),
+            (2900, 600, 4900, 900),
+        )
+
+    def test_the_first_payment_links_the_agreement_and_sets_the_teams_size_once(self):
+        buyer = self.reader("buyer")
+
+        subscription = self.buy_team(buyer, seat_limit="25")
+
+        team = self.owned_team(buyer)
+        agreement = TeamRateAgreement.objects.get(user_id=buyer.pk)
+        self.assertEqual(
+            (team.seat_limit, team.rate_agreement_id, agreement.team_id), (25, agreement.pk, team.pk)
+        )
+        # A size changed since stays through the renewals, whose subscription still names the agreement.
+        Team.objects.filter(pk=team.pk).update(seat_limit=30)
+        self.stripe.renew(subscription, invoice_status="paid")
+        self.stripe_event("invoice.paid", self.stripe.invoice_event(subscription))
+        self.assertEqual(self.owned_team(buyer).seat_limit, 30)
+
+    def test_the_teammate_taking_a_team_over_agrees_to_its_rates_and_its_size(self):
+        owner, _ = self.team_owner("teamowner")
+        heir, team = self.heir_of(owner)
+        for username in ("first", "second"):
+            self.join(self.reader(username), self.join_link_token(team, owner))
+        self.stripe.known_customer(heir)
+
+        self.assertEqual(self.refusal(self.team_checkout(heir, agreed_plan=None)), "agree_to_rates")
+        # Four people hold seats on it.
+        self.assertEqual(self.refusal(self.team_checkout(heir, seat_limit="3")), "seat_limit_below_seats")
+        subscription = self.buy_team(heir, seat_limit="6")
+
+        team.refresh_from_db()
+        self.assertEqual(
+            (team.owner, team.billing_reference, team.seat_limit, team.rate_agreement.user_id),
+            (heir, subscription.id, 6, heir.pk),
+        )
 
     def test_a_checkout_starts_one_team_whatever_order_its_events_arrive_in(self):
         buyer = self.reader("buyer", "free", feeds=2)
@@ -3436,7 +3833,7 @@ class Test_TeamStripeBilling(TeamProMixin, TestCase):
 
         # Charged, but the invoice isn't marked paid yet: neither a team nor Premium.
         subscription["status"] = "active"
-        charge = self.stripe.charge_invoice(subscription.latest_invoice, 79)
+        charge = self.stripe.charge_invoice(subscription.latest_invoice, 2900)
         self.stripe_event("charge.succeeded", {"id": charge.id, "customer": charge.customer})
         self.assertIsNone(self.owned_team(buyer))
         self.assertEqual(self.plan_of(buyer), "free")
@@ -3503,13 +3900,15 @@ class Test_TeamStripeBilling(TeamProMixin, TestCase):
         self.assertIsNone(self.owned_team(member))
         self.assertEqual(self.owned_team(self.owner).billing_provider, Team.PROVIDER_COMP)
 
-        # Anyone else goes to Stripe Checkout, and comes back to a page that waits for the team.
+        # Anyone else goes to Stripe Checkout, for the active price the plan's lookup key finds, and comes back to a page
+        # that waits for the team. Stripe is asked for the price once a day.
         buyer = self.reader("buyer")
-        response = self.profile_post(buyer, "stripe_checkout", plan=Team.PLAN_TEAM)
-        self.assertEqual(response["Location"], "https://checkout.stripe.com/c/pay/cs_1")
+        self.assertEqual(self.team_checkout(buyer), "https://checkout.stripe.com/c/pay/cs_1")
         session = self.stripe.checkout.call_args.kwargs
-        self.assertEqual(session["line_items"][0]["price"], Profile.plan_to_stripe_price(Team.PLAN_TEAM))
+        self.assertEqual(session["line_items"][0]["price"], self.stripe.TEAM_PRICES[Team.PLAN_TEAM][0])
         self.assertTrue(session["success_url"].endswith("%s?plan=team" % reverse("stripe-return")))
+        self.team_checkout(self.reader("another"))
+        self.assertEqual(self.stripe.price_list.call_count, 1)
 
     def return_status(self, user, plan, retries=0):
         """apps/team/tests.py: what the page after a purchase reads each time it polls (apps/profile/views.py
@@ -3566,53 +3965,70 @@ class Test_TeamStripeBilling(TeamProMixin, TestCase):
         [staff_email] = [message for message in mail.outbox if "activation failed" in message.subject]
         self.assertIn("team", staff_email.subject.lower())
 
-    def test_a_stripe_plan_switches_up_to_a_team_plan_at_once_on_the_same_subscription(self):
+    def test_a_stripe_plan_holder_buys_a_team_on_a_subscription_of_its_own_and_their_plan_turns_to_credit(
+        self,
+    ):
+        self.pin_clock(self.mid_month())
         subscriber = self.reader("subscriber", "premium", premium_expire=self.now + self.days(200))
         self.stripe.known_customer(subscriber)
-        subscription = self.stripe.subscribe(subscriber, "premium")
+        own = self.stripe.subscribe(
+            subscriber,
+            "premium",
+            period_end=datetime.datetime.fromtimestamp(self.billing_clock) + self.days(200),
+        )
 
-        response = self.profile_post(subscriber, "switch_stripe_subscription", plan=Team.PLAN_TEAM)
+        # Asking to move their Premium onto Premium Team sends them to Stripe Checkout instead.
+        subscription = self.buy_team(subscriber, path="switch_stripe_subscription")
 
-        self.assertTrue(response["Location"].endswith("%s?plan=team" % reverse("stripe-return")))
-        [switch] = self.stripe.modify.call_args_list
-        self.assertEqual(switch.args, (subscription.id,))
-        self.assertEqual(switch.kwargs["proration_behavior"], "always_invoice")
-        self.assertEqual(switch.kwargs["items"][0]["price"], Profile.plan_to_stripe_price(Team.PLAN_TEAM))
-        self.stripe.checkout.assert_not_called()
-        self.assertEqual(len(self.stripe.subscriptions), 1)
+        self.assertNotEqual(subscription.id, own.id)
         team = self.owned_team(subscriber)
         self.assertEqual((team.plan, team.billing_reference), (Team.PLAN_TEAM, subscription.id))
         self.assertEqual(self.plan_of(subscriber), "pro")
+        # Their Premium ends at once, and the 200 days left of the year it paid for are a credit on their Stripe
+        # balance, which pays toward the team's next invoices.
+        self.assertEqual(own.status, "canceled")
+        self.assertAlmostEqual(self.stripe.balance(subscriber), -3600 * 200 / 365, delta=1)
+        self.stripe.modify.assert_not_called()
 
-        # Team up to Enterprise is at once too.
+        # Team up to Enterprise is at once, on the team's own subscription.
         self.profile_post(subscriber, "switch_stripe_subscription", plan=Team.PLAN_TEAM_ENTERPRISE)
-        self.assertEqual(self.stripe.modify.call_args.kwargs["proration_behavior"], "always_invoice")
+        [switch] = self.stripe.modify.call_args_list
+        self.assertEqual(
+            (switch.args, switch.kwargs["proration_behavior"]), ((subscription.id,), "always_invoice")
+        )
         self.assertEqual(self.owned_team(subscriber).plan, Team.PLAN_TEAM_ENTERPRISE)
+        self.assertEqual(len(self.stripe.sessions), 1)
 
-    def test_switching_down_from_a_team_plan_keeps_the_team_until_the_paid_month_ends(self):
+    def test_switching_from_a_team_plan_to_an_own_plan_keeps_the_team_until_the_paid_month_ends(self):
         owner, subscription = self.team_owner("teamowner", plan=Team.PLAN_TEAM_ENTERPRISE)
         member = self.reader("member")
         self.join(member, self.join_link_token(self.owned_team(owner), owner))
         period_end = subscription.current_period_end
 
-        for plan in (Team.PLAN_TEAM, "pro"):
-            self.profile_post(owner, "switch_stripe_subscription", plan=plan)
+        self.profile_post(owner, "switch_stripe_subscription", plan="pro")
 
-            schedule = self.stripe.schedules[subscription.schedule]
-            self.assertEqual(schedule["phases"][0]["end_date"], period_end)
-            self.assertEqual(schedule["phases"][1]["items"][0]["price"], Profile.plan_to_stripe_price(plan))
-            team = self.owned_team(owner)
-            self.assertEqual(
-                (team.plan, team.status, team.paid_through),
-                (Team.PLAN_TEAM_ENTERPRISE, Team.STATUS_ACTIVE, self.paid_through(subscription)),
-            )
-            self.assertEqual(Profile.objects.get(user=owner).canonical()["team_pending_plan"], plan)
-            self.assertIsNone(Profile.objects.get(user=member).canonical()["team_pending_plan"])
+        schedule = self.stripe.schedules[subscription.schedule]
+        self.assertEqual(schedule["phases"][0]["end_date"], period_end)
+        self.assertEqual(schedule["phases"][1]["items"][0]["price"], Profile.plan_to_stripe_price("pro"))
+        team = self.owned_team(owner)
+        self.assertEqual(
+            (team.plan, team.status, team.paid_through),
+            (Team.PLAN_TEAM_ENTERPRISE, Team.STATUS_ACTIVE, self.paid_through(subscription)),
+        )
+        self.assertEqual(Profile.objects.get(user=owner).canonical()["team_pending_plan"], "pro")
+        self.assertIsNone(Profile.objects.get(user=member).canonical()["team_pending_plan"])
         self.stripe.modify.assert_not_called()
         self.assertEqual(self.plan_of(member), "pro")
 
-        # Choosing the plan paid for again drops the scheduled switch.
-        self.profile_post(owner, "switch_stripe_subscription", plan=Team.PLAN_TEAM_ENTERPRISE)
+        # Moving to the other team plan meanwhile happens at once and drops the switch waiting for the month's end.
+        self.profile_post(owner, "switch_stripe_subscription", plan=Team.PLAN_TEAM)
+        self.assertIsNone(subscription.schedule)
+        team = self.owned_team(owner)
+        self.assertEqual((team.plan, team.pending_plan), (Team.PLAN_TEAM, None))
+
+        # Choosing the team plan paid for again drops a waiting switch too.
+        self.profile_post(owner, "switch_stripe_subscription", plan="pro")
+        self.profile_post(owner, "switch_stripe_subscription", plan=Team.PLAN_TEAM)
         self.assertIsNone(subscription.schedule)
         self.assertIsNone(Profile.objects.get(user=owner).canonical()["team_pending_plan"])
 
@@ -3621,25 +4037,35 @@ class Test_TeamStripeBilling(TeamProMixin, TestCase):
         self.stripe_event("customer.subscription.updated", self.stripe.subscription_event(subscription))
         self.assertEqual(self.owned_team(owner).status, Team.STATUS_ACTIVE)
 
-    def test_a_switch_down_between_the_team_plans_returns_to_a_page_that_says_when_it_happens(self):
-        owner, subscription = self.team_owner("teamowner", plan=Team.PLAN_TEAM_ENTERPRISE)
-        subscriber = self.reader("subscriber", "premium", premium_expire=self.now + self.days(200))
-        self.stripe.known_customer(subscriber)
-        self.stripe.subscribe(subscriber, "premium")
+    def test_a_switch_between_the_team_plans_happens_at_once_and_prorates_the_base(self):
+        # Ten days are left of the month the team paid for.
+        owner, subscription = self.team_owner(
+            "teamowner", plan=Team.PLAN_TEAM_ENTERPRISE, period_end=self.now + self.days(10)
+        )
+        period = (subscription.current_period_start, subscription.current_period_end)
 
         down = self.profile_post(owner, "switch_stripe_subscription", plan=Team.PLAN_TEAM)
 
         location = urlparse(down["Location"])
-        self.assertEqual(location.path, reverse("stripe-return"))
-        self.assertEqual(parse_qs(location.query), {"plan": [Team.PLAN_TEAM], "switched": ["1"]})
-        page = self.client_for(owner).get(down["Location"]).content.decode("utf-8")
-        when = dateformat.format(self.paid_through(subscription), "F j, Y")
-        self.assertIn("Your team moves to Premium Team on %s" % when, page)
-        # Back up to the plan paid for, or up from a plan of one's own, happens at once.
-        for user, plan in ((owner, Team.PLAN_TEAM_ENTERPRISE), (subscriber, Team.PLAN_TEAM)):
-            with self.subTest(user=user.username):
-                switched = self.profile_post(user, "switch_stripe_subscription", plan=plan)
-                self.assertEqual(parse_qs(urlparse(switched["Location"]).query), {"plan": [plan]})
+        self.assertEqual(
+            (location.path, parse_qs(location.query)), (reverse("stripe-return"), {"plan": [Team.PLAN_TEAM]})
+        )
+        team = self.owned_team(owner)
+        self.assertEqual(
+            (team.plan, team.pending_plan, team.billing_reference), (Team.PLAN_TEAM, None, subscription.id)
+        )
+        self.assertIsNone(subscription.schedule)
+        # The subscription keeps its dates, so it still renews on the same day, and what is left of the month at
+        # Enterprise's higher base comes back as credit.
+        self.assertEqual((subscription.current_period_start, subscription.current_period_end), period)
+        left = (period[1] - time.time()) / (period[1] - period[0])
+        self.assertAlmostEqual(self.stripe.balance(owner), -(4900 - 2900) * left, delta=2)
+
+        # Back up at once, which that credit pays for.
+        up = self.profile_post(owner, "switch_stripe_subscription", plan=Team.PLAN_TEAM_ENTERPRISE)
+        self.assertEqual(parse_qs(urlparse(up["Location"]).query), {"plan": [Team.PLAN_TEAM_ENTERPRISE]})
+        self.assertEqual(self.owned_team(owner).plan, Team.PLAN_TEAM_ENTERPRISE)
+        self.assertAlmostEqual(self.stripe.balance(owner), 0, delta=2)
 
     def test_a_teammate_who_switches_their_own_plan_down_keeps_team_pro_until_the_seat_ends(self):
         member = self.reader("member", "pro", premium_expire=self.now + self.days(25))
@@ -3659,9 +4085,6 @@ class Test_TeamStripeBilling(TeamProMixin, TestCase):
         down, down_subscription = self.team_owner("down", period_end=period_end)
         member = self.reader("member", "archive", premium_expire=self.now + self.days(100))
         self.join(member, self.join_link_token(self.owned_team(down), down))
-        enterprise, enterprise_subscription = self.team_owner(
-            "enterprise", plan=Team.PLAN_TEAM_ENTERPRISE, period_end=period_end
-        )
         # An owner who also has Archive of their own until well after the switch keeps it.
         kept = self.reader("kept", "archive", premium_expire=self.now + self.days(200))
         self.stripe.known_customer(kept)
@@ -3669,10 +4092,9 @@ class Test_TeamStripeBilling(TeamProMixin, TestCase):
         self.stripe_event("invoice.paid", self.stripe.invoice_event(kept_subscription))
         for owner in (down, kept):
             self.profile_post(owner, "switch_stripe_subscription", plan="premium")
-        self.profile_post(enterprise, "switch_stripe_subscription", plan=Team.PLAN_TEAM)
         self.assertEqual(self.owned_team(down).status, Team.STATUS_ACTIVE)
 
-        for subscription in (down_subscription, enterprise_subscription, kept_subscription):
+        for subscription in (down_subscription, kept_subscription):
             self.stripe.reach_next_phase(subscription)
             self.stripe_event("customer.subscription.updated", self.stripe.subscription_event(subscription))
             self.stripe_event("invoice.paid", self.stripe.invoice_event(subscription))
@@ -3684,12 +4106,6 @@ class Test_TeamStripeBilling(TeamProMixin, TestCase):
         self.assertEqual(
             (self.owned_team(kept).status, self.plan_of(kept)), (Team.STATUS_INACTIVE, "archive")
         )
-        team = self.owned_team(enterprise)
-        self.assertEqual(
-            (team.plan, team.status, team.paid_through, team.pending_plan),
-            (Team.PLAN_TEAM, Team.STATUS_ACTIVE, self.paid_through(enterprise_subscription), None),
-        )
-        self.assertEqual(self.plan_of(enterprise), "pro")
 
     def test_cancelling_runs_to_the_end_of_the_paid_month_and_keeps_the_team(self):
         owner, subscription = self.team_owner("teamowner")
@@ -3794,7 +4210,7 @@ class Test_TeamStripeBilling(TeamProMixin, TestCase):
             (Team.PLAN_TEAM_ENTERPRISE, Team.PROVIDER_STRIPE, "sub_newer"),
         )
 
-    def test_an_owner_gets_back_a_plan_kept_beside_the_team_but_not_one_switched_into_it(self):
+    def test_an_owner_gets_back_a_plan_kept_beside_the_team_but_not_one_turned_into_credit(self):
         lifetime = self.reader("lifetime", "archive")
         self.stripe.known_customer(lifetime)
         subscription = self.stripe.subscribe(lifetime, Team.PLAN_TEAM)
@@ -3807,11 +4223,12 @@ class Test_TeamStripeBilling(TeamProMixin, TestCase):
         self.assertEqual(self.plan_of(lifetime), "archive")
         self.assertIsNone(self.premium_expire(lifetime))
 
-        # A Premium subscription switched to a team plan became the team's, so it isn't put back.
+        # A Premium subscription the team's first payment ended, its unused part credited toward the team, isn't put
+        # back.
         subscriber = self.reader("subscriber", "premium", premium_expire=self.now + self.days(200))
         self.stripe.known_customer(subscriber)
         self.stripe.subscribe(subscriber, "premium")
-        self.profile_post(subscriber, "switch_stripe_subscription", plan=Team.PLAN_TEAM)
+        self.buy_team(subscriber)
         self.assertEqual(self.plan_of(subscriber), "pro")
 
         self.lapse(subscriber)
@@ -3944,15 +4361,17 @@ class Test_TeamStripeBilling(TeamProMixin, TestCase):
         self.assertEqual(self.plan_of(owner), "archive")
         self.assertFalse(subscription.cancel_at_period_end)
 
-        # The owner changes that subscription's plan again, to Pro, and then back up to Premium Team.
+        # The owner changes that subscription's plan again, to Pro, and then buys Premium Team again, on a new
+        # subscription from Stripe Checkout that brings the team back.
         self.profile_post(owner, "switch_stripe_subscription", plan="pro")
         self.stripe_event("customer.subscription.updated", self.stripe.subscription_event(subscription))
         self.assertEqual(self.plan_of(owner), "pro")
-        self.profile_post(owner, "switch_stripe_subscription", plan=Team.PLAN_TEAM)
+        team_subscription = self.buy_team(owner, path="switch_stripe_subscription")
 
         team = self.owned_team(owner)
-        self.assertEqual((team.status, team.billing_reference), (Team.STATUS_ACTIVE, subscription.id))
-        # Pro was switched into the team with proration, so it isn't a plan of their own to go back to.
+        self.assertEqual((team.status, team.billing_reference), (Team.STATUS_ACTIVE, team_subscription.id))
+        # Pro ended at once, its unused part credited toward the team, so it isn't a plan of their own to go back to.
+        self.assertEqual(subscription.status, "canceled")
         self.assertEqual(TeamProGrant.objects.get(user=owner).own_tier, TeamProGrant.TIER_FREE)
 
     def heir_of(self, owner):
@@ -3973,7 +4392,7 @@ class Test_TeamStripeBilling(TeamProMixin, TestCase):
         self.post(self.owner, "transfer_ownership", team_id=self.team.pk, user_id=comped_heir.pk)
 
         def answer(user):
-            checkout = self.profile_post(user, "stripe_checkout", plan=Team.PLAN_TEAM)["Location"]
+            checkout = self.team_checkout(user)
             refused = re.search(r"team_purchase=(\w+)", checkout)
             return refused.group(1) if refused else checkout
 
@@ -4001,7 +4420,7 @@ class Test_TeamStripeBilling(TeamProMixin, TestCase):
         )
         # 10 days were left of the old owner's 31 day month.
         old_charge = self.stripe.latest_charge(old_subscription)
-        self.assertAlmostEqual(old_charge.amount_refunded, 7900 * 10 / 31, delta=1)
+        self.assertAlmostEqual(old_charge.amount_refunded, 2900 * 10 / 31, delta=1)
         self.assertTrue(old_subscription.cancel_at_period_end)
         self.assertFalse(subscription.cancel_at_period_end)
         [old_owner_email] = self.mail_to(owner)
@@ -4420,11 +4839,13 @@ class Test_PayPalOwnPlans(PayPalNoticesMixin, TeamProMixin, TestCase):
         fake_stripe = FakeStripeBilling(self)
         subscriber = self.reader("subscriber", "premium", premium_expire=self.now + self.days(265))
         fake_stripe.known_customer(subscriber)
-        subscription = fake_stripe.subscribe(subscriber, "premium")
-        # The Premium year was paid for 100 days ago. Switching to Premium Team now charges what is left of a month
-        # of the team plan after the unused part of that year.
+        fake_stripe.subscribe(subscriber, "premium")
+        # The Premium year was paid for 100 days ago. Premium Team is bought now, on a subscription of its own whose
+        # first invoice charges the part of a month left before the 1st.
         fake_stripe.charges[-1]["created"] = int((self.now - self.days(100)).timestamp())
-        self.profile_post(subscriber, "switch_stripe_subscription", plan=Team.PLAN_TEAM)
+        self.team_checkout(subscriber)
+        subscription = fake_stripe.complete_checkout(subscriber)
+        self.committed(Profile.objects.get(user=subscriber).setup_premium_history)
         paypal_pro, _, pro_payment = self.own_subscriber("paypalpro", "pro", paid_days_ago=20)
         Profile.objects.get(user=paypal_pro).setup_premium_history()
 

@@ -46,8 +46,6 @@ class Team(models.Model):
     # day has passed without one, rather than lapsing and coming straight back on every renewal.
     LAPSE_AFTER = datetime.timedelta(days=1)
 
-    # models.py: what each team plan costs a month.
-    MONTHLY_PRICES = {PLAN_TEAM: 79, PLAN_TEAM_ENTERPRISE: 129}
     # models.py: how long a request to hand the team to a teammate waits for them (request_transfer).
     TRANSFER_DAYS = 7
 
@@ -113,6 +111,12 @@ class Team(models.Model):
     # models.py: whether the team keeps any TeamSiteTaught rows, which only a team with a personal folder, or one that
     # had one lately, writes, so every other team reads and writes none (apps/team/read_rows.py _settle_taught).
     keeps_taught_since = models.BooleanField(null=True, blank=True)
+    # models.py: the agreement to the rates and the maximum team size that the payment billing the team now was made
+    # under, linked by that payment (apps/team/billing.py record_team_payment). Empty for a comp and a team that has
+    # had no such payment.
+    rate_agreement = models.ForeignKey(
+        "TeamRateAgreement", related_name="+", null=True, blank=True, on_delete=models.SET_NULL
+    )
 
     def __str__(self):
         return "%s (%s)" % (self.name, self.slug)
@@ -559,17 +563,31 @@ class Team(models.Model):
             "expire_date": expire_date,
             "is_pending_owner": viewer_id == self.pending_owner_id,
             "plan": self.plan,
-            "monthly_price": 0 if self.is_comped else self.MONTHLY_PRICES[self.plan],
+            "monthly_price": self.transfer_monthly_price(),
         }
 
+    def transfer_monthly_price(self):
+        """What taking the team over costs a month before its teammates, in whole dollars: the base of its plan at the
+        rates a new owner agrees to (apps/team/rates.py), or nothing for a comp."""
+        # models.py: apps/team/rates.py imports this module.
+        from apps.team.rates import offered_rates
+
+        return 0 if self.is_comped else offered_rates().of(self.plan).base_cents // 100
+
     def monthly_price(self):
-        """What the team's plan costs its owner a month: nothing for a comp, and the plan's price otherwise. None
-        for a team staff gave more seats than a plan comes with, which no plan's price covers."""
+        """What the team's plan costs its owner a month before its teammates, in whole dollars: nothing for a comp,
+        and otherwise the base of its plan at the rates in force this month (apps/team/rates.py). None for a team
+        staff gave more seats than a plan comes with."""
+        # models.py: apps/team/rates.py imports this module.
+        from apps.team import months
+        from apps.team.rates import rates_in_force
+
         if self.is_comped:
             return 0
         if self.seat_limit > self.DEFAULT_SEAT_LIMIT:
             return None
-        return self.MONTHLY_PRICES[self.plan]
+        month = months.month_start(months.now_unix())
+        return rates_in_force(self, month).of(self.plan).base_cents // 100
 
     def billing_canonical(self):
         """The team's billing as only its owner sees it in the team dialog: who bills it, whether staff comp it,
@@ -1663,6 +1681,51 @@ class TeamProGrant(models.Model):
         logging.user(self.user, "~FMTeam Pro: own plan ended, now free")
 
 
+class TeamRateAgreement(models.Model):
+    """An account agreeing, in the team dialog before Stripe Checkout, to a team plan's rates and to the most people
+    the team may hold, its maximum team size, owner included (apps/team/stripe_billing.py team_checkout). It keeps
+    both team plans' rates as they were shown, so it says who agreed to what and when. The first payment made through
+    that checkout links it to the team and sets the team's seat_limit from it (apps/team/billing.py
+    record_team_payment). Billing never reads it: a month is billed at the rates in force for it
+    (apps/team/rates.py)."""
+
+    # models.py: a plain id and the name it had, so the record outlives the account.
+    user_id = models.IntegerField(db_index=True)
+    username = models.CharField(max_length=150)
+    team = models.ForeignKey(
+        Team, related_name="rate_agreements", null=True, blank=True, on_delete=models.SET_NULL
+    )
+    plan = models.CharField(max_length=32, choices=Team.PLAN_CHOICES)
+    rate_version = models.PositiveSmallIntegerField()
+    team_base_cents = models.PositiveIntegerField()
+    team_teammate_cents = models.PositiveIntegerField()
+    enterprise_base_cents = models.PositiveIntegerField()
+    enterprise_teammate_cents = models.PositiveIntegerField()
+    seat_limit = models.PositiveIntegerField()
+    agreed_date = models.DateTimeField(default=datetime.datetime.now)
+    checkout_session_id = models.TextField(null=True, blank=True)
+
+    @classmethod
+    def record(cls, user, plan, seat_limit):
+        """The account agrees to plan at the rates offered now, with a maximum team size of seat_limit."""
+        # models.py: apps/team/rates.py imports this module.
+        from apps.team.rates import offered_rates
+
+        rates = offered_rates()
+        team_rates, enterprise_rates = rates.of(Team.PLAN_TEAM), rates.of(Team.PLAN_TEAM_ENTERPRISE)
+        return cls.objects.create(
+            user_id=user.pk,
+            username=user.username,
+            plan=plan,
+            rate_version=rates.version,
+            team_base_cents=team_rates.base_cents,
+            team_teammate_cents=team_rates.teammate_cents,
+            enterprise_base_cents=enterprise_rates.base_cents,
+            enterprise_teammate_cents=enterprise_rates.teammate_cents,
+            seat_limit=seat_limit,
+        )
+
+
 def profile_photos(user_ids):
     """The profile photo each of these accounts chose, by user id, for the teammates in the team dialog. An account
     that never chose one is left out, so the dialog draws its own placeholder rather than the default photo.
@@ -1836,7 +1899,7 @@ def team_plan_fields(profile):
             team_pending_owner=seat["team__pending_owner__username"],
             team_transfer_expire_date=int(expire_date.strftime("%s")),
             team_is_pending_owner=team.pending_owner_id == profile.user_id,
-            team_transfer_monthly_price=0 if team.is_comped else Team.MONTHLY_PRICES[team.plan],
+            team_transfer_monthly_price=team.transfer_monthly_price(),
         )
     if seat["role"] == TeamMember.ROLE_OWNER:
         paid_through = seat["team__paid_through"]

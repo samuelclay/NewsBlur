@@ -494,7 +494,7 @@ def send_transfer_requested_email(team):
         team_name=team.name,
         plan_name=TIER_NAMES.get(team.plan),
         comped=team.is_comped,
-        price=Team.MONTHLY_PRICES[team.plan],
+        price=team.transfer_monthly_price(),
         expire_date=team.transfer_expire_date,
     )
     with account_translation(profile):

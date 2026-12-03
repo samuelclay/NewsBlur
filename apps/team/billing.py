@@ -17,7 +17,13 @@ from apps.team.grants import (
     release_team_pro,
     seat_grant_for_former_owner,
 )
-from apps.team.models import Team, TeamActivity, TeamMember, TeamProGrant
+from apps.team.models import (
+    Team,
+    TeamActivity,
+    TeamMember,
+    TeamProGrant,
+    TeamRateAgreement,
+)
 from apps.team.state_move import start_state_move
 from apps.team.tasks import (
     EmailTeamNewOwner,
@@ -39,7 +45,9 @@ class TeamPayment(NamedTuple):
     reactivated: bool = False
 
 
-def record_team_payment(user, plan, provider, paid_through, reference, paid_at, replaces_own_plan=False):
+def record_team_payment(
+    user, plan, provider, paid_through, reference, paid_at, replaces_own_plan=False, rate_agreement_id=None
+):
     """Apply a payment for a team plan that the provider has confirmed. Stripe and staff comps call this, for the
     first purchase and for every renewal, and calling it again for the same payment changes nothing more.
 
@@ -64,8 +72,13 @@ def record_team_payment(user, plan, provider, paid_through, reference, paid_at, 
     but starts no team, brings none back and gives no one Pro.
 
     replaces_own_plan is True when this purchase replaced a plan the owner paid for on their own with the same
-    provider and credited what was left of it: a Stripe switch with proration. The owner then has no plan of their
-    own to go back to when the team ends.
+    provider and credited what was left of it: a Stripe plan of their own that ends once the team's payment lands,
+    its unused part a credit on their Stripe balance (apps/team/stripe_billing.py sync_stripe_event). The owner then
+    has no plan of their own to go back to when the team ends.
+
+    rate_agreement_id names the agreement to the rates and a maximum team size made before the checkout this payment
+    came from (apps/team/models.py TeamRateAgreement). The first payment that names it links it to the team and sets
+    the team's size (_link_rate_agreement).
 
     The teammate a team's owner asked to take it over pays for it this way too, and their payment hands them the
     team (_hand_over_on_payment).
@@ -93,21 +106,33 @@ def record_team_payment(user, plan, provider, paid_through, reference, paid_at, 
     now = datetime.datetime.now()
     with transaction.atomic():
         handed_over = _hand_over_on_payment(
-            user, plan, provider, paid_through, reference, paid_at, replaces_own_plan, now
+            user, plan, provider, paid_through, reference, paid_at, replaces_own_plan, rate_agreement_id, now
         )
         if handed_over:
             return handed_over
         team, created, reason = _owners_team(user, plan, Team.period_lapsed(paid_through, now))
         if team:
             return _apply_payment(
-                team, user, plan, provider, paid_through, reference, paid_at, replaces_own_plan, created, now
+                team,
+                user,
+                plan,
+                provider,
+                paid_through,
+                reference,
+                paid_at,
+                replaces_own_plan,
+                rate_agreement_id,
+                created,
+                now,
             )
     if reason == "on_team" and not _handed_on_their_team(user):
         _tell_staff_buyer_is_on_a_team(user, plan, provider, reference)
     return TeamPayment(None, reason)
 
 
-def _hand_over_on_payment(user, plan, provider, paid_through, reference, paid_at, replaces_own_plan, now):
+def _hand_over_on_payment(
+    user, plan, provider, paid_through, reference, paid_at, replaces_own_plan, rate_agreement_id, now
+):
     """A payment from the teammate a team's owner asked to take it over, while the request waits for them
     (Team.request_transfer), hands them the team (_hand_over). The team's plan and billing become this payment's,
     its paid through date included: this is the one payment that may move paid_through back, since the period before
@@ -143,6 +168,7 @@ def _hand_over_on_payment(user, plan, provider, paid_through, reference, paid_at
     team.paid_through = paid_through
     if not _hand_over(team, user, paid_through, replaces_own_plan, former_billing, now):
         return None
+    _link_rate_agreement(team, user, rate_agreement_id)
     transaction.on_commit(
         lambda: EmailStaffPremiumUpgrade.delay(user_id=user.pk, tier=plan, previous_tier=previous_tier)
     )
@@ -500,7 +526,17 @@ def _default_name(user):
 
 
 def _apply_payment(
-    team, user, plan, provider, paid_through, reference, paid_at, replaces_own_plan, created, now
+    team,
+    user,
+    plan,
+    provider,
+    paid_through,
+    reference,
+    paid_at,
+    replaces_own_plan,
+    rate_agreement_id,
+    created,
+    now,
 ):
     if team.billing_provider == Team.PROVIDER_COMP and team.paid_through is None:
         if provider != Team.PROVIDER_COMP:
@@ -563,6 +599,8 @@ def _apply_payment(
             user, "~FMTeam %s payment for a lapsed period: %s through %s" % (team.pk, plan, provider)
         )
         return TeamPayment(team, "lapsed")
+    if newest:
+        _link_rate_agreement(team, user, rate_agreement_id)
 
     profile = Profile.objects.select_for_update().get(user=user)
     previous_tier = TeamProGrant.tier_of(profile)
@@ -590,6 +628,31 @@ def _apply_payment(
         ),
     )
     return TeamPayment(team, None, created, reactivated)
+
+
+def _link_rate_agreement(team, user, rate_agreement_id):
+    """The agreement to the rates and a maximum team size that the payment's checkout recorded
+    (apps/team/stripe_billing.py team_checkout), linked to the locked team the first time a payment names it, which
+    sets the team's seat_limit to the size chosen. The payment's own account made it, so another account's is never
+    linked. A later payment naming it again, a renewal, changes neither, so a size the owner changed since stays.
+    The size never drops below the seats the team holds, so nobody loses theirs."""
+    try:
+        agreement_id = int(rate_agreement_id)
+    except (TypeError, ValueError):
+        return
+    agreement = (
+        TeamRateAgreement.objects.select_for_update()
+        .filter(pk=agreement_id, user_id=user.pk, team__isnull=True)
+        .first()
+    )
+    if not agreement:
+        return
+    agreement.team = team
+    agreement.save(update_fields=["team"])
+    seats = TeamMember.objects.filter(team=team, status=TeamMember.STATUS_ACTIVE).count()
+    team.rate_agreement = agreement
+    team.seat_limit = max(agreement.seat_limit, seats)
+    team.save(update_fields=["rate_agreement", "seat_limit", "updated_date"])
 
 
 def _give_owner_pro(team, user, profile, paid_through, replaces_own_plan):

@@ -89,7 +89,12 @@ from apps.team.models import Team
 from apps.team.renewals import refunded_sale_user
 from apps.team.saves import own_saves, saved_stories
 from apps.team.sites import owned_team_site
-from apps.team.stripe_billing import TEAM_PLANS, team_purchase_refusal
+from apps.team.stripe_billing import (
+    TEAM_PLANS,
+    switch_team_plan,
+    team_checkout,
+    team_purchase_refusal,
+)
 from apps.team.view_settings import team_view_settings
 from utils import json_functions as json
 from utils import log as logging
@@ -1011,14 +1016,6 @@ def render_payment_return(request, plan=None):
     if plan not in PAYMENT_RETURN_PLANS:
         plan = None
     switched = is_true(request.GET.get("switched"))
-    team_switch_date = None
-    if switched and plan in TEAM_PLANS:
-        # views.py: a switch down between the team plans happens once the month the team paid for ends.
-        team_switch_date = (
-            Team.objects.filter(owner=request.user, status=Team.STATUS_ACTIVE)
-            .values_list("paid_through", flat=True)
-            .first()
-        )
     return render(
         request,
         "reader/payment_return.xhtml",
@@ -1027,7 +1024,6 @@ def render_payment_return(request, plan=None):
             "plan": plan,
             "switched": switched,
             "team_plan": plan in TEAM_PLANS,
-            "team_switch_date": team_switch_date,
             "sites": payment_return_sites(request.user),
         },
     )
@@ -1443,6 +1439,12 @@ def switch_stripe_subscription(request):
         refusal = team_purchase_refusal(request.user)
         if refusal:
             return _team_purchase_refused(request, refusal)
+        if switch_team_plan(request.user.profile, plan):
+            logging.user(request, "~FCSwitching team plan to ~SB%s~SN~FC at once" % plan)
+            return HttpResponseRedirect("%s?%s" % (reverse("stripe-return"), urlencode({"plan": plan})))
+        # views.py: with no team of theirs billed by Stripe, a team plan is a new subscription from Stripe Checkout,
+        # anchored to the 1st (apps/team/stripe_billing.py team_checkout).
+        return stripe_checkout(request)
 
     # The plan before the switch, so the return page can say when the account moved down to a lower plan.
     profile = request.user.profile
@@ -1460,10 +1462,6 @@ def switch_stripe_subscription(request):
         # The account stays where it is when something other than this subscription holds its plan.
         if Profile.is_lower_plan(profile.paid_plan, previous_plan):
             return_params["switched"] = 1
-        elif plan in TEAM_PLANS and Team.objects.filter(owner=request.user, pending_plan=plan).exists():
-            # views.py: a switch down between the team plans waits for the end of the month paid for
-            # (apps/team/stripe_billing.py), and the return page says when.
-            return_params["switched"] = 1
         return HttpResponseRedirect("%s?%s" % (reverse("stripe-return"), urlencode(return_params)))
 
     # No subscription to switch, so this is a new checkout, which stripe_checkout refuses for a plan below
@@ -1471,14 +1469,15 @@ def switch_stripe_subscription(request):
     return stripe_checkout(request)
 
 
-def _team_purchase_refused(request, reason):
+def _team_purchase_refused(request, reason, retry_at=None):
     """views.py: the reader opens the team dialog with the reason (apps/team/stripe_billing.py
-    team_purchase_refusal)."""
+    team_purchase_refusal and team_checkout), and for "month_turning" the Unix time to try again from."""
     logging.user(request, "~BR~FRTeam purchase refused: %s" % reason)
     domain = Site.objects.get_current().domain
-    return HttpResponseRedirect(
-        "https://%s%s?%s" % (domain, reverse("index"), urlencode({"next": "team", "team_purchase": reason}))
-    )
+    params = {"next": "team", "team_purchase": reason}
+    if retry_at:
+        params["retry_at"] = retry_at
+    return HttpResponseRedirect("https://%s%s?%s" % (domain, reverse("index"), urlencode(params)))
 
 
 def _refuse_lower_plan_sale(request, plan):
@@ -1551,9 +1550,19 @@ def stripe_checkout(request):
         return HttpResponseRedirect(checkout_session.url, status=303)
 
     if plan in TEAM_PLANS:
-        refusal = team_purchase_refusal(request.user)
-        if refusal:
-            return _team_purchase_refused(request, refusal)
+        # views.py: the team dialog posts the rates its owner agreed to and the maximum team size they chose.
+        checkout = team_checkout(
+            request.user,
+            plan,
+            agreed_plan=request.POST.get("agreed_plan"),
+            agreed_rate_version=request.POST.get("agreed_rate_version"),
+            seat_limit=request.POST.get("seat_limit"),
+            success_url="https://%s%s?%s" % (domain, reverse("stripe-return"), urlencode({"plan": plan})),
+            cancel_url="https://%s%s" % (domain, reverse("index")),
+        )
+        if checkout.refusal:
+            return _team_purchase_refused(request, checkout.refusal, checkout.retry_at)
+        return HttpResponseRedirect(checkout.url, status=303)
 
     refusal = _refuse_lower_plan_sale(request, plan)
     if refusal:

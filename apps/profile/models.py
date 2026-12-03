@@ -60,6 +60,7 @@ from apps.team.models import (
     team_plan_fields,
     team_pro_grant,
 )
+from apps.team.rates import lookup_key_plan
 from utils import json_functions as json
 from utils import log as logging
 from utils.feed_functions import chunks
@@ -288,23 +289,22 @@ class Profile(models.Model):
             price = "price_0KK5cvwdsmP8XBla2tFdDhpy"
             if settings.DEBUG:
                 price = "price_0KK5twwdsmP8XBlasifbX56Z"
-        elif plan == "team":
-            # models.py: $79/month "Premium Team" (lookup key newsblur-premium-team-79), created 2026-11-26.
-            price = "price_0UgCfDwdsmP8XBlaft9XCHfp"
-            if settings.DEBUG:
-                price = "price_0UgCfCwdsmP8XBlakBsOX3AZ"
-        elif plan == "team_enterprise":
-            # models.py: $129/month "Premium Team Enterprise" (lookup key newsblur-premium-team-enterprise-129).
-            price = "price_0UgCfDwdsmP8XBlaqkniOnJy"
-            if settings.DEBUG:
-                price = "price_0UgCfDwdsmP8XBlakzTInxlu"
+        # models.py: a team plan's price is found in Stripe by its lookup key (apps/team/rates.py base_price_id).
         return price
 
     @classmethod
-    def stripe_price_plan(cls, price_id):
-        """The plan a Stripe price is for, as plan_to_stripe_price names it, or None."""
-        plans = ("premium", "archive", "archive_extra", "pro", "team", "team_enterprise")
-        return next((plan for plan in plans if price_id and price_id == cls.plan_to_stripe_price(plan)), None)
+    def stripe_price_plan(cls, price):
+        """The plan a Stripe price is for, or None. price is the price as Stripe gives it, or its id. A team plan's
+        price is named by its lookup key (apps/team/rates.py), and every other plan's by the id plan_to_stripe_price
+        gives it."""
+        if price is not None and not isinstance(price, str):
+            team_plan = lookup_key_plan(price.get("lookup_key"))
+            if team_plan:
+                return team_plan
+            price = price.get("id")
+        return next(
+            (plan for plan in cls.PAID_PLANS if price and price == cls.plan_to_stripe_price(plan)), None
+        )
 
     @staticmethod
     def usage_billing_price_ids():
@@ -401,7 +401,7 @@ class Profile(models.Model):
             logging.debug(" ---> Couldn't read Stripe invoice %s for its plan: %s" % (invoice_id, e))
             return None, None
         for line in (invoice.get("lines") or {}).get("data") or []:
-            plan = cls.stripe_price_plan((line.get("price") or {}).get("id"))
+            plan = cls.stripe_price_plan(line.get("price"))
             if plan and (line.get("amount") or 0) > 0:
                 return plan, datetime.datetime.fromtimestamp(line["period"]["end"])
         return None, None
@@ -1567,6 +1567,11 @@ class Profile(models.Model):
         # (the user actively changed tier and expects to pay the difference now). The
         # grandfathered pricing migration passes "none" so the new price simply applies at
         # the existing next renewal with no immediate charge (apps/profile/models.py).
+        if plan in dict(Team.PLAN_CHOICES):
+            # models.py: a team plan is a subscription of its own, sold through Stripe Checkout and switched between
+            # the two team plans on that subscription (apps/team/stripe_billing.py switch_team_plan), never one this
+            # account already has moved onto it.
+            return
         stripe_customer = self.stripe_customer()
         if not stripe_customer:
             return
@@ -1594,8 +1599,8 @@ class Profile(models.Model):
         if not existing_subscription:
             return
 
-        # models.py: a switch down from a team plan waits for the end of the month already paid for
-        # (apps/team/stripe_billing.py). Anything else switches at once below.
+        # models.py: a switch from a team plan to a plan of the owner's own waits for the end of the month already
+        # paid for (apps/team/stripe_billing.py). Anything else switches at once below.
         from apps.team.stripe_billing import switch_team_subscription
 
         if switch_team_subscription(self, existing_subscription, plan):

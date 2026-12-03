@@ -23,10 +23,6 @@
       {% trans "Switched to Premium Archive" %}
     {% elif switched and plan == "archive_extra" %}
       {% trans "Switched to Premium Archive Extra" %}
-    {% elif switched and plan == "team" and team_switch_date %}
-      {% blocktrans with date=team_switch_date|language_date:"F j, Y" %}Your team moves to Premium Team on {{ date }}{% endblocktrans %}
-    {% elif switched and plan == "team" %}
-      {% trans "Your team moves to Premium Team when the month you paid for ends" %}
     {% elif plan == "team_enterprise" %}
       {% trans "Thank you for subscribing to NewsBlur Premium Team Enterprise" %}
     {% elif plan == "team" %}

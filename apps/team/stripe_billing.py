@@ -1,35 +1,56 @@
-"""Team plans billed through Stripe. Every Stripe event ends in Profile.setup_premium_history, which reads the
-account's subscriptions from Stripe and hands them to sync_team_subscriptions here, so a team starts, renews, comes
-back or ends only on what Stripe itself reports (apps/team/billing.py record_team_payment). Switching down from a
-team plan waits for the end of the month already paid for, through a Stripe subscription schedule."""
+"""Team plans billed through Stripe. A team plan is always a subscription of its own, sold through Stripe Checkout
+(team_checkout) and anchored to the 1st of the month at 00:00 UTC, so every team renews on the 1st. Every Stripe event
+ends in Profile.setup_premium_history, which reads the account's subscriptions from Stripe and hands them to
+sync_team_subscriptions here, so a team starts, renews, comes back or ends only on what Stripe itself reports
+(apps/team/billing.py record_team_payment). Premium Team and Premium Team Enterprise switch at once on that
+subscription (switch_team_plan), and a switch from a team plan to a plan of the owner's own waits for the end of the
+month already paid for, through a Stripe subscription schedule."""
 
 import datetime
+from typing import NamedTuple, Optional
 
 import stripe
 from django.conf import settings
 from django.db import transaction
 
 from apps.profile.models import PaymentHistory, Profile
+from apps.team import months, rates
 from apps.team.billing import (
     end_team_now,
     end_team_switched_down,
     finish_switch_down,
     record_team_payment,
 )
-from apps.team.models import Team, TeamMember
+from apps.team.grants import STRIPE_ENDED_STATUSES
+from apps.team.models import Team, TeamMember, TeamRateAgreement
 from apps.team.tasks import StopRenewalsMadeBefore
 from utils import log as logging
 
 # stripe_billing.py: lowest first. Every other plan is below both.
 TEAM_PLANS = (Team.PLAN_TEAM, Team.PLAN_TEAM_ENTERPRISE)
+# stripe_billing.py: Stripe Checkout keeps a session open for 30 minutes at the least and 24 hours at the most.
+CHECKOUT_MIN_OPEN = 30 * 60
+CHECKOUT_MAX_OPEN = 24 * 60 * 60
+# stripe_billing.py: a team's checkout session closes by the 1st its subscription is anchored to, so none opens in the
+# last half hour before a 1st, nor in the minute before that while the request reaches Stripe.
+MONTH_TURNING = CHECKOUT_MIN_OPEN + 60
+
+
+class TeamCheckout(NamedTuple):
+    """What team_checkout did: the Stripe Checkout address to send the buyer to, or why it refused, with the Unix time
+    to try again from for "month_turning"."""
+
+    url: Optional[str] = None
+    refusal: Optional[str] = None
+    retry_at: Optional[int] = None
 
 
 def price_plan(price):
-    """The plan a Stripe price is for, as Profile.stripe_price_plan names it. price is a price or plan object as
-    Stripe's API or an event gives it, or None."""
+    """The plan a Stripe price is for, as Profile.stripe_price_plan names it: a team plan's by its lookup key. price is
+    a price or plan object as Stripe's API or an event gives it, or None."""
     if not price:
         return None
-    return Profile.stripe_price_plan(price.get("id"))
+    return Profile.stripe_price_plan(price)
 
 
 def subscription_plan(subscription):
@@ -56,6 +77,132 @@ def team_purchase_refusal(user):
     return None
 
 
+def team_checkout(user, plan, agreed_plan, agreed_rate_version, seat_limit, success_url, cancel_url):
+    """A Stripe Checkout session that starts a team on plan, brings back the buyer's lapsed one, or takes over the team
+    the buyer was asked to, as a new subscription of its own. It is refused for the reasons team_purchase_refusal
+    gives; with "agree_to_rates" unless the team dialog's agreement, agreed_plan at agreed_rate_version, is to this
+    plan at the rates offered now (apps/team/rates.py); with "choose_size" without a maximum team size, a whole number
+    of people from 1 to Team.MAX_SEAT_LIMIT, owner included; with "seat_limit_below_seats" for a size below the seats
+    the team holds now; with "month_turning" in the last half hour before a 1st, with that 1st to try again from; and
+    with "prices_unavailable" when Stripe has no active price for the plan.
+
+    Otherwise the agreement is recorded with the rates shown (TeamRateAgreement), and its id rides in the session's
+    and the subscription's metadata for the first payment to link it to the team and set its size
+    (apps/team/billing.py record_team_payment). The subscription is anchored to the next 1st at 00:00 UTC, so Stripe
+    charges the base prorated from the moment it starts to that 1st and renews it on every 1st after, and the session
+    closes by that 1st, or a day after it opens when the 1st is further off, so it can't start a subscription after
+    its anchor."""
+    refusal = team_purchase_refusal(user)
+    if refusal:
+        return TeamCheckout(refusal=refusal)
+    if agreed_plan != plan or str(agreed_rate_version) != str(rates.OFFERED_VERSION):
+        return TeamCheckout(refusal="agree_to_rates")
+    size = _chosen_seat_limit(seat_limit)
+    if not size:
+        return TeamCheckout(refusal="choose_size")
+    if size < _seats_held(user):
+        return TeamCheckout(refusal="seat_limit_below_seats")
+    now = int(months.now_unix())
+    anchor = months.next_month_start(now)
+    if anchor - now < MONTH_TURNING:
+        return TeamCheckout(refusal="month_turning", retry_at=anchor)
+    price_id = rates.base_price_id(plan)
+    if not price_id:
+        logging.user(user, "~BR~FRNo Stripe price for %s, so no team checkout" % plan)
+        return TeamCheckout(refusal="prices_unavailable")
+
+    agreement = TeamRateAgreement.record(user, plan, size)
+    session = {
+        "line_items": [{"price": price_id, "quantity": 1}],
+        "mode": "subscription",
+        "metadata": {"newsblur_user_id": str(user.pk), "newsblur_rate_agreement": str(agreement.pk)},
+        "subscription_data": {
+            "billing_cycle_anchor": anchor,
+            "proration_behavior": "create_prorations",
+            "metadata": {"newsblur_plan": plan, "newsblur_rate_agreement": str(agreement.pk)},
+        },
+        "expires_at": min(anchor, now + CHECKOUT_MAX_OPEN),
+        "success_url": success_url,
+        "cancel_url": cancel_url,
+    }
+    stripe_id = Profile.objects.filter(user=user).values_list("stripe_id", flat=True).first()
+    if stripe_id:
+        session["customer"] = stripe_id
+    else:
+        session["customer_email"] = user.email
+    stripe.api_key = settings.STRIPE_SECRET
+    checkout_session = stripe.checkout.Session.create(**session)
+    TeamRateAgreement.objects.filter(pk=agreement.pk).update(checkout_session_id=checkout_session.id)
+    logging.user(
+        user,
+        "~BM~FBTeam checkout for %s, %s people at most, anchored to %s"
+        % (plan, size, datetime.datetime.fromtimestamp(anchor, months.UTC)),
+    )
+    return TeamCheckout(url=checkout_session.url)
+
+
+def _chosen_seat_limit(seat_limit):
+    """The maximum team size the buyer chose, or None when it isn't a whole number from 1 to Team.MAX_SEAT_LIMIT."""
+    try:
+        size = int(seat_limit)
+    except (TypeError, ValueError):
+        return None
+    return size if 1 <= size <= Team.MAX_SEAT_LIMIT else None
+
+
+def _seats_held(user):
+    """The seats held on the team a checkout is for: the buyer's own lapsed team, the one they were asked to take
+    over, or just the buyer for a new team."""
+    membership = TeamMember.active_membership(user)
+    if not membership:
+        return 1
+    return TeamMember.objects.filter(team_id=membership.team_id, status=TeamMember.STATUS_ACTIVE).count()
+
+
+def switch_team_plan(profile, plan):
+    """The owner moves their team between Premium Team and Premium Team Enterprise, either way, at once, on the
+    subscription that bills it, at the rates in force for the team this month: Stripe charges the difference in the
+    base for what is left of the month, or credits it to the owner's balance on a move down, and invoices it now
+    (always_invoice). The subscription keeps renewing on the 1st, and the team's plan changes once that invoice is
+    paid (sync_team_subscriptions). Choosing the plan the team is on drops a switch to a plan of the owner's own that
+    waits for the month's end. Returns False when no active team of theirs is billed by a Stripe subscription on a
+    team plan, for the caller to sell one through Stripe Checkout (team_checkout)."""
+    team = (
+        Team.objects.filter(
+            owner_id=profile.user_id, status=Team.STATUS_ACTIVE, billing_provider=Team.PROVIDER_STRIPE
+        )
+        .exclude(billing_reference=None)
+        .first()
+    )
+    if not team:
+        return False
+    stripe.api_key = settings.STRIPE_SECRET
+    subscription = stripe.Subscription.retrieve(team.billing_reference)
+    current_plan = subscription_plan(subscription)
+    if current_plan not in TEAM_PLANS or subscription.get("status") in STRIPE_ENDED_STATUSES:
+        return False
+    price_id = None
+    if plan != current_plan:
+        month = months.month_start(months.now_unix())
+        price_id = rates.base_price_id(plan, rates.rates_in_force(team, month).version)
+        if not price_id:
+            logging.user(
+                profile.user, "~BR~FRNo Stripe price for %s, so the team stays on %s" % (plan, current_plan)
+            )
+            return False
+    release_schedule(subscription)
+    if price_id:
+        stripe.Subscription.modify(
+            subscription.id,
+            cancel_at_period_end=False,
+            proration_behavior="always_invoice",
+            items=[{"id": subscription["items"]["data"][0]["id"], "price": price_id}],
+        )
+        logging.user(profile.user, "~FCTeam plan switched from %s to %s at once" % (current_plan, plan))
+    profile.setup_premium_history()
+    return True
+
+
 def is_team_subscription(profile, subscription):
     """Whether a Stripe subscription event, given the subscription as the event holds it, is a team plan's: the
     subscription is on a team price (subscription_plan), or it is the one that bills the account's team, which a
@@ -69,8 +216,10 @@ def is_team_subscription(profile, subscription):
 def sync_stripe_event(profile):
     """What a Stripe subscription or payment event runs. When the sync moves the team's billing to a Stripe
     subscription, every Stripe and PayPal subscription the account made before that payment stops renewing, the
-    subscription that billed the team before and the owner's own plan. Stopping retries until Stripe and PayPal
-    confirm it, and staff are told when they can't (apps/team/tasks.py StopRenewalsMadeBefore)."""
+    subscription that billed the team before and the owner's own plan. A Stripe one ends at once and its unused part
+    is a credit on the account's Stripe balance, which pays toward the team's next invoices; a PayPal one runs to the
+    end of its period. Stopping retries until Stripe and PayPal confirm it, and staff are told when they can't
+    (apps/team/tasks.py StopRenewalsMadeBefore)."""
     before = _team_billing(profile.user_id)
     profile.setup_premium_history()
     after = _team_billing(profile.user_id)
@@ -79,7 +228,9 @@ def sync_stripe_event(profile):
     user_id, subscription_id = profile.user_id, after[1]
     started_at = (after[2] or datetime.datetime.now()).timestamp()
     transaction.on_commit(
-        lambda: StopRenewalsMadeBefore.delay(user_id=user_id, started_at=started_at, kept_id=subscription_id)
+        lambda: StopRenewalsMadeBefore.delay(
+            user_id=user_id, started_at=started_at, kept_id=subscription_id, credit_unused=True
+        )
     )
 
 
@@ -94,26 +245,23 @@ def sync_team_subscriptions(profile, subscriptions):
         plan = subscription_plan(subscription)
         if plan in TEAM_PLANS:
             team_billed = True
-            _apply_team_subscription(profile.user, subscription, plan)
+            _apply_team_subscription(profile.user, subscription, plan, subscriptions)
         elif plan and _end_team_switched_down(profile.user, subscription, plan):
             team_billed = True
     return team_billed
 
 
 def switch_team_subscription(profile, subscription, plan):
-    """Profile.switch_stripe_subscription's switch of the subscription that bills the owner's team. A switch
-    already scheduled is dropped first. A switch down from a team plan, Enterprise to Team included, waits for the end
-    of the month already paid for. Returns True once the switch is made, or False for the caller to switch at once
-    with proration, as for any plan."""
+    """Profile.switch_stripe_subscription's switch of the subscription that bills the owner's team to plan, one of
+    the owner's own. A switch already scheduled is dropped first, and the switch waits for the end of the month
+    already paid for. Returns True once the switch is made, or False when the subscription doesn't bill the team on a
+    team plan, for the caller to switch it at once with proration, as for any plan. The team plans switch between
+    each other at once instead (switch_team_plan)."""
     if not _team_billed_by(profile.user_id, subscription.id).exists():
         return False
     current_plan = subscription_plan(subscription)
     release_schedule(subscription)
-    if plan == current_plan:
-        return True
-    if current_plan not in TEAM_PLANS or (
-        plan in TEAM_PLANS and TEAM_PLANS.index(plan) > TEAM_PLANS.index(current_plan)
-    ):
+    if current_plan not in TEAM_PLANS:
         return False
     _schedule_switch(subscription, Profile.plan_to_stripe_price(plan))
     logging.user(
@@ -189,7 +337,7 @@ def _team_billed_by(user_id, subscription_id):
     )
 
 
-def _apply_team_subscription(user, subscription, plan):
+def _apply_team_subscription(user, subscription, plan, subscriptions):
     team = Team.objects.filter(owner=user).first()
     winding_down = subscription.get("cancel_at_period_end") or subscription.get("cancel_at")
     if winding_down and team and team.billing_reference and team.billing_reference != subscription.id:
@@ -198,11 +346,6 @@ def _apply_team_subscription(user, subscription, plan):
     status, paid_through, invoice = _paid_period(subscription)
     if status == "paid":
         paid_at = (invoice.get("status_transitions") or {}).get("paid_at")
-        # stripe_billing.py: a subscription that starts billing the team on an invoice for changing it was the
-        # owner's own plan, switched to the team plan with proration (Profile.switch_stripe_subscription).
-        replaces_own_plan = invoice.get("billing_reason") == "subscription_update" and (
-            not team or team.billing_reference != subscription.id
-        )
         record_team_payment(
             user,
             plan,
@@ -210,11 +353,32 @@ def _apply_team_subscription(user, subscription, plan):
             paid_through,
             subscription.id,
             datetime.datetime.fromtimestamp(paid_at) if paid_at else None,
-            replaces_own_plan=replaces_own_plan,
+            replaces_own_plan=_ends_own_plan(subscription, subscriptions, paid_at),
+            rate_agreement_id=(subscription.get("metadata") or {}).get("newsblur_rate_agreement"),
         )
     elif status == "reversed":
         _end_team_now(user, subscription, invoice)
     _team_billed_by(user.pk, subscription.id).update(pending_plan=_scheduled_plan(subscription))
+
+
+def _ends_own_plan(team_subscription, subscriptions, paid_at):
+    """Whether the account pays for a plan of its own through another of these Stripe subscriptions, made before the
+    team's subscription was paid for at paid_at, a Unix time, and still renewing. Once that payment starts billing the
+    team, StopRenewalsMadeBefore ends it at once and credits its unused part to the account's Stripe balance
+    (sync_stripe_event), so the team's payment takes the place of that plan and there is none to go back to when the
+    team ends (apps/team/billing.py record_team_payment)."""
+    paid_at = paid_at or months.now_unix()
+    for subscription in subscriptions:
+        if (
+            subscription.id == team_subscription.id
+            or Profile.is_usage_billing_subscription(subscription)
+            or subscription.get("status") in STRIPE_ENDED_STATUSES
+            or subscription.get("cancel_at_period_end")
+        ):
+            continue
+        if subscription_plan(subscription) in Profile.PAID_PLANS and subscription.get("created", 0) < paid_at:
+            return True
+    return False
 
 
 def _paid_period(subscription):
