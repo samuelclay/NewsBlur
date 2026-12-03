@@ -382,12 +382,12 @@ class Test_SiteAccountsCost(SiteAccountsMixin, TestCase):
     kept from the last feed list with the version it was counted at (apps/team/saves.py team_counts), one read of two
     keys, one command on the Redis cache, which this test's cache counts as a read of each. And the credits it shows,
     the owner's, which grow with who read in this UTC month and the one before (apps/team/credits.py), one more read
-    of two keys."""
+    of four keys: each month's readers and the version they are kept at."""
 
     COSTS = {
         "premium": {"feeds": (29, 13, 2), "flat": (29, 13, 2), "refresh": (6, 13, 2)},
         "pro": {"feeds": (32, 13, 2), "flat": (32, 13, 2), "refresh": (7, 13, 2)},
-        "teammate": {"feeds": (37, 13, 7), "flat": (36, 13, 7), "refresh": (9, 13, 3)},
+        "teammate": {"feeds": (37, 13, 9), "flat": (36, 13, 9), "refresh": (9, 13, 3)},
     }
 
     def measure(self, user, method, path, data):

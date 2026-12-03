@@ -803,8 +803,9 @@ class TeamAccounts(SiteAccounts):
     def note_reading(self, story_hashes=None):
         """A teammate's first read of a span (apps/team/months.py span_start, the moment taken from team billing's
         clock) writes, in one transaction, the span on their seat where it isn't there yet and their record as one of
-        the span's readers, a record already there left as it is, so two first reads at once leave one, and then forgets
-        the month's readers the cache kept for the owner's credits (apps/team/credits.py), one cache command. Every other
+        the span's readers, a record already there left as it is, so two first reads at once leave one, and once that
+        has committed retires the month's readers the cache kept for the owner's credits (apps/team/credits.py), one
+        cache command. Every other
         read compares the span with the seat this request read with the team (apps/team/folders.py active_seat) and
         runs nothing: story_hashes are looked up only on a read that would record, in one Redis round trip
         (reads_a_story_first). The owner, whose subscription pays for the span, is never one of its readers, and a
@@ -836,8 +837,11 @@ class TeamAccounts(SiteAccounts):
             )
         if first_read:
             # accounts.py: one more person active this month can grow the owner's credits (apps/team/credits.py), so
-            # the month's cached readers go, once for each teammate and span.
-            forget_readers(self.team_id, span_start)
+            # the month's cached readers are retired, once for each teammate and span, when their record has committed:
+            # inside a share's transaction (reading_together) a request counting them before that would find it
+            # missing. At once when no transaction is open.
+            team_id = self.team_id
+            transaction.on_commit(lambda: forget_readers(team_id, span_start))
         self.seat.active_month = span_start
 
     def reading_together(self):

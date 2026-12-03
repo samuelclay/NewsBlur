@@ -4,6 +4,7 @@ billing past the plan and the email and charges that come with them are the owne
 billing. Each teammate's share stays recorded on the cost rows, and each person's free daily tests stay their own."""
 
 import datetime
+import threading
 import uuid
 from decimal import Decimal
 from unittest.mock import MagicMock, call, patch
@@ -13,7 +14,7 @@ import stripe
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import connection
-from django.test import TestCase, override_settings
+from django.test import TestCase, TransactionTestCase, override_settings
 from mongoengine.context_managers import switch_db
 
 from apps.analyzer import ai_credits
@@ -32,11 +33,14 @@ from apps.profile.models import Profile
 from apps.profile.tasks import ChargeAICreditOverage, EmailAICreditsPaused
 from apps.reader.models import UserSubscription
 from apps.rss_feeds.models import Feed, MStory
-from apps.social.models import MSocialProfile
+from apps.social.models import MSharedStory, MSocialProfile
 from apps.statistics.rllm_costs import RLLMCosts
+from apps.team import credits as team_credits
+from apps.team import months
 from apps.team.accounts import site_accounts
 from apps.team.grants import deactivate_team
-from apps.team.models import Team, TeamMember
+from apps.team.models import Team, TeamMember, TeamMonthlyReader
+from apps.team.test_active_teammates import ActiveTeammatesMixin
 from apps.team.tests import TeamProMixin, utc_time
 from utils import json_functions as json
 from utils.llm_costs import LLMCostTracker
@@ -89,7 +93,7 @@ class Test_TeamCredits(TeamProMixin, TestCase):
             for key in r.scan_iter(match="*:9[0-9][0-9][0-9][0-9][0-9]*", count=1000):
                 if ids & set(key.split(":")):
                     r.delete(key)
-        for document in (MClassifierPrompt, MSocialProfile):
+        for document in (MClassifierPrompt, MSocialProfile, MSharedStory):
             document.objects(user_id__gte=FIRST_USER_ID, user_id__lte=LAST_USER_ID).delete()
         MStory.objects(story_feed_id__gte=FIRST_FEED_ID, story_feed_id__lte=LAST_FEED_ID).delete()
 
@@ -152,9 +156,29 @@ class Test_TeamCredits(TeamProMixin, TestCase):
 
     def reads_in(self, user, year, month, day=15):
         """apps/team/test_credits.py: user opens a story at noon UTC on that day, which makes a teammate active in that
-        UTC month as every way of reading does (apps/team/accounts.py TeamAccounts.note_reading)."""
+        UTC month as every way of reading does (apps/team/accounts.py TeamAccounts.note_reading), with what it left for
+        after its commit run as the commit runs it."""
         self.pin_clock(utc_time(year, month, day, 12))
-        site_accounts(User.objects.get(pk=user.pk)).note_reading()
+        self.committed(site_accounts(User.objects.get(pk=user.pk)).note_reading)
+
+    def shares(self, user, title):
+        """apps/team/test_credits.py: user shares a page of a site of their own through the bookmarklet, a new share,
+        which is their reading of it (apps/api/views.py share_story), with what it left for after its commit run as
+        the commit runs it."""
+        site = Feed.objects.create(feed_address="https://%s.example/shared" % user.username)
+        response = self.committed(
+            self.client_for(user).post,
+            "/api/share_story",
+            {
+                "story_url": "https://%s.example/%s" % (user.username, title),
+                "title": title,
+                "content": title,
+                "comments": "",
+                "feed_id": site.pk,
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(MSharedStory.objects(user_id=user.pk).count(), 1)
 
     def included(self, user):
         """apps/team/test_credits.py: the credits user's month includes as they are shown them, on a team its
@@ -200,7 +224,8 @@ class Test_TeamCredits(TeamProMixin, TestCase):
                 self.reads_in(user, 2026, 12)
             self.spend(teammates[1], 110_000)
             paused = (self.jev_requests(teammates[0], site), self.included(self.owner))
-            self.reads_in(teammates[10], 2026, 12)
+            # apps/team/test_credits.py: the eleventh reads by sharing a page, whose transaction records her month.
+            self.shares(teammates[10], "pier-lights")
             resumed = (self.jev_requests(teammates[0], site), self.included(self.owner))
 
         self.assertEqual(paused, (0, 110_000))
@@ -603,3 +628,87 @@ class Test_TeamCredits(TeamProMixin, TestCase):
         # previous owner's month.
         self.assertEqual(counted, {"owner": 4_000, "heir": 700, "member": 0})
         self.assertEqual((member_sees["used"], member_sees["included"]), (700, 100_000))
+
+
+class Test_TeamCreditsAtOnce(ActiveTeammatesMixin, TransactionTestCase):
+    """apps/team/test_credits.py: Harbor Dispatch, a comp, whose owner's credits another request counts while rosa's
+    first read of the month commits. Ten teammates who have since left it read this month, so the team holds 110,000
+    credits until rosa first reads and 120,000 from then."""
+
+    # apps/team/test_credits.py: ids of this file's own block, apart from Test_TeamCredits's.
+    first_ids = (("auth_user", 936500), ("feeds", 993006500), ("team_team", 936500))
+
+    def setUp(self):
+        super().setUp()
+        self.set_up_ways_of_reading()
+        # apps/team/test_credits.py: shares are dated by the real clock, so team billing's stays in this month, which
+        # the owner's credit month counts whatever day it is.
+        self.pin_clock(self.mid_month())
+        month = months.as_datetime(months.month_start(self.billing_clock))
+        TeamMonthlyReader.objects.bulk_create(
+            [
+                TeamMonthlyReader(
+                    team=self.team,
+                    user_id=936900 + number,
+                    username="former%s" % number,
+                    span_start=month,
+                    first_read_date=month,
+                )
+                for number in range(10)
+            ]
+        )
+
+    def credits(self):
+        """apps/team/test_credits.py: the credits the owner's month includes, asked in a request of its own."""
+        return ai_credits.monthly_credits(Profile.objects.get(user=self.owner))
+
+    def test_a_first_read_through_a_share_raises_the_credits_once_it_commits_whoever_counted_them_while_it_ran(
+        self,
+    ):
+        in_the_share, carry_on, sharing, shared = threading.Event(), threading.Event(), [], []
+        save = MSharedStory.save
+
+        def save_slowly(story, *args, **kwargs):
+            """apps/team/test_credits.py: the share is saved inside the transaction that records rosa's month, after
+            her record is written, and waits there until the other request has counted the credits."""
+            if threading.current_thread() is sharing[0]:
+                in_the_share.set()
+                carry_on.wait(timeout=10)
+            return save(story, *args, **kwargs)
+
+        def share():
+            try:
+                self.share_by_bookmarklet("pier-lights")
+                shared.append(True)
+            finally:
+                connection.close()
+
+        before = self.credits()
+        with patch.object(MSharedStory, "save", save_slowly):
+            sharing.append(threading.Thread(target=share))
+            sharing[0].start()
+            self.assertTrue(in_the_share.wait(timeout=10))
+            while_sharing = self.credits()
+            carry_on.set()
+            sharing[0].join(timeout=10)
+
+        self.assertEqual(shared, [True])
+        self.assertEqual((before, while_sharing, self.credits()), (110_000, 110_000, 120_000))
+
+    def test_credits_counted_while_a_first_read_commits_are_never_served_after_it(self):
+        set_many = team_credits.cache.set_many
+        read = []
+
+        def rosa_reads_first(*args, **kwargs):
+            """apps/team/test_credits.py: rosa's first read of the month commits, and retires the month's readers,
+            after this count read the database and before it keeps what it read."""
+            if not read:
+                read.append(True)
+                site_accounts(User.objects.get(pk=self.rosa.pk)).note_reading()
+            return set_many(*args, **kwargs)
+
+        with patch.object(team_credits.cache, "set_many", side_effect=rosa_reads_first):
+            counted_while_she_read = self.credits()
+
+        self.assertEqual(read, [True])
+        self.assertEqual((counted_while_she_read, self.credits()), (110_000, 120_000))

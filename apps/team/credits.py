@@ -10,9 +10,13 @@ them (counted_months). A teammate who first reads in a month that counts makes t
 UTC month that counts keeps counting until the credit month ends, the credits never drop inside it, wherever the owner
 lives. Comps count the same way.
 
-Each UTC month's readers are kept in the cache for READERS_SECONDS, and a teammate's first read of a span forgets
-that month's (forget_readers, apps/team/accounts.py TeamAccounts.note_reading), so a read never waits for them to
-run out."""
+Each UTC month's readers are kept in the cache for READERS_SECONDS beside the version of that month's readers they
+were counted at, and served only while it is the version now. A teammate's first read of a span replaces the month's
+version once it has committed (forget_readers, apps/team/accounts.py TeamAccounts.note_reading), so readers counted
+before that read, even ones a slower request writes to the cache after it, are never served, and a read never waits
+for them to run out."""
+
+import secrets
 
 import pytz
 from django.core.cache import cache
@@ -23,18 +27,29 @@ from apps.team.models import TeamMonthlyReader
 # credits.py: how long the teammates who read in one UTC month are kept in the cache, so the owner's credits, asked
 # before every classifier request, cost one cache read.
 READERS_SECONDS = 5 * 60
+# credits.py: how long a month's version of its readers is kept: longer than the readers counted at it, so they are
+# served for their whole READERS_SECONDS. One that ran out only has them counted again.
+READERS_VERSION_SECONDS = 24 * 60 * 60
 
 
 def readers_key(team_id, month_start):
     """The cache key of the user ids of everyone with a reader row of the team in the UTC month that starts at
-    month_start, a Unix time."""
-    return "team_credit_readers:%s:%s" % (team_id, month_start)
+    month_start, a Unix time, kept with the version of the month's readers they were counted at."""
+    return "team_credit_month_readers:%s:%s" % (team_id, month_start)
+
+
+def readers_version_key(team_id, month_start):
+    """The cache key of the version of the team's readers in the UTC month that starts at month_start, which
+    forget_readers replaces."""
+    return "team_credit_month_readers_version:%s:%s" % (team_id, month_start)
 
 
 def forget_readers(team_id, span_start):
-    """Forget the cached readers of the UTC month that holds span_start, a stored time (apps/team/months.py
-    as_datetime), after a teammate first read in a span of it."""
-    cache.delete(readers_key(team_id, months.month_start(months.as_unix(span_start))))
+    """Retire the cached readers of the UTC month that holds span_start, a stored time (apps/team/months.py
+    as_datetime), once a teammate's first read in a span of it has committed: one cache write, of a new version of
+    the month's readers, so readers counted before that read are never served again (_readers)."""
+    month = months.month_start(months.as_unix(span_start))
+    cache.set(readers_version_key(team_id, month), secrets.token_hex(8), READERS_VERSION_SECONDS)
 
 
 def counted_months(local_now, timezone):
@@ -68,11 +83,20 @@ def active_people(team, local_now, timezone):
 
 
 def _readers(team_id, counted):
-    """The user ids with a reader row of the team in each of the counted months, from the cache where it has them."""
+    """The user ids with a reader row of the team in each of the counted months: from the cache where it has them at
+    the month's version now, read with the versions in one cache read, and otherwise from the database, kept at the
+    version read before the query. A first read that commits while they are counted replaces that version
+    (forget_readers), so what was counted without it is never served."""
     keys = {month: readers_key(team_id, month) for month in counted}
-    cached = cache.get_many(list(keys.values()))
-    readers = {month: cached.get(key) for month, key in keys.items()}
-    missing = [month for month, user_ids in readers.items() if user_ids is None]
+    version_keys = {month: readers_version_key(team_id, month) for month in counted}
+    cached = cache.get_many(list(keys.values()) + list(version_keys.values()))
+    versions = {month: cached.get(version_keys[month]) for month in counted}
+    readers = {}
+    for month in counted:
+        kept = cached.get(keys[month])
+        if kept is not None and kept["version"] == versions[month]:
+            readers[month] = kept["user_ids"]
+    missing = [month for month in counted if month not in readers]
     if not missing:
         return readers
     found = {month: set() for month in missing}
@@ -85,6 +109,12 @@ def _readers(team_id, counted):
         month = months.month_start(months.as_unix(span_start))
         if month in found:
             found[month].add(user_id)
-    cache.set_many({keys[month]: sorted(user_ids) for month, user_ids in found.items()}, READERS_SECONDS)
+    cache.set_many(
+        {
+            keys[month]: {"version": versions[month], "user_ids": sorted(user_ids)}
+            for month, user_ids in found.items()
+        },
+        READERS_SECONDS,
+    )
     readers.update(found)
     return readers
