@@ -126,6 +126,9 @@ msgctxt "position in the Up Next queue"
 msgid "#%(position)s"
 msgstr "#%(position)s"
 
+msgid "#tags"
+msgstr "#thẻ"
+
 msgid "$29/month"
 msgstr "29 USD/tháng"
 
@@ -1307,6 +1310,9 @@ msgstr "Yêu cầu API"
 msgid "About %(cost)s this month at your pace."
 msgstr "Theo tốc độ hiện tại, ước tính tháng này là khoảng %(cost)s."
 
+msgid "Above title"
+msgstr "Phía trên tiêu đề"
+
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "Chắc chắn rồi. Mở công cụ huấn luyện và gỡ mọi đánh giá thích hoặc không thích để đặt lại."
 
@@ -1464,6 +1470,9 @@ msgstr "Sau một khoảng trễ"
 msgid "After a reader authorizes your app, NewsBlur sends them to this URL with an authorization code."
 msgstr "Sau khi người đọc cấp quyền cho ứng dụng của bạn, NewsBlur sẽ chuyển họ đến URL này cùng với mã ủy quyền."
 
+msgid "After byline"
+msgstr "Sau tên tác giả"
+
 msgid "After marking feed/folder read"
 msgstr "Sau khi đánh dấu nguồn cấp dữ liệu/thư mục là đã đọc"
 
@@ -1506,9 +1515,6 @@ msgstr "Tất cả bài viết được chia sẻ"
 msgid "All Site Stories"
 msgstr "Bài viết từ mọi trang web"
 
-msgid "All Stories"
-msgstr "Tất cả bài viết"
-
 msgid "All done!"
 msgstr "Hoàn tất!"
 
@@ -1523,6 +1529,9 @@ msgid "All patterns are case-insensitive by default. Use %(code)s for word bound
 msgstr ""
 "Theo mặc định, mọi mẫu đều không phân biệt chữ hoa chữ thường. Dùng %(code)s để xác định ranh giới từ và "
 "tránh khớp một phần."
+
+msgid "All quiet"
+msgstr "Tất cả yên tĩnh"
 
 msgid "All sites"
 msgstr "Tất cả trang web"
@@ -1568,6 +1577,9 @@ msgstr[0] "Cũng được đăng trên %(value_1)s trang web"
 
 msgid "Also works with Edge"
 msgstr "Cũng hoạt động với Edge"
+
+msgid "Always"
+msgstr "Luôn luôn"
 
 msgid "Always show Train/Save/Share buttons below stories"
 msgstr "Luôn hiển thị các nút Huấn luyện/Lưu/Chia sẻ bên dưới bài viết"
@@ -1745,6 +1757,9 @@ msgid "Arriving %(count)s"
 msgid_plural "Arriving %(count)s"
 msgstr[0] "Đang chuyển đến %(count)s"
 
+msgid "Arrow"
+msgstr "Mũi tên"
+
 msgid "Arrow keys"
 msgstr "Phím mũi tên"
 
@@ -1801,6 +1816,9 @@ msgstr "Hãy hỏi về mọi thứ bạn đã đọc. Tôi có thể tìm kiế
 msgid "Ask questions, get summaries, or request key points"
 msgstr "Đặt câu hỏi, nhận bản tóm tắt hoặc yêu cầu các ý chính"
 
+msgid "At rest"
+msgstr "Khi nghỉ"
+
 #, python-format
 msgid "At this pace you'll use about %(count)s credit this month."
 msgid_plural "At this pace you'll use about %(count)s credits this month."
@@ -1838,6 +1856,9 @@ msgstr "Bộ lọc tác giả không tìm thấy bài viết nào trong chế đ
 
 msgid "Author name"
 msgstr "Tên tác giả"
+
+msgid "Author · Date"
+msgstr "Tác giả · Ngày"
 
 msgid "Author: "
 msgstr "Tác giả: "
@@ -1925,6 +1946,9 @@ msgstr "Màu nền"
 msgid "Backup your sites"
 msgstr "Sao lưu các trang web của bạn"
 
+msgid "Bar"
+msgstr "Thanh"
+
 msgid "Based on your interests"
 msgstr "Dựa trên sở thích của bạn"
 
@@ -1933,6 +1957,9 @@ msgstr "Bắt đầu huấn luyện"
 
 msgid "Behavior"
 msgstr "Hành vi"
+
+msgid "Below preview"
+msgstr "Bên dưới bản xem trước"
 
 msgid "Below the story"
 msgstr "Bên dưới bài viết"
@@ -1995,11 +2022,17 @@ msgstr "Blurblog"
 msgid "Blurblogs, shared stories and comments"
 msgstr "Blurblog, bài viết đã chia sẻ và bình luận"
 
+msgid "Bold"
+msgstr "In đậm"
+
 msgid "Book reviews of new science fiction and fantasy"
 msgstr "Đánh giá sách khoa học viễn tưởng và kỳ ảo mới"
 
 msgid "Bookmarklet"
 msgstr "Bookmarklet"
+
+msgid "Bordered"
+msgstr "Có viền"
 
 msgid "Both"
 msgstr "Cả hai"
@@ -2092,6 +2125,9 @@ msgstr "Nút"
 msgid "By folder"
 msgstr "Theo thư mục"
 
+msgid "Byline"
+msgstr "Tên tác giả"
+
 #, python-format
 msgid "CATEGORIES WITH 10+ STORIES (%(value_1)s)"
 msgstr "DANH MỤC CÓ TỪ 10 BÀI VIẾT TRỞ LÊN (%(value_1)s)"
@@ -2147,6 +2183,12 @@ msgstr "Yêu cầu đã bị hủy"
 msgid "Cancelling..."
 msgstr "Đang hủy..."
 
+msgid "Capitals"
+msgstr "Chữ hoa"
+
+msgid "Card height"
+msgstr "Chiều cao thẻ"
+
 msgid "Categories"
 msgstr "Danh mục"
 
@@ -2170,6 +2212,9 @@ msgstr "Danh mục hoặc thẻ"
 #, python-format
 msgid "Category: %(value_1)s"
 msgstr "Danh mục: %(value_1)s"
+
+msgid "Center"
+msgstr "Căn giữa"
 
 msgid "Change"
 msgstr "Thay đổi"
@@ -2649,6 +2694,9 @@ msgstr "Giọng đọc hiện tại"
 msgid "Cursors"
 msgstr "Con trỏ"
 
+msgid "Custom"
+msgstr "Tùy chỉnh"
+
 msgctxt "listen delivery"
 msgid "Custom"
 msgstr "Tùy chỉnh"
@@ -2727,11 +2775,17 @@ msgstr "Giao diện tối"
 msgid "Dark mode and reading customization"
 msgstr "Chế độ tối và tùy chỉnh cách đọc"
 
+msgid "Darker"
+msgstr "Đậm hơn"
+
 msgid "Dashboard"
 msgstr "Bảng điều khiển"
 
 msgid "Date"
 msgstr "Ngày"
+
+msgid "Date · Author"
+msgstr "Ngày · Tác giả"
 
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
@@ -3319,6 +3373,9 @@ msgstr "Khuôn mặt"
 msgid "Fact check this story"
 msgstr "Kiểm chứng thông tin trong bài viết này"
 
+msgid "Faded"
+msgstr "Mờ"
+
 msgid "Failed"
 msgstr "Thất bại"
 
@@ -3501,6 +3558,9 @@ msgstr "Sắp xếp các trang web vào những thư mục hiện có."
 msgid "Files"
 msgstr "Tệp"
 
+msgid "Filled"
+msgstr "Tô kín"
+
 msgid "Filled Icons"
 msgstr "Biểu tượng tô kín"
 
@@ -3598,6 +3658,9 @@ msgstr "Tinh chỉnh giọng đọc"
 msgid "Finish recording..."
 msgstr "Hoàn tất ghi âm..."
 
+msgid "First paragraph"
+msgstr "Đoạn đầu tiên"
+
 msgid "First things first..."
 msgstr "Trước tiên..."
 
@@ -3643,6 +3706,9 @@ msgstr "Địa chỉ RSS của thư mục"
 
 msgid "Folder Settings"
 msgstr "Cài đặt thư mục"
+
+msgid "Folder names"
+msgstr "Tên thư mục"
 
 msgid "Folder settings"
 msgstr "Cài đặt thư mục"
@@ -3720,6 +3786,9 @@ msgstr "Đang theo dõi..."
 
 msgid "Follows you"
 msgstr "Theo dõi bạn"
+
+msgid "Font"
+msgstr "Phông chữ"
 
 msgid "Food"
 msgstr "Ẩm thực"
@@ -3984,6 +4053,9 @@ msgstr "Đang nhận gợi ý AI cho \"%(category)s\"..."
 msgid "Getting AI suggestions..."
 msgstr "Đang nhận đề xuất từ AI..."
 
+msgid "Ghost"
+msgstr "Mờ ảo"
+
 msgid "Gift"
 msgstr "Quà tặng"
 
@@ -4047,6 +4119,9 @@ msgstr "Tiện ích &amp; Ứng dụng di động"
 msgid "Google News"
 msgstr "Google News"
 
+msgid "Gray"
+msgstr "Xám"
+
 msgctxt "theme"
 msgid "Gray"
 msgstr "Xám"
@@ -4059,6 +4134,9 @@ msgstr "Dạng lưới"
 
 msgid "Grid View"
 msgstr "Chế độ xem lưới"
+
+msgid "Grid layout"
+msgstr "Bố cục dạng lưới"
 
 msgid "Grid view"
 msgstr "Chế độ xem dạng lưới"
@@ -4074,6 +4152,9 @@ msgstr "Đã nhóm"
 
 msgid "Groups similar stories from different feeds"
 msgstr "Gộp các bài viết tương tự từ nhiều nguồn cấp dữ liệu"
+
+msgid "Hairline"
+msgstr "Nét mảnh"
 
 msgid "Hand-picked shares from across NewsBlur"
 msgstr "Các mục chia sẻ được tuyển chọn từ khắp NewsBlur"
@@ -4095,11 +4176,17 @@ msgstr[0] "Nghe đọc thành tiếng %(count)s giây đầu tiên. Premium Arch
 msgid "Hearts"
 msgstr "Tim"
 
+msgid "Heavy"
+msgstr "Đậm"
+
 msgid "Here's what happens next:"
 msgstr "Tiếp theo sẽ diễn ra như sau:"
 
 msgid "Here's what to do:"
 msgstr "Sau đây là những việc cần làm:"
+
+msgid "Hidden"
+msgstr "Ẩn"
 
 msgid "Hidden Gems"
 msgstr "Những viên ngọc ẩn"
@@ -4337,6 +4424,9 @@ msgstr "Số bài mỗi tháng của trang ít cập nhật"
 msgid "Inline list"
 msgstr "Danh sách nội tuyến"
 
+msgid "Inset"
+msgstr "Thụt vào"
+
 #, python-format
 msgid "Inside %(folder)s"
 msgstr "Bên trong %(folder)s"
@@ -4515,11 +4605,17 @@ msgstr "Mục từ khóa %(value_1)s"
 msgid "Keyword sections"
 msgstr "Các mục theo từ khóa"
 
+msgid "Landscape"
+msgstr "Nằm ngang"
+
 msgid "Language"
 msgstr "Ngôn ngữ"
 
 msgid "Language and time"
 msgstr "Ngôn ngữ và thời gian"
+
+msgid "Large"
+msgstr "Lớn"
 
 msgid "Large image thumbnail on the left"
 msgstr "Hình thu nhỏ lớn ở bên trái"
@@ -4532,6 +4628,12 @@ msgstr "Lớn, bên trái"
 
 msgid "Large, right"
 msgstr "Lớn, bên phải"
+
+msgid "Larger"
+msgstr "Lớn hơn"
+
+msgid "Larger lede"
+msgstr "Đoạn dẫn lớn hơn"
 
 msgid "Last 30 Days"
 msgstr "30 ngày qua"
@@ -4575,6 +4677,9 @@ msgstr "Trái"
 msgid "Left out. Nothing in this folder changes."
 msgstr "Bị bỏ qua. Không có gì trong thư mục này thay đổi."
 
+msgid "Length"
+msgstr "Độ dài"
+
 msgid "Let NewsBlur organize your sites"
 msgstr "Để NewsBlur sắp xếp các trang web của bạn"
 
@@ -4597,6 +4702,9 @@ msgstr ""
 "Giao diện sáng, tối và tự động trên web, iOS và Android. Tùy chỉnh phông chữ, cỡ chữ, giãn dòng, mật độ "
 "hiển thị và xem trước hình ảnh riêng cho từng nguồn cấp dữ liệu."
 
+msgid "Lightly"
+msgstr "Nhẹ"
+
 msgid "Like"
 msgstr "Thích"
 
@@ -4609,6 +4717,9 @@ msgstr "Thích các bài viết khớp"
 msgid "Likes"
 msgstr "Lượt thích"
 
+msgid "Line spacing"
+msgstr "Khoảng cách dòng"
+
 msgid "Link"
 msgstr "Liên kết"
 
@@ -4617,6 +4728,9 @@ msgstr "Liên kết trực tiếp đến bài viết gốc"
 
 msgid "Link to my blurblog and shared comments"
 msgstr "Liên kết đến blurblog và bình luận được chia sẻ của tôi"
+
+msgid "Links"
+msgstr "Liên kết"
 
 msgid "Links in stories open in a new window or tab"
 msgstr "Liên kết trong bài viết mở trong cửa sổ hoặc thẻ mới"
@@ -4723,6 +4837,9 @@ msgstr "Đăng nhập hoặc đăng ký"
 
 msgid "Logout"
 msgstr "Đăng xuất"
+
+msgid "Long"
+msgstr "Dài"
 
 msgid "Long Reads"
 msgstr "Bài đọc dài"
@@ -4906,6 +5023,9 @@ msgstr "Khớp với “%(query)s”"
 msgid "Matches story titles containing all keywords"
 msgstr "Khớp với tiêu đề bài viết chứa tất cả từ khóa"
 
+msgid "Matching stories"
+msgstr "Bài viết phù hợp"
+
 msgid "Matching stories are always hidden, even with a like"
 msgstr "Bài viết khớp luôn bị ẩn, kể cả khi khớp với Thích"
 
@@ -4924,9 +5044,8 @@ msgstr "Để sau"
 msgid "Media"
 msgstr "Phương tiện"
 
-msgctxt "card height"
 msgid "Medium"
-msgstr "Vừa"
+msgstr "Trung bình"
 
 msgctxt "summary length"
 msgid "Medium"
@@ -4960,6 +5079,9 @@ msgstr "Tin nhắn"
 
 msgid "Microphone blocked - click the lock icon in your browser's address bar to enable"
 msgstr "Đã chặn micrô - nhấp vào biểu tượng ổ khóa trên thanh địa chỉ của trình duyệt để bật"
+
+msgid "Minimal"
+msgstr "Tối giản"
 
 msgid "Misc"
 msgstr "Khác"
@@ -5104,6 +5226,9 @@ msgstr "Tên"
 
 msgid "Name only"
 msgstr "Chỉ tên"
+
+msgid "Names"
+msgstr "Tên"
 
 msgid "Native Apps"
 msgstr "Ứng dụng gốc"
@@ -5371,9 +5496,6 @@ msgstr "Chưa gửi quà nào."
 msgid "No icons match \"%(value_1)s\""
 msgstr "Không có biểu tượng nào khớp với \"%(value_1)s\""
 
-msgid "No image"
-msgstr "Không có ảnh"
-
 msgid "No items added yet."
 msgstr "Chưa có mục nào được thêm."
 
@@ -5628,6 +5750,9 @@ msgstr "Tháng Mười Một"
 msgid "Now"
 msgstr "Bây giờ"
 
+msgid "Number"
+msgstr "Số"
+
 msgid "Number of stories to include in each briefing"
 msgstr "Số bài viết cần đưa vào mỗi bản tin tóm tắt"
 
@@ -5713,6 +5838,9 @@ msgstr ""
 "Với Premium, bạn có thể tìm kiếm các bài viết gần đây. Với Premium Archive, bạn có thể tìm kiếm mọi bài "
 "viết từng được lưu trữ."
 
+msgid "On hover"
+msgstr "Khi di chuột qua"
+
 msgid "On reload"
 msgstr "Khi tải lại"
 
@@ -5721,6 +5849,9 @@ msgstr "Khi bạn đề xuất lại, bạn sẽ không thể hoàn tác lần s
 
 msgid "One command with Docker"
 msgstr "Một lệnh với Docker"
+
+msgid "One line"
+msgstr "Một dòng"
 
 msgid "One of the proposed changes"
 msgstr "Một trong những thay đổi được đề xuất"
@@ -5920,10 +6051,16 @@ msgstr "Gốc"
 msgid "Outline Icons"
 msgstr "Biểu tượng nét viền"
 
+msgid "Outlined"
+msgstr "Viền ngoài"
+
 msgid "Override the default blocklist for these domains. These sites WILL be archived even if normally blocked."
 msgstr ""
 "Ghi đè danh sách chặn mặc định cho các tên miền này. Các trang này SẼ được lưu trữ ngay cả khi bình thường "
 "bị chặn."
+
+msgid "Own line"
+msgstr "Dòng riêng"
 
 msgid "PNG, JPG, GIF, SVG, or WebP — max 5 MB, any size"
 msgstr "PNG, JPG, GIF, SVG hoặc WebP — tối đa 5 MB, mọi kích thước"
@@ -6121,6 +6258,9 @@ msgstr "Bài viết được chia sẻ phổ biến"
 msgid "Portuguese"
 msgstr "Tiếng Bồ Đào Nha"
 
+msgid "Position"
+msgstr "Vị trí"
+
 msgid "Position & Greedy"
 msgstr "Vị trí & tham lam"
 
@@ -6208,6 +6348,9 @@ msgstr "Người dùng Premium có thể đặt blurblog ở chế độ riêng 
 
 msgid "Preparing audio..."
 msgstr "Đang chuẩn bị âm thanh..."
+
+msgid "Preset"
+msgstr "Cài đặt sẵn"
 
 msgid "Press / anywhere to jump straight to the search field."
 msgstr "Nhấn / ở bất cứ đâu để chuyển thẳng đến ô tìm kiếm."
@@ -6359,6 +6502,9 @@ msgstr "Đã xếp hàng. Nhấp để xóa khỏi danh sách phát tiếp theo"
 msgid "Quick search for a site"
 msgstr "Tìm nhanh trang web"
 
+msgid "Quiet"
+msgstr "Nhẹ"
+
 msgid "Quota exceeded"
 msgstr "Đã vượt quá hạn mức"
 
@@ -6431,6 +6577,9 @@ msgstr "Đọc ngoại tuyến với tính năng tự động làm mới trong n
 
 msgid "Read on scroll"
 msgstr "Đã đọc khi cuộn"
+
+msgid "Read stories"
+msgstr "Bài viết đã đọc"
 
 msgid "Read stories by folder"
 msgstr "Đọc bài viết theo thư mục"
@@ -6564,6 +6713,12 @@ msgstr "Regex"
 #, python-format
 msgid "Regex requires %(tier_link)s"
 msgstr "Biểu thức chính quy cần %(tier_link)s"
+
+msgid "Regular"
+msgstr "Thông thường"
+
+msgid "Regular weight"
+msgstr "Độ đậm thường"
 
 msgid "Reject"
 msgstr "Từ chối"
@@ -6757,6 +6912,9 @@ msgstr "Đang tua lại..."
 msgid "Rich cards for alternative sources"
 msgstr "Thẻ chi tiết cho các nguồn khác"
 
+msgid "Right"
+msgstr "Phải"
+
 msgid "Right-clicking"
 msgstr "Nhấp chuột phải"
 
@@ -6771,6 +6929,15 @@ msgstr "Dòng tin (đọc theo thư mục)"
 
 msgid "Roomy rows with a picture and a preview"
 msgstr "Hàng bài viết rộng rãi, có ảnh và bản xem trước"
+
+msgid "Round"
+msgstr "Bo tròn"
+
+msgid "Rounded"
+msgstr "Bo tròn"
+
+msgid "Row"
+msgstr "Hàng"
 
 msgid "Rows in the sidebar and the story list"
 msgstr "Các hàng trong thanh bên và danh sách bài viết"
@@ -7147,6 +7314,9 @@ msgstr "Tự lưu trữ"
 msgid "Semantic matching finds stories about the same topic with different headlines"
 msgstr "Tính năng so khớp ngữ nghĩa tìm các bài viết về cùng chủ đề nhưng có tiêu đề khác nhau"
 
+msgid "Semibold"
+msgstr "Nửa đậm"
+
 msgid "Send"
 msgstr "Gửi"
 
@@ -7212,6 +7382,9 @@ msgstr "Cài đặt &gt; Chuyển tiếp"
 
 msgid "Setup instructions"
 msgstr "Hướng dẫn thiết lập"
+
+msgid "Shape"
+msgstr "Hình dạng"
 
 msgid "Share"
 msgstr "Chia sẻ"
@@ -7284,9 +7457,8 @@ msgstr "Nhấn Shift+u để ẩn thanh bên, giúp đọc không bị phân tâ
 msgid "Shopping"
 msgstr "Mua sắm"
 
-msgctxt "card height"
 msgid "Short"
-msgstr "Thấp"
+msgstr "Ngắn"
 
 msgid "Shorten all"
 msgstr "Rút gọn tất cả"
@@ -7410,11 +7582,11 @@ msgstr "Đăng ký"
 msgid "Similarity"
 msgstr "Độ tương đồng"
 
-msgid "Single Story"
-msgstr "Một bài viết"
-
 msgid "Single line"
 msgstr "Một dòng"
+
+msgid "Single story"
+msgstr "Bài viết đơn"
 
 msgid "Site"
 msgstr "Trang web"
@@ -7430,6 +7602,18 @@ msgstr "URL, tên trang web hoặc mô tả nội dung bạn muốn đọc"
 
 msgid "Site by Site"
 msgstr "Theo từng trang web"
+
+msgid "Site color"
+msgstr "Màu trang web"
+
+msgid "Site icons"
+msgstr "Biểu tượng trang web"
+
+msgid "Site in bold"
+msgstr "Tên trang web in đậm"
+
+msgid "Site names"
+msgstr "Tên trang web"
 
 msgid "Site order"
 msgstr "Thứ tự trang web"
@@ -7454,6 +7638,9 @@ msgstr "Các trang web được cập nhật thường xuyên hơn tới 5 lần
 
 msgid "Sites you've subscribed to since then stay."
 msgstr "Các trang web bạn đã đăng ký theo dõi kể từ đó sẽ được giữ lại."
+
+msgid "Size"
+msgstr "Kích thước"
 
 msgid "Sketching folders"
 msgstr "Phác thảo thư mục"
@@ -7484,6 +7671,9 @@ msgctxt ""
 msgid "Skipped"
 msgstr "Đã bỏ qua"
 
+msgid "Small"
+msgstr "Nhỏ"
+
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "Các nguồn cấp nhỏ có lượng người đăng ký tăng nhanh nhất"
 
@@ -7498,6 +7688,9 @@ msgstr "Nhỏ, bên trái"
 
 msgid "Small, right"
 msgstr "Nhỏ, bên phải"
+
+msgid "Smaller"
+msgstr "Nhỏ hơn"
 
 msgid "So much time and so little to do. Strike that! Reverse it."
 msgstr "Thời gian thì nhiều mà việc làm chẳng có bao nhiêu. Khoan đã! Đảo ngược lại đi."
@@ -7623,6 +7816,9 @@ msgstr[0] "Tách thư mục có hơn %(count)s trang web"
 msgid "Split functionality coming soon"
 msgstr "Chức năng tách sẽ sớm ra mắt"
 
+msgid "Split layout"
+msgstr "Bố cục chia đôi"
+
 #, python-format
 msgid "Split partially applied: %(count)s story recategorized"
 msgid_plural "Split partially applied: %(count)s stories recategorized"
@@ -7639,11 +7835,17 @@ msgstr ""
 "Thêm điểm nhấn cho khẩu hiệu của trang web. Nếu được chọn, trang web này sẽ xuất hiện trên bảng điều khiển "
 "NewsBlur trong một tuần."
 
+msgid "Square"
+msgstr "Vuông"
+
 msgid "Stability"
 msgstr "Độ ổn định"
 
 msgid "Stability, similarity and style"
 msgstr "Độ ổn định, độ tương đồng và phong cách"
+
+msgid "Stacked"
+msgstr "Xếp chồng"
 
 #, python-format
 msgid "Stale %(date)s"
@@ -7652,6 +7854,9 @@ msgstr "Cập nhật cuối: %(date)s"
 #, python-format
 msgid "Stale — last story %(date)s"
 msgstr "Đã cũ — bài viết gần nhất %(date)s"
+
+msgid "Standard"
+msgstr "Tiêu chuẩn"
 
 msgid "Stars"
 msgstr "Sao"
@@ -7837,20 +8042,11 @@ msgstr "Danh mục &amp; thẻ bài viết"
 msgid "Story Clustering"
 msgstr "Nhóm bài viết"
 
-msgid "Story Layout - Grid Columns"
-msgstr "Bố cục bài viết - Cột lưới"
-
-msgid "Story Layout - Split"
-msgstr "Bố cục bài viết - Chia đôi"
-
 msgid "Story Text"
 msgstr "Nội dung bài viết"
 
 msgid "Story Title"
 msgstr "Tiêu đề bài viết"
-
-msgid "Story Typography"
-msgstr "Kiểu chữ bài viết"
 
 msgid "Story URL"
 msgstr "URL bài viết"
@@ -7866,6 +8062,12 @@ msgstr "Nhóm bài viết"
 
 msgid "Story content preview"
 msgstr "Xem trước nội dung bài viết"
+
+msgid "Story header"
+msgstr "Đầu bài viết"
+
+msgid "Story height"
+msgstr "Chiều cao bài viết"
 
 msgid "Story is always hidden"
 msgstr "Bài viết luôn bị ẩn"
@@ -7885,8 +8087,11 @@ msgstr "Bản xem trước bài viết"
 msgid "Story shows in Focus view"
 msgstr "Bài viết xuất hiện trong chế độ xem Tập trung"
 
-msgid "Story title styling"
-msgstr "Kiểu tiêu đề bài viết"
+msgid "Story text"
+msgstr "Nội dung bài viết"
+
+msgid "Story titles"
+msgstr "Tiêu đề bài viết"
 
 msgid "Story titles beside the open story"
 msgstr "Tiêu đề bài viết bên cạnh bài đang mở"
@@ -8098,7 +8303,6 @@ msgstr "Thẻ:"
 msgid "Take action: mark as read, save with tags and notes, subscribe, share"
 msgstr "Thực hiện thao tác: đánh dấu đã đọc, lưu kèm thẻ và ghi chú, đăng ký, chia sẻ"
 
-msgctxt "card height"
 msgid "Tall"
 msgstr "Cao"
 
@@ -8244,6 +8448,9 @@ msgstr "Không thể áp dụng các thay đổi. Vui lòng thử lại."
 
 msgid "The folder still had sites or folders in it, so it stayed."
 msgstr "Thư mục vẫn còn trang web hoặc thư mục bên trong nên được giữ nguyên."
+
+msgid "The font is shared with story titles."
+msgstr "Phông chữ này được dùng chung với tiêu đề bài viết."
 
 #, python-format
 msgid "The full %(icon)s Text view is a %(link_start)spremium feature%(link_end)s."
@@ -8561,8 +8768,14 @@ msgstr "Sắp xếp gọn"
 msgid "Tier"
 msgstr "Cấp"
 
+msgid "Time"
+msgstr "Thời gian"
+
 msgid "Time Period"
 msgstr "Khoảng thời gian"
+
+msgid "Time on right"
+msgstr "Thời gian bên phải"
 
 #, python-format
 msgid "Time: %(value_1)s"
@@ -8820,6 +9033,9 @@ msgstr ""
 "Hai lớp: đối sánh tiêu đề chuẩn hóa tiêu đề bài viết để tìm kết quả khớp chính xác và gần đúng; đối sánh "
 "ngữ nghĩa dùng Elasticsearch để phát hiện cùng một sự kiện dù tiêu đề hoàn toàn khác nhau."
 
+msgid "Two lines"
+msgstr "Hai dòng"
+
 msgid "Type a story title you see on the page"
 msgstr "Nhập tiêu đề bài viết bạn thấy trên trang"
 
@@ -8857,6 +9073,9 @@ msgstr "Không khả dụng"
 
 msgid "Uncategorized"
 msgstr "Chưa phân loại"
+
+msgid "Under title"
+msgstr "Bên dưới tiêu đề"
 
 #, python-format
 msgid "Understood as: %(description)s"
@@ -8927,6 +9146,12 @@ msgstr "Chưa đọc"
 
 msgid "Unread count"
 msgstr "Số bài chưa đọc"
+
+msgid "Unread counts"
+msgstr "Số bài chưa đọc"
+
+msgid "Unread mark"
+msgstr "Dấu chưa đọc"
 
 msgid "Unread only"
 msgstr "Chỉ chưa đọc"
@@ -9289,6 +9514,9 @@ msgstr "Hàng tuần"
 
 msgid "Weeknight vegetarian recipes with step-by-step photos"
 msgstr "Công thức món chay cho bữa tối ngày thường kèm ảnh hướng dẫn từng bước"
+
+msgid "Weight"
+msgstr "Độ đậm"
 
 msgid "Welcome to NewsBlur"
 msgstr "Chào mừng bạn đến với NewsBlur"
