@@ -4808,7 +4808,19 @@
                 .removeClass('NB-theme-feed-size-m')
                 .removeClass('NB-theme-feed-size-l')
                 .removeClass('NB-theme-feed-size-xl');
-            $body.addClass('NB-theme-feed-size-' + NEWSBLUR.Preferences['feed_size']);
+            // reader.js: story titles and the feed list are sized and spaced separately. Story titles
+            // (and the dashboard) use the NB-theme-feed-size-* and NB-density-* classes; the feed
+            // list has its own NB-feedlist-size-* and NB-feedlist-density-*. An account that has
+            // never set the story titles' own values keeps using the feed list's.
+            var title_size = NEWSBLUR.Preferences['story_title_size'] || NEWSBLUR.Preferences['feed_size'];
+            var title_density = NEWSBLUR.Preferences['story_title_density'] || NEWSBLUR.Preferences['density'];
+            $body.addClass('NB-theme-feed-size-' + title_size);
+            _.each(['xs', 's', 'm', 'l', 'xl'], function (size) {
+                $body.toggleClass('NB-feedlist-size-' + size, size == NEWSBLUR.Preferences['feed_size']);
+            });
+            _.each(['compact', 'comfortable'], function (density) {
+                $body.toggleClass('NB-feedlist-density-' + density, density == NEWSBLUR.Preferences['density']);
+            });
             $body.removeClass('NB-theme-feed-font-whitney')
                 .removeClass('NB-theme-feed-font-lucida')
                 .removeClass('NB-theme-feed-font-gotham');
@@ -4823,7 +4835,10 @@
 
             $body.removeClass('NB-density-compact')
                 .removeClass('NB-density-comfortable');
-            $body.addClass('NB-density-' + NEWSBLUR.Preferences['density']);
+            $body.addClass('NB-density-' + title_density);
+
+            // reader.js: List style (Stacked or Single line), drawn by css/reader/story_titles.css.
+            $body.toggleClass('NB-list-style-single', NEWSBLUR.Preferences['list_style'] == 'single');
 
             $body.removeClass('NB-content-preview-title')
                 .removeClass('NB-content-preview-small')
@@ -4837,6 +4852,9 @@
                 .removeClass('NB-image-preview-large-left')
                 .removeClass('NB-image-preview-large-right');
             $body.addClass('NB-image-preview-' + NEWSBLUR.Preferences['image_preview']);
+
+            // reader.js: the newer appearance settings of the Feeds, Story titles and Style menus.
+            NEWSBLUR.Appearance.apply();
 
             if (reset_stories) {
                 this.show_story_titles_above_intelligence_level({ 'animate': true, 'follow': true });
@@ -5242,11 +5260,13 @@
         },
 
         switch_feed_font_size: function (feed_size) {
+            NEWSBLUR.Appearance.pin_inherited('feed_size');
             this.model.preference('feed_size', feed_size);
             this.apply_story_styling();
         },
 
         switch_density: function (density) {
+            NEWSBLUR.Appearance.pin_inherited('density');
             this.model.preference('density', density);
             this.apply_story_styling();
         },
