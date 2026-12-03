@@ -140,14 +140,17 @@ Decided on 2026-12-02:
 - [x] iOS and Android get the team folder icon chooser and the "One for the team" group. A role change shows in an open app at its next refresh
 - [x] The Apple association file lists `/team/join/*` in this pull request, so an invite link opens the join screen of the iOS and Mac apps
 - [x] Describe keeps its daily ceiling for each teammate
+- [x] Team plans are paid by card through Stripe only
+- [x] An active teammate who was on the team for part of a month is billed for that share of the month
+- [x] Switching between the two team plans prorates the base on the day, and bills active teammates at the rate of the plan the team is on when the month ends
+- [x] The shared 10,000 sites and 10 hours of Listen a week stay the same at any team size
 - [x] iOS lists in relevance order: the list starts at its top after Refresh, a placed story is scrolled to in the card and grid layouts, and the iPad does not open the first story by itself
 
 The upgrade dialog, sections 1, 10 and 18, and "Billing" under "How it fits the code" still describe the flat plans. Step 3c rewrites them with its design.
 
 Still open. Each has a recommendation further down under "Open decisions":
 
-- [ ] PayPal for team plans, now that the monthly amount varies
-- [ ] Whether the shared 10,000 sites and 10 hours of Listen a week grow with the team
+None.
 
 ## The upgrade dialog
 
@@ -1301,8 +1304,10 @@ Written before any code. Each one is a test.
 - [x] **Annual billing.** Decided 2026-11-26: monthly only.
 - [x] **How shared sites are counted.** Decided 2026-11-26: distinct sites across the team.
 - [x] **Price above 10 seats.** Decided 2026-12-02: no seat packs. Every team is billed by use, a base plus each other active teammate, with no limit of 10.
-- [ ] **PayPal for team plans.** The monthly amount now varies with who was active. Recommended: Stripe only for team plans.
-- [ ] **Shared limits on a large team.** Whether the 10,000 sites and the 10 hours of Listen a week grow with the number of active teammates, as credits do.
+- [x] **PayPal for team plans.** Decided 2026-12-02: team plans are paid by card through Stripe only. PayPal stays for Premium, Premium Archive and Premium Pro.
+- [x] **Shared limits on a large team.** Decided 2026-12-02: the 10,000 sites and the 10 hours of Listen a week stay as they are at any team size. Only credits grow with active teammates.
+- [x] **A teammate on the team for part of a month.** Decided 2026-12-02: an active teammate's amount is scaled by the share of the month they were on the team.
+- [x] **Switching between the two team plans in the middle of a month.** Decided 2026-12-02: the base is prorated on the day of the switch, and active teammates are billed at the rate of the plan the team is on when the month ends.
 - [x] **Which extension features to drop.** Decided 2026-11-26: the onboarding call, priority support, security documents, the nonprofit discount, SMS alerts, Apple Watch alerts, the Live Activity and critical alerts. White label branding stays, on Premium Team Enterprise only.
 
 ## Marketing
