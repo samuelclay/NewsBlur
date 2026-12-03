@@ -606,17 +606,22 @@ class Team(models.Model):
     def transfer_monthly_price(self):
         """What taking the team over costs a month before its teammates, in whole dollars: the base of its plan at the
         rates a new owner agrees to (apps/team/rates.py), or nothing for a comp."""
+        return 0 if self.is_comped else self.transfer_rates().base_cents // 100
+
+    def transfer_rates(self):
+        """The rates of the team's plan a new owner agrees to and pays from a hand over on (apps/team/rates.py): its
+        base and its rate for each other teammate who reads that month."""
         # models.py: apps/team/rates.py imports this module.
         from apps.team.rates import offered_rates
 
-        return 0 if self.is_comped else offered_rates().of(self.plan).base_cents // 100
+        return offered_rates().of(self.plan)
 
     def monthly_price(self):
         """What the team's plan costs its owner a month before its teammates, in whole dollars: nothing for a comp,
         and otherwise the base of its plan at the rates in force this month (apps/team/rates.py)."""
         if self.is_comped:
             return 0
-        return self._rates_this_month().base_cents // 100
+        return self.rates_this_month().base_cents // 100
 
     def most_a_month_cents(self):
         """The most a month of the team can cost its owner, in cents, at the rates in force this month
@@ -625,10 +630,12 @@ class Team(models.Model):
         a comp."""
         if self.is_comped:
             return 0
-        rates = self._rates_this_month()
+        rates = self.rates_this_month()
         return rates.base_cents + (self.seat_limit - 1) * rates.teammate_cents
 
-    def _rates_this_month(self):
+    def rates_this_month(self):
+        """The rates of the team's plan in force this month in UTC (apps/team/rates.py): its base and its rate for each
+        other teammate who reads a story in the month."""
         # models.py: apps/team/rates.py imports this module.
         from apps.team.rates import rates_in_force
 
@@ -1942,6 +1949,39 @@ class TeamMonthlyReader(models.Model):
             self.span_start,
             self.first_read_date,
         )
+
+
+class TeamCharge(models.Model):
+    """A Stripe charge that paid for anything of a team's: a base, a switch between the team plans, a month's
+    teammates on an invoice of their own, or the first invoice of the owner's own plan after a switch down, which
+    carries the team's last month. Its payment row (apps/profile/models.py PaymentHistory) is the one row of the charge,
+    found by the charge's id, whatever else was charged that day (apps/team/payments.py record_team_charge). This keeps
+    the lines of the invoice it paid in cents, which the row's whole dollars can't, for the receipt
+    (apps/profile/views.py invoice). What the lines come to less charged_cents was paid from the account's Stripe
+    balance, or brought forward to it."""
+
+    payment = models.OneToOneField(
+        "profile.PaymentHistory", related_name="team_charge", on_delete=models.CASCADE
+    )
+    charge_id = models.CharField(max_length=100, unique=True)
+    invoice_id = models.CharField(max_length=100)
+    # models.py: the subscription the invoice was for, or None for an invoice of the teammates' own.
+    subscription_id = models.CharField(max_length=100, null=True, blank=True)
+    charged_cents = models.IntegerField()
+    # models.py: each line of the invoice as {"kind", "plan", "cents", "start", "end", "span", "description"}: kind
+    # "plan" for a line of a plan's price, "teammates" for a span's line (apps/team/month_bill.py), with span its key,
+    # and "other" for any other line; start and end are the line's period as Unix times.
+    lines = models.JSONField(default=list)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+
+    def __str__(self):
+        return "Team charge %s of %s cents on %s" % (self.charge_id, self.charged_cents, self.invoice_id)
+
+    @property
+    def balance_cents(self):
+        """What the account's Stripe balance paid toward the invoice, below zero, or what it brought forward to it from
+        an invoice too small to charge, above zero."""
+        return self.charged_cents - sum(line["cents"] for line in self.lines)
 
 
 def profile_photos(user_ids):

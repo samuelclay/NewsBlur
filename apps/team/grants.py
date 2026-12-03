@@ -20,15 +20,18 @@ from apps.profile.models import MSentEmail, PaymentHistory, Profile
 from apps.profile.tasks import TIER_NAMES
 from apps.reader.models import UserSubscription
 from apps.rss_feeds.tasks import SchedulePremiumSetup
+from apps.team import months
 from apps.team.lifecycle import team_lapsed, team_revived
 from apps.team.models import (
     Team,
     TeamActivity,
+    TeamBillingMonth,
     TeamMember,
     TeamProGrant,
     TeamSeatStint,
     one_line,
 )
+from apps.team.rates import dollars, rates_in_force
 from apps.team.search_indexing import index_search_on_commit
 from apps.team.sites import fit_sites_on_join
 from utils import log as logging
@@ -482,7 +485,15 @@ def send_team_welcome_email(team):
         logging.user(owner, "~FMNot sending team welcome email, no email address")
         return
 
-    data = dict(user=owner, plan_name=TIER_NAMES.get(team.plan), seats=team.seat_limit)
+    plan_rates = team.rates_this_month()
+    data = dict(
+        user=owner,
+        plan_name=TIER_NAMES.get(team.plan),
+        seats=team.seat_limit,
+        comped=team.is_comped,
+        base=dollars(plan_rates.base_cents),
+        teammate=dollars(plan_rates.teammate_cents),
+    )
     with account_translation(profile):
         text = render_to_string("mail/email_team_welcome.txt", data)
         html = render_to_string("mail/email_team_welcome.xhtml", data)
@@ -500,13 +511,15 @@ def send_transfer_requested_email(team):
         logging.user(user, "~FMNot sending team transfer request email, no email address")
         return
 
+    transfer_rates = team.transfer_rates()
     data = dict(
         user=user,
         owner=team.owner,
         team_name=team.name,
         plan_name=TIER_NAMES.get(team.plan),
         comped=team.is_comped,
-        price=team.transfer_monthly_price(),
+        base=dollars(transfer_rates.base_cents),
+        teammate=dollars(transfer_rates.teammate_cents),
         expire_date=team.transfer_expire_date,
     )
     with account_translation(profile):
@@ -545,18 +558,24 @@ def send_new_owner_email(team, former_owner):
 def send_former_owner_email(user, team, provider, refund):
     """Sent by SettleHandOver (apps/team/tasks.py) to a team's old owner once its hand over has committed and their
     subscription for it was settled (apps/team/billing.py settle_former_owners_plan). It says what happens to that
-    subscription: it stops renewing, with the dollars refunded on Stripe."""
+    subscription: it stops renewing, with the dollars refunded on Stripe of the base they paid for the month, and the
+    teammates who read a story in the month before the hand over are charged to them at the teammate rate, for the
+    share of the month up to it (apps/team/month_bill.py), at the rates in force for the month of their last span on
+    the team (_former_owners_rates)."""
     profile = Profile.objects.get(user=user)
     if not user.email:
         logging.user(user, "~FMNot sending team former owner email, no email address")
         return
 
+    plan_rates = _former_owners_rates(user, team)
     data = dict(
         user=user,
         new_owner=team.owner,
         team_name=team.name,
         provider=provider,
         refund=refund,
+        base=dollars(plan_rates.base_cents) if plan_rates else None,
+        teammate=dollars(plan_rates.teammate_cents) if plan_rates else None,
     )
     with account_translation(profile):
         text = render_to_string("mail/email_team_former_owner.txt", data)
@@ -566,6 +585,16 @@ def send_former_owner_email(user, team, provider, refund):
             "team": team.name,
         }
     _send(profile, subject, text, html, "team_former_owner")
+
+
+def _former_owners_rates(user, team):
+    """The rates the team's old owner paid for their last span of it, the month the hand over cut short: those in force
+    for its month and the plan it ended on (apps/team/rates.py), or None when they paid for none, as for a comp.
+    """
+    span = TeamBillingMonth.objects.filter(team=team, payer_id=user.pk).order_by("-span_start").first()
+    if not span:
+        return None
+    return rates_in_force(team, months.month_start(months.as_unix(span.span_start))).of(span.plan)
 
 
 def send_own_plan_email(user, team, subscription):

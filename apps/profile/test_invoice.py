@@ -148,16 +148,28 @@ class Test_InvoiceDetails(TestCase):
         self.assertEqual(self.preferences()["invoice_text"], "Original")
         self.assertTrue(self.preferences()["hide_read_feeds"])
 
-    def test_a_team_plan_payment_is_a_month_of_its_plan(self):
-        # test_invoice.py: Premium Team and Premium Team Enterprise are only billed monthly, at $79 and $129.
+    def test_a_receipt_names_the_plan_recorded_with_its_payment_and_never_one_from_its_amount(self):
+        # test_invoice.py: a payment names the plan and the end of the period its provider recorded with it.
         team_payment = PaymentHistory.objects.create(
             user=self.user,
             payment_date=datetime.datetime(2025, 3, 15),
-            payment_amount=129,
-            payment_provider="stripe",
+            payment_amount=37,
+            payment_provider="paypal",
+            plan="team_enterprise",
+            period_end=datetime.datetime(2025, 4, 15),
         )
         response = self.client.get(reverse("profile-invoice", args=[team_payment.pk]))
         self.assertContains(response, "NewsBlur Premium Team Enterprise Subscription")
         self.assertContains(response, "April 15, 2025")
         self.assertNotContains(response, "March 15, 2026")
+        # One recorded with no plan, at what a team plan once cost, still renders and names no team plan.
+        unnamed = PaymentHistory.objects.create(
+            user=self.user,
+            payment_date=datetime.datetime(2025, 5, 15),
+            payment_amount=129,
+            payment_provider="stripe",
+        )
+        response = self.client.get(reverse("profile-invoice", args=[unnamed.pk]))
+        self.assertContains(response, "NewsBlur Premium Subscription")
+        self.assertNotContains(response, "Team")
         self.assertContains(self.client.get(self.url), "January 15, 2026")

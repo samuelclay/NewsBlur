@@ -333,6 +333,15 @@ def release_schedule(subscription):
         stripe.SubscriptionSchedule.release(schedule_id)
 
 
+class BaseRefund(NamedTuple):
+    """What refund_unused_month gave back of the base left unused at a hand over: the dollars refunded, the dollars that
+    were owed, and Stripe's error when it refused the rest."""
+
+    refunded: float
+    owed: float
+    error: Optional[str] = None
+
+
 def refund_unused_month(user, subscription_id, at):
     """Refunds the old owner of a team handed on at at the base they paid through the team's Stripe subscription for
     the time after at (apps/team/billing.py settle_former_owners_plan). Every paid invoice of the subscription from the
@@ -342,9 +351,10 @@ def refund_unused_month(user, subscription_id, at):
     lowers what is refunded. The teammates billed on a renewal (apps/team/month_bill.py) were used and are never
     refunded. What was refunded on those charges already counts toward it. The total, in cents with the fraction
     dropped, comes back from the charges of those invoices, newest first, each up to its own share and then up to what
-    is left of it (_spread_refund), and is one payment row. Profile.refund_prorated_stripe_payment prorates the
-    account's latest charge over a year instead. Returns the dollars refunded, or None when Stripe shows nothing paid
-    that is left to refund. Errors from Stripe reach the caller."""
+    is left of it (_spread_refund), and is one payment row. When Stripe refuses a part, nothing more is asked for, the
+    row holds what went back, and the result says what didn't. Profile.refund_prorated_stripe_payment prorates the
+    account's latest charge over a year instead. Returns a BaseRefund, or None when Stripe shows nothing paid that is
+    left to refund. Errors from Stripe before any refund reach the caller."""
     stripe.api_key = settings.STRIPE_SECRET
     at = at.timestamp()
     shares = []
@@ -364,11 +374,17 @@ def refund_unused_month(user, subscription_id, at):
     if total <= 0:
         return None
 
-    refunded, refund_ids = 0, []
+    refunded, refund_ids, error = 0, [], None
     try:
         for charge_id, cents in _spread_refund(total, shares):
             refund_ids.append(stripe.Refund.create(charge=charge_id, amount=cents).id)
             refunded += cents
+    except stripe.error.StripeError as e:
+        error = repr(e)
+        logging.user(
+            user,
+            "~FRStripe refused part of the unused month of team subscription %s: %s" % (subscription_id, e),
+        )
     finally:
         # stripe_billing.py: one row for all of it, so the day's rows sum to what went back, even when Stripe refused
         # a later part.
@@ -381,13 +397,12 @@ def refund_unused_month(user, subscription_id, at):
                 payment_identifier=refund_ids[0],
                 refunded=True,
             )
-    if not refunded:
-        return None
-    dollars = refunded / 100.0
     logging.user(
-        user, "~FRRefunded the unused month of team subscription %s: $%.2f" % (subscription_id, dollars)
+        user,
+        "~FRRefunded the unused month of team subscription %s: $%.2f of $%.2f"
+        % (subscription_id, refunded / 100.0, total / 100.0),
     )
-    return dollars
+    return BaseRefund(refunded / 100.0, total / 100.0, error)
 
 
 def _unused_base(invoice, at):
@@ -521,11 +536,13 @@ def _end_team_now(user, subscription, invoice):
     """The latest invoice's payment was refunded in full or disputed, which ends the team the subscription bills
     (apps/team/billing.py end_team_now)."""
     paid_at = (invoice.get("status_transitions") or {}).get("paid_at")
+    charge = invoice.get("charge")
     team = end_team_now(
         user,
         Team.PROVIDER_STRIPE,
         subscription.id,
         datetime.datetime.fromtimestamp(paid_at) if paid_at else None,
+        charge_id=charge.get("id") if isinstance(charge, dict) else charge,
     )
     if team:
         logging.user(user, "~FRTeam %s ended: its Stripe payment was refunded or disputed" % team.pk)

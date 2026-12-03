@@ -85,7 +85,8 @@ from apps.social.models import (
     MSocialSubscription,
 )
 from apps.team.lifecycle import account_deletion_refusal, kept_account_refusal
-from apps.team.models import Team
+from apps.team.models import Team, TeamCharge
+from apps.team.payments import receipt_amount, team_receipt
 from apps.team.renewals import refunded_sale_user
 from apps.team.saves import own_saves, saved_stories
 from apps.team.sites import owned_team_site
@@ -2052,17 +2053,21 @@ def invoice(request, payment_id):
     # Calculate coverage period (1 year from payment date)
     coverage_start = payment.payment_date
     coverage_end = coverage_start + dateutil.relativedelta.relativedelta(years=1)
-    # views.py: Premium Team's $79 and Premium Team Enterprise's $129 each pay for a month
-    # (Profile.TEAM_MONTHLY_PRICES).
-    plan_name = TIER_NAMES.get({79: "team", 129: "team_enterprise"}.get(payment.payment_amount))
-    if plan_name:
-        coverage_end = coverage_start + dateutil.relativedelta.relativedelta(months=1)
     # views.py: what Stripe or PayPal said the payment was for, where the history sync recorded it
-    # (Profile.setup_premium_history).
-    if payment.plan:
-        plan_name = TIER_NAMES.get(payment.plan)
+    # (Profile.setup_premium_history). A payment it couldn't say names no plan.
+    plan_name = TIER_NAMES.get(payment.plan)
     if payment.period_end:
         coverage_end = payment.period_end
+    # views.py: a team's Stripe charge lists its invoice's lines in cents, its base, its teammates and any account
+    # credit, which add up to what Stripe charged (apps/team/payments.py team_receipt).
+    team_charge = TeamCharge.objects.filter(payment=payment).first()
+    receipt_lines = None
+    total = "$%s.00" % payment.payment_amount
+    if team_charge:
+        receipt_lines = [
+            dict(line, plan_name=TIER_NAMES.get(line.get("plan"))) for line in team_receipt(team_charge)
+        ]
+        total = receipt_amount(team_charge.charged_cents)
 
     return render(
         request,
@@ -2075,6 +2080,8 @@ def invoice(request, payment_id):
             "coverage_start": coverage_start,
             "coverage_end": coverage_end,
             "plan_name": plan_name,
+            "receipt_lines": receipt_lines,
+            "total": total,
         },
     )
 

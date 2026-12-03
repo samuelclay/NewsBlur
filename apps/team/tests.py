@@ -2615,7 +2615,7 @@ class Test_TeamBilling(TeamProMixin, TestCase):
         self.assertEqual(billing(owner)["monthly_price"], 49)
         self.assertEqual((billing(self.owner)["comped"], billing(self.owner)["monthly_price"]), (True, 0))
 
-    def test_a_team_owners_renewal_notice_names_the_team_plan(self):
+    def test_a_team_owners_renewal_notice_names_the_team_plan_its_base_and_its_teammate_rate(self):
         owner = self.reader("teamowner")
         self.pay(owner, self.now + self.days(31), plan=Team.PLAN_TEAM_ENTERPRISE)
         mail.outbox = []
@@ -2623,8 +2623,8 @@ class Test_TeamBilling(TeamProMixin, TestCase):
         Profile.objects.get(user=owner).send_premium_renewal_notice_email(force=True)
 
         [notice] = mail.outbox
-        self.assertIn("$129/month", notice.body)
-        self.assertNotIn("$29/month", notice.body)
+        self.assertIn("Premium Team Enterprise", notice.subject)
+        self.assertIn("$49 for the next month, plus $9 for each other teammate", notice.body)
 
     def test_each_new_team_gets_a_default_name_within_the_name_rules_and_a_slug_of_its_own(self):
         owners = [self.reader(username) for username in ("samuel", "samuel.", "s" * 150)]
@@ -2819,6 +2819,23 @@ class Test_TeamTransfer(TeamProMixin, TestCase):
         self.assertEqual(seen(member), ("member", True, 0, True, 0))
         runs_out = Profile.objects.get(user=heir).canonical()["team_transfer_expire_date"]
         self.assertAlmostEqual(runs_out, (self.now + self.days(Team.TRANSFER_DAYS)).timestamp(), delta=60)
+
+    def test_the_welcome_and_the_request_to_take_a_team_over_say_its_base_and_its_teammate_rate(self):
+        owner, heir = self.reader("oldowner"), self.reader("heir")
+        team = self.pay(owner, self.now + self.days(20), plan=Team.PLAN_TEAM_ENTERPRISE).team
+        self.join(heir, self.join_link_token(team, owner))
+
+        self.ask(owner, heir, team)
+
+        [welcome] = self.mail_to(owner)
+        self.assertIn(
+            "Each month costs $49, plus $9 for each other teammate who reads a story that month", welcome.body
+        )
+        [request_email] = self.mail_to(heir)
+        self.assertIn(
+            "It's $49 a month, plus $9 for each other teammate who reads a story that month",
+            request_email.body,
+        )
 
     def test_paying_hands_the_team_over_on_the_new_owners_billing_with_no_moment_off_pro(self):
         old_owner = self.reader("oldowner", "premium", premium_expire=self.now + self.days(15))
@@ -3211,11 +3228,20 @@ class FakeStripeBilling:
         StripeIds.objects.get_or_create(user=user, stripe_id=self.customer_id(user))
 
     def _charges(self, customer, limit=None, expand=None, starting_after=None):
-        # tests.py: charges are listed with their invoices expanded to leave out credits charges
-        # (Profile.is_ai_credits_charge). These carry none, as a team's payments don't.
-        return MagicMock(
-            data=[charge for charge in self.charges[::-1] if charge.customer == customer][:limit]
-        )
+        """stripe.Charge.list, newest first, each charge's invoice expanded when asked for, as the history sync and the
+        refunds list them (Profile.is_ai_credits_charge, apps/team/payments.py)."""
+        found = [charge for charge in self.charges[::-1] if charge.customer == customer][:limit]
+        if "data.invoice" in (expand or ()):
+            found = [
+                stripe.Charge.construct_from(
+                    dict(
+                        charge.to_dict_recursive(), invoice=self._invoice(charge.invoice).to_dict_recursive()
+                    ),
+                    "sk_test",
+                )
+                for charge in found
+            ]
+        return MagicMock(data=found)
 
     def _subscriptions(self, customer, **kwargs):
         # tests.py: cancel_premium_stripe passes the customer object, the others its id.
@@ -4871,7 +4897,7 @@ class Test_TeamStripeBilling(TeamStripeMixin, TestCase):
         self.assertTrue(old_subscription.cancel_at_period_end)
         self.assertEqual(self.staff_events(), ["team_handover_not_refunded"])
         [old_owner_email] = self.mail_to(owner)
-        self.assertNotIn("$", old_owner_email.body)
+        self.assertNotIn("refunded", old_owner_email.body)
 
 
 def paypal_time(moment):
@@ -5255,7 +5281,7 @@ class Test_PayPalOwnPlans(PayPalNoticesMixin, TeamProMixin, TestCase):
         fake_stripe.known_customer(subscriber)
         fake_stripe.subscribe(subscriber, "premium")
         # The Premium year was paid for 100 days ago. Premium Team is bought now, on a subscription of its own whose
-        # first invoice charges the part of a month left before the 1st.
+        # first invoice charges the base for the part of a month left before the 1st.
         fake_stripe.charges[-1]["created"] = int((self.now - self.days(100)).timestamp())
         self.team_checkout(subscriber)
         subscription = fake_stripe.complete_checkout(subscriber)
@@ -5267,13 +5293,17 @@ class Test_PayPalOwnPlans(PayPalNoticesMixin, TeamProMixin, TestCase):
             payment = PaymentHistory.objects.filter(user=user, payment_amount__gt=0).latest("payment_date")
             return self.client_for(user).get(reverse("profile-invoice", args=[payment.pk])).content.decode()
 
-        def day(moment):
-            return dateformat.format(moment, "F j, Y")
+        def day(moment, format="F j, Y"):
+            return dateformat.format(moment, format)
 
-        switch = receipt(subscriber)
-        self.assertIn("NewsBlur Premium Team Subscription", switch)
-        self.assertIn(day(datetime.datetime.fromtimestamp(subscription.current_period_end)), switch)
-        self.assertNotIn(day(self.now + relativedelta(years=1)), switch)
+        # The base line runs from the purchase to the day before the 1st, in UTC, for the cents Stripe charged.
+        first_month = receipt(subscriber)
+        started = datetime.datetime.fromtimestamp(subscription.current_period_start, datetime.timezone.utc)
+        last_day = datetime.datetime.fromtimestamp(subscription.current_period_end - 1, datetime.timezone.utc)
+        self.assertIn("Premium Team base for %s" % day(started, "F Y"), first_month)
+        self.assertIn("%s to %s" % (day(started, "F j"), day(last_day)), first_month)
+        self.assertIn("$%.2f" % (fake_stripe.latest_charge(subscription).amount / 100), first_month)
+        self.assertNotIn(day(self.now + relativedelta(years=1)), first_month)
         pro = receipt(paypal_pro)
         self.assertIn("NewsBlur Premium Pro Subscription", pro)
         self.assertIn(day(local_time(pro_payment["time"]) + relativedelta(months=1)), pro)
@@ -5409,16 +5439,18 @@ class Test_TeamPlansSoldOnlyThroughStripe(PayPalNoticesMixin, TeamProMixin, Test
 
         self.subscription_event("BILLING.SUBSCRIPTION.ACTIVATED", subscription)
 
+        # The payment names the team plan PayPal took it on, so it pays for a team the buyer doesn't own, and nothing
+        # reads its amount as a plan of their own.
+        self.assertIsNone(self.owned_team(buyer))
+        self.assertEqual(self.plan_of(buyer), "free")
         self.assertEqual(
             list(
                 PaymentHistory.objects.filter(user=buyer).values_list(
                     "payment_provider", "payment_amount", "plan"
                 )
             ),
-            [("paypal", 79, None)],
+            [("paypal", 79, Team.PLAN_TEAM)],
         )
-        self.assertIsNone(self.owned_team(buyer))
-        self.assertEqual(self.plan_of(buyer), "free")
 
 
 class Test_TeamStaffTools(TeamProMixin, TestCase):

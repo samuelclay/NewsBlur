@@ -54,6 +54,7 @@ from apps.listen.models import MListenDaily
 from apps.reader.models import RUserStory, UserSubscription
 from apps.rss_feeds.models import Feed, MStarredStory, MStory
 from apps.rss_feeds.tasks import SchedulePremiumSetup
+from apps.team import months as team_months
 from apps.team.models import (
     Team,
     TeamProGrant,
@@ -61,7 +62,8 @@ from apps.team.models import (
     team_plan_fields,
     team_pro_grant,
 )
-from apps.team.rates import lookup_key_plan
+from apps.team.rates import dollars as rates_dollars
+from apps.team.rates import lookup_key_plan, rates_in_force
 from utils import json_functions as json
 from utils import log as logging
 from utils.feed_functions import chunks
@@ -152,18 +154,22 @@ class Profile(models.Model):
     MONTHLY_GAP_CEILING_DAYS = 180
     # Every price NewsBlur has billed annually: $12 and $24 grandfathered, $36 Premium,
     # $99 Premium Archive, $299 Premium Pro yearly. The MONTHLY_PRICES, Premium Pro's $29
-    # monthly and the team plans', are absent here, which is what makes a charge at any of
-    # these mean a full year.
+    # monthly, are absent here, which is what makes a charge at any of these mean a full year.
+    # A team's charges are read by the plan and period recorded with them, never by their
+    # amount (premium_expire_from_payments).
     ANNUAL_PRICES = {12, 24, 36, 99, 159, 299}
-    # Prices only ever billed monthly: Premium Pro at $29, Premium Team at $79 and Premium Team
-    # Enterprise at $129. A charge at one of these buys a month from its own date and doesn't
-    # stack with the account's other charges, so a first Premium Pro charge, a team owner's first
-    # charge, or one after an annual plan, doesn't read as a year.
-    MONTHLY_PRICES = {29, 79, 129}
-    # The team plans' MONTHLY_PRICES. A team charge also stays out of the cadence reading, which
-    # reads the plan an account pays for on its own, while a Premium Pro charge still sets the
-    # cadence an odd prorated amount is read by (premium_expire_from_payments).
-    TEAM_MONTHLY_PRICES = {79, 129}
+    # Prices only ever billed monthly: Premium Pro at $29. A charge at one of these buys a month
+    # from its own date and doesn't stack with the account's other charges, so a first Premium
+    # Pro charge, or one after an annual plan, doesn't read as a year.
+    MONTHLY_PRICES = {29}
+    # models.py: the PayPal plans the team plans had before NewsBlur sold them through Stripe alone, live and sandbox,
+    # which PayPal still has. A payment PayPal takes on one is recorded as that team plan's (paypal_payment_period).
+    RETIRED_PAYPAL_TEAM_PLANS = {
+        "P-8S7370738J488325JNMEUTOI": "team",
+        "P-26G78309H2256220LNMEUTOA": "team",
+        "P-82711566SE765874KNMEUTOI": "team_enterprise",
+        "P-4PW05904U2821301YNMEUTOI": "team_enterprise",
+    }
     # A same-identifier store receipt arriving within this window is a duplicate
     # submission (relaunch, restore, race); beyond it, it's the next auto-renewal.
     # Old iOS clients (pre-14.4) send Apple's original_transaction_id, which is
@@ -184,11 +190,10 @@ class Profile(models.Model):
 
     @classmethod
     def team_payments(cls):
-        """models.py: the payment rows for a team plan, those that name one and older ones at a team plan's
-        price."""
-        return Q(plan__in=[plan for plan, _ in Team.PLAN_CHOICES]) | Q(
-            plan__isnull=True, payment_amount__in=cls.TEAM_MONTHLY_PRICES
-        )
+        """models.py: the payment rows for a team plan, each of which names it: a team's Stripe charge, its teammates'
+        alone included (apps/team/payments.py), and a payment on a team plan PayPal still has (paypal_payment_period).
+        """
+        return Q(plan__in=[plan for plan, _ in Team.PLAN_CHOICES])
 
     @cached_property
     def credits_profile(self):
@@ -321,9 +326,12 @@ class Profile(models.Model):
 
     @staticmethod
     def latest_subscription_charges(stripe_customer_id):
-        """The customer's latest Stripe charge that isn't for AI credits, as a list of at most
-        one, for the refunds that refund the latest payment. Usage billing charges AI credits
-        on the same customer (apps/analyzer/ai_credits.py), and those aren't the plan's payment."""
+        """The customer's latest Stripe charge for a plan, as a list of at most one, for the refunds
+        that refund the latest payment. Usage billing charges AI credits on the same customer
+        (apps/analyzer/ai_credits.py), and a team's teammates of a month that has ended are charged
+        on invoices of their own (apps/team/month_bill.py), and neither is a plan's payment: both
+        paid for what was used. A renewal of a team carries the month before's teammates with its
+        base, and is its plan's payment."""
         starting_after = None
         while True:
             params = {"customer": stripe_customer_id, "limit": 100, "expand": ["data.invoice"]}
@@ -331,7 +339,7 @@ class Profile(models.Model):
                 params["starting_after"] = starting_after
             page = stripe.Charge.list(**params)
             for charge in page.data:
-                if not Profile.is_ai_credits_charge(charge):
+                if not Profile.is_ai_credits_charge(charge) and not Profile.is_teammates_charge(charge):
                     return [charge]
             # A reader whose filters keep reaching the $10 charge can have many AI credit
             # charges after the plan's payment, so the search pages past them.
@@ -349,6 +357,19 @@ class Profile(models.Model):
         if not invoice or isinstance(invoice, str):
             return False
         return (invoice.get("metadata") or {}).get("purpose") == ai_credits.INVOICE_PURPOSE
+
+    @staticmethod
+    def is_teammates_charge(payment):
+        """True for a Stripe charge that paid an invoice of a team's teammates alone, for a month that ended without a
+        renewal to carry them (apps/team/month_bill.py), given a charge listed with its invoice expanded."""
+        # models.py: apps/team/month_bill.py imports this module.
+        from apps.team.month_bill import SPAN_METADATA
+
+        invoice = payment.get("invoice")
+        if not invoice or isinstance(invoice, str):
+            return False
+        key = (invoice.get("metadata") or {}).get(SPAN_METADATA)
+        return isinstance(key, str) and bool(key)
 
     @staticmethod
     def is_usage_billing_subscription(subscription):
@@ -390,16 +411,20 @@ class Profile(models.Model):
 
     @classmethod
     def stripe_payment_period(cls, charge):
-        """(plan, end of the period paid for) from the invoice a Stripe charge paid: the first line that charges for a
-        plan (stripe_price_plan), with the service period Stripe gives it. (None, None) when the charge paid for no
-        plan or Stripe can't say."""
-        invoice_id = charge.get("invoice")
-        if not isinstance(invoice_id, str):
-            return None, None
-        try:
-            invoice = stripe.Invoice.retrieve(invoice_id)
-        except stripe.error.StripeError as e:
-            logging.debug(" ---> Couldn't read Stripe invoice %s for its plan: %s" % (invoice_id, e))
+        """(plan, end of the period paid for) from the invoice a Stripe charge paid, which comes expanded with a charge
+        the history sync lists or is read from Stripe by its id: the first line that charges for a plan
+        (stripe_price_plan), with the service period Stripe gives it. (None, None) when the charge paid for no plan or
+        Stripe can't say. A team's charges are recorded by apps/team/payments.py instead."""
+        invoice = charge.get("invoice")
+        if isinstance(invoice, str):
+            try:
+                invoice = stripe.Invoice.retrieve(invoice)
+            except stripe.error.StripeError as e:
+                logging.debug(
+                    " ---> Couldn't read Stripe invoice %s for its plan: %s" % (charge.get("invoice"), e)
+                )
+                return None, None
+        if not invoice:
             return None, None
         for line in (invoice.get("lines") or {}).get("data") or []:
             plan = cls.stripe_price_plan(line.get("price"))
@@ -410,8 +435,10 @@ class Profile(models.Model):
     @classmethod
     def paypal_payment_period(cls, paypal_subscription, paid_on):
         """(plan, end of the period paid for) for a payment a PayPal subscription took on paid_on: the subscription's
-        plan, and the billing cycle PayPal gives that plan when the subscription was read with it."""
-        plan = cls.paypal_plan_id_to_plan(paypal_subscription.get("plan_id"))
+        plan, a team plan PayPal still has among them (RETIRED_PAYPAL_TEAM_PLANS), and the billing cycle PayPal gives
+        that plan when the subscription was read with it."""
+        plan_id = paypal_subscription.get("plan_id")
+        plan = cls.paypal_plan_id_to_plan(plan_id) or cls.RETIRED_PAYPAL_TEAM_PLANS.get(plan_id)
         for cycle in (paypal_subscription.get("plan") or {}).get("billing_cycles") or []:
             frequency = cycle.get("frequency") or {}
             unit = {"MONTH": "months", "YEAR": "years"}.get(frequency.get("interval_unit"))
@@ -1977,16 +2004,25 @@ class Profile(models.Model):
             # Only update expiration if payment in the last year
             if payment.payment_date > last_year:
                 # models.py: a payment recorded as a team plan's counts as one whatever its amount, since a switch
-                # with proration charges part of a price (switch_stripe_subscription). It pays for the period
-                # recorded with it, or else a month.
+                # with proration charges part of a price (switch_stripe_subscription) and a renewal carries the month
+                # before's teammates. So does a Stripe payment recorded by its charge (apps/team/payments.py), which
+                # was recorded with the plan and period its invoice names: a team's charge, or a plan of the account's
+                # own that ended early with its unused part turned to credit. It pays for the period recorded with
+                # it, or else a month, and one for a period that ended before it was paid, a month's teammates
+                # charged once the month was over, pays for nothing.
                 team_plan = payment.plan in dict(Team.PLAN_CHOICES)
-                if team_plan or payment.payment_amount in cls.MONTHLY_PRICES:
+                by_charge = bool(
+                    payment.payment_provider == "stripe" and payment.payment_identifier and payment.period_end
+                )
+                if team_plan or by_charge or payment.payment_amount in cls.MONTHLY_PRICES:
                     paid_until = payment.payment_date + datetime.timedelta(days=cls.MONTHLY_PERIOD_DAYS)
-                    if team_plan and payment.period_end:
+                    if (team_plan or by_charge) and payment.period_end:
                         paid_until = payment.period_end
+                        if paid_until <= payment.payment_date:
+                            continue
                     monthly_price_expiration = max(monthly_price_expiration or paid_until, paid_until)
                     monthly_price_count += 1
-                    if not team_plan and payment.payment_amount not in cls.TEAM_MONTHLY_PRICES:
+                    if not team_plan and not by_charge:
                         pro_monthly_dates.append(payment.payment_date)
                     continue
                 recent_payment_dates.append(payment.payment_date)
@@ -2070,12 +2106,17 @@ class Profile(models.Model):
                     deleted_count += 1
                 else:
                     last_kept_identifier_payments[payment.payment_identifier] = payment
-            # Second pass: dedup by date (race condition duplicates on same day)
+            # Second pass: dedup by date (race condition duplicates on same day). A Stripe row that
+            # names its charge is that charge's alone (apps/team/payments.py), so two charges on one
+            # day keep their two rows.
+            dated_payments = PaymentHistory.objects.filter(user=self.user, payment_provider=provider).exclude(
+                refunded=True
+            )
+            if provider == "stripe":
+                dated_payments = dated_payments.filter(payment_identifier__isnull=True)
             seen_dates = set()
             for payment in sorted(
-                PaymentHistory.objects.filter(user=self.user, payment_provider=provider)
-                .exclude(refunded=True)
-                .order_by("payment_date"),
+                dated_payments.order_by("payment_date"),
                 key=lambda payment: (payment.apple_expires_date is None, payment.payment_date),
             ):
                 payment_day = payment.payment_date.date()
@@ -2181,7 +2222,7 @@ class Profile(models.Model):
                             refunded = True
                         plan, period_end = Profile.paypal_payment_period(paypal_subscription, created)
                         try:
-                            PaymentHistory.objects.get_or_create(
+                            row, row_created = PaymentHistory.objects.get_or_create(
                                 user=self.user,
                                 payment_date=created,
                                 payment_amount=int(
@@ -2191,6 +2232,12 @@ class Profile(models.Model):
                                 refunded=refunded,
                                 defaults=dict(plan=plan, period_end=period_end),
                             )
+                            if plan and not row_created and not row.plan:
+                                # models.py: a row written before PayPal's plan was read for it names its plan
+                                # once it is, so a payment on a team plan PayPal still has is read as that plan's.
+                                PaymentHistory.objects.filter(pk=row.pk).update(
+                                    plan=plan, period_end=period_end
+                                )
                         except PaymentHistory.MultipleObjectsReturned:
                             pass  # Duplicate records exist, skip
 
@@ -2224,27 +2271,12 @@ class Profile(models.Model):
         if self.stripe_id:
             self.retrieve_stripe_ids()
 
-            seen_payments = set()
-            existing_stripe_history = PaymentHistory.objects.filter(
-                user=self.user, payment_provider="stripe"
-            ).exclude(refunded=True)
-            deleted_stripe_payments = 0
-            for payment in list(existing_stripe_history):
-                if payment.payment_date.date() in seen_payments:
-                    payment.delete()
-                    deleted_stripe_payments += 1
-                else:
-                    seen_payments.add(payment.payment_date.date())
-                    total_stripe_payments += 1
-            if deleted_stripe_payments > 0:
-                logging.user(
-                    self.user,
-                    f"~BY~SN~FRDeleting~FW duplicate stripe history: ~SB{deleted_stripe_payments} payments",
-                )
-
             stripe.api_key = settings.STRIPE_SECRET
+            from apps.team.payments import record_team_charge
             from apps.team.stripe_billing import sync_team_subscriptions
 
+            # models.py: the charges for a plan of the account's own, recorded once a team's are.
+            own_payments = []
             for stripe_id_model in self.user.stripe_ids.all():
                 stripe_id = stripe_id_model.stripe_id
                 stripe_customer = stripe.Customer.retrieve(stripe_id)
@@ -2284,36 +2316,70 @@ class Profile(models.Model):
                         break
 
                 for payment in stripe_payments:
-                    created = datetime.datetime.fromtimestamp(payment.created)
                     if payment.status == "failed":
                         continue
                     if Profile.is_ai_credits_charge(payment):
                         # Usage billing for AI credits isn't a subscription payment, so it
                         # never adds premium time (apps/analyzer/ai_credits.py).
                         continue
-                    if created.date() in seen_payments:
+                    # models.py: a charge for anything of a team's gets a row of its own, found by the charge, with
+                    # the plan its invoice names (apps/team/payments.py), however many other charges that day had.
+                    if record_team_charge(self.user, payment):
+                        total_stripe_payments += 1
                         continue
-                    seen_payments.add(created.date())
+                    own_payments.append(payment)
+
+            # models.py: the rows of a plan of the account's own are one a day, so a row a race wrote twice goes. A row
+            # that names its charge, a team's or a plan's that turned to credit (apps/team/payments.py), is that
+            # charge's alone and keeps its own.
+            seen_payments = set()
+            existing_stripe_history = PaymentHistory.objects.filter(
+                user=self.user, payment_provider="stripe", payment_identifier__isnull=True
+            ).exclude(refunded=True)
+            deleted_stripe_payments = 0
+            for payment in list(existing_stripe_history):
+                if payment.payment_date.date() in seen_payments:
+                    payment.delete()
+                    deleted_stripe_payments += 1
+                else:
+                    seen_payments.add(payment.payment_date.date())
                     total_stripe_payments += 1
-                    refunded = None
-                    # models.py: a disputed charge is taken back as a refunded one is (apps/team/billing.py).
-                    if payment.refunded or payment.get("disputed") is True:
-                        refunded = True
-                    try:
-                        row, row_created = PaymentHistory.objects.get_or_create(
-                            user=self.user,
-                            payment_date=created,
-                            payment_amount=payment.amount / 100.0,
-                            payment_provider="stripe",
-                            refunded=refunded,
-                        )
-                        plan, period_end = (
-                            Profile.stripe_payment_period(payment) if row_created else (None, None)
-                        )
-                        if plan:
-                            PaymentHistory.objects.filter(pk=row.pk).update(plan=plan, period_end=period_end)
-                    except PaymentHistory.MultipleObjectsReturned:
-                        pass  # Duplicate records exist, skip
+            if deleted_stripe_payments > 0:
+                logging.user(
+                    self.user,
+                    f"~BY~SN~FRDeleting~FW duplicate stripe history: ~SB{deleted_stripe_payments} payments",
+                )
+            recorded_charges = set(
+                PaymentHistory.objects.filter(user=self.user, payment_provider="stripe", payment_amount__gt=0)
+                .exclude(payment_identifier__isnull=True)
+                .values_list("payment_identifier", flat=True)
+            )
+
+            for payment in own_payments:
+                created = datetime.datetime.fromtimestamp(payment.created)
+                if payment.id in recorded_charges:
+                    continue
+                if created.date() in seen_payments:
+                    continue
+                seen_payments.add(created.date())
+                total_stripe_payments += 1
+                refunded = None
+                # models.py: a disputed charge is taken back as a refunded one is (apps/team/billing.py).
+                if payment.refunded or payment.get("disputed") is True:
+                    refunded = True
+                try:
+                    row, row_created = PaymentHistory.objects.get_or_create(
+                        user=self.user,
+                        payment_date=created,
+                        payment_amount=payment.amount / 100.0,
+                        payment_provider="stripe",
+                        refunded=refunded,
+                    )
+                    plan, period_end = Profile.stripe_payment_period(payment) if row_created else (None, None)
+                    if plan:
+                        PaymentHistory.objects.filter(pk=row.pk).update(plan=plan, period_end=period_end)
+                except PaymentHistory.MultipleObjectsReturned:
+                    pass  # Duplicate records exist, skip
         else:
             logging.user(self.user, "~FBNo Stripe payments")
 
@@ -2705,16 +2771,17 @@ class Profile(models.Model):
             # Flag the original charge's history row as refunded so it stops
             # extending premium_expire in setup_premium_history (which only skips
             # rows where refunded=True). The refund itself is recorded as a
-            # separate negative row below. apps/profile/models.py
+            # separate negative row below. A row that names its charge, as a
+            # team's do (apps/team/payments.py), is found by it, since a team's
+            # teammates can have a row of their own after it. apps/profile/models.py
+            stripe_rows = PaymentHistory.objects.filter(
+                user=self.user,
+                payment_provider="stripe",
+                payment_amount__gt=0,
+            ).exclude(refunded=True)
             original_payment = (
-                PaymentHistory.objects.filter(
-                    user=self.user,
-                    payment_provider="stripe",
-                    payment_amount__gt=0,
-                )
-                .exclude(refunded=True)
-                .order_by("-payment_date")
-                .first()
+                stripe_rows.filter(payment_identifier=stripe_payments[0].id).first()
+                or stripe_rows.filter(payment_identifier__isnull=True).order_by("-payment_date").first()
             )
             if original_payment:
                 original_payment.refunded = True
@@ -4760,6 +4827,16 @@ class Profile(models.Model):
         MSentEmail.record(receiver_user_id=self.user.pk, email_type="premium_trial_expire")
         logging.user(self.user, "~BB~FM~SBSending trial expire email for: %s" % self.user.email)
 
+    def _team_renewal_rates(self):
+        """(base cents, teammate cents) of the team this account owns, for its renewal notice: the base of the month
+        its renewal starts and the teammate rate of the month it ends, at the rates in force for each month
+        (apps/team/rates.py), for the plan the team is on."""
+        team = Team.objects.filter(owner_id=self.user_id).first()
+        renews_at = self.premium_expire.timestamp() if self.premium_expire else team_months.now_unix()
+        base = rates_in_force(team, team_months.month_start(renews_at)).of(team.plan)
+        teammate = rates_in_force(team, team_months.month_start(team_months.now_unix())).of(team.plan)
+        return base.base_cents, teammate.teammate_cents
+
     @in_account_language
     def send_premium_renewal_notice_email(self, force=False):
         if not self.user.email:
@@ -4782,15 +4859,21 @@ class Profile(models.Model):
                 return
 
         # Plan names reuse the pricing pages' translations (templates/static/pricing_*.xhtml).
-        # A team owner's plan is the team's (apps/team/models.py team_plan_fields).
+        # A team owner's plan is the team's (apps/team/models.py team_plan_fields), which renews
+        # on the 1st with the new month's base and this month's teammates (apps/team/rates.py).
         team = self.team_fields
         team_plan = team["team_plan"] if team["team_role"] == "owner" else None
-        if team_plan == "team_enterprise":
-            tier_name = gettext("Premium Team Enterprise")
-            amount = gettext("$129/month")
-        elif team_plan == "team":
-            tier_name = gettext("Premium Team")
-            amount = gettext("$79/month")
+        if team_plan in ("team", "team_enterprise"):
+            tier_name = (
+                gettext("Premium Team Enterprise")
+                if team_plan == "team_enterprise"
+                else gettext("Premium Team")
+            )
+            base_cents, teammate_cents = self._team_renewal_rates()
+            amount = gettext(
+                "$%(base)s for the next month, plus $%(teammate)s for each other teammate who reads a story "
+                "this month"
+            ) % {"base": rates_dollars(base_cents), "teammate": rates_dollars(teammate_cents)}
         elif self.is_pro:
             tier_name = gettext("Premium Pro")
             amount = gettext("$29/month")

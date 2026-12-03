@@ -7,6 +7,9 @@
     <p style="line-height: 20px;">{% blocktrans trimmed with username=new_owner.username team=team_name %}{{ username }} owns {{ team }} now. You stay on the team as a manager and keep Premium Pro.{% endblocktrans %}</p>
     {% if provider == "stripe" %}
     <p style="line-height: 20px;">{% trans "The subscription you paid for the team with won't renew." %}{% if refund %} {% blocktrans trimmed with amount=refund|floatformat:"-2" %}You've been refunded ${{ amount }}, the unused part of the month you paid for.{% endblocktrans %}{% endif %}</p>
+    {% if teammate %}
+    <p style="line-height: 20px;">{% blocktrans trimmed with username=new_owner.username %}You paid ${{ base }} a month for the team, plus ${{ teammate }} for each other teammate who read a story that month. For this month, the teammates who read a story before {{ username }} took over are charged to you for their share of the month up to then, on a charge of its own.{% endblocktrans %}</p>
+    {% endif %}
     {% endif %}
     <p style="line-height: 20px;">Sam</p>
 {% endblock %}

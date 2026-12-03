@@ -9,7 +9,7 @@
     {% if comped %}
     <p style="line-height: 20px;">{% blocktrans trimmed with owner=owner.username %}The team's plan is free, so there's nothing to pay. Once you accept, the team is yours and {{ owner }} stays on it as a manager.{% endblocktrans %}</p>
     {% else %}
-    <p style="line-height: 20px;">{% blocktrans trimmed with owner=owner.username plan=plan_name %}As its owner you pay for the team's {{ plan }} plan yourself from then on. It's ${{ price }} a month. Once you've paid, the team is yours and {{ owner }} stays on it as a manager.{% endblocktrans %}</p>
+    <p style="line-height: 20px;">{% blocktrans trimmed with owner=owner.username plan=plan_name %}As its owner you pay for the team's {{ plan }} plan yourself from then on. It's ${{ base }} a month, plus ${{ teammate }} for each other teammate who reads a story that month. Once you've paid, the team is yours and {{ owner }} stays on it as a manager.{% endblocktrans %}</p>
     {% endif %}
     <p style="line-height: 20px;">{% trans "Accept or decline in your team:" %} <a href="https://{{ domain }}/?next=team">{% trans "Open your team" %}</a></p>
     <p style="line-height: 20px;">{% blocktrans trimmed with date=expire_date|language_date:"F j, Y" %}The request runs out on {{ date }}.{% endblocktrans %}</p>

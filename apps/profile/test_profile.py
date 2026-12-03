@@ -2417,25 +2417,46 @@ class Test_PremiumExpireBillingPeriod(TestCase):
 
         self.assertLess((expiration - datetime.datetime.now()).days, 60)
 
-    def test_a_team_charge_buys_a_month_alone_or_after_an_annual_plan(self):
-        """Premium Team's $79 and Premium Team Enterprise's $129 are only billed monthly, so one charge buys
-        a month, even as an owner's first charge or after a yearly plan."""
-        self._pay(days_ago=2, amount=79)
-
-        expiration, _, _ = Profile.premium_expire_from_payments(PaymentHistory.objects.filter(user=self.user))
-        self.assertGreater((expiration - datetime.datetime.now()).days, 0)
-        self.assertLess((expiration - datetime.datetime.now()).days, 60)
-
-        PaymentHistory.objects.filter(user=self.user).delete()
-        self._pay(days_ago=300, amount=36)
-        # The store price, $129.99, held as whole dollars like a Stripe charge's.
-        self._pay(days_ago=1, amount=129.99)
+    def test_a_team_charge_buys_the_period_recorded_with_it_whatever_its_amount(self):
+        """A team's charge is recorded with its plan and the period its base paid for (apps/team/payments.py), so it
+        buys that period, even at an annual price or after a yearly plan, and a charge for a month's teammates alone,
+        whose period ended before it was charged, buys nothing."""
+        renewal = self._pay(days_ago=2, amount=37)
+        PaymentHistory.objects.filter(pk=renewal.pk).update(
+            plan="team", period_end=renewal.payment_date + datetime.timedelta(days=20)
+        )
 
         expiration, _, count = Profile.premium_expire_from_payments(
             PaymentHistory.objects.filter(user=self.user)
         )
-        self.assertEqual(count, 2)
-        self.assertLess((expiration - datetime.datetime.now()).days, 100, "a team charge bought a year")
+        self.assertEqual((expiration, count), (renewal.payment_date + datetime.timedelta(days=20), 1))
+
+        PaymentHistory.objects.filter(user=self.user).delete()
+        for amount in (12, 24, 36, 99, 159, 299):
+            teammates = self._pay(days_ago=1, amount=amount)
+            PaymentHistory.objects.filter(pk=teammates.pk).update(
+                plan="team", period_end=teammates.payment_date - datetime.timedelta(minutes=5)
+            )
+
+            expiration, _, count = Profile.premium_expire_from_payments(
+                PaymentHistory.objects.filter(user=self.user)
+            )
+            self.assertEqual((expiration, count), (None, 0), amount)
+            PaymentHistory.objects.filter(user=self.user).delete()
+
+        annual = self._pay(days_ago=300, amount=36)
+        teammates = self._pay(days_ago=1, amount=12)
+        PaymentHistory.objects.filter(pk=teammates.pk).update(
+            plan="team", period_end=teammates.payment_date - datetime.timedelta(minutes=5)
+        )
+
+        expiration, _, count = Profile.premium_expire_from_payments(
+            PaymentHistory.objects.filter(user=self.user)
+        )
+        self.assertEqual(
+            (expiration, count),
+            (annual.payment_date + datetime.timedelta(days=Profile.ANNUAL_PERIOD_DAYS), 1),
+        )
 
     def test_a_premium_pro_charge_buys_a_month_alone_and_leaves_an_annual_plans_year_as_it_is(self):
         """Premium Pro's $29 is only billed monthly, so one charge buys a month from its own date. After a
@@ -2743,7 +2764,10 @@ class Test_StripeWebhookOrdering(TestCase):
     def test_switching_the_subscription_between_archive_and_archive_extra(self):
         """The web toggle switches a Stripe subscription's price; the update webhook moves the tier with it."""
         self._start_patches()
-        from apps.profile.models import stripe_checkout_session_completed, stripe_subscription_updated
+        from apps.profile.models import (
+            stripe_checkout_session_completed,
+            stripe_subscription_updated,
+        )
 
         stripe_checkout_session_completed(None, self._event(self._checkout_object()))
         self._assert_archive_active()
@@ -2765,7 +2789,10 @@ class Test_StripeWebhookOrdering(TestCase):
     def test_a_late_archive_extra_event_keeps_a_downgrade_to_archive(self):
         """The mirror case: after switching back to Archive, an older Archive Extra update must not restore Extra."""
         self._start_patches()
-        from apps.profile.models import stripe_checkout_session_completed, stripe_subscription_updated
+        from apps.profile.models import (
+            stripe_checkout_session_completed,
+            stripe_subscription_updated,
+        )
 
         stripe_checkout_session_completed(None, self._event(self._checkout_object()))
         self._assert_archive_active()
@@ -2791,7 +2818,10 @@ class Test_StripeWebhookOrdering(TestCase):
     def test_a_stale_archive_snapshot_does_not_undo_a_concurrent_extra_upgrade(self):
         """An Archive webhook that read the profile before an Extra upgrade landed must not take Extra away."""
         self._start_patches()
-        from apps.profile.models import stripe_checkout_session_completed, stripe_subscription_updated
+        from apps.profile.models import (
+            stripe_checkout_session_completed,
+            stripe_subscription_updated,
+        )
 
         stripe_checkout_session_completed(None, self._event(self._checkout_object()))
         stale = Profile.objects.get(pk=self.profile.pk)
@@ -2805,7 +2835,10 @@ class Test_StripeWebhookOrdering(TestCase):
     def test_an_event_from_a_canceled_archive_subscription_keeps_archive_extra(self):
         """A late event for an old, canceled Archive subscription after a new Archive Extra one started."""
         self._start_patches()
-        from apps.profile.models import stripe_checkout_session_completed, stripe_subscription_updated
+        from apps.profile.models import (
+            stripe_checkout_session_completed,
+            stripe_subscription_updated,
+        )
 
         stripe_checkout_session_completed(None, self._event(self._checkout_object()))
         Profile.objects.filter(pk=self.profile.pk).update(is_archive_extra=True)
@@ -2818,7 +2851,10 @@ class Test_StripeWebhookOrdering(TestCase):
     def test_a_late_archive_event_keeps_archive_extra(self):
         """Stripe can deliver the Archive update from before an Extra upgrade after the upgrade itself."""
         self._start_patches()
-        from apps.profile.models import stripe_checkout_session_completed, stripe_subscription_updated
+        from apps.profile.models import (
+            stripe_checkout_session_completed,
+            stripe_subscription_updated,
+        )
 
         stripe_checkout_session_completed(None, self._event(self._checkout_object()))
         extra_price = Profile.plan_to_stripe_price("archive_extra")
@@ -3696,7 +3732,7 @@ class Test_PaypalWebhookSignature(TestCase):
             reverse("paypal-webhooks"),
             json.encode(event or self.event),
             content_type="application/json",
-            **headers
+            **headers,
         )
         return response.status_code, self.user.paypal_ids.exists()
 

@@ -352,8 +352,8 @@ def settle_former_owners_plan(user, team, provider, reference, handed_over_at):
     (apps/team/stripe_billing.py refund_unused_month), and stops renewing, which is retried until Stripe confirms it
     (StopRenewalsMadeBefore). The old owner's span ended at the hand over, and its teammates are charged to them a few
     minutes on, on an invoice of its own (apps/team/month_bill.py). The refund is tried once, so it can't be made
-    twice, and when none is made staff are told and the hand over stands. A comp has nothing to settle. Returns the
-    dollars refunded, or None."""
+    twice, and when none or only part of it is made staff are told what went back and what didn't, and the hand over
+    stands. A comp has nothing to settle. Returns the dollars refunded, or None."""
     # billing.py: apps/team/stripe_billing.py imports this module.
     from apps.team.stripe_billing import refund_unused_month
 
@@ -361,12 +361,15 @@ def settle_former_owners_plan(user, team, provider, reference, handed_over_at):
     if provider != Team.PROVIDER_STRIPE:
         return None
 
-    refund, problem = None, "nothing was refunded"
+    result, problem = None, "nothing was refunded"
     try:
-        refund = refund_unused_month(user, reference, handed_over_at)
+        result = refund_unused_month(user, reference, handed_over_at)
     except Exception as e:
         # billing.py: whatever went wrong, the old owner may be owed money, so this never ends silently.
         problem = repr(e)
+    if result and result.error:
+        problem = result.error
+    refund = result.refunded if result and result.refunded else None
     if refund is None:
         logging.user(user, "~FRNo refund for a team handed over: %s" % problem)
         EmailStaffNotification.delay(
@@ -375,6 +378,25 @@ def settle_former_owners_plan(user, team, provider, reference, handed_over_at):
             body="%s handed %s to %s, but the unused part of the month their %s subscription %s last paid for wasn't "
             "refunded (%s). It needs a look, and a refund by hand if one is due."
             % (user.username, team.name, new_owner, provider, reference, problem),
+        )
+    elif result.error:
+        logging.user(user, "~FRPart of a team's unused month not refunded: %s" % problem)
+        EmailStaffNotification.delay(
+            event_type="team_handover_partly_refunded",
+            subject="Team handed over, unused month partly refunded: %s" % user.username,
+            body="%s handed %s to %s. Of the $%.2f unused of the month their %s subscription %s last paid for, $%.2f "
+            "was refunded and Stripe refused the other $%.2f (%s). That part needs a refund by hand."
+            % (
+                user.username,
+                team.name,
+                new_owner,
+                result.owed,
+                provider,
+                reference,
+                result.refunded,
+                result.owed - result.refunded,
+                problem,
+            ),
         )
     StopRenewalsMadeBefore.delay(user_id=user.pk, started_at=handed_over_at.timestamp())
     queue_month_bill(reference)
@@ -399,14 +421,16 @@ def _owners_team(user, plan, lapsed):
     return team, True, None
 
 
-def end_team_now(user, provider, reference, taken_back_at):
+def end_team_now(user, provider, reference, taken_back_at, charge_id=None):
     """A payment for the team provider bills through reference was taken back by a full refund, a dispute or a
     reversal, so the team ends at once (apps/team/grants.py deactivate_team) and the spans of reference still open,
     the one it cut short among them, are waived and never billed. taken_back_at is when that payment was made. The
     team row is read again under its lock, so a payment taken back from a subscription that no longer bills the team,
     or one made before the payment the team was last renewed by, ends nothing. An owner with no plan of their own
-    expires from now, and the payment stops counting toward their paid through date (Profile.setup_premium_history).
-    Returns the team it ended, or None."""
+    expires from now, and the payment stops counting toward their paid through date (Profile.setup_premium_history):
+    its row, found by charge_id, the Stripe charge, when a row names it (apps/team/payments.py), or else by its day,
+    so another charge that day, such as a month's teammates, keeps its row as it is. Returns the team it ended, or
+    None."""
     with transaction.atomic():
         team = _billed_teams(user, provider, reference, Team.STATUS_ACTIVE).first()
         # billing.py: PayPal's transaction and last payment times for one payment can differ a little.
@@ -425,13 +449,13 @@ def end_team_now(user, provider, reference, taken_back_at):
         TeamBillingMonth.objects.filter(
             team=team, billing_reference=reference, status=TeamBillingMonth.STATUS_OPEN
         ).update(status=TeamBillingMonth.STATUS_WAIVED)
-        if taken_back_at:
-            PaymentHistory.objects.filter(
-                user=user,
-                payment_provider=provider,
-                payment_amount__gt=0,
-                payment_date__date=taken_back_at.date(),
-            ).update(refunded=True)
+        payments = PaymentHistory.objects.filter(user=user, payment_provider=provider, payment_amount__gt=0)
+        if charge_id and payments.filter(payment_identifier=charge_id).exists():
+            payments.filter(payment_identifier=charge_id).update(refunded=True)
+        elif taken_back_at:
+            payments.filter(payment_identifier=None, payment_date__date=taken_back_at.date()).update(
+                refunded=True
+            )
     return team
 
 

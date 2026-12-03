@@ -2,7 +2,9 @@
 
 {% blocktrans with plan=plan_name count seats=seats %}Your {{ plan }} plan has started and your team is ready. It has {{ seats }} seat, and everyone you invite gets Premium Pro on their own NewsBlur account.{% plural %}Your {{ plan }} plan has started and your team is ready. It has {{ seats }} seats, one of them yours, and everyone you invite gets Premium Pro on their own NewsBlur account.{% endblocktrans %}
 
-{% trans "Give your team a name and invite your teammates:" %} https://{{ domain }}/?next=team
+{% if not comped %}{% blocktrans %}Each month costs ${{ base }}, plus ${{ teammate }} for each other teammate who reads a story that month, for the part of the month they're on the team.{% endblocktrans %}
+
+{% endif %}{% trans "Give your team a name and invite your teammates:" %} https://{{ domain }}/?next=team
 
 Sam
 {% endautoescape %}
