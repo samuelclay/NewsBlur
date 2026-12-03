@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- reader_style_ids.xml: view tag keys used by FeedListStyle.kt and StoryRowStyle.kt to remember a view's own look. -->
+    <item name="feed_list_style_original" type="id" />
+    <item name="story_row_style_original" type="id" />
+</resources>

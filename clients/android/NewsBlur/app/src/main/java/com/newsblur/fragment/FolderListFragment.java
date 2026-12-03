@@ -70,6 +70,7 @@ import com.newsblur.util.Session;
 import com.newsblur.util.AppConstants;
 import com.newsblur.util.FeedExt;
 import com.newsblur.util.SessionDataSource;
+import com.newsblur.util.ReaderAppearance;
 import com.newsblur.util.SpacingStyle;
 import com.newsblur.util.FeedSet;
 import com.newsblur.util.FeedUtils;
@@ -152,9 +153,18 @@ public class FolderListFragment extends NbFragment implements OnCreateContextMen
         hasRestoredListState = false;
     }
 
+    // FolderListFragment.java redraws the feed list as choices are made on the Style screen (ReaderStyleSheet.kt).
+    private final ReaderAppearance.Listener appearanceListener = key -> {
+        if (adapter == null) return;
+        adapter.setTextSize(prefsRepo.getListTextSize());
+        adapter.setSpacingStyle(prefsRepo.getSpacingStyle());
+        adapter.notifyDataSetChanged();
+    };
+
     @Override
     public void onResume() {
         super.onResume();
+        ReaderAppearance.Companion.addListener(appearanceListener);
         if (adapter != null) {
             float textSize = prefsRepo.getListTextSize();
             SpacingStyle spacingStyle = prefsRepo.getSpacingStyle();
@@ -592,6 +602,7 @@ public void checkOpenFolderPreferences() {
         feedMenuPopup = null;
         lastMenuFeed = null;
         searchHeaderBinding = null;
+        ReaderAppearance.Companion.removeListener(appearanceListener);
         super.onDestroyView();
     }
 
