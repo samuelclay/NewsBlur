@@ -52,11 +52,6 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     @Published var inviteEmails = ""
     @Published var inviteRole = "member"
     @Published var handOverTo: Int?
-    @Published var moreSeatsOpen = false
-    @Published var moreSeatsName = ""
-    @Published var moreSeatsCount = ""
-    @Published var moreSeatsNote = ""
-    @Published private(set) var moreSeatsSent: String?
 
     @Published private(set) var activity: [TeamActivityEntry] = []
     @Published private(set) var activityHasMore = false
@@ -228,7 +223,6 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         switch change {
         case let .rename(name): return TeamDialogRules.nameProblem(name)
         case let .invite(emails, _): return TeamDialogRules.inviteProblem(emails)
-        case let .moreSeats(teamName, seats, note): return TeamDialogRules.moreSeatsProblem(teamName: teamName, seats: seats, note: note)
         default: return nil
         }
     }
@@ -277,9 +271,6 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         case let .invite(emails, _):
             // TeamDialogView.swift: what was typed while the invites were out stays.
             if inviteEmails.trimmingCharacters(in: .whitespacesAndNewlines) == emails { inviteEmails = "" }
-        case .moreSeats:
-            moreSeatsSent = (response as? [String: Any])?["message"] as? String
-            moreSeatsOpen = false
         default:
             break
         }
@@ -306,7 +297,6 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         case .handOver: return NBLocalization.text("Request sent")
         case .acceptHandOver: return NBLocalization.text("The team is yours")
         case .leave: return NBLocalization.text("You left the team")
-        case .moreSeats: return NBLocalization.text("Sent")
         default: return NBLocalization.text("Saved")
         }
     }
@@ -468,8 +458,9 @@ struct TeamDialogView: View {
     private var tabChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
-                ForEach(TeamDialogTab.allCases) { tab in
-                    let selected = tab == model.tab
+                // TeamDialogView.swift: only the owner gets Billing (TeamDialogRules.tabs).
+                ForEach(TeamDialogRules.tabs(model.team)) { tab in
+                    let selected = tab == TeamDialogRules.shownTab(model.tab, team: model.team)
                     Button { model.select(tab) } label: {
                         Text(verbatim: tab.title)
                             .font(TeamSheetLook.font(selected ? "WhitneySSm-Medium" : "WhitneySSm-Book", 15, .subheadline))
@@ -500,20 +491,40 @@ struct TeamDialogView: View {
             if let left = model.leftTeam {
                 TeamNotice(kind: .info, title: nil, text: TeamDialogText.leftNotice(left))
             }
-            TeamGroup(title: NBLocalization.text("Premium Team")) {
-                TeamRow(title: NBLocalization.text("Joining a team?"),
-                        text: NBLocalization.text("Open the invite email or the join link a teammate sent you."))
-            }
+            noTeam
         case .loaded:
             if let team = model.team {
-                switch model.tab {
+                switch TeamDialogRules.shownTab(model.tab, team: team) {
                 case .members: TeamMembersTab(model: model, team: team)
                 case .activity: TeamActivityTab(model: model, team: team)
                 case .folders: TeamFoldersTab(dialog: model, model: model.folders, team: team)
                 case .coverage: TeamCoverageTab(dialog: model, model: model.folders, team: team)
-                case .billing: TeamBillingTabView(dialog: model, purchases: TeamPurchases.shared, team: team)
+                case .billing:
+                    if let billing = TeamBillingRules.tab(team) {
+                        TeamBillingTabView(team: team, tab: billing, plansURL: TeamPlanViewer.current.plansURL)
+                    }
                 }
             }
+        }
+    }
+
+    /// An account on no team: what a team is, what each plan costs in the server's words at the rates sold now
+    /// (team_rates), the line that team plans are managed on the web with its button, and how to join one
+    /// (reader_team.js make_none_tab).
+    private var noTeam: some View {
+        let viewer = TeamPlanViewer.current
+        return TeamGroup(title: NBLocalization.text("Premium Team")) {
+            TeamRow(title: NBLocalization.text("What a team is"), text: TeamPlanText.whatATeamIs)
+            TeamRowDivider()
+            TeamRow(title: NBLocalization.text("What it costs"), text: TeamPlanText.whatItCosts) {
+                ForEach(TeamPlans.all.filter { viewer.rates?[$0] != nil }, id: \.self) { plan in
+                    TeamValue(title: TeamDialogText.planName(plan), detail: viewer.rates?[plan]?.message)
+                }
+                TeamWebPlansLink(url: viewer.plansURL)
+            }
+            TeamRowDivider()
+            TeamRow(title: NBLocalization.text("Joining a team?"),
+                    text: NBLocalization.text("Open the invite email or the join link a teammate sent you."))
         }
     }
 }
@@ -532,9 +543,10 @@ struct TeamMembersTab: View {
         }
         if !team.isActive {
             TeamNotice(kind: .warning, title: nil, text: TeamDialogText.endedNotice(team)) {
-                // TeamDialogView.swift: buying the plan again brings the team back, from the premium screen's team row.
+                // TeamDialogView.swift: paying for the plan again brings the team back, on the web, where team plans
+                // are bought (TeamPlansView.swift).
                 if team.role == "owner" {
-                    TeamButton(title: NBLocalization.text("Renew the plan"), style: .primary) { TeamPlansPresenter.showPlans() }
+                    TeamWebPlansLink(url: TeamPlanViewer.current.plansURL)
                 }
             }
         }
@@ -587,15 +599,23 @@ struct TeamMembersTab: View {
                 }
                 TeamRowDivider()
             }
-            TeamRow(title: NBLocalization.text("Seats"), text: TeamDialogText.openSeats(team)) {
-                Text(verbatim: TeamDialogText.seatsUsed(team))
-                    .font(TeamSheetLook.font("WhitneySSm-Medium", 15, .body))
-                    .foregroundColor(TeamSheetLook.text)
-                TeamSeatsMeter(used: team.seatsUsed, limit: team.seatLimit)
-            }
-            if abilities.moreSeats {
+            // TeamDialogView.swift: a manager or member sees the team's plan and who pays for it here, since billing is
+            // the owner's alone (reader_team.js make_team_group).
+            if team.role != "owner" {
+                TeamRow(title: NBLocalization.text("Plan")) {
+                    TeamValue(title: TeamDialogText.planName(team.plan), detail: TeamBillingText.teammateLine(team))
+                }
                 TeamRowDivider()
-                moreSeatsRow
+            }
+            // TeamDialogView.swift: everyone sees the team's maximum size, which its owner sets on the web, and how
+            // many places are used.
+            if let limit = team.seatLimit {
+                TeamRow(title: NBLocalization.text("Team size"), text: TeamDialogText.openPlaces(team, limit: limit)) {
+                    Text(verbatim: TeamDialogText.teamSize(team, limit: limit))
+                        .font(TeamSheetLook.font("WhitneySSm-Medium", 15, .body))
+                        .foregroundColor(TeamSheetLook.text)
+                    TeamSeatsMeter(used: team.seatsUsed, limit: limit)
+                }
             }
         }
     }
@@ -616,43 +636,6 @@ struct TeamMembersTab: View {
                 }
             }
             TeamErrorText(text: model.errors["name"])
-        }
-    }
-
-    /// "More than 10 teammates? Get in touch": a short form that emails staff (apps/team/views.py contact).
-    private var moreSeatsRow: some View {
-        TeamRow(title: TeamDialogText.moreSeatsTitle(team),
-                text: NBLocalization.text("Say how many seats you need and you'll get a reply by email.")) {
-            if let sent = model.moreSeatsSent {
-                Text(verbatim: sent)
-                    .font(TeamSheetLook.font("WhitneySSm-Book", 15, .body))
-                    .foregroundColor(TeamSheetLook.text)
-            } else if !model.moreSeatsOpen {
-                TeamButton(title: NBLocalization.text("Get in touch"), style: .secondary) {
-                    if model.moreSeatsName.isEmpty { model.moreSeatsName = team.name }
-                    model.moreSeatsOpen = true
-                }
-            } else {
-                VStack(alignment: .leading, spacing: 8) {
-                    TeamFieldLabel(text: NBLocalization.text("Team name"))
-                    TextField(NBLocalization.text("Team name"), text: $model.moreSeatsName).teamField()
-                    TeamFieldLabel(text: NBLocalization.text("Seats wanted"))
-                    TextField(NBLocalization.text("Seats wanted"), text: $model.moreSeatsCount)
-                        .keyboardType(.numberPad)
-                        .teamField()
-                        .frame(maxWidth: 160)
-                    TeamFieldLabel(text: NBLocalization.text("Note, if you like"))
-                    TeamTextEditor(text: $model.moreSeatsNote, placeholder: "", height: 70)
-                    HStack(spacing: 10) {
-                        TeamButton(title: model.busy.contains("contact") ? NBLocalization.text("Sending...") : NBLocalization.text("Send"),
-                                   style: .primary, disabled: model.busy.contains("contact")) {
-                            model.send(.moreSeats(teamName: model.moreSeatsName, seats: model.moreSeatsCount, note: model.moreSeatsNote))
-                        }
-                        TeamButton(title: NBLocalization.text("Cancel"), style: .plain) { model.moreSeatsOpen = false }
-                    }
-                    TeamErrorText(text: model.errors["contact"])
-                }
-            }
         }
     }
 
@@ -732,8 +715,8 @@ struct TeamMembersTab: View {
                             .foregroundColor(TeamSheetLook.detail)
                     }
                 }
-                if team.seatsUsed >= team.seatLimit {
-                    Text(NBLocalization.text("Every seat is taken, so nobody can join until a seat opens."))
+                if TeamDialogText.isFull(team) {
+                    Text(verbatim: TeamDialogText.fullLine(team))
                         .font(TeamSheetLook.font("WhitneySSm-Book", 14, .callout))
                         .foregroundColor(TeamSheetLook.detail)
                 }
@@ -833,7 +816,19 @@ struct TeamMembersTab: View {
     // MARK: Handing the team over
 
     private func transferRequest(_ transfer: TeamDialogTransfer) -> some View {
-        TeamNotice(kind: .accent, title: TeamDialogText.transferTitle(team), text: TeamDialogText.transferText(team, transfer)) {
+        TeamNotice(kind: .accent, title: TeamDialogText.transferTitle(team), text: transfer.message) {
+            // TeamDialogView.swift: under what taking it over costs in the server's words, the most a month can cost at
+            // the size the team keeps, then who stays on and until when (reader_team.js make_transfer_request).
+            if let most = TeamDialogText.transferMost(transfer) {
+                Text(verbatim: most)
+                    .font(TeamSheetLook.font("WhitneySSm-Book", 15, .body))
+                    .foregroundColor(TeamSheetLook.text)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Text(verbatim: TeamDialogText.transferText(team, transfer))
+                .font(TeamSheetLook.font("WhitneySSm-Book", 15, .body))
+                .foregroundColor(TeamSheetLook.text)
+                .fixedSize(horizontal: false, vertical: true)
             if TeamDialogRules.acceptsHandOverInApp(transfer) {
                 HStack(spacing: 10) {
                     TeamButton(title: NBLocalization.text("Accept"), style: .primary, disabled: model.busy.contains("transfer")) {
@@ -844,16 +839,11 @@ struct TeamMembersTab: View {
                     }
                 }
             } else {
-                // TeamDialogView.swift: taking over a team that is paid for is buying its plan, which the premium screen's
-                // team row does in the App Store (TeamPlansView.swift), as the web's Accept and pay opens its upgrade dialog.
-                HStack(spacing: 10) {
-                    TeamButton(title: NBLocalization.text("Accept and pay"), style: .primary, disabled: model.busy.contains("transfer")) {
-                        TeamPlansPresenter.showPlans()
-                    }
-                    .accessibilityIdentifier("team-transfer-accept-pay")
-                    TeamButton(title: NBLocalization.text("Decline"), style: .secondary, disabled: model.busy.contains("transfer")) {
-                        model.send(.declineHandOver)
-                    }
+                // TeamDialogView.swift: taking over a team that is paid for is paying for its plan, on the web, where team
+                // plans are bought (TeamPlansView.swift); declining stays here.
+                TeamWebPlansLink(url: TeamPlanViewer.current.plansURL)
+                TeamButton(title: NBLocalization.text("Decline"), style: .secondary, disabled: model.busy.contains("transfer")) {
+                    model.send(.declineHandOver)
                 }
             }
             TeamErrorText(text: model.errors["transfer"])
@@ -1363,7 +1353,7 @@ struct TeamSeatsMeter: View {
         let account = app.activeUsername
         let model = TeamDialogModel(tab: tab, folderId: folderId,
                                     viewer: TeamDialogViewer(userId: TeamFeedList.shared.viewerId, username: account),
-                                    requests: AppTeamRequests())
+                                    requests: TeamBillingFixtures.requests())
         model.after = { change, response in
             switch change {
             case .leave, .rename, .acceptHandOver:

@@ -1100,12 +1100,6 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     [self showPremiumDialogScrollTo:@"pro"];
 }
 
-// NewsBlurAppDelegate.m opens the premium screen at its team plans (TeamPlansView.swift), from the team dialog's Renew
-// and Accept and pay.
-- (void)showPremiumDialogForTeams {
-    [self showPremiumDialogScrollTo:@"teams"];
-}
-
 - (void)showPremiumDialogScrollTo:(NSString *)section {
     if (self.premiumNavigationController == nil) {
         self.premiumNavigationController = [[UINavigationController alloc]
@@ -1115,7 +1109,6 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
 
     BOOL scrollToArchive = [section isEqualToString:@"archive"];
     BOOL scrollToPro = [section isEqualToString:@"pro"];
-    self.premiumViewController.scrollToTeams = [section isEqualToString:@"teams"];
     [self.premiumViewController configureScrollToArchive:scrollToArchive scrollToPro:scrollToPro];
 
     [self.splitViewController dismissViewControllerAnimated:NO completion:nil];

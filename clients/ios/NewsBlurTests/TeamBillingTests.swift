@@ -2,625 +2,278 @@ import XCTest
 
 @testable import NewsBlur
 
-/// TeamBillingTests.swift checks a team's plan in the app (TeamBilling.swift, TeamPurchases.swift): what each viewer's
-/// Billing tab offers from GET /team/, what each team card in the premium screen offers from the profile's team fields,
-/// and every step of buying a team plan in the App Store with a stand-in store and server, so nothing is lost and
-/// nothing is bought twice. The rules are the web's (media/js/newsblur/reader/reader_team.js billing_state,
-/// common/team_plans.js), whose node tests (node/tests/team_dialog.test.js, team_plans.test.js) say them in words, and
-/// the answers are the ones apps/team/views.py app_store_purchase and apps/profile/views.py save_ios_receipt give.
+/// TeamBillingTests.swift checks a team's plan in the app (TeamBilling.swift): the owner's read only Billing tab from
+/// the billing GET /team/ carries (apps/team/client_billing.py owner_billing), and the premium screen's team cards from
+/// the profile's team fields, team_rates and team_plans_url (apps/team/models.py team_plan_fields). Team plans are
+/// bought and managed on the web only, so nothing here buys anything. The rules are the web's
+/// (media/js/newsblur/reader/reader_team.js make_billing_tab, common/team_plans.js), and the payloads have the shapes
+/// of the contract's example (billing piece 11).
 @MainActor final class Test_TeamBilling: XCTestCase {
     private var previousLanguage: Any?
+    private var previousZone: TimeZone!
 
     override func setUp() {
         super.setUp()
         previousLanguage = UserDefaults.standard.object(forKey: NBLocalization.preferenceKey)
         UserDefaults.standard.set("en", forKey: NBLocalization.preferenceKey)
+        previousZone = NSTimeZone.default
+        NSTimeZone.default = TimeZone(identifier: "UTC")!
     }
 
     override func tearDown() {
+        NSTimeZone.default = previousZone
         UserDefaults.standard.set(previousLanguage, forKey: NBLocalization.preferenceKey)
         super.tearDown()
     }
 
-    @MainActor private final class Requests: TeamRequesting {
-        struct Sent {
-            let path: String
-            let parameters: [String: String]
-            let done: (Any?) -> Void
-        }
-
-        var sent: [Sent] = []
-
-        func get(_ path: String, _ parameters: [String: String], done: @escaping (Any?) -> Void) {
-            sent.append(Sent(path: path, parameters: parameters, done: done))
-        }
-
-        func post(_ path: String, _ parameters: [String: String], done: @escaping (Any?) -> Void) {
-            sent.append(Sent(path: path, parameters: parameters, done: done))
-        }
-
-        func all(_ path: String) -> [Sent] { sent.filter { $0.path == path } }
-        func last(_ path: String) -> Sent? { sent.last { $0.path == path } }
-    }
-
-    /// The App Store as TeamPurchases.swift uses it, answered by the test.
-    @MainActor private final class Store: TeamStoreFront {
-        struct Purchase {
-            let productId: String
-            let token: UUID
-            let done: (TeamStorePurchaseResult) -> Void
-        }
-
-        var productsAsked: [([String], ([TeamStoreProduct]?) -> Void)] = []
-        var purchases: [Purchase] = []
-        var unfinishedHeld: [TeamStoreTransaction] = []
-        var entitlementsHeld: [TeamStoreTransaction] = []
-        var finished: [UInt64] = []
-        var listeners = 0
-        var heard: ((TeamStoreTransaction) -> Void)?
-
-        func products(_ ids: [String], done: @escaping ([TeamStoreProduct]?) -> Void) { productsAsked.append((ids, done)) }
-        func purchase(_ productId: String, appAccountToken: UUID, done: @escaping (TeamStorePurchaseResult) -> Void) {
-            purchases.append(Purchase(productId: productId, token: appAccountToken, done: done))
-        }
-        func unfinished(done: @escaping ([TeamStoreTransaction]) -> Void) { done(unfinishedHeld) }
-        func entitlements(done: @escaping ([TeamStoreTransaction]) -> Void) { done(entitlementsHeld) }
-        func finish(_ transaction: TeamStoreTransaction) { finished.append(transaction.id) }
-        func listen(_ heard: @escaping (TeamStoreTransaction) -> Void) {
-            listeners += 1
-            self.heard = heard
-        }
-        func renewal(done: @escaping (TeamStoreRenewal?) -> Void) { done(nil) }
-        func ownSubscription(done: @escaping (TeamOwnStoreSubscription?) -> Void) { done(nil) }
-        var refunds: [(UInt64, (TeamRefundResult) -> Void)] = []
-        func requestRefund(_ transactionId: UInt64, done: @escaping (TeamRefundResult) -> Void) { refunds.append((transactionId, done)) }
-    }
-
     // MARK: - Payloads
 
-    private let members: [[String: Any]] = [
-        ["user_id": 23, "username": "maya", "role": "owner", "joined_date": "2026-11-20 10:00:00"],
-        ["user_id": 24, "username": "devon", "role": "manager", "joined_date": "2026-11-21 10:00:00"],
+    private let rates: [String: Any] = [
+        "version": 1, "currency": "usd",
+        "team": ["base_cents": 2900, "teammate_cents": 600,
+                 "message": "It's $29 a month, plus $6 for each other teammate who reads a story that month."],
+        "team_enterprise": ["base_cents": 4900, "teammate_cents": 900,
+                            "message": "It's $49 a month, plus $9 for each other teammate who reads a story that month."],
     ]
 
-    /// GET /team/ as apps/team/models.py Team.canonical answers it; billing only in the owner's.
-    private func team(_ role: String, status: String = "active", plan: String = "team", billing: [String: Any]? = nil,
-                      seatLimit: Int = 10) -> TeamDialogTeam {
-        var json: [String: Any] = ["id": 1, "name": "Harbor Dispatch", "plan": plan, "status": status, "seat_limit": seatLimit,
-                                   "seats_used": 5, "role": role, "members": members, "transfer": NSNull()]
-        if role == "owner" {
-            var full: [String: Any] = ["provider": "stripe", "comped": false, "paid_through": "2026-12-27 10:00:00",
-                                       "pending_plan": NSNull(), "monthly_price": 79]
-            for (key, value) in billing ?? [:] { full[key] = value }
-            json["billing"] = full
-        }
+    /// The owner's billing at 12:00 UTC on October 15, 2027, as the contract's example has it: the team was bought on
+    /// September 20, devon read on October 5 and priya, who joined later, on October 12.
+    private func billing(_ overrides: [String: Any] = [:]) -> [String: Any] {
+        [
+            "currency": "usd", "provider": "stripe", "comped": false,
+            "month": "2027-10", "month_start": 1822348800, "month_end": 1825027200,
+            "billed_since": 1821441600, "span_start": 1822348800, "paid_through": 1825027200,
+            "last_payment": ["payment_id": 34627, "date": 1822352400, "cents": 3100],
+            "pending_plan": NSNull(), "rates": rates, "offered_rates": rates, "base_cents": 2900, "teammate_cents": 600,
+            "most_a_month_cents": 5300, "most_a_month_message": "At its maximum size of 5 people, the team costs at most $53 a month.",
+            "active_teammates": [["user_id": 24, "username": "devon", "first_read_date": 1822694400, "cents": 600],
+                                 ["user_id": 25, "username": "priya", "first_read_date": 1823299200, "cents": 425]],
+            "teammates_so_far_cents": 1025, "teammates_so_far_rounded_cents": 1000,
+            "so_far_message": "So far this month, 2 teammates have read a story: $10 if they stay on the team until the month ends.",
+            "last_month": ["month": "2027-09", "span_start": 1821441600, "span_end": 1822348800, "status": "billed", "teammates": 1,
+                           "teammates_cents": 200, "billed_cents": 200, "billed_date": 1822349100,
+                           "message": "In September, 1 teammate read a story, and $2 was billed for them."],
+            "agreed": ["username": "maya", "date": 1821442000, "plan": "team", "rate_version": 1, "seat_limit": 5],
+            "next_rates": NSNull(),
+        ].merging(overrides) { $1 }
+    }
+
+    private func member(_ userId: Int, _ username: String, _ role: String) -> [String: Any] {
+        ["user_id": userId, "username": username, "role": role, "joined_date": "2026-11-27 21:25:43.823725", "photo_url": NSNull()]
+    }
+
+    /// GET /team/ as the owner reads it, with billing; a manager's or member's answer has none.
+    private func team(_ role: String = "owner", status: String = "active", billing: [String: Any]? = nil) -> TeamDialogTeam {
+        var json: [String: Any] = [
+            "id": 1, "name": "Harbor Dispatch", "plan": "team", "status": status, "seat_limit": 5, "seats_used": 4,
+            "can_change_seat_limit": role == "owner", "role": role, "transfer": NSNull(),
+            "members": [member(23, "maya", "owner"), member(24, "devon", "manager"), member(25, "priya", "member"),
+                        member(26, "jordan", "member")],
+        ]
+        if role == "owner" { json["billing"] = billing ?? self.billing() }
         return TeamDialogTeam(json: json)!
     }
 
-    /// maya's app account token on the local server, and a transaction bought with it.
-    private let token = UUID(uuidString: "3F2504E0-4F89-41D3-9A0C-0305E82C3301")!
-    private var team79: TeamStoreTransaction {
-        TeamStoreTransaction(id: 9001, productId: TeamPlanProducts.team, signed: "eyJ.team.79", appAccountToken: token)
-    }
-    private let local = "https://localhost:8586"
-    private var maya: TeamPurchaseOwner { TeamPurchaseOwner(server: local, userId: 23) }
-    /// The social profiles the feed list loads for maya and casey (FeedsObjCViewController.m dictSocialProfile).
-    private let mayaProfile: [AnyHashable: Any] = ["user_id": 23, "username": "maya"]
-    private let caseyProfile: [AnyHashable: Any] = ["user_id": 31, "username": "casey"]
-
-    private func bought(_ id: UInt64, _ productId: String = TeamPlanProducts.team, _ signed: String) -> TeamStoreTransaction {
-        TeamStoreTransaction(id: id, productId: productId, signed: signed, appAccountToken: token)
-    }
-
-    /// The purchases as the app would hold them for maya on the local server, with her token known unless told not.
-    private func purchases(_ store: Store, _ requests: Requests, knowsToken: Bool = true,
-                           viewer: TeamPlanViewer = TeamPlanViewer()) -> TeamPurchases {
-        let book = TeamPurchaseTokenBook()
-        if knowsToken { book.record(token, for: maya) }
-        let purchases = TeamPurchases(store: store, requests: requests, tokens: book)
-        purchases.viewer = { viewer }
-        purchases.profile = { self.mayaProfile }
-        purchases.server = { self.local }
-        return purchases
-    }
-
-    private func profile(_ fields: [String: Any]) -> [String: Any] {
-        ["code": 1, "is_premium": true, "is_pro": true, "team_plan": NSNull(), "team_role": NSNull()].merging(fields) { $1 }
-    }
-
-    /// A purchase screen with both products named by the store, for an account on no team unless viewer says otherwise.
-    private func purchasing(_ viewer: TeamPlanViewer = TeamPlanViewer()) -> (TeamPurchases, Store, Requests) {
-        let store = Store(), requests = Requests()
-        let purchases = purchases(store, requests, knowsToken: false, viewer: viewer)
-        purchases.loadProducts()
-        store.productsAsked.last?.1([TeamStoreProduct(id: TeamPlanProducts.team, displayPrice: "$79.99"),
-                                     TeamStoreProduct(id: TeamPlanProducts.enterprise, displayPrice: "$129.99")])
-        return (purchases, store, requests)
+    private func tab(_ team: TeamDialogTeam) throws -> TeamBillingTab {
+        try XCTUnwrap(TeamBillingRules.tab(team))
     }
 
     // MARK: - The Billing tab
 
-    /// Rule: the owner changes the plan where the app can change it. A plan the App Store bills is managed in the App
-    /// Store and switched here; one Google Play bills is changed there with nothing to press here; one the web bills is a
-    /// link to the web; a comp has nothing to pay; a team whose plan ended is bought again, whoever billed it.
-    func test_theOwnersBillingTabOffersAChangeOnlyWhereItsPlanIsSold() {
-        XCTAssertEqual(TeamBillingRules.tab(team("owner", billing: ["provider": "app_store", "monthly_price": "79.99"])).actions,
-                       [.manageInStore, .switchInStore(plan: "team_enterprise")])
-        XCTAssertEqual(TeamBillingRules.tab(team("owner", billing: ["provider": "play", "monthly_price": "79.99"])).actions, [],
-                       "Google Play changes its own subscription")
-        XCTAssertEqual(TeamBillingRules.tab(team("owner", billing: ["provider": "stripe"])).actions, [.manageOnWeb])
-        XCTAssertEqual(TeamBillingRules.tab(team("owner", billing: ["provider": "paypal"])).actions, [.manageOnWeb])
-        let comped = TeamBillingRules.tab(team("owner", billing: ["provider": "comp", "comped": true, "paid_through": NSNull(),
-                                                                  "monthly_price": 0]))
-        XCTAssertEqual([comped.provider, comped.paidThrough.map { "\($0)" }], ["comp", nil])
-        XCTAssertEqual(comped.actions, [])
-        XCTAssertEqual(TeamBillingText.price(comped, storePrice: nil), "NewsBlur comps this team, so there's nothing to pay.")
-        XCTAssertEqual(TeamBillingRules.tab(team("owner", status: "inactive", billing: ["provider": "app_store"])).actions, [.renew],
-                       "A team whose plan ended is renewed, wherever it was bought")
+    /// Rule: the owner's Billing tab shows the server's billing as the web does: this month's rates in the server's
+    /// words, money from cents, times from Unix seconds, each teammate who read with what they cost, the total the 1st
+    /// bills rounded down to whole dollars, last month's bill, who agreed to the rates, and the team's maximum size with
+    /// the most a month can cost at it.
+    func test_theOwnersBillingTabShowsTheServersBillingRowByRow() throws {
+        let tab = try tab(team())
+        XCTAssertEqual(tab.planLine, TeamBillingLine(title: "Premium Team",
+                                                     detail: "It's $29 a month, plus $6 for each other teammate who reads a story that month."))
+        XCTAssertEqual(tab.lastPayment?.title, "$31 on October 1, 2027")
+        XCTAssertEqual(tab.invoicePath, "/profile/invoice/34627/")
+        XCTAssertEqual(tab.paidThrough, "November 1, 2027", "paid_through is Unix seconds")
+        let month = try XCTUnwrap(tab.month)
+        XCTAssertEqual(month.title, "October 2027")
+        XCTAssertEqual(month.sentence, "So far this month, 2 teammates have read a story: $10 if they stay on the team until the month ends.")
+        XCTAssertEqual(month.readers, [
+            TeamBillingReaderLine(id: 24, name: "devon", detail: "First read on Oct 5", amount: "$6"),
+            TeamBillingReaderLine(id: 25, name: "priya", detail: "First read on Oct 12", amount: "$4.25"),
+        ])
+        XCTAssertEqual(month.total, TeamBillingLine(title: "$10", detail: "$10.25 before rounding down to whole dollars"))
+        XCTAssertEqual(tab.lastMonthTitle, "September 2027")
+        XCTAssertEqual(tab.lastMonth, TeamBillingLine(title: "$2, billed on October 1, 2027",
+                                                      detail: "In September, 1 teammate read a story, and $2 was billed for them."))
+        XCTAssertEqual(tab.agreed, TeamBillingLine(title: "maya agreed on September 20, 2027",
+                                                   detail: "For Premium Team, at a maximum size of 5 people"))
+        XCTAssertEqual(tab.maximumSize, TeamBillingLine(title: "5 people", detail: "4 people are on the team now."))
+        XCTAssertEqual(tab.mostAMonth, "At its maximum size of 5 people, the team costs at most $53 a month.")
+        XCTAssertNil(tab.comingUp)
+        XCTAssertNil(tab.newRates)
 
-        let switching = TeamBillingRules.tab(team("owner", billing: ["provider": "app_store", "pending_plan": "team_enterprise"]))
-        XCTAssertEqual(switching.actions, [.manageInStore], "A switch already coming isn't offered again")
-        XCTAssertFalse(switching.pendingEndsTeam)
-        XCTAssertTrue(TeamBillingRules.tab(team("owner", billing: ["pending_plan": "pro"])).pendingEndsTeam,
-                      "Moving to a plan of one's own ends the team")
-        XCTAssertEqual(TeamBillingText.pending(switching)?.title, "Moves to Premium Team Enterprise on December 27, 2026")
+        let rounded = try self.tab(team(billing: billing(["teammates_so_far_cents": 1000])))
+        XCTAssertEqual(rounded.month?.total, TeamBillingLine(title: "$10", detail: nil), "A whole dollar total says nothing about rounding")
     }
 
-    /// Rule: everyone but the owner reads who owns the team and its plan, and nothing they could press.
-    func test_aTeammatesBillingTabNamesTheOwnerAndThePlanWithNothingToChange() {
-        let manager = TeamBillingRules.tab(team("manager", plan: "team_enterprise"))
-        XCTAssertEqual(manager.kind, .teammate)
-        XCTAssertEqual(manager.actions, [])
-        XCTAssertEqual(TeamBillingText.teammateLine(manager), "maya owns this team and pays for its plan.")
-        let ended = TeamBillingRules.tab(team("member", status: "inactive"))
-        XCTAssertEqual(TeamBillingText.teammateLine(ended),
-                       "The team's plan has ended. When maya pays for it again, the team comes straight back.")
+    /// Rule: last month's bill reads as the server's status says: billed with its date, being billed now, nothing
+    /// billed, or not charged for a month Stripe never billed or whose payment was taken back.
+    func test_lastMonthsBillReadsAsBilledBilledNothingOrNotCharged() throws {
+        func status(_ status: String, _ fields: [String: Any] = [:]) throws -> String? {
+            var last = (billing()["last_month"] as? [String: Any] ?? [:]).merging(fields) { $1 }
+            last["status"] = status
+            return try tab(team(billing: billing(["last_month": last]))).lastMonth?.title
+        }
+        XCTAssertEqual(try status("open", ["billed_cents": 0, "billed_date": NSNull()]), "$2, being billed now")
+        XCTAssertEqual(try status("billed_nothing", ["teammates": 0, "teammates_cents": 0, "billed_cents": 0, "billed_date": NSNull()]),
+                       "Nothing billed")
+        XCTAssertEqual(try status("failed", ["billed_cents": 0, "billed_date": NSNull()]), "Not charged")
+        XCTAssertEqual(try status("waived", ["billed_cents": 0, "billed_date": NSNull()]), "Not charged")
+        XCTAssertNil(try tab(team(billing: billing(["last_month": NSNull()]))).lastMonth, "No span paid last month, no row")
     }
 
-    /// Rule: the price is the store's own for a team this App Store bills, the server's otherwise, and a team on more
-    /// seats than a plan comes with pays a price agreed with NewsBlur.
-    func test_thePriceIsTheStoresForATeamItBills_andTheServersOtherwise() {
-        let store = TeamBillingRules.tab(team("owner", billing: ["provider": "app_store", "monthly_price": "79.99"]))
-        XCTAssertEqual(TeamBillingText.price(store, storePrice: "€89.99"), "€89.99 per month")
-        XCTAssertEqual(TeamBillingText.price(store, storePrice: nil), "$79.99 a month", "Before the store names its price")
-        XCTAssertEqual(TeamBillingText.price(TeamBillingRules.tab(team("owner")), storePrice: "€89.99"), "$79 a month",
-                       "A plan the web bills is the web's price")
-        let agreed = TeamBillingRules.tab(team("owner", billing: ["monthly_price": NSNull()], seatLimit: 25))
-        XCTAssertEqual(TeamBillingText.price(agreed, storePrice: nil), "25 seats, at the price agreed with NewsBlur")
+    /// Rule: a switch to a plan of the owner's own waits for the end of the period paid for and ends the team, and
+    /// newer rates the owner was told of show from the month they start in.
+    func test_aWaitingSwitchAndNewerRatesSayWhen() throws {
+        var next = rates
+        next["from_month"] = 1827619200
+        next["month"] = "2027-12"
+        next["message"] = "From December 1, 2027, your team's plan costs $35 a month, plus $7 for each other teammate who reads a story that month."
+        let tab = try tab(team(billing: billing(["pending_plan": "pro", "next_rates": next])))
+        XCTAssertEqual(tab.comingUp, TeamBillingLine(title: "Moves to Premium Pro on November 1, 2027",
+                                                     detail: "The team ends that day, and everyone on it goes back to their own plan."))
+        XCTAssertEqual(tab.newRates, TeamBillingLine(title: "From December 2027", detail: next["message"] as? String))
+    }
+
+    /// Rule: a comp shows that it is free and none of the money: no payment, no date paid through, no amounts, no total,
+    /// no last month's bill and no most a month, though who read is still listed.
+    func test_aCompShowsItIsFreeAndNoMoney() throws {
+        let comp = try tab(team(billing: billing([
+            "provider": "comp", "comped": true, "billed_since": NSNull(), "span_start": NSNull(), "paid_through": NSNull(),
+            "last_payment": NSNull(), "base_cents": 0, "teammate_cents": 0, "most_a_month_cents": 0, "most_a_month_message": NSNull(),
+            "active_teammates": [["user_id": 24, "username": "devon", "first_read_date": 1822694400, "cents": 0]],
+            "teammates_so_far_cents": 0, "teammates_so_far_rounded_cents": 0, "agreed": NSNull(),
+            "so_far_message": "So far this month, 1 teammate has read a story.",
+        ])))
+        XCTAssertTrue(comp.comped)
+        XCTAssertEqual(comp.planLine.detail, "NewsBlur comps this team, so there's nothing to pay.")
+        XCTAssertNil(comp.lastPayment)
+        XCTAssertNil(comp.paidThrough)
+        XCTAssertEqual(comp.month?.readers.map(\.amount), [nil])
+        XCTAssertNil(comp.month?.total)
+        XCTAssertNil(comp.lastMonth, "A team paid for last month and comped now shows no bill")
+        XCTAssertNil(comp.mostAMonth)
+        XCTAssertEqual(comp.maximumSize.title, "5 people")
+    }
+
+    /// Rule: a team whose plan ended shows when, and no month in progress.
+    func test_aTeamWhosePlanEndedShowsWhen() throws {
+        let ended = try tab(team(status: "inactive", billing: billing(["paid_through": 1822348800])))
+        XCTAssertTrue(ended.ended)
+        XCTAssertEqual(ended.planLine.detail, "Ended on October 1, 2027")
+        XCTAssertNil(ended.month)
+        XCTAssertNil(ended.lastPayment)
+    }
+
+    /// Rule: a billing month is named on the UTC calendar team billing runs on, so a reader west of UTC sees the month
+    /// the server means, while times are shown in the reader's own zone.
+    func test_aMonthIsNamedOnTheUTCCalendarWhereverTheReaderIs() throws {
+        NSTimeZone.default = TimeZone(identifier: "America/Los_Angeles")!
+        XCTAssertEqual(TeamMonth.name("2027-11"), "November 2027")
+        XCTAssertEqual(TeamMonth.name("2027-01"), "January 2027")
+        let tab = try tab(team())
+        XCTAssertEqual(tab.month?.title, "October 2027")
+        XCTAssertEqual(tab.lastMonthTitle, "September 2027")
+        XCTAssertEqual(tab.paidThrough, "October 31, 2027", "00:00 UTC on November 1 is still October 31 in California")
+        XCTAssertEqual(TeamMonth.name("2027-13"), "")
+        XCTAssertEqual(TeamMonth.name(nil), "")
     }
 
     // MARK: - The premium screen's team cards
 
-    /// Rule: each account sees the team cards it can use. An account on no team starts one, or renews the team it owns
-    /// whose plan ended; the owner sees its plan as current and switches in the store that sold it; a manager or member
-    /// is told the owner manages it and is offered nothing to buy.
-    func test_eachAccountSeesTheTeamCardsItCanUse() {
-        func kinds(_ viewer: TeamPlanViewer) -> [TeamPlanCard.Kind] {
-            TeamPlanProducts.plans.map { TeamPlanRules.card($0, viewer: viewer).kind }
-        }
-        XCTAssertEqual(kinds(TeamPlanViewer()), [.start, .start], "casey, on no team")
-        XCTAssertEqual(kinds(TeamPlanViewer(ownedInactivePlan: "team")), [.renew, .renewOn])
-        XCTAssertEqual(kinds(TeamPlanViewer(teamPlan: "team", teamRole: "owner", billingProvider: "comp")), [.current, .comped],
-                       "maya, whose team NewsBlur comps")
-        XCTAssertEqual(kinds(TeamPlanViewer(teamPlan: "team", teamRole: "owner", billingProvider: "app_store")), [.current, .switchUp])
-        XCTAssertEqual(kinds(TeamPlanViewer(teamPlan: "team_enterprise", teamRole: "owner", billingProvider: "app_store")),
-                       [.switchDown, .current])
-        XCTAssertEqual(kinds(TeamPlanViewer(teamPlan: "team", teamRole: "owner", billingProvider: "stripe")), [.current, .web])
-        XCTAssertEqual(kinds(TeamPlanViewer(teamPlan: "team", teamRole: "owner", billingProvider: "play")), [.current, .play])
-        XCTAssertEqual(kinds(TeamPlanViewer(teamPlan: "team_enterprise", teamRole: "owner", billingProvider: "app_store",
-                                            pendingPlan: "team")), [.switchScheduled, .current])
-        XCTAssertEqual(kinds(TeamPlanViewer(teamPlan: "team", teamRole: "manager")), [.teammate, .teammateOther], "devon")
-        XCTAssertEqual(kinds(TeamPlanViewer(teamPlan: "team", teamRole: "member")), [.teammate, .teammateOther], "priya")
-        XCTAssertFalse(TeamPlanRules.card("team", viewer: TeamPlanViewer(teamPlan: "team", teamRole: "manager")).buys)
+    private func profile(_ fields: [String: Any]) -> [String: Any] {
+        ["code": 1, "is_premium": true, "team_plan": NSNull(), "team_role": NSNull(), "team_rates": rates,
+         "team_plans_url": "https://localhost/?next=premium&plan=teams"].merging(fields) { $1 }
+    }
+
+    /// Rule: the team cards show each plan's rates from team_rates, formatted from cents, and whoever has something to
+    /// do on the web (start a team, bring one back, take a paid one over, change a plan Stripe bills) is sent there, as
+    /// team plans are bought and managed on the web only. A teammate, or a comp's owner, has nothing to do there.
+    func test_theTeamCardsShowTheServersRatesAndSendEveryPurchaseToTheWeb() throws {
+        let casey = TeamPlanViewer(profile: profile([:]))
+        XCTAssertEqual(TeamPlanRules.rates("team", viewer: casey)?.base, "$29")
+        XCTAssertEqual(TeamPlanRules.rates("team", viewer: casey)?.teammate, "$6")
+        XCTAssertEqual(TeamPlanRules.rates("team_enterprise", viewer: casey)?.base, "$49")
+        XCTAssertEqual(TeamPlanRules.rates("team_enterprise", viewer: casey)?.teammate, "$9")
+        XCTAssertEqual(TeamPlanText.teammateRate("$6"), "plus $6 for each other teammate who reads a story that month")
+        XCTAssertEqual(casey.plansURL, URL(string: "https://localhost/?next=premium&plan=teams"))
+        XCTAssertNil(TeamPlanRules.rates("team", viewer: TeamPlanViewer(profile: profile(["team_rates": NSNull()]))),
+                     "Without the server's rates a card shows no price")
+
+        func kinds(_ viewer: TeamPlanViewer) -> [TeamPlanCard.Kind] { TeamPlans.all.map { TeamPlanRules.card($0, viewer: viewer).kind } }
+        XCTAssertEqual(kinds(casey), [.start, .start])
+        XCTAssertTrue(TeamPlanRules.offersWeb(casey), "Starting a team is on the web")
+        let lapsed = TeamPlanViewer(profile: profile(["team_owned_inactive_plan": "team"]))
+        XCTAssertEqual(kinds(lapsed), [.renew, .renewOn])
+        XCTAssertTrue(TeamPlanRules.offersWeb(lapsed), "Bringing a team back is on the web")
+        XCTAssertEqual(TeamPlanText.note(TeamPlanRules.card("team_enterprise", viewer: lapsed), viewer: lapsed),
+                       "Your team comes straight back, with everyone on it, on Premium Team Enterprise.")
+
+        let stripeOwner = TeamPlanViewer(profile: profile(["team_plan": "team", "team_role": "owner", "team_billing_provider": "stripe",
+                                                           "team_paid_through": 1825027200]))
+        XCTAssertEqual(kinds(stripeOwner), [.current, .otherOnWeb])
+        XCTAssertTrue(TeamPlanRules.offersWeb(stripeOwner))
+        XCTAssertEqual(TeamPlanText.status(TeamPlanRules.card("team", viewer: stripeOwner))?.detail, "Paid through November 1, 2027")
+        XCTAssertEqual(TeamPlanRules.card("team", viewer: stripeOwner).teamTab, .billing)
 
         let maya = TeamPlanViewer(profile: profile(["team_plan": "team", "team_role": "owner", "team_billing_provider": "comp",
                                                     "team_paid_through": NSNull()]))
-        XCTAssertEqual(TeamPlanText.status(TeamPlanRules.card("team", viewer: maya)).detail, "NewsBlur comps your team")
-        XCTAssertEqual(TeamPlanText.status(TeamPlanRules.card("team_enterprise", viewer: maya)).title,
-                       "NewsBlur comps your team, so its plan is changed by NewsBlur.")
-        XCTAssertEqual(TeamPlanViewer(profile: [:]), TeamPlanViewer(), "An older server's profile reads as on no team")
+        XCTAssertEqual(kinds(maya), [.current, .comped], "maya, whose team NewsBlur comps")
+        XCTAssertFalse(TeamPlanRules.offersWeb(maya))
+        XCTAssertEqual(TeamPlanText.status(TeamPlanRules.card("team", viewer: maya))?.detail, "NewsBlur comps your team")
+
+        for role in ["manager", "member"] {
+            let teammate = TeamPlanViewer(profile: profile(["team_plan": "team", "team_role": role]))
+            XCTAssertEqual(kinds(teammate), [.teammate, .teammateOther], role)
+            XCTAssertFalse(TeamPlanRules.offersWeb(teammate), role)
+            XCTAssertEqual(TeamPlanRules.card("team", viewer: teammate).teamTab, .members, "\(role) sees the team, not its billing")
+        }
+        XCTAssertEqual(TeamPlanViewer(profile: [:]).plansURL, nil)
+        XCTAssertNil(TeamPlanViewer(profile: profile(["team_plans_url": "javascript:alert(1)"])).plansURL, "Only a web page is opened")
     }
 
-    /// Rule: the teammate the owner asked to take the team over buys its plan to accept, with the store's price, while a
-    /// comp has nothing to pay and is accepted in the team dialog.
-    func test_takingOverATeamThatIsPaidForIsBuyingItsPlan_aCompIsAcceptedInTheDialog() {
+    /// Rule: taking a team over is free only when the profile says both its prices are 0. A paid one says what it costs
+    /// and goes to the web; one whose prices are missing is not read as free.
+    func test_takingOverIsFreeOnlyWhenTheProfileSaysBothPricesAre0() {
         let paid = TeamPlanViewer(profile: profile(["team_plan": "team", "team_role": "manager", "team_is_pending_owner": true,
-                                                    "team_transfer_monthly_price": 79]))
+                                                    "team_transfer_base_cents": 3500, "team_transfer_teammate_cents": 700,
+                                                    "team_transfer_seat_limit": 10, "team_transfer_rate_version": 2]))
         let card = TeamPlanRules.card("team", viewer: paid)
         XCTAssertEqual(card.kind, .takeOver)
-        XCTAssertTrue(card.buys)
-        XCTAssertEqual(TeamPlanText.buyTitle(card), "Take over the team")
-        XCTAssertEqual(TeamPlanText.buyNote(card, viewer: paid, storePrice: "$79.99"), "From then on you pay for the team, $79.99 a month.")
+        XCTAssertNil(card.teamTab)
+        XCTAssertTrue(TeamPlanRules.offersWeb(paid))
+        XCTAssertEqual(TeamPlanText.note(card, viewer: paid),
+                       "From the day you pay, the team is yours, at $35 a month plus $7 for each other teammate who reads a story that month.")
         XCTAssertEqual(TeamPlanRules.card("team_enterprise", viewer: paid).kind, .teammateOther, "Only the team's own plan takes it over")
 
         let comped = TeamPlanViewer(profile: profile(["team_plan": "team", "team_role": "manager", "team_is_pending_owner": true,
-                                                      "team_transfer_monthly_price": 0]))
+                                                      "team_transfer_base_cents": 0, "team_transfer_teammate_cents": 0,
+                                                      "team_transfer_rate_version": NSNull()]))
         XCTAssertEqual(TeamPlanRules.card("team", viewer: comped).kind, .takeOverComped)
-        XCTAssertFalse(TeamPlanRules.card("team", viewer: comped).buys)
+        XCTAssertEqual(TeamPlanRules.card("team", viewer: comped).teamTab, .members, "A comp is accepted in the team dialog")
+        XCTAssertFalse(TeamPlanRules.offersWeb(comped))
+
+        let unpriced = TeamPlanViewer(profile: profile(["team_plan": "team", "team_role": "manager", "team_is_pending_owner": true]))
+        XCTAssertEqual(TeamPlanRules.card("team", viewer: unpriced).kind, .takeOver, "A missing price is not a comp")
     }
 
-    // MARK: - The products
-
-    /// Rule: without the products the row says the plans aren't sold here and offers the web, and a store that doesn't
-    /// answer gives way to that too, never a spinner that stays.
-    func test_withoutTheProductsTheRowSaysSo_andAStoreThatDoesntAnswerNeverLeavesItLoading() {
-        XCTAssertEqual(TeamPurchases.catalog([]), .unavailable, "The store answers that it sells no such product")
-        XCTAssertEqual(TeamPurchases.catalog(nil), .unreachable)
-        let one = TeamPurchases.catalog([TeamStoreProduct(id: TeamPlanProducts.enterprise, displayPrice: "$129.99"),
-                                         TeamStoreProduct(id: "newsblur_premium_pro", displayPrice: "$29.99")])
-        XCTAssertEqual(one, .loaded([TeamPlanProducts.enterprise: TeamStoreProduct(id: TeamPlanProducts.enterprise, displayPrice: "$129.99")]))
-
-        let store = Store()
-        let purchases = TeamPurchases(store: store, requests: Requests())
-        purchases.productsTimeout = 0.2
-        purchases.loadProducts()
-        XCTAssertEqual(purchases.catalog, .loading)
-        XCTAssertEqual(store.productsAsked.first?.0, [TeamPlanProducts.team, TeamPlanProducts.enterprise])
-        let gaveUp = expectation(description: "the row stops loading")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { gaveUp.fulfill() }
-        wait(for: [gaveUp], timeout: SimulatorTestTiming.realWorkTimeout)
-        XCTAssertEqual(purchases.catalog, .unreachable)
-        XCTAssertNil(purchases.product("team"))
-        purchases.buy("team")
-        XCTAssertNil(purchases.buying, "Nothing is bought without a product")
-    }
-
-    // MARK: - Buying
-
-    /// Rule: the server says first whether this account may buy a team plan here, and gives the app account token to buy
-    /// with. A refusal or no answer buys nothing, and pressing again while it is asked sends nothing more.
-    func test_theServerIsAskedBeforeTheStore_andARefusalBuysNothing() throws {
-        let (purchases, store, requests) = purchasing()
-        purchases.buy("team")
-        purchases.buy("team")
-        purchases.buy("team_enterprise")
-        XCTAssertEqual(requests.all("/team/app_store_purchase").count, 1, "One purchase at a time")
-        XCTAssertTrue(store.purchases.isEmpty, "Nothing is bought before the server answers")
-        try XCTUnwrap(requests.last("/team/app_store_purchase")).done(
-            ["code": -1, "reason": "on_team", "message": "You can only be on one team at a time. Leave your current team first."])
-        XCTAssertTrue(store.purchases.isEmpty)
-        XCTAssertNil(purchases.buying)
-        XCTAssertEqual(purchases.notice, TeamPurchaseNotice(plan: "team", kind: .error,
-                                                           text: "You can only be on one team at a time. Leave your current team first."))
-
-        purchases.buy("team")
-        try XCTUnwrap(requests.last("/team/app_store_purchase")).done(nil)
-        XCTAssertTrue(store.purchases.isEmpty)
-        XCTAssertEqual(purchases.notice?.text, "That didn't go through. Check your connection and try again.")
-
-        purchases.buy("team_enterprise")
-        try XCTUnwrap(requests.last("/team/app_store_purchase")).done(["code": 1, "app_account_token": token.uuidString])
-        XCTAssertEqual(store.purchases.map(\.productId), [TeamPlanProducts.enterprise])
-        XCTAssertEqual(store.purchases.first?.token, token, "Bought with the token that ties it to this account")
-        XCTAssertEqual(purchases.stage, .inStore)
-    }
-
-    /// Rule: what the store says of a purchase is said here: a cancel says nothing, a purchase waiting for approval says
-    /// it goes through once approved, a failure says so, and none of them sends anything to the server.
-    func test_aCancelledPendingOrFailedPurchaseSendsNothing() throws {
-        let (purchases, store, requests) = purchasing()
-        func press(_ result: TeamStorePurchaseResult) throws {
-            purchases.buy("team")
-            try XCTUnwrap(requests.last("/team/app_store_purchase")).done(["code": 1, "app_account_token": token.uuidString])
-            try XCTUnwrap(store.purchases.last).done(result)
-        }
-        try press(.cancelled)
-        XCTAssertNil(purchases.notice, "Cancelling in the store's sheet is no error")
-        XCTAssertNil(purchases.buying)
-        try press(.pending)
-        XCTAssertEqual(purchases.notice?.kind, .info)
-        XCTAssertEqual(purchases.notice?.text, TeamPurchaseRules.pendingText)
-        try press(.failed)
-        XCTAssertEqual(purchases.notice, TeamPurchaseNotice(plan: "team", kind: .error, text: TeamPurchaseRules.storeFailedText))
-        XCTAssertTrue(requests.all("/profile/save_ios_receipt").isEmpty)
-        XCTAssertTrue(store.finished.isEmpty)
-    }
-
-    /// Rule: the signed transaction goes to the server, and only an answer that would be the same if it were sent again
-    /// finishes it: applied, or refused for good. With no answer, or while the server can't reach Apple, it waits and
-    /// is kept, and one that belongs to another NewsBlur account is kept for that account.
-    func test_aPurchaseIsFinishedOnlyOnceTheServerHasAnsweredForGood() throws {
-        let (purchases, store, requests) = purchasing()
-        var applied: [(NSDictionary, TeamPurchaseFollow)] = []
-        purchases.applied = { applied.append(($0, $1)) }
-        purchases.buy("team")
-        try XCTUnwrap(requests.last("/team/app_store_purchase")).done(["code": 1, "app_account_token": token.uuidString])
-        try XCTUnwrap(store.purchases.last).done(.purchased(team79))
-        XCTAssertEqual(purchases.stage, .confirming)
-        let sent = try XCTUnwrap(requests.last("/profile/save_ios_receipt"))
-        XCTAssertEqual(sent.parameters, ["signed_transaction": "eyJ.team.79"])
-        sent.done(["code": -1, "reason": "verify_later", "message": "The App Store couldn't be reached to confirm this purchase. Try again shortly."])
-        XCTAssertTrue(store.finished.isEmpty, "Apple couldn't be reached, so it is sent again")
-        XCTAssertEqual(purchases.waiting, [team79])
-
-        purchases.retryWaiting()
-        try XCTUnwrap(requests.last("/profile/save_ios_receipt")).done(nil)
-        XCTAssertTrue(store.finished.isEmpty, "No answer keeps it")
-        XCTAssertEqual(purchases.waiting, [team79])
-
-        purchases.retryWaiting()
-        try XCTUnwrap(requests.last("/profile/save_ios_receipt")).done(
-            ["code": -1, "reason": "other_account", "message": "This purchase belongs to another NewsBlur account."])
-        XCTAssertTrue(store.finished.isEmpty, "Kept for the account it belongs to")
-        XCTAssertEqual(purchases.waiting, [])
-        XCTAssertEqual(purchases.notice?.text, "This purchase belongs to another NewsBlur account.")
-
-        store.unfinishedHeld = [bought(9002, TeamPlanProducts.team, "eyJ.ended")]
-        purchases.resume()
-        try XCTUnwrap(requests.last("/profile/save_ios_receipt")).done(
-            ["code": -1, "reason": "ended", "message": "This purchase has ended or was refunded, so your plan hasn't changed."])
-        XCTAssertEqual(store.finished, [9002], "Refused for good")
-        XCTAssertTrue(applied.isEmpty)
-    }
-
-    /// Rule: a purchase the server applied is finished once, and the account that now owns a team it didn't own goes to
-    /// the team dialog, which asks for its name. A switch between the team plans stays on the screen.
-    func test_anAppliedPurchaseIsFinishedAndOpensTheTeamItStarted() throws {
-        let (purchases, store, requests) = purchasing()
-        var applied: [(NSDictionary, TeamPurchaseFollow)] = []
-        purchases.applied = { applied.append(($0, $1)) }
-        purchases.buy("team")
-        try XCTUnwrap(requests.last("/team/app_store_purchase")).done(["code": 1, "app_account_token": token.uuidString])
-        try XCTUnwrap(store.purchases.last).done(.purchased(team79))
-        try XCTUnwrap(requests.last("/profile/save_ios_receipt")).done(profile(["team_plan": "team", "team_role": "owner",
-                                                                                 "team_billing_provider": "app_store"]))
-        XCTAssertEqual(store.finished, [9001])
-        XCTAssertEqual(applied.map { $0.1 }, [.openTeam])
-        XCTAssertEqual(applied.first?.0["team_role"] as? String, "owner")
-        XCTAssertNil(purchases.buying)
-
-        let owner = TeamPlanViewer(teamPlan: "team", teamRole: "owner", billingProvider: "app_store")
-        let (switching, switchStore, switchRequests) = purchasing(owner)
-        var follows: [TeamPurchaseFollow] = []
-        switching.applied = { follows.append($1) }
-        switching.buy("team_enterprise")
-        try XCTUnwrap(switchRequests.last("/team/app_store_purchase")).done(["code": 1, "app_account_token": token.uuidString])
-        try XCTUnwrap(switchStore.purchases.last).done(.purchased(bought(9003, TeamPlanProducts.enterprise, "eyJ.enterprise")))
-        try XCTUnwrap(switchRequests.last("/profile/save_ios_receipt")).done(profile(["team_plan": "team_enterprise",
-                                                                                       "team_role": "owner"]))
-        XCTAssertEqual(follows, [.stay])
-    }
-
-    /// Rule: while a purchase waits to be confirmed nothing more is bought, and Try again sends the same signed
-    /// transaction, so a team is never paid for twice.
-    func test_aPurchaseWaitingToBeConfirmedIsNeverBoughtAgain() throws {
-        let (purchases, store, requests) = purchasing()
-        purchases.buy("team")
-        try XCTUnwrap(requests.last("/team/app_store_purchase")).done(["code": 1, "app_account_token": token.uuidString])
-        try XCTUnwrap(store.purchases.last).done(.purchased(team79))
-        try XCTUnwrap(requests.last("/profile/save_ios_receipt")).done(nil)
-        XCTAssertEqual(purchases.waiting, [team79])
-
-        purchases.buy("team")
-        purchases.buy("team_enterprise")
-        XCTAssertEqual(requests.all("/team/app_store_purchase").count, 1, "No second purchase while one waits")
-        XCTAssertEqual(store.purchases.count, 1)
-
-        purchases.retryWaiting()
-        purchases.retryWaiting()
-        let resent = requests.all("/profile/save_ios_receipt")
-        XCTAssertEqual(resent.count, 2, "Sent again once, however often Try again is pressed while it is out")
-        XCTAssertEqual(resent.last?.parameters, ["signed_transaction": "eyJ.team.79"])
-        resent.last?.done(profile(["team_plan": "team", "team_role": "owner"]))
-        XCTAssertEqual(store.finished, [9001])
-        XCTAssertEqual(purchases.waiting, [])
-    }
-
-    /// Rule: at the feed list's load the store's unfinished team purchases are sent, and so is every team transaction
-    /// the store makes on its own (a renewal, an approval that waited), heard once however often the feed list loads.
-    /// None of them opens the team dialog; only a purchase pressed on the screen does.
-    func test_purchasesTheServerHasntConfirmedAreSentAtTheNextStart_withoutOpeningAnything() throws {
-        let store = Store(), requests = Requests()
-        let purchases = purchases(store, requests)
-        var follows: [TeamPurchaseFollow] = []
-        purchases.applied = { follows.append($1) }
-        store.unfinishedHeld = [team79, TeamStoreTransaction(id: 77, productId: "newsblur_premium_pro", signed: "eyJ.pro")]
-        purchases.resume()
-        purchases.resume()
-        XCTAssertEqual(store.listeners, 1)
-        XCTAssertEqual(requests.all("/profile/save_ios_receipt").map(\.parameters), [["signed_transaction": "eyJ.team.79"]],
-                       "A team purchase once while it is out, and nothing for the plans PremiumManager.m buys")
-        XCTAssertEqual(purchases.waiting, [team79])
-        try XCTUnwrap(requests.last("/profile/save_ios_receipt")).done(profile(["team_plan": "team", "team_role": "owner"]))
-        XCTAssertEqual(follows, [.stay])
-        XCTAssertEqual(store.finished, [9001])
-
-        store.heard?(bought(9010, TeamPlanProducts.team, "eyJ.renewal"))
-        XCTAssertEqual(requests.last("/profile/save_ios_receipt")?.parameters, ["signed_transaction": "eyJ.renewal"])
-    }
-
-    /// Rule: Restore sends the team subscriptions this Apple Account holds, so a team plan bought here is found again.
-    func test_restoreFindsATeamPlan() {
-        let store = Store(), requests = Requests()
-        let purchases = purchases(store, requests)
-        store.entitlementsHeld = [bought(5, TeamPlanProducts.enterprise, "eyJ.restored"),
-                                  TeamStoreTransaction(id: 6, productId: "newsblur_premium_archive", signed: "eyJ.archive")]
-        purchases.restore()
-        XCTAssertEqual(requests.all("/profile/save_ios_receipt").map(\.parameters), [["signed_transaction": "eyJ.restored"]])
-    }
-
-    /// Rule: a transaction goes only to the server and for the account its app account token was given for. Any other
-    /// server or account gets nothing, not even its id, and it stays unfinished for the one it belongs to. A token this
-    /// app was never given is checked with the server first, and a transaction with no token goes nowhere.
-    func test_aPurchaseIsSentOnlyToTheServerAndAccountItWasBoughtFor() throws {
-        let store = Store(), requests = Requests()
-        let purchases = purchases(store, requests)
-        var server = "https://reader.example.invalid", account = mayaProfile
-        purchases.server = { server }
-        purchases.profile = { account }
-        store.unfinishedHeld = [team79]
-        purchases.resume()
-        XCTAssertTrue(requests.sent.isEmpty, "Another server hears nothing of a purchase made on this one")
-        server = local
-        account = caseyProfile
-        purchases.resume()
-        XCTAssertTrue(requests.sent.isEmpty, "Nor does another account on the same server")
-        XCTAssertEqual(purchases.waiting, [], "It doesn't wait on screen for an account it isn't theirs")
-        account = mayaProfile
-        purchases.resume()
-        XCTAssertEqual(requests.all("/profile/save_ios_receipt").map(\.parameters), [["signed_transaction": "eyJ.team.79"]])
-        XCTAssertTrue(store.finished.isEmpty)
-
-        // TeamBillingTests.swift: a token bought on another device is this account's only if the server says so.
-        let unknown = TeamStoreTransaction(id: 9100, productId: TeamPlanProducts.team, signed: "eyJ.elsewhere",
-                                           appAccountToken: UUID(uuidString: "AAAAAAAA-4F89-41D3-9A0C-0305E82C3301")!)
-        let other = Requests()
-        let fresh = self.purchases(store, other, knowsToken: false)
-        store.unfinishedHeld = [unknown, TeamStoreTransaction(id: 9101, productId: TeamPlanProducts.team, signed: "eyJ.none")]
-        fresh.resume()
-        XCTAssertEqual(other.sent.map(\.path), ["/team/app_store_purchase"], "Asked once, and the one without a token not at all")
-        try XCTUnwrap(other.last("/team/app_store_purchase")).done(["code": 1, "app_account_token": token.uuidString])
-        XCTAssertNil(other.last("/profile/save_ios_receipt"), "Another account's token: nothing is sent")
-        fresh.resume()
-        try XCTUnwrap(other.last("/team/app_store_purchase")).done(["code": 1, "app_account_token": unknown.appAccountToken!.uuidString])
-        XCTAssertEqual(other.last("/profile/save_ios_receipt")?.parameters, ["signed_transaction": "eyJ.elsewhere"])
-    }
-
-    /// Rule: a purchase belongs to the account by its user id, so a change of username keeps sending its purchases, and
-    /// a record kept by an earlier version (by username) is asked about again rather than taken for another account's.
-    func test_aPurchaseStaysTheAccountsWhenItsUsernameChanges() throws {
-        let store = Store(), requests = Requests()
-        let purchases = purchases(store, requests)
-        purchases.profile = { ["user_id": 23, "username": "maya_harbor"] }
-        store.unfinishedHeld = [team79]
-        purchases.resume()
-        XCTAssertEqual(requests.all("/profile/save_ios_receipt").map(\.parameters), [["signed_transaction": "eyJ.team.79"]],
-                       "maya renamed is still maya")
-
-        let earlier = Data(#"{"3f2504e0-4f89-41d3-9a0c-0305e82c3301":{"server":"https://localhost:8586","account":"maya"}}"#.utf8)
-        XCTAssertTrue(TeamPurchaseTokenBook.stored(earlier).isEmpty, "A record by username reads as none")
-        let asked = Requests()
-        let fresh = TeamPurchases(store: store, requests: asked, tokens: TeamPurchaseTokenBook(owners: TeamPurchaseTokenBook.stored(earlier)))
-        fresh.server = { self.local }
-        fresh.profile = { self.mayaProfile }
-        fresh.resume()
-        XCTAssertEqual(asked.sent.map(\.path), ["/team/app_store_purchase"], "So the server is asked whose it is")
-    }
-
-    /// Rule: no answer to "whose purchase is this" is not a refusal. The purchase waits here, Try again asks again, and
-    /// it is sent once the server names its token; a refusal or another token leaves it for its own account.
-    func test_aPurchaseWhoseCheckGetsNoAnswerWaitsAndIsAskedAgain() throws {
-        let store = Store(), requests = Requests()
-        let purchases = purchases(store, requests, knowsToken: false)
-        store.unfinishedHeld = [team79]
-        purchases.resume()
-        try XCTUnwrap(requests.last("/team/app_store_purchase")).done(nil)
-        XCTAssertEqual(purchases.waiting, [team79], "It waits on screen with Try again")
-        XCTAssertNil(requests.last("/profile/save_ios_receipt"))
-        purchases.retryWaiting()
-        XCTAssertEqual(requests.all("/team/app_store_purchase").count, 2, "Try again asks again")
-        try XCTUnwrap(requests.last("/team/app_store_purchase")).done(["code": 1, "app_account_token": token.uuidString])
-        XCTAssertEqual(requests.last("/profile/save_ios_receipt")?.parameters, ["signed_transaction": "eyJ.team.79"])
-
-        let refused = Requests()
-        let other = self.purchases(store, refused, knowsToken: false)
-        other.resume()
-        try XCTUnwrap(refused.last("/team/app_store_purchase")).done(["code": -1, "reason": "on_team", "message": "You're on a team."])
-        XCTAssertEqual(other.waiting, [], "A refusal doesn't make it this account's")
-        XCTAssertNil(refused.last("/profile/save_ios_receipt"))
-    }
-
-    /// Rule: one owner per transaction. A feed list load or Restore that hears the purchase's transaction before the
-    /// purchase's own answer sends it once, the purchase joins it, and the answer clears the buttons and opens the team.
-    func test_aPurchaseHeardBeforeItsOwnAnswerIsSentOnce_andTheButtonsComeBackWhenItIsConfirmed() throws {
-        let (purchases, store, requests) = purchasing()
-        var follows: [TeamPurchaseFollow] = []
-        purchases.applied = { follows.append($1) }
-        purchases.buy("team")
-        try XCTUnwrap(requests.last("/team/app_store_purchase")).done(["code": 1, "app_account_token": token.uuidString])
-        store.unfinishedHeld = [team79]
-        purchases.resume()
-        XCTAssertEqual(requests.all("/profile/save_ios_receipt").count, 1)
-        try XCTUnwrap(store.purchases.last).done(.purchased(team79))
-        XCTAssertEqual(requests.all("/profile/save_ios_receipt").count, 1, "The purchase joins the transaction already out")
-        XCTAssertEqual(purchases.stage, .confirming)
-        try XCTUnwrap(requests.last("/profile/save_ios_receipt")).done(profile(["team_plan": "team", "team_role": "owner"]))
-        XCTAssertNil(purchases.buying, "The buttons come back")
-        XCTAssertNil(purchases.stage)
-        XCTAssertEqual(follows, [.openTeam], "It is the purchase pressed here, so the team opens")
-        XCTAssertEqual(store.finished, [9001])
-    }
-
-    /// Rule: an account change ends the wait for the account that left. The next account's buttons are free, and a late
-    /// answer or StoreKit sheet for the one that left changes nothing and sends nothing.
-    func test_anAccountChangeDuringAPurchaseLeavesTheNextAccountFree() throws {
-        let (purchases, store, requests) = purchasing()
-        var account = mayaProfile
-        purchases.profile = { account }
-        purchases.buy("team")
-        let check = try XCTUnwrap(requests.last("/team/app_store_purchase"))
-        account = caseyProfile
-        purchases.loadProducts()
-        XCTAssertNil(purchases.buying, "casey's premium screen starts free")
-        XCTAssertNil(purchases.stage)
-        check.done(["code": 1, "app_account_token": token.uuidString])
-        XCTAssertTrue(store.purchases.isEmpty, "maya's late check opens no sheet for casey")
-        purchases.buy("team_enterprise")
-        XCTAssertEqual(requests.all("/team/app_store_purchase").count, 2)
-
-        account = mayaProfile
-        purchases.loadProducts()
-        purchases.buy("team")
-        try XCTUnwrap(requests.last("/team/app_store_purchase")).done(["code": 1, "app_account_token": token.uuidString])
-        let sheet = try XCTUnwrap(store.purchases.last)
-        account = caseyProfile
-        purchases.resume()
-        sheet.done(.purchased(team79))
-        XCTAssertNil(requests.last("/profile/save_ios_receipt"), "maya's purchase isn't sent for casey")
-        XCTAssertNil(purchases.buying)
-    }
-
-    // MARK: - A purchase refused for good
-
-    /// Rule: a purchase the server refuses for good is finished so it isn't sent again and the buttons come back, but
-    /// one that paid for nothing says so and offers Apple's refund request for that transaction, or Apple's report a
-    /// problem page where the sheet can't be shown. One already ended or refunded offers none.
-    func test_aPurchaseRefusedForGoodOffersAppleRefund_andTheButtonsComeBack() throws {
-        let (purchases, store, requests) = purchasing()
-        var reportProblem = 0
-        purchases.openReportProblem = { reportProblem += 1 }
-        purchases.buy("team")
-        try XCTUnwrap(requests.last("/team/app_store_purchase")).done(["code": 1, "app_account_token": token.uuidString])
-        try XCTUnwrap(store.purchases.last).done(.purchased(team79))
-        try XCTUnwrap(requests.last("/profile/save_ios_receipt")).done(
-            ["code": -1, "reason": "on_team", "message": "You're on another team, so this purchase didn't start a team of your own. NewsBlur has been told."])
-        XCTAssertEqual(store.finished, [9001], "Finished, so it isn't sent again")
-        XCTAssertNil(purchases.buying)
-        XCTAssertEqual(purchases.notice, TeamPurchaseNotice(plan: "team", kind: .error,
-                                                           text: "You're on another team, so this purchase didn't start a team of your own. NewsBlur has been told.",
-                                                           refundTransaction: 9001))
-        purchases.requestRefund(9001)
-        XCTAssertEqual(store.refunds.map(\.0), [9001])
-        store.refunds.last?.1(.unavailable)
-        XCTAssertEqual(reportProblem, 1)
-        purchases.requestRefund(9001)
-        store.refunds.last?.1(.requested)
-        XCTAssertEqual(purchases.notice?.text, TeamPurchaseRules.refundRequestedText)
-        XCTAssertNil(purchases.notice?.refundTransaction)
-
-        store.unfinishedHeld = [bought(9002, TeamPlanProducts.team, "eyJ.ended")]
-        purchases.resume()
-        try XCTUnwrap(requests.last("/profile/save_ios_receipt")).done(
-            ["code": -1, "reason": "ended", "message": "This purchase has ended or was refunded, so your plan hasn't changed."])
-        XCTAssertNil(purchases.notice?.refundTransaction, "Nothing to refund for a purchase already ended")
-        XCTAssertEqual(["on_team", "comped", "not_verified", "unknown_product"].filter(TeamPurchaseRules.refundable).count, 4)
-    }
-
-    /// Rule: each answer of the two purchase endpoints means what the server says it means.
-    func test_eachAnswerOfThePurchaseEndpointsIsReadAsTheServerMeansIt() {
-        XCTAssertEqual(TeamPurchaseRules.check(["code": 1, "app_account_token": token.uuidString]), .token(token))
-        XCTAssertEqual(TeamPurchaseRules.check(["code": 1, "app_account_token": "not a token"]), .failed)
-        XCTAssertEqual(TeamPurchaseRules.check(["code": -1, "reason": "team_billed_elsewhere",
-                                                "message": "Your team is already paid for another way, so it can't be bought here."]),
-                       .refused(message: "Your team is already paid for another way, so it can't be bought here."))
-        XCTAssertEqual(TeamPurchaseRules.check(nil), .failed)
-        XCTAssertEqual(TeamPurchaseRules.confirmation(["code": -1, "reason": "on_team", "message": "You're on another team."]),
-                       .refused(reason: "on_team", message: "You're on another team."))
-        XCTAssertEqual(TeamPurchaseRules.confirmation(["code": -1, "reason": "not_verified", "message": ""]),
-                       .refused(reason: "not_verified", message: "That didn't go through. Check your connection and try again."))
-        XCTAssertEqual(TeamPurchaseRules.confirmation(["is_premium": true]), .notConfirmed, "An answer without a code isn't one")
-        XCTAssertEqual(TeamPurchaseRules.follow(before: TeamPlanViewer(teamPlan: "team", teamRole: "manager", isPendingOwner: true),
-                                                after: TeamPlanViewer(teamPlan: "team", teamRole: "owner")), .openTeam,
-                       "Taking a team over opens it")
+    /// Rule: someone whose own plan the App Store bills is told it keeps renewing when they start or bring back a team
+    /// on the web, and a teammate is told the team covers it, since NewsBlur can't cancel it.
+    func test_aPlanOfOnesOwnInTheAppStoreIsNamedWhereItMatters() {
+        let casey = TeamPlanViewer(profile: profile([:]))
+        XCTAssertEqual(TeamPlanText.ownPlanNote(casey, ownSubscription: .renews),
+                       "You pay for your own plan through the App Store. Starting a team doesn't cancel it: it keeps renewing until you cancel it in the App Store, and you're back on it if the team ever ends.")
+        XCTAssertNil(TeamPlanText.ownPlanNote(casey, ownSubscription: .endsAtPeriod), "One that won't renew needs no warning")
+        XCTAssertNil(TeamPlanText.ownPlanNote(casey, ownSubscription: nil))
+        let priya = TeamPlanViewer(profile: profile(["team_plan": "team", "team_role": "member"]))
+        XCTAssertEqual(TeamPlanText.ownPlanNote(priya, ownSubscription: .renews),
+                       "The team covers Premium Pro, so you can cancel your App Store subscription to NewsBlur. NewsBlur can't cancel it for you.")
     }
 }

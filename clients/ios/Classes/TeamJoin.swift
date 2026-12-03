@@ -293,15 +293,17 @@ enum TeamJoinRules {
     }
 
     /// What happened and what to do next, for each reason the server gives. A reason this screen doesn't know shows the
-    /// server's own message.
+    /// server's own message, and so does a team at its maximum size, whose message names the owner who can raise it
+    /// (apps/team/views.py _join_refused, reader_team_join.js refusal_text).
     static func refusalText(_ reason: String, message: String?) -> String {
+        if reason == "seat_limit", let message, !message.isEmpty { return message }
         switch reason {
         case "invite_not_found": return NBLocalization.text("Check that the whole link was copied, or ask the team for a new invite.")
         case "invite_expired": return NBLocalization.text("Email invites last 14 days. Ask the team for a new one.")
         case "invite_revoked": return NBLocalization.text("A manager cancelled it, or made a new join link in its place. Ask the team for a new one.")
         case "invite_used": return NBLocalization.text("Each email invite works once, and someone has joined with this one. Ask the team for a new one.")
         case "team_inactive": return NBLocalization.text("The team's plan has ended, so it can't take new teammates. Once its owner renews the plan, try this invite again.")
-        case "seat_limit": return NBLocalization.text("All of its seats are taken. Ask the team's owner to free one up.")
+        case "seat_limit": return NBLocalization.text("It is at its maximum size. Ask the team's owner to raise it.")
         case "removed_by_team": return NBLocalization.text("Only a new email invite brings you back. Ask a manager on the team to send you one.")
         default: return message ?? NBLocalization.text("Check your connection and try again.")
         }

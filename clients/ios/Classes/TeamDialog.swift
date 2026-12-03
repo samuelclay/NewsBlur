@@ -51,15 +51,27 @@ struct TeamDialogInvite: Equatable, Identifiable {
     }
 }
 
-/// The request for a teammate to take the team over (apps/team/models.py Team.transfer_canonical).
+/// The request for a teammate to take the team over (apps/team/models.py Team.transfer_canonical, with what it costs
+/// from apps/team/client_billing.py transfer_terms).
 struct TeamDialogTransfer: Equatable {
     let pendingOwnerId: Int
     let pendingOwner: String
     let expireDate: Date?
     let isPendingOwner: Bool
     let plan: String
-    /// What taking the team over costs a month: 0 for a team NewsBlur comps.
-    let monthlyPrice: Int
+    let currency: String
+    /// What the new owner pays from the day they pay: the team's plan at the rates sold now, a base a month and an
+    /// amount for each other teammate who reads a story that month. Nil when the answer doesn't say.
+    let baseCents: Int?
+    let teammateCents: Int?
+    /// The maximum size the team keeps, which the take over pays for.
+    let seatLimit: Int?
+    /// What taking it over costs, in the server's words.
+    let message: String?
+    /// NewsBlur comps the team, so taking it over costs nothing and is accepted in the app. The server says so with no
+    /// rate version to agree to, or with both prices 0 (common/team_plans.js transfer_is_free). A price missing from the
+    /// answer is never read as a comp.
+    let comped: Bool
 
     init?(json: Any?) {
         guard let transfer = json as? [String: Any], let pendingOwnerId = TeamReadStatus.intValue(transfer["pending_owner_id"]) else {
@@ -70,7 +82,12 @@ struct TeamDialogTransfer: Equatable {
         self.expireDate = TeamDialogDates.parse(transfer["expire_date"])
         self.isPendingOwner = (transfer["is_pending_owner"] as? NSNumber)?.boolValue == true
         self.plan = transfer["plan"] as? String ?? "team"
-        self.monthlyPrice = TeamReadStatus.intValue(transfer["monthly_price"]) ?? 0
+        self.currency = transfer["currency"] as? String ?? "usd"
+        self.baseCents = TeamReadStatus.intValue(transfer["base_cents"])
+        self.teammateCents = TeamReadStatus.intValue(transfer["teammate_cents"])
+        self.seatLimit = TeamReadStatus.intValue(transfer["seat_limit"])
+        self.message = (transfer["message"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+        self.comped = transfer["rate_version"] is NSNull || (baseCents == 0 && teammateCents == 0)
     }
 }
 
@@ -83,8 +100,11 @@ struct TeamDialogTeam: Equatable {
     let nameNeedsConfirming: Bool
     let plan: String
     let status: String
-    let seatLimit: Int
+    /// The team's maximum size, owner included, which its owner sets on the web; nil when the answer doesn't say.
+    let seatLimit: Int?
     let seatsUsed: Int
+    /// Whether the viewer may change the maximum size: the owner, on the web.
+    let canChangeSeatLimit: Bool
     let role: String
     let members: [TeamDialogMember]
     let transfer: TeamDialogTransfer?
@@ -93,9 +113,6 @@ struct TeamDialogTeam: Equatable {
     let membersEditFolders: Bool?
     /// Whether the viewer may change that (the owner and managers).
     let canChangeMembersEditFolders: Bool
-    /// Who bills the team ("stripe", "paypal", "app_store", "play"), "comp" for a team NewsBlur comps, nil before it
-    /// is billed or when this answer carries no billing.
-    let billingProvider: String?
     /// The team's billing, which only its owner's answers carry (TeamBilling.swift).
     let billing: TeamDialogBilling?
     /// The pending invites, nil when this answer carries none.
@@ -112,7 +129,8 @@ struct TeamDialogTeam: Equatable {
         self.nameNeedsConfirming = (team["name_needs_confirming"] as? NSNumber)?.boolValue == true
         self.plan = team["plan"] as? String ?? "team"
         self.status = team["status"] as? String ?? "active"
-        self.seatLimit = TeamReadStatus.intValue(team["seat_limit"]) ?? 10
+        self.seatLimit = TeamReadStatus.intValue(team["seat_limit"])
+        self.canChangeSeatLimit = (team["can_change_seat_limit"] as? NSNumber)?.boolValue == true
         self.role = team["role"] as? String ?? "member"
         self.members = (team["members"] as? [Any] ?? []).compactMap(TeamDialogMember.init(json:))
         self.seatsUsed = TeamReadStatus.intValue(team["seats_used"]) ?? members.count
@@ -120,11 +138,6 @@ struct TeamDialogTeam: Equatable {
         self.canEditFolders = (team["can_edit_folders"] as? NSNumber)?.boolValue == true
         self.membersEditFolders = (team["members_edit_folders"] as? NSNumber)?.boolValue
         self.canChangeMembersEditFolders = (team["can_change_members_edit_folders"] as? NSNumber)?.boolValue == true
-        if let billing = team["billing"] as? [String: Any] {
-            self.billingProvider = (billing["comped"] as? NSNumber)?.boolValue == true ? "comp" : billing["provider"] as? String
-        } else {
-            self.billingProvider = nil
-        }
         self.billing = TeamDialogBilling(json: team["billing"])
         self.invites = (team["invites"] as? [Any]).map { $0.compactMap(TeamDialogInvite.init(json:)) }
         self.joinLinkURL = (team["join_link"] as? [String: Any])?["url"] as? String
@@ -153,7 +166,6 @@ struct TeamDialogAbilities: Equatable {
     var handOver = false
     var leave = false
     var fullActivity = false
-    var moreSeats = false
 }
 
 /// What the viewer may do to one seat (reader_team.js seat_controls).
@@ -195,7 +207,6 @@ enum TeamDialogChange: Equatable {
     case declineHandOver
     case acceptHandOver
     case undo(undoId: Int)
-    case moreSeats(teamName: String, seats: String, note: String)
     case membersEditFolders(allowed: Bool)
 
     /// The control the change belongs to, which shows the change's refusal and stays off while it is out.
@@ -211,7 +222,6 @@ enum TeamDialogChange: Equatable {
         case .handOver, .cancelHandOver: return "hand_over"
         case .declineHandOver, .acceptHandOver: return "transfer"
         case let .undo(undoId): return "undo:\(undoId)"
-        case .moreSeats: return "contact"
         case .membersEditFolders: return "members_edit_folders"
         }
     }
@@ -230,13 +240,25 @@ enum TeamDialogRules {
 
     /// The owner renames the team, invites managers and hands the team over; the owner and managers invite while the
     /// team is active (the answer lists invites only for them, and Team.invite_by_email takes none for a lapsed team),
-    /// read the whole activity log and ask for more seats; everyone but the owner can leave. A member's Activity tab
-    /// lists the bulk marks of sites they see (apps/team/views.py activity).
+    /// and read the whole activity log; everyone but the owner can leave. A member's Activity tab lists the bulk marks
+    /// of sites they see (apps/team/views.py activity).
     static func abilities(_ team: TeamDialogTeam) -> TeamDialogAbilities {
         let owner = team.role == "owner"
         let manager = owner || team.role == "manager"
         return TeamDialogAbilities(rename: owner, invite: team.invites != nil && team.isActive, inviteManagers: owner,
-                                   handOver: owner, leave: !owner, fullActivity: manager, moreSeats: manager)
+                                   handOver: owner, leave: !owner, fullActivity: manager)
+    }
+
+    /// The tabs this viewer gets: Billing is the owner's alone, as only the owner's answers carry billing
+    /// (reader_team.js tabs). Before the team is read there is no Billing.
+    static func tabs(_ team: TeamDialogTeam?) -> [TeamDialogTab] {
+        TeamDialogTab.allCases.filter { tab in tab != .billing || team.flatMap(TeamBillingRules.tab) != nil }
+    }
+
+    /// The tab drawn: the one picked, or Members when the viewer doesn't get it, as a manager or member doesn't get
+    /// Billing.
+    static func shownTab(_ picked: TeamDialogTab, team: TeamDialogTeam?) -> TeamDialogTab {
+        tabs(team).contains(picked) ? picked : .members
     }
 
     /// GET /team/ carries no flag for each seat, so a seat's controls follow the viewer's role as apps/team/views.py
@@ -251,12 +273,11 @@ enum TeamDialogRules {
                                 leave: isSelf && member.role != "owner")
     }
 
-    /// Whether the teammate asked to take the team over accepts with nothing to pay: a team NewsBlur comps
-    /// (apps/team/views.py accept_transfer). One that is paid for is taken over by buying its plan, whoever billed it
-    /// before (apps/team/stripe_billing.py team_purchase_refusal, apps/team/billing.py record_team_payment), which the
-    /// premium screen's team row does in the App Store (TeamPlansView.swift).
+    /// Whether the teammate asked to take the team over accepts it in the app: a team NewsBlur comps, with nothing to
+    /// pay (apps/team/views.py accept_transfer). One that is paid for is taken over by paying for its plan on the web,
+    /// as team plans are bought and managed there alone; the server answers an Accept for it transfer_needs_payment.
     static func acceptsHandOverInApp(_ transfer: TeamDialogTransfer) -> Bool {
-        transfer.monthlyPrice == 0
+        transfer.comped
     }
 
     /// The teammates the owner can hand the team to: everyone but the owner.
@@ -305,11 +326,6 @@ enum TeamDialogRules {
         case let .undo(undoId):
             path = "/team/undo_mark_read"
             parameters["undo_id"] = String(undoId)
-        case let .moreSeats(teamName, seats, note):
-            path = "/team/contact"
-            parameters["team_name"] = teamName
-            parameters["seats"] = seats
-            parameters["note"] = note
         case let .membersEditFolders(allowed):
             path = "/team/members_edit_folders"
             parameters["allowed"] = allowed ? "true" : "false"
@@ -368,23 +384,6 @@ enum TeamDialogRules {
         emails.components(separatedBy: CharacterSet(charactersIn: ",;").union(.whitespacesAndNewlines))
             .filter { !$0.isEmpty }.count
     }
-
-    /// Why a request for more seats can't be sent, or nil, with the server's own limits (apps/team/views.py contact):
-    /// a one line name of up to 100 characters, a whole number of seats over 10, and a note of up to 2000 characters.
-    static func moreSeatsProblem(teamName: String, seats: String, note: String) -> String? {
-        let name = teamName.trimmingCharacters(in: .whitespaces)
-        if name.isEmpty || name.count > 100 || name.rangeOfCharacter(from: .newlines) != nil {
-            return NBLocalization.text("Give the team a name of up to 100 characters.")
-        }
-        let wanted = seats.trimmingCharacters(in: .whitespaces)
-        guard !wanted.isEmpty, wanted.allSatisfy(\.isASCII), wanted.allSatisfy(\.isNumber), let count = Int(wanted), count > 10 else {
-            return NBLocalization.text("Ask for more than 10 seats. Both team plans come with up to 10.")
-        }
-        if note.trimmingCharacters(in: .whitespacesAndNewlines).count > 2000 {
-            return NBLocalization.text("That note is too long. Shorten it and send it again.")
-        }
-        return nil
-    }
 }
 
 /// TeamDialog.swift: the dialog's sentences, each the web's (reader_team.js).
@@ -418,19 +417,28 @@ enum TeamDialogText {
         }
     }
 
-    static func seatsUsed(_ team: TeamDialogTeam) -> String {
-        TeamReadStatus.plural(NBLocalization.text("%2$@ of %1$@ seats used"),
-                              [NSNumber(value: team.seatLimit), NSNumber(value: team.seatsUsed)])
+    /// How many people are on the team out of its maximum size (reader_team.js make_team_group).
+    static func teamSize(_ team: TeamDialogTeam, limit: Int) -> String {
+        TeamReadStatus.plural(NBLocalization.text("%2$@ of a maximum of %1$@ people"),
+                              [NSNumber(value: limit), NSNumber(value: team.seatsUsed)])
     }
 
-    static func openSeats(_ team: TeamDialogTeam) -> String {
-        let open = max(0, team.seatLimit - team.seatsUsed)
-        guard open > 0 else { return NBLocalization.text("Every seat is taken") }
-        return TeamReadStatus.plural(NBLocalization.text("%@ seats are open"), [NSNumber(value: open)])
+    static func openPlaces(_ team: TeamDialogTeam, limit: Int) -> String {
+        let open = max(0, limit - team.seatsUsed)
+        guard open > 0 else { return NBLocalization.text("Every place is taken") }
+        return TeamReadStatus.plural(NBLocalization.text("%@ places are open"), [NSNumber(value: open)])
     }
 
-    static func moreSeatsTitle(_ team: TeamDialogTeam) -> String {
-        team.seatLimit > 10 ? NBLocalization.text("Need more seats?") : NBLocalization.text("More than 10 teammates?")
+    /// Whether the team is at its maximum size, so an invite can't be used until a place opens.
+    static func isFull(_ team: TeamDialogTeam) -> Bool {
+        team.seatLimit.map { team.seatsUsed >= $0 } ?? false
+    }
+
+    /// The invite box's line on a team at its maximum size: the owner raises it, a manager asks the owner to.
+    static func fullLine(_ team: TeamDialogTeam) -> String {
+        team.canChangeSeatLimit ?
+            NBLocalization.text("The team is at its maximum size, so nobody can join until a place opens or you raise it.") :
+            NBLocalization.text("The team is at its maximum size, so nobody can join until a place opens or the owner raises it.")
     }
 
     static func joined(_ member: TeamDialogMember) -> String {
@@ -465,18 +473,17 @@ enum TeamDialogText {
         String(format: NBLocalization.text("Ask %1$@ to take over %2$@?"), member.username, team.name)
     }
 
-    /// What handing the team over does to its bill, by who bills it (reader_team.js hand_over_note).
+    /// What handing the team over does to its bill (reader_team.js hand_over_note): a comp stays free, and a team
+    /// Stripe bills is the new owner's to pay from the day they take it over, with the unused part of this month's base
+    /// refunded and the teammates who read before then charged to the owner.
     static func handOverNote(_ team: TeamDialogTeam) -> String {
-        switch team.billingProvider {
-        case "comp":
-            return NBLocalization.text("The team stays comped, so they have nothing to pay, and you stay on as a manager.")
-        case "stripe", "paypal":
-            return NBLocalization.text("They pay for the team's plan from then on, and you stay on as a manager. The unused part of your month is refunded.")
-        case "app_store", "play":
-            return NBLocalization.text("They pay for the team's plan from then on, and you stay on as a manager. You get an email with a link to cancel your store subscription.")
-        default:
+        guard let billing = team.billing else {
             return NBLocalization.text("They pay for the team's plan from then on, and you stay on as a manager.")
         }
+        if billing.comped {
+            return NBLocalization.text("The team stays comped, so they have nothing to pay, and you stay on as a manager.")
+        }
+        return NBLocalization.text("They pay for the team from the day they take it over, and you stay on as a manager. The unused part of this month's base is refunded to you, and the teammates who read a story before then are charged to you.")
     }
 
     static func waitingFor(_ transfer: TeamDialogTransfer) -> String {
@@ -493,16 +500,26 @@ enum TeamDialogText {
                team.owner?.username ?? NBLocalization.text("The owner"), team.name)
     }
 
+    /// Who stays on and until when (reader_team.js make_transfer_request). What it costs is the server's sentence,
+    /// transfer.message, shown above it.
     static func transferText(_ team: TeamDialogTeam, _ transfer: TeamDialogTransfer) -> String {
         let owner = team.owner?.username ?? NBLocalization.text("The owner")
-        let plan = planName(transfer.plan)
         let date = TeamDialogDates.day(transfer.expireDate)
-        if transfer.monthlyPrice == 0 {
-            return String(format: NBLocalization.text("NewsBlur comps this team's %1$@ plan, so there is nothing to pay, and %2$@ stays on as a manager. This request runs out on %3$@."),
-                          plan, owner, date)
+        if transfer.comped {
+            return String(format: NBLocalization.text("%1$@ stays on as a manager. This request runs out on %2$@."), owner, date)
         }
-        return String(format: NBLocalization.text("From then on you pay for the team's plan, %1$@ at $%2$@ a month, and %3$@ stays on as a manager. This request runs out on %4$@."),
-                      plan, String(transfer.monthlyPrice), owner, date)
+        return String(format: NBLocalization.text("From the day you pay, the team is yours, and %1$@ stays on as a manager. This request runs out on %2$@."),
+                      owner, date)
+    }
+
+    /// The most a month can cost at the size the team keeps, its base and the teammate rate for everyone else on it
+    /// (common/team_plans.js most_a_month_cents), for a team that is paid for; nil for a comp or without its prices.
+    static func transferMost(_ transfer: TeamDialogTransfer) -> String? {
+        guard !transfer.comped, let base = transfer.baseCents, let teammate = transfer.teammateCents, let size = transfer.seatLimit,
+              size >= 1 else { return nil }
+        let cents = base + (size - 1) * teammate
+        return TeamReadStatus.plural(NBLocalization.text("At its maximum size of %1$@ people, the team costs at most %2$@ a month."),
+                                     [NSNumber(value: size), TeamMoney.text(cents, currency: transfer.currency) as NSString])
     }
 
     /// The notice on a team whose plan has ended (reader_team.js make_ended_notice).
@@ -541,6 +558,15 @@ enum TeamDialogDates {
         formatter.locale = locale
         formatter.dateStyle = .long
         formatter.timeStyle = .none
+        return formatter.string(from: date)
+    }
+
+    /// "Oct 5", a day of this month without its year (reader_team.js format_short_day).
+    static func shortDay(_ date: Date?) -> String {
+        guard let date else { return "" }
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        formatter.setLocalizedDateFormatFromTemplate("MMMd")
         return formatter.string(from: date)
     }
 

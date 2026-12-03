@@ -24,7 +24,6 @@
     self.swiftUIController = [[PremiumViewHostingController alloc] init];
     self.swiftUIController.scrollToArchive = self.scrollToArchive;
     self.swiftUIController.scrollToPro = self.scrollToPro;
-    self.swiftUIController.scrollToTeams = self.scrollToTeams;
 
     [self addChildViewController:self.swiftUIController];
     self.swiftUIController.view.frame = self.view.bounds;
@@ -64,7 +63,6 @@
     self.swiftUIController = [[PremiumViewHostingController alloc] init];
     self.swiftUIController.scrollToArchive = scrollToArchive;
     self.swiftUIController.scrollToPro = scrollToPro;
-    self.swiftUIController.scrollToTeams = self.scrollToTeams;
 
     [self addChildViewController:self.swiftUIController];
     self.swiftUIController.view.frame = self.view.bounds;

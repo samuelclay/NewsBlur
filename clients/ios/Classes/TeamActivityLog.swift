@@ -16,6 +16,7 @@ struct TeamActivityEntry: Equatable, Identifiable {
     let id: Int
     let action: String
     let actor: String?
+    let actorId: Int?
     let details: NSDictionary
     let date: Date?
     let undoable: Bool?
@@ -26,6 +27,7 @@ struct TeamActivityEntry: Equatable, Identifiable {
         self.id = id
         self.action = action
         self.actor = entry["actor"] as? String
+        self.actorId = TeamReadStatus.intValue(entry["actor_id"])
         self.details = (entry["details"] as? [String: Any]).map { $0 as NSDictionary } ?? [:]
         self.date = TeamDialogDates.parse(entry["date"])
         self.undoable = (entry["undoable"] as? NSNumber)?.boolValue
@@ -253,11 +255,19 @@ enum TeamActivityLog {
                 say("The request for %@ to take over the team ran out", teammate)
         case "ownership_transferred":
             return say("%1$@ handed the team over to %2$@", actor, teammate)
+        // TeamActivityLog.swift: the team's owner sets its maximum size, and so can staff (apps/team/models.py
+        // Team.set_seat_limit). Someone on the team is named; staff, or an owner who has since left, are not.
         case "seat_limit_changed":
             let limit = TeamSentence.Argument.text(TeamReadStatus.countText(number("seat_limit") ?? 0))
-            return (number("seat_limit") ?? 0) < (number("old_seat_limit") ?? 0) ?
-                say("The seat limit was lowered to %@ by NewsBlur staff", limit) :
-                say("The seat limit was raised to %@ by NewsBlur staff", limit)
+            let lowered = (number("seat_limit") ?? 0) < (number("old_seat_limit") ?? 0)
+            if entry.actor != nil, let actorId = entry.actorId, members.contains(where: { $0.userId == actorId }) {
+                return lowered ?
+                    say("%1$@ lowered the team's maximum size to %2$@", actor, limit) :
+                    say("%1$@ raised the team's maximum size to %2$@", actor, limit)
+            }
+            return lowered ?
+                say("The team's maximum size was lowered to %@", limit) :
+                say("The team's maximum size was raised to %@", limit)
         case "plan_changed":
             return say("The team was moved to %@ by NewsBlur staff", plan)
         case "comp_started":
@@ -317,8 +327,6 @@ enum TeamActivityLog {
                         .count(left), actor)
             }
             return say("%@ tried to undo a change to what was read, but every site had changed again since", actor)
-        case "more_seats_requested":
-            return say("%2$@ asked NewsBlur for a team of %1$@ seats", .count(number("seats") ?? 0), actor)
         // TeamActivityLog.swift: how long a folder can go unread before Coverage calls it out (apps/team/coverage.py).
         case "coverage_stale_days_changed":
             if let days = number("days"), days > 0 {

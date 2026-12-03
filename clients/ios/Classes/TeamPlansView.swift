@@ -5,61 +5,19 @@
 //  Copyright © 2026 NewsBlur. All rights reserved.
 //
 
+import StoreKit
 import SwiftUI
 import UIKit
 
-/// TeamPlansView.swift: the team plans in the app. The premium screen's "For teams" row (PremiumView.swift), with both
-/// plans, their App Store prices, the web's feature lists and what each card offers this account; the "More than 10
-/// teammates?" form; and the team dialog's Billing tab. The rules are TeamBilling.swift's, buying is TeamPurchases.swift's.
+/// TeamPlansView.swift: the team plans in the app. Team plans are bought and managed on the web only, so where the
+/// app sold them it shows their rates and the line that they are managed on the web, with a button to it: the premium
+/// screen's "For teams" row (PremiumView.swift), with both plans, their rates from the server, the web's feature lists
+/// and what each card says to this account; and the team dialog's Billing tab, read only, for the team's owner. The
+/// rules are TeamBilling.swift's.
 
 // MARK: - Where they lead
 
 @MainActor enum TeamPlansPresenter {
-    private static var observer: NSObjectProtocol?
-    private static var waitingSince: Date?
-
-    /// A purchase the server applied: the profile it answered with becomes the account's, the feed list loads again, and
-    /// a team the account now owns, newly started, renewed or taken over, opens in the team dialog, which asks for its
-    /// name while it has the one it was bought with.
-    static func applied(_ profile: NSDictionary, follow: TeamPurchaseFollow) {
-        guard let app = NewsBlurAppDelegate.shared else { return }
-        var merged = app.dictUserProfile ?? [:]
-        for (key, value) in profile {
-            guard let key = key as? String, !["code", "reason", "message"].contains(key) else { continue }
-            merged[key] = value
-        }
-        app.dictUserProfile = merged
-        app.updatePremiumTiers(fromProfile: merged)
-        NotificationCenter.default.post(name: TeamPurchases.didApplyNotification, object: nil)
-        if follow == .openTeam { openTeamOnceLoaded() }
-        app.reloadFeedsView(false)
-    }
-
-    /// The team dialog opens once the feed list says the account is on the team, so the dialog and its menus have it.
-    private static func openTeamOnceLoaded() {
-        NewsBlurAppDelegate.shared?.premiumNavigationController?.dismiss(animated: true)
-        if let observer { NotificationCenter.default.removeObserver(observer) }
-        waitingSince = Date()
-        observer = NotificationCenter.default.addObserver(forName: TeamFeedList.didUpdateNotification, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated {
-                guard TeamFeedList.shared.isOnTeam else { return }
-                if let observer { NotificationCenter.default.removeObserver(observer) }
-                observer = nil
-                // TeamPlansView.swift: a feed list that takes longer than a minute opens nothing later on its own.
-                guard let since = waitingSince, Date().timeIntervalSince(since) < 60 else { return }
-                openTeam(tries: 10)
-            }
-        }
-    }
-
-    private static func openTeam(tries: Int) {
-        guard TeamDialogPresenter.readerIsShowing else {
-            if tries > 0 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { openTeam(tries: tries - 1) } }
-            return
-        }
-        TeamDialogPresenter.present(tab: .members)
-    }
-
     /// The team dialog on a tab, from the premium screen, which closes first.
     static func openTeam(tab: TeamDialogTab) {
         guard let app = NewsBlurAppDelegate.shared, let premium = app.premiumNavigationController, premium.presentingViewController != nil else {
@@ -69,29 +27,55 @@ import UIKit
         premium.dismiss(animated: true) { TeamDialogPresenter.present(tab: tab) }
     }
 
-    /// The premium screen at its team row, from the team dialog's Renew and Accept and pay.
-    static func showPlans() {
-        NewsBlurAppDelegate.shared?.showPremiumDialogForTeams()
-    }
-
-    /// A page of the web on the server the app uses: the team dialog's Billing tab, or the upgrade dialog's team row.
-    static func openWeb(_ path: String) {
-        guard let server = NewsBlurAppDelegate.shared?.url, let url = URL(string: server + path) else { return }
+    /// The web page where team plans are bought and managed (team_plans_url), in the browser.
+    static func openWeb(_ url: URL?) {
+        guard let url else { return }
         UIApplication.shared.open(url)
     }
 
-    static let webBillingPath = "/?next=team&team_tab=billing"
-    static let webPlansPath = "/?next=premium&plan=teams"
-
-    /// Apple's report a problem page, where a refund is asked for when the refund sheet can't be shown.
-    static func openReportProblem() {
-        guard let url = URL(string: "https://reportaproblem.apple.com") else { return }
+    /// A page of the web on the server the app uses, such as a payment's invoice.
+    static func openServerPage(_ path: String) {
+        guard let server = NewsBlurAppDelegate.shared?.url, let url = URL(string: server + path) else { return }
         UIApplication.shared.open(url)
     }
 
     static func openStoreSubscriptions() {
         guard let url = URL(string: "https://apps.apple.com/account/subscriptions") else { return }
         UIApplication.shared.open(url)
+    }
+}
+
+extension TeamPlanViewer {
+    /// The signed in account, from the profile the feed list loaded.
+    @MainActor static var current: TeamPlanViewer { TeamPlanViewer(profile: NewsBlurAppDelegate.shared?.dictUserProfile) }
+}
+
+// MARK: - The plan of one's own in the App Store
+
+/// How the plan of one's own this Apple Account pays for in the App Store stands, for the team row's notes.
+enum TeamOwnStoreSubscription: Equatable {
+    case renews
+    case endsAtPeriod
+}
+
+/// TeamPlansView.swift asks StoreKit how the subscription to a plan of one's own stands. It only reads: the plans of
+/// one's own are bought as they always were (PremiumManager.m).
+enum TeamOwnStoreCheck {
+    /// The App Store's products for the plans of one's own (PremiumManager.m), in one subscription group.
+    static let ownProducts = ["newsblur_premium_auto_renew_36", "newsblur_premium_archive", "newsblur_premium_archive_extra",
+                              "newsblur_premium_pro"]
+
+    @MainActor static func ask(done: @escaping (TeamOwnStoreSubscription?) -> Void) {
+        Task { @MainActor in
+            guard let product = try? await Product.products(for: ownProducts).first(where: { $0.subscription != nil }),
+                  let statuses = try? await product.subscription?.status else { return done(nil) }
+            for status in statuses where status.state == .subscribed || status.state == .inGracePeriod {
+                guard case let .verified(transaction) = status.transaction, ownProducts.contains(transaction.productID),
+                      case let .verified(renewal) = status.renewalInfo else { continue }
+                return done(renewal.willAutoRenew ? .renews : .endsAtPeriod)
+            }
+            done(nil)
+        }
     }
 }
 
@@ -115,7 +99,7 @@ enum TeamPlanLook {
 }
 
 /// The plans and what each says it has, as PREMIUM_TEAM.md "The upgrade dialog" words them (reader_premium_upgrade.js
-/// team_plan_details). Every seat carries Premium Pro, so the first card starts from Premium Pro.
+/// team_plan_details). Every teammate carries Premium Pro, so the first card starts from Premium Pro.
 enum TeamPlanFeatures {
     static func includes(_ plan: String) -> String {
         plan == "team" ? NBLocalization.text("Everything in Premium Pro, shared by the whole team, plus:") :
@@ -153,15 +137,14 @@ enum TeamPlanFeatures {
     }
 }
 
-/// The "For teams" row: a short header, a card for each plan, the line for more than 10 teammates, and for a teammate
-/// who still pays for a plan of their own in the App Store, the note on cancelling it.
+/// The "For teams" row: a short header, a card for each plan with its rates, the line that team plans are managed on
+/// the web with its button for whoever has something to do there, and the note about a plan of one's own the App
+/// Store bills.
 struct TeamPlansSection: View {
-    @ObservedObject var purchases: TeamPurchases
     let viewer: TeamPlanViewer
     let palette: TeamPlansPalette
     /// The plan of its own this Apple Account pays for in the App Store, as StoreKit says.
     let ownSubscription: TeamOwnStoreSubscription?
-    @State private var contactOpen = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -176,89 +159,77 @@ struct TeamPlansSection: View {
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isHeader)
-                Text(NBLocalization.text("Up to 10 NewsBlur accounts on one bill. Everyone keeps their own account with their own sites, and every teammate gets Premium Pro."))
+                Text(verbatim: TeamPlanText.header)
                     .font(.system(size: 14))
                     .foregroundColor(palette.detail)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, 4)
 
-            if !purchases.waiting.isEmpty {
-                notice(TeamPurchaseNotice(plan: nil, kind: .info, text: TeamPurchaseRules.waitingText)) {
-                    Button(NBLocalization.text("Try again")) { purchases.retryWaiting() }
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundColor(palette.green)
-                }
-            }
-            if let notice = purchases.notice, notice.plan == nil {
-                self.notice(notice) { TeamRefundOffer(purchases: purchases, notice: notice, color: palette.green) }
+            ForEach(TeamPlans.all, id: \.self) { plan in
+                TeamPlanCardView(card: TeamPlanRules.card(plan, viewer: viewer), viewer: viewer, palette: palette)
             }
 
-            ForEach(TeamPlanProducts.plans, id: \.self) { plan in
-                TeamPlanCardView(purchases: purchases, card: TeamPlanRules.card(plan, viewer: viewer), viewer: viewer,
-                                 palette: palette, ownSubscription: ownSubscription)
+            if TeamPlanRules.offersWeb(viewer) {
+                web
             }
 
-            Button { contactOpen = true } label: {
-                Text(contactLine)
-                    .font(.system(size: 15))
-                    .foregroundColor(palette.text)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("team-plans-contact")
-
-            if viewer.teamPlan != nil, viewer.teamRole != "owner", ownSubscription == .renews {
-                notice(TeamPurchaseNotice(plan: nil, kind: .info,
-                                          text: NBLocalization.text("The team covers Premium Pro, so you can cancel your App Store subscription to NewsBlur. NewsBlur can't cancel it for you."))) {
+            if let note = TeamPlanText.ownPlanNote(viewer, ownSubscription: ownSubscription) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(verbatim: note)
+                        .font(.system(size: 14))
+                        .foregroundColor(palette.text)
+                        .fixedSize(horizontal: false, vertical: true)
                     Button(NBLocalization.text("Open App Store subscriptions")) { TeamPlansPresenter.openStoreSubscriptions() }
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundColor(palette.green)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(14)
+                .background(RoundedRectangle(cornerRadius: 12).fill(palette.secondary))
+                .accessibilityElement(children: .contain)
             }
         }
-        .sheet(isPresented: $contactOpen) {
-            TeamContactSheet(model: TeamContactModel(requests: AppTeamRequests())) { contactOpen = false }
-        }
     }
 
-    /// "More than 10 teammates? Get in touch.", one sentence with its link in the reader's language, the link in green.
-    private var contactLine: AttributedString {
-        let link = NBLocalization.text("Get in touch.")
-        var line = AttributedString(String(format: NBLocalization.text("More than 10 teammates? %@"), link))
-        if let range = line.range(of: link) {
-            line[range].foregroundColor = palette.green
-            line[range].font = .system(size: 15, weight: .semibold)
-        }
-        return line
-    }
-
-    private func notice<Extra: View>(_ notice: TeamPurchaseNotice, @ViewBuilder extra: () -> Extra) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(verbatim: notice.text)
-                .font(.system(size: 14))
-                .foregroundColor(notice.kind == .error ? TeamSheetLook.refusal : palette.text)
+    /// Where the buy buttons were: the line that team plans are managed on the web, and the button that opens
+    /// team_plans_url in the browser.
+    private var web: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(verbatim: TeamPlanText.managedOnWeb)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundColor(palette.text)
                 .fixedSize(horizontal: false, vertical: true)
-            extra()
+            if let url = viewer.plansURL {
+                Button { TeamPlansPresenter.openWeb(url) } label: {
+                    HStack(spacing: 8) {
+                        Text(verbatim: TeamPlanText.openOnWeb).font(.system(size: 17, weight: .bold))
+                        Image(systemName: "arrow.up.forward.square").font(.system(size: 15, weight: .semibold)).accessibilityHidden(true)
+                    }
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .background(LinearGradient(colors: TeamPlanLook.teamBlue, startPoint: .leading, endPoint: .trailing))
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("team-plans-web")
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
+        .padding(16)
         .background(RoundedRectangle(cornerRadius: 12).fill(palette.secondary))
         .accessibilityElement(children: .contain)
     }
 }
 
-/// One team plan's card.
+/// One team plan's card: its name and rates, what it has, and what it says to this account.
 struct TeamPlanCardView: View {
-    @ObservedObject var purchases: TeamPurchases
     let card: TeamPlanCard
     let viewer: TeamPlanViewer
     let palette: TeamPlansPalette
-    let ownSubscription: TeamOwnStoreSubscription?
 
     private var name: String { TeamDialogText.planName(card.plan) }
-    private var product: TeamStoreProduct? { purchases.product(card.plan) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -283,10 +254,12 @@ struct TeamPlanCardView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(20)
             .background(palette.card)
-            actions
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(20)
-                .background(palette.secondary)
+            if TeamPlanText.status(card) != nil || TeamPlanText.note(card, viewer: viewer) != nil {
+                actions
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(20)
+                    .background(palette.secondary)
+            }
         }
         .clipShape(RoundedRectangle(cornerRadius: 16))
         .shadow(color: Color.black.opacity(0.08), radius: 8, x: 0, y: 2)
@@ -298,17 +271,20 @@ struct TeamPlanCardView: View {
             Text(verbatim: name)
                 .font(.system(size: 20, weight: .bold))
                 .fixedSize(horizontal: false, vertical: true)
-            if let product {
-                Text(verbatim: String(format: NBLocalization.text("%@ per month"), product.displayPrice))
-                    .font(.system(size: 15, weight: .semibold))
+            if let rates = TeamPlanRules.rates(card.plan, viewer: viewer) {
+                Text(verbatim: String(format: NBLocalization.text("%@ per month"), rates.base))
+                    .font(.system(size: 17, weight: .semibold))
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Image(systemName: "person.3.fill").font(.system(size: 11)).accessibilityHidden(true)
+                    Text(verbatim: TeamPlanText.teammateRate(rates.teammate))
+                        .font(.system(size: 13, weight: .medium))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+                .background(RoundedRectangle(cornerRadius: 10).fill(Color.white.opacity(0.2)))
+                .accessibilityElement(children: .combine)
             }
-            HStack(spacing: 6) {
-                Image(systemName: "person.3.fill").font(.system(size: 11)).accessibilityHidden(true)
-                Text(NBLocalization.text("Up to 10 teammates")).font(.system(size: 13, weight: .medium))
-            }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(Capsule().fill(Color.white.opacity(0.2)))
         }
         .foregroundColor(.white)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -319,359 +295,198 @@ struct TeamPlanCardView: View {
 
     @ViewBuilder private var actions: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if card.buys {
-                buying
-            } else {
-                status
-            }
-            if let notice = purchases.notice, notice.plan == card.plan {
-                Text(verbatim: notice.text)
-                    .font(.system(size: 14))
-                    .foregroundColor(notice.kind == .error ? TeamSheetLook.refusal : palette.text)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.updatesFrequently)
-                TeamRefundOffer(purchases: purchases, notice: notice, color: palette.green)
-            }
-        }
-    }
-
-    @ViewBuilder private var buying: some View {
-        switch purchases.catalog {
-        case .idle, .loading:
-            Text(NBLocalization.text("Loading..."))
-                .font(.system(size: 15, weight: .medium))
-                .foregroundColor(palette.detail)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 14)
-        case .unreachable:
-            unavailable(TeamPlanText.unreachable, retry: true)
-        case .unavailable, .loaded:
-            if let product {
-                buyButton(product)
-                if let note = TeamPlanText.buyNote(card, viewer: viewer, storePrice: product.displayPrice) {
-                    noteText(note)
-                }
-                if ownSubscription != nil, card.kind != .switchUp, card.kind != .switchDown {
-                    noteText(NBLocalization.text("Your subscription will be prorated"))
-                }
-            } else {
-                unavailable(TeamPlanText.unavailable, retry: false)
-            }
-        }
-    }
-
-    private func buyButton(_ product: TeamStoreProduct) -> some View {
-        let busy = purchases.buying == card.plan
-        let blocked = purchases.buying != nil || !purchases.waiting.isEmpty
-        let title: String
-        if busy, purchases.stage == .confirming {
-            title = NBLocalization.text("Confirming your purchase...")
-        } else if busy {
-            title = NBLocalization.text("Opening the App Store...")
-        } else {
-            title = TeamPlanText.buyTitle(card)
-        }
-        return Button { purchases.buy(card.plan) } label: {
-            HStack(spacing: 8) {
-                if busy { ProgressView().tint(.white) }
-                Text(verbatim: title).font(.system(size: 17, weight: .bold))
-            }
-            .foregroundColor(.white)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 14)
-            .background(LinearGradient(colors: TeamPlanLook.gradient(card.plan), startPoint: .leading, endPoint: .trailing))
-            .clipShape(RoundedRectangle(cornerRadius: 14))
-        }
-        .buttonStyle(.plain)
-        .disabled(blocked)
-        .opacity(blocked && !busy ? 0.6 : 1)
-        .accessibilityIdentifier("team-plan-buy-\(card.plan)")
-    }
-
-    private func unavailable(_ text: String, retry: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            noteText(text)
-            HStack(spacing: 16) {
-                if retry {
-                    Button(NBLocalization.text("Try again")) { purchases.retryProducts() }
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundColor(palette.green)
-                }
-                Button(NBLocalization.text("Open on the web")) { TeamPlansPresenter.openWeb(TeamPlansPresenter.webPlansPath) }
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundColor(palette.green)
-                    .accessibilityIdentifier("team-plan-web-\(card.plan)")
-            }
-        }
-    }
-
-    @ViewBuilder private var status: some View {
-        let status = TeamPlanText.status(card)
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: [.current, .teammate].contains(card.kind) ? "checkmark.seal.fill" : "info.circle")
-                .font(.system(size: 24))
-                .foregroundColor(TeamPlanLook.teamBlue[0])
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(verbatim: status.title)
-                    .font(.system(size: 16, weight: .semibold))
+            if let note = TeamPlanText.note(card, viewer: viewer) {
+                Text(verbatim: note)
+                    .font(.system(size: 15))
                     .foregroundColor(palette.text)
                     .fixedSize(horizontal: false, vertical: true)
-                if let detail = status.detail {
-                    noteText(detail)
-                }
             }
-        }
-        if let button = status.button {
-            Button { TeamPlansPresenter.openTeam(tab: card.kind == .takeOverComped ? .members : .billing) } label: {
-                Text(verbatim: button)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundColor(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(palette.detail))
-            }
-            .buttonStyle(.plain)
-        }
-    }
-
-    private func noteText(_ text: String) -> some View {
-        Text(verbatim: text)
-            .font(.system(size: 14))
-            .foregroundColor(palette.detail)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-/// Under a purchase the server refused for good that paid for nothing: who refunds it, and Apple's refund request.
-struct TeamRefundOffer: View {
-    @ObservedObject var purchases: TeamPurchases
-    let notice: TeamPurchaseNotice
-    let color: Color
-
-    var body: some View {
-        if let transactionId = notice.refundTransaction {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(verbatim: TeamPurchaseRules.refundText)
-                    .font(.system(size: 14))
-                    .foregroundColor(TeamSheetLook.text)
-                    .fixedSize(horizontal: false, vertical: true)
-                Button(NBLocalization.text("Request a refund")) { purchases.requestRefund(transactionId) }
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundColor(color)
-                    .accessibilityIdentifier("team-plan-refund")
-            }
-        }
-    }
-}
-
-// MARK: - More than 10 teammates
-
-/// "More than 10 teammates? Get in touch" for any account (apps/team/views.py contact), checked with the server's own
-/// limits before it is sent (TeamDialogRules.moreSeatsProblem).
-@MainActor final class TeamContactModel: ObservableObject {
-    @Published var name = ""
-    @Published var seats = ""
-    @Published var note = ""
-    @Published private(set) var sending = false
-    @Published private(set) var error: String?
-    @Published private(set) var sent: String?
-
-    let requests: TeamRequesting
-
-    init(requests: TeamRequesting) {
-        self.requests = requests
-    }
-
-    func send() {
-        guard !sending, sent == nil else { return }
-        if let problem = TeamDialogRules.moreSeatsProblem(teamName: name, seats: seats, note: note) {
-            error = problem
-            return
-        }
-        sending = true
-        error = nil
-        let fields = ["team_name": name.trimmingCharacters(in: .whitespacesAndNewlines),
-                      "seats": seats.trimmingCharacters(in: .whitespaces),
-                      "note": note.trimmingCharacters(in: .whitespacesAndNewlines)]
-        requests.post("/team/contact", fields) { [weak self] response in
-            guard let self else { return }
-            self.sending = false
-            switch TeamDialogRules.answer(response) {
-            case let .refused(message):
-                self.error = message
-            case .done:
-                self.sent = ((response as? [String: Any])?["message"] as? String).flatMap { $0.isEmpty ? nil : $0 } ??
-                    NBLocalization.text("Sent")
-            }
-        }
-    }
-}
-
-struct TeamContactSheet: View {
-    @StateObject var model: TeamContactModel
-    let close: () -> Void
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    TeamGroup(title: NBLocalization.text("More than 10 teammates?")) {
-                        TeamRow(title: NBLocalization.text("Get in touch"),
-                                text: NBLocalization.text("Say how many seats you need and you'll get a reply by email.")) {
-                            if let sent = model.sent {
-                                Text(verbatim: sent)
-                                    .font(TeamSheetLook.font("WhitneySSm-Book", 15, .body))
-                                    .foregroundColor(TeamSheetLook.text)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            } else {
-                                VStack(alignment: .leading, spacing: 8) {
-                                    TeamFieldLabel(text: NBLocalization.text("Team name"))
-                                    TextField(NBLocalization.text("Team name"), text: $model.name).teamField()
-                                    TeamFieldLabel(text: NBLocalization.text("Seats wanted"))
-                                    TextField(NBLocalization.text("Seats wanted"), text: $model.seats)
-                                        .keyboardType(.numberPad)
-                                        .teamField()
-                                        .frame(maxWidth: 160)
-                                    TeamFieldLabel(text: NBLocalization.text("Note, if you like"))
-                                    TeamTextEditor(text: $model.note, placeholder: "", height: 90)
-                                    TeamButton(title: model.sending ? NBLocalization.text("Sending...") : NBLocalization.text("Send"),
-                                               style: .primary, disabled: model.sending) { model.send() }
-                                        .accessibilityIdentifier("team-contact-send")
-                                    TeamErrorText(text: model.error)
-                                }
-                            }
+            if let status = TeamPlanText.status(card) {
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: [.current, .teammate].contains(card.kind) ? "checkmark.seal.fill" : "info.circle")
+                        .font(.system(size: 24))
+                        .foregroundColor(TeamPlanLook.teamBlue[0])
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(verbatim: status.title)
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundColor(palette.text)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if let detail = status.detail {
+                            Text(verbatim: detail)
+                                .font(.system(size: 14))
+                                .foregroundColor(palette.detail)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                 }
-                .padding(20)
-            }
-            .scrollDismissesKeyboard(.immediately)
-            .background(TeamSheetLook.background.ignoresSafeArea())
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(model.sent == nil ? NBLocalization.text("Cancel") : NBLocalization.text("Close"), action: close)
-                        .foregroundColor(TeamSheetLook.accent)
+                if let button = status.button, let tab = card.teamTab {
+                    Button { TeamPlansPresenter.openTeam(tab: tab) } label: {
+                        Text(verbatim: button)
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(RoundedRectangle(cornerRadius: 12).fill(palette.detail))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("team-plan-open-\(card.plan)")
                 }
             }
         }
-        .preferredColorScheme(ThemeManager.shared.isDarkTheme ? .dark : .light)
     }
 }
 
-// MARK: - The team dialog's Billing tab
+// MARK: - The team dialog
 
-/// The Billing tab (reader_team.js make_billing_tab). The owner sees the plan and its price, who bills it and where it
-/// is changed, the end of the paid period and whether the App Store renews it, a switch down waiting for that day, and
-/// a switch between the two team plans where the App Store sells them; a team whose plan ended is renewed from the
-/// premium screen. Everyone else sees who owns the team and its plan, with nothing that would be refused.
-struct TeamBillingTabView: View {
-    @ObservedObject var dialog: TeamDialogModel
-    @ObservedObject var purchases: TeamPurchases
-    let team: TeamDialogTeam
-    @State private var renewal: TeamStoreRenewal?
-
-    private var tab: TeamBillingTab { TeamBillingRules.tab(team) }
+/// TeamPlansView.swift: in the team dialog, where it sold a plan, the line that team plans are managed on the web and
+/// the button that opens team_plans_url in the browser.
+struct TeamWebPlansLink: View {
+    let url: URL?
+    var style: TeamButton.Style = .primary
 
     var body: some View {
-        let tab = self.tab
-        let planName = TeamDialogText.planName(tab.plan)
+        VStack(alignment: .leading, spacing: 8) {
+            Text(verbatim: TeamPlanText.managedOnWeb)
+                .font(TeamSheetLook.font("WhitneySSm-Book", 14, .callout))
+                .foregroundColor(TeamSheetLook.text)
+                .fixedSize(horizontal: false, vertical: true)
+            if let url {
+                TeamButton(title: TeamPlanText.openOnWeb, style: style) { TeamPlansPresenter.openWeb(url) }
+                    .accessibilityIdentifier("team-plans-web")
+            }
+        }
+    }
+}
+
+/// The Billing tab, the owner's alone and read only (reader_team.js make_billing_tab): the plan and its rates this
+/// month, the last payment, the end of the period paid for, a switch waiting for it, newer rates to come, who agreed
+/// to the rates; the teammates who read this month with what each costs, and last month's bill; and the team's
+/// maximum size with the most a month can cost at it. A comp shows that it is free and none of the money. Everything
+/// is changed on the web.
+struct TeamBillingTabView: View {
+    let team: TeamDialogTeam
+    let tab: TeamBillingTab
+    let plansURL: URL?
+
+    var body: some View {
         TeamGroup(title: NBLocalization.text("Plan")) {
-            if tab.kind == .teammate {
-                TeamRow(title: NBLocalization.text("Plan")) { TeamValue(title: planName, detail: TeamBillingText.teammateLine(tab)) }
-            } else if tab.ended {
-                TeamRow(title: NBLocalization.text("Plan")) { TeamValue(title: planName, detail: TeamBillingText.endedLine(tab)) }
+            TeamRow(title: NBLocalization.text("Plan")) { TeamValue(title: tab.planLine.title, detail: tab.planLine.detail) }
+            if tab.ended {
                 TeamRowDivider()
                 TeamRow(title: NBLocalization.text("Bring it back"),
                         text: NBLocalization.text("Paying for the plan again brings the team straight back, with everyone on it.")) {
-                    TeamButton(title: NBLocalization.text("Renew the plan"), style: .primary) { TeamPlansPresenter.showPlans() }
-                        .accessibilityIdentifier("team-billing-renew")
+                    TeamWebPlansLink(url: plansURL)
                 }
-            } else {
-                TeamRow(title: NBLocalization.text("Plan")) {
-                    TeamValue(title: planName, detail: TeamBillingText.price(tab, storePrice: purchases.product(tab.plan)?.displayPrice))
-                }
-                if tab.provider != "comp" {
-                    TeamRowDivider()
-                    TeamRow(title: NBLocalization.text("Payment")) {
-                        TeamValue(title: TeamBillingText.providerName(tab.provider), detail: TeamBillingText.providerDetail(tab.provider))
-                        if tab.actions.contains(.manageInStore) {
-                            TeamButton(title: NBLocalization.text("Manage Subscription"), style: .secondary) {
-                                TeamPlansPresenter.openStoreSubscriptions()
-                            }
-                        }
-                        if tab.actions.contains(.manageOnWeb) {
-                            TeamButton(title: NBLocalization.text("Open billing on the web"), style: .secondary) {
-                                TeamPlansPresenter.openWeb(TeamPlansPresenter.webBillingPath)
-                            }
-                            .accessibilityIdentifier("team-billing-web")
-                        }
-                    }
-                    if let paidThrough = tab.paidThrough {
-                        TeamRowDivider()
-                        TeamRow(title: NBLocalization.text("Paid through")) {
-                            TeamValue(title: TeamDialogDates.day(paidThrough),
-                                      detail: tab.provider == "app_store" ? TeamBillingText.renewal(renewal) : nil)
-                        }
-                    }
-                    if let pending = TeamBillingText.pending(tab) {
-                        TeamRowDivider()
-                        TeamRow(title: NBLocalization.text("Coming up")) { TeamValue(title: pending.title, detail: pending.detail) }
-                    }
-                    ForEach(switches(tab), id: \.self) { plan in
-                        TeamRowDivider()
-                        switchRow(tab, to: plan)
+            }
+            if let lastPayment = tab.lastPayment {
+                TeamRowDivider()
+                TeamRow(title: NBLocalization.text("Last payment")) {
+                    TeamValue(title: lastPayment.title, detail: nil)
+                    if let invoicePath = tab.invoicePath {
+                        TeamButton(title: NBLocalization.text("Invoice"), style: .plain) { TeamPlansPresenter.openServerPage(invoicePath) }
                     }
                 }
             }
-        }
-        .onAppear {
-            guard tab.provider == "app_store", !tab.ended else { return }
-            purchases.loadProducts()
-            purchases.renewal { renewal = $0 }
-        }
-    }
-
-    private func switches(_ tab: TeamBillingTab) -> [String] {
-        tab.actions.compactMap { action in
-            if case let .switchInStore(plan) = action { return plan }
-            return nil
-        }
-    }
-
-    private func switchRow(_ tab: TeamBillingTab, to plan: String) -> some View {
-        let busy = purchases.buying == plan
-        return TeamRow(title: NBLocalization.text("Change plan"),
-                       text: TeamBillingText.switchNote(from: tab.plan, to: plan, paidThrough: tab.paidThrough)) {
-            if purchases.product(plan) != nil {
-                TeamButton(title: busy ? NBLocalization.text("Opening the App Store...") :
-                               String(format: NBLocalization.text("Switch to %@"), TeamDialogText.planName(plan)),
-                           style: .primary, disabled: purchases.buying != nil || !purchases.waiting.isEmpty) { purchases.buy(plan) }
-            } else if purchases.catalog == .loading || purchases.catalog == .idle {
-                ProgressView()
-            } else {
-                Text(verbatim: TeamPlanText.unavailable)
-                    .font(TeamSheetLook.font("WhitneySSm-Book", 14, .callout))
-                    .foregroundColor(TeamSheetLook.detail)
-                    .fixedSize(horizontal: false, vertical: true)
+            if let paidThrough = tab.paidThrough {
+                TeamRowDivider()
+                TeamRow(title: NBLocalization.text("Paid through")) { TeamValue(title: paidThrough, detail: nil) }
             }
-            if !purchases.waiting.isEmpty {
-                Text(verbatim: TeamPurchaseRules.waitingText)
-                    .font(TeamSheetLook.font("WhitneySSm-Book", 14, .callout))
-                    .foregroundColor(TeamSheetLook.text)
-                    .fixedSize(horizontal: false, vertical: true)
-                TeamButton(title: NBLocalization.text("Try again"), style: .plain) { purchases.retryWaiting() }
+            row(NBLocalization.text("Coming up"), tab.comingUp)
+            row(NBLocalization.text("New rates"), tab.newRates)
+            row(NBLocalization.text("Rates agreed"), tab.agreed)
+        }
+        .accessibilityIdentifier("team-billing-plan")
+        if tab.month != nil || tab.lastMonth != nil {
+            TeamGroup(title: NBLocalization.text("Teammates who read")) {
+                if let month = tab.month {
+                    TeamRow(title: month.title, text: NBLocalization.text("This month, so far")) {
+                        if let sentence = month.sentence {
+                            Text(verbatim: sentence)
+                                .font(TeamSheetLook.font("WhitneySSm-Book", 15, .body))
+                                .foregroundColor(TeamSheetLook.text)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        ForEach(month.readers) { reader in readerRow(reader) }
+                        if let total = month.total { totalRow(total) }
+                    }
+                }
+                if let lastMonth = tab.lastMonth {
+                    if tab.month != nil { TeamRowDivider() }
+                    TeamRow(title: tab.lastMonthTitle ?? "", text: NBLocalization.text("Last month")) {
+                        TeamValue(title: lastMonth.title, detail: lastMonth.detail)
+                    }
+                }
             }
-            if let notice = purchases.notice, notice.plan == plan || notice.plan == nil {
-                TeamErrorText(text: notice.kind == .error ? notice.text : nil)
-                TeamRefundOffer(purchases: purchases, notice: notice, color: TeamSheetLook.accent)
-                if notice.kind == .info {
-                    Text(verbatim: notice.text)
-                        .font(TeamSheetLook.font("WhitneySSm-Book", 14, .callout))
+            .accessibilityIdentifier("team-billing-readers")
+        }
+        TeamGroup(title: NBLocalization.text("Team size")) {
+            TeamRow(title: NBLocalization.text("Maximum team size"),
+                    text: NBLocalization.text("The most people who may be on the team, you included. Invites past it are refused until you raise it.")) {
+                TeamValue(title: tab.maximumSize.title, detail: tab.maximumSize.detail)
+                if let most = tab.mostAMonth {
+                    Text(verbatim: most)
+                        .font(TeamSheetLook.font("WhitneySSm-Book", 15, .body))
                         .foregroundColor(TeamSheetLook.text)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
+        if !tab.ended {
+            TeamWebPlansLink(url: plansURL)
+                .padding(.horizontal, 4)
+        }
+    }
+
+    @ViewBuilder private func row(_ title: String, _ line: TeamBillingLine?) -> some View {
+        if let line {
+            TeamRowDivider()
+            TeamRow(title: title) { TeamValue(title: line.title, detail: line.detail) }
+        }
+    }
+
+    private func readerRow(_ reader: TeamBillingReaderLine) -> some View {
+        let member = team.members.first { $0.userId == reader.id }
+        return HStack(spacing: 10) {
+            TeamAvatar(username: reader.name, photoURL: member?.photoURL)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: reader.name)
+                    .font(TeamSheetLook.font("WhitneySSm-Medium", 15, .body))
+                    .foregroundColor(TeamSheetLook.text)
+                Text(verbatim: reader.detail)
+                    .font(TeamSheetLook.font("WhitneySSm-Book", 13, .caption))
+                    .foregroundColor(TeamSheetLook.detail)
+            }
+            Spacer(minLength: 8)
+            if let amount = reader.amount {
+                Text(verbatim: amount)
+                    .font(TeamSheetLook.font("WhitneySSm-Medium", 15, .body))
+                    .foregroundColor(TeamSheetLook.text)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func totalRow(_ total: TeamBillingLine) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(NBLocalization.text("So far"))
+                    .font(TeamSheetLook.font("WhitneySSm-Medium", 15, .body))
+                    .foregroundColor(TeamSheetLook.text)
+                if let detail = total.detail {
+                    Text(verbatim: detail)
+                        .font(TeamSheetLook.font("WhitneySSm-Book", 13, .caption))
+                        .foregroundColor(TeamSheetLook.detail)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Spacer(minLength: 8)
+            Text(verbatim: total.title)
+                .font(TeamSheetLook.font("WhitneySSm-Medium", 16, .body))
+                .foregroundColor(TeamSheetLook.text)
+        }
+        .padding(.top, 6)
+        .overlay(alignment: .top) { Rectangle().fill(TeamSheetLook.separator).frame(height: 0.5) }
+        .accessibilityElement(children: .combine)
     }
 }

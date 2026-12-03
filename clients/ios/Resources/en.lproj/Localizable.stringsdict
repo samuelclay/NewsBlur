@@ -1554,22 +1554,6 @@
 			<string>%2$@ undid a mark as read, but the %1$@ team sites you see were read again since, so they stayed read</string>
 		</dict>
 	</dict>
-	<key>%2$@ asked NewsBlur for a team of %1$@ seats</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@team_activity_more_seats@</string>
-		<key>team_activity_more_seats</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>@</string>
-			<key>one</key>
-			<string>%2$@ asked NewsBlur for a team of %1$@ seat</string>
-			<key>other</key>
-			<string>%2$@ asked NewsBlur for a team of %1$@ seats</string>
-		</dict>
-	</dict>
 	<key>%2$@ set Coverage to call out folders nobody has read in %1$@ days</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1584,38 +1568,6 @@
 			<string>%2$@ set Coverage to call out folders nobody has read in %1$@ day</string>
 			<key>other</key>
 			<string>%2$@ set Coverage to call out folders nobody has read in %1$@ days</string>
-		</dict>
-	</dict>
-	<key>%2$@ of %1$@ seats used</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%1$#@team_seats_used@</string>
-		<key>team_seats_used</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>@</string>
-			<key>one</key>
-			<string>%2$@ of %1$@ seat used</string>
-			<key>other</key>
-			<string>%2$@ of %1$@ seats used</string>
-		</dict>
-	</dict>
-	<key>%@ seats are open</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%#@team_open_seats@</string>
-		<key>team_open_seats</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>@</string>
-			<key>one</key>
-			<string>%@ seat is open</string>
-			<key>other</key>
-			<string>%@ seats are open</string>
 		</dict>
 	</dict>
 	<key>%@ invites</key>
@@ -2192,22 +2144,6 @@
 			<string>Only %2$@ changes who is assigned.</string>
 			<key>other</key>
 			<string>Only %2$@ change who is assigned.</string>
-		</dict>
-	</dict>
-	<key>%@ seats, at the price agreed with NewsBlur</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%#@team_billing_agreed_seats@</string>
-		<key>team_billing_agreed_seats</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>@</string>
-			<key>one</key>
-			<string>%@ seat, at the price agreed with NewsBlur</string>
-			<key>other</key>
-			<string>%@ seats, at the price agreed with NewsBlur</string>
 		</dict>
 	</dict>
 	<key>%@ hidden by training</key>
@@ -3120,6 +3056,86 @@
 			<string>Ranking %@ more story. It'll sort when you open this again.</string>
 			<key>other</key>
 			<string>Ranking %@ more stories. They'll sort when you open this again.</string>
+		</dict>
+	</dict>
+	<key>%2$@ of a maximum of %1$@ people</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_size_used@</string>
+		<key>team_size_used</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ of a maximum of %1$@ person</string>
+			<key>other</key>
+			<string>%2$@ of a maximum of %1$@ people</string>
+		</dict>
+	</dict>
+	<key>%@ places are open</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_open_places@</string>
+		<key>team_open_places</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ place is open</string>
+			<key>other</key>
+			<string>%@ places are open</string>
+		</dict>
+	</dict>
+	<key>%@ people</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_size_people@</string>
+		<key>team_size_people</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ person</string>
+			<key>other</key>
+			<string>%@ people</string>
+		</dict>
+	</dict>
+	<key>For %2$@, at a maximum size of %1$@ people</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_agreed_size@</string>
+		<key>team_agreed_size</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>For %2$@, at a maximum size of %1$@ person</string>
+			<key>other</key>
+			<string>For %2$@, at a maximum size of %1$@ people</string>
+		</dict>
+	</dict>
+	<key>At its maximum size of %1$@ people, the team costs at most %2$@ a month.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_transfer_most@</string>
+		<key>team_transfer_most</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>At its maximum size of %1$@ person, the team costs at most %2$@ a month.</string>
+			<key>other</key>
+			<string>At its maximum size of %1$@ people, the team costs at most %2$@ a month.</string>
 		</dict>
 	</dict>
 </dict>

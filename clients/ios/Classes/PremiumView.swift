@@ -193,7 +193,6 @@ struct PremiumView: View {
     var onRestore: () -> Void
     var scrollToArchive: Bool = false
     var scrollToPro: Bool = false
-    var scrollToTeams: Bool = false
 
     private let premiumFeatures: [PremiumFeature] = [
         PremiumFeature(title: NBLocalization.text("Follow up to 1,024 sites"), icon: "square.stack.3d.up.fill", iconColor: .blue),
@@ -287,7 +286,6 @@ struct PremiumView: View {
 
                         // Team plans (TeamPlansView.swift)
                         teamSection
-                            .id("teamSection")
 
                         // Footer links
                         footerSection
@@ -306,12 +304,6 @@ struct PremiumView: View {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                             withAnimation {
                                 proxy.scrollTo("proSection", anchor: .top)
-                            }
-                        }
-                    } else if scrollToTeams {
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                            withAnimation {
-                                proxy.scrollTo("teamSection", anchor: .top)
                             }
                         }
                     }
@@ -431,7 +423,7 @@ struct PremiumView: View {
 
     /// PremiumView.swift: the "For teams" row after the plans of one's own, in this screen's colors (TeamPlansView.swift).
     private var teamSection: some View {
-        TeamPlansSection(purchases: TeamPurchases.shared, viewer: viewModel.teamViewer,
+        TeamPlansSection(viewer: viewModel.teamViewer,
                          palette: TeamPlansPalette(card: PremiumColors.cardBackground, secondary: PremiumColors.secondaryBackground,
                                                    text: PremiumColors.textPrimary, detail: PremiumColors.textSecondary,
                                                    border: PremiumColors.border, green: PremiumColors.newsblurGreen),
@@ -954,7 +946,6 @@ class PremiumViewModel: ObservableObject {
     @Published var teamViewer = TeamPlanViewer()
     /// The plan of its own this Apple Account pays for in the App Store, for the team row's notes.
     @Published var ownStoreSubscription: TeamOwnStoreSubscription?
-    private var teamObserver: NSObjectProtocol?
 
     var archiveCard: PremiumArchiveCard {
         PremiumArchiveCard(isPremium: isPremium, isArchive: isPremiumArchive, isArchiveExtra: isPremiumArchiveExtra,
@@ -966,15 +957,6 @@ class PremiumViewModel: ObservableObject {
 
     init() {
         updateFromAppDelegate()
-        // PremiumView.swift: a team purchase the server applied changes the account's plan while the screen is open.
-        teamObserver = NotificationCenter.default.addObserver(forName: TeamPurchases.didApplyNotification, object: nil,
-                                                              queue: .main) { [weak self] _ in
-            self?.updateFromAppDelegate()
-        }
-    }
-
-    deinit {
-        if let teamObserver { NotificationCenter.default.removeObserver(teamObserver) }
     }
 
     func updateFromAppDelegate() {
@@ -999,9 +981,10 @@ class PremiumViewModel: ObservableObject {
 
     func loadProducts() {
         appDelegate?.premiumManager.loadProducts()
+        // PremiumView.swift asks the App Store how the plan of one's own it bills stands, for the team row's notes
+        // (TeamPlansView.swift). It reads, and buys nothing.
         MainActor.assumeIsolated {
-            TeamPurchases.shared.loadProducts()
-            TeamPurchases.shared.ownSubscription { [weak self] subscription in self?.ownStoreSubscription = subscription }
+            TeamOwnStoreCheck.ask { [weak self] subscription in self?.ownStoreSubscription = subscription }
         }
     }
 
@@ -1022,7 +1005,6 @@ class PremiumViewModel: ObservableObject {
     private var hostingController: UIHostingController<PremiumView>?
     @objc var scrollToArchive: Bool = false
     @objc var scrollToPro: Bool = false
-    @objc var scrollToTeams: Bool = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -1036,8 +1018,7 @@ class PremiumViewModel: ObservableObject {
                 self?.viewModel.restore()
             },
             scrollToArchive: scrollToArchive,
-            scrollToPro: scrollToPro,
-            scrollToTeams: scrollToTeams
+            scrollToPro: scrollToPro
         )
 
         let hosting = UIHostingController(rootView: premiumView)

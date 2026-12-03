@@ -56,9 +56,13 @@ import XCTest
             "seat_limit": 10, "seats_used": members.count, "role": role, "members": members, "transfer": transfer,
             "members_edit_folders": true, "can_change_members_edit_folders": role != "member", "can_edit_folders": true,
         ]
+        json["can_change_seat_limit"] = role == "owner"
         if role == "owner" {
-            json["billing"] = ["provider": provider, "comped": provider == "comp", "paid_through": NSNull(),
-                               "pending_plan": NSNull(), "monthly_price": provider == "comp" ? 0 : 79]
+            json["billing"] = ["currency": "usd", "provider": provider, "comped": provider == "comp", "month": "2026-12",
+                               "paid_through": provider == "comp" ? NSNull() : 1798761600 as Any, "pending_plan": NSNull(),
+                               "base_cents": provider == "comp" ? 0 : 2900, "teammate_cents": provider == "comp" ? 0 : 600,
+                               "active_teammates": [], "teammates_so_far_cents": 0, "teammates_so_far_rounded_cents": 0,
+                               "last_month": NSNull(), "agreed": NSNull(), "next_rates": NSNull()]
         }
         if role != "member" {
             json["invites"] = [["id": 2, "email": "casey@example.invalid", "role": "member", "invited_by": "maya",
@@ -89,9 +93,9 @@ import XCTest
     func test_eachViewerGetsOnlyWhatTheServerLetsThemDo() throws {
         let owner = team("owner"), manager = team("manager"), memberTeam = team("member")
         XCTAssertEqual(TeamDialogRules.abilities(owner), TeamDialogAbilities(rename: true, invite: true, inviteManagers: true,
-                                                                            handOver: true, leave: false, fullActivity: true, moreSeats: true))
+                                                                            handOver: true, leave: false, fullActivity: true))
         XCTAssertEqual(TeamDialogRules.abilities(manager), TeamDialogAbilities(rename: false, invite: true, inviteManagers: false,
-                                                                              handOver: false, leave: true, fullActivity: true, moreSeats: true))
+                                                                              handOver: false, leave: true, fullActivity: true))
         XCTAssertEqual(TeamDialogRules.abilities(memberTeam), TeamDialogAbilities(leave: true))
         XCTAssertFalse(TeamDialogRules.abilities(team("owner", status: "inactive")).invite,
                        "A team whose plan ended takes no invites (Team.invite_by_email)")
@@ -119,18 +123,99 @@ import XCTest
         XCTAssertTrue(TeamDialogViewer(userId: nil, username: "priya").isSelf(memberTeam.members[2]),
                       "Before the feed list gives the viewer's id, they are known by their username")
 
-        // TeamDialogTests.swift: the hand over goes to anyone but the owner, and only a comped team is accepted with nothing
-        // to pay.
         XCTAssertEqual(TeamDialogRules.handOverCandidates(owner).map(\.username), ["devon", "priya", "jordan"])
-        let asked: [String: Any] = ["pending_owner_id": 24, "pending_owner": "devon", "expire_date": "2026-12-07 10:00:00",
-                                    "is_pending_owner": true, "plan": "team", "monthly_price": 0]
-        let comped = try XCTUnwrap(team("manager", transfer: asked).transfer)
-        XCTAssertTrue(comped.isPendingOwner)
-        XCTAssertTrue(TeamDialogRules.acceptsHandOverInApp(comped))
-        var paid = asked
-        paid["monthly_price"] = 79
-        XCTAssertFalse(TeamDialogRules.acceptsHandOverInApp(try XCTUnwrap(team("manager", transfer: paid).transfer)),
-                       "Taking over a team that is paid for is buying its plan")
+    }
+
+    // MARK: - Taking the team over
+
+    /// GET /team/'s transfer as the teammate asked to take the team over reads it (apps/team/client_billing.py
+    /// transfer_terms): what they pay from the day they pay, or a comp's nothing.
+    private func transferJSON(_ terms: [String: Any]) -> [String: Any] {
+        ["pending_owner_id": 24, "pending_owner": "devon", "expire_date": "2026-12-07 10:00:00", "is_pending_owner": true,
+         "plan": "team"].merging(terms) { $1 }
+    }
+
+    private let paidTerms: [String: Any] = [
+        "currency": "usd", "base_cents": 3500, "teammate_cents": 700, "rate_version": 2, "seat_limit": 10,
+        "message": "It's $35 a month, plus $7 for each other teammate who reads a story that month. The team keeps its maximum size of 10 people.",
+    ]
+
+    /// Rule: a take over is free only when the server says so, with no rate version or with both prices 0. A paid one
+    /// shows what it costs and goes to the web, and a transfer whose prices are missing is never read as a comp.
+    func test_aTakeOverIsAcceptedInTheAppOnlyWhenTheServerSaysItIsFree() throws {
+        let comp = try XCTUnwrap(TeamDialogTransfer(json: transferJSON([
+            "currency": "usd", "base_cents": 0, "teammate_cents": 0, "rate_version": NSNull(), "seat_limit": 10,
+            "message": "The team's plan is free, so there's nothing to pay."])))
+        XCTAssertTrue(TeamDialogRules.acceptsHandOverInApp(comp))
+        XCTAssertTrue(try XCTUnwrap(TeamDialogTransfer(json: transferJSON(["rate_version": NSNull()]))).comped,
+                      "No rate version to agree to is a comp")
+        let paid = try XCTUnwrap(TeamDialogTransfer(json: transferJSON(paidTerms)))
+        XCTAssertFalse(TeamDialogRules.acceptsHandOverInApp(paid), "Taking over a team that is paid for is paying for it on the web")
+        let unpriced = try XCTUnwrap(TeamDialogTransfer(json: transferJSON(["monthly_price": 79])))
+        XCTAssertFalse(TeamDialogRules.acceptsHandOverInApp(unpriced), "A transfer whose prices are missing is not a comp")
+
+        let manager = team("manager", transfer: transferJSON(paidTerms))
+        XCTAssertEqual(paid.message, paidTerms["message"] as? String)
+        XCTAssertEqual(TeamDialogText.transferMost(paid), "At its maximum size of 10 people, the team costs at most $98 a month.")
+        XCTAssertEqual(TeamDialogText.transferText(manager, paid),
+                       "From the day you pay, the team is yours, and maya stays on as a manager. This request runs out on December 7, 2026.")
+        XCTAssertNil(TeamDialogText.transferMost(comp), "A comp costs nothing at any size")
+        XCTAssertEqual(TeamDialogText.transferText(manager, comp), "maya stays on as a manager. This request runs out on December 7, 2026.")
+
+        // TeamDialogTests.swift: an Accept the server turns away for a paid team shows its words.
+        let requests = Requests()
+        let model = loadedModel("manager", viewerId: 24, requests: requests)
+        model.send(.acceptHandOver)
+        requests.sent.last?.done(["code": -1, "reason": "transfer_needs_payment", "message": "To take over this team, buy its plan."])
+        XCTAssertEqual(model.errors["transfer"], "To take over this team, buy its plan.")
+    }
+
+    // MARK: - The team's size
+
+    /// Rule: everyone sees the team's maximum size the owner sets and the places used, and a team at its maximum says
+    /// who can raise it. No size is made up when the answer has none.
+    func test_theTeamSizeIsTheMaximumTheOwnerSet() throws {
+        var json = teamJSON("manager")
+        json["seat_limit"] = 25
+        let big = try XCTUnwrap(TeamDialogTeam(json: json))
+        XCTAssertEqual(TeamDialogText.teamSize(big, limit: 25), "4 of a maximum of 25 people")
+        XCTAssertEqual(TeamDialogText.openPlaces(big, limit: 25), "21 places are open")
+        XCTAssertFalse(TeamDialogText.isFull(big))
+        json["seat_limit"] = 5
+        XCTAssertEqual(TeamDialogText.openPlaces(try XCTUnwrap(TeamDialogTeam(json: json)), limit: 5), "1 place is open")
+        json["seat_limit"] = 4
+        let full = try XCTUnwrap(TeamDialogTeam(json: json))
+        XCTAssertTrue(TeamDialogText.isFull(full))
+        XCTAssertEqual(TeamDialogText.openPlaces(full, limit: 4), "Every place is taken")
+        XCTAssertEqual(TeamDialogText.fullLine(full),
+                       "The team is at its maximum size, so nobody can join until a place opens or the owner raises it.")
+        var ownerJSON = teamJSON("owner")
+        ownerJSON["seat_limit"] = 4
+        XCTAssertEqual(TeamDialogText.fullLine(try XCTUnwrap(TeamDialogTeam(json: ownerJSON))),
+                       "The team is at its maximum size, so nobody can join until a place opens or you raise it.")
+
+        json["seat_limit"] = nil
+        let unsized = try XCTUnwrap(TeamDialogTeam(json: json))
+        XCTAssertNil(unsized.seatLimit, "An answer without a size gets none made up")
+        XCTAssertFalse(TeamDialogText.isFull(unsized))
+    }
+
+    /// Rule: Billing is the owner's alone. A manager or member gets no Billing tab, even from an answer that carried
+    /// billing, and is shown Members if Billing was asked for; they read who pays in Members instead.
+    func test_onlyTheOwnerGetsTheBillingTab() throws {
+        XCTAssertEqual(TeamDialogRules.tabs(team("owner", provider: "stripe")), [.members, .folders, .coverage, .activity, .billing])
+        for role in ["manager", "member"] {
+            var json = teamJSON("owner", provider: "stripe")
+            json["role"] = role
+            let teammate = try XCTUnwrap(TeamDialogTeam(json: json))
+            XCTAssertFalse(TeamDialogRules.tabs(teammate).contains(.billing), role)
+            XCTAssertNil(TeamBillingRules.tab(teammate), role)
+            XCTAssertEqual(TeamDialogRules.shownTab(.billing, team: teammate), .members, role)
+        }
+        XCTAssertFalse(TeamDialogRules.tabs(nil).contains(.billing), "Before the team is read there is no Billing")
+        XCTAssertEqual(TeamBillingText.teammateLine(team("member")), "maya owns this team and pays for its plan.")
+        XCTAssertEqual(TeamBillingText.teammateLine(team("member", status: "inactive")),
+                       "The team's plan has ended. When maya pays for it again, the team comes straight back.")
     }
 
     // MARK: - What each control sends
@@ -150,7 +235,6 @@ import XCTest
             (.declineHandOver, "/team/decline_transfer", [:]),
             (.acceptHandOver, "/team/accept_transfer", [:]),
             (.undo(undoId: 35), "/team/undo_mark_read", ["undo_id": "35"]),
-            (.moreSeats(teamName: "Harbor", seats: "12", note: "Soon"), "/team/contact", ["team_name": "Harbor", "seats": "12", "note": "Soon"]),
         ]
         for (change, path, parameters) in expected {
             let request = TeamDialogRules.request(change, teamId: 1)
@@ -188,6 +272,8 @@ import XCTest
         XCTAssertEqual(owner.question?.title, "Ask devon to take over Harbor Dispatch?")
         XCTAssertEqual(owner.question?.message, "The team stays comped, so they have nothing to pay, and you stay on as a manager.")
         owner.cancelQuestion()
+        XCTAssertEqual(TeamDialogText.handOverNote(team("owner", provider: "stripe")),
+                       "They pay for the team from the day they take it over, and you stay on as a manager. The unused part of this month's base is refunded to you, and the teammates who read a story before then are charged to you.")
 
         owner.ask(.remove(userId: 25))
         owner.confirm()
@@ -222,6 +308,11 @@ import XCTest
         requests.sent.last?.done(["code": -1, "reason": "invalid_email", "message": "Check the email addresses and try again.",
                                   "invalid_emails": ["nope"]])
         XCTAssertEqual(model.errors["invite"], "Check the email addresses and try again. These don't look like addresses: nope")
+        model.send(.invite(emails: "casey@example.invalid", role: "member"))
+        requests.sent.last?.done(["code": -1, "reason": "team_full", "places_left": 0,
+                                  "message": "This team is at its maximum size, counting the invites still waiting. You can raise the team's maximum size."])
+        XCTAssertEqual(model.errors["invite"],
+                       "This team is at its maximum size, counting the invites still waiting. You can raise the team's maximum size.")
 
         model.send(.makeJoinLink)
         requests.sent.last?.done(nil)
@@ -290,12 +381,11 @@ import XCTest
         "coverage_stale_days_changed", "folder_created", "folder_renamed", "folder_moved", "folder_deleted",
         "folder_audience_changed", "folder_read_mode_changed", "folder_assignees_changed", "folder_icon_changed",
         "site_added", "site_removed", "site_moved", "site_muted", "site_unmuted", "site_renamed", "moved_to_team",
-        "sites_marked_read", "sites_marked_unread", "stories_marked_read", "sites_read_undone", "more_seats_requested",
-        "relevance_reset",
+        "sites_marked_read", "sites_marked_unread", "stories_marked_read", "sites_read_undone", "relevance_reset",
     ]
 
-    private func entry(_ action: String, actor: String? = "maya", details: [String: Any]) -> TeamActivityEntry {
-        TeamActivityEntry(json: ["id": 1, "action": action, "actor": actor as Any, "details": details,
+    private func entry(_ action: String, actor: String? = "maya", actorId: Int? = 23, details: [String: Any]) -> TeamActivityEntry {
+        TeamActivityEntry(json: ["id": 1, "action": action, "actor": actor as Any, "actor_id": actorId as Any, "details": details,
                                  "date": "2026-11-30 18:04:00.000000"])!
     }
 
@@ -328,6 +418,17 @@ import XCTest
         XCTAssertEqual(say("stories_marked_read", ["stories": 1, "sites": 2]), "maya marked 1 story in 2 team sites as read")
         XCTAssertEqual(say("transfer_expired", ["user_id": 24], actor: nil), "The request for devon to take over the team ran out")
         XCTAssertEqual(say("member_left", [:], actor: nil), "Someone left the team")
+
+        // TeamDialogTests.swift: the owner sets the team's maximum size and is named; staff are not.
+        let team = [TeamDialogMember(json: member(23, "maya", "owner"))!]
+        func size(_ actor: String?, _ actorId: Int?, _ limit: Int) -> String {
+            TeamActivityLog.sentence(entry("seat_limit_changed", actor: actor, actorId: actorId, details: ["seat_limit": limit, "old_seat_limit": 10]),
+                                     members: team, viewerRole: "manager").text
+        }
+        XCTAssertEqual(size("maya", 23, 25), "maya raised the team's maximum size to 25")
+        XCTAssertEqual(size("maya", 23, 5), "maya lowered the team's maximum size to 5")
+        XCTAssertEqual(size("staffer", 99, 25), "The team's maximum size was raised to 25", "Staff aren't named")
+        XCTAssertEqual(size(nil, nil, 5), "The team's maximum size was lowered to 5")
     }
 
     func test_aMembersLogSaysAnUndoThatPutBackOnlySitesTheyDontSeeChangedNoneOfTheirs() {
@@ -460,8 +561,11 @@ import XCTest
                        .alreadyMember(teamName: "Harbor Dispatch", role: nil))
         XCTAssertEqual(TeamJoinRules.acceptState(["code": -1, "reason": "already_on_team", "message": "Leave your current team first."], previous: ready),
                        .onOtherTeam(teamName: nil, owner: false, active: true, message: "Leave your current team first."))
-        XCTAssertEqual(TeamJoinRules.acceptState(["code": -1, "reason": "seat_limit", "message": "Full."], previous: ready),
-                       .refused(reason: "seat_limit", message: "Full."))
+        let full = "This team is at its maximum size. Ask maya, its owner, to raise it."
+        XCTAssertEqual(TeamJoinRules.acceptState(["code": -1, "reason": "seat_limit", "message": full], previous: ready),
+                       .refused(reason: "seat_limit", message: full))
+        XCTAssertEqual(TeamJoinRules.refusalText("seat_limit", message: full), full,
+                       "A full team's refusal names the owner who can raise its size, in the server's words")
         XCTAssertNil(TeamJoinRules.acceptState(nil, previous: ready), "No answer keeps the screen, with an error")
     }
 
@@ -641,31 +745,5 @@ import XCTest
         model.loadMoreActivity()
         requests.sent.last?.done(activityJSON([entry(7)], hasMore: false))
         XCTAssertEqual(requests.sent.count, asked + 1, "With no more, a page that adds nothing asks no further")
-    }
-
-    // MARK: - More seats
-
-    func test_aRequestForMoreSeatsIsCheckedWithTheServersOwnLimitsBeforeItIsSent() {
-        let name = "Give the team a name of up to 100 characters."
-        let seats = "Ask for more than 10 seats. Both team plans come with up to 10."
-        let note = "That note is too long. Shorten it and send it again."
-        XCTAssertEqual(TeamDialogRules.moreSeatsProblem(teamName: " ", seats: "12", note: ""), name)
-        XCTAssertEqual(TeamDialogRules.moreSeatsProblem(teamName: "Harbor\nDesk", seats: "12", note: ""), name)
-        XCTAssertEqual(TeamDialogRules.moreSeatsProblem(teamName: String(repeating: "h", count: 101), seats: "12", note: ""), name)
-        XCTAssertNil(TeamDialogRules.moreSeatsProblem(teamName: String(repeating: "h", count: 100), seats: "12", note: ""))
-        for wanted in ["10", "", "12.5", "twelve", "-12", "١٢"] {
-            XCTAssertEqual(TeamDialogRules.moreSeatsProblem(teamName: "Harbor", seats: wanted, note: ""), seats, wanted)
-        }
-        XCTAssertNil(TeamDialogRules.moreSeatsProblem(teamName: "Harbor", seats: "11", note: String(repeating: "n", count: 2000)))
-        XCTAssertEqual(TeamDialogRules.moreSeatsProblem(teamName: "Harbor", seats: "11", note: String(repeating: "n", count: 2001)), note)
-
-        let requests = Requests()
-        let model = loadedModel("owner", viewerId: 23, requests: requests)
-        model.send(.moreSeats(teamName: "Harbor", seats: "8", note: ""))
-        XCTAssertEqual(model.errors["contact"], seats)
-        XCTAssertEqual(requests.sent.count, 1, "A request that breaks a limit sends nothing")
-        model.send(.moreSeats(teamName: "Harbor", seats: "12", note: ""))
-        requests.sent.last?.done(["code": 1, "message": "Thanks, your request was sent. You'll get a reply by email."])
-        XCTAssertEqual(model.moreSeatsSent, "Thanks, your request was sent. You'll get a reply by email.")
     }
 }
