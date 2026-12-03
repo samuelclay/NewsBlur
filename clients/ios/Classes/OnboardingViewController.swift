@@ -960,7 +960,10 @@ private struct OnboardingView: View {
             HStack(spacing: 8) {
                 Image(uiImage: UIImage(named: "BrandMark") ?? UIImage(systemName: "sun.max.fill")!)
                     .resizable().frame(width: 36, height: 36)
-                Text(verbatim: "NewsBlur").font(.title3.bold())
+                // OnboardingViewController.swift: the name is the brand's own lettering (BrandType).
+                Image("BrandType")
+                    .resizable().scaledToFit().frame(height: 18)
+                    .accessibilityLabel(Text(verbatim: "NewsBlur"))
                 Spacer(minLength: 8)
                 Text("\(stepIndex + 1) / \(stepCount)").font(.subheadline.monospacedDigit())
                     .foregroundStyle(DiscoverColors.textSecondary)

@@ -238,12 +238,14 @@ static NSString *const kWaveShaderSource =
     logoImageView.layer.shadowOpacity = 0.4;
     [contentView addSubview:logoImageView];
 
-    // === "NewsBlur" in GothamNarrow ===
-    UILabel *welcomeLabel = [[UILabel alloc] init];
-    welcomeLabel.text = @"NewsBlur";
-    welcomeLabel.font = [UIFont fontWithName:@"GothamNarrow-Medium" size:38] ?: [UIFont systemFontOfSize:38 weight:UIFontWeightBold];
-    welcomeLabel.textColor = [UIColor whiteColor];
-    welcomeLabel.textAlignment = NSTextAlignmentCenter;
+    // === The NewsBlur wordmark ===
+    // LoginViewController.m: the name is the brand's own lettering (BrandType in Images.xcassets), not a typeface.
+    UIImageView *welcomeLabel = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"BrandType"]];
+    welcomeLabel.tintColor = [UIColor whiteColor];
+    welcomeLabel.contentMode = UIViewContentModeScaleAspectFit;
+    welcomeLabel.isAccessibilityElement = YES;
+    welcomeLabel.accessibilityLabel = @"NewsBlur";
+    welcomeLabel.accessibilityTraits = UIAccessibilityTraitHeader;
     welcomeLabel.translatesAutoresizingMaskIntoConstraints = NO;
     welcomeLabel.layer.shadowColor = [UIColor blackColor].CGColor;
     welcomeLabel.layer.shadowOffset = CGSizeMake(0, 1);
@@ -388,6 +390,7 @@ static NSString *const kWaveShaderSource =
         [welcomeLabel.topAnchor constraintEqualToAnchor:logoImageView.bottomAnchor constant:16],
         [welcomeLabel.leadingAnchor constraintEqualToAnchor:contentView.leadingAnchor constant:40],
         [welcomeLabel.trailingAnchor constraintEqualToAnchor:contentView.trailingAnchor constant:-40],
+        [welcomeLabel.heightAnchor constraintEqualToConstant:36],
 
         // Tagline
         [taglineLabel.topAnchor constraintEqualToAnchor:welcomeLabel.bottomAnchor constant:8],
