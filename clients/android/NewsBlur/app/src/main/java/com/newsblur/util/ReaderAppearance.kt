@@ -557,11 +557,6 @@ class ReaderAppearance(
                                         option("link", R.string.reader_style_links),
                                     ),
                                 ),
-                                ReaderAppearanceSetting(
-                                    "sd_tagsat",
-                                    R.string.reader_style_position,
-                                    listOf(option("line", R.string.reader_style_own_line), option("inline", R.string.reader_style_after_byline)),
-                                ),
                             ),
                         ),
                         ReaderAppearanceGroup(

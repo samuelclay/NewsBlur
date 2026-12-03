@@ -177,7 +177,10 @@ class ReadingStoryMenuPopup(
         styleBinding.iconAccessory.visibility = View.GONE
         styleBinding.root.setOnClickListener {
             popupWindow.dismiss()
-            (context as? FragmentActivity)?.let { ReaderStyleSheet.show(it.supportFragmentManager, ReaderAppearanceArea.DETAIL) }
+            // A fragment's context wraps its activity, so walk down to the activity that can show the sheet.
+            var host: Context? = context
+            while (host is android.content.ContextWrapper && host !is FragmentActivity) host = host.baseContext
+            (host as? FragmentActivity)?.let { ReaderStyleSheet.show(it.supportFragmentManager, ReaderAppearanceArea.DETAIL) }
         }
         binding.containerFontRow.addView(styleBinding.root)
         binding.containerFontRow.visibility = View.VISIBLE

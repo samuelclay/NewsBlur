@@ -95,6 +95,7 @@ import com.newsblur.util.StoryClusterThemeStyle
 import com.newsblur.util.StorySplitView
 import com.newsblur.util.StoryUtil
 import com.newsblur.util.StoryUtils
+import com.newsblur.util.ReaderAppearance
 import com.newsblur.util.UIUtils
 import com.newsblur.util.executeAsyncTask
 import com.newsblur.view.ReadingScrollView
@@ -393,7 +394,39 @@ class ReadingItemFragment :
         return savedScrollPosRel
     }
 
+    // ReadingItemFragment.kt redraws the story's header, buttons and first paragraph as Style choices change.
+    private val readerAppearance by lazy { ReaderAppearance(requireContext().applicationContext) }
+    private val storyStyle: ReadingStoryStyle? by lazy { ReadingStoryStyle(requireContext(), readerAppearance) }
+    private val appearanceListener =
+        ReaderAppearance.Listener { key ->
+            if (view != null && story != null && (key == null || key.startsWith("sd_"))) applyStoryStyle()
+        }
+
+    private fun applyStoryStyle() {
+        setupTagsAndIntel()
+        lastStoryButtonRows = null
+        updateStoryButtons()
+        updateSaveButton()
+        updateShareButton()
+        val classes = org.json.JSONObject.quote(readerAppearance.storyBodyClasses())
+        readingWebview?.evaluateJavascript("document.body.className = $classes;", null)
+    }
+
+    /** Shape, size and names for the action buttons, after anything that sets a button's text. */
+    private fun styleActionButtons() {
+        val style = storyStyle ?: return
+        val actions = readingItemActionsBinding
+        listOf(
+            actions.markReadStoryButton, actions.trainStoryButton, actions.saveStoryButton, actions.shareStoryButton,
+            actions.askAiStoryButton, actions.listenStoryButton,
+        ).forEach { button ->
+            style.styleAction(button)
+            style.styleActionLabel(button)
+        }
+    }
+
     override fun onDestroyView() {
+        ReaderAppearance.removeListener(appearanceListener)
         controlMotion?.close()
         controlMotion = null
         clearBottomInsetListener?.run()
@@ -513,6 +546,9 @@ class ReadingItemFragment :
         savedInstanceState: Bundle?,
     ) {
         super.onViewCreated(view, savedInstanceState)
+        // Read once here so the story's page, built off the main thread, never creates it there.
+        readerAppearance.storyBodyClasses()
+        ReaderAppearance.addListener(appearanceListener)
         clearBottomInsetListener = view.applyReaderFooterInsetTo(readingItemActionsBinding.readerTraversalFooter)
         view.doOnPreDraw {
             story?.storyHash?.let { (activity as? Reading)?.onReaderPageNativeReady(it) }
@@ -942,7 +978,7 @@ class ReadingItemFragment :
         lastStoryButtonRows = signature
 
         val gap = UIUtils.dp2px(requireContext(), 6)
-        val height = UIUtils.dp2px(requireContext(), 38)
+        val height = storyStyle?.actionHeight ?: UIUtils.dp2px(requireContext(), 38)
         val containers = listOf(actions.storyActionButtonsRow, actions.storyActionButtonsRow2)
         containers.forEach { it.removeAllViews() }
         containers.forEachIndexed { rowIndex, row ->
@@ -959,11 +995,19 @@ class ReadingItemFragment :
         }
         // The Listen cell's width changed, so its label may now fit beside the Up Next button or not.
         applyListenButtonLook(listenButtonLook(listenManager.state.value))
+        // Names turned back on: restore the labels the fragment sets from the story's state.
+        actions.trainStoryButton.setText(R.string.train_this)
+        actions.askAiStoryButton.setText(R.string.ask_ai)
+        actions.trainStoryButton.iconPadding = UIUtils.dp2px(requireContext(), 6)
+        actions.askAiStoryButton.iconPadding = UIUtils.dp2px(requireContext(), 6)
+        styleActionButtons()
     }
 
     private fun updateReadButton(isRead: Boolean) {
         readingItemActionsBinding.markReadStoryButton.apply {
             setText(if (isRead) R.string.gesture_markunread else R.string.gesture_markread)
+            iconPadding = UIUtils.dp2px(requireContext(), 6)
+            storyStyle?.styleActionLabel(this)
             setIconResource(if (isRead) R.drawable.ic_indicator_unread else R.drawable.ic_read_check)
             setOnClickListener {
                 if (story?.read == isRead) {
@@ -1029,6 +1073,7 @@ class ReadingItemFragment :
         actions.listenStoryButton.contentDescription = getString(look.text)
         actions.listenStoryButton.iconPadding = if (iconOnly) 0 else UIUtils.dp2px(requireContext(), 6)
         actions.listenStoryButton.setIconResource(look.icon)
+        storyStyle?.styleActionLabel(actions.listenStoryButton)
         actions.listenStoryPreviewPill.visibility = if (look.showsPreviewPill && !iconOnly) View.VISIBLE else View.GONE
         actions.listenStoryPreviewPill.text =
             resources.getQuantityString(R.plurals.listen_preview_pill_seconds, look.previewSeconds, look.previewSeconds)
@@ -1192,6 +1237,8 @@ class ReadingItemFragment :
     private fun updateSaveButton() {
         controlMotion?.invalidate()
         readingItemActionsBinding.saveStoryButton.setText(if (story!!.starred) R.string.unsave_this else R.string.save_this)
+        readingItemActionsBinding.saveStoryButton.iconPadding = UIUtils.dp2px(requireContext(), 6)
+        storyStyle?.styleActionLabel(readingItemActionsBinding.saveStoryButton)
     }
 
     fun openShareDialog() {
@@ -1204,10 +1251,13 @@ class ReadingItemFragment :
         for (userId in story!!.sharedUserIds) {
             if (userId == this@ReadingItemFragment.userId!!) {
                 readingItemActionsBinding.shareStoryButton.setText(R.string.already_shared)
+                storyStyle?.styleActionLabel(readingItemActionsBinding.shareStoryButton)
                 return
             }
         }
         readingItemActionsBinding.shareStoryButton.setText(R.string.share_this)
+        readingItemActionsBinding.shareStoryButton.iconPadding = UIUtils.dp2px(requireContext(), 6)
+        storyStyle?.styleActionLabel(readingItemActionsBinding.shareStoryButton)
     }
 
     private fun openAskAiDialog() {
@@ -1327,8 +1377,13 @@ class ReadingItemFragment :
 
     private fun setupTagsAndIntel() {
         binding.readingItemTags.removeAllViews()
-        for (tag in story!!.tags) {
-            val v = layoutInflater.inflate(R.layout.chip_view, null)
+        // ReadingItemFragment.kt: the Tags switch on the Style screen hides a story's own tags, never the AI filter chips.
+        val shownTags = if (storyStyle?.showsTags == false) emptyList() else story!!.tags.toList()
+        binding.readingItemTags.visibility =
+            if (shownTags.isEmpty() && story!!.promptClassifiers.isNullOrEmpty()) View.GONE else View.VISIBLE
+        for (tag in shownTags) {
+            val isTrainedTag = classifier?.tags?.containsKey(tag) == true
+            val v = layoutInflater.inflate(if (isTrainedTag) R.layout.chip_view else storyStyle?.tagLayout ?: R.layout.chip_view, null)
 
             val chip: Chip = v.findViewById(R.id.chip)
             chip.text = tag
@@ -1354,6 +1409,8 @@ class ReadingItemFragment :
                     }
                 }
             }
+
+            storyStyle?.styleTag(chip, tag, isTrainedTag)
 
             // tapping tags in saved stories doesn't bring up training
             if (!(fs!!.isAllSaved || fs!!.singleSavedTag != null)) {
@@ -1410,6 +1467,17 @@ class ReadingItemFragment :
         var title = story!!.title
         title = UIUtils.colourTitleFromClassifier(title, classifier)
         binding.readingItemTitle.text = UIUtils.fromHtml(title)
+
+        storyStyle?.let { style ->
+            style.styleTitle(binding.readingItemTitle)
+            style.styleByline(
+                binding.readingItemTitle,
+                binding.readingItemDate,
+                binding.readingItemAuthors,
+                StoryUtils.formatLongDate(requireContext(), story!!.timestamp),
+                story!!.authors?.takeIf { it.isNotEmpty() }?.let { BidiText.isolate(it) },
+            )
+        }
     }
 
     private fun setupUserTags() {
@@ -1974,6 +2042,7 @@ class ReadingItemFragment :
                                 classifier = bodyClassifier,
                                 interfaceRtl = request.interfaceRtl,
                                 mediaLabels = mediaLabels,
+                                bodyClasses = readerAppearance.storyBodyClasses(),
                             ),
                     )
                 }

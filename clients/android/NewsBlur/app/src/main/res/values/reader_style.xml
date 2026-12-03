@@ -89,8 +89,6 @@
     <string name="reader_style_outlined">Outlined</string>
     <string name="reader_style_hash_tags">#tags</string>
     <string name="reader_style_links">Links</string>
-    <string name="reader_style_own_line">Own line</string>
-    <string name="reader_style_after_byline">After byline</string>
     <string name="reader_style_bordered">Bordered</string>
     <string name="reader_style_small">Small</string>
     <string name="reader_style_regular">Regular</string>
