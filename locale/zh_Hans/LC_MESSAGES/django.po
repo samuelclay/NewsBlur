@@ -3721,6 +3721,12 @@ msgid ""
 "NewsBlur's increasing server costs."
 msgstr "NewsBlur 面向公众推出，并获得了好评。高级账户于 10 月推出，用于支付 NewsBlur 日益增长的服务器成本。"
 
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "适用于深色背景的 NewsBlur 标志"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "适用于浅色背景的 NewsBlur 标志"
+
 msgid "NewsBlur monitors the page for changes automatically"
 msgstr "NewsBlur 会自动监控页面变化"
 

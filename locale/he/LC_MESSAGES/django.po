@@ -3970,6 +3970,12 @@ msgstr ""
 "NewsBlur הושקה לציבור וזכתה לביקורות חיוביות. חשבונות Premium הושקו באוקטובר ומימנו את עלויות השרתים "
 "ההולכות וגדלות של NewsBlur."
 
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "לוגו NewsBlur לרקעים כהים"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "לוגו NewsBlur לרקעים בהירים"
+
 msgid "NewsBlur monitors the page for changes automatically"
 msgstr "NewsBlur עוקב אוטומטית אחר שינויים בדף"
 

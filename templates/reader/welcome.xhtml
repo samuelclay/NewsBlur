@@ -71,7 +71,7 @@
         <div class="NB-welcome-header-hero">
             <div class="NB-welcome-header-branding">
                 <div class="NB-welcome-header-logo">
-                    <a href="/"><img src="{{ MEDIA_URL }}img/logo_512.png" class="NB-module-logo-image" /></a>
+                    <a href="/"><img src="{{ MEDIA_URL }}img/brand/mark.svg" class="NB-module-logo-image" /></a>
                 </div>
                 <div class="NB-welcome-header-title">NewsBlur</div>
                 <div class="NB-welcome-header-tagline">{% trans "A personal news reader bringing people together to talk about the world" %}</div>
@@ -1795,7 +1795,7 @@
             </div>
             {% comment %}welcome.xhtml: one message so translators can move the logo and the author link.{% endcomment %}
             {% url "index" as index_url %}
-            {% blocktrans trimmed with logo_url=MEDIA_URL|add:"/img/logo_newsblur_blur.png" avatar_url=MEDIA_URL|add:"img/static/Samuel%20Clay.jpg" %}
+            {% blocktrans trimmed with logo_url=MEDIA_URL|add:"/img/brand/horizontal-light.svg" avatar_url=MEDIA_URL|add:"img/static/Samuel%20Clay.jpg" %}
                 <a href="{{ index_url }}"><img src="{{ logo_url }}" style="height: 32px;" class="NB-footer-logo" title="NewsBlur" alt="NewsBlur" /></a>
                 is built in San Francisco and Western Massachusetts by
                 <a href="http://x.com/samuelclay" class="NB-splash-link">

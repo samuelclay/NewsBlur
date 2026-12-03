@@ -66,6 +66,7 @@ NEWSBLUR.Views.DescribeFeedsView = Backbone.View.extend({
     },
 
     close: function () {
+        this.navigation += 1;
         this.stop_polling();
         this.$el.remove();
     },
@@ -76,7 +77,7 @@ NEWSBLUR.Views.DescribeFeedsView = Backbone.View.extend({
 
     render: function () {
         this.$el.html([
-            $.make('div', { className: 'NB-describe-rail' }, [
+            NEWSBLUR.Globals.is_authenticated ? $.make('div', { className: 'NB-describe-rail' }, [
                 $.make('div', { className: 'NB-describe-rail-header' }, [
                     $.make('div', { className: 'NB-describe-rail-title' }, gettext('Your searches')),
                     $.make('div', { className: 'NB-describe-new-search', role: 'button' }, [
@@ -86,7 +87,7 @@ NEWSBLUR.Views.DescribeFeedsView = Backbone.View.extend({
                 ]),
                 $.make('div', { className: 'NB-describe-history' }),
                 $.make('div', { className: 'NB-describe-usage' })
-            ]),
+            ]) : null,
             $.make('div', { className: 'NB-describe-main' }, [
                 $.make('div', { className: 'NB-describe-composer' }, [
                     $.make('div', { className: 'NB-describe-composer-box' }, [
@@ -96,20 +97,26 @@ NEWSBLUR.Views.DescribeFeedsView = Backbone.View.extend({
                             rows: 1,
                             placeholder: gettext('Describe the feeds you’re looking for')
                         }),
-                        $.make('div', { className: 'NB-describe-submit NB-modal-submit-button NB-modal-submit-green', role: 'button' }, gettext('Find feeds'))
-                    ]),
+                        $.make('div', { className: 'NB-describe-submit NB-modal-submit-button NB-modal-submit-green', role: 'button' }, gettext('Find feeds')),
+                        NEWSBLUR.Globals.is_authenticated ? null : $.make('a', {
+                            className: 'NB-describe-login NB-modal-submit-button NB-modal-submit-grey',
+                            href: '/account/login?next=%2Fadd%2Fdescribe'
+                        }, gettext('Log In or Sign Up'))
+                    ].filter(Boolean)),
                     $.make('div', { className: 'NB-describe-composer-hint' }, gettext('NewsBlur reads your description, searches its index of feeds and the open web, then judges every match. It can take a minute.'))
                 ]),
                 $.make('div', { className: 'NB-describe-status NB-hidden' }),
                 $.make('div', { className: 'NB-describe-body' })
             ])
-        ]);
+        ].filter(Boolean));
         this.$el.data('view', this);
         this.render_empty_state();
-        this.load_history();
+        if (NEWSBLUR.Globals.is_authenticated) this.load_history();
 
         if (this.options.initial_search_id) {
             this.open_search(this.options.initial_search_id, { scroll_top: this.pending_scroll_top });
+        } else if (this.options.shared_prompt) {
+            this.open_shared_prompt(this.options.shared_prompt, this.pending_scroll_top);
         } else if (this.options.initial_query) {
             this.$('.NB-describe-input').val(this.options.initial_query);
             this.start_search(this.options.initial_query);
@@ -277,9 +284,16 @@ NEWSBLUR.Views.DescribeFeedsView = Backbone.View.extend({
     },
 
     start_new_search: function () {
+        this.clear_search();
+        this.set_url_prompt('');
+    },
+
+    clear_search: function () {
         this.stop_polling();
         this.navigation += 1;
         this.search = null;
+        this.loading_search_id = null;
+        this.pending_scroll_top = null;
         this.rows = {};
         this.cards = {};
         this.$('.NB-describe-input').val('');
@@ -308,7 +322,7 @@ NEWSBLUR.Views.DescribeFeedsView = Backbone.View.extend({
 
     search_again: function () {
         if (!this.search) return;
-        this.start_search(this.search.prompt, this.search.id);
+        this.start_search(this.search.prompt, this.search.id, true);
     },
 
     use_example: function (e) {
@@ -345,8 +359,9 @@ NEWSBLUR.Views.DescribeFeedsView = Backbone.View.extend({
         }
     },
 
-    start_search: function (prompt, search_id) {
+    start_search: function (prompt, search_id, refresh) {
         var self = this;
+        prompt = prompt.trim().replace(/\s+/g, ' ');
         var $submit = this.$('.NB-describe-submit');
         if ($submit.hasClass('NB-disabled')) return;
         // describe_feeds_view.js: one search runs per reader at a time (apps/describe/views.py start_search),
@@ -355,17 +370,25 @@ NEWSBLUR.Views.DescribeFeedsView = Backbone.View.extend({
             this.show_notice(gettext('You already have a search running. Wait for it to finish first.'));
             return;
         }
+        if (!NEWSBLUR.Globals.is_authenticated) {
+            this.open_shared_prompt(prompt);
+            return;
+        }
+        if (prompt.length >= 3 && prompt.length <= 500) this.set_url_prompt(prompt);
         $submit.addClass('NB-disabled').text(gettext('Starting…'));
         var navigation = this.navigation += 1;
 
         var params = { prompt: prompt };
         if (search_id) params.search_id = search_id;
+        if (refresh && !search_id) params.refresh = '1';
 
         // describe_feeds_view.js: assetmodel.js make_request sends every response with code < 0 here, and a
         // failed request too, which carries no code. A refusal can bring the reader's allowance and, on a
         // plan without Describe, the upgrade offer.
         var refused = function (data) {
             $submit.removeClass('NB-disabled').text(gettext('Find feeds'));
+            if (navigation !== self.navigation) return;
+            if (self.search) self.set_url_prompt(self.search.prompt);
             data = data && data.code < 0 ? data : {};
             if (data.usage) {
                 self.usage = data.usage;
@@ -400,8 +423,42 @@ NEWSBLUR.Views.DescribeFeedsView = Backbone.View.extend({
             self.stop_polling();
             self.show_search(data.search);
             self.update_history_entry(data.search);
-            self.begin_streaming();
+            if (!self.is_finished(data.search)) self.begin_streaming();
         }, refused);
+    },
+
+    set_url_prompt: function (prompt) {
+        this.url_prompt = prompt;
+        if (this.add_site_view.active_tab === 'describe' && this.add_site_view.describe_view === this) {
+            this.add_site_view.update_url();
+        }
+        if (!NEWSBLUR.Globals.is_authenticated) {
+            this.$('.NB-describe-login').attr('href', '/account/login?next=' + encodeURIComponent(
+                this.add_site_view.describe_url()
+            ));
+        }
+    },
+
+    open_shared_prompt: function (prompt, scroll_top) {
+        this.clear_search();
+        this.set_url_prompt(prompt);
+        if (!prompt) return;
+        this.pending_scroll_top = scroll_top || null;
+        this.$('.NB-describe-input').val(prompt);
+        this.autosize_input();
+        var self = this;
+        var navigation = this.navigation;
+        NEWSBLUR.assets.make_request('/discover/describe/lookup', { prompt: prompt }, function (data) {
+            if (navigation !== self.navigation) return;
+            if (!data.search) {
+                if (data.message) self.show_notice(data.message);
+                return;
+            }
+            self.show_search(data.search);
+            if (!self.is_finished(data.search)) self.begin_streaming();
+        }, function () {
+            if (navigation === self.navigation) self.show_error(gettext('That search could not be loaded.'));
+        }, { request_type: 'GET' });
     },
 
     open_search: function (search_id, options) {
@@ -434,6 +491,7 @@ NEWSBLUR.Views.DescribeFeedsView = Backbone.View.extend({
     // describe_feeds_view.js: render a search payload from scratch (start and replay).
     show_search: function (search) {
         this.search = search;
+        this.set_url_prompt(search.prompt);
         this.loading_search_id = search.id;
         this.$('.NB-describe-input').val(search.prompt);
         this.autosize_input();
@@ -882,7 +940,7 @@ NEWSBLUR.Views.DescribeFeedsView = Backbone.View.extend({
                     $.make('span', { className: 'NB-describe-status-text' }, this.plain(message)),
                     $counter
                 ].filter(Boolean)),
-                is_running ? null : $.make('div', { className: 'NB-describe-search-again NB-modal-submit-button NB-modal-submit-grey', role: 'button' }, gettext('Search again'))
+                is_running || !NEWSBLUR.Globals.is_authenticated ? null : $.make('div', { className: 'NB-describe-search-again NB-modal-submit-button NB-modal-submit-grey', role: 'button' }, gettext('Search again'))
             ].filter(Boolean)),
             $steps
         ].concat($extra));
@@ -912,6 +970,7 @@ NEWSBLUR.Views.DescribeFeedsView = Backbone.View.extend({
         return {
             query: prompt,
             search_id: this.search.id,
+            shared_prompt: this.search.prompt,
             scroll_top: this.scroll_top()
         };
     },

@@ -229,7 +229,7 @@ static NSString *const kWaveShaderSource =
     [self.scrollView addSubview:contentView];
 
     // === Logo (plain sunburst icon, no text) ===
-    UIImageView *logoImageView = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"logo_512"]];
+    UIImageView *logoImageView = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"BrandMark"]];
     logoImageView.contentMode = UIViewContentModeScaleAspectFit;
     logoImageView.translatesAutoresizingMaskIntoConstraints = NO;
     logoImageView.layer.shadowColor = UIColorFromFixedRGB(NB_LOGIN_GOLD_TAGLINE).CGColor;

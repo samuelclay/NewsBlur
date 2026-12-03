@@ -4080,6 +4080,12 @@ msgstr ""
 "NewsBlur जनता के लिए लॉन्च हुआ और इसे अनुकूल समीक्षाएँ मिलीं। प्रीमियम खाते अक्टूबर में लॉन्च हुए, जिससे "
 "NewsBlur की बढ़ती सर्वर लागत का भुगतान किया गया।"
 
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "गहरे रंग की पृष्ठभूमि के लिए NewsBlur का लोगो"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "हल्के रंग की पृष्ठभूमि के लिए NewsBlur का लोगो"
+
 msgid "NewsBlur monitors the page for changes automatically"
 msgstr "NewsBlur पेज में होने वाले बदलावों पर अपने-आप नज़र रखता है"
 

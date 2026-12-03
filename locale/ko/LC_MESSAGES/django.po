@@ -3804,6 +3804,12 @@ msgid ""
 "NewsBlur's increasing server costs."
 msgstr "NewsBlur가 대중에게 공개되어 호평을 받았습니다. 늘어나는 NewsBlur의 서버 비용을 충당하기 위해 10월에 프리미엄 계정이 출시되었습니다."
 
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "어두운 배경용 NewsBlur 로고"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "밝은 배경용 NewsBlur 로고"
+
 msgid "NewsBlur monitors the page for changes automatically"
 msgstr "NewsBlur가 페이지 변경 사항을 자동으로 확인합니다"
 

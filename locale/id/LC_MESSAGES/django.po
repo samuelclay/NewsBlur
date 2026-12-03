@@ -4114,6 +4114,12 @@ msgstr ""
 "NewsBlur diluncurkan untuk publik dan mendapat ulasan positif. Akun Premium diluncurkan pada bulan Oktober "
 "untuk menanggung biaya server NewsBlur yang terus meningkat."
 
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "Logo NewsBlur untuk latar belakang gelap"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "Logo NewsBlur untuk latar belakang terang"
+
 msgid "NewsBlur monitors the page for changes automatically"
 msgstr "NewsBlur memantau halaman secara otomatis untuk mendeteksi perubahan"
 
