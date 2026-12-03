@@ -68,7 +68,7 @@ NEWSBLUR.Appearance = {
             list: this.shapes([[2, 4, 12, 1.6, .8], [2, 7.2, 12, 1.6, .8], [2, 10.4, 12, 1.6, .8]]),
             'list-stacked': this.shapes([[2, 3, 9, 2, 1], [2, 6.2, 12, 1.4, .7, .45], [2, 10, 9, 2, 1], [2, 13.2, 12, 1.4, .7, .45]]),
             'list-single': this.shapes([[2, 4, 4, 1.8, .9], [7, 4, 7, 1.8, .9, .45], [2, 7.2, 4, 1.8, .9], [7, 7.2, 7, 1.8, .9, .45], [2, 10.4, 4, 1.8, .9], [7, 10.4, 7, 1.8, .9, .45]]),
-            font: this.svg('<text x="0.5" y="12.5" font-size="11.5" font-weight="700" font-family="Georgia, serif">Aa</text>'),
+            font: this.svg('<text x="0.5" y="12.5" font-size="11.5" font-weight="700" font-family="Georgia, serif">A</text><text x="9" y="12.5" font-size="11.5" font-weight="700" font-family="Georgia, serif">a</text>'),
             size: this.svg('<text x="1" y="12.5" font-size="8" font-weight="700" font-family="Helvetica, Arial, sans-serif">A</text><text x="7" y="12.5" font-size="12.5" font-weight="700" font-family="Helvetica, Arial, sans-serif">A</text>'),
             tags: this.svg('<path d="M2 2.5h5.2l6.3 6.3-5 5L2.2 7.5z" ' + line + '/><circle cx="5" cy="5.3" r="1.1"/>'),
             tagsat: this.shapes([[2, 3.5, 9, 2, 1, .4], [2, 8.5, 4, 3, 1.5], [7, 8.5, 4, 3, 1.5]]),

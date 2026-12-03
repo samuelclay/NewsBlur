@@ -756,6 +756,9 @@ function feed_toolbar_fixture(with_identity = false) {
     const header = Object.create(h.context.NEWSBLUR.Views.StoryTitlesHeader);
     header.options = {};
     header.$el = { 0: header_element, html() {}, closest: () => [bar] };
+    // The Story titles style button (views/appearance_popover.js) needs jQuery and is not part of these motion checks.
+    header.ensure_appearance_trigger = () => {};
+    header.watch_appearance_trigger = () => {};
     rebuild();
     return { h, bar, header, header_element, rebuild, controls: () => controls, identities: () => identities,
         render: () => { header.render({ feed_id: h.context.NEWSBLUR.reader.active_feed }); h.paint(); } };
