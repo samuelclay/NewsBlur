@@ -36,13 +36,15 @@ import UIKit
 
     init(title: NSString, preview: NSString, contentWidth: CGFloat, boundsHeight: CGFloat,
          fontPointSize: CGFloat, textSize: Int, shortTitles: Bool, river: Bool,
-         comfortMargin: CGFloat, riverPadding: CGFloat, hasImage: Bool, paragraphStyle: NSParagraphStyle) {
+         comfortMargin: CGFloat, riverPadding: CGFloat, hasImage: Bool, read: Bool = false,
+         paragraphStyle: NSParagraphStyle) {
         // StoryTextLayoutCache.swift keeps NSString's exact UTF-16, including a preview cut at its 500-unit limit.
         self.title = title.copy() as! NSString
         self.preview = preview.copy() as! NSString
         self.contentWidth = contentWidth
         self.boundsHeight = boundsHeight
-        titleFont = ReaderAppearance.titleFont(size: fontPointSize + 1, read: false)
+        // StoryTextLayoutCache.swift measures with the font FeedDetailTableCell.m draws: a read story can use a lighter one.
+        titleFont = ReaderAppearance.titleFont(size: fontPointSize + 1, read: read)
         previewFont = ReaderAppearance.previewFont(size: fontPointSize - 1)
         topLine = ReaderAppearance.storyMetaPlace(river: river) == "above"
         bottomReserve = ReaderAppearance.storyRowBottomReserve(river: river)

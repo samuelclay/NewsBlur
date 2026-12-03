@@ -4645,7 +4645,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
                     initWithTitle:title preview:preview ?: @"" contentWidth:width boundsHeight:height
                     fontPointSize:fontDescriptor.pointSize textSize:self.textSize shortTitles:shortTitles
                     river:river comfortMargin:comfortMargin riverPadding:riverPadding
-                    hasImage:hasImage paragraphStyle:paragraphStyle]];
+                    hasImage:hasImage read:![storiesCollection isStoryUnread:story] paragraphStyle:paragraphStyle]];
             }
             NSString *identifier = [NSString stringWithFormat:@"%ld:%ld", (long)indexPath.section, (long)indexPath.row];
             [self.storyTextLayoutCache prefetch:requests identifier:identifier];

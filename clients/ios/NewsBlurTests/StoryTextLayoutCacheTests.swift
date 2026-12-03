@@ -18,6 +18,18 @@ final class Test_StoryTextLayoutCache: XCTestCase {
         }
     }
 
+    func test_readStoryDrawnInRegularWeightIsMeasuredApartFromTheUnreadStory() {
+        let previous = ReaderAppearance.value("st_read")
+        defer { ReaderAppearance.set(previous, for: "st_read") }
+        ReaderAppearance.set("weight", for: "st_read")
+        let cache = StoryTextLayoutCache()
+        let unread = request()
+        cache.cacheLayout(unread.measure(), for: unread)
+        // The lighter font wraps at different words, so the unread story's lines must not be reused.
+        XCTAssertNil(cache.cachedLayout(for: request(read: true)))
+        XCTAssertNotNil(cache.cachedLayout(for: request()))
+    }
+
     func test_mutableInputsAreSnapshottedBeforeWorkerMeasurement() {
         let title = NSMutableString(string: "A short title")
         let paragraph = NSMutableParagraphStyle()
@@ -136,7 +148,7 @@ final class Test_StoryTextLayoutCache: XCTestCase {
     private func request(title: NSString = "A measured title", preview: NSString = "A paragraph with enough text to wrap onto several lines and exercise the exact title-dependent preview bounds.",
                          width: CGFloat = 250, height: CGFloat = 190, pointSize: CGFloat = 13,
                          textSize: Int = 2, short: Bool = false, river: Bool = true,
-                         margin: CGFloat = 10, padding: CGFloat = 30, image: Bool = false,
+                         margin: CGFloat = 10, padding: CGFloat = 30, image: Bool = false, read: Bool = false,
                          lineHeight: CGFloat = 0.95, paragraph: NSParagraphStyle? = nil) -> StoryTextLayoutRequest {
         let style = NSMutableParagraphStyle()
         style.lineBreakMode = .byWordWrapping
@@ -145,6 +157,6 @@ final class Test_StoryTextLayoutCache: XCTestCase {
         return StoryTextLayoutRequest(title: title, preview: preview, contentWidth: width,
             boundsHeight: height, fontPointSize: pointSize, textSize: textSize, shortTitles: short,
             river: river, comfortMargin: margin, riverPadding: padding, hasImage: image,
-            paragraphStyle: paragraph ?? style)
+            read: read, paragraphStyle: paragraph ?? style)
     }
 }

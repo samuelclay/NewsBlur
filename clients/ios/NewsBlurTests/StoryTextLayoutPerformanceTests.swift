@@ -284,7 +284,7 @@ import ObjectiveC.runtime
             textSize: Int(cell.textSize.rawValue), shortTitles: cell.isShort, river: cell.isRiverOrSocial,
             comfortMargin: margin,
             riverPadding: ReaderAppearance.storyRowTopPadding(river: cell.isRiverOrSocial, comfortMargin: margin),
-            hasImage: hasImage, paragraphStyle: style)
+            hasImage: hasImage, read: cell.isRead, paragraphStyle: style)
     }
 
     private func render(_ cell: FeedDetailTableCell, app: NewsBlurAppDelegate, size: CGSize) -> Data {

@@ -320,7 +320,7 @@ static UIFont *indicatorFont = nil;
         contentWidth:contentRect.size.width boundsHeight:bounds.size.height
         fontPointSize:fontDescriptor.pointSize textSize:cell.textSize shortTitles:cell.isShort
         river:cell.isRiverOrSocial comfortMargin:comfortMargin riverPadding:riverPadding
-        hasImage:hasCachedImage paragraphStyle:paragraphStyle];
+        hasImage:hasCachedImage read:cell.isRead paragraphStyle:paragraphStyle];
     if ([self.cachedRegularLayoutKey isEqual:request]) return;
     self.cachedRegularLayoutKey = request;
 
