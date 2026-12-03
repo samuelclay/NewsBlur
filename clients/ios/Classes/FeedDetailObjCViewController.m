@@ -798,11 +798,20 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 
 - (NSArray<NSDictionary *> *)buildVisibleStoryRowsFromLocation:(NSInteger)startLocation {
     NSInteger storyCount = storiesCollection.storyLocationsCount;
+    BOOL hasNewStoriesRow = [self isKindOfClass:[FeedDetailViewController class]] &&
+        [(FeedDetailViewController *)self newStoriesRowCount] > 0;
+    BOOL newStoriesRowAtBottom = hasNewStoriesRow && [(FeedDetailViewController *)self newStoriesRowAtBottom];
     // FeedDetailObjCViewController.m draws a list in relevance order in its groups, each under its header row
     // (RelevanceOrder.swift), and a collapsed group's header with no story shown, so the last group collapsed can be
     // opened again; every other list builds its rows as before.
     if (startLocation == 0 && [RelevanceList.shared groupsCollection:storiesCollection]) {
         NSMutableArray<NSDictionary *> *rows = [NSMutableArray array];
+        // FeedDetailObjCViewController.m: while new stories wait, the inline "N new stories" row leads the list, above
+        // the first run card, as on the web (new_stories_indicator_view.js place_row), and its tap places them in their
+        // groups as the pill's does.
+        if (hasNewStoriesRow && !newStoriesRowAtBottom) {
+            [rows addObject:@{ FeedDetailVisibleRowTypeKey: @(FeedDetailVisibleRowTypeNewStories) }];
+        }
         // FeedDetailObjCViewController.m: the first run card and the out of date line sit above the first group, right
         // after the team's banner in the table's header (RelevanceViews.swift).
         if ([RelevanceList.shared hasIntroForCollection:storiesCollection]) {
@@ -817,6 +826,9 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
                                    FeedDetailVisibleRowStoryLocationKey: planned[@"location"] }];
             }
         }
+        if (newStoriesRowAtBottom) {
+            [rows addObject:@{ FeedDetailVisibleRowTypeKey: @(FeedDetailVisibleRowTypeNewStories) }];
+        }
         return rows;
     }
     if (startLocation < 0 || startLocation >= storyCount) {
@@ -824,9 +836,6 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     }
 
     NSMutableArray<NSDictionary *> *rows = [NSMutableArray arrayWithCapacity:(NSUInteger)(storyCount - startLocation)];
-    BOOL hasNewStoriesRow = [self isKindOfClass:[FeedDetailViewController class]] &&
-        [(FeedDetailViewController *)self newStoriesRowCount] > 0;
-    BOOL newStoriesRowAtBottom = hasNewStoriesRow && [(FeedDetailViewController *)self newStoriesRowAtBottom];
     if (startLocation == 0 && hasNewStoriesRow && !newStoriesRowAtBottom) {
         [rows addObject:@{ FeedDetailVisibleRowTypeKey: @(FeedDetailVisibleRowTypeNewStories) }];
     }
@@ -1052,19 +1061,16 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     NSDictionary *rowDescriptor = [self storyRowDescriptorForIndexPath:indexPath];
     // FeedDetailObjCViewController.m: a relevance group's header belongs to the story below it, so scrolling to it marks
     // read only the stories above it, never the groups below (RelevanceOrder.swift).
-    if ([rowDescriptor[FeedDetailVisibleRowTypeKey] integerValue] == FeedDetailVisibleRowTypeRelevanceGroup &&
-        rowDescriptor[FeedDetailVisibleRowRelevanceTierKey]) {
+    // FeedDetailObjCViewController.m: the inline new stories row and the first run card belong to no story. Each comes
+    // before the story below it, as the first rows of a list in relevance order, where the card can sit under the new
+    // stories row; at the end, after the last.
+    if (rowDescriptor && !rowDescriptor[FeedDetailVisibleRowStoryLocationKey]) {
         NSArray<NSDictionary *> *rowDescriptors = [self storyRowDescriptors];
         for (NSInteger row = indexPath.row + 1; row < (NSInteger)rowDescriptors.count; row++) {
             NSNumber *location = rowDescriptors[(NSUInteger)row][FeedDetailVisibleRowStoryLocationKey];
             if (location) return location.integerValue;
         }
         return storiesCollection.storyLocationsCount;
-    }
-    // FeedDetailObjCViewController.m: the inline new stories row belongs to no story. At the top of the list it comes
-    // before the first story; at the end, after the last.
-    if (rowDescriptor && !rowDescriptor[FeedDetailVisibleRowStoryLocationKey]) {
-        return indexPath.row == 0 ? 0 : storiesCollection.storyLocationsCount;
     }
     NSNumber *targetLocation = [FeedRowScrollReadDecision targetStoryLocationWithRowStoryLocation:rowDescriptor[FeedDetailVisibleRowStoryLocationKey]
                                                                                  isDailyBriefing:storiesCollection.isDailyBriefing
@@ -3979,11 +3985,12 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
             NSUserDefaults *preferences = [NSUserDefaults standardUserDefaults];
             NSString *feedOpening = [preferences stringForKey:@"feed_opening"];
             BOOL usesOverlay = appDelegate.splitViewController.splitBehavior == UISplitViewControllerSplitBehaviorOverlay;
-            
+
             if ([StoryInitialSelectionDecision shouldAutomaticallyOpenFirstStoryWithFeedOpeningPreference:feedOpening
                                                                                                    isPhone:self.isPhone && self.isPhoneOrCompact
                                                                                                isDashboard:self.isDashboard
-                                                                                                 usesOverlay:usesOverlay]) {
+                                                                                                 usesOverlay:usesOverlay
+                                                                                          inRelevanceOrder:[RelevanceList.shared groupsCollection:storiesCollection]]) {
                 appDelegate.activeStory = [[storiesCollection activeFeedStories] objectAtIndex:storyIndex];
                 [appDelegate loadStoryDetailView];
             }
@@ -6248,6 +6255,11 @@ finish_height_measurement:
     UITableView *table = self.storyTitlesTable;
     // FeedDetailObjCViewController.m waits for native sections before computing the mark-read scroll cursor.
     if (table.numberOfSections == 0) return;
+    // FeedDetailObjCViewController.m: while the rows are being rebuilt (each page of a list in relevance order rebuilds
+    // them all), the row at the top describes no story yet and would read as the list's end, marking every story above
+    // it. Marking waits until the table shows the rows built for the stories.
+    NSArray<NSDictionary *> *rowDescriptors = [self storyRowDescriptors];
+    if (rowDescriptors && (!rowDescriptors.count || [table numberOfRowsInSection:0] != (NSInteger)rowDescriptors.count + 1)) return;
     CGFloat visibleTop = table.contentOffset.y + table.adjustedContentInset.top;
     CGPoint topPoint = CGPointMake(CGRectGetMidX(table.bounds), visibleTop);
     NSIndexPath *indexPath = [table indexPathForRowAtPoint:topPoint];

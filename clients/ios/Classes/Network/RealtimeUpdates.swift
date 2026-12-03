@@ -260,6 +260,14 @@ enum RealtimeNewStories {
         return parameters
     }
 
+    /// How that fetch is sent. In relevance order it names every site of a folder's pages, which can be hundreds, so
+    /// it goes as a POST with its parameters in the body, which /reader/river_stories reads the same as a query
+    /// (apps/reader/views.py load_river_stories__redis), as Android and the web send it. Any other list's fetch stays
+    /// a GET.
+    static func fetchIsPost(list: RealtimeStoryList) -> Bool {
+        list.relevanceSnapshot != nil
+    }
+
     static func feedId(of story: [String: Any]) -> String {
         story["story_feed_id"].map { "\($0)" } ?? ""
     }
@@ -1137,20 +1145,29 @@ struct RealtimeNewStoryBuffer {
         let hashes = newStories.takePending(limit: StoryScoreRefresher.batchSize)
         let generation = newStoryFetchGeneration
         let parameters = RealtimeNewStories.fetchParameters(hashes: hashes, list: list)
-        appDelegate.get("\(host)/reader/river_stories", parameters: parameters, success: { [weak self] _, response in
+        let url = "\(host)/reader/river_stories"
+        let success: (URLSessionDataTask?, Any?) -> Void = { [weak self] _, response in
             MainActor.assumeIsolated {
                 guard let self, generation == self.newStoryFetchGeneration,
                       let results = response as? [String: Any] else { return }
                 self.bufferFetchedStories(results, requested: hashes)
             }
-        }, failure: { [weak self] _, _ in
-            // A failed fetch leaves these stories counted; a tap past the cap fetches them again.
+        }
+        // A failed fetch leaves these stories counted; a tap past the cap fetches them again. In relevance order a tap
+        // places what is fetched and takes the counted stories back into the next batch, sent the same way, so those
+        // it places above where paging has reached join the list on the tap after it.
+        let failure: (URLSessionDataTask?, Error?) -> Void = { [weak self] _, _ in
             MainActor.assumeIsolated {
                 guard let self, generation == self.newStoryFetchGeneration else { return }
                 self.newStories.fetchFailed(hashes)
                 if let list = self.openStoryList(), list.key == self.newStoryListKey { self.showNewStoriesPill(list: list) }
             }
-        })
+        }
+        if RealtimeNewStories.fetchIsPost(list: list) {
+            appDelegate.post(url, parameters: parameters, success: success, failure: failure)
+        } else {
+            appDelegate.get(url, parameters: parameters, success: success, failure: failure)
+        }
     }
 
     private func bufferFetchedStories(_ results: [String: Any], requested: [String]) {

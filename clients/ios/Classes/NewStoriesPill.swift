@@ -710,6 +710,7 @@ extension FeedDetailViewController {
     /// The list opened another feed or folder, or loaded its first page again: stop sliding rows that left it.
     @objc func cancelNewStoriesArrival() {
         newStoriesTableArrival?.finish(cancelled: true)
+        storyCache.newStoryArrivals.releasePassedCards()
     }
 
     private func presentNewStoriesInTable(atBottom: Bool, inPlace: Bool, insert: @escaping () -> [String]?,
@@ -862,6 +863,13 @@ extension FeedDetailViewController {
                 let bottom = max(-inset.top, scrollView.contentSize.height - scrollView.bounds.height + inset.bottom)
                 self.newStoriesListScrollsItself()
                 scrollView.setContentOffset(CGPoint(x: scrollView.contentOffset.x, y: bottom), animated: !reduceMotion)
+            }
+            // NewStoriesPill.swift: in relevance order the cards bring the first new story placed in its group into view,
+            // as the titles list does (FeedDetailGridView.swift), and the cards the scroll passes stay unread.
+            if inPlace, let first = hashes.first {
+                arrivals.holdPassedCards(until: start + max(total, NewStoriesArrivalTiming.scrollDuration) + 0.1)
+                self.newStoriesListScrollsItself()
+                cache.placedArrival = PlacedArrival(hash: first, generation: arrivals.generation)
             }
             let generation = arrivals.generation
             DispatchQueue.main.asyncAfter(deadline: .now() + (start - CACurrentMediaTime()) + total + 1) {
@@ -1192,6 +1200,13 @@ extension View {
     }
 }
 
+/// NewStoriesPill.swift: a new story placed in its group in the cards of a list in relevance order, for
+/// FeedDetailGridView.swift to bring into view; each placing is its own, even for the same story.
+struct PlacedArrival: Equatable {
+    let hash: String
+    let generation: Int
+}
+
 /// NewStoriesPill.swift's plan for the cards the pill puts into the SwiftUI grid or card list
 /// (FeedDetailGridView.swift), read by each card as it's drawn.
 @MainActor final class NewStoryArrivals {
@@ -1262,6 +1277,33 @@ extension View {
         transitions.removeAll()
         cascade = nil
     }
+
+    /// In relevance order the list scrolls itself to a new story placed in its group. Its cards settle until the scroll
+    /// ends (`until`), and every card the scroll carries past the top edge stays unread when scrolling meets it again,
+    /// as the titles list leaves the rows it passed (FeedDetailObjCViewController.m checkScroll), until the list opens
+    /// again (releasePassedCards).
+    func holdPassedCards(until time: CFTimeInterval) {
+        settlesAt = max(settlesAt, time)
+        holdsPassed = true
+    }
+
+    /// Whether scrolling marks this card read now that it is past the top edge: never while cards settle, and never
+    /// a card the list carried past on its own.
+    func marksOnScroll(_ hash: String) -> Bool {
+        if isSettling {
+            if holdsPassed { passed.insert(hash) }
+            return false
+        }
+        return !passed.contains(hash)
+    }
+
+    func releasePassedCards() {
+        holdsPassed = false
+        passed.removeAll()
+    }
+
+    private var holdsPassed = false
+    private var passed: Set<String> = []
 }
 
 /// NewStoriesPill.swift brings in a card the pill put into the SwiftUI list. A card arriving at the top of the list

@@ -1011,4 +1011,132 @@ import XCTest
         XCTAssertTrue(paged.listEnded, "A refused page ends the list where it is")
         XCTAssertEqual(paged.intro(collection), RelevanceIntro(card: .first, line: .stale))
     }
+
+    // MARK: - Round 71: the new stories request and row, and three list behaviours
+
+    /// Rule: in relevance order the fetch of new stories names every site of the folder's pages, so it goes as a POST
+    /// with every parameter in its body, the arrays as the h[] and feeds[] fields the river endpoint reads; any other
+    /// list's fetch stays a GET.
+    func test_newStoriesInRelevanceOrderAreAskedForInAPostBody_andWithAGetInAnyOther() throws {
+        let feeds = (1...800).map(String.init)
+        let relevance = RealtimeStoryList(key: "folder:Big|relevance|unread|0|false|5f1c2a9e3b", feedIds: Set(feeds),
+                                          oldestFirst: false, unreadOnly: true, intelligence: 0, showHiddenStories: false,
+                                          loadedLastPage: false, relevanceSnapshot: "5f1c2a9e3b", relevanceFeeds: feeds)
+        XCTAssertTrue(RealtimeNewStories.fetchIsPost(list: relevance))
+        let parameters = RealtimeNewStories.fetchParameters(hashes: ["74:n1", "75:n2"], list: relevance)
+        var error: NSError?
+        let request = AFHTTPRequestSerializer().request(withMethod: "POST", urlString: "https://localhost/reader/river_stories",
+                                                        parameters: parameters, error: &error)
+        XCTAssertNil(error)
+        XCTAssertNil(request.url?.query, "Nothing rides in the address")
+        let fields = String(decoding: try XCTUnwrap(request.httpBody), as: UTF8.self).split(separator: "&")
+            .compactMap { String($0).removingPercentEncoding }
+        XCTAssertEqual(fields.filter { $0.hasPrefix("feeds[]=") }.count, 800)
+        XCTAssertEqual(fields.filter { $0.hasPrefix("h[]=") }, ["h[]=74:n1", "h[]=75:n2"])
+        for field in ["include_hidden=true", "order=relevance", "relevance_snapshot=5f1c2a9e3b"] {
+            XCTAssertTrue(fields.contains(field), field)
+        }
+
+        let newest = RealtimeStoryList(key: "folder:Big|newest|unread|0|false", feedIds: Set(feeds), oldestFirst: false,
+                                       unreadOnly: true, intelligence: 0, showHiddenStories: false, loadedLastPage: false)
+        XCTAssertFalse(RealtimeNewStories.fetchIsPost(list: newest), "Any other order asks with a GET, as before")
+    }
+
+    /// Rule: while new stories wait, a list drawn in its groups leads with the inline "N new stories" row, once, above
+    /// the first run card and the first group, where the web puts it; with nothing waiting the row isn't there.
+    func test_aGroupedListLeadsWithTheNewStoriesRowWhileStoriesWait_aboveTheCard() throws {
+        let (newStories, group, intro) = (2, 3, 4)
+        let (app, collection, key) = try openFolder("Relevance new stories row test", stories: [story("74:a", tier: 2)])
+        let list = RelevanceList.shared
+        list.introStore = introStore(Account(preferences: [:]), Requests())
+        list.hasPlanNow = { true }
+        defer {
+            list.introStore = RelevanceIntroStore.live
+            list.hasPlanNow = { RelevanceList.hasPlan }
+            _ = list.takeAnswer(["code": 1, "order": "newest", "stories": []], key: key, page: 1)
+        }
+        let controller = WaitingStoriesController()
+        controller.appDelegate = app
+        controller.storiesCollection = collection
+        func rows() throws -> [[String: Any]] {
+            try XCTUnwrap(controller.perform(NSSelectorFromString("buildVisibleStoryRows"))?.takeUnretainedValue()
+                as? [[String: Any]])
+        }
+        func types() throws -> [Int] { try rows().map { $0["type"] as? Int ?? -1 } }
+        XCTAssertTrue(list.takeAnswer(firstPage(), key: key, page: 1))
+        controller.waiting = 3
+        let waiting = try types()
+        XCTAssertEqual(Array(waiting.prefix(3)), [newStories, intro, group], "The row leads, then the card, then the groups")
+        XCTAssertEqual(waiting.filter { $0 == newStories }.count, 1)
+
+        // RelevanceTests.swift: scroll reading asks which story each row comes before (FeedDetailObjCViewController.m).
+        controller.setValue(try rows(), forKey: "visibleStoryRows")
+        let selector = NSSelectorFromString("storyLocationForScrollingAtIndexPath:")
+        typealias Location = @convention(c) (AnyObject, Selector, NSIndexPath) -> Int
+        let location = unsafeBitCast(controller.method(for: selector), to: Location.self)
+        XCTAssertEqual(location(controller, selector, IndexPath(row: 1, section: 0) as NSIndexPath), 0,
+                       "The card under the row comes before the first story, so scrolling to it marks nothing read")
+
+        controller.waiting = 0
+        XCTAssertEqual(try types().first, intro, "Nothing waiting, no row")
+    }
+
+    /// Rule: in the card and grid layouts a new story placed in its group is brought into view, the first placed when
+    /// several are, and the cards the list passes on its way stay unread when scrolling meets them again, until the list
+    /// opens again. Stories pinned at the top of any other list ask for no such scroll and hold nothing.
+    func test_cardsBringTheFirstPlacedStoryIntoView_andLeaveTheCardsTheyPassUnread() async throws {
+        let controller = CardsController()
+        controller.view = UIView(frame: CGRect(x: 0, y: 0, width: 390, height: 780))
+        let arrivals = controller.storyCache.newStoryArrivals
+        func settled() async throws {
+            let deadline = Date().addingTimeInterval(SimulatorTestTiming.realWorkTimeout)
+            while arrivals.isSettling, Date() < deadline { try await Task.sleep(nanoseconds: 20_000_000) }
+            XCTAssertFalse(arrivals.isSettling, "The cards settle")
+        }
+        controller.presentNewStories(atBottom: false, inPlace: false, insert: { ["74:top"] }, reload: {})
+        XCTAssertNil(controller.storyCache.placedArrival, "A story pinned at the top asks for no scroll to it")
+        XCTAssertFalse(arrivals.marksOnScroll("74:pushed"), "Cards settle while they slide")
+        try await settled()
+        XCTAssertTrue(arrivals.marksOnScroll("74:pushed"), "In any other list a card is marked once the cards settle")
+
+        controller.presentNewStories(atBottom: false, inPlace: true, insert: { ["74:n1", "74:n3"] }, reload: {})
+        XCTAssertEqual(controller.storyCache.placedArrival?.hash, "74:n1", "The first story placed comes into view")
+        XCTAssertFalse(arrivals.marksOnScroll("74:passed"), "No card is marked read while the list moves")
+        try await settled()
+        XCTAssertFalse(arrivals.marksOnScroll("74:passed"), "A card the list passed stays unread when scrolling meets it again")
+        XCTAssertTrue(arrivals.marksOnScroll("74:other"), "A card the reader scrolls past is marked as before")
+
+        controller.cancelNewStoriesArrival()
+        XCTAssertTrue(arrivals.marksOnScroll("74:passed"), "Once the list opens again, nothing is held")
+    }
+
+    /// Rule: a list that just opened in relevance order never opens its first story by itself on the iPad, so opening
+    /// it marks nothing read; in any other order the iPad opens it as before, and the phone follows its setting.
+    func test_theIPadOpensNoStoryByItselfInRelevanceOrder_andTheFirstStoryInAnyOther() {
+        func opens(relevance: Bool, phone: Bool = false, overlay: Bool = false, preference: String? = nil) -> Bool {
+            StoryInitialSelectionDecision.shouldAutomaticallyOpenFirstStory(feedOpeningPreference: preference, isPhone: phone,
+                                                                            isDashboard: false, usesOverlay: overlay,
+                                                                            inRelevanceOrder: relevance)
+        }
+        XCTAssertFalse(opens(relevance: true))
+        XCTAssertFalse(opens(relevance: true, overlay: true), "Nor in the overlay layout")
+        XCTAssertFalse(opens(relevance: true, preference: "story"))
+        XCTAssertTrue(opens(relevance: false), "Any other order opens the first story on the iPad, as before")
+        XCTAssertTrue(opens(relevance: false, overlay: true))
+        XCTAssertEqual(opens(relevance: true, phone: true, preference: "story"), opens(relevance: false, phone: true, preference: "story"),
+                       "The phone follows its setting in every order")
+    }
+}
+
+/// RelevanceTests.swift: a story list with new stories waiting, which shows the inline row (NewStoriesPill.swift).
+@MainActor private final class WaitingStoriesController: FeedDetailViewController {
+    var waiting = 0
+    override var newStoriesRowCount: Int { waiting }
+    override var newStoriesRowAtBottom: Bool { false }
+    override var isLegacyTable: Bool { true }
+}
+
+/// RelevanceTests.swift: a story list in the card or grid layout.
+@MainActor private final class CardsController: FeedDetailViewController {
+    override var isLegacyTable: Bool { false }
 }

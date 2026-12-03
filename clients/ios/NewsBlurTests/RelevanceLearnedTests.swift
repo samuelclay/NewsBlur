@@ -659,6 +659,48 @@ import XCTest
         XCTAssertEqual(count(), 1)
     }
 
+    /// Rule: on the team's side More and less and the person's own presses are asked apart, and each list keeps its own
+    /// record of a saved press. A newer page of one list leaves the other's record alone, so an older page of the other
+    /// list, asked before the answer and arriving last, still shows the press the server confirmed, either way round.
+    func test_eachPressListKeepsItsOwnRecord_soANewerPageOfOneLeavesAnOlderPageOfTheOtherShowingThePress() throws {
+        let requests = Requests()
+        let pressRequests = Requests()
+        let presser = RelevancePresser(requests: pressRequests)
+        let model = shownModel(requests, scope: "team", teamName: "Harbor Dispatch", tab: "votes")
+        model.sendPress = { press, answered in presser.send(press, answered: answered) }
+        model.pressWaits = { presser.waits($0) }
+        func page(_ value: Int) -> [String: Any] {
+            ["code": 1, "scope": "team", "next_cursor": NSNull(), "own_press_count": 1,
+             "presses": [["story_hash": "9:bbb", "story_feed_id": 9, "story_title": "Ferries", "date": "2026-11-20T10:00:00Z",
+                          "value": value, "user_id": maya, "username": "maya"]]]
+        }
+        func asked(_ kind: String) throws -> Requests.Sent {
+            model.load(kind, more: false, scope: "team")
+            return try XCTUnwrap(requests.gets("/relevance/history").last)
+        }
+        func value(_ kind: String) -> Int? { model.list(kind, "team").presses.first?.value }
+        func saved(_ value: Int) throws { try XCTUnwrap(pressRequests.posts("/relevance/feedback").last).done(["code": 1, "value": value]) }
+        try XCTUnwrap(requests.gets("/relevance/history").last).done(page(-1))
+        model.choose(tab: "taught")
+        try XCTUnwrap(requests.gets("/relevance/history").last { $0.parameters["mine"] == "1" }).done(page(-1))
+
+        let olderHistory = try asked(Rules.history)
+        model.press("9:bbb", pressed: 1)
+        try saved(1)
+        try asked(Rules.mine).done(page(1))
+        olderHistory.done(page(-1))
+        XCTAssertEqual(value(Rules.history), 1, "More and less, asked before the answer, shows the press the server confirmed")
+        XCTAssertEqual(value(Rules.mine), 1)
+
+        let olderMine = try asked(Rules.mine)
+        model.press("9:bbb", pressed: -1)
+        try saved(-1)
+        try asked(Rules.history).done(page(-1))
+        olderMine.done(page(1))
+        XCTAssertEqual(value(Rules.mine), -1, "The person's own presses, asked before the answer, show the press the server confirmed")
+        XCTAssertEqual(value(Rules.history), -1)
+    }
+
     /// Rule: an answer asked before a reset never lands after it. The header and the interests asked before Reset are
     /// dropped when they come late, and the ones asked after it land.
     func test_answersAskedBeforeAResetDoNotLandAfterIt() throws {

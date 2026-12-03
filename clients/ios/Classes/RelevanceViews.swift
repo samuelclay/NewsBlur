@@ -267,8 +267,22 @@ struct RelevanceIntroView: View {
             guard let collection = controller?.storiesCollection else { return }
             RelevanceLearnedPresenter.show(scope: isTeamList(collection) ? "team" : "personal", tab: nil)
         }, refresh: { [weak controller] in
-            controller?.reloadStories()
+            refresh(controller)
         })
+    }
+
+    /// Refresh on a list whose order is out of date opens it again from its very top, in the new order. It is a fresh
+    /// selection of the list (FeedDetailObjCViewController.m beginExplicitFeedSelection), as choosing the folder again
+    /// is: otherwise the first page saved from the old order shows first, and when the new one comes the story that was
+    /// on top keeps its place, leaving the new stories above it scrolled off.
+    static func refresh(_ controller: FeedDetailObjCViewController?) {
+        guard let controller else { return }
+        controller.beginExplicitFeedSelection()
+        controller.reloadStories()
+        guard let feedDetail = controller as? FeedDetailViewController,
+              let scrollView = feedDetail.isLegacyTable ? feedDetail.storyTitlesTable : feedDetail.gridScrollView else { return }
+        feedDetail.newStoriesListScrollsItself()
+        scrollView.setContentOffset(CGPoint(x: scrollView.contentOffset.x, y: -scrollView.adjustedContentInset.top), animated: false)
     }
 
     /// The learned screen opens on the team's side for a team folder or site, as the web's card link does

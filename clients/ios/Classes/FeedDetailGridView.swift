@@ -91,6 +91,15 @@ struct FeedDetailGridView: View {
                             }
                         }
                     }
+                    .onChange(of: cache.placedArrival) { _, arrival in
+                        // FeedDetailGridView.swift: the first new story placed in its group in a list in relevance
+                        // order comes into view, scrolling only as far as it needs (NewStoriesPill.swift).
+                        guard let arrival else { return }
+                        withAnimation(ReaderMotion.reduceMotion ? nil :
+                                        .easeInOut(duration: NewStoriesArrivalTiming.scrollDuration)) {
+                            scroller.scrollTo(arrival.hash)
+                        }
+                    }
                     .onAppear() {
                         if cache.isGridView {
                             scroller.scrollTo(storyViewID, anchor: .top)
@@ -228,8 +237,8 @@ struct FeedDetailGridView: View {
                 // NewStoriesPill.swift slides new cards in from above the top edge, which isn't the reader scrolling.
                 if !story.isClusterStory,
                    feedDetailInteraction.isMarkReadOnScroll,
-                   !cache.newStoryArrivals.isSettling,
-                   StoryScrollReadDecision.shouldMarkRead(storyID: "\(story.id)", frames: $0) {
+                   StoryScrollReadDecision.shouldMarkRead(storyID: "\(story.id)", frames: $0),
+                   cache.newStoryArrivals.marksOnScroll(story.hash) {
                     NSLog("🐓 Scrolled off the top: \(story.debugTitle): \($0)")
                     
 //                    withAnimation(Animation.spring().delay(2)) {

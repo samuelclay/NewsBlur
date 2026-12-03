@@ -78,11 +78,14 @@ struct RelevanceResetState: Equatable {
     @Published var notes: [String: RelevanceRowNote] = [:]
     @Published var resets: [String: RelevanceResetState] = [:]
     /// What the server holds of each press the screen lists (scope:story_hash), as last heard, which a failed press
-    /// goes back to; the reader's latest choice while a press waits; and the stamp of the last saved press (see
-    /// pageAskedBefore).
+    /// goes back to and the next press counts from; and the reader's latest choice while a press waits.
     private var confirmed: [String: (value: Int, userId: Int?, username: String?)] = [:]
     private var pressesChosen: [String: Int] = [:]
-    private var pressStamps: [String: Int] = [:]
+    /// A saved press as each press list of the side holds it (pressRecordKey): what the server confirmed, with the
+    /// answer's stamp (see pageAskedBefore). More and less and, on the team's side, the person's own presses are asked
+    /// apart, so each list judges its own pages against its own record and a newer page of one never forgets the
+    /// other's (reader_relevance.js press_records).
+    private var pressRecords: [String: (value: Int, userId: Int?, username: String?, stamp: Int)] = [:]
     /// Whether a press of a story waits for its answer, here or from the story list: the one store both share
     /// (RelevancePress.swift), which tests replace with their own presser's.
     var pressWaits: (String) -> Bool = { RelevancePresser.shared.waits($0) }
@@ -378,30 +381,48 @@ struct RelevanceResetState: Equatable {
 
     // MARK: - Presses
 
-    /// A page of presses (More and less, or the person's own on What you taught) by the rule of pageAskedBefore. While a
-    /// press of a story waits, its row shows the reader's latest choice, or the page when the press was made in the
-    /// story list. A page asked before the last saved press's answer shows what the server confirmed, and the press's
-    /// state stays. A newer page is what the server holds, and the state is forgotten.
+    static let pressKinds = [Rules.history, Rules.mine]
+
+    private static func pressRecordKey(_ kind: String, _ scope: String, _ storyHash: String) -> String {
+        Rules.listKey(kind, scope) + ":" + storyHash
+    }
+
+    /// A saved press, recorded for each press list the side has asked for, all with the answer's stamp.
+    private func recordPress(scope: String, storyHash: String, held: (value: Int, userId: Int?, username: String?)) {
+        let answered = stamp(scope)
+        for kind in Self.pressKinds where lists[Rules.listKey(kind, scope)] != nil {
+            pressRecords[Self.pressRecordKey(kind, scope, storyHash)] = (held.value, held.userId, held.username, answered)
+        }
+    }
+
+    /// A page of presses (More and less, or the person's own on What you taught) by the rule of pageAskedBefore, against
+    /// this list's own records. While a press of a story waits, its row shows the reader's latest choice, or the page
+    /// when the press was made in the story list. A page asked before the last saved press's answer shows what the
+    /// server confirmed, and the record stays. A newer page is what the server holds: the record of this list is
+    /// forgotten, the other list's is kept, and the page becomes what the next press counts from. Only a newer page
+    /// changes that shared value, so while the two lists disagree for a moment it holds the newest the screen has heard.
     private func keepPressChoices(kind: String, scope: String, page: Int) {
         let key = Rules.listKey(kind, scope)
-        guard kind == Rules.history || kind == Rules.mine, var list = lists[key] else { return }
+        guard Self.pressKinds.contains(kind), var list = lists[key] else { return }
         for index in list.presses.indices {
-            let confirmedKey = scope + ":" + list.presses[index].storyHash
-            if pressWaits(list.presses[index].storyHash) {
+            let storyHash = list.presses[index].storyHash
+            let confirmedKey = scope + ":" + storyHash
+            let recordKey = Self.pressRecordKey(kind, scope, storyHash)
+            if pressWaits(storyHash) {
                 guard let chosen = pressesChosen[confirmedKey] else { continue }
                 list.presses[index].value = chosen
                 if chosen != 0 { list.presses[index].lastValue = chosen }
-            } else if Self.pageAskedBefore(page, stamp: pressStamps[confirmedKey]), let held = confirmed[confirmedKey] {
-                list.presses[index].value = held.value
-                if held.value != 0 {
-                    list.presses[index].lastValue = held.value
-                    list.presses[index].userId = held.userId
-                    list.presses[index].username = held.username
+            } else if let record = pressRecords[recordKey], Self.pageAskedBefore(page, stamp: record.stamp) {
+                list.presses[index].value = record.value
+                if record.value != 0 {
+                    list.presses[index].lastValue = record.value
+                    list.presses[index].userId = record.userId
+                    list.presses[index].username = record.username
                 }
             } else {
                 let row = list.presses[index]
                 confirmed[confirmedKey] = (row.value, row.userId, row.username)
-                pressStamps[confirmedKey] = nil
+                pressRecords[recordKey] = nil
             }
         }
         lists[key] = list
@@ -474,7 +495,7 @@ struct RelevanceResetState: Equatable {
                 let held: (value: Int, userId: Int?, username: String?) = after == 0 ? (0, before.userId, before.username) :
                     (after, self.viewerId, NewsBlurAppDelegate.shared?.activeUsername)
                 self.confirmed[confirmedKey] = held
-                self.pressStamps[confirmedKey] = self.stamp(scope)
+                self.recordPress(scope: scope, storyHash: storyHash, held: held)
                 self.countPress(scope: scope, before: before, after: held)
                 if isLatest {
                     self.updatePressRows(scope, storyHash) { row in
@@ -650,7 +671,8 @@ struct RelevanceResetState: Equatable {
                 for key in Rules.resetLists(scope) { self.lists[key] = nil }
                 self.confirmed = self.confirmed.filter { !$0.key.hasPrefix(scope + ":") }
                 self.pressesChosen = self.pressesChosen.filter { !$0.key.hasPrefix(scope + ":") }
-                self.pressStamps = self.pressStamps.filter { !$0.key.hasPrefix(scope + ":") }
+                let recordPrefixes = Self.pressKinds.map { Rules.listKey($0, scope) + ":" }
+                self.pressRecords = self.pressRecords.filter { record in !recordPrefixes.contains { record.key.hasPrefix($0) } }
                 let contributionPrefix = Self.contributionNoteKey(scope, "")
                 self.contributionsChosen = self.contributionsChosen.filter { !$0.key.hasPrefix(contributionPrefix) }
                 self.contributionsConfirmed = self.contributionsConfirmed.filter { !$0.key.hasPrefix(contributionPrefix) }

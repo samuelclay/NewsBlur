@@ -81,6 +81,9 @@ import SwiftUI
     @Published var relevanceHeaders: RelevanceHeaderPlan?
     /// The first run card and its line above a list in relevance order's first group (RelevanceViews.swift), or nil.
     @Published var relevanceIntro: RelevanceIntro?
+    /// The first new story the pill placed in its group in a list in relevance order, which FeedDetailGridView.swift
+    /// scrolls to (NewStoriesPill.swift presentNewStoriesInCards), or nil.
+    @Published var placedArrival: PlacedArrival?
     @Published var openSwipeStoryID: String?
     
     static private(set) var cachedDashboard = [DashList]()
