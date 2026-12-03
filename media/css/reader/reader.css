@@ -27035,6 +27035,25 @@ h5.NB-classifier-section-header {
     color: #8C5A0E;
 }
 
+/* reader.css: why the server sent a team purchase back, above the team cards (reader_premium_upgrade.js
+ * take_team_purchase). */
+.NB-premium-teams-refusal {
+    margin: 0 2px 12px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background-color: rgba(224, 163, 60, 0.13);
+    box-shadow: inset 0 0 0 1px rgba(196, 136, 36, 0.32);
+    font-size: 13px;
+    line-height: 18px;
+    text-wrap: pretty;
+}
+
+.NB-dark .NB-premium-teams-refusal {
+    background-color: rgba(217, 169, 78, 0.12);
+    box-shadow: inset 0 0 0 1px rgba(217, 169, 78, 0.35);
+    color: var(--nb-dark-text, #e5e7eb);
+}
+
 /* reader.css: when newer rates start, under the question asked before a switch between the team plans. */
 .NB-premium-team-confirm-next {
     margin-top: 8px;

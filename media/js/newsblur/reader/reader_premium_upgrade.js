@@ -41,6 +41,7 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
         // team plans is charged at; null until it is read, and team_billing_failed when it couldn't be.
         this.team_billing = null;
         this.team_billing_failed = false;
+        this.take_team_purchase(this.options, NEWSBLUR.Globals);
         this.make_modal();
         this.bind_team_events();
         this.watch_month_turning();
@@ -444,9 +445,20 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
                 $.make('div', { className: 'NB-premium-teams-subtitle' },
                     gettext('Your team\'s NewsBlur accounts on one bill, at a size you choose. Everyone keeps their own account with their own sites, every teammate gets Premium Pro, and a teammate who reads nothing in a month costs nothing that month.'))
             ]),
+            this.team_notice && $.make('div', { className: 'NB-premium-teams-refusal', role: 'status' }).text(this.team_notice),
             $.make('div', { className: 'NB-premium-teams-cards' }, _.map(NEWSBLUR.team_plans.TEAM_PLANS, this.make_team_card, this)),
             note &&$.make('div', { className: 'NB-premium-teams-note' }, this.own_plan_note_text(note))
         ]));
+    },
+
+    // reader_premium_upgrade.js: the dialog opened from a team purchase the server sent back (views/feed_list_view.js,
+    // common/team_plans.js refusal_dialog) shows why in the server's words above the team cards. A switch sent back
+    // because the team's rates changed after the owner was shown them is asked about again at the rates this dialog
+    // reads as it opens, once they are in (load_team_billing); nothing is switched until the owner confirms again.
+    take_team_purchase: function (options, globals) {
+        options = options || {};
+        this.team_notice = NEWSBLUR.team_plans.purchase_notice(options.team_purchase, globals && globals.team_purchase_refusal);
+        this.team_ask_again = options.team_purchase == 'rates_changed';
     },
 
     // reader_premium_upgrade.js: what the note under the row says to someone whose own plan a store bills
@@ -684,6 +696,12 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
             var billing = data && data.team && data.team.billing;
             this.team_billing = billing || null;
             this.team_billing_failed = !billing;
+            // reader_premium_upgrade.js: sent back because the rates changed (take_team_purchase), the switch is asked
+            // about again, now at the rates just read.
+            if (this.team_ask_again && billing) {
+                this.team_ask_again = false;
+                this.team_confirm = NEWSBLUR.team_plans.switch_plan(this.team_view);
+            }
             this.redraw_team_cards();
         }, this), _.bind(function () {
             this.team_billing_failed = true;
@@ -899,7 +917,9 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
             this.$modal.find('.NB-premium-team-confirm-yes').first().focus();
             return;
         }
-        var request = NEWSBLUR.team_plans.action_request(action);
+        // reader_premium_upgrade.js: a switch between the team plans posts the version of the rates its question showed.
+        var terms = NEWSBLUR.team_plans.switch_terms(state.plan, this.team_billing, this.team_language());
+        var request = NEWSBLUR.team_plans.action_request(action, terms && terms.version);
         if (!request) return;
         if ($button) $button.prop('disabled', true).addClass('NB-disabled').text(gettext('Loading checkout...'));
         $.redirectPost(request.url, request.data);

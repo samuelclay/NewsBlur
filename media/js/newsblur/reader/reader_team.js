@@ -504,8 +504,7 @@ _.extend(NEWSBLUR.ReaderTeam, {
     // NEWSBLUR.Globals.team_purchase_refusal, which the server reads from that same address and fills in only for a
     // reason it gives (templates/base.html, apps/team/client_billing.py purchase_refusal). Null when either is missing.
     purchase_notice: function (reason, refusal) {
-        if (!reason || !refusal || !refusal.message) return null;
-        return refusal.message;
+        return NEWSBLUR.team_plans.purchase_notice(reason, refusal);
     },
 
     // reader_team.js: what the size control shows under the maximum team size the owner types into it, from the

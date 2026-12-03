@@ -442,11 +442,19 @@ NEWSBLUR.Views.FeedList = Backbone.View.extend({
             // the reason in team_purchase (apps/profile/views.py _team_purchase_refused). team_tab opens a tab of
             // the team dialog (reader_team.js tabs), and team_folder one team folder's settings in its Folders tab.
             var team_folder = parseInt($.getQueryString('team_folder'), 10);
-            NEWSBLUR.reader.open_team_modal({
-                team_purchase: $.getQueryString('team_purchase'),
-                tab: team_folder ? 'folders' : $.getQueryString('team_tab') || undefined,
-                folder_id: team_folder || undefined
-            });
+            var team_purchase = $.getQueryString('team_purchase');
+            if (NEWSBLUR.team_plans.refusal_dialog(team_purchase) == 'upgrade') {
+                // feed_list_view.js: a switch between the team plans sent back because the team's rates changed goes
+                // back to the team row of the upgrade dialog, which reads the rates again and asks again
+                // (reader_premium_upgrade.js take_team_purchase).
+                NEWSBLUR.reader.open_premium_upgrade_modal({ plan: 'teams', team_purchase: team_purchase });
+            } else {
+                NEWSBLUR.reader.open_team_modal({
+                    team_purchase: team_purchase,
+                    tab: team_folder ? 'folders' : $.getQueryString('team_tab') || undefined,
+                    folder_id: team_folder || undefined
+                });
+            }
         } else if (next == 'relevance') {
             // feed_list_view.js: "What relevance has learned" (reader_relevance.js). relevance_tab opens a tab
             // (interests, votes, taught or sites) and relevance_scope=team the team's profile, as team_tab opens a

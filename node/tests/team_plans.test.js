@@ -370,7 +370,7 @@ test('Start a team opens the step before Stripe, which posts once a size is type
     // Asked, then agreed to.
     owner.dialog.take_team_action(switch_up, button);
     owner.dialog.take_team_action(switch_up, button);
-    assert.deepEqual(plain(owner.posted), [{ url: '/profile/switch_stripe_subscription', data: { plan: 'team_enterprise' } }]);
+    assert.deepEqual(plain(owner.posted), [{ url: '/profile/switch_stripe_subscription', data: { plan: 'team_enterprise', agreed_rate_version: 1 } }]);
 
     // A teammate's card opens the team dialog's Members tab instead of posting anything.
     const opened = [];
@@ -389,7 +389,7 @@ test('the owner of a team is shown, asked and switched at the team\'s rates in f
     // apps/team/stripe_billing.py switch_team_plan charges the new plan at the team's rates in force this month.
     assert.deepEqual(plain(plans.card_rates('team_enterprise', owner, 'en', billing_in_notice)), { base: '$49', teammate: '$9' });
     assert.deepEqual(plain(plans.switch_terms('team_enterprise', billing_in_notice, 'en')), {
-        base: '$49', teammate: '$9', next: { date: 'January 1, 2028', base: '$59', teammate: '$11' },
+        version: 1, base: '$49', teammate: '$9', next: { date: 'January 1, 2028', base: '$59', teammate: '$11' },
     });
     // Until the team's billing is read, the owner's cards show no price and no switch is offered.
     assert.equal(plans.card_rates('team_enterprise', owner, 'en', null), null);
@@ -419,6 +419,41 @@ test('the owner of a team is shown, asked and switched at the team\'s rates in f
     failed.dialog.load_team_billing();
     failed.dialog.take_team_action(switch_up, button);
     assert.deepEqual([failed.dialog.team_billing_failed, failed.dialog.renders, failed.posted], [true, [], []]);
+});
+
+test('a switch between the team plans posts the version of the rates it showed, and one sent back because the rates changed is read again and asked again', () => {
+    const switched = (version) => [{ url: '/profile/switch_stripe_subscription', data: { plan: 'team_enterprise', agreed_rate_version: version } }];
+    const button = { prop() { return this; }, addClass() { return this; }, text() { return this; } };
+
+    // The question showed version 1, so the switch posts 1 (apps/team/stripe_billing.py switch_team_plan checks it).
+    const answers = [];
+    const loaded = dialog_for('stripe_owner', { model: { fetch_team: success => answers.push(success) } });
+    const dialog = loaded.dialog;
+    const switch_up = loaded.plans.card('team_enterprise', dialog.team_view);
+    dialog.load_team_billing();
+    answers[0]({ code: 1, team: { role: 'owner', billing: billing_in_notice } });
+    dialog.take_team_action(switch_up, button);
+    dialog.take_team_action(switch_up, button);
+    assert.deepEqual(plain(loaded.posted), switched(1));
+
+    // The month turned before it reached the server, which sent the owner back with "rates_changed"
+    // (views/feed_list_view.js opens the upgrade dialog for it). The page that lands carries the server's sentence.
+    assert.equal(loaded.plans.refusal_dialog('rates_changed'), 'upgrade');
+    assert.equal(loaded.plans.refusal_dialog('card_declined'), 'team');
+    const sentence = 'Your team\'s rates changed after this page showed them, so nothing was switched. Look them over again, then confirm the switch.';
+    const again = dialog_for('stripe_owner', { model: { fetch_team: success => answers.push(success) } });
+    again.dialog.take_team_purchase({ plan: 'teams', team_purchase: 'rates_changed' },
+        Object.assign({}, accounts.stripe_owner, { team_purchase_refusal: { reason: 'rates_changed', message: sentence, retry_at: null } }));
+    assert.equal(again.dialog.team_notice, sentence);
+    // The dialog reads the team again, and version 2 is in force now: the question is open again at its rates, and
+    // nothing is switched until the owner confirms.
+    again.dialog.load_team_billing();
+    const in_force_now = Object.assign({}, billing_in_notice, { rates: newer_rates, next_rates: null });
+    answers[1]({ code: 1, team: { role: 'owner', billing: in_force_now } });
+    assert.deepEqual([again.dialog.team_confirm, again.posted], ['team_enterprise', []]);
+    assert.equal(again.plans.switch_terms('team_enterprise', again.dialog.team_billing, 'en').base, '$59');
+    again.dialog.take_team_action(switch_up, button);
+    assert.deepEqual(plain(again.posted), switched(2));
 });
 
 test('the start step takes a maximum size up to the largest the server takes and no larger, and says why', () => {

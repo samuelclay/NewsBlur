@@ -187,11 +187,40 @@
     }
 
     // The URL and parameters a switch posts to (apps/profile/urls.py), or null for an action that opens a dialog or
-    // the start step. A switch between the team plans, or to a plan of the owner's own, posts the plan alone to the
-    // Stripe switch, the only provider that bills a team.
-    function action_request(action) {
+    // the start step. A switch goes to the Stripe switch, the only provider that bills a team. A switch between the
+    // team plans carries rate_version, the version of the rates the owner was shown (switch_terms), which the server
+    // checks against the version in force before it changes anything (apps/team/stripe_billing.py switch_team_plan,
+    // refused "rates_changed" otherwise); a move to a plan of the owner's own posts the plan alone.
+    function action_request(action, rate_version) {
         if (!action || action.kind != 'switch') return null;
-        return { url: '/profile/switch_stripe_subscription', data: { plan: action.plan } };
+        var data = { plan: action.plan };
+        if (is_team_plan(action.plan)) data.agreed_rate_version = rate_version;
+        return { url: '/profile/switch_stripe_subscription', data: data };
+    }
+
+    // The plan the owner of a Stripe billed team can switch the team to (card kind switch_up or switch_down), or null.
+    function switch_plan(view) {
+        for (var i = 0; i < TEAM_PLANS.length; i++) {
+            var kind = card(TEAM_PLANS[i], view).kind;
+            if (kind == 'switch_up' || kind == 'switch_down') return TEAM_PLANS[i];
+        }
+        return null;
+    }
+
+    // Why the server sent someone back from buying or switching a team plan, in the server's own words: reason is the
+    // page's team_purchase (views/feed_list_view.js), and refusal is NEWSBLUR.Globals.team_purchase_refusal, which the
+    // server reads from that same address and fills in only for a reason it gives (templates/base.html,
+    // apps/team/client_billing.py purchase_refusal). Null when either is missing.
+    function purchase_notice(reason, refusal) {
+        if (!reason || !refusal || !refusal.message) return null;
+        return refusal.message;
+    }
+
+    // Which dialog a refused team purchase opens: a switch refused because the team's rates changed after the owner
+    // was shown them goes back to the upgrade dialog, which reads the rates again and asks again
+    // (reader_premium_upgrade.js take_team_purchase); every other refusal opens the team dialog.
+    function refusal_dialog(reason) {
+        return reason == 'rates_changed' ? 'upgrade' : 'team';
     }
 
     // The checkout that starts a team, brings a lapsed one back or takes one over (apps/profile/views.py
@@ -292,14 +321,15 @@
 
     // What a switch to plan between the team plans is charged at, for the card that offers it and the question asked
     // before it: the plan's base and teammate rate in force for the team this month (billing.rates), which is what
-    // apps/team/stripe_billing.py switch_team_plan charges, and, when newer rates the owner was told of start at a
-    // later month (billing.next_rates), that month's 1st and the plan's rates from then. Null until the team's
-    // billing has been read, so no switch is offered at a price it wouldn't be charged.
+    // apps/team/stripe_billing.py switch_team_plan charges, their version, which the switch posts (action_request),
+    // and, when newer rates the owner was told of start at a later month (billing.next_rates), that month's 1st and
+    // the plan's rates from then. Null until the team's billing has been read, so no switch is offered at a price it
+    // wouldn't be charged.
     function switch_terms(plan, billing, language) {
         var rates = billing && billing.rates;
         if (!rates || !rates[plan]) return null;
         var money = function (cents) { return format_money(cents, rates.currency, language); };
-        var terms = { base: money(rates[plan].base_cents), teammate: money(rates[plan].teammate_cents), next: null };
+        var terms = { version: rates.version, base: money(rates[plan].base_cents), teammate: money(rates[plan].teammate_cents), next: null };
         var next = billing.next_rates;
         if (next && next[plan] && next.month) {
             terms.next = {
@@ -392,6 +422,9 @@
         card: card,
         personal_card: personal_card,
         action_request: action_request,
+        switch_plan: switch_plan,
+        purchase_notice: purchase_notice,
+        refusal_dialog: refusal_dialog,
         checkout_request: checkout_request,
         switch_needs_confirming: switch_needs_confirming,
         own_plan_note: own_plan_note,
