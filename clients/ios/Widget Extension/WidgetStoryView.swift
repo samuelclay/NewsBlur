@@ -85,6 +85,8 @@ struct WidgetStoryView: View {
         let capitals = style.bylineStyle == "caps"
         let size: CGFloat = capitals ? 9 : 10
         let timeOnRight = style.bylineStyle == "time"
+        // WidgetStoryView.swift: as in FeedDetailTableCell.m, the site is bold unless the byline is all quiet or capitals.
+        let boldSite = style.bylineStyle == "site" || style.bylineStyle == "time"
         let trailing = parts.rest + (timeOnRight || parts.time.isEmpty ? [] : [parts.time])
         let lead = parts.site.isEmpty ? trailing.joined(separator: " · ") :
             ([""] + trailing).joined(separator: " · ")
@@ -98,8 +100,8 @@ struct WidgetStoryView: View {
                 }
 
                 (Text(capitals ? parts.site.uppercased() : parts.site)
-                    .font(.custom(style.bylineStyle == "site" ? "WhitneySSm-Semibold" : "WhitneySSm-Medium", size: size))
-                    .foregroundColor(style.bylineStyle == "site" ? .secondary : .gray)
+                    .font(.custom(boldSite ? "WhitneySSm-Semibold" : "WhitneySSm-Medium", size: size))
+                    .foregroundColor(boldSite ? .secondary : .gray)
                  + Text(capitals ? lead.uppercased() : lead)
                     .font(.custom("WhitneySSm-Medium", size: size))
                     .foregroundColor(.gray))
