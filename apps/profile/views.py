@@ -27,7 +27,12 @@ from django.core.cache import cache
 from django.core.mail import mail_admins
 from django.db.models import Q
 from django.db.models.aggregates import Sum
-from django.http import HttpResponse, HttpResponseForbidden, HttpResponseRedirect, JsonResponse
+from django.http import (
+    HttpResponse,
+    HttpResponseForbidden,
+    HttpResponseRedirect,
+    JsonResponse,
+)
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.utils.translation import gettext, gettext_lazy
@@ -79,10 +84,9 @@ from apps.social.models import (
     MSocialServices,
     MSocialSubscription,
 )
-from apps.team import play_billing
 from apps.team.lifecycle import account_deletion_refusal, kept_account_refusal
 from apps.team.models import Team
-from apps.team.paypal_billing import refunded_sale_user, settled_by_team_sync
+from apps.team.renewals import refunded_sale_user
 from apps.team.saves import own_saves, saved_stories
 from apps.team.sites import owned_team_site
 from apps.team.stripe_billing import TEAM_PLANS, team_purchase_refusal
@@ -677,16 +681,16 @@ def paypal_webhooks(request):
             # users switching to PayPal — their active_provider was already "stripe",
             # so the cancel was skipped and the old Stripe sub kept auto-renewing.
             is_fresh_activation = data["event_type"] == "BILLING.SUBSCRIPTION.ACTIVATED" and is_active_status
-            # views.py: a team plan's subscription, or any while the account's team is paid for, is settled by
-            # setup_premium_history from what PayPal reports, without the refunds and cancellations here
-            # (apps/team/paypal_billing.py).
-            team_event = settled_by_team_sync(user.profile, data["resource"].get("plan_id"))
-            if is_fresh_activation and not team_event:
+            # views.py: while the account owns a team that is paid for, a plan bought meanwhile is recorded beneath
+            # the team's (apps/team/grants.py), so the team's Stripe subscription and the account's older
+            # subscriptions are left as they are, without the refunds and cancellations here.
+            owns_paid_team = Team.paid_for(datetime.datetime.now()).filter(owner_id=user.pk).exists()
+            if is_fresh_activation and not owns_paid_team:
                 if user.profile.stripe_id:
                     user.profile.refund_prorated_stripe_payment()
                 user.profile.cancel_premium_stripe()
             user.profile.setup_premium_history()
-            if data["event_type"] == "BILLING.SUBSCRIPTION.ACTIVATED" and not team_event:
+            if data["event_type"] == "BILLING.SUBSCRIPTION.ACTIVATED" and not owns_paid_team:
                 user.profile.cancel_and_prorate_existing_paypal_subscriptions(data)
             if lower_plan_switch:
                 # Last, once the older subscription is suspended: the history sync above can still read it
@@ -721,6 +725,15 @@ def find_google_play_user(purchase_token):
         return None
 
 
+# views.py: every product NewsBlur sells on Google Play, the plans of an account's own. Team plans are sold through
+# Stripe on the web alone (apps/team/stripe_billing.py), so a purchase or notification of any other product starts
+# nothing.
+GOOGLE_PLAY_PRODUCTS = (
+    "nb.premium.36",
+    "nb.premium.archive.99",
+    "nb.premium.archive.extra.159",
+    "nb.premium.pro.299",
+)
 # views.py: the notices from Google Play after which the plan runs on: RECOVERED, RENEWED, PURCHASED and RESTARTED.
 GOOGLE_PLAY_PAID_NOTIFICATIONS = (1, 2, 4, 7)
 # views.py: those that take a payment. RESTARTED turns renewal back on before the paid period ends and charges nothing.
@@ -865,13 +878,7 @@ def google_play_rtdn(request):
 
     sub_notification = notification.get("subscriptionNotification")
     if not sub_notification:
-        voided = notification.get("voidedPurchaseNotification")
-        if voided:
-            # views.py: a refund or chargeback of a team plan's payment ends the team (apps/team/play_billing.py).
-            outcome = play_billing.end_voided_team(voided.get("purchaseToken"), voided.get("orderId"))
-            if outcome == "verify_later":
-                return HttpResponse("Retry", status=503)
-        elif notification.get("testNotification"):
+        if notification.get("testNotification"):
             logging.debug(" ---> Google Play RTDN test notification received")
         return HttpResponse("OK")
 
@@ -884,13 +891,7 @@ def google_play_rtdn(request):
         % (notification_type, subscription_id, purchase_token[:20])
     )
 
-    # views.py: a team plan's notifications are read from Google's own record (apps/team/play_billing.py), and one
-    # Google couldn't be asked about is delivered again.
-    if play_billing.is_team_notification(purchase_token, subscription_id):
-        if play_billing.process_play_notification(purchase_token, notification_type) == "verify_later":
-            return HttpResponse("Retry", status=503)
-        return HttpResponse("OK")
-    if subscription_id and subscription_id not in play_billing.PLAY_PLANS:
+    if subscription_id and subscription_id not in GOOGLE_PLAY_PRODUCTS:
         logging.debug(" ---> Google Play RTDN for a product NewsBlur doesn't sell: %s" % subscription_id)
         return HttpResponse("OK")
 
@@ -1166,8 +1167,8 @@ def profile_is_premium(request):
     }
 
 
-# views.py: the products an app may post as a product id and a transaction id, and what starts each. Every other
-# product, the team plans among them, is posted as the transaction StoreKit signed (apps/profile/apple_subscriptions.py).
+# views.py: the products an app may post as a product id and a transaction id, and what starts each. Any other product
+# starts nothing.
 IOS_RECEIPT_ACTIVATIONS = {
     "newsblur_premium_auto_renew_24": "activate_ios_premium",
     "newsblur_premium_auto_renew_36": "activate_ios_premium",
@@ -1186,29 +1187,15 @@ IOS_PURCHASE_MESSAGES = {
     ),
     "other_account": gettext_lazy("This purchase belongs to another NewsBlur account."),
     "ended": gettext_lazy("This purchase has ended or was refunded, so your plan hasn't changed."),
-    "on_team": gettext_lazy(
-        "You're on another team, so this purchase didn't start a team of your own. NewsBlur has been told."
-    ),
-    "comped": gettext_lazy(
-        "Your team is already covered, so this purchase didn't change it. NewsBlur has been told."
-    ),
 }
 
 
-# views.py: why a Google Play purchase the app posted didn't change the account's plan (save_android_receipt).
-ANDROID_PURCHASE_MESSAGES = dict(
-    IOS_PURCHASE_MESSAGES,
-    not_verified=gettext_lazy("Google Play couldn't confirm this purchase, so your plan hasn't changed."),
-    verify_later=gettext_lazy("Google Play couldn't be reached to confirm this purchase. Try again shortly."),
-)
-
-
-def _ios_purchase_response(user, reason=None, messages=IOS_PURCHASE_MESSAGES):
-    """views.py: the account's plan, as the app reads it after a purchase, with code -1 and why when the purchase
-    didn't change it."""
+def _ios_purchase_response(user, reason=None):
+    """views.py: the account's plan, as the iOS and Android apps read it after a purchase, with code -1 and why when
+    the purchase didn't change it."""
     response = dict(Profile.objects.get(user=user).canonical(), code=1)
     if reason:
-        response.update(code=-1, reason=reason, message=str(messages[reason]))
+        response.update(code=-1, reason=reason, message=str(IOS_PURCHASE_MESSAGES[reason]))
     return response
 
 
@@ -1296,15 +1283,10 @@ def save_android_receipt(request):
         % (product_id, order_id, "yes" if purchase_token else "no"),
     )
 
-    # views.py: a team plan's purchase starts or changes a team only on Google's record of it
-    # (apps/team/play_billing.py), and a product NewsBlur doesn't sell starts nothing.
-    team_purchase, reason = play_billing.save_play_purchase(request.user, product_id, purchase_token)
-    if team_purchase:
-        logging.user(request, "~BM~FBSaving Android team purchase: %s" % (reason or "applied"))
-        return _ios_purchase_response(request.user, reason, ANDROID_PURCHASE_MESSAGES)
-    if product_id and product_id not in play_billing.PLAY_PLANS:
+    # views.py: a product NewsBlur doesn't sell on Google Play starts nothing.
+    if product_id and product_id not in GOOGLE_PLAY_PRODUCTS:
         logging.user(request, "~BM~FRNot saving Android Receipt for an unknown product: %s" % product_id)
-        return _ios_purchase_response(request.user, "unknown_product", ANDROID_PURCHASE_MESSAGES)
+        return _ios_purchase_response(request.user, "unknown_product")
 
     if purchase_token:
         request.user.profile.store_google_play_ids(
@@ -1525,9 +1507,10 @@ def switch_paypal_subscription(request):
         paypal_url = request.user.profile.paypal_change_billing_details_url()
         return HttpResponseRedirect(paypal_url)
     if plan in TEAM_PLANS:
-        refusal = team_purchase_refusal(request.user, Team.PROVIDER_PAYPAL)
-        if refusal:
-            return _team_purchase_refused(request, refusal)
+        # views.py: team plans are sold through Stripe alone (stripe_checkout), so PayPal isn't asked for one and the
+        # upgrade dialog opens again.
+        logging.user(request, "~FRNot selling ~SB%s~SN through PayPal" % plan)
+        return HttpResponseRedirect(reverse("index") + "?next=premium")
 
     profile = request.user.profile
     # Only a PayPal subscription that carries the account's plan can be replaced by a lower one

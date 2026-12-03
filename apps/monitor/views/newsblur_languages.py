@@ -18,14 +18,10 @@ PAYMENT_PROVIDERS = (
     "ios-archive-subscription",
     "ios-archive-extra-subscription",
     "ios-pro-subscription",
-    "ios-team-subscription",
-    "ios-team-enterprise-subscription",
     "android-subscription",
     "android-archive",
     "android-archive-extra",
     "android-pro",
-    "android-team",
-    "android-team-enterprise",
 )
 
 

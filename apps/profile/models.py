@@ -154,10 +154,9 @@ class Profile(models.Model):
     # these mean a full year.
     ANNUAL_PRICES = {12, 24, 36, 99, 159, 299}
     # Prices only ever billed monthly: Premium Pro at $29, Premium Team at $79 and Premium Team
-    # Enterprise at $129, or $79.99 and $129.99 in the stores, which payment rows hold as whole
-    # dollars. A charge at one of these buys a month from its own date and doesn't stack with
-    # the account's other charges, so a first Premium Pro charge, a team owner's first charge,
-    # or one after an annual plan, doesn't read as a year.
+    # Enterprise at $129. A charge at one of these buys a month from its own date and doesn't
+    # stack with the account's other charges, so a first Premium Pro charge, a team owner's first
+    # charge, or one after an annual plan, doesn't read as a year.
     MONTHLY_PRICES = {29, 79, 129}
     # The team plans' MONTHLY_PRICES. A team charge also stays out of the cadence reading, which
     # reads the plan an account pays for on its own, while a Premium Pro charge still sets the
@@ -386,31 +385,13 @@ class Profile(models.Model):
             price = "P-1AE0908250058421JM565SVY"
             if settings.DEBUG:
                 price = "P-1AE0908250058421JM565SVY"
-        elif plan == "team":
-            # models.py: $79/month "Premium Team", created 2026-11-27.
-            price = "P-8S7370738J488325JNMEUTOI"
-            if settings.DEBUG:
-                price = "P-26G78309H2256220LNMEUTOA"
-        elif plan == "team_enterprise":
-            # models.py: $129/month "Premium Team Enterprise", created 2026-11-27.
-            price = "P-82711566SE765874KNMEUTOI"
-            if settings.DEBUG:
-                price = "P-4PW05904U2821301YNMEUTOI"
         return price
-
-    @classmethod
-    def paypal_plan(cls, plan_id):
-        """The plan a PayPal plan id is for, as plan_to_paypal_plan_id names it, or None."""
-        plans = ("premium", "archive", "archive_extra", "pro", "team", "team_enterprise")
-        return next((plan for plan in plans if plan_id and plan_id == cls.plan_to_paypal_plan_id(plan)), None)
 
     @classmethod
     def stripe_payment_period(cls, charge):
         """(plan, end of the period paid for) from the invoice a Stripe charge paid: the first line that charges for a
-        plan, a custom price for a team with more seats included (apps/team/stripe_billing.py price_plan), with the
-        service period Stripe gives it. (None, None) when the charge paid for no plan or Stripe can't say."""
-        from apps.team.stripe_billing import price_plan
-
+        plan (stripe_price_plan), with the service period Stripe gives it. (None, None) when the charge paid for no
+        plan or Stripe can't say."""
         invoice_id = charge.get("invoice")
         if not isinstance(invoice_id, str):
             return None, None
@@ -420,7 +401,7 @@ class Profile(models.Model):
             logging.debug(" ---> Couldn't read Stripe invoice %s for its plan: %s" % (invoice_id, e))
             return None, None
         for line in (invoice.get("lines") or {}).get("data") or []:
-            plan = price_plan(line.get("price"))
+            plan = cls.stripe_price_plan((line.get("price") or {}).get("id"))
             if plan and (line.get("amount") or 0) > 0:
                 return plan, datetime.datetime.fromtimestamp(line["period"]["end"])
         return None, None
@@ -429,7 +410,7 @@ class Profile(models.Model):
     def paypal_payment_period(cls, paypal_subscription, paid_on):
         """(plan, end of the period paid for) for a payment a PayPal subscription took on paid_on: the subscription's
         plan, and the billing cycle PayPal gives that plan when the subscription was read with it."""
-        plan = cls.paypal_plan(paypal_subscription.get("plan_id"))
+        plan = cls.paypal_plan_id_to_plan(paypal_subscription.get("plan_id"))
         for cycle in (paypal_subscription.get("plan") or {}).get("billing_cycles") or []:
             frequency = cycle.get("frequency") or {}
             unit = {"MONTH": "months", "YEAR": "years"}.get(frequency.get("interval_unit"))
@@ -1674,12 +1655,6 @@ class Profile(models.Model):
         paypal_api = self.paypal_api()
         if not paypal_api:
             return
-        from apps.team.paypal_billing import switch_start_time
-        from apps.team.stripe_billing import TEAM_PLANS
-
-        # models.py: a switch down from a team plan PayPal bills starts once the month already paid for
-        # ends (apps/team/paypal_billing.py).
-        start_time = switch_start_time(self, plan)
         # Each return address waits for its own plan, and the Archive one tells Archive from Archive Extra
         # by the plan in its query string (paypal_archive_return in apps/profile/views.py).
         paypal_return = reverse("paypal-return")
@@ -1687,13 +1662,6 @@ class Profile(models.Model):
             paypal_return = "%s?plan=%s" % (reverse("paypal-archive-return"), plan)
         elif plan == "pro":
             paypal_return = reverse("paypal-pro-return")
-        elif plan in TEAM_PLANS:
-            # models.py: the return page waits for the team (media/js/newsblur/payments/payment_return.js).
-            paypal_return = f"{paypal_return}?plan={plan}"
-            if start_time:
-                # models.py: and says when a switch down between the team plans happens
-                # (apps/profile/views.py render_payment_return).
-                paypal_return = f"{paypal_return}&switched=1"
 
         try:
             application_context = {
@@ -1706,14 +1674,14 @@ class Profile(models.Model):
                 application_context[
                     "return_url"
                 ] = f"https://{Site.objects.get_current().domain}{paypal_return}"
-            subscription = {
-                "plan_id": Profile.plan_to_paypal_plan_id(plan),
-                "custom_id": self.user.pk,
-                "application_context": application_context,
-            }
-            if start_time:
-                subscription["start_time"] = start_time
-            paypal_subscription = paypal_api.post(f"/v1/billing/subscriptions", subscription)
+            paypal_subscription = paypal_api.post(
+                f"/v1/billing/subscriptions",
+                {
+                    "plan_id": Profile.plan_to_paypal_plan_id(plan),
+                    "custom_id": self.user.pk,
+                    "application_context": application_context,
+                },
+            )
         except paypalrestsdk.ResourceNotFound as e:
             logging.user(
                 self.user, f"~FRCouldn't create paypal subscription: {self.paypal_sub_id} {plan}: {e}"
@@ -1994,9 +1962,9 @@ class Profile(models.Model):
                 continue
             # Only update expiration if payment in the last year
             if payment.payment_date > last_year:
-                # models.py: a payment recorded as a team plan's counts as one whatever its amount, since a custom
-                # price for a team with more seats charges more (apps/team/stripe_billing.py price_plan). It pays for
-                # the period recorded with it, or else a month.
+                # models.py: a payment recorded as a team plan's counts as one whatever its amount, since a switch
+                # with proration charges part of a price (switch_stripe_subscription). It pays for the period
+                # recorded with it, or else a month.
                 team_plan = payment.plan in dict(Team.PLAN_CHOICES)
                 if team_plan or payment.payment_amount in cls.MONTHLY_PRICES:
                     paid_until = payment.payment_date + datetime.timedelta(days=cls.MONTHLY_PERIOD_DAYS)
@@ -2051,11 +2019,7 @@ class Profile(models.Model):
             "ios-archive-subscription",
             "ios-archive-extra-subscription",
             "ios-pro-subscription",
-            "ios-team-subscription",
-            "ios-team-enterprise-subscription",
             "android-subscription",
-            "android-team",
-            "android-team-enterprise",
         ]:
             deleted_count = 0
             # First pass: dedup by payment_identifier (same receipt re-sent). Store
@@ -2066,13 +2030,7 @@ class Profile(models.Model):
             # a duplicate regardless of age.
             if provider in ("paypal", "stripe"):
                 renewal_window = None
-            elif provider in (
-                "ios-pro-subscription",
-                "ios-team-subscription",
-                "ios-team-enterprise-subscription",
-                "android-team",
-                "android-team-enterprise",
-            ):
+            elif provider == "ios-pro-subscription":
                 renewal_window = datetime.timedelta(days=self.MONTHLY_RENEWAL_WINDOW_DAYS)
             else:
                 renewal_window = datetime.timedelta(days=self.ANNUAL_RENEWAL_WINDOW_DAYS)
@@ -2150,7 +2108,6 @@ class Profile(models.Model):
                     f"~BY~SN~FRDeleting~FW duplicate paypal history: ~SB{deleted_paypal_payments} payments",
                 )
             paypal_api = self.paypal_api()
-            paypal_subscriptions = []
             for paypal_id_model in self.user.paypal_ids.all():
                 paypal_id = paypal_id_model.paypal_sub_id
                 try:
@@ -2197,7 +2154,6 @@ class Profile(models.Model):
                     if not transactions or "transactions" not in transactions:
                         logging.user(self.user, f"~FRCouldn't find paypal transactions: ~SB{paypal_id}")
                         continue
-                    paypal_subscriptions.append((paypal_subscription, transactions["transactions"]))
                     for transaction in transactions["transactions"]:
                         created = dateutil.parser.parse(transaction["time"]).date()
                         if transaction["status"] not in ["COMPLETED", "PARTIALLY_REFUNDED", "REFUNDED"]:
@@ -2247,14 +2203,6 @@ class Profile(models.Model):
                             )
                         except PaymentHistory.MultipleObjectsReturned:
                             pass  # Duplicate records exist, skip
-
-            # models.py: a team subscription PayPal shows as paid starts or renews the owner's team, and while a
-            # team plan decides the account's plan no PayPal plan is activated below (apps/team/paypal_billing.py).
-            from apps.team import paypal_billing
-
-            if paypal_billing.sync_team_subscriptions(self, paypal_subscriptions):
-                team_billed = True
-                active_plan = None
         else:
             logging.user(self.user, "~FBNo Paypal payments")
 
@@ -2354,20 +2302,6 @@ class Profile(models.Model):
                         pass  # Duplicate records exist, skip
         else:
             logging.user(self.user, "~FBNo Stripe payments")
-
-        # models.py: an App Store or Google Play payment for a team plan that is still current is the team's
-        # (apps/team/app_store_billing.py, apps/team/play_billing.py), as a Stripe or PayPal one is.
-        if (
-            PaymentHistory.objects.filter(
-                Q(apple_expires_date__gt=datetime.datetime.now())
-                | Q(payment_provider__startswith="android-", period_end__gt=datetime.datetime.now()),
-                user=self.user,
-                plan__in=[plan for plan, _ in Team.PLAN_CHOICES],
-            )
-            .exclude(refunded=True)
-            .exists()
-        ):
-            team_billed = True
 
         if team_billed:
             # models.py: apps/team/billing.py writes the owner's plan and premium_expire by queryset.
@@ -2735,16 +2669,6 @@ class Profile(models.Model):
                         self.paypal_sub_id, prorate=partial
                     )
                     self.cancel_premium_paypal()
-
-        if (
-            provider == "paypal"
-            and isinstance(refunded, int)
-            and Team.objects.filter(
-                owner_id=self.user_id, status=Team.STATUS_ACTIVE, billing_provider=Team.PROVIDER_PAYPAL
-            ).exists()
-        ):
-            # models.py: the sync ends at once a team this payment was for (apps/team/paypal_billing.py).
-            self.setup_premium_history()
 
         return refunded
 
@@ -4071,9 +3995,7 @@ class Profile(models.Model):
         msg.send()
 
         MSentEmail.record(receiver_user_id=self.user.pk, email_type="ai_credits_paused_%s" % reason)
-        logging.user(
-            self.user, "~BB~FM~SBSending credits paused email (%s): %s" % (reason, self.user.email)
-        )
+        logging.user(self.user, "~BB~FM~SBSending credits paused email (%s): %s" % (reason, self.user.email))
 
     @in_account_language
     def send_new_premium_email(self, force=False):
@@ -6374,16 +6296,14 @@ class PaymentHistory(models.Model):
     apple_expires_date = models.DateTimeField(blank=True, null=True)
     refunded = models.BooleanField(blank=True, null=True)
     # models.py: the plan and the end of the period the provider says this payment was for, as
-    # Profile.setup_premium_history reads them from Stripe and PayPal, as Apple signs them
-    # (apps/profile/apple_subscriptions.py), and as Google Play's record of a team plan's subscription gives them
-    # (apps/team/play_billing.py). Empty for any other store payment, one made before they were recorded, or one the
-    # provider can't say.
+    # Profile.setup_premium_history reads them from Stripe and PayPal, and as Apple signs them
+    # (apps/profile/apple_subscriptions.py). Empty for any other store payment, one made before they were recorded, or
+    # one the provider can't say.
     plan = models.CharField(max_length=32, blank=True, null=True)
     period_end = models.DateTimeField(blank=True, null=True)
     # models.py: a payment made in Apple's sandbox, where App Review, TestFlight and sandbox testers buy without being
-    # charged (apps/profile/apple_subscriptions.py), or a Google Play test purchase by a license tester or on a testing
-    # track (apps/team/play_billing.py). It starts and renews a plan like any payment, and no revenue report or payment
-    # total counts it.
+    # charged (apps/profile/apple_subscriptions.py). It starts and renews a plan like any payment, and no revenue report
+    # or payment total counts it.
     sandbox = models.BooleanField(blank=True, null=True)
 
     def __str__(self):
@@ -6397,7 +6317,8 @@ class PaymentHistory(models.Model):
     class Meta:
         ordering = ["-payment_date"]
         # models.py: finds the payments of one Google Play order and of its renewals, whose order ids are the first
-        # order's with a count after two dots (apps/team/play_billing.py), by an exact match or by how they start.
+        # order's with a count after two dots (apps/profile/views.py google_play_order_accounts), by an exact match or
+        # by how they start.
         indexes = [
             models.Index(
                 fields=["payment_identifier"],

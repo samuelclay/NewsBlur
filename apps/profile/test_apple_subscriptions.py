@@ -2,9 +2,10 @@ import datetime
 import json
 from unittest.mock import patch
 
+from cryptography.hazmat.primitives.asymmetric import ec
 from dateutil.relativedelta import relativedelta
 from django.contrib.auth.models import User
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 
 from apps.profile.apple_subscriptions import apply_verified_apple_transaction
@@ -506,6 +507,33 @@ class Test_AppleReceipts(TestCase):
             purchased_at=datetime.datetime.now() - datetime.timedelta(days=40),
         )
         self.assertEqual(self.post(signed_transaction=self.app_store.sign(ended))["reason"], "ended")
+
+    def test_a_signed_purchase_starts_nothing_unless_apple_signed_it_for_this_app_and_this_account(self):
+        someone = User.objects.create_user(username="apple-someone", password="password")
+        someone_client = Client()
+        someone_client.force_login(someone)
+        never_certified = ec.generate_private_key(ec.SECP256R1())
+        refusals = []
+        # App Review, TestFlight and sandbox testers buy in Apple's sandbox, whose purchases are checked the same way.
+        for environment, transaction_id in (("Production", "2000001"), ("Sandbox", "2000002")):
+            purchase = self.app_store.transaction(
+                self.user, "newsblur_premium_pro", transaction_id, environment=environment
+            )
+            elsewhere = dict(purchase, bundleId="com.example.another")
+            refusals += [
+                self.post(signed_transaction=self.app_store.sign(purchase, never_certified))["reason"],
+                self.post(signed_transaction=self.app_store.sign(elsewhere))["reason"],
+                json.loads(
+                    someone_client.post(
+                        reverse("save-ios-receipt"), {"signed_transaction": self.app_store.sign(purchase)}
+                    ).content
+                )["reason"],
+            ]
+
+        self.assertEqual(refusals, ["not_verified", "not_verified", "other_account"] * 2)
+        for user in (self.user, someone):
+            self.assertFalse(Profile.objects.get(user=user).is_pro)
+        self.assertFalse(PaymentHistory.objects.exists())
 
     def test_a_signed_sandbox_purchase_starts_its_plan_and_counts_as_no_revenue(self):
         """App Review and TestFlight buy in Apple's sandbox, without being charged."""

@@ -118,27 +118,14 @@ class FakeAppStore:
             **fields,
         )
 
-    def renewal_info(self, transaction, renews_into=None, renews=True):
-        """Apple's renewal info for the subscription transaction belongs to: the product it renews into, its own unless
-        a switch down is pending, and whether it renews at all."""
-        return {
-            "originalTransactionId": transaction["originalTransactionId"],
-            "productId": transaction["productId"],
-            "autoRenewProductId": renews_into or transaction["productId"],
-            "autoRenewStatus": 1 if renews else 0,
-            "environment": transaction["environment"],
-        }
-
-    def notification(self, kind, transaction, subtype=None, renewal_info=None):
-        """An App Store Server Notification V2 body, with the transaction and renewal info signed inside it."""
+    def notification(self, kind, transaction, subtype=None):
+        """An App Store Server Notification V2 body, with the transaction signed inside it."""
         data = {
             "bundleId": APPLE_BUNDLE_ID,
             "appAppleId": APPLE_APP_ID,
             "environment": transaction["environment"],
             "signedTransactionInfo": self.sign(transaction),
         }
-        if renewal_info:
-            data["signedRenewalInfo"] = self.sign(renewal_info)
         payload = {
             "notificationType": kind,
             "subtype": subtype,

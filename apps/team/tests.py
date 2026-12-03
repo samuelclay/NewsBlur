@@ -5,12 +5,11 @@ import re
 import smtplib
 import threading
 from unittest.mock import MagicMock, patch
-from urllib.parse import parse_qs, urlencode, urlparse
+from urllib.parse import parse_qs, urlparse
 
 import dateutil.parser
 import paypalrestsdk
 import stripe
-from cryptography.hazmat.primitives.asymmetric import ec
 from dateutil.relativedelta import relativedelta
 from django.contrib.auth.models import User
 from django.core import mail
@@ -21,7 +20,6 @@ from django.test import Client, TestCase, TransactionTestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import dateformat
-from paypal.standard.ipn.models import PayPalIPN
 
 from apps.archive_assistant.models import MArchiveAssistantUsage
 from apps.ask_ai.models import MAITranscriptionUsage, MAskAIUsage
@@ -33,7 +31,7 @@ from apps.profile import apple_notifications
 from apps.profile import models as profile_models
 from apps.profile import views as profile_views
 from apps.profile.apple_subscriptions import apply_verified_apple_transaction
-from apps.profile.fake_app_store import FakeAppStore, apple_time
+from apps.profile.fake_app_store import FakeAppStore
 from apps.profile.models import (
     GooglePlayIds,
     MGiftCode,
@@ -60,7 +58,7 @@ from apps.rss_feeds.models import Feed
 from apps.rss_feeds.tasks import ScheduleImmediateFetches, SchedulePremiumSetup
 from apps.social.models import MSocialProfile
 from apps.statistics.models import MStatistics
-from apps.team import play_billing, read_rows, state_move, stripe_billing
+from apps.team import read_rows, state_move, stripe_billing
 from apps.team.billing import record_team_payment, start_comp_team
 from apps.team.grants import activate_team, deactivate_team, release_team_pro
 from apps.team.models import (
@@ -72,7 +70,6 @@ from apps.team.models import (
     team_owner_id,
     team_scope,
 )
-from apps.team.play_billing import play_account_id
 from apps.team.tasks import (
     ClearTeamFromAccount,
     EmailTeamFormerOwner,
@@ -2375,46 +2372,38 @@ class Test_TeamBilling(TeamProMixin, TestCase):
 
     def test_paying_in_a_second_place_bills_the_team_through_the_newest_and_tells_staff(self):
         buyer = self.reader("buyer")
-        store_period = self.now + self.days(31)
-        self.pay(buyer, self.now + self.days(20), reference="sub_web")
+        newer_period = self.now + self.days(31)
+        self.pay(buyer, self.now + self.days(20), reference="sub_first")
+        # A renewal of the subscription that bills the team is no second place.
+        self.pay(buyer, self.now + self.days(25), reference="sub_first")
+        self.assertEqual(self.staff_events(), [])
 
-        self.pay(
-            buyer,
-            store_period,
-            plan=Team.PLAN_TEAM_ENTERPRISE,
-            provider=Team.PROVIDER_APP_STORE,
-            reference="2000000000001",
-        )
+        self.pay(buyer, newer_period, plan=Team.PLAN_TEAM_ENTERPRISE, reference="sub_second")
 
         team = self.owned_team(buyer)
         self.assertEqual(
             (team.plan, team.billing_provider, team.billing_reference, team.paid_through),
-            (Team.PLAN_TEAM_ENTERPRISE, Team.PROVIDER_APP_STORE, "2000000000001", store_period),
+            (Team.PLAN_TEAM_ENTERPRISE, Team.PROVIDER_STRIPE, "sub_second", newer_period),
         )
         self.assertEqual(self.staff_events(), ["team_paid_twice"])
 
     def test_an_older_payment_arriving_late_changes_nothing_a_newer_one_set(self):
         buyer = self.reader("buyer")
-        web_period, web_paid_at = self.now + self.days(20), self.now - self.days(11)
-        store_period, store_paid_at = self.now + self.days(31), self.now
-        store_payment = dict(
-            plan=Team.PLAN_TEAM_ENTERPRISE,
-            provider=Team.PROVIDER_APP_STORE,
-            reference="2000000000001",
-            paid_at=store_paid_at,
-        )
-        self.pay(buyer, web_period, reference="sub_web", paid_at=web_paid_at)
-        self.pay(buyer, store_period, **store_payment)
+        older_period, older_paid_at = self.now + self.days(20), self.now - self.days(11)
+        newer_period, newer_paid_at = self.now + self.days(31), self.now
+        newer_payment = dict(plan=Team.PLAN_TEAM_ENTERPRISE, reference="sub_newer", paid_at=newer_paid_at)
+        self.pay(buyer, older_period, reference="sub_older", paid_at=older_paid_at)
+        self.pay(buyer, newer_period, **newer_payment)
         staff_events = self.staff_events()
 
-        # The web payment's notice again, delayed or replayed, and a repeat of the store's.
-        self.pay(buyer, web_period, reference="sub_web", paid_at=web_paid_at)
-        self.pay(buyer, store_period, **store_payment)
+        # The older subscription's notice again, delayed or replayed, and a repeat of the newer one's.
+        self.pay(buyer, older_period, reference="sub_older", paid_at=older_paid_at)
+        self.pay(buyer, newer_period, **newer_payment)
 
         team = self.owned_team(buyer)
         self.assertEqual(
-            (team.plan, team.billing_provider, team.billing_reference, team.paid_through),
-            (Team.PLAN_TEAM_ENTERPRISE, Team.PROVIDER_APP_STORE, "2000000000001", store_period),
+            (team.plan, team.billing_reference, team.paid_through),
+            (Team.PLAN_TEAM_ENTERPRISE, "sub_newer", newer_period),
         )
         self.assertEqual(self.staff_events(), staff_events)
 
@@ -2571,10 +2560,7 @@ class Test_TeamBilling(TeamProMixin, TestCase):
         )
         self.assertEqual(dateutil.parser.parse(owner_billing["paid_through"]), paid_through)
         self.assertIsNone(billing(manager))
-        # A store charges its own price, a team with more seats than a plan pays what was agreed with staff, and a
-        # comp costs nothing.
-        Team.objects.filter(pk=team.pk).update(billing_provider=Team.PROVIDER_PLAY)
-        self.assertEqual(billing(owner)["monthly_price"], "129.99")
+        # A team with more seats than a plan comes with shows no plan's price, and a comp costs nothing.
         Team.objects.filter(pk=team.pk).update(seat_limit=25)
         self.assertIsNone(billing(owner)["monthly_price"])
         self.assertEqual((billing(self.owner)["comped"], billing(self.owner)["monthly_price"]), (True, 0))
@@ -2636,52 +2622,30 @@ class Test_TeamBillingAtOnce(TeamClientMixin, TransactionTestCase):
         self.assertEqual(len(mail.outbox), 1)
         EmailStaffPremiumUpgrade.delay.assert_called_once()
 
-    def test_the_app_and_google_reporting_one_play_order_at_once_record_one_payment(self):
-        buyer = User.objects.create_user(username="buyer", email="buyer@example.com")
-        paid_through = datetime.datetime.now().replace(microsecond=0) + relativedelta(months=1)
-        FakeGooglePlay(self).subscribe(buyer, "token-1", "nb.premium.team.79", paid_through, "GPA.1")
-
-        # Google's notification of the order has written its payment row but not committed it, so the app's report of
-        # the same purchase can't see the row and waits on it.
-        self.while_held(
-            lambda: play_billing._record_payment(
-                buyer,
-                "android-team",
-                79,
-                Team.PLAN_TEAM,
-                "GPA.1",
-                datetime.datetime.now(),
-                paid_through,
-                False,
-            ),
-            lambda: play_billing.save_play_purchase(buyer, "nb.premium.team.79", "token-1"),
-        )
-
-        self.assertEqual(PaymentHistory.objects.filter(user=buyer, payment_identifier="GPA.1").count(), 1)
-        self.assertEqual(Team.objects.get(owner=buyer).paid_through, paid_through)
-
 
 class Test_TeamTransfer(TeamProMixin, TestCase):
     """A team's owner hands it to a teammate, who takes it over by paying for its plan or, for a comp, by accepting.
-    The paid teams here are billed through the App Store, whose subscription only its owner can cancel, so handing
-    one over asks no provider anything."""
+    The paid teams here are billed through Stripe. Settling the old owner's subscription once a team changes hands
+    asks Stripe (apps/team/billing.py settle_former_owners_plan), which Test_TeamStripeBilling stands in for, so here
+    that task stays queued (SettleHandOver)."""
 
-    STORE_REFERENCE = "2000000000001"
+    OLD_REFERENCE = "sub_oldowner"
 
-    def setUp(self):
-        super().setUp()
-        self.settle_hand_overs()
-
-    def store_team(self, owner, paid_through=None):
-        """apps/team/tests.py: owner's team, paid for through the App Store 11 days ago, and a token to join it."""
+    def paid_team(self, owner, paid_through=None):
+        """apps/team/tests.py: owner's team, paid for through Stripe 11 days ago, and a token to join it."""
         team = self.pay(
             owner,
             paid_through or self.now + self.days(20),
-            provider=Team.PROVIDER_APP_STORE,
-            reference=self.STORE_REFERENCE,
+            reference=self.OLD_REFERENCE,
             paid_at=self.now - self.days(11),
         ).team
         return team, self.join_link_token(team, owner)
+
+    def checkout_refusal(self, user, plan=Team.PLAN_TEAM):
+        """apps/team/tests.py: why Stripe Checkout refused user a team plan, or None when it sent them to Stripe."""
+        location = self.profile_post(user, "stripe_checkout", plan=plan)["Location"]
+        refused = re.search(r"team_purchase=(\w+)", location)
+        return refused.group(1) if refused else None
 
     def ask(self, owner, user, team=None):
         return self.post(owner, "transfer_ownership", team_id=(team or self.team).pk, user_id=user.pk)
@@ -2764,7 +2728,7 @@ class Test_TeamTransfer(TeamProMixin, TestCase):
         self.join(member)
         self.ask(self.owner, member)
         other_owner, heir = self.reader("otherowner"), self.reader("heir")
-        other_team, token = self.store_team(other_owner)
+        other_team, token = self.paid_team(other_owner)
         self.join(heir, token)
         self.ask(other_owner, heir, other_team)
         Team.objects.filter(pk=self.team.pk).update(transfer_requested_date=self.now - self.days(8))
@@ -2773,7 +2737,7 @@ class Test_TeamTransfer(TeamProMixin, TestCase):
         self.assertIsNone(self.get(member, "")["team"]["transfer"])
         self.assertIsNone(Profile.objects.get(user=member).canonical()["team_pending_owner"])
         self.assertEqual(self.post(member, "accept_transfer", team_id=self.team.pk)["reason"], "no_transfer")
-        self.assertEqual(self.get(member, "paypal_plan", plan=Team.PLAN_TEAM)["reason"], "on_team")
+        self.assertEqual(self.checkout_refusal(member), "on_team")
 
         TeamProGrants()
 
@@ -2785,7 +2749,7 @@ class Test_TeamTransfer(TeamProMixin, TestCase):
         self.join(member)
         self.ask(self.owner, member)
         old_owner, heir = self.reader("oldowner"), self.reader("heir")
-        team, token = self.store_team(old_owner)
+        team, token = self.paid_team(old_owner)
         self.join(heir, token)
         self.ask(old_owner, heir, team)
 
@@ -2808,7 +2772,7 @@ class Test_TeamTransfer(TeamProMixin, TestCase):
 
     def test_paying_hands_the_team_over_on_the_new_owners_billing_with_no_moment_off_pro(self):
         old_owner = self.reader("oldowner", "premium", premium_expire=self.now + self.days(15))
-        team, token = self.store_team(old_owner, paid_through=self.now + self.days(40))
+        team, token = self.paid_team(old_owner, paid_through=self.now + self.days(40))
         heir = self.reader("heir", "archive", premium_expire=self.now + self.days(5), feeds=2)
         teammate = self.reader("teammate", "free", feeds=2)
         for user in (heir, teammate):
@@ -2817,7 +2781,6 @@ class Test_TeamTransfer(TeamProMixin, TestCase):
         self.ask(old_owner, heir, team)
         [request_email] = self.mail_to(heir)
         self.assertIn("$79", request_email.body)
-        self.assertIn("$79.99", request_email.body)
         mail.outbox = []
 
         # Only the teammate asked takes the team over by paying.
@@ -2857,32 +2820,32 @@ class Test_TeamTransfer(TeamProMixin, TestCase):
         self.assertEqual((old_owner_grant.own_tier, old_owner_grant.own_premium_expire), ("premium", None))
         self.assertEqual(self.premium_expire(old_owner), self.now + self.days(15))
         self.assertEqual(len(self.mail_to(heir)), 1)
-        [old_owner_email] = self.mail_to(old_owner)
-        self.assertIn("https://apps.apple.com/account/subscriptions", old_owner_email.body)
-        self.assertEqual(self.staff_events(), ["team_purchase_on_team", "team_handed_over_in_store"])
-
-        # The old owner's store subscription renewing changes nothing on the team and tells staff nothing more.
-        self.pay(
-            old_owner,
-            self.now + self.days(70),
-            provider=Team.PROVIDER_APP_STORE,
-            reference=self.STORE_REFERENCE,
+        # What is settled once the hand over commits is the old owner's subscription, not the new owner's.
+        [settle] = SettleHandOver.delay.call_args_list
+        self.assertEqual(
+            (settle.kwargs["user_id"], settle.kwargs["provider"], settle.kwargs["reference"]),
+            (old_owner.pk, Team.PROVIDER_STRIPE, self.OLD_REFERENCE),
         )
+        self.assertEqual(self.staff_events(), ["team_purchase_on_team"])
+
+        # The old owner's subscription renewing before it stops changes nothing on the team and tells staff nothing
+        # more.
+        self.pay(old_owner, self.now + self.days(70), reference=self.OLD_REFERENCE)
         team.refresh_from_db()
         self.assertEqual(
             (team.owner, team.plan, team.billing_reference, team.paid_through),
             (heir, Team.PLAN_TEAM_ENTERPRISE, "sub_heir", heir_paid_through),
         )
-        self.assertEqual(self.staff_events(), ["team_purchase_on_team", "team_handed_over_in_store"])
+        self.assertEqual(self.staff_events(), ["team_purchase_on_team"])
 
     def test_the_old_owners_team_payments_give_them_no_plan_of_their_own(self):
         old_owner = self.reader("oldowner")
-        team, token = self.store_team(old_owner)
+        team, token = self.paid_team(old_owner)
         PaymentHistory.objects.create(
             user=old_owner,
             payment_date=self.now - self.days(11),
             payment_amount=79,
-            payment_provider="paypal",
+            payment_provider="stripe",
             plan=Team.PLAN_TEAM,
         )
         heir = self.reader("heir")
@@ -2898,7 +2861,7 @@ class Test_TeamTransfer(TeamProMixin, TestCase):
 
     def test_a_hand_over_then_a_lapse_puts_each_on_their_own_plan_and_a_payment_brings_everyone_back(self):
         old_owner = self.reader("oldowner", "premium", premium_expire=self.now + self.days(15), feeds=2)
-        team, token = self.store_team(old_owner, paid_through=self.now + self.days(40))
+        team, token = self.paid_team(old_owner, paid_through=self.now + self.days(40))
         heir = self.reader("heir", "free", feeds=2)
         teammate = self.reader("teammate", "free", feeds=2)
         for user in (heir, teammate):
@@ -2929,7 +2892,7 @@ class Test_TeamTransfer(TeamProMixin, TestCase):
 
     def test_the_old_owners_own_plan_running_out_keeps_their_seat_and_sites(self):
         old_owner = self.reader("oldowner", "premium", premium_expire=self.now + self.days(5), feeds=2)
-        team, token = self.store_team(old_owner)
+        team, token = self.paid_team(old_owner)
         heir = self.reader("heir")
         self.join(heir, token)
         self.ask(old_owner, heir, team)
@@ -2946,7 +2909,7 @@ class Test_TeamTransfer(TeamProMixin, TestCase):
 
     def test_a_payment_that_cant_take_the_team_over_changes_nothing(self):
         old_owner = self.reader("oldowner")
-        team, token = self.store_team(old_owner)
+        team, token = self.paid_team(old_owner)
         heir = self.reader("heir")
         self.join(heir, token)
         billing = Team.objects.filter(pk=team.pk).values_list("owner", "billing_reference", "paid_through")
@@ -2963,7 +2926,7 @@ class Test_TeamTransfer(TeamProMixin, TestCase):
 
     def test_a_team_that_lapsed_after_the_request_comes_back_with_its_new_owner(self):
         old_owner = self.reader("oldowner")
-        team, token = self.store_team(old_owner)
+        team, token = self.paid_team(old_owner)
         heir = self.reader("heir", "archive", premium_expire=self.now + self.days(5))
         teammate = self.reader("teammate")
         for user in (heir, teammate):
@@ -2988,7 +2951,7 @@ class Test_TeamTransfer(TeamProMixin, TestCase):
 
     def test_a_lapse_landing_while_the_new_owner_pays_keeps_the_team(self):
         old_owner = self.reader("oldowner")
-        team, token = self.store_team(old_owner)
+        team, token = self.paid_team(old_owner)
         heir, teammate = self.reader("heir"), self.reader("teammate")
         for user in (heir, teammate):
             self.join(user, token)
@@ -3008,11 +2971,13 @@ class Test_TeamTransfer(TeamProMixin, TestCase):
         self.assertEqual(self.plan_of(teammate), "pro")
 
     def test_a_comped_team_changes_hands_on_accepting_and_stays_comped(self):
+        # apps/team/tests.py: a comp has no subscription to settle, so the old owner's email goes out in place.
+        self.settle_hand_overs()
         heir = self.reader("heir", "archive", premium_expire=self.now + self.days(5))
         self.join(heir)
         mail.outbox = []
         self.ask(self.owner, heir)
-        self.assertEqual(self.get(heir, "paypal_plan", plan=Team.PLAN_TEAM)["reason"], "team_comped")
+        self.assertEqual(self.checkout_refusal(heir), "team_comped")
         self.assertEqual(self.pay(heir, self.now + self.days(31)).reason, "comped")
         self.assertEqual(Team.objects.get(pk=self.team.pk).owner, self.owner)
 
@@ -3038,7 +3003,7 @@ class Test_TeamTransfer(TeamProMixin, TestCase):
 
         # A team that is paid for changes hands only on a payment.
         old_owner, other = self.reader("oldowner"), self.reader("other")
-        team, token = self.store_team(old_owner)
+        team, token = self.paid_team(old_owner)
         self.join(other, token)
         self.ask(old_owner, other, team)
         self.assertEqual(
@@ -3145,12 +3110,9 @@ class FakeStripeBilling:
         invoice_status="paid",
         status="active",
         prices=None,
-        amount=None,
-        metadata=None,
     ):
         """A subscription as Stripe Checkout leaves it, its first invoice paid unless told otherwise. prices gives
-        it several items, as the AI filter usage billing subscription has, or a custom price staff made, charging
-        amount and carrying metadata."""
+        it several items, as the AI filter usage billing subscription has."""
         annual = plan in self.ANNUAL_PLANS
         end = period_end or datetime.datetime.now() + datetime.timedelta(days=365 if annual else 31)
         end = int(end.timestamp())
@@ -3181,14 +3143,14 @@ class FakeStripeBilling:
         )
         for item, price in zip(subscription["items"].data, prices):
             item["price"] = stripe.Price.construct_from(
-                {"id": price, "object": "price", "metadata": metadata or {}}, "sk_test"
+                {"id": price, "object": "price", "metadata": {}}, "sk_test"
             )
             item["plan"] = stripe.Plan.construct_from(
                 {"id": price, "object": "plan", "active": True}, "sk_test"
             )
         subscription["plan"] = subscription["items"].data[0].plan if len(prices) == 1 else None
         self.subscriptions.append(subscription)
-        self.invoice(subscription, invoice_status, amount or self.AMOUNTS.get(plan, 1), "subscription_create")
+        self.invoice(subscription, invoice_status, self.AMOUNTS.get(plan, 1), "subscription_create")
         return subscription
 
     def set_plan(self, subscription, plan):
@@ -3529,9 +3491,8 @@ class Test_TeamStripeBilling(TeamProMixin, TestCase):
     def test_a_teammate_or_an_owner_billed_elsewhere_cannot_buy_a_team(self):
         member = self.reader("member")
         self.join(member)
-        store_owner = self.reader("storeowner")
-        self.pay(store_owner, self.now + self.days(20), provider=Team.PROVIDER_APP_STORE, reference="2000001")
-        for buyer, reason in ((member, "on_team"), (store_owner, "team_billed_elsewhere")):
+        # Staff comp self.owner's team, which is paid for that way.
+        for buyer, reason in ((member, "on_team"), (self.owner, "team_billed_elsewhere")):
             self.stripe.known_customer(buyer)
             self.stripe.subscribe(buyer, "premium")
             for path in ("stripe_checkout", "switch_stripe_subscription"):
@@ -3540,7 +3501,7 @@ class Test_TeamStripeBilling(TeamProMixin, TestCase):
         self.stripe.checkout.assert_not_called()
         self.stripe.modify.assert_not_called()
         self.assertIsNone(self.owned_team(member))
-        self.assertEqual(self.owned_team(store_owner).billing_provider, Team.PROVIDER_APP_STORE)
+        self.assertEqual(self.owned_team(self.owner).billing_provider, Team.PROVIDER_COMP)
 
         # Anyone else goes to Stripe Checkout, and comes back to a page that waits for the team.
         buyer = self.reader("buyer")
@@ -3792,18 +3753,16 @@ class Test_TeamStripeBilling(TeamProMixin, TestCase):
             self.assertEqual(self.plan_of(owner), "pro")
             self.assertLessEqual(self.premium_expire(owner), datetime.datetime.now())
 
-    def test_a_stripe_purchase_while_paypal_bills_the_team_stops_the_paypal_renewal(self):
-        owner = self.reader("teamowner")
-        self.pay(
-            owner,
-            self.now + self.days(20),
-            provider=Team.PROVIDER_PAYPAL,
-            reference="I-TEAM",
-            paid_at=self.now - self.days(11),
-        )
-        Profile.objects.filter(user=owner).update(paypal_sub_id="I-TEAM")
-        PaypalIds.objects.create(user=owner, paypal_sub_id="I-TEAM")
-        paypal = FakePayPal(self, "I-TEAM")
+    def own_paypal_subscriber(self, username):
+        """apps/team/tests.py: someone paying for Premium through PayPal on their own, with PayPal stood in for by
+        FakePayPal, and that stand in."""
+        user = self.reader(username, "premium", premium_expire=self.now + self.days(200))
+        Profile.objects.filter(user=user).update(paypal_sub_id="I-OWN")
+        PaypalIds.objects.create(user=user, paypal_sub_id="I-OWN")
+        return user, FakePayPal(self, "I-OWN")
+
+    def test_a_stripe_team_purchase_stops_the_owners_own_paypal_renewal_without_a_refund(self):
+        owner, paypal = self.own_paypal_subscriber("teamowner")
         self.stripe.known_customer(owner)
         subscription = self.stripe.subscribe(owner, Team.PLAN_TEAM_ENTERPRISE)
 
@@ -3814,29 +3773,25 @@ class Test_TeamStripeBilling(TeamProMixin, TestCase):
             (team.plan, team.billing_provider, team.billing_reference),
             (Team.PLAN_TEAM_ENTERPRISE, Team.PROVIDER_STRIPE, subscription.id),
         )
-        self.assertEqual(paypal.posts, ["/v1/billing/subscriptions/I-TEAM/suspend"])
-        self.assertEqual(self.staff_events(), ["team_paid_twice"])
+        self.assertEqual(paypal.posts, ["/v1/billing/subscriptions/I-OWN/suspend"])
+        self.assertEqual(self.staff_events(), [])
+        # The Premium they paid for through PayPal stays theirs beneath the team.
+        self.assertEqual(TeamProGrant.objects.get(user=owner).own_tier, TeamProGrant.TIER_PREMIUM)
 
     def test_a_stripe_payment_older_than_the_teams_newest_leaves_its_billing_alone(self):
         owner, subscription = self.team_owner("teamowner")
-        # Stripe was paid two days before the owner bought Enterprise in the App Store.
+        # Stripe was paid for this subscription two days before the owner bought Enterprise on another.
         self.stripe.invoices[subscription.latest_invoice]["status_transitions"] = {
             "paid_at": int((self.now - self.days(2)).timestamp())
         }
-        self.pay(
-            owner,
-            self.now + self.days(31),
-            plan=Team.PLAN_TEAM_ENTERPRISE,
-            provider=Team.PROVIDER_APP_STORE,
-            reference="2000001",
-        )
+        self.pay(owner, self.now + self.days(31), plan=Team.PLAN_TEAM_ENTERPRISE, reference="sub_newer")
 
         self.stripe_event("customer.subscription.updated", self.stripe.subscription_event(subscription))
 
         team = self.owned_team(owner)
         self.assertEqual(
             (team.plan, team.billing_provider, team.billing_reference),
-            (Team.PLAN_TEAM_ENTERPRISE, Team.PROVIDER_APP_STORE, "2000001"),
+            (Team.PLAN_TEAM_ENTERPRISE, Team.PROVIDER_STRIPE, "sub_newer"),
         )
 
     def test_an_owner_gets_back_a_plan_kept_beside_the_team_but_not_one_switched_into_it(self):
@@ -3865,28 +3820,26 @@ class Test_TeamStripeBilling(TeamProMixin, TestCase):
         self.assertEqual(self.plan_of(subscriber), "pro")
         self.assertFalse(TeamProGrant.objects.filter(user=subscriber).exists())
 
-    def test_a_stripe_subscription_set_to_end_leaves_the_team_with_the_provider_billing_it(self):
-        owner, subscription = self.team_owner("teamowner")
+    def test_a_stripe_subscription_set_to_end_leaves_the_team_with_the_subscription_billing_it(self):
+        owner = self.reader("teamowner")
+        self.stripe.known_customer(owner)
+        subscription = self.stripe.subscribe(owner, Team.PLAN_TEAM)
+        self.stripe.invoices[subscription.latest_invoice]["status_transitions"] = {
+            "paid_at": int((self.now - self.days(10)).timestamp())
+        }
+        self.stripe_event("invoice.paid", self.stripe.invoice_event(subscription))
+        # Another subscription bills the team from five days ago. The first is charged again now and set to end.
+        self.pay(owner, self.now + self.days(31), reference="sub_other", paid_at=self.now - self.days(5))
+        self.stripe.renew(subscription, invoice_status="paid")
         subscription["cancel_at_period_end"] = True
         subscription["cancel_at"] = subscription.current_period_end
-        self.pay(owner, self.now + self.days(31), provider=Team.PROVIDER_APP_STORE, reference="2000001")
 
         self.stripe_event("customer.subscription.updated", self.stripe.subscription_event(subscription))
 
-        self.assertEqual(self.owned_team(owner).billing_provider, Team.PROVIDER_APP_STORE)
+        self.assertEqual(self.owned_team(owner).billing_reference, "sub_other")
 
     def test_a_paypal_renewal_a_stripe_purchase_replaces_is_retried_and_then_goes_to_staff(self):
-        owner = self.reader("teamowner")
-        self.pay(
-            owner,
-            self.now + self.days(20),
-            provider=Team.PROVIDER_PAYPAL,
-            reference="I-TEAM",
-            paid_at=self.now - self.days(11),
-        )
-        Profile.objects.filter(user=owner).update(paypal_sub_id="I-TEAM")
-        PaypalIds.objects.create(user=owner, paypal_sub_id="I-TEAM")
-        paypal = FakePayPal(self, "I-TEAM")
+        owner, paypal = self.own_paypal_subscriber("teamowner")
         # PayPal answers every suspend, but the subscription goes on renewing.
         paypal.suspends = False
         self.stripe.known_customer(owner)
@@ -3896,8 +3849,8 @@ class Test_TeamStripeBilling(TeamProMixin, TestCase):
 
         self.assertEqual(self.owned_team(owner).billing_reference, subscription.id)
         self.assertEqual(paypal.status, "ACTIVE")
-        self.assertGreater(paypal.posts.count("/v1/billing/subscriptions/I-TEAM/suspend"), 1)
-        self.assertEqual(self.staff_events(), ["team_paid_twice", "team_renewal_unconfirmed"])
+        self.assertGreater(paypal.posts.count("/v1/billing/subscriptions/I-OWN/suspend"), 1)
+        self.assertEqual(self.staff_events(), ["team_renewal_unconfirmed"])
         # The subscription that bills the team now keeps renewing.
         self.assertFalse(subscription.cancel_at_period_end)
 
@@ -3908,10 +3861,9 @@ class Test_TeamStripeBilling(TeamProMixin, TestCase):
 
         def renewed_first(owner, end_team):
             def renew_then_end(*args, **kwargs):
-                # An App Store payment commits after the Stripe event read the team and before it ends the team.
-                self.pay(
-                    owner, self.now + self.days(31), provider=Team.PROVIDER_APP_STORE, reference="2000001"
-                )
+                # A payment on another of the owner's subscriptions commits after the Stripe event read the team and
+                # before it ends the team.
+                self.pay(owner, self.now + self.days(31), reference="sub_newer")
                 return end_team(*args, **kwargs)
 
             return renew_then_end
@@ -3934,9 +3886,7 @@ class Test_TeamStripeBilling(TeamProMixin, TestCase):
 
         for owner in (refunded, down):
             team = self.owned_team(owner)
-            self.assertEqual(
-                (team.status, team.billing_provider), (Team.STATUS_ACTIVE, Team.PROVIDER_APP_STORE)
-            )
+            self.assertEqual((team.status, team.billing_reference), (Team.STATUS_ACTIVE, "sub_newer"))
             self.assertEqual(self.plan_of(owner), "pro")
 
     def test_a_switch_down_whose_first_charge_fails_starts_the_lower_plan_only_once_stripe_collects_it(self):
@@ -4013,7 +3963,7 @@ class Test_TeamStripeBilling(TeamProMixin, TestCase):
         self.post(owner, "transfer_ownership", team_id=team.pk, user_id=heir.pk)
         return heir, team
 
-    def test_the_teammate_asked_to_take_a_team_over_may_buy_it_with_any_provider(self):
+    def test_the_teammate_asked_to_take_a_team_over_may_buy_it_through_stripe(self):
         owner, _ = self.team_owner("teamowner")
         heir, team = self.heir_of(owner)
         teammate = self.reader("teammate")
@@ -4022,20 +3972,17 @@ class Test_TeamStripeBilling(TeamProMixin, TestCase):
         self.join(comped_heir)
         self.post(self.owner, "transfer_ownership", team_id=self.team.pk, user_id=comped_heir.pk)
 
-        def answers(user):
+        def answer(user):
             checkout = self.profile_post(user, "stripe_checkout", plan=Team.PLAN_TEAM)["Location"]
             refused = re.search(r"team_purchase=(\w+)", checkout)
-            return [refused.group(1) if refused else checkout] + [
-                self.get(user, path, plan=Team.PLAN_TEAM).get("reason")
-                for path in ("paypal_plan", "app_store_purchase", "play_purchase")
-            ]
+            return refused.group(1) if refused else checkout
 
-        self.assertEqual(answers(heir), ["https://checkout.stripe.com/c/pay/cs_1", None, None, None])
-        self.assertEqual(answers(teammate), ["on_team"] * 4)
-        self.assertEqual(answers(comped_heir), ["team_comped"] * 4)
+        self.assertEqual(answer(heir), "https://checkout.stripe.com/c/pay/cs_1")
+        self.assertEqual(answer(teammate), "on_team")
+        self.assertEqual(answer(comped_heir), "team_comped")
         # Once the request runs out, the teammate asked is on the team like anyone else.
         Team.objects.filter(pk=team.pk).update(transfer_requested_date=self.now - self.days(8))
-        self.assertEqual(answers(heir), ["on_team"] * 4)
+        self.assertEqual(answer(heir), "on_team")
 
     def test_paying_through_stripe_takes_a_team_over_and_refunds_the_rest_of_the_old_owners_month(self):
         self.settle_hand_overs()
@@ -4093,63 +4040,6 @@ class Test_TeamStripeBilling(TeamProMixin, TestCase):
         [old_owner_email] = self.mail_to(owner)
         self.assertNotIn("$", old_owner_email.body)
 
-    def custom_price(self, user, plan=None, period_end=None):
-        """apps/team/tests.py: a subscription on a $199 price staff made in Stripe for a team of 25, with the metadata
-        staff set on it naming plan, or none."""
-        return self.stripe.subscribe(
-            user,
-            Team.PLAN_TEAM,
-            period_end=period_end,
-            prices=["price_custom_25_seats"],
-            amount=199,
-            metadata={"newsblur_plan": plan} if plan else None,
-        )
-
-    def test_a_custom_price_naming_a_team_plan_bills_the_team_as_that_plans_own_price_does(self):
-        buyer = self.reader("buyer")
-        self.stripe.known_customer(buyer)
-        subscription = self.custom_price(buyer, Team.PLAN_TEAM_ENTERPRISE)
-
-        self.stripe_event("customer.subscription.created", self.stripe.subscription_event(subscription))
-
-        team = self.owned_team(buyer)
-        self.assertEqual(
-            (team.plan, team.billing_reference, team.paid_through),
-            (Team.PLAN_TEAM_ENTERPRISE, subscription.id, self.paid_through(subscription)),
-        )
-        # Its $199 pays for the month it was charged for, not the year an unknown $199 charge buys.
-        self.assertEqual(self.premium_expire(buyer), self.paid_through(subscription))
-
-        # A switch down from it waits for the end of the month paid for.
-        self.profile_post(buyer, "switch_stripe_subscription", plan="pro")
-        self.assertIsNotNone(subscription.schedule)
-        self.stripe.modify.assert_not_called()
-        self.assertEqual(self.owned_team(buyer).status, Team.STATUS_ACTIVE)
-
-        # A custom price whose metadata names no team plan starts no team.
-        unnamed = self.reader("unnamed")
-        self.stripe.known_customer(unnamed)
-        unnamed_subscription = self.custom_price(unnamed)
-        self.stripe_event("invoice.paid", self.stripe.invoice_event(unnamed_subscription))
-        self.assertIsNone(self.owned_team(unnamed))
-
-    def test_custom_priced_team_payments_are_no_plan_of_the_old_owners_once_the_team_is_handed_over(self):
-        self.settle_hand_overs()
-        owner = self.reader("teamowner")
-        self.stripe.known_customer(owner)
-        old_subscription = self.custom_price(owner, Team.PLAN_TEAM, period_end=self.now + self.days(10))
-        self.stripe_event("invoice.paid", self.stripe.invoice_event(old_subscription))
-        heir, team = self.heir_of(owner)
-        self.stripe.known_customer(heir)
-        self.stripe_event(
-            "invoice.paid", self.stripe.invoice_event(self.stripe.subscribe(heir, Team.PLAN_TEAM))
-        )
-        self.assertEqual(self.owned_team(heir), team)
-
-        self.stripe_event("customer.subscription.updated", self.stripe.subscription_event(old_subscription))
-
-        self.assertIsNone(self.premium_expire(owner))
-
 
 def paypal_time(moment):
     """apps/team/tests.py: a local time as PayPal writes times, in UTC to the second."""
@@ -4163,16 +4053,16 @@ def local_time(paypal_moment):
 class FakePayPalBilling:
     """apps/team/tests.py: PayPal's records for every account in a test: subscriptions with their billing info and
     transactions, plans with their billing cycles, and what creating, approving, charging, suspending and refunding
-    do there. A test that reaches PayPal's API anyway fails."""
+    do there. A test that reaches PayPal's API anyway fails. PayPal also keeps plans NewsBlur no longer sells, which a
+    test names by their plan ids in retired_plans."""
 
-    MONTHLY_PLANS = ("pro", "team", "team_enterprise")
+    MONTHLY_PLANS = ("pro", "team")
     AMOUNTS = {
         "premium": 36,
         "archive": 99,
         "archive_extra": 159,
         "pro": 29,
         "team": 79,
-        "team_enterprise": 129,
     }
 
     def __init__(self, test):
@@ -4185,24 +4075,28 @@ class FakePayPalBilling:
         self.plans_readable = True
         # tests.py: False while PayPal answers a refund with a server error.
         self.refunds_answered = True
+        # tests.py: the plan each plan id PayPal has but NewsBlur no longer sells is for.
+        self.retired_plans = {}
         test.patch(profile_models.paypalrestsdk, "Api", return_value=self)
         test.patch(
             paypalrestsdk.api.Api, "http_call", side_effect=AssertionError("a test reached PayPal's API")
         )
 
     def plan(self, subscription):
-        return Profile.paypal_plan(subscription["plan_id"])
+        plan_id = subscription["plan_id"]
+        return Profile.paypal_plan_id_to_plan(plan_id) or self.retired_plans.get(plan_id)
 
-    def subscribe(self, user, plan, created=None, start=None, status="ACTIVE"):
+    def subscribe(self, user, plan, created=None, start=None, status="ACTIVE", plan_id=None):
         """A subscription to plan the account approved through PayPal's button, made at created or else just after
         the last one. It bills from start, at once unless a switch scheduled it, and has no payment until charged.
+        plan_id is the id of a plan NewsBlur no longer sells (retired_plans).
         """
         if not created:
             self.clock = created = max(datetime.datetime.now(), self.clock + datetime.timedelta(seconds=1))
         subscription = {
             "id": "I-%s%s" % (plan.upper().replace("_", ""), len(self.subscriptions) + 1),
             "status": status,
-            "plan_id": Profile.plan_to_paypal_plan_id(plan),
+            "plan_id": plan_id or Profile.plan_to_paypal_plan_id(plan),
             "custom_id": str(user.pk),
             "create_time": paypal_time(created),
             "start_time": paypal_time(start or created),
@@ -4275,7 +4169,7 @@ class FakePayPalBilling:
         return local_time(subscription["billing_info"]["next_billing_time"])
 
     def plan_record(self, plan_id):
-        unit = "MONTH" if Profile.paypal_plan(plan_id) in self.MONTHLY_PLANS else "YEAR"
+        unit = "MONTH" if self.plan({"plan_id": plan_id}) in self.MONTHLY_PLANS else "YEAR"
         return {
             "id": plan_id,
             "billing_cycles": [
@@ -4323,7 +4217,7 @@ class FakePayPalBilling:
             user = User.objects.get(pk=data["custom_id"])
             start = local_time(data["start_time"]) if "start_time" in data else None
             subscription = self.subscribe(
-                user, Profile.paypal_plan(data["plan_id"]), start=start, status="APPROVAL_PENDING"
+                user, Profile.paypal_plan_id_to_plan(data["plan_id"]), start=start, status="APPROVAL_PENDING"
             )
             self.created.append((data, subscription))
             approve_url = (
@@ -4345,14 +4239,8 @@ class FakePayPalBilling:
         raise AssertionError("PayPal has no POST %s" % url)
 
 
-@override_settings(**USAGE_PRICES)
-class Test_TeamPayPalBilling(TeamProMixin, TestCase):
-    """apps/team/paypal_billing.py: team plans bought, renewed, switched, cancelled and refunded through PayPal."""
-
-    def setUp(self):
-        super().setUp()
-        self.paypal = FakePayPalBilling(self)
-        self.staff = User.objects.create_user(username="staff", is_staff=True)
+class PayPalNoticesMixin:
+    """apps/team/tests.py: PayPal's notices posted to the webhook (apps/profile/views.py paypal_webhooks)."""
 
     def paypal_event(self, event_type, resource):
         """apps/team/tests.py: a PayPal notification posted to the webhook, with what it queued for after its commit
@@ -4370,26 +4258,16 @@ class Test_TeamPayPalBilling(TeamProMixin, TestCase):
         resource = {key: subscription[key] for key in ("id", "status", "plan_id", "custom_id")}
         self.paypal_event(event_type, resource)
 
-    def sale_completed(self, subscription):
-        """PAYMENT.SALE.COMPLETED for the subscription's latest payment."""
-        self.paypal_event(
-            "PAYMENT.SALE.COMPLETED",
-            {
-                "id": self.paypal.latest_payment(subscription)["id"],
-                "billing_agreement_id": subscription["id"],
-                "custom": subscription["custom_id"],
-            },
-        )
 
-    def team_owner(self, username, plan=Team.PLAN_TEAM, paid_at=None):
-        """apps/team/tests.py: an owner whose team a PayPal subscription bills, bought through PayPal's button and
-        paid at paid_at or now, and the subscription."""
-        owner = self.reader(username)
-        subscription = self.paypal.subscribe(owner, plan, created=paid_at)
-        self.paypal.charge(subscription, at=paid_at)
-        self.subscription_event("BILLING.SUBSCRIPTION.ACTIVATED", subscription)
-        self.assertEqual(self.owned_team(owner).billing_reference, subscription["id"])
-        return owner, subscription
+@override_settings(**USAGE_PRICES)
+class Test_PayPalOwnPlans(PayPalNoticesMixin, TeamProMixin, TestCase):
+    """PayPal subscriptions to plans of an account's own: one that replaces another refunds what is left of the period
+    the other bills, PayPal's refund notices reach the account the sale was for, and a plan bought by the owner of a
+    team Stripe bills leaves the team's subscription alone."""
+
+    def setUp(self):
+        super().setUp()
+        self.paypal = FakePayPalBilling(self)
 
     def own_subscriber(self, username, plan, paid_days_ago):
         """apps/team/tests.py: someone paying for plan through PayPal on their own, last paid paid_days_ago, and the
@@ -4407,154 +4285,6 @@ class Test_TeamPayPalBilling(TeamProMixin, TestCase):
         paid_at = self.now - self.days(paid_days_ago)
         month = (paid_at + relativedelta(months=1) - paid_at).days
         return "%.2f" % (amount * (month - paid_days_ago) / month)
-
-    def test_a_purchase_starts_one_team_whatever_order_its_notices_arrive_in(self):
-        buyer = self.reader("buyer", "free", feeds=2)
-        subscription = self.paypal.subscribe(buyer, Team.PLAN_TEAM)
-
-        # PayPal activates the subscription before it has collected the first payment.
-        self.subscription_event("BILLING.SUBSCRIPTION.CREATED", subscription)
-        self.subscription_event("BILLING.SUBSCRIPTION.ACTIVATED", subscription)
-        self.assertIsNone(self.owned_team(buyer))
-        self.paypal.charge(subscription)
-        self.sale_completed(subscription)
-        self.subscription_event("BILLING.SUBSCRIPTION.ACTIVATED", subscription)
-        self.sale_completed(subscription)
-
-        [team] = Team.objects.filter(owner=buyer)
-        self.assertEqual(
-            (team.plan, team.status, team.billing_provider, team.billing_reference, team.paid_through),
-            (
-                Team.PLAN_TEAM,
-                Team.STATUS_ACTIVE,
-                Team.PROVIDER_PAYPAL,
-                subscription["id"],
-                self.paypal.next_billing(subscription),
-            ),
-        )
-        self.assertEqual(self.plan_of(buyer), "pro")
-        self.assertEqual(self.muted_sites(buyer), 0)
-        [welcome] = self.mail_to(buyer)
-        self.assertIn("?next=team", welcome.body)
-        EmailNewPremium.delay.assert_not_called()
-        EmailNewPremiumPro.delay.assert_not_called()
-        EmailStaffPremiumUpgrade.delay.assert_called_once_with(
-            user_id=buyer.pk, tier=Team.PLAN_TEAM, previous_tier="free"
-        )
-
-    def test_a_team_starts_only_from_a_payment_paypal_shows_for_this_account(self):
-        # The notices say the subscription is active and paid. PayPal says it is still waiting for approval.
-        buyer = self.reader("buyer")
-        pending = self.paypal.subscribe(buyer, Team.PLAN_TEAM, status="APPROVAL_PENDING")
-        self.paypal_event(
-            "BILLING.SUBSCRIPTION.ACTIVATED",
-            {
-                "id": pending["id"],
-                "status": "ACTIVE",
-                "plan_id": pending["plan_id"],
-                "custom_id": str(buyer.pk),
-            },
-        )
-        self.paypal_event(
-            "PAYMENT.SALE.COMPLETED",
-            {"id": "TX-1", "billing_agreement_id": pending["id"], "custom": str(buyer.pk)},
-        )
-        self.assertIsNone(self.owned_team(buyer))
-        self.assertEqual(self.plan_of(buyer), "free")
-
-        # An IPN reaches the account whose email the payer's PayPal account has, for a team another account bought.
-        payer = self.reader("payer")
-        bought = self.paypal.subscribe(self.reader("teamowner"), Team.PLAN_TEAM)
-        self.paypal.charge(bought)
-        self.patch(PayPalIPN, "_postback", return_value=b"VERIFIED")
-        self.committed(
-            Client().post,
-            reverse("paypal-ipn"),
-            urlencode(
-                {
-                    "txn_type": "recurring_payment",
-                    "txn_id": "TX-IPN-1",
-                    "recurring_payment_id": bought["id"],
-                    "custom": bought["custom_id"],
-                    "payer_email": payer.email,
-                    "payment_status": "Completed",
-                    "mc_gross": "79.00",
-                    "mc_currency": "USD",
-                    "charset": "utf-8",
-                }
-            ),
-            content_type="application/x-www-form-urlencoded",
-        )
-        self.assertEqual(Profile.objects.get(user=payer).paypal_sub_id, bought["id"])
-        self.assertIsNone(self.owned_team(payer))
-        self.assertEqual(self.plan_of(payer), "free")
-
-        # Someone on another team who buys one anyway gets no team, and staff are told.
-        member = self.reader("member")
-        self.join(member)
-        on_team = self.paypal.subscribe(member, Team.PLAN_TEAM)
-        self.paypal.charge(on_team)
-        self.subscription_event("BILLING.SUBSCRIPTION.ACTIVATED", on_team)
-        self.assertIsNone(self.owned_team(member))
-        self.assertEqual(self.staff_events(), ["team_purchase_on_team"])
-        EmailNewPremium.delay.assert_not_called()
-
-    def test_only_a_collected_renewal_moves_the_paid_period_and_a_later_one_brings_the_team_back(self):
-        owner, subscription = self.team_owner("teamowner", paid_at=self.now - self.days(25))
-        member = self.reader("member")
-        self.join(member, self.join_link_token(self.owned_team(owner), owner))
-
-        self.paypal.charge(subscription)
-        self.sale_completed(subscription)
-        renewed_through = self.paypal.next_billing(subscription)
-        self.assertEqual(self.owned_team(owner).paid_through, renewed_through)
-
-        # The next renewal fails. PayPal moves on to the following cycle and holds the payment as outstanding.
-        self.paypal.fail_renewal(subscription)
-        self.subscription_event("BILLING.SUBSCRIPTION.UPDATED", subscription)
-        TeamProGrants()
-        team = self.owned_team(owner)
-        self.assertEqual((team.paid_through, team.status), (renewed_through, Team.STATUS_ACTIVE))
-
-        self.lapse(owner)
-        self.assertEqual(self.owned_team(owner).status, Team.STATUS_INACTIVE)
-        self.assertEqual(self.plan_of(member), "free")
-
-        self.paypal.charge(subscription)
-        self.sale_completed(subscription)
-
-        team = self.owned_team(owner)
-        self.assertEqual(
-            (team.status, team.paid_through), (Team.STATUS_ACTIVE, self.paypal.next_billing(subscription))
-        )
-        self.assertEqual(self.plan_of(member), "pro")
-
-    def test_switching_up_from_a_plan_of_the_owners_own_refunds_what_is_left_of_it(self):
-        subscriber, archive, archive_payment = self.own_subscriber("subscriber", "archive", paid_days_ago=100)
-
-        response = self.profile_post(subscriber, "switch_paypal_subscription", plan=Team.PLAN_TEAM)
-
-        [(request, team_subscription)] = self.paypal.created
-        self.assertIn(team_subscription["id"], response["Location"])
-        self.assertNotIn("start_time", request)
-        self.assertTrue(
-            request["application_context"]["return_url"].endswith("%s?plan=team" % reverse("paypal-return"))
-        )
-        self.paypal.approve(team_subscription)
-        self.paypal.charge(team_subscription)
-        self.subscription_event("BILLING.SUBSCRIPTION.ACTIVATED", team_subscription)
-
-        team = self.owned_team(subscriber)
-        self.assertEqual((team.plan, team.billing_reference), (Team.PLAN_TEAM, team_subscription["id"]))
-        self.assertEqual(self.plan_of(subscriber), "pro")
-        self.assertEqual(archive["status"], "SUSPENDED")
-        # 265 days of the $99 year were left.
-        self.assertEqual(self.paypal.refunds, [(archive_payment["id"], "71.88")])
-
-        # The Archive the team replaced was refunded, so there is no Archive to go back to.
-        self.lapse(subscriber)
-        self.assertEqual(self.plan_of(subscriber), "pro")
-        self.assertFalse(TeamProGrant.objects.filter(user=subscriber).exists())
 
     def test_a_replaced_plan_is_refunded_over_the_period_known_for_its_payment_when_paypal_cant_say(self):
         """PayPal answers no read of a plan. A payment at a monthly or an annual price, recorded before payment rows
@@ -4575,12 +4305,13 @@ class Test_TeamPayPalBilling(TeamProMixin, TestCase):
         )
         self.paypal.plans_readable = False
 
-        for user, _, _ in subscribers:
-            self.profile_post(user, "switch_paypal_subscription", plan=Team.PLAN_TEAM)
-            _, team_subscription = self.paypal.created[-1]
-            self.paypal.approve(team_subscription)
-            self.paypal.charge(team_subscription)
-            self.subscription_event("BILLING.SUBSCRIPTION.ACTIVATED", team_subscription)
+        # Each moves to another plan of their own, which replaces the one they had.
+        for user, subscription, _ in subscribers:
+            replacement = self.paypal.subscribe(
+                user, "archive" if self.paypal.plan(subscription) == "pro" else "pro"
+            )
+            self.paypal.charge(replacement)
+            self.subscription_event("BILLING.SUBSCRIPTION.ACTIVATED", replacement)
 
         monthly, annual, recorded, _ = [payment["id"] for _, _, payment in subscribers]
         paid_at = self.now - self.days(100)
@@ -4595,7 +4326,7 @@ class Test_TeamPayPalBilling(TeamProMixin, TestCase):
             ],
         )
         self.assertEqual([subscription["status"] for _, subscription, _ in subscribers], ["SUSPENDED"] * 4)
-        self.assertEqual(self.staff_events(), ["team_paypal_refund_failed"])
+        self.assertEqual(self.staff_events(), ["paypal_refund_not_made"])
 
     def test_staff_hear_of_a_refund_not_made_when_one_own_plan_replaces_another(self):
         """Someone on Archive at an unlisted price, with no period recorded for the payment, moves to Pro while
@@ -4637,32 +4368,6 @@ class Test_TeamPayPalBilling(TeamProMixin, TestCase):
         [notice] = EmailStaffNotification.delay.call_args_list
         self.assertIn(subscription["id"], notice.kwargs["body"])
 
-    def test_switching_up_between_team_plans_refunds_what_is_left_of_the_month(self):
-        owner, team_subscription = self.team_owner("teamowner", paid_at=self.now - self.days(20))
-        team_payment = self.paypal.latest_payment(team_subscription)
-
-        self.profile_post(owner, "switch_paypal_subscription", plan=Team.PLAN_TEAM_ENTERPRISE)
-
-        [(request, enterprise)] = self.paypal.created
-        self.assertNotIn("start_time", request)
-        self.paypal.approve(enterprise)
-        self.paypal.charge(enterprise)
-        self.subscription_event("BILLING.SUBSCRIPTION.ACTIVATED", enterprise)
-
-        team = self.owned_team(owner)
-        self.assertEqual(
-            (team.plan, team.billing_reference, team.paid_through),
-            (Team.PLAN_TEAM_ENTERPRISE, enterprise["id"], self.paypal.next_billing(enterprise)),
-        )
-        self.assertEqual(team_subscription["status"], "SUSPENDED")
-        self.assertEqual(self.paypal.refunds, [(team_payment["id"], self.month_left(79, 20))])
-
-        # Refunding the rest of the old subscription's payment ends nothing, since it no longer bills the team.
-        self.paypal.take_back(team_subscription, "REFUNDED")
-        self.subscription_event("BILLING.SUBSCRIPTION.UPDATED", team_subscription)
-        self.assertEqual(self.owned_team(owner).status, Team.STATUS_ACTIVE)
-        self.assertFalse(TeamActivity.objects.filter(team=team, action="team_deactivated").exists())
-
     def test_an_ordinary_switch_refunds_the_old_plan_for_what_is_left_of_the_period_it_bills(self):
         pro, pro_subscription, pro_payment = self.own_subscriber("prouser", "pro", paid_days_ago=20)
         premium, premium_subscription, premium_payment = self.own_subscriber(
@@ -4681,242 +4386,35 @@ class Test_TeamPayPalBilling(TeamProMixin, TestCase):
             [(pro_payment["id"], self.month_left(29, 20)), (premium_payment["id"], "26.14")],
         )
 
-    def test_switching_down_keeps_the_team_until_the_paid_month_ends(self):
-        owner, team_subscription = self.team_owner("teamowner", plan=Team.PLAN_TEAM_ENTERPRISE)
-        member = self.reader("member")
-        self.join(member, self.join_link_token(self.owned_team(owner), owner))
-        period_end = self.owned_team(owner).paid_through
+    def test_a_refund_paypal_reports_reaches_the_account_whose_sale_it_was(self):
+        user, subscription, payment = self.own_subscriber("refunded", "archive", paid_days_ago=10)
 
-        self.profile_post(owner, "switch_paypal_subscription", plan="archive")
-        [(request, archive)] = self.paypal.created
-        self.assertEqual(local_time(request["start_time"]), period_end)
-        self.paypal.approve(archive)
-        self.subscription_event("BILLING.SUBSCRIPTION.ACTIVATED", archive)
+        # Refunded in PayPal's dashboard. The notice names only the sale.
+        self.paypal.take_back(subscription, "REFUNDED")
+        self.paypal_event("PAYMENT.SALE.REFUNDED", {"id": "REFUND-1", "sale_id": payment["id"]})
 
-        team = self.owned_team(owner)
         self.assertEqual(
-            (team.plan, team.status, team.paid_through, team.pending_plan),
-            (Team.PLAN_TEAM_ENTERPRISE, Team.STATUS_ACTIVE, period_end, "archive"),
-        )
-        self.assertEqual(Profile.objects.get(user=owner).canonical()["team_pending_plan"], "archive")
-        self.assertEqual(team_subscription["status"], "SUSPENDED")
-        self.assertEqual((self.plan_of(owner), self.plan_of(member)), ("pro", "pro"))
-
-        # Choosing again drops the earlier choice before it bills.
-        self.profile_post(owner, "switch_paypal_subscription", plan=Team.PLAN_TEAM)
-        _, team_switch = self.paypal.created[1]
-        self.paypal.approve(team_switch)
-        self.subscription_event("BILLING.SUBSCRIPTION.ACTIVATED", team_switch)
-
-        self.assertEqual(archive["status"], "SUSPENDED")
-        self.assertEqual(self.owned_team(owner).pending_plan, Team.PLAN_TEAM)
-        self.assertEqual(self.paypal.refunds, [])
-
-    def test_a_switch_down_between_the_team_plans_returns_to_a_page_that_says_it_waits(self):
-        owner, _ = self.team_owner("teamowner", plan=Team.PLAN_TEAM_ENTERPRISE)
-        up_owner, _ = self.team_owner("upowner")
-
-        self.profile_post(owner, "switch_paypal_subscription", plan=Team.PLAN_TEAM)
-        self.profile_post(owner, "switch_paypal_subscription", plan="archive")
-        self.profile_post(up_owner, "switch_paypal_subscription", plan=Team.PLAN_TEAM_ENTERPRISE)
-
-        returns = [
-            urlparse(request["application_context"]["return_url"]) for request, _ in self.paypal.created
-        ]
-        self.assertEqual(
-            [(address.path, parse_qs(address.query)) for address in returns],
-            [
-                (reverse("paypal-return"), {"plan": [Team.PLAN_TEAM], "switched": ["1"]}),
-                (reverse("paypal-archive-return"), {"plan": ["archive"]}),
-                (reverse("paypal-return"), {"plan": [Team.PLAN_TEAM_ENTERPRISE]}),
-            ],
+            list(PaymentHistory.objects.filter(user=user).values_list("payment_provider", "refunded")),
+            [("paypal", True)],
         )
 
-    def test_a_switch_down_starts_the_lower_plan_once_paypal_collects_it_after_the_paid_month(self):
-        # All three months ended an hour ago.
-        paid_at = self.now - relativedelta(months=1) - datetime.timedelta(hours=1)
-        down, down_subscription = self.team_owner("down", paid_at=paid_at)
-        member = self.reader("member", "archive", premium_expire=self.now + self.days(100))
-        self.join(member, self.join_link_token(self.owned_team(down), down))
-        late, _ = self.team_owner("late", paid_at=paid_at)
-        enterprise, enterprise_subscription = self.team_owner(
-            "enterprise", plan=Team.PLAN_TEAM_ENTERPRISE, paid_at=paid_at
-        )
-
-        for owner, plan in ((down, "premium"), (late, "premium"), (enterprise, Team.PLAN_TEAM)):
-            self.profile_post(owner, "switch_paypal_subscription", plan=plan)
-        (_, premium), (_, late_premium), (_, team_switch) = self.paypal.created
-        for subscription in (premium, late_premium, team_switch):
-            self.paypal.approve(subscription)
-            self.subscription_event("BILLING.SUBSCRIPTION.ACTIVATED", subscription)
-
-        # Premium starts only once PayPal has collected it.
-        self.assertEqual((self.owned_team(down).status, self.plan_of(down)), (Team.STATUS_ACTIVE, "pro"))
-        self.assertEqual(down_subscription["status"], "SUSPENDED")
-        self.paypal.charge(premium)
-        self.sale_completed(premium)
-
-        team = self.owned_team(down)
-        self.assertEqual((team.status, team.pending_plan), (Team.STATUS_INACTIVE, None))
-        self.assertEqual(self.plan_of(down), "premium")
-        self.assertEqual(self.plan_of(member), "archive")
-
-        # A team whose month ran out before PayPal collected the lower plan ends a day later as any team does, and
-        # the plan starts once PayPal collects it.
-        self.lapse(late)
-        self.assertEqual(self.plan_of(late), "pro")
-        self.paypal.charge(late_premium)
-        self.sale_completed(late_premium)
-        self.assertEqual(self.plan_of(late), "premium")
-        self.assertIsNone(self.owned_team(late).pending_plan)
-
-        # A switch between team plans bills the team from the new subscription's first payment.
-        self.assertEqual(self.owned_team(enterprise).pending_plan, Team.PLAN_TEAM)
-        self.paypal.charge(team_switch)
-        self.sale_completed(team_switch)
-
-        team = self.owned_team(enterprise)
-        self.assertEqual(
-            (team.plan, team.status, team.billing_reference, team.paid_through, team.pending_plan),
-            (
-                Team.PLAN_TEAM,
-                Team.STATUS_ACTIVE,
-                team_switch["id"],
-                self.paypal.next_billing(team_switch),
-                None,
-            ),
-        )
-        self.assertEqual(enterprise_subscription["status"], "SUSPENDED")
-        self.assertEqual(self.paypal.refunds, [])
-
-    def test_cancelling_runs_to_the_end_of_the_paid_month_and_keeps_the_team(self):
-        owner, subscription = self.team_owner("teamowner")
-        member = self.reader("member")
-        self.join(member, self.join_link_token(self.owned_team(owner), owner))
-        paid_through = self.owned_team(owner).paid_through
-
-        self.profile_post(owner, "cancel_premium")
-        self.subscription_event("BILLING.SUBSCRIPTION.SUSPENDED", subscription)
-        TeamProGrants()
-
-        self.assertEqual(subscription["status"], "SUSPENDED")
-        team = self.owned_team(owner)
-        self.assertEqual((team.status, team.paid_through), (Team.STATUS_ACTIVE, paid_through))
-        self.assertEqual(self.plan_of(member), "pro")
-
-        self.lapse(owner)
-        team = self.owned_team(owner)
-        self.assertEqual(team.status, Team.STATUS_INACTIVE)
-        self.assertEqual(team.active_members().count(), 2)
-
-    def test_a_full_refund_or_a_reversal_ends_the_team_at_once(self):
-        refunded, _ = self.team_owner("refunded", paid_at=self.now - self.days(10))
-        member = self.reader("member")
-        self.join(member, self.join_link_token(self.owned_team(refunded), refunded))
-        credited, _ = self.team_owner("credited", paid_at=self.now - self.days(10))
-        reversed_owner, reversed_subscription = self.team_owner("reversed")
-
-        # A prorated refund is a credit, not the end of the team.
-        self.profile_post(self.staff, "refund_premium", user_id=credited.pk, partial="true")
-        self.assertEqual(self.owned_team(credited).status, Team.STATUS_ACTIVE)
-
-        self.profile_post(self.staff, "refund_premium", user_id=refunded.pk)
-        team = self.owned_team(refunded)
-        self.assertEqual(team.status, Team.STATUS_INACTIVE)
-        self.assertLess(team.paid_through, datetime.datetime.now())
-        self.assertEqual(self.plan_of(member), "free")
-
-        reversal = self.paypal.take_back(reversed_subscription, "REVERSED")
-        self.paypal_event("PAYMENT.SALE.REVERSED", {"id": "REVERSAL-1", "sale_id": reversal["id"]})
-        self.assertEqual(self.owned_team(reversed_owner).status, Team.STATUS_INACTIVE)
-
-        # Later notices for the subscription, which PayPal still shows active, don't bring the team back.
-        self.subscription_event("BILLING.SUBSCRIPTION.UPDATED", reversed_subscription)
-        self.assertEqual(self.owned_team(reversed_owner).status, Team.STATUS_INACTIVE)
-        # Owners with no plan of their own expire from now through the usual window, not from the end of the month
-        # the payment taken back bought.
-        for owner in (refunded, reversed_owner):
-            self.assertEqual(self.plan_of(owner), "pro")
-            self.assertLessEqual(self.premium_expire(owner), datetime.datetime.now())
-
-    def test_a_teammate_or_an_owner_billed_elsewhere_gets_no_paypal_team_plan(self):
-        member = self.reader("member")
-        self.join(member)
-        store_owner = self.reader("storeowner")
-        self.pay(store_owner, self.now + self.days(20), provider=Team.PROVIDER_APP_STORE, reference="2000001")
-        stripe_owner = self.reader("stripeowner")
-        self.pay(stripe_owner, self.now + self.days(20))
-        refused = (
-            (member, "on_team"),
-            (store_owner, "team_billed_elsewhere"),
-            (stripe_owner, "team_billed_elsewhere"),
-            # Staff comp this one.
-            (self.owner, "team_billed_elsewhere"),
-        )
-        for buyer, reason in refused:
-            response = self.get(buyer, "paypal_plan", plan=Team.PLAN_TEAM_ENTERPRISE)
-            self.assertEqual((response["code"], response["reason"]), (-1, reason))
-            self.assertNotIn("plan_id", response)
-            response = self.profile_post(buyer, "switch_paypal_subscription", plan=Team.PLAN_TEAM_ENTERPRISE)
-            self.assertIn("team_purchase=%s" % reason, response["Location"])
-        self.assertEqual(self.paypal.created, [])
-
-        # Anyone else, and an owner whose team PayPal bills, is handed the plan to subscribe to.
-        paypal_owner, _ = self.team_owner("paypalowner")
-        for buyer in (self.reader("buyer"), paypal_owner):
-            response = self.get(buyer, "paypal_plan", plan=Team.PLAN_TEAM_ENTERPRISE)
-            self.assertEqual(response["plan_id"], Profile.plan_to_paypal_plan_id(Team.PLAN_TEAM_ENTERPRISE))
-
-    def test_a_paypal_purchase_stops_stripe_renewals_without_a_refund(self):
+    def test_a_plan_bought_through_paypal_by_a_team_owner_leaves_the_teams_stripe_subscription_alone(self):
         fake_stripe = FakeStripeBilling(self)
-        # One owner's team Stripe bills already; the other pays for Archive through Stripe.
-        stripe_owner = self.reader("stripeowner")
-        fake_stripe.known_customer(stripe_owner)
-        team_subscription = fake_stripe.subscribe(stripe_owner, Team.PLAN_TEAM)
-        stripe_paid_at = self.now - self.days(11)
-        fake_stripe.invoices[team_subscription.latest_invoice]["status_transitions"] = {
-            "paid_at": int(stripe_paid_at.timestamp())
-        }
-        self.pay(
-            stripe_owner, self.now + self.days(20), reference=team_subscription.id, paid_at=stripe_paid_at
-        )
-        archive_owner = self.reader("archiveowner", "archive", premium_expire=self.now + self.days(200))
-        fake_stripe.known_customer(archive_owner)
-        archive_subscription = fake_stripe.subscribe(archive_owner, "archive")
-
-        for owner, plan in ((stripe_owner, Team.PLAN_TEAM_ENTERPRISE), (archive_owner, Team.PLAN_TEAM)):
-            subscription = self.paypal.subscribe(owner, plan)
-            self.paypal.charge(subscription)
-            self.subscription_event("BILLING.SUBSCRIPTION.ACTIVATED", subscription)
-            team = self.owned_team(owner)
-            self.assertEqual(
-                (team.plan, team.billing_provider, team.billing_reference),
-                (plan, Team.PROVIDER_PAYPAL, subscription["id"]),
-            )
-
-        self.assertTrue(team_subscription.cancel_at_period_end)
-        self.assertTrue(archive_subscription.cancel_at_period_end)
-        self.assertEqual([charge.amount_refunded for charge in fake_stripe.charges], [0, 0])
-        self.assertEqual(self.staff_events(), ["team_paid_twice"])
-        # The Archive paid for through Stripe was kept, and is the owner's plan again after the team.
-        self.lapse(archive_owner)
-        self.assertEqual(self.plan_of(archive_owner), "archive")
-
-    def test_a_stripe_renewal_that_wont_stop_is_retried_and_then_goes_to_staff(self):
-        fake_stripe = FakeStripeBilling(self)
-        owner = self.reader("archiveowner", "archive", premium_expire=self.now + self.days(200))
+        owner = self.reader("teamowner")
         fake_stripe.known_customer(owner)
-        archive_subscription = fake_stripe.subscribe(owner, "archive")
-        fake_stripe.modify.side_effect = stripe.error.APIConnectionError("Stripe can't be reached")
+        team_subscription = fake_stripe.subscribe(owner, Team.PLAN_TEAM)
+        self.pay(owner, self.now + self.days(20), reference=team_subscription.id)
 
-        subscription = self.paypal.subscribe(owner, Team.PLAN_TEAM)
-        self.paypal.charge(subscription)
-        self.subscription_event("BILLING.SUBSCRIPTION.ACTIVATED", subscription)
+        pro = self.paypal.subscribe(owner, "pro")
+        self.paypal.charge(pro)
+        self.subscription_event("BILLING.SUBSCRIPTION.ACTIVATED", pro)
 
-        self.assertEqual(self.owned_team(owner).billing_reference, subscription["id"])
-        self.assertFalse(archive_subscription.cancel_at_period_end)
-        self.assertGreater(fake_stripe.modify.call_count, 1)
-        self.assertEqual(self.staff_events(), ["team_renewal_unconfirmed"])
+        team = self.owned_team(owner)
+        self.assertEqual((team.status, team.billing_reference), (Team.STATUS_ACTIVE, team_subscription.id))
+        self.assertFalse(team_subscription.cancel_at_period_end)
+        self.assertEqual([charge.amount_refunded for charge in fake_stripe.charges], [0])
+        # Pro, bought on their own, is theirs once the team ends.
+        self.assertEqual(TeamProGrant.objects.get(user=owner).own_tier, TeamProGrant.TIER_PRO)
 
     def test_a_receipt_names_the_plan_and_the_period_the_provider_billed_for(self):
         fake_stripe = FakeStripeBilling(self)
@@ -4946,1130 +4444,146 @@ class Test_TeamPayPalBilling(TeamProMixin, TestCase):
         self.assertIn(day(local_time(pro_payment["time"]) + relativedelta(months=1)), pro)
 
     def test_the_payments_list_shows_when_paypal_bills_next(self):
-        owner, subscription = self.team_owner("teamowner")
+        user, subscription, _ = self.own_subscriber("prouser", "pro", paid_days_ago=20)
+        Profile.objects.get(user=user).setup_premium_history()
 
-        response = json.decode(self.client_for(owner).get(reverse("profile-payment-history")).content)
+        response = json.decode(self.client_for(user).get(reverse("profile-payment-history")).content)
 
         next_billing = dateutil.parser.parse(subscription["billing_info"]["next_billing_time"])
         self.assertEqual(response["next_invoice"]["payment_date"], str(next_billing.replace(tzinfo=None)))
 
-    def test_paying_through_paypal_takes_a_team_over_and_refunds_the_rest_of_the_old_owners_month(self):
-        self.settle_hand_overs()
-        owner, old_subscription = self.team_owner("teamowner", paid_at=self.now - self.days(20))
-        old_payment = self.paypal.latest_payment(old_subscription)
-        team = self.owned_team(owner)
-        heir = self.reader("heir")
-        self.join(heir, self.join_link_token(team, owner))
-        self.post(owner, "transfer_ownership", team_id=team.pk, user_id=heir.pk)
-        mail.outbox = []
-        self.assertEqual(self.get(heir, "paypal_plan", plan=Team.PLAN_TEAM)["code"], 1)
 
-        subscription = self.paypal.subscribe(heir, Team.PLAN_TEAM)
-        self.paypal.charge(subscription)
-        self.subscription_event("BILLING.SUBSCRIPTION.ACTIVATED", subscription)
+@override_settings(**USAGE_PRICES)
+class Test_TeamPlansSoldOnlyThroughStripe(PayPalNoticesMixin, TeamProMixin, TestCase):
+    """Team plans are sold through Stripe on the web alone (apps/team/stripe_billing.py). PayPal sells none, to start a
+    team or to take one over, and a team product bought in the App Store or on Google Play starts nothing and records
+    no payment. A payment PayPal takes on a team plan it still has is recorded and gives the account no plan.
+    """
 
-        team.refresh_from_db()
-        self.assertEqual(
-            (team.owner, team.billing_reference, team.paid_through),
-            (heir, subscription["id"], self.paypal.next_billing(subscription)),
-        )
-        self.assertEqual(self.paypal.refunds, [(old_payment["id"], self.month_left(79, 20))])
-        self.assertEqual((old_subscription["status"], subscription["status"]), ("SUSPENDED", "ACTIVE"))
-        [old_owner_email] = self.mail_to(owner)
-        self.assertIn("$%d" % round(float(self.month_left(79, 20))), old_owner_email.body)
-
-        # PayPal's notice of the old subscription stopping changes nothing on the team and tells no one.
-        self.subscription_event("BILLING.SUBSCRIPTION.SUSPENDED", old_subscription)
-        team.refresh_from_db()
-        self.assertEqual((team.owner, team.billing_reference), (heir, subscription["id"]))
-        self.assertEqual(self.plan_of(owner), "pro")
-        self.assertEqual(self.staff_events(), [])
-
-    def test_the_old_owner_is_refunded_the_rest_of_their_month_when_paypal_cant_say_how_long_it_bills(self):
-        self.settle_hand_overs()
-        owner, old_subscription = self.team_owner("teamowner", paid_at=self.now - self.days(20))
-        old_payment = self.paypal.latest_payment(old_subscription)
-        team = self.owned_team(owner)
-        heir = self.reader("heir")
-        self.join(heir, self.join_link_token(team, owner))
-        self.post(owner, "transfer_ownership", team_id=team.pk, user_id=heir.pk)
-        self.paypal.plans_readable = False
-
-        subscription = self.paypal.subscribe(heir, Team.PLAN_TEAM)
-        self.paypal.charge(subscription)
-        self.subscription_event("BILLING.SUBSCRIPTION.ACTIVATED", subscription)
-
-        # A year's proration would refund $74.67 of the $79.
-        self.assertEqual(self.paypal.refunds, [(old_payment["id"], self.month_left(79, 20))])
-        self.assertEqual(self.staff_events(), [])
-
-
-class Test_TeamAppStoreBilling(TeamProMixin, TestCase):
-    """apps/team/app_store_billing.py: team plans bought, renewed, switched and taken back in the App Store, with what
-    Apple signs made and signed by a stand-in for the App Store (apps/profile/fake_app_store.py)."""
-
-    TEAM = "newsblur_premium_team"
-    ENTERPRISE = "newsblur_premium_team_enterprise"
-    PRO = "newsblur_premium_pro"
+    # apps/team/tests.py: the Premium Team plan PayPal still has, which NewsBlur no longer sells.
+    RETIRED_PAYPAL_TEAM_PLAN = "P-8S7370738J488325JNMEUTOI"
 
     def setUp(self):
         super().setUp()
-        self.now = self.now.replace(microsecond=0)
+        self.paypal = FakePayPalBilling(self)
         self.app_store = FakeAppStore()
         self.patch(apple_notifications, "apple_verifier", side_effect=self.app_store.verifier)
+        # apps/team/tests.py: Google is never asked about a product NewsBlur doesn't sell.
+        self.patch(profile_views, "get_google_play_subscription", return_value=None)
 
-    def transaction(self, user, transaction_id, product=TEAM, original=None, days_ago=0, **fields):
-        """A month's transaction bought by user days_ago, with their app account token."""
-        return self.app_store.transaction(
-            user, product, transaction_id, original, purchased_at=self.now - self.days(days_ago), **fields
-        )
+    def paypal_subscriber(self, username):
+        """apps/team/tests.py: someone paying for Premium through PayPal on their own, whom the upgrade dialog sends to
+        PayPal for a new plan."""
+        user = self.reader(username, "premium", premium_expire=self.now + self.days(200))
+        subscription = self.paypal.subscribe(user, "premium")
+        self.paypal.charge(subscription)
+        self.paypal.known(user, subscription)
+        return user
 
-    def buy(self, user, transaction, key=None):
-        """apps/team/tests.py: the app posts the transaction StoreKit signed for user's purchase."""
-        signed = self.app_store.sign(transaction, key)
-        return json.decode(self.profile_post(user, "save_ios_receipt", signed_transaction=signed).content)
-
-    def notify(self, kind, transaction, subtype=None, renewal_info=None):
+    def apple_notice(self, kind, transaction):
         """apps/team/tests.py: Apple's notification, with what it queued after its commit run in place. Returns the
         status Apple gets back."""
-        body = self.app_store.notification(kind, transaction, subtype, renewal_info)
-        response = self.committed(
+        body = self.app_store.notification(kind, transaction)
+        return self.committed(
             self.client_for(None).post,
             reverse("profile-ios-subscription-status"),
             data=json.encode(body),
             content_type="application/json",
-        )
-        return response.status_code
-
-    def test_a_purchase_starts_one_team_whichever_of_the_app_and_apple_reports_it_first(self):
-        buyer = self.reader("buyer", "free", feeds=2)
-        purchase = self.transaction(buyer, "3000001")
-
-        response = self.buy(buyer, purchase)
-        self.assertEqual(self.notify("SUBSCRIBED", purchase, "INITIAL_BUY"), 200)
-
-        self.assertEqual((response["code"], response["team_plan"]), (1, Team.PLAN_TEAM))
-        team = self.owned_team(buyer)
-        self.assertEqual(
-            (team.status, team.billing_provider, team.billing_reference, team.paid_through),
-            (Team.STATUS_ACTIVE, Team.PROVIDER_APP_STORE, "3000001", self.now + self.days(31)),
-        )
-        self.assertEqual(self.plan_of(buyer), "pro")
-        self.assertEqual(self.muted_sites(buyer), 0)
-        self.assertEqual(PaymentHistory.objects.filter(user=buyer).count(), 1)
-        EmailNewPremiumPro.delay.assert_not_called()
-        self.assertEqual(len(self.mail_to(buyer)), 1)
-
-        # Apple's notice can come before the app posts the purchase. Apple asks again later.
-        other = self.reader("other")
-        other_purchase = self.transaction(other, "3000002")
-        self.assertEqual(self.notify("SUBSCRIBED", other_purchase, "INITIAL_BUY"), 503)
-        self.assertIsNone(self.owned_team(other))
-        self.buy(other, other_purchase)
-        self.assertEqual(self.notify("SUBSCRIBED", other_purchase, "INITIAL_BUY"), 200)
-        self.assertEqual(self.owned_team(other).status, Team.STATUS_ACTIVE)
-        self.assertEqual(len(self.mail_to(other)), 1)
-
-    def test_a_team_starts_only_from_a_purchase_apple_signed_for_this_app_and_this_account(self):
-        buyer = self.reader("buyer")
-        someone = self.reader("someone")
-        purchase = self.transaction(buyer, "3000001")
-        never_certified = ec.generate_private_key(ec.SECP256R1())
-        unsigned = self.profile_post(
-            buyer, "save_ios_receipt", product_identifier=self.TEAM, transaction_identifier="3000001"
-        )
-
-        refusals = [
-            json.decode(unsigned.content)["reason"],
-            self.buy(buyer, purchase, key=never_certified)["reason"],
-            self.buy(buyer, dict(purchase, bundleId="com.example.another"))["reason"],
-            self.buy(someone, purchase)["reason"],
-            # Family Sharing would hand the buyer's team plan to the rest of their family.
-            self.buy(someone, self.transaction(None, "3000002", inAppOwnershipType="FAMILY_SHARED"))[
-                "reason"
-            ],
-        ]
-
-        self.assertEqual(
-            refusals,
-            [
-                "unknown_product",
-                "not_verified",
-                "not_verified",
-                "other_account",
-                "other_account",
-            ],
-        )
-        for user in (buyer, someone):
-            self.assertIsNone(self.owned_team(user))
-            self.assertEqual(self.plan_of(user), "free")
-        self.assertFalse(PaymentHistory.objects.exists())
-
-    def test_a_sandbox_purchase_starts_and_renews_a_team_that_lapses_a_day_after_its_last_renewal(self):
-        """App Review, TestFlight and sandbox testers buy in Apple's sandbox, where a month renews every few
-        minutes."""
-        fake_stripe = FakeStripeBilling(self)
-        tester = self.reader("tester", "premium", premium_expire=self.now + self.days(200))
-        fake_stripe.known_customer(tester)
-        own_plan = fake_stripe.subscribe(tester, "premium")
-        minute = datetime.timedelta(minutes=1)
-        purchase = self.transaction(
-            tester,
-            "2000001",
-            purchaseDate=apple_time(self.now - 4 * minute),
-            expiresDate=apple_time(self.now + minute),
-            environment="Sandbox",
-        )
-        renewal = self.transaction(
-            tester,
-            "2000002",
-            original="2000001",
-            expiresDate=apple_time(self.now + 5 * minute),
-            environment="Sandbox",
-        )
-
-        self.assertEqual(self.buy(tester, purchase)["code"], 1)
-        self.assertEqual(self.notify("DID_RENEW", renewal), 200)
-
-        team = self.owned_team(tester)
-        self.assertEqual((team.status, team.paid_through), (Team.STATUS_ACTIVE, self.now + 5 * minute))
-        self.assertEqual(self.plan_of(tester), "pro")
-        # A purchase that cost nothing leaves the plan the tester pays for on the web renewing.
-        self.assertFalse(own_plan.cancel_at_period_end)
-        for hours_later, status in ((23, Team.STATUS_ACTIVE), (25, Team.STATUS_INACTIVE)):
-            with patch("apps.team.tasks.datetime") as clock:
-                clock.datetime.now.return_value = team.paid_through + datetime.timedelta(hours=hours_later)
-                self.committed(TeamProGrants)
-            self.assertEqual(self.owned_team(tester).status, status)
-        self.assertEqual(self.plan_of(tester), "premium")
-
-    def test_only_payments_apple_charged_for_count_as_revenue_and_each_counts_once(self):
-        # A real payment a year ago, the month PaymentHistory.report compares this one with.
-        PaymentHistory.objects.create(
-            user=self.owner,
-            payment_date=self.now - relativedelta(years=1),
-            payment_amount=36,
-            payment_provider="stripe",
-        )
-        tester = self.reader("tester")
-        self.buy(tester, self.transaction(tester, "2000001", environment="Sandbox"))
-        self.notify(
-            "DID_RENEW", self.transaction(tester, "2000002", original="2000001", environment="Sandbox")
-        )
-        owner = self.reader("teamowner")
-        purchase = self.transaction(owner, "3000001")
-        self.buy(owner, purchase)
-        # The app and Apple report the purchase at the same moment, and both record it.
-        duplicate = PaymentHistory.objects.get(user=owner)
-        duplicate.pk = None
-        duplicate.save()
-
-        Profile.objects.get(user=owner).setup_premium_history()
-
-        report = PaymentHistory.report()["output"]
-        this_month = re.search(
-            r"^%s - [^\t]+\t\$[\d.]+\t\$(\d+)" % self.now.strftime("%Y-%m-01"), report, re.M
-        )
-        self.assertEqual(this_month.group(1), "79")
-        self.assertIn("Total: $115\n", report)
-        self.assertEqual(self.owned_team(tester).status, Team.STATUS_ACTIVE)
-
-    def test_a_sandbox_purchase_starts_nothing_without_apples_signature_for_this_app_and_this_account(self):
-        buyer = self.reader("buyer")
-        someone = self.reader("someone")
-        purchase = self.transaction(buyer, "2000001", environment="Sandbox")
-        never_certified = ec.generate_private_key(ec.SECP256R1())
-
-        refusals = [
-            self.buy(buyer, purchase, key=never_certified)["reason"],
-            self.buy(buyer, dict(purchase, bundleId="com.example.another"))["reason"],
-            self.buy(someone, purchase)["reason"],
-        ]
-
-        self.assertEqual(refusals, ["not_verified", "not_verified", "other_account"])
-        for user in (buyer, someone):
-            self.assertIsNone(self.owned_team(user))
-        self.assertFalse(PaymentHistory.objects.exists())
-
-    def test_someone_on_another_team_gets_no_team_and_no_plan_of_their_own_from_a_team_purchase(self):
-        member = self.reader("member")
-        self.join(member)
-
-        response = self.buy(member, self.transaction(member, "3000001"))
-        Profile.objects.get(user=member).setup_premium_history()
-
-        self.assertEqual(response["reason"], "on_team")
-        self.assertIsNone(self.owned_team(member))
-        self.assertEqual(self.staff_events(), ["team_purchase_on_team"])
-        self.leave(member)
-        self.assertEqual(self.plan_of(member), "free")
-
-    def test_only_a_charged_renewal_moves_the_paid_period_and_failed_or_expired_notices_change_nothing(self):
-        owner = self.reader("teamowner")
-        self.buy(owner, self.transaction(owner, "3000001", days_ago=30))
-        renewal = self.transaction(owner, "3000002", original="3000001")
-
-        self.assertEqual(self.notify("DID_RENEW", renewal), 200)
-        for kind, subtype in (
-            ("DID_FAIL_TO_RENEW", None),
-            ("EXPIRED", "VOLUNTARY"),
-            ("GRACE_PERIOD_EXPIRED", None),
-        ):
-            self.assertEqual(self.notify(kind, renewal, subtype), 200)
-
-        team = self.owned_team(owner)
-        self.assertEqual((team.status, team.paid_through), (Team.STATUS_ACTIVE, self.now + self.days(31)))
-        self.assertEqual(self.premium_expire(owner), self.now + self.days(31))
-
-    def test_a_recovered_payment_brings_a_lapsed_team_back(self):
-        owner = self.reader("teamowner")
-        self.buy(owner, self.transaction(owner, "3000001"))
-        reader = self.reader("reader")
-        self.join(reader, self.join_link_token(self.owned_team(owner), owner))
-        self.lapse(owner)
-        self.assertEqual(self.plan_of(reader), "free")
-
-        recovered = self.transaction(owner, "3000002", original="3000001")
-        self.assertEqual(self.notify("DID_RENEW", recovered, "BILLING_RECOVERY"), 200)
-
-        team = self.owned_team(owner)
-        self.assertEqual((team.status, team.paid_through), (Team.STATUS_ACTIVE, self.now + self.days(31)))
-        self.assertEqual(self.plan_of(reader), "pro")
-
-    def test_a_refund_or_revoke_ends_the_team_at_once_unless_a_newer_payment_renewed_it(self):
-        refunded, revoked, renewed = (
-            self.reader(username) for username in ("refunded", "revoked", "renewed")
-        )
-        purchases = {}
-        for number, user in enumerate((refunded, revoked, renewed)):
-            purchases[user] = self.transaction(user, "300000%s" % number, days_ago=30)
-            self.buy(user, purchases[user])
-        self.notify(
-            "DID_RENEW", self.transaction(renewed, "3000009", original=purchases[renewed]["transactionId"])
-        )
-        taken_back = dict(revocationDate=apple_time(self.now), revocationReason=0)
-
-        self.assertEqual(self.notify("REFUND", dict(purchases[refunded], **taken_back)), 200)
-        self.notify("REVOKE", dict(purchases[revoked], **taken_back))
-        self.notify("REFUND", dict(purchases[renewed], **taken_back))
-
-        self.assertEqual(
-            [self.owned_team(user).status for user in (refunded, revoked, renewed)],
-            [Team.STATUS_INACTIVE, Team.STATUS_INACTIVE, Team.STATUS_ACTIVE],
-        )
-        self.assertTrue(PaymentHistory.objects.get(user=refunded).refunded)
-
-    def test_enterprise_starts_at_once_and_a_switch_down_waits_for_the_renewal(self):
-        owner = self.reader("teamowner")
-        self.buy(owner, self.transaction(owner, "3000001", days_ago=20))
-        upgrade = self.transaction(owner, "3000002", product=self.ENTERPRISE, original="3000001", days_ago=10)
-
-        self.notify("DID_CHANGE_RENEWAL_PREF", upgrade, "UPGRADE", self.app_store.renewal_info(upgrade))
-        team = self.owned_team(owner)
-        self.assertEqual(
-            (team.plan, team.paid_through), (Team.PLAN_TEAM_ENTERPRISE, self.now + self.days(21))
-        )
-
-        switch_down = self.app_store.renewal_info(upgrade, renews_into=self.TEAM)
-        self.notify("DID_CHANGE_RENEWAL_PREF", upgrade, "DOWNGRADE", switch_down)
-        team = self.owned_team(owner)
-        self.assertEqual((team.plan, team.pending_plan), (Team.PLAN_TEAM_ENTERPRISE, Team.PLAN_TEAM))
-
-        renewal = self.transaction(owner, "3000003", original="3000001")
-        self.notify("DID_RENEW", renewal, renewal_info=self.app_store.renewal_info(renewal))
-        team = self.owned_team(owner)
-        self.assertEqual(
-            (team.plan, team.pending_plan, team.paid_through),
-            (Team.PLAN_TEAM, None, self.now + self.days(31)),
-        )
-
-    def test_a_switch_down_to_pro_ends_the_team_with_the_paid_month_and_leaves_pro_as_the_owners_own(self):
-        owner = self.reader("teamowner")
-        team_purchase = self.transaction(owner, "3000001", days_ago=29)
-        self.buy(owner, team_purchase)
-        to_pro = self.app_store.renewal_info(team_purchase, renews_into=self.PRO)
-        self.notify("DID_CHANGE_RENEWAL_PREF", team_purchase, "DOWNGRADE", to_pro)
-        self.assertEqual(self.owned_team(owner).pending_plan, "pro")
-        # The paid month ended an hour ago, and the hourly task hasn't lapsed the team yet.
-        Team.objects.filter(owner=owner).update(paid_through=self.now - datetime.timedelta(hours=1))
-
-        self.assertEqual(
-            self.notify("DID_RENEW", self.transaction(owner, "3000002", self.PRO, "3000001")), 200
-        )
-
-        team = self.owned_team(owner)
-        self.assertEqual(
-            (team.status, team.pending_plan, team.billing_reference), (Team.STATUS_INACTIVE, None, None)
-        )
-        self.assertEqual(self.plan_of(owner), "pro")
-        self.assertEqual(self.premium_expire(owner), self.now + self.days(31))
-
-        # Apple can charge for Pro a little before the paid month ends. The team runs until the hourly task ends it.
-        early = self.reader("early")
-        self.buy(early, self.transaction(early, "3000003", days_ago=30))
-        self.notify("DID_RENEW", self.transaction(early, "3000004", self.PRO, "3000003"))
-        team = self.owned_team(early)
-        self.assertEqual((team.status, team.pending_plan), (Team.STATUS_ACTIVE, "pro"))
-        self.lapse(early)
-        self.assertEqual(self.plan_of(early), "pro")
-        self.assertEqual(self.premium_expire(early), self.now + self.days(31))
-
-    def test_an_upgrade_from_an_app_store_plan_replaces_it_but_a_plan_paid_for_elsewhere_is_kept(self):
-        upgrader = self.reader("upgrader")
-        pro = self.transaction(upgrader, "3000001", self.PRO, days_ago=10)
-        self.buy(upgrader, pro)
-        self.assertEqual(self.plan_of(upgrader), "pro")
-        self.buy(upgrader, self.transaction(upgrader, "3000002", original="3000001"))
-        # Apple's notice of the Pro month, signed before the upgrade, arrives late.
-        self.notify("DID_RENEW", pro)
-        kept_until = self.now + self.days(200)
-        archive = self.reader("archive", "archive", premium_expire=kept_until)
-        self.buy(archive, self.transaction(archive, "3000003"))
-
-        for user in (upgrader, archive):
-            Profile.objects.get(user=user).setup_premium_history()
-            self.lapse(user)
-
-        # Apple credited what was left of the Pro month toward the team, so the upgrader has no plan of their own:
-        # Pro is kept only until the team's paid month runs out, as for any lapsed plan.
-        self.assertEqual(self.plan_of(upgrader), "pro")
-        self.assertEqual(self.premium_expire(upgrader), self.now + self.days(31))
-        self.assertEqual(self.plan_of(archive), "archive")
-        self.assertEqual(self.premium_expire(archive), kept_until)
-
-    def test_the_app_is_told_who_may_buy_a_team_and_buys_with_the_token_it_is_given(self):
-        member = self.reader("member")
-        self.join(member)
-        stripe_owner = self.reader("stripeowner")
-        self.pay(stripe_owner, self.now + self.days(20))
-        store_owner = self.reader("storeowner")
-        self.buy(store_owner, self.transaction(store_owner, "3000001"))
-        buyer = self.reader("buyer")
-
-        refused = [
-            self.get(user, "app_store_purchase")["reason"] for user in (member, stripe_owner, self.owner)
-        ]
-        self.assertEqual(refused, ["on_team", "team_billed_elsewhere", "team_billed_elsewhere"])
-        self.assertEqual(self.get(store_owner, "app_store_purchase")["code"], 1)
-
-        token = self.get(buyer, "app_store_purchase")["app_account_token"]
-        purchase = self.transaction(None, "3000002", appAccountToken=token)
-        self.assertEqual(self.buy(buyer, purchase)["code"], 1)
-        self.assertEqual(self.buy(member, purchase)["reason"], "other_account")
-        self.assertEqual(self.owned_team(buyer).billing_reference, "3000002")
-
-    def test_an_app_store_purchase_while_stripe_bills_the_team_stops_the_stripe_renewal(self):
-        fake_stripe = FakeStripeBilling(self)
-        owner = self.reader("teamowner")
-        fake_stripe.known_customer(owner)
-        stripe_subscription = fake_stripe.subscribe(owner, Team.PLAN_TEAM)
-        self.pay(
-            owner,
-            self.now + self.days(20),
-            reference=stripe_subscription.id,
-            paid_at=self.now - self.days(11),
-        )
-
-        self.buy(owner, self.transaction(owner, "3000001", product=self.ENTERPRISE))
-
-        team = self.owned_team(owner)
-        self.assertEqual(
-            (team.plan, team.billing_provider, team.billing_reference),
-            (Team.PLAN_TEAM_ENTERPRISE, Team.PROVIDER_APP_STORE, "3000001"),
-        )
-        self.assertTrue(stripe_subscription.cancel_at_period_end)
-        self.assertEqual(self.staff_events(), ["team_paid_twice"])
-
-    def test_an_app_store_receipt_names_the_team_plan_and_the_period_apple_billed_for(self):
-        owner = self.reader("teamowner")
-        # A month Apple extended by four days.
-        self.buy(owner, self.transaction(owner, "3000001", product=self.ENTERPRISE, days=35))
-        payment = PaymentHistory.objects.get(user=owner)
-
-        receipt = self.client_for(owner).get(reverse("profile-invoice", args=[payment.pk])).content.decode()
-
-        self.assertIn("NewsBlur Premium Team Enterprise Subscription", receipt)
-        self.assertIn(dateformat.format(self.now + self.days(35), "F j, Y"), receipt)
-
-    def test_buying_in_the_app_store_takes_a_team_over_and_the_old_owners_subscription_tells_staff_once(self):
-        self.settle_hand_overs()
-        owner = self.reader("teamowner")
-        self.buy(owner, self.transaction(owner, "3000001", days_ago=10))
-        team = self.owned_team(owner)
-        heir = self.reader("heir")
-        self.join(heir, self.join_link_token(team, owner))
-        self.post(owner, "transfer_ownership", team_id=team.pk, user_id=heir.pk)
-        mail.outbox = []
-        self.assertEqual(self.get(heir, "app_store_purchase")["code"], 1)
-
-        response = self.buy(heir, self.transaction(heir, "3000010"))
-
-        team.refresh_from_db()
-        self.assertEqual(
-            (response["code"], team.owner, team.billing_reference, team.paid_through),
-            (1, heir, "3000010", self.now + self.days(31)),
-        )
-        [old_owner_email] = self.mail_to(owner)
-        self.assertIn("https://apps.apple.com/account/subscriptions", old_owner_email.body)
-        self.assertEqual(self.staff_events(), ["team_handed_over_in_store"])
-
-        # Apple renews the old owner's subscription until they cancel it, which changes nothing on the team.
-        renewal = self.transaction(owner, "3000002", original="3000001")
-        self.assertEqual(self.notify("DID_RENEW", renewal), 200)
-        team.refresh_from_db()
-        self.assertEqual(
-            (team.owner, team.billing_reference, team.paid_through),
-            (heir, "3000010", self.now + self.days(31)),
-        )
-        self.assertEqual(self.plan_of(owner), "pro")
-        self.assertEqual(self.staff_events(), ["team_handed_over_in_store"])
-
-
-def google_time(moment):
-    """apps/team/tests.py: a naive UTC time as Google's API writes one, in RFC 3339."""
-    return moment.strftime("%Y-%m-%dT%H:%M:%S.%fZ")
-
-
-class FakeGooglePlay:
-    """apps/team/tests.py: Google Play's record of each subscription, as purchases.subscriptionsv2.get returns it
-    (apps/profile/views.py get_google_play_subscription), and its list of voided purchases. A test writes what Google's
-    record says after a purchase, a renewal or a refund. A token Google has no record of reads as one Google couldn't
-    confirm."""
-
-    def __init__(self, test):
-        self.records = {}
-        self.voided = []
-        test.patch(
-            profile_views,
-            "get_google_play_subscription",
-            side_effect=lambda token: copy.deepcopy(self.records.get(token)),
-        )
-        service = MagicMock()
-        service.purchases.return_value.voidedpurchases.return_value.list.side_effect = (
-            lambda **request: MagicMock(
-                execute=MagicMock(return_value={"voidedPurchases": list(self.voided)})
-            )
-        )
-        test.patch(Profile, "_google_play_service", return_value=service)
-
-    def subscribe(
-        self, user, token, product, expires, order_id, started=None, linked=None, items=None, **fields
-    ):
-        """Google's record of a subscription bought with user's obfuscated account id (None for one bought without),
-        paid for until expires by order_id, and started a month before it ends unless started says otherwise.
-        """
-        record = {
-            "kind": "androidpublisher#subscriptionPurchaseV2",
-            "startTime": google_time(started or expires - relativedelta(months=1)),
-            "subscriptionState": "SUBSCRIPTION_STATE_ACTIVE",
-            "latestOrderId": order_id,
-            "acknowledgementState": "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED",
-            "lineItems": items or [self.item(product, expires, order_id)],
-        }
-        if user:
-            record["externalAccountIdentifiers"] = {"obfuscatedExternalAccountId": play_account_id(user.pk)}
-        if linked:
-            record["linkedPurchaseToken"] = linked
-        record.update(fields)
-        self.records[token] = record
-
-    def item(self, product, expires=None, order_id=None, renews_into=None):
-        """A line item paid for until expires by order_id, which renews into another product when renews_into names
-        one. One that waits to replace another at renewal has no expiry or order yet."""
-        item = {"productId": product, "autoRenewingPlan": {"autoRenewEnabled": not renews_into}}
-        if expires:
-            item["expiryTime"] = google_time(expires)
-        if order_id:
-            item["latestSuccessfulOrderId"] = order_id
-        if renews_into:
-            item["deferredItemReplacement"] = {"productId": renews_into}
-        return item
-
-    def renew(self, token, order_id, expires, product=None):
-        """Google charged order_id for the subscription's next period, which runs until expires, on product when the
-        subscription renewed into another."""
-        record = self.records[token]
-        product = product or record["lineItems"][0]["productId"]
-        record.update(
-            subscriptionState="SUBSCRIPTION_STATE_ACTIVE",
-            latestOrderId=order_id,
-            lineItems=[self.item(product, expires, order_id)],
-        )
-
-
-class Test_TeamPlayBilling(TeamProMixin, TestCase):
-    """apps/team/play_billing.py: team plans bought, renewed, switched and taken back on Google Play, with Google's
-    records of them kept by a stand-in for its API (FakeGooglePlay)."""
-
-    TEAM = "nb.premium.team.79"
-    ENTERPRISE = "nb.premium.team.enterprise.129"
-    PRO = "nb.premium.pro.299"
-    # apps/team/tests.py: Google's real time developer notification types.
-    RECOVERED, RENEWED, CANCELED, PURCHASED, ON_HOLD, IN_GRACE_PERIOD, RESTARTED, REVOKED, EXPIRED = (
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        12,
-        13,
-    )
-
-    def setUp(self):
-        super().setUp()
-        self.now = self.now.replace(microsecond=0)
-        self.month_from_now = self.now + relativedelta(months=1)
-        self.play = FakeGooglePlay(self)
-
-    def subscribe(self, user, token, product=TEAM, expires=None, **fields):
-        """Google's record of user's purchase of product, paid for by order GPA.<token> until expires, or a month from
-        now."""
-        self.play.subscribe(user, token, product, expires or self.month_from_now, "GPA.%s" % token, **fields)
-
-    def buy(self, user, token, product=TEAM):
-        """apps/team/tests.py: the app posts the purchase Google Play completed. Returns the response."""
-        data = dict(product_id=product, order_id="GPA.%s" % token)
-        if token:
-            data["purchase_token"] = token
-        return json.decode(self.profile_post(user, "save_android_receipt", **data).content)
-
-    def notify(self, token, kind, product=TEAM):
-        """apps/team/tests.py: Google's real time developer notification about a subscription. Returns the status
-        Pub/Sub gets back."""
-        return self.push(
-            {
+        ).status_code
+
+    def play_notice(self, token, product):
+        """apps/team/tests.py: Google's PURCHASED notification as Pub/Sub pushes it. Returns the status Pub/Sub gets
+        back."""
+        notification = {
+            "version": "1.0",
+            "packageName": "com.newsblur",
+            "subscriptionNotification": {
                 "version": "1.0",
-                "packageName": "com.newsblur",
-                "subscriptionNotification": {
-                    "version": "1.0",
-                    "notificationType": kind,
-                    "purchaseToken": token,
-                    "subscriptionId": product,
-                },
-            }
-        )
-
-    def push(self, notification):
-        """apps/team/tests.py: a notification as Pub/Sub pushes it, with what it queued after its commit run in
-        place."""
+                "notificationType": 4,
+                "purchaseToken": token,
+                "subscriptionId": product,
+            },
+        }
         body = {
             "message": {
                 "data": base64.b64encode(json.encode(notification).encode()).decode(),
                 "messageId": "1",
             }
         }
-        response = self.committed(
+        return self.committed(
             self.client_for(None).post,
             reverse("google-play-rtdn"),
             data=json.encode(body),
             content_type="application/json",
-        )
-        return response.status_code
+        ).status_code
 
-    def voided(self, token):
-        """apps/team/tests.py: Google's voided purchase notification for the order GPA.<token>."""
-        return self.push(
-            {
-                "version": "1.0",
-                "packageName": "com.newsblur",
-                "voidedPurchaseNotification": {
-                    "purchaseToken": token,
-                    "orderId": "GPA.%s" % token,
-                    "productType": 1,
-                    "refundType": 1,
-                },
-            }
-        )
+    def test_paypal_starts_no_team_and_takes_none_over(self):
+        buyer = self.paypal_subscriber("buyer")
+        heir = self.paypal_subscriber("heir")
+        old_owner = self.reader("oldowner")
+        team = self.pay(old_owner, self.now + self.days(20), reference="sub_oldowner").team
+        self.join(heir, self.join_link_token(team, old_owner))
+        self.post(old_owner, "transfer_ownership", team_id=team.pk, user_id=heir.pk)
 
-    def test_a_purchase_starts_one_team_whichever_of_the_app_and_google_reports_it_first(self):
-        buyer = self.reader("buyer", "free", feeds=2)
-        self.subscribe(buyer, "token-1")
+        for user in (buyer, heir):
+            for plan in (Team.PLAN_TEAM, Team.PLAN_TEAM_ENTERPRISE):
+                with self.subTest(user=user.username, plan=plan):
+                    response = self.profile_post(user, "switch_paypal_subscription", plan=plan)
+                    self.assertEqual(response["Location"], reverse("index") + "?next=premium")
 
-        response = self.buy(buyer, "token-1")
-        self.assertEqual(self.notify("token-1", self.PURCHASED), 200)
+        self.assertEqual(self.paypal.created, [])
+        self.assertIsNone(self.owned_team(buyer))
+        self.assertEqual(Team.objects.get(pk=team.pk).owner, old_owner)
 
-        self.assertEqual((response["code"], response["team_plan"]), (1, Team.PLAN_TEAM))
-        team = self.owned_team(buyer)
-        self.assertEqual(
-            (team.status, team.billing_provider, team.billing_reference, team.paid_through),
-            (Team.STATUS_ACTIVE, Team.PROVIDER_PLAY, "token-1", self.month_from_now),
-        )
-        self.assertEqual(self.plan_of(buyer), "pro")
-        self.assertEqual(self.muted_sites(buyer), 0)
-        self.assertEqual(
-            list(PaymentHistory.objects.filter(user=buyer).values_list("payment_provider", "payment_amount")),
-            [("android-team", 79)],
-        )
-        EmailNewPremiumPro.delay.assert_not_called()
-        self.assertEqual(len(self.mail_to(buyer)), 1)
-
-        # Google's notification can come before the app posts the purchase.
-        other = self.reader("other")
-        self.subscribe(other, "token-2")
-        self.assertEqual(self.notify("token-2", self.PURCHASED), 200)
-        self.assertIsNone(self.owned_team(other))
-        self.buy(other, "token-2")
-        self.notify("token-2", self.PURCHASED)
-        self.assertEqual(self.owned_team(other).status, Team.STATUS_ACTIVE)
-        self.assertEqual(len(self.mail_to(other)), 1)
-
-    def test_a_team_starts_only_from_a_purchase_google_confirms_for_this_account(self):
+    def test_a_team_plan_bought_in_the_app_store_or_on_google_play_starts_nothing(self):
         buyer = self.reader("buyer")
-        someone = self.reader("someone")
-        yesterday = self.now - self.days(1)
-        self.subscribe(buyer, "expired", expires=yesterday, subscriptionState="SUBSCRIPTION_STATE_EXPIRED")
-        self.subscribe(buyer, "on-hold", expires=yesterday, subscriptionState="SUBSCRIPTION_STATE_ON_HOLD")
-        self.subscribe(buyer, "pending", subscriptionState="SUBSCRIPTION_STATE_PENDING")
-        self.subscribe(someone, "someones")
-        self.subscribe(None, "no-account")
+        team_purchase = self.app_store.transaction(buyer, "newsblur_premium_team", "3000001")
+        # A token the account posted before, which Google's notifications find it by.
+        GooglePlayIds.objects.create(user=buyer, purchase_token="token-1", product_id="nb.premium.team.79")
 
-        refusals = [
-            self.buy(buyer, None)["reason"],
-            self.buy(buyer, "unknown-to-google")["reason"],
-            self.buy(buyer, "expired")["reason"],
-            self.buy(buyer, "on-hold")["reason"],
-            self.buy(buyer, "pending")["reason"],
-            self.buy(buyer, "someones")["reason"],
-            self.buy(buyer, "no-account")["reason"],
+        responses = [
+            self.profile_post(
+                buyer, "save_ios_receipt", signed_transaction=self.app_store.sign(team_purchase)
+            ),
+            self.profile_post(
+                buyer,
+                "save_android_receipt",
+                product_id="nb.premium.team.79",
+                order_id="GPA.1",
+                purchase_token="token-1",
+            ),
+        ]
+        notices = [
+            self.apple_notice("SUBSCRIBED", team_purchase),
+            self.play_notice("token-1", "nb.premium.team.79"),
         ]
 
         self.assertEqual(
-            refusals,
-            ["not_verified", "verify_later", "ended", "ended", "ended", "other_account", "other_account"],
+            [json.decode(response.content)["reason"] for response in responses], ["unknown_product"] * 2
+        )
+        self.assertEqual(notices, [200, 200])
+        self.assertIsNone(self.owned_team(buyer))
+        self.assertEqual(self.plan_of(buyer), "free")
+        self.assertFalse(PaymentHistory.objects.filter(user=buyer).exists())
+
+    def test_a_payment_on_a_team_plan_paypal_still_has_is_recorded_and_gives_no_plan(self):
+        buyer = self.reader("buyer")
+        self.paypal.retired_plans[self.RETIRED_PAYPAL_TEAM_PLAN] = Team.PLAN_TEAM
+        subscription = self.paypal.subscribe(buyer, Team.PLAN_TEAM, plan_id=self.RETIRED_PAYPAL_TEAM_PLAN)
+        self.paypal.charge(subscription)
+
+        self.subscription_event("BILLING.SUBSCRIPTION.ACTIVATED", subscription)
+
+        self.assertEqual(
+            list(
+                PaymentHistory.objects.filter(user=buyer).values_list(
+                    "payment_provider", "payment_amount", "plan"
+                )
+            ),
+            [("paypal", 79, None)],
         )
         self.assertIsNone(self.owned_team(buyer))
         self.assertEqual(self.plan_of(buyer), "free")
-        self.assertFalse(PaymentHistory.objects.exists())
-
-    def test_a_product_newsblur_doesnt_sell_starts_nothing(self):
-        buyer = self.reader("buyer")
-        unsold = "nb.premium.team.99"
-        self.subscribe(buyer, "token-1", unsold)
-        # A token the account posted before, which Google's notifications find it by.
-        GooglePlayIds.objects.create(user=buyer, purchase_token="token-1", product_id=unsold)
-
-        response = self.buy(buyer, "token-1", unsold)
-        self.notify("token-1", self.PURCHASED, unsold)
-
-        self.assertEqual(response["reason"], "unknown_product")
-        self.assertEqual(self.plan_of(buyer), "free")
-        self.assertFalse(PaymentHistory.objects.exists())
-
-    def test_someone_on_another_team_gets_no_team_and_no_plan_of_their_own_from_a_team_purchase(self):
-        member = self.reader("member")
-        self.join(member)
-        self.subscribe(member, "token-1")
-
-        response = self.buy(member, "token-1")
-        Profile.objects.get(user=member).setup_premium_history()
-
-        self.assertEqual(response["reason"], "on_team")
-        self.assertIsNone(self.owned_team(member))
-        self.assertEqual(self.staff_events(), ["team_purchase_on_team"])
-        self.leave(member)
-        self.assertEqual(self.plan_of(member), "free")
-
-    def test_only_a_renewal_google_was_paid_for_moves_the_paid_period(self):
-        owner = self.reader("teamowner")
-        self.subscribe(owner, "token-1", expires=self.now + self.days(1))
-        self.buy(owner, "token-1")
-        renewed_through = self.now + self.days(1) + relativedelta(months=1)
-
-        self.play.renew("token-1", "GPA.token-1..0", renewed_through)
-        self.assertEqual(self.notify("token-1", self.RENEWED), 200)
-        # Google extends the expiry through a grace period while it retries the next charge, which it may never
-        # collect. A renewal notice that arrives meanwhile is no payment either.
-        record = self.play.records["token-1"]
-        record["lineItems"][0]["expiryTime"] = google_time(renewed_through + self.days(30))
-        for state, kind in (
-            ("SUBSCRIPTION_STATE_IN_GRACE_PERIOD", self.IN_GRACE_PERIOD),
-            ("SUBSCRIPTION_STATE_IN_GRACE_PERIOD", self.RENEWED),
-            ("SUBSCRIPTION_STATE_ON_HOLD", self.ON_HOLD),
-            ("SUBSCRIPTION_STATE_CANCELED", self.CANCELED),
-            ("SUBSCRIPTION_STATE_EXPIRED", self.EXPIRED),
-        ):
-            record["subscriptionState"] = state
-            self.assertEqual(self.notify("token-1", kind), 200)
-
-        team = self.owned_team(owner)
-        self.assertEqual((team.status, team.paid_through), (Team.STATUS_ACTIVE, renewed_through))
-        self.assertEqual(self.premium_expire(owner), renewed_through)
-        self.assertEqual(PaymentHistory.objects.filter(user=owner).count(), 2)
-
-    def test_a_recovered_or_restarted_subscription_brings_a_lapsed_team_back(self):
-        for kind in (self.RECOVERED, self.RESTARTED):
-            owner = self.reader("owner%s" % kind)
-            token = "token-%s" % kind
-            self.subscribe(owner, token, expires=self.now + self.days(1))
-            self.buy(owner, token)
-            reader = self.reader("reader%s" % kind)
-            self.join(reader, self.join_link_token(self.owned_team(owner), owner))
-            self.lapse(owner)
-            self.assertEqual(self.plan_of(reader), "free")
-
-            self.play.renew(token, "GPA.%s..0" % token, self.month_from_now)
-            self.assertEqual(self.notify(token, kind), 200)
-
-            team = self.owned_team(owner)
-            self.assertEqual((team.status, team.paid_through), (Team.STATUS_ACTIVE, self.month_from_now))
-            self.assertEqual(self.plan_of(reader), "pro")
-
-    def test_a_revoke_or_refund_ends_the_team_at_once_unless_a_newer_payment_renewed_it(self):
-        revoked, refunded, renewed, kept = (
-            self.reader(username) for username in ("revoked", "refunded", "renewed", "kept")
-        )
-        for user in (revoked, refunded, renewed, kept):
-            self.subscribe(user, user.username, expires=self.now + self.days(1))
-            self.buy(user, user.username)
-        self.play.renew("renewed", "GPA.renewed..0", self.month_from_now)
-        self.notify("renewed", self.RENEWED)
-
-        self.play.records["revoked"]["subscriptionState"] = "SUBSCRIPTION_STATE_EXPIRED"
-        self.assertEqual(self.notify("revoked", self.REVOKED), 200)
-        self.play.voided += [
-            {"purchaseToken": token, "orderId": "GPA.%s" % token} for token in ("refunded", "renewed")
-        ]
-        self.assertEqual(self.voided("refunded"), 200)
-        self.voided("renewed")
-        # Notices Google's own records don't bear out.
-        self.notify("kept", self.REVOKED)
-        self.voided("kept")
-
-        self.assertEqual(
-            [self.owned_team(user).status for user in (revoked, refunded, renewed, kept)],
-            [Team.STATUS_INACTIVE, Team.STATUS_INACTIVE, Team.STATUS_ACTIVE, Team.STATUS_ACTIVE],
-        )
-        self.assertEqual(
-            sorted(PaymentHistory.objects.filter(refunded=True).values_list("payment_identifier", flat=True)),
-            ["GPA.refunded", "GPA.renewed", "GPA.revoked"],
-        )
-
-    def test_enterprise_starts_at_once_and_a_switch_down_waits_for_the_renewal(self):
-        owner = self.reader("teamowner")
-        month_end = self.now + self.days(10)
-        self.subscribe(owner, "team", expires=month_end)
-        self.buy(owner, "team")
-
-        # The upgrade replaces the subscription with one that ends the same day, charged for the rest of the month.
-        self.subscribe(
-            owner, "enterprise", self.ENTERPRISE, expires=month_end, started=self.now, linked="team"
-        )
-        self.play.records["team"]["subscriptionState"] = "SUBSCRIPTION_STATE_EXPIRED"
-        self.buy(owner, "enterprise", self.ENTERPRISE)
-        # The replaced subscription expires, and a refund of it takes back only its own payment.
-        for kind in (self.EXPIRED, self.REVOKED):
-            self.notify("team", kind)
-        team = self.owned_team(owner)
-        self.assertEqual(
-            (team.status, team.plan, team.billing_reference, team.paid_through),
-            (Team.STATUS_ACTIVE, Team.PLAN_TEAM_ENTERPRISE, "enterprise", month_end),
-        )
-
-        # A switch down is a purchase that keeps Enterprise until the month ends and then renews into Team.
-        self.subscribe(
-            owner,
-            "switch",
-            started=self.now,
-            linked="enterprise",
-            items=[
-                self.play.item(self.ENTERPRISE, month_end, "GPA.enterprise", renews_into=self.TEAM),
-                self.play.item(self.TEAM),
-            ],
-        )
-        self.play.records["enterprise"]["subscriptionState"] = "SUBSCRIPTION_STATE_EXPIRED"
-        self.buy(owner, "switch")
-        self.notify("enterprise", self.EXPIRED, self.ENTERPRISE)
-        team = self.owned_team(owner)
-        self.assertEqual(
-            (team.plan, team.pending_plan, team.billing_reference, team.paid_through),
-            (Team.PLAN_TEAM_ENTERPRISE, Team.PLAN_TEAM, "switch", month_end),
-        )
-
-        next_month_end = month_end + relativedelta(months=1)
-        self.play.renew("switch", "GPA.switch..0", next_month_end, self.TEAM)
-        self.notify("switch", self.RENEWED)
-        team = self.owned_team(owner)
-        self.assertEqual(
-            (team.plan, team.pending_plan, team.paid_through), (Team.PLAN_TEAM, None, next_month_end)
-        )
-        # The switch itself charged nothing.
-        self.assertEqual(
-            sorted(PaymentHistory.objects.filter(user=owner).values_list("payment_identifier", flat=True)),
-            ["GPA.enterprise", "GPA.switch..0", "GPA.team"],
-        )
-
-    def test_a_switch_down_to_pro_ends_the_team_with_the_paid_month_and_leaves_pro_as_the_owners_own(self):
-        owner = self.reader("teamowner")
-        month_end = self.now + self.days(1)
-        self.subscribe(owner, "team", expires=month_end)
-        self.buy(owner, "team")
-        self.subscribe(
-            owner,
-            "switch",
-            started=self.now,
-            linked="team",
-            items=[
-                self.play.item(self.TEAM, month_end, "GPA.team", renews_into=self.PRO),
-                self.play.item(self.PRO),
-            ],
-        )
-        self.buy(owner, "switch", self.PRO)
-        self.assertEqual(self.owned_team(owner).pending_plan, "pro")
-        self.assertEqual(PaymentHistory.objects.filter(user=owner).count(), 1)
-        # The paid month ended an hour ago, and the hourly task hasn't lapsed the team yet.
-        Team.objects.filter(owner=owner).update(paid_through=self.now - datetime.timedelta(hours=1))
-
-        self.play.renew("switch", "GPA.switch..0", self.now + relativedelta(years=1), self.PRO)
-        self.assertEqual(self.notify("switch", self.RENEWED, self.PRO), 200)
-
-        team = self.owned_team(owner)
-        self.assertEqual(
-            (team.status, team.pending_plan, team.billing_reference), (Team.STATUS_INACTIVE, None, None)
-        )
-        self.assertEqual(self.plan_of(owner), "pro")
-        self.assertEqual(
-            list(
-                PaymentHistory.objects.filter(user=owner, payment_provider="android-pro").values_list(
-                    "payment_amount", flat=True
-                )
-            ),
-            [299],
-        )
-
-    def test_an_upgrade_from_a_play_plan_of_the_owners_own_replaces_it_but_a_plan_paid_for_elsewhere_is_kept(
-        self,
-    ):
-        upgrader = self.reader("upgrader")
-        self.subscribe(None, "own-pro", self.PRO, expires=self.now + relativedelta(years=1))
-        self.profile_post(
-            upgrader,
-            "save_android_receipt",
-            product_id=self.PRO,
-            order_id="GPA.own-pro",
-            purchase_token="own-pro",
-        )
-        self.assertEqual(self.plan_of(upgrader), "pro")
-        self.subscribe(upgrader, "upgrade", started=self.now, linked="own-pro")
-        self.play.records["own-pro"]["subscriptionState"] = "SUBSCRIPTION_STATE_EXPIRED"
-        self.buy(upgrader, "upgrade")
-        # Google's notice that the Pro subscription the upgrade replaced has expired.
-        self.notify("own-pro", self.EXPIRED, self.PRO)
-        self.assertEqual(
-            (self.plan_of(upgrader), self.owned_team(upgrader).status), ("pro", Team.STATUS_ACTIVE)
-        )
-        kept_until = self.now + self.days(200)
-        archive = self.reader("archive", "archive", premium_expire=kept_until)
-        self.subscribe(archive, "archive-team")
-        self.buy(archive, "archive-team")
-
-        for token in ("upgrade", "archive-team"):
-            self.play.records[token]["subscriptionState"] = "SUBSCRIPTION_STATE_EXPIRED"
-            self.notify(token, self.REVOKED)
-
-        # Google credited what was left of the Pro year toward the team, so with the team's payment taken back the
-        # upgrader has no plan of their own and their account expires from now.
-        self.assertLessEqual(self.premium_expire(upgrader), datetime.datetime.now())
-        self.assertEqual(self.plan_of(archive), "archive")
-        self.assertEqual(self.premium_expire(archive), kept_until)
-
-    def test_the_app_is_told_who_may_buy_a_team_and_buys_with_the_account_id_it_is_given(self):
-        member = self.reader("member")
-        self.join(member)
-        stripe_owner = self.reader("stripeowner")
-        self.pay(stripe_owner, self.now + self.days(20))
-        play_owner = self.reader("playowner")
-        self.subscribe(play_owner, "play-owner")
-        self.buy(play_owner, "play-owner")
-        buyer = self.reader("buyer")
-
-        refused = [self.get(user, "play_purchase")["reason"] for user in (member, stripe_owner, self.owner)]
-        self.assertEqual(refused, ["on_team", "team_billed_elsewhere", "team_billed_elsewhere"])
-        self.assertEqual(self.get(play_owner, "play_purchase")["code"], 1)
-
-        # apps/team/tests.py: a plan of one's own bought before purchases carried an account id names no account, so
-        # the app asks whose it is before a team purchase replaces it.
-        buyer.profile.store_google_play_ids("own-plan-token", "nb.premium.archive.99")
-        self.assertNotIn("replace_token_owned", self.get(buyer, "play_purchase"))
-        asked = {
-            user.username: self.get(user, "play_purchase", replace_token="own-plan-token")
-            for user in (buyer, play_owner)
-        }
-        owned = {username: answer["replace_token_owned"] for username, answer in asked.items()}
-        self.assertEqual(owned, {"buyer": True, "playowner": False})
-        # apps/team/tests.py: a purchase no account has on file is placed by the orders Google names for it: it is the
-        # account's whose payments they are, a renewal's order counted after the first order's two dots, also when the
-        # purchase is on file for no account. A purchase Google knows that no account's records name is not answered
-        # for. One Google has no record of can't be placed, so the check is refused.
-        play_reader = self.reader("playreader", "premium", premium_expire=self.now + self.days(335))
-        self.subscribe(None, "legacy-first", product=self.PRO)
-        self.play.subscribe(None, "legacy-renewed", self.PRO, self.month_from_now, "GPA.legacy-renewed..5")
-        self.subscribe(None, "legacy-unpaid", product=self.PRO)
-        GooglePlayIds.objects.create(user=None, purchase_token="legacy-first", product_id=self.PRO)
-        for order_id in ("GPA.legacy-first", "GPA.legacy-renewed..3"):
-            PaymentHistory.objects.create(
-                user=play_reader,
-                payment_date=self.now - self.days(30),
-                payment_amount=36,
-                payment_provider="android-pro",
-                payment_identifier=order_id,
-            )
-
-        def placed(user, token):
-            answer = self.get(user, "play_purchase", replace_token=token)
-            return answer.get("replace_token_owned", answer.get("reason", "not answered"))
-
-        self.assertEqual(
-            {
-                token: (placed(play_reader, token), placed(buyer, token))
-                for token in ("legacy-first", "legacy-renewed", "legacy-unpaid", "never-stored-token")
-            },
-            {
-                "legacy-first": (True, False),
-                "legacy-renewed": (True, False),
-                "legacy-unpaid": ("not answered", "not answered"),
-                "never-stored-token": ("play_not_answering", "play_not_answering"),
-            },
-        )
-
-        account_id = self.get(buyer, "play_purchase")["obfuscated_account_id"]
-        self.subscribe(None, "buyer", externalAccountIdentifiers={"obfuscatedExternalAccountId": account_id})
-        self.assertEqual(self.buy(member, "buyer")["reason"], "other_account")
-        self.assertEqual(self.buy(buyer, "buyer")["code"], 1)
-        self.assertEqual(self.owned_team(buyer).billing_reference, "buyer")
-
-    def test_a_play_purchase_while_stripe_bills_the_team_stops_the_stripe_renewal(self):
-        """The owner bought the team again on the web while their Play subscription kept renewing, then upgraded that
-        subscription in the app, which Google bills from the same day of the month as before."""
-        fake_stripe = FakeStripeBilling(self)
-        owner = self.reader("teamowner")
-        month_end = self.now + self.days(10)
-        self.subscribe(owner, "team", expires=month_end)
-        self.buy(owner, "team")
-        fake_stripe.known_customer(owner)
-        stripe_subscription = fake_stripe.subscribe(owner, Team.PLAN_TEAM)
-        self.pay(
-            owner,
-            self.now + self.days(20),
-            reference=stripe_subscription.id,
-            paid_at=self.now - self.days(11),
-        )
-        self.subscribe(
-            owner, "enterprise", self.ENTERPRISE, expires=month_end, started=self.now, linked="team"
-        )
-
-        self.buy(owner, "enterprise", self.ENTERPRISE)
-
-        team = self.owned_team(owner)
-        self.assertEqual(
-            (team.plan, team.billing_provider, team.billing_reference),
-            (Team.PLAN_TEAM_ENTERPRISE, Team.PROVIDER_PLAY, "enterprise"),
-        )
-        self.assertTrue(stripe_subscription.cancel_at_period_end)
-        self.assertEqual(self.staff_events(), ["team_paid_twice", "team_paid_twice"])
-
-    def test_a_test_purchase_starts_and_renews_a_team_that_lapses_a_day_after_its_last_renewal(self):
-        """License testers and testing tracks buy without being charged, and a month renews every few minutes."""
-        fake_stripe = FakeStripeBilling(self)
-        tester = self.reader("tester", "premium", premium_expire=self.now + self.days(200))
-        fake_stripe.known_customer(tester)
-        own_plan = fake_stripe.subscribe(tester, "premium")
-        minute = datetime.timedelta(minutes=1)
-        self.subscribe(tester, "test", expires=self.now + 5 * minute, started=self.now, testPurchase={})
-
-        self.assertEqual(self.buy(tester, "test")["code"], 1)
-        self.play.renew("test", "GPA.test..0", self.now + 10 * minute)
-        self.assertEqual(self.notify("test", self.RENEWED), 200)
-
-        team = self.owned_team(tester)
-        self.assertEqual((team.status, team.paid_through), (Team.STATUS_ACTIVE, self.now + 10 * minute))
-        self.assertEqual(self.plan_of(tester), "pro")
-        # A purchase that cost nothing leaves the plan the tester pays for on the web renewing.
-        self.assertFalse(own_plan.cancel_at_period_end)
-        for hours_later, status in ((23, Team.STATUS_ACTIVE), (25, Team.STATUS_INACTIVE)):
-            with patch("apps.team.tasks.datetime") as clock:
-                clock.datetime.now.return_value = team.paid_through + datetime.timedelta(hours=hours_later)
-                self.committed(TeamProGrants)
-            self.assertEqual(self.owned_team(tester).status, status)
-        self.assertEqual(self.plan_of(tester), "premium")
-
-    def test_only_payments_google_charged_for_count_as_revenue_and_each_counts_once(self):
-        # A real payment a year ago, the month PaymentHistory.report compares this one with.
-        PaymentHistory.objects.create(
-            user=self.owner,
-            payment_date=self.now - relativedelta(years=1),
-            payment_amount=36,
-            payment_provider="stripe",
-        )
-        tester = self.reader("tester")
-        self.subscribe(tester, "test", started=self.now, testPurchase={})
-        self.buy(tester, "test")
-        owner = self.reader("teamowner")
-        self.subscribe(owner, "token-1", started=self.now)
-        self.buy(owner, "token-1")
-        # The app and Google's notification are read at the same moment, and both record the payment.
-        duplicate = PaymentHistory.objects.get(user=owner)
-        duplicate.pk = None
-        duplicate.save()
-
-        Profile.objects.get(user=owner).setup_premium_history()
-
-        report = PaymentHistory.report()["output"]
-        this_month = re.search(
-            r"^%s - [^\t]+\t\$[\d.]+\t\$(\d+)" % self.now.strftime("%Y-%m-01"), report, re.M
-        )
-        self.assertEqual(this_month.group(1), "79")
-        self.assertIn("Total: $115\n", report)
-        self.assertEqual(self.owned_team(tester).status, Team.STATUS_ACTIVE)
-
-    def test_a_play_receipt_names_the_team_plan_and_the_period_google_billed_for(self):
-        owner = self.reader("teamowner")
-        # A month Google extended by four days.
-        expires = self.month_from_now + self.days(4)
-        self.subscribe(owner, "token-1", self.ENTERPRISE, expires=expires, started=self.now)
-        self.buy(owner, "token-1", self.ENTERPRISE)
-        payment = PaymentHistory.objects.get(user=owner)
-
-        receipt = self.client_for(owner).get(reverse("profile-invoice", args=[payment.pk])).content.decode()
-
-        self.assertEqual(self.owned_team(owner).plan, Team.PLAN_TEAM_ENTERPRISE)
-        self.assertIn("NewsBlur Premium Team Enterprise Subscription", receipt)
-        self.assertIn(dateformat.format(expires, "F j, Y"), receipt)
-
-    def test_buying_on_google_play_takes_a_team_over_and_the_old_owners_subscription_tells_staff_once(self):
-        self.settle_hand_overs()
-        owner = self.reader("teamowner")
-        self.subscribe(owner, "token-owner")
-        self.buy(owner, "token-owner")
-        team = self.owned_team(owner)
-        heir = self.reader("heir")
-        self.join(heir, self.join_link_token(team, owner))
-        self.post(owner, "transfer_ownership", team_id=team.pk, user_id=heir.pk)
-        mail.outbox = []
-        self.assertEqual(self.get(heir, "play_purchase")["code"], 1)
-
-        self.subscribe(heir, "token-heir")
-        response = self.buy(heir, "token-heir")
-
-        team.refresh_from_db()
-        self.assertEqual(
-            (response["code"], team.owner, team.billing_reference, team.paid_through),
-            (1, heir, "token-heir", self.month_from_now),
-        )
-        [old_owner_email] = self.mail_to(owner)
-        self.assertIn("https://play.google.com/store/account/subscriptions", old_owner_email.body)
-        self.assertEqual(self.staff_events(), ["team_handed_over_in_store"])
-
-        # Google renews the old owner's subscription until they cancel it, which changes nothing on the team.
-        self.play.renew("token-owner", "GPA.token-owner..0", self.month_from_now + relativedelta(months=1))
-        self.assertEqual(self.notify("token-owner", self.RENEWED), 200)
-        team.refresh_from_db()
-        self.assertEqual(
-            (team.owner, team.billing_reference, team.paid_through), (heir, "token-heir", self.month_from_now)
-        )
-        self.assertEqual(self.plan_of(owner), "pro")
-        self.assertEqual(self.staff_events(), ["team_handed_over_in_store"])
 
 
 class Test_TeamStaffTools(TeamProMixin, TestCase):

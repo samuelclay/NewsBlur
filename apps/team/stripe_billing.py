@@ -22,35 +22,27 @@ from utils import log as logging
 
 # stripe_billing.py: lowest first. Every other plan is below both.
 TEAM_PLANS = (Team.PLAN_TEAM, Team.PLAN_TEAM_ENTERPRISE)
-# stripe_billing.py: the metadata key on a custom Stripe price staff make for a team with more seats, whose value
-# names the team plan the price is for (price_plan).
-TEAM_PLAN_METADATA_KEY = "newsblur_plan"
 
 
 def price_plan(price):
-    """The plan a Stripe price is for, as Profile.stripe_price_plan names it. A custom price staff made for a team with
-    more seats names its team plan in its metadata, and bills that team as the plan's own price does. price is a price
-    or plan object as Stripe's API or an event gives it, or None."""
+    """The plan a Stripe price is for, as Profile.stripe_price_plan names it. price is a price or plan object as
+    Stripe's API or an event gives it, or None."""
     if not price:
         return None
-    plan = Profile.stripe_price_plan(price.get("id"))
-    named = (price.get("metadata") or {}).get(TEAM_PLAN_METADATA_KEY)
-    return plan or (named if named in TEAM_PLANS else None)
+    return Profile.stripe_price_plan(price.get("id"))
 
 
 def subscription_plan(subscription):
-    """The plan a Stripe subscription is on (price_plan): its first item's price, which carries the price's metadata,
-    or its top level plan."""
+    """The plan a Stripe subscription is on (price_plan): its first item's price, or its top level plan."""
     items = (subscription.get("items") or {}).get("data") or []
     return price_plan(items[0].get("price") if items else None) or price_plan(subscription.get("plan"))
 
 
-def team_purchase_refusal(user, provider=Team.PROVIDER_STRIPE):
-    """Why this account can't buy a team plan through provider, or None. Someone holding a seat on another person's
-    team is on one team already, unless its owner asked them to take it over (Team.request_transfer): buying its plan
-    with any provider is how they accept, except for a comp, which has nothing to pay. A team another provider bills,
-    or staff comp, is already paid for there. An owner whose team the same provider bills switches between the two
-    team plans."""
+def team_purchase_refusal(user):
+    """Why this account can't buy a team plan through Stripe, the one way team plans are sold, or None. Someone
+    holding a seat on another person's team is on one team already, unless its owner asked them to take it over
+    (Team.request_transfer): buying its plan is how they accept, except for a comp, which has nothing to pay. A team
+    staff comp is already paid for. An owner whose team Stripe bills switches between the two team plans."""
     membership = TeamMember.active_membership(user)
     if membership and membership.team.owner_id != user.pk:
         if not membership.team.transfer_waits_for(user):
@@ -58,7 +50,8 @@ def team_purchase_refusal(user, provider=Team.PROVIDER_STRIPE):
         if membership.team.is_comped:
             return "team_comped"
         return None
-    if Team.paid_for(datetime.datetime.now()).filter(owner=user).exclude(billing_provider=provider).exists():
+    paid_for = Team.paid_for(datetime.datetime.now()).filter(owner=user)
+    if paid_for.exclude(billing_provider=Team.PROVIDER_STRIPE).exists():
         return "team_billed_elsewhere"
     return None
 
@@ -75,10 +68,9 @@ def is_team_subscription(profile, subscription):
 
 def sync_stripe_event(profile):
     """What a Stripe subscription or payment event runs. When the sync moves the team's billing to a Stripe
-    subscription, every Stripe and PayPal subscription the account made before that payment stops renewing, the web
-    subscription that billed the team before and the owner's own plan, as when a PayPal subscription starts billing
-    the team (apps/team/paypal_billing.py). Stopping retries until Stripe and PayPal confirm it, and staff are told
-    when they can't (apps/team/tasks.py StopRenewalsMadeBefore)."""
+    subscription, every Stripe and PayPal subscription the account made before that payment stops renewing, the
+    subscription that billed the team before and the owner's own plan. Stopping retries until Stripe and PayPal
+    confirm it, and staff are told when they can't (apps/team/tasks.py StopRenewalsMadeBefore)."""
     before = _team_billing(profile.user_id)
     profile.setup_premium_history()
     after = _team_billing(profile.user_id)

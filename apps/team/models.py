@@ -33,27 +33,21 @@ class Team(models.Model):
         (STATUS_INACTIVE, "Inactive"),
     )
 
+    # models.py: team plans are sold through Stripe on the web alone (apps/team/stripe_billing.py).
     PROVIDER_STRIPE = "stripe"
-    PROVIDER_PAYPAL = "paypal"
-    PROVIDER_APP_STORE = "app_store"
-    PROVIDER_PLAY = "play"
     # models.py: a team staff give away. Only a comp may leave paid_through empty (apps/team/billing.py).
     PROVIDER_COMP = "comp"
     PROVIDER_CHOICES = (
         (PROVIDER_STRIPE, "Stripe"),
-        (PROVIDER_PAYPAL, "PayPal"),
-        (PROVIDER_APP_STORE, "App Store"),
-        (PROVIDER_PLAY, "Google Play"),
         (PROVIDER_COMP, "Comp"),
     )
-    PAID_PROVIDERS = (PROVIDER_STRIPE, PROVIDER_PAYPAL, PROVIDER_APP_STORE, PROVIDER_PLAY)
+    PAID_PROVIDERS = (PROVIDER_STRIPE,)
     # models.py: providers charge a renewal some hours after the paid period ends, so a team lapses only once a
     # day has passed without one, rather than lapsing and coming straight back on every renewal.
     LAPSE_AFTER = datetime.timedelta(days=1)
 
-    # models.py: what each team plan costs a month on the web, and through the App Store or Google Play.
+    # models.py: what each team plan costs a month.
     MONTHLY_PRICES = {PLAN_TEAM: 79, PLAN_TEAM_ENTERPRISE: 129}
-    STORE_MONTHLY_PRICES = {PLAN_TEAM: "79.99", PLAN_TEAM_ENTERPRISE: "129.99"}
     # models.py: how long a request to hand the team to a teammate waits for them (request_transfer).
     TRANSFER_DAYS = 7
 
@@ -569,15 +563,12 @@ class Team(models.Model):
         }
 
     def monthly_price(self):
-        """What the team's plan costs its owner a month: nothing for a comp, the store's price when a store bills
-        it, and the web price otherwise. None for a team staff gave more seats than a plan comes with, which pays
-        a price agreed with staff (apps/team/stripe_billing.py)."""
+        """What the team's plan costs its owner a month: nothing for a comp, and the plan's price otherwise. None
+        for a team staff gave more seats than a plan comes with, which no plan's price covers."""
         if self.is_comped:
             return 0
         if self.seat_limit > self.DEFAULT_SEAT_LIMIT:
             return None
-        if self.billing_provider in (self.PROVIDER_APP_STORE, self.PROVIDER_PLAY):
-            return self.STORE_MONTHLY_PRICES[self.plan]
         return self.MONTHLY_PRICES[self.plan]
 
     def billing_canonical(self):

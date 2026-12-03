@@ -1,5 +1,6 @@
-"""Team billing: where a confirmed payment for a team plan lands, whichever provider took it. The team is its
-owner's account, so a team plan is a plan on the owner's own Profile (apps/team/models.py Team)."""
+"""Team billing: where a confirmed payment for a team plan lands, a Stripe payment (apps/team/stripe_billing.py) or a
+staff comp. The team is its owner's account, so a team plan is a plan on the owner's own Profile (apps/team/models.py
+Team)."""
 
 import datetime
 from typing import NamedTuple, Optional
@@ -39,19 +40,18 @@ class TeamPayment(NamedTuple):
 
 
 def record_team_payment(user, plan, provider, paid_through, reference, paid_at, replaces_own_plan=False):
-    """Apply a payment for a team plan that the provider has confirmed. Every provider calls this, for the first
-    purchase and for every renewal, and calling it again for the same payment changes nothing more.
+    """Apply a payment for a team plan that the provider has confirmed. Stripe and staff comps call this, for the
+    first purchase and for every renewal, and calling it again for the same payment changes nothing more.
 
     The buyer's team is started on the first payment, with a default name the owner is then asked to replace,
     and comes back if it had lapsed. The plan, provider and reference are the newest payment's, so a team paid
-    for in two places is billed by the newest purchase, and staff are told. The owner holds Premium Pro through
-    a team grant, without Profile.activate_pro's emails (_give_owner_pro).
+    for by two subscriptions is billed by the newest purchase, and staff are told. The owner holds Premium Pro
+    through a team grant, without Profile.activate_pro's emails (_give_owner_pro).
 
-    reference is the provider's id that stays the same across renewals: the Stripe or PayPal subscription id,
-    Apple's original transaction id, or the Play purchase token.
+    reference is the provider's id that stays the same across renewals: the Stripe subscription id, or the
+    owner's username for a comp.
 
-    paid_at is when the provider says this payment was made: the paid time of a Stripe invoice, the time of a
-    PayPal sale, Apple's purchase date for the transaction, or Play's start time for the order. It decides which
+    paid_at is when the provider says this payment was made: the paid time of a Stripe invoice. It decides which
     payment is newest, so an older one arriving late or again can't change the plan, provider or reference a
     newer one set. Staff comps pass the moment they are made.
 
@@ -64,9 +64,8 @@ def record_team_payment(user, plan, provider, paid_through, reference, paid_at, 
     but starts no team, brings none back and gives no one Pro.
 
     replaces_own_plan is True when this purchase replaced a plan the owner paid for on their own with the same
-    provider and credited what was left of it: a Stripe switch with proration, an App Store upgrade within the
-    subscription group, a Play subscription replaced with proration. The owner then has no plan of their own to
-    go back to when the team ends.
+    provider and credited what was left of it: a Stripe switch with proration. The owner then has no plan of their
+    own to go back to when the team ends.
 
     The teammate a team's owner asked to take it over pays for it this way too, and their payment hands them the
     team (_hand_over_on_payment).
@@ -278,40 +277,21 @@ def _handed_on_their_team(user):
 
 def settle_former_owners_plan(user, team, provider, reference, handed_over_at):
     """Run by SettleHandOver (apps/team/tasks.py) once a team has changed hands (_hand_over), for its old owner, user,
-    whose subscription provider billed it through reference. A Stripe or PayPal subscription is refunded the unused
-    part of the month it last paid for, prorated over the period that payment paid for, and stops renewing, which is
-    retried until Stripe or PayPal confirms it (StopRenewalsMadeBefore). The refund is tried once, so it can't be made
-    twice, and when none is made staff are told and the hand over stands. An App Store or Google Play subscription
-    only its owner can cancel, and NewsBlur can't refund it, so staff are told. Returns the dollars refunded, or
-    None."""
+    whose subscription provider billed it through reference. A Stripe subscription is refunded the unused part of
+    the month it last paid for, prorated over the period that payment paid for, and stops renewing, which is retried
+    until Stripe confirms it (StopRenewalsMadeBefore). The refund is tried once, so it can't be made twice, and when
+    none is made staff are told and the hand over stands. A comp has nothing to settle. Returns the dollars refunded,
+    or None."""
     # billing.py: apps/team/stripe_billing.py imports this module.
     from apps.team.stripe_billing import refund_unused_month
 
     new_owner = team.owner.username if team.owner else "nobody"
-    if provider in (Team.PROVIDER_APP_STORE, Team.PROVIDER_PLAY):
-        EmailStaffNotification.delay(
-            event_type="team_handed_over_in_store",
-            subject="Team handed over, old owner still subscribed in a store: %s" % user.username,
-            body="%s handed %s to %s, but still pays for it through %s (%s), which NewsBlur can't cancel or refund. "
-            "They were sent the link to cancel it there."
-            % (user.username, team.name, new_owner, provider, reference),
-        )
-        return None
-    if provider not in (Team.PROVIDER_STRIPE, Team.PROVIDER_PAYPAL):
+    if provider != Team.PROVIDER_STRIPE:
         return None
 
     refund, problem = None, "nothing was refunded"
     try:
-        if provider == Team.PROVIDER_STRIPE:
-            refund = refund_unused_month(user, reference, handed_over_at)
-        else:
-            refunded = Profile.objects.get(user=user).refund_paypal_payment_from_subscription(
-                reference, prorate=True
-            )
-            if isinstance(refunded, int):
-                refund = _paypal_refund_since(user, handed_over_at)
-            elif refunded is not None:
-                problem = str(refunded)
+        refund = refund_unused_month(user, reference, handed_over_at)
     except Exception as e:
         # billing.py: whatever went wrong, the old owner may be owed money, so this never ends silently.
         problem = repr(e)
@@ -326,19 +306,6 @@ def settle_former_owners_plan(user, team, provider, reference, handed_over_at):
         )
     StopRenewalsMadeBefore.delay(user_id=user.pk, started_at=handed_over_at.timestamp())
     return refund
-
-
-def _paypal_refund_since(user, since):
-    """The dollars of the refund Profile.refund_paypal_payment_from_subscription recorded since a moment, as its
-    payment row holds them, in whole dollars."""
-    refund = (
-        PaymentHistory.objects.filter(
-            user=user, payment_provider="paypal", payment_amount__lt=0, payment_date__gte=since
-        )
-        .order_by("-payment_date")
-        .first()
-    )
-    return -refund.payment_amount if refund else None
 
 
 def _owners_team(user, plan, lapsed):
@@ -547,11 +514,13 @@ def _apply_payment(
 
     first_payment = team.billing_provider is None
     newest = team.last_payment_date is None or paid_at >= team.last_payment_date
+    # billing.py: a second subscription paying for a team whose month is already paid for. Stripe is the one paid
+    # provider, so two places are two of its subscriptions.
     if (
         newest
         and team.billing_provider in Team.PAID_PROVIDERS
         and provider in Team.PAID_PROVIDERS
-        and provider != team.billing_provider
+        and (provider, reference) != (team.billing_provider, team.billing_reference)
         and team.paid_through
         and team.paid_through > now
     ):

@@ -8,32 +8,16 @@ from django.db.models import Max, Q
 from django.utils.crypto import salted_hmac
 
 from apps.profile.models import PaymentHistory, Profile
-from apps.team.app_store_billing import (
-    bills_team,
-    end_refunded_team,
-    record_app_store_payment,
-    record_pending_plan,
-    settle_switch_down,
-    switched_down_team,
-)
 from apps.team.models import team_pro_grant
 
-# apple_subscriptions.py: the team plans rank above Pro and share a rank, so the newer of the two verified purchases
-# decides which one the team is on (apps/team/app_store_billing.py).
-TEAM_RANK = 4
+# apple_subscriptions.py: the plans of an account's own sold in the App Store. Team plans are sold through Stripe on
+# the web alone (apps/team/stripe_billing.py), so a transaction for any other product starts nothing.
 APPLE_PRODUCTS = {
     "newsblur_premium_auto_renew_36": ("premium", "ios-subscription", 36, 1),
     "newsblur_premium_archive": ("archive", "ios-archive-subscription", 99, 2),
     # Archive Extra shares Archive's rank, so switching between them is a same-tier change of the Listen allowance.
     "newsblur_premium_archive_extra": ("archive_extra", "ios-archive-extra-subscription", 159, 2),
     "newsblur_premium_pro": ("pro", "ios-pro-subscription", 29, 3),
-    "newsblur_premium_team": ("team", "ios-team-subscription", 79, TEAM_RANK),
-    "newsblur_premium_team_enterprise": (
-        "team_enterprise",
-        "ios-team-enterprise-subscription",
-        129,
-        TEAM_RANK,
-    ),
 }
 APPLE_PROVIDERS = tuple(product[1] for product in APPLE_PRODUCTS.values())
 TIER_RANKS = {tier: rank for tier, _provider, _amount, rank in APPLE_PRODUCTS.values()}
@@ -47,14 +31,13 @@ PURCHASE_REFUSALS = {
     "revoked-or-upgraded": "ended",
     "expired": "ended",
     "refunded": "ended",
-    "family-shared": "other_account",
 }
 
 
 def app_account_token(user_id):
-    """The app account token the iOS and macOS apps buy a plan with for this account (apps/team/views.py). Apple signs
-    it into every transaction of that subscription, which ties them to this account. It can't be worked out from the
-    account's id without the server's secret key."""
+    """The app account token a purchase for this account carries. Apple signs it into every transaction of that
+    subscription, which ties them to this account. It can't be worked out from the account's id without the server's
+    secret key."""
     digest = salted_hmac(
         "apps.profile.apple_subscriptions.app_account_token", str(user_id), algorithm="sha256"
     ).digest()
@@ -69,11 +52,8 @@ def is_account_token(token, user_id):
 
 
 def _paid_rank(profile):
-    """The rank of the plan the account pays for itself, or 0 for none. The owner of a team the App Store bills pays
-    for the team in the same subscription, so theirs is the team's rank. A teammate's flags show team Pro, so
-    theirs is the tier they hold on their own (apps/team/models.py TeamProGrant)."""
-    if bills_team(profile.user_id):
-        return TEAM_RANK
+    """The rank of the plan the account pays for itself, or 0 for none. A teammate's flags, and a team owner's, show
+    team Pro, so theirs is the tier they hold on their own (apps/team/models.py TeamProGrant)."""
     team_grant = team_pro_grant(profile.user_id)
     if team_grant:
         return TIER_RANKS.get(team_grant.own_tier, 0)
@@ -152,9 +132,6 @@ def apply_verified_apple_transaction(
     unless the app posted it: its payment is then recorded, and apply_apple_purchase
     starts its plan.
 
-    A team plan's transaction, and one that switched a team's subscription down to
-    a plan of the owner's own, go on to apps/team/app_store_billing.py.
-
     restore_payment and historical are recover_apple_restore's: a purchase already on
     the account and Apple's signed record of it, which the current transaction renews.
     """
@@ -181,11 +158,7 @@ def apply_verified_apple_transaction(
         raise ValueError("Invalid Apple transaction identifier")
 
     tier, provider, amount, rank = product
-    team_plan = rank == TEAM_RANK
     sandbox = transaction_data.get("environment") == "Sandbox"
-    if team_plan and transaction_data.get("inAppOwnershipType") == "FAMILY_SHARED":
-        # apple_subscriptions.py: a team plan is for the account that bought it, not the buyer's family.
-        return {"status": "ignored", "reason": "family-shared"}
     token = transaction_data.get("appAccountToken")
     ownership = Q(payment_identifier__in=(identifier, original_identifier)) | Q(
         apple_original_transaction_id=original_identifier
@@ -231,23 +204,15 @@ def apply_verified_apple_transaction(
         profile = Profile.objects.select_for_update().select_related("user").get(user_id=user_id)
         if owners() != {user_id}:
             return {"status": "ambiguous"}
-        # apple_subscriptions.py: a team plan's payment is the team's, and the plan a team's subscription switched
-        # down to replaces the team's, so neither is compared with the plan the account has now.
-        switched_from = (
-            None if team_plan else switched_down_team(user_id, original_identifier, purchase, tier)
-        )
-        current_rank = None
-        cross_tier = False
-        if not team_plan and not switched_from:
-            current_rank = _paid_rank(profile)
-            paid = current_rank > 0
-            if paid and profile.premium_expire is None:
-                return {"status": "ignored", "reason": "lifetime", "user_id": user_id}
-            cross_tier = paid and current_rank != rank
-            if cross_tier and not account:
-                # apps/profile/models.py has one shared tier/expiry, so a lower-tier
-                # or upgrade transaction needs separate entitlement reconciliation.
-                return {"status": "ignored", "reason": "cross-tier", "user_id": user_id}
+        current_rank = _paid_rank(profile)
+        paid = current_rank > 0
+        if paid and profile.premium_expire is None:
+            return {"status": "ignored", "reason": "lifetime", "user_id": user_id}
+        cross_tier = paid and current_rank != rank
+        if cross_tier and not account:
+            # apps/profile/models.py has one shared tier/expiry, so a lower-tier
+            # or upgrade transaction needs separate entitlement reconciliation.
+            return {"status": "ignored", "reason": "cross-tier", "user_id": user_id}
 
         payments = PaymentHistory.objects.filter(user_id=user_id, payment_provider__in=APPLE_PROVIDERS)
         payment = payments.filter(payment_identifier=identifier).first()
@@ -319,7 +284,7 @@ def apply_verified_apple_transaction(
         payment.sandbox = sandbox or None
         payment.save()
 
-        if not team_plan and not cross_tier:
+        if not cross_tier:
             previous_expiration = profile.premium_expire
             target_expiration = max(
                 expiration,
@@ -331,19 +296,6 @@ def apply_verified_apple_transaction(
     status = "duplicate" if duplicate else "processed"
     if cross_tier:
         return {"status": status, "reason": "cross-tier", "user_id": user_id}
-    if team_plan:
-        team_payment = record_app_store_payment(
-            profile.user,
-            tier,
-            original_identifier,
-            purchase,
-            expiration,
-            sandbox=sandbox,
-        )
-        result = {"status": status, "user_id": user_id}
-        if team_payment.reason:
-            result["reason"] = team_payment.reason
-        return result
 
     # Commit the durable receipt before apps/profile/models.py sends activation
     # tasks. A failed activation can be retried even when the receipt exists.
@@ -377,8 +329,6 @@ def apply_verified_apple_transaction(
             profile.activate_archive(downgrade_extra=downgrade)
     else:
         getattr(profile, "activate_%s" % tier)()
-    if switched_from:
-        settle_switch_down(profile.user, original_identifier, tier)
     with transaction.atomic():
         profile = Profile.objects.select_for_update().get(user_id=user_id)
         if profile.premium_expire is None or _paid_rank(profile) != rank:
@@ -438,37 +388,4 @@ def apply_apple_purchase(user, transaction_data):
         return None
     if status == "ignored":
         return PURCHASE_REFUSALS.get(reason, "ended")
-    return reason if reason in ("on_team", "comped") else None
-
-
-def apply_verified_apple_refund(transaction_data):
-    """Apple refunded or revoked a verified transaction. A payment taken back for a team plan ends the team it paid
-    for at once (apps/team/app_store_billing.py end_refunded_team). Any other plan runs to its expiry."""
-    product = APPLE_PRODUCTS.get(transaction_data.get("productId"))
-    if (
-        transaction_data.get("environment") not in APPLE_ENVIRONMENTS
-        or not product
-        or product[3] != TEAM_RANK
-    ):
-        return {"status": "ignored", "reason": "not_a_team_payment"}
-    identifier = transaction_data.get("transactionId")
-    original_identifier = transaction_data.get("originalTransactionId")
-    if any(not isinstance(value, str) or not value for value in (identifier, original_identifier)):
-        raise ValueError("Invalid Apple transaction identifier")
-    team = end_refunded_team(
-        identifier, original_identifier, _apple_date(transaction_data.get("purchaseDate"))
-    )
-    if not team:
-        return {"status": "ignored", "reason": "team_kept"}
-    return {"status": "processed", "user_id": team.owner_id}
-
-
-def record_apple_pending_plan(renewal_info):
-    """The plan a team's App Store subscription renews into, from Apple's verified renewal info
-    (apps/team/app_store_billing.py record_pending_plan). It renews into nothing once its owner turns renewal
-    off."""
-    if renewal_info.get("environment") not in APPLE_ENVIRONMENTS:
-        return
-    product = APPLE_PRODUCTS.get(renewal_info.get("autoRenewProductId"))
-    renews = renewal_info.get("autoRenewStatus") == 1
-    record_pending_plan(renewal_info.get("originalTransactionId"), product[0] if product and renews else None)
+    return None

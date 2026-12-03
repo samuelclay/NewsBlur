@@ -8,7 +8,11 @@ from django.test import RequestFactory, TestCase, override_settings
 from prometheus_client.parser import text_string_to_metric_families
 
 from apps.monitor.views.newsblur_languages import Languages, language_metrics
-from apps.profile.language import NewsBlurLocaleMiddleware, record_signup_language, save_account_language
+from apps.profile.language import (
+    NewsBlurLocaleMiddleware,
+    record_signup_language,
+    save_account_language,
+)
 from apps.profile.middleware import LastSeenMiddleware
 from apps.profile.models import PaymentHistory, Profile
 from apps.reader.forms import SignupForm
@@ -228,27 +232,16 @@ class Test_LanguageAnalytics(TestCase):
         )
         self.assertEqual(self.sample(body, "newsblur_language_signups", language="fr", activity="all"), 1)
 
-    def test_app_store_team_payments_count_and_sandbox_payments_do_not(self):
-        user = self.user("team", language="fr")
-        self.payment(user, 79, provider="ios-team-subscription")
-        self.payment(user, 129, provider="ios-team-enterprise-subscription")
+    def test_app_store_payments_count_and_sandbox_payments_do_not(self):
+        user = self.user("store", language="fr")
+        self.payment(user, 29, provider="ios-pro-subscription")
+        self.payment(user, 99, provider="ios-archive-subscription")
         # App Review, TestFlight and sandbox testers aren't charged, however often the sandbox renews.
-        for provider in ("ios-team-subscription", "ios-pro-subscription"):
-            self.payment(user, 79, provider=provider, sandbox=True)
+        for provider in ("ios-archive-subscription", "ios-pro-subscription"):
+            self.payment(user, 29, provider=provider, sandbox=True)
         body = language_metrics(self.now)
         self.assertEqual(
-            self.sample(body, "newsblur_language_payments_dollars", language="fr", period="since_start"), 208
-        )
-
-    def test_google_play_team_payments_count_and_test_purchases_do_not(self):
-        user = self.user("playteam", language="fr")
-        self.payment(user, 79, provider="android-team")
-        self.payment(user, 129, provider="android-team-enterprise")
-        # License testers and testing tracks aren't charged.
-        self.payment(user, 129, provider="android-team-enterprise", sandbox=True)
-        body = language_metrics(self.now)
-        self.assertEqual(
-            self.sample(body, "newsblur_language_payments_dollars", language="fr", period="since_start"), 208
+            self.sample(body, "newsblur_language_payments_dollars", language="fr", period="since_start"), 128
         )
 
     def test_date_only_provider_history_on_signup_day_is_included(self):

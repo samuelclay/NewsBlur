@@ -21,22 +21,13 @@ from django.conf import settings
 from requests import RequestException
 
 from apps.profile.apple_subscriptions import (
-    APPLE_PRODUCTS,
-    TEAM_RANK,
     apply_apple_purchase,
-    apply_verified_apple_refund,
     apply_verified_apple_transaction,
-    record_apple_pending_plan,
 )
 
 APPLE_BUNDLE_ID = "com.newsblur.NewsBlur"
 APPLE_APP_ID = 463981119
 RENEWAL_NOTIFICATIONS = {"SUBSCRIBED", "DID_RENEW", "DID_RECOVER", "RENEWAL_EXTENDED"}
-# apple_notifications.py: a team plan's transaction is applied too when its owner switches plans or turns renewal on
-# or off, which is when Apple's renewal info says what the team renews into, and Apple taking its payment back ends the
-# team (apps/team/app_store_billing.py).
-TEAM_NOTIFICATIONS = RENEWAL_NOTIFICATIONS | {"DID_CHANGE_RENEWAL_PREF", "DID_CHANGE_RENEWAL_STATUS"}
-TAKEN_BACK_NOTIFICATIONS = {"REFUND", "REVOKE"}
 
 
 class AppleRestoreUnavailable(RuntimeError):
@@ -137,21 +128,9 @@ def process_apple_notification(signed_payload):
     result = {"notification_type": kind, "notification_uuid": notification.notificationUUID}
     if kind == "TEST":
         return dict(result, status="test")
-    if kind not in TEAM_NOTIFICATIONS | TAKEN_BACK_NOTIFICATIONS:
+    if kind not in RENEWAL_NOTIFICATIONS:
         return dict(result, status="ignored", reason="not_a_renewal")
     if not notification.data or not notification.data.signedTransactionInfo:
         raise ValueError("Missing signed transaction")
     transaction = verifier.verify_and_decode_signed_transaction(notification.data.signedTransactionInfo)
-    transaction = attrs.asdict(transaction)
-    product = APPLE_PRODUCTS.get(transaction.get("productId"))
-    if not product or product[3] != TEAM_RANK:
-        if kind not in RENEWAL_NOTIFICATIONS:
-            return dict(result, status="ignored", reason="not_a_renewal")
-        return dict(result, **apply_verified_apple_transaction(transaction))
-    if kind in TAKEN_BACK_NOTIFICATIONS:
-        return dict(result, **apply_verified_apple_refund(transaction))
-    applied = apply_verified_apple_transaction(transaction)
-    if notification.data.signedRenewalInfo:
-        renewal_info = verifier.verify_and_decode_renewal_info(notification.data.signedRenewalInfo)
-        record_apple_pending_plan(attrs.asdict(renewal_info))
-    return dict(result, **applied)
+    return dict(result, **apply_verified_apple_transaction(attrs.asdict(transaction)))

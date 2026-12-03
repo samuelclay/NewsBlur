@@ -29,6 +29,7 @@ from apps.team.lifecycle import (
 from apps.team.models import Team, TeamInvite, TeamProGrant, TeamReadUndo
 from apps.team.move_to_team import finish_left_moves, finish_team_move
 from apps.team.read_rows import finish_left_read_rows, settle_read_rows
+from apps.team.renewals import stop_renewals_made_before
 from apps.team.search_indexing import index_team_sites
 from apps.team.state_move import finish_left_state_moves, run_state_move
 from newsblur_web.celeryapp import app
@@ -85,16 +86,13 @@ def SettleOwnPlanOnJoin(self, grant_id, joined_at, subscription=None):
     )
 
 
-# tasks.py: queued once a PayPal subscription starts billing a team or is approved as a switch away from the team's
-# plan (apps/team/paypal_billing.py), with when that subscription was made, or once a Stripe subscription starts
-# billing a team (apps/team/stripe_billing.py), with when it was paid for and its id as kept_id. The account's Stripe
-# and PayPal subscriptions made before then, apart from kept_id, stop renewing. One Stripe or PayPal can't stop or
-# confirm stopped is retried, and after the last retry staff are told, since the account would otherwise pay twice.
+# tasks.py: queued once a Stripe subscription starts billing a team (apps/team/stripe_billing.py), with when it was
+# paid for and its id as kept_id, or once a hand over has settled the old owner's subscription (apps/team/billing.py
+# settle_former_owners_plan), with when the team changed hands. The account's Stripe and PayPal subscriptions made
+# before then, apart from kept_id, stop renewing. One Stripe or PayPal can't stop or confirm stopped is retried, and
+# after the last retry staff are told, since the account would otherwise pay twice.
 @app.task(name="team-stop-renewals-made-before", bind=True, max_retries=3)
 def StopRenewalsMadeBefore(self, user_id, started_at, kept_id=None):
-    # tasks.py: apps/team/paypal_billing.py imports this module.
-    from apps.team.paypal_billing import stop_renewals_made_before
-
     user = User.objects.filter(pk=user_id).first()
     if not user:
         return

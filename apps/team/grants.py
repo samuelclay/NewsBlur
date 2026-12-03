@@ -495,7 +495,6 @@ def send_transfer_requested_email(team):
         plan_name=TIER_NAMES.get(team.plan),
         comped=team.is_comped,
         price=Team.MONTHLY_PRICES[team.plan],
-        store_price=Team.STORE_MONTHLY_PRICES[team.plan],
         expire_date=team.transfer_expire_date,
     )
     with account_translation(profile):
@@ -534,8 +533,7 @@ def send_new_owner_email(team, former_owner):
 def send_former_owner_email(user, team, provider, refund):
     """Sent by SettleHandOver (apps/team/tasks.py) to a team's old owner once its hand over has committed and their
     subscription for it was settled (apps/team/billing.py settle_former_owners_plan). It says what happens to that
-    subscription: the dollars refunded on Stripe or PayPal, and the link to cancel it in a store, which only they
-    can do."""
+    subscription: it stops renewing, with the dollars refunded on Stripe."""
     profile = Profile.objects.get(user=user)
     if not user.email:
         logging.user(user, "~FMNot sending team former owner email, no email address")
@@ -547,7 +545,6 @@ def send_former_owner_email(user, team, provider, refund):
         team_name=team.name,
         provider=provider,
         refund=refund,
-        manage_url=STORE_SUBSCRIPTION_URLS.get(provider),
     )
     with account_translation(profile):
         text = render_to_string("mail/email_team_former_owner.txt", data)

@@ -15,8 +15,6 @@ from django.urls import reverse
 from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_POST
 
-from apps.profile.apple_subscriptions import app_account_token
-from apps.profile.models import Profile
 from apps.profile.tasks import EmailStaffNotification
 from apps.reader.folders import resolve_folders
 from apps.reader.subscription_batch import team_site_refusals
@@ -56,13 +54,6 @@ from apps.team.models import (
 from apps.team.move_to_team import MoveRequest
 from apps.team.move_to_team import move_to_team as make_move_to_team
 from apps.team.move_to_team import preview_move
-from apps.team.play_billing import (
-    REPLACES_OWN,
-    REPLACES_UNANSWERED,
-    REPLACES_UNPLACED,
-    play_account_id,
-    replaced_purchase_owner,
-)
 from apps.team.reads import (
     BULK_ACTIONS,
     UNDOABLE_ACTIONS,
@@ -77,7 +68,6 @@ from apps.team.sites import (
     personal_site_reason,
     remove_team_site,
 )
-from apps.team.stripe_billing import team_purchase_refusal
 from utils import json_functions as json
 from utils.folder_paths import InvalidFolderPath, validate_folder_path
 from utils.url_safety import UnsafeUrlError, validate_public_url
@@ -108,17 +98,8 @@ FAILURE_MESSAGES = {
     ),
     "team_inactive": gettext_lazy("This team's plan has ended, so it can't take new teammates right now."),
     "on_team": gettext_lazy("You can only be on one team at a time. Leave your current team first."),
-    "team_billed_elsewhere": gettext_lazy(
-        "Your team is already paid for another way, so it can't be bought here."
-    ),
     "no_transfer": gettext_lazy("That request to take over the team isn't open anymore."),
     "transfer_needs_payment": gettext_lazy("To take over this team, buy its plan."),
-    "play_not_answering": gettext_lazy(
-        "Google Play didn't answer just now, so nothing was bought. Try again in a few minutes."
-    ),
-    "team_comped": gettext_lazy(
-        "This team's plan is free, so there's nothing to pay. Accept the request to take it over instead."
-    ),
     # views.py: what staff are told in the User Admin dialog (media/js/newsblur/reader/reader_admin.js).
     "account_not_found": gettext_lazy("That account doesn't exist."),
     "invalid_seat_limit": gettext_lazy("Give the seat limit as a whole number of at least 1."),
@@ -225,67 +206,6 @@ def create_team(request):
     if reason:
         return _failure(reason)
     return _team_response(user, team.pk)
-
-
-@required_params("plan", method="GET")
-@ajax_login_required
-@json.json_view
-def paypal_plan(request):
-    """views.py: the PayPal plan a team purchase subscribes to. The upgrade dialog's PayPal button asks for it as it
-    opens PayPal, so the server decides who may buy a team there (apps/team/stripe_billing.py
-    team_purchase_refusal)."""
-    user = get_user(request)
-    plan = request.GET["plan"]
-    if plan not in dict(Team.PLAN_CHOICES):
-        return _failure("invalid_plan")
-    refusal = team_purchase_refusal(user, Team.PROVIDER_PAYPAL)
-    if refusal:
-        return _failure(refusal)
-    return {"code": 1, "plan": plan, "plan_id": Profile.plan_to_paypal_plan_id(plan)}
-
-
-@ajax_login_required
-@json.json_view
-def app_store_purchase(request):
-    """views.py: what the iOS and macOS apps ask before showing a team plan's buy button, so the server decides who may
-    buy a team in the App Store (apps/team/stripe_billing.py team_purchase_refusal). The app buys with the app account
-    token it is given, which ties Apple's signed transactions to this account
-    (apps/profile/apple_subscriptions.py)."""
-    user = get_user(request)
-    refusal = team_purchase_refusal(user, Team.PROVIDER_APP_STORE)
-    if refusal:
-        return _failure(refusal)
-    return {"code": 1, "app_account_token": app_account_token(user.pk)}
-
-
-@ajax_login_required
-@json.json_view
-def play_purchase(request):
-    """views.py: what the Android app asks before showing a team plan's buy button, so the server decides who may buy a
-    team on Google Play (apps/team/stripe_billing.py team_purchase_refusal). The app buys with the obfuscated account id
-    it is given, which Google keeps on the subscription and which ties it to this account
-    (apps/team/play_billing.py).
-
-    A plan of one's own bought before purchases carried an account id names no account. Before a team purchase replaces
-    one, the app sends its purchase token as replace_token and is told whether that purchase is this account's
-    (replace_token_owned), so a plan another account pays for on the same Google account is left as it is. What is on
-    record settles it (apps/team/play_billing.py replaced_purchase_owner): the account that has the purchase on file,
-    or the account whose payments are the orders Google names for it. A purchase Google knows that no account's
-    records name is not answered for, and the app replaces it as it does a plan of the account's own. Without Google's
-    record of the purchase nothing can be told, so the check is refused and the app buys nothing."""
-    user = get_user(request)
-    refusal = team_purchase_refusal(user, Team.PROVIDER_PLAY)
-    if refusal:
-        return _failure(refusal)
-    answer = {"code": 1, "obfuscated_account_id": play_account_id(user.pk)}
-    replace_token = request.POST.get("replace_token") or request.GET.get("replace_token")
-    if replace_token:
-        whose = replaced_purchase_owner(user, replace_token)
-        if whose == REPLACES_UNANSWERED:
-            return _failure("play_not_answering")
-        if whose != REPLACES_UNPLACED:
-            answer["replace_token_owned"] = whose == REPLACES_OWN
-    return answer
 
 
 @required_params("name", team_id=int)
