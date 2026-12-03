@@ -13,10 +13,7 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
         'overlay_top': true,
         'popover_class': 'NB-filter-popover-container',
         'show_markscroll': true,
-        'show_density': true,
         'show_readfilter': true,
-        'show_contentpreview': true,
-        'show_imagepreview': true,
         'show_order': true
     },
 
@@ -381,12 +378,7 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
         );
         var dashboard_count = parseInt(NEWSBLUR.assets.view_setting(this.options.feed_id, 'dashboard_count'), 10);
         var mark_scroll = NEWSBLUR.assets.preference('mark_read_on_scroll_titles');
-        var density = NEWSBLUR.assets.preference('density');
-        var image_preview = NEWSBLUR.assets.preference('image_preview');
-        var content_preview = NEWSBLUR.assets.preference('show_content_preview');
         var infrequent = parseInt(NEWSBLUR.assets.preference('infrequent_stories_per_month'), 10);
-        var feed_size = NEWSBLUR.assets.preference('feed_size');
-        var feed_font = NEWSBLUR.assets.preference('feed_font');
 
         var $oldest = this.$('.NB-view-setting-order-oldest');
         var $newest = this.$('.NB-view-setting-order-newest');
@@ -398,17 +390,6 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
         var $count20 = this.$('.NB-view-setting-dashboardcount-20');
         var $mark_unread = this.$('.NB-view-setting-markscroll-unread');
         var $mark_read = this.$('.NB-view-setting-markscroll-read');
-        var $density_compact = this.$('.NB-view-setting-density-compact');
-        var $density_comfortable = this.$('.NB-view-setting-density-comfortable');
-        var $content_preview_title = this.$('.NB-view-setting-contentpreview-title');
-        var $content_preview_1 = this.$('.NB-view-setting-contentpreview-small');
-        var $content_preview_2 = this.$('.NB-view-setting-contentpreview-medium');
-        var $content_preview_3 = this.$('.NB-view-setting-contentpreview-large');
-        var $image_preview_title = this.$('.NB-view-setting-imagepreview-none');
-        var $image_preview_sl = this.$('.NB-view-setting-imagepreview-small-left');
-        var $image_preview_sr = this.$('.NB-view-setting-imagepreview-small-right');
-        var $image_preview_ll = this.$('.NB-view-setting-imagepreview-large-left');
-        var $image_preview_lr = this.$('.NB-view-setting-imagepreview-large-right');
 
         $oldest.toggleClass('NB-active', order == 'oldest');
         $newest.toggleClass('NB-active', order != 'oldest');
@@ -428,25 +409,6 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
         $all.toggleClass('NB-active', read_filter != 'unread');
         $mark_unread.toggleClass('NB-active', !mark_scroll);
         $mark_read.toggleClass('NB-active', mark_scroll);
-        $density_compact.toggleClass('NB-active', density == "compact");
-        $density_comfortable.toggleClass('NB-active', density == "comfortable");
-        var list_style = NEWSBLUR.assets.preference('list_style');
-        this.$('.NB-view-setting-liststyle-stacked').toggleClass('NB-active', list_style != "single");
-        this.$('.NB-view-setting-liststyle-single').toggleClass('NB-active', list_style == "single");
-        this.$('.NB-popover-icon-control-liststyle').toggle(NEWSBLUR.reader.story_layout == 'list');
-        $content_preview_title.toggleClass('NB-active', content_preview == '0' || content_preview == "title");
-        $content_preview_1.toggleClass('NB-active', content_preview == "small");
-        $content_preview_2.toggleClass('NB-active', content_preview == "1" || content_preview == "medium");
-        $content_preview_3.toggleClass('NB-active', content_preview == "large");
-        $image_preview_title.toggleClass('NB-active', image_preview == "0" || image_preview == "none");
-        $image_preview_sl.toggleClass('NB-active', image_preview == "small-left");
-        $image_preview_sr.toggleClass('NB-active', image_preview == "small-right");
-        $image_preview_ll.toggleClass('NB-active', image_preview == "large-left");
-        $image_preview_lr.toggleClass('NB-active', image_preview == "1" || image_preview == "large-right");
-        this.$('.NB-options-feed-size li').removeClass('NB-active');
-        this.$('.NB-options-feed-size .NB-options-feed-size-' + feed_size).addClass('NB-active');
-        this.$('.NB-options-feed-font .NB-view-setting-option').removeClass('NB-active');
-        this.$('.NB-options-feed-font .NB-view-setting-feed-font-' + feed_font).addClass('NB-active');
 
         var frequencies = [5, 15, 30, 60, 90];
         for (var f in frequencies) {
@@ -619,45 +581,6 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
             NEWSBLUR.assets.preference('mark_read_on_scroll_titles', false);
         } else if ($target.hasClass("NB-view-setting-markscroll-read")) {
             NEWSBLUR.assets.preference('mark_read_on_scroll_titles', true);
-        } else if ($target.hasClass("NB-view-setting-density-compact")) {
-            NEWSBLUR.assets.preference('density', "compact");
-            NEWSBLUR.reader.apply_story_styling();
-        } else if ($target.hasClass("NB-view-setting-density-comfortable")) {
-            NEWSBLUR.assets.preference('density', "comfortable");
-            NEWSBLUR.reader.apply_story_styling();
-        } else if ($target.hasClass("NB-view-setting-liststyle-stacked")) {
-            NEWSBLUR.assets.preference('list_style', "stacked");
-            NEWSBLUR.reader.apply_story_styling();
-        } else if ($target.hasClass("NB-view-setting-liststyle-single")) {
-            NEWSBLUR.assets.preference('list_style', "single");
-            NEWSBLUR.reader.apply_story_styling();
-        } else if ($target.hasClass("NB-view-setting-contentpreview-title")) {
-            NEWSBLUR.assets.preference('show_content_preview', "title");
-            NEWSBLUR.reader.apply_story_styling(true);
-        } else if ($target.hasClass("NB-view-setting-contentpreview-small")) {
-            NEWSBLUR.assets.preference('show_content_preview', "small");
-            NEWSBLUR.reader.apply_story_styling(true);
-        } else if ($target.hasClass("NB-view-setting-contentpreview-medium")) {
-            NEWSBLUR.assets.preference('show_content_preview', "medium");
-            NEWSBLUR.reader.apply_story_styling(true);
-        } else if ($target.hasClass("NB-view-setting-contentpreview-large")) {
-            NEWSBLUR.assets.preference('show_content_preview', "large");
-            NEWSBLUR.reader.apply_story_styling(true);
-        } else if ($target.hasClass("NB-view-setting-imagepreview-none")) {
-            NEWSBLUR.assets.preference('image_preview', "none");
-            NEWSBLUR.reader.apply_story_styling(true);
-        } else if ($target.hasClass("NB-view-setting-imagepreview-small-left")) {
-            NEWSBLUR.assets.preference('image_preview', "small-left");
-            NEWSBLUR.reader.apply_story_styling(true);
-        } else if ($target.hasClass("NB-view-setting-imagepreview-small-right")) {
-            NEWSBLUR.assets.preference('image_preview', "small-right");
-            NEWSBLUR.reader.apply_story_styling(true);
-        } else if ($target.hasClass("NB-view-setting-imagepreview-large-left")) {
-            NEWSBLUR.assets.preference('image_preview', "large-left");
-            NEWSBLUR.reader.apply_story_styling(true);
-        } else if ($target.hasClass("NB-view-setting-imagepreview-large-right")) {
-            NEWSBLUR.assets.preference('image_preview', "large-right");
-            NEWSBLUR.reader.apply_story_styling(true);
         } else if ($target.hasClass("NB-view-setting-infrequent-5")) {
             NEWSBLUR.assets.preference('infrequent_stories_per_month', 5);
             this.reload_feed();
@@ -673,22 +596,6 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
         } else if ($target.hasClass("NB-view-setting-infrequent-90")) {
             NEWSBLUR.assets.preference('infrequent_stories_per_month', 90);
             this.reload_feed();
-        } else if ($target.hasClass("NB-options-feed-size-xs")) {
-            this.update_feed_font_size('xs');
-        } else if ($target.hasClass("NB-options-feed-size-s")) {
-            this.update_feed_font_size('s');
-        } else if ($target.hasClass("NB-options-feed-size-m")) {
-            this.update_feed_font_size('m');
-        } else if ($target.hasClass("NB-options-feed-size-l")) {
-            this.update_feed_font_size('l');
-        } else if ($target.hasClass("NB-options-feed-size-xl")) {
-            this.update_feed_font_size('xl');
-        } else if ($target.hasClass("NB-view-setting-feed-font-whitney")) {
-            this.update_feed_font('whitney');
-        } else if ($target.hasClass("NB-view-setting-feed-font-lucida")) {
-            this.update_feed_font('lucida');
-        } else if ($target.hasClass("NB-view-setting-feed-font-gotham")) {
-            this.update_feed_font('gotham');
         }
 
         if (NEWSBLUR.reader.flags.search) {
@@ -703,16 +610,6 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
         }
         this.update_feed(options);
         this.show_correct_feed_view_options_in_menu();
-    },
-
-    update_feed_font_size: function (setting) {
-        NEWSBLUR.assets.preference('feed_size', setting);
-        NEWSBLUR.reader.apply_story_styling();
-    },
-
-    update_feed_font: function (setting) {
-        NEWSBLUR.assets.preference('feed_font', setting);
-        NEWSBLUR.reader.apply_story_styling();
     },
 
     update_feed: function (setting) {
