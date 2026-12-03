@@ -14,7 +14,7 @@ import mongoengine.errors
 import redis
 from django.conf import settings
 from django.contrib.auth.models import User
-from django.db import DatabaseError, connection
+from django.db import DEFAULT_DB_ALIAS, DatabaseError, connection, connections
 from django.test import TestCase, TransactionTestCase
 
 from apps.archive_extension.models import MArchivedStory
@@ -155,9 +155,9 @@ class ActiveTeammatesMixin(MarkingMixin):
         elif not own.first():
             MSocialSubscription.objects.create(user_id=self.rosa.pk, subscription_user_id=self.rosa.pk)
 
-    def share_by_ifttt(self, title):
+    def share_by_ifttt(self, title, user=None):
         self.ifttt(
-            self.rosa,
+            user or self.rosa,
             "actions/share-story",
             actionFields={
                 "story_url": "https://column.example/%s" % title,
@@ -166,8 +166,8 @@ class ActiveTeammatesMixin(MarkingMixin):
             },
         )
 
-    def share_by_bookmarklet(self, title, comments="", story_title=None):
-        response = self.client_for(self.rosa).post(
+    def share_by_bookmarklet(self, title, comments="", story_title=None, user=None):
+        response = self.client_for(user or self.rosa).post(
             "/api/share_story",
             {
                 "story_url": "https://column.example/%s" % title,
@@ -329,6 +329,33 @@ class Test_ActiveTeammates(ActiveTeammatesMixin, TestCase):
 
                 self.assertEqual(self.readers(), before + [(utc_time(year, month, 1), "rosa")])
                 self.assertEqual(shares.count(), shared_before + 1)
+
+    def test_changing_a_share_from_an_earlier_month_or_from_before_joining_the_team_makes_nobody_active(self):
+        self.set_up_ways_of_reading()
+        self.own_blurblog(False)
+        # apps/team/test_active_teammates.py: shares are dated by the real clock, so team billing's stays in this month.
+        self.pin_clock(self.mid_month())
+
+        # apps/team/test_active_teammates.py: rosa has held her seat for two months and shared a story last month.
+        TeamMember.objects.filter(team=self.team, user=self.rosa).update(joined_date=self.now - self.days(60))
+        MSharedStory.objects.create(
+            user_id=self.rosa.pk,
+            story_feed_id=self.column.pk,
+            story_guid="https://column.example/last-month",
+            story_permalink="https://column.example/last-month",
+            story_title="Last month",
+            story_date=self.now - self.days(40),
+            shared_date=datetime.datetime.utcnow() - self.days(40),
+        )
+        self.share_by_bookmarklet("last-month", comments="Still worth reading")
+        self.assertEqual(self.readers(), [])
+
+        # apps/team/test_active_teammates.py: and she shares a story this month while off the team, then joins again.
+        self.leave(self.rosa)
+        self.share_by_bookmarklet("harbor-tour")
+        self.join(self.rosa)
+        self.share_by_bookmarklet("harbor-tour", comments="Shared before I joined")
+        self.assertEqual(self.readers(), [])
 
     def test_a_new_share_by_an_account_on_no_team_or_by_the_owner_opens_no_transaction_for_the_month(self):
         self.set_up_ways_of_reading()
@@ -745,3 +772,28 @@ class Test_ActiveTeammatesAtOnce(ActiveTeammatesMixin, TransactionTestCase):
             ),
             {self.owner.pk, self.marta.pk, self.tomas.pk},
         )
+
+    def test_a_share_saved_when_its_month_did_not_commit_records_the_month_when_it_is_sent_again(self):
+        self.set_up_ways_of_reading()
+        # apps/team/test_active_teammates.py: shares are dated by the real clock, so team billing's stays in this month.
+        self.pin_clock(self.mid_month())
+        month = months.month_start(self.billing_clock)
+        database = connections[DEFAULT_DB_ALIAS]
+        for way, user, share in (
+            ("the bookmarklet", self.rosa, lambda: self.share_by_bookmarklet("pier-lights")),
+            ("IFTTT", self.tomas, lambda: self.share_by_ifttt("ferry-times", user=self.tomas)),
+        ):
+            with self.subTest(way=way):
+                before = self.readers()
+                # apps/team/test_active_teammates.py: the database fails to commit the month's record after the share
+                # is saved.
+                with patch.object(database, "commit", side_effect=DatabaseError("the commit failed")):
+                    with self.assertRaises(DatabaseError):
+                        share()
+                self.assertEqual(self.readers(), before)
+                self.assertEqual(MSharedStory.objects(user_id=user.pk).count(), 1)
+
+                share()
+
+                self.assertEqual(self.readers(), sorted(before + [(month, user.username)]))
+                self.assertEqual(MSharedStory.objects(user_id=user.pk).count(), 1)

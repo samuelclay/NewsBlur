@@ -334,6 +334,14 @@ class SiteAccounts:
         """
         return contextlib.nullcontext()
 
+    def note_share_found(self, shared_date):
+        """A share the person made already, which a request finds again, such as a try sent again after its share was
+        saved and the transaction holding its record of the month didn't commit (reading_together). It counts as
+        their reading, recorded now as its making would have recorded it (note_reading), only when it was made in the
+        team's current span while they held their seat; changing a share from an earlier span, or one made before they
+        joined, is not reading. shared_date is the share's, in UTC as apps/social/models.py MSharedStory keeps it.
+        Nothing, and no query, for an account on no team."""
+
     def announce_reads(self, story_hashes, unread=False):
         """Tell everyone else who reads the team's read state of these stories' sites that they are now read, or
         unread, as the person's own clients are told: story:read or story:unread for each, then feed: for each site.
@@ -836,6 +844,15 @@ class TeamAccounts(SiteAccounts):
         if self._unrecorded_span(months.now_unix()) is None:
             return contextlib.nullcontext()
         return transaction.atomic()
+
+    def note_share_found(self, shared_date):
+        span_start = self._unrecorded_span(months.now_unix())
+        if span_start is None or shared_date is None:
+            return
+        made_at = shared_date.replace(tzinfo=months.UTC).timestamp()
+        if made_at < max(months.as_unix(span_start), months.as_unix(self.seat.joined_date)):
+            return
+        self.note_reading()
 
     def _unrecorded_span(self, now):
         """The start of the span of the team's billing that holds now, when the person is a teammate whose seat, as this

@@ -844,7 +844,8 @@ def api_share_new_story(request):
             # note_reading). The month is recorded first and the share made with it, in one transaction while the month
             # is unrecorded (reading_together), so a share refused when it is made, or made at the same moment by
             # another request, rolls the month back, and a month that can't be recorded makes no share for the next
-            # try to find. A story shared already is not read again.
+            # try to find. A share saved before that transaction failed to commit is recorded by the next try, which
+            # finds it (below).
             with accounts.reading_together():
                 accounts.note_reading()
                 shared_story = MSharedStory.objects.create(**story_db)
@@ -862,6 +863,9 @@ def api_share_new_story(request):
                 "~BM~FY~SBAlready~SN shared story from ~SB~FCIFTTT~FY: ~SB%s: %s" % (story_url, comments),
             )
     else:
+        # views.py: a story shared already is not read again, but a share made in this span whose record of the month
+        # didn't commit is recorded now (apps/team/accounts.py note_share_found).
+        accounts.note_share_found(shared_story.shared_date)
         logging.user(
             request, "~BM~FY~SBAlready~SN shared story from ~SB~FCIFTTT~FY: ~SB%s: %s" % (story_url, comments)
         )

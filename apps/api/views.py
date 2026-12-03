@@ -459,7 +459,8 @@ def share_story(request, token=None):
         # views.py: a new share is reading the story, which a team bills a teammate for (apps/team/accounts.py
         # note_reading). The month is recorded first and the share made with it, in one transaction while the month is
         # unrecorded (reading_together), so a share refused when it is made rolls the month back, and a month that
-        # can't be recorded makes no share for the next try to find. Changing an existing share's comments is not
+        # can't be recorded makes no share for the next try to find. A share saved before that transaction failed to
+        # commit is recorded by the next try, which finds it (below). Changing an existing share's comments is not
         # reading.
         with accounts.reading_together():
             accounts.note_reading()
@@ -471,6 +472,9 @@ def share_story(request, token=None):
         logging.user(profile.user, "~BM~FYSharing story from site: ~SB%s: %s" % (story_url, comments))
         message = "Sharing story from site: %s: %s" % (story_url, comments)
     else:
+        # views.py: a share made in this span whose record of the month didn't commit is recorded now, and nothing
+        # else about changing a share counts (apps/team/accounts.py note_share_found).
+        accounts.note_share_found(shared_story.shared_date)
         shared_story.story_content = content
         shared_story.story_title = title
         shared_story.comments = comments
