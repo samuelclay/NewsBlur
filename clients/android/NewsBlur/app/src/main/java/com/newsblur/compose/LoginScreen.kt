@@ -1,5 +1,6 @@
 package com.newsblur.compose
 
+import androidx.compose.ui.graphics.ColorFilter
 import android.content.Intent
 import android.graphics.Paint
 import android.graphics.RuntimeShader
@@ -663,12 +664,13 @@ private fun Header(palette: LoginAuthPalette) {
         }
 
         Spacer(Modifier.height(14.dp))
-        Text(
-            text = stringResource(R.string.newsblur),
-            color = palette.title,
-            fontFamily = gothamNarrow,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 38.sp,
+        // LoginScreen.kt: the name is the NewsBlur lettering (brand_type.xml), tinted to the title color.
+        Image(
+            painter = painterResource(id = R.drawable.brand_type),
+            contentDescription = stringResource(R.string.newsblur),
+            modifier = Modifier.padding(top = 4.dp, bottom = 4.dp).height(36.dp),
+            contentScale = ContentScale.Fit,
+            colorFilter = ColorFilter.tint(palette.title),
         )
         Spacer(Modifier.height(8.dp))
         Text(

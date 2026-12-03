@@ -1,5 +1,6 @@
 package com.newsblur.onboarding
 
+import androidx.compose.ui.graphics.ColorFilter
 import android.text.format.DateUtils
 import android.widget.ImageView
 import androidx.activity.compose.BackHandler
@@ -166,12 +167,15 @@ fun SetupScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Image(painterResource(R.drawable.logo), null, Modifier.size(36.dp))
-                Text(stringResource(R.string.newsblur),
-                    Modifier.padding(start = 10.dp).weight(1f),
-                    color = colors.textPrimary,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                )
+                // SetupScreen.kt: the name is the NewsBlur lettering (brand_type.xml), held to the start of the row.
+                Box(Modifier.padding(start = 10.dp).weight(1f)) {
+                    Image(
+                        painterResource(R.drawable.brand_type),
+                        stringResource(R.string.newsblur),
+                        Modifier.height(18.dp),
+                        colorFilter = ColorFilter.tint(colors.textPrimary),
+                    )
+                }
                 Text("$step / $steps", color = colors.textSecondary, fontSize = 14.sp)
                 Spacer(Modifier.width(8.dp))
                 IconButton(onClick = onClose, modifier = Modifier.size(44.dp).background(colors.cardBackground, CircleShape)) {
