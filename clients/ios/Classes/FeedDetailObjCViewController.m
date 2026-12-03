@@ -6767,6 +6767,15 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
         }];
     }
 
+    // FeedDetailObjCViewController.m: the gear menu offers the Style screen too (ReaderAppearanceView.swift),
+    // so it is found from either of the story list's menus.
+    NSString *gearStyleTitle = [NSString stringWithFormat:@"%@ · %@", [NBLocalization text:@"Style"],
+                                [ReaderAppearance currentPresetTitleForArea:ReaderAppearanceAreaTitles]];
+    [viewController addFeedListTitle:gearStyleTitle systemIconName:@"slider.horizontal.3" selectionShouldDismiss:YES handler:^{
+        [ReaderAppearancePresenter presentArea:ReaderAppearanceAreaTitles fromViewController:self
+                                    sourceView:self.appDelegate.isPhone ? nil : self.storyTitlesHeaderBar.optionsPill barButtonItem:nil];
+    }];
+
     UINavigationController *navController = self.navigationController ?: appDelegate.storyPagesViewController.navigationController;
 
 #if TARGET_OS_MACCATALYST
