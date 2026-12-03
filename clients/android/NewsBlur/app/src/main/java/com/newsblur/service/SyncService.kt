@@ -37,7 +37,6 @@ import com.newsblur.relevance.RelevanceIntroPreference
 import com.newsblur.relevance.RelevanceList
 import com.newsblur.relevance.RelevanceLists
 import com.newsblur.util.StoryOrder
-import com.newsblur.subscription.TeamStorePurchases
 import com.newsblur.team.TeamMarkNotices
 import com.newsblur.team.TeamStateStore
 import com.newsblur.util.AppConstants
@@ -540,8 +539,6 @@ open class SyncService :
             prefsRepo.setArchiveExtra(feedResponse.isArchiveExtra)
             prefsRepo.setPro(feedResponse.isPro, feedResponse.premiumExpire)
             prefsRepo.setTeamPlanViewer(feedResponse.teamPlanViewer)
-            // SyncService.kt: a team plan bought in the store that the server hasn't confirmed is sent again.
-            TeamStorePurchases.feedListLoaded(this)
             feedResponse.aiCredits?.let(prefsRepo::setAiCredits)
             prefsRepo.setIsStaff(feedResponse.isStaff)
             prefsRepo.setExtToken(feedResponse.shareExtToken)

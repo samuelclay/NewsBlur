@@ -19,7 +19,6 @@ import com.newsblur.R
 import com.newsblur.network.UserApi
 import com.newsblur.preference.PrefsRepo
 import com.newsblur.service.SyncServiceState
-import com.newsblur.team.TeamPlans
 import com.newsblur.util.AppConstants
 import com.newsblur.util.FeedUtils
 import com.newsblur.util.Log
@@ -76,6 +75,12 @@ interface SubscriptionManager {
     fun saveReceipt(purchase: Purchase)
 
     suspend fun hasActiveSubscription(): Boolean
+
+    /**
+     * SubscriptionManager.kt: whether this Google account's own NewsBlur subscription in Google Play renews, read
+     * only, for the premium screen's team row (TeamPlansSection.kt): null when Play holds none or doesn't answer.
+     */
+    suspend fun activeSubscriptionRenews(): Boolean? = null
 }
 
 interface SubscriptionsListener {
@@ -137,9 +142,7 @@ class SubscriptionManagerImpl(
         PurchasesUpdatedListener { billingResult: BillingResult, purchases: List<Purchase>? ->
             if (billingResult.responseCode == BillingClient.BillingResponseCode.OK && purchases != null) {
                 Log.d(this, "purchaseUpdateListener OK")
-                // SubscriptionManager.kt: a team plan is finished only once the server confirms it (TeamPurchases.kt,
-                // through PlayTeamStore.kt), never here.
-                for (purchase in purchases.filterNot { it.products.any { product -> product in TeamPlans.PLAY_PRODUCTS.values } }) {
+                for (purchase in purchases) {
                     handlePurchase(purchase)
                 }
             } else if (billingResult.responseCode == BillingClient.BillingResponseCode.USER_CANCELED) {
@@ -292,6 +295,8 @@ class SubscriptionManagerImpl(
         }
 
     override suspend fun hasActiveSubscription(): Boolean = prefRepository.hasSubscription() || getActiveSubscriptionAsync().await() != null
+
+    override suspend fun activeSubscriptionRenews(): Boolean? = getActiveSubscriptionAsync().await()?.isAutoRenewing
 
     override fun saveReceipt(purchase: Purchase) {
         Log.d(this, "saveReceipt: ${purchase.orderId}")

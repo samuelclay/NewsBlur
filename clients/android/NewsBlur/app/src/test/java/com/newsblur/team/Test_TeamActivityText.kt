@@ -24,14 +24,16 @@ class Test_TeamActivityText {
         details: String = "{}",
         actor: String? = "maya",
         undoable: Boolean? = null,
-    ) = TeamActivityEntry(1, action, actor, JsonParser.parseString(details).asJsonObject, "2026-12-01 08:00:00", undoable)
+        actorId: Long? = 23,
+    ) = TeamActivityEntry(1, action, actor, JsonParser.parseString(details).asJsonObject, "2026-12-01 08:00:00", undoable, actorId)
 
     private fun said(
         action: String,
         details: String = "{}",
         actor: String? = "maya",
         viewer: String = "owner",
-    ) = TeamStringsXml.sentence(TeamActivityText.sentence(entry(action, details, actor), members, viewer))
+        actorId: Long? = 23,
+    ) = TeamStringsXml.sentence(TeamActivityText.sentence(entry(action, details, actor, actorId = actorId), members, viewer))
 
     // Test_TeamActivityText.kt: every action apps/team logs, each TeamActivity.log and Team._end_transfer call, as the
     // web's node/tests/team_dialog.test.js finds them. When the server logs a new action, add it here and give it a
@@ -57,7 +59,6 @@ class Test_TeamActivityText {
             "member_left",
             "member_removed",
             "members_edit_folders_changed",
-            "more_seats_requested",
             "moved_to_team",
             "ownership_transferred",
             "plan_changed",
@@ -116,9 +117,19 @@ class Test_TeamActivityText {
         assertEquals("maya made devon a manager", said("role_changed", """{"role": "manager", "user_id": 24}"""))
         assertEquals("maya removed a teammate", said("member_removed", """{"user_id": 99}"""))
         assertEquals("The request for casey to take over the team ran out", said("transfer_expired", """{"user_id": 5}""", actor = null))
+        // Test_TeamActivityText.kt: the owner who changed the team's maximum size is named; staff, or someone who has
+        // since left the team, are not.
         assertEquals(
-            "The seat limit was lowered to 8 by NewsBlur staff",
-            said("seat_limit_changed", """{"seat_limit": 8, "old_seat_limit": 10}""", actor = null),
+            "maya raised the team's maximum size to 25",
+            said("seat_limit_changed", """{"seat_limit": 25, "old_seat_limit": 10}"""),
+        )
+        assertEquals(
+            "The team's maximum size was lowered to 8",
+            said("seat_limit_changed", """{"seat_limit": 8, "old_seat_limit": 10}""", actor = null, actorId = null),
+        )
+        assertEquals(
+            "The team's maximum size was raised to 25",
+            said("seat_limit_changed", """{"seat_limit": 25, "old_seat_limit": 10}""", actor = "noor", actorId = 99),
         )
         assertEquals("maya marked 3 team sites as read", said("sites_marked_read", """{"sites": 3, "undo_id": 9}"""))
         assertEquals(

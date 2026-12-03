@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.text.format.DateFormat
 import android.view.View
 import android.widget.EditText
 import android.widget.HorizontalScrollView
@@ -85,6 +86,9 @@ class TeamDialogActivity : NbActivity() {
     // TeamDialogActivity.kt: what the join link row knows of the team's link after a new one was asked for.
     private var joinLink = TeamDialogRules.JoinLinkRow()
 
+    // TeamDialogActivity.kt: the owner's bill, worded only when the Billing tab is drawn, once for each payload.
+    private val bill = TeamBillingRules.OncePerPayload { team -> TeamBillingRules.bill(team, billingWords()) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityTeamDialogBinding.inflate(layoutInflater)
@@ -150,7 +154,7 @@ class TeamDialogActivity : NbActivity() {
         binding.refresh.isRefreshing = team == null
         loadJob =
             lifecycleScope.launch {
-                val answer = teamApi.send(TeamDialogRequests.load())
+                val answer = send(TeamDialogRequests.load())
                 binding.refresh.isRefreshing = false
                 if (!answer.ok) {
                     loadFailed = team == null
@@ -195,6 +199,18 @@ class TeamDialogActivity : NbActivity() {
     // ===== What TeamFoldersPane.kt asks of the dialog =====
 
     internal fun viewerId(): Long? = prefsRepo.getUserId()?.toLongOrNull()
+
+    /**
+     * Every team request the dialog and its Folders and Coverage tabs send. With a billing fixture on, in a debug build
+     * only (TeamBillingFixtures.kt), the team is read with the fixture's state put in and no change is sent.
+     */
+    internal suspend fun send(request: TeamRequests.Request): TeamApi.Answer {
+        val fixture = TeamBillingFixtures.state(this) ?: return teamApi.send(request)
+        if (request.post) return TeamApi.Answer(null, null, null, null)
+        val answer = teamApi.send(request)
+        if (request != TeamDialogRequests.load()) return answer
+        return TeamBillingFixtures.answer(answer, fixture, prefsRepo.getTeamPlanViewer().rates, viewerId())
+    }
 
     internal fun unreadView(): TeamCoverageRules.UnreadView = TeamCoverageRules.unreadView(prefsRepo.getStateFilter())
 
@@ -266,16 +282,35 @@ class TeamDialogActivity : NbActivity() {
             }
             return
         }
+        // TeamDialogActivity.kt: Billing is the owner's alone; anyone else asked for it, or a viewer no longer the
+        // owner, sees Members.
+        if (tab == Tab.BILLING && !TeamBillingRules.isShown(team)) tab = Tab.MEMBERS
         renderHeader(content, team)
-        renderTabs(content)
+        renderTabs(content, team)
         when (tab) {
             Tab.MEMBERS -> renderMembers(content, team)
             Tab.ACTIVITY -> renderActivity(content, team)
             Tab.FOLDERS -> pane.renderFolders(content, team)
             Tab.COVERAGE -> pane.renderCoverage(content)
-            Tab.BILLING -> TeamBillingTab(this, views, prefsRepo).render(content, team)
+            Tab.BILLING -> bill.get(team)?.let { TeamBillingTab(this, views, prefsRepo).render(content, it) }
         }
     }
+
+    // TeamDialogActivity.kt: the Billing tab's words: the app's resources, the reader's language and zone.
+    private fun billingWords(): TeamBillingWords {
+        val locale = resources.configuration.locales[0]
+        return TeamBillingWords(
+            strings = { id, args -> getString(id, *args) },
+            plurals = { id, quantity, args -> resources.getQuantityString(id, quantity, *args) },
+            locale = locale,
+            monthPattern = DateFormat.getBestDateTimePattern(locale, "yMMMM"),
+        )
+    }
+
+    private fun money(
+        cents: Int,
+        currency: String?,
+    ): String = TeamMoney.text(cents, currency, resources.configuration.locales[0])
 
     private fun renderHeader(
         content: LinearLayout,
@@ -286,13 +321,17 @@ class TeamDialogActivity : NbActivity() {
         content.addView(views.secondary(listOfNotNull(plan, pill).joinToString("  ·  ")))
     }
 
-    private fun renderTabs(content: LinearLayout) {
+    private fun renderTabs(
+        content: LinearLayout,
+        team: TeamPayload,
+    ) {
         val group =
             ChipGroup(this).apply {
                 isSingleSelection = true
                 isSingleLine = true
             }
-        Tab.entries.forEach { each ->
+        val tabs = Tab.entries.filter { it != Tab.BILLING || TeamBillingRules.isShown(team) }
+        tabs.forEach { each ->
             group.addView(
                 Chip(this).apply {
                     text = getString(each.label)
@@ -326,7 +365,7 @@ class TeamDialogActivity : NbActivity() {
             }
         content.addView(scroller)
         scroller.post {
-            val chosen = group.getChildAt(Tab.entries.indexOf(tab)) ?: return@post
+            val chosen = group.getChildAt(tabs.indexOf(tab)) ?: return@post
             val x =
                 when {
                     chosen.right > tabsScrolled + scroller.width -> chosen.right - scroller.width
@@ -359,20 +398,20 @@ class TeamDialogActivity : NbActivity() {
         team: TeamPayload,
     ) {
         if (team.isActive) return
+        val owner = team.role == TeamDialogRules.ROLE_OWNER
         val text =
-            if (team.role == TeamDialogRules.ROLE_OWNER) {
-                TeamDialogRules.parseDate(team.billing?.paidThrough)?.let { getString(R.string.team_ended_owner_date, views.day(it)) }
+            if (owner) {
+                team.billing?.paidThrough?.let { getString(R.string.team_ended_owner_date, views.day(it * 1000)) }
                     ?: getString(R.string.team_ended_owner)
             } else {
                 getString(R.string.team_ended_teammate, team.owner?.username ?: getString(R.string.team_owner_fallback))
             }
         val notice = views.notice(content, null, text, warning = true)
-        // TeamDialogActivity.kt: renewing is buying the plan again, in the premium screen's "For teams" row.
-        if (team.role == TeamDialogRules.ROLE_OWNER) {
-            views.buttons(
-                notice,
-                views.button(getString(R.string.team_billing_renew), TeamSheetViews.Kind.MAIN) { TeamBillingTab.openTeamPlans(this) },
-            )
+        // TeamDialogActivity.kt: renewing is paying for the plan again, on the web, at the rates it is sold at now.
+        if (owner) {
+            val rates = prefsRepo.getTeamPlanViewer().rates
+            rates?.get(team.plan)?.message?.let { notice.addView(views.secondary(it)) }
+            TeamBillingTab.webButton(this, views, prefsRepo, notice, TeamSheetViews.Kind.MAIN)
         }
     }
 
@@ -382,30 +421,31 @@ class TeamDialogActivity : NbActivity() {
     ) {
         val transfer = team.transfer?.takeIf { it.isPendingOwner } ?: return
         val owner = team.owner?.username ?: getString(R.string.team_owner_fallback)
-        val plan = getString(TeamDialogRules.planName(transfer.plan))
         val date = views.day(TeamDialogRules.parseDate(transfer.expireDate))
         val accepts = TeamDialogRules.transferAcceptance(transfer) == TeamDialogRules.TransferAcceptance.ACCEPT
-        val body =
-            if (accepts) {
-                views.bolded(R.string.team_transfer_comped, plan to false, owner to true, date to false)
-            } else {
-                views.bolded(R.string.team_transfer_paid, plan to false, owner to true, date to false)
-            }
-        val notice = views.notice(content, views.bolded(R.string.team_transfer_title, owner to true, team.name to true), body)
+        // TeamDialogActivity.kt: what the new owner pays, or that the plan is free, in the server's words, then for a
+        // paid team the most it costs at the size it keeps (reader_team.js make_transfer_request).
+        val notice = views.notice(content, views.bolded(R.string.team_transfer_title, owner to true, team.name to true), transfer.message)
+        TeamDialogRules.takeOverMostCents(transfer)?.let { most ->
+            val size = transfer.seatLimit ?: 0
+            val text = resources.getQuantityString(R.plurals.team_transfer_most, size, size, money(most, transfer.currency))
+            notice.addView(views.text(text))
+        }
+        val stays = views.bolded(if (accepts) R.string.team_transfer_comped else R.string.team_transfer_paid, owner to true, date to false)
+        notice.addView(views.text(stays).apply { setPadding(0, UIUtils.dp2px(context, 4), 0, 0) })
         val key = "transfer"
+        // TeamDialogActivity.kt: a comp is accepted here; a team that is paid for is taken over by buying its plan,
+        // which is done on the web.
         val buttons = mutableListOf<View>()
-        buttons +=
-            if (accepts) {
+        if (accepts) {
+            buttons +=
                 views.button(getString(R.string.team_transfer_accept), TeamSheetViews.Kind.MAIN, enabled = key !in busy) {
                     act(key, TeamDialogRequests.acceptHandOver(team), reloadFeeds = true)
                 }
-            } else {
-                // TeamDialogActivity.kt: a team that is paid for is taken over by buying its plan, in the premium
-                // screen's "For teams" row (TeamPlanRules.Kind.TAKE_OVER), with the price the store asks.
-                views.button(getString(R.string.team_transfer_accept_pay), TeamSheetViews.Kind.MAIN, enabled = key !in busy) {
-                    TeamBillingTab.openTeamPlans(this)
-                }
-            }
+        } else {
+            notice.addView(TeamBillingTab.webLine(this, views))
+            buttons += TeamBillingTab.openButton(this, views, prefsRepo, TeamSheetViews.Kind.MAIN)
+        }
         buttons +=
             views.button(
                 getString(R.string.team_transfer_decline),
@@ -465,27 +505,24 @@ class TeamDialogActivity : NbActivity() {
             val row = views.row(group, getString(R.string.team_name_label))
             if (sections.rename) renderNameField(row, team) else row.addView(views.text(team.name))
         }
-        val open = (team.seatLimit - team.seatsUsed).coerceAtLeast(0)
-        val seats =
+        // TeamDialogActivity.kt: billing is the owner's alone, so a manager or member reads here who pays for the plan.
+        if (team.role != TeamDialogRules.ROLE_OWNER) {
+            val owner = team.owner?.username ?: getString(R.string.team_owner_fallback)
+            val plan = views.row(group, getString(R.string.team_billing_plan))
+            plan.addView(views.text(getString(TeamDialogRules.planName(team.plan)), 15f))
+            val line = if (team.isActive) R.string.team_billing_teammate else R.string.team_billing_teammate_ended
+            plan.addView(views.secondary(views.bolded(line, owner to true)))
+        }
+        // TeamDialogActivity.kt: the team's maximum size, which its owner sets on the web, and the places it leaves.
+        val limit = team.seatLimit ?: return
+        val open = (limit - team.seatsUsed).coerceAtLeast(0)
+        val size =
             views.row(
                 group,
-                getString(R.string.team_seats_label),
-                if (open > 0) resources.getQuantityString(R.plurals.team_seats_open, open, open) else getString(R.string.team_seats_full),
+                getString(R.string.team_size_title),
+                if (open > 0) resources.getQuantityString(R.plurals.team_size_open, open, open) else getString(R.string.team_size_full),
             )
-        seats.addView(views.text(resources.getQuantityString(R.plurals.team_seats_used, team.seatLimit, team.seatsUsed, team.seatLimit)))
-        if (sections.moreSeats) {
-            val more =
-                views.row(
-                    group,
-                    getString(if (team.seatLimit > 10) R.string.team_more_seats_bigger else R.string.team_more_seats_title),
-                    getString(R.string.team_more_seats_hint),
-                )
-            val title = if (team.seatLimit > 10) R.string.team_more_seats_bigger else R.string.team_more_seats_title
-            views.buttons(
-                more,
-                views.button(getString(R.string.team_get_in_touch)) { TeamContactForm.show(this, views, teamApi, team.name, title) },
-            )
-        }
+        size.addView(views.text(resources.getQuantityString(R.plurals.team_size_used, limit, limit, team.seatsUsed)))
     }
 
     private fun renderTeammates(
@@ -599,7 +636,13 @@ class TeamDialogActivity : NbActivity() {
             row.addView(views.secondary(getString(R.string.team_invite_join_as)).apply { setPadding(0, UIUtils.dp2px(context, 6), 0, 0) })
             row.addView(roleCards(inviteRole, enabled = true) { inviteRole = it })
         }
-        if (team.seatsUsed >= team.seatLimit) row.addView(views.secondary(getString(R.string.team_invite_full)))
+        if (team.seatLimit?.let { team.seatsUsed >= it } == true) {
+            row.addView(
+                views.secondary(
+                    getString(if (team.canChangeSeatLimit) R.string.team_invite_full_owner else R.string.team_invite_full_manager),
+                ),
+            )
+        }
         views.buttons(
             row,
             views.button(
@@ -764,7 +807,7 @@ class TeamDialogActivity : NbActivity() {
         joinLink = TeamDialogRules.JoinLinkRow()
         render()
         lifecycleScope.launch {
-            val answer = teamApi.send(TeamDialogRequests.makeJoinLink(team))
+            val answer = send(TeamDialogRequests.makeJoinLink(team))
             val made = TeamDialogRules.joinLinkAnswer(answer)
             when (made) {
                 TeamDialogRules.JoinLinkAnswer.MADE -> {
@@ -776,7 +819,7 @@ class TeamDialogActivity : NbActivity() {
                 TeamDialogRules.JoinLinkAnswer.REFUSED ->
                     errors[key] = answer.message?.takeIf { it.isNotBlank() } ?: getString(R.string.team_menu_refused)
                 TeamDialogRules.JoinLinkAnswer.UNKNOWN -> {
-                    val reread = teamApi.send(TeamDialogRequests.load())
+                    val reread = send(TeamDialogRequests.load())
                     val current = TeamPayload.from(reread.body)?.takeIf { reread.ok }
                     confirming = null
                     current?.let { adopt(it) }
@@ -795,7 +838,7 @@ class TeamDialogActivity : NbActivity() {
         busy += key
         render()
         lifecycleScope.launch {
-            val reread = teamApi.send(TeamDialogRequests.load())
+            val reread = send(TeamDialogRequests.load())
             TeamPayload.from(reread.body)?.takeIf { reread.ok }?.let { adopt(it) }
             busy -= key
             render()
@@ -998,7 +1041,7 @@ class TeamDialogActivity : NbActivity() {
         val read = started.read
         render()
         lifecycleScope.launch {
-            val answer = teamApi.send(TeamDialogRequests.activity(team, page))
+            val answer = send(TeamDialogRequests.activity(team, page))
             val loaded = TeamActivityPage.from(answer.body)?.takeIf { answer.ok }
             activity = activity.answered(read, page, loaded, answer.message ?: getString(R.string.team_menu_refused))
             render()
@@ -1017,7 +1060,12 @@ class TeamDialogActivity : NbActivity() {
         busy += key
         render()
         lifecycleScope.launch {
-            val result = teamApi.undoMarkRead(team.id, undoId)
+            val result =
+                if (TeamBillingFixtures.state(this@TeamDialogActivity) != null) {
+                    TeamReadStatus.UndoResult.NoAnswer
+                } else {
+                    teamApi.undoMarkRead(team.id, undoId)
+                }
             busy -= key
             confirming = null
             undoResults[undoId] = TeamText(this@TeamDialogActivity).undoResult(result)
@@ -1051,7 +1099,7 @@ class TeamDialogActivity : NbActivity() {
         errors.remove(key)
         render()
         lifecycleScope.launch {
-            val answer = teamApi.send(request)
+            val answer = send(request)
             busy -= key
             if (answer.ok) {
                 TeamPayload.from(answer.body)?.let { adopt(it) }
@@ -1079,7 +1127,7 @@ class TeamDialogActivity : NbActivity() {
         errors.remove(key)
         render()
         lifecycleScope.launch {
-            val answer = teamApi.send(TeamDialogRequests.invite(team, typed, inviteRole))
+            val answer = send(TeamDialogRequests.invite(team, typed, inviteRole))
             busy -= key
             if (answer.ok) {
                 TeamPayload.from(answer.body)?.let { adopt(it) }
@@ -1108,7 +1156,7 @@ class TeamDialogActivity : NbActivity() {
         errors.remove(key)
         render()
         lifecycleScope.launch {
-            val answer = teamApi.send(TeamDialogRequests.leave(team))
+            val answer = send(TeamDialogRequests.leave(team))
             busy -= key
             if (!answer.ok) {
                 errors[key] = answer.message?.takeIf { it.isNotBlank() } ?: getString(R.string.team_menu_refused)

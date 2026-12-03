@@ -147,8 +147,7 @@ class TeamJoinActivity : NbActivity() {
                 views.notice(
                     content,
                     getString(TeamDialogRules.refusalTitle(state.reason)),
-                    TeamDialogRules.refusalText(state.reason)?.let { getString(it) } ?: state.message
-                        ?: getString(R.string.team_join_failed_text),
+                    TeamDialogRules.refusalWords(state) { getString(it) },
                     warning = true,
                 )
                 val close = views.button(getString(R.string.team_join_close)) { finish() }

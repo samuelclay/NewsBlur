@@ -1,6 +1,7 @@
 package com.newsblur.team
 
 import com.google.gson.Gson
+import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParseException
 import com.google.gson.annotations.SerializedName
@@ -18,13 +19,17 @@ data class TeamPayload(
     @SerializedName("plan") val plan: String = "",
     // "active", or an ended team's status.
     @SerializedName("status") val status: String = "",
-    @SerializedName("seat_limit") val seatLimit: Int = 0,
+    // The team's maximum size, the owner included, which its owner sets on the web; null when the answer has none, so
+    // the dialog never shows a size the server didn't send.
+    @SerializedName("seat_limit") val seatLimit: Int? = null,
     @SerializedName("seats_used") val seatsUsed: Int = 0,
+    // Whether the viewer may change the maximum size: the owner (apps/team/models.py Team.canonical).
+    @SerializedName("can_change_seat_limit") val canChangeSeatLimit: Boolean = false,
     // The viewer's role: "owner", "manager" or "member".
     @SerializedName("role") val role: String = "",
     @SerializedName("members") val members: List<TeamPayloadMember> = emptyList(),
     @SerializedName("transfer") val transfer: TeamTransfer? = null,
-    // The owner's only: who bills the team.
+    // The owner's only (apps/team/client_billing.py owner_billing): managers and members get no billing key.
     @SerializedName("billing") val billing: TeamBilling? = null,
     // The owner's and managers' only.
     @SerializedName("invites") val invites: List<TeamInviteItem>? = null,
@@ -59,28 +64,141 @@ data class TeamPayloadMember(
     @SerializedName("photo_url") val photoUrl: String? = null,
 )
 
-/** The request waiting on the team for a teammate to take it over (Team.transfer_canonical). */
+/**
+ * The request waiting on the team for a teammate to take it over (Team.transfer_canonical), with what the new owner
+ * pays from the day they pay: the team's plan at the rates sold now, in cents, and the server's sentence saying it.
+ */
 data class TeamTransfer(
     @SerializedName("pending_owner_id") val pendingOwnerId: Long = 0,
     @SerializedName("pending_owner") val pendingOwner: String = "",
     @SerializedName("expire_date") val expireDate: String? = null,
     @SerializedName("is_pending_owner") val isPendingOwner: Boolean = false,
     @SerializedName("plan") val plan: String = "",
-    // 0 for a comped team, which is taken over without paying. A number for a plan billed on the web, a string such as
-    // "79.99" for one a store bills, so it is read as text (TeamPlans.costsNothing).
-    @SerializedName("monthly_price") val monthlyPrice: String? = null,
+    @SerializedName("currency") val currency: String? = null,
+    @SerializedName("base_cents") val baseCents: Int? = null,
+    @SerializedName("teammate_cents") val teammateCents: Int? = null,
+    // The version the take over's checkout on the web agrees to: a number for a paid team, and JSON null for a comp,
+    // which has no checkout. Kept as the element itself, so a null the server sent tells apart from a key it left out.
+    @SerializedName("rate_version") val rateVersion: JsonElement? = null,
+    // The team's maximum size, which taking it over keeps.
+    @SerializedName("seat_limit") val seatLimit: Int? = null,
+    @SerializedName("message") val message: String? = null,
+) {
+    /**
+     * A comp, as the server says one is (billing-p11 contract, team.transfer): rate_version sent as null, or both
+     * prices 0. A price missing from the answer is not a comp: that take over goes to the web, where the server answers.
+     */
+    val comped: Boolean get() = rateVersion?.isJsonNull == true || (baseCents == 0 && teammateCents == 0)
+}
+
+/** One team plan at a set of rates: its base a month and its amount for each other teammate who reads a story that month. */
+data class TeamRate(
+    @SerializedName("base_cents") val baseCents: Int? = null,
+    @SerializedName("teammate_cents") val teammateCents: Int? = null,
+    // The server's sentence saying both: "It's $29 a month, plus $6 for each other teammate who reads a story that month."
+    @SerializedName("message") val message: String? = null,
 )
 
-/** How the owner's team is paid for (apps/team/billing.py billing_canonical), the owner's only. */
+/** A rates object (apps/team/client_billing.py rates_canonical): team_rates, billing.rates and billing.offered_rates. */
+data class TeamRates(
+    // The version a checkout on the web agrees to.
+    @SerializedName("version") val version: Int? = null,
+    @SerializedName("currency") val currency: String? = null,
+    @SerializedName("team") val team: TeamRate? = null,
+    @SerializedName("team_enterprise") val teamEnterprise: TeamRate? = null,
+) {
+    operator fun get(plan: String?): TeamRate? =
+        when (plan) {
+            TeamPlans.TEAM -> team
+            TeamPlans.TEAM_ENTERPRISE -> teamEnterprise
+            else -> null
+        }
+
+    companion object {
+        fun from(element: JsonElement?): TeamRates? =
+            try {
+                element?.takeIf { it.isJsonObject }?.let { Gson().fromJson(it, TeamRates::class.java) }
+            } catch (_: JsonParseException) {
+                null
+            }
+    }
+}
+
+/** The newest charge of the subscription billing the team, whose invoice is /profile/invoice/<payment_id>/. */
+data class TeamLastPayment(
+    @SerializedName("payment_id") val paymentId: Long? = null,
+    @SerializedName("date") val date: Long? = null,
+    @SerializedName("cents") val cents: Int? = null,
+)
+
+/**
+ * A teammate other than the owner who read a story in the part of this month the owner pays for, with what they cost
+ * if they stay on the team until the month ends.
+ */
+data class TeamBillingReader(
+    @SerializedName("user_id") val userId: Long = 0,
+    @SerializedName("username") val username: String = "",
+    @SerializedName("first_read_date") val firstReadDate: Long? = null,
+    @SerializedName("cents") val cents: Int = 0,
+)
+
+/** The bill for last month's teammates. status: "open", "billed", "billed_nothing", "failed" or "waived". */
+data class TeamLastMonth(
+    @SerializedName("month") val month: String? = null,
+    @SerializedName("status") val status: String? = null,
+    @SerializedName("teammates") val teammates: Int = 0,
+    @SerializedName("teammates_cents") val teammatesCents: Int = 0,
+    @SerializedName("billed_cents") val billedCents: Int = 0,
+    @SerializedName("billed_date") val billedDate: Long? = null,
+    @SerializedName("message") val message: String? = null,
+)
+
+/** Who agreed to the rates at checkout, when, and to which plan and maximum size. */
+data class TeamAgreed(
+    @SerializedName("username") val username: String? = null,
+    @SerializedName("date") val date: Long? = null,
+    @SerializedName("plan") val plan: String? = null,
+    @SerializedName("rate_version") val rateVersion: Int? = null,
+    @SerializedName("seat_limit") val seatLimit: Int? = null,
+)
+
+/** Newer rates the owner was told of, from the month they start in ("2027-08"), with the server's sentence. */
+data class TeamNextRates(
+    @SerializedName("month") val month: String? = null,
+    @SerializedName("from_month") val fromMonth: Long? = null,
+    @SerializedName("message") val message: String? = null,
+)
+
+/**
+ * The team's billing (apps/team/client_billing.py owner_billing), which only the owner's answers carry. Every time is
+ * Unix seconds, shown in the reader's own zone, and every month is "YYYY-MM" on the UTC calendar (TeamMonth).
+ */
 data class TeamBilling(
+    @SerializedName("currency") val currency: String? = null,
+    // "stripe", or "comp" for a team NewsBlur gives its plan.
     @SerializedName("provider") val provider: String? = null,
     @SerializedName("comped") val comped: Boolean = false,
-    @SerializedName("paid_through") val paidThrough: String? = null,
-    // The plan a switch down moves the team to when the paid month ends, a team plan or one of the owner's own.
+    // This month on the UTC calendar.
+    @SerializedName("month") val month: String? = null,
+    @SerializedName("paid_through") val paidThrough: Long? = null,
+    @SerializedName("last_payment") val lastPayment: TeamLastPayment? = null,
+    // A switch to a plan of the owner's own, waiting for the end of the period paid for.
     @SerializedName("pending_plan") val pendingPlan: String? = null,
-    // As TeamTransfer's, and null for a team on more than 10 seats, at a price agreed with NewsBlur.
-    @SerializedName("monthly_price") val monthlyPrice: String? = null,
-)
+    // Both plans' rates in force for this team this month.
+    @SerializedName("rates") val rates: TeamRates? = null,
+    @SerializedName("most_a_month_message") val mostAMonthMessage: String? = null,
+    @SerializedName("active_teammates") val activeTeammates: List<TeamBillingReader> = emptyList(),
+    @SerializedName("teammates_so_far_cents") val teammatesSoFarCents: Int = 0,
+    // That sum rounded down to whole dollars: what the 1st's bill charges if nobody leaves.
+    @SerializedName("teammates_so_far_rounded_cents") val teammatesSoFarRoundedCents: Int = 0,
+    @SerializedName("so_far_message") val soFarMessage: String? = null,
+    @SerializedName("last_month") val lastMonth: TeamLastMonth? = null,
+    @SerializedName("agreed") val agreed: TeamAgreed? = null,
+    @SerializedName("next_rates") val nextRates: TeamNextRates? = null,
+) {
+    /** NewsBlur gives the team its plan: nothing to pay, and no money to show. */
+    val isComp: Boolean get() = comped || provider == TeamPlans.PROVIDER_COMP
+}
 
 data class TeamInviteItem(
     @SerializedName("id") val id: Long = 0,
@@ -102,6 +220,8 @@ data class TeamActivityEntry(
     @SerializedName("details") val details: JsonObject? = null,
     @SerializedName("date") val date: String? = null,
     @SerializedName("undoable") val undoable: Boolean? = null,
+    // Who did it, which tells a teammate from NewsBlur staff or someone who has since left the team.
+    @SerializedName("actor_id") val actorId: Long? = null,
 )
 
 data class TeamActivityPage(

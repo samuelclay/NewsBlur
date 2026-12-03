@@ -84,17 +84,6 @@ object TeamDialogRequests {
         page: Int,
     ) = Request("/team/activity", team(team) + ("page" to page.toString()), post = false)
 
-    /** "More than 10 teammates? Get in touch" (apps/team/views.py contact), which emails NewsBlur, once per press. */
-    fun askForSeats(
-        teamName: String,
-        seats: String,
-        note: String,
-    ) = Request(
-        "/team/contact",
-        listOf("team_name" to teamName.trim(), "seats" to seats.trim(), "note" to note.trim()),
-        retry = false,
-    )
-
     fun invitePreview(token: String) = Request("/team/invite_preview", listOf("token" to token), post = false)
 
     fun acceptInvite(token: String) = Request("/team/accept_invite", listOf("token" to token))

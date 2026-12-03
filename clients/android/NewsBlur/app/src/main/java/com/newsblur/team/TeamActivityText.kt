@@ -232,13 +232,20 @@ object TeamActivityText {
                     text(R.string.team_activity_transfer_expired)
                 }
             "ownership_transferred" -> text(R.string.team_activity_ownership_transferred, actor, teammate)
+            // TeamActivityText.kt: the team's owner sets its maximum size, and so can staff (apps/team/models.py
+            // Team.set_seat_limit). Someone on the team is named; staff, or an owner who has since left, are not
+            // (reader_team.js).
             "seat_limit_changed" -> {
                 val limit = details.int("seat_limit") ?: 0
-                val old = details.int("old_seat_limit") ?: 0
-                text(
-                    if (limit < old) R.string.team_activity_seats_lowered else R.string.team_activity_seats_raised,
-                    Arg.Text(limit.toString(), bold = false),
-                )
+                val lowered = limit < (details.int("old_seat_limit") ?: 0)
+                val size = Arg.Text(limit.toString(), bold = false)
+                val byTeammate = entry.actor != null && members.any { it.userId == entry.actorId }
+                when {
+                    byTeammate && lowered -> text(R.string.team_activity_size_lowered_by, actor, size)
+                    byTeammate -> text(R.string.team_activity_size_raised_by, actor, size)
+                    lowered -> text(R.string.team_activity_size_lowered, size)
+                    else -> text(R.string.team_activity_size_raised, size)
+                }
             }
             "plan_changed" -> text(R.string.team_activity_plan_changed, plan)
             "comp_started" -> text(R.string.team_activity_comp_started, plan)
@@ -282,10 +289,6 @@ object TeamActivityText {
                 }
             }
             "sites_read_undone" -> undone(details, actor, site, viewerRole)
-            "more_seats_requested" -> {
-                val seats = details.int("seats") ?: 0
-                plural(R.plurals.team_activity_more_seats, seats, actor, Arg.Text(seats.toString(), bold = false))
-            }
             "coverage_stale_days_changed" -> {
                 val days = details.int("days")
                 if (days != null && days > 0) {

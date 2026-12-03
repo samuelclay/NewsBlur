@@ -76,7 +76,7 @@ class TeamFoldersPane(
             object : TeamCoverageSource.Host {
                 override fun teamId(): Long? = activity.team?.id
 
-                override suspend fun send(request: TeamRequests.Request): TeamApi.Answer = activity.teamApi.send(request)
+                override suspend fun send(request: TeamRequests.Request): TeamApi.Answer = activity.send(request)
 
                 override fun refusal(answer: TeamApi.Answer): String = this@TeamFoldersPane.refusal(answer)
 
@@ -313,7 +313,7 @@ class TeamFoldersPane(
         foldersAgain = false
         val read = order.read()
         activity.lifecycleScope.launch {
-            val answer = activity.teamApi.send(TeamRequests.folders(team.id))
+            val answer = activity.send(TeamRequests.folders(team.id))
             foldersLoading = false
             if (foldersAgain) {
                 loadFolders()
@@ -395,7 +395,7 @@ class TeamFoldersPane(
         activity.render()
         val change = order.change()
         activity.lifecycleScope.launch {
-            val answer = activity.teamApi.send(request)
+            val answer = activity.send(request)
             busy -= key
             pending.remove(key)
             val drawn = order.answered(change)
@@ -658,7 +658,7 @@ class TeamFoldersPane(
         activity.showPill(string(R.string.team_saving))
         activity.render()
         activity.lifecycleScope.launch {
-            val answer = activity.teamApi.send(TeamRequests.membersEditFolders(team.id, allowed))
+            val answer = activity.send(TeamRequests.membersEditFolders(team.id, allowed))
             busy -= key
             membersEditPending = null
             val updated = TeamPayload.from(answer.body)?.takeIf { answer.ok }

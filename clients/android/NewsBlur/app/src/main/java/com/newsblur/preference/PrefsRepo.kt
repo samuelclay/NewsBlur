@@ -328,47 +328,13 @@ class PrefsRepo(
         prefs.edit { putBoolean(PrefConstants.TEAM_STATE_STORED, stored) }
     }
 
-    // PrefsRepo.kt: the team plan this account is on (TeamBilling.kt TeamPlanViewer), from the last feed list or
-    // purchase answer, for the premium screen's "For teams" row. Cleared with every preference on logout.
+    // PrefsRepo.kt: the team plan this account is on, the rates team plans are sold at and where they are managed on
+    // the web (TeamBilling.kt TeamPlanViewer), from the last feed list, for the premium screen's "For teams" row and
+    // the team dialog's links to the web. Cleared with every preference on logout.
     fun getTeamPlanViewer(): TeamPlanViewer = TeamPlanViewer.parse(prefs.getString(PrefConstants.TEAM_PLAN_VIEWER, null))
 
     fun setTeamPlanViewer(viewer: TeamPlanViewer) {
         prefs.edit { putString(PrefConstants.TEAM_PLAN_VIEWER, viewer.toJson()) }
-    }
-
-    // PrefsRepo.kt: the team plan purchases the server refused for good, which Google Play refunds and the app never
-    // sends again (TeamPurchases.kt). Kept across restarts; cleared with every preference on logout.
-    fun getTeamRefusedPurchases(): Set<String> = prefs.getStringSet(PrefConstants.TEAM_REFUSED_PURCHASES, null)?.toSet().orEmpty()
-
-    fun setTeamRefusedPurchases(tokens: Set<String>) {
-        prefs.edit { putStringSet(PrefConstants.TEAM_REFUSED_PURCHASES, tokens.toSet()) }
-    }
-
-    // PrefsRepo.kt: the team plan purchases the server applied whose acknowledgement Google Play hasn't taken yet,
-    // tried again without sending them to the server (TeamPurchases.kt).
-    fun getTeamUnacknowledgedPurchases(): Set<String> =
-        prefs.getStringSet(PrefConstants.TEAM_UNACKNOWLEDGED_PURCHASES, null)?.toSet().orEmpty()
-
-    fun setTeamUnacknowledgedPurchases(tokens: Set<String>) {
-        prefs.edit { putStringSet(PrefConstants.TEAM_UNACKNOWLEDGED_PURCHASES, tokens.toSet()) }
-    }
-
-    // PrefsRepo.kt: the obfuscated account id the server gave for Google Play purchases, with the server and account it
-    // was given for (TeamPurchases.kt). The id is the server's keyed hash of the account id, not a secret.
-    fun getTeamPlayAccount(): Pair<String, String>? {
-        val owner = prefs.getString(PrefConstants.TEAM_PLAY_ACCOUNT_OWNER, null) ?: return null
-        val id = prefs.getString(PrefConstants.TEAM_PLAY_ACCOUNT_ID, null) ?: return null
-        return owner to id
-    }
-
-    fun setTeamPlayAccount(
-        owner: String,
-        id: String,
-    ) {
-        prefs.edit {
-            putString(PrefConstants.TEAM_PLAY_ACCOUNT_OWNER, owner)
-            putString(PrefConstants.TEAM_PLAY_ACCOUNT_ID, id)
-        }
     }
 
     fun getUserDetails(): UserDetails =

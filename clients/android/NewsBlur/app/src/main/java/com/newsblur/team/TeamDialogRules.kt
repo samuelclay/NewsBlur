@@ -29,7 +29,6 @@ object TeamDialogRules {
         val handOver: Boolean,
         val leave: Boolean,
         val fullActivity: Boolean,
-        val moreSeats: Boolean,
     )
 
     fun sections(team: TeamPayload): Sections {
@@ -43,7 +42,6 @@ object TeamDialogRules {
             handOver = owner,
             leave = !owner,
             fullActivity = manager,
-            moreSeats = manager,
         )
     }
 
@@ -95,25 +93,36 @@ object TeamDialogRules {
     @StringRes
     fun handOverNote(team: TeamPayload): Int {
         val billing = team.billing
-        val provider = if (billing?.comped == true) "comp" else billing?.provider
-        return when (provider) {
-            "comp" -> R.string.team_hand_over_note_comp
-            "stripe", "paypal" -> R.string.team_hand_over_note_web
-            "app_store", "play" -> R.string.team_hand_over_note_store
+        return when {
+            billing?.isComp == true -> R.string.team_hand_over_note_comp
+            billing?.provider == TeamPlans.PROVIDER_STRIPE -> R.string.team_hand_over_note_stripe
             else -> R.string.team_hand_over_note
         }
     }
 
     /**
-     * What the teammate asked to take the team over can do: a comped team is accepted with nothing to pay
-     * (apps/team/views.py accept_transfer, which takes only a comp); a paid one is taken over by buying its plan with
-     * any provider, whoever billed the team before (apps/team/billing.py record_team_payment), which this app does in
-     * the premium screen's "For teams" row (TeamPlanRules.Kind.TAKE_OVER).
+     * What the teammate asked to take the team over can do: a comp is accepted in the app with nothing to pay
+     * (apps/team/views.py accept_transfer, which takes only a comp); a team that is paid for is taken over by buying
+     * its plan, which is done on the web (TeamPlanRules.Kind.TAKE_OVER). A comp is what the server says is one
+     * (TeamTransfer.comped), never a price that is missing.
      */
-    enum class TransferAcceptance { ACCEPT, BUY }
+    enum class TransferAcceptance { ACCEPT, ON_WEB }
 
     fun transferAcceptance(transfer: TeamTransfer): TransferAcceptance =
-        if (TeamPlans.costsNothing(transfer.monthlyPrice)) TransferAcceptance.ACCEPT else TransferAcceptance.BUY
+        if (transfer.comped) TransferAcceptance.ACCEPT else TransferAcceptance.ON_WEB
+
+    /**
+     * The most a paid team costs its new owner in a month at the size taking it over keeps: the base and every other
+     * place filled by a teammate who reads (the contract's base_cents + (seat_limit - 1) x teammate_cents, as
+     * reader_team.js make_transfer_request shows it). Null for a comp, or when the answer lacks a price or the size.
+     */
+    fun takeOverMostCents(transfer: TeamTransfer): Int? {
+        if (transfer.comped) return null
+        val base = transfer.baseCents ?: return null
+        val teammate = transfer.teammateCents ?: return null
+        val size = transfer.seatLimit ?: return null
+        return base + (size - 1).coerceAtLeast(0) * teammate
+    }
 
     /**
      * What a new join link's answer means (TeamDialogActivity.kt makeJoinLink): made, with the team and its new link;
@@ -162,27 +171,6 @@ object TeamDialogRules {
                 team.joinLink != null -> listOf(JoinLinkAction.COPY, JoinLinkAction.SHARE, JoinLinkAction.NEW, JoinLinkAction.OFF)
                 else -> listOf(JoinLinkAction.MAKE)
             }
-    }
-
-    /**
-     * A request a button sends, one at a time (TeamDialogActivity.kt askForSeats, which emails NewsBlur): a press while
-     * one is out sends nothing, a request that failed can be sent again, and one that went through closes its form, so
-     * nothing more is sent from it.
-     */
-    class OneAtATime {
-        var out = false
-            private set
-
-        /** Whether this press sends: false while a request is out or after one went through. */
-        fun start(): Boolean {
-            if (out) return false
-            out = true
-            return true
-        }
-
-        fun finished(ok: Boolean) {
-            if (!ok) out = false
-        }
     }
 
     /** The server's dates are UTC without a zone, "2026-12-11 21:25:54.590255" (utils/json_functions.py). */
@@ -300,7 +288,10 @@ object TeamDialogRules {
             else -> R.string.team_join_failed_title
         }
 
-    /** A refusal's text, or null where the server's own message says it (reader_team_join.js refusal_text). */
+    /**
+     * A refusal's text, or null where the server's own message says it (reader_team_join.js refusal_text): a team at
+     * its maximum size is one, since its message names the owner who can raise it.
+     */
     @StringRes
     fun refusalText(reason: String): Int? =
         when (reason) {
@@ -309,10 +300,23 @@ object TeamDialogRules {
             "invite_revoked" -> R.string.team_join_revoked_text
             "invite_used" -> R.string.team_join_used_text
             "team_inactive" -> R.string.team_join_inactive_text
-            "seat_limit" -> R.string.team_join_full_text
             "removed_by_team" -> R.string.team_join_removed_text
             else -> null
         }
+
+    /** What a refusal says when the server sent no words of its own: for a full team, the web's sentence for it. */
+    @StringRes
+    fun refusalFallback(reason: String): Int =
+        when (reason) {
+            "seat_limit" -> R.string.team_join_full_text
+            else -> R.string.team_join_failed_text
+        }
+
+    /** The words of a refusal: the app's own for a reason it words, the server's otherwise, then the fallback. */
+    fun refusalWords(
+        refused: JoinState.Refused,
+        string: (Int) -> String,
+    ): String = refusalText(refused.reason)?.let(string) ?: refused.message ?: string(refusalFallback(refused.reason))
 
     /** The title and text for where a viewer stands with a team (team_join.js standing_text), each with %1$s, the team. */
     data class Standing(

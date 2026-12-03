@@ -38,7 +38,6 @@ import com.newsblur.subscription.SubscriptionsListener
 import com.newsblur.subscription.TeamPlansColors
 import com.newsblur.subscription.TeamPlansSection
 import com.newsblur.subscription.archiveCardPlan
-import com.newsblur.team.TeamBillingTab
 import com.newsblur.team.TeamDialogRules
 import com.newsblur.util.AiCreditsStatus
 import com.newsblur.util.AiCreditsText
@@ -49,6 +48,7 @@ import com.newsblur.util.ImageLoader
 import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.UIUtils
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Currency
 import java.util.Locale
@@ -120,13 +120,14 @@ class SubscriptionActivity : NbActivity() {
     @Inject
     lateinit var userApi: UserApi
 
-    private var teamPlans: TeamPlansSection? = null
-
     private lateinit var binding: ActivitySubscriptionBinding
     private lateinit var bindingPremium: ViewSubscriptionTierBinding
     private lateinit var bindingArchive: ViewSubscriptionTierBinding
     private lateinit var bindingPro: ViewSubscriptionTierBinding
     private lateinit var subscriptionManager: SubscriptionManager
+
+    // SubscriptionActivity.kt: the "For teams" row, which hears what Google Play says of the own plan.
+    private var teamPlans: TeamPlansSection? = null
     private lateinit var palette: SubscriptionPalette
 
     private var billingErrorMessage: String? = null
@@ -278,6 +279,11 @@ class SubscriptionActivity : NbActivity() {
 
             override fun onBillingConnectionReady() {
                 subscriptionManager.syncSubscriptionState()
+                // SubscriptionActivity.kt: a read only, so the team row can tell a teammate their own plan still renews.
+                lifecycleScope.launch {
+                    val renews = subscriptionManager.activeSubscriptionRenews()
+                    teamPlans?.ownPlanRead(renews)
+                }
             }
 
             override fun onBillingConnectionError(message: String?) {
@@ -309,8 +315,8 @@ class SubscriptionActivity : NbActivity() {
         setupTeamPlans()
     }
 
-    // SubscriptionActivity.kt: the "For teams" row, opened at the row from the team dialog's Billing tab
-    // (TeamBillingTab.kt) and from a hand over waiting to be paid for.
+    // SubscriptionActivity.kt: the "For teams" row (TeamPlansSection.kt): the team plans' rates and what this account
+    // has with them. Team plans are bought on the web only, so the row sells nothing.
     private fun setupTeamPlans() {
         binding.containerTeamPlans.isVisible = true
         val section =
@@ -326,18 +332,10 @@ class SubscriptionActivity : NbActivity() {
                         border = palette.border,
                     ),
                 prefsRepo = prefsRepo,
-                teamApi = teamApi,
+                openPlaySubscriptions = { openSubscriptionManagement(null) },
             )
         teamPlans = section
-        section.start()
-        if (intent.getBooleanExtra(TeamBillingTab.EXTRA_TEAM_PLANS, false)) {
-            binding.container.post { binding.container.scrollTo(0, binding.containerTeamPlans.top) }
-        }
-    }
-
-    override fun onDestroy() {
-        teamPlans?.stop()
-        super.onDestroy()
+        section.render()
     }
 
     override fun onSaveInstanceState(outState: android.os.Bundle) {

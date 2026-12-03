@@ -71,7 +71,7 @@ class Test_TeamDialog {
     fun test_a_manager_invites_members_and_removes_only_members() {
         val team = team("manager")
         val sections = TeamDialogRules.sections(team)
-        assertTrue(sections.invite && sections.fullActivity && sections.moreSeats && sections.leave)
+        assertTrue(sections.invite && sections.fullActivity && sections.leave)
         assertFalse(sections.rename || sections.inviteManagers || sections.handOver)
         assertTrue(TeamDialogRules.seatControls("manager", devon, team.member("priya")).remove)
         assertFalse(TeamDialogRules.seatControls("manager", devon, team.member("maya")).remove)
@@ -87,7 +87,7 @@ class Test_TeamDialog {
     fun test_a_member_reads_the_team_and_its_bulk_marks_and_can_leave() {
         val team = team("member")
         val sections = TeamDialogRules.sections(team)
-        assertEquals(TeamDialogRules.Sections(false, false, false, false, true, false, false), sections)
+        assertEquals(TeamDialogRules.Sections(false, false, false, false, true, false), sections)
         for (other in team.members.filter { it.userId != priya }) {
             assertEquals(TeamDialogRules.SeatControls(false, false, false), TeamDialogRules.seatControls("member", priya, other))
         }
@@ -95,24 +95,41 @@ class Test_TeamDialog {
     }
 
     @Test
-    fun test_the_teammate_asked_to_take_over_accepts_a_comped_team_and_buys_the_plan_of_a_paid_one() {
-        val asked =
-            """{"pending_owner_id": 25, "pending_owner": "priya", "expire_date": "2026-12-08 10:00:00",
-            "is_pending_owner": true, "plan": "team", "monthly_price": %s}"""
-        val comped = requireNotNull(team("member", transfer = asked.format("0")).transfer)
-        val paid = requireNotNull(team("member", transfer = asked.format("79")).transfer)
-        // Test_TeamDialog.kt: a team a store bills names its price as text, which must still read as a team.
-        val storePaid = requireNotNull(team("member", transfer = asked.format("\"79.99\"")).transfer)
-        assertEquals(TeamDialogRules.TransferAcceptance.ACCEPT, TeamDialogRules.transferAcceptance(comped))
-        assertEquals(TeamDialogRules.TransferAcceptance.BUY, TeamDialogRules.transferAcceptance(paid))
-        assertEquals(TeamDialogRules.TransferAcceptance.BUY, TeamDialogRules.transferAcceptance(storePaid))
+    fun test_a_take_over_is_accepted_in_the_app_only_when_the_server_says_it_is_free() {
+        fun asked(terms: String) =
+            requireNotNull(
+                team(
+                    "member",
+                    transfer =
+                        """{"pending_owner_id": 25, "pending_owner": "priya", "expire_date": "2026-12-08 10:00:00",
+                        "is_pending_owner": true, "plan": "team", $terms}""",
+                ).transfer,
+            )
+        val comp = asked(""""currency": "usd", "base_cents": 0, "teammate_cents": 0, "rate_version": null, "seat_limit": 10""")
+        val paid = asked(""""currency": "usd", "base_cents": 3500, "teammate_cents": 700, "rate_version": 2, "seat_limit": 10""")
+        assertEquals(TeamDialogRules.TransferAcceptance.ACCEPT, TeamDialogRules.transferAcceptance(comp))
+        assertNull(TeamDialogRules.takeOverMostCents(comp))
+        assertEquals(TeamDialogRules.TransferAcceptance.ON_WEB, TeamDialogRules.transferAcceptance(paid))
+        // Test_TeamDialog.kt: the base and the nine other places of a team of 10 filled by teammates who read.
+        assertEquals(3500 + 9 * 700, TeamDialogRules.takeOverMostCents(paid))
+        // Test_TeamDialog.kt: a server that sent no prices didn't say the team is free, so it goes to the web; one that
+        // sent a null rate_version did.
+        val unpriced = asked(""""monthly_price": 79""")
+        assertEquals(TeamDialogRules.TransferAcceptance.ON_WEB, TeamDialogRules.transferAcceptance(unpriced))
+        assertNull(TeamDialogRules.takeOverMostCents(unpriced))
+        assertEquals(TeamDialogRules.TransferAcceptance.ACCEPT, TeamDialogRules.transferAcceptance(asked(""""rate_version": null""")))
+    }
+
+    @Test
+    fun test_the_hand_over_note_says_who_pays_for_what_by_who_bills_the_team() {
         assertEquals(
             "The team stays comped, so they have nothing to pay, and you stay on as a manager.",
             TeamStringsXml.string(TeamDialogRules.handOverNote(team("owner"))),
         )
         assertEquals(
-            "They pay for the team's plan from then on, and you stay on as a manager. You get an email with a link to cancel your store subscription.",
-            TeamStringsXml.string(TeamDialogRules.handOverNote(team("owner", billing = """{"provider": "play", "comped": false}"""))),
+            "They pay for the team from the day they take it over, and you stay on as a manager. The unused part of this month's base " +
+                "is refunded to you, and the teammates who read a story before then are charged to you.",
+            TeamStringsXml.string(TeamDialogRules.handOverNote(team("owner", billing = """{"provider": "stripe", "comped": false}"""))),
         )
     }
 
@@ -255,9 +272,27 @@ class Test_TeamDialog {
             JoinState.OnOtherTeam(null, owner = false, teamActive = true, message = "You can only be on one team at a time."),
             other,
         )
+        val full =
+            TeamDialogRules.acceptState(
+                answer(
+                    """{"code": -1, "reason": "seat_limit",
+                    "message": "This team is at its maximum size. Ask maya, its owner, to raise it."}""",
+                ),
+                ready,
+            )
+        assertEquals(JoinState.Refused("seat_limit", "This team is at its maximum size. Ask maya, its owner, to raise it."), full)
+        // Test_TeamDialog.kt: a full team is refused in the server's words, which name the owner who can raise its size.
         assertEquals(
-            JoinState.Refused("seat_limit", "Full."),
-            TeamDialogRules.acceptState(answer("""{"code": -1, "reason": "seat_limit", "message": "Full."}"""), ready),
+            "This team is at its maximum size. Ask maya, its owner, to raise it.",
+            TeamDialogRules.refusalWords(full as JoinState.Refused) { TeamStringsXml.string(it) },
+        )
+        assertEquals(
+            "It is at its maximum size. Ask the team's owner to raise it.",
+            TeamDialogRules.refusalWords(JoinState.Refused("seat_limit", null)) { TeamStringsXml.string(it) },
+        )
+        assertEquals(
+            "Check your connection and try again.",
+            TeamDialogRules.refusalWords(JoinState.Refused("failed", null)) { TeamStringsXml.string(it) },
         )
     }
 
@@ -380,17 +415,6 @@ class Test_TeamDialog {
             val made = JsonParser.parseString("""{"code": 1, "team": {"id": 1, "role": "owner", "join_link": {"url": "x"}}}""").asJsonObject
             assertEquals(TeamDialogRules.JoinLinkAnswer.MADE, TeamDialogRules.joinLinkAnswer(TeamApi.Answer(1, null, null, made)))
         }
-
-    @Test
-    fun test_a_request_a_button_sends_goes_out_one_at_a_time() {
-        val sending = TeamDialogRules.OneAtATime()
-        assertTrue(sending.start())
-        assertFalse(sending.start())
-        sending.finished(ok = false)
-        assertTrue(sending.start())
-        sending.finished(ok = true)
-        assertFalse(sending.start())
-    }
 
     @Test
     fun test_a_failed_read_of_the_activity_log_is_offered_again_for_its_own_page() {
