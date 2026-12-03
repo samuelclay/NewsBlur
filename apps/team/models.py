@@ -713,6 +713,8 @@ class Team(models.Model):
             "status": self.status,
             "seats_used": len(members),
             "seat_limit": self.seat_limit,
+            # models.py: the largest maximum team size the server takes (chosen_seat_limit), for the staff input.
+            "max_seat_limit": self.SEAT_LIMIT_COLUMN_MAX,
             "billing_provider": self.billing_provider,
             "billing_reference": self.billing_reference,
             "paid_through": self.paid_through,

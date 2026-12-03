@@ -362,7 +362,7 @@ class Test_TeamClientBilling(RateChangeMixin, TestCase):
         )
         self.assertEqual(billing["next_rates"]["from_month"], self.at(8, 1))
 
-        self.profile_post(owner, "switch_stripe_subscription", plan=Team.PLAN_TEAM_ENTERPRISE)
+        self.switch_plan(owner, Team.PLAN_TEAM_ENTERPRISE)
         self.reads(fay, self.at(6, 11))
         july = self.renews(subscription, self.at(7, 1))
         self.run_bills(self.at(7, 1, 0, 5))
@@ -373,3 +373,38 @@ class Test_TeamClientBilling(RateChangeMixin, TestCase):
         )
         [item] = self.stripe.items_on(july)
         self.assertEqual(item.amount, enterprise["teammate_cents"])
+
+    def test_a_switch_shown_before_the_month_turns_to_newer_rates_and_sent_after_it_changes_nothing(self):
+        owner, subscription, team = self.bought("deskowner", self.at(5, 20, 12))
+        self.month(subscription, self.at(6, 1))
+        # Newer rates are sold from June 2, and reach the team on August 1.
+        self.offer_new_rates(self.at(6, 2, 9))
+        self.hourly(self.at(6, 2, 10))
+        self.month(subscription, self.at(7, 1))
+        self.hourly(self.at(7, 2))
+        # The owner opens the switch at 23:50 on July 31 and confirms it after the month has turned.
+        shown = self.billing(owner, self.at(7, 31, 23, 50))["rates"]
+        self.month(subscription, self.at(8, 1))
+        self.pin_clock(self.at(8, 1, 2))
+        switches_before = self.stripe.modify.call_count
+        charges_before = list(self.stripe.charges)
+
+        for version in (shown["version"], None):
+            with self.subTest(version=version):
+                refused = self.switch_plan(owner, Team.PLAN_TEAM_ENTERPRISE, agreed_rate_version=version)
+                self.assertEqual(self.refusal(refused["Location"]), "rates_changed")
+        # Nothing changed in Stripe or on the team.
+        self.assertEqual(
+            (self.stripe.modify.call_count, self.stripe.charges), (switches_before, charges_before)
+        )
+        self.assertEqual(Team.objects.get(pk=team.pk).plan, Team.PLAN_TEAM)
+
+        # Shown the rates in force now, the same switch goes through at them.
+        now_in_force = self.billing(owner, self.at(8, 1, 2))["rates"]
+        self.assertNotEqual(now_in_force["version"], shown["version"])
+        self.switch_plan(owner, Team.PLAN_TEAM_ENTERPRISE, agreed_rate_version=now_in_force["version"])
+        self.assertEqual(Team.objects.get(pk=team.pk).plan, Team.PLAN_TEAM_ENTERPRISE)
+        self.assertEqual(
+            self.stripe.price_amount(subscription["items"].data[0].price.id),
+            now_in_force[Team.PLAN_TEAM_ENTERPRISE]["base_cents"],
+        )

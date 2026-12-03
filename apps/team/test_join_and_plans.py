@@ -403,8 +403,10 @@ class Test_TeamPurchaseRefusals(JoinAndPlansMixin, TeamStripeMixin, TestCase):
             (heir, self.team_checkout(heir, seat_limit="1"), "seat_limit_below_seats"),
             (heir, self.team_checkout(heir, seat_limit=str(size + 1)), "confirm_size"),
         ]
+        stale = self.switch_plan(stripe_owner, Team.PLAN_TEAM_ENTERPRISE, agreed_rate_version="0")
+        refused.append((stripe_owner, stale["Location"], "rates_changed"))
         self.stripe.declines.add(subscription.customer)
-        switch = self.profile_post(stripe_owner, "switch_stripe_subscription", plan=Team.PLAN_TEAM_ENTERPRISE)
+        switch = self.switch_plan(stripe_owner, Team.PLAN_TEAM_ENTERPRISE)
         refused.append((stripe_owner, switch["Location"], "card_declined"))
         self.stripe.prices["price_team_base_29"]["active"] = False
         refused.append((buyer, self.team_checkout(buyer), "prices_unavailable"))

@@ -927,6 +927,19 @@ class TeamProMixin(TeamClientMixin):
             user, path, **{key: value for key, value in data.items() if value is not None}
         )["Location"]
 
+    def switch_plan(self, user, plan, **post):
+        """apps/team/tests.py: the upgrade dialog's switch of the team user owns to plan, posting the rate version of the
+        rates the Billing tab shows them (billing.rates), or as post gives it, a value of None left out. Returns the
+        response."""
+        team = self.get(user, "")["team"]
+        shown = team["billing"]["rates"]["version"] if team and "billing" in team else None
+        data = dict(dict(plan=plan, agreed_rate_version=shown), **post)
+        return self.profile_post(
+            user,
+            "switch_stripe_subscription",
+            **{key: value for key, value in data.items() if value is not None}
+        )
+
     def reader(self, username, plan="free", premium_expire=None, feeds=0):
         user = User.objects.create_user(username=username, email="%s@example.com" % username)
         Profile.objects.filter(user=user).update(premium_expire=premium_expire, **PLANS[plan])
@@ -4490,7 +4503,7 @@ class Test_TeamStripeBilling(TeamStripeMixin, TestCase):
         self.assertFalse(self.return_status(member, Team.PLAN_TEAM)["ready"])
 
         # Enterprise covers what the Team plan's page waits for.
-        self.profile_post(owner, "switch_stripe_subscription", plan=Team.PLAN_TEAM_ENTERPRISE)
+        self.switch_plan(owner, Team.PLAN_TEAM_ENTERPRISE)
         self.assertTrue(self.return_status(owner, Team.PLAN_TEAM_ENTERPRISE)["ready"])
         self.assertTrue(self.return_status(owner, Team.PLAN_TEAM)["ready"])
 
@@ -4533,7 +4546,7 @@ class Test_TeamStripeBilling(TeamStripeMixin, TestCase):
         self.stripe.modify.assert_not_called()
 
         # Team up to Enterprise is at once, on the team's own subscription.
-        self.profile_post(subscriber, "switch_stripe_subscription", plan=Team.PLAN_TEAM_ENTERPRISE)
+        self.switch_plan(subscriber, Team.PLAN_TEAM_ENTERPRISE)
         [switch] = self.stripe.modify.call_args_list
         self.assertEqual(
             (switch.args, switch.kwargs["proration_behavior"]), ((subscription.id,), "always_invoice")
@@ -4563,14 +4576,14 @@ class Test_TeamStripeBilling(TeamStripeMixin, TestCase):
         self.assertEqual(self.plan_of(member), "pro")
 
         # Moving to the other team plan meanwhile happens at once and drops the switch waiting for the month's end.
-        self.profile_post(owner, "switch_stripe_subscription", plan=Team.PLAN_TEAM)
+        self.switch_plan(owner, Team.PLAN_TEAM)
         self.assertIsNone(subscription.schedule)
         team = self.owned_team(owner)
         self.assertEqual((team.plan, team.pending_plan), (Team.PLAN_TEAM, None))
 
         # Choosing the team plan paid for again drops a waiting switch too.
         self.profile_post(owner, "switch_stripe_subscription", plan="pro")
-        self.profile_post(owner, "switch_stripe_subscription", plan=Team.PLAN_TEAM)
+        self.switch_plan(owner, Team.PLAN_TEAM)
         self.assertIsNone(subscription.schedule)
         self.assertIsNone(Profile.objects.get(user=owner).canonical()["team_pending_plan"])
 
@@ -4586,7 +4599,7 @@ class Test_TeamStripeBilling(TeamStripeMixin, TestCase):
         )
         period = (subscription.current_period_start, subscription.current_period_end)
 
-        down = self.profile_post(owner, "switch_stripe_subscription", plan=Team.PLAN_TEAM)
+        down = self.switch_plan(owner, Team.PLAN_TEAM)
 
         location = urlparse(down["Location"])
         self.assertEqual(
@@ -4604,7 +4617,7 @@ class Test_TeamStripeBilling(TeamStripeMixin, TestCase):
         self.assertAlmostEqual(self.stripe.balance(owner), -(4900 - 2900) * left, delta=2)
 
         # Back up at once, which that credit pays for.
-        up = self.profile_post(owner, "switch_stripe_subscription", plan=Team.PLAN_TEAM_ENTERPRISE)
+        up = self.switch_plan(owner, Team.PLAN_TEAM_ENTERPRISE)
         self.assertEqual(parse_qs(urlparse(up["Location"]).query), {"plan": [Team.PLAN_TEAM_ENTERPRISE]})
         self.assertEqual(self.owned_team(owner).plan, Team.PLAN_TEAM_ENTERPRISE)
         self.assertAlmostEqual(self.stripe.balance(owner), 0, delta=2)
@@ -5688,6 +5701,15 @@ class Test_TeamStaffTools(TeamProMixin, TestCase):
         self.assertEqual(self.plan_of(eleventh), "pro")
         self.assertEqual(self.staff_actor(self.team, "seat_limit_changed"), self.staff)
 
+    def test_the_staff_dialog_is_told_the_largest_maximum_team_size_the_server_takes(self):
+        largest = self.get(self.staff, "staff", user_id=self.owner.pk)["team"]["max_seat_limit"]
+
+        too_large = self.staff_post("seat_limit", self.owner, seat_limit=str(largest + 1))
+        team = self.staff_post("seat_limit", self.owner, seat_limit=str(largest))["team"]
+
+        self.assertEqual(too_large["reason"], "invalid_seat_limit")
+        self.assertEqual(team["seat_limit"], largest)
+
     def test_only_a_comped_teams_plan_is_chosen_by_staff(self):
         paying = self.reader("paying")
         self.pay(paying, self.now + self.days(20))
@@ -5983,7 +6005,7 @@ class Test_TeamBillingSpans(TeamStripeMixin, TestCase):
         team = self.owned_team(owner)
 
         self.pin_clock(utc_time(year, 6, 20))
-        self.profile_post(owner, "switch_stripe_subscription", plan=Team.PLAN_TEAM_ENTERPRISE)
+        self.switch_plan(owner, Team.PLAN_TEAM_ENTERPRISE)
 
         june = (utc_time(year, 6, 10), utc_time(year, 7, 1), owner.pk, Team.PLAN_TEAM_ENTERPRISE)
         self.assertEqual(self.spans(team), [june])

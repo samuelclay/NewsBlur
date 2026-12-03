@@ -146,7 +146,7 @@ class Test_TeamPayments(MonthBillMixin, TestCase):
         self.run_bills(self.at(11, 1, 0, 5))
         self.charge_draft(subscription, november, self.at(11, 1, 1))
         self.pin_clock(self.at(11, 1, 9))
-        self.profile_post(owner, "switch_stripe_subscription", plan=Team.PLAN_TEAM_ENTERPRISE)
+        self.switch_plan(owner, Team.PLAN_TEAM_ENTERPRISE)
 
         renewal, switch = self.stripe.charged(owner)[1:]
         self.assertEqual(renewal, 2900 + 400)
@@ -411,7 +411,7 @@ class Test_TeamPayments(MonthBillMixin, TestCase):
         self.run_bills(self.at(11, 1, 0, 5))
         self.charge_draft(subscription, november, self.at(11, 1, 1))
         self.pin_clock(self.at(11, 11))
-        self.profile_post(owner, "switch_stripe_subscription", plan=Team.PLAN_TEAM_ENTERPRISE)
+        self.switch_plan(owner, Team.PLAN_TEAM_ENTERPRISE)
         self.pin_clock(self.at(11, 15))
         heir, team = self.heir_of(owner)
         mail_sent = len(self.mail_to(owner))

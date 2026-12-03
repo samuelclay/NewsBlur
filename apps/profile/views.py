@@ -1441,7 +1441,8 @@ def switch_stripe_subscription(request):
         refusal = team_purchase_refusal(request.user)
         if refusal:
             return _team_purchase_refused(request, refusal)
-        switch = switch_team_plan(request.user.profile, plan)
+        # views.py: the switch posts the rate version of the rates the owner was shown (billing.rates.version).
+        switch = switch_team_plan(request.user.profile, plan, request.POST.get("agreed_rate_version"))
         if switch.refusal:
             return _team_purchase_refused(request, switch.refusal)
         if switch.switched:

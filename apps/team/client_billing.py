@@ -53,6 +53,10 @@ PURCHASE_MESSAGES = {
         "before it. Try again in a few minutes."
     ),
     "prices_unavailable": gettext_lazy("Team plans can't be bought right now. Try again in a little while."),
+    "rates_changed": gettext_lazy(
+        "Your team's rates changed after this page showed them, so nothing was switched. Look them over again, then "
+        "confirm the switch."
+    ),
     "card_declined": gettext_lazy(
         "Your card was declined, so your team stays on the plan it has. Update your card, then try again."
     ),

@@ -219,7 +219,7 @@ class Test_TeamRateChanges(RateChangeMixin, TestCase):
 
         # The owner switches to Enterprise, and the hourly task doesn't run again before August's renewal.
         self.pin_clock(self.at(7, 16))
-        self.profile_post(owner, "switch_stripe_subscription", plan=Team.PLAN_TEAM_ENTERPRISE)
+        self.switch_plan(owner, Team.PLAN_TEAM_ENTERPRISE)
         switch = self.stripe.charged(owner)[-1]
         self.month(subscription, self.at(8, 1))
 

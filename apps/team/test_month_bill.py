@@ -177,11 +177,11 @@ class Test_TeamMonthBill(MonthBillMixin, TestCase):
         self.reads(fay, self.at(6, 2))
         # Enterprise from June 20, and back to Team two minutes into July, before June's teammates are billed.
         self.pin_clock(self.at(6, 20))
-        self.profile_post(owner, "switch_stripe_subscription", plan=Team.PLAN_TEAM_ENTERPRISE)
+        self.switch_plan(owner, Team.PLAN_TEAM_ENTERPRISE)
 
         july = self.renews(subscription, self.at(7, 1))
         self.pin_clock(self.at(7, 1, 0, 2))
-        self.profile_post(owner, "switch_stripe_subscription", plan=Team.PLAN_TEAM)
+        self.switch_plan(owner, Team.PLAN_TEAM)
         self.run_bills(self.at(7, 1, 0, 5))
 
         # All of June at Enterprise's $9.
@@ -284,7 +284,7 @@ class Test_TeamMonthBill(MonthBillMixin, TestCase):
         self.stripe.declines.add(subscription.customer)
         self.pin_clock(self.at(5, 12))
 
-        response = self.profile_post(owner, "switch_stripe_subscription", plan=Team.PLAN_TEAM_ENTERPRISE)
+        response = self.switch_plan(owner, Team.PLAN_TEAM_ENTERPRISE)
 
         query = parse_qs(urlparse(response["Location"]).query)
         self.assertEqual((query["next"], query["team_purchase"]), (["team"], ["card_declined"]))
@@ -531,7 +531,7 @@ class Test_TeamLastMonth(MonthBillMixin, TestCase):
         self.charge_draft(subscription, november, self.at(11, 1, 1))
         # Enterprise from November 11: Stripe charges 20 of November's 30 days of the $20 difference.
         self.pin_clock(self.at(11, 11))
-        self.profile_post(owner, "switch_stripe_subscription", plan=Team.PLAN_TEAM_ENTERPRISE)
+        self.switch_plan(owner, Team.PLAN_TEAM_ENTERPRISE)
         self.assertEqual(self.stripe.charged(owner)[1:], [2900, 1333])
         self.pin_clock(self.at(11, 15))
         heir, team = self.heir_of(owner)
@@ -564,7 +564,7 @@ class Test_TeamLastMonth(MonthBillMixin, TestCase):
         # Enterprise from November 11, and the next day the owner disputes November's renewal. The team stays, since
         # the switch's payment, the subscription's latest, is not disputed.
         self.pin_clock(self.at(11, 11))
-        self.profile_post(owner, "switch_stripe_subscription", plan=Team.PLAN_TEAM_ENTERPRISE)
+        self.switch_plan(owner, Team.PLAN_TEAM_ENTERPRISE)
         renewal, switch = self.charges_of(subscription)[1:]
         self.pin_clock(self.at(11, 12))
         renewal["disputed"] = True
@@ -638,7 +638,7 @@ class Test_TeamLastMonth(MonthBillMixin, TestCase):
                 with patch.object(stripe.Subscription, "modify", side_effect=refuses_the_switch):
                     # The owner gets the server's error page, as for any error Stripe answers.
                     with self.assertRaises(type(error)):
-                        self.profile_post(owner, "switch_stripe_subscription", plan=Team.PLAN_TEAM_ENTERPRISE)
+                        self.switch_plan(owner, Team.PLAN_TEAM_ENTERPRISE)
 
                 # Pro still waits for June 1 in Stripe, and the team is as it was.
                 phases = self.stripe.schedules[subscription.schedule]["phases"]
