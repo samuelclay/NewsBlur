@@ -22,7 +22,8 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
     // team_plans.js: lowest first, as TEAM_PLANS in apps/team/stripe_billing.py.
     var TEAM_PLANS = ['team', 'team_enterprise'];
-    var WEB_PROVIDERS = ['stripe', 'paypal'];
+    // team_plans.js: the stores that can bill an account's own plan (own_plan_note). A team is billed by Stripe or
+    // comped by NewsBlur, nothing else (apps/team/models.py Team.PROVIDER_CHOICES).
     var STORES = ['app_store', 'play'];
 
     function contains(list, value) {
@@ -95,10 +96,11 @@
     //   take_over: the teammate the owner asked to take the team over buys its plan, which is how they accept
     //     (apps/team/billing.py record_team_payment). take_over_comped: a comp is accepted in the team dialog.
     //   current: the owner's own team plan, with a way to the team dialog's Billing tab.
-    //   switch_up, switch_down: the owner moves the team to the other plan with the provider that bills it, at once
-    //     either way, with the rest of the month's base prorated (apps/team/stripe_billing.py switch_team_plan).
+    //   switch_up, switch_down: the owner of a team Stripe bills moves it to the other plan, at once either way, with
+    //     the rest of the month's base prorated at the team's rates in force this month (apps/team/stripe_billing.py
+    //     switch_team_plan; switch_terms).
     //   switch_scheduled: a switch to that plan is already waiting for the month's end.
-    //   store, comped: the team's plan is changed in the App Store or Google Play, or by NewsBlur for a comp.
+    //   comped: NewsBlur comps the team, so its plan is changed by NewsBlur.
     //   teammate: a manager or member's team plan, which the owner manages, with a way to the team dialog's Members
     //     tab, since billing is the owner's alone. teammate_other: the plan they aren't on.
     function card(plan, view) {
@@ -153,12 +155,7 @@
             result.action = billing;
             return result;
         }
-        if (contains(STORES, provider)) {
-            result.kind = 'store';
-            result.action = billing;
-            return result;
-        }
-        if (!contains(WEB_PROVIDERS, provider)) {
+        if (provider != 'stripe') {
             // team_plans.js: a comp, or a team staff set up with no provider, has nothing the web can switch.
             result.kind = 'comped';
             result.action = billing;
@@ -171,8 +168,8 @@
 
     // What one of the three personal cards (premium, archive, archive_extra, pro) shows someone on a team, or null
     // for an account on no team, which sees them as always. Everyone on a team carries Premium Pro, so the cards
-    // say it comes with the team. The owner of a team that Stripe or PayPal bills can move to a plan of their own,
-    // which takes over once the month already paid for ends (switch_team_subscription).
+    // say it comes with the team. The owner of a team Stripe bills can move to a plan of their own, which takes over
+    // once the month already paid for ends (apps/team/stripe_billing.py switch_team_plan).
     function personal_card(plan, view) {
         if (!view.team_plan) return null;
         var result = { plan: plan, kind: 'team_includes', action: null, team_plan: view.team_plan };
@@ -182,19 +179,19 @@
             result.kind = 'switch_scheduled';
             return result;
         }
-        if (contains(WEB_PROVIDERS, view.team_billing_provider)) {
+        if (view.team_billing_provider == 'stripe') {
             result.kind = 'owner_switch_down';
-            result.action = { kind: 'switch', provider: view.team_billing_provider, plan: plan };
+            result.action = { kind: 'switch', provider: 'stripe', plan: plan };
         }
         return result;
     }
 
     // The URL and parameters a switch posts to (apps/profile/urls.py), or null for an action that opens a dialog or
-    // the start step. A switch between the team plans, or to a plan of the owner's own, posts the plan alone.
+    // the start step. A switch between the team plans, or to a plan of the owner's own, posts the plan alone to the
+    // Stripe switch, the only provider that bills a team.
     function action_request(action) {
         if (!action || action.kind != 'switch') return null;
-        var path = action.provider == 'paypal' ? '/profile/switch_paypal_subscription' : '/profile/switch_stripe_subscription';
-        return { url: path, data: { plan: action.plan } };
+        return { url: '/profile/switch_stripe_subscription', data: { plan: action.plan } };
     }
 
     // The checkout that starts a team, brings a lapsed one back or takes one over (apps/profile/views.py
@@ -214,12 +211,26 @@
         return base_cents + (size - 1) * teammate_cents;
     }
 
-    // A maximum team size as typed: a whole number of people from 1 up, owner included, with no ceiling, or null.
-    function parse_size(text) {
+    // A maximum team size as typed, checked: size is a whole number of people from 1 up to max, owner included, or
+    // null. max is the largest the server takes, as it sends it (team_rates.max_seat_limit for the start step,
+    // team.max_seat_limit for the size control; apps/team/models.py Team.chosen_seat_limit); a whole number above it
+    // is too_large. With no max sent, only the server checks the top.
+    function check_size(text, max) {
         var value = String(text === null || text === undefined ? '' : text).replace(/^\s+|\s+$/g, '');
-        if (!/^\d+$/.test(value)) return null;
+        if (!/^\d+$/.test(value)) return { size: null, too_large: false };
         var size = parseInt(value, 10);
-        return size >= 1 ? size : null;
+        if (size < 1) return { size: null, too_large: false };
+        if (typeof max == 'number' && size > max) return { size: null, too_large: true };
+        return { size: size, too_large: false };
+    }
+
+    function parse_size(text, max) {
+        return check_size(text, max).size;
+    }
+
+    // A count of people in the reader's language, with Latin digits as the page writes every number: "2,147,483,647".
+    function format_count(count, language) {
+        return Number(count).toLocaleString((language || 'en') + '-u-nu-latn');
     }
 
     // Cents as money in the reader's language, with Latin digits as the page writes every number: "$29", "$4.25".
@@ -243,6 +254,14 @@
         return date.toLocaleDateString((language || 'en') + '-u-nu-latn', { month: 'long', year: 'numeric', timeZone: 'UTC' });
     }
 
+    // The 1st of a team billing month, "2028-01", as "January 1, 2028", on the same UTC calendar (format_month).
+    function format_month_start(month, language) {
+        var match = /^(\d{4})-(\d{2})$/.exec(month || '');
+        if (!match) return '';
+        var date = new Date(Date.UTC(parseInt(match[1], 10), parseInt(match[2], 10) - 1, 1));
+        return date.toLocaleDateString((language || 'en') + '-u-nu-latn', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+    }
+
     // The half hour before a 1st when no team plan can be bought (templates/base.html team_month_turning, from
     // apps/team/client_billing.py month_turning), when now, in Unix seconds, falls in it: {from, until, message},
     // where message is what the buy button says. Null at any other time.
@@ -251,15 +270,45 @@
         return turning;
     }
 
-    // A team card's prices, from the rates sold now (team_rates): the base a month and the amount for each other
-    // teammate who reads a story that month, formatted, or null when the page has no rates.
-    function card_rates(plan, view, language) {
-        var rates = view.team_rates;
+    // Whether this account owns a team that is on a team plan now.
+    function owns_team(view) {
+        return view.team_role == 'owner' && !!view.team_plan;
+    }
+
+    // A team card's prices: the base a month and the amount for each other teammate who reads a story that month,
+    // formatted, or null when there are none to show. The owner of a team sees the team's own rates in force this
+    // month (billing is team.billing from GET /team/, apps/team/client_billing.py owner_billing), which a switch
+    // between the team plans is charged at and which can differ from the rates sold now while newer ones are in
+    // their notice period. The page doesn't carry them, so the owner's cards show no price until the upgrade dialog
+    // has read them (reader_premium_upgrade.js load_team_billing). Everyone else sees the rates sold now (team_rates).
+    function card_rates(plan, view, language, billing) {
+        var rates = owns_team(view) ? (billing && billing.rates) : view.team_rates;
         if (!rates || !rates[plan]) return null;
         return {
             base: format_money(rates[plan].base_cents, rates.currency, language),
             teammate: format_money(rates[plan].teammate_cents, rates.currency, language)
         };
+    }
+
+    // What a switch to plan between the team plans is charged at, for the card that offers it and the question asked
+    // before it: the plan's base and teammate rate in force for the team this month (billing.rates), which is what
+    // apps/team/stripe_billing.py switch_team_plan charges, and, when newer rates the owner was told of start at a
+    // later month (billing.next_rates), that month's 1st and the plan's rates from then. Null until the team's
+    // billing has been read, so no switch is offered at a price it wouldn't be charged.
+    function switch_terms(plan, billing, language) {
+        var rates = billing && billing.rates;
+        if (!rates || !rates[plan]) return null;
+        var money = function (cents) { return format_money(cents, rates.currency, language); };
+        var terms = { base: money(rates[plan].base_cents), teammate: money(rates[plan].teammate_cents), next: null };
+        var next = billing.next_rates;
+        if (next && next[plan] && next.month) {
+            terms.next = {
+                date: format_month_start(next.month, language),
+                base: money(next[plan].base_cents),
+                teammate: money(next[plan].teammate_cents)
+            };
+        }
+        return terms;
     }
 
     // What starting, renewing or taking over a team asks the buyer to agree to before Stripe: the plan's base and
@@ -288,18 +337,23 @@
     }
 
     // The start step as the buyer has filled it in. input is {size, agreed}: the size typed and whether they agreed
-    // to the rates. Returns the size (the team's own, taking one over), the most a month can cost at it, the half hour
-    // before a 1st when it falls now (Unix seconds), whether the buy button is on, and the checkout it posts. The
-    // button is on for a whole number of at least 1 with the rates agreed to, and never in that half hour.
+    // to the rates. Returns the size (the team's own, taking one over), whether what was typed is above the largest
+    // size the server takes (too_large, with that largest as max), the most a month can cost at the size, the half
+    // hour before a 1st when it falls now (Unix seconds), whether the buy button is on, and the checkout it posts.
+    // The button is on for a whole number from 1 to max with the rates agreed to, and never in that half hour.
     function start_step(plan, view, input, now) {
         input = input || {};
         var terms = start_terms(plan, view);
-        var size = terms && terms.take_over ? terms.fixed_size : parse_size(input.size);
+        var max = view.team_rates ? view.team_rates.max_seat_limit : null;
+        var check = terms && terms.take_over ? { size: terms.fixed_size, too_large: false } : check_size(input.size, max);
+        var size = check.size;
         var turning = month_turning(view.team_month_turning, now);
         var ready = !!(terms && size && input.agreed && !turning);
         return {
             terms: terms,
             size: size,
+            too_large: check.too_large,
+            max: max,
             most_cents: terms && size ? most_a_month_cents(terms.base_cents, terms.teammate_cents, size) : null,
             turning: turning,
             ready: ready,
@@ -307,10 +361,10 @@
         };
     }
 
-    // Whether Stripe makes the switch the moment it is posted, with nothing more to approve. Those are asked about
-    // in place first; PayPal shows its own approval page.
+    // Whether a switch is asked about in place before it is posted: Stripe, which bills every team, makes it the
+    // moment it is posted.
     function switch_needs_confirming(action) {
-        return !!action && action.kind == 'switch' && action.provider == 'stripe';
+        return !!action && action.kind == 'switch';
     }
 
     // A note under the row for someone on no team who pays for a plan of their own somewhere the web can't stop.
@@ -345,11 +399,16 @@
         take_over_is_free: take_over_is_free,
         transfer_is_free: transfer_is_free,
         most_a_month_cents: most_a_month_cents,
+        check_size: check_size,
         parse_size: parse_size,
+        format_count: format_count,
         format_money: format_money,
         format_month: format_month,
+        format_month_start: format_month_start,
         month_turning: month_turning,
+        owns_team: owns_team,
         card_rates: card_rates,
+        switch_terms: switch_terms,
         start_terms: start_terms,
         start_step: start_step
     };

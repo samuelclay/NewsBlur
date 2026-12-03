@@ -281,17 +281,12 @@ test('the Billing tab offers a change of plan only where the web can make it', (
     });
     const state = team => plain(rules.billing_state(team));
 
+    // apps/team/models.py Team.PROVIDER_CHOICES: Stripe bills a team, or NewsBlur comps it.
     assert.deepEqual(state(team_with({ provider: 'stripe' })).actions, ['change_plan', 'manage_stripe']);
-    assert.deepEqual(state(team_with({ provider: 'paypal' })).actions, ['change_plan', 'manage_paypal']);
-    // A store's subscription is changed in that store; the web would refuse it (apps/team/stripe_billing.py).
-    for (const provider of ['app_store', 'play']) {
-        const store = state(team_with({ provider: provider }));
-        assert.deepEqual([store.store, store.actions], [true, []], provider);
-    }
     const comped = state(team_with({ provider: 'comp', comped: true, paid_through: null }));
     assert.deepEqual([comped.provider, comped.actions, comped.paid_through], ['comp', [], null]);
-    // A team whose plan ended can be bought again on the web, whoever billed it before.
-    const ended = state(team_with({ provider: 'app_store' }, 'inactive'));
+    // A team whose plan ended can be bought again on the web.
+    const ended = state(team_with({ provider: 'stripe' }, 'inactive'));
     assert.deepEqual([ended.ended, ended.actions], [true, ['renew']]);
     // A switch down to a plan of the owner's own ends the team; one between team plans doesn't.
     assert.equal(state(team_with({ provider: 'stripe', pending_plan: 'pro' })).pending.ends_team, true);
@@ -339,6 +334,29 @@ test('the size control shows the server\'s sentence at the team\'s size and the 
     for (const typed of ['', '0', '2.5', 'many']) assert.equal(most(typed), null, typed);
     const comp = Object.assign(owner_team(), { billing: Object.assign(owner_team().billing, { comped: true, base_cents: 0, teammate_cents: 0, most_a_month_cents: 0, most_a_month_message: null }) });
     assert.equal(rules.seat_limit_most(comp, '7', 'en'), null);
+});
+
+test('the size control takes a maximum size up to the largest the server takes and no larger, says why, and sends nothing past it', () => {
+    const fields = { '.NB-team-seat-limit-input': '2147483648' };
+    const loaded = team_rules(fields);
+    // apps/team/models.py Team.canonical: max_seat_limit beside seat_limit.
+    const team = Object.assign(owner_team(), { max_seat_limit: 2147483647 });
+    const { dialog, sent } = dialog_with(loaded, team);
+
+    const above = plain(loaded.rules.seat_limit_most(team, '2147483648', 'en'));
+    assert.deepEqual(above, { size: null, cents: null, too_large: true, message: 'The largest maximum size a team can have is 2,147,483,647 people.' });
+    assert.equal(dialog.seat_limit_changed('2147483648'), false);
+    dialog.save_seat_limit();
+    assert.deepEqual(sent, []);
+    // A comp has no money to show, but is told the same.
+    const comp = Object.assign(owner_team(), { max_seat_limit: 2147483647, billing: Object.assign(owner_team().billing, { comped: true }) });
+    assert.equal(loaded.rules.seat_limit_most(comp, '2147483648', 'en').too_large, true);
+
+    assert.equal(loaded.rules.seat_limit_most(team, '2147483647', 'en').too_large, undefined);
+    assert.equal(dialog.seat_limit_changed('2147483647'), true);
+    fields['.NB-team-seat-limit-input'] = '2147483647';
+    dialog.save_seat_limit();
+    assert.deepEqual(plain(sent.map(change => change.params)), [{ team_id: 69651, seat_limit: '2147483647' }]);
 });
 
 test('the owner\'s size control sends what was typed, keeps the team\'s size when the server refuses, and shows the refusal in the server\'s words', () => {

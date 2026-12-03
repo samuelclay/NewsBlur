@@ -465,10 +465,10 @@ _.extend(NEWSBLUR.ReaderTeam, {
     },
 
     // reader_team.js: what the Billing tab shows, to the owner alone: the server sends team.billing to the owner and
-    // to nobody else (apps/team/client_billing.py owner_billing). The owner sees who bills the team and can change
-    // the plan where the web sells it. A store's plan is changed in that store, a comp has nothing to pay, and a
-    // team whose plan ended can be bought again on the web whoever billed it before (apps/team/stripe_billing.py
-    // team_purchase_refusal). Everyone else is a teammate, with no billing to see.
+    // to nobody else (apps/team/client_billing.py owner_billing). A team is billed by Stripe, where the owner changes
+    // the plan and the card, or comped by NewsBlur with nothing to pay (apps/team/models.py Team.PROVIDER_CHOICES),
+    // and a team whose plan ended can be bought again on the web (apps/team/stripe_billing.py team_purchase_refusal).
+    // Everyone else is a teammate, with no billing to see.
     billing_state: function (team) {
         var owner = NEWSBLUR.ReaderTeam.owner_of(team);
         var state = {
@@ -484,7 +484,6 @@ _.extend(NEWSBLUR.ReaderTeam, {
         }
         state.kind = 'owner';
         state.provider = billing.comped ? 'comp' : billing.provider;
-        state.store = _.contains(['app_store', 'play'], state.provider);
         state.paid_through = billing.comped ? null : NEWSBLUR.ReaderTeam.unix_date(billing.paid_through);
         if (billing.pending_plan && !state.ended) {
             state.pending = {
@@ -496,10 +495,6 @@ _.extend(NEWSBLUR.ReaderTeam, {
             state.actions = ['renew'];
         } else if (state.provider == 'stripe') {
             state.actions = ['change_plan', 'manage_stripe'];
-        } else if (state.provider == 'paypal') {
-            state.actions = ['change_plan', 'manage_paypal'];
-        } else if (!state.store && state.provider != 'comp') {
-            state.actions = ['change_plan'];
         }
         return state;
     },
@@ -514,12 +509,27 @@ _.extend(NEWSBLUR.ReaderTeam, {
     },
 
     // reader_team.js: what the size control shows under the maximum team size the owner types into it, from the
-    // team's own rates this month (team.billing). At the size the team has, it is the server's own sentence; at
-    // another whole number, the most a month would cost at it (common/team_plans.js most_a_month_cents); a size that
-    // isn't a whole number of at least 1, or a comp, shows none. Returns {size, cents, message} or null.
+    // team's own rates this month (team.billing). Above the largest size the server takes (team.max_seat_limit,
+    // apps/team/models.py Team.chosen_seat_limit), it says so, and Save stays off (seat_limit_changed). At the size
+    // the team has, it is the server's own sentence; at another whole number, the most a month would cost at it
+    // (common/team_plans.js most_a_month_cents); a size that isn't a whole number of at least 1, or a comp, shows
+    // none. Returns {size, cents, message, too_large} or null.
     seat_limit_most: function (team, typed, language) {
         var billing = team.billing;
-        var size = NEWSBLUR.team_plans.parse_size(typed);
+        var check = NEWSBLUR.team_plans.check_size(typed, team.max_seat_limit);
+        if (check.too_large) {
+            return {
+                size: null,
+                cents: null,
+                too_large: true,
+                message: interpolate(ngettext(
+                    'The largest maximum size a team can have is %(count)s person.',
+                    'The largest maximum size a team can have is %(count)s people.', team.max_seat_limit), {
+                    count: NEWSBLUR.team_plans.format_count(team.max_seat_limit, language)
+                }, true)
+            };
+        }
+        var size = check.size;
         if (!billing || billing.comped || !size) return null;
         if (size == team.seat_limit && billing.most_a_month_message) {
             return { size: size, cents: billing.most_a_month_cents, message: billing.most_a_month_message };
@@ -1395,11 +1405,8 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         if (provider == 'comp') {
             return gettext('The team stays comped, so they have nothing to pay, and you stay on as a manager.');
         }
-        if (provider == 'stripe' || provider == 'paypal') {
+        if (provider == 'stripe') {
             return gettext('They pay for the team from the day they take it over, and you stay on as a manager. The unused part of this month\'s base is refunded to you, and the teammates who read a story before then are charged to you.');
-        }
-        if (provider == 'app_store' || provider == 'play') {
-            return gettext('They pay for the team\'s plan from then on, and you stay on as a manager. You get an email with a link to cancel your store subscription.');
         }
         return gettext('They pay for the team\'s plan from then on, and you stay on as a manager.');
     },
@@ -4108,17 +4115,9 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         // reader_team.js: the plan's rates in force for the team this month, in the server's words.
         var rates = billing.rates && billing.rates[state.plan];
         rows.push(this.make_row('NB-team-billing-plan', gettext('Plan'), null, this.make_value(plan_name, rates && rates.message)));
-        var providers = {
-            stripe: [gettext('Card, through Stripe'), null],
-            paypal: [gettext('PayPal'), null],
-            app_store: [gettext('The App Store'), gettext('Change or cancel it in the App Store, in your Apple Account\'s subscriptions.')],
-            play: [gettext('Google Play'), gettext('Change or cancel it in Google Play, under Payments and subscriptions.')]
-        };
-        var provider = providers[state.provider] || [gettext('Not billed yet'), null];
-        var manage = _.contains(state.actions, 'manage_stripe') ? this.make_button('NB-team-manage-stripe', gettext('Invoices and card')) :
-            _.contains(state.actions, 'manage_paypal') && this.make_button('NB-team-manage-paypal', gettext('PayPal details'));
+        var manage = _.contains(state.actions, 'manage_stripe') && this.make_button('NB-team-manage-stripe', gettext('Invoices and card'));
         rows.push(this.make_row('NB-team-billing-provider', gettext('Payment'), null, _.compact([
-            this.make_value(provider[0], provider[1]),
+            this.make_value(state.provider == 'stripe' ? gettext('Card, through Stripe') : gettext('Not billed yet')),
             manage && $.make('div', { className: 'NB-team-buttons' }, [manage])
         ])));
         var payment = billing.last_payment;
@@ -4258,6 +4257,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                         $.make('input', {
                             type: 'number',
                             min: 1,
+                            max: team.max_seat_limit || null,
                             step: 1,
                             inputmode: 'numeric',
                             className: 'NB-team-input NB-team-seat-limit-input',
@@ -4273,7 +4273,10 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                     ]),
                     $.make('div', { className: 'NB-team-value-detail NB-team-seat-limit-used' },
                         interpolate(ngettext('%(count)s person is on the team now.', '%(count)s people are on the team now.', team.seats_used), { count: team.seats_used }, true)),
-                    state.provider != 'comp' && $.make('div', { className: 'NB-team-text NB-team-seat-limit-most', 'aria-live': 'polite' }, most ? most.message : ''),
+                    $.make('div', {
+                        className: 'NB-team-text NB-team-seat-limit-most' + (most && most.too_large ? ' NB-team-too-large' : ''),
+                        'aria-live': 'polite'
+                    }).text(most ? most.message : ''),
                     this.make_error('seat_limit')
                 ]))
         ]);
@@ -4284,8 +4287,10 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     seat_limit_changed: function (typed) {
         typed = String(typed || '').trim();
         if (!typed) return false;
-        var size = NEWSBLUR.team_plans.parse_size(typed);
-        return !(size && size == this.team.seat_limit);
+        // reader_team.js: above the largest size the server takes, Save stays off and seat_limit_most says why.
+        var check = NEWSBLUR.team_plans.check_size(typed, this.team.max_seat_limit);
+        if (check.too_large) return false;
+        return !(check.size && check.size == this.team.seat_limit);
     },
 
     // ===============
@@ -4542,7 +4547,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         if (!$input.length || !this.team) return;
         var typed = $input.val();
         var most = NEWSBLUR.ReaderTeam.seat_limit_most(this.team, typed, document.documentElement.lang || 'en');
-        $('.NB-team-seat-limit-most', this.$modal).text(most ? most.message : '');
+        $('.NB-team-seat-limit-most', this.$modal).text(most ? most.message : '').toggleClass('NB-team-too-large', !!(most && most.too_large));
         $('.NB-team-save-seat-limit', this.$modal).prop('disabled', !!this.busy.seat_limit || !this.seat_limit_changed(typed));
         if (this.errors.seat_limit) {
             delete this.errors.seat_limit;
@@ -4703,10 +4708,6 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         on('.NB-team-manage-stripe', function ($button) {
             $button.prop('disabled', true).text(gettext('Opening Stripe...'));
             $.redirectPost('/profile/switch_stripe_subscription', { plan: 'change_stripe' });
-        });
-        on('.NB-team-manage-paypal', function ($button) {
-            $button.prop('disabled', true).text(gettext('Opening PayPal...'));
-            $.redirectPost('/profile/switch_paypal_subscription', { plan: 'change_paypal' });
         });
         on('.NB-team-undo', function ($button) {
             this.confirming = 'undo:' + $button.attr('data-undo-id');

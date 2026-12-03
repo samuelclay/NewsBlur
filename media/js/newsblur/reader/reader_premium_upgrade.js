@@ -37,9 +37,14 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
         this.team_view = NEWSBLUR.team_plans.viewer(NEWSBLUR.Globals);
         this.team_confirm = null;
         this.team_start = null;
+        // reader_premium_upgrade.js: the owner's team billing (load_team_billing), for the rates a switch between the
+        // team plans is charged at; null until it is read, and team_billing_failed when it couldn't be.
+        this.team_billing = null;
+        this.team_billing_failed = false;
         this.make_modal();
         this.bind_team_events();
         this.watch_month_turning();
+        if (NEWSBLUR.team_plans.owns_team(this.team_view)) this.load_team_billing();
         this.apply_listen_hours();
         this.highlight_feature();
         this.make_paypal_button();
@@ -471,8 +476,9 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
         var details = this.team_plan_details()[plan];
         var state = NEWSBLUR.team_plans.card(plan, this.team_view);
         // reader_premium_upgrade.js: a team plan's price is its base a month, and an amount for each other teammate
-        // who reads a story that month, at the rates sold now (templates/base.html team_rates).
-        var rates = NEWSBLUR.team_plans.card_rates(plan, this.team_view, this.team_language());
+        // who reads a story that month: the team's rates in force this month for its owner, once read, and the rates
+        // sold now for everyone else (common/team_plans.js card_rates).
+        var rates = NEWSBLUR.team_plans.card_rates(plan, this.team_view, this.team_language(), this.team_billing);
         return $.make('div', {
             className: 'NB-premium-tier NB-premium-tier-team NB-premium-tier-' + plan +
                 (_.contains(['current', 'teammate', 'take_over', 'renew'], state.kind) ? ' NB-premium-tier-team-current' : ''),
@@ -549,7 +555,7 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
                         className: 'NB-premium-team-start NB-modal-submit-button NB-modal-submit-green',
                         disabled: !!turning
                     }, start_labels[state.kind]),
-                    turning && $.make('div', { className: 'NB-premium-team-note NB-premium-team-turning', role: 'status' }, turning.message),
+                    turning && $.make('div', { className: 'NB-premium-team-note NB-premium-team-turning', role: 'status' }).text(turning.message),
                     !turning && start_notes[state.kind] && $.make('div', { className: 'NB-premium-team-note' }, start_notes[state.kind]),
                     state.prorated && $.make('div', { className: 'NB-premium-prorate-message' }, gettext('Your subscription will be prorated'))
                 ]));
@@ -562,45 +568,47 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
                     detail = date ?
                         interpolate(gettext('Moves to %(plan)s on %(date)s'), { plan: this.plan_name(state.pending_plan), date: date }, true) :
                         interpolate(gettext('Moves to %(plan)s when this month ends'), { plan: this.plan_name(state.pending_plan) }, true);
-                } else if (state.provider == 'app_store') {
-                    detail = gettext('Billed through the App Store');
-                } else if (state.provider == 'play') {
-                    detail = gettext('Billed through Google Play');
-                } else if (!_.contains(['stripe', 'paypal'], state.provider)) {
+                } else if (state.provider != 'stripe') {
                     detail = gettext('NewsBlur comps your team');
                 } else if (date) {
                     detail = interpolate(gettext('Paid through %(date)s'), { date: date }, true);
                 }
-                return this.make_team_status('active', gettext('Your team\'s plan'), detail, billing_button);
+                // reader_premium_upgrade.js: newer rates the owner was told of, in the server's words, while the month
+                // they start in is still to come (apps/team/client_billing.py next_rates).
+                var next_rates = this.team_billing && this.team_billing.next_rates;
+                var $status = this.make_team_status('active', gettext('Your team\'s plan'), detail, billing_button);
+                if (!next_rates || !next_rates.message) return $status;
+                return $.make('div', [$status, $.make('div', { className: 'NB-premium-team-note' }).text(next_rates.message)]);
             case 'switch_up':
             case 'switch_down':
-                // reader_premium_upgrade.js: a switch between the team plans is made at once either way, with the
-                // difference in the base for the rest of the month charged or credited, and the month's teammates
-                // billed at the rate of the plan the team is on when it ends (apps/team/stripe_billing.py
-                // switch_team_plan).
-                var note;
-                if (state.provider == 'paypal') {
-                    note = gettext('It starts right away, and the rest of this month is prorated. PayPal asks you to approve it.');
-                } else if (state.kind == 'switch_up') {
-                    note = gettext('It starts right away, and you pay the difference in the base for the rest of this month now. This month\'s teammates are billed at the rate of the plan the team is on when the month ends.');
+                // reader_premium_upgrade.js: a switch between the team plans is made at once either way, at the team's
+                // rates in force this month, with the difference in the base for the rest of the month charged or
+                // credited, and the month's teammates billed at the rate of the plan the team is on when it ends
+                // (apps/team/stripe_billing.py switch_team_plan). Until the team's rates are read the switch is off,
+                // so it is never offered at a price it wouldn't be charged (common/team_plans.js switch_terms).
+                var terms = NEWSBLUR.team_plans.switch_terms(plan, this.team_billing, this.team_language());
+                var notes = [];
+                if (!terms) {
+                    if (this.team_billing_failed) notes.push(gettext('Your team\'s rates didn\'t load, so this switch is off for now. Close this and open it again to try again.'));
                 } else {
-                    note = gettext('It starts right away, and the difference in the base for the rest of this month is credited toward your next bill. This month\'s teammates are billed at the rate of the plan the team is on when the month ends.');
+                    notes.push(state.kind == 'switch_up' ?
+                        gettext('It starts right away, and you pay the difference in the base for the rest of this month now. This month\'s teammates are billed at the rate of the plan the team is on when the month ends.') :
+                        gettext('It starts right away, and the difference in the base for the rest of this month is credited toward your next bill. This month\'s teammates are billed at the rate of the plan the team is on when the month ends.'));
+                    if (terms.next) notes.push(this.team_next_rates_text(plan, terms.next));
                 }
-                return $.make('div', { className: 'NB-premium-tier-buttons' }, _.compact([
+                return $.make('div', { className: 'NB-premium-tier-buttons' }, [
                     $.make('button', {
                         type: 'button',
-                        className: 'NB-premium-team-switch NB-modal-submit-button ' + (state.kind == 'switch_up' ? 'NB-modal-submit-green' : 'NB-modal-submit-grey')
-                    }, interpolate(gettext('Switch to %(plan)s'), { plan: plan_name }, true)),
-                    $.make('div', { className: 'NB-premium-team-note' }, note)
-                ]));
+                        className: 'NB-premium-team-switch NB-modal-submit-button ' + (state.kind == 'switch_up' ? 'NB-modal-submit-green' : 'NB-modal-submit-grey'),
+                        disabled: !terms
+                    }, interpolate(gettext('Switch to %(plan)s'), { plan: plan_name }, true))
+                ].concat(_.map(notes, function (note) {
+                    return $.make('div', { className: 'NB-premium-team-note' }, note);
+                })));
             case 'switch_scheduled':
                 return this.make_team_status('included', date ?
                     interpolate(gettext('Your team moves to %(plan)s on %(date)s'), { plan: plan_name, date: date }, true) :
                     interpolate(gettext('Your team moves to %(plan)s when this month ends'), { plan: plan_name }, true), null, billing_button);
-            case 'store':
-                return this.make_team_status('included', state.provider == 'play' ?
-                    gettext('Your team\'s plan is billed through Google Play, so change it there.') :
-                    gettext('Your team\'s plan is billed through the App Store, so change it there.'), null, billing_button);
             case 'comped':
                 return this.make_team_status('included', gettext('NewsBlur comps your team, so its plan is changed by NewsBlur.'), null, billing_button);
             case 'teammate':
@@ -624,24 +632,31 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
     },
 
     // reader_premium_upgrade.js: Stripe makes a switch the moment it is posted, so the card asks first, in place,
-    // saying exactly what will happen. A switch between the team plans happens now; a move to a plan of the owner's
-    // own waits for the month's end.
+    // saying exactly what will happen. A switch between the team plans happens now, at the team's rates in force this
+    // month (common/team_plans.js switch_terms), with when newer rates start; a move to a plan of the owner's own
+    // waits for the month's end.
     make_team_confirm: function (state) {
         var plan_name = this.plan_name(state.plan);
         var date = this.format_team_date(state.date);
+        var terms = NEWSBLUR.team_plans.switch_terms(state.plan, this.team_billing, this.team_language());
         var question;
-        if (state.kind == 'switch_up') {
-            question = interpolate(gettext('Switch your team to %(plan)s now? Your card is charged the prorated difference for the rest of this month.'), { plan: plan_name }, true);
-        } else if (state.kind == 'switch_down') {
-            question = interpolate(gettext('Switch your team to %(plan)s now? The difference in the base for the rest of this month is credited toward your next bill.'), { plan: plan_name }, true);
+        if (state.kind == 'switch_up' && terms) {
+            question = interpolate(gettext('Switch your team to %(plan)s now, at %(base)s a month plus %(teammate)s for each other teammate who reads a story that month? Your card is charged the prorated difference for the rest of this month.'), {
+                plan: plan_name, base: terms.base, teammate: terms.teammate
+            }, true);
+        } else if (state.kind == 'switch_down' && terms) {
+            question = interpolate(gettext('Switch your team to %(plan)s now, at %(base)s a month plus %(teammate)s for each other teammate who reads a story that month? The difference in the base for the rest of this month is credited toward your next bill.'), {
+                plan: plan_name, base: terms.base, teammate: terms.teammate
+            }, true);
         } else {
             question = date ?
                 interpolate(gettext('End your team on %(date)s and move to %(plan)s? Everyone on the team goes back to their own plan that day.'), { plan: plan_name, date: date }, true) :
                 interpolate(gettext('End your team when this month ends and move to %(plan)s? Everyone on the team goes back to their own plan that day.'), { plan: plan_name }, true);
         }
         var now = _.contains(['switch_up', 'switch_down'], state.kind);
-        return $.make('div', { className: 'NB-premium-team-confirm', role: 'group' }, [
+        return $.make('div', { className: 'NB-premium-team-confirm', role: 'group' }, _.compact([
             $.make('div', { className: 'NB-premium-team-confirm-question' }, question),
+            now && terms && terms.next && $.make('div', { className: 'NB-premium-team-confirm-next' }, this.team_next_rates_text(state.plan, terms.next)),
             $.make('div', { className: 'NB-premium-team-confirm-buttons' }, [
                 $.make('button', {
                     type: 'button',
@@ -650,13 +665,46 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
                 }, now ? gettext('Switch now') : gettext('Switch when the month ends')),
                 $.make('button', { type: 'button', className: 'NB-premium-team-confirm-no NB-modal-submit-button NB-modal-submit-grey' }, gettext('Cancel'))
             ])
-        ]);
+        ]));
+    },
+
+    // reader_premium_upgrade.js: when newer rates the owner was told of start, and what plan costs from then
+    // (common/team_plans.js switch_terms next).
+    team_next_rates_text: function (plan, next) {
+        return interpolate(gettext('From %(date)s, %(plan)s costs %(base)s a month, plus %(teammate)s for each other teammate who reads a story that month.'), {
+            date: next.date, plan: this.plan_name(plan), base: next.base, teammate: next.teammate
+        }, true);
+    },
+
+    // reader_premium_upgrade.js: the owner's team as GET /team/ gives it (assetmodel.js fetch_team), for its rates
+    // in force this month and any newer ones told of (team.billing, apps/team/client_billing.py owner_billing). The
+    // cards are drawn again once it is read, or once it fails, which leaves the switch off and says so.
+    load_team_billing: function () {
+        this.model.fetch_team(_.bind(function (data) {
+            var billing = data && data.team && data.team.billing;
+            this.team_billing = billing || null;
+            this.team_billing_failed = !billing;
+            this.redraw_team_cards();
+        }, this), _.bind(function () {
+            this.team_billing_failed = true;
+            this.redraw_team_cards();
+        }, this));
+    },
+
+    // reader_premium_upgrade.js: both team cards drawn again whole, their prices included.
+    redraw_team_cards: function () {
+        if (!this.$modal) return;
+        _.each(NEWSBLUR.team_plans.TEAM_PLANS, function (plan) {
+            this.$modal.find('.NB-premium-tier-team[data-plan="' + plan + '"]').replaceWith(this.make_team_card(plan));
+        }, this);
+        _.defer(_.bind(this.resize_modal, this));
     },
 
     // reader_premium_upgrade.js: the step before Stripe, in place on the card (common/team_plans.js start_step). The
     // buyer chooses the team's maximum size, which starts empty, sees the most a month can cost at it as they type,
     // and agrees to the rates. Taking a team over shows the team's size, which stays. The button stays off until a
-    // whole number of at least 1 is typed and the rates are agreed to, and in the half hour before a 1st.
+    // whole number from 1 to the largest size the server takes is typed and the rates are agreed to, and in the half
+    // hour before a 1st.
     make_team_start: function (state) {
         var plan = state.plan;
         var step = NEWSBLUR.team_plans.start_step(plan, this.team_view, this.team_start, this.team_now());
@@ -672,6 +720,7 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
                 type: 'number',
                 id: size_id,
                 min: 1,
+                max: step.max || null,
                 step: 1,
                 inputmode: 'numeric',
                 className: 'NB-premium-team-size-input',
@@ -691,7 +740,10 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
             $.make('div', { className: 'NB-premium-team-size-hint' }, terms.take_over ?
                 gettext('Taking a team over keeps its maximum size. Once the team is yours, you can change it in the team dialog.') :
                 gettext('The most people who may be on the team, you included. You can change it later in the team dialog.')),
-            $.make('div', { className: 'NB-premium-team-most', 'aria-live': 'polite' }, this.team_most_text(step)),
+            $.make('div', {
+                className: 'NB-premium-team-most' + (step.too_large ? ' NB-premium-team-too-large' : ''),
+                'aria-live': 'polite'
+            }).text(this.team_most_text(step)),
             $.make('label', { className: 'NB-premium-team-agree' }, [
                 $.make('input', { type: 'checkbox', className: 'NB-premium-team-agree-input', checked: !!this.team_start.agreed }),
                 $.make('span', interpolate(gettext('I agree to pay %(base)s a month, plus %(teammate)s for each other teammate who reads a story that month.'), {
@@ -709,7 +761,7 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
                 }, gettext('Continue to payment')),
                 $.make('button', { type: 'button', className: 'NB-premium-team-start-cancel NB-modal-submit-button NB-modal-submit-grey' }, gettext('Cancel'))
             ]),
-            step.turning && $.make('div', { className: 'NB-premium-team-note NB-premium-team-turning', role: 'status' }, step.turning.message)
+            step.turning && $.make('div', { className: 'NB-premium-team-note NB-premium-team-turning', role: 'status' }).text(step.turning.message)
         ]));
     },
 
@@ -722,6 +774,14 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
 
     // reader_premium_upgrade.js: the most a month can cost at the size typed, from the rates the buyer agrees to.
     team_most_text: function (step) {
+        // reader_premium_upgrade.js: above the largest size the server takes, the button stays off and this says why.
+        if (step.too_large) {
+            return interpolate(ngettext(
+                'The largest maximum size a team can have is %(count)s person.',
+                'The largest maximum size a team can have is %(count)s people.', step.max), {
+                count: NEWSBLUR.team_plans.format_count(step.max, this.team_language())
+            }, true);
+        }
         if (!step.size) return gettext('Type a size to see the most the team can cost in a month.');
         return interpolate(ngettext(
             'At a maximum size of %(count)s person, the team costs at most %(amount)s a month.',
@@ -753,7 +813,7 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
         if ($size.length) this.team_start.size = $size.val();
         this.team_start.agreed = $step.find('.NB-premium-team-agree-input').is(':checked');
         var step = NEWSBLUR.team_plans.start_step(plan, this.team_view, this.team_start, this.team_now());
-        $step.find('.NB-premium-team-most').text(this.team_most_text(step));
+        $step.find('.NB-premium-team-most').text(this.team_most_text(step)).toggleClass('NB-premium-team-too-large', !!step.too_large);
         $step.find('.NB-premium-team-checkout').prop('disabled', !step.ready);
         return step;
     },
@@ -815,9 +875,9 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
 
     // reader_premium_upgrade.js: what a team card's button does (common/team_plans.js action_request). Buying opens
     // the start step on the card, which posts the checkout once it is filled in (send_team_checkout). Switching posts
-    // to the same switch endpoints the other cards use, which the server checks again (apps/profile/views.py
-    // switch_stripe_subscription and switch_paypal_subscription). Billing and the team itself open in the team
-    // dialog.
+    // to the Stripe switch the other cards use, which the server checks again (apps/profile/views.py
+    // switch_stripe_subscription); a switch between the team plans waits for the team's rates in force, so it is
+    // asked about at the price it is charged. Billing and the team itself open in the team dialog.
     take_team_action: function (state, $button) {
         var action = state && state.action;
         if (!action) return;
@@ -831,6 +891,7 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
             this.open_team_start(state.plan);
             return;
         }
+        if (NEWSBLUR.team_plans.is_team_plan(state.plan) && !NEWSBLUR.team_plans.switch_terms(state.plan, this.team_billing, this.team_language())) return;
         if (NEWSBLUR.team_plans.switch_needs_confirming(action) && this.team_confirm != state.plan) {
             this.cancel_team_start();
             this.team_confirm = state.plan;
@@ -840,10 +901,7 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
         }
         var request = NEWSBLUR.team_plans.action_request(action);
         if (!request) return;
-        if ($button) {
-            $button.prop('disabled', true).addClass('NB-disabled').text(action.provider == 'paypal' ?
-                gettext('Loading PayPal...') : gettext('Loading checkout...'));
-        }
+        if ($button) $button.prop('disabled', true).addClass('NB-disabled').text(gettext('Loading checkout...'));
         $.redirectPost(request.url, request.data);
     },
 
@@ -1132,7 +1190,7 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
     },
 
     // reader_premium_upgrade.js: a personal card for someone on a team (common/team_plans.js personal_card). The
-    // owner of a team Stripe or PayPal bills can move to a plan of their own once the paid month ends.
+    // owner of a team Stripe bills can move to a plan of their own once the paid month ends.
     make_team_member_tier_status: function (plan) {
         var state = NEWSBLUR.team_plans.personal_card(plan, this.team_view);
         var team_plan_name = this.plan_name(this.team_view.team_plan);

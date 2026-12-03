@@ -27027,6 +27027,22 @@ h5.NB-classifier-section-header {
     font-weight: 600;
 }
 
+/* reader.css: a size above the largest the server takes, said where the most a month would be
+ * (reader_premium_upgrade.js team_most_text, reader_team.js seat_limit_most). */
+.NB-premium-team-most.NB-premium-team-too-large,
+.NB-team-seat-limit-most.NB-team-too-large {
+    background-color: rgba(224, 163, 60, 0.13);
+    color: #8C5A0E;
+}
+
+/* reader.css: when newer rates start, under the question asked before a switch between the team plans. */
+.NB-premium-team-confirm-next {
+    margin-top: 8px;
+    font-size: 11px;
+    line-height: 15px;
+    opacity: 0.8;
+}
+
 /* reader.css: a line of text that does something, in the team's blue. */
 .NB-premium-see-teams {
     margin: 0;
@@ -27224,6 +27240,12 @@ h5.NB-classifier-section-header {
 }
 
 .NB-dark .NB-premium-team-note.NB-premium-team-turning {
+    color: #EBC27A;
+}
+
+.NB-dark .NB-premium-team-most.NB-premium-team-too-large,
+.NB-dark .NB-team-seat-limit-most.NB-team-too-large {
+    background-color: rgba(217, 169, 78, 0.12);
     color: #EBC27A;
 }
 
