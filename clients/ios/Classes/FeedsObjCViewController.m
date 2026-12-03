@@ -1710,8 +1710,17 @@ static BOOL NBBoolPreferenceValue(id value) {
     [appDelegate populateDictUnreadCounts];
     [appDelegate populateDictTextFeeds];
 
-    // Store custom folder and feed icons
-    appDelegate.dictFolderIcons = [results objectForKey:@"folder_icons"];
+    // Store custom folder and feed icons. FeedsObjCViewController.m keys a nested folder's icon by the name the feed
+    // list gives the folder too ("A ▸ B", fixFolderNames), since the server keys it by its flat name ("A - B"), so a
+    // nested folder, and every team folder, draws its icon.
+    NSDictionary *serverFolderIcons = [results[@"folder_icons"] isKindOfClass:[NSDictionary class]] ? results[@"folder_icons"] : @{};
+    NSMutableDictionary *folderIcons = [serverFolderIcons mutableCopy];
+    for (NSString *flatName in serverFolderIcons) {
+        if (![flatName containsString:@" - "]) continue;
+        NSString *tidyName = [[flatName componentsSeparatedByString:@" - "] componentsJoinedByString:@" ▸ "];
+        if (!folderIcons[tidyName]) folderIcons[tidyName] = serverFolderIcons[flatName];
+    }
+    appDelegate.dictFolderIcons = folderIcons;
     appDelegate.dictFeedIcons = [results objectForKey:@"feed_icons"];
 
     NSString *sortOrder = [userPreferences stringForKey:@"feed_list_sort_order"];

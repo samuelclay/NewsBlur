@@ -8,14 +8,16 @@
 import Foundation
 
 /// TeamBillingFixtures.swift: where the team dialog sends its requests: the server, or in a simulator build with the
-/// user default team_billing_fixture set, the server with the owner's billing taken from the fixtures below. The app
-/// target defines no DEBUG for Swift, so the simulator is what keeps the fixtures out of every device and App Store
-/// build, as RelevanceFixtures.swift does.
+/// user default team_billing_fixture or team_folders_fixture set, the server with the owner's billing, or the team's
+/// folders, partly taken from the fixtures below. The app target defines no DEBUG for Swift, so the simulator is what
+/// keeps the fixtures out of every device and App Store build, as RelevanceFixtures.swift does.
 enum TeamBillingFixtures {
     @MainActor static func requests() -> TeamRequesting {
         #if targetEnvironment(simulator)
-        if let state = UserDefaults.standard.string(forKey: "team_billing_fixture") {
-            return TeamBillingFixtureRequests(state: state)
+        let billing = UserDefaults.standard.string(forKey: "team_billing_fixture")
+        let folders = UserDefaults.standard.string(forKey: "team_folders_fixture")
+        if billing != nil || folders != nil {
+            return TeamBillingFixtureRequests(state: billing, folders: folders)
         }
         #endif
         return AppTeamRequests()
@@ -29,19 +31,28 @@ enum TeamBillingFixtures {
 /// agreed and newer rates to come), "open" (last month being billed now), "nothing" (nobody read, last month billed
 /// nothing, a move to a plan of the owner's own waiting), "failed" (last month not charged), "ended" (the team's plan
 /// ended) and "comp". The rates are the server's own, from the profile's team_rates; the sentences are the server's
-/// English ones (apps/team/client_billing.py). Every change the dialog would send gets no answer, so nothing is sent.
+/// English ones (apps/team/client_billing.py). With team_folders_fixture set to "receipts", GET /team/folders comes
+/// from the server and the team's second folder reads in read receipts with its first site muted by another teammate,
+/// for the folder settings' "One for the team" group (TeamFoldersView.swift TeamFolderReadingGroup). Every change the
+/// dialog would send gets no answer, so nothing is sent.
 @MainActor final class TeamBillingFixtureRequests: TeamRequesting {
-    let state: String
+    let state: String?
+    let folders: String?
     private let server = AppTeamRequests()
 
-    init(state: String) {
+    init(state: String?, folders: String? = nil) {
         self.state = state
+        self.folders = folders
     }
 
     func get(_ path: String, _ parameters: [String: String], done: @escaping (Any?) -> Void) {
         let state = self.state
+        let folders = self.folders
         server.get(path, parameters) { response in
-            guard path == "/team/", var answer = response as? [String: Any], var team = answer["team"] as? [String: Any],
+            if path == "/team/folders", folders == "receipts", let answer = response as? [String: Any] {
+                return done(Self.receiptsFolder(answer))
+            }
+            guard let state, path == "/team/", var answer = response as? [String: Any], var team = answer["team"] as? [String: Any],
                   team["role"] as? String == "owner" else { return done(response) }
             let rates = NewsBlurAppDelegate.shared?.dictUserProfile?["team_rates"] as? [String: Any] ?? [:]
             team["billing"] = Self.billing(state, team: team, rates: rates, now: Date())
@@ -53,6 +64,23 @@ enum TeamBillingFixtures {
 
     func post(_ path: String, _ parameters: [String: String], done: @escaping (Any?) -> Void) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { done(nil) }
+    }
+
+    /// The listing with its second folder in read receipts and that folder's first site muted for the team by a
+    /// teammate other than the viewer's first listed member, when there is one.
+    static func receiptsFolder(_ answer: [String: Any]) -> [String: Any] {
+        guard var folders = answer["folders"] as? [[String: Any]], folders.count > 1 else { return answer }
+        let members = answer["members"] as? [[String: Any]] ?? []
+        let muter = members.first { $0["role"] as? String == "manager" } ?? members.first
+        folders[1]["read_mode"] = "receipts"
+        if var sites = folders[1]["sites"] as? [[String: Any]], !sites.isEmpty, let muter {
+            sites[0]["muted"] = true
+            sites[0]["muted_by"] = ["user_id": muter["user_id"] ?? 0, "username": muter["username"] ?? ""]
+            folders[1]["sites"] = sites
+        }
+        var changed = answer
+        changed["folders"] = folders
+        return changed
     }
 
     private static func dollars(_ cents: Int) -> String {

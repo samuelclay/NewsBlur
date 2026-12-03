@@ -186,6 +186,10 @@ enum TeamFolderSettingChange: Equatable {
     case addSite(folderId: Int?, isRoot: Bool, url: String)
     case removeSite(folderId: Int?, isRoot: Bool, feedId: Int)
     case moveSite(feedId: Int, fromId: Int?, fromRoot: Bool, toId: Int?, toRoot: Bool)
+    /// The folder's icon for the whole team (apps/team/views.py folder_icon), nil for the plain one.
+    case icon(folderId: Int?, isRoot: Bool, icon: TeamFolderIcon?)
+    /// An image for the folder's icon, a PNG the server makes into the icon (apps/reader/views.py _process_icon_upload).
+    case iconUpload(folderId: Int?, isRoot: Bool, png: Data)
 
     private static func key(_ folderId: Int?) -> String { folderId.map(String.init) ?? "root" }
 
@@ -202,7 +206,65 @@ enum TeamFolderSettingChange: Equatable {
         case let .addSite(folderId, _, _): return "add_site:" + Self.key(folderId)
         case let .removeSite(folderId, _, feedId): return "site:" + Self.key(folderId) + ":" + String(feedId)
         case let .moveSite(feedId, fromId, _, _, _): return "site:" + Self.key(fromId) + ":" + String(feedId)
+        case let .icon(folderId, _, _), let .iconUpload(folderId, _, _):
+            return "folder_icon:" + Self.key(folderId)
         }
+    }
+}
+
+/// A team folder's icon in the shape the server takes and gives (apps/reader/views.py _clean_icon_payload) and the
+/// feed list draws (CustomIconRenderer.swift): a preset of an icon set with its color, an emoji, or an uploaded image.
+struct TeamFolderIcon: Equatable {
+    /// The color the web gives a preset picked with no color of its own, which takes the color around it.
+    static let noColor = "#000000"
+
+    let type: String
+    let data: String
+    var color: String?
+    var set: String?
+
+    init(type: String, data: String, color: String? = nil, set: String? = nil) {
+        self.type = type
+        self.data = data
+        self.color = color
+        self.set = set
+    }
+
+    /// The icon a folder's payload names, nil for none.
+    init?(_ payload: NSDictionary?) {
+        guard let type = payload?["icon_type"] as? String, type != "none", let data = payload?["icon_data"] as? String,
+              !data.isEmpty else { return nil }
+        self.init(type: type, data: data, color: (payload?["icon_color"] as? String).flatMap { $0.isEmpty ? nil : $0 },
+                  set: (payload?["icon_set"] as? String).flatMap { $0.isEmpty ? nil : $0 })
+    }
+
+    var payload: NSDictionary {
+        var payload: [String: Any] = ["icon_type": type, "icon_data": data]
+        if let color { payload["icon_color"] = color }
+        if let set { payload["icon_set"] = set }
+        return payload as NSDictionary
+    }
+
+    /// A preset with no color of its own, drawn in the color around it.
+    var takesSurroundingColor: Bool { type == "preset" && (color == nil || color == Self.noColor) }
+}
+
+/// What the icon chooser's picks make of the icon being chosen, as the web's team folder settings apply the icon
+/// picker's choices (reader_team.js pick_folder_icon): a preset or an emoji keeps the color picked, and a color picked
+/// with no icon yet gives the open folder in that color.
+enum TeamFolderIconRules {
+    static func preset(_ name: String, set: String, current: TeamFolderIcon?) -> TeamFolderIcon {
+        TeamFolderIcon(type: "preset", data: name, color: current?.color ?? TeamFolderIcon.noColor, set: set)
+    }
+
+    static func emoji(_ emoji: String, current: TeamFolderIcon?) -> TeamFolderIcon {
+        TeamFolderIcon(type: "emoji", data: emoji, color: current?.color ?? TeamFolderIcon.noColor)
+    }
+
+    static func color(_ color: String, current: TeamFolderIcon?) -> TeamFolderIcon {
+        guard var icon = current else { return TeamFolderIcon(type: "preset", data: "folder-open", color: color, set: "lucide") }
+        icon.color = color
+        return icon
     }
 }
 
@@ -304,9 +366,29 @@ enum TeamFolderRules {
         return String(format: NBLocalization.text("Team folder in %@"), listing.folder(folder.parentId)?.title ?? teamName)
     }
 
-    static func iconText(_ folder: TeamListedFolder) -> String {
-        if let type = folder.icon?["icon_type"] as? String, type != "none" { return NBLocalization.text("Its own icon") }
-        return folder.isRoot ? NBLocalization.text("The team icon") : NBLocalization.text("The plain folder icon")
+    static func iconText(_ icon: NSDictionary?, isRoot: Bool) -> String {
+        if TeamFolderIcon(icon) != nil { return NBLocalization.text("Its own icon") }
+        return isRoot ? NBLocalization.text("The team icon") : NBLocalization.text("The plain folder icon")
+    }
+
+    /// What is one for the whole team on a site in a team folder, whoever does it (reader_team.js
+    /// make_folder_reading_group, apps/team/site_settings.py, apps/team/reads.py): reads only in a shared folder, since
+    /// in read receipts and personal ones each person keeps their own, and the rest in every folder. readMode is the
+    /// one shown, a switch still out included. The example names a teammate's mute of one of its sites when there is one.
+    static func oneForTheTeam(_ folder: TeamListedFolder, readMode: String) -> (items: [String], example: String) {
+        let shared = readMode == "shared"
+        var items = [NBLocalization.text("Saved stories"), NBLocalization.text("Training"), NBLocalization.text("Mutes"),
+                     NBLocalization.text("Notifications"), NBLocalization.text("Site names"), NBLocalization.text("View settings")]
+        if shared { items.insert(NBLocalization.text("Reads"), at: 0) }
+        let example: String
+        if let muted = folder.sites.first(where: { $0.muted && $0.mutedBy != nil }), let username = muted.mutedBy {
+            example = String(format: NBLocalization.text("%1$@ muted %2$@, so it is muted for all of you."), username, muted.title)
+        } else if shared {
+            example = NBLocalization.text("A story anyone reads here is read for all of you, and a site anyone renames is renamed for all of you.")
+        } else {
+            example = NBLocalization.text("A story anyone saves here is saved for all of you, and a site anyone renames is renamed for all of you.")
+        }
+        return (items, example)
     }
 
     static func membersEditHint(allowed: Bool) -> String {
@@ -636,6 +718,19 @@ enum TeamFolderRules {
             parameters.merge(folderParameter(folderId, isRoot)) { $1 }
             parameters["read_mode"] = mode
             return TeamMenuRequest(path: "/team/folders/read_mode", parameters: parameters)
+        case let .icon(folderId, isRoot, icon):
+            // TeamFolders.swift: the team's icon for the folder, as the web sends it (reader_team.js save_folder_icon);
+            // none takes it away.
+            parameters.merge(folderParameter(folderId, isRoot)) { $1 }
+            parameters["icon_type"] = icon?.type ?? "none"
+            parameters["icon_data"] = icon?.data ?? ""
+            parameters["icon_color"] = icon?.color ?? ""
+            parameters["icon_set"] = icon?.set ?? "lucide"
+            return TeamMenuRequest(path: "/team/folders/icon", parameters: parameters)
+        case let .iconUpload(folderId, isRoot, png):
+            parameters.merge(folderParameter(folderId, isRoot)) { $1 }
+            return TeamMenuRequest(path: "/team/folders/icon", parameters: parameters,
+                                   file: TeamUploadFile(name: "photo", filename: "icon.png", mimeType: "image/png", data: png))
         }
     }
 

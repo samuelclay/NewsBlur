@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 @testable import NewsBlur
@@ -439,6 +440,121 @@ import XCTest
         requests.last("/team/folders/rename")?.done(["code": -1, "message": "That folder is gone.", "reason": "not_found"])
         XCTAssertEqual(heard, 1, "A folder gone elsewhere reads the feed list again")
         XCTAssertEqual(requests.sent.filter { $0.path == "/team/folders" }.count, reads + 1, "and the folders")
+    }
+
+    // MARK: - A folder's icon
+
+    /// Rule: a team folder's icon goes to the team's own endpoint with the team and the folder (the top level folder
+    /// with none), in the payload the web sends, and never into the person's own folder icons. While it is out the
+    /// folder shows the icon chosen; once it is in the folders and the feed list are drawn from the answer; a refusal
+    /// says the server's words under the icon and the icon goes back.
+    func test_aFoldersIconGoesToTheTeam_showsWhileItIsOut_andARefusalPutsItBack() throws {
+        let requests = Requests()
+        let dialog = loadedFolders("member", viewerId: 25, requests: requests)
+        let model = dialog.folders
+        var heard: [TeamFolderSettingChange] = []
+        model.after = { heard.append($0) }
+        let zz = try XCTUnwrap(model.listing?.folder(9))
+        let landmark = TeamFolderIcon(type: "preset", data: "landmark", color: "#1e88e5", set: "lucide")
+
+        model.send(.icon(folderId: 9, isRoot: false, icon: landmark))
+        let sent = try XCTUnwrap(requests.last("/team/folders/icon"))
+        XCTAssertEqual(sent.parameters, ["team_id": "1", "folder_id": "9", "icon_type": "preset", "icon_data": "landmark",
+                                         "icon_color": "#1e88e5", "icon_set": "lucide"])
+        XCTAssertNil(requests.sent.first { $0.path.hasPrefix("/reader/") }, "Nothing goes to the person's own folder icons")
+        XCTAssertEqual(TeamFolderIcon(model.shownIcon(zz)), landmark, "The icon chosen shows while it is out")
+        XCTAssertTrue(model.busy.contains("folder_icon:9"))
+
+        var answer = listingJSON()
+        var folders = answer["folders"] as! [[String: Any]]
+        folders[3]["icon"] = ["icon_type": "preset", "icon_data": "landmark", "icon_color": "#1e88e5", "icon_set": "lucide"]
+        answer["folders"] = folders
+        sent.done(answer)
+        XCTAssertEqual(TeamFolderIcon(model.listing?.folder(9)?.icon), landmark, "The folders are drawn from the answer")
+        XCTAssertEqual(heard, [.icon(folderId: 9, isRoot: false, icon: landmark)], "and the feed list is read again")
+
+        let shown = try XCTUnwrap(model.listing?.folder(9))
+        model.send(.icon(folderId: 9, isRoot: false, icon: nil))
+        XCTAssertEqual(requests.last("/team/folders/icon")?.parameters,
+                       ["team_id": "1", "folder_id": "9", "icon_type": "none", "icon_data": "", "icon_color": "", "icon_set": "lucide"],
+                       "The plain icon takes the team's away")
+        XCTAssertNil(model.shownIcon(shown))
+        requests.last("/team/folders/icon")?.done(["code": -1, "reason": "invalid_icon", "message": "That icon can't be used."])
+        XCTAssertEqual(model.errors["folder_icon:9"], "That icon can't be used.")
+        XCTAssertEqual(TeamFolderIcon(model.shownIcon(shown)), landmark, "A refused change puts the icon back")
+
+        XCTAssertEqual(TeamFolderRules.request(.icon(folderId: 1, isRoot: true, icon: landmark), teamId: 1).parameters["folder_id"], nil,
+                       "The top level folder is named by no folder")
+        let upload = TeamFolderRules.request(.iconUpload(folderId: 9, isRoot: false, png: Data([1, 2, 3])), teamId: 1)
+        XCTAssertEqual(upload.path, "/team/folders/icon")
+        XCTAssertEqual(upload.parameters, ["team_id": "1", "folder_id": "9"])
+        XCTAssertEqual(upload.file?.name, "photo", "The image goes where the team endpoint reads it")
+    }
+
+    /// Rule: the chooser's picks build on the icon being chosen as the web's do: a preset or an emoji keeps the color
+    /// picked, a color keeps the icon, and a color picked with no icon gives the open folder in it.
+    func test_theChoosersPicksBuildOnTheIconBeingChosen() {
+        let red = TeamFolderIconRules.color("#e53935", current: nil)
+        XCTAssertEqual(red, TeamFolderIcon(type: "preset", data: "folder-open", color: "#e53935", set: "lucide"))
+        let star = TeamFolderIconRules.preset("star", set: "heroicons-solid", current: red)
+        XCTAssertEqual(star, TeamFolderIcon(type: "preset", data: "star", color: "#e53935", set: "heroicons-solid"))
+        XCTAssertEqual(TeamFolderIconRules.color("#1e88e5", current: star).data, "star")
+        XCTAssertEqual(TeamFolderIconRules.preset("star", set: "lucide", current: nil).color, TeamFolderIcon.noColor,
+                       "A preset with no color picked takes the color around it")
+        XCTAssertTrue(TeamFolderIconRules.preset("star", set: "lucide", current: nil).takesSurroundingColor)
+        XCTAssertEqual(TeamFolderIconRules.emoji("📰", current: red), TeamFolderIcon(type: "emoji", data: "📰", color: "#e53935"))
+    }
+
+    /// Rule: the chooser offers only icons the app draws: every outline and filled icon it lists is bundled.
+    func test_everyIconTheChooserOffersIsOneTheAppDraws() {
+        for (categories, set) in [(TeamFolderIconPalette.outline, "lucide"), (TeamFolderIconPalette.filled, "heroicons-solid")] {
+            for name in categories.flatMap(\.items) {
+                XCTAssertNotNil(TeamFolderLook.presetTemplate(name, set: set), "\(set)/\(name)")
+            }
+        }
+        XCTAssertEqual(TeamFolderIconPalette.colors.count, 84)
+        XCTAssertTrue(TeamFolderIconPalette.matches("folder open", name: "folder-open", category: "Files"))
+        XCTAssertFalse(TeamFolderIconPalette.matches("pizza", name: "folder-open", category: "Files"))
+
+        // TeamFoldersTests.swift: an image from the library is made small before it is sent.
+        let wide = UIGraphicsImageRenderer(size: CGSize(width: 1000, height: 500)).pngData { context in
+            UIColor.red.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 1000, height: 500))
+        }
+        let png = TeamFolderIconPalette.iconImage(wide).flatMap(UIImage.init(data:))
+        XCTAssertEqual(png.map { $0.size.width * $0.scale }, 256)
+        XCTAssertEqual(png.map { $0.size.height * $0.scale }, 128)
+        XCTAssertNil(TeamFolderIconPalette.iconImage(Data("not an image".utf8)))
+    }
+
+    // MARK: - One for the team
+
+    private func mutedSite(_ feedId: Int, _ title: String, by username: String?) -> [String: Any] {
+        ["feed_id": feedId, "feed_title": title, "stories_per_month": 30, "also_in": [], "muted": true,
+         "muted_by": username.map { ["user_id": 24, "username": $0] as Any } ?? NSNull()]
+    }
+
+    /// Rule: what is one for the team on a site in a folder lists reads only in a shared folder, and its example names
+    /// the teammate who muted one of its sites, or says what anyone's reading or saving does.
+    func test_oneForTheTeamListsReadsOnlyInASharedFolder_andItsExampleNamesWhoMuted() throws {
+        let shared = try XCTUnwrap(TeamListedFolder(json: folder(9, 1, ["Zz"], sites: [site(195, "Slickdeals")])))
+        let sharedText = TeamFolderRules.oneForTheTeam(shared, readMode: "shared")
+        XCTAssertEqual(sharedText.items, ["Reads", "Saved stories", "Training", "Mutes", "Notifications", "Site names", "View settings"])
+        XCTAssertEqual(sharedText.example,
+                       "A story anyone reads here is read for all of you, and a site anyone renames is renamed for all of you.")
+        for mode in ["receipts", "personal"] {
+            let own = TeamFolderRules.oneForTheTeam(shared, readMode: mode)
+            XCTAssertFalse(own.items.contains("Reads"), "\(mode): each person keeps their own reads")
+            XCTAssertEqual(own.items.count, 6)
+            XCTAssertEqual(own.example,
+                           "A story anyone saves here is saved for all of you, and a site anyone renames is renamed for all of you.")
+        }
+        let muted = try XCTUnwrap(TeamListedFolder(json: folder(9, 1, ["Zz"], sites: [
+            mutedSite(74, "MetaFilter", by: nil), mutedSite(195, "Slickdeals", by: "devon"),
+        ])))
+        XCTAssertEqual(TeamFolderRules.oneForTheTeam(muted, readMode: "receipts").example,
+                       "devon muted Slickdeals, so it is muted for all of you.",
+                       "The example names a teammate who muted a site, never a mute with nobody to name")
     }
 
     func test_aFolderReadAskedBeforeAChangeWentThroughNeverDrawsOverIt() {

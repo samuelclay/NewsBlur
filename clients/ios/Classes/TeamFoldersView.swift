@@ -23,6 +23,8 @@ enum TeamFolderPending: Equatable {
     case readMode(String)
     case parent(Int?)
     case days(Int)
+    /// The icon chosen, nil for the plain one.
+    case icon(TeamFolderIcon?)
 }
 
 /// The field a new folder's name was typed in: the list's New folder, or New folder inside in a folder's settings,
@@ -137,6 +139,12 @@ enum TeamCoverageArrangement: String, Equatable {
     func shownParent(_ folder: TeamListedFolder) -> Int? {
         if case let .parent(parentId) = pending["folder_parent:" + folder.key] { return parentId }
         return folder.parentId
+    }
+
+    /// The folder's icon, or the one chosen while its save is out, in the shape the feed list draws.
+    func shownIcon(_ folder: TeamListedFolder) -> NSDictionary? {
+        if case let .icon(icon) = pending["folder_icon:" + folder.key] { return icon?.payload }
+        return folder.icon
     }
 
     var shownStaleDays: Int? {
@@ -393,6 +401,8 @@ enum TeamCoverageArrangement: String, Equatable {
         case let .assignees(_, _, userIds): return .assignees(userIds)
         case let .readMode(_, _, mode): return .readMode(mode)
         case let .move(_, parentId, parentIsRoot): return .parent(parentIsRoot ? nil : parentId)
+        case let .icon(_, _, icon): return .icon(icon)
+        case let .iconUpload(_, _, png): return .icon(TeamFolderIcon(type: "upload", data: png.base64EncodedString()))
         default: return nil
         }
     }
@@ -686,7 +696,7 @@ struct TeamFolderListRow: View {
     var body: some View {
         Button { model.open(folder.folderId, fromCoverage: false) } label: {
             HStack(alignment: .top, spacing: 10) {
-                TeamFolderIconView(icon: folder.icon, isRoot: folder.isRoot)
+                TeamFolderIconView(icon: model.shownIcon(folder), isRoot: folder.isRoot)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(verbatim: folder.title)
                         .font(TeamSheetLook.font("WhitneySSm-Medium", 16, .body))
@@ -798,6 +808,7 @@ struct TeamFolderSettingsView: View {
         TeamFolderIdentityGroup(model: model, team: team, listing: listing, folder: folder, controls: controls)
         TeamFolderAudienceGroup(model: model, listing: listing, folder: folder, controls: controls)
         TeamFolderReadModeGroup(model: model, listing: listing, folder: folder, controls: controls)
+        TeamFolderReadingGroup(folder: folder, readMode: model.shownReadMode(folder))
         TeamFolderAssigneesGroup(model: model, listing: listing, folder: folder, controls: controls)
         TeamFolderSitesGroup(model: model, listing: listing, folder: folder, controls: controls)
         if controls.delete {
@@ -831,7 +842,7 @@ struct TeamFolderSettingsView: View {
                 .accessibilityLabel(NBLocalization.text("Back to all team folders"))
                 .accessibilityIdentifier("team-folders-back")
                 Text(verbatim: "›").foregroundColor(TeamSheetLook.detail).accessibilityHidden(true)
-                TeamFolderIconView(icon: folder.icon, isRoot: folder.isRoot, size: 18)
+                TeamFolderIconView(icon: model.shownIcon(folder), isRoot: folder.isRoot, size: 18)
                 Text(verbatim: folder.title)
                     .font(TeamSheetLook.font("WhitneySSm-Medium", 17, .headline))
                     .foregroundColor(TeamSheetLook.text)
@@ -883,14 +894,7 @@ struct TeamFolderIdentityGroup: View {
                 }
             }
             TeamRowDivider()
-            TeamRow(title: NBLocalization.text("Icon"), text: NBLocalization.text("Everyone who gets the folder sees it in their feed list.")) {
-                HStack(spacing: 8) {
-                    TeamFolderIconView(icon: folder.icon, isRoot: folder.isRoot, size: 22)
-                    Text(verbatim: TeamFolderRules.iconText(folder))
-                        .font(TeamSheetLook.font("WhitneySSm-Book", 15, .body))
-                        .foregroundColor(TeamSheetLook.text)
-                }
-            }
+            TeamFolderIconRow(model: model, folder: folder, controls: controls)
             if controls.move {
                 TeamRowDivider()
                 TeamRow(title: NBLocalization.text("Inside"), text: NBLocalization.text("Where it sits among the team's folders.")) {
@@ -923,6 +927,91 @@ struct TeamFolderIdentityGroup: View {
 
     private func rename() {
         model.send(.rename(folderId: folder.folderId, title: model.titleDraft.trimmingCharacters(in: .whitespacesAndNewlines)))
+    }
+}
+
+/// The folder's icon: shown to everyone, and for whoever may change the team's folders (controls), changed in the icon
+/// chooser (TeamFolderIconChooser.swift) or put back to the plain one, for the whole team (reader_team.js
+/// make_folder_icon_row).
+struct TeamFolderIconRow: View {
+    @ObservedObject var model: TeamFoldersModel
+    let folder: TeamListedFolder
+    let controls: TeamFolderControls
+    @State private var choosing = false
+
+    private var key: String { "folder_icon:" + folder.key }
+
+    var body: some View {
+        let icon = model.shownIcon(folder)
+        let busy = model.busy.contains(key)
+        TeamRow(title: NBLocalization.text("Icon"), text: NBLocalization.text("Everyone who gets the folder sees it in their feed list.")) {
+            HStack(spacing: 8) {
+                TeamFolderIconView(icon: icon, isRoot: folder.isRoot, size: 22)
+                Text(verbatim: TeamFolderRules.iconText(icon, isRoot: folder.isRoot))
+                    .font(TeamSheetLook.font("WhitneySSm-Book", 15, .body))
+                    .foregroundColor(TeamSheetLook.text)
+            }
+            if controls.icon {
+                HStack(spacing: 10) {
+                    TeamButton(title: NBLocalization.text("Change icon"), style: .secondary, disabled: busy) { choosing = true }
+                        .accessibilityIdentifier("team-folder-icon-change")
+                    if TeamFolderIcon(icon) != nil {
+                        TeamButton(title: NBLocalization.text("Use the plain icon"), style: .plain, disabled: busy) {
+                            model.send(.icon(folderId: folder.folderId, isRoot: folder.isRoot, icon: nil))
+                        }
+                        .accessibilityIdentifier("team-folder-icon-clear")
+                    }
+                }
+                TeamErrorText(text: model.errors[key])
+            }
+        }
+        .sheet(isPresented: $choosing) {
+            TeamFolderIconChooser(folderTitle: folder.title, isRoot: folder.isRoot, current: TeamFolderIcon(icon),
+                                  close: { choosing = false }) { choice in
+                choosing = false
+                switch choice {
+                case let .icon(chosen): model.send(.icon(folderId: folder.folderId, isRoot: folder.isRoot, icon: chosen))
+                case let .image(png): model.send(.iconUpload(folderId: folder.folderId, isRoot: folder.isRoot, png: png))
+                }
+            }
+        }
+    }
+}
+
+/// What everyone on the team shares on a site in this folder, whoever does it, with an example: read for every
+/// teammate who can open the folder's settings, and changing nothing (reader_team.js make_folder_reading_group).
+struct TeamFolderReadingGroup: View {
+    let folder: TeamListedFolder
+    let readMode: String
+
+    var body: some View {
+        let shared = TeamFolderRules.oneForTheTeam(folder, readMode: readMode)
+        TeamGroup(title: NBLocalization.text("Reading")) {
+            TeamRow(title: NBLocalization.text("One for the team"),
+                    text: NBLocalization.text("Whoever does these on a site in this folder does them for everyone.")) {
+                TeamFlowLayout(spacing: 6) {
+                    ForEach(shared.items, id: \.self) { item in
+                        Text(verbatim: item)
+                            .font(TeamSheetLook.font("WhitneySSm-Medium", 13, .caption))
+                            .foregroundColor(TeamSheetLook.text)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 4)
+                            .background(Capsule().fill(TeamSheetLook.background))
+                    }
+                }
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Image(systemName: "person.3.fill")
+                        .font(.system(size: 12))
+                        .foregroundColor(TeamSheetLook.accent)
+                        .accessibilityHidden(true)
+                    Text(verbatim: shared.example)
+                        .font(TeamSheetLook.font("WhitneySSm-Book", 14, .callout))
+                        .foregroundColor(TeamSheetLook.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .accessibilityIdentifier("team-folder-reading")
     }
 }
 
@@ -1192,6 +1281,20 @@ enum TeamFolderLook {
     }
 
     /// The team's own icon for a folder, as the feed list draws it, or nil for the plain one.
+    private static let templates = NSCache<NSString, UIImage>()
+
+    /// A preset icon of the app's bundled sets (CustomIconRenderer.swift) as a template, which SwiftUI tints.
+    static func presetTemplate(_ name: String, set: String) -> UIImage? {
+        let key = (set + "/" + name) as NSString
+        if let image = templates.object(forKey: key) { return image }
+        let directory = "Icons/" + (set.isEmpty ? "lucide" : set)
+        guard let path = Bundle.main.path(forResource: name + "@3x", ofType: "png", inDirectory: directory) ??
+                Bundle.main.path(forResource: name + "@2x", ofType: "png", inDirectory: directory),
+              let image = UIImage(contentsOfFile: path)?.withRenderingMode(.alwaysTemplate) else { return nil }
+        templates.setObject(image, forKey: key)
+        return image
+    }
+
     static func customIcon(_ icon: NSDictionary?, size: CGFloat) -> UIImage? {
         guard let icon, let type = icon["icon_type"] as? String, type != "none" else { return nil }
         return CustomIconRenderer.renderIcon(icon as? [AnyHashable: Any], size: CGSize(width: size, height: size))
@@ -1205,7 +1308,12 @@ struct TeamFolderIconView: View {
 
     var body: some View {
         Group {
-            if let image = TeamFolderLook.customIcon(icon, size: size) {
+            // TeamFoldersView.swift: a preset with no color of its own takes the color around it, so it reads in every
+            // theme, as the web draws it (reader_team.js make_folder_icon).
+            if let preset = TeamFolderIcon(icon), preset.takesSurroundingColor,
+               let image = TeamFolderLook.presetTemplate(preset.data, set: preset.set ?? "lucide") {
+                Image(uiImage: image).resizable().scaledToFit().foregroundColor(TeamSheetLook.text)
+            } else if let image = TeamFolderLook.customIcon(icon, size: size) {
                 Image(uiImage: image).resizable().scaledToFit()
             } else {
                 Image(systemName: isRoot ? "person.3.fill" : "folder.fill")

@@ -102,6 +102,16 @@ struct TeamMenuRequest: Equatable {
     /// Parameters that carry a list, such as a folder's user_ids, sent as repeated keys (TeamMoveToTeam.swift
     /// AppTeamRequests).
     var lists: [String: [String]] = [:]
+    /// A file sent with the parameters as a multipart form, such as a team folder icon's image.
+    var file: TeamUploadFile?
+}
+
+/// A file a request sends, under the form field the server reads it from.
+struct TeamUploadFile: Equatable {
+    let name: String
+    let filename: String
+    let mimeType: String
+    let data: Data
 }
 
 /// A change to the team's folders from a menu (apps/team/views.py).

@@ -91,18 +91,28 @@ struct TeamMoveSiteStatus: Equatable {
     /// A post with list parameters too, each sent as repeated keys, as a folder's user_ids are
     /// (apps/team/views.py _user_ids).
     func post(_ path: String, _ parameters: [String: String], lists: [String: [String]], done: @escaping (Any?) -> Void)
+    /// A post with a file, sent as a multipart form, as a team folder icon's image is (apps/team/views.py folder_icon).
+    func upload(_ path: String, _ parameters: [String: String], file: TeamUploadFile, done: @escaping (Any?) -> Void)
 }
 
 extension TeamRequesting {
+    /// A connection that sends no files, as the test doubles are, sends the parameters as an ordinary post.
+    /// AppTeamRequests sends the file.
+    func upload(_ path: String, _ parameters: [String: String], file: TeamUploadFile, done: @escaping (Any?) -> Void) {
+        post(path, parameters, done: done)
+    }
+
     /// A connection that sends no lists, as the test doubles of earlier screens are, sends the rest as an ordinary post.
     /// AppTeamRequests sends the lists.
     func post(_ path: String, _ parameters: [String: String], lists: [String: [String]], done: @escaping (Any?) -> Void) {
         post(path, parameters, done: done)
     }
 
-    /// A request with no lists is an ordinary post.
+    /// A request with no lists or file is an ordinary post.
     func post(_ request: TeamMenuRequest, done: @escaping (Any?) -> Void) {
-        if request.lists.isEmpty {
+        if let file = request.file {
+            upload(request.path, request.parameters, file: file, done: done)
+        } else if request.lists.isEmpty {
             post(request.path, request.parameters, done: done)
         } else {
             post(request.path, request.parameters, lists: request.lists, done: done)
@@ -125,6 +135,26 @@ extension TeamRequesting {
         var all: [String: Any] = parameters
         for (name, values) in lists { all[name] = values }
         request(path, all, post: true, done: done)
+    }
+
+    /// TeamMoveToTeam.swift sends the file as a multipart form through the app's own connection, so it goes with the
+    /// account's session and the same server trust as every other request.
+    func upload(_ path: String, _ parameters: [String: String], file: TeamUploadFile, done: @escaping (Any?) -> Void) {
+        guard let app = NewsBlurAppDelegate.shared, let host = app.url, let manager = app.networkManager else { return done(nil) }
+        let account = app.activeUsername
+        manager.post("\(host)\(path)", parameters: parameters, constructingBodyWith: { form in
+            form.appendPart(withFileData: file.data, name: file.name, fileName: file.filename, mimeType: file.mimeType)
+        }, progress: nil, success: { _, response in
+            MainActor.assumeIsolated {
+                guard app.activeUsername == account else { return }
+                done(response)
+            }
+        }, failure: { _, _ in
+            MainActor.assumeIsolated {
+                guard app.activeUsername == account else { return }
+                done(nil)
+            }
+        })
     }
 
     private func request(_ path: String, _ parameters: [String: Any], post: Bool, done: @escaping (Any?) -> Void) {
