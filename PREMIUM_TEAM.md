@@ -903,7 +903,7 @@ A team's life:
 
 - [x] `Team.paid_through` holds the end of the owner's paid period. The lapse cannot use `premium_expire`, which counts every payment as a year
 - [x] `activate_team` and `deactivate_team` are the two functions billing calls. Deactivating releases every teammate's grant at once and sends one email to everyone. Activating grants again with fresh snapshots
-- [x] The hourly task only lapses teams and repairs overwritten flags. It no longer ends grace or sends reminders
+- [x] The hourly task lapses teams and repairs overwritten flags, bills a month that is still open after it ended, tells staff of a month Stripe would not bill, finishes an own plan's turn to credit, and moves teams to new rates after their notice. It ends no grace and sends no reminders
 - [x] The same beat task lapses a team whose `paid_through` has passed
 - [x] If the owner's account is deleted, the team goes inactive and its teammates are released
 
