@@ -116,12 +116,13 @@ object TeamDialogRules {
      * place filled by a teammate who reads (the contract's base_cents + (seat_limit - 1) x teammate_cents, as
      * reader_team.js make_transfer_request shows it). Null for a comp, or when the answer lacks a price or the size.
      */
-    fun takeOverMostCents(transfer: TeamTransfer): Int? {
+    fun takeOverMostCents(transfer: TeamTransfer): Long? {
         if (transfer.comped) return null
         val base = transfer.baseCents ?: return null
         val teammate = transfer.teammateCents ?: return null
         val size = transfer.seatLimit ?: return null
-        return base + (size - 1).coerceAtLeast(0) * teammate
+        // TeamDialogRules.kt: in Long cents, since a size up to max_seat_limit times a rate is far past Int.
+        return base + (size - 1).coerceAtLeast(0).toLong() * teammate
     }
 
     /**

@@ -308,7 +308,7 @@ class TeamDialogActivity : NbActivity() {
     }
 
     private fun money(
-        cents: Int,
+        cents: Long,
         currency: String?,
     ): String = TeamMoney.text(cents, currency, resources.configuration.locales[0])
 

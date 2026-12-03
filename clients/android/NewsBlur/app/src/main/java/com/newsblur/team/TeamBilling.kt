@@ -62,7 +62,7 @@ private fun latinDigits(locale: Locale): Locale =
  */
 object TeamMoney {
     fun text(
-        cents: Int,
+        cents: Long,
         currency: String?,
         locale: Locale,
     ): String {
@@ -73,10 +73,10 @@ object TeamMoney {
             } catch (_: IllegalArgumentException) {
                 Currency.getInstance("USD")
             }
-        val digits = if (cents % 100 == 0) 0 else 2
+        val digits = if (cents % 100 == 0L) 0 else 2
         format.minimumFractionDigits = digits
         format.maximumFractionDigits = digits
-        return format.format(BigDecimal.valueOf(cents.toLong(), 2))
+        return format.format(BigDecimal.valueOf(cents, 2))
     }
 }
 
@@ -134,7 +134,7 @@ class TeamBillingWords(
     ): String = plurals(id, quantity, args)
 
     fun money(
-        cents: Int,
+        cents: Long,
         currency: String?,
     ): String = TeamMoney.text(cents, currency, locale)
 
@@ -230,7 +230,7 @@ object TeamBillingRules {
         val ended = !team.isActive
         val comped = billing.isComp
 
-        fun money(cents: Int) = words.money(cents, billing.currency)
+        fun money(cents: Long) = words.money(cents, billing.currency)
 
         var bill =
             TeamBill(
@@ -312,7 +312,7 @@ object TeamBillingRules {
             lastPayment =
                 payment?.let {
                     TeamBillLine(
-                        words.string(R.string.team_billing_payment_on, words.money(it.cents ?: 0, billing.currency), words.day(it.date)),
+                        words.string(R.string.team_billing_payment_on, words.money(it.cents ?: 0L, billing.currency), words.day(it.date)),
                     )
                 },
             invoicePath = payment?.paymentId?.let { "/profile/invoice/$it/" },
@@ -395,8 +395,8 @@ data class TeamPlanViewer(
     val isPendingOwner: Boolean = false,
     // TeamBilling.kt: what the teammate asked to take the team over pays from the day they pay, in cents, or null when
     // the profile doesn't say.
-    val transferBaseCents: Int? = null,
-    val transferTeammateCents: Int? = null,
+    val transferBaseCents: Long? = null,
+    val transferTeammateCents: Long? = null,
     val ownedInactivePlan: String? = null,
     val rates: TeamRates? = null,
     // TeamBilling.kt: the web page where this account buys or manages a team plan: the team dialog's Billing tab for the
@@ -412,7 +412,7 @@ data class TeamPlanViewer(
      * take_over_is_free). A price missing from the profile is not a comp: the card then sends the teammate to the
      * web, where the server answers.
      */
-    val takeOverIsFree: Boolean get() = transferBaseCents == 0 && transferTeammateCents == 0
+    val takeOverIsFree: Boolean get() = transferBaseCents == 0L && transferTeammateCents == 0L
 
     fun toJson(): String =
         JsonObject()
@@ -451,8 +451,8 @@ data class TeamPlanViewer(
                 paidThrough = number("team_paid_through")?.toLong(),
                 pendingPlan = text("team_pending_plan"),
                 isPendingOwner = profile.get("team_is_pending_owner")?.takeIf { it.isJsonPrimitive }?.asBoolean == true,
-                transferBaseCents = number("team_transfer_base_cents")?.toInt(),
-                transferTeammateCents = number("team_transfer_teammate_cents")?.toInt(),
+                transferBaseCents = number("team_transfer_base_cents")?.toLong(),
+                transferTeammateCents = number("team_transfer_teammate_cents")?.toLong(),
                 ownedInactivePlan = text("team_owned_inactive_plan"),
                 rates = TeamRates.from(profile.get("team_rates")),
                 // TeamBilling.kt: only a web page is opened from it.

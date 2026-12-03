@@ -116,6 +116,23 @@ class Test_TeamBilling {
     }
 
     @Test
+    fun test_amounts_the_server_sends_past_int_cents_are_read_and_written_whole() {
+        // Test_TeamBilling.kt: a team of millions of readers bills more cents than an Int holds; the payload must still
+        // read, and each amount come out whole.
+        val big =
+            paid(
+                """{"month": "2027-09", "status": "billed", "teammates": 3000000, "teammates_cents": 2200000000,
+                "billed_cents": 2200000000, "billed_date": 1822349100, "message": "The server's words."}""",
+            ).replace(""""cents": 3100}""", """"cents": 2500002900}""")
+                .replace(""""teammates_so_far_cents": 1025""", """"teammates_so_far_cents": 3000000025""")
+                .replace(""""teammates_so_far_rounded_cents": 1000""", """"teammates_so_far_rounded_cents": 3000000000""")
+        val bill = bill(team("owner", big))
+        assertEquals("$25,000,029 on October 1, 2027", bill.lastPayment?.title)
+        assertEquals(TeamBillLine("$30,000,000", "$30,000,000.25 before rounding down to whole dollars"), bill.month?.total)
+        assertEquals("$22,000,000, billed on October 1, 2027", bill.lastMonth?.title)
+    }
+
+    @Test
     fun test_a_comp_shows_that_it_is_free_and_none_of_the_money() {
         val bill = bill(team("owner", comp))
         assertTrue(bill.comped)

@@ -77,8 +77,8 @@ object TeamBillingFixtures {
                         isPendingOwner = true,
                         plan = team.plan,
                         currency = rates.currency,
-                        baseCents = if (comp) 0 else base,
-                        teammateCents = if (comp) 0 else teammate,
+                        baseCents = if (comp) 0L else base,
+                        teammateCents = if (comp) 0L else teammate,
                         rateVersion = if (comp) JsonNull.INSTANCE else JsonPrimitive(rates.version ?: 1),
                         seatLimit = size,
                         message =
@@ -117,7 +117,8 @@ object TeamBillingFixtures {
                 lastPayment = TeamLastPayment(34627, OCTOBER_1 + 3600, base + 200),
                 rates = rates,
                 mostAMonthMessage =
-                    "At its maximum size of $size people, the team costs at most ${dollars(base + (size - 1) * teammate)} a month.",
+                    "At its maximum size of $size people, the team costs at most " +
+                        "${dollars(base + (size - 1).toLong() * teammate)} a month.",
                 activeTeammates = readers,
                 teammatesSoFarCents = soFar,
                 teammatesSoFarRoundedCents = rounded,
@@ -205,5 +206,5 @@ object TeamBillingFixtures {
     }
 
     // TeamBillingFixtures.kt: money as the server's English sentences write it, "$29" or "$10.25".
-    private fun dollars(cents: Int): String = if (cents % 100 == 0) "$${cents / 100}" else "$%d.%02d".format(cents / 100, cents % 100)
+    private fun dollars(cents: Long): String = if (cents % 100 == 0L)"$${cents / 100}" else "$%d.%02d".format(cents / 100, cents % 100)
 }

@@ -75,8 +75,10 @@ data class TeamTransfer(
     @SerializedName("is_pending_owner") val isPendingOwner: Boolean = false,
     @SerializedName("plan") val plan: String = "",
     @SerializedName("currency") val currency: String? = null,
-    @SerializedName("base_cents") val baseCents: Int? = null,
-    @SerializedName("teammate_cents") val teammateCents: Int? = null,
+    // TeamDialogModels.kt: every amount of money is Long cents, so sums and products over a team of any size the
+    // server takes (up to max_seat_limit, 2,147,483,647) never wrap.
+    @SerializedName("base_cents") val baseCents: Long? = null,
+    @SerializedName("teammate_cents") val teammateCents: Long? = null,
     // The version the take over's checkout on the web agrees to: a number for a paid team, and JSON null for a comp,
     // which has no checkout. Kept as the element itself, so a null the server sent tells apart from a key it left out.
     @SerializedName("rate_version") val rateVersion: JsonElement? = null,
@@ -88,13 +90,13 @@ data class TeamTransfer(
      * A comp, as the server says one is (billing-p11 contract, team.transfer): rate_version sent as null, or both
      * prices 0. A price missing from the answer is not a comp: that take over goes to the web, where the server answers.
      */
-    val comped: Boolean get() = rateVersion?.isJsonNull == true || (baseCents == 0 && teammateCents == 0)
+    val comped: Boolean get() = rateVersion?.isJsonNull == true || (baseCents == 0L && teammateCents == 0L)
 }
 
 /** One team plan at a set of rates: its base a month and its amount for each other teammate who reads a story that month. */
 data class TeamRate(
-    @SerializedName("base_cents") val baseCents: Int? = null,
-    @SerializedName("teammate_cents") val teammateCents: Int? = null,
+    @SerializedName("base_cents") val baseCents: Long? = null,
+    @SerializedName("teammate_cents") val teammateCents: Long? = null,
     // The server's sentence saying both: "It's $29 a month, plus $6 for each other teammate who reads a story that month."
     @SerializedName("message") val message: String? = null,
 )
@@ -128,7 +130,7 @@ data class TeamRates(
 data class TeamLastPayment(
     @SerializedName("payment_id") val paymentId: Long? = null,
     @SerializedName("date") val date: Long? = null,
-    @SerializedName("cents") val cents: Int? = null,
+    @SerializedName("cents") val cents: Long? = null,
 )
 
 /**
@@ -139,7 +141,7 @@ data class TeamBillingReader(
     @SerializedName("user_id") val userId: Long = 0,
     @SerializedName("username") val username: String = "",
     @SerializedName("first_read_date") val firstReadDate: Long? = null,
-    @SerializedName("cents") val cents: Int = 0,
+    @SerializedName("cents") val cents: Long = 0,
 )
 
 /** The bill for last month's teammates. status: "open", "billed", "billed_nothing", "failed" or "waived". */
@@ -147,8 +149,8 @@ data class TeamLastMonth(
     @SerializedName("month") val month: String? = null,
     @SerializedName("status") val status: String? = null,
     @SerializedName("teammates") val teammates: Int = 0,
-    @SerializedName("teammates_cents") val teammatesCents: Int = 0,
-    @SerializedName("billed_cents") val billedCents: Int = 0,
+    @SerializedName("teammates_cents") val teammatesCents: Long = 0,
+    @SerializedName("billed_cents") val billedCents: Long = 0,
     @SerializedName("billed_date") val billedDate: Long? = null,
     @SerializedName("message") val message: String? = null,
 )
@@ -188,9 +190,9 @@ data class TeamBilling(
     @SerializedName("rates") val rates: TeamRates? = null,
     @SerializedName("most_a_month_message") val mostAMonthMessage: String? = null,
     @SerializedName("active_teammates") val activeTeammates: List<TeamBillingReader> = emptyList(),
-    @SerializedName("teammates_so_far_cents") val teammatesSoFarCents: Int = 0,
+    @SerializedName("teammates_so_far_cents") val teammatesSoFarCents: Long = 0,
     // That sum rounded down to whole dollars: what the 1st's bill charges if nobody leaves.
-    @SerializedName("teammates_so_far_rounded_cents") val teammatesSoFarRoundedCents: Int = 0,
+    @SerializedName("teammates_so_far_rounded_cents") val teammatesSoFarRoundedCents: Long = 0,
     @SerializedName("so_far_message") val soFarMessage: String? = null,
     @SerializedName("last_month") val lastMonth: TeamLastMonth? = null,
     @SerializedName("agreed") val agreed: TeamAgreed? = null,

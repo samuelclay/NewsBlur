@@ -111,13 +111,32 @@ class Test_TeamDialog {
         assertNull(TeamDialogRules.takeOverMostCents(comp))
         assertEquals(TeamDialogRules.TransferAcceptance.ON_WEB, TeamDialogRules.transferAcceptance(paid))
         // Test_TeamDialog.kt: the base and the nine other places of a team of 10 filled by teammates who read.
-        assertEquals(3500 + 9 * 700, TeamDialogRules.takeOverMostCents(paid))
+        assertEquals(3500L + 9 * 700, TeamDialogRules.takeOverMostCents(paid))
         // Test_TeamDialog.kt: a server that sent no prices didn't say the team is free, so it goes to the web; one that
         // sent a null rate_version did.
         val unpriced = asked(""""monthly_price": 79""")
         assertEquals(TeamDialogRules.TransferAcceptance.ON_WEB, TeamDialogRules.transferAcceptance(unpriced))
         assertNull(TeamDialogRules.takeOverMostCents(unpriced))
         assertEquals(TeamDialogRules.TransferAcceptance.ACCEPT, TeamDialogRules.transferAcceptance(asked(""""rate_version": null""")))
+    }
+
+    @Test
+    fun test_the_most_a_take_over_costs_at_the_largest_team_size_the_server_takes_is_counted_whole() {
+        // Test_TeamDialog.kt: max_seat_limit, the largest size the server takes; the base and every other place
+        // filled by a teammate who reads come to far more cents than an Int holds.
+        val transfer =
+            requireNotNull(
+                team(
+                    "member",
+                    transfer =
+                        """{"pending_owner_id": 25, "pending_owner": "priya", "expire_date": "2026-12-08 10:00:00",
+                        "is_pending_owner": true, "plan": "team", "currency": "usd", "base_cents": 3500,
+                        "teammate_cents": 700, "rate_version": 2, "seat_limit": 2147483647}""",
+                ).transfer,
+            )
+        val most = requireNotNull(TeamDialogRules.takeOverMostCents(transfer))
+        assertEquals(3500L + 2147483646L * 700L, most)
+        assertEquals("$15,032,385,557", TeamMoney.text(most, transfer.currency, java.util.Locale.US))
     }
 
     @Test
