@@ -3529,6 +3529,12 @@ msgctxt "listen delivery"
 msgid "Expressive"
 msgstr "Ausdrucksstark"
 
+msgid "Extra large"
+msgstr "Extra groß"
+
+msgid "Extra small"
+msgstr "Extra klein"
+
 msgid "Extras"
 msgstr "Extras"
 

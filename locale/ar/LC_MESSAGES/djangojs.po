@@ -4006,6 +4006,12 @@ msgctxt "listen delivery"
 msgid "Expressive"
 msgstr "تعبيري"
 
+msgid "Extra large"
+msgstr "كبير جدًا"
+
+msgid "Extra small"
+msgstr "صغير جدًا"
+
 msgid "Extras"
 msgstr "إضافات"
 

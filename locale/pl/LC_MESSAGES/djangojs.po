@@ -3647,6 +3647,12 @@ msgctxt "listen delivery"
 msgid "Expressive"
 msgstr "Ekspresyjny"
 
+msgid "Extra large"
+msgstr "Bardzo duży"
+
+msgid "Extra small"
+msgstr "Bardzo mały"
+
 msgid "Extras"
 msgstr "Dodatki"
 

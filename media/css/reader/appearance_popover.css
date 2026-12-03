@@ -173,6 +173,14 @@
     background: var(--ap-chip-hover);
 }
 
+/* A choice, tab or menu button reached with the keyboard shows where the focus is. */
+.NB-appearance-option:focus-visible,
+.NB-appearance-tab:focus-visible,
+.NB-appearance-trigger:focus-visible {
+    outline: 2px solid var(--ap-active, #3f6fbf);
+    outline-offset: 1px;
+}
+
 .NB-appearance-option.NB-active {
     background: var(--ap-active);
     color: var(--ap-active-ink);

@@ -3493,6 +3493,12 @@ msgctxt "listen delivery"
 msgid "Expressive"
 msgstr "अभिव्यंजक"
 
+msgid "Extra large"
+msgstr "अतिरिक्त बड़ा"
+
+msgid "Extra small"
+msgstr "अतिरिक्त छोटा"
+
 msgid "Extras"
 msgstr "अतिरिक्त"
 

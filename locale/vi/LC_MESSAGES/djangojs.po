@@ -3361,6 +3361,12 @@ msgctxt "listen delivery"
 msgid "Expressive"
 msgstr "Truyền cảm"
 
+msgid "Extra large"
+msgstr "Cực lớn"
+
+msgid "Extra small"
+msgstr "Cực nhỏ"
+
 msgid "Extras"
 msgstr "Tiện ích bổ sung"
 

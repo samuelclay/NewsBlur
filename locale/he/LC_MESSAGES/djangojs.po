@@ -3471,6 +3471,12 @@ msgctxt "listen delivery"
 msgid "Expressive"
 msgstr "הבעתי"
 
+msgid "Extra large"
+msgstr "גדול במיוחד"
+
+msgid "Extra small"
+msgstr "קטן במיוחד"
+
 msgid "Extras"
 msgstr "תוספות"
 

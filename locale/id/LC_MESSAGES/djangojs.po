@@ -3506,6 +3506,12 @@ msgctxt "listen delivery"
 msgid "Expressive"
 msgstr "Ekspresif"
 
+msgid "Extra large"
+msgstr "Sangat besar"
+
+msgid "Extra small"
+msgstr "Sangat kecil"
+
 msgid "Extras"
 msgstr "Ekstra"
 

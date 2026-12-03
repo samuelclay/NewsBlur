@@ -3376,6 +3376,12 @@ msgctxt "listen delivery"
 msgid "Expressive"
 msgstr "Duygulu"
 
+msgid "Extra large"
+msgstr "Ekstra büyük"
+
+msgid "Extra small"
+msgstr "Ekstra küçük"
+
 msgid "Extras"
 msgstr "Ekstralar"
 

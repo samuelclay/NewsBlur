@@ -189,6 +189,7 @@ def run(ctx):
         # Click through real controls: an option, a switch, an older setting and a preset.
         ctx.page.locator(".NB-appearance-trigger-titles >> visible=true").first.click()
         ctx.wait(700)
+        saves = []
         for selector in (
             "[data-pref=st_bar][data-value=none]",
             "[data-pref=st_author]",
@@ -197,12 +198,23 @@ def run(ctx):
         ):
             if "preset" in selector:
                 shot(ctx, "custom-titles" + suffix)
+                ctx.page.on("request", lambda request: saves.append(request.url) if "set_preference" in request.url else None)
             ctx.page.locator(f".NB-appearance-popover {selector}").first.click()
             ctx.wait(400)
         ctx.check(
             "clicking a preset applies it",
             ctx.evaluate("$('body').hasClass('NB-st-title-larger') && $('body').hasClass('NB-st-bar-bar')"),
         )
+        # A page closed mid-preset must not come back half changed, so the preset is one save.
+        ctx.check("a preset is saved in one request", len(saves) == 1, f"{len(saves)} requests")
+        ctx.page.locator(".NB-appearance-popover [data-pref=st_bar][data-value=none]").first.focus()
+        ctx.page.keyboard.press("Enter")
+        ctx.wait(400)
+        ctx.check("Enter chooses the focused option", ctx.evaluate("$('body').hasClass('NB-st-bar-none')"))
+        ctx.page.locator(".NB-appearance-popover [data-preset=bold]").first.focus()
+        ctx.page.keyboard.press("Space")
+        ctx.wait(400)
+        ctx.check("Space chooses the focused preset", ctx.evaluate("$('body').hasClass('NB-st-bar-bar')"))
         shot(ctx, "clicked-titles" + suffix)
         close_popover(ctx)
         ctx.page.locator(".NB-taskbar-options >> visible=true").first.click()

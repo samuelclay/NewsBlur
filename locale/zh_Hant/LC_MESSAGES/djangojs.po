@@ -3312,6 +3312,12 @@ msgctxt "listen delivery"
 msgid "Expressive"
 msgstr "富有表情"
 
+msgid "Extra large"
+msgstr "特大"
+
+msgid "Extra small"
+msgstr "特小"
+
 msgid "Extras"
 msgstr "其他"
 

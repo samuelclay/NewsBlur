@@ -218,7 +218,7 @@ NEWSBLUR.Appearance = {
                     { title: gettext('Story text'), controls: [
                         { pref: 'story_styling', update: 'update_font_family', label: gettext('Font'), icon: 'font', options: [['sans-serif', 'Helvetica'], ['serif', 'Palatino'], ['gotham', 'Gotham Narrow', null, true], ['sentinel', 'Sentinel', null, true], ['whitney', 'Whitney', null, true], ['chronicle', 'Chronicle', null, true]] },
                         { pref: 'story_size', update: 'update_story_font_size', label: gettext('Size'), icon: 'size', options: sizes },
-                        { pref: 'story_line_spacing', update: 'update_line_spacing', label: gettext('Line spacing'), icon: 'leading', options: [['xs', '', 'leading-xs'], ['s', '', 'leading-s'], ['m', '', 'leading-m'], ['l', '', 'leading-l'], ['xl', '', 'leading-xl']] },
+                        { pref: 'story_line_spacing', update: 'update_line_spacing', label: gettext('Line spacing'), icon: 'leading', options: [['xs', '', 'leading-xs', false, gettext('Extra small')], ['s', '', 'leading-s', false, gettext('Small')], ['m', '', 'leading-m', false, gettext('Medium')], ['l', '', 'leading-l', false, gettext('Large')], ['xl', '', 'leading-xl', false, gettext('Extra large')]] },
                         { pref: 'story_position', update: 'update_story_position', label: gettext('Position'), icon: 'position', options: [['stretch', gettext('Full width'), 'position-stretch'], ['left', gettext('Left'), 'position-left'], ['center', gettext('Center'), 'position-center'], ['right', gettext('Right'), 'position-right']] },
                         { label: gettext('First paragraph'), icon: 'lede', toggles: [{ key: 'lede', def: 'off', label: gettext('Larger lede'), icon: 'lede' }] }
                     ] },
@@ -335,14 +335,26 @@ NEWSBLUR.Appearance = {
         var preset = _.find(area.presets, function (p) { return p.name == preset_name; });
         if (!preset) return;
         var reset = false;
+        // Every setting the preset changes is saved in one request, so a page closed right after
+        // choosing never comes back with half a preset.
+        var changed = {};
         _.each(this.settings(area_name), function (setting) {
+            var value;
             if (setting.own) {
-                NEWSBLUR.assets.preference(setting.pref, preset.set[setting.pref] || setting.def);
+                value = preset.set[setting.pref] || setting.def;
             } else if (setting.pref in preset.set) {
-                NEWSBLUR.assets.preference(setting.pref, preset.set[setting.pref]);
+                value = preset.set[setting.pref];
                 reset = reset || !!setting.reset;
+            } else {
+                return;
             }
+            if (NEWSBLUR.Preferences[setting.pref] != value) changed[setting.pref] = value;
         });
+        if (NEWSBLUR.Globals.is_authenticated) {
+            if (!_.isEmpty(changed)) NEWSBLUR.assets.save_preferences(changed);
+        } else {
+            _.extend(NEWSBLUR.Preferences, changed);
+        }
         NEWSBLUR.reader.apply_story_styling(reset);
     },
 
@@ -353,7 +365,7 @@ NEWSBLUR.Appearance = {
         var area = this.areas()[area_name];
         var option = function (pref, value, label, icon, extra_class) {
             var $option = $.make('div', { className: 'NB-appearance-option ' + (extra_class || ''), role: 'button', title: label || '' });
-            $option.attr({ 'data-pref': pref, 'data-value': value });
+            $option.attr({ 'data-pref': pref, 'data-value': value, 'tabindex': 0, 'aria-label': label });
             if (icon) $option.append($(self.icon(icon)));
             if (label) $option.append($.make('span', label));
             return $option;
@@ -367,7 +379,7 @@ NEWSBLUR.Appearance = {
         var $root = $.make('div', { className: 'NB-appearance NB-appearance-' + area_name });
         var $presets = row(gettext('Preset'), 'preset', $.make('div', { className: 'NB-appearance-options NB-appearance-presets' },
             _.map(area.presets, function (preset) {
-                return $.make('div', { className: 'NB-appearance-option NB-appearance-preset', role: 'button' }, preset.label).attr('data-preset', preset.name);
+                return $.make('div', { className: 'NB-appearance-option NB-appearance-preset', role: 'button' }, preset.label).attr({ 'data-preset': preset.name, 'tabindex': 0 });
             })));
         // "Custom" sits beside the word Preset, so it never pushes the presets onto a second line.
         $presets.find('.NB-appearance-label').append($.make('span', { className: 'NB-appearance-custom' }, gettext('Custom')));
@@ -387,7 +399,10 @@ NEWSBLUR.Appearance = {
                     _.each(control.options, function (choice) {
                         // A fourth entry marks a choice that needs a premium account.
                         var locked = choice[3] && !NEWSBLUR.Globals.is_premium;
-                        $options.append(option(pref, choice[0], choice[1], choice[2], locked ? 'NB-disabled' : ''));
+                        var $choice = option(pref, choice[0], choice[1], choice[2], locked ? 'NB-disabled' : '');
+                        // A choice drawn as a picture alone is named by its fifth entry, and shows no text.
+                        if (choice[4]) $choice.attr({ 'title': choice[4], 'aria-label': choice[4] });
+                        $options.append($choice);
                     });
                 }
                 var $row = row(control.label, control.icon, $options);
@@ -398,6 +413,8 @@ NEWSBLUR.Appearance = {
         });
         if (area.note) $root.append($.make('div', { className: 'NB-appearance-note' }).append(area.note));
 
+        // Every choice is reached with Tab and chosen with Enter or Space.
+        $root.on('keydown', '.NB-appearance-option', this.press_on_key);
         $root.on('click', '.NB-appearance-preset', function () {
             self.choose_preset(area_name, $(this).attr('data-preset'));
             self.mark($root, area_name);
@@ -423,11 +440,13 @@ NEWSBLUR.Appearance = {
         $root.find('.NB-appearance-option[data-pref]').each(function () {
             var $option = $(this);
             var value = values[$option.attr('data-pref')];
-            $option.toggleClass('NB-active', $option.hasClass('NB-appearance-toggle') ? value == 'on' : String(value) == $option.attr('data-value'));
+            var active = $option.hasClass('NB-appearance-toggle') ? value == 'on' : String(value) == $option.attr('data-value');
+            $option.toggleClass('NB-active', active).attr('aria-pressed', active ? 'true' : 'false');
         });
         var preset = this.current_preset(area_name);
         $root.find('.NB-appearance-preset').each(function () {
-            $(this).toggleClass('NB-active', !!preset && preset.name == $(this).attr('data-preset'));
+            var chosen = !!preset && preset.name == $(this).attr('data-preset');
+            $(this).toggleClass('NB-active', chosen).attr('aria-pressed', chosen ? 'true' : 'false');
         });
         $root.find('.NB-appearance-custom').toggleClass('NB-active', !preset);
         // The List view style only matters while the List layout is showing.
@@ -438,12 +457,20 @@ NEWSBLUR.Appearance = {
         });
     },
 
+    // appearance_popover.js: Enter or Space on a focused choice, tab or menu button acts as a click.
+    press_on_key: function (e) {
+        if (e.which != 13 && e.which != 32) return;
+        e.preventDefault();
+        $(this).trigger('click');
+    },
+
     // appearance_popover.js: the button that opens an area's menu. It names the preset in use, so
     // what is chosen can be read without opening anything.
     make_trigger: function (area_name, options) {
         options = options || {};
         var $trigger = $.make('div', { className: 'NB-appearance-trigger NB-appearance-trigger-' + area_name + ' ' + (options.className || ''), role: 'button' });
-        $trigger.attr('data-area', area_name);
+        $trigger.attr({ 'data-area': area_name, 'tabindex': 0 });
+        $trigger.on('keydown', this.press_on_key);
         this.fill_trigger($trigger);
         // Bound on the button itself: the story titles header stops clicks before they reach the document.
         $trigger.on('click', _.bind(function (e) {
@@ -458,7 +485,8 @@ NEWSBLUR.Appearance = {
         var area_name = $trigger.attr('data-area');
         var area = this.areas()[area_name];
         var preset = this.current_preset(area_name);
-        $trigger.empty().attr('title', area.label + ': ' + (preset ? preset.label : gettext('Custom')));
+        var name = area.label + ': ' + (preset ? preset.label : gettext('Custom'));
+        $trigger.empty().attr({ 'title': name, 'aria-label': name });
         $trigger.append($(this.icon('sliders')));
         if (!$trigger.hasClass('NB-appearance-trigger-icon')) {
             $trigger.append($.make('span', { className: 'NB-appearance-trigger-value' }, preset ? preset.label : gettext('Custom')));
@@ -506,8 +534,9 @@ NEWSBLUR.Appearance = {
                 className: 'NB-appearance-tab' + (name == area_name ? ' NB-active' : ''),
                 role: 'button'
             }, [$(self.icon(tab_icons[name])), $.make('span', area.label)]);
-            return $tab.attr('data-area', name);
+            return $tab.attr({ 'data-area': name, 'tabindex': 0, 'aria-pressed': name == area_name ? 'true' : 'false' });
         }));
+        $tabs.on('keydown', '.NB-appearance-tab', this.press_on_key);
         $tabs.on('click', '.NB-appearance-tab:not(.NB-active)', function () {
             var name = $(this).attr('data-area');
             // Where this menu hangs, for a menu whose own button isn't on screen.
@@ -572,6 +601,7 @@ NEWSBLUR.Appearance = {
     initialize: function () {
         var self = this;
         // The Feeds button is in the page's own markup (templates/reader/feeds_skeleton.xhtml).
+        $(document).on('keydown', '.NB-appearance-trigger-feeds', this.press_on_key);
         $(document).on('click', '.NB-appearance-trigger-feeds', function (e) {
             e.preventDefault();
             e.stopPropagation();

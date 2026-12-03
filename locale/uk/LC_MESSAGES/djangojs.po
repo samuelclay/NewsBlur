@@ -3640,6 +3640,12 @@ msgctxt "listen delivery"
 msgid "Expressive"
 msgstr "Виразний"
 
+msgid "Extra large"
+msgstr "Дуже великий"
+
+msgid "Extra small"
+msgstr "Дуже малий"
+
 msgid "Extras"
 msgstr "Додатково"
 

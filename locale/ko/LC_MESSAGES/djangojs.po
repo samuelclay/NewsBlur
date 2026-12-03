@@ -3318,6 +3318,12 @@ msgctxt "listen delivery"
 msgid "Expressive"
 msgstr "표현력 있음"
 
+msgid "Extra large"
+msgstr "매우 크게"
+
+msgid "Extra small"
+msgstr "매우 작게"
+
 msgid "Extras"
 msgstr "추가 기능"
 

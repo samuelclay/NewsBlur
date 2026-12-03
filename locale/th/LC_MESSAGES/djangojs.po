@@ -3346,6 +3346,12 @@ msgctxt "listen delivery"
 msgid "Expressive"
 msgstr "สื่ออารมณ์"
 
+msgid "Extra large"
+msgstr "ใหญ่พิเศษ"
+
+msgid "Extra small"
+msgstr "เล็กพิเศษ"
+
 msgid "Extras"
 msgstr "เพิ่มเติม"
 
