@@ -71,6 +71,7 @@
       'team_transfer_base_cents': {% if team.team_transfer_base_cents is None %}null{% else %}{{ team.team_transfer_base_cents }}{% endif %},
       'team_transfer_teammate_cents': {% if team.team_transfer_teammate_cents is None %}null{% else %}{{ team.team_transfer_teammate_cents }}{% endif %},
       'team_transfer_seat_limit': {% if team.team_transfer_seat_limit is None %}null{% else %}{{ team.team_transfer_seat_limit }}{% endif %},
+      'team_transfer_rate_version': {% if team.team_transfer_rate_version is None %}null{% else %}{{ team.team_transfer_rate_version }}{% endif %},
       'team_rates'              : {% if team.team_rates %}{{ team.team_rates|script_json }}{% else %}null{% endif %},
       'team_plans_url'          : {% if team.team_plans_url %}"{{ team.team_plans_url|escapejs }}"{% else %}null{% endif %},
       'team_month_turning'      : {% team_month_turning %},

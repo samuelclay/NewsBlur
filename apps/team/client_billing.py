@@ -238,6 +238,16 @@ def _so_far_message(team, teammates, rounded_cents, span):
         return None
     if not count:
         return gettext("So far this month, no teammate has read a story.")
+    if not rounded_cents:
+        # client_billing.py: who read is the list, never the cents, which the 1st's bill rounds down to nothing below a
+        # dollar.
+        return ngettext(
+            "So far this month, %(count)s teammate has read a story: less than a dollar if they stay on the team until "
+            "the month ends, so nothing is billed for them.",
+            "So far this month, %(count)s teammates have read a story: less than a dollar if they stay on the team "
+            "until the month ends, so nothing is billed for them.",
+            count,
+        ) % {"count": count}
     return ngettext(
         "So far this month, %(count)s teammate has read a story: $%(amount)s if they stay on the team until the month "
         "ends.",
@@ -257,16 +267,21 @@ def _most_a_month_message(team):
     ) % {"count": team.seat_limit, "amount": rates.dollars(team.most_a_month_cents())}
 
 
-def _last_payment(team):
-    """The newest charge of the subscription that bills the team (apps/team/payments.py), or None."""
-    if team.is_comped or not team.billing_reference:
-        return None
-    charge = (
-        TeamCharge.objects.filter(subscription_id=team.billing_reference)
+def subscription_charges(subscription_id):
+    """The charges of one Stripe subscription (apps/team/payments.py), newest first, with their payment rows, found
+    through the index on their subscription (TeamCharge)."""
+    return (
+        TeamCharge.objects.filter(subscription_id=subscription_id)
         .select_related("payment")
         .order_by("-payment__payment_date", "-pk")
-        .first()
     )
+
+
+def _last_payment(team):
+    """The newest charge of the subscription that bills the team, or None."""
+    if team.is_comped or not team.billing_reference:
+        return None
+    charge = subscription_charges(team.billing_reference).first()
     if not charge:
         return None
     return {
@@ -464,7 +479,7 @@ def next_invoice_terms(user):
         return None
     now = months.now_unix()
     next_month = months.next_month_start(now)
-    _, _, teammates_cents, _ = so_far(team, now)
+    teammates, _, teammates_cents, _ = so_far(team, now)
     base_cents = None
     if team.pending_plan is None or team.pending_plan in TEAM_PLANS:
         plan = team.pending_plan or team.plan
@@ -472,41 +487,76 @@ def next_invoice_terms(user):
     values = {
         "base": rates.dollars(base_cents or 0),
         "teammates": rates.dollars(teammates_cents),
+        "count": len(teammates),
         "month": _month_name(now),
         "next_month": _month_name(next_month),
     }
-    if base_cents is None:
-        message = (
-            gettext(
-                "Your next bill adds about $%(teammates)s for your team's teammates who read a story in %(month)s so "
-                "far. That part is an estimate until %(month)s ends."
-            )
-            % values
-        )
-    elif teammates_cents:
-        message = (
-            gettext(
-                "Your team's next bill is its $%(base)s base for %(next_month)s, plus about $%(teammates)s for the "
-                "teammates who read a story in %(month)s so far. That part is an estimate until %(month)s ends."
-            )
-            % values
-        )
-    else:
-        message = (
-            gettext(
-                "Your team's next bill is its $%(base)s base for %(next_month)s. Teammates who read a story in "
-                "%(month)s are added to it, and none have so far."
-            )
-            % values
-        )
     return {
         "currency": CURRENCY,
         "team_plan": team.plan,
         "team_base_cents": base_cents,
         "team_teammates_so_far_cents": teammates_cents,
         "team_teammates_estimate": True,
-        "message": message,
+        "message": _next_invoice_message(base_cents, len(teammates), teammates_cents, values),
     }
+
+
+def _next_invoice_message(base_cents, count, teammates_cents, values):
+    """next_invoice_terms' sentence. Who has read so far is the list of them, never the cents: teammates who read but
+    come to less than a dollar, which the 1st's bill rounds down to nothing, are said to have read, and only an empty list
+    says nobody has."""
+    if teammates_cents:
+        if base_cents is None:
+            return (
+                gettext(
+                    "Your next bill adds about $%(teammates)s for your team's teammates who read a story in %(month)s "
+                    "so far. That part is an estimate until %(month)s ends."
+                )
+                % values
+            )
+        return (
+            gettext(
+                "Your team's next bill is its $%(base)s base for %(next_month)s, plus about $%(teammates)s for the "
+                "teammates who read a story in %(month)s so far. That part is an estimate until %(month)s ends."
+            )
+            % values
+        )
+    if count:
+        if base_cents is None:
+            return (
+                ngettext(
+                    "%(count)s teammate has read a story in %(month)s so far, which comes to less than a dollar, so your "
+                    "next bill adds nothing for them yet.",
+                    "%(count)s teammates have read a story in %(month)s so far, which comes to less than a dollar, so your "
+                    "next bill adds nothing for them yet.",
+                    count,
+                )
+                % values
+            )
+        return (
+            ngettext(
+                "Your team's next bill is its $%(base)s base for %(next_month)s. %(count)s teammate has read a story in "
+                "%(month)s so far, which comes to less than a dollar, so nothing is added for them yet.",
+                "Your team's next bill is its $%(base)s base for %(next_month)s. %(count)s teammates have read a story in "
+                "%(month)s so far, which comes to less than a dollar, so nothing is added for them yet.",
+                count,
+            )
+            % values
+        )
+    if base_cents is None:
+        return (
+            gettext(
+                "No teammate has read a story in %(month)s so far, so your next bill adds nothing for them yet."
+            )
+            % values
+        )
+    return (
+        gettext(
+            "Your team's next bill is its $%(base)s base for %(next_month)s. Teammates who read a story in "
+            "%(month)s are added to it, and none have so far."
+        )
+        % values
+    )
 
 
 def month_turning(profile):
@@ -537,14 +587,24 @@ def purchase_refusal(reason, retry_at, profile):
     zone."""
     if reason not in PURCHASE_MESSAGES:
         return None
-    try:
-        retry_at = int(retry_at) if retry_at else None
-    except (TypeError, ValueError):
-        retry_at = None
     if reason == "month_turning":
-        retry_at = retry_at or months.next_month_start(months.now_unix())
+        retry_at = _retry_at(retry_at)
         message = _month_turning_message(profile, retry_at)
     else:
         retry_at = None
         message = str(PURCHASE_MESSAGES[reason])
     return {"reason": reason, "message": message, "retry_at": retry_at}
+
+
+def _retry_at(value):
+    """The time to try a team checkout again, from the page's address (apps/profile/views.py _team_purchase_refused),
+    kept only when it is one the server gives: the 1st at 00:00 UTC the month turns to, or has just turned to, by team
+    billing's clock. Any other value, text, a number below zero or far out of range, gives the next 1st, so nothing but a
+    time the server worked out reaches a date function."""
+    now = months.now_unix()
+    next_1st = months.next_month_start(now)
+    try:
+        value = int(value)
+    except (TypeError, ValueError):
+        return next_1st
+    return value if value in (months.month_start(now), next_1st) else next_1st

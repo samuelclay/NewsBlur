@@ -2605,6 +2605,7 @@ class Test_TeamBilling(TeamProMixin, TestCase):
                 team_transfer_base_cents=None,
                 team_transfer_teammate_cents=None,
                 team_transfer_seat_limit=None,
+                team_transfer_rate_version=None,
             ),
         )
         self.assertEqual(
@@ -2621,6 +2622,7 @@ class Test_TeamBilling(TeamProMixin, TestCase):
                 team_transfer_base_cents=None,
                 team_transfer_teammate_cents=None,
                 team_transfer_seat_limit=None,
+                team_transfer_rate_version=None,
             ),
         )
         # The owner manages the team's plan in its Billing tab, and a teammate is sent to the plans themselves.
@@ -2886,6 +2888,7 @@ class Test_TeamTransfer(TeamProMixin, TestCase):
                 payload["team_transfer_base_cents"],
                 payload["team_transfer_teammate_cents"],
                 payload["team_transfer_seat_limit"],
+                payload["team_transfer_rate_version"],
                 transfer["is_pending_owner"],
                 transfer["base_cents"],
                 transfer["teammate_cents"],
@@ -2894,12 +2897,12 @@ class Test_TeamTransfer(TeamProMixin, TestCase):
             )
 
         # A new owner pays the rates sold now, from the day they pay, and confirms the team's maximum size.
-        self.assertEqual(seen(old_owner), ("heir", False, 3500, 700, size, False, 3500, 700, size, 2))
-        self.assertEqual(seen(heir), ("heir", True, 3500, 700, size, True, 3500, 700, size, 2))
+        self.assertEqual(seen(old_owner), ("heir", False, 3500, 700, size, 2, False, 3500, 700, size, 2))
+        self.assertEqual(seen(heir), ("heir", True, 3500, 700, size, 2, True, 3500, 700, size, 2))
         self.assertEqual(self.get(old_owner, "")["team"]["billing"]["base_cents"], 2900)
         # A comp's new owner pays nothing and buys nothing.
         comp_size = Team.objects.get(pk=self.team.pk).seat_limit
-        self.assertEqual(seen(member), ("member", True, 0, 0, comp_size, True, 0, 0, comp_size, None))
+        self.assertEqual(seen(member), ("member", True, 0, 0, comp_size, None, True, 0, 0, comp_size, None))
         runs_out = Profile.objects.get(user=heir).canonical()["team_transfer_expire_date"]
         self.assertAlmostEqual(runs_out, (self.now + self.days(Team.TRANSFER_DAYS)).timestamp(), delta=60)
 

@@ -1990,6 +1990,14 @@ class TeamCharge(models.Model):
     lines = models.JSONField(default=list)
     created_date = models.DateTimeField(default=datetime.datetime.now)
 
+    class Meta:
+        indexes = [
+            # models.py: the owner's team dialog asks for the newest charge of the subscription billing the team
+            # (apps/team/client_billing.py subscription_charges), so one subscription's charges are found without
+            # reading every team's.
+            models.Index(fields=["subscription_id"], name="team_charge_subscription"),
+        ]
+
     def __str__(self):
         return "Team charge %s of %s cents on %s" % (self.charge_id, self.charged_cents, self.invoice_id)
 
@@ -2157,7 +2165,8 @@ def team_plan_fields(profile):
     through date, as a Unix time, and the plan a switch down moves them to on that date. While the owner's request to
     hand the team over waits (Team.request_transfer), everyone gets who was asked, when it runs out, as a Unix time,
     whether they are the one asked, and what the new owner pays from the day they pay, in cents, 0 for a comp, with the
-    maximum team size their checkout confirms (apps/team/client_billing.py transfer_terms). Each is None for an account
+    rate version and maximum team size their checkout posts, None and the team's size for a comp
+    (apps/team/client_billing.py transfer_terms). Each is None for an account
     on no active team. Every account, on a team or not, gets the rates team plans are sold at now (team_rates) and the
     web address where they are bought and managed (team_plans_url), which cost no query. The owner of a team that is no
     longer active, while they carry the Pro flags, also gets the plan it had as team_owned_inactive_plan, which nobody
@@ -2183,6 +2192,7 @@ def team_plan_fields(profile):
         team_transfer_base_cents=None,
         team_transfer_teammate_cents=None,
         team_transfer_seat_limit=None,
+        team_transfer_rate_version=None,
         team_rates=offered_rates_canonical(),
         team_plans_url=team_plans_url(owns_active_team=False),
     )
@@ -2230,6 +2240,7 @@ def team_plan_fields(profile):
             team_transfer_base_cents=terms["base_cents"],
             team_transfer_teammate_cents=terms["teammate_cents"],
             team_transfer_seat_limit=terms["seat_limit"],
+            team_transfer_rate_version=terms["rate_version"],
         )
     if seat["role"] == TeamMember.ROLE_OWNER:
         paid_through = seat["team__paid_through"]

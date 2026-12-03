@@ -3,11 +3,13 @@ and /profile/payment_history, against FakeStripeBilling: the owner's Billing tab
 amounts the same as the month's bill on the 1st charges for the same reads (apps/team/month_bill.py), what a teammate
 asked to take a team over is shown against what its checkout sells, and an owner's next invoice."""
 
+from django.db import connection
 from django.test import TestCase
 from django.urls import reverse
 
-from apps.profile.models import Profile
-from apps.team.models import Team, TeamBillingMonth
+from apps.profile.models import PaymentHistory, Profile
+from apps.team.client_billing import subscription_charges
+from apps.team.models import Team, TeamBillingMonth, TeamCharge
 from apps.team.month_bill import span_bill
 from apps.team.test_rate_changes import RateChangeMixin
 from utils import json_functions as json
@@ -264,5 +266,54 @@ class Test_TeamClientBilling(RateChangeMixin, TestCase):
             (base_line["amount"], teammates_line["amount"], True),
         )
         self.assertEqual(next_invoice["payment_amount"] * 100, base_line["amount"])
+        self.assertEqual(next_invoice["payment_amount_cents"], base_line["amount"])
         # Someone paying for a plan of their own is told of its renewal alone.
         self.assertNotIn("team_base_cents", own_next_invoice)
+
+    def test_a_teammate_who_read_near_the_months_end_is_said_to_have_read_though_they_come_to_nothing(self):
+        owner, _, team = self.bought("deskowner", self.at(10, 20, 12))
+        self.pin_clock(self.at(10, 29))
+        nobody_read = (
+            self.billing(owner, self.at(10, 29))["so_far_message"],
+            self.payments(owner)["next_invoice"],
+        )
+        # Gus joins on the 30th and reads: two days of October's 31 are 38 cents, which the 1st rounds down to nothing.
+        gus = self.joins("gus", team, self.at(10, 30))
+        self.reads(gus, self.at(10, 30, 1))
+
+        billing = self.billing(owner, self.at(10, 30, 2))
+        next_invoice = self.payments(owner)["next_invoice"]
+
+        self.assertEqual([teammate["username"] for teammate in billing["active_teammates"]], ["gus"])
+        self.assertEqual(
+            (billing["teammates_so_far_rounded_cents"], next_invoice["team_teammates_so_far_cents"]), (0, 0)
+        )
+        # Neither says what it says when nobody has read.
+        self.assertNotEqual(billing["so_far_message"], nobody_read[0])
+        self.assertNotEqual(next_invoice["message"], nobody_read[1]["message"])
+
+    def test_the_owners_newest_charge_is_found_through_the_index_on_its_subscription(self):
+        owner, _, team = self.bought("deskowner", self.at(10, 20, 12))
+        # Other teams' charges, as years of them would be: two for each subscription.
+        others = self.reader("others")
+        payments = PaymentHistory.objects.bulk_create(
+            PaymentHistory(user=others, payment_date=self.now, payment_amount=29, payment_provider="stripe")
+            for _ in range(2000)
+        )
+        TeamCharge.objects.bulk_create(
+            TeamCharge(
+                payment=payment,
+                charge_id="ch_other_%s" % number,
+                invoice_id="in_other_%s" % number,
+                subscription_id="sub_other_%s" % (number // 2),
+                charged_cents=2900,
+            )
+            for number, payment in enumerate(payments)
+        )
+        with connection.cursor() as cursor:
+            cursor.execute("ANALYZE team_teamcharge")
+            cursor.execute("ANALYZE profile_paymenthistory")
+
+        plan = subscription_charges(Team.objects.get(pk=team.pk).billing_reference)[:1].explain()
+
+        self.assertIn("Index Scan using team_charge_subscription", plan)

@@ -424,3 +424,16 @@ class Test_TeamPurchaseRefusals(JoinAndPlansMixin, TeamStripeMixin, TestCase):
         self.assertRegex(turning["message"], r"\d:\d\d[ap]m")
         # A reason the server never gives, or words of a page address's own, put nothing on the page.
         self.assertIsNone(self.landing(buyer, "/?next=team&team_purchase=call_us&message=Call+us"))
+
+    def test_a_page_address_with_a_time_the_server_never_gives_still_renders_and_says_when_to_try_again(self):
+        self.pin_clock(self.mid_month())
+        buyer = self.reader("buyer")
+        next_1st = months.next_month_start(self.mid_month())
+
+        for retry_at in ("99999999999999", "-86400", "soon"):
+            with self.subTest(retry_at=retry_at):
+                refusal = self.landing(
+                    buyer, "/?next=team&team_purchase=month_turning&retry_at=%s" % retry_at
+                )
+                self.assertEqual(refusal["retry_at"], next_1st)
+                self.assertRegex(refusal["message"], r"\d:\d\d[ap]m")

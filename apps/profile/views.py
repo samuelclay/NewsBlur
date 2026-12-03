@@ -2006,6 +2006,8 @@ def payment_history(request):
                 next_invoice = dict(
                     payment_date=datetime.datetime.fromtimestamp(lines.period.start),
                     payment_amount=invoice.amount_due / 100.0,
+                    # views.py: the same amount in cents, as the team's figures beside it are.
+                    payment_amount_cents=invoice.amount_due,
                     payment_provider="(scheduled)",
                     scheduled=True,
                 )
@@ -2025,6 +2027,7 @@ def payment_history(request):
             payment_date=next_billing
             or history[0].payment_date + dateutil.relativedelta.relativedelta(years=1),
             payment_amount=history[0].payment_amount,
+            payment_amount_cents=history[0].payment_amount * 100,
             payment_provider="(scheduled)",
             scheduled=True,
         )
