@@ -1,0 +1,75 @@
+/* feed_list_options.css: the choices a reader makes for the feed list in the Feeds menu
+ * (views/appearance_popover.js). Each is a body class NB-fl-<setting>-<value>; the defaults (square
+ * counts, one-line names, site icons, bold folder names) are what reader.css already draws, so
+ * only the other values have rules here.
+ */
+
+/* ---- Unread counts ---- */
+
+body.NB-fl-counts-round .NB-feedlist .unread_count {
+    padding-left: 4px;
+    padding-right: 4px;
+    border-radius: 999px;
+}
+
+/* A plain number in the color of its kind, with no badge behind it. */
+body.NB-fl-counts-plain .NB-feedlist .unread_count {
+    background: none !important;
+    text-shadow: none;
+    color: #8b8e86;
+}
+
+.NB-dark.NB-fl-counts-plain .NB-feedlist .unread_count {
+    color: #a5a39c;
+}
+
+body.NB-fl-counts-plain .NB-feedlist .unread_count_positive {
+    color: #4f8a2c;
+}
+
+body.NB-fl-counts-plain .NB-feedlist .unread_count_negative {
+    color: #c2262b;
+}
+
+body.NB-fl-counts-hidden .NB-feedlist .unread_count {
+    display: none !important;
+}
+
+body.NB-fl-counts-hidden .NB-feedlist .feed .feed_title {
+    padding-right: 8px;
+}
+
+/* ---- Site names and icons ---- */
+
+body.NB-fl-lines-two .NB-feedlist .feed .feed_title {
+    -webkit-line-clamp: 2;
+}
+
+body.NB-fl-favicons-off .NB-feedlist .feed img.feed_favicon {
+    display: none;
+}
+
+body.NB-fl-favicons-off .NB-feedlist .feed .feed_title {
+    padding-left: 10px;
+}
+
+/* ---- Folder names ---- */
+
+body.NB-fl-folders-quiet .NB-feedlist .folder_title {
+    font-weight: 500;
+    letter-spacing: 0;
+}
+
+body.NB-fl-folders-caps .NB-feedlist .folder_title .folder_title_text {
+    font-size: 0.86em;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.NB-dark.NB-fl-counts-plain .NB-feedlist .unread_count_positive {
+    color: #7fc75a;
+}
+
+.NB-dark.NB-fl-counts-plain .NB-feedlist .unread_count_negative {
+    color: #e5605f;
+}
