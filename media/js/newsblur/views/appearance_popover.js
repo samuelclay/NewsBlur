@@ -1,0 +1,618 @@
+// appearance_popover.js: the Feeds, Story titles and Style menus' appearance settings.
+//
+// NEWSBLUR.Appearance describes every setting once: which area it belongs to (feeds, titles or
+// detail), its preference, its options, and its icons. From that description it puts one body
+// class per setting on the page (NB-<prefix>-<setting>-<value>, styled by
+// css/reader/feed_list_options.css, css/reader/story_titles_options.css and
+// css/reader/story_detail/*.css), draws the controls, and names the preset a reader is on.
+//
+// A setting with `pref` is an older preference (density, image preview, feed font and so on) whose
+// body class reader.js apply_story_styling already handles; it is only shown and changed here.
+// NEWSBLUR.AppearancePopover is the menu itself for feeds and titles; the Style menu
+// (views/story_options_popover.js) draws the detail settings inside itself with attach().
+
+NEWSBLUR.Appearance = {
+
+    // appearance_popover.js: icons are drawn on a 16px grid in the current text color. shapes()
+    // takes rounded bars as [x, y, width, height, radius, opacity].
+    svg: function (inner) {
+        return '<svg class="NB-appearance-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">' + inner + '</svg>';
+    },
+
+    shapes: function (list) {
+        return this.svg(_.map(list, function (s) {
+            return '<rect x="' + s[0] + '" y="' + s[1] + '" width="' + s[2] + '" height="' + s[3] +
+                '" rx="' + (s[4] || 0) + '"' + (s[5] ? ' opacity="' + s[5] + '"' : '') + '/>';
+        }).join(''));
+    },
+
+    icon: function (name) {
+        var line = 'fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"';
+        var rows = [[6, 4, 8, 1.6, .8, .45], [6, 7.2, 8, 1.6, .8, .45], [6, 10.4, 5, 1.6, .8, .45]];
+        var text = [[2, 4, 6.5, 1.6, .8, .4], [2, 7.2, 6.5, 1.6, .8, .4], [2, 10.4, 4.5, 1.6, .8, .4]];
+        var icons = {
+            preset: this.svg('<path d="M8 1.8l1.7 3.8 4.1.4-3.1 2.8.9 4.1L8 10.8l-3.6 2.1.9-4.1L2.2 6l4.1-.4z"/>'),
+            title: this.shapes([[2, 3, 12, 3.2, 1], [2, 8.5, 9, 1.6, .8, .45], [2, 11.5, 6, 1.6, .8, .45]]),
+            byline: this.shapes([[2, 7, 3, 2, 1], [6, 7, 4, 2, 1, .5], [11, 7, 3, 2, 1, .5]]),
+            place: this.shapes([[2, 3, 12, 2, 1, .4], [2, 7, 12, 2, 1, .4], [2, 11, 7, 2, 1]]),
+            'place-below': this.shapes([[2, 3, 12, 2, 1, .4], [2, 7, 12, 2, 1, .4], [2, 11, 7, 2, 1]]),
+            'place-between': this.shapes([[2, 3, 12, 2, 1, .4], [2, 7, 7, 2, 1], [2, 11, 12, 2, 1, .4]]),
+            'place-above': this.shapes([[2, 3, 7, 2, 1], [2, 7, 12, 2, 1, .4], [2, 11, 12, 2, 1, .4]]),
+            show: this.svg('<path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z" ' + line + '/><circle cx="8" cy="8" r="2"/>'),
+            preview: this.shapes([[2, 3, 12, 1.6, .8], [2, 6, 12, 1.6, .8, .5], [2, 9, 12, 1.6, .8, .5], [2, 12, 8, 1.6, .8, .5]]),
+            'lines-0': this.shapes([[2, 7, 12, 2.2, 1]]),
+            'lines-1': this.shapes([[2, 4.5, 12, 2.2, 1], [2, 9, 12, 1.6, .8, .5]]),
+            'lines-2': this.shapes([[2, 3, 12, 2.2, 1], [2, 7.5, 12, 1.6, .8, .5], [2, 10.5, 9, 1.6, .8, .5]]),
+            'lines-3': this.shapes([[2, 2, 12, 2.2, 1], [2, 6, 12, 1.4, .7, .5], [2, 8.6, 12, 1.4, .7, .5], [2, 11.2, 12, 1.4, .7, .5], [2, 13.8, 7, 1.4, .7, .5]]),
+            image: this.svg('<rect x="2" y="3" width="12" height="10" rx="2" ' + line + '/><path d="M4.2 11l2.8-3.4 2 2.1 1.4-1.4 1.6 2.7z"/>'),
+            'image-none': this.shapes([[2, 4, 12, 1.6, .8, .4], [2, 7.2, 12, 1.6, .8, .4], [2, 10.4, 8, 1.6, .8, .4]]),
+            'image-small-left': this.shapes([[2, 4.5, 4.5, 7, 1]].concat([[8, 4, 6, 1.6, .8, .4], [8, 7.2, 6, 1.6, .8, .4], [8, 10.4, 4, 1.6, .8, .4]])),
+            'image-large-left': this.shapes([[2, 3, 7, 10, 1], [10.5, 4, 3.5, 1.6, .8, .4], [10.5, 7.2, 3.5, 1.6, .8, .4], [10.5, 10.4, 2.5, 1.6, .8, .4]]),
+            'image-large-right': this.shapes([[7, 3, 7, 10, 1], [2, 4, 3.5, 1.6, .8, .4], [2, 7.2, 3.5, 1.6, .8, .4], [2, 10.4, 2.5, 1.6, .8, .4]]),
+            'image-small-right': this.shapes(text.concat([[9.5, 4.5, 4.5, 7, 1]])),
+            'image-tall': this.shapes(text.concat([[10, 2.5, 4, 11, 1]])),
+            'image-square': this.shapes(text.concat([[9.5, 3.5, 4.5, 4.5, 1]])),
+            'image-wide': this.shapes(text.concat([[9, 3.5, 5, 3.4, 1]])),
+            bar: this.shapes([[2, 2, 2.2, 12, 1]].concat(rows)),
+            'bar-bar': this.shapes([[2, 1.5, 2.2, 13, 0]].concat(rows)),
+            'bar-inset': this.shapes([[2.4, 3.5, 2.2, 9, 1.1]].concat(rows)),
+            'bar-hair': this.shapes([[2.6, 1.5, 1, 13, 0]].concat(rows)),
+            'bar-none': this.shapes([[1.6, 6.2, 3.4, 3.4, 1]].concat(rows)),
+            read: this.svg('<path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'),
+            'read-fade': this.shapes([[2, 4, 12, 2.6, 1], [2, 9.4, 12, 2.6, 1, .22]]),
+            'read-soft': this.shapes([[2, 4, 12, 2.6, 1], [2, 9.4, 12, 2.6, 1, .5]]),
+            'read-weight': this.shapes([[2, 4, 12, 2.8, 1], [2, 10, 12, 1.3, .65]]),
+            density: this.shapes([[2, 3, 12, 2, 1], [2, 7, 12, 2, 1], [2, 11, 12, 2, 1]]),
+            'density-compact': this.shapes([[2, 3.5, 12, 1.8, .9], [2, 6.2, 12, 1.8, .9], [2, 8.9, 12, 1.8, .9], [2, 11.6, 12, 1.8, .9]]),
+            'density-comfortable': this.shapes([[2, 3, 12, 2, 1], [2, 7, 12, 2, 1], [2, 11, 12, 2, 1]]),
+            list: this.shapes([[2, 4, 12, 1.6, .8], [2, 7.2, 12, 1.6, .8], [2, 10.4, 12, 1.6, .8]]),
+            'list-stacked': this.shapes([[2, 3, 9, 2, 1], [2, 6.2, 12, 1.4, .7, .45], [2, 10, 9, 2, 1], [2, 13.2, 12, 1.4, .7, .45]]),
+            'list-single': this.shapes([[2, 4, 4, 1.8, .9], [7, 4, 7, 1.8, .9, .45], [2, 7.2, 4, 1.8, .9], [7, 7.2, 7, 1.8, .9, .45], [2, 10.4, 4, 1.8, .9], [7, 10.4, 7, 1.8, .9, .45]]),
+            font: this.svg('<text x="0.5" y="12.5" font-size="11.5" font-weight="700" font-family="Georgia, serif">Aa</text>'),
+            size: this.svg('<text x="1" y="12.5" font-size="8" font-weight="700" font-family="Helvetica, Arial, sans-serif">A</text><text x="7" y="12.5" font-size="12.5" font-weight="700" font-family="Helvetica, Arial, sans-serif">A</text>'),
+            tags: this.svg('<path d="M2 2.5h5.2l6.3 6.3-5 5L2.2 7.5z" ' + line + '/><circle cx="5" cy="5.3" r="1.1"/>'),
+            tagsat: this.shapes([[2, 3.5, 9, 2, 1, .4], [2, 8.5, 4, 3, 1.5], [7, 8.5, 4, 3, 1.5]]),
+            'tagsat-line': this.shapes([[2, 3.5, 9, 2, 1, .4], [2, 8.5, 4, 3, 1.5], [7, 8.5, 4, 3, 1.5]]),
+            'tagsat-inline': this.shapes([[1.5, 7, 5, 2, 1, .4], [7.5, 6.5, 3.2, 3, 1.5], [11.3, 6.5, 3.2, 3, 1.5]]),
+            search: this.svg('<circle cx="7" cy="7" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.2 10.2L14 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'),
+            arrow: this.svg('<path d="M3 8h9M8.5 4.5L12 8l-3.5 3.5" ' + line + '/>'),
+            lede: this.shapes([[2, 2.5, 12, 3, 1], [2, 7.5, 12, 1.4, .7, .45], [2, 10, 12, 1.4, .7, .45], [2, 12.5, 7, 1.4, .7, .45]]),
+            actions: this.shapes([[1.5, 6, 3.6, 4, 1.2], [6.2, 6, 3.6, 4, 1.2], [10.9, 6, 3.6, 4, 1.2]]),
+            labels: this.shapes([[2, 5, 4, 6, 1.2], [7.5, 7.2, 6.5, 1.6, .8]]),
+            counts: this.shapes([[3, 4, 10, 8, 2.4]]),
+            'counts-square': this.shapes([[3, 4, 10, 8, 2]]),
+            'counts-round': this.shapes([[2.5, 4, 11, 8, 4]]),
+            'counts-plain': this.svg('<text x="2.5" y="12" font-size="9.5" font-weight="700" font-family="Helvetica, Arial, sans-serif">12</text>'),
+            'counts-hidden': this.svg('<rect x="3" y="4" width="10" height="8" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 1.6"/>'),
+            favicon: this.svg('<rect x="3" y="3" width="10" height="10" rx="2.5" ' + line + '/><circle cx="8" cy="8" r="2"/>'),
+            folder: this.svg('<path d="M2 4.5c0-.6.4-1 1-1h3l1.5 1.5H13c.6 0 1 .4 1 1V12c0 .6-.4 1-1 1H3c-.6 0-1-.4-1-1z"/>'),
+            dot: this.svg('<circle cx="8" cy="8" r="3.2"/>'),
+            clock: this.svg('<circle cx="8" cy="8" r="5.5" ' + line + '/><path d="M8 5v3.2l2 1.3" ' + line + '/>'),
+            author: this.svg('<circle cx="8" cy="5.5" r="2.6"/><path d="M3 13.5c.6-2.6 2.5-4 5-4s4.4 1.4 5 4z"/>'),
+            leading: this.shapes([[2, 3, 12, 1.6, .8], [2, 7.2, 12, 1.6, .8], [2, 11.4, 12, 1.6, .8]]),
+            'leading-xs': this.shapes([[2, 6, 12, 1.4, .7], [2, 8.6, 12, 1.4, .7]]),
+            'leading-s': this.shapes([[2, 5.4, 12, 1.4, .7], [2, 9.2, 12, 1.4, .7]]),
+            'leading-m': this.shapes([[2, 4.8, 12, 1.4, .7], [2, 9.8, 12, 1.4, .7]]),
+            'leading-l': this.shapes([[2, 4, 12, 1.4, .7], [2, 10.6, 12, 1.4, .7]]),
+            'leading-xl': this.shapes([[2, 3, 12, 1.4, .7], [2, 11.6, 12, 1.4, .7]]),
+            position: this.shapes([[1, 2, 1.2, 12, .6, .4], [13.8, 2, 1.2, 12, .6, .4], [4.5, 4, 7, 8, 1]]),
+            'position-stretch': this.shapes([[1.5, 4, 13, 8, 1]]),
+            'position-left': this.shapes([[1, 2, 1.2, 12, .6], [3.4, 4, 7, 8, 1, .7]]),
+            'position-center': this.shapes([[7.4, 1.5, 1.2, 13, .6], [3.5, 4, 9, 8, 1, .7]]),
+            'position-right': this.shapes([[13.8, 2, 1.2, 12, .6], [5.6, 4, 7, 8, 1, .7]]),
+            pane: this.svg('<rect x="2" y="3" width="12" height="10" rx="2" ' + line + '/><path d="M6.5 3v10" ' + line + '/>'),
+            'pane-west': this.svg('<rect x="2" y="3" width="12" height="10" rx="2" ' + line + '/><rect x="2.6" y="3.6" width="4" height="8.8" rx="1"/>'),
+            'pane-north': this.svg('<rect x="2" y="3" width="12" height="10" rx="2" ' + line + '/><rect x="2.6" y="3.6" width="10.8" height="3.4" rx="1"/>'),
+            'pane-south': this.svg('<rect x="2" y="3" width="12" height="10" rx="2" ' + line + '/><rect x="2.6" y="9" width="10.8" height="3.4" rx="1"/>'),
+            stories: this.shapes([[3, 2, 10, 5, 1], [3, 9, 10, 5, 1, .5]]),
+            'stories-all': this.shapes([[3, 2, 10, 5, 1], [3, 9, 10, 5, 1, .5]]),
+            'stories-single': this.shapes([[3, 4, 10, 8, 1]]),
+            grid: this.shapes([[2, 2, 5.2, 5.2, 1], [8.8, 2, 5.2, 5.2, 1], [2, 8.8, 5.2, 5.2, 1], [8.8, 8.8, 5.2, 5.2, 1]]),
+            height: this.svg('<path d="M8 2v12M5 5l3-3 3 3M5 11l3 3 3-3" ' + line + '/>'),
+            sliders: this.svg('<path d="M2 4.5h12M2 8h12M2 11.5h12" ' + line + '/><circle cx="5.5" cy="4.5" r="1.7"/><circle cx="10.5" cy="8" r="1.7"/><circle cx="6.5" cy="11.5" r="1.7"/>')
+        };
+        return icons[name] || '';
+    },
+
+    // appearance_popover.js: shown under the Story menu to readers who can't pick the premium fonts.
+    premium_note: function () {
+        if (NEWSBLUR.Globals.is_premium) return null;
+        // One translated sentence; the markers wrap the upgrade link.
+        return $.make('span').html(interpolate(
+            _.escape(gettext('Premium fonts require a %(link_start)spremium account%(link_end)s')),
+            { link_start: '<span class="NB-splash-link NB-premium-link">', link_end: '</span>' }, true));
+    },
+
+    // appearance_popover.js: the whole description. Built on demand so its labels are in the
+    // reader's language. A control is {key, def} for a setting of this file or {pref} for an older
+    // one; `toggles` is a row of on/off settings.
+    areas: function () {
+        if (this._areas) return this._areas;
+        var sizes = [['xs', 'XS'], ['s', 'S'], ['m', 'M'], ['l', 'L'], ['xl', 'XL']];
+        var feed_font = { pref: 'feed_font', label: gettext('Font'), icon: 'font', options: [['whitney', 'Whitney'], ['lucida', 'Lucida'], ['gotham', 'Gotham']] };
+        var feed_size = { pref: 'feed_size', label: gettext('Size'), icon: 'size', options: sizes };
+        var density = { pref: 'density', label: gettext('Spacing'), icon: 'density', options: [['compact', gettext('Compact'), 'density-compact'], ['comfortable', gettext('Comfortable'), 'density-comfortable']] };
+        // Story titles have their own size and spacing; until a reader sets them they follow the feed list's.
+        var title_size = _.extend({}, feed_size, { pref: 'story_title_size', inherit: 'feed_size' });
+        var title_density = _.extend({}, density, { pref: 'story_title_density', inherit: 'density' });
+        this._areas = {
+            feeds: {
+                label: gettext('Feeds'),
+                prefix: 'fl',
+                note: gettext('The font is shared with story titles.'),
+                presets: [
+                    { name: 'standard', label: gettext('Standard'), set: {} },
+                    { name: 'rounded', label: gettext('Rounded'), set: { fl_counts: 'round' } },
+                    { name: 'quiet', label: gettext('Quiet'), set: { fl_counts: 'plain', fl_folders: 'quiet' } }
+                ],
+                groups: [
+                    { title: gettext('Sites'), controls: [
+                        { key: 'counts', def: 'square', label: gettext('Unread counts'), icon: 'counts', options: [['square', gettext('Square'), 'counts-square'], ['round', gettext('Round'), 'counts-round'], ['plain', gettext('Number'), 'counts-plain'], ['hidden', gettext('Hidden'), 'counts-hidden']] },
+                        { key: 'lines', def: 'one', label: gettext('Site names'), icon: 'title', options: [['one', gettext('One line'), 'lines-0'], ['two', gettext('Two lines'), 'lines-1']] },
+                        { label: gettext('Show'), icon: 'show', toggles: [{ key: 'favicons', def: 'on', label: gettext('Site icons'), icon: 'favicon' }] }
+                    ] },
+                    { title: gettext('Folders'), controls: [
+                        { key: 'folders', def: 'regular', label: gettext('Folder names'), icon: 'folder', options: [['regular', gettext('Bold')], ['quiet', gettext('Quiet')], ['caps', gettext('Capitals')]] }
+                    ] },
+                    { title: gettext('Text'), controls: [feed_font, feed_size, density] }
+                ]
+            },
+            titles: {
+                label: gettext('Story titles'),
+                prefix: 'st',
+                presets: [
+                    // Four rows that look nothing alike. Each names the older settings too, so moving
+                    // between presets always lands on the same row. Spacing stays the reader's own.
+                    // Standard: quiet title, gray preview, byline last, tall image, inset bar.
+                    { name: 'standard', label: gettext('Standard'), set: { show_content_preview: 'medium', image_preview: 'small-right', list_style: 'stacked' } },
+                    // Bold: a headline row. Capital byline over a larger title, dark preview, big image.
+                    { name: 'bold', label: gettext('Bold'), set: { st_title: 'larger', st_place: 'above', st_meta: 'caps', st_preview: 'dark', st_bar: 'bar', show_content_preview: 'large', image_preview: 'large-right', list_style: 'stacked' } },
+                    // Compact: two tight lines. Title, then site with the time at the right, a thumbnail.
+                    { name: 'compact', label: gettext('Compact'), set: { st_title: 'semibold', st_place: 'between', st_meta: 'time', st_preview: 'small', st_image: 'square', st_author: 'off', show_content_preview: 'small', image_preview: 'small-left', list_style: 'stacked' } },
+                    // Minimal: a ledger. One line per story in List, no preview or image, and unread
+                    // is bold while read is regular, so nothing has to fade.
+                    { name: 'minimal', label: gettext('Minimal'), set: { st_title: 'bold', st_meta: 'quiet', st_bar: 'hair', st_read: 'weight', st_author: 'off', show_content_preview: 'title', image_preview: 'none', list_style: 'single' } }
+                ],
+                groups: [
+                    { title: gettext('Title'), controls: [
+                        { key: 'title', def: 'quiet', label: gettext('Weight'), icon: 'title', options: [['quiet', gettext('Quiet')], ['medium', gettext('Medium')], ['semibold', gettext('Semibold')], ['bold', gettext('Bold')], ['larger', gettext('Larger')]] }
+                    ] },
+                    { title: gettext('Byline'), controls: [
+                        { key: 'place', def: 'below', label: gettext('Position'), icon: 'place', options: [['below', gettext('Below preview'), 'place-below'], ['between', gettext('Under title'), 'place-between'], ['above', gettext('Above title'), 'place-above']] },
+                        { key: 'meta', def: 'site', label: gettext('Style'), icon: 'byline', options: [['site', gettext('Site in bold')], ['quiet', gettext('All quiet')], ['time', gettext('Time on right')], ['caps', gettext('Capitals')]] },
+                        { label: gettext('Show'), icon: 'show', toggles: [
+                            { key: 'site', def: 'on', label: gettext('Site'), icon: 'favicon' },
+                            { key: 'author', def: 'on', label: gettext('Author'), icon: 'author' },
+                            { key: 'time', def: 'on', label: gettext('Time'), icon: 'clock' },
+                            { key: 'dot', def: 'on', label: gettext('Unread mark'), icon: 'dot' }
+                        ] }
+                    ] },
+                    { title: gettext('Preview'), controls: [
+                        { pref: 'show_content_preview', reset: true, label: gettext('Length'), icon: 'preview', options: [['title', gettext('None'), 'lines-0'], ['small', gettext('Short'), 'lines-1'], ['medium', gettext('Medium'), 'lines-2'], ['large', gettext('Long'), 'lines-3']] },
+                        { key: 'preview', def: 'gray', label: gettext('Text'), icon: 'preview', options: [['gray', gettext('Gray')], ['dark', gettext('Darker')], ['small', gettext('Smaller')]] }
+                    ] },
+                    { title: gettext('Image'), controls: [
+                        { pref: 'image_preview', reset: true, label: gettext('Placement'), icon: 'image', options: [['none', gettext('None'), 'image-none'], ['small-left', '', 'image-small-left'], ['large-left', '', 'image-large-left'], ['large-right', '', 'image-large-right'], ['small-right', '', 'image-small-right']] },
+                        { key: 'image', def: 'tall', label: gettext('Shape'), icon: 'image', options: [['tall', gettext('Story height'), 'image-tall'], ['square', gettext('Square'), 'image-square'], ['wide', gettext('Landscape'), 'image-wide']] }
+                    ] },
+                    { title: gettext('Row'), controls: [
+                        { key: 'bar', def: 'inset', label: gettext('Site color'), icon: 'bar', options: [['inset', gettext('Inset'), 'bar-inset'], ['bar', gettext('Bar'), 'bar-bar'], ['hair', gettext('Hairline'), 'bar-hair'], ['none', gettext('None'), 'bar-none']] },
+                        { key: 'read', def: 'fade', label: gettext('Read stories'), icon: 'read', options: [['fade', gettext('Faded'), 'read-fade'], ['soft', gettext('Lightly'), 'read-soft'], ['weight', gettext('Regular weight'), 'read-weight']] },
+                        title_density,
+                        { pref: 'list_style', label: gettext('List view'), icon: 'list', options: [['stacked', gettext('Stacked'), 'list-stacked'], ['single', gettext('Single line'), 'list-single']] }
+                    ] },
+                    { title: gettext('Text'), controls: [feed_font, title_size] }
+                ]
+            },
+            detail: {
+                label: gettext('Story'),
+                prefix: 'sd',
+                presets: [
+                    { name: 'standard', label: gettext('Standard'), set: {} },
+                    { name: 'bold', label: gettext('Bold'), set: { sd_title: 'bold', sd_meta: 'author', sd_tags: 'hash', sd_actionsize: 'regular', sd_actionrest: 'full' } },
+                    { name: 'magazine', label: gettext('Magazine'), set: { sd_title: 'heavy', sd_meta: 'caps', sd_tags: 'caps', sd_lede: 'on', sd_actions: 'pill', sd_actionsize: 'regular', sd_actionrest: 'faded' } },
+                    { name: 'minimal', label: gettext('Minimal'), set: { sd_title: 'medium', sd_showtags: 'off', sd_actions: 'pill', sd_labels: 'off' } }
+                ],
+                note: this.premium_note(),
+                groups: [
+                    { title: gettext('Story text'), controls: [
+                        { pref: 'story_styling', update: 'update_font_family', label: gettext('Font'), icon: 'font', options: [['sans-serif', 'Helvetica'], ['serif', 'Palatino'], ['gotham', 'Gotham Narrow', null, true], ['sentinel', 'Sentinel', null, true], ['whitney', 'Whitney', null, true], ['chronicle', 'Chronicle', null, true]] },
+                        { pref: 'story_size', update: 'update_story_font_size', label: gettext('Size'), icon: 'size', options: sizes },
+                        { pref: 'story_line_spacing', update: 'update_line_spacing', label: gettext('Line spacing'), icon: 'leading', options: [['xs', '', 'leading-xs'], ['s', '', 'leading-s'], ['m', '', 'leading-m'], ['l', '', 'leading-l'], ['xl', '', 'leading-xl']] },
+                        { pref: 'story_position', update: 'update_story_position', label: gettext('Position'), icon: 'position', options: [['stretch', gettext('Full width'), 'position-stretch'], ['left', gettext('Left'), 'position-left'], ['center', gettext('Center'), 'position-center'], ['right', gettext('Right'), 'position-right']] },
+                        { label: gettext('First paragraph'), icon: 'lede', toggles: [{ key: 'lede', def: 'off', label: gettext('Larger lede'), icon: 'lede' }] }
+                    ] },
+                    { title: gettext('Story header'), controls: [
+                        { key: 'title', def: 'quiet', label: gettext('Title'), icon: 'title', options: [['quiet', gettext('Quiet')], ['medium', gettext('Medium')], ['large', gettext('Large')], ['bold', gettext('Bold')], ['heavy', gettext('Heavy')]] },
+                        { key: 'meta', def: 'inline', label: gettext('Byline'), icon: 'byline', options: [['inline', gettext('Date · Author')], ['author', gettext('Author · Date')], ['stacked', gettext('Stacked')], ['caps', gettext('Capitals')]] },
+                        { label: gettext('Show'), icon: 'show', toggles: [
+                            { key: 'date', def: 'on', label: gettext('Date'), icon: 'clock' },
+                            { key: 'author', def: 'on', label: gettext('Author'), icon: 'author' },
+                            { key: 'showtags', def: 'on', label: gettext('Tags'), icon: 'tags' }
+                        ] }
+                    ] },
+                    { title: gettext('Tags'), controls: [
+                        { key: 'tags', def: 'pill', label: gettext('Style'), icon: 'tags', options: [['pill', gettext('Filled')], ['outline', gettext('Outlined')], ['hash', gettext('#tags')], ['caps', gettext('Capitals')], ['link', gettext('Links')]] },
+                        { key: 'tagsat', def: 'line', label: gettext('Position'), icon: 'tagsat', options: [['line', gettext('Own line'), 'tagsat-line'], ['inline', gettext('After byline'), 'tagsat-inline']] },
+                        { key: 'related', def: 'hover', label: gettext('Matching stories'), icon: 'search', options: [['hover', gettext('On hover'), 'search'], ['always', gettext('Always'), 'search'], ['arrow', gettext('Arrow'), 'arrow']] }
+                    ] },
+                    { title: gettext('Actions'), controls: [
+                        { key: 'actions', def: 'soft', label: gettext('Shape'), icon: 'actions', options: [['soft', gettext('Filled')], ['round', gettext('Round')], ['pill', gettext('Outlined')], ['ios', gettext('Bordered')]] },
+                        { key: 'actionsize', def: 'small', label: gettext('Size'), icon: 'size', options: [['small', gettext('Small')], ['regular', gettext('Regular')]] },
+                        { key: 'actionrest', def: 'ghost', label: gettext('At rest'), icon: 'read-fade', options: [['ghost', gettext('Ghost')], ['faded', gettext('Faded')], ['full', gettext('Full')]] },
+                        { label: gettext('Show'), icon: 'show', toggles: [{ key: 'labels', def: 'on', label: gettext('Names'), icon: 'labels' }] }
+                    ] },
+                    { title: gettext('Split layout'), layout: 'split', controls: [
+                        { pref: 'story_pane_anchor', update: 'update_story_titles_pane', label: gettext('Story titles'), icon: 'pane', options: [['west', gettext('Left'), 'pane-west'], ['north', gettext('Top'), 'pane-north'], ['south', gettext('Bottom'), 'pane-south']] },
+                        { pref: 'feed_view_single_story', update: 'update_single_story', label: gettext('Stories'), icon: 'stories', options: [['0', gettext('All stories'), 'stories-all'], ['1', gettext('Single story'), 'stories-single']] }
+                    ] },
+                    { title: gettext('Grid layout'), layout: 'grid', controls: [
+                        { pref: 'grid_columns', update: 'update_grid_columns', label: gettext('Columns'), icon: 'grid', options: [['0', gettext('Auto')], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']] },
+                        { pref: 'grid_height', update: 'update_grid_height', label: gettext('Card height'), icon: 'height', options: [['xs', 'XS'], ['s', gettext('Short')], ['m', gettext('Medium')], ['l', gettext('Tall')], ['xl', 'XL']] }
+                    ] }
+                ]
+            }
+        };
+        return this._areas;
+    },
+
+    // appearance_popover.js: every setting of an area as a flat list of {pref, def, values, own}.
+    settings: function (area_name) {
+        var area = this.areas()[area_name];
+        var settings = [];
+        _.each(area.groups, function (group) {
+            _.each(group.controls, function (control) {
+                if (control.toggles) {
+                    _.each(control.toggles, function (toggle) {
+                        settings.push({ pref: area.prefix + '_' + toggle.key, key: toggle.key, def: toggle.def, values: ['on', 'off'], own: true, prefix: area.prefix });
+                    });
+                } else if (control.key) {
+                    settings.push({ pref: area.prefix + '_' + control.key, key: control.key, def: control.def, values: _.pluck(control.options, 0), own: true, prefix: area.prefix });
+                } else {
+                    settings.push({ pref: control.pref, values: _.pluck(control.options, 0), reset: control.reset, update: control.update, inherit: control.inherit });
+                }
+            });
+        });
+        return settings;
+    },
+
+    value: function (setting) {
+        var value = NEWSBLUR.Preferences[setting.pref];
+        if (setting.inherit && !value) value = NEWSBLUR.Preferences[setting.inherit];
+        if (setting.own && !_.contains(setting.values, value)) return setting.def;
+        // Accounts older than the preview lengths hold true, which draws as Medium.
+        if (setting.pref == 'show_content_preview' && (value === true || value === 1)) return 'medium';
+        if (value === true) return 1;
+        if (value === false) return 0;
+        return value;
+    },
+
+    // appearance_popover.js: called by reader.js apply_story_styling. One body class per setting.
+    apply: function () {
+        var self = this;
+        var $body = $('body');
+        _.each(this.areas(), function (area, area_name) {
+            _.each(self.settings(area_name), function (setting) {
+                if (!setting.own) return;
+                var current = self.value(setting);
+                _.each(setting.values, function (value) {
+                    $body.toggleClass('NB-' + setting.prefix + '-' + setting.key + '-' + value, value == current);
+                });
+            });
+        });
+        this.label_triggers();
+    },
+
+    change: function (area_name, pref, value) {
+        var setting = _.find(this.settings(area_name), function (s) { return s.pref == pref; });
+        if (!setting) return;
+        if ((/^\d+$/).test(value)) value = parseInt(value, 10);
+        if (setting.update) {
+            // An older setting whose change does more than restyle (views/story_options_popover.js).
+            NEWSBLUR.StoryOptionsPopover.prototype[setting.update](value);
+            return;
+        }
+        this.pin_inherited(pref);
+        NEWSBLUR.assets.preference(pref, value);
+        NEWSBLUR.reader.apply_story_styling(!!setting.reset);
+    },
+
+    // appearance_popover.js: the preset whose every setting matches, or null when it is custom.
+    current_preset: function (area_name) {
+        var self = this;
+        var area = this.areas()[area_name];
+        var settings = this.settings(area_name);
+        return _.find(area.presets, function (preset) {
+            return _.all(settings, function (setting) {
+                if (setting.own) return self.value(setting) == (preset.set[setting.pref] || setting.def);
+                return !(setting.pref in preset.set) || self.value(setting) == preset.set[setting.pref];
+            });
+        }) || null;
+    },
+
+    choose_preset: function (area_name, preset_name) {
+        var area = this.areas()[area_name];
+        var preset = _.find(area.presets, function (p) { return p.name == preset_name; });
+        if (!preset) return;
+        var reset = false;
+        _.each(this.settings(area_name), function (setting) {
+            if (setting.own) {
+                NEWSBLUR.assets.preference(setting.pref, preset.set[setting.pref] || setting.def);
+            } else if (setting.pref in preset.set) {
+                NEWSBLUR.assets.preference(setting.pref, preset.set[setting.pref]);
+                reset = reset || !!setting.reset;
+            }
+        });
+        NEWSBLUR.reader.apply_story_styling(reset);
+    },
+
+    // appearance_popover.js: the controls of one area, drawn into $el. Clicks are handled here, so a
+    // host view (this file's popover, or views/story_options_popover.js) only has to call attach.
+    attach: function ($el, area_name) {
+        var self = this;
+        var area = this.areas()[area_name];
+        var option = function (pref, value, label, icon, extra_class) {
+            var $option = $.make('div', { className: 'NB-appearance-option ' + (extra_class || ''), role: 'button', title: label || '' });
+            $option.attr({ 'data-pref': pref, 'data-value': value });
+            if (icon) $option.append($(self.icon(icon)));
+            if (label) $option.append($.make('span', label));
+            return $option;
+        };
+        var row = function (label, icon, $options) {
+            return $.make('div', { className: 'NB-appearance-control' }, [
+                $.make('div', { className: 'NB-appearance-label' }, [$(self.icon(icon)), $.make('span', label)]),
+                $options
+            ]);
+        };
+        var $root = $.make('div', { className: 'NB-appearance NB-appearance-' + area_name });
+        var $presets = row(gettext('Preset'), 'preset', $.make('div', { className: 'NB-appearance-options NB-appearance-presets' },
+            _.map(area.presets, function (preset) {
+                return $.make('div', { className: 'NB-appearance-option NB-appearance-preset', role: 'button' }, preset.label).attr('data-preset', preset.name);
+            })));
+        // "Custom" sits beside the word Preset, so it never pushes the presets onto a second line.
+        $presets.find('.NB-appearance-label').append($.make('span', { className: 'NB-appearance-custom' }, gettext('Custom')));
+        $root.append($presets);
+        _.each(area.groups, function (group) {
+            var $group = $.make('div', { className: 'NB-appearance-group' + (group.layout ? ' NB-appearance-group-layout-' + group.layout : '') }, [
+                $.make('div', { className: 'NB-appearance-group-title' }, group.title)
+            ]);
+            _.each(group.controls, function (control) {
+                var $options = $.make('div', { className: 'NB-appearance-options' });
+                if (control.toggles) {
+                    _.each(control.toggles, function (toggle) {
+                        $options.append(option(area.prefix + '_' + toggle.key, 'toggle', toggle.label, toggle.icon, 'NB-appearance-toggle'));
+                    });
+                } else {
+                    var pref = control.pref || (area.prefix + '_' + control.key);
+                    _.each(control.options, function (choice) {
+                        // A fourth entry marks a choice that needs a premium account.
+                        var locked = choice[3] && !NEWSBLUR.Globals.is_premium;
+                        $options.append(option(pref, choice[0], choice[1], choice[2], locked ? 'NB-disabled' : ''));
+                    });
+                }
+                var $row = row(control.label, control.icon, $options);
+                if (control.pref) $row.addClass('NB-appearance-control-' + control.pref);
+                $group.append($row);
+            });
+            $root.append($group);
+        });
+        if (area.note) $root.append($.make('div', { className: 'NB-appearance-note' }).append(area.note));
+
+        $root.on('click', '.NB-appearance-preset', function () {
+            self.choose_preset(area_name, $(this).attr('data-preset'));
+            self.mark($root, area_name);
+        });
+        $root.on('click', '.NB-appearance-option[data-pref]', function () {
+            var $option = $(this);
+            if ($option.hasClass('NB-disabled')) return;
+            var pref = $option.attr('data-pref');
+            var value = $option.attr('data-value');
+            if (value == 'toggle') value = $option.hasClass('NB-active') ? 'off' : 'on';
+            self.change(area_name, pref, value);
+            self.mark($root, area_name);
+        });
+        $el.append($root);
+        this.mark($root, area_name);
+        return $root;
+    },
+
+    mark: function ($root, area_name) {
+        var self = this;
+        var values = {};
+        _.each(this.settings(area_name), function (setting) { values[setting.pref] = self.value(setting); });
+        $root.find('.NB-appearance-option[data-pref]').each(function () {
+            var $option = $(this);
+            var value = values[$option.attr('data-pref')];
+            $option.toggleClass('NB-active', $option.hasClass('NB-appearance-toggle') ? value == 'on' : String(value) == $option.attr('data-value'));
+        });
+        var preset = this.current_preset(area_name);
+        $root.find('.NB-appearance-preset').each(function () {
+            $(this).toggleClass('NB-active', !!preset && preset.name == $(this).attr('data-preset'));
+        });
+        $root.find('.NB-appearance-custom').toggleClass('NB-active', !preset);
+        // The List view style only matters while the List layout is showing.
+        $root.find('.NB-appearance-control-list_style').toggle(NEWSBLUR.reader.story_layout == 'list');
+        // Split and Grid have their own groups, shown only in that layout.
+        _.each(['split', 'grid'], function (layout) {
+            $root.find('.NB-appearance-group-layout-' + layout).toggle(NEWSBLUR.reader.story_layout == layout);
+        });
+    },
+
+    // appearance_popover.js: the button that opens an area's menu. It names the preset in use, so
+    // what is chosen can be read without opening anything.
+    make_trigger: function (area_name, options) {
+        options = options || {};
+        var $trigger = $.make('div', { className: 'NB-appearance-trigger NB-appearance-trigger-' + area_name + ' ' + (options.className || ''), role: 'button' });
+        $trigger.attr('data-area', area_name);
+        this.fill_trigger($trigger);
+        // Bound on the button itself: the story titles header stops clicks before they reach the document.
+        $trigger.on('click', _.bind(function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            this.open_menu($trigger);
+        }, this));
+        return $trigger;
+    },
+
+    fill_trigger: function ($trigger) {
+        var area_name = $trigger.attr('data-area');
+        var area = this.areas()[area_name];
+        var preset = this.current_preset(area_name);
+        $trigger.empty().attr('title', area.label + ': ' + (preset ? preset.label : gettext('Custom')));
+        $trigger.append($(this.icon('sliders')));
+        if (!$trigger.hasClass('NB-appearance-trigger-icon')) {
+            $trigger.append($.make('span', { className: 'NB-appearance-trigger-value' }, preset ? preset.label : gettext('Custom')));
+        }
+    },
+
+    label_triggers: function () {
+        var self = this;
+        $('.NB-appearance-trigger').each(function () { self.fill_trigger($(this)); });
+        // The taskbar's Style button (templates/reader/feeds_skeleton.xhtml) names the Story preset.
+        var preset = this.current_preset('detail');
+        var $style = $('.NB-taskbar-options');
+        $style.find('.NB-appearance-trigger-value').remove();
+        $style.append($.make('span', { className: 'NB-appearance-trigger-value' }, preset ? preset.label : gettext('Custom')));
+    },
+
+    // appearance_popover.js: how wide a menu has to be for none of its rows to wrap, measured from
+    // its finished contents before it is shown, so it holds in every language. Capped to the window.
+    fit_width: function ($el) {
+        var $measure = $.make('div', { className: 'NB-appearance-measure' }).append($el).appendTo('body');
+        // Room for a scrollbar when the menu is taller than the window allows.
+        var width = Math.ceil($el.outerWidth()) + 18;
+        $el.detach();
+        $measure.remove();
+        return Math.min(width, $(window).width() - 24);
+    },
+
+    // appearance_popover.js: the popover's frame takes some of the width it was given, so once it
+    // is on the page it is widened by exactly what the frame took and lined up with its button again.
+    settle_width: function (popover) {
+        var taken = popover.options.width - popover.$el.outerWidth();
+        if (taken <= 0) return;
+        popover.$popover.width(popover.$popover.width() + taken);
+        popover.$popover.align(popover.anchor(), popover.options.placement, popover.options.offset);
+        NEWSBLUR.utils.mirror_aligned_element(popover.$popover, popover.anchor());
+    },
+
+    // appearance_popover.js: the top of every menu: its name, and across from it the three menus as
+    // tabs. Choosing another closes this menu and opens that one from its own button.
+    heading: function (area_name, popover) {
+        var self = this;
+        var tab_icons = { feeds: 'list', titles: 'list-stacked', detail: 'lede' };
+        var $tabs = $.make('div', { className: 'NB-appearance-tabs' }, _.map(this.areas(), function (area, name) {
+            var $tab = $.make('div', {
+                className: 'NB-appearance-tab' + (name == area_name ? ' NB-active' : ''),
+                role: 'button'
+            }, [$(self.icon(tab_icons[name])), $.make('span', area.label)]);
+            return $tab.attr('data-area', name);
+        }));
+        $tabs.on('click', '.NB-appearance-tab:not(.NB-active)', function () {
+            var name = $(this).attr('data-area');
+            // Where this menu hangs, for a menu whose own button isn't on screen.
+            var here = _.pick(popover.options, 'anchor', 'placement', 'offset', 'overlay_top', 'overlay_bottom');
+            popover.close(function () {
+                self.open_area(name, here);
+            });
+        });
+        return $.make('div', { className: 'NB-appearance-heading' }, [
+            $.make('div', { className: 'NB-appearance-heading-title' }, this.areas()[area_name].label),
+            $tabs
+        ]);
+    },
+
+    // appearance_popover.js: opens an area's menu from its own button: the Feeds button in the feed
+    // list's footer, the Story titles button in the story titles header, or the taskbar's Style
+    // button. When that button isn't showing (the dashboard has no story titles header or taskbar,
+    // and the feed list can be collapsed), the menu opens where `fallback` says, which is where the
+    // menu it was reached from was hanging.
+    open_area: function (area_name, fallback) {
+        var buttons = { feeds: '.NB-appearance-trigger-feeds', titles: '.NB-appearance-trigger-titles', detail: '.NB-taskbar-options' };
+        var $button = $(buttons[area_name]).filter(':visible').first();
+        var where;
+        if ($button.length) {
+            where = {
+                feeds: { placement: 'top -left', offset: { top: 10, left: 0 }, overlay_top: false, overlay_bottom: false },
+                // "-bottom" hangs the menu from the button's top edge plus this offset. Plain "bottom"
+                // (vendor/jquery.newsblur.js align) adds the menu's own height, and this menu is
+                // already full when it is placed.
+                titles: { placement: '-bottom right', offset: { top: $button.outerHeight() + 14, left: -140 }, overlay_top: true, overlay_bottom: false },
+                detail: { placement: 'top right', offset: { top: 12, left: -64 }, overlay_top: false, overlay_bottom: true }
+            }[area_name];
+            where.anchor = $button;
+        } else if (fallback && $(_.result(fallback, 'anchor')).filter(':visible').length) {
+            where = fallback;
+        } else {
+            return;
+        }
+        if (area_name == 'detail') {
+            NEWSBLUR.StoryOptionsPopover.create(where);
+        } else {
+            NEWSBLUR.AppearancePopover.create(_.extend({ area: area_name }, where));
+        }
+    },
+
+    open_menu: function ($trigger) {
+        this.open_area($trigger.attr('data-area'));
+    },
+
+    // appearance_popover.js: story titles follow the feed list's size and spacing until they have
+    // their own. Before the feed list's value changes, the story titles' is written down as what
+    // it was, so changing one never moves the other. Called here and by reader.js switch_density
+    // and switch_feed_font_size.
+    pin_inherited: function (pref) {
+        _.each(this.settings('titles'), function (setting) {
+            if (setting.inherit == pref && !NEWSBLUR.Preferences[setting.pref]) {
+                NEWSBLUR.assets.preference(setting.pref, NEWSBLUR.Preferences[pref]);
+            }
+        });
+    },
+
+    initialize: function () {
+        var self = this;
+        // The Feeds button is in the page's own markup (templates/reader/feeds_skeleton.xhtml).
+        $(document).on('click', '.NB-appearance-trigger-feeds', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            self.open_menu($(this));
+        });
+        this.label_triggers();
+    }
+
+};
+
+NEWSBLUR.AppearancePopover = NEWSBLUR.ReaderPopover.extend({
+
+    className: "NB-appearance-popover",
+
+    options: {
+        'width': 470,
+        'placement': '-bottom right',
+        'offset': {
+            top: 30,
+            left: -140
+        },
+        'popover_class': 'NB-appearance-popover-container'
+    },
+
+    initialize: function (options) {
+        this.options = _.extend({}, this.options, options);
+        NEWSBLUR.ReaderPopover.prototype.initialize.call(this, this.options);
+        this.render();
+    },
+
+    render: function () {
+        this.$el.empty().append(NEWSBLUR.Appearance.heading(this.options.area, this));
+        NEWSBLUR.Appearance.attach(this.$el, this.options.area);
+        this.options.width = NEWSBLUR.Appearance.fit_width(this.$el);
+        NEWSBLUR.ReaderPopover.prototype.render.call(this);
+        NEWSBLUR.Appearance.settle_width(this);
+        return this;
+    }
+
+});
+
+$(document).ready(function () {
+    NEWSBLUR.Appearance.initialize();
+});

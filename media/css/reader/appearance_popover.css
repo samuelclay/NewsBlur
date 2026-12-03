@@ -1,0 +1,345 @@
+/* appearance_popover.css: the appearance controls drawn by views/appearance_popover.js in the Feeds
+ * and Story titles menus and inside the Style menu: a label with its icon beside a wrapping row of
+ * options, grouped under small headings, with presets on top.
+ */
+
+.NB-appearance-popover {
+    padding: 12px 14px 14px;
+    max-height: 78vh;
+    overflow-y: auto;
+}
+
+.NB-appearance-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.NB-appearance-heading-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #33322e;
+}
+
+/* The three menus as tabs: one track, the menu that is open raised on it. */
+.NB-appearance-tabs {
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 9px;
+    background: rgba(0, 0, 0, 0.06);
+    font-size: 11px;
+    text-shadow: none;
+}
+
+.NB-appearance-tab {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 7px;
+    color: #6b6a64;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.12s ease-out, color 0.12s ease-out;
+}
+
+.NB-appearance-tab:hover {
+    color: #33322e;
+}
+
+.NB-appearance-tab.NB-active {
+    background: #fff;
+    color: #33322e;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+    cursor: default;
+}
+
+.NB-appearance-tab.NB-disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.NB-appearance-tab .NB-appearance-icon {
+    width: 12px;
+    height: 12px;
+}
+
+.NB-dark .NB-appearance-tabs {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.NB-dark .NB-appearance-tab {
+    color: #a5a39c;
+}
+
+.NB-dark .NB-appearance-tab:hover {
+    color: #eceae3;
+}
+
+.NB-dark .NB-appearance-tab.NB-active {
+    background: rgba(255, 255, 255, 0.16);
+    color: #eceae3;
+    box-shadow: none;
+}
+
+.NB-appearance {
+    --ap-ink: #33322e;
+    --ap-meta: #8a8880;
+    --ap-rule: rgba(0, 0, 0, 0.08);
+    --ap-chip: rgba(0, 0, 0, 0.045);
+    --ap-chip-hover: rgba(0, 0, 0, 0.09);
+    --ap-active: #3b6fb8;
+    --ap-active-ink: #fff;
+    font-size: 12px;
+    line-height: 1.2;
+    color: var(--ap-ink);
+    text-shadow: none;
+}
+
+.NB-appearance-group {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--ap-rule);
+}
+
+.NB-appearance-group-title {
+    margin-bottom: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ap-meta);
+}
+
+.NB-appearance-control {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 3px 0;
+}
+
+.NB-appearance-label {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 122px;
+    min-height: 26px;
+    font-weight: 600;
+    color: var(--ap-ink);
+}
+
+.NB-appearance-icon {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    fill: currentColor;
+}
+
+.NB-appearance-label .NB-appearance-icon {
+    opacity: 0.55;
+}
+
+.NB-appearance-options {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    min-width: 0;
+}
+
+.NB-appearance-option {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 26px;
+    padding: 0 9px;
+    border-radius: 7px;
+    background: var(--ap-chip);
+    color: var(--ap-ink);
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.12s ease-out, color 0.12s ease-out;
+}
+
+.NB-appearance-option:hover {
+    background: var(--ap-chip-hover);
+}
+
+.NB-appearance-option.NB-active {
+    background: var(--ap-active);
+    color: var(--ap-active-ink);
+}
+
+.NB-appearance-option .NB-appearance-icon {
+    opacity: 0.8;
+}
+
+/* A switch that is off reads as off: its icon and name are dimmed. */
+.NB-appearance-toggle:not(.NB-active) {
+    color: var(--ap-meta);
+}
+
+.NB-appearance-custom {
+    display: none;
+    color: var(--ap-meta);
+    font-size: 11px;
+    font-style: italic;
+    font-weight: 500;
+}
+
+.NB-appearance-custom.NB-active {
+    display: inline;
+}
+
+.NB-appearance-note {
+    margin-top: 10px;
+    color: var(--ap-meta);
+    font-size: 11px;
+}
+
+/* A choice that needs a premium account. */
+.NB-appearance-option.NB-disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.NB-appearance-option.NB-disabled:hover {
+    background: var(--ap-chip);
+}
+
+/* reader.css pads the Style menu's old sections itself; the menu's own padding replaces that. */
+.NB-style-popover-container.NB-appearance-popover-container .popover-content {
+    padding: 0;
+}
+
+/* The buttons that open the menus. */
+.NB-appearance-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.NB-feedbar .NB-appearance-trigger {
+    float: right;
+    margin: 3px 0 0 8px;
+    padding: 1px 8px 1px 6px;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    border-radius: 16px;
+    color: rgba(0, 0, 0, 0.5);
+    font-size: 10px;
+    line-height: 14px;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.NB-feedbar .NB-appearance-trigger:hover {
+    color: rgba(0, 0, 0, 0.8);
+    border-color: rgba(0, 0, 0, 0.25);
+}
+
+.NB-appearance-trigger .NB-appearance-icon {
+    width: 12px;
+    height: 12px;
+}
+
+/* The feed list's footer floats its buttons around the All / Unread / Focus / Saved slider
+ * (reader.css .NB-task-add), so this one floats beside the add button. */
+.NB-task-button.NB-appearance-trigger {
+    float: left;
+    display: flex;
+    color: #6b6c66;
+}
+
+.NB-task-button.NB-appearance-trigger .NB-appearance-icon {
+    width: 16px;
+    height: 16px;
+}
+
+/* Dark and gray themes. */
+.NB-dark .NB-appearance {
+    --ap-ink: #dedcd5;
+    --ap-meta: #8f8d86;
+    --ap-rule: rgba(255, 255, 255, 0.1);
+    --ap-chip: rgba(255, 255, 255, 0.07);
+    --ap-chip-hover: rgba(255, 255, 255, 0.13);
+    --ap-active: #4f86d6;
+}
+
+.NB-dark .NB-appearance-heading-title {
+    color: #dedcd5;
+}
+
+/* The same pill as its neighbors in the header (darkmode.css and graymode.css
+ * .NB-feedbar .NB-feedbar-options). */
+.NB-feedbar .NB-appearance-trigger {
+    font-weight: bold;
+}
+
+.NB-feedbar .NB-appearance-trigger:hover {
+    background-color: rgba(0, 0, 0, 0.1);
+}
+
+.NB-dark .NB-feedbar .NB-appearance-trigger {
+    color: #c0c0c0;
+    border: 1px solid rgba(0, 0, 0, 0.3);
+    background-color: #303739;
+}
+
+.NB-dark.NB-gray .NB-feedbar .NB-appearance-trigger {
+    background-color: #353535;
+}
+
+.NB-dark .NB-feedbar .NB-appearance-trigger:hover {
+    background-color: #606466;
+}
+
+.NB-dark.NB-gray .NB-feedbar .NB-appearance-trigger:hover {
+    background-color: #636363;
+}
+
+.NB-dark .NB-task-button.NB-appearance-trigger {
+    color: #a5a39c;
+}
+
+/* reader.css lays the Style button out right to left, so the preset name is ordered between the
+ * word and the arrow. */
+#story_taskbar .NB-taskbar-options .NB-icon {
+    order: -2;
+}
+
+.NB-taskbar-options .NB-appearance-trigger-value {
+    order: -1;
+    margin-left: 5px;
+    padding-left: 6px;
+    border-left: 1px solid rgba(128, 128, 128, 0.35);
+    opacity: 0.75;
+}
+
+/* views/appearance_popover.js fit_width: a menu is laid out here, unseen and as wide as its widest
+ * row wants to be, to find the width at which nothing wraps. */
+.NB-appearance-measure {
+    position: absolute;
+    top: 0;
+    left: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.NB-appearance-measure > .NB-appearance-popover {
+    width: max-content;
+    max-height: none;
+}
+
+.NB-appearance-label {
+    white-space: nowrap;
+}

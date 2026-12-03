@@ -262,7 +262,7 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
             $.make('div', { className: 'NB-popover-section-global' }, [
                 $.make('div', { className: 'NB-popover-section-global-label' }, gettext('Global settings')),
                 $.make('div', { className: 'NB-popover-section' }, [
-                    $.make('div', { className: 'NB-popover-section-title' }, gettext('Story title styling')),
+                    $.make('div', { className: 'NB-popover-section-title' }, gettext('Reading')),
                     (this.options.show_markscroll && $.make('div', { className: 'NB-popover-icon-control NB-popover-icon-control-markscroll' }, [
                         $.make('div', { className: 'NB-icon' }),
                         $.make('ul', { className: 'segmented-control NB-menu-manage-view-setting-markscroll' }, [
@@ -270,67 +270,9 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
                             $.make('li', { className: 'NB-view-setting-option NB-view-setting-markscroll-unread', role: "button" }, gettext('Leave unread'))
                         ])
                     ])),
-                    (this.options.show_density && $.make('div', { className: 'NB-popover-icon-control NB-popover-icon-control-density' }, [
-                        $.make('div', { className: 'NB-icon' }),
-                        $.make('ul', { className: 'segmented-control NB-menu-manage-view-setting-density' }, [
-                            $.make('li', { className: 'NB-view-setting-option NB-view-setting-density-compact NB-active', role: "button" }, gettext('Compact')),
-                            $.make('li', { className: 'NB-view-setting-option NB-view-setting-density-comfortable', role: "button" }, gettext('Comfortable'))
-                        ])
-                    ])),
-                    (this.options.show_contentpreview && $.make('div', { className: 'NB-popover-icon-control NB-popover-icon-control-contentpreview' }, [
-                        $.make('div', { className: 'NB-icon' }),
-                        $.make('ul', { className: 'segmented-control NB-menu-manage-view-setting-contentpreview' }, [
-                            $.make('li', { className: 'NB-view-setting-option NB-view-setting-contentpreview-title', role: "button" }, gettext('Title only')),
-                            $.make('li', { className: 'NB-view-setting-option NB-view-setting-contentpreview-small', role: "button" }, $.make('div', { className: 'NB-icon' })),
-                            $.make('li', { className: 'NB-view-setting-option NB-view-setting-contentpreview-medium', role: "button" }, $.make('div', { className: 'NB-icon' })),
-                            $.make('li', { className: 'NB-view-setting-option NB-view-setting-contentpreview-large', role: "button" }, $.make('div', { className: 'NB-icon' })),
-                        ])
-                    ])),
-                    (this.options.show_imagepreview && $.make('div', { className: 'NB-popover-icon-control NB-popover-icon-control-imagepreview' }, [
-                        $.make('div', { className: 'NB-icon' }),
-                        $.make('ul', { className: 'segmented-control NB-menu-manage-view-setting-imagepreview' }, [
-                            $.make('li', { className: 'NB-view-setting-option NB-view-setting-imagepreview-none', role: "button" }, gettext('No image')),
-                            $.make('li', { className: 'NB-view-setting-option NB-view-setting-imagepreview-small-left', role: "button" }, [
-                                $.make('img', { className: 'NB-icon', src: NEWSBLUR.Globals['MEDIA_URL'] + 'img/reader/image_preview_small_left.png' })
-                            ]),
-                            $.make('li', { className: 'NB-view-setting-option NB-view-setting-imagepreview-large-left', role: "button" }, [
-                                $.make('img', { className: 'NB-icon', src: NEWSBLUR.Globals['MEDIA_URL'] + 'img/reader/image_preview_large_left.png' })
-                            ]),
-                            $.make('li', { className: 'NB-view-setting-option NB-view-setting-imagepreview-large-right', role: "button" }, [
-                                $.make('img', { className: 'NB-icon', src: NEWSBLUR.Globals['MEDIA_URL'] + 'img/reader/image_preview_large_right.png' })
-                            ]),
-                            $.make('li', { className: 'NB-view-setting-option NB-view-setting-imagepreview-small-right', role: "button" }, [
-                                $.make('img', { className: 'NB-icon', src: NEWSBLUR.Globals['MEDIA_URL'] + 'img/reader/image_preview_small_right.png' })
-                            ])
-                        ])
-                    ])),
-                    $.make('div', { className: 'NB-popover-icon-control NB-popover-icon-control-feed-font' }, [
-                        $.make('div', { className: 'NB-icon' }),
-                        $.make('ul', { className: 'segmented-control NB-options-feed-font' }, [
-                            $.make('li', { className: 'NB-view-setting-option NB-view-setting-feed-font-whitney NB-theme-feed-font-whitney', role: "button" }, [
-                                $.make('div', { className: 'NB-icon' }),
-                                'Whitney'
-                            ]),
-                            $.make('li', { className: 'NB-view-setting-option NB-view-setting-feed-font-lucida NB-theme-feed-font-lucida', role: "button" }, [
-                                $.make('div', { className: 'NB-icon' }),
-                                'Lucida'
-                            ]),
-                            $.make('li', { className: 'NB-view-setting-option NB-view-setting-feed-font-gotham NB-theme-feed-font-gotham', role: "button" }, [
-                                $.make('div', { className: 'NB-icon' }),
-                                'Gotham'
-                            ])
-                        ])
-                    ]),
-                    $.make('div', { className: 'NB-popover-icon-control NB-popover-icon-control-feed-size' }, [
-                        $.make('div', { className: 'NB-icon' }),
-                        $.make('ul', { className: 'segmented-control NB-options-feed-size' }, [
-                            $.make('li', { className: 'NB-view-setting-option NB-options-feed-size-xs', role: "button" }, 'XS'),
-                            $.make('li', { className: 'NB-view-setting-option NB-options-feed-size-s', role: "button" }, 'S'),
-                            $.make('li', { className: 'NB-view-setting-option NB-options-feed-size-m NB-active', role: "button" }, 'M'),
-                            $.make('li', { className: 'NB-view-setting-option NB-options-feed-size-l', role: "button" }, 'L'),
-                            $.make('li', { className: 'NB-view-setting-option NB-options-feed-size-xl', role: "button" }, 'XL')
-                        ])
-                    ])
+                    // feed_options_popover.js: spacing, preview, image, font and size are in the Story
+                    // titles menu now (views/appearance_popover.js).
+                    null
                 ]),
                 ((is_feed || is_river) && $.make('div', { className: 'NB-popover-section NB-popover-section-clustering' }, [
                     $.make('div', { className: 'NB-clustering-title-row' }, [
@@ -488,6 +430,10 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
         $mark_read.toggleClass('NB-active', mark_scroll);
         $density_compact.toggleClass('NB-active', density == "compact");
         $density_comfortable.toggleClass('NB-active', density == "comfortable");
+        var list_style = NEWSBLUR.assets.preference('list_style');
+        this.$('.NB-view-setting-liststyle-stacked').toggleClass('NB-active', list_style != "single");
+        this.$('.NB-view-setting-liststyle-single').toggleClass('NB-active', list_style == "single");
+        this.$('.NB-popover-icon-control-liststyle').toggle(NEWSBLUR.reader.story_layout == 'list');
         $content_preview_title.toggleClass('NB-active', content_preview == '0' || content_preview == "title");
         $content_preview_1.toggleClass('NB-active', content_preview == "small");
         $content_preview_2.toggleClass('NB-active', content_preview == "1" || content_preview == "medium");
@@ -678,6 +624,12 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
             NEWSBLUR.reader.apply_story_styling();
         } else if ($target.hasClass("NB-view-setting-density-comfortable")) {
             NEWSBLUR.assets.preference('density', "comfortable");
+            NEWSBLUR.reader.apply_story_styling();
+        } else if ($target.hasClass("NB-view-setting-liststyle-stacked")) {
+            NEWSBLUR.assets.preference('list_style', "stacked");
+            NEWSBLUR.reader.apply_story_styling();
+        } else if ($target.hasClass("NB-view-setting-liststyle-single")) {
+            NEWSBLUR.assets.preference('list_style', "single");
             NEWSBLUR.reader.apply_story_styling();
         } else if ($target.hasClass("NB-view-setting-contentpreview-title")) {
             NEWSBLUR.assets.preference('show_content_preview', "title");
