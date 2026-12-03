@@ -4,8 +4,21 @@ shopt -s nullglob
 
 pack_dir=$(git rev-parse --git-path objects/pack)
 packs=("$pack_dir"/pack-*.pack)
-if (( ${#packs[@]} < 3 )); then
+if (( ${#packs[@]} < 2 )); then
     exit 0
+fi
+
+# A successful repack normally leaves two disjoint packs. Check their indexes
+# before deciding whether another repack has any work to do.
+if (( ${#packs[@]} == 2 )); then
+    overlap=$(
+        for pack in "${packs[@]}"; do
+            git show-index < "${pack%.pack}.idx" || exit 1
+        done | awk 'seen[$2]++ {overlap=1} END {print overlap+0}'
+    )
+    if (( ! overlap )); then
+        exit 0
+    fi
 fi
 
 # Keep the largest pack in place. The extra copies from successive deploys
