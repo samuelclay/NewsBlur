@@ -22,9 +22,9 @@ The pitch in one line: instant news alerts for your team, and proof that somebod
 Decided on 2026-11-25:
 
 - [x] The name is Premium Team
-- [x] Two tiers: $79/month and $129/month
+- [x] Two tiers: $79/month and $129/month (prices replaced on 2026-12-02, below)
 - [x] The $129 tier adds SAML/OIDC single sign-on and SCIM. The $79 tier has neither
-- [x] 10 seats on both tiers. More than 10 is "call for more"
+- [x] 10 seats on both tiers. More than 10 is "call for more" (replaced on 2026-12-02, below)
 - [x] Every teammate's own account gets Premium Pro
 - [x] Single sign-on is full SAML and OIDC plus SCIM
 
@@ -52,16 +52,16 @@ Decided on 2026-11-26:
 - [x] Also only on Premium Team Enterprise: audit log export and SIEM streaming, the IP allow list, session length limits and sign in history, groups synced from the identity provider, and the data retention setting with full export. The activity log itself is on both tiers
 - [x] Read status follows the site. Once a site is in a team folder with shared read status or read receipts, it is a team site wherever it appears in a teammate's feed list. A private copy of it shows the team badge and says reads are shared, and the join screen says so. Reading on sites that are in no team folder is never shown to anyone
 - [x] An account is in one team at a time, as owner or member. Agencies separate clients inside one team with folders shared to chosen teammates. No team switcher
-- [x] "More than 10 teammates? Get in touch" opens a short form (team name, seats wanted, a note) that emails Sam with the account attached
+- [x] "More than 10 teammates? Get in touch" opens a short form (team name, seats wanted, a note) that emails Sam with the account attached (replaced on 2026-12-02, below)
 - [x] A team whose payment lapses goes inactive the day its paid period ends, with one email to everyone and no grace. A payment that later succeeds brings the team straight back
 - [x] When a site a teammate follows privately becomes a team site, the private copy shows the team badge and nothing else is said
 - [x] With single sign-on required, what happens to a removed teammate's account depends on how it was created. An account that existed before joining stays the person's. An account that single sign-on created is locked, with an export of its private feeds on request
 - [x] One push per build step, so the review bots review each finished step once
 - [x] The team screens on iOS and Android are native: SwiftUI on iOS and Compose on Android, each in that app's own settings style. The web dialog follows the redesigned Preferences, with no Done button and changes saved as made
 - [x] Everything is feature complete on the web, iOS, macOS and Android: every team dialog, every option, every read status indicator. Nothing is web only
-- [x] Both team plans are for sale on every platform: Stripe and PayPal on the web, the App Store on iOS and macOS, and Google Play on Android, the way Premium, Archive and Pro are sold today
-- [x] Store prices are $79.99 and $129.99 a month. Web prices stay $79 and $129
-- [x] The App Store and Play products are created when billing reaches the apps, with their names, prices and descriptions shown to Sam before they are saved
+- [x] Both team plans are for sale on every platform: Stripe and PayPal on the web, the App Store on iOS and macOS, and Google Play on Android, the way Premium, Archive and Pro are sold today (replaced on 2026-12-02, below)
+- [x] Store prices are $79.99 and $129.99 a month. Web prices stay $79 and $129 (replaced on 2026-12-02, below)
+- [x] The App Store and Play products are created when billing reaches the apps, with their names, prices and descriptions shown to Sam before they are saved (replaced on 2026-12-02, below)
 - [x] The team's name is asked for after purchase, on every platform. The team starts with a default name and the first thing shown afterwards is the team dialog asking for the real one
 - [x] An owner who switches down from a team plan keeps the team until the month already paid for runs out, then the lower plan starts
 - [x] On an ownership transfer, the old owner is refunded the unused part of their month when they paid by Stripe or PayPal. App Store and Play purchases cannot be refunded by us
@@ -126,9 +126,28 @@ Decided on 2026-11-26:
 - [x] In relevance order the intelligence slider never fades a row. Each group header can mark its group as read. Relevance can be the default order in Preferences. In a list that mixes private and team sites, team stories carry the small team mark (2026-11-29, from the prototype)
 - [x] Relevance is built on the AI credits work once that is on main. The ranking that needs no AI call is built first. The personalized Discovery work stays parked, and its vote store and interest learning are rebuilt for relevance (2026-11-29)
 
+Decided on 2026-12-02:
+
+- [x] Team plans are billed by use, for every team: a monthly base plus an amount for each other teammate who was active that month. Premium Team is $29 a month plus $6 for each other active teammate. Premium Team Enterprise is $49 a month plus $9. This replaces the two flat prices for 10 seats
+- [x] A teammate is active in a month when they read at least one story in it, on the web, iOS, macOS or Android. A teammate who reads nothing that month costs nothing
+- [x] The base is charged at the start of each month and the active teammates at its end
+- [x] No limit of 10 teammates and no ceiling on a team's size. The owner sets a maximum team size, the dialog shows the most a month can cost at that size, and an invite past it is refused until the owner raises it. Nobody already on the team is ever stopped from reading. This replaces "call for more" and the "Get in touch" form
+- [x] The owner agrees to the rate once, in the dialog, when starting the team
+- [x] The team's credits are 10,000 a month for each active teammate, and never less than 100,000
+- [x] Team plans are bought and managed on the web only. The apps do everything else a team needs, and where their purchase screens were they say "Team plans are managed on the web" with a link. No team products in the App Store or Google Play
+- [x] Premium Team launches as one release, once every feature its plan card lists is built
+- [x] Reorganize with AI: the owner and managers can run it on the team's folders, as a run of its own beside the one for their own folders. A team run can do everything a personal run can, for every teammate at once. It is listed in Activity, where the owner or any manager can undo it for 7 days. A reader on a team sees the room the team has left for sites. This replaces the rule under "Team folders: merged in at read time" that a reorganization leaves team folders out
+- [x] iOS and Android get the team folder icon chooser and the "One for the team" group. A role change shows in an open app at its next refresh
+- [x] The Apple association file lists `/team/join/*` in this pull request, so an invite link opens the join screen of the iOS and Mac apps
+- [x] Describe keeps its daily ceiling for each teammate
+- [x] iOS lists in relevance order: the list starts at its top after Refresh, a placed story is scrolled to in the card and grid layouts, and the iPad does not open the first story by itself
+
+The upgrade dialog, sections 1, 10 and 18, and "Billing" under "How it fits the code" still describe the flat plans. Step 3c rewrites them with its design.
+
 Still open. Each has a recommendation further down under "Open decisions":
 
-- [ ] Price above 10 seats
+- [ ] PayPal for team plans, now that the monthly amount varies
+- [ ] Whether the shared 10,000 sites and 10 hours of Listen a week grow with the team
 
 ## The upgrade dialog
 
@@ -1033,7 +1052,9 @@ Core:
 - [x] 1. `apps/team`: teams, members, roles, invites, join links, seat limit, activity log
 - [x] 2. Premium Pro for teammates, shared allowances counted against the owner, and the fall back to a person's own plan the moment a seat ends
 - [x] 3. Billing on the server: the two team plans on the owner's account through Stripe, PayPal, the App Store and Google Play, plan switches, lapses, ownership transfer, staff controls
-- [ ] 3b. Buying a team plan from each client: the web upgrade dialog (Stripe and PayPal), StoreKit 2 on iOS and macOS, Play Billing on Android, and the store products themselves. Built with step 4's screens
+- [ ] 3b. Buying a team plan from the web upgrade dialog. The StoreKit and Play Billing purchase screens built for the flat plans are replaced in step 3c
+- [ ] 3c. Billing by use (decided 2026-12-02): a design first, then the server (the base and the active teammates on one Stripe subscription, who was active each month, the maximum team size, credits by active teammates, no limit of 10), the web (plan card, Billing tab with the rate, this month's active teammates and the most the month can cost), and iOS, macOS and Android (the "managed on the web" line in place of the purchase screens)
+- [ ] 3d. Reorganize with AI for a team (decided 2026-12-02): a team run for the owner and managers over the team's folders and sites, its listing and 7 day undo in Activity, and the team's room for sites shown before a run (server and web; the apps have no Reorganize screen)
 - [ ] 4. Shared dialog pieces from Preferences, the team dialog with Members and Billing tabs, the join screen, the upgrade dialog row and callouts (web, iOS, Android)
   - [x] Web: the shared dialog pieces, the team dialog with Members, Activity and Billing tabs, the staff Team section, Team in the settings menu and the dashboard list
   - [x] Web: the join screen, the upgrade dialog row with Stripe and PayPal, the contact form, callouts
@@ -1059,7 +1080,7 @@ Core:
   - [x] p. The read mode cards and receipt counts on the web
   - [x] q. iOS and macOS for all of the above: the team's section of the feed list, its menus and "Move to team", the banner, "Read by", marking with its confirmation and Undo, a folder's settings with its read mode, and Coverage
   - [x] r. Android for all of the above
-  - [ ] s. iOS, macOS and Android: choosing a team folder's icon (the apps show the icon and say it is chosen on the web), the "One for the team" group in a folder's settings, and a role change reaching an open app without a reload
+  - [ ] s. iOS, macOS and Android: choosing a team folder's icon and the "One for the team" group in a folder's settings
 - [ ] Sort by relevance, on the server and the web first, in these parts (the AI matching parts after the AI credits work is on main and merged in; team relevance after parts i and j):
   - [x] S1. `apps/relevance`: profiles, presses and signals, and the gate that costs other accounts nothing
   - [x] S2. More and Less: the endpoint, the history, each story's press in story payloads
@@ -1082,8 +1103,9 @@ Core:
   - [x] I1 to I3. iOS: the order and groups, More and Less, Why and "What relevance has learned"
   - [x] I4. iOS: the first run card, a new story placed in its group in an open list, a look on the iPad, and a Mac build
   - [ ] I5. A look at relevance in the Mac app itself
+  - [ ] I6. iOS lists in relevance order: the list starts at its top after Refresh, a placed story is scrolled to in the card and grid layouts, and the iPad does not open the first story by itself
   - [x] A1 to A3. Android: the order and groups, More and Less, Why and "What relevance has learned", and the first run card
-  - [ ] A4. Android: a new story placed in its group in an open list
+  - [x] A4. Android: a new story placed in its group in an open list
 - [ ] 10. Web Push and the other notification groundwork
 - [ ] 11. Team notification rules, the checkup grid, test notifications (web, iOS, Android)
 - [ ] 12. Slack, Microsoft Teams and webhook channels
@@ -1108,7 +1130,7 @@ Extensions, in the order of the sections above, each on all three platforms wher
 Launch:
 
 - [ ] 27. The home screen widget and the Mac menu bar (section 20)
-- [ ] 27b. Add `/team/join/*` to the Apple association file once the iOS and Mac builds with the join screen are released, so an emailed invite link opens the app. Until then invite links open the web's join screen, and `newsblur://team/join/<token>` and a pasted link open the app's. Android builds with the join screen open invite links without a server change
+- [x] 27b. `/team/join/*` is in the Apple association file, so an emailed invite link opens the join screen of the iOS and Mac apps. `newsblur://team/join/<token>` and a pasted link open it too. Android builds with the join screen open invite links without a server change
 - [ ] 28. Translations for every new string
 - [ ] 29. Screenshots for every section
 - [ ] 30. The feature page and the welcome page section
@@ -1278,7 +1300,9 @@ Written before any code. Each one is a test.
 - [x] **Transferring ownership.** Decided 2026-11-26: self serve. The new owner accepts and enters a card, the team's shared read status and training are copied to their account, and the old owner's team plan ends.
 - [x] **Annual billing.** Decided 2026-11-26: monthly only.
 - [x] **How shared sites are counted.** Decided 2026-11-26: distinct sites across the team.
-- [ ] **Price above 10 seats.** Inoreader charges $224.99 for 20 and $374.99 for 50.
+- [x] **Price above 10 seats.** Decided 2026-12-02: no seat packs. Every team is billed by use, a base plus each other active teammate, with no limit of 10.
+- [ ] **PayPal for team plans.** The monthly amount now varies with who was active. Recommended: Stripe only for team plans.
+- [ ] **Shared limits on a large team.** Whether the 10,000 sites and the 10 hours of Listen a week grow with the number of active teammates, as credits do.
 - [x] **Which extension features to drop.** Decided 2026-11-26: the onboarding call, priority support, security documents, the nonprofit discount, SMS alerts, Apple Watch alerts, the Live Activity and critical alerts. White label branding stays, on Premium Team Enterprise only.
 
 ## Marketing
