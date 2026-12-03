@@ -461,6 +461,8 @@ NEWSBLUR.Appearance = {
     press_on_key: function (e) {
         if (e.which != 13 && e.which != 32) return;
         e.preventDefault();
+        // appearance_popover.js: reader.js binds Enter and Space on the document for the story pane.
+        e.stopImmediatePropagation();
         $(this).trigger('click');
     },
 

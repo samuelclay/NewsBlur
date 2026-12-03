@@ -190,6 +190,11 @@ def run(ctx):
         ctx.page.locator(".NB-appearance-trigger-titles >> visible=true").first.click()
         ctx.wait(700)
         saves = []
+
+        def count_save(request, saves=saves):
+            if "set_preference" in request.url:
+                saves.append(request.url)
+
         for selector in (
             "[data-pref=st_bar][data-value=none]",
             "[data-pref=st_author]",
@@ -198,7 +203,7 @@ def run(ctx):
         ):
             if "preset" in selector:
                 shot(ctx, "custom-titles" + suffix)
-                ctx.page.on("request", lambda request: saves.append(request.url) if "set_preference" in request.url else None)
+                ctx.page.on("request", count_save)
             ctx.page.locator(f".NB-appearance-popover {selector}").first.click()
             ctx.wait(400)
         ctx.check(
@@ -207,6 +212,8 @@ def run(ctx):
         )
         # A page closed mid-preset must not come back half changed, so the preset is one save.
         ctx.check("a preset is saved in one request", len(saves) == 1, f"{len(saves)} requests")
+        ctx.page.remove_listener("request", count_save)
+        scroll_before = ctx.evaluate("[NEWSBLUR.reader.story_view, $('.NB-feed-stories-container').scrollTop() || 0].join(':')")
         ctx.page.locator(".NB-appearance-popover [data-pref=st_bar][data-value=none]").first.focus()
         ctx.page.keyboard.press("Enter")
         ctx.wait(400)
@@ -215,6 +222,10 @@ def run(ctx):
         ctx.page.keyboard.press("Space")
         ctx.wait(400)
         ctx.check("Space chooses the focused preset", ctx.evaluate("$('body').hasClass('NB-st-bar-bar')"))
+        ctx.check(
+            "Enter and Space leave the story pane alone",
+            ctx.evaluate("[NEWSBLUR.reader.story_view, $('.NB-feed-stories-container').scrollTop() || 0].join(':')") == scroll_before,
+        )
         shot(ctx, "clicked-titles" + suffix)
         close_popover(ctx)
         ctx.page.locator(".NB-taskbar-options >> visible=true").first.click()
