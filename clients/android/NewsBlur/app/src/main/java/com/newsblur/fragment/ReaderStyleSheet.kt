@@ -104,6 +104,8 @@ class ReaderStyleSheet : BottomSheetDialogFragment() {
 
     override fun onDismiss(dialog: android.content.DialogInterface) {
         super.onDismiss(dialog)
+        // A rotation tears the dialog down and calls this too; the recreated sheet's own dismissal does the comparing.
+        if (activity?.isChangingConfigurations == true) return
         val context = context ?: return
         val changed = WidgetStoryRow.styleSnapshot(ReaderAppearance(context)) != widgetStyleAtOpen
         if (changed && WidgetUtils.hasActiveAppWidgets(context)) {
