@@ -25,3 +25,22 @@ def next_month_start(unix_time):
     moment = datetime.datetime.fromtimestamp(unix_time, UTC)
     year, month = (moment.year + 1, 1) if moment.month == 12 else (moment.year, moment.month + 1)
     return int(datetime.datetime(year, month, 1, tzinfo=UTC).timestamp())
+
+
+def as_datetime(unix_time):
+    """A Unix time as the project stores every time, on the server's clock (datetime.fromtimestamp), for a column such
+    as a billing span's start (apps/team/models.py TeamBillingMonth)."""
+    return datetime.datetime.fromtimestamp(unix_time)
+
+
+def as_unix(moment):
+    """A time stored as the project stores every time (as_datetime) as a Unix time again."""
+    return moment.timestamp()
+
+
+def span_start(unix_time, billed_since):
+    """Where the billing span that holds unix_time starts, as a stored time (as_datetime), for a team whose subscription
+    began billing it at billed_since, a stored time or None (apps/team/models.py Team.billed_since): the later of the 1st
+    of unix_time's month and billed_since. A span is keyed by it (TeamBillingMonth)."""
+    start = as_datetime(month_start(unix_time))
+    return max(start, billed_since) if billed_since else start

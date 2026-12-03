@@ -21,7 +21,14 @@ from apps.profile.tasks import TIER_NAMES
 from apps.reader.models import UserSubscription
 from apps.rss_feeds.tasks import SchedulePremiumSetup
 from apps.team.lifecycle import team_lapsed, team_revived
-from apps.team.models import Team, TeamActivity, TeamMember, TeamProGrant, one_line
+from apps.team.models import (
+    Team,
+    TeamActivity,
+    TeamMember,
+    TeamProGrant,
+    TeamSeatStint,
+    one_line,
+)
 from apps.team.search_indexing import index_search_on_commit
 from apps.team.sites import fit_sites_on_join
 from utils import log as logging
@@ -200,6 +207,8 @@ def deactivate_team(team, lapsed_at=None, taken_back=False):
         team.status = Team.STATUS_INACTIVE
         team.save(update_fields=["status", "updated_date"])
         Team.bump_folders_version(team.pk)
+        # grants.py: the time everyone holds a seat stops counting with the lapse, and starts again with the revival.
+        TeamSeatStint.close_seats(team.pk)
         TeamActivity.log(team, None, "team_deactivated")
         members = list(team.active_members())
         team_lapsed(team, [member.user_id for member in members])
@@ -218,8 +227,9 @@ def deactivate_team(team, lapsed_at=None, taken_back=False):
 
 
 def activate_team(team):
-    """Billing calls this when a payment for the team succeeds. The team is active again and every teammate
-    gets Premium Pro back, with a fresh snapshot of their own plan. The owner's grant comes from the payment
+    """Billing calls this when a payment for the team succeeds. The team is active again, the time everyone on it holds
+    a seat counts again from now (TeamSeatStint), and every teammate gets Premium Pro back, with a fresh snapshot of
+    their own plan. The owner's grant comes from the payment
     (apps/team/billing.py). The sites its lapse set aside come back once this commits (apps/team/lifecycle.py
     team_revived)."""
     with transaction.atomic():
@@ -229,6 +239,8 @@ def activate_team(team):
         team.status = Team.STATUS_ACTIVE
         team.save(update_fields=["status", "updated_date"])
         Team.bump_folders_version(team.pk)
+        for user_id in team.members.filter(status=TeamMember.STATUS_ACTIVE).values_list("user_id", flat=True):
+            TeamSeatStint.open_seat(team.pk, user_id)
         TeamActivity.log(team, None, "team_activated")
         team_revived(team)
         for member in team.active_members().exclude(role=TeamMember.ROLE_OWNER):

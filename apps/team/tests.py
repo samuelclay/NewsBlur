@@ -67,10 +67,12 @@ from apps.team.grants import activate_team, deactivate_team, release_team_pro
 from apps.team.models import (
     Team,
     TeamActivity,
+    TeamBillingMonth,
     TeamInvite,
     TeamMember,
     TeamProGrant,
     TeamRateAgreement,
+    TeamSeatStint,
     team_owner_id,
     team_scope,
 )
@@ -272,14 +274,14 @@ class TeamClientMixin:
 class Test_TeamSeats(TeamClientMixin, TestCase):
     def setUp(self):
         super().setUp()
-        self.owner = User.objects.create_user(username="owner", password="password")
+        self.owner = User.objects.create_user(username="deskowner", password="password")
         self.team = self.create_team(self.owner, "Newsroom")
         self.team.seat_limit = 3
         self.team.save()
         self.token = self.join_link_token(self.team, self.owner)
 
-    def test_the_last_seat_is_taken_and_the_next_join_is_refused(self):
-        # Pending invites hold no seat, so these never count against the limit.
+    def test_the_last_place_is_taken_and_the_next_join_is_refused_naming_the_owner(self):
+        # Invites still waiting hold no place once they are sent, so whoever joins first takes the last one.
         self.post(self.owner, "invite", team_id=self.team.pk, emails="one@example.com, two@example.com")
 
         for username in ("first", "second"):
@@ -290,6 +292,8 @@ class Test_TeamSeats(TeamClientMixin, TestCase):
         response = self.post(late, "accept_invite", token=self.token)
 
         self.assertEqual(response["reason"], "seat_limit")
+        # The owner is the one who can raise the team's maximum size.
+        self.assertIn(self.owner.username, response["message"])
         self.assertEqual(self.team.active_members().count(), 3)
         self.assertFalse(TeamMember.objects.filter(team=self.team, user=late).exists())
 
@@ -348,7 +352,7 @@ class Test_TeamConcurrentJoins(TeamClientMixin, TransactionTestCase):
             lambda: json.decode(first_client.post("/team/accept_invite", {"token": token}).content),
         )
 
-    def test_two_people_taking_the_last_seat_at_once_leaves_one_out(self):
+    def test_two_people_taking_the_last_place_at_once_leaves_one_out(self):
         owner = User.objects.create_user(username="owner")
         team = self.create_team(owner, "Desk")
         team.seat_limit = 2
@@ -880,12 +884,14 @@ class TeamProMixin(TeamClientMixin):
 
     def team_checkout(self, user, plan=Team.PLAN_TEAM, path="stripe_checkout", **post):
         """apps/team/tests.py: the team dialog's buy button, posting plan, the rates its buyer agreed to and the maximum
-        team size they chose, each as post gives it or else as the dialog does, and a value of None left out. Team
-        billing's clock is pinned to the middle of the month unless the test pinned it. Returns where the reader is
-        sent."""
+        team size they chose, or for a teammate taking the team over the size it has, which they confirm, each as post
+        gives it or else as the dialog does, and a value of None left out. Team billing's clock is pinned to the middle
+        of the month unless the test pinned it. Returns where the reader is sent."""
         if self.billing_clock is None:
             self.pin_clock(self.mid_month())
-        data = dict(dict(plan=plan, agreed_plan=plan, agreed_rate_version="1", seat_limit="5"), **post)
+        seat = TeamMember.active_membership(user)
+        size = seat.team.seat_limit if seat and seat.role != TeamMember.ROLE_OWNER else 5
+        data = dict(dict(plan=plan, agreed_plan=plan, agreed_rate_version="1", seat_limit=str(size)), **post)
         return self.profile_post(
             user, path, **{key: value for key, value in data.items() if value is not None}
         )["Location"]
@@ -2599,9 +2605,9 @@ class Test_TeamBilling(TeamProMixin, TestCase):
         )
         self.assertEqual(dateutil.parser.parse(owner_billing["paid_through"]), paid_through)
         self.assertIsNone(billing(manager))
-        # A team with more seats than a plan comes with shows no plan's price, and a comp costs nothing.
+        # A team of any maximum size pays its plan's base, and a comp costs nothing.
         Team.objects.filter(pk=team.pk).update(seat_limit=25)
-        self.assertIsNone(billing(owner)["monthly_price"])
+        self.assertEqual(billing(owner)["monthly_price"], 49)
         self.assertEqual((billing(self.owner)["comped"], billing(self.owner)["monthly_price"]), (True, 0))
 
     def test_a_team_owners_renewal_notice_names_the_team_plan(self):
@@ -3423,11 +3429,14 @@ class FakeStripeBilling:
         return self.charge(self.invoices[subscription.latest_invoice]["charge"])
 
     def renew(self, subscription, invoice_status="draft", status="active"):
-        """The next period starts. Stripe charges its invoice about an hour later, and a failed charge leaves the
+        """The next period starts: one ending on a 1st at 00:00 UTC, as every team's is anchored, runs to the next 1st,
+        and any other a month on. Stripe charges its invoice about an hour later, and a failed charge leaves the
         subscription past due."""
         start = subscription.current_period_end
         subscription["current_period_start"] = start
-        subscription["current_period_end"] = start + self.MONTH
+        subscription["current_period_end"] = (
+            months.next_month_start(start) if months.month_start(start) == start else start + self.MONTH
+        )
         subscription["status"] = status
         self.invoice(subscription, invoice_status, self.amount(self.plan_of(subscription.plan.id)))
 
@@ -3574,9 +3583,9 @@ class FakeStripeBilling:
         return {"id": subscription.latest_invoice, "customer": subscription.customer}
 
 
-@override_settings(**USAGE_PRICES)
-class Test_TeamStripeBilling(TeamProMixin, TestCase):
-    """apps/team/stripe_billing.py: team plans bought, renewed, switched, cancelled and refunded through Stripe."""
+class TeamStripeMixin(TeamProMixin):
+    """apps/team/tests.py: team plans bought and paid for through FakeStripeBilling, with Stripe's events posted to the
+    webhook."""
 
     def setUp(self):
         super().setUp()
@@ -3624,6 +3633,19 @@ class Test_TeamStripeBilling(TeamProMixin, TestCase):
     def refusal(self, location):
         """apps/team/tests.py: why a team checkout was refused, from where the reader was sent, or None."""
         return parse_qs(urlparse(location).query).get("team_purchase", [None])[0]
+
+    def heir_of(self, owner):
+        """apps/team/tests.py: a teammate the owner asked to take their team over."""
+        team = self.owned_team(owner)
+        heir = self.reader("heir")
+        self.join(heir, self.join_link_token(team, owner))
+        self.post(owner, "transfer_ownership", team_id=team.pk, user_id=heir.pk)
+        return heir, team
+
+
+@override_settings(**USAGE_PRICES)
+class Test_TeamStripeBilling(TeamStripeMixin, TestCase):
+    """apps/team/stripe_billing.py: team plans bought, renewed, switched, cancelled and refunded through Stripe."""
 
     def test_a_team_bought_on_any_day_renews_from_the_next_1st_at_midnight_utc(self):
         year = self.common_year()
@@ -3757,22 +3779,28 @@ class Test_TeamStripeBilling(TeamProMixin, TestCase):
         self.stripe_event("invoice.paid", self.stripe.invoice_event(subscription))
         self.assertEqual(self.owned_team(buyer).seat_limit, 30)
 
-    def test_the_teammate_taking_a_team_over_agrees_to_its_rates_and_its_size(self):
+    def test_the_teammate_taking_a_team_over_agrees_to_its_rates_and_keeps_its_maximum_size(self):
         owner, _ = self.team_owner("teamowner")
         heir, team = self.heir_of(owner)
         for username in ("first", "second"):
             self.join(self.reader(username), self.join_link_token(team, owner))
         self.stripe.known_customer(heir)
+        self.assertEqual(team.seat_limit, Team.DEFAULT_SEAT_LIMIT)
 
         self.assertEqual(self.refusal(self.team_checkout(heir, agreed_plan=None)), "agree_to_rates")
-        # Four people hold seats on it.
+        # Four people hold seats on it, and the team's maximum is what the new owner confirms.
         self.assertEqual(self.refusal(self.team_checkout(heir, seat_limit="3")), "seat_limit_below_seats")
-        subscription = self.buy_team(heir, seat_limit="6")
+        self.assertEqual(self.refusal(self.team_checkout(heir, seat_limit="6")), "confirm_size")
+        self.team_checkout(heir, seat_limit=str(Team.DEFAULT_SEAT_LIMIT))
+        # The old owner raises it before the new owner's payment lands, and the hand over keeps it.
+        self.post(owner, "seat_limit", team_id=team.pk, seat_limit="12")
+        subscription = self.stripe.complete_checkout(heir)
+        self.stripe_event("invoice.paid", self.stripe.invoice_event(subscription))
 
         team.refresh_from_db()
         self.assertEqual(
             (team.owner, team.billing_reference, team.seat_limit, team.rate_agreement.user_id),
-            (heir, subscription.id, 6, heir.pk),
+            (heir, subscription.id, 12, heir.pk),
         )
 
     def test_a_checkout_starts_one_team_whatever_order_its_events_arrive_in(self):
@@ -4373,14 +4401,6 @@ class Test_TeamStripeBilling(TeamProMixin, TestCase):
         # Pro ended at once, its unused part credited toward the team, so it isn't a plan of their own to go back to.
         self.assertEqual(subscription.status, "canceled")
         self.assertEqual(TeamProGrant.objects.get(user=owner).own_tier, TeamProGrant.TIER_FREE)
-
-    def heir_of(self, owner):
-        """apps/team/tests.py: a teammate the owner asked to take their team over."""
-        team = self.owned_team(owner)
-        heir = self.reader("heir")
-        self.join(heir, self.join_link_token(team, owner))
-        self.post(owner, "transfer_ownership", team_id=team.pk, user_id=heir.pk)
-        return heir, team
 
     def test_the_teammate_asked_to_take_a_team_over_may_buy_it_through_stripe(self):
         owner, _ = self.team_owner("teamowner")
@@ -5043,7 +5063,7 @@ class Test_TeamStaffTools(TeamProMixin, TestCase):
         self.assertIsNone(self.owned_team(outsider))
         self.assertEqual(self.plan_of(member), "pro")
 
-    def test_the_seat_limit_never_drops_below_the_seats_in_use(self):
+    def test_staff_never_set_the_maximum_team_size_below_the_seats_in_use(self):
         for username in ("first", "second"):
             self.join(self.reader(username))
 
@@ -5053,7 +5073,6 @@ class Test_TeamStaffTools(TeamProMixin, TestCase):
             ("-3", "invalid_seat_limit"),
             ("ten", "invalid_seat_limit"),
             ("2.5", "invalid_seat_limit"),
-            (str(Team.MAX_SEAT_LIMIT + 1), "seat_limit_too_high"),
         ):
             self.assertEqual(
                 self.staff_post("seat_limit", self.owner, seat_limit=seat_limit)["reason"], reason
@@ -5067,15 +5086,16 @@ class Test_TeamStaffTools(TeamProMixin, TestCase):
             self.post(self.reader("late"), "accept_invite", token=self.token)["reason"], "seat_limit"
         )
 
-    def test_raising_the_seat_limit_lets_an_eleventh_teammate_join(self):
+    def test_staff_raising_the_maximum_team_size_lets_an_eleventh_teammate_join(self):
         for number in range(Team.DEFAULT_SEAT_LIMIT - 1):
             self.add_member(self.team, User.objects.create_user(username="seat%s" % number))
         eleventh = self.reader("eleventh")
         self.assertEqual(self.post(eleventh, "accept_invite", token=self.token)["reason"], "seat_limit")
 
-        team = self.staff_post("seat_limit", self.owner, seat_limit="12")["team"]
+        # The maximum team size has no ceiling.
+        team = self.staff_post("seat_limit", self.owner, seat_limit="5000")["team"]
 
-        self.assertEqual(team["seat_limit"], 12)
+        self.assertEqual(team["seat_limit"], 5000)
         self.join(eleventh)
         self.assertEqual(self.plan_of(eleventh), "pro")
         self.assertEqual(self.staff_actor(self.team, "seat_limit_changed"), self.staff)
@@ -5173,47 +5193,276 @@ class Test_TeamStaffTools(TeamProMixin, TestCase):
         self.assertEqual(self.staff_post("end_comp", expired_long_ago)["reason"], "not_comped")
 
 
-@override_settings(CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}})
-class Test_TeamContact(TeamProMixin, TestCase):
-    """apps/team/views.py contact: "More than 10 teammates? Get in touch"."""
+class Test_TeamMaximumSize(TeamProMixin, TestCase):
+    """apps/team/models.py Team.seat_limit: the team's maximum size, owner included, which its owner sets, which every
+    join and email invite is held to, and which caps what a month can cost."""
 
-    REQUEST = dict(team_name="Metro and Sports Desks", seats="25", note="Twenty five reporters on two desks.")
+    def set_size(self, user, seat_limit, team=None):
+        return self.post(user, "seat_limit", team_id=(team or self.team).pk, seat_limit=seat_limit)
 
-    def setUp(self):
-        super().setUp()
-        cache.clear()
-        self.member = self.reader("member")
-        self.join(self.member)
+    def invite(self, user, *emails):
+        return self.post(user, "invite", team_id=self.team.pk, emails=", ".join(emails))
 
-    def test_a_request_for_more_seats_reaches_staff_once_a_day_with_the_account_attached(self):
-        first = self.post(self.member, "contact", **self.REQUEST)
-        again = self.post(self.member, "contact", **dict(self.REQUEST, seats="30"))
+    def test_only_the_owner_sets_the_maximum_size_with_no_ceiling_and_never_below_the_seats_held(self):
+        manager, member = self.reader("manager"), self.reader("member")
+        for user in (manager, member):
+            self.join(user)
+        self.post(
+            self.owner, "change_role", team_id=self.team.pk, user_id=manager.pk, role=TeamMember.ROLE_MANAGER
+        )
 
-        self.assertEqual((first["code"], again["code"]), (1, 1))
-        self.assertEqual(again["message"], first["message"])
-        [staff_email] = EmailStaffNotification.delay.call_args_list
-        for detail in (self.member.username, self.member.email, self.team.name, self.REQUEST["note"]):
-            self.assertIn(detail, staff_email.kwargs["body"])
-        [logged] = TeamActivity.objects.filter(team=self.team, action="more_seats_requested")
-        self.assertEqual(logged.actor, self.member)
+        for user in (manager, member):
+            self.assertEqual(self.set_size(user, "20")["reason"], "not_allowed")
+            self.assertFalse(self.get(user, "")["team"]["can_change_seat_limit"])
+        for seat_limit, reason in (("2", "seat_limit_below_seats"), ("0", "invalid_seat_limit")):
+            self.assertEqual(self.set_size(self.owner, seat_limit)["reason"], reason)
+        self.assertEqual(Team.objects.get(pk=self.team.pk).seat_limit, Team.DEFAULT_SEAT_LIMIT)
 
-        # Another account's request is its own.
-        self.post(self.reader("outsider"), "contact", **self.REQUEST)
-        self.assertEqual(EmailStaffNotification.delay.call_count, 2)
+        team = self.set_size(self.owner, "3")["team"]
 
-    def test_a_request_that_isnt_for_more_seats_is_refused_and_reaches_nobody(self):
-        for changes, reason in (
-            (dict(seats="10"), "invalid_seats"),
-            (dict(seats="many"), "invalid_seats"),
-            (dict(team_name=" "), "invalid_name"),
-            (dict(note="Our newsroom. " * 1000), "note_too_long"),
-        ):
-            self.assertEqual(
-                self.post(self.member, "contact", **dict(self.REQUEST, **changes))["reason"], reason
+        self.assertEqual(
+            (team["seat_limit"], team["seats_used"], team["can_change_seat_limit"]), (3, 3, True)
+        )
+        self.assertEqual(
+            self.post(self.reader("late"), "accept_invite", token=self.token)["reason"], "seat_limit"
+        )
+        self.assertEqual(self.set_size(self.owner, "2500")["team"]["seat_limit"], 2500)
+        changes = TeamActivity.objects.filter(team=self.team, action="seat_limit_changed").order_by("pk")
+        self.assertEqual(
+            [(change.actor, change.details["seat_limit"]) for change in changes],
+            [(self.owner, 3), (self.owner, 2500)],
+        )
+
+    def test_an_email_invite_past_the_maximum_size_is_refused_counting_the_invites_still_waiting(self):
+        self.join(self.reader("member"))
+        self.set_size(self.owner, "4")
+        self.assertEqual(self.invite(self.owner, "waiting@example.com")["code"], 1)
+        mail.outbox = []
+
+        # Two people hold seats and one invite waits, so the team has room for one more.
+        refused = self.invite(self.owner, "first@example.com", "second@example.com")
+
+        self.assertEqual((refused["reason"], refused["places_left"]), ("team_full", 1))
+        self.assertIn("1", refused["message"])
+        self.assertEqual(mail.outbox, [])
+        # Sending a waiting invite again takes no more room, and one new invite fills the team.
+        self.assertEqual(self.invite(self.owner, "waiting@example.com")["code"], 1)
+        self.assertEqual(self.invite(self.owner, "first@example.com")["code"], 1)
+        refused = self.invite(self.owner, "second@example.com")
+        self.assertEqual((refused["reason"], refused["places_left"]), ("team_full", 0))
+        self.assertEqual(self.invite(self.owner, "first@example.com")["code"], 1)
+        self.assertEqual(
+            sorted(self.team.pending_invites().values_list("email", flat=True)),
+            ["first@example.com", "waiting@example.com"],
+        )
+        # A join link is made whatever the team's size, and joining through it is what the maximum refuses.
+        self.assertEqual(self.post(self.owner, "join_link", team_id=self.team.pk)["code"], 1)
+
+    def test_the_most_a_month_can_cost_is_the_base_and_the_teammate_rate_for_every_other_place(self):
+        owner = self.reader("teamowner")
+        team = self.pay(owner, self.now + self.days(31), plan=Team.PLAN_TEAM_ENTERPRISE).team
+        self.set_size(owner, "25", team)
+
+        billing = self.get(owner, "")["team"]["billing"]
+
+        # Enterprise's $49 base, and $9 for each of the 24 places besides the owner's.
+        self.assertEqual(billing["most_a_month_cents"], 4900 + 24 * 900)
+        self.assertEqual(self.get(self.owner, "")["team"]["billing"]["most_a_month_cents"], 0)
+
+
+@override_settings(**USAGE_PRICES)
+class Test_TeamBillingSpans(TeamStripeMixin, TestCase):
+    """apps/team/billing.py record_team_payment: the span of each calendar month in UTC that a team's subscription paid
+    the base for (TeamBillingMonth), which the month's teammates are billed against."""
+
+    def spans(self, team):
+        """apps/team/tests.py: each span of the team's billing, earliest first, as its start and end in Unix times, who
+        pays it and the plan."""
+        return [
+            (
+                int(months.as_unix(span.span_start)),
+                int(months.as_unix(span.span_end)),
+                span.payer_id,
+                span.plan,
             )
-        self.assertEqual(self.client_for(None).post("/team/contact", self.REQUEST).status_code, 403)
-        EmailStaffNotification.delay.assert_not_called()
+            for span in TeamBillingMonth.objects.filter(team=team).order_by("span_start")
+        ]
 
-        # A refused request doesn't count as the day's one.
-        self.assertEqual(self.post(self.member, "contact", **self.REQUEST)["code"], 1)
-        EmailStaffNotification.delay.assert_called_once()
+    def test_a_team_bought_on_the_31st_pays_from_its_purchase_to_the_1st_and_each_renewal_for_its_own_month_once(
+        self,
+    ):
+        year = self.common_year()
+        # The server's clock and the buyer's own are 14 hours ahead of UTC, where January 31 at 23:00 is February 1.
+        with self.settings(TIME_ZONE="Pacific/Kiritimati"):
+            self.pin_clock(utc_time(year, 1, 31, 23))
+            buyer = self.reader("buyer")
+            subscription = self.buy_team(buyer)
+
+            team = self.owned_team(buyer)
+            first = (utc_time(year, 1, 31, 23), utc_time(year, 2, 1), buyer.pk, Team.PLAN_TEAM)
+            self.assertEqual(self.spans(team), [first])
+            self.assertEqual(months.as_unix(team.billed_since), utc_time(year, 1, 31, 23))
+
+            self.stripe.renew(subscription, invoice_status="paid")
+            february = (utc_time(year, 2, 1), utc_time(year, 3, 1), buyer.pk, Team.PLAN_TEAM)
+            # Stripe's notice of the renewal arrives a minute before the 1st by NewsBlur's clock, again ten days into
+            # February, and once more in March, and each finds the one span it paid for.
+            for noticed_at in (utc_time(year, 1, 31, 23, 59), utc_time(year, 2, 11), utc_time(year, 3, 10)):
+                self.pin_clock(noticed_at)
+                self.stripe_event("invoice.paid", self.stripe.invoice_event(subscription))
+                self.assertEqual(self.spans(team), [first, february])
+            self.assertEqual(months.as_unix(self.owned_team(buyer).billed_since), utc_time(year, 1, 31, 23))
+
+    def test_a_team_bought_again_mid_month_after_a_lapse_pays_from_the_purchase(self):
+        year = self.common_year()
+        self.pin_clock(utc_time(year, 3, 5, 12))
+        buyer = self.reader("buyer")
+        first_subscription = self.buy_team(buyer)
+        # Its April renewal is never paid, the subscription ends, and the team lapses.
+        stripe.Subscription.cancel(first_subscription.id)
+        self.lapse(buyer)
+        self.assertEqual(self.owned_team(buyer).status, Team.STATUS_INACTIVE)
+
+        self.pin_clock(utc_time(year, 5, 15, 12))
+        self.buy_team(buyer)
+
+        team = self.owned_team(buyer)
+        self.assertEqual(team.status, Team.STATUS_ACTIVE)
+        self.assertEqual(
+            self.spans(team),
+            [
+                (utc_time(year, 3, 5, 12), utc_time(year, 4, 1), buyer.pk, Team.PLAN_TEAM),
+                (utc_time(year, 5, 15, 12), utc_time(year, 6, 1), buyer.pk, Team.PLAN_TEAM),
+            ],
+        )
+
+    def test_a_hand_over_ends_the_old_owners_span_where_the_new_owners_subscription_begins(self):
+        year = self.common_year()
+        self.pin_clock(utc_time(year, 4, 3, 12))
+        owner = self.reader("teamowner")
+        self.buy_team(owner)
+        heir, team = self.heir_of(owner)
+
+        self.pin_clock(utc_time(year, 4, 20))
+        self.buy_team(heir)
+
+        self.assertEqual(self.owned_team(heir).pk, team.pk)
+        self.assertEqual(
+            self.spans(team),
+            [
+                (utc_time(year, 4, 3, 12), utc_time(year, 4, 20), owner.pk, Team.PLAN_TEAM),
+                (utc_time(year, 4, 20), utc_time(year, 5, 1), heir.pk, Team.PLAN_TEAM),
+            ],
+        )
+
+    def test_a_hand_over_at_the_turn_of_a_month_leaves_the_new_month_to_the_new_owners_subscription(self):
+        year = self.common_year()
+        self.pin_clock(utc_time(year, 8, 10))
+        owner = self.reader("teamowner")
+        old_subscription = self.buy_team(owner)
+        heir, team = self.heir_of(owner)
+        # The new owner pays an hour before September, and the old owner's renewal for September is recorded before
+        # Stripe's notice of that payment arrives.
+        self.pin_clock(utc_time(year, 8, 31, 23))
+        self.stripe.known_customer(heir)
+        self.team_checkout(heir)
+        new_subscription = self.stripe.complete_checkout(heir)
+        self.pin_clock(utc_time(year, 9, 1, 0, 5))
+        self.stripe.renew(old_subscription, invoice_status="paid")
+        self.stripe_event("invoice.paid", self.stripe.invoice_event(old_subscription))
+        self.assertEqual(len(self.spans(team)), 2)
+
+        self.pin_clock(utc_time(year, 9, 1, 0, 10))
+        self.stripe_event("invoice.paid", self.stripe.invoice_event(new_subscription))
+        self.stripe.renew(new_subscription, invoice_status="paid")
+        self.stripe_event("invoice.paid", self.stripe.invoice_event(new_subscription))
+
+        self.assertEqual(self.owned_team(heir).pk, team.pk)
+        self.assertEqual(
+            self.spans(team),
+            [
+                (utc_time(year, 8, 10), utc_time(year, 8, 31, 23), owner.pk, Team.PLAN_TEAM),
+                (utc_time(year, 8, 31, 23), utc_time(year, 9, 1), heir.pk, Team.PLAN_TEAM),
+                (utc_time(year, 9, 1), utc_time(year, 10, 1), heir.pk, Team.PLAN_TEAM),
+            ],
+        )
+
+    def test_a_switch_between_the_team_plans_moves_its_span_to_the_plan_the_team_is_on_now(self):
+        year = self.common_year()
+        self.pin_clock(utc_time(year, 6, 10))
+        owner = self.reader("teamowner")
+        subscription = self.buy_team(owner)
+        team = self.owned_team(owner)
+
+        self.pin_clock(utc_time(year, 6, 20))
+        self.profile_post(owner, "switch_stripe_subscription", plan=Team.PLAN_TEAM_ENTERPRISE)
+
+        june = (utc_time(year, 6, 10), utc_time(year, 7, 1), owner.pk, Team.PLAN_TEAM_ENTERPRISE)
+        self.assertEqual(self.spans(team), [june])
+        # The purchase's own payment, older than the switch, arriving again late leaves the span on Enterprise.
+        purchase = months.as_datetime(utc_time(year, 6, 10))
+        self.committed(
+            record_team_payment,
+            owner,
+            Team.PLAN_TEAM,
+            Team.PROVIDER_STRIPE,
+            months.as_datetime(utc_time(year, 7, 1)),
+            subscription.id,
+            purchase,
+            paid_from=purchase,
+        )
+        self.assertEqual(self.spans(team), [june])
+
+
+class Test_TeamSeatStints(TeamProMixin, TestCase):
+    """apps/team/models.py TeamSeatStint: the times each person held a seat on the team while it was active."""
+
+    def stints(self, user):
+        """apps/team/tests.py: each of the person's stints on the team, earliest first, as Unix times, the end None
+        while it is open."""
+        return [
+            (
+                int(months.as_unix(stint.start_date)),
+                int(months.as_unix(stint.end_date)) if stint.end_date else None,
+            )
+            for stint in TeamSeatStint.objects.filter(team=self.team, user_id=user.pk).order_by("start_date")
+        ]
+
+    def test_a_stint_runs_from_joining_to_leaving_and_a_lapse_ends_every_one_until_the_team_comes_back(self):
+        start = utc_time(self.common_year(), 3, 10)
+
+        def hours(count):
+            return start + count * 3600
+
+        member, removed, left_while_off = (
+            self.reader("member"),
+            self.reader("removed"),
+            self.reader("leftoff"),
+        )
+        self.pin_clock(hours(1))
+        self.join(member)
+        self.pin_clock(hours(2))
+        self.leave(member)
+        self.pin_clock(hours(3))
+        self.join(member)
+        self.pin_clock(hours(4))
+        self.join(removed)
+        self.join(left_while_off)
+        self.pin_clock(hours(5))
+        self.post(self.owner, "remove_member", team_id=self.team.pk, user_id=removed.pk)
+        self.pin_clock(hours(6))
+        self.committed(deactivate_team, self.team)
+        self.pin_clock(hours(7))
+        self.leave(left_while_off)
+        self.pin_clock(hours(8))
+        self.committed(activate_team, self.team)
+
+        self.assertEqual(self.stints(member), [(hours(1), hours(2)), (hours(3), hours(6)), (hours(8), None)])
+        self.assertEqual(self.stints(removed), [(hours(4), hours(5))])
+        self.assertEqual(self.stints(left_while_off), [(hours(4), hours(6))])
+        # The owner's first stint began when staff started the team.
+        self.assertEqual([stint[1] for stint in self.stints(self.owner)], [hours(6), None])
+        self.assertEqual(self.stints(self.owner)[1][0], hours(8))
+        # A comp has no subscription paying for a span.
+        self.assertFalse(TeamBillingMonth.objects.filter(team=self.team).exists())
+        self.assertIsNone(Team.objects.get(pk=self.team.pk).billed_since)

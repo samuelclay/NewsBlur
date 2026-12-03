@@ -10,6 +10,7 @@ from django.utils.translation import gettext
 
 from apps.profile.models import PaymentHistory, Profile
 from apps.profile.tasks import EmailStaffNotification, EmailStaffPremiumUpgrade
+from apps.team import months
 from apps.team.grants import (
     activate_team,
     deactivate_team,
@@ -20,6 +21,7 @@ from apps.team.grants import (
 from apps.team.models import (
     Team,
     TeamActivity,
+    TeamBillingMonth,
     TeamMember,
     TeamProGrant,
     TeamRateAgreement,
@@ -46,7 +48,15 @@ class TeamPayment(NamedTuple):
 
 
 def record_team_payment(
-    user, plan, provider, paid_through, reference, paid_at, replaces_own_plan=False, rate_agreement_id=None
+    user,
+    plan,
+    provider,
+    paid_through,
+    reference,
+    paid_at,
+    replaces_own_plan=False,
+    rate_agreement_id=None,
+    paid_from=None,
 ):
     """Apply a payment for a team plan that the provider has confirmed. Stripe and staff comps call this, for the
     first purchase and for every renewal, and calling it again for the same payment changes nothing more.
@@ -80,6 +90,11 @@ def record_team_payment(
     came from (apps/team/models.py TeamRateAgreement). The first payment that names it links it to the team and sets
     the team's size (_link_rate_agreement).
 
+    paid_from is when the period the payment paid for began, the start of a Stripe subscription's current period, or
+    else paid_at. Each Stripe payment that bills the team opens the span of the calendar month in UTC its period began
+    in, once (_open_span): from the purchase for a first part month, a team bought again after a lapse or a new owner's
+    take over, and from the 1st for a renewal, whenever its notice arrives. A comp opens none.
+
     The teammate a team's owner asked to take it over pays for it this way too, and their payment hands them the
     team (_hand_over_on_payment).
 
@@ -104,9 +119,19 @@ def record_team_payment(
         return TeamPayment(None, missing_date)
 
     now = datetime.datetime.now()
+    period_start = _paid_period_start(paid_from or paid_at, paid_through)
     with transaction.atomic():
         handed_over = _hand_over_on_payment(
-            user, plan, provider, paid_through, reference, paid_at, replaces_own_plan, rate_agreement_id, now
+            user,
+            plan,
+            provider,
+            paid_through,
+            reference,
+            paid_at,
+            replaces_own_plan,
+            rate_agreement_id,
+            period_start,
+            now,
         )
         if handed_over:
             return handed_over
@@ -122,6 +147,7 @@ def record_team_payment(
                 paid_at,
                 replaces_own_plan,
                 rate_agreement_id,
+                period_start,
                 created,
                 now,
             )
@@ -131,15 +157,25 @@ def record_team_payment(
 
 
 def _hand_over_on_payment(
-    user, plan, provider, paid_through, reference, paid_at, replaces_own_plan, rate_agreement_id, now
+    user,
+    plan,
+    provider,
+    paid_through,
+    reference,
+    paid_at,
+    replaces_own_plan,
+    rate_agreement_id,
+    period_start,
+    now,
 ):
     """A payment from the teammate a team's owner asked to take it over, while the request waits for them
     (Team.request_transfer), hands them the team (_hand_over). The team's plan and billing become this payment's,
     its paid through date included: this is the one payment that may move paid_through back, since the period before
     it was the old owner's, paid on their own subscription, whose unused part is refunded
-    (settle_former_owners_plan). A comp has nothing to pay for, so a payment for one hands nothing over and staff are
-    told, and one for a period that has already lapsed hands nothing over either. Returns what the payment did, or
-    None when it is no such payment."""
+    (settle_former_owners_plan). The new owner's subscription bills the team from the start of the period it paid
+    for, where their span begins and the old owner's ends (_open_span). A comp has nothing to pay for, so a payment for
+    one hands nothing over and staff are told, and one for a period that has already lapsed hands nothing over either.
+    Returns what the payment did, or None when it is no such payment."""
     membership = TeamMember.active_membership(user)
     if not membership or membership.team.pending_owner_id != user.pk:
         return None
@@ -166,9 +202,13 @@ def _hand_over_on_payment(
     team.billing_reference = reference
     team.last_payment_date = paid_at
     team.paid_through = paid_through
+    team.billed_since = period_start
     if not _hand_over(team, user, paid_through, replaces_own_plan, former_billing, now):
         return None
-    _link_rate_agreement(team, user, rate_agreement_id)
+    # billing.py: the new owner confirmed the team's maximum size at checkout, and the team keeps it even if its old
+    # owner changed it since (apps/team/stripe_billing.py team_checkout).
+    _link_rate_agreement(team, user, rate_agreement_id, sets_size=False)
+    _open_span(team, user, plan, period_start, newest=True)
     transaction.on_commit(
         lambda: EmailStaffPremiumUpgrade.delay(user_id=user.pk, tier=plan, previous_tier=previous_tier)
     )
@@ -237,6 +277,7 @@ def _hand_over(team, new_owner, paid_through, replaces_own_plan, former_billing,
             "billing_reference",
             "last_payment_date",
             "paid_through",
+            "billed_since",
             "updated_date",
         ]
     )
@@ -535,6 +576,7 @@ def _apply_payment(
     paid_at,
     replaces_own_plan,
     rate_agreement_id,
+    period_start,
     created,
     now,
 ):
@@ -575,6 +617,8 @@ def _apply_payment(
             ),
         )
 
+    same_billing = (provider, reference) == (team.billing_provider, team.billing_reference)
+    team.billed_since = _billed_since(team, provider, same_billing, newest, period_start)
     if newest:
         team.plan = plan
         team.billing_provider = provider
@@ -591,9 +635,14 @@ def _apply_payment(
             "billing_reference",
             "last_payment_date",
             "paid_through",
+            "billed_since",
             "updated_date",
         ]
     )
+    # billing.py: a payment from the subscription that bills the team opens its span, even one for a period that has
+    # lapsed, which was paid for all the same. One from a subscription the team has moved off opens none.
+    if provider in Team.PAID_PROVIDERS and (newest or same_billing):
+        _open_span(team, user, plan, period_start, newest)
     if Team.period_lapsed(team.paid_through, now):
         logging.user(
             user, "~FMTeam %s payment for a lapsed period: %s through %s" % (team.pk, plan, provider)
@@ -630,12 +679,73 @@ def _apply_payment(
     return TeamPayment(team, None, created, reactivated)
 
 
-def _link_rate_agreement(team, user, rate_agreement_id):
+def _paid_period_start(paid_from, paid_through):
+    """When the period a payment paid for began: paid_from, or a second before paid_through for a payment whose start
+    isn't before its end, so the period is never empty."""
+    if paid_through and paid_from >= paid_through:
+        return paid_through - datetime.timedelta(seconds=1)
+    return paid_from
+
+
+def _billed_since(team, provider, same_billing, newest, period_start):
+    """When the subscription billing the team after this payment began billing it (Team.billed_since), read before the
+    payment's billing is written: the start of this payment's period when it moves the team to another subscription,
+    and for a payment from the subscription billing it already, the earlier of what the team has and this period's
+    start, as a first payment's notice arriving after a renewal's brings. An older payment from another subscription
+    changes nothing, and a comp has none."""
+    if not same_billing:
+        if not newest:
+            return team.billed_since
+        return None if provider == Team.PROVIDER_COMP else period_start
+    if provider == Team.PROVIDER_COMP:
+        return None
+    if team.billed_since is None or period_start < team.billed_since:
+        return period_start
+    return team.billed_since
+
+
+def _open_span(team, payer, plan, period_start, newest):
+    """The span a payment's period paid the team's base for (apps/team/models.py TeamBillingMonth), opened on the locked
+    team once the payment's billing is written: from the later of Team.billed_since and the 1st of the UTC month the
+    period began in, to the next 1st. A notice of the same payment again finds the span it opened, and only the newest
+    payment changes its plan, as a switch between the team plans does. Opening a span ends, where it starts, every open
+    span of another subscription that runs past that moment, as the old owner's does on a hand over, and drops one
+    that starts later, which the subscription billing the team pays for. Returns the span, or None when the period
+    leaves no time in its month after billed_since or another subscription's span, past open, holds its start.
+    """
+    began = months.as_unix(period_start)
+    start = months.span_start(began, team.billed_since)
+    end = months.as_datetime(months.next_month_start(began))
+    if start >= end:
+        return None
+    others = TeamBillingMonth.objects.filter(team=team, status=TeamBillingMonth.STATUS_OPEN).exclude(
+        billing_reference=team.billing_reference
+    )
+    others.filter(span_start__gte=start).delete()
+    others.filter(span_start__lt=start, span_end__gt=start).update(span_end=start)
+    span, created = TeamBillingMonth.objects.get_or_create(
+        team=team,
+        span_start=start,
+        defaults=dict(span_end=end, payer_id=payer.pk, billing_reference=team.billing_reference, plan=plan),
+    )
+    if span.billing_reference != team.billing_reference:
+        logging.user(
+            payer, "~FRTeam %s: the span from %s was billed for another subscription" % (team.pk, start)
+        )
+        return None
+    if newest and not created and span.status == TeamBillingMonth.STATUS_OPEN and span.plan != plan:
+        span.plan = plan
+        span.save(update_fields=["plan"])
+    return span
+
+
+def _link_rate_agreement(team, user, rate_agreement_id, sets_size=True):
     """The agreement to the rates and a maximum team size that the payment's checkout recorded
     (apps/team/stripe_billing.py team_checkout), linked to the locked team the first time a payment names it, which
-    sets the team's seat_limit to the size chosen. The payment's own account made it, so another account's is never
-    linked. A later payment naming it again, a renewal, changes neither, so a size the owner changed since stays.
-    The size never drops below the seats the team holds, so nobody loses theirs."""
+    sets the team's seat_limit to the size chosen unless sets_size is False, as for a hand over, which keeps the team's.
+    The payment's own account made it, so another account's is never linked. A later payment naming it again, a
+    renewal, changes neither, so a size the owner changed since stays. The size never drops below the seats the team
+    holds, so nobody loses theirs."""
     try:
         agreement_id = int(rate_agreement_id)
     except (TypeError, ValueError):
@@ -649,9 +759,10 @@ def _link_rate_agreement(team, user, rate_agreement_id):
         return
     agreement.team = team
     agreement.save(update_fields=["team"])
-    seats = TeamMember.objects.filter(team=team, status=TeamMember.STATUS_ACTIVE).count()
     team.rate_agreement = agreement
-    team.seat_limit = max(agreement.seat_limit, seats)
+    if sets_size:
+        seats = TeamMember.objects.filter(team=team, status=TeamMember.STATUS_ACTIVE).count()
+        team.seat_limit = max(agreement.seat_limit, seats)
     team.save(update_fields=["rate_agreement", "seat_limit", "updated_date"])
 
 

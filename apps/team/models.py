@@ -14,6 +14,7 @@ from django.urls import reverse
 from django.utils.text import slugify
 from django.utils.translation import gettext
 
+from apps.team import months
 from utils import log as logging
 from utils.languages import account_translation
 
@@ -49,9 +50,11 @@ class Team(models.Model):
     # models.py: how long a request to hand the team to a teammate waits for them (request_transfer).
     TRANSFER_DAYS = 7
 
+    # models.py: the maximum team size of a team staff start, until staff or its owner change it (set_seat_limit). A
+    # bought team's comes from the size its owner chose before paying (apps/team/billing.py record_team_payment).
     DEFAULT_SEAT_LIMIT = 10
-    # models.py: the most seats staff can give a team that asked for more than DEFAULT_SEAT_LIMIT (set_seat_limit).
-    MAX_SEAT_LIMIT = 1000
+    # models.py: the largest number the seat_limit column holds. The maximum team size has no ceiling of its own.
+    SEAT_LIMIT_COLUMN_MAX = 2147483647
     NAME_MAX_LENGTH = 100
     # models.py: counts invite_sent activity, so re-sending a live invite counts against it too.
     EMAIL_INVITES_PER_DAY = 50
@@ -69,6 +72,9 @@ class Team(models.Model):
         User, related_name="owned_team", null=True, blank=True, on_delete=models.SET_NULL
     )
     plan = models.CharField(max_length=32, choices=PLAN_CHOICES, default=PLAN_TEAM)
+    # models.py: the team's maximum size, the most people who may hold a seat on it at once, owner included, which caps
+    # what a month can cost (most_a_month_cents). Its owner sets it (set_seat_limit), and every join and email invite
+    # is held to it (TeamInvite.accept, invite_by_email).
     seat_limit = models.PositiveIntegerField(default=DEFAULT_SEAT_LIMIT)
     status = models.CharField(max_length=16, choices=STATUS_CHOICES, default=STATUS_ACTIVE)
     # models.py: the end of the owner's paid period, written by billing. The hourly team-pro-grants task
@@ -117,6 +123,11 @@ class Team(models.Model):
     rate_agreement = models.ForeignKey(
         "TeamRateAgreement", related_name="+", null=True, blank=True, on_delete=models.SET_NULL
     )
+    # models.py: when the subscription billing the team now began billing it, the start of the first period it paid
+    # for, written by apps/team/billing.py record_team_payment when the team's billing moves to another subscription.
+    # A span of the team's billing starts at the later of its month's 1st and this (TeamBillingMonth). Empty for a comp
+    # and before a first payment.
+    billed_since = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
         return "%s (%s)" % (self.name, self.slug)
@@ -218,6 +229,7 @@ class Team(models.Model):
                         role=TeamMember.ROLE_OWNER,
                         folder_title=stored_root_title(owner, name),
                     )
+                    TeamSeatStint.open_seat(team.pk, owner.pk)
                     TeamActivity.log(team, owner, "team_created", name=name, plan=plan)
                 return team, None
             except IntegrityError:
@@ -259,6 +271,12 @@ class Team(models.Model):
             expire_date__gt=datetime.datetime.now(),
         )
 
+    def places_left(self):
+        """How many more people the team may invite by email: its maximum size less the seats held and the email
+        invites still waiting to be accepted, and never below none (invite_by_email)."""
+        held = self.members.filter(status=TeamMember.STATUS_ACTIVE).count()
+        return max(0, self.seat_limit - held - self.pending_invites().count())
+
     def live_join_link(self):
         return self.invites.filter(kind=TeamInvite.KIND_LINK, revoked_date__isnull=True).first()
 
@@ -288,16 +306,29 @@ class Team(models.Model):
         self.name = team.name
         self.name_confirmed_date = team.name_confirmed_date
 
-    def set_seat_limit(self, actor, seat_limit):
-        """Staff set how many seats the team has, from 1 to MAX_SEAT_LIMIT and never below the seats in use, so a
-        lower limit takes nobody's seat. The seats are counted under the team row lock every join takes
-        (TeamInvite.accept). Returns a failure reason or None."""
-        if seat_limit < 1:
+    @classmethod
+    def chosen_seat_limit(cls, value):
+        """A maximum team size as its owner, staff or a buyer gives it (set_seat_limit, apps/team/stripe_billing.py
+        team_checkout): a whole number of people from 1 up, owner included, or None. Raising it has no ceiling.
+        """
+        try:
+            size = int(value)
+        except (TypeError, ValueError):
+            return None
+        return size if 1 <= size <= cls.SEAT_LIMIT_COLUMN_MAX else None
+
+    def set_seat_limit(self, actor, seat_limit, as_owner=False):
+        """The owner (as_owner) or staff set the team's maximum size (chosen_seat_limit), up as far as they like or
+        down to the seats in use and never below, so a lower size takes nobody's seat. The seats are counted under the
+        team row lock every join takes (TeamInvite.accept), and the owner is read again under it, so someone who handed
+        the team on meanwhile is refused. Returns a failure reason or None."""
+        seat_limit = self.chosen_seat_limit(seat_limit)
+        if not seat_limit:
             return "invalid_seat_limit"
-        if seat_limit > self.MAX_SEAT_LIMIT:
-            return "seat_limit_too_high"
         with transaction.atomic():
             team = self.lock()
+            if as_owner and team.owner_id != actor.pk:
+                return "not_allowed"
             if team.members.filter(status=TeamMember.STATUS_ACTIVE).count() > seat_limit:
                 return "seat_limit_below_seats"
             if team.seat_limit != seat_limit:
@@ -324,9 +355,11 @@ class Team(models.Model):
         return None
 
     def invite_by_email(self, actor, emails, role):
-        """Invite each address, or refresh and resend its live invite. Returns a failure reason or None. The team
-        row lock keeps the daily limit and one live invite per address when invites are sent at once, and each
-        email goes out from its own task once the invites have committed (apps/team/tasks.py)."""
+        """Invite each address, or refresh and resend its live invite. Returns a failure reason or None: "team_full"
+        when the seats held, the email invites still waiting and the new ones would pass the team's maximum size
+        (places_left), counting a resent invite once. The team row lock keeps the maximum, the daily limit and one live
+        invite per address when invites are sent at once, and each email goes out from its own task once the invites
+        have committed (apps/team/tasks.py)."""
         # models.py: apps/team/tasks.py imports apps/team/grants.py, which imports apps.profile, which imports
         # this module.
         from apps.team.tasks import SendTeamInviteEmail
@@ -335,6 +368,10 @@ class Team(models.Model):
             team = self.lock()
             if team.status != Team.STATUS_ACTIVE:
                 return "team_inactive"
+            waiting = team.pending_invites()
+            new_emails = [email for email in emails if not waiting.filter(email__iexact=email).exists()]
+            if len(new_emails) > team.places_left():
+                return "team_full"
             now = datetime.datetime.now()
             day_ago = now - datetime.timedelta(days=1)
             sent_today = self.activities.filter(action="invite_sent", created_date__gte=day_ago).count()
@@ -576,28 +613,39 @@ class Team(models.Model):
 
     def monthly_price(self):
         """What the team's plan costs its owner a month before its teammates, in whole dollars: nothing for a comp,
-        and otherwise the base of its plan at the rates in force this month (apps/team/rates.py). None for a team
-        staff gave more seats than a plan comes with."""
-        # models.py: apps/team/rates.py imports this module.
-        from apps.team import months
-        from apps.team.rates import rates_in_force
-
+        and otherwise the base of its plan at the rates in force this month (apps/team/rates.py)."""
         if self.is_comped:
             return 0
-        if self.seat_limit > self.DEFAULT_SEAT_LIMIT:
-            return None
+        return self._rates_this_month().base_cents // 100
+
+    def most_a_month_cents(self):
+        """The most a month of the team can cost its owner, in cents, at the rates in force this month
+        (apps/team/rates.py): the base of its plan, and the teammate rate for each place its maximum size holds besides
+        the owner's, which is what a month costs when every place is held all month by someone who reads. Nothing for
+        a comp."""
+        if self.is_comped:
+            return 0
+        rates = self._rates_this_month()
+        return rates.base_cents + (self.seat_limit - 1) * rates.teammate_cents
+
+    def _rates_this_month(self):
+        # models.py: apps/team/rates.py imports this module.
+        from apps.team.rates import rates_in_force
+
         month = months.month_start(months.now_unix())
-        return rates_in_force(self, month).of(self.plan).base_cents // 100
+        return rates_in_force(self, month).of(self.plan)
 
     def billing_canonical(self):
         """The team's billing as only its owner sees it in the team dialog: who bills it, whether staff comp it,
-        the end of the period paid for, a switch down waiting for that date, and the monthly price."""
+        the end of the period paid for, a switch down waiting for that date, the monthly price and the most a month
+        can cost at the team's maximum size."""
         return {
             "provider": self.billing_provider,
             "comped": self.is_comped,
             "paid_through": self.paid_through,
             "pending_plan": self.pending_plan,
             "monthly_price": self.monthly_price(),
+            "most_a_month_cents": self.most_a_month_cents(),
         }
 
     def canonical(self, membership):
@@ -610,8 +658,11 @@ class Team(models.Model):
             "slug": self.slug,
             "plan": self.plan,
             "status": self.status,
+            # models.py: the team's maximum size, owner included, how many hold a seat now, and whether this viewer
+            # may change the maximum, as only the owner may (set_seat_limit).
             "seat_limit": self.seat_limit,
             "seats_used": len(members),
+            "can_change_seat_limit": membership.role == TeamMember.ROLE_OWNER,
             "role": membership.role,
             "members": [member.canonical(photos.get(member.user_id)) for member in members],
             "transfer": self.transfer_canonical(membership.user_id),
@@ -647,7 +698,6 @@ class Team(models.Model):
             "status": self.status,
             "seats_used": len(members),
             "seat_limit": self.seat_limit,
-            "max_seat_limit": self.MAX_SEAT_LIMIT,
             "billing_provider": self.billing_provider,
             "billing_reference": self.billing_reference,
             "paid_through": self.paid_through,
@@ -764,6 +814,7 @@ class TeamMember(models.Model):
         self.departure = departure
         self.removed_date = datetime.datetime.now()
         self.save(update_fields=["status", "removed_by", "departure", "removed_date"])
+        TeamSeatStint.close_seats(self.team_id, user_id=self.user_id)
         # models.py: a request to hand the team to this teammate ends with their seat.
         Team.objects.filter(pk=self.team_id, pending_owner_id=self.user_id).update(
             pending_owner=None, transfer_requested_date=None
@@ -885,8 +936,9 @@ class TeamInvite(models.Model):
 
     def accept(self, user):
         """Join the team, reusing the user's earlier seat row if they had one. Returns a failure reason or
-        None. The team row lock makes the seat count and the single use of an email invite hold when several
-        people accept at once."""
+        None: "seat_limit" once the seats held reach the team's maximum size, whatever invite or join link is used.
+        The team row lock makes the maximum and the single use of an email invite hold when several people accept at
+        once."""
         # models.py: apps/team/grants.py, apps/team/tasks.py and apps/team/folders.py import apps.profile, which
         # imports this module.
         from apps.team.folders import stored_root_title
@@ -931,6 +983,7 @@ class TeamInvite(models.Model):
                 # models.py: settled again on every join, since the team may have been renamed since an earlier seat.
                 member.folder_title = stored_root_title(user, team.name)
                 member.save()
+                TeamSeatStint.open_seat(team.pk, user.pk)
                 Team.bump_folders_version(team.pk)
 
                 if invite.kind == self.KIND_EMAIL:
@@ -1724,6 +1777,109 @@ class TeamRateAgreement(models.Model):
             enterprise_teammate_cents=enterprise_rates.teammate_cents,
             seat_limit=seat_limit,
         )
+
+
+class TeamBillingMonth(models.Model):
+    """A span: the part of one calendar month in UTC (apps/team/months.py) that one owner's subscription paid the team's
+    base for. It runs from span_start, the later of the month's 1st and when that subscription began billing the team
+    (Team.billed_since), to span_end, the next 1st, or the moment another subscription began billing it, as a new
+    owner's does on a hand over. The teammates who read during a span are billed once for it, to its payer, at the
+    rates in force for the month and the plan the span ends on, which a switch between the team plans inside it
+    changes. Only apps/team/billing.py record_team_payment writes one, for a payment Stripe confirmed, so no span opens
+    without a paid base and a comp has none."""
+
+    STATUS_OPEN = "open"
+    STATUS_CHOICES = ((STATUS_OPEN, "Open"),)
+
+    team = models.ForeignKey(Team, related_name="billing_months", on_delete=models.CASCADE)
+    span_start = models.DateTimeField()
+    span_end = models.DateTimeField()
+    # models.py: the owner whose subscription paid for the span, as a plain id so the record outlives the account, and
+    # that subscription (Team.billing_reference). The payer is never billed as one of the span's teammates.
+    payer_id = models.IntegerField()
+    billing_reference = models.TextField()
+    plan = models.CharField(max_length=32, choices=Team.PLAN_CHOICES)
+    # models.py: open until its teammates are billed. A span is billed once, so whatever bills it acts only on an
+    # open one.
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default=STATUS_OPEN)
+    # models.py: what billing the span's teammates writes: the rate version and teammate cents it billed at
+    # (apps/team/rates.py), how many teammates and the cents charged for them, the Stripe invoice and invoice item that
+    # carry the charge, and when. Empty while it is open.
+    rate_version = models.PositiveSmallIntegerField(null=True, blank=True)
+    teammate_cents = models.PositiveIntegerField(null=True, blank=True)
+    teammates = models.PositiveIntegerField(null=True, blank=True)
+    teammates_cents = models.PositiveIntegerField(null=True, blank=True)
+    stripe_invoice_id = models.TextField(null=True, blank=True)
+    stripe_item_id = models.TextField(null=True, blank=True)
+    billed_date = models.DateTimeField(null=True, blank=True)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["team", "span_start"], name="team_billing_month_one_span_per_start"
+            ),
+        ]
+
+    def __str__(self):
+        return "Span of team %s from %s to %s paid by %s (%s)" % (
+            self.team_id,
+            self.span_start,
+            self.span_end,
+            self.payer_id,
+            self.status,
+        )
+
+
+class TeamSeatStint(models.Model):
+    """A time someone held a seat on the team while it was active, from start_date to end_date, empty while they hold
+    it, so a span's share of a teammate counts only the time they had a seat (TeamBillingMonth). A stint opens when the
+    team starts, for its owner (Team.create_team), and when someone joins (TeamInvite.accept), and closes when their
+    seat ends (TeamMember.mark_removed). A lapse closes every open stint and a revival opens a new one for each seat
+    (apps/team/grants.py deactivate_team, activate_team), so days the team was off count for nobody. Leaving and coming
+    back makes a stint for each time. The owner has stints like everyone; a span never bills its payer, and a hand over
+    changes no stint."""
+
+    team = models.ForeignKey(Team, related_name="+", on_delete=models.CASCADE)
+    # models.py: a plain id, so the record outlives the account.
+    user_id = models.IntegerField()
+    start_date = models.DateTimeField()
+    end_date = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            # models.py: a seat is held once at a time, so a stint never opens beside one still open.
+            models.UniqueConstraint(
+                fields=["team", "user_id"], condition=Q(end_date=None), name="team_seat_stint_one_open"
+            ),
+        ]
+
+    def __str__(self):
+        return "%s held a seat on %s from %s to %s" % (
+            self.user_id,
+            self.team_id,
+            self.start_date,
+            self.end_date,
+        )
+
+    @classmethod
+    def open_seat(cls, team_id, user_id):
+        """Someone takes a seat now, or the team comes back with them on it, by the clock team billing reads
+        (apps/team/months.py). Call it under the team row lock, as every seat change is made. A stint already open goes
+        on as it is."""
+        if not cls.objects.filter(team_id=team_id, user_id=user_id, end_date=None).exists():
+            cls.objects.create(
+                team_id=team_id, user_id=user_id, start_date=months.as_datetime(months.now_unix())
+            )
+
+    @classmethod
+    def close_seats(cls, team_id, user_id=None):
+        """The seat of user_id ends now, or with no user_id the team lapses with everyone on it, by the clock team
+        billing reads. Call it under the team row lock."""
+        stints = cls.objects.filter(team_id=team_id, end_date=None)
+        if user_id is not None:
+            stints = stints.filter(user_id=user_id)
+        stints.update(end_date=months.as_datetime(months.now_unix()))
 
 
 def profile_photos(user_ids):

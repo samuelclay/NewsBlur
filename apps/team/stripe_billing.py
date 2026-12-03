@@ -82,9 +82,10 @@ def team_checkout(user, plan, agreed_plan, agreed_rate_version, seat_limit, succ
     the buyer was asked to, as a new subscription of its own. It is refused for the reasons team_purchase_refusal
     gives; with "agree_to_rates" unless the team dialog's agreement, agreed_plan at agreed_rate_version, is to this
     plan at the rates offered now (apps/team/rates.py); with "choose_size" without a maximum team size, a whole number
-    of people from 1 to Team.MAX_SEAT_LIMIT, owner included; with "seat_limit_below_seats" for a size below the seats
-    the team holds now; with "month_turning" in the last half hour before a 1st, with that 1st to try again from; and
-    with "prices_unavailable" when Stripe has no active price for the plan.
+    of people from 1 up, owner included (Team.chosen_seat_limit); with "seat_limit_below_seats" for a size below the
+    seats the team holds now; with "confirm_size" when a teammate taking a team over gives any size but the one the
+    team has, since a hand over keeps it; with "month_turning" in the last half hour before a 1st, with that 1st to try
+    again from; and with "prices_unavailable" when Stripe has no active price for the plan.
 
     Otherwise the agreement is recorded with the rates shown (TeamRateAgreement), and its id rides in the session's
     and the subscription's metadata for the first payment to link it to the team and set its size
@@ -97,11 +98,14 @@ def team_checkout(user, plan, agreed_plan, agreed_rate_version, seat_limit, succ
         return TeamCheckout(refusal=refusal)
     if agreed_plan != plan or str(agreed_rate_version) != str(rates.OFFERED_VERSION):
         return TeamCheckout(refusal="agree_to_rates")
-    size = _chosen_seat_limit(seat_limit)
+    size = Team.chosen_seat_limit(seat_limit)
     if not size:
         return TeamCheckout(refusal="choose_size")
     if size < _seats_held(user):
         return TeamCheckout(refusal="seat_limit_below_seats")
+    taken_over = _team_taken_over(user)
+    if taken_over and size != taken_over.seat_limit:
+        return TeamCheckout(refusal="confirm_size")
     now = int(months.now_unix())
     anchor = months.next_month_start(now)
     if anchor - now < MONTH_TURNING:
@@ -141,13 +145,13 @@ def team_checkout(user, plan, agreed_plan, agreed_rate_version, seat_limit, succ
     return TeamCheckout(url=checkout_session.url)
 
 
-def _chosen_seat_limit(seat_limit):
-    """The maximum team size the buyer chose, or None when it isn't a whole number from 1 to Team.MAX_SEAT_LIMIT."""
-    try:
-        size = int(seat_limit)
-    except (TypeError, ValueError):
-        return None
-    return size if 1 <= size <= Team.MAX_SEAT_LIMIT else None
+def _team_taken_over(user):
+    """The team the buyer was asked to take over (team_purchase_refusal let them buy only because of that request), or
+    None for their own team or a new one."""
+    membership = TeamMember.active_membership(user)
+    if membership and membership.team.owner_id != user.pk:
+        return membership.team
+    return None
 
 
 def _seats_held(user):
@@ -355,6 +359,7 @@ def _apply_team_subscription(user, subscription, plan, subscriptions):
             datetime.datetime.fromtimestamp(paid_at) if paid_at else None,
             replaces_own_plan=_ends_own_plan(subscription, subscriptions, paid_at),
             rate_agreement_id=(subscription.get("metadata") or {}).get("newsblur_rate_agreement"),
+            paid_from=_period_start(subscription),
         )
     elif status == "reversed":
         _end_team_now(user, subscription, invoice)
@@ -402,6 +407,17 @@ def _paid_period(subscription):
     if not period_end:
         return None, None, None
     return "paid", datetime.datetime.fromtimestamp(period_end), invoice
+
+
+def _period_start(subscription):
+    """When the subscription's current period began, the period its latest invoice paid for, which says which month's
+    span the payment opens (apps/team/billing.py record_team_payment), or None when Stripe doesn't say."""
+    period_start = subscription.get("current_period_start")
+    if not period_start:
+        # stripe_billing.py: newer Stripe API versions keep the period on each subscription item.
+        items = (subscription.get("items") or {}).get("data") or []
+        period_start = items[0].get("current_period_start") if items else None
+    return datetime.datetime.fromtimestamp(period_start) if period_start else None
 
 
 def _end_team_now(user, subscription, invoice):
