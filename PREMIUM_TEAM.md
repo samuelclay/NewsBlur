@@ -1133,7 +1133,7 @@ Extensions, in the order of the sections above, each on all three platforms wher
 Launch:
 
 - [ ] 27. The home screen widget and the Mac menu bar (section 20)
-- [x] 27b. `/team/join/*` is in the Apple association file, so an emailed invite link opens the join screen of the iOS and Mac apps. `newsblur://team/join/<token>` and a pasted link open it too. Android builds with the join screen open invite links without a server change
+- [x] 27b. `/team/join/*` is in the Apple association file, so an emailed invite link opens the join screen of the iOS and Mac apps. Launch order: the iOS and Mac builds with the join screen are released before the server change is deployed. `newsblur://team/join/<token>` and a pasted link open it too. Android builds with the join screen open invite links without a server change
 - [ ] 28. Translations for every new string
 - [ ] 29. Screenshots for every section
 - [ ] 30. The feature page and the welcome page section
