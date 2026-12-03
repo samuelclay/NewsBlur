@@ -1720,9 +1720,11 @@
             // reader.js: paging starts over, so the page still loading for the last feed or folder is thrown out.
             NEWSBLUR.assets.cancel_story_pages();
             // reader.js: the last list's relevance order (common/assetmodel.js take_relevance_answer) goes with it.
-            if (NEWSBLUR.assets.stories.relevance || NEWSBLUR.assets.stories.served_order) {
+            if (NEWSBLUR.assets.stories.relevance || NEWSBLUR.assets.stories.served_order ||
+                NEWSBLUR.assets.stories.relevance_asked) {
                 NEWSBLUR.assets.stories.relevance = null;
                 NEWSBLUR.assets.stories.served_order = null;
+                NEWSBLUR.assets.stories.relevance_asked = null;
             }
             $.extend(this.counts, {
                 'page': 1,
@@ -9374,18 +9376,27 @@
 
             var order = this.model.view_setting(this.active_feed, 'order');
             var read_filter = this.model.view_setting(this.active_feed, 'read_filter');
+            var key = [this.active_feed, order, read_filter].join('|');
             var list = {
-                key: [this.active_feed, order, read_filter].join('|'),
+                key: key,
+                // reader.js: the key without the snapshot, which new stories waiting for the first page's snapshot
+                // were kept under (settle_waiting_new_stories).
+                base_key: key,
                 feed_ids: active_feed_ids,
                 oldest_first: order == 'oldest',
                 unread_only: read_filter == 'unread',
                 loaded_last_page: !!this.model.stories.no_more_stories
             };
-            // reader.js: a list in relevance order fetches its new stories with its snapshot, which places each at the
-            // top of its group (common/relevance_order.js arrival_places).
-            if (this.model.stories.relevance) {
-                list.relevance = this.model.stories.relevance;
-                list.key += '|' + list.relevance.snapshot;
+            // reader.js: a list asking for relevance order waits for its first page's snapshot, fetches its new
+            // stories with it, which places each at the top of its group (common/relevance_order.js arrival_places),
+            // and counts them for a tap that opens it afresh when that page gave none (arrival_step).
+            var stories = this.model.stories;
+            if (stories.relevance_asked) {
+                list.arrivals = NEWSBLUR.relevance_order.arrival_step(stories.relevance_asked, stories.relevance);
+                if (list.arrivals == 'place') {
+                    list.relevance = stories.relevance;
+                    list.key += '|' + list.relevance.snapshot;
+                }
             }
             return list;
         },
@@ -9402,6 +9413,9 @@
                 // Announced stories that don't belong among the REALTIME_NEW_STORY_CAP the tap shows, counted but
                 // not fetched: story hash to story timestamp, so they can be ranked against the fetched ones.
                 overflow: {},
+                // reader.js: stories announced while a list's first page in relevance order is out, neither fetched
+                // nor counted until it answers (settle_waiting_new_stories): story hash to story timestamp.
+                waiting: {},
                 // reader.js: counted stories being fetched to fill a place a fetched one left, still counted.
                 refilling: {},
                 // Reads and unreads on other devices of announced stories not yet fetched: river_stories?h= answers
@@ -9427,10 +9441,10 @@
 
             var state = this.realtime_new_stories;
             if (this.model.stories.get_by_story_hash(story_hash) || _.has(state.pending_at, story_hash) ||
-                state.buffered[story_hash] || state.overflow[story_hash]) return;
+                state.buffered[story_hash] || state.overflow[story_hash] || _.has(state.waiting, story_hash)) return;
             timestamp = parseInt(timestamp, 10);
             if (timestamp > Date.now() / 1000 + this.constants.REALTIME_NEW_STORY_FUTURE_TOLERANCE) return;
-            if (list.relevance) {
+            if (list.arrivals) {
                 // reader.js: the server says where a new story goes in a list in relevance order, not its date.
             } else if (list.oldest_first) {
                 // Until the last page loads, pagination brings the story in at the right place.
@@ -9443,6 +9457,18 @@
                 if (oldest && oldest !== Infinity && timestamp < parseInt(oldest.get('story_timestamp'), 10)) return;
             }
             if (state.read_elsewhere[story_hash] && list.unread_only) return;
+            // reader.js: a list in relevance order without a snapshot can't place a new story. While its first page is
+            // out the story waits for that page's snapshot, unseen and with nothing running meanwhile; when that page
+            // gave none, the pill counts it, as it counts stories past its cap, and its tap opens the list afresh
+            // (common/relevance_order.js arrival_step).
+            if (list.arrivals == 'wait') {
+                state.waiting[story_hash] = timestamp;
+                return;
+            }
+            if (list.arrivals == 'count') {
+                state.overflow[story_hash] = timestamp;
+                return this.show_realtime_new_stories_pill();
+            }
             // reader.js: the page keeps the REALTIME_NEW_STORY_CAP stories the pill's tap shows loaded, so a list
             // left open for hours doesn't fetch every story its feeds publish and the tap still shows at once. A story
             // that belongs among them is fetched now; one that doesn't is only counted.
@@ -9538,7 +9564,10 @@
             var generation = state.generation;
             var params = { h: hashes, include_hidden: true };
             if (list.relevance) _.extend(params, NEWSBLUR.relevance_order.arrival_params(list.relevance));
-            // reader.js: the rapid group never aborts a page of the list that is still loading.
+            // reader.js: the rapid group never aborts a page of the list that is still loading. In relevance order the
+            // request names the list's sites and its snapshot, which can be many sites in a large folder, so it goes as
+            // a POST with every parameter in its body (/reader/river_stories reads either); any other list asks with
+            // a GET.
             this.model.make_request('/reader/river_stories', params, _.bind(function (data) {
                 if (generation != this.realtime_new_stories.generation) return;
                 this.buffer_realtime_new_stories(data, hashes);
@@ -9560,7 +9589,7 @@
                     delete failed.refilling[story_hash];
                 });
                 this.show_realtime_new_stories_pill();
-            }, this), { 'ajax_group': 'rapid', 'request_type': 'GET' });
+            }, this), { 'ajax_group': 'rapid', 'request_type': list.relevance ? 'POST' : 'GET' });
         },
 
         buffer_realtime_new_stories: function (data, requested) {
@@ -9574,7 +9603,8 @@
             var arrivals = data && data.stories;
             if (list.relevance && NEWSBLUR.relevance_order.take_arrivals(list.relevance, data)) {
                 // reader.js: the answer's counts hold the new stories, and only those above where the list's paging
-                // has reached wait for the pill; paging brings the rest (common/relevance_order.js arrival_places).
+                // has reached wait for the pill; paging brings the rest, and one of a collapsed group only counts
+                // there (common/relevance_order.js arrival_places).
                 arrivals = _.pluck(_.filter(NEWSBLUR.relevance_order.arrival_places(list.relevance, arrivals || []), function (entry) {
                     return entry.place == 'insert';
                 }), 'story');
@@ -9621,6 +9651,28 @@
             if (!list || list.key != state.key) return indicator.hide();
             indicator.show(this.realtime_visible_new_story_count() + _.size(state.overflow) + _.size(state.refilling),
                 list.oldest_first);
+        },
+
+        // reader.js: the open list's first page in relevance order answered or failed (common/assetmodel.js
+        // settle_waiting_new_stories). The new stories announced while it was out are announced again to the list as
+        // it is now, in the order they came: with a snapshot they are fetched with it and placed, a story the first
+        // page brought is let go, and without a snapshot the pill counts them (common/relevance_order.js
+        // arrival_step). Reads elsewhere heard while they waited go with them.
+        settle_waiting_new_stories: function () {
+            var state = this.realtime_new_stories;
+            if (!state || _.isEmpty(state.waiting)) return;
+            var waiting = state.waiting;
+            state.waiting = {};
+            var list = this.realtime_new_story_list();
+            if (!list || list.base_key != state.key) return;
+            if (list.key != state.key) {
+                var read_elsewhere = state.read_elsewhere;
+                this.clear_realtime_new_stories(list.key);
+                this.realtime_new_stories.read_elsewhere = read_elsewhere;
+            }
+            _.each(_.sortBy(_.pairs(waiting), function (entry) { return entry[1]; }), function (entry) {
+                this.handle_realtime_new_story(entry[0], entry[1]);
+            }, this);
         },
 
         queued_story_read_context: function () {
@@ -9936,6 +9988,12 @@
                 function (story_hash) { return parseInt(story_hash.split(':')[0], 10); }));
             this.clear_realtime_new_stories(list && list.key);
             if (!list || list.key != state.key) return;
+            // reader.js: a list in relevance order without a snapshot places nothing itself: its tap opens it afresh,
+            // which sorts in every story the pill counted.
+            if (list.arrivals == 'count') {
+                if (overflowing || stories.length) this.reopen_relevance_list();
+                return;
+            }
             if (list.relevance) return this.insert_relevance_new_stories(list, state, stories);
             if (overflowing) {
                 return this.show_newest_realtime_new_stories(list, state, announced_feed_ids,

@@ -601,9 +601,25 @@
         return marks;
     }
 
+    // relevance_order.js: what the open list does with a new story announced for it (reader.js
+    // handle_realtime_new_story). asked is the state the list's first page asked with (assetmodel.js
+    // relevance_page_request), null for a list not asking for relevance order, which takes new stories as it always
+    // has; served is the state the server serves the list in (its stories' relevance). Only a snapshot places a new
+    // story, so it waits ("wait") while that first page is out. Once the page gave a snapshot the story is asked for
+    // with it ("place", arrival_params) and goes where arrival_places says. When the page failed or answered without
+    // one (the order refused, or served by date), the pill counts the story and its tap opens the list afresh
+    // ("count"), which sorts it in.
+    function arrival_step(asked, served) {
+        if (!asked) return null;
+        if (!asked.answered && !asked.failed) return 'wait';
+        return served && served.snapshot ? 'place' : 'count';
+    }
+
     // relevance_order.js: where each new story fetched by hash with the snapshot goes. The server puts it at the top
     // of its group. When that is above where the list's paging has reached, it joins the list there once; otherwise
-    // paging reaches it. A story the list holds already, or one without a group (not of this list), goes nowhere.
+    // paging reaches it. A story of a collapsed group only counts there ("collapsed"), as a story a press moves into
+    // one does (move_places): the answer's counts hold it, and it is neither offered nor put in the list. A story the
+    // list holds already, or one without a group (not of this list), goes nowhere.
     function arrival_places(state, arrivals, held) {
         var edge = loaded_edge(state);
         var places = [];
@@ -612,7 +628,11 @@
             var rank = attr(arrival, 'relevance_rank');
             var place = 'none';
             if (typeof rank == 'number' && !(held && held[attr(arrival, 'story_hash')])) {
-                place = edge === null || rank > edge ? 'insert' : 'page';
+                if (state.collapsed && state.collapsed[attr(arrival, 'relevance_tier')]) {
+                    place = 'collapsed';
+                } else {
+                    place = edge === null || rank > edge ? 'insert' : 'page';
+                }
             }
             places.push({ story: arrival, place: place });
         }
@@ -809,6 +829,7 @@
         intro: intro,
         heard_ranked: heard_ranked,
         scroll_marks: scroll_marks,
+        arrival_step: arrival_step,
         arrival_places: arrival_places,
         take_arrivals: take_arrivals,
         rank_index: rank_index,

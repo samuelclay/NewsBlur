@@ -514,6 +514,31 @@ test('a new story fetched with the snapshot joins once at the top of its group w
         [true, 0, 3]);
 });
 
+test('a new story of a collapsed group only counts there, neither offered, put in the list nor scrolled to, and one of an open group is offered and placed', () => {
+    // Neutral is collapsed and the list has paged to its end.
+    const page = relevance_page([placed('627:a1', 2, 1796000100)],
+        { cursor: null, relevance_counts: { 2: 1, 1: 0, 0: 4, '-1': 0, '-2': 0 } }, { collapsed: '0' });
+    const reader = page.reader;
+    const pill = { count: 0, show(count) { this.count = count; }, hide() { this.count = 0; } };
+    page.NEWSBLUR.app.new_stories_indicator = pill;
+    const now = Math.floor(Date.now() / 1000);
+    reader.clear_realtime_new_stories();
+    reader.handle_realtime_new_story('627:n1', now - 100);
+    reader.handle_realtime_new_story('109:n2', now - 50);
+    reader.fetch_realtime_new_stories();
+    const arrival = page.requests.filter(request => request.url == '/reader/river_stories' && request.data.h)[0];
+    page.answer(arrival, { code: 1, relevance_counts: { 2: 2, 1: 0, 0: 5, '-1': 0, '-2': 0 }, relevance_snapshot: 'b6339ee6eb',
+        stories: [placed('627:n1', 2, now - 100, { relevance_rank: rank(2, 1796000100) + 1 }), placed('109:n2', 0, now - 50)] });
+
+    // Neutral's count takes its story, and the pill offers only Highly relevant's.
+    const counted = rules.counts(page.state(), page.assets.stories.models).counts;
+    assert.deepEqual([counted[2], counted[0]], [2, 5]);
+    assert.deepEqual(plain(Object.keys(reader.realtime_new_stories.buffered)), ['627:n1']);
+    assert.equal(pill.count, 1);
+    reader.insert_realtime_new_stories();
+    assert.deepEqual(hashes(page.assets.stories.models), ['627:n1', '627:a1']);
+});
+
 test('a group\'s Mark as read marks its loaded unread stories and those paging hasn\'t reached, never one still waiting behind the new stories notice, and on a team list asks first and can be undone', () => {
     const page = relevance_page([placed('627:a1', 2, 1796000100), placed('627:a2', 2, 1796000090, { read_status: 1 }),
         placed('109:c1', 0, 1796000200)], { cursor: rank(0, 1796000200) + ':109:c1', relevance_counts: { 2: 4, 1: 0, 0: 5, '-1': 0, '-2': 0 } },
@@ -861,6 +886,95 @@ test('a folder in relevance order names every site of it on every page and new s
     const dated_everything = reader_page(ARCHIVE, { 'river:': { o: 'newest' } });
     open_river(dated_everything, null);
     assert.deepEqual(plain(dated_everything.river_pages()[0].data.feeds), [627, 109, 310]);
+});
+
+// relevance_order.test.js: the requests for new stories by hash (reader.js fetch_realtime_new_stories).
+const by_hash = page => page.requests.filter(request => request.url == '/reader/river_stories' && request.data.h);
+
+test('new stories in relevance order are asked for in a POST with every parameter in its body, and Newest first asks with the GET it always did', () => {
+    const now = Math.floor(Date.now() / 1000);
+    const page = reader_page(ARCHIVE, { 'river:Port and Shipping': { o: 'relevance' } });
+    open_river(page, port_and_shipping);
+    page.answer(page.river_pages()[0], page_answer([placed('627:a1', 2, 1796000100)], rank(2, 1796000100) + ':627:a1'));
+    page.reader.clear_realtime_new_stories();
+    page.reader.handle_realtime_new_story('41:n1', now - 100);
+    page.reader.fetch_realtime_new_stories();
+    const arrival = by_hash(page)[0];
+    assert.equal(arrival.type, 'POST');
+    assert.deepEqual(plain(arrival.data), { h: ['41:n1'], include_hidden: true, order: 'relevance',
+        relevance_snapshot: 'b6339ee6eb', feeds: [627, 109, 41] });
+
+    const dated = reader_page(ARCHIVE, { 'river:Port and Shipping': { o: 'newest' } });
+    open_river(dated, port_and_shipping);
+    dated.answer(dated.river_pages()[0], { code: 1, stories: [story('627:a1', 0, 1)] });
+    dated.reader.clear_realtime_new_stories();
+    dated.reader.handle_realtime_new_story('41:n1', now - 100);
+    dated.reader.fetch_realtime_new_stories();
+    const dated_arrival = by_hash(dated)[0];
+    assert.equal(dated_arrival.type, 'GET');
+    assert.deepEqual(plain(dated_arrival.data), { h: ['41:n1'], include_hidden: true });
+});
+
+// relevance_order.test.js: Port and Shipping opened in relevance order with its first page still out, the pill's
+// count and every timer the page sets recorded.
+function opening_river() {
+    const page = reader_page(ARCHIVE, { 'river:Port and Shipping': { o: 'relevance' } });
+    open_river(page, port_and_shipping);
+    page.pill = { count: 0, show(count) { this.count = count; }, hide() { this.count = 0; } };
+    page.NEWSBLUR.app.new_stories_indicator = page.pill;
+    page.timers = [];
+    page.context.setTimeout = (fn, delay) => { page.timers.push(delay); };
+    page.reader.clear_realtime_new_stories();
+    return page;
+}
+
+test('a new story announced while the first page in relevance order is out waits for its snapshot, with nothing asked, counted or timed meanwhile, then is asked for with it and placed by the tap', () => {
+    const now = Math.floor(Date.now() / 1000);
+    const page = opening_river();
+    const reader = page.reader;
+    reader.handle_realtime_new_story('41:n1', now - 100);
+    // A story the first page brings too.
+    reader.handle_realtime_new_story('627:a1', now - 200);
+    assert.deepEqual([by_hash(page).length, page.pill.count, page.timers.length], [0, 0, 0]);
+
+    page.answer(page.river_pages()[0], page_answer([placed('627:a1', 2, 1796000100)], rank(2, 1796000100) + ':627:a1'));
+    reader.fetch_realtime_new_stories();
+    const arrival = by_hash(page)[0];
+    assert.deepEqual(plain([arrival.type, arrival.data.h, arrival.data.relevance_snapshot]), ['POST', ['41:n1'], 'b6339ee6eb']);
+    page.answer(arrival, { code: 1, relevance_counts: { 2: 2, 1: 0, 0: 0, '-1': 0, '-2': 0 }, relevance_snapshot: 'b6339ee6eb',
+        stories: [placed('41:n1', 2, now - 100, { relevance_rank: rank(2, 1796000100) + 1 })] });
+    assert.equal(page.pill.count, 1);
+    reader.insert_realtime_new_stories();
+    assert.deepEqual(hashes(page.assets.stories.models), ['41:n1', '627:a1']);
+});
+
+test('new stories that waited on a first page that fails, answers by date or is refused are counted by the pill with later ones, nothing asked or timed, and the tap opens the list afresh', () => {
+    const now = Math.floor(Date.now() / 1000);
+    const outcomes = {
+        // The page fails, and so does make_request's one retry of it.
+        fails: page => {
+            page.river_pages()[0].error({ status: 502 }, 'error', 'Bad Gateway');
+            page.river_pages()[1].error({ status: 502 }, 'error', 'Bad Gateway');
+        },
+        'by date': page => page.answer(page.river_pages()[0], { code: 1, stories: [story('627:a1', 0, 1)] }),
+        refused: page => page.answer(page.river_pages()[0], { code: -1, relevance_reason: 'snapshot_expired',
+            message: 'Refresh to see the latest order.' }),
+    };
+    for (const [outcome, settle] of Object.entries(outcomes)) {
+        const page = opening_river();
+        const reader = page.reader;
+        reader.handle_realtime_new_story('41:n1', now - 100);
+        settle(page);
+        const asked = page.river_pages().length;
+        assert.deepEqual([page.pill.count, by_hash(page).length, page.timers.length], [1, 0, 0], outcome);
+        reader.handle_realtime_new_story('109:n2', now - 50);
+        assert.deepEqual([page.pill.count, by_hash(page).length, page.timers.length], [2, 0, 0], outcome);
+
+        reader.insert_realtime_new_stories();
+        const reopened = page.river_pages().slice(asked);
+        assert.deepEqual(plain(reopened.map(request => [request.data.page, request.data.order, 'relevance_snapshot' in request.data])),
+            [[1, 'relevance', false]], outcome);
+    }
 });
 
 test('a dashboard module in relevance order names every site of its folder, follows a page that added nothing while its cursor leads on, and stops where the cursor ends, whatever the folder\'s unread counts say', () => {

@@ -1038,6 +1038,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             if (read_context !== undefined) {
                 _.each(data.stories, function (story) { story.loaded_read_context = read_context; });
             }
+            var first_answer = !!relevance_state && !relevance_state.answered;
             var relevance = relevance_state && this.take_relevance_answer(this.stories, data, relevance_state);
             if (data.feeds) {
                 var river = _.any(['river:', 'social:'], function (prefix) {
@@ -1114,6 +1115,9 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             if (this.active_feed) this.active_feed.set(attrs);
 
             $.isFunction(callback) && callback(data, first_load);
+            // assetmodel.js: the new stories announced while the first page was out go to the list now that its
+            // stories are in (relevance_page_request).
+            if (first_answer && relevance_state === this.stories.relevance_asked) this.settle_waiting_new_stories();
             // assetmodel.js: once the reader has taken the page, the next one is asked for at once, or, with nothing
             // loaded to scroll, even after the pages followed at once have run out.
             if (follow == 'next' || (follow == 'wait' && !this.stories.length)) {
@@ -3575,24 +3579,38 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
     // assetmodel.js: what a request for a page of a list adds for the relevance order (common/relevance_order.js), or
     // null for a list not asking for it, whose request is exactly what it was. The first page starts a new state,
     // which the answer leaves on the list's stories once the server serves it in relevance order; a later page names
-    // that state's snapshot and cursor.
+    // that state's snapshot and cursor. The stories keep the state their first page asked with (relevance_asked)
+    // from the moment it is asked, so new stories announced before it answers wait for its snapshot
+    // (relevance_order.js arrival_step).
     relevance_page_request: function (feed_id, order, first_page, stories) {
         var rules = NEWSBLUR.relevance_order;
         if (!rules || !rules.asks_relevance(order, NEWSBLUR.Globals)) return null;
         var state = first_page ? rules.new_state(feed_id, this.relevance_collapsed(feed_id)) : stories.relevance;
         if (!state || state.place != feed_id) return null;
+        if (first_page) stories.relevance_asked = state;
         return { state: state, params: rules.page_params(state, first_page) };
     },
 
     // assetmodel.js: a refused page of a list in relevance order (an expired snapshot or a cursor the server can't
     // read) is answered as a page, so it ends the list and the reader offers to refresh it, never an error box. Any
-    // other failure, and every failure of a list not in relevance order, goes where it always did.
+    // other failure, and every failure of a list not in relevance order, goes where it always did. A first page of
+    // the open list that fails lets the new stories that waited for it go to the pill (settle_waiting_new_stories).
     relevance_error: function (relevance, pre_callback, error_callback) {
         if (!relevance) return error_callback;
+        var self = this;
         return function (data) {
             if (NEWSBLUR.relevance_order.refusal(data)) return pre_callback(data);
-            if (error_callback) return error_callback.apply(this, arguments);
+            var first_page = !relevance.state.answered;
+            if (first_page) relevance.state.failed = true;
+            if (error_callback) error_callback.apply(this, arguments);
+            if (first_page && relevance.state === self.stories.relevance_asked) self.settle_waiting_new_stories();
         };
+    },
+
+    // assetmodel.js: the open list's first page in relevance order answered or failed, so the reader moves on the new
+    // stories announced while it was out (reader.js settle_waiting_new_stories).
+    settle_waiting_new_stories: function () {
+        if (NEWSBLUR.reader && NEWSBLUR.reader.settle_waiting_new_stories) NEWSBLUR.reader.settle_waiting_new_stories();
     },
 
     // assetmodel.js: a page's answer for a list that asked for relevance order. Its first answer says which order the
