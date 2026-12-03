@@ -128,7 +128,7 @@ Decided on 2026-11-26:
 
 Decided on 2026-12-02:
 
-- [x] Team plans are billed by use, for every team: a monthly base plus an amount for each other teammate who was active that month. Premium Team is $29 a month plus $6 for each other active teammate. Premium Team Enterprise is $49 a month plus $9. This replaces the two flat prices for 10 seats
+- [x] Team plans are billed by use, for every team: a monthly base plus an amount for each other teammate who was active that month. Premium Team is $29 a month plus $6 for each other active teammate. Premium Team Enterprise is $49 a month plus $9. This replaces the two flat prices for 10 seats (the two bases were replaced on 2026-12-03, below)
 - [x] A teammate is active in a month when they read at least one story in it, on the web, iOS, macOS or Android. A teammate who reads nothing that month costs nothing
 - [x] The base is charged at the start of each month and the active teammates at its end
 - [x] No limit of 10 teammates and no ceiling on a team's size. The owner sets a maximum team size, the dialog shows the most a month can cost at that size, and an invite past it is refused until the owner raises it. Nobody already on the team is ever stopped from reading. This replaces "call for more" and the "Get in touch" form
@@ -150,8 +150,19 @@ Decided on 2026-12-02:
 - [x] The month's amount for teammates is rounded down to whole dollars. The receipt shows each teammate's share
 - [x] If the rates change, existing teams move to the new rates at the first month that starts at least 30 days after an email to the owner
 - [x] The maximum team size starts empty: the owner chooses it before buying
-- [x] The two team plans in Stripe become the $29 and $49 base prices. They were never sold at $79 and $129
+- [x] The two team plans in Stripe become the base prices. They were never sold at $79 and $129
 - [x] iOS lists in relevance order: the list starts at its top after Refresh, a placed story is scrolled to in the card and grid layouts, and the iPad does not open the first story by itself
+
+Decided on 2026-12-03:
+
+- [x] The bases are $49 a month for Premium Team and $79 a month for Premium Team Enterprise. The amounts for each other active teammate stay $6 and $9
+- [x] The agreement to the rates is a line under the button that goes on to payment. Pressing the button is the agreement
+- [x] The iOS and Mac apps show the button that opens team plans on the web only in storefronts that allow a link to a purchase outside the app. Elsewhere they say that team plans are managed on the web, with no button
+- [x] A staff refund of a team's latest payment gives back the unused share of that charge, from the day of the refund to the month's end. The team ends that day and the month it cuts short is waived
+- [x] At a hand over, unused base that account credit paid goes back onto the old owner's Stripe balance by itself. A refund Stripe could not give a page of an invoice for is tried again each hour, and staff are told when it still fails after a day
+- [x] Reorganize with AI for a team: a run covers the folders the whole team gets that share read status. The team has one proposal at a time, which the owner or any manager can open, revise and apply. Only the team's newest reorganization can be undone, and undoing it puts back everything it changed, also over changes teammates made since. People assigned to a folder that is merged follow it, and an undo moves them back. The apps' Activity names a team reorganization and offers its Undo
+- [x] A bulk "mark visible stories read" in the iOS app counts as reading, like the stories it marks
+- [x] The join screen keeps its own words for an invite that cannot be used
 
 Still open. Each has a recommendation further down under "Open decisions":
 
@@ -175,7 +186,7 @@ The upgrade dialog (`media/js/newsblur/reader/reader_premium_upgrade.js`) has th
 - [x] The "For teams" row in the iOS and macOS premium screen shows both plans at the server's rates and sells nothing: for anyone with something to buy, "Team plans are managed on the web" with a button that opens the web page where they are bought (`team_plans_url`)
 - [x] The same "For teams" row in the Android premium screen, which sells nothing through Google Play
 
-**Premium Team, $29 a month plus $6 for each other teammate who reads a story that month.** A team of any size, up to the maximum its owner sets. Everything in Premium Pro, shared by the whole team, plus:
+**Premium Team, $49 a month plus $6 for each other teammate who reads a story that month.** A team of any size, up to the maximum its owner sets. Everything in Premium Pro, shared by the whole team, plus:
 
 - [ ] Team folders that appear in every teammate's feed list
 - [ ] Add a site once and the whole team is following it
@@ -188,7 +199,7 @@ The upgrade dialog (`media/js/newsblur/reader/reader_premium_upgrade.js`) has th
 - [ ] Train a folder once for everybody
 - [ ] One bill, with invoices
 
-**Premium Team Enterprise, $49 a month plus $9 for each other teammate who reads a story that month.** Everything in Premium Team, plus:
+**Premium Team Enterprise, $79 a month plus $9 for each other teammate who reads a story that month.** Everything in Premium Team, plus:
 
 - [ ] Single sign-on with SAML or OIDC
 - [ ] Works with Okta, Microsoft Entra ID, Google Workspace and OneLogin
@@ -413,7 +424,7 @@ The upgrade dialog (`media/js/newsblur/reader/reader_premium_upgrade.js`) has th
 - [x] The owner's account pays. Premium Team and Premium Team Enterprise are plans on the owner's own NewsBlur account, bought through Stripe Checkout
 - [x] An owner who pays for Premium, Archive or Pro through Stripe buys the team on a subscription of its own, and once the team's first payment lands their own plan ends at once, its unused part a credit on their Stripe balance that pays toward the team's invoices. An own PayPal plan stops renewing and runs to the end of its period
 - [ ] A teammate's own Stripe or PayPal renewal is cancelled when they join. App Store and Play subscribers get a notice with a link
-- [x] Each plan is billed by use: a monthly base, and an amount for each teammate other than the owner who reads at least one story that month. Premium Team is $29 a month plus $6, and Premium Team Enterprise $49 plus $9. A teammate who reads nothing costs nothing
+- [x] Each plan is billed by use: a monthly base, and an amount for each teammate other than the owner who reads at least one story that month. Premium Team is $49 a month plus $6, and Premium Team Enterprise $79 plus $9. A teammate who reads nothing costs nothing
 - [x] Every team's month is the calendar month in UTC. The base is charged on the 1st, and the month's active teammates on the next 1st, on the same invoice as the new month's base. The first month's base is prorated from the moment the team started
 - [x] An active teammate who held a seat for part of the month pays for that share of the whole month, kept to the cent. The month's total for teammates is rounded down to whole dollars, and a total under a dollar charges nothing
 - [x] The owner agrees to the rates and chooses the maximum team size in the dialog before Stripe Checkout, and the dialog shows the most a month can cost at that size. Nobody can start a team without both
@@ -971,10 +982,10 @@ One function for Stripe and staff comps:
 
 Rates and their versions:
 
-- [x] `apps/team/rates.py` holds `RATE_VERSIONS`: for each version, both plans' base and teammate amounts in cents, the lookup key of the Stripe price that charges each base, and the moment the version is offered from. Version 1 is Premium Team at 2900 and 600 cents and Premium Team Enterprise at 4900 and 900. `offered_version()` is the newest version offered by team billing's clock, the one a new team agrees to and is sold at
+- [x] `apps/team/rates.py` holds `RATE_VERSIONS`: for each version, both plans' base and teammate amounts in cents, the lookup key of the Stripe price that charges each base, and the moment the version is offered from. Version 1 is Premium Team at 4900 and 600 cents and Premium Team Enterprise at 7900 and 900. `offered_version()` is the newest version offered by team billing's clock, the one a new team agrees to and is sold at
 - [x] No price id is kept in the code or the settings. `rates.base_price_id` finds the active Stripe price for a plan and version by its lookup key and keeps it for a day, and `Profile.stripe_price_plan` names the team plan of any price by its lookup key, at any version
 - [x] `rates_in_force(team, month_start)` is the version a team is billed at in a month: the one its subscription began billing it at (`Team.rate_version`), and once its owner was told of a newer one, that one from the month it starts for them
-- [ ] In Stripe's test and live modes, the Premium Team and Premium Team Enterprise products each have an active monthly price in USD, with the lookup keys `newsblur-premium-team-base-29` (2900 cents) and `newsblur-premium-team-enterprise-base-49` (4900 cents), the earlier team prices are archived, and the webhook endpoints send `invoice.created`
+- [ ] In Stripe's test and live modes, the Premium Team and Premium Team Enterprise products each have an active monthly price in USD, with the lookup keys `newsblur-premium-team-base-49` (4900 cents) and `newsblur-premium-team-enterprise-base-79` (7900 cents), the earlier team prices are archived, and the webhook endpoints send `invoice.created`
 
 Buying through Stripe Checkout, anchored to the 1st:
 
