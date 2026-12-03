@@ -91,7 +91,15 @@ class ReaderStyleSheet : BottomSheetDialogFragment() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        widgetStyleAtOpen = WidgetStoryRow.styleSnapshot(ReaderAppearance(requireContext()))
+        // A sheet recreated after a rotation keeps the snapshot from when it first opened.
+        widgetStyleAtOpen =
+            savedInstanceState?.getString(WIDGET_STYLE_AT_OPEN)
+                ?: WidgetStoryRow.styleSnapshot(ReaderAppearance(requireContext()))
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(WIDGET_STYLE_AT_OPEN, widgetStyleAtOpen)
     }
 
     override fun onDismiss(dialog: android.content.DialogInterface) {
@@ -135,6 +143,7 @@ class ReaderStyleSheet : BottomSheetDialogFragment() {
     companion object {
         private const val ARG_AREA = "area"
         private const val TAG = "reader_style"
+        private const val WIDGET_STYLE_AT_OPEN = "widget_style_at_open"
 
         @JvmStatic
         fun show(
