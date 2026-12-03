@@ -84,6 +84,7 @@ from apps.social.models import (
     MSocialServices,
     MSocialSubscription,
 )
+from apps.team.client_billing import next_invoice_terms
 from apps.team.lifecycle import account_deletion_refusal, kept_account_refusal
 from apps.team.models import Team, TeamCharge
 from apps.team.payments import receipt_amount, team_receipt
@@ -1476,7 +1477,8 @@ def switch_stripe_subscription(request):
 def _team_purchase_refused(request, reason, retry_at=None):
     """views.py: the reader opens the team dialog with the reason (apps/team/stripe_billing.py
     team_purchase_refusal, team_checkout and switch_team_plan), and for "month_turning" the Unix time to try again
-    from."""
+    from. The page it lands on says why in the server's words (apps/team/templatetags/team_tags.py
+    team_purchase_refusal)."""
     logging.user(request, "~BR~FRTeam purchase refused: %s" % reason)
     domain = Site.objects.get_current().domain
     params = {"next": "team", "team_purchase": reason}
@@ -2010,6 +2012,10 @@ def payment_history(request):
                 break
         except stripe.error.InvalidRequestError:
             pass
+        if next_invoice:
+            # views.py: a team owner's next invoice is the team's base, and the 1st adds this month's teammates, which
+            # are an estimate until the month ends (apps/team/client_billing.py next_invoice_terms).
+            next_invoice.update(next_invoice_terms(user) or {})
 
     if paypal_api and not next_invoice and user.profile.premium_renewal and len(history):
         # views.py: when PayPal says it bills next, which a payment's amount can't tell for a monthly plan or a

@@ -605,8 +605,13 @@ class Team(models.Model):
 
     def transfer_canonical(self, viewer_id):
         """The request waiting on this team for every client's team dialog, or None: who was asked, when it runs
-        out, whether the viewer is the one asked, and what taking it over costs a month, nothing for a comp.
-        """
+        out, whether the viewer is the one asked, and what the new owner pays from the day they pay, nothing for a comp:
+        the base and teammate rate in cents, the rate version and maximum team size their checkout posts, and a
+        sentence saying so (apps/team/client_billing.py transfer_terms). These are the rates any account is sold a team
+        at now, so everyone on the team may see them."""
+        # models.py: apps/team/client_billing.py imports this module.
+        from apps.team.client_billing import transfer_terms
+
         expire_date = self.transfer_expire_date
         if not expire_date or expire_date <= datetime.datetime.now():
             return None
@@ -616,13 +621,8 @@ class Team(models.Model):
             "expire_date": expire_date,
             "is_pending_owner": viewer_id == self.pending_owner_id,
             "plan": self.plan,
-            "monthly_price": self.transfer_monthly_price(),
+            **transfer_terms(self),
         }
-
-    def transfer_monthly_price(self):
-        """What taking the team over costs a month before its teammates, in whole dollars: the base of its plan at the
-        rates a new owner agrees to (apps/team/rates.py), or nothing for a comp."""
-        return 0 if self.is_comped else self.transfer_rates().base_cents // 100
 
     def transfer_rates(self):
         """The rates of the team's plan a new owner agrees to and pays from a hand over on (apps/team/rates.py): its
@@ -631,13 +631,6 @@ class Team(models.Model):
         from apps.team.rates import offered_rates
 
         return offered_rates().of(self.plan)
-
-    def monthly_price(self):
-        """What the team's plan costs its owner a month before its teammates, in whole dollars: nothing for a comp,
-        and otherwise the base of its plan at the rates in force this month (apps/team/rates.py)."""
-        if self.is_comped:
-            return 0
-        return self.rates_this_month().base_cents // 100
 
     def most_a_month_cents(self):
         """The most a month of the team can cost its owner, in cents, at the rates in force this month
@@ -659,17 +652,12 @@ class Team(models.Model):
         return rates_in_force(self, month).of(self.plan)
 
     def billing_canonical(self):
-        """The team's billing as only its owner sees it in the team dialog: who bills it, whether staff comp it,
-        the end of the period paid for, a switch down waiting for that date, the monthly price and the most a month
-        can cost at the team's maximum size."""
-        return {
-            "provider": self.billing_provider,
-            "comped": self.is_comped,
-            "paid_through": self.paid_through,
-            "pending_plan": self.pending_plan,
-            "monthly_price": self.monthly_price(),
-            "most_a_month_cents": self.most_a_month_cents(),
-        }
+        """The team's billing as only its owner sees it in the team dialog (apps/team/client_billing.py
+        owner_billing)."""
+        # models.py: apps/team/client_billing.py imports this module.
+        from apps.team.client_billing import owner_billing
+
+        return owner_billing(self)
 
     def canonical(self, membership):
         members = list(self.active_members().order_by("joined_date"))
@@ -695,6 +683,7 @@ class Team(models.Model):
             "can_change_members_edit_folders": membership.is_manager,
             "can_edit_folders": membership.can_edit_folders(self),
         }
+        # models.py: only the owner, who pays, sees what the team costs and who read; managers and members see none of it.
         if membership.role == TeamMember.ROLE_OWNER:
             data["billing"] = self.billing_canonical()
         if membership.is_manager:
@@ -2164,14 +2153,24 @@ def team_scope(user):
 def team_plan_fields(profile):
     """The team plan an account is on, for every client's profile payload (Profile.canonical and
     templates/base.html), where an owner and a teammate otherwise both look like Premium Pro. Owners and
-    teammates alike get the plan and their role; only the owner gets the billing provider, the paid through
-    date, as a Unix time, and the plan a switch down moves them to on that date. While the owner's request to hand
-    the team over waits (Team.request_transfer), everyone gets who was asked, when it runs out, as a Unix time,
-    whether they are the one asked, and what taking it over costs a month, 0 for a comp. Each is None for an account
-    on no active team. The owner of a team that is no longer active, while they carry the Pro flags, also gets the
-    plan it had as team_owned_inactive_plan, which nobody else gets at all, since buying it again brings the team
-    back (apps/team/billing.py record_team_payment). Everyone on an active team carries the Pro flags, so other
-    accounts skip the lookup, and the rest take one query."""
+    teammates alike get the plan and their role; only the owner gets the billing provider, "stripe" or "comp", the paid
+    through date, as a Unix time, and the plan a switch down moves them to on that date. While the owner's request to
+    hand the team over waits (Team.request_transfer), everyone gets who was asked, when it runs out, as a Unix time,
+    whether they are the one asked, and what the new owner pays from the day they pay, in cents, 0 for a comp, with the
+    maximum team size their checkout confirms (apps/team/client_billing.py transfer_terms). Each is None for an account
+    on no active team. Every account, on a team or not, gets the rates team plans are sold at now (team_rates) and the
+    web address where they are bought and managed (team_plans_url), which cost no query. The owner of a team that is no
+    longer active, while they carry the Pro flags, also gets the plan it had as team_owned_inactive_plan, which nobody
+    else gets at all, since buying it again brings the team back (apps/team/billing.py record_team_payment). Everyone
+    on an active team carries the Pro flags, so other accounts skip the lookup, and the rest take one query.
+    """
+    # models.py: apps/team/client_billing.py imports this module.
+    from apps.team.client_billing import (
+        offered_rates_canonical,
+        team_plans_url,
+        transfer_terms,
+    )
+
     fields = dict(
         team_plan=None,
         team_role=None,
@@ -2181,7 +2180,11 @@ def team_plan_fields(profile):
         team_pending_owner=None,
         team_transfer_expire_date=None,
         team_is_pending_owner=None,
-        team_transfer_monthly_price=None,
+        team_transfer_base_cents=None,
+        team_transfer_teammate_cents=None,
+        team_transfer_seat_limit=None,
+        team_rates=offered_rates_canonical(),
+        team_plans_url=team_plans_url(owns_active_team=False),
     )
     if not profile.is_pro:
         return fields
@@ -2192,6 +2195,7 @@ def team_plan_fields(profile):
             "role",
             "team__status",
             "team__plan",
+            "team__seat_limit",
             "team__billing_provider",
             "team__paid_through",
             "team__pending_plan",
@@ -2210,6 +2214,7 @@ def team_plan_fields(profile):
     # models.py: the team as this query read it, so the request is judged by Team's own rules.
     team = Team(
         plan=seat["team__plan"],
+        seat_limit=seat["team__seat_limit"],
         billing_provider=seat["team__billing_provider"],
         paid_through=seat["team__paid_through"],
         pending_owner_id=seat["team__pending_owner_id"],
@@ -2217,11 +2222,14 @@ def team_plan_fields(profile):
     )
     expire_date = team.transfer_expire_date
     if expire_date and expire_date > datetime.datetime.now():
+        terms = transfer_terms(team)
         fields.update(
             team_pending_owner=seat["team__pending_owner__username"],
             team_transfer_expire_date=int(expire_date.strftime("%s")),
             team_is_pending_owner=team.pending_owner_id == profile.user_id,
-            team_transfer_monthly_price=team.transfer_monthly_price(),
+            team_transfer_base_cents=terms["base_cents"],
+            team_transfer_teammate_cents=terms["teammate_cents"],
+            team_transfer_seat_limit=terms["seat_limit"],
         )
     if seat["role"] == TeamMember.ROLE_OWNER:
         paid_through = seat["team__paid_through"]
@@ -2229,6 +2237,7 @@ def team_plan_fields(profile):
             team_billing_provider=seat["team__billing_provider"],
             team_paid_through=int(paid_through.strftime("%s")) if paid_through else None,
             team_pending_plan=seat["team__pending_plan"],
+            team_plans_url=team_plans_url(owns_active_team=True),
         )
     return fields
 

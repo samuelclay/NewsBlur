@@ -78,6 +78,7 @@ from apps.team.models import (
     team_owner_id,
     team_scope,
 )
+from apps.team.rates import PlanRates, RateVersion
 from apps.team.tasks import (
     BillTeamMonth,
     ClearTeamFromAccount,
@@ -874,8 +875,26 @@ class TeamProMixin(TeamClientMixin):
         self.token = self.join_link_token(self.team, self.owner)
         self.billing_clock = None
 
+    # tests.py: a second rate version a test offers, as a deploy adds one: Premium Team at $35 a month and $7 a
+    # teammate, Enterprise at $59 and $11, under lookup keys of their own (offer_second_rates).
+    SECOND_RATES = RateVersion(
+        2,
+        {
+            Team.PLAN_TEAM: PlanRates(3500, 700, "newsblur-premium-team-base-35"),
+            Team.PLAN_TEAM_ENTERPRISE: PlanRates(5900, 1100, "newsblur-premium-team-enterprise-base-59"),
+        },
+    )
+
     def days(self, count):
         return datetime.timedelta(days=count)
+
+    def offer_second_rates(self, offered_from):
+        """apps/team/tests.py: SECOND_RATES, offered from offered_from, a Unix time, beside the version in the code."""
+        self.patch(
+            rates,
+            "RATE_VERSIONS",
+            new={1: rates.RATE_VERSIONS[1], 2: self.SECOND_RATES._replace(offered_from=offered_from)},
+        )
 
     def pin_clock(self, unix_time):
         """apps/team/tests.py: the clock team billing reads (apps/team/months.py), and FakeStripeBilling with it, says
@@ -2555,16 +2574,23 @@ class Test_TeamBilling(TeamProMixin, TestCase):
         self.join(member, self.join_link_token(team, owner))
         solo_pro = self.reader("solopro", "pro", premium_expire=paid_through)
         free = self.reader("free")
+        # Every account, on a team or not, is told the rates team plans are sold at and where they are bought.
+        everyone = ("team_rates", "team_plans_url")
 
         def payload(user):
             profile = Profile.objects.get(user=user)
             with CaptureQueriesContext(connection) as queries:
                 data = profile.canonical()
             team_lookups = [query for query in queries.captured_queries if '"team_' in query["sql"]]
-            return {key: value for key, value in data.items() if key.startswith("team_")}, len(team_lookups)
+            fields = {key: value for key, value in data.items() if key.startswith("team_")}
+            return (
+                {key: value for key, value in fields.items() if key not in everyone},
+                fields,
+                len(team_lookups),
+            )
 
-        owner_fields, _ = payload(owner)
-        member_fields, member_lookups = payload(member)
+        owner_fields, owner_all, _ = payload(owner)
+        member_fields, member_all, member_lookups = payload(member)
         self.assertEqual(
             owner_fields,
             dict(
@@ -2576,7 +2602,9 @@ class Test_TeamBilling(TeamProMixin, TestCase):
                 team_pending_owner=None,
                 team_transfer_expire_date=None,
                 team_is_pending_owner=None,
-                team_transfer_monthly_price=None,
+                team_transfer_base_cents=None,
+                team_transfer_teammate_cents=None,
+                team_transfer_seat_limit=None,
             ),
         )
         self.assertEqual(
@@ -2590,37 +2618,73 @@ class Test_TeamBilling(TeamProMixin, TestCase):
                 team_pending_owner=None,
                 team_transfer_expire_date=None,
                 team_is_pending_owner=None,
-                team_transfer_monthly_price=None,
+                team_transfer_base_cents=None,
+                team_transfer_teammate_cents=None,
+                team_transfer_seat_limit=None,
             ),
         )
+        # The owner manages the team's plan in its Billing tab, and a teammate is sent to the plans themselves.
+        self.assertEqual(parse_qs(urlparse(owner_all["team_plans_url"]).query)["team_tab"], ["billing"])
+        self.assertEqual(parse_qs(urlparse(member_all["team_plans_url"]).query)["plan"], ["teams"])
         for user in (solo_pro, free):
-            self.assertEqual(set(payload(user)[0].values()), {None})
+            fields, all_fields, _ = payload(user)
+            self.assertEqual(set(fields.values()), {None})
+            self.assertEqual(all_fields["team_plans_url"], member_all["team_plans_url"])
+            self.assertEqual(all_fields["team_rates"], owner_all["team_rates"])
         # The credits account lookup (Profile.credits_profile), once for every credits field, and the plan's.
         self.assertLessEqual(member_lookups, 2)
-        self.assertEqual(payload(free)[1], 0)
+        self.assertEqual(payload(free)[2], 0)
 
-    def test_the_team_dialog_shows_billing_and_the_price_paid_where_it_is_paid_to_the_owner_only(self):
+    def test_the_team_dialog_shows_billing_to_the_owner_alone_at_the_rates_of_its_plan(self):
         owner = self.reader("teamowner")
         paid_through = self.now + self.days(31)
         team = self.pay(owner, paid_through, plan=Team.PLAN_TEAM_ENTERPRISE).team
-        manager = self.reader("manager")
-        self.join(manager, self.join_link_token(team, owner))
+        manager, member = self.reader("manager"), self.reader("member")
+        for user in (manager, member):
+            self.join(user, self.join_link_token(team, owner))
         self.post(owner, "change_role", team_id=team.pk, user_id=manager.pk, role=TeamMember.ROLE_MANAGER)
 
         def billing(user):
             return self.get(user, "")["team"].get("billing")
 
+        def keys_of(value):
+            if isinstance(value, dict):
+                return set(value) | set().union(*(keys_of(item) for item in value.values()))
+            if isinstance(value, list):
+                return set().union(*(keys_of(item) for item in value))
+            return set()
+
         owner_billing = billing(owner)
+        plan_rates = owner_billing["rates"][Team.PLAN_TEAM_ENTERPRISE]
         self.assertEqual(
-            (owner_billing["provider"], owner_billing["comped"], owner_billing["monthly_price"]),
-            (Team.PROVIDER_STRIPE, False, 49),
+            (
+                owner_billing["provider"],
+                owner_billing["comped"],
+                owner_billing["base_cents"],
+                owner_billing["teammate_cents"],
+            ),
+            (Team.PROVIDER_STRIPE, False, plan_rates["base_cents"], plan_rates["teammate_cents"]),
         )
-        self.assertEqual(dateutil.parser.parse(owner_billing["paid_through"]), paid_through)
-        self.assertIsNone(billing(manager))
+        self.assertEqual(owner_billing["paid_through"], int(paid_through.timestamp()))
+        # Managers and members get nothing of what the team costs or who read.
+        for user in (manager, member):
+            with self.subTest(user=user.username):
+                team_payload = self.get(user, "")["team"]
+                self.assertNotIn("billing", team_payload)
+                self.assertEqual([key for key in keys_of(team_payload) if key.endswith("_cents")], [])
         # A team of any maximum size pays its plan's base, and a comp costs nothing.
         Team.objects.filter(pk=team.pk).update(seat_limit=25)
-        self.assertEqual(billing(owner)["monthly_price"], 49)
-        self.assertEqual((billing(self.owner)["comped"], billing(self.owner)["monthly_price"]), (True, 0))
+        self.assertEqual(billing(owner)["base_cents"], plan_rates["base_cents"])
+        comp_billing = billing(self.owner)
+        self.assertEqual(
+            (
+                comp_billing["comped"],
+                comp_billing["base_cents"],
+                comp_billing["teammate_cents"],
+                comp_billing["most_a_month_cents"],
+            ),
+            (True, 0, 0, 0),
+        )
 
     def test_a_team_owners_renewal_notice_names_the_team_plan_its_base_and_its_teammate_rate(self):
         owner = self.reader("teamowner")
@@ -2801,7 +2865,7 @@ class Test_TeamTransfer(TeamProMixin, TestCase):
         self.assertEqual([self.pending_owner_id(team) for team in (self.team, other_team)], [None, heir.pk])
         self.assertTrue(TeamActivity.objects.filter(team=self.team, action="transfer_expired").exists())
 
-    def test_both_people_see_the_request_with_when_it_runs_out_and_what_it_costs(self):
+    def test_both_people_see_the_request_with_when_it_runs_out_and_what_the_new_owner_pays(self):
         member = self.reader("member")
         self.join(member)
         self.ask(self.owner, member)
@@ -2809,6 +2873,9 @@ class Test_TeamTransfer(TeamProMixin, TestCase):
         team, token = self.paid_team(old_owner)
         self.join(heir, token)
         self.ask(old_owner, heir, team)
+        # Newer rates are sold from now on, and the team stays on the ones it was bought at until its owner is told.
+        self.offer_second_rates(0)
+        size = Team.objects.get(pk=team.pk).seat_limit
 
         def seen(user):
             payload = Profile.objects.get(user=user).canonical()
@@ -2816,14 +2883,23 @@ class Test_TeamTransfer(TeamProMixin, TestCase):
             return (
                 payload["team_pending_owner"],
                 payload["team_is_pending_owner"],
-                payload["team_transfer_monthly_price"],
+                payload["team_transfer_base_cents"],
+                payload["team_transfer_teammate_cents"],
+                payload["team_transfer_seat_limit"],
                 transfer["is_pending_owner"],
-                transfer["monthly_price"],
+                transfer["base_cents"],
+                transfer["teammate_cents"],
+                transfer["seat_limit"],
+                transfer["rate_version"],
             )
 
-        self.assertEqual(seen(old_owner), ("heir", False, 29, False, 29))
-        self.assertEqual(seen(heir), ("heir", True, 29, True, 29))
-        self.assertEqual(seen(member), ("member", True, 0, True, 0))
+        # A new owner pays the rates sold now, from the day they pay, and confirms the team's maximum size.
+        self.assertEqual(seen(old_owner), ("heir", False, 3500, 700, size, False, 3500, 700, size, 2))
+        self.assertEqual(seen(heir), ("heir", True, 3500, 700, size, True, 3500, 700, size, 2))
+        self.assertEqual(self.get(old_owner, "")["team"]["billing"]["base_cents"], 2900)
+        # A comp's new owner pays nothing and buys nothing.
+        comp_size = Team.objects.get(pk=self.team.pk).seat_limit
+        self.assertEqual(seen(member), ("member", True, 0, 0, comp_size, True, 0, 0, comp_size, None))
         runs_out = Profile.objects.get(user=heir).canonical()["team_transfer_expire_date"]
         self.assertAlmostEqual(runs_out, (self.now + self.days(Team.TRANSFER_DAYS)).timestamp(), delta=60)
 
@@ -3172,6 +3248,7 @@ class FakeStripeBilling:
         test.patch(stripe.Invoice, "finalize_invoice", side_effect=self._finalize)
         test.patch(stripe.Invoice, "pay", side_effect=self._pay)
         test.patch(stripe.Invoice, "list_lines", side_effect=self._list_lines)
+        test.patch(stripe.Invoice, "upcoming", side_effect=self._upcoming)
         test.patch(stripe.InvoiceItem, "create", side_effect=self._create_item)
         test.patch(stripe.InvoiceItem, "list", side_effect=self._list_items)
         test.patch(stripe.SubscriptionSchedule, "create", side_effect=self._create_schedule)
@@ -3524,6 +3601,33 @@ class FakeStripeBilling:
             "has_more": len(lines) > page_size,
             "url": "/v1/invoices/%s/lines" % invoice_id,
         }
+
+    def _upcoming(self, customer):
+        """stripe.Invoice.upcoming: the next renewal of the customer's newest subscription that still renews, at the
+        price on its item for the period after its current one, as Stripe previews it before the 1st, which holds no
+        line for a month's teammates yet. With nothing renewing Stripe answers that there is no upcoming invoice.
+        """
+        renewing = [
+            sub
+            for sub in self.subscriptions[::-1]
+            if sub.customer == customer and sub.status == "active" and not sub.cancel_at_period_end
+        ]
+        if not renewing:
+            raise stripe.error.InvalidRequestError("No upcoming invoices for customer: %s" % customer, None)
+        subscription = renewing[0]
+        price = subscription["items"].data[0].price
+        start = subscription.current_period_end
+        line = self._line(price, self.price_amount(price.id), start, months.next_month_start(start))
+        return stripe.Invoice.construct_from(
+            {
+                "id": "upcoming_%s" % subscription.id,
+                "object": "invoice",
+                "customer": customer,
+                "amount_due": line["amount"],
+                "lines": {"object": "list", "data": [line]},
+            },
+            "sk_test",
+        )
 
     def _list_lines(self, invoice, limit=None, starting_after=None):
         """stripe.Invoice.list_lines: the page of an invoice's lines after starting_after."""

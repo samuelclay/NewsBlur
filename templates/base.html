@@ -1,5 +1,6 @@
 {% load i18n %}
 {% load utils_tags %}
+{% load team_tags %}
 {% load static %}
 {% load pipeline %}
 {% autoescape off %}
@@ -67,7 +68,13 @@
       'team_pending_owner'      : {% if team.team_pending_owner %}"{{ team.team_pending_owner|escapejs }}"{% else %}null{% endif %},
       'team_transfer_expire_date': {% if team.team_transfer_expire_date %}new Date({{ team.team_transfer_expire_date }} * 1000){% else %}null{% endif %},
       'team_is_pending_owner'   : {% if team.team_is_pending_owner is None %}null{% else %}{{ team.team_is_pending_owner|yesno:"true,false" }}{% endif %},
-      'team_transfer_monthly_price': {% if team.team_transfer_monthly_price is None %}null{% else %}{{ team.team_transfer_monthly_price }}{% endif %},
+      'team_transfer_base_cents': {% if team.team_transfer_base_cents is None %}null{% else %}{{ team.team_transfer_base_cents }}{% endif %},
+      'team_transfer_teammate_cents': {% if team.team_transfer_teammate_cents is None %}null{% else %}{{ team.team_transfer_teammate_cents }}{% endif %},
+      'team_transfer_seat_limit': {% if team.team_transfer_seat_limit is None %}null{% else %}{{ team.team_transfer_seat_limit }}{% endif %},
+      'team_rates'              : {% if team.team_rates %}{{ team.team_rates|script_json }}{% else %}null{% endif %},
+      'team_plans_url'          : {% if team.team_plans_url %}"{{ team.team_plans_url|escapejs }}"{% else %}null{% endif %},
+      'team_month_turning'      : {% team_month_turning %},
+      'team_purchase_refusal'   : {% team_purchase_refusal %},
       {% if team.team_owned_inactive_plan %}'team_owned_inactive_plan': "{{ team.team_owned_inactive_plan|escapejs }}",{% endif %}
       {% if user.is_authenticated and not team.team_plan %}{% with own_plan_store=user_profile.own_plan_store %}{% if own_plan_store %}'own_plan_store'          : "{{ own_plan_store|escapejs }}",{% endif %}{% endwith %}{% endif %}
       {% endwith %}

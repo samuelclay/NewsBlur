@@ -15,34 +15,17 @@ from django.core.mail import EmailMultiAlternatives
 from django.test import TestCase
 
 from apps.profile.tasks import EmailStaffNotification
-from apps.team import months, rates
+from apps.team import months
 from apps.team.models import Team
 from apps.team.rate_changes import tell_owner
-from apps.team.rates import PlanRates, RateVersion
 from apps.team.test_month_bill import MonthBillMixin
 
 
 class RateChangeMixin(MonthBillMixin):
     def offer_new_rates(self, offered_from):
         """apps/team/test_rate_changes.py: a second rate version, offered from offered_from, a Unix time, as a deploy
-        adds one, and its prices set up in Stripe."""
-        self.patch(
-            rates,
-            "RATE_VERSIONS",
-            new={
-                1: rates.RATE_VERSIONS[1],
-                2: RateVersion(
-                    2,
-                    {
-                        Team.PLAN_TEAM: PlanRates(3500, 700, "newsblur-premium-team-base-35"),
-                        Team.PLAN_TEAM_ENTERPRISE: PlanRates(
-                            5900, 1100, "newsblur-premium-team-enterprise-base-59"
-                        ),
-                    },
-                    offered_from,
-                ),
-            },
-        )
+        adds one (TeamProMixin.SECOND_RATES), and its prices set up in Stripe."""
+        self.offer_second_rates(offered_from)
         self.stripe.add_price("price_team_base_35", "newsblur-premium-team-base-35", 3500)
         self.stripe.add_price("price_enterprise_base_59", "newsblur-premium-team-enterprise-base-59", 5900)
 

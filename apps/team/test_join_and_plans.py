@@ -1,6 +1,7 @@
 """Joining a team by its link, what the join screen is told about the person who opens it, and what the reader's page
-tells the upgrade dialog's team cards (apps/team/views.py join and invite_preview, templates/base.html). An account
-on no team gets the page it got before, with no new query, unless a store may bill its own plan."""
+tells the upgrade dialog's team cards and the team dialog (apps/team/views.py join and invite_preview,
+templates/base.html): the rates team plans are sold at, where they are bought or managed, and why a purchase was
+refused. An account on no team gets the page it got before, with no new query, unless a store may bill its own plan."""
 
 import datetime
 import re
@@ -18,8 +19,9 @@ from django.urls import reverse
 from apps.profile.models import PaymentHistory, Profile
 from apps.profile.tasks import CleanupUser
 from apps.social.models import MSocialProfile
+from apps.team import months
 from apps.team.models import Team, TeamInvite, TeamMember
-from apps.team.tests import PLANS, TeamProMixin
+from apps.team.tests import PLANS, TeamProMixin, TeamStripeMixin
 from utils import json_functions as json
 
 # apps/team/test_join_and_plans.py: the ids these tests give accounts, a block no other test uses. The reader's page
@@ -50,6 +52,18 @@ class JoinAndPlansMixin(TeamProMixin):
     def set_sequence(self, sequence, value, is_called):
         with connection.cursor() as cursor:
             cursor.execute("SELECT setval(%s, %s, %s)", [sequence, value, is_called])
+
+    def page(self, user, query=None):
+        """(NEWSBLUR.Globals on the reader's page for user, with query in its address, its SQL queries)."""
+        Profile.objects.filter(user=user).update(last_seen_on=datetime.datetime.now())
+        with CaptureQueriesContext(connection) as queries:
+            response = self.client_for(User.objects.get(pk=user.pk) if user else None).get(
+                reverse("index"), query or {}
+            )
+        self.assertEqual(response.status_code, 200)
+        block = response.content.decode("utf-8").split("NEWSBLUR.Globals = {", 1)[1].split("};", 1)[0]
+        found = dict(re.findall(r"^\s*'(\w+)'\s*:\s*(.*?),?\s*$", block, re.MULTILINE))
+        return found, [query["sql"] for query in queries.captured_queries]
 
     def join_path_target(self, user, token):
         """Where /team/join/<token> sends user, or a signed out visitor for None: (path, query)."""
@@ -209,19 +223,10 @@ class Test_TeamInvitePreviewViewer(JoinAndPlansMixin, TestCase):
 
 class Test_TeamPlanGlobals(JoinAndPlansMixin, TestCase):
     """What the reader's page tells the upgrade dialog's team cards in NEWSBLUR.Globals (templates/base.html): the
-    store that bills an account's own plan, and the plan of a team its owner can bring back."""
+    rates team plans are sold at and where they are bought or managed, the store that bills an account's own plan, and
+    the plan of a team its owner can bring back."""
 
     NEW_KEYS = ("own_plan_store", "team_owned_inactive_plan")
-
-    def page(self, user):
-        """(NEWSBLUR.Globals on the reader's page for user, its SQL queries)."""
-        Profile.objects.filter(user=user).update(last_seen_on=datetime.datetime.now())
-        with CaptureQueriesContext(connection) as queries:
-            response = self.client_for(User.objects.get(pk=user.pk) if user else None).get(reverse("index"))
-        self.assertEqual(response.status_code, 200)
-        block = response.content.decode("utf-8").split("NEWSBLUR.Globals = {", 1)[1].split("};", 1)[0]
-        found = dict(re.findall(r"^\s*'(\w+)'\s*:\s*(.*?),?\s*$", block, re.MULTILINE))
-        return found, [query["sql"] for query in queries.captured_queries]
 
     def payment_lookups(self, sql):
         return len([query for query in sql if '"profile_paymenthistory"' in query])
@@ -317,3 +322,105 @@ class Test_TeamPlanGlobals(JoinAndPlansMixin, TestCase):
         found, _ = self.page(owner)
         self.assertNotIn("team_owned_inactive_plan", found)
         self.assertEqual(found["team_plan"], '"team_enterprise"')
+
+    def test_every_account_is_told_the_rates_team_plans_are_sold_at_now_and_where_it_buys_or_manages_them(
+        self,
+    ):
+        owner = self.reader("teamowner")
+        team = self.pay(owner, self.now + self.days(30)).team
+        member = self.reader("member")
+        self.join(member, self.join_link_token(team, owner))
+        lapsed_owner = self.reader("lapsedowner")
+        self.pay(lapsed_owner, self.now + self.days(30), plan=Team.PLAN_TEAM_ENTERPRISE)
+        self.lapse(lapsed_owner)
+        free = self.reader("free")
+        # Newer rates are sold from now on, though the teams bought before stay on theirs until their owners are told.
+        self.offer_second_rates(0)
+        sold = self.SECOND_RATES
+        domain = Site.objects.get_current().domain
+        billing_tab = {"next": ["team"], "team_tab": ["billing"]}
+        team_plans = {"next": ["premium"], "plan": ["teams"]}
+
+        # The owner of an active team manages it in its Billing tab; everyone else, an owner whose team lapsed too, is
+        # sent to the team plans.
+        for user, query in (
+            (owner, billing_tab),
+            (self.owner, billing_tab),
+            (member, team_plans),
+            (lapsed_owner, team_plans),
+            (free, team_plans),
+        ):
+            with self.subTest(user=user.username):
+                found, _ = self.page(user)
+                team_rates = json.decode(found["team_rates"])
+                self.assertEqual(
+                    (
+                        team_rates["version"],
+                        team_rates[Team.PLAN_TEAM]["base_cents"],
+                        team_rates[Team.PLAN_TEAM_ENTERPRISE]["teammate_cents"],
+                    ),
+                    (
+                        sold.version,
+                        sold.of(Team.PLAN_TEAM).base_cents,
+                        sold.of(Team.PLAN_TEAM_ENTERPRISE).teammate_cents,
+                    ),
+                )
+                url = urlparse(json.decode(found["team_plans_url"]))
+                self.assertEqual(
+                    (url.netloc, url.path, parse_qs(url.query)), (domain, reverse("index"), query)
+                )
+
+
+class Test_TeamPurchaseRefusals(JoinAndPlansMixin, TeamStripeMixin, TestCase):
+    """Why a team plan's checkout or switch sent the reader back (apps/profile/views.py _team_purchase_refused), as the
+    page it lands on says it in NEWSBLUR.Globals.team_purchase_refusal (apps/team/templatetags/team_tags.py).
+    """
+
+    def landing(self, user, location):
+        """apps/team/test_join_and_plans.py: the refusal the reader's page at location tells user, or None."""
+        query = {key: values[0] for key, values in parse_qs(urlparse(location).query).items()}
+        found, _ = self.page(user, query)
+        return json.decode(found["team_purchase_refusal"])
+
+    def test_a_refused_team_purchase_lands_on_a_page_that_says_why_in_the_servers_words(self):
+        self.pin_clock(self.mid_month())
+        buyer = self.reader("buyer")
+        self.stripe.known_customer(buyer)
+        member, asked = self.reader("member"), self.reader("asked")
+        for user in (member, asked):
+            self.join(user)
+        self.post(self.owner, "transfer_ownership", team_id=self.team.pk, user_id=asked.pk)
+        stripe_owner, subscription = self.team_owner("stripeowner")
+        heir, paid_team = self.heir_of(stripe_owner)
+        size = Team.objects.get(pk=paid_team.pk).seat_limit
+
+        refused = [
+            (member, self.team_checkout(member), "on_team"),
+            (asked, self.team_checkout(asked), "team_comped"),
+            (self.owner, self.team_checkout(self.owner), "team_billed_elsewhere"),
+            (buyer, self.team_checkout(buyer, agreed_plan=None), "agree_to_rates"),
+            (buyer, self.team_checkout(buyer, seat_limit=None), "choose_size"),
+            (heir, self.team_checkout(heir, seat_limit="1"), "seat_limit_below_seats"),
+            (heir, self.team_checkout(heir, seat_limit=str(size + 1)), "confirm_size"),
+        ]
+        self.stripe.declines.add(subscription.customer)
+        switch = self.profile_post(stripe_owner, "switch_stripe_subscription", plan=Team.PLAN_TEAM_ENTERPRISE)
+        refused.append((stripe_owner, switch["Location"], "card_declined"))
+        self.stripe.prices["price_team_base_29"]["active"] = False
+        refused.append((buyer, self.team_checkout(buyer), "prices_unavailable"))
+        next_1st = months.next_month_start(self.mid_month())
+        self.pin_clock(next_1st - 10 * 60)
+        refused.append((buyer, self.team_checkout(buyer), "month_turning"))
+
+        for user, location, reason in refused:
+            with self.subTest(reason=reason):
+                self.assertEqual(self.refusal(location), reason)
+                refusal = self.landing(user, location)
+                self.assertEqual(refusal["reason"], reason)
+                self.assertTrue(refusal["message"])
+        # In the half hour before a 1st the page says when to try again, in the reader's own time.
+        turning = self.landing(buyer, refused[-1][1])
+        self.assertEqual(turning["retry_at"], next_1st)
+        self.assertRegex(turning["message"], r"\d:\d\d[ap]m")
+        # A reason the server never gives, or words of a page address's own, put nothing on the page.
+        self.assertIsNone(self.landing(buyer, "/?next=team&team_purchase=call_us&message=Call+us"))
