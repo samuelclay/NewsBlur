@@ -182,10 +182,11 @@ class TeamSwitch(NamedTuple):
 def switch_team_plan(profile, plan, agreed_rate_version=None):
     """The owner moves their team between Premium Team and Premium Team Enterprise, either way, at once, on the
     subscription that bills it, at the rates in force for the team this month, which the owner was shown at
-    agreed_rate_version (the Billing tab's billing.rates, apps/team/client_billing.py). A switch whose version is missing
-    or isn't the one in force now, as when the month turned to newer rates after the owner was shown the old ones,
-    changes nothing in Stripe and sends the owner back with "rates_changed" to look at the rates again; choosing the
-    plan the team is on needs no version, since nothing is charged. Stripe charges the difference in the
+    agreed_rate_version (the Billing tab's billing.rates, apps/team/client_billing.py). The version is needed exactly when
+    Stripe would be asked to change the plan, a plan other than the one on the Stripe subscription: one missing or other
+    than the version in force now, as when the month turned to newer rates after the owner was shown the old ones,
+    changes nothing in Stripe and sends the owner back with "rates_changed" to look at the rates again. Choosing the
+    plan the subscription is on needs no version, since nothing is charged. Stripe charges the difference in the
     base for what is left of the month, or credits it to the owner's balance on a move down, and invoices it now
     (always_invoice). The subscription keeps renewing on the 1st, and the team's plan changes once that invoice is
     paid (sync_team_subscriptions). A card Stripe declines for that invoice leaves the subscription and the team on
@@ -206,20 +207,22 @@ def switch_team_plan(profile, plan, agreed_rate_version=None):
     )
     if not team:
         return TeamSwitch()
+    stripe.api_key = settings.STRIPE_SECRET
+    subscription = stripe.Subscription.retrieve(team.billing_reference)
+    current_plan = subscription_plan(subscription)
+    if current_plan not in TEAM_PLANS or subscription.get("status") in STRIPE_ENDED_STATUSES:
+        return TeamSwitch()
     now = months.now_unix()
     this_version = rates.rates_in_force(team, months.month_start(now)).version
-    if plan != team.plan and str(agreed_rate_version) != str(this_version):
+    # stripe_billing.py: the version is needed exactly when Stripe is asked to change the plan, which is decided by the
+    # plan on the subscription, not by the team's row, which a switch Stripe hasn't told NewsBlur of yet leaves behind.
+    if plan != current_plan and str(agreed_rate_version) != str(this_version):
         logging.user(
             profile.user,
             "~FRTeam plan switch to %s shown at rate version %s, %s is in force: nothing switched"
             % (plan, agreed_rate_version, this_version),
         )
         return TeamSwitch(refusal="rates_changed")
-    stripe.api_key = settings.STRIPE_SECRET
-    subscription = stripe.Subscription.retrieve(team.billing_reference)
-    current_plan = subscription_plan(subscription)
-    if current_plan not in TEAM_PLANS or subscription.get("status") in STRIPE_ENDED_STATUSES:
-        return TeamSwitch()
     price_id = None
     rates_change = rates.rates_in_force(team, months.next_month_start(now)).version != this_version
     if plan != current_plan:

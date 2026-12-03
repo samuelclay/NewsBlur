@@ -3,6 +3,8 @@ and /profile/payment_history, against FakeStripeBilling: the owner's Billing tab
 amounts the same as the month's bill on the 1st charges for the same reads (apps/team/month_bill.py), what a teammate
 asked to take a team over is shown against what its checkout sells, and an owner's next invoice."""
 
+from urllib.parse import urlparse
+
 from django.db import connection
 from django.test import TestCase
 from django.urls import reverse
@@ -408,3 +410,38 @@ class Test_TeamClientBilling(RateChangeMixin, TestCase):
             self.stripe.price_amount(subscription["items"].data[0].price.id),
             now_in_force[Team.PLAN_TEAM_ENTERPRISE]["base_cents"],
         )
+
+    def test_a_switch_needs_the_rates_shown_exactly_when_stripe_is_asked_to_change_the_plan(self):
+        owner, subscription, team = self.bought("deskowner", self.at(10, 20, 12))
+        in_force = self.billing(owner, self.at(10, 22))["rates"]["version"]
+        # The team's row says Enterprise, as after a switch Stripe hasn't told NewsBlur of yet, while Stripe still bills
+        # Premium Team.
+        Team.objects.filter(pk=team.pk).update(plan=Team.PLAN_TEAM_ENTERPRISE)
+
+        for version in (None, "0"):
+            with self.subTest(version=version):
+                refused = self.switch_plan(owner, Team.PLAN_TEAM_ENTERPRISE, agreed_rate_version=version)
+                self.assertEqual(self.refusal(refused["Location"]), "rates_changed")
+        self.stripe.modify.assert_not_called()
+
+        # The plan Stripe already bills changes nothing there and needs no version.
+        same = self.switch_plan(owner, Team.PLAN_TEAM, agreed_rate_version=None)
+        self.assertEqual(urlparse(same["Location"]).path, reverse("stripe-return"))
+        self.stripe.modify.assert_not_called()
+
+        # Shown the rates in force, the switch goes through.
+        self.switch_plan(owner, Team.PLAN_TEAM_ENTERPRISE, agreed_rate_version=in_force)
+        self.assertEqual(
+            self.stripe.plan_of(subscription["items"].data[0].price.id), Team.PLAN_TEAM_ENTERPRISE
+        )
+
+    def test_a_switch_on_a_subscription_that_has_ended_goes_to_the_checkout(self):
+        owner, subscription, team = self.bought("deskowner", self.at(10, 20, 12))
+        self.pin_clock(self.at(10, 22))
+        subscription["status"] = "canceled"
+
+        location = self.switch_plan(owner, Team.PLAN_TEAM_ENTERPRISE, agreed_rate_version="0")["Location"]
+
+        # The checkout, not the switch, answers it: it asks for the rates agreed to, as for any team bought new.
+        self.assertEqual(self.refusal(location), "agree_to_rates")
+        self.stripe.modify.assert_not_called()
