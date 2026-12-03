@@ -101,7 +101,8 @@ def team_checkout(user, plan, agreed_plan, agreed_rate_version, seat_limit, succ
     refusal = team_purchase_refusal(user)
     if refusal:
         return TeamCheckout(refusal=refusal)
-    if agreed_plan != plan or str(agreed_rate_version) != str(rates.OFFERED_VERSION):
+    version = rates.offered_version()
+    if agreed_plan != plan or str(agreed_rate_version) != str(version):
         return TeamCheckout(refusal="agree_to_rates")
     size = Team.chosen_seat_limit(seat_limit)
     if not size:
@@ -115,12 +116,12 @@ def team_checkout(user, plan, agreed_plan, agreed_rate_version, seat_limit, succ
     anchor = months.next_month_start(now)
     if anchor - now < MONTH_TURNING:
         return TeamCheckout(refusal="month_turning", retry_at=anchor)
-    price_id = rates.base_price_id(plan)
+    price_id = rates.base_price_id(plan, version)
     if not price_id:
         logging.user(user, "~BR~FRNo Stripe price for %s, so no team checkout" % plan)
         return TeamCheckout(refusal="prices_unavailable")
 
-    agreement = TeamRateAgreement.record(user, plan, size)
+    agreement = TeamRateAgreement.record(user, plan, size, version)
     session = {
         "line_items": [{"price": price_id, "quantity": 1}],
         "mode": "subscription",
@@ -185,7 +186,9 @@ def switch_team_plan(profile, plan):
     the plan they had (error_if_incomplete), and the owner is sent back with "card_declined"; any other error Stripe
     answers reaches the caller. Either way a switch to a plan of the owner's own still waits for the month's end
     (_schedule_again). Choosing the plan the
-    team is on drops a switch to a plan of the owner's own that waits for the month's end. Returns TeamSwitch, not
+    team is on drops a switch to a plan of the owner's own that waits for the month's end. In the month before newer
+    rates reach the team (apps/team/rate_changes.py), the switch is made from the base this month was paid at, and the
+    new plan's base then moves to its new rates for the renewal (move_base_for_renewal). Returns TeamSwitch, not
     switched when no active team of theirs is billed by a Stripe subscription on a team plan, for the caller to sell
     one through Stripe Checkout (team_checkout)."""
     team = (
@@ -203,9 +206,11 @@ def switch_team_plan(profile, plan):
     if current_plan not in TEAM_PLANS or subscription.get("status") in STRIPE_ENDED_STATUSES:
         return TeamSwitch()
     price_id = None
+    now = months.now_unix()
+    this_version = rates.rates_in_force(team, months.month_start(now)).version
+    rates_change = rates.rates_in_force(team, months.next_month_start(now)).version != this_version
     if plan != current_plan:
-        month = months.month_start(months.now_unix())
-        price_id = rates.base_price_id(plan, rates.rates_in_force(team, month).version)
+        price_id = rates.base_price_id(plan, this_version)
         if not price_id:
             logging.user(
                 profile.user, "~BR~FRNo Stripe price for %s, so the team stays on %s" % (plan, current_plan)
@@ -216,6 +221,14 @@ def switch_team_plan(profile, plan):
     # Stripe refuses this one.
     waiting_price = _scheduled_price(subscription) if price_id else None
     release_schedule(subscription)
+    if price_id and rates_change:
+        # stripe_billing.py: in the month before a rate change reaches the team, the base was moved to the new rates'
+        # price for the renewal (move_base_for_renewal). It goes back to the price this month was paid at first, since
+        # Stripe credits what is left of the month at the price on the subscription, and the hourly task moves it again
+        # if the switch is refused.
+        paid_price = rates.base_price_id(current_plan, this_version)
+        if paid_price and _set_base_price(subscription, paid_price):
+            Team.objects.filter(pk=team.pk).update(rate_price_moved_date=None)
     if price_id:
         try:
             stripe.Subscription.modify(
@@ -241,8 +254,52 @@ def switch_team_plan(profile, plan):
                 raise
             return TeamSwitch(refusal="card_declined")
         logging.user(profile.user, "~FCTeam plan switched from %s to %s at once" % (current_plan, plan))
+        if rates_change:
+            # stripe_billing.py: and the renewal on the 1st charges the new plan's base at the new rates.
+            move_base_for_renewal(team, now)
     profile.setup_premium_history()
     return TeamSwitch(switched=True)
+
+
+def move_base_for_renewal(team, now):
+    """The subscription billing the team charges its renewal on the first 1st after now, a Unix time, at the rate version
+    in force for the team in that month (apps/team/rates.py). In the month before a rate change reaches the team
+    (apps/team/rate_changes.py) its base moves to the new version's price without proration, so nothing changes for the
+    month already paid and the renewal charges the new base, and the team records when (Team.rate_price_moved_date).
+    Returns True once the base is at that price, already or now, and False when the subscription doesn't bill the team on
+    a team plan, a switch to a plan of the owner's own waits for the month's end, after which there is no renewal of the
+    team, or Stripe has no active price for it. Errors from Stripe reach the caller."""
+    stripe.api_key = settings.STRIPE_SECRET
+    subscription = stripe.Subscription.retrieve(team.billing_reference)
+    plan = subscription_plan(subscription)
+    if (
+        plan not in TEAM_PLANS
+        or subscription.get("status") in STRIPE_ENDED_STATUSES
+        or subscription.get("schedule")
+    ):
+        return False
+    price_id = rates.base_price_id(plan, rates.rates_in_force(team, months.next_month_start(now)).version)
+    if not price_id:
+        logging.user(team.owner, "~BR~FRNo Stripe price for %s at the next rates, so the base stays" % plan)
+        return False
+    if _set_base_price(subscription, price_id):
+        logging.user(
+            team.owner, "~FCTeam %s base moved to %s for the renewal on the 1st" % (team.pk, price_id)
+        )
+    Team.objects.filter(pk=team.pk).update(rate_price_moved_date=months.as_datetime(now))
+    return True
+
+
+def _set_base_price(subscription, price_id):
+    """Put the subscription's base on price_id without proration, which Stripe charges from the next renewal on.
+    Returns whether it changed."""
+    item = subscription["items"]["data"][0]
+    if _phase_price_id(item) == price_id:
+        return False
+    stripe.Subscription.modify(
+        subscription.id, items=[{"id": item["id"], "price": price_id}], proration_behavior="none"
+    )
+    return True
 
 
 def _schedule_again(profile, subscription_id, price_id):

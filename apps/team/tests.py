@@ -61,6 +61,7 @@ from apps.rss_feeds.models import Feed
 from apps.rss_feeds.tasks import ScheduleImmediateFetches, SchedulePremiumSetup
 from apps.social.models import MSocialProfile
 from apps.statistics.models import MStatistics
+from apps.team import credits as team_credits
 from apps.team import months, rates, read_rows, state_move, stripe_billing
 from apps.team.accounts import site_accounts
 from apps.team.billing import record_team_payment, start_comp_team
@@ -135,6 +136,12 @@ def utc_time(year, month, day, hour=0, minute=0):
 class TeamClientMixin:
     def setUp(self):
         super().setUp()
+        # apps/team/tests.py: the teammates who read in a month, which the owner's credits are sized by
+        # (apps/team/credits.py), are kept in a cache of this test's own, emptied first, so no test reads what another
+        # test or the dev server kept for a team id they share.
+        credits_cache = LocMemCache("team-credits-%s" % id(self), {})
+        credits_cache.clear()
+        self.patch(team_credits, "cache", new=credits_cache)
         # apps/team/tests.py: Celery doesn't run tasks eagerly in tests (test_settings.py's CELERY_ALWAYS_EAGER
         # isn't a name this Celery reads), so the invite email task runs in place and every other dispatch is
         # kept off the dev broker.
@@ -3209,12 +3216,27 @@ class FakeStripeBilling:
 
     def plan_of(self, price_id):
         team_plan = next((plan for plan, price in self.TEAM_PRICES.items() if price[0] == price_id), None)
+        if not team_plan and price_id in self.prices:
+            # tests.py: a team plan's price at another rate version, which a test sets up (add_price), is named by its
+            # lookup key.
+            team_plan = Profile.stripe_price_plan(self.prices[price_id])
         return team_plan or Profile.stripe_price_plan(price_id)
 
     def amount(self, plan):
         if plan in self.TEAM_PRICES:
             return self.TEAM_PRICES[plan][2]
         return self.AMOUNTS.get(plan, 100)
+
+    def price_amount(self, price_id):
+        """What Stripe charges a period of price_id, in cents: a price set up here at its unit amount, and a plan of an
+        account's own at what it costs."""
+        if price_id in self.prices:
+            return self.prices[price_id].unit_amount
+        return self.amount(self.plan_of(price_id))
+
+    def add_price(self, price_id, lookup_key, amount):
+        """A monthly price set up in Stripe's dashboard, active, with its lookup key, as a later rate version's are."""
+        self.prices[price_id] = self._price(price_id, lookup_key, amount, active=True)
 
     def customer_id(self, user):
         return "cus_%s" % user.username
@@ -3535,7 +3557,7 @@ class FakeStripeBilling:
             months.next_month_start(start) if months.month_start(start) == start else start + self.MONTH
         )
         subscription["status"] = status
-        self.invoice(subscription, invoice_status, self.amount(self.plan_of(subscription.plan.id)))
+        self.invoice(subscription, invoice_status, self.price_amount(subscription.plan.id))
 
     def pay_latest_invoice(self, subscription):
         invoice = self.invoices[subscription.latest_invoice]
@@ -3738,23 +3760,24 @@ class FakeStripeBilling:
             )
         if changes.get("items"):
             now = self.now()
-            old_plan = self.plan_of(subscription.plan.id)
-            new_plan = self.plan_of(changes["items"][0]["price"])
+            old_price, new_price = subscription.plan.id, changes["items"][0]["price"]
+            old_plan = self.plan_of(old_price)
+            new_plan = self.plan_of(new_price)
             new_period = changes.get("billing_cycle_anchor") == "now" or (old_plan in self.ANNUAL_PLANS) != (
                 new_plan in self.ANNUAL_PLANS
             )
             proration = None
             if new_period:
                 # tests.py: a new billing interval, or a new anchor, starts a new period now and charges it whole.
-                amount = self.amount(new_plan)
+                amount = self.price_amount(new_price)
             else:
                 # tests.py: the change in price for what is left of the period, charged or, when it is less, credited,
-                # on two lines over what is left of it, as Stripe prorates: a credit for the old price and a charge
-                # for the new.
+                # on two lines over what is left of it, as Stripe prorates: a credit for the price on the subscription
+                # and a charge for the new one.
                 start, end = subscription.current_period_start, subscription.current_period_end
                 left = max(end - now, 0) / (end - start)
-                amount = int(round((self.amount(new_plan) - self.amount(old_plan)) * left))
-                credit = -int(round(self.amount(old_plan) * left))
+                amount = int(round((self.price_amount(new_price) - self.price_amount(old_price)) * left))
+                credit = -int(round(self.price_amount(old_price) * left))
                 proration = [
                     self._line(subscription["items"].data[0].price, credit, now, end),
                     self._line(self._price_object(changes["items"][0]["price"]), amount - credit, now, end),
@@ -3769,7 +3792,9 @@ class FakeStripeBilling:
                 subscription.current_period_end if changes["cancel_at_period_end"] else None
             )
         if changes.get("items"):
-            self.set_plan(subscription, new_plan)
+            item = subscription["items"].data[0]
+            self._set_price(item, new_price)
+            subscription["plan"] = item.plan
             if new_period:
                 subscription["current_period_start"] = now
                 subscription["current_period_end"] = now + self.MONTH
@@ -3793,9 +3818,7 @@ class FakeStripeBilling:
         now = self.now()
         if prorate:
             start, end = subscription.current_period_start, subscription.current_period_end
-            unused = int(
-                round(self.amount(self.plan_of(subscription.plan.id)) * max(end - now, 0) / (end - start))
-            )
+            unused = int(round(self.price_amount(subscription.plan.id) * max(end - now, 0) / (end - start)))
             customer = subscription.customer
             self.balances[customer] = self.balances.get(customer, 0) - unused
         subscription["status"] = "canceled"

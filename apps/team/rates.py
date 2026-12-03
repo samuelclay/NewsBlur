@@ -2,9 +2,11 @@
 read a story that month, in cents. A team's Stripe subscription charges only the base, through the monthly price that
 the version's lookup key names in Stripe (base_price_id), so no price id is kept in the code or the settings.
 
-A later version is added to RATE_VERSIONS with lookup keys of its own and becomes OFFERED_VERSION, the version a new
-team agrees to (apps/team/models.py TeamRateAgreement) and is sold at, while rates_in_force says which version a team
-is billed at in a given month."""
+A rate change is a later version added to RATE_VERSIONS, with lookup keys of its own and the moment it is offered from,
+and deployed. From that moment it is the version a new team agrees to (apps/team/models.py TeamRateAgreement) and is
+sold at (offered_version), and each existing team moves to it at the first month that starts at least 30 days after
+its owner is emailed about it (apps/team/rate_changes.py), so rates_in_force says which version a team is billed at in
+a given month."""
 
 from typing import NamedTuple
 
@@ -12,6 +14,7 @@ import stripe
 from django.conf import settings
 from django.core.cache import cache
 
+from apps.team import months
 from apps.team.models import Team
 from utils import log as logging
 
@@ -25,8 +28,12 @@ class PlanRates(NamedTuple):
 
 
 class RateVersion(NamedTuple):
+    """Both team plans' rates at one version, and the moment, a Unix time, from which it is the version teams are sold
+    at and existing teams are told of (offered_version)."""
+
     version: int
     plans: dict
+    offered_from: int = 0
 
     def of(self, plan):
         return self.plans[plan]
@@ -41,8 +48,8 @@ RATE_VERSIONS = {
         },
     ),
 }
-# rates.py: the version a team is sold at and its owner agrees to.
-OFFERED_VERSION = 1
+# rates.py: the version every team was billed at before a team's version was recorded (Team.rate_version).
+FIRST_VERSION = 1
 # rates.py: the lookup keys of the flat monthly prices the team plans were sold at before rates by use, archived in
 # Stripe. A payment made on one still names its team plan on its payment row (paid_lookup_key_plan).
 RETIRED_LOOKUP_KEYS = {
@@ -53,21 +60,39 @@ RETIRED_LOOKUP_KEYS = {
 PRICE_CACHE_SECONDS = 24 * 60 * 60
 
 
+def offered_version():
+    """The version a team is sold at and its owner agrees to now: the newest one offered by team billing's clock
+    (apps/team/months.py now_unix)."""
+    now = months.now_unix()
+    return max(number for number, rates in RATE_VERSIONS.items() if rates.offered_from <= now)
+
+
 def offered_rates():
     """The rates a team is sold at now, both plans'."""
-    return RATE_VERSIONS[OFFERED_VERSION]
+    return RATE_VERSIONS[offered_version()]
 
 
 def rates_in_force(team, month_start):
-    """The rates team is billed at for the UTC month that starts at month_start, a Unix time (apps/team/months.py).
-    There has been one version, so every team is billed at it in every month."""
-    return RATE_VERSIONS[1]
+    """The rates team is billed at for the UTC month that starts at month_start, a Unix time (apps/team/months.py), from
+    what is recorded on the team: the version its subscription began billing it at (Team.rate_version, FIRST_VERSION for
+    a team from before versions were recorded), and once its owner was told of a newer one, that one from the month it
+    starts for them (Team.rate_change_month). A span of the team's billing keeps the version in force when it opened
+    (apps/team/billing.py _open_span), which is the one its teammates are billed at."""
+    version = team.rate_version or FIRST_VERSION
+    if (
+        team.rate_notice_version
+        and team.rate_change_month
+        and month_start >= months.as_unix(team.rate_change_month)
+    ):
+        version = team.rate_notice_version
+    return RATE_VERSIONS[version]
 
 
-def base_price_id(plan, version=OFFERED_VERSION):
-    """The id of the active Stripe price that charges plan's base at a rate version, found by its lookup key and used
-    for a day, or None when Stripe has no active price with that key. Errors from Stripe reach the caller."""
-    lookup_key = RATE_VERSIONS[version].of(plan).base_lookup_key
+def base_price_id(plan, version=None):
+    """The id of the active Stripe price that charges plan's base at a rate version, the offered one unless given, found
+    by its lookup key and used for a day, or None when Stripe has no active price with that key. Errors from Stripe
+    reach the caller."""
+    lookup_key = RATE_VERSIONS[version or offered_version()].of(plan).base_lookup_key
     cache_key = "team_base_price:%s" % lookup_key
     price_id = cache.get(cache_key)
     if price_id:

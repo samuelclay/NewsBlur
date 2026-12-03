@@ -261,6 +261,12 @@ def TeamProGrants():
     # tasks.py: and staff hear of a span Stripe would never bill whose notice couldn't be queued when it failed.
     tell_staff_of_failed_spans()
 
+    # tasks.py: once a newer rate version is offered, each team's owner is emailed about it once, and the team's base
+    # moves to its price in the month before it starts for them (apps/team/rate_changes.py). It imports this module.
+    from apps.team.rate_changes import move_teams_to_offered_rates
+
+    move_teams_to_offered_rates()
+
 
 # tasks.py: queued five minutes after Stripe opens a team subscription's renewal draft on the 1st, with that draft, so
 # every read recorded before midnight has committed; five minutes after a team subscription ends or a hand over is

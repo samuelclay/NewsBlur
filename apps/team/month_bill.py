@@ -71,11 +71,16 @@ def span_bill(span):
     that ended, a gap between two and days the team was lapsed count for nothing) over the seconds of the whole
     calendar month, also for a first part month or a span a hand over cut short, kept to the cent with the fraction
     dropped. The rate is the teammate rate of the plan the span ends on (a switch between the team plans inside it
-    changes it, apps/team/billing.py _open_span), at the rates in force for its month (apps/team/rates.py)."""
+    changes it, apps/team/billing.py _open_span), at the rate version the span opened at, the one in force for its
+    month then (apps/team/rates.py), or for a span opened before spans kept it, the one in force for its month now.
+    """
     start, end = months.as_unix(span.span_start), months.as_unix(span.span_end)
     month = months.month_start(start)
     month_seconds = months.next_month_start(start) - month
-    rate_version = rates.rates_in_force(span.team, month)
+    if span.rate_version:
+        rate_version = rates.RATE_VERSIONS[span.rate_version]
+    else:
+        rate_version = rates.rates_in_force(span.team, month)
     teammate_cents = rate_version.of(span.plan).teammate_cents
 
     readers = {}

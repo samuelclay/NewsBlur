@@ -20,7 +20,7 @@ from apps.profile.models import MSentEmail, PaymentHistory, Profile
 from apps.profile.tasks import TIER_NAMES
 from apps.reader.models import UserSubscription
 from apps.rss_feeds.tasks import SchedulePremiumSetup
-from apps.team import months
+from apps.team import months, rates
 from apps.team.lifecycle import team_lapsed, team_revived
 from apps.team.models import (
     Team,
@@ -588,13 +588,48 @@ def send_former_owner_email(user, team, provider, refund):
 
 
 def _former_owners_rates(user, team):
-    """The rates the team's old owner paid for their last span of it, the month the hand over cut short: those in force
-    for its month and the plan it ended on (apps/team/rates.py), or None when they paid for none, as for a comp.
-    """
+    """The rates the team's old owner paid for their last span of it, the month the hand over cut short: those of the
+    version the span opened at, or for a span from before spans kept it the version in force for its month, and of the
+    plan it ended on (apps/team/rates.py), or None when they paid for none, as for a comp."""
     span = TeamBillingMonth.objects.filter(team=team, payer_id=user.pk).order_by("-span_start").first()
     if not span:
         return None
+    if span.rate_version:
+        return rates.RATE_VERSIONS[span.rate_version].of(span.plan)
     return rates_in_force(team, months.month_start(months.as_unix(span.span_start))).of(span.plan)
+
+
+def send_rate_change_email(team, now_rates, new_rates, change_month):
+    """Tell the team's owner that its plan moves to new rates from change_month, the 1st at 00:00 UTC of the first month
+    that starts at least 30 days from now, a Unix time: the base and the teammate rate of its plan before it and from
+    it, and that the teammates who read in the month before are charged at the rates before (apps/team/rate_changes.py).
+    Returns False without sending when the owner has no email address, and raises what sending raised, for the caller to
+    leave the team on its rates until an email reaches its owner."""
+    owner = team.owner
+    if not owner.email:
+        logging.user(owner, "~FMNot sending team rate change email, no email address")
+        return False
+    profile = Profile.objects.get(user=owner)
+    starts = datetime.datetime.fromtimestamp(change_month, months.UTC)
+    data = dict(
+        user=owner,
+        team_name=team.name,
+        plan_name=TIER_NAMES.get(team.plan),
+        base=dollars(now_rates.base_cents),
+        teammate=dollars(now_rates.teammate_cents),
+        new_base=dollars(new_rates.base_cents),
+        new_teammate=dollars(new_rates.teammate_cents),
+        starts=starts,
+    )
+    with account_translation(profile):
+        text = render_to_string("mail/email_team_rate_change.txt", data)
+        html = render_to_string("mail/email_team_rate_change.xhtml", data)
+        subject = gettext("The rates for %(team)s change on %(date)s") % {
+            "team": team.name,
+            "date": language_date(starts, "F j, Y"),
+        }
+    _send(profile, subject, text, html, "team_rate_change")
+    return True
 
 
 def send_own_plan_email(user, team, subscription):

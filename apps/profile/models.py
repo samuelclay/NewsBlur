@@ -58,7 +58,7 @@ from apps.team import months as team_months
 from apps.team.models import (
     Team,
     TeamProGrant,
-    team_owner_id,
+    active_team,
     team_plan_fields,
     team_pro_grant,
 )
@@ -214,14 +214,24 @@ class Profile(models.Model):
         page or payload sends agree and cost one lookup. A seat that changes is seen by the next instance loaded, as
         every spend loads its own (ai_credits.py spend).
         """
-        # Everyone on an active team carries the Pro flags, so other accounts skip the team lookup. This runs
-        # for every profile payload (canonical).
+        team = self.credits_team
+        if not team or team.owner_id == self.user_id:
+            return self
+        owner = Profile.objects.get(user_id=team.owner_id)
+        # models.py: the owner's credits grow with the team's active teammates (ai_credits.py monthly_credits), which
+        # asks the owner's credits_team. The owner's own lookup would find this same team, so it is handed on.
+        owner.__dict__["credits_team"] = team
+        return owner
+
+    @cached_property
+    def credits_team(self):
+        """The active team this account holds a seat on, whose owner's credits everyone on it spends (credits_profile),
+        or None, looked up once for each Profile instance (apps/team/models.py active_team). Everyone on an active team
+        carries the Pro flags, so other accounts skip the lookup. This runs for every profile payload (canonical).
+        """
         if not self.is_pro:
-            return self
-        owner_id = team_owner_id(self.user_id)
-        if not owner_id or owner_id == self.user_id:
-            return self
-        return Profile.objects.get(user_id=owner_id)
+            return None
+        return active_team(self.user_id)
 
     @property
     def can_use_ai_classifiers(self):
@@ -235,8 +245,11 @@ class Profile(models.Model):
         from apps.analyzer import ai_credits
 
         credits_profile = self.credits_profile
+        # models.py: Premium Pro always includes credits, a team's however many are active on it, so they aren't
+        # counted for every story list a team's owner or teammate loads (ai_credits.py team_credits).
         return bool(
-            ai_credits.monthly_credits(credits_profile)
+            credits_profile.is_pro
+            or ai_credits.monthly_credits(credits_profile)
             or ai_credits.has_usage_billing(credits_profile)
             or ai_credits.is_unlimited()
         )

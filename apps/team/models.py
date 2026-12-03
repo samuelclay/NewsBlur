@@ -128,6 +128,22 @@ class Team(models.Model):
     # A span of the team's billing starts at the later of its month's 1st and this (TeamBillingMonth). Empty for a comp
     # and before a first payment.
     billed_since = models.DateTimeField(null=True, blank=True)
+    # models.py: the rate version the subscription billing the team now began billing it at, the one its buyer agreed
+    # to, written by apps/team/billing.py record_team_payment when the team's billing moves to another subscription.
+    # Empty for a team from before versions were recorded, which is billed at the first (apps/team/rates.py
+    # rates_in_force).
+    rate_version = models.PositiveSmallIntegerField(null=True, blank=True)
+    # models.py: a newer rate version the owner is told of by email (apps/team/rate_changes.py), when that email went
+    # out, and the first month it applies to, the first 1st at least 30 days after it: the team is billed at it from that
+    # month on. The version stays empty until the email is sent, but for an owner it can't be sent to, which keeps
+    # rate_notice_date empty. All three stay after that month, so the months before it keep their version, until a
+    # newer version is told of.
+    rate_notice_version = models.PositiveSmallIntegerField(null=True, blank=True)
+    rate_notice_date = models.DateTimeField(null=True, blank=True)
+    rate_change_month = models.DateTimeField(null=True, blank=True)
+    # models.py: when the subscription's base was moved to the told version's price, in the month before
+    # rate_change_month, so the renewal on its 1st charges the new base. Empty until then.
+    rate_price_moved_date = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
         return "%s (%s)" % (self.name, self.slug)
@@ -1751,8 +1767,8 @@ class TeamRateAgreement(models.Model):
     the team may hold, its maximum team size, owner included (apps/team/stripe_billing.py team_checkout). It keeps
     both team plans' rates as they were shown, so it says who agreed to what and when. The first payment made through
     that checkout links it to the team and sets the team's seat_limit from it (apps/team/billing.py
-    record_team_payment). Billing never reads it: a month is billed at the rates in force for it
-    (apps/team/rates.py)."""
+    record_team_payment), and its rate version is the one the team is billed at from that payment on (Team.rate_version).
+    Billing reads nothing else of it: a month is billed at the rates in force for it (apps/team/rates.py)."""
 
     # models.py: a plain id and the name it had, so the record outlives the account.
     user_id = models.IntegerField(db_index=True)
@@ -1771,12 +1787,12 @@ class TeamRateAgreement(models.Model):
     checkout_session_id = models.TextField(null=True, blank=True)
 
     @classmethod
-    def record(cls, user, plan, seat_limit):
-        """The account agrees to plan at the rates offered now, with a maximum team size of seat_limit."""
+    def record(cls, user, plan, seat_limit, version):
+        """The account agrees to plan at rate version, the one offered now, with a maximum team size of seat_limit."""
         # models.py: apps/team/rates.py imports this module.
-        from apps.team.rates import offered_rates
+        from apps.team.rates import RATE_VERSIONS
 
-        rates = offered_rates()
+        rates = RATE_VERSIONS[version]
         team_rates, enterprise_rates = rates.of(Team.PLAN_TEAM), rates.of(Team.PLAN_TEAM_ENTERPRISE)
         return cls.objects.create(
             user_id=user.pk,
@@ -1825,9 +1841,11 @@ class TeamBillingMonth(models.Model):
     # more, with what it comes to kept for staff, who bill it by hand, set it open to be tried again, or waive it. A
     # span is billed once, so whatever bills it acts only on an open one.
     status = models.CharField(max_length=16, choices=STATUS_CHOICES, default=STATUS_OPEN)
-    # models.py: what billing the span's teammates writes: the rate version and teammate cents it billed at
-    # (apps/team/rates.py), how many teammates and the cents charged for them, or for a failed span the cents it
-    # comes to, the Stripe invoice and invoice item that carry the charge, and when. Empty while it is open.
+    # models.py: the rate version in force for the span's month as it opened, which its teammates are billed at
+    # (apps/team/billing.py _open_span), empty on a span opened before spans kept it. Then what billing the span's
+    # teammates writes: the rate version and teammate cents it billed at (apps/team/rates.py), how many teammates and
+    # the cents charged for them, or for a failed span the cents it comes to, the Stripe invoice and invoice item that
+    # carry the charge, and when. Empty while it is open.
     rate_version = models.PositiveSmallIntegerField(null=True, blank=True)
     teammate_cents = models.PositiveIntegerField(null=True, blank=True)
     teammates = models.PositiveIntegerField(null=True, blank=True)
@@ -2021,13 +2039,20 @@ def team_pro_grant(user):
     return TeamProGrant.objects.filter(user=user).first()
 
 
-def team_owner_id(user):
-    """The user id this account's team usage falls under: the owner of the one team it is active on, which is
-    its own id when it owns the team, or None when it is on no team or its team is inactive."""
+def active_team(user):
+    """The one team this account holds a seat on while that team is active, or None when it is on no team or its team
+    is inactive: one query, the seat with its team (TeamMember.active_membership)."""
     membership = TeamMember.active_membership(user)
     if not membership or membership.team.status != Team.STATUS_ACTIVE:
         return None
-    return membership.team.owner_id
+    return membership.team
+
+
+def team_owner_id(user):
+    """The user id this account's team usage falls under: the owner of the one team it is active on, which is
+    its own id when it owns the team, or None when it is on no team or its team is inactive."""
+    team = active_team(user)
+    return team.owner_id if team else None
 
 
 def _earlier_seats(team_activities, seats, since):

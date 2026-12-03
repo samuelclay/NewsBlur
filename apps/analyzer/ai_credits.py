@@ -37,6 +37,10 @@ MONTHLY_CREDITS_PRO = 100_000
 MONTHLY_CREDITS_ARCHIVE = 10_000
 MONTHLY_CREDITS_PREMIUM = 100
 
+# ai_credits.py: A team's owner holds the credits everyone on the team spends, this many for each person active on it
+# in a month, the owner included, and never fewer than Premium Pro's (team_credits).
+MONTHLY_CREDITS_PER_TEAMMATE = 10_000
+
 # ai_credits.py: Premium included 1,000 credits a month when credits began in November 2026, and
 # 100 from December on. Premium readers keep the 1,000 they started with until November ends.
 PREMIUM_LAUNCH_MONTH = "2026-11"
@@ -252,8 +256,13 @@ def is_billing_available():
 
 
 def monthly_credits(profile):
-    """The credits this reader's plan includes each month."""
+    """The credits this reader's plan includes each month: for the owner of an active team, the team's (team_credits)."""
     if profile.is_pro:
+        # ai_credits.py: the team lookup credits_profile made already (apps/profile/models.py credits_team), so an
+        # account on no team runs nothing more here.
+        team = profile.credits_team
+        if team and team.owner_id == profile.user_id:
+            return team_credits(profile, team)
         return MONTHLY_CREDITS_PRO
     if profile.is_archive:
         return MONTHLY_CREDITS_ARCHIVE
@@ -262,6 +271,17 @@ def monthly_credits(profile):
             return MONTHLY_CREDITS_PREMIUM_LAUNCH_MONTH
         return MONTHLY_CREDITS_PREMIUM
     return 0
+
+
+def team_credits(owner_profile, team):
+    """The credits an active team's owner holds this credit month for everyone on the team: MONTHLY_CREDITS_PER_TEAMMATE
+    for each person active in the busiest UTC billing month that counts for it (apps/team/credits.py active_people), and
+    never fewer than MONTHLY_CREDITS_PRO. They grow as soon as another teammate first reads, and never drop until the
+    owner's credit month turns."""
+    from apps.team.credits import active_people
+
+    people = active_people(team, _now_local(owner_profile), owner_profile.timezone)
+    return max(MONTHLY_CREDITS_PRO, MONTHLY_CREDITS_PER_TEAMMATE * people)
 
 
 def upgrade_credits(profile):

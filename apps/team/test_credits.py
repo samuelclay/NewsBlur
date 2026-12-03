@@ -11,6 +11,7 @@ from unittest.mock import MagicMock, call, patch
 import redis
 import stripe
 from django.conf import settings
+from django.contrib.auth.models import User
 from django.db import connection
 from django.test import TestCase, override_settings
 from mongoengine.context_managers import switch_db
@@ -33,9 +34,10 @@ from apps.reader.models import UserSubscription
 from apps.rss_feeds.models import Feed, MStory
 from apps.social.models import MSocialProfile
 from apps.statistics.rllm_costs import RLLMCosts
+from apps.team.accounts import site_accounts
 from apps.team.grants import deactivate_team
-from apps.team.models import TeamMember
-from apps.team.tests import TeamProMixin
+from apps.team.models import Team, TeamMember
+from apps.team.tests import TeamProMixin, utc_time
 from utils import json_functions as json
 from utils.llm_costs import LLMCostTracker
 
@@ -143,6 +145,153 @@ class Test_TeamCredits(TeamProMixin, TestCase):
     def counted(self, *users):
         """apps/team/test_credits.py: this month's credits counted on each account's own keys, by username."""
         return {user.username: ai_credits.state(Profile.objects.get(user=user))["used"] for user in users}
+
+    def places(self, team, seat_limit):
+        """apps/team/test_credits.py: the team's maximum size, which its owner sets, raised past a comp's default."""
+        Team.objects.filter(pk=team.pk).update(seat_limit=seat_limit)
+
+    def reads_in(self, user, year, month, day=15):
+        """apps/team/test_credits.py: user opens a story at noon UTC on that day, which makes a teammate active in that
+        UTC month as every way of reading does (apps/team/accounts.py TeamAccounts.note_reading)."""
+        self.pin_clock(utc_time(year, month, day, 12))
+        site_accounts(User.objects.get(pk=user.pk)).note_reading()
+
+    def included(self, user):
+        """apps/team/test_credits.py: the credits user's month includes as they are shown them, on a team its
+        owner's, each time from an account loaded afresh as every request loads it."""
+        return Profile.objects.get(user=user).ai_credits_state()["included"]
+
+    def test_the_team_holds_10000_credits_for_each_person_active_in_the_month_and_never_fewer_than_100000(
+        self,
+    ):
+        self.places(self.team, 20)
+        teammates = [self.teammate("mate%s" % number) for number in range(11)]
+        outsider = self.reader("outsider", "pro", premium_expire=self.now + self.days(200))
+        seen = []
+
+        with at(DEC_10):
+            for user in teammates[:4]:
+                self.reads_in(user, 2026, 11)
+            seen.append(self.included(self.owner))
+            for user in teammates[:9]:
+                self.reads_in(user, 2026, 12)
+            # apps/team/test_credits.py: the owner reading, and a teammate's second story, make nobody more active.
+            self.reads_in(self.owner, 2026, 12)
+            self.reads_in(teammates[0], 2026, 12, day=20)
+            seen.append(self.included(self.owner))
+            # apps/team/test_credits.py: a teammate who read and then left was active in the month all the same.
+            self.reads_in(teammates[9], 2026, 12)
+            self.leave(teammates[9])
+            seen.append(self.included(teammates[3]))
+            self.reads_in(teammates[10], 2026, 12)
+            seen.append(self.included(self.owner))
+            seen.append(self.included(teammates[10]))
+            seen.append(self.included(outsider))
+
+        self.assertEqual(seen, [100_000, 100_000, 110_000, 120_000, 120_000, 100_000])
+
+    def test_a_teammate_first_reading_after_the_teams_credits_ran_out_starts_its_filters_again_at_once(self):
+        self.places(self.team, 20)
+        teammates = [self.teammate("mate%s" % number) for number in range(11)]
+        site = self.own_site(teammates[0])
+
+        with at(DEC_10):
+            for user in teammates[:10]:
+                self.reads_in(user, 2026, 12)
+            self.spend(teammates[1], 110_000)
+            paused = (self.jev_requests(teammates[0], site), self.included(self.owner))
+            self.reads_in(teammates[10], 2026, 12)
+            resumed = (self.jev_requests(teammates[0], site), self.included(self.owner))
+
+        self.assertEqual(paused, (0, 110_000))
+        self.assertEqual(resumed, (1, 120_000))
+        self.assertEqual(self.paused_emails.call_args_list, [call(self.owner.pk, "credits")])
+
+    def test_the_credits_never_drop_when_the_utc_month_turns_inside_the_owners_own_month_east_or_west_of_utc(
+        self,
+    ):
+        self.places(self.team, 20)
+        teammates = [self.teammate("mate%s" % number) for number in range(12)]
+        # apps/team/test_credits.py: twelve teammates are active in October 2026 and in January 2027, and two or three
+        # in the UTC months after each.
+        for year, month, active in (
+            (2026, 10, 12),
+            (2026, 11, 2),
+            (2026, 12, 3),
+            (2027, 1, 12),
+            (2027, 2, 2),
+        ):
+            for user in teammates[:active]:
+                self.reads_in(user, year, month)
+        for user in teammates[:3]:
+            self.reads_in(user, 2027, 3)
+
+        def included_at(zone, local_time):
+            Profile.objects.filter(user=self.owner).update(timezone=zone)
+            with at(local_time):
+                return self.included(self.owner)
+
+        # apps/team/test_credits.py: an owner at UTC+14, whose December begins at 10:00 UTC on November 30: in their
+        # December before and after the UTC month turns (18:00 UTC on November 30, then on December 1), then in their
+        # January.
+        east = [
+            included_at("Pacific/Kiritimati", local_time)
+            for local_time in (
+                datetime.datetime(2026, 12, 1, 8, 0),
+                datetime.datetime(2026, 12, 2, 8, 0),
+                datetime.datetime(2027, 1, 1, 8, 0),
+            )
+        ]
+        # apps/team/test_credits.py: an owner at UTC-11, whose February begins at 11:00 UTC on February 1: on their last
+        # day of February before and after the UTC month turns (23:00 UTC on February 28, then 01:00 UTC on March 1),
+        # then in their March.
+        west = [
+            included_at("Pacific/Pago_Pago", local_time)
+            for local_time in (
+                datetime.datetime(2027, 2, 28, 12, 0),
+                datetime.datetime(2027, 2, 28, 14, 0),
+                datetime.datetime(2027, 3, 1, 12, 0),
+            )
+        ]
+
+        self.assertEqual(east, [130_000, 130_000, 100_000])
+        self.assertEqual(west, [130_000, 130_000, 100_000])
+
+    def test_an_owner_whose_team_lapsed_has_their_own_plans_credits_again(self):
+        owner = self.reader("proowner", "pro", premium_expire=self.now + self.days(200))
+        team = self.create_team(owner, name="Pro desk")
+        self.places(team, 20)
+        token = self.join_link_token(team, owner)
+        teammates = [self.reader("mate%s" % number) for number in range(11)]
+        for user in teammates:
+            self.join(user, token)
+
+        with at(DEC_10):
+            for user in teammates:
+                self.reads_in(user, 2026, 12)
+            on_the_team = self.included(owner)
+            deactivate_team(Team.objects.get(pk=team.pk))
+            lapsed = (self.included(owner), self.included(teammates[0]))
+
+        self.assertEqual(on_the_team, 120_000)
+        self.assertEqual(lapsed, (100_000, 0))
+
+    def test_after_a_hand_over_its_new_owner_counts_once_and_its_former_owner_as_a_teammate(self):
+        self.places(self.team, 20)
+        heir = self.teammate("heir")
+        teammates = [self.teammate("mate%s" % number) for number in range(9)]
+
+        with at(DEC_10):
+            for user in teammates + [heir]:
+                self.reads_in(user, 2026, 12, day=5)
+            before = self.included(self.owner)
+            self.post(self.owner, "transfer_ownership", team_id=self.team.pk, user_id=heir.pk)
+            self.post(heir, "accept_transfer", team_id=self.team.pk)
+            self.reads_in(self.owner, 2026, 12, day=20)
+            after = (self.included(heir), self.included(self.owner))
+
+        self.assertEqual(before, 110_000)
+        self.assertEqual(after, (110_000, 110_000))
 
     def test_a_teammates_requests_spend_the_owners_month_and_never_their_own(self):
         member = self.teammate("member", "premium")

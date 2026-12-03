@@ -44,6 +44,7 @@ from apps.reader.models import (
 )
 from apps.rss_feeds.models import MStory
 from apps.team import months
+from apps.team.credits import forget_readers
 from apps.team.folders import (
     OWNER_PROFILE_DEFERRED,
     forget_seat,
@@ -794,7 +795,8 @@ class TeamAccounts(SiteAccounts):
     def note_reading(self, story_hashes=None):
         """A teammate's first read of a span (apps/team/months.py span_start, the moment taken from team billing's
         clock) writes, in one transaction, the span on their seat where it isn't there yet and their record as one of
-        the span's readers, a record already there left as it is, so two first reads at once leave one. Every other
+        the span's readers, a record already there left as it is, so two first reads at once leave one, and then forgets
+        the month's readers the cache kept for the owner's credits (apps/team/credits.py), one cache command. Every other
         read compares the span with the seat this request read with the team (apps/team/folders.py active_seat) and
         runs nothing: story_hashes are looked up only on a read that would record, in one Redis round trip
         (reads_a_story_first). The owner, whose subscription pays for the span, is never one of its readers, and a
@@ -807,8 +809,10 @@ class TeamAccounts(SiteAccounts):
         if story_hashes is not None and not self.reads_a_story_first(story_hashes):
             return
         with transaction.atomic():
-            TeamMember.objects.filter(pk=self.seat.pk).exclude(active_month=span_start).update(
-                active_month=span_start
+            first_read = (
+                TeamMember.objects.filter(pk=self.seat.pk)
+                .exclude(active_month=span_start)
+                .update(active_month=span_start)
             )
             TeamMonthlyReader.objects.bulk_create(
                 [
@@ -822,6 +826,10 @@ class TeamAccounts(SiteAccounts):
                 ],
                 ignore_conflicts=True,
             )
+        if first_read:
+            # accounts.py: one more person active this month can grow the owner's credits (apps/team/credits.py), so
+            # the month's cached readers go, once for each teammate and span.
+            forget_readers(self.team_id, span_start)
         self.seat.active_month = span_start
 
     def reading_together(self):

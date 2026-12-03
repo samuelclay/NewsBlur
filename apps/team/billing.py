@@ -10,7 +10,7 @@ from django.utils.translation import gettext
 
 from apps.profile.models import PaymentHistory, Profile
 from apps.profile.tasks import EmailStaffNotification, EmailStaffPremiumUpgrade
-from apps.team import months
+from apps.team import months, rates
 from apps.team.grants import (
     activate_team,
     deactivate_team,
@@ -36,6 +36,16 @@ from apps.team.tasks import (
 )
 from utils import log as logging
 from utils.languages import account_translation
+
+# billing.py: the columns that say which rate version the team is billed at in each month (apps/team/rates.py
+# rates_in_force), which a payment that moves its billing to a new subscription writes (_start_rate_version).
+RATE_VERSION_FIELDS = (
+    "rate_version",
+    "rate_notice_version",
+    "rate_notice_date",
+    "rate_change_month",
+    "rate_price_moved_date",
+)
 
 
 class TeamPayment(NamedTuple):
@@ -204,6 +214,9 @@ def _hand_over_on_payment(
     team.last_payment_date = paid_at
     team.paid_through = paid_through
     team.billed_since = period_start
+    # billing.py: the new owner pays at the rates they agreed to at checkout from their first day, a notice of a change
+    # sent to the old owner included (_start_rate_version).
+    _start_rate_version(team, user, rate_agreement_id)
     # billing.py: the old owner's month is settled up to where the new owner's period began, where their span ends.
     if not _hand_over(team, user, paid_through, replaces_own_plan, former_billing, period_start):
         return None
@@ -281,6 +294,7 @@ def _hand_over(team, new_owner, paid_through, replaces_own_plan, former_billing,
             "last_payment_date",
             "paid_through",
             "billed_since",
+            *RATE_VERSION_FIELDS,
             "updated_date",
         ]
     )
@@ -662,6 +676,8 @@ def _apply_payment(
 
     same_billing = (provider, reference) == (team.billing_provider, team.billing_reference)
     team.billed_since = _billed_since(team, provider, same_billing, newest, period_start)
+    if newest and not same_billing and provider in Team.PAID_PROVIDERS:
+        _start_rate_version(team, user, rate_agreement_id)
     if newest:
         team.plan = plan
         team.billing_provider = provider
@@ -679,6 +695,7 @@ def _apply_payment(
             "last_payment_date",
             "paid_through",
             "billed_since",
+            *RATE_VERSION_FIELDS,
             "updated_date",
         ]
     )
@@ -747,6 +764,32 @@ def _billed_since(team, provider, same_billing, newest, period_start):
     return team.billed_since
 
 
+def _start_rate_version(team, user, rate_agreement_id):
+    """The rate version a payment that moves the locked team's billing to a new subscription bills it at from then on:
+    a first payment, a team bought again after a lapse, or a new owner's take over. It is the version its buyer agreed to
+    at checkout (apps/team/stripe_billing.py team_checkout), or the one offered now for a payment that names no
+    agreement of theirs, and a notice of a change sent before has nothing left to change (apps/team/rate_changes.py).
+    Set on the team, which the caller saves (RATE_VERSION_FIELDS)."""
+    agreed = (
+        TeamRateAgreement.objects.filter(pk=_agreement_id(rate_agreement_id), user_id=user.pk)
+        .values_list("rate_version", flat=True)
+        .first()
+    )
+    team.rate_version = agreed or rates.offered_version()
+    team.rate_notice_version = None
+    team.rate_notice_date = None
+    team.rate_change_month = None
+    team.rate_price_moved_date = None
+
+
+def _agreement_id(rate_agreement_id):
+    """A rate agreement's id as a payment's metadata carries it, or None."""
+    try:
+        return int(rate_agreement_id)
+    except (TypeError, ValueError):
+        return None
+
+
 def _open_span(team, payer, plan, period_start, newest):
     """The span a payment's period paid the team's base for (apps/team/models.py TeamBillingMonth), opened on the locked
     team once the payment's billing is written: from the later of Team.billed_since and the 1st of the UTC month the
@@ -766,10 +809,19 @@ def _open_span(team, payer, plan, period_start, newest):
     )
     others.filter(span_start__gte=start).delete()
     others.filter(span_start__lt=start, span_end__gt=start).update(span_end=start)
+    # billing.py: the span keeps the rate version in force for its month as it opens, which its teammates are billed at
+    # (apps/team/month_bill.py span_bill), so a new owner taking over at newer rates leaves the old owner's span of the
+    # same month at theirs.
     span, created = TeamBillingMonth.objects.get_or_create(
         team=team,
         span_start=start,
-        defaults=dict(span_end=end, payer_id=payer.pk, billing_reference=team.billing_reference, plan=plan),
+        defaults=dict(
+            span_end=end,
+            payer_id=payer.pk,
+            billing_reference=team.billing_reference,
+            plan=plan,
+            rate_version=rates.rates_in_force(team, months.month_start(began)).version,
+        ),
     )
     if span.billing_reference != team.billing_reference:
         logging.user(
@@ -789,9 +841,8 @@ def _link_rate_agreement(team, user, rate_agreement_id, sets_size=True):
     The payment's own account made it, so another account's is never linked. A later payment naming it again, a
     renewal, changes neither, so a size the owner changed since stays. The size never drops below the seats the team
     holds, so nobody loses theirs."""
-    try:
-        agreement_id = int(rate_agreement_id)
-    except (TypeError, ValueError):
+    agreement_id = _agreement_id(rate_agreement_id)
+    if agreement_id is None:
         return
     agreement = (
         TeamRateAgreement.objects.select_for_update()
