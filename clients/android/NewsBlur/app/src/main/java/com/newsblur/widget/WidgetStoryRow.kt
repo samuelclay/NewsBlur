@@ -49,6 +49,14 @@ internal class WidgetStoryRow(
         val showsPreview = appearance.value(ReaderAppearance.PREVIEW_TEXT) != "title" && !preview.isNullOrBlank()
         row.setTextViewText(R.id.story_item_content, preview.orEmpty())
         row.setViewVisibility(R.id.story_item_content, if (showsPreview) View.VISIBLE else View.GONE)
+        // A widget row is half the story list's, so each preview length gets half the list's two, four or six lines.
+        val previewLines =
+            when (appearance.value(ReaderAppearance.PREVIEW_TEXT)) {
+                "short" -> 1
+                "long" -> 3
+                else -> 2
+            }
+        row.setInt(R.id.story_item_content, "setMaxLines", previewLines)
         row.setTextViewTextSize(
             R.id.story_item_content,
             TypedValue.COMPLEX_UNIT_SP,
@@ -149,6 +157,15 @@ internal class WidgetStoryRow(
     }
 
     companion object {
+        private val STYLE_KEYS =
+            listOf(
+                "st_title", "st_place", "st_meta", "st_site", "st_author", "st_time", "st_preview", "st_bar",
+                ReaderAppearance.PREVIEW_TEXT, ReaderAppearance.PREVIEW_IMAGE,
+            )
+
+        /** Every choice a widget row is drawn from, to tell whether a widget needs redrawing. */
+        fun styleSnapshot(appearance: ReaderAppearance): String = STYLE_KEYS.joinToString("|") { appearance.value(it) }
+
         private const val SEPARATOR = " \u00B7 "
 
         private val SLOTS =

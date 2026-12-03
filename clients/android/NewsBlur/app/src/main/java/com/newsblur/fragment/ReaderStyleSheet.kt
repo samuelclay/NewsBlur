@@ -63,6 +63,8 @@ import com.newsblur.util.NewsBlurBottomSheet
 import com.newsblur.util.ReaderAppearance
 import com.newsblur.util.ReaderAppearanceArea
 import com.newsblur.util.ReaderAppearanceSetting
+import com.newsblur.widget.WidgetStoryRow
+import com.newsblur.widget.WidgetUtils
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -84,12 +86,20 @@ class ReaderStyleSheet : BottomSheetDialogFragment() {
         }
 
     // ReaderStyleSheet.kt: a home screen widget draws its stories from the Story titles choices
-    // (widget/WidgetStoryRow.kt), so it is redrawn once the sheet closes.
+    // (widget/WidgetStoryRow.kt), so it is redrawn once the sheet closes, if one of those changed.
+    private var widgetStyleAtOpen: String? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        widgetStyleAtOpen = WidgetStoryRow.styleSnapshot(ReaderAppearance(requireContext()))
+    }
+
     override fun onDismiss(dialog: android.content.DialogInterface) {
         super.onDismiss(dialog)
         val context = context ?: return
-        if (com.newsblur.widget.WidgetUtils.hasActiveAppWidgets(context)) {
-            com.newsblur.widget.WidgetUtils.updateWidget(context)
+        val changed = WidgetStoryRow.styleSnapshot(ReaderAppearance(context)) != widgetStyleAtOpen
+        if (changed && WidgetUtils.hasActiveAppWidgets(context)) {
+            WidgetUtils.updateWidget(context)
         }
     }
 
