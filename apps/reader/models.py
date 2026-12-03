@@ -2153,6 +2153,13 @@ class UserSubscription(models.Model):
         Without accounts, the subscription's own account marks them."""
         if accounts:
             story_hashes = accounts.site_story_ids(self.feed_id, story_hashes)
+        # models.py: a story marked read one by one that the person hadn't read is their reading, which a team bills a
+        # teammate for (apps/team/accounts.py note_reading), recorded before any is marked.
+        if accounts and not aggregated:
+            accounts.note_reading(
+                MStory.ensure_story_hash(story_hash, story_feed_id=self.feed_id)
+                for story_hash in story_hashes
+            )
         data = dict(code=0, payload=story_hashes)
         r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
 
@@ -2204,11 +2211,6 @@ class UserSubscription(models.Model):
 
         self.last_read_date = datetime.datetime.now()
         UserSubscription.objects.filter(pk=self.pk).update(last_read_date=self.last_read_date)
-
-        # models.py: stories marked read one by one are the person's reading, which a team bills a teammate for
-        # (apps/team/accounts.py note_reading).
-        if accounts and story_hashes and not aggregated:
-            accounts.note_reading()
 
         return data
 

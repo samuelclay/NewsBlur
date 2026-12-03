@@ -58,7 +58,13 @@ from apps.team.models import (
     TeamSiteMute,
 )
 from apps.team.read_rows import lay_over, start_own_read_states
-from apps.team.reads import read_time, reader_message, team_reads, write_team_reads
+from apps.team.reads import (
+    read_time,
+    reader_message,
+    receipts_key,
+    team_reads,
+    write_team_reads,
+)
 
 # accounts.py: a team folder a request names (TeamAccounts.team_folder): reader, its flat path in the person's feed
 # list, and owner, the flat path the team keeps its training and settings under on the owner's account.
@@ -306,16 +312,18 @@ class SiteAccounts:
 
     def record_reads(self, story_hashes, last_read=True):
         """write_reads in a pipeline of its own, sent only when it has something to write. Only the stories the
-        person reads for the first time are announced, since an app may send every story it has read on each sync,
-        and a first read is the person's reading (note_reading).
+        person reads for the first time are announced, since an app may send every story it has read on each sync.
         """
 
-    def note_reading(self):
-        """The person read a story now, one they marked read themselves, on a site of the team's or their own: for a
-        teammate the team's billing counts them active in this span (apps/team/models.py TeamMonthlyReader). Marking a
-        whole site, a folder or everything read is not reading, and nor is a story sent again that was read already,
-        so the code that marks stories calls this only for a story it newly marked read one by one or first recorded
-        as the person's read. Nothing, and no query or Redis command, for an account on no team."""
+    def note_reading(self, story_hashes=None):
+        """The person is about to read stories they mark read one by one, or a story they share for the first time, on
+        a site of the team's or their own: for a teammate the team's billing counts them active in this span
+        (apps/team/models.py TeamMonthlyReader). The code that marks stories calls this before it marks any, so a
+        failure here leaves them unread for the client to send again. With story_hashes, those it is about to mark,
+        only a story the person hasn't read counts: one not yet in their read state of its site, or a team story the
+        team's record of who read it doesn't name them for. Without, the caller knows one is new. Marking a whole site,
+        a folder or everything read is not reading and doesn't call this. Nothing, and no query or Redis command, for
+        an account on no team."""
 
     def announce_reads(self, story_hashes, unread=False):
         """Tell everyone else who reads the team's read state of these stories' sites that they are now read, or
@@ -773,23 +781,24 @@ class TeamAccounts(SiteAccounts):
             pipeline, self.team_id, self.user_id, recorded, last_read=last_read
         )
         results = pipeline.execute()
-        read_first = [story_hash for story_hash, index in first_reads if results[index]]
-        self.announce_readers(read_first, now)
-        if read_first:
-            self.note_reading()
+        self.announce_readers([story_hash for story_hash, index in first_reads if results[index]], now)
 
-    def note_reading(self):
+    def note_reading(self, story_hashes=None):
         """A teammate's first read of a span (apps/team/months.py span_start, the moment taken from team billing's
         clock) writes, in one transaction, the span on their seat where it isn't there yet and their record as one of
         the span's readers, a record already there left as it is, so two first reads at once leave one. Every other
         read compares the span with the seat this request read with the team (apps/team/folders.py active_seat) and
-        runs nothing. The owner, whose subscription pays for the span, is never one of its readers, and a former owner
-        still holding the team's state during a hand over is a teammate again (Team.state_holder_id)."""
+        runs nothing: story_hashes are looked up only on a read that would record, in one Redis round trip
+        (reads_a_story_first). The owner, whose subscription pays for the span, is never one of its readers, and a
+        former owner still holding the team's state during a hand over is a teammate again (Team.state_holder_id).
+        """
         if self.user_id == self.team.owner_id:
             return
         now = months.now_unix()
         span_start = months.span_start(now, self.team.billed_since)
         if self.seat.active_month == span_start:
+            return
+        if story_hashes is not None and not self.reads_a_story_first(story_hashes):
             return
         with transaction.atomic():
             TeamMember.objects.filter(pk=self.seat.pk).exclude(active_month=span_start).update(
@@ -808,6 +817,32 @@ class TeamAccounts(SiteAccounts):
                 ignore_conflicts=True,
             )
         self.seat.active_month = span_start
+
+    def reads_a_story_first(self, story_hashes):
+        """Whether marking these stories read would be the person's reading of one: a story not in both of the read
+        sets mark_story_hashes_as_read (apps/reader/views.py) tests a story read already by, those of the account whose
+        read state of its site the person reads (read_user_id), or a story of a site whose reads the team records that
+        the record doesn't name them for (apps/team/reads.py write_team_reads), such as one another teammate read
+        first. One Redis round trip, before anything is marked."""
+        story_hashes = [story_hash for story_hash in dict.fromkeys(story_hashes) if story_hash]
+        if not story_hashes:
+            return False
+        pipeline = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL).pipeline(transaction=False)
+        recorded = []
+        for story_hash in story_hashes:
+            read_user_id = self.read_user_id(story_hash)
+            pipeline.sismember("RS:%s" % read_user_id, story_hash)
+            pipeline.sismember("RS:%s:%s" % (read_user_id, feed_id_of(story_hash)), story_hash)
+            recorded.append(self.records_reads(story_hash))
+            if recorded[-1]:
+                pipeline.hexists(receipts_key(self.team_id, story_hash), self.user_id)
+        results = iter(pipeline.execute())
+        for is_recorded in recorded:
+            in_read_state = all([next(results), next(results)])
+            named_in_record = next(results) if is_recorded else True
+            if not in_read_state or not named_in_record:
+                return True
+        return False
 
     def announce_readers(self, story_hashes, now=None, unread=False):
         by_site = {}

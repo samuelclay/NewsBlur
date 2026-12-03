@@ -1425,15 +1425,30 @@ class MSocialSubscription(mongo.Document):
         return data
 
     def mark_story_ids_as_read(
-        self, story_hashes, feed_id=None, mark_all_read=False, request=None, aggregated=False, accounts=None
+        self,
+        story_hashes,
+        feed_id=None,
+        mark_all_read=False,
+        request=None,
+        aggregated=False,
+        accounts=None,
+        notes_reading=True,
     ):
         """Mark stories read through this blurblog. accounts is the reader's SiteAccounts
         (apps/team/accounts.py): a team site's story is read on the team owner's account, everyone who reads it there
         is told, and the team records who read it. Sent for a team site, only that site's own stories are read
         (site_story_ids). The reader's blurblog read state stays theirs. The subscription of a story's site saves
-        only its recount flag, so a rename or mute written meanwhile, by a teammate on a team site, stays."""
+        only its recount flag, so a rename or mute written meanwhile, by a teammate on a team site, stays.
+        notes_reading is False for a share, which decides for itself whether it is the person's reading
+        (apps/api/views.py share_story, apps/oauth/views.py api_share_new_story)."""
         if accounts and feed_id is not None:
             story_hashes = accounts.site_story_ids(feed_id, story_hashes)
+        # models.py: a story read one by one through a blurblog that the person hadn't read is their reading, which a
+        # team bills a teammate for (apps/team/accounts.py note_reading), recorded before any is marked.
+        if accounts and notes_reading and not (mark_all_read or aggregated):
+            accounts.note_reading(
+                MStory.ensure_story_hash(story_hash, story_feed_id=feed_id) for story_hash in story_hashes
+            )
         data = dict(code=0, payload=story_hashes)
         r = redis.Redis(connection_pool=settings.REDIS_POOL)
         read_hashes = []
@@ -1504,10 +1519,6 @@ class MSocialSubscription(mongo.Document):
             read_hashes = [story_hash for story_hash in read_hashes if story_hash]
             if not (mark_all_read or aggregated):
                 accounts.record_reads(read_hashes)
-                # models.py: stories read one by one through a blurblog are the person's reading, which a team bills a
-                # teammate for (apps/team/accounts.py note_reading).
-                if read_hashes:
-                    accounts.note_reading()
             accounts.announce_reads(read_hashes)
 
         return data
@@ -1531,12 +1542,17 @@ class MSocialSubscription(mongo.Document):
         else:
             logging.user(request, "~FYRead social story from global")
 
+        stories = []
         for story_id in set(story_ids):
             try:
-                story = MSharedStory.objects.get(user_id=social_user_id, story_guid=story_id)
+                stories.append(MSharedStory.objects.get(user_id=social_user_id, story_guid=story_id))
             except MSharedStory.DoesNotExist:
                 continue
+        # models.py: the person's reading, as mark_story_ids_as_read counts it, recorded before any story is marked.
+        if accounts:
+            accounts.note_reading(story.story_hash for story in stories)
 
+        for story in stories:
             # Find other social feeds with this story to update their counts
             friend_key = "F:%s:F" % (user_id)
             share_key = "S:%s" % (story.story_hash)
@@ -1565,9 +1581,6 @@ class MSocialSubscription(mongo.Document):
         if accounts:
             accounts.record_reads(read_hashes)
             accounts.announce_reads(read_hashes)
-            # models.py: the person's reading, as mark_story_ids_as_read counts it.
-            if read_hashes:
-                accounts.note_reading()
         return data
 
     def mark_feed_read(self, cutoff_date=None, force=False):

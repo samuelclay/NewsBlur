@@ -442,6 +442,13 @@ def share_story(request, token=None):
         .first()
     )
     created_share = not shared_story
+    # views.py: a team site's story is read for the team (apps/team/accounts.py).
+    accounts = site_accounts(profile.user)
+    # views.py: a new share is reading the story, which a team bills a teammate for (apps/team/accounts.py
+    # note_reading), recorded before the share is made so a failure leaves none for the next try to find. Changing an
+    # existing share's comments is not reading.
+    if created_share:
+        accounts.note_reading()
     if not shared_story:
         story_db = {
             "story_guid": story_guid,
@@ -481,11 +488,13 @@ def share_story(request, token=None):
     except MSocialSubscription.DoesNotExist:
         socialsub = None
 
-    # views.py: a team site's story is read for the team (apps/team/accounts.py).
-    accounts = site_accounts(profile.user)
     if socialsub:
         socialsub.mark_story_ids_as_read(
-            [shared_story.story_hash], shared_story.story_feed_id, request=request, accounts=accounts
+            [shared_story.story_hash],
+            shared_story.story_feed_id,
+            request=request,
+            accounts=accounts,
+            notes_reading=False,
         )
     else:
         RUserStory.mark_read(
@@ -496,9 +505,6 @@ def share_story(request, token=None):
         )
         accounts.record_reads([shared_story.story_hash])
         accounts.announce_reads([shared_story.story_hash])
-        # views.py: sharing a story is reading it, which a team bills a teammate for, as a share read through the
-        # person's own blurblog above counts it (apps/team/accounts.py note_reading).
-        accounts.note_reading()
 
     if created_share:
         # views.py: a new share teaches relevance at the next hourly collection (apps/relevance/signals.py

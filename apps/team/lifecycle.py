@@ -418,11 +418,20 @@ def end_seat_with_account(user):
     deleted with the account rather than ended (TeamMember.mark_removed), which would email and settle an account that
     is going. The time they held it ends now (TeamSeatStint), so a span bills them for the part of the month they held
     a seat and no more, and what they read stays (TeamMonthlyReader keeps a plain user id). Call it in the transaction
-    that deletes the account: each team is locked, as every change to who holds a seat is made, so a revival at the
-    same moment opens no stint for a seat that is going."""
-    team_ids = TeamSeatStint.objects.filter(user_id=user.pk, end_date=None).values_list("team_id", flat=True)
-    for team_id in sorted(set(team_ids)):
+    that deletes the account. The teams are those they hold a seat on, a lapsed one too, which has no open stint, and
+    each is locked before any stint is closed, as every change to who holds a seat is made: a revival waits for the
+    deletion to commit and then finds no seat to open a stint for, or committed first and its stint is closed here.
+    """
+    team_ids = sorted(
+        set(
+            TeamMember.objects.filter(user=user, status=TeamMember.STATUS_ACTIVE).values_list(
+                "team_id", flat=True
+            )
+        )
+    )
+    for team_id in team_ids:
         Team.objects.select_for_update().filter(pk=team_id).first()
+    for team_id in team_ids:
         TeamSeatStint.close_seats(team_id, user_id=user.pk)
 
 

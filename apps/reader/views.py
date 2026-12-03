@@ -3742,6 +3742,16 @@ def mark_story_hashes_as_read(request):
             already_read = [
                 story_hash for story_hash in already_read if not accounts.reads_with_team(story_hash)
             ]
+        # views.py: a story the person hadn't read, or a team story the team read before them, is their reading, which a
+        # team bills a teammate for (apps/team/accounts.py note_reading). It is recorded before anything is marked, so
+        # a failure leaves the stories unread for the client to send again. Of the stories read already, only those
+        # whose readers the team records can be new to the person. A bulk read is nobody's reading.
+        if not team_bulk and story_hashes:
+            accounts.note_reading()
+        elif not team_bulk:
+            accounts.note_reading(
+                story_hash for story_hash in already_read if accounts.records_reads(story_hash)
+            )
         accounts.record_reads(already_read, last_read=False)
         skipped_count = original_count - len(story_hashes)
         if skipped_count > 0 and not story_hashes:
@@ -3848,11 +3858,6 @@ def mark_story_hashes_as_read(request):
         feed_ids, friend_ids = RUserStory.mark_story_hashes_read(
             request.user.pk, story_hashes, username=request.user.username
         )
-    # views.py: a story newly marked read, one the person hadn't, is their reading, which a team bills a teammate for
-    # (apps/team/accounts.py note_reading). A bulk read is nobody's reading of each story.
-    if story_hashes and not team_bulk:
-        accounts.note_reading()
-
     for read_user_id, read_hashes in accounts.split(marked_alone).items():
         read_profile = request.user.profile if read_user_id == request.user.pk else accounts.owner.profile
         if read_profile.is_archive:
