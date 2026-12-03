@@ -1794,7 +1794,9 @@ class TeamBillingMonth(models.Model):
     without a paid base and a comp has none."""
 
     STATUS_OPEN = "open"
-    STATUS_CHOICES = ((STATUS_OPEN, "Open"),)
+    STATUS_BILLED = "billed"
+    STATUS_WAIVED = "waived"
+    STATUS_CHOICES = ((STATUS_OPEN, "Open"), (STATUS_BILLED, "Billed"), (STATUS_WAIVED, "Waived"))
 
     team = models.ForeignKey(Team, related_name="billing_months", on_delete=models.CASCADE)
     span_start = models.DateTimeField()
@@ -1804,8 +1806,9 @@ class TeamBillingMonth(models.Model):
     payer_id = models.IntegerField()
     billing_reference = models.TextField()
     plan = models.CharField(max_length=32, choices=Team.PLAN_CHOICES)
-    # models.py: open until its teammates are billed. A span is billed once, so whatever bills it acts only on an
-    # open one.
+    # models.py: open until its teammates are billed, which a span whose teammates come to less than a dollar is too,
+    # with nothing charged, or until the payment for its base is taken back by a full refund or a dispute, which
+    # waives it (apps/team/month_bill.py). A span is billed once, so whatever bills it acts only on an open one.
     status = models.CharField(max_length=16, choices=STATUS_CHOICES, default=STATUS_OPEN)
     # models.py: what billing the span's teammates writes: the rate version and teammate cents it billed at
     # (apps/team/rates.py), how many teammates and the cents charged for them, the Stripe invoice and invoice item that
@@ -1817,6 +1820,10 @@ class TeamBillingMonth(models.Model):
     stripe_invoice_id = models.TextField(null=True, blank=True)
     stripe_item_id = models.TextField(null=True, blank=True)
     billed_date = models.DateTimeField(null=True, blank=True)
+    # models.py: each teammate billed, for the receipt: user_id, username, the seconds they held a seat inside the
+    # span, those seconds as [start, end] Unix times, and their cents before the total was rounded down
+    # (apps/team/month_bill.py span_bill). Empty while it is open.
+    shares = models.JSONField(null=True, blank=True)
     created_date = models.DateTimeField(default=datetime.datetime.now)
 
     class Meta:

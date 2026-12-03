@@ -1,0 +1,387 @@
+"""The month's bill for a team's active teammates (apps/team/month_bill.py), through Stripe's webhook, BillTeamMonth and
+the hourly TeamProGrants, against FakeStripeBilling. Every teammate other than the payer who read in a span of the
+team's billing pays the teammate rate for the share of the whole calendar month in UTC they held a seat, kept to the
+cent, and the span's total, rounded down to whole dollars, is one line on the renewal draft Stripe opens on the 1st, or
+on an invoice of its own where no draft carries it. A span is billed once, or waived, however often Stripe sends its
+events and whichever of the task and the backstop runs."""
+
+from unittest.mock import patch
+from urllib.parse import parse_qs, urlparse
+
+from django.db import DatabaseError
+from django.test import TestCase
+
+from apps.team import months
+from apps.team.billing import end_comp
+from apps.team.models import Team, TeamBillingMonth
+from apps.team.tests import TeamStripeMixin, utc_time
+
+
+class MonthBillMixin(TeamStripeMixin):
+    """apps/team/test_month_bill.py: dates in a year to come whose February has 28 days, so every month's length is
+    known."""
+
+    def setUp(self):
+        super().setUp()
+        self.year = self.common_year()
+
+    def at(self, month, day, hour=0, minute=0):
+        return utc_time(self.year, month, day, hour, minute)
+
+    def bought(self, username, at, plan=Team.PLAN_TEAM):
+        """apps/team/test_month_bill.py: an account buys a team through Stripe Checkout at at, a Unix time. Returns the
+        owner, the subscription and the team."""
+        self.pin_clock(at)
+        owner = self.reader(username)
+        subscription = self.buy_team(owner, plan)
+        return owner, subscription, self.owned_team(owner)
+
+    def span(self, team, start):
+        return TeamBillingMonth.objects.get(team=team, span_start=months.as_datetime(start))
+
+    def shares(self, span):
+        return [(share["username"], share["cents"]) for share in span.shares]
+
+
+class Test_TeamMonthBill(MonthBillMixin, TestCase):
+    """apps/team/month_bill.py: a month's teammates on the renewal draft of the 1st."""
+
+    def test_a_months_teammates_go_on_its_renewal_draft_as_one_line_rounded_down_to_whole_dollars(self):
+        owner, subscription, team = self.bought("deskowner", self.at(10, 20, 12))
+        ana = self.joins("ana", team, self.at(10, 21))
+        self.joins("cal", team, self.at(10, 21))
+        october = self.renews(subscription, self.at(11, 1))
+        self.run_bills(self.at(11, 1, 0, 5))
+        self.charge_draft(subscription, october, self.at(11, 1, 1))
+        # November has 30 days. Ana holds a seat all of it, Ben joins on the 20th, Cal reads nothing, and the owner,
+        # who pays for the month, reads too.
+        ben = self.joins("ben", team, self.at(11, 20))
+        self.reads(ana, self.at(11, 5))
+        self.reads(ben, self.at(11, 21))
+        self.reads(owner, self.at(11, 22))
+
+        december = self.renews(subscription, self.at(12, 1))
+        self.run_bills(self.at(12, 1, 0, 5))
+
+        # $6 for Ana and 11 of 30 days of $6 for Ben come to $8.20, and the line charges $8.
+        [item] = self.stripe.items
+        self.assertEqual(
+            (item.invoice, item.amount, item.description, dict(item.period)),
+            (
+                december,
+                800,
+                "Active teammates, November: 2",
+                {"start": self.at(11, 1), "end": self.at(12, 1)},
+            ),
+        )
+        november = self.span(team, self.at(11, 1))
+        self.assertEqual(
+            (november.status, november.teammates, november.teammates_cents, november.stripe_item_id),
+            (TeamBillingMonth.STATUS_BILLED, 2, 800, item.id),
+        )
+        self.assertEqual(self.shares(november), [("ana", 600), ("ben", 220)])
+        # Stripe charges the draft an hour on: December's base and November's teammates in one charge.
+        self.charge_draft(subscription, december, self.at(12, 1, 1))
+        self.assertEqual(self.stripe.charged(owner)[1:], [2900, 2900 + 800])
+
+    def test_a_first_part_months_teammates_pay_their_share_of_the_whole_month_on_the_first_1st(self):
+        # February has 28 days, and the team starts on the 10th at noon.
+        owner, subscription, team = self.bought("deskowner", self.at(2, 10, 12))
+        dana = self.joins("dana", team, self.at(2, 10, 13))
+        self.reads(dana, self.at(2, 11))
+
+        march = self.renews(subscription, self.at(3, 1))
+        self.run_bills(self.at(3, 1, 0, 5))
+
+        # 18 days and 11 hours of February's 28 are $3.95 of $6, so $3.
+        [item] = self.stripe.items_on(march)
+        self.assertEqual((item.amount, item.period.start), (300, self.at(2, 10, 12)))
+        self.assertEqual(self.shares(self.span(team, self.at(2, 10, 12))), [("dana", 395)])
+
+    def test_a_teammate_pays_only_for_the_time_they_held_a_seat_however_often_they_came_and_went(self):
+        owner, subscription, team = self.bought("deskowner", self.at(8, 20, 12))
+        eve = self.joins("eve", team, self.at(8, 21))
+        september = self.renews(subscription, self.at(9, 1))
+        self.run_bills(self.at(9, 1, 0, 5))
+        # September's renewal fails, the team lapses on the 3rd, and comes back on the 8th when Stripe collects it.
+        self.stripe.declines.add(subscription.customer)
+        self.pin_clock(self.at(9, 1, 1))
+        self.stripe.finish_draft(september)
+        self.reads(eve, self.at(9, 2))
+        self.pin_clock(self.at(9, 3))
+        self.lapse(owner)
+        self.stripe.declines.clear()
+        self.pin_clock(self.at(9, 8))
+        self.stripe.pay_latest_invoice(subscription)
+        self.stripe_event("invoice.paid", self.stripe.invoice_event(subscription))
+        self.assertEqual(self.owned_team(owner).status, Team.STATUS_ACTIVE)
+        # Eve leaves on the 16th, comes back on the 26th and reads again.
+        self.pin_clock(self.at(9, 16))
+        self.leave(eve, team)
+        self.pin_clock(self.at(9, 26))
+        self.join(eve, self.join_link_token(team, owner))
+        self.reads(eve, self.at(9, 27))
+
+        october = self.renews(subscription, self.at(10, 1))
+        self.run_bills(self.at(10, 1, 0, 5))
+
+        # She held a seat from the 1st to the 3rd, the 8th to the 16th and the 26th on: 15 of 30 days, $3.
+        [item] = self.stripe.items_on(october)
+        self.assertEqual(item.amount, 300)
+        [share] = self.span(team, self.at(9, 1)).shares
+        self.assertEqual(
+            share["held"],
+            [
+                [self.at(9, 1), self.at(9, 3)],
+                [self.at(9, 8), self.at(9, 16)],
+                [self.at(9, 26), self.at(10, 1)],
+            ],
+        )
+
+    def test_teammates_are_priced_at_the_plan_their_month_ended_on(self):
+        owner, subscription, team = self.bought("deskowner", self.at(5, 10))
+        fay = self.joins("fay", team, self.at(5, 11))
+        june = self.renews(subscription, self.at(6, 1))
+        self.run_bills(self.at(6, 1, 0, 5))
+        self.charge_draft(subscription, june, self.at(6, 1, 1))
+        self.reads(fay, self.at(6, 2))
+        # Enterprise from June 20, and back to Team two minutes into July, before June's teammates are billed.
+        self.pin_clock(self.at(6, 20))
+        self.profile_post(owner, "switch_stripe_subscription", plan=Team.PLAN_TEAM_ENTERPRISE)
+
+        july = self.renews(subscription, self.at(7, 1))
+        self.pin_clock(self.at(7, 1, 0, 2))
+        self.profile_post(owner, "switch_stripe_subscription", plan=Team.PLAN_TEAM)
+        self.run_bills(self.at(7, 1, 0, 5))
+
+        # All of June at Enterprise's $9.
+        [item] = self.stripe.items_on(july)
+        self.assertEqual((item.amount, item.metadata["newsblur_plan"]), (900, Team.PLAN_TEAM_ENTERPRISE))
+        self.assertEqual(self.owned_team(owner).plan, Team.PLAN_TEAM)
+
+    def test_reading_while_staff_comped_the_team_is_not_billed_when_it_is_bought_later_that_month(self):
+        # Staff comped the team (TeamProMixin). A teammate reads on April 5, the comp ends on the 10th, and the owner
+        # buys the team on the 15th.
+        member = self.reader("member")
+        self.pin_clock(self.at(4, 1))
+        self.join(member)
+        self.reads(member, self.at(4, 5))
+        self.pin_clock(self.at(4, 10))
+        self.committed(end_comp, self.team, self.staff)
+        self.pin_clock(self.at(4, 15))
+        subscription = self.buy_team(self.owner)
+        self.assertEqual(self.owned_team(self.owner).status, Team.STATUS_ACTIVE)
+
+        may = self.renews(subscription, self.at(5, 1))
+        self.run_bills(self.at(5, 1, 0, 5))
+
+        self.assertEqual(self.stripe.items_on(may), [])
+        april = self.span(self.team, self.at(4, 15))
+        self.assertEqual((april.status, april.teammates), (TeamBillingMonth.STATUS_BILLED, 0))
+
+    def test_teammates_who_come_to_less_than_a_dollar_add_no_line_and_their_month_is_billed_nothing(self):
+        owner, subscription, team = self.bought("deskowner", self.at(4, 10))
+        gus = self.joins("gus", team, self.at(4, 29))
+        self.reads(gus, self.at(4, 29, 1))
+
+        may = self.renews(subscription, self.at(5, 1))
+        self.run_bills(self.at(5, 1, 0, 5))
+
+        # Two days of April's 30 are 40 cents, rounded down to nothing.
+        self.assertEqual(self.stripe.items, [])
+        april = self.span(team, self.at(4, 10))
+        self.assertEqual(
+            (april.status, april.teammates, april.teammates_cents, april.stripe_invoice_id),
+            (TeamBillingMonth.STATUS_BILLED, 1, 0, None),
+        )
+        self.assertEqual(self.shares(april), [("gus", 40)])
+        self.charge_draft(subscription, may, self.at(5, 1, 1))
+        self.backstop(self.at(5, 1, 3))
+        self.assertEqual(self.stripe.charged(owner)[1:], [2900])
+        self.assertEqual(self.stripe.own_invoices(owner), [])
+
+    def test_a_month_is_billed_once_when_its_record_is_lost_and_stripe_sends_its_draft_again(self):
+        owner, subscription, team = self.bought("deskowner", self.at(3, 10))
+        hal = self.joins("hal", team, self.at(3, 10, 1))
+        self.reads(hal, self.at(3, 11))
+        april = self.renews(subscription, self.at(4, 1))
+        # The task adds the line, and its record of it never commits.
+        with patch.object(TeamBillingMonth, "save", side_effect=DatabaseError("the connection was lost")):
+            with self.assertRaises(DatabaseError):
+                self.run_bills(self.at(4, 1, 0, 5))
+
+        # Stripe sends the draft's event again, and once more after its task has run.
+        self.pin_clock(self.at(4, 1, 0, 6))
+        self.stripe_event("invoice.created", self.stripe.invoice_created_event(april))
+        self.run_bills(self.at(4, 1, 0, 10))
+        self.pin_clock(self.at(4, 1, 0, 20))
+        self.stripe_event("invoice.created", self.stripe.invoice_created_event(april))
+        self.run_bills(self.at(4, 1, 0, 25))
+        self.charge_draft(subscription, april, self.at(4, 1, 1))
+        self.backstop(self.at(4, 1, 3))
+
+        # 21 days and 23 hours of March's 31 are $4.25, so one line of $4.
+        [item] = self.stripe.items
+        march = self.span(team, self.at(3, 10))
+        self.assertEqual(
+            (march.status, march.stripe_invoice_id, march.stripe_item_id, item.invoice, item.amount),
+            (TeamBillingMonth.STATUS_BILLED, april, item.id, april, 400),
+        )
+        self.assertEqual(self.stripe.charged(owner)[1:], [2900 + 400])
+        self.assertEqual(self.stripe.own_invoices(owner), [])
+
+    def test_stripe_hears_no_error_from_a_draft_whatever_goes_wrong_queueing_its_bill(self):
+        owner, subscription, team = self.bought("deskowner", self.at(9, 10))
+        jo = self.joins("jo", team, self.at(9, 10, 1))
+        self.reads(jo, self.at(9, 11))
+        october = self.renews(subscription, self.at(10, 1), notify=False)
+        self.queued_bills.side_effect = ConnectionError("the task queue can't be reached")
+
+        # The webhook answers each of these with 200 (TeamStripeMixin.stripe_event).
+        for event in (self.stripe.invoice_created_event(october), {"id": "in_of_no_subscription"}, {}):
+            self.stripe_event("invoice.created", event)
+
+        self.assertEqual(self.stripe.items, [])
+        self.assertEqual(self.span(team, self.at(9, 10)).status, TeamBillingMonth.STATUS_OPEN)
+
+    def test_a_declined_card_on_a_switch_between_the_team_plans_keeps_the_team_on_its_plan(self):
+        owner, subscription, team = self.bought("deskowner", self.at(5, 10))
+        self.stripe.declines.add(subscription.customer)
+        self.pin_clock(self.at(5, 12))
+
+        response = self.profile_post(owner, "switch_stripe_subscription", plan=Team.PLAN_TEAM_ENTERPRISE)
+
+        query = parse_qs(urlparse(response["Location"]).query)
+        self.assertEqual((query["next"], query["team_purchase"]), (["team"], ["card_declined"]))
+        self.assertEqual(self.stripe.plan_of(subscription.plan.id), Team.PLAN_TEAM)
+        self.assertEqual(self.owned_team(owner).plan, Team.PLAN_TEAM)
+        self.assertEqual(subscription.status, "active")
+
+
+class Test_TeamLastMonth(MonthBillMixin, TestCase):
+    """apps/team/month_bill.py: the last month of a team that switched down, lapsed or was taken back, and the hourly
+    backstop. apps/team/tests.py Test_TeamStripeBilling has a cancelled team's and a handed over team's."""
+
+    def test_a_team_switched_down_to_an_own_plan_bills_its_last_month_on_that_plans_first_invoice(self):
+        owner, subscription, team = self.bought("deskowner", self.at(5, 10))
+        kim = self.joins("kim", team, self.at(5, 10, 1))
+        self.reads(kim, self.at(5, 12))
+        self.pin_clock(self.at(5, 15))
+        self.profile_post(owner, "switch_stripe_subscription", plan="pro")
+
+        # At the 1st the schedule moves the subscription to Pro, and Stripe opens Pro's first invoice as a draft.
+        self.pin_clock(self.at(6, 1))
+        self.stripe.reach_next_phase(subscription, invoice_status="draft")
+        pro = subscription.latest_invoice
+        self.stripe_event("invoice.created", self.stripe.invoice_created_event(pro))
+        self.run_bills(self.at(6, 1, 0, 5))
+        self.pin_clock(self.at(6, 1, 1))
+        self.stripe.finish_draft(pro)
+        self.backstop(self.at(6, 1, 3))
+
+        # 21 days and 23 hours of May's 31 are $4.25, so $4 beside Pro's first month.
+        [item] = self.stripe.items_on(pro)
+        self.assertEqual(item.amount, 400)
+        self.assertEqual(len(self.stripe.items), 1)
+        self.assertEqual(self.stripe.charged(owner)[1:], [2900 + 400])
+
+    def test_a_line_on_an_invoice_stripe_couldnt_charge_is_kept_through_the_lapse_and_recovery_and_billed_once(
+        self,
+    ):
+        owner, subscription, team = self.bought("deskowner", self.at(6, 10))
+        ivy = self.joins("ivy", team, self.at(6, 10, 1))
+        self.reads(ivy, self.at(6, 11))
+        july = self.renews(subscription, self.at(7, 1))
+        # The task adds the line, and its record of it never commits.
+        with patch.object(TeamBillingMonth, "save", side_effect=DatabaseError("the connection was lost")):
+            with self.assertRaises(DatabaseError):
+                self.run_bills(self.at(7, 1, 0, 5))
+        # Stripe finalizes the draft an hour on and the card is declined.
+        self.stripe.declines.add(subscription.customer)
+        self.pin_clock(self.at(7, 1, 1))
+        self.stripe.finish_draft(july)
+
+        # The backstop finds the line on the open invoice and adds nothing.
+        self.backstop(self.at(7, 1, 3))
+        june = self.span(team, self.at(6, 10))
+        self.assertEqual((june.status, june.stripe_invoice_id), (TeamBillingMonth.STATUS_BILLED, july))
+        # The team lapses, and comes back once Stripe collects the invoice.
+        self.pin_clock(self.at(7, 3))
+        self.lapse(owner)
+        self.stripe.declines.clear()
+        self.pin_clock(self.at(7, 8))
+        self.stripe.pay_latest_invoice(subscription)
+        self.stripe_event("invoice.paid", self.stripe.invoice_event(subscription))
+        self.backstop(self.at(7, 8, 3))
+
+        self.assertEqual(self.owned_team(owner).status, Team.STATUS_ACTIVE)
+        # 20 days and 23 hours of June's 30 are $4.19: one line of $4, collected once with July's base.
+        [item] = self.stripe.items
+        self.assertEqual((item.invoice, item.amount, june.stripe_item_id), (july, 400, item.id))
+        self.assertEqual(self.stripe.charged(owner)[1:], [2900 + 400])
+        self.assertEqual(self.stripe.own_invoices(owner), [])
+
+    def test_a_month_whose_payment_was_taken_back_is_never_billed(self):
+        owners = {}
+        for username in ("refunded", "disputed", "staffrefunded"):
+            owner, subscription, team = self.bought(username, self.at(5, 10))
+            teammate = self.joins("%smate" % username, team, self.at(5, 10, 1))
+            self.reads(teammate, self.at(5, 11))
+            owners[username] = (owner, subscription, team)
+        self.pin_clock(self.at(5, 20))
+        refunded_charge = self.stripe.latest_charge(owners["refunded"][1])
+        self.stripe.refund(refunded_charge.id)
+        self.stripe_event("charge.refunded", {"id": refunded_charge.id, "customer": refunded_charge.customer})
+        disputed_charge = self.stripe.latest_charge(owners["disputed"][1])
+        disputed_charge["disputed"] = True
+        self.stripe_event("charge.dispute.created", {"id": "dp_1", "charge": disputed_charge.id})
+        self.profile_post(self.staff, "refund_premium", user_id=owners["staffrefunded"][0].pk)
+
+        # At the 1st two of the subscriptions renew, and the one staff refunded ends.
+        for username in ("refunded", "disputed"):
+            self.renews(owners[username][1], self.at(6, 1))
+        ended = owners["staffrefunded"][1]
+        self.assertTrue(ended.cancel_at_period_end)
+        ended["status"] = "canceled"
+        self.stripe_event("customer.subscription.deleted", self.stripe.subscription_event(ended))
+        self.run_bills(self.at(6, 1, 0, 5))
+        self.backstop(self.at(6, 1, 3))
+
+        self.assertEqual(self.stripe.items, [])
+        for owner, subscription, team in owners.values():
+            self.assertEqual(self.owned_team(owner).status, Team.STATUS_INACTIVE)
+            self.assertEqual(self.span(team, self.at(5, 10)).status, TeamBillingMonth.STATUS_WAIVED)
+            self.assertEqual(self.stripe.own_invoices(owner), [])
+
+    def test_the_hourly_backstop_bills_a_month_its_draft_was_charged_without_once_and_nothing_for_a_comp(
+        self,
+    ):
+        owner, subscription, team = self.bought("deskowner", self.at(9, 10))
+        jo = self.joins("jo", team, self.at(9, 10, 1))
+        self.reads(jo, self.at(9, 11))
+        # A teammate of the team staff comped reads too.
+        comped = self.reader("comped")
+        self.join(comped)
+        self.reads(comped, self.at(9, 12))
+        # Stripe's invoice.created never arrives, and the draft is charged with the base alone.
+        october = self.renews(subscription, self.at(10, 1), notify=False)
+        self.charge_draft(subscription, october, self.at(10, 1, 1))
+
+        # Within two hours of the month's end the backstop leaves it alone, and after them bills it.
+        self.backstop(self.at(10, 1, 1, 30))
+        self.assertEqual(self.stripe.items, [])
+        self.backstop(self.at(10, 1, 2, 30))
+        self.backstop(self.at(10, 1, 3, 30))
+        self.backstop(self.at(10, 2))
+
+        # 20 days and 23 hours of September's 30 are $4.19, on one invoice of its own to the card the team is paid
+        # with, charged once.
+        [invoice] = self.stripe.own_invoices(owner)
+        [item] = self.stripe.items
+        self.assertEqual(
+            (item.invoice, item.amount, invoice["status"], invoice["default_payment_method"]),
+            (invoice["id"], 400, "paid", self.stripe.card(owner)),
+        )
+        self.assertEqual(self.stripe.charged(owner)[1:], [2900, 400])
+        self.assertEqual(self.span(team, self.at(9, 10)).stripe_invoice_id, invoice["id"])
+        self.assertFalse(TeamBillingMonth.objects.filter(team=self.team).exists())

@@ -42,6 +42,7 @@ from zebra.signals import (
     zebra_webhook_customer_subscription_created,
     zebra_webhook_customer_subscription_deleted,
     zebra_webhook_customer_subscription_updated,
+    zebra_webhook_invoice_created,
     zebra_webhook_invoice_paid,
     zebra_webhook_invoice_payment_failed,
     zebra_webhook_invoice_payment_succeeded,
@@ -5872,6 +5873,27 @@ zebra_webhook_charge_refunded.connect(stripe_payment_history_sync)
 # what the account has paid for (apps/team/stripe_billing.py).
 zebra_webhook_invoice_paid.connect(stripe_payment_history_sync)
 zebra_webhook_customer_subscription_deleted.connect(stripe_payment_history_sync)
+
+
+def stripe_invoice_created(sender, full_json, **kwargs):
+    """models.py: Stripe opens each renewal invoice as a draft and charges it about an hour later. A team subscription's
+    gets the ended month's teammates added a few minutes on (apps/team/month_bill.py), and Stripe is never answered
+    with an error, which would hold every invoice on the account for up to 72 hours."""
+    from apps.team.month_bill import queue_month_bill_from_event
+
+    queue_month_bill_from_event(full_json, draft=True)
+
+
+def stripe_team_subscription_ended(sender, full_json, **kwargs):
+    """models.py: a team subscription that ended on the 1st, as a cancelled one does, has no renewal draft to carry its
+    last month's teammates, so they go on an invoice of their own (apps/team/month_bill.py)."""
+    from apps.team.month_bill import queue_month_bill_from_event
+
+    queue_month_bill_from_event(full_json, draft=False)
+
+
+zebra_webhook_invoice_created.connect(stripe_invoice_created)
+zebra_webhook_customer_subscription_deleted.connect(stripe_team_subscription_ended)
 
 
 def stripe_charge_disputed(sender, full_json, **kwargs):

@@ -26,6 +26,7 @@ from apps.team.models import (
     TeamProGrant,
     TeamRateAgreement,
 )
+from apps.team.month_bill import queue_month_bill
 from apps.team.state_move import start_state_move
 from apps.team.tasks import (
     EmailTeamNewOwner,
@@ -203,7 +204,8 @@ def _hand_over_on_payment(
     team.last_payment_date = paid_at
     team.paid_through = paid_through
     team.billed_since = period_start
-    if not _hand_over(team, user, paid_through, replaces_own_plan, former_billing, now):
+    # billing.py: the old owner's month is settled up to where the new owner's period began, where their span ends.
+    if not _hand_over(team, user, paid_through, replaces_own_plan, former_billing, period_start):
         return None
     # billing.py: the new owner confirmed the team's maximum size at checkout, and the team keeps it even if its old
     # owner changed it since (apps/team/stripe_billing.py team_checkout).
@@ -245,8 +247,9 @@ def _hand_over(team, new_owner, paid_through, replaces_own_plan, former_billing,
     and the old owner's a teammate's (seat_grant_for_former_owner), and no grant is released, so nobody's Premium Pro
     or sites change on the way. The team's state moves to the new owner's account once this commits
     (apps/team/state_move.py). A team that had lapsed comes back. Once it commits, the old owner's subscription for
-    the team, former_billing, is settled (settle_former_owners_plan) and both of them are emailed. Returns the team, or
-    None when either seat is gone and nothing was changed."""
+    the team, former_billing, is settled as of now (settle_former_owners_plan), which for a hand over on a payment is
+    when the new owner's paid period began, where the old owner's span ends, and both of them are emailed. Returns the
+    team, or None when either seat is gone and nothing was changed."""
     seats = TeamMember.objects.select_related("user").filter(team=team, status=TeamMember.STATUS_ACTIVE)
     old_seat = seats.filter(user_id=team.owner_id, role=TeamMember.ROLE_OWNER).first()
     new_seat = seats.filter(user=new_owner).exclude(role=TeamMember.ROLE_OWNER).first()
@@ -345,10 +348,12 @@ def _handed_on_their_team(user):
 def settle_former_owners_plan(user, team, provider, reference, handed_over_at):
     """Run by SettleHandOver (apps/team/tasks.py) once a team has changed hands (_hand_over), for its old owner, user,
     whose subscription provider billed it through reference. A Stripe subscription is refunded the unused part of
-    the month it last paid for, prorated over the period that payment paid for, and stops renewing, which is retried
-    until Stripe confirms it (StopRenewalsMadeBefore). The refund is tried once, so it can't be made twice, and when
-    none is made staff are told and the hand over stands. A comp has nothing to settle. Returns the dollars refunded,
-    or None."""
+    the base it last paid, prorated over the period that base paid for, and never any of the teammates billed with it
+    (apps/team/stripe_billing.py refund_unused_month), and stops renewing, which is retried until Stripe confirms it
+    (StopRenewalsMadeBefore). The old owner's span ended at the hand over, and its teammates are charged to them a few
+    minutes on, on an invoice of its own (apps/team/month_bill.py). The refund is tried once, so it can't be made
+    twice, and when none is made staff are told and the hand over stands. A comp has nothing to settle. Returns the
+    dollars refunded, or None."""
     # billing.py: apps/team/stripe_billing.py imports this module.
     from apps.team.stripe_billing import refund_unused_month
 
@@ -372,6 +377,7 @@ def settle_former_owners_plan(user, team, provider, reference, handed_over_at):
             % (user.username, team.name, new_owner, provider, reference, problem),
         )
     StopRenewalsMadeBefore.delay(user_id=user.pk, started_at=handed_over_at.timestamp())
+    queue_month_bill(reference)
     return refund
 
 
@@ -395,11 +401,12 @@ def _owners_team(user, plan, lapsed):
 
 def end_team_now(user, provider, reference, taken_back_at):
     """A payment for the team provider bills through reference was taken back by a full refund, a dispute or a
-    reversal, so the team ends at once (apps/team/grants.py deactivate_team). taken_back_at is when that payment was
-    made. The team row is read again under its lock, so a payment taken back from a subscription that no longer
-    bills the team, or one made before the payment the team was last renewed by, ends nothing. An owner with no plan
-    of their own expires from now, and the payment stops counting toward their paid through date
-    (Profile.setup_premium_history). Returns the team it ended, or None."""
+    reversal, so the team ends at once (apps/team/grants.py deactivate_team) and the spans of reference still open,
+    the one it cut short among them, are waived and never billed. taken_back_at is when that payment was made. The
+    team row is read again under its lock, so a payment taken back from a subscription that no longer bills the team,
+    or one made before the payment the team was last renewed by, ends nothing. An owner with no plan of their own
+    expires from now, and the payment stops counting toward their paid through date (Profile.setup_premium_history).
+    Returns the team it ended, or None."""
     with transaction.atomic():
         team = _billed_teams(user, provider, reference, Team.STATUS_ACTIVE).first()
         # billing.py: PayPal's transaction and last payment times for one payment can differ a little.
@@ -413,6 +420,11 @@ def end_team_now(user, provider, reference, taken_back_at):
             return None
         Team.objects.filter(pk=team.pk).update(paid_through=datetime.datetime.now())
         deactivate_team(team, taken_back=True)
+        # billing.py: nothing more is billed through a subscription whose payment was taken back, so the span it cut
+        # short, and any of its spans not billed yet, are waived (apps/team/month_bill.py).
+        TeamBillingMonth.objects.filter(
+            team=team, billing_reference=reference, status=TeamBillingMonth.STATUS_OPEN
+        ).update(status=TeamBillingMonth.STATUS_WAIVED)
         if taken_back_at:
             PaymentHistory.objects.filter(
                 user=user,

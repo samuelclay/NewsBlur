@@ -1,6 +1,7 @@
 """Team tasks: invite emails, what joining does to a teammate's own plan, handing a team to a new owner, the hourly
-upkeep of teammates' Premium Pro (apps/team/grants.py), the work a change to the team's folders leaves for after
-its commit, and a teammate's visit counted as the owner's."""
+upkeep of teammates' Premium Pro (apps/team/grants.py), the month's bill for a team's teammates
+(apps/team/month_bill.py), the work a change to the team's folders leaves for after its commit, and a teammate's visit
+counted as the owner's."""
 
 import datetime
 
@@ -251,6 +252,25 @@ def TeamProGrants():
     # tasks.py: teammates' own read states still waiting to start or end some minutes after the last step lost their
     # task (apps/team/read_rows.py).
     finish_left_read_rows(now)
+
+    # tasks.py: a span of a team's billing still open a while after it ended, whose renewal draft was charged without
+    # its teammates, is billed on an invoice of its own (apps/team/month_bill.py). It imports this module.
+    from apps.team.month_bill import bill_spans_left_open
+
+    bill_spans_left_open()
+
+
+# tasks.py: queued five minutes after Stripe opens a team subscription's renewal draft on the 1st, with that draft, so
+# every read recorded before midnight has committed; five minutes after a team subscription ends or a hand over is
+# settled, without one; and by the hourly TeamProGrants for a span still open two hours after it ended
+# (apps/team/month_bill.py). It bills each ended span still open once, under the span's row lock, and one Stripe
+# can't bill stays open for the next hour's TeamProGrants, so Celery never retries it.
+@app.task(name="team-bill-month")
+def BillTeamMonth(subscription_id, invoice_id=None):
+    # tasks.py: apps/team/month_bill.py imports this module.
+    from apps.team.month_bill import bill_ended_spans
+
+    bill_ended_spans(subscription_id, invoice_id)
 
 
 # tasks.py: queued once a seat's end commits (apps/team/lifecycle.py seat_ended). Clearing again what is already gone

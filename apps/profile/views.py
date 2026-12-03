@@ -1439,7 +1439,10 @@ def switch_stripe_subscription(request):
         refusal = team_purchase_refusal(request.user)
         if refusal:
             return _team_purchase_refused(request, refusal)
-        if switch_team_plan(request.user.profile, plan):
+        switch = switch_team_plan(request.user.profile, plan)
+        if switch.refusal:
+            return _team_purchase_refused(request, switch.refusal)
+        if switch.switched:
             logging.user(request, "~FCSwitching team plan to ~SB%s~SN~FC at once" % plan)
             return HttpResponseRedirect("%s?%s" % (reverse("stripe-return"), urlencode({"plan": plan})))
         # views.py: with no team of theirs billed by Stripe, a team plan is a new subscription from Stripe Checkout,
@@ -1471,7 +1474,8 @@ def switch_stripe_subscription(request):
 
 def _team_purchase_refused(request, reason, retry_at=None):
     """views.py: the reader opens the team dialog with the reason (apps/team/stripe_billing.py
-    team_purchase_refusal and team_checkout), and for "month_turning" the Unix time to try again from."""
+    team_purchase_refusal, team_checkout and switch_team_plan), and for "month_turning" the Unix time to try again
+    from."""
     logging.user(request, "~BR~FRTeam purchase refused: %s" % reason)
     domain = Site.objects.get_current().domain
     params = {"next": "team", "team_purchase": reason}

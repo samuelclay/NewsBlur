@@ -163,14 +163,24 @@ def _seats_held(user):
     return TeamMember.objects.filter(team_id=membership.team_id, status=TeamMember.STATUS_ACTIVE).count()
 
 
+class TeamSwitch(NamedTuple):
+    """What switch_team_plan did: switched, or why the owner goes back to the team dialog ("card_declined"), or
+    neither when no team of theirs is billed for the caller to sell one through Stripe Checkout."""
+
+    switched: bool = False
+    refusal: Optional[str] = None
+
+
 def switch_team_plan(profile, plan):
     """The owner moves their team between Premium Team and Premium Team Enterprise, either way, at once, on the
     subscription that bills it, at the rates in force for the team this month: Stripe charges the difference in the
     base for what is left of the month, or credits it to the owner's balance on a move down, and invoices it now
     (always_invoice). The subscription keeps renewing on the 1st, and the team's plan changes once that invoice is
-    paid (sync_team_subscriptions). Choosing the plan the team is on drops a switch to a plan of the owner's own that
-    waits for the month's end. Returns False when no active team of theirs is billed by a Stripe subscription on a
-    team plan, for the caller to sell one through Stripe Checkout (team_checkout)."""
+    paid (sync_team_subscriptions). A card Stripe declines for that invoice leaves the subscription and the team on
+    the plan they had (error_if_incomplete), and the owner is sent back with "card_declined". Choosing the plan the
+    team is on drops a switch to a plan of the owner's own that waits for the month's end. Returns TeamSwitch, not
+    switched when no active team of theirs is billed by a Stripe subscription on a team plan, for the caller to sell
+    one through Stripe Checkout (team_checkout)."""
     team = (
         Team.objects.filter(
             owner_id=profile.user_id, status=Team.STATUS_ACTIVE, billing_provider=Team.PROVIDER_STRIPE
@@ -179,12 +189,12 @@ def switch_team_plan(profile, plan):
         .first()
     )
     if not team:
-        return False
+        return TeamSwitch()
     stripe.api_key = settings.STRIPE_SECRET
     subscription = stripe.Subscription.retrieve(team.billing_reference)
     current_plan = subscription_plan(subscription)
     if current_plan not in TEAM_PLANS or subscription.get("status") in STRIPE_ENDED_STATUSES:
-        return False
+        return TeamSwitch()
     price_id = None
     if plan != current_plan:
         month = months.month_start(months.now_unix())
@@ -193,18 +203,28 @@ def switch_team_plan(profile, plan):
             logging.user(
                 profile.user, "~BR~FRNo Stripe price for %s, so the team stays on %s" % (plan, current_plan)
             )
-            return False
+            return TeamSwitch()
     release_schedule(subscription)
     if price_id:
-        stripe.Subscription.modify(
-            subscription.id,
-            cancel_at_period_end=False,
-            proration_behavior="always_invoice",
-            items=[{"id": subscription["items"]["data"][0]["id"], "price": price_id}],
-        )
+        try:
+            stripe.Subscription.modify(
+                subscription.id,
+                cancel_at_period_end=False,
+                proration_behavior="always_invoice",
+                # stripe_billing.py: Stripe refuses the switch when it can't charge the difference, whatever API
+                # version the account is on, rather than switching with an unpaid invoice.
+                payment_behavior="error_if_incomplete",
+                items=[{"id": subscription["items"]["data"][0]["id"], "price": price_id}],
+            )
+        except stripe.error.CardError as e:
+            logging.user(
+                profile.user,
+                "~FRTeam plan switch from %s to %s declined, the team stays: %s" % (current_plan, plan, e),
+            )
+            return TeamSwitch(refusal="card_declined")
         logging.user(profile.user, "~FCTeam plan switched from %s to %s at once" % (current_plan, plan))
     profile.setup_premium_history()
-    return True
+    return TeamSwitch(switched=True)
 
 
 def is_team_subscription(profile, subscription):
@@ -284,19 +304,24 @@ def release_schedule(subscription):
 
 
 def refund_unused_month(user, subscription_id, at):
-    """Refunds, on the charge a team's Stripe subscription last made, what is left after at of the period that charge
-    paid for, prorated over that period, as when its owner hands the team on (apps/team/billing.py
-    settle_former_owners_plan). Profile.refund_prorated_stripe_payment prorates the account's latest charge over a
-    year instead. What was refunded on the charge already counts toward it. Returns the dollars refunded, or None when
-    Stripe shows nothing paid that is left to refund. Errors from Stripe reach the caller."""
+    """Refunds, on the charge a team's Stripe subscription last made, what is left after at of the base that charge
+    paid, prorated over the period the base paid for, as when its owner hands the team on (apps/team/billing.py
+    settle_former_owners_plan). The base is the invoice's line for a team plan's price (_base_line): the teammates of
+    the month before, billed on the same invoice (apps/team/month_bill.py), were used and are never refunded.
+    Profile.refund_prorated_stripe_payment prorates the account's latest charge over a year instead. What was refunded
+    on the charge already counts toward it, and no more than the charge is ever refunded. Returns the dollars refunded,
+    or None when Stripe shows nothing paid that is left to refund. Errors from Stripe reach the caller."""
     stripe.api_key = settings.STRIPE_SECRET
     status, _, invoice = _paid_period(stripe.Subscription.retrieve(subscription_id))
     charge = invoice.get("charge") if status == "paid" else None
-    period = _charged_period(invoice) if charge else None
-    if not period or period[1] <= at:
+    base = _base_line(invoice) if charge else None
+    if not base or base[2] <= at:
         return None
-    start, end = period
-    cents = int(charge["amount"] * ((end - at) / (end - start))) - (charge.get("amount_refunded") or 0)
+    amount, start, end = base
+    # stripe_billing.py: a period that began after at, as a renewal charged just before a hand over at the turn of a
+    # month did, is unused whole, and never more than its base.
+    unused = int(amount * min(1, (end - at) / (end - start)))
+    cents = min(unused, charge["amount"]) - (charge.get("amount_refunded") or 0)
     if cents <= 0:
         return None
     refund = stripe.Refund.create(charge=charge["id"], amount=cents)
@@ -315,14 +340,21 @@ def refund_unused_month(user, subscription_id, at):
     return dollars
 
 
-def _charged_period(invoice):
-    """(start, end) of the service period an invoice charged for, from its first line that charged anything, as
-    Profile.stripe_payment_period reads it."""
+def _base_line(invoice):
+    """(cents, start, end) of the team plan's base an invoice charged and the service period it paid for: its first
+    line that charged anything for a team plan's price (price_plan). None when it has none."""
     for line in (invoice.get("lines") or {}).get("data") or []:
         period = line.get("period") or {}
-        if (line.get("amount") or 0) > 0 and period.get("start") and period.get("end"):
-            return datetime.datetime.fromtimestamp(period["start"]), datetime.datetime.fromtimestamp(
-                period["end"]
+        if (
+            price_plan(line.get("price")) in TEAM_PLANS
+            and (line.get("amount") or 0) > 0
+            and period.get("start")
+            and period.get("end")
+        ):
+            return (
+                line["amount"],
+                datetime.datetime.fromtimestamp(period["start"]),
+                datetime.datetime.fromtimestamp(period["end"]),
             )
     return None
 

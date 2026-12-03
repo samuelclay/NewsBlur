@@ -62,6 +62,7 @@ from apps.rss_feeds.tasks import ScheduleImmediateFetches, SchedulePremiumSetup
 from apps.social.models import MSocialProfile
 from apps.statistics.models import MStatistics
 from apps.team import months, rates, read_rows, state_move, stripe_billing
+from apps.team.accounts import site_accounts
 from apps.team.billing import record_team_payment, start_comp_team
 from apps.team.grants import activate_team, deactivate_team, release_team_pro
 from apps.team.models import (
@@ -77,6 +78,7 @@ from apps.team.models import (
     team_scope,
 )
 from apps.team.tasks import (
+    BillTeamMonth,
     ClearTeamFromAccount,
     EmailTeamFormerOwner,
     EmailTeamNewOwner,
@@ -179,6 +181,9 @@ class TeamClientMixin:
         # apps/team/tests.py: settling an old owner's subscription asks its provider, so a test that hands over a team
         # whose provider it doesn't stand in for leaves it queued (settle_hand_overs).
         self.patch(SettleHandOver, "delay")
+        # apps/team/tests.py: billing a month's teammates asks Stripe some minutes on, so it stays queued, and a test
+        # that stands in for Stripe runs what was queued when it chooses (apps/team/test_month_bill.py).
+        self.queued_bills = self.patch(BillTeamMonth, "apply_async")
         # apps/team/tests.py: a teammate's visit after an hour away cleans up the owner's account (TeamOwnerSeen),
         # which writes to the dev server's Redis, so only a test that asks for it runs it.
         self.owner_seen = self.patch(TeamOwnerSeen, "delay")
@@ -3060,9 +3065,11 @@ class Test_TeamTransfer(TeamProMixin, TestCase):
 class FakeStripeBilling:
     """apps/team/tests.py: Stripe's records for every customer in a test: the prices and their lookup keys,
     subscriptions with their latest invoice and any schedule, the charges and each customer's balance, Checkout
-    sessions, and what switching, scheduling, cancelling and refunding do there, including what Stripe refuses. Its
-    clock is the one team billing reads (apps/team/months.py now_unix), which a test may set. A test that reaches
-    Stripe's API anyway fails."""
+    sessions, and what switching, scheduling, cancelling and refunding do there, including what Stripe refuses. Also
+    invoices of their own, invoice items, which go on the draft they name or else wait for the customer's next invoice,
+    finalizing and paying, cards Stripe declines, and idempotency keys, which give back what the first request with the
+    key made for 24 hours and refuse one with other parameters. Its clock is the one team billing reads
+    (apps/team/months.py now_unix), which a test may set. A test that reaches Stripe's API anyway fails."""
 
     MONTH = 31 * 24 * 3600
     YEAR = 365 * 24 * 3600
@@ -3087,6 +3094,8 @@ class FakeStripeBilling:
     # tests.py: the least Stripe charges a card. A smaller invoice is marked paid with no charge, and what it was for
     # is carried on the customer's balance to the next invoice.
     MINIMUM_CHARGE = 50
+    # tests.py: how long Stripe keeps what a request with an idempotency key made.
+    IDEMPOTENCY_SECONDS = 24 * 3600
 
     def __init__(self, test):
         self.subscriptions = []
@@ -3098,6 +3107,11 @@ class FakeStripeBilling:
         # tests.py: each customer's balance in cents, below zero while Stripe holds a credit for them.
         self.balances = {}
         self.prices = {}
+        # tests.py: every invoice item Stripe made, each made once however often a request with its key came.
+        self.items = []
+        self.idempotency = {}
+        # tests.py: the customers whose card Stripe declines.
+        self.declines = set()
         for plan, (price_id, lookup_key, amount) in self.TEAM_PRICES.items():
             self.prices[price_id] = self._price(price_id, lookup_key, amount, active=True)
         for price_id, lookup_key, amount in self.ARCHIVED_PRICES:
@@ -3124,6 +3138,12 @@ class FakeStripeBilling:
         self.modify = test.patch(stripe.Subscription, "modify", side_effect=self._modify)
         self.cancel = test.patch(stripe.Subscription, "cancel", side_effect=self._cancel)
         test.patch(stripe.Invoice, "retrieve", side_effect=self._invoice)
+        test.patch(stripe.Invoice, "create", side_effect=self._create_invoice)
+        test.patch(stripe.Invoice, "list", side_effect=self._list_invoices)
+        test.patch(stripe.Invoice, "finalize_invoice", side_effect=self._finalize)
+        test.patch(stripe.Invoice, "pay", side_effect=self._pay)
+        test.patch(stripe.InvoiceItem, "create", side_effect=self._create_item)
+        test.patch(stripe.InvoiceItem, "list", side_effect=self._list_items)
         test.patch(stripe.SubscriptionSchedule, "create", side_effect=self._create_schedule)
         test.patch(stripe.SubscriptionSchedule, "modify", side_effect=self._modify_schedule)
         test.patch(stripe.SubscriptionSchedule, "release", side_effect=self._release_schedule)
@@ -3254,6 +3274,7 @@ class FakeStripeBilling:
                 "metadata": dict(metadata or {}),
                 "current_period_start": period_start,
                 "current_period_end": period_end,
+                "default_payment_method": None,
                 "items": {
                     "object": "list",
                     "data": [
@@ -3342,8 +3363,13 @@ class FakeStripeBilling:
         subscription = self._new_subscription(
             user, [price_id], at, at, anchor or at + self.MONTH, metadata=data.get("metadata")
         )
+        # tests.py: Checkout keeps the card the buyer paid with on the subscription it makes.
+        subscription["default_payment_method"] = self.card(user)
         self.invoice(subscription, "paid", amount, "subscription_create", paid_at=at)
         return subscription
+
+    def card(self, user):
+        return "pm_card_%s" % user.username
 
     def invoice(self, subscription, status, amount, billing_reason="subscription_cycle", paid_at=None):
         """A new latest invoice for the subscription, for amount in cents, its line charging the subscription's
@@ -3351,40 +3377,77 @@ class FakeStripeBilling:
         period, or a change to the subscription such as a switch. The customer's balance pays toward it first, and
         a total below zero is credited to the balance. A paid one has its charge, unless what is left to pay is
         below Stripe's least charge."""
-        invoice_id = "in_%s" % (len(self.invoices) + 1)
         price = subscription["items"].data[0].price
-        self.invoices[invoice_id] = {
-            "id": invoice_id,
-            "status": status,
-            "subscription": subscription.id,
-            "billing_reason": billing_reason,
-            "total": amount,
-            "lines": {
-                "data": [
-                    {
-                        "amount": amount,
-                        "price": {
-                            "id": price.id,
-                            "lookup_key": price.get("lookup_key"),
-                            "metadata": dict(price.get("metadata") or {}),
-                        },
-                        "period": {
-                            "start": subscription.current_period_start,
-                            "end": subscription.current_period_end,
-                        },
-                    }
-                ]
-            },
-        }
+        invoice_id = self._new_invoice(
+            subscription.customer,
+            status,
+            billing_reason,
+            subscription=subscription.id,
+            lines=[
+                {
+                    "type": "subscription",
+                    "amount": amount,
+                    "price": {
+                        "id": price.id,
+                        "lookup_key": price.get("lookup_key"),
+                        "metadata": dict(price.get("metadata") or {}),
+                    },
+                    "period": {
+                        "start": subscription.current_period_start,
+                        "end": subscription.current_period_end,
+                    },
+                }
+            ],
+        )
         if paid_at:
             self.invoices[invoice_id]["status_transitions"] = {"paid_at": paid_at}
         subscription["latest_invoice"] = invoice_id
         if status == "paid":
             self._collect(invoice_id)
 
+    def _new_invoice(
+        self, customer, status, billing_reason, subscription=None, lines=(), takes_pending=True, **more
+    ):
+        """An invoice of the customer's, its total the sum of its lines. One for a subscription, or one of its own
+        unless it leaves them out, takes the invoice items waiting for the customer's next invoice."""
+        invoice_id = "in_%s" % (len(self.invoices) + 1)
+        self.invoices[invoice_id] = dict(
+            more,
+            id=invoice_id,
+            object="invoice",
+            customer=customer,
+            status=status,
+            subscription=subscription,
+            billing_reason=billing_reason,
+            created=self.now(),
+            total=sum(line["amount"] for line in lines),
+            lines={"data": list(lines)},
+        )
+        if takes_pending:
+            for item in self.items:
+                if item.customer == customer and item.invoice is None:
+                    self._put_on(item, invoice_id)
+        return invoice_id
+
+    def _put_on(self, item, invoice_id):
+        item["invoice"] = invoice_id
+        invoice = self.invoices[invoice_id]
+        invoice["lines"]["data"].append(
+            {
+                "type": "invoiceitem",
+                "invoice_item": item.id,
+                "amount": item.amount,
+                "description": item.description,
+                "period": dict(item.period),
+                "metadata": dict(item.metadata),
+                "price": None,
+            }
+        )
+        invoice["total"] += item.amount
+
     def _collect(self, invoice_id):
         invoice = self.invoices[invoice_id]
-        customer = self.subscription(invoice["subscription"]).customer
+        customer = invoice["customer"]
         due = invoice["total"] + self.balances.get(customer, 0)
         self.balances[customer] = min(due, 0)
         if due >= self.MINIMUM_CHARGE:
@@ -3394,12 +3457,11 @@ class FakeStripeBilling:
 
     def charge_invoice(self, invoice_id, amount):
         """A charge of amount cents that paid the invoice."""
-        subscription = self.subscription(self.invoices[invoice_id]["subscription"])
         charge = stripe.Charge.construct_from(
             {
                 "id": "ch_%s" % (len(self.charges) + 1),
                 "object": "charge",
-                "customer": subscription.customer,
+                "customer": self.invoices[invoice_id]["customer"],
                 "invoice": invoice_id,
                 "amount": amount,
                 "amount_refunded": 0,
@@ -3446,36 +3508,219 @@ class FakeStripeBilling:
         self._collect(invoice["id"])
         subscription["status"] = "active"
 
+    def finish_draft(self, invoice_id):
+        """About an hour after opening a draft, Stripe finalizes it with the lines it has and charges it. A card it
+        declines leaves the invoice open and the subscription past due."""
+        if self.invoices[invoice_id]["status"] != "draft":
+            raise AssertionError("invoice %s isn't a draft" % invoice_id)
+        self._charge_open(invoice_id)
+
+    def _charge_open(self, invoice_id, raises=False):
+        invoice = self.invoices[invoice_id]
+        if invoice["customer"] in self.declines:
+            invoice["status"] = "open"
+            if invoice["subscription"]:
+                self.subscription(invoice["subscription"])["status"] = "past_due"
+            if raises:
+                raise stripe.error.CardError("Your card was declined.", None, "card_declined")
+            return
+        invoice["status"] = "paid"
+        invoice["status_transitions"] = {"paid_at": self.now()}
+        self._collect(invoice_id)
+
+    def _idempotent(self, key, request, params, make):
+        """What the first request with an idempotency key made, given back for 24 hours to one with the same
+        parameters, and the key refused with any other. A request Stripe refused saves nothing."""
+        seen = self.idempotency.get(key) if key else None
+        if seen and self.now() - seen["at"] < self.IDEMPOTENCY_SECONDS:
+            if (seen["request"], seen["params"]) != (request, params):
+                raise stripe.error.IdempotencyError(
+                    "Keys for idempotent requests can only be used with the same parameters they were first used "
+                    "with.",
+                    None,
+                )
+            return seen["made"]
+        made = make()
+        if key:
+            self.idempotency[key] = {
+                "request": request,
+                "params": copy.deepcopy(params),
+                "made": made,
+                "at": self.now(),
+            }
+        return made
+
+    def _create_item(self, idempotency_key=None, **params):
+        """stripe.InvoiceItem.create: on the draft invoice it names, which Stripe refuses once the invoice is
+        finalized, or without one waiting for the customer's next invoice."""
+
+        def make():
+            invoice_id = params.get("invoice")
+            if invoice_id:
+                invoice = self.invoices.get(invoice_id)
+                if not invoice or invoice["customer"] != params["customer"]:
+                    raise stripe.error.InvalidRequestError("No such invoice: '%s'" % invoice_id, "invoice")
+                if invoice["status"] != "draft":
+                    raise stripe.error.InvalidRequestError(
+                        "You can only add invoice items to draft invoices.", "invoice"
+                    )
+            item = stripe.InvoiceItem.construct_from(
+                {
+                    "id": "ii_%s" % (len(self.items) + 1),
+                    "object": "invoiceitem",
+                    "customer": params["customer"],
+                    "amount": params["amount"],
+                    "currency": params["currency"],
+                    "description": params.get("description"),
+                    "period": dict(params.get("period") or {"start": self.now(), "end": self.now()}),
+                    "metadata": dict(params.get("metadata") or {}),
+                    "invoice": None,
+                    "date": self.now(),
+                },
+                "sk_test",
+            )
+            self.items.append(item)
+            if invoice_id:
+                self._put_on(item, invoice_id)
+            return item
+
+        return self._idempotent(idempotency_key, "invoiceitem", params, make)
+
+    def _list(self, data, url):
+        return stripe.ListObject.construct_from(
+            {"object": "list", "data": data, "has_more": False, "url": url}, "sk_test"
+        )
+
+    def _list_items(self, invoice=None, customer=None, created=None, limit=None, pending=None):
+        """stripe.InvoiceItem.list, newest first: those on an invoice, or a customer's, made since created["gte"]."""
+        found = [
+            item
+            for item in self.items[::-1]
+            if (invoice is None or item.invoice == invoice)
+            and (customer is None or item.customer == customer)
+            and (not created or item.date >= created.get("gte", 0))
+            and (pending is None or (item.invoice is None) == pending)
+        ]
+        return self._list(found[:limit] if limit else found, "/v1/invoiceitems")
+
+    def _create_invoice(self, idempotency_key=None, **params):
+        """stripe.Invoice.create: a draft of its own for the customer, which leaves out the items waiting for the
+        customer's next invoice unless told to take them."""
+
+        def make():
+            invoice_id = self._new_invoice(
+                params["customer"],
+                "draft",
+                "manual",
+                takes_pending=params.get("pending_invoice_items_behavior") == "include",
+                metadata=dict(params.get("metadata") or {}),
+                description=params.get("description"),
+                auto_advance=params.get("auto_advance", True),
+                collection_method=params.get("collection_method", "charge_automatically"),
+                default_payment_method=params.get("default_payment_method"),
+            )
+            return self._invoice(invoice_id)
+
+        return self._idempotent(idempotency_key, "invoice", params, make)
+
+    def _list_invoices(self, customer=None, created=None, limit=None, status=None):
+        found = [
+            self._invoice(invoice_id)
+            for invoice_id, invoice in reversed(list(self.invoices.items()))
+            if (customer is None or invoice["customer"] == customer)
+            and (not created or invoice["created"] >= created.get("gte", 0))
+            and (status is None or invoice["status"] == status)
+        ]
+        return self._list(found[:limit] if limit else found, "/v1/invoices")
+
+    def _finalize(self, invoice_id, auto_advance=None):
+        """stripe.Invoice.finalize_invoice: a draft becomes open, or paid with nothing to pay."""
+        invoice = self.invoices[invoice_id]
+        if invoice["status"] != "draft":
+            raise stripe.error.InvalidRequestError("This invoice is already finalized.", None)
+        if auto_advance is not None:
+            invoice["auto_advance"] = auto_advance
+        invoice["status"] = "open" if invoice["total"] > 0 else "paid"
+        return self._invoice(invoice_id)
+
+    def _pay(self, invoice_id):
+        """stripe.Invoice.pay: charges an open invoice now, or raises CardError for a card Stripe declines."""
+        if self.invoices[invoice_id]["status"] != "open":
+            raise stripe.error.InvalidRequestError(
+                "Invoice is already %s." % self.invoices[invoice_id]["status"], None
+            )
+        self._charge_open(invoice_id, raises=True)
+        return self._invoice(invoice_id)
+
+    def items_on(self, invoice_id):
+        return [item for item in self.items if item.invoice == invoice_id]
+
+    def own_invoices(self, user):
+        """The invoices of their own Stripe made for the account, for no subscription."""
+        return [
+            invoice
+            for invoice in self.invoices.values()
+            if invoice["customer"] == self.customer_id(user) and not invoice["subscription"]
+        ]
+
+    def charged(self, user):
+        """Every charge Stripe made to the account, in cents, oldest first."""
+        return [charge.amount for charge in self.charges if charge.customer == self.customer_id(user)]
+
+    def invoice_created_event(self, invoice_id):
+        """invoice.created as the webhook delivers it."""
+        invoice = self.invoices[invoice_id]
+        return {
+            "id": invoice_id,
+            "object": "invoice",
+            "customer": invoice["customer"],
+            "subscription": invoice["subscription"],
+            "status": invoice["status"],
+            "billing_reason": invoice["billing_reason"],
+        }
+
     def _modify(self, subscription_id, **changes):
+        """stripe.Subscription.modify. A switch Stripe invoices at once that a declined card can't pay is refused,
+        changing nothing, with error_if_incomplete, and otherwise made, its invoice left open and the subscription past
+        due."""
         subscription = self.subscription(subscription_id)
         if subscription.schedule and ("items" in changes or "cancel_at_period_end" in changes):
             raise stripe.error.InvalidRequestError(
                 "The subscription is managed by the subscription schedule `%s`." % subscription.schedule, None
             )
-        if "cancel_at_period_end" in changes:
-            subscription["cancel_at_period_end"] = changes["cancel_at_period_end"]
-            subscription["cancel_at"] = (
-                subscription.current_period_end if changes["cancel_at_period_end"] else None
-            )
         if changes.get("items"):
             now = self.now()
             old_plan = self.plan_of(subscription.plan.id)
             new_plan = self.plan_of(changes["items"][0]["price"])
-            self.set_plan(subscription, new_plan)
-            if changes.get("billing_cycle_anchor") == "now" or (old_plan in self.ANNUAL_PLANS) != (
+            new_period = changes.get("billing_cycle_anchor") == "now" or (old_plan in self.ANNUAL_PLANS) != (
                 new_plan in self.ANNUAL_PLANS
-            ):
+            )
+            if new_period:
                 # tests.py: a new billing interval, or a new anchor, starts a new period now and charges it whole.
-                subscription["current_period_start"] = now
-                subscription["current_period_end"] = now + self.MONTH
                 amount = self.amount(new_plan)
             else:
                 # tests.py: the change in price for what is left of the period, charged or, when it is less, credited.
                 start, end = subscription.current_period_start, subscription.current_period_end
                 left = max(end - now, 0) / (end - start)
                 amount = int(round((self.amount(new_plan) - self.amount(old_plan)) * left))
-            if changes.get("proration_behavior") == "always_invoice":
-                self.invoice(subscription, "paid", amount, "subscription_update")
+            invoiced = changes.get("proration_behavior") == "always_invoice"
+            declined = invoiced and amount >= self.MINIMUM_CHARGE and subscription.customer in self.declines
+            if declined and changes.get("payment_behavior") == "error_if_incomplete":
+                raise stripe.error.CardError("Your card was declined.", None, "card_declined")
+        if "cancel_at_period_end" in changes:
+            subscription["cancel_at_period_end"] = changes["cancel_at_period_end"]
+            subscription["cancel_at"] = (
+                subscription.current_period_end if changes["cancel_at_period_end"] else None
+            )
+        if changes.get("items"):
+            self.set_plan(subscription, new_plan)
+            if new_period:
+                subscription["current_period_start"] = now
+                subscription["current_period_end"] = now + self.MONTH
+            if invoiced:
+                self.invoice(subscription, "open" if declined else "paid", amount, "subscription_update")
+                if declined:
+                    subscription["status"] = "past_due"
         return subscription
 
     def _cancel(self, subscription_id, prorate=False, invoice_now=False):
@@ -3537,8 +3782,8 @@ class FakeStripeBilling:
 
     def reach_next_phase(self, subscription, invoice_status="paid"):
         """The period paid for ends, the schedule moves the subscription to its next phase's price, and Stripe
-        charges that period's invoice. A charge that fails leaves the invoice open and the subscription past
-        due."""
+        charges that period's invoice, or opens it as a draft to charge an hour later. A charge that fails leaves the
+        invoice open and the subscription past due."""
         schedule = self.schedules[subscription.schedule]
         plan = self.plan_of(schedule["phases"][1]["items"][0]["price"])
         start = subscription.current_period_end
@@ -3546,7 +3791,7 @@ class FakeStripeBilling:
         subscription["current_period_start"] = start
         subscription["current_period_end"] = start + (self.YEAR if plan in self.ANNUAL_PLANS else self.MONTH)
         subscription["schedule"] = None
-        subscription["status"] = "active" if invoice_status == "paid" else "past_due"
+        subscription["status"] = "past_due" if invoice_status == "open" else "active"
         self.invoice(subscription, invoice_status, self.amount(plan))
 
     def refund(self, charge, amount=None):
@@ -3633,6 +3878,51 @@ class TeamStripeMixin(TeamProMixin):
     def refusal(self, location):
         """apps/team/tests.py: why a team checkout was refused, from where the reader was sent, or None."""
         return parse_qs(urlparse(location).query).get("team_purchase", [None])[0]
+
+    def joins(self, username, team, at):
+        """apps/team/tests.py: a new account joins the team by its join link at at, a Unix time."""
+        self.pin_clock(at)
+        user = self.reader(username)
+        self.join(user, self.join_link_token(team, Team.objects.get(pk=team.pk).owner))
+        return user
+
+    def reads(self, user, at):
+        """apps/team/tests.py: user opens a story at at, a Unix time, which every way of reading records through
+        note_reading (apps/team/accounts.py)."""
+        self.pin_clock(at)
+        site_accounts(User.objects.get(pk=user.pk)).note_reading()
+
+    def renews(self, subscription, at, notify=True):
+        """apps/team/tests.py: at at, a 1st, Stripe opens the subscription's renewal invoice as a draft and, unless told
+        not to, sends invoice.created. Returns the draft's id."""
+        self.pin_clock(at)
+        self.stripe.renew(subscription)
+        if notify:
+            self.stripe_event(
+                "invoice.created", self.stripe.invoice_created_event(subscription.latest_invoice)
+            )
+        return subscription.latest_invoice
+
+    def charge_draft(self, subscription, draft, at):
+        """apps/team/tests.py: Stripe finalizes and charges the draft at at, and sends invoice.paid."""
+        self.pin_clock(at)
+        self.stripe.finish_draft(draft)
+        self.stripe_event("invoice.paid", self.stripe.invoice_event(subscription))
+
+    def run_bills(self, at):
+        """apps/team/tests.py: what was queued to bill a month's teammates (apps/team/month_bill.py) runs at at, a Unix
+        time, as a Celery worker runs it once its countdown is over."""
+        calls = list(self.queued_bills.call_args_list)
+        self.queued_bills.reset_mock()
+        self.pin_clock(at)
+        for call in calls:
+            BillTeamMonth.apply(kwargs=call.kwargs["kwargs"]).get()
+
+    def backstop(self, at):
+        """apps/team/tests.py: the hourly TeamProGrants runs at at, a Unix time, and the bills it queued run."""
+        self.pin_clock(at)
+        self.committed(TeamProGrants)
+        self.run_bills(at)
 
     def heir_of(self, owner):
         """apps/team/tests.py: a teammate the owner asked to take their team over."""
@@ -4135,8 +4425,15 @@ class Test_TeamStripeBilling(TeamStripeMixin, TestCase):
             (self.owned_team(kept).status, self.plan_of(kept)), (Team.STATUS_INACTIVE, "archive")
         )
 
-    def test_cancelling_runs_to_the_end_of_the_paid_month_and_keeps_the_team(self):
-        owner, subscription = self.team_owner("teamowner")
+    def test_cancelling_runs_to_the_end_of_the_paid_month_keeps_the_team_and_bills_its_last_teammates_once(
+        self,
+    ):
+        year = self.common_year()
+        self.pin_clock(utc_time(year, 11, 10, 12))
+        owner = self.reader("teamowner")
+        subscription = self.buy_team(owner)
+        member = self.joins("member", self.owned_team(owner), utc_time(year, 11, 10, 13))
+        self.reads(member, utc_time(year, 11, 11))
         self.profile_post(owner, "switch_stripe_subscription", plan="pro")
         schedule_id = subscription.schedule
 
@@ -4149,11 +4446,28 @@ class Test_TeamStripeBilling(TeamStripeMixin, TestCase):
             (team.status, team.paid_through, team.pending_plan),
             (Team.STATUS_ACTIVE, self.paid_through(subscription), None),
         )
-        # Stripe ending the subscription changes nothing until the month paid for has passed (apps/team/tasks.py).
+        # Stripe ends the subscription at the 1st, with no renewal draft, and sends its event twice.
+        self.pin_clock(utc_time(year, 12, 1))
         subscription["status"] = "canceled"
-        self.stripe_event("customer.subscription.deleted", self.stripe.subscription_event(subscription))
-        TeamProGrants()
+        for _ in range(2):
+            self.stripe_event("customer.subscription.deleted", self.stripe.subscription_event(subscription))
+        self.run_bills(utc_time(year, 12, 1, 0, 5))
+
+        # A few minutes on, the last month's teammates are charged on an invoice of its own to the card the team was
+        # paid with: 20 days and 11 hours of November's 30 for the member, $4.
+        [invoice] = self.stripe.own_invoices(owner)
+        [item] = self.stripe.items
+        self.assertEqual(
+            (item.invoice, item.amount, invoice["status"], invoice["default_payment_method"]),
+            (invoice["id"], 400, "paid", self.stripe.card(owner)),
+        )
+        # Stripe ending the subscription changes nothing until the month paid for has passed (apps/team/tasks.py),
+        # and no month after it is billed.
+        self.backstop(utc_time(year, 12, 1, 3))
+        self.backstop(utc_time(year + 1, 1, 1, 3))
         self.assertEqual(self.owned_team(owner).status, Team.STATUS_ACTIVE)
+        self.assertEqual(len(self.stripe.items), 1)
+        self.assertEqual(self.stripe.charged(owner)[1:], [400])
 
     def test_a_full_refund_ends_the_team_at_once_for_good(self):
         owner, subscription = self.team_owner("teamowner")
@@ -4423,14 +4737,34 @@ class Test_TeamStripeBilling(TeamStripeMixin, TestCase):
         Team.objects.filter(pk=team.pk).update(transfer_requested_date=self.now - self.days(8))
         self.assertEqual(answer(heir), "on_team")
 
-    def test_paying_through_stripe_takes_a_team_over_and_refunds_the_rest_of_the_old_owners_month(self):
+    def test_paying_through_stripe_takes_a_team_over_refunds_the_old_owners_base_and_bills_each_their_teammates(
+        self,
+    ):
         self.settle_hand_overs()
-        owner, old_subscription = self.team_owner("teamowner", period_end=self.now + self.days(10))
+        year = self.common_year()
+        self.pin_clock(utc_time(year, 10, 10, 12))
+        owner = self.reader("teamowner")
+        old_subscription = self.buy_team(owner)
+        team = self.owned_team(owner)
+        ana = self.joins("ana", team, utc_time(year, 10, 15))
+        ben = self.joins("ben", team, utc_time(year, 10, 15))
+        self.reads(ana, utc_time(year, 10, 20))
+        # November's renewal charges its base and October's teammates: 17 of 31 days of $6 for Ana, $3.
+        november = self.renews(old_subscription, utc_time(year, 11, 1))
+        self.run_bills(utc_time(year, 11, 1, 0, 5))
+        self.charge_draft(old_subscription, november, utc_time(year, 11, 1, 1))
+        self.assertEqual(self.stripe.charged(owner)[-1], 2900 + 300)
+        self.reads(ana, utc_time(year, 11, 5))
+        self.pin_clock(utc_time(year, 11, 15))
         heir, team = self.heir_of(owner)
+        self.reads(heir, utc_time(year, 11, 16))
         mail.outbox = []
 
+        # The heir pays on November 20 at midnight, when 11 of November's 30 days are left.
+        self.pin_clock(utc_time(year, 11, 20))
         self.stripe.known_customer(heir)
-        subscription = self.stripe.subscribe(heir, Team.PLAN_TEAM)
+        self.team_checkout(heir)
+        subscription = self.stripe.complete_checkout(heir)
         self.stripe_event("invoice.paid", self.stripe.invoice_event(subscription))
 
         team.refresh_from_db()
@@ -4438,14 +4772,24 @@ class Test_TeamStripeBilling(TeamStripeMixin, TestCase):
             (team.owner, team.billing_reference, team.paid_through),
             (heir, subscription.id, self.paid_through(subscription)),
         )
-        # 10 days were left of the old owner's 31 day month.
+        # The old owner gets back 11 of 30 days of the base, and none of October's teammates it was charged with.
         old_charge = self.stripe.latest_charge(old_subscription)
-        self.assertAlmostEqual(old_charge.amount_refunded, 2900 * 10 / 31, delta=1)
+        self.assertEqual(old_charge.amount_refunded, int(2900 * 11 / 30))
         self.assertTrue(old_subscription.cancel_at_period_end)
         self.assertFalse(subscription.cancel_at_period_end)
         [old_owner_email] = self.mail_to(owner)
         self.assertIn("$%.2f" % (old_charge.amount_refunded / 100), old_owner_email.body)
         self.assertEqual(self.staff_events(), [])
+        # A few minutes on the old owner is charged for the teammates who read before the hand over, on an invoice of
+        # its own: 19 days of 30 for Ana and 5 for the heir, $4.80, so $4.
+        self.run_bills(utc_time(year, 11, 20, 0, 5))
+        [old_invoice] = self.stripe.own_invoices(owner)
+        [old_item] = self.stripe.items_on(old_invoice["id"])
+        self.assertEqual(
+            (old_item.amount, old_invoice["status"], old_invoice["default_payment_method"]),
+            (400, "paid", self.stripe.card(owner)),
+        )
+        self.assertEqual(self.stripe.charged(owner)[-1], 400)
 
         # Stripe's notice of the old subscription winding down changes nothing on the team and tells no one.
         self.stripe_event("customer.subscription.updated", self.stripe.subscription_event(old_subscription))
@@ -4456,6 +4800,20 @@ class Test_TeamStripeBilling(TeamStripeMixin, TestCase):
         )
         self.assertEqual(self.plan_of(owner), "pro")
         self.assertEqual(self.staff_events(), [])
+
+        # Ben reads only after the hand over, and the old owner, a teammate now, reads too: the new owner's first
+        # draft carries them, 11 days of 30 each, $4.40, so $4, and the old subscription ends with nothing more to bill.
+        self.reads(ben, utc_time(year, 11, 22))
+        self.reads(owner, utc_time(year, 11, 23))
+        december = self.renews(subscription, utc_time(year, 12, 1))
+        old_subscription["status"] = "canceled"
+        self.stripe_event("customer.subscription.deleted", self.stripe.subscription_event(old_subscription))
+        self.run_bills(utc_time(year, 12, 1, 0, 5))
+        [heir_item] = self.stripe.items_on(december)
+        self.assertEqual(heir_item.amount, 400)
+        heirs_span = TeamBillingMonth.objects.get(team=team, payer_id=heir.pk)
+        self.assertEqual([share["username"] for share in heirs_span.shares], ["ben", "teamowner"])
+        self.assertEqual(len(self.stripe.items), 3)
 
     def test_a_refund_stripe_refuses_goes_to_staff_and_the_team_keeps_its_new_owner(self):
         self.settle_hand_overs()
