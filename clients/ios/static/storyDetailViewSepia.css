@@ -351,3 +351,15 @@ span.NB-listen-run.NB-listen-highlight {
 #NB-story .NB-media-card-actions a:active {
     background-color: rgba(0, 0, 0, .14);
 }
+
+/* storyDetailViewSepia.css: colors for the Story style choices (storyDetailView.css, ReaderAppearance.swift). */
+body {
+    --sd-ink: #3c3226;
+    --sd-fill: rgba(92, 64, 30, 0.09);
+    --sd-fill-active: rgba(92, 64, 30, 0.18);
+    --sd-rule: rgba(92, 64, 30, 0.24);
+    --sd-action-ink: rgba(60, 50, 38, 0.72);
+    --sd-tag-ink: #7a6c5c;
+    --sd-tag-fill: #eadfcd;
+    --sd-tag-line: #d4c8b8;
+}

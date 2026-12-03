@@ -504,7 +504,7 @@
 
 - (NSIndexPath *)tableView:(UITableView *)tableView willSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     NSInteger adjustedRow = [self actionAtIndexPath:indexPath];
-    if (adjustedRow >= 8 && adjustedRow != 14 && adjustedRow != 15) {
+    if (adjustedRow >= 8 && adjustedRow != 14 && adjustedRow != 15 && adjustedRow != 16) {
         return nil;
     }
     return indexPath;

@@ -2447,3 +2447,269 @@ html[dir="rtl"] .NB-cluster-feed-border-inner {
 #NB-story .NB-media-card-queued::before {
     content: "\2713\00a0";
 }
+
+/* ======================= */
+/* = Story style choices = */
+/* ======================= */
+
+/* storyDetailView.css: the reader's Story choices from the Style screen (ReaderAppearance.swift) arrive as
+ * body classes NB-sd-<setting>-<value>, the same names the web reader uses
+ * (media/css/reader/story_detail/). Colors are variables so each theme file only restates them. */
+body {
+    --sd-ink: #2b2b28;
+    --sd-fill: rgba(0, 0, 0, 0.06);
+    --sd-fill-active: rgba(0, 0, 0, 0.12);
+    --sd-rule: rgba(0, 0, 0, 0.16);
+    --sd-action-ink: rgba(0, 0, 0, 0.6);
+    --sd-tag-ink: #6f6e68;
+    --sd-tag-fill: #e9e8e2;
+    --sd-tag-line: #d6d4cb;
+    --sd-tag-link: #8a6508;
+    --sd-tag-positive-ink: #2f7d2a;
+    --sd-tag-positive-fill: #dcefd6;
+    --sd-tag-positive-line: #a9d3a1;
+    --sd-tag-negative-ink: #a31d1f;
+    --sd-tag-negative-fill: #f4dcdb;
+    --sd-tag-negative-line: #e0aaa8;
+}
+
+/* ---- Title: size, weight and tracking only; the typeface stays the reader's own ---- */
+body.NB-sd-title-quiet .NB-story-title {
+    font-size: 1.2em;
+    font-weight: 600;
+    line-height: 1.25;
+}
+body.NB-sd-title-medium .NB-story-title {
+    font-size: 1.5em;
+    font-weight: 500;
+    line-height: 1.16;
+    letter-spacing: -0.02em;
+}
+body.NB-sd-title-large .NB-story-title {
+    font-size: 1.5em;
+    font-weight: 600;
+    line-height: 1.16;
+    letter-spacing: -0.018em;
+}
+body.NB-sd-title-bold .NB-story-title {
+    font-size: 1.35em;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.012em;
+}
+body.NB-sd-title-heavy .NB-story-title {
+    font-size: 1.7em;
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+}
+
+/* ---- Byline ---- */
+body.NB-sd-meta-author .NB-header-inner,
+body.NB-sd-meta-stacked .NB-header-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+}
+body.NB-sd-meta-author .NB-header-inner > *,
+body.NB-sd-meta-stacked .NB-header-inner > * {
+    flex: 0 0 100%;
+    min-width: 0;
+}
+body.NB-sd-meta-author .NB-header-inner > .NB-story-title,
+body.NB-sd-meta-stacked .NB-header-inner > .NB-story-title {
+    order: -3;
+}
+body.NB-sd-meta-author .NB-header-inner > .NB-story-author,
+body.NB-sd-meta-stacked .NB-header-inner > .NB-story-author {
+    order: -1;
+    flex: 0 1 auto;
+    color: var(--sd-ink);
+    font-weight: 600;
+    text-shadow: none;
+}
+body.NB-sd-meta-author .NB-header-inner > .NB-story-date,
+body.NB-sd-meta-author .NB-header-inner > .NB-story-toggle-changes {
+    flex: 0 1 auto;
+}
+body.NB-sd-meta-author .NB-header-inner > .NB-middot,
+body.NB-sd-meta-stacked .NB-header-inner > .NB-middot {
+    display: none;
+}
+body.NB-sd-meta-author.NB-sd-author-on .NB-header-inner > .NB-story-author + .NB-story-date::before,
+body.NB-sd-meta-author.NB-sd-author-on .NB-header-inner > .NB-story-date::before {
+    content: "\00b7";
+    padding: 0 7px;
+    opacity: 0.6;
+}
+body.NB-sd-meta-stacked .NB-header-inner > .NB-story-author {
+    flex-basis: 100%;
+    font-size: 0.86em;
+}
+body.NB-sd-meta-stacked .NB-header-inner > .NB-story-date {
+    font-size: 0.72em;
+}
+body.NB-sd-meta-caps .NB-story-date,
+body.NB-sd-meta-caps .NB-story-author {
+    font-size: 0.68em;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+body.NB-sd-meta-caps .NB-story-author {
+    color: var(--sd-ink);
+    font-weight: 700;
+    text-shadow: none;
+}
+
+/* ---- Pieces a reader can turn off ---- */
+body.NB-sd-date-off .NB-header-inner > .NB-story-date,
+body.NB-sd-date-off .NB-header-inner > .NB-middot,
+body.NB-sd-author-off .NB-header-inner > .NB-story-author,
+body.NB-sd-author-off .NB-header-inner > .NB-middot {
+    display: none;
+}
+body.NB-sd-date-off .NB-header-inner > .NB-story-date::before {
+    content: none;
+}
+body.NB-sd-showtags-off .NB-story-tags {
+    display: none;
+}
+
+/* ---- Tags ---- */
+body[class*="NB-sd-tags-"] .NB-story-tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 0;
+    padding: 0.7em 2px 0.4em 0;
+    overflow: visible;
+    font-size: 12px;
+}
+body[class*="NB-sd-tags-"] .NB-story-tag {
+    float: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    text-shadow: none;
+    color: var(--sd-tag-ink);
+    line-height: 1.5;
+    --sd-tag-now-fill: var(--sd-tag-fill);
+    --sd-tag-now-line: var(--sd-tag-line);
+}
+body[class*="NB-sd-tags-"] .NB-story-tag-positive {
+    color: var(--sd-tag-positive-ink);
+    --sd-tag-now-fill: var(--sd-tag-positive-fill);
+    --sd-tag-now-line: var(--sd-tag-positive-line);
+}
+body[class*="NB-sd-tags-"] .NB-story-tag-negative {
+    color: var(--sd-tag-negative-ink);
+    --sd-tag-now-fill: var(--sd-tag-negative-fill);
+    --sd-tag-now-line: var(--sd-tag-negative-line);
+}
+body.NB-sd-tags-pill .NB-story-tag {
+    padding: 2px 9px;
+    border-radius: 6px;
+    background: var(--sd-tag-now-fill);
+}
+body.NB-sd-tags-outline .NB-story-tag {
+    padding: 1px 9px;
+    border: 1px solid var(--sd-tag-now-line);
+    border-radius: 999px;
+}
+body.NB-sd-tags-hash .NB-story-tags,
+body.NB-sd-tags-link .NB-story-tags {
+    gap: 4px 12px;
+    font-size: 13px;
+}
+body.NB-sd-tags-hash .NB-story-tag::before {
+    content: "#";
+    opacity: 0.55;
+}
+body.NB-sd-tags-caps .NB-story-tags {
+    gap: 4px 14px;
+    font-size: 10.5px;
+}
+body.NB-sd-tags-caps .NB-story-tag {
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+}
+body.NB-sd-tags-link .NB-story-tag {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+body.NB-sd-tags-link .NB-story-tag:not(.NB-story-tag-positive):not(.NB-story-tag-negative) {
+    color: var(--sd-tag-link);
+}
+/* After the byline the tags flow on in the same lines. */
+body.NB-sd-tagsat-inline .NB-story-tags {
+    display: inline;
+    padding: 0;
+}
+body.NB-sd-tagsat-inline .NB-story-tag {
+    display: inline-block;
+    margin: 4px 0 0 8px;
+}
+html[dir="rtl"] body.NB-sd-tagsat-inline .NB-story-tag {
+    margin: 4px 8px 0 0;
+}
+html[dir="rtl"] body[class*="NB-sd-tags-"] .NB-story-tag {
+    float: none;
+}
+
+/* ---- Actions: shape, size and how much a button shows before it is pressed ----
+ * NB-sd-actions-ios leaves the buttons as they have always been drawn here. */
+body.NB-sd-actions-soft .NB-button.NB-share-button div,
+body.NB-sd-actions-round .NB-button.NB-share-button div,
+body.NB-sd-actions-pill .NB-button.NB-share-button div {
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: var(--sd-fill);
+    color: var(--sd-action-ink);
+}
+body.NB-sd-actions-round .NB-button.NB-share-button div,
+body.NB-sd-actions-pill .NB-button.NB-share-button div {
+    border-radius: 999px;
+}
+body.NB-sd-actions-pill .NB-button.NB-share-button div {
+    border-color: var(--sd-rule);
+    background: transparent;
+}
+body.NB-sd-actionsize-regular .NB-button.NB-share-button div {
+    padding-top: 10px;
+    padding-bottom: 10px;
+}
+body.NB-sd-actionsize-regular .NB-button.NB-share-button .NB-sideoption-text {
+    font-size: 13px;
+}
+body.NB-sd-actionrest-ghost:not(.NB-sd-actions-ios) .NB-button.NB-share-button:not(:active):not(.NB-button-active) div {
+    border-color: transparent;
+    background: transparent;
+}
+body.NB-sd-actionrest-faded .NB-button.NB-share-button:not(:active):not(.NB-button-active) div {
+    opacity: 0.6;
+}
+body:not(.NB-sd-actions-ios) .NB-button.NB-share-button:active div,
+body:not(.NB-sd-actions-ios) .NB-button.NB-share-button.NB-button-active div {
+    background: var(--sd-fill-active);
+    color: var(--sd-ink);
+}
+body.NB-sd-labels-off .NB-button.NB-share-button .NB-sideoption-text {
+    display: none;
+}
+body.NB-sd-labels-off .NB-button.NB-share-button div {
+    justify-content: center;
+}
+body.NB-sd-labels-off .NB-button.NB-share-button .NB-icon {
+    margin: 0;
+}
+
+/* ---- Lede: a larger first paragraph leads into the story ---- */
+body.NB-sd-lede-on #NB-story > p:first-of-type {
+    font-size: 1.2em;
+    line-height: 1.45;
+    color: var(--sd-ink);
+}
