@@ -11,10 +11,20 @@ fi
 # A successful repack normally leaves two disjoint packs. Check their indexes
 # before deciding whether another repack has any work to do.
 if (( ${#packs[@]} == 2 )); then
+    first_index=${packs[0]%.pack}.idx
+    second_index=${packs[1]%.pack}.idx
+    first_bytes=$(stat -c %s "$first_index")
+    second_bytes=$(stat -c %s "$second_index")
+    if (( first_bytes > second_bytes )); then
+        first_index=${packs[1]%.pack}.idx
+        second_index=${packs[0]%.pack}.idx
+    fi
     overlap=$(
-        for pack in "${packs[@]}"; do
-            git show-index < "${pack%.pack}.idx" || exit 1
-        done | awk 'seen[$2]++ {overlap=1} END {print overlap+0}'
+        { git show-index < "$first_index" && echo && git show-index < "$second_index"; } |
+            awk 'NF == 0 {first_done=1; next}
+                 !first_done {small[$2]=1; next}
+                 $2 in small {overlap=1}
+                 END {print overlap+0}'
     )
     if (( ! overlap )); then
         exit 0
