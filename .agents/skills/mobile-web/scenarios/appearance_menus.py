@@ -213,7 +213,8 @@ def run(ctx):
         # A page closed mid-preset must not come back half changed, so the preset is one save.
         ctx.check("a preset is saved in one request", len(saves) == 1, f"{len(saves)} requests")
         ctx.page.remove_listener("request", count_save)
-        scroll_before = ctx.evaluate("[NEWSBLUR.reader.story_view, $('.NB-feed-stories-container').scrollTop() || 0].join(':')")
+        # reader.js binds Enter and Space on the document; count the keydowns that get that far.
+        ctx.evaluate("window.nb_test_keys = 0; $(document).on('keydown.nb_test', function () { window.nb_test_keys += 1; })")
         ctx.page.locator(".NB-appearance-popover [data-pref=st_bar][data-value=none]").first.focus()
         ctx.page.keyboard.press("Enter")
         ctx.wait(400)
@@ -222,10 +223,8 @@ def run(ctx):
         ctx.page.keyboard.press("Space")
         ctx.wait(400)
         ctx.check("Space chooses the focused preset", ctx.evaluate("$('body').hasClass('NB-st-bar-bar')"))
-        ctx.check(
-            "Enter and Space leave the story pane alone",
-            ctx.evaluate("[NEWSBLUR.reader.story_view, $('.NB-feed-stories-container').scrollTop() || 0].join(':')") == scroll_before,
-        )
+        ctx.check("Enter and Space never reach the reader's shortcuts", ctx.evaluate("window.nb_test_keys") == 0)
+        ctx.evaluate("$(document).off('keydown.nb_test')")
         shot(ctx, "clicked-titles" + suffix)
         close_popover(ctx)
         ctx.page.locator(".NB-taskbar-options >> visible=true").first.click()
