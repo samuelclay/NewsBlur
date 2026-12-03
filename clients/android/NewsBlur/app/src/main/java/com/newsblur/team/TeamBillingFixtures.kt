@@ -206,5 +206,5 @@ object TeamBillingFixtures {
     }
 
     // TeamBillingFixtures.kt: money as the server's English sentences write it, "$29" or "$10.25".
-    private fun dollars(cents: Long): String = if (cents % 100 == 0L)"$${cents / 100}" else "$%d.%02d".format(cents / 100, cents % 100)
+    private fun dollars(cents: Long): String = if (cents % 100 == 0L) "$${cents / 100}" else "$%d.%02d".format(cents / 100, cents % 100)
 }
