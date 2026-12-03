@@ -144,6 +144,13 @@ Decided on 2026-12-02:
 - [x] An active teammate who was on the team for part of a month is billed for that share of the month
 - [x] Switching between the two team plans prorates the base on the day, and bills active teammates at the rate of the plan the team is on when the month ends
 - [x] The shared 10,000 sites and 10 hours of Listen a week stay the same at any team size
+- [x] Any story a teammate reads while on the team makes them active for the month, on the team's sites or their own. Marking a whole site, folder or everything read does not
+- [x] A team's month is the calendar month in UTC. Every team is charged on the 1st, and the first month's base is prorated from the day the team started
+- [x] When a team is handed over, the old owner pays for the teammates who read before the hand over, on one charge beside the refund of their unused base
+- [x] The month's amount for teammates is rounded down to whole dollars. The receipt shows each teammate's share
+- [x] If the rates change, existing teams move to the new rates at the first month that starts at least 30 days after an email to the owner
+- [x] The maximum team size starts empty: the owner chooses it before buying
+- [x] The two team plans in Stripe become the $29 and $49 base prices. They were never sold at $79 and $129
 - [x] iOS lists in relevance order: the list starts at its top after Refresh, a placed story is scrolled to in the card and grid layouts, and the iPad does not open the first story by itself
 
 The upgrade dialog, sections 1, 10 and 18, and "Billing" under "How it fits the code" still describe the flat plans. Step 3c rewrites them with its design.
