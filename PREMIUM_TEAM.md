@@ -13,7 +13,7 @@ The plan and build checklist for a team tier on NewsBlur. Market research is in 
 
 ## What it is
 
-A team is a group of up to 10 NewsBlur accounts on one bill. Each teammate keeps a private account with their own feeds. On top of that the team owns folders of feeds that appear in every teammate's feed list. A manager decides, folder by folder, whether read status is personal or shared, who is assigned to watch it, and which notifications everyone gets. The manager can then check that those notifications actually reach each teammate.
+A team is a group of NewsBlur accounts on one bill, at a size its owner chooses. Each teammate keeps a private account with their own feeds. On top of that the team owns folders of feeds that appear in every teammate's feed list. A manager decides, folder by folder, whether read status is personal or shared, who is assigned to watch it, and which notifications everyone gets. The manager can then check that those notifications actually reach each teammate.
 
 The pitch in one line: instant news alerts for your team, and proof that somebody read them.
 
@@ -153,8 +153,6 @@ Decided on 2026-12-02:
 - [x] The two team plans in Stripe become the $29 and $49 base prices. They were never sold at $79 and $129
 - [x] iOS lists in relevance order: the list starts at its top after Refresh, a placed story is scrolled to in the card and grid layouts, and the iPad does not open the first story by itself
 
-The upgrade dialog, sections 1, 10 and 18, and "Billing" under "How it fits the code" still describe the flat plans. Step 3c rewrites them with its design.
-
 Still open. Each has a recommendation further down under "Open decisions":
 
 None.
@@ -164,16 +162,20 @@ None.
 The upgrade dialog (`media/js/newsblur/reader/reader_premium_upgrade.js`) has three cards on top (Premium, Premium Archive, Premium Pro) and a bottom row (Free, Self-Hosted).
 
 - [ ] A "For teams" row between them with two cards side by side
-- [ ] A "Start a team" button on each card that goes to Stripe Checkout
-- [ ] A line under the row: "More than 10 teammates? Get in touch."
+- [x] Each team card shows its base a month and, under it, the amount for each other teammate who reads a story that month, both from the rates the server sells now (`team_rates`), so the page holds no price
+- [x] "Start a team" on each card opens a step on the card before Stripe Checkout: a maximum team size, empty until the owner types one, the most a month can cost at that size, updated as they type, and an agreement to the rates in plain words. Continue to payment stays off until a whole number of at least 1 is typed and the rates are agreed to. Renewing a lapsed team and taking one over go through the same step, a take over with the team's own size fixed
+- [x] The start step takes any maximum size from 1 to the largest the server takes, with no limit of 10, and says why a larger one can't be used
+- [x] Team plans are bought through Stripe Checkout alone, whoever bills the account's own plan. PayPal stays on the personal cards
+- [x] In the half hour before a 1st, when every team's month turns over, the buy button is off with the server's sentence saying when to try again, and no team checkout opens on the server
+- [x] The owner of a team Stripe bills switches between the two plans from the cards, at once, at the team's rates in force this month, and is told when newer rates start
 - [ ] A line at the bottom of the Premium Pro card: "Reading with coworkers? See Premium Team"
 - [ ] A callout in the notifications dialog: "Set these up for your whole team"
 - [ ] A callout in the folder menu: "Share this folder with a team"
 - [ ] A callout in the account dialog for anyone not on a team
-- [ ] The "For teams" row with both plans in the iOS and macOS premium screen, bought through the App Store
-- [ ] The "For teams" row with both plans in the Android premium screen, bought through Google Play
+- [x] The "For teams" row in the iOS and macOS premium screen shows both plans at the server's rates and sells nothing: for anyone with something to buy, "Team plans are managed on the web" with a button that opens the web page where they are bought (`team_plans_url`)
+- [x] The same "For teams" row in the Android premium screen, which sells nothing through Google Play
 
-**Premium Team, $79/month.** Up to 10 teammates. Everything in Premium Pro, shared by the whole team, plus:
+**Premium Team, $29 a month plus $6 for each other teammate who reads a story that month.** A team of any size, up to the maximum its owner sets. Everything in Premium Pro, shared by the whole team, plus:
 
 - [ ] Team folders that appear in every teammate's feed list
 - [ ] Add a site once and the whole team is following it
@@ -186,7 +188,7 @@ The upgrade dialog (`media/js/newsblur/reader/reader_premium_upgrade.js`) has th
 - [ ] Train a folder once for everybody
 - [ ] One bill, with invoices
 
-**Premium Team Enterprise, $129/month.** Everything in Premium Team, plus:
+**Premium Team Enterprise, $49 a month plus $9 for each other teammate who reads a story that month.** Everything in Premium Team, plus:
 
 - [ ] Single sign-on with SAML or OIDC
 - [ ] Works with Okta, Microsoft Entra ID, Google Workspace and OneLogin
@@ -202,18 +204,21 @@ The upgrade dialog (`media/js/newsblur/reader/reader_premium_upgrade.js`) has th
 **Screenshots**
 
 - [ ] The upgrade dialog with the "For teams" row
+- [ ] The start step with a maximum team size, the most a month can cost and the agreement
 - [ ] Stripe Checkout for a team
 
 ## Features, part 1: the core
 
 ### 1. Seats and accounts
 
-- [ ] Up to 10 teammates on one plan
-- [ ] "More than 10 teammates? Get in touch" opens a short form that emails staff with the team name, seats wanted, a note and the account
+- [x] No limit of 10 and no ceiling: the owner sets the team's maximum size, owner included, and changes it whenever they like, never below the seats in use, so nobody already on the team is removed by a change. Managers and members can't change it
+- [x] An email invite past the maximum size, counting the invites still waiting, is refused with how many places are left
+- [x] Joining a team at its maximum size is refused, naming the owner who can raise it. Join links are made freely
 - [ ] Every teammate gets every Premium Pro feature: feeds fetched every 5 to 15 minutes, archive, Ask AI, regular expressions, MCP and CLI
 - [x] The team shares one Premium Pro account's allowances: 10,000 sites across team folders and everyone's private feeds
 - [x] The team shares 10 hours of Listen a week
 - [x] Every other Pro allowance (Ask AI, AI filters) is shared the same way
+- [x] The team's credits for natural language classifiers are 10,000 a month for each person active on the team, and never fewer than 100,000. They grow the moment another teammate first reads in a month
 - [ ] Every teammate keeps private feeds and folders that the team cannot see
 - [ ] Join with an existing NewsBlur account and keep everything in it
 - [ ] Invite by email
@@ -388,7 +393,7 @@ The upgrade dialog (`media/js/newsblur/reader/reader_premium_upgrade.js`) has th
 - [ ] A removed teammate whose account existed before joining keeps it, and gets back in by confirming a personal email address and setting a password
 - [ ] A removed teammate whose account was created by single sign-on is locked, and can ask for an export of their private feeds
 - [ ] Session length limit for the team
-- [ ] Everything marked Enterprise only in section 17 is refused on the $79 tier by the server, not only hidden
+- [ ] Everything marked Enterprise only in section 17 is refused on Premium Team by the server, not only hidden
 
 **Screenshots**
 
@@ -399,21 +404,28 @@ The upgrade dialog (`media/js/newsblur/reader/reader_premium_upgrade.js`) has th
 
 ### 10. Billing
 
-- [ ] Stripe on the web
-- [ ] PayPal on the web, offered under each team card the way it is for the other plans
-- [ ] App Store subscriptions for both plans on iOS and macOS
-- [ ] Google Play subscriptions for both plans on Android
-- [ ] Whichever store sold the plan, the owner's paid period end is recorded so the team lapses on the right day
-- [ ] A team bought in one place shows as the current plan everywhere, and cannot be bought a second time somewhere else
-- [ ] The owner's account pays. Premium Team and Premium Team Enterprise are plans on the owner's own NewsBlur account, bought the same way as Premium Pro
-- [ ] An owner who already pays for Premium, Archive or Pro is switched to the team plan with the difference prorated
+- [x] Team plans are bought on the web, through Stripe Checkout, as a subscription of their own anchored to the 1st at 00:00 UTC
+- [x] PayPal sells no team plan, and a payment on a PayPal team plan starts no team, takes none over and gives no plan. PayPal stays for Premium, Premium Archive and Premium Pro
+- [x] iOS and macOS sell no team plan. In the premium screen, "Team plans are managed on the web" opens the web page where the account buys or manages one
+- [x] Android sells no team plan, in the Google Play build or the F-Droid one. The Google Play build's premium screen, and the team dialog's buttons in both builds, open the same web page
+- [x] The owner's paid period end comes from the Stripe subscription that bills the team, only while it is active and its latest invoice is paid, so the team lapses on the right day
+- [x] A team shows as the current plan on the web, iOS, macOS and Android, which read it from the profile. Its owner changes its plan from the cards rather than buying it again, and a second Stripe subscription that pays for it anyway bills it through the newest, and staff are told
+- [x] The owner's account pays. Premium Team and Premium Team Enterprise are plans on the owner's own NewsBlur account, bought through Stripe Checkout
+- [x] An owner who pays for Premium, Archive or Pro through Stripe buys the team on a subscription of its own, and once the team's first payment lands their own plan ends at once, its unused part a credit on their Stripe balance that pays toward the team's invoices. An own PayPal plan stops renewing and runs to the end of its period
 - [ ] A teammate's own Stripe or PayPal renewal is cancelled when they join. App Store and Play subscribers get a notice with a link
-- [ ] Two monthly prices, $79 and $129, and switching between them prorates
+- [x] Each plan is billed by use: a monthly base, and an amount for each teammate other than the owner who reads at least one story that month. Premium Team is $29 a month plus $6, and Premium Team Enterprise $49 plus $9. A teammate who reads nothing costs nothing
+- [x] Every team's month is the calendar month in UTC. The base is charged on the 1st, and the month's active teammates on the next 1st, on the same invoice as the new month's base. The first month's base is prorated from the moment the team started
+- [x] An active teammate who held a seat for part of the month pays for that share of the whole month, kept to the cent. The month's total for teammates is rounded down to whole dollars, and a total under a dollar charges nothing
+- [x] The owner agrees to the rates and chooses the maximum team size in the dialog before Stripe Checkout, and the dialog shows the most a month can cost at that size. Nobody can start a team without both
+- [x] Switching between the two plans is made at once and prorates the base for the rest of the month, and the month's active teammates are billed at the rate of the plan the team is on when the month ends
+- [x] On a hand over the old owner is refunded the unused part of the base, and is charged for the teammates who read before it on a charge of its own, a few minutes after it. The new owner pays their base prorated from the hand over
+- [x] If the rates change, an existing team moves to them at the first month that starts at least 30 days after an email to its owner. A team started, bought again or taken over after the change is on the new rates from its first day
+- [x] Receipts list the base, and each active teammate with the dates they held a seat and their share, then the rounding, adding up to the charge
 - [ ] Invoices and card changes through the Stripe customer portal
 - [ ] If the owner cancels or a payment fails, the team goes inactive the day the paid period ends, with one email to every teammate. No grace
 - [ ] A payment that succeeds later brings the team back at once
 - [ ] Team folders and settings are kept when a team goes inactive, so it can come back
-- [x] Staff can raise a team's seat limit and set a custom price
+- [x] Staff can change a team's maximum size, never below the seats in use, up to the largest the server takes, and comp a team
 - [ ] One email to a teammate who leaves or is removed, saying which plan their account is on now
 
 **Screenshots**
@@ -558,7 +570,7 @@ Where an idea comes from a competitor, the competitor is named.
 - [ ] Groups of teammates, used to share folders
 - [ ] Groups synced from the identity provider (Premium Team Enterprise only)
 - [ ] Client workspaces inside one team: a named set of folders, channels and teammates per client (Syften, Meltwater)
-- [ ] Sign in with Google or Microsoft for the $79 tier
+- [ ] Sign in with Google or Microsoft for Premium Team
 - [ ] Two factor sign in required for teams without SSO
 - [ ] Audit log export as CSV (Premium Team Enterprise only)
 - [ ] Audit log streaming to a SIEM (Premium Team Enterprise only)
@@ -579,7 +591,7 @@ Where an idea comes from a competitor, the competitor is named.
 
 - [ ] Pay by invoice or purchase order
 - [ ] Tax IDs on invoices
-- [ ] Self serve seat packs above 10
+- [x] A team of any size without asking anyone: every team is billed by use, and its owner raises the maximum team size themselves
 
 **Screenshots**
 
@@ -909,7 +921,7 @@ Shared allowances. The scope is the owner plus each teammate for the period they
 - [x] Listen: the 10 hours a week are counted across the scope (`apps/listen/usage.py`), and the message at the cap names the team and its owner
 - [x] Ask AI and transcription: counted across the scope (`apps/ask_ai/usage.py`)
 - [x] Archive Assistant's 100 a day: counted across the scope (`apps/archive_assistant/models.py`)
-- [x] AI filters are pay per use, not an allowance. A teammate can use them once the owner has turned usage billing on, and the charge goes to the owner's Stripe customer against the owner's spending limit, with the teammate recorded on each cost row
+- [x] Credits for natural language classifiers: everyone on an active team spends the owner's monthly credits, 10,000 for each person active on the team in the month and never fewer than 100,000 (see "Billing" below). Past them, a teammate's use is charged to the owner's Stripe customer once the owner has turned usage billing on, against the owner's spending limit, with the teammate recorded on each cost row
 - [x] Only the owner can turn usage billing on for the team
 - [x] When the team hits a shared limit, the teammate who hit it is told it is the team's limit and who to ask
 
@@ -938,110 +950,171 @@ This is the riskiest integration in the plan. That code handles Stripe, PayPal, 
 
 ### Billing
 
-The owner's account pays, so a team plan is one more plan on a `Profile`, next to Premium, Archive and Pro. The existing code already buys, switches, renews and expires plans for a `Profile` through Stripe, PayPal, the App Store and Google Play. Findings from reading it that shape this step:
+The owner's account pays, so a team plan is one more plan on a `Profile`, next to Premium, Archive and Pro. It is billed by use: a monthly base, and an amount for each teammate other than the owner who reads at least one story that month. Team plans are sold through Stripe alone, on the web. Every team's month is the calendar month in UTC, from 00:00 UTC on the 1st to the next 1st (`apps/team/months.py`), and every boundary is worked out as a Unix time in UTC, never from the server's clock or anyone's time zone. Every amount is kept in cents. What shapes it:
 
-- A team is started only from a payment confirmed with the provider's own API or a signed receipt, never from a notification's contents alone.
-- `premium_expire` counts one payment as a year (`billing_period_days` in `apps/profile/models.py`). The $79 and $129 payments have to count as a month, or an owner who paid once would keep Pro for a year.
-- Stripe charges a renewal about an hour after the period ends, and PayPal later than that. A team that lapsed at the exact end of its period would tell everyone the plan had ended and then come straight back. So the hourly task lapses a team one day after `paid_through`.
-- Nothing listens for Stripe's subscription deleted event today.
-- Switching a monthly plan on PayPal prorates over the real paid period.
-- Team products on iOS are bought with StoreKit 2, and the signed transaction is verified on the server.
-- `setup_premium_history` picks the first listed Stripe subscription without skipping the AI filter usage subscription, which would hide a team subscription once the owner turns usage billing on.
+- A team is started only from a payment Stripe confirms through its own API, the subscription active and its latest invoice paid, never from a notification's contents alone.
+- Stripe can't move an existing subscription's billing date to a future 1st, so a team plan is always a new subscription made by Stripe Checkout and anchored to the next 1st, never a plan of the owner's own changed in place.
+- Stripe opens each renewal as a draft invoice at 00:00 UTC on the 1st and charges it about an hour later. The month's teammates are added to that draft, so the new month's base and the month before's teammates are one charge.
+- An invoice item made without naming the draft it belongs on waits for the customer's next invoice, a month late, so none is made that way.
+- `premium_expire_from_payments` reads a payment row with no plan by its amount, and a charge of teammates alone can come to any amount. So every team charge's row names its plan and the period it paid for.
+- Stripe charges a renewal some time after the period ends. A team that lapsed at the exact end of its period would tell everyone the plan had ended and then come straight back, so the hourly task lapses a team one day after `paid_through`.
 
-One function for all four providers:
+One function for Stripe and staff comps:
 
-- [x] `record_team_payment(user, plan, provider, paid_through, reference)` in `apps/team/billing.py`, called only on a confirmed payment. It creates or finds the owner's team, sets its plan and provider, moves `paid_through` forward, reactivates the team if it had lapsed, and sets the owner's Pro flags
+- [x] `record_team_payment(user, plan, provider, paid_through, reference, paid_at, ...)` in `apps/team/billing.py`, called only on a confirmed payment. It creates or finds the owner's team, sets its plan and provider, moves `paid_through` forward, reactivates the team if it had lapsed, sets the owner's Pro flags, opens the span the payment paid for, links the agreement to the rates and sets the team's rate version
 - [x] Payment notices from Stripe and PayPal are verified before they are acted on, for every plan. This needs each provider's signing secret in settings
 - [ ] App Store and Play purchases are verified with the store before any plan starts, for every plan
 - [x] It does not go through `activate_pro`, which would send the Pro welcome email and call back into the payment sync. The owner gets a team welcome email, and staff get the usual upgrade email with the team plan named
 - [x] Someone who holds team Pro from another person's team and buys a team plan gets no second team. Their purchase is flagged to staff
 - [x] New columns on `Team`: the billing provider and its reference, the pending owner and when the transfer was requested, and when the name was confirmed
-- [x] `Profile.canonical` and the web globals carry the team plan, the person's role, the billing provider, the paid through date and any pending transfer, so every client can show the current plan. Today the clients read only the tier flags, where an owner and a teammate both look like Pro
-- [x] The Stripe products and prices exist in test and live mode, created 2026-11-26, monthly, in USD:
+- [x] `Profile.canonical` and the web globals carry the team plan, the person's role, the billing provider, the paid through date and any pending transfer, so every client can show the current plan
 
-  | Plan | Lookup key | Live price | Test price |
-  |---|---|---|---|
-  | Premium Team, $79 | `newsblur-premium-team-79` | `price_0UgCfDwdsmP8XBlaft9XCHfp` | `price_0UgCfCwdsmP8XBlakBsOX3AZ` |
-  | Premium Team Enterprise, $129 | `newsblur-premium-team-enterprise-129` | `price_0UgCfDwdsmP8XBlaqkniOnJy` | `price_0UgCfDwdsmP8XBlakzTInxlu` |
+Rates and their versions:
+
+- [x] `apps/team/rates.py` holds `RATE_VERSIONS`: for each version, both plans' base and teammate amounts in cents, the lookup key of the Stripe price that charges each base, and the moment the version is offered from. Version 1 is Premium Team at 2900 and 600 cents and Premium Team Enterprise at 4900 and 900. `offered_version()` is the newest version offered by team billing's clock, the one a new team agrees to and is sold at
+- [x] No price id is kept in the code or the settings. `rates.base_price_id` finds the active Stripe price for a plan and version by its lookup key and keeps it for a day, and `Profile.stripe_price_plan` names the team plan of any price by its lookup key, at any version
+- [x] `rates_in_force(team, month_start)` is the version a team is billed at in a month: the one its subscription began billing it at (`Team.rate_version`), and once its owner was told of a newer one, that one from the month it starts for them
+- [ ] In Stripe's test and live modes, the Premium Team and Premium Team Enterprise products each have an active monthly price in USD, with the lookup keys `newsblur-premium-team-base-29` (2900 cents) and `newsblur-premium-team-enterprise-base-49` (4900 cents), the earlier team prices are archived, and the webhook endpoints send `invoice.created`
+
+Buying through Stripe Checkout, anchored to the 1st:
+
+- [x] `stripe_checkout` (`apps/profile/views.py`) hands a team plan to `stripe_billing.team_checkout`, which makes a Stripe Checkout session for a new subscription with `billing_cycle_anchor` at the next 1st at 00:00 UTC and `proration_behavior` `create_prorations`. Stripe charges the base prorated from the moment the team starts to that 1st, then renews it on every 1st. The session closes by that 1st, or a day after it opens when the 1st is further off (`expires_at`), so it can't start a subscription after its anchor
+- [x] No team checkout opens in the 31 minutes before a 1st (`month_turning`), since Stripe keeps a session open for at least 30 minutes, and the refusal carries the 1st to try again from
+- [x] A checkout needs the team dialog's agreement to this plan at the offered rate version (`agree_to_rates`) and a maximum team size, a whole number from 1 up, owner included (`choose_size`). It is refused below the seats the team holds (`seat_limit_below_seats`), and for a teammate taking the team over at any size but the team's own (`confirm_size`)
+- [x] `TeamRateAgreement` records who agreed, to which plan and rate version, with both plans' rates as shown and the size chosen. Its id rides in the session's and the subscription's metadata, and the first payment that names it links it to the team and sets the team's size. A renewal changes neither
+- [x] A first part month whose base is under Stripe's least charge still starts the team: a paid invoice with no charge counts as paid
+- [x] `stripe_checkout` refuses a team purchase from a teammate who is not the owner, unless the owner asked them to take the team over, and from the owner of a team staff comp (`team_purchase_refusal`)
 
 Stripe:
 
-- [x] `team` and `team_enterprise` in `plan_to_stripe_price`
 - [x] The Stripe loop in `setup_premium_history` skips the usage billing subscription and hands a team subscription's status and period end to `record_team_payment`
 - [x] `stripe_signup` and `stripe_subscription_updated` know the team plans
 - [x] The subscription deleted event and the invoice paid event are connected
-- [x] `stripe_checkout` refuses a team purchase from a teammate who is not the owner, and when a store already bills the team
 
-PayPal:
+Nowhere else:
 
-- [x] The PayPal plans exist in live and sandbox, created 2026-11-27, monthly, in USD, on the product the Premium and Archive plans use:
+- [x] PayPal, the App Store and Google Play sell no team plan. A team plan posted to `/profile/switch_paypal_subscription` goes back to the upgrade dialog with nothing asked of PayPal, an App Store or Play purchase of a team product starts nothing, and a payment on one of the retired PayPal team plans (`Profile.RETIRED_PAYPAL_TEAM_PLANS`) is recorded as its team plan's and gives no plan
 
-  | Plan | Live plan | Sandbox plan |
-  |---|---|---|
-  | Premium Team, $79 | `P-8S7370738J488325JNMEUTOI` | `P-26G78309H2256220LNMEUTOA` |
-  | Premium Team Enterprise, $129 | `P-82711566SE765874KNMEUTOI` | `P-4PW05904U2821301YNMEUTOI` |
+The maximum team size:
 
-- [x] Both plans in `plan_to_paypal_plan_id`. The web client gets a team plan id from the server (`/team/paypal_plan`) only when the account may buy one
-- [x] `paid_through` comes from the subscription's next billing time, only while it is active with no failed payments
-- [x] Proration uses the real paid period, not 365 days
+- [x] `Team.seat_limit` is the team's maximum size, owner included, with no ceiling but the largest number its column holds (`Team.SEAT_LIMIT_COLUMN_MAX`), which clients are told as `max_seat_limit`. One rule reads a size (`Team.chosen_seat_limit`), for the checkout and for the owner's `POST /team/seat_limit`. `Team.set_seat_limit` changes it under the team row lock, refuses a size below the active seats and logs `seat_limit_changed`, for the owner and for staff alike
+- [x] An email invite is refused (`team_full`, with `places_left`) when the active seats, the invites still waiting and the new ones pass the maximum. A join at the maximum is refused at `TeamInvite.accept` (`seat_limit`) with a message naming the owner
+- [x] `Team.most_a_month_cents` is the base plus the teammate amount for every place but the owner's, at this month's rates, and nothing for a comp
+- [x] A hand over keeps the team's maximum size, which the new owner confirms at checkout
 
-App Store (iOS and macOS, one bundle id, one set of products):
+Spans and seat stints:
 
-- [ ] Products `newsblur_premium_team` and `newsblur_premium_team_enterprise` in the existing subscription group, above Pro, at $79.99 and $129.99 a month, with names and descriptions in the 21 languages the other products have
-- [x] Both in `APPLE_PRODUCTS` (`apps/profile/apple_subscriptions.py`) at their own rank, with the newest purchase deciding which of the two the owner has
-- [x] A team owner's rank is the team rank, so their renewals are not dropped as a cross tier purchase
-- [x] Team purchases call `record_team_payment` with Apple's signed expiry date
-- [ ] The app buys team products with StoreKit 2 and posts the signed transaction, which the server verifies
-- [x] Refund and revoke notices for team products end the team
+- [x] A span (`TeamBillingMonth`) is the part of one UTC month that one owner's subscription paid the base for: from the later of the month's 1st and `Team.billed_since`, when that subscription began billing the team, to the next 1st, or to where another subscription began billing it, as a new owner's does on a hand over. One span per team and start
+- [x] Only `record_team_payment` opens a span (`_open_span`), once for each paid period, in the month the period began in: from the purchase for a first part month, a team bought again after a lapse or a take over, and from the 1st for a renewal, whenever its notice arrives. A comp opens none, so no span opens without a paid base
+- [x] A span keeps the plan it ends on, which a switch between the team plans inside it moves, and the rate version in force for its month when it opened, which its teammates are billed at
+- [x] A seat stint (`TeamSeatStint`) is a time someone held a seat while the team was active. `Team.create_team` and `TeamInvite.accept` open one, and `TeamMember.mark_removed` and the deletion of an account (`apps/team/lifecycle.py end_seat_with_account`) close it. A lapse closes every open stint and a revival opens one for each seat (`deactivate_team`, `activate_team`), so days the team was off count for nobody
 
-Google Play:
+Who was active:
 
-- [ ] Products `nb.premium.team.79` and `nb.premium.team.enterprise.129`, each with one monthly base plan, with a title, description and benefits in the 21 languages the other products have
-- [x] The server maps them, checking the enterprise id first since one id contains the other
-- [ ] The app sends the purchase token, and the server verifies a team purchase with Google before starting a team
-- [x] Real time notifications pass Google's expiry time to `record_team_payment`
-- [x] An expiry notice for a token that was replaced by an upgrade does not end the team
+- [x] `TeamMonthlyReader` holds each teammate who read at least one story in a span, once, by a plain user id with their username at the time and their first read, so the row outlives the account. The owner, who pays for the span, has none
+- [x] `TeamAccounts.note_reading` (`apps/team/accounts.py`) records a teammate's first read of a span in one transaction: the span on their seat (`TeamMember.active_month`) where it isn't yet, and their reader row, a duplicate ignored. Every other read compares the span with the seat the request already loaded and runs nothing, and `SiteAccounts.note_reading`, for an account on no team, is empty
+- [x] Any story the teammate reads while on the team counts, on team sites or their own, read one by one: through `mark_story_hashes_as_read`, `UserSubscription.mark_story_ids_as_read`, `MSocialSubscription.mark_story_ids_as_read` and a blurblog they don't follow, a new share from the bookmarklet or IFTTT, and the archive extension. Marking a whole site, folder or everything read doesn't, nor does a story they had already read, which is looked up in one Redis round trip only while their span is unrecorded (`reads_a_story_first`)
+- [x] The month is recorded before the story is marked read, so a read whose record fails stays unread for the client to send again. A new share records its month in the same transaction as the share (`reading_together`), and a share found already made in the span while the person held their seat records it (`note_share_found`)
+- [x] A read counts in the UTC month that holds the moment the server records it, by team billing's clock (`months.now_unix`)
+
+The month's bill:
+
+- [x] `month_bill.span_bill` prices a span. Each reader who is not its payer pays the teammate amount times the seconds they held a seat inside the span, from their stints, over the seconds of the whole calendar month, kept to the cent with the fraction dropped, a first part month and a span a hand over cut short included. The span's total is rounded down to whole dollars, at the teammate amount of the plan the span ends on and the rate version it opened at
+- [x] Stripe's `invoice.created` (`stripe_invoice_created` in `apps/profile/models.py`) only queues `BillTeamMonth` five minutes on, when the subscription paid for a span still open, so every read recorded before midnight has committed. It always answers Stripe with success, and costs an individual subscriber's renewal one lookup of open spans, which a partial index serves
+- [x] `BillTeamMonth` (`month_bill.bill_ended_spans`) bills each ended, open span of that subscription under the span's row lock: one invoice item on the renewal draft, while it is still a draft, with the span as its period and a line such as "Active teammates, November: 2" in the owner's language, naming nobody. A total under a dollar adds nothing and closes the span as billed with nothing charged
+- [x] A span is billed once. It is billed only while open, its item and any invoice of its own carry a Stripe idempotency key and the metadata `newsblur_team_span` naming the team and the span's start (`span_key`), and an item already carrying the key, on the draft or elsewhere, is adopted rather than made again
+- [x] The hourly `TeamProGrants` is the backstop: a span still open two hours after it ended, its draft charged without it, is billed on an invoice of its own to the payer's card (`bill_spans_left_open`)
+- [x] A span Stripe still refuses to bill three days after it ended is failed and tried no more, with what it comes to kept on it, and staff are told once (`TeamBillingMonth.staff_told_date`), to bill it by hand, set it open for the backstop, or waive it
+- [x] The span records what billed it: the rate version and teammate amount, how many teammates and the cents charged, each teammate's share with the seconds they held a seat, and the Stripe invoice and item
+
+The last month:
+
+- [x] Cancelled: the subscription ends on the 1st (`customer.subscription.deleted`, `stripe_team_subscription_ended`), and the month's teammates are charged once, on an invoice of their own
+- [x] Switched down to a plan of the owner's own: that plan's first invoice draft carries the team's last month
+- [x] Lapsed after a failed renewal: the teammates are already on that invoice with the base, and Stripe's retries and a recovery collect both, with nothing billed again
+- [x] Refunded in full, disputed or refunded in full by staff (`end_team_now`): the open spans of that subscription, the one it cut short among them, are waived
+- [x] Handed over: the old owner's span ends where the new owner's subscription began, and its teammates are charged to the old owner on an invoice of their own a few minutes after the hand over is settled (`settle_former_owners_plan`)
+- [x] A comp has no spans, so nothing is billed
+
+Payment rows and receipts:
+
+- [x] `setup_premium_history` hands every Stripe charge to `apps/team/payments.py record_team_charge` first. A charge whose invoice has a line at a team plan's price, or a line naming a span, is a team's: it gets one payment row of its own, found again by the charge's id, and a `TeamCharge` with the invoice's lines in cents, read from every page of them (`all_invoice_lines`). Rows that name a charge stay out of the date dedupe, so two charges on one day are two rows
+- [x] Two notices of one charge leave one row: both writers lock the account's profile row before they look for it
+- [x] A team charge's row records what Stripe charged in whole dollars, and the plan and period its invoice names. A renewal is read by its base line, so one that also carries the month before's teammates pays for the month its base began. A charge of teammates alone names the plan of their line and the end of the span it billed, which ended before it was charged, so it buys no time of any plan, whatever its amount
+- [x] `Profile.MONTHLY_PRICES` holds 29 alone, `Profile.team_payments()` finds team rows by their plan, and a payment on one of the archived team prices (`rates.RETIRED_LOOKUP_KEYS`) names its team plan
+- [x] An own Stripe plan ended as credit when the team began billing (`TeamOwnPlanCredit`) has its rows end where it ended, once Stripe gives its invoices, which the hourly `TeamProGrants` tries until it does, so it is counted once and pays for no time after the team starts
+- [x] The receipt (`apps/profile/views.py invoice`, `payments.team_receipt`) lists the base for its month, a switch's credit for the plan it left, each active teammate with the dates they held a seat and their share, the rounding, and any account credit that paid part of it, adding up to the charge. A month that was failed or waived shows as not charged
+- [x] A staff refund of the latest payment refunds the team's latest base charge, never a charge of teammates alone (`Profile.is_teammates_charge`)
+- [x] The renewal notice, the welcome email and the request to take a team over state the base and the amount for each other teammate who reads a story that month
+
+Credits by active teammates:
+
+- [x] `ai_credits.monthly_credits` gives the owner of an active team `team_credits`: 10,000 for each person active (`MONTHLY_CREDITS_PER_TEAMMATE`), never fewer than 100,000 (`MONTHLY_CREDITS_PRO`), reusing the team lookup `credits_profile` makes (`Profile.credits_team`)
+- [x] People are counted by UTC month (`apps/team/credits.py active_people`): the owner, and every other teammate with a reader row in that month. The owner's credit month is their own calendar month, so it is sized for the busiest of the UTC months that overlap it so far and the UTC month just before them (`counted_months`), and never drops inside it, east or west of UTC
+- [x] Each month's readers are cached for five minutes beside a version of them, and a teammate's first read replaces the version once it has committed (`forget_readers`), so the credits grow at that read and a count made before it is never served after it
+- [x] The owner of a lapsed team has their own plan's credits again, and after a hand over the new owner counts once and the old one as a teammate
+
+Rate changes:
+
+- [x] A rate change is a later version added to `RATE_VERSIONS`, with its lookup keys and the moment it is offered from, and nothing else: the hourly `TeamProGrants` runs `apps/team/rate_changes.py move_teams_to_offered_rates`
+- [x] It emails the owner of each active team Stripe bills below the offered version once, under the team's row lock, and records the version, when the email went and the first 1st at least 30 days after it (`Team.rate_notice_version`, `rate_notice_date`, `rate_change_month`, `change_month_after`). A team whose email isn't sent is tried the next hour, staff are told once of an owner with no email address, and a comp never moves
+- [x] In the month before the change, `stripe_billing.move_base_for_renewal` moves the subscription's base to the new price without proration (`Team.rate_price_moved_date`), so the 1st's renewal charges the new base. The month before's teammates on that invoice keep the rates their span opened at
+- [x] A first payment, a team bought again and a take over set the team's version to the one its buyer agreed to, and clear any notice (`_start_rate_version`)
+- [x] A switch between the team plans in the month before the change is made from the base the month was paid at, and the new plan's base then moves to the new rates for the renewal
 
 Lapse and return:
 
-- [x] Only a confirmed payment moves `paid_through`. Past due, on hold, suspended and failed renewal notices change nothing
+- [x] Only a confirmed payment moves `paid_through`. A renewal Stripe has not charged, past due or failed, changes nothing
 - [x] The hourly task lapses a team one day after `paid_through`
-- [x] On the web, a payment that recovers (Stripe charge succeeded, PayPal sale completed) brings the team back through `record_team_payment`
-- [x] In the stores, a payment that recovers (Apple recovered, Play recovered or restarted) brings the team back the same way
-- [x] A refund or revoke ends the team at once
+- [x] A Stripe payment that recovers brings the team back through `record_team_payment`
+- [x] A full refund or a dispute ends the team at once
 - [x] After a lapse the owner's own account goes through the normal `PremiumExpire` window
 
 Switching:
 
-- [x] Premium, Archive or Pro up to a team plan, and Team up to Enterprise, take effect at once with proration where the provider has it
-- [x] Switching down from a team plan on the web keeps the team until the paid month ends, then starts the lower plan. Stripe does this with a subscription schedule and PayPal with a subscription that starts on that date
-- [x] In the stores, an upgrade is immediate and a downgrade takes effect at renewal, which is how each store already works
+- [x] An owner on Premium, Archive or Pro through Stripe buys a team plan on a subscription of its own. Once its first payment lands, `StopRenewalsMadeBefore` ends their own subscription at once with its unused part a credit on their Stripe balance (`stripe.Subscription.cancel` with `prorate` and `invoice_now`), which pays toward the team's invoices, and they have no own plan to go back to when the team ends. An own PayPal plan stops renewing and runs to the end of its period
+- [x] Team and Enterprise switch both ways at once on the subscription that bills the team (`stripe_billing.switch_team_plan`), with `proration_behavior` `always_invoice`, so Stripe charges or credits the difference in the base for the rest of the month now, and the subscription keeps its 1st
+- [x] The switch posts the rate version the owner was shown (`agreed_rate_version`). One that is missing or isn't in force for the team this month changes nothing in Stripe and sends the owner back with `rates_changed`, and a switch that goes through is charged at that version
+- [x] A card Stripe declines leaves the team on its plan (`payment_behavior` `error_if_incomplete`) and sends the owner back with `card_declined`. After any Stripe error, a switch to a plan of the owner's own that was waiting for the month's end is scheduled again, and staff are told if Stripe refuses that
+- [x] Switching from a team plan to a plan of the owner's own keeps the team until the paid month ends, then starts that plan, through a Stripe subscription schedule. `Team.pending_plan` shows the owner what is coming
 - [x] Cancelling outright runs to the end of the paid month, and the team row is kept
 
 Ownership transfer:
 
 - [x] `transfer_ownership` is a request, not a swap. It records the pending owner, and the request runs out after 7 days. The owner can cancel it and the pending owner can decline it, and it ends if the pending owner leaves the team
-- [x] The pending owner accepts by buying a team plan on any platform. `record_team_payment` then completes the transfer in one transaction: roles swap, the team's plan, provider, reference and paid period become the new owner's payment's, and the team never lapses in between
-- [x] Only the pending owner of a team may buy a team plan while holding a seat on it, on all four providers
+- [x] The pending owner accepts by buying the team's plan through Stripe Checkout, agreeing to the rates sold now and confirming the team's maximum size. `record_team_payment` then completes the transfer in one transaction: roles swap, the team's plan, provider, reference, paid period and rate version become the new owner's payment's, and the team never lapses in between
+- [x] Only the pending owner of a team may buy a team plan while holding a seat on it
 - [x] Nobody's grant is released and nobody's flags change at the handover. The new owner's grant becomes an owner's, with the end of their own plan recorded. The old owner's becomes a teammate's, remembering the plan they have on their own, never the team's
 - [x] A team plan's payments count toward the expiry of the account that owns the team and nobody else's, so the old owner's team payments do not become a plan of their own
-- [x] The old owner's Stripe or PayPal subscription is stopped and the unused part of the month refunded, prorated over the real period. A refund that fails leaves the transfer standing and staff are emailed. A store subscriber gets an email with the link to cancel, and staff are emailed once
+- [x] The old owner's Stripe subscription stops renewing, and `refund_unused_month` refunds them the unused part of the base they paid for the rest of the month: from each paid invoice of the subscription since the month before, a switch's credit counting against it, with every page of its lines read before anything is refunded. A disputed payment gives nothing back, a renewal's teammates are never refunded, and each charge gives back no more than its own share. A base the account credit paid goes back to no card. When none or only part of it goes back, the transfer stands and staff are told what went back and what didn't
+- [x] The old owner pays for the teammates who read before the hand over, on their own span, and the new owner for those who read after it, the old owner among them
 - [x] The old owner's later payment notices do nothing to the team
 - [x] A comped team is handed over on acceptance with nothing to pay, and stays comped
 - [x] The shared allowances, AI filter billing and the nightly expiry exemption follow the new owner
 
-Staff and the contact form:
+Staff:
 
-- [x] The staff User Admin dialog (`media/js/newsblur/reader/reader_admin.js`) gets a team block: seat limit, plan, comp a team with no payment and no lapse date, and end a comp
+- [x] The staff User Admin dialog (`media/js/newsblur/reader/reader_admin.js`) gets a team block: the maximum team size, up to the largest the server takes, plan, comp a team with no payment and no lapse date, and end a comp
 - [x] A full staff refund for an owner ends the team now
-- [x] A larger team is billed on a custom Stripe price whose metadata names the plan (`newsblur_plan` set to `team` or `team_enterprise`). Its payments count as team payments whatever the amount
-- [x] "More than 10 teammates? Get in touch" posts to a login required view that emails staff through the existing staff notification task
+
+What clients read (`apps/team/client_billing.py`):
+
+- [x] No client holds a price, a rate, a limit or a sentence the server can say. Money is cents with its currency, every time is a Unix time in seconds shown in the reader's own zone, and a month is named as `"YYYY-MM"` on the UTC calendar
+- [x] Every signed in account's profile, and the web page, carry the rates sold now (`team_rates`, with `max_seat_limit`) and the web address where team plans are bought and managed (`team_plans_url`): the Billing tab for the owner of an active team, and the upgrade dialog's "For teams" row for everyone else
+- [x] `GET /team/` gives the owner alone `billing` (`owner_billing`): who bills the team, this month and the part of it the owner pays for, the period paid through and the newest payment, a waiting switch, both plans' rates in force this month and as sold now, the most a month can cost, who has read so far with what each costs if they stay to the month's end, last month's bill and its state, who agreed to the rates and when, and newer rates coming. Managers and members get no billing and no amount
+- [x] `transfer` gives everyone on the team what taking it over costs at the rates sold now, with the rate version and the size its checkout must post, and nothing to pay for a comp (`transfer_terms`)
+- [x] The web page carries `team_month_turning`, the next half hour before a 1st, and `team_purchase_refusal`, the server's own sentence for a refused checkout or switch, for any reason it gives (`PURCHASE_MESSAGES`) and for no other
+- [x] `/profile/payment_history` gives a team owner's next invoice its base for next month and an estimate of this month's teammates so far (`next_invoice_terms`)
 
 The web dialog:
 
 - [ ] The two team cards get their own buttons, since they sit beside the plan ladder and a Pro reader can also start a team
-- [ ] A team billed through a store shows "Billed through the App Store" or "Billed through Google Play" with no button
+- [x] The Billing tab is the owner's alone: the plan and its rates, the last payment with its invoice, paid through, a waiting switch, newer rates, who agreed, this month's teammates so far with their amounts, last month's bill, and the maximum team size with Save, the most a month can cost at the size typed, and a refusal in the server's words. Managers and members have no Billing tab, even from a payload that carried billing
 - [x] The page after checkout waits for the team to exist, then opens the team dialog asking for its name
+
+The apps:
+
+- [x] iOS, macOS and Android show the owner the same Billing tab, read only, with "Team plans are managed on the web" and a button that opens `team_plans_url`. A paid take over opens the web too, and a comp is accepted in the app. The apps sell no team plan
 
 ### Rules from CLAUDE.md that apply to every step
 
@@ -1061,9 +1134,9 @@ Core:
 
 - [x] 1. `apps/team`: teams, members, roles, invites, join links, seat limit, activity log
 - [x] 2. Premium Pro for teammates, shared allowances counted against the owner, and the fall back to a person's own plan the moment a seat ends
-- [x] 3. Billing on the server: the two team plans on the owner's account through Stripe, PayPal, the App Store and Google Play, plan switches, lapses, ownership transfer, staff controls
-- [ ] 3b. Buying a team plan from the web upgrade dialog. The StoreKit and Play Billing purchase screens built for the flat plans are replaced in step 3c
-- [ ] 3c. Billing by use (decided 2026-12-02): a design first, then the server (the base and the active teammates on one Stripe subscription, who was active each month, the maximum team size, credits by active teammates, no limit of 10), the web (plan card, Billing tab with the rate, this month's active teammates and the most the month can cost), and iOS, macOS and Android (the "managed on the web" line in place of the purchase screens)
+- [x] 3. Billing on the server: the two team plans on the owner's account through Stripe, plan switches, lapses, ownership transfer, staff controls
+- [x] 3b. Buying a team plan from the web upgrade dialog: the "For teams" cards at the rates the server sells, and a start step with the maximum team size, the most a month can cost and the agreement to the rates, going on to a Stripe Checkout anchored to the 1st
+- [x] 3c. Billing by use (decided 2026-12-02): on the server, the base and the active teammates on one Stripe subscription renewing on the 1st, who was active each month, the maximum team size with no limit of 10, credits by active teammates and rate changes after a notice; on the web, the Billing tab with the rates, this month's active teammates, last month's bill and the most a month can cost; and on iOS, macOS and Android, a read only Billing tab, and "Team plans are managed on the web" in the premium screen with a link to the web
 - [ ] 3d. Reorganize with AI for a team (decided 2026-12-02): a team run for the owner and managers over the team's folders and sites, its listing and 7 day undo in Activity, and the team's room for sites shown before a run (server and web; the apps have no Reorganize screen)
 - [ ] 4. Shared dialog pieces from Preferences, the team dialog with Members and Billing tabs, the join screen, the upgrade dialog row and callouts (web, iOS, Android)
   - [x] Web: the shared dialog pieces, the team dialog with Members, Activity and Billing tabs, the staff Team section, Team in the settings menu and the dashboard list
@@ -1214,7 +1287,7 @@ Written before any code. Each one is a test.
 
 **Seats and billing**
 
-- [x] Two invites are accepted at once and the team ends up with 11 seats
+- [x] Two people take the last place on a team at once and both join
 - [ ] A teammate with a personal Premium Archive subscription leaves the team and drops to free
 - [x] A team's payment fails and teammates keep Pro after the paid period ends
 - [x] A teammate who leaves or is removed gets no email, or two
@@ -1222,19 +1295,18 @@ Written before any code. Each one is a test.
 - [x] The scheduled premium expiry deactivates a teammate whose only entitlement is the team
 - [x] A teammate's Listen or Ask AI usage is counted against their own account instead of the team owner's
 - [x] One account ends up owning two teams, or active in two teams at once
-- [ ] An Enterprise only feature works on the $79 tier when its endpoint is called directly
+- [ ] An Enterprise only feature works on Premium Team when its endpoint is called directly
 - [x] A teammate's own Stripe renewal keeps charging after they join
-- [x] A team plan bought in the App Store or on Play does not start a team, or lapses on the wrong day
+- [x] A team plan bought through PayPal, the App Store or Google Play starts a team or takes one over
 - [ ] One owner ends up paying for a team plan in two places
 - [x] The hourly task lapses a team between the end of its period and the renewal arriving
 - [x] The owner keeps personal Pro for a year after paying once
 - [x] The AI filter usage subscription hides the team subscription
 - [ ] A team is started without a payment the provider confirms
 - [x] Two payment notices at once create the team twice
-- [x] A team owner's switch between providers refunds most of a month
+- [x] An owner's own Stripe plan keeps renewing beside the team, or ends without its unused part credited, or an own PayPal plan is refunded instead of kept
 - [x] A transfer mutes the new owner's sites, or records the old owner's team Pro as their own plan
-- [x] The old owner's store subscription keeps renewing the team after a transfer
-- [x] A Play expiry notice for an upgraded token ends the team
+- [x] The old owner's Stripe subscription keeps renewing after a hand over
 - [x] A staff refund leaves the team running
 - [x] A comp is set on a paid team by mistake, so it never lapses
 - [x] A switch down from a team plan ends the team before the paid month is over
@@ -1254,6 +1326,82 @@ Written before any code. Each one is a test.
 - [x] The team passes 10,000 sites through add a site, OPML import, unmute or the feed chooser
 - [x] A site several teammates follow is counted more than once, or muted sites are counted
 - [x] Deleting the owner's account leaves teammates on Pro for good
+
+**Billing by use**
+
+- [x] A team bought on the 31st, in a February of 28 days, in December, or at 23:00 UTC when the server's and the owner's own date is already the 1st renews on another day than the next 1st at 00:00 UTC, or its first part month's base isn't prorated from the moment it started
+- [x] A first part month's base under Stripe's least charge leaves the team unstarted
+- [x] A team checkout completes after the 1st its subscription is anchored to, or opens in the half hour before a 1st
+- [x] A team checkout without an agreement to the rates sold now, or without a chosen maximum size, starts a team
+- [x] A renewal opens its span twice or in another month than the one its period began in, or a team bought again mid month is billed for the part of the month before it paid
+- [x] A month's teammates go on its bill twice, through Stripe sending its draft again, the task running twice or the backstop
+- [x] Stripe made the month's line but its record was lost, and the next try adds a second line
+- [x] The month's line is made without its draft and lands on the next month's invoice, or names the wrong month
+- [x] Stripe hears an error from `invoice.created` when queueing the month's bill goes wrong
+- [x] A renewal draft charged without its teammates leaves them never billed, or the backstop bills a span too early or one whose line is on an invoice Stripe couldn't charge
+- [x] A first part month's teammates are divided over the part month instead of the whole month, or never billed on the first 1st
+- [x] Teammates are priced at the plan the team was on when the bill ran, not the plan it ended the month on
+- [x] A teammate on the team for part of the month pays more or less than that share, one who left and came back is billed twice or for the gap, or days the team was lapsed are billed
+- [x] The owner is billed as a teammate of the span they pay for
+- [x] Reading while staff comped a team is billed once the team is bought later that month, or a comped team is billed at all
+- [x] Teammates who come to less than a dollar add a $0 line
+- [x] A cancelled team's last month is never billed, billed twice, or followed by a bill for a month after it
+- [x] A team switched down to a plan of the owner's own never has its last month billed
+- [x] A month whose payment was refunded in full, disputed or refunded by staff is billed for its teammates
+- [x] A lapsed team that recovers is billed its ended month again
+- [x] A month Stripe can never bill is tried forever or given up on too soon, or staff hear of it never or more than once, also when the notice can't be queued the hour it fails
+- [x] An individual subscriber's renewal draft costs the webhook more than one lookup
+- [x] A declined card or any other Stripe error on a switch between the team plans moves the team, or drops a switch to a plan of the owner's own waiting for the month's end
+- [x] A switch between the team plans doesn't prorate the base, or is charged at other rates than the Billing tab showed, also when the month turns to newer rates between showing them and the switch
+- [x] A hand over bills the old owner for a teammate who read only after it or the new owner for one who read only before it, refunds the teammates on a renewal, or charges the old owner later than a few minutes on
+- [x] A hand over at the turn of a month leaves the new month to the old owner's subscription
+- [x] A hand over refunds a disputed payment, a base the account credit paid, or one charge's share from another
+- [x] A hand over after a switch between the team plans refunds only the switch's invoice
+- [x] A hand over's refund misses a base line on a later page of an invoice's lines, or refunds from part of them when Stripe won't give a page
+- [x] A charge of a month's teammates alone reads as a plan of a year by its amount, or a team charge is recorded without its team plan
+- [x] Two charges on one day leave one payment row, or two notices of one charge at once leave two
+- [x] A renewal's row pays for the month its teammates were billed for instead of its base's month, or its receipt doesn't add up to the charge
+- [x] A renewal whose base line is on its invoice's second page is recorded with no plan
+- [x] An own plan ended as credit is counted twice in revenue or pays for time after the team starts, also when Stripe won't give its invoices at first
+- [x] A plan's first charge that carries the team's last month buys a year of that plan
+- [x] A staff refund of the latest payment refunds a charge of teammates alone
+- [x] A payment at an archived team price names no plan or gives one
+- [x] A story read on the web, in the apps, through a blurblog, a bookmarklet or IFTTT share, or the archive extension makes nobody active
+- [x] Stories already read and sent again, or marking a whole site, folder or everything read, make someone active
+- [x] A team story another teammate read first doesn't count for the next teammate who reads it, or the owner is counted
+- [x] Changing a share, sharing a story again, or changing a share from an earlier month or from before joining the team makes someone active
+- [x] A share refused when it is made makes someone active, or a share saved when its month didn't commit is never counted
+- [x] A read whose month couldn't be recorded is marked read anyway and never counted
+- [x] A read at 23:59:59 UTC on the last day of a month and one at 00:00:01 on the 1st land in the wrong months, with the server's and the owner's time zones away from UTC
+- [x] A teammate who reads and then leaves, comes back or deletes their account isn't billed, is billed twice, or holds seat time after the deletion, also when a lapsed team comes back as the account is deleted
+- [x] Reading while the team is lapsed makes someone active
+- [x] Two first reads of a month at once record two readers
+- [x] An account on no team or the owner runs one more query, Redis command or transaction on a read or a share, or a teammate does after their first read of a month
+- [x] A teammate who reads before and after a hand over isn't active in each owner's span
+- [x] The team's credits aren't 10,000 for each person active in the month, or fall below 100,000
+- [x] The credits drop inside the owner's credit month when the UTC month turns, for an owner east or west of UTC
+- [x] A teammate's first read doesn't raise the credits at once, or a count made while it commits is served after it
+- [x] The owner of a lapsed team keeps the team's credits, or a hand over counts the new owner twice
+- [x] A manager changes the maximum team size, a ceiling remains, or it drops below the seats held
+- [x] An email invite past the maximum is sent, the invites still waiting aren't counted, or sending one again counts twice
+- [x] A join past the maximum goes through, or its refusal doesn't name who can raise it
+- [x] The most a month can cost counts the owner as a teammate, or shows a cost for a comp
+- [x] A hand over changes the team's maximum size, or skips the new owner's agreement to the rates sold now
+- [x] A client is told a largest maximum size other than the largest the server takes
+- [x] An owner is told of new rates twice or never, or the new rates start before the first 1st at least 30 days after the email
+- [x] The last month at the old rates has its teammates billed at the new ones
+- [x] A team moves to new rates though its owner's email wasn't sent, staff hear more than once of an owner with no email address, or a staff comp moves
+- [x] A team started, bought again or taken over once new rates are offered is billed at the old ones
+- [x] A switch between the team plans in the month before new rates renews at the old base
+- [x] A manager or member is shown the team's billing, on the web, iOS, macOS or Android
+- [x] The Billing tab's teammates so far differ from what the 1st bills, or a state of the team leaves a field out
+- [x] A teammate who read but comes to less than a dollar is said to have read nothing
+- [x] A take over is shown at other rates or another size than its checkout charges
+- [x] An owner's next invoice estimates the month's teammates differently from what the 1st adds
+- [x] A refused team purchase is shown without the server's words, or an address with a reason the server never gives puts words on the page
+- [x] The page a refused purchase lands on fails to render for a time to try again that the server never gives
+- [x] A client holds a price or a limit, reads a missing price as a comp, or names a month a day off for a reader west of UTC
+- [x] The owner's newest charge is looked up without the index on its subscription
 
 **Notifications**
 
