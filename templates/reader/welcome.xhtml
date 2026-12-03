@@ -70,10 +70,12 @@
     <div class="NB-welcome-header">
         <div class="NB-welcome-header-hero">
             <div class="NB-welcome-header-branding">
-                <div class="NB-welcome-header-logo">
-                    <a href="/"><img src="{{ MEDIA_URL }}img/brand/mark.svg" class="NB-module-logo-image" /></a>
-                </div>
-                <div class="NB-welcome-header-title">NewsBlur</div>
+                <h1 class="NB-welcome-header-logo">
+                    <a href="/">
+                        <img src="{{ MEDIA_URL }}img/brand/horizontal-light.svg" class="NB-welcome-header-logo-light" alt="NewsBlur" width="408" height="100" />
+                        <img src="{{ MEDIA_URL }}img/brand/horizontal-dark.svg" class="NB-welcome-header-logo-dark" alt="NewsBlur" width="408" height="100" />
+                    </a>
+                </h1>
                 <div class="NB-welcome-header-tagline">{% trans "A personal news reader bringing people together to talk about the world" %}</div>
                 <div class="NB-welcome-header-actions">
                     <div class="NB-button NB-button-tryout">

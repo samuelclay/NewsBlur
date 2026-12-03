@@ -626,40 +626,45 @@ body.NB-is-anonymous .NB-feed-story .NB-feed-story-content img.NB-large-image {
     text-align: center;
 }
 
+/* The primary logo (media/img/brand/README.md): the sun with the drawn wordmark alongside, in the
+ * version made for the page's theme. */
 .NB-welcome-header .NB-welcome-header-logo {
-    margin: 0 0 8px;
+    margin: 0 0 22px;
+    font-size: 0;
+    line-height: 0;
+}
+
+.NB-welcome-header .NB-welcome-header-logo a {
+    display: block;
 }
 
 .NB-welcome-header .NB-welcome-header-logo img {
-    height: 88px;
-    width: 88px;
-    filter: drop-shadow(0 2px 16px rgba(0, 0, 0, 0.15));
-    transition: opacity .15s ease-in-out;
-    opacity: .9;
+    display: block;
+    width: 360px;
+    max-width: 100%;
+    height: auto;
+    filter: drop-shadow(0 2px 14px rgba(0, 0, 0, 0.12));
 }
 
-.NB-welcome-header .NB-welcome-header-logo img:hover {
-    opacity: 1;
+.NB-welcome-header .NB-welcome-header-logo .NB-welcome-header-logo-dark,
+.NB-dark .NB-welcome-header .NB-welcome-header-logo .NB-welcome-header-logo-light {
+    display: none;
 }
 
-.NB-welcome-header-title {
-    font-family: 'Gotham Narrow A', 'Gotham Narrow B', sans-serif;
-    font-size: 48px;
-    font-weight: 700;
-    color: #2d261a;
-    text-shadow: 0 1px 8px rgba(255, 255, 255, 0.3);
-    margin: 0 0 12px;
-    line-height: 1.1;
+.NB-dark .NB-welcome-header .NB-welcome-header-logo .NB-welcome-header-logo-dark {
+    display: block;
+    filter: drop-shadow(0 2px 18px rgba(0, 0, 0, 0.3));
 }
 
 .NB-welcome-header .NB-welcome-header-tagline {
     font-family: 'Chronicle Display A', 'Chronicle Display B', Georgia, serif;
     font-style: italic;
-    font-size: 20px;
-    color: rgba(45, 38, 26, 0.65);
-    margin: 0 0 32px;
-    line-height: 1.5;
-    max-width: 400px;
+    font-size: 19px;
+    color: rgba(45, 38, 26, 0.68);
+    margin: 0 0 30px;
+    line-height: 1.45;
+    max-width: 340px;
+    text-wrap: balance;
 }
 
 /* ==================== */
@@ -1061,19 +1066,26 @@ body.NB-is-anonymous .NB-feed-story .NB-feed-story-content img.NB-large-image {
     flex: 0 0 320px;
 }
 
+/* A plain kicker over a short rule in the sun's gold, in place of a boxed label. */
 .NB-platform-badge {
     font-family: 'Gotham Narrow A', 'Gotham Narrow B', sans-serif;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 2px;
-    color: #8a6d20;
-    margin: 0 0 16px;
-    display: inline-block;
-    padding: 4px 12px;
-    border: 1px solid rgba(138, 109, 32, 0.3);
-    border-radius: 4px;
-    background: rgba(217, 166, 33, 0.12);
+    letter-spacing: 2.4px;
+    color: #9a6a12;
+    margin: 0 0 18px;
+    display: block;
+}
+
+.NB-platform-badge::after {
+    content: "";
+    display: block;
+    width: 36px;
+    height: 2px;
+    margin-top: 12px;
+    border-radius: 1px;
+    background: #D9A621;
 }
 
 .NB-platform-title {
@@ -1081,15 +1093,18 @@ body.NB-is-anonymous .NB-feed-story .NB-feed-story-content img.NB-large-image {
     font-size: 32px;
     font-weight: 700;
     color: #2d261a;
-    line-height: 1.2;
-    margin: 0 0 16px;
+    line-height: 1.18;
+    margin: 0 0 14px;
     letter-spacing: -0.3px;
+    text-wrap: balance;
 }
 
 .NB-platform-description {
-    font-size: 16px;
+    font-size: 17px;
     color: rgba(58, 46, 30, 0.75);
-    line-height: 1.65;
+    line-height: 1.55;
+    letter-spacing: 0;
+    text-wrap: pretty;
 }
 
 /* Screenshot column */
@@ -3095,13 +3110,8 @@ a.NB-fgi img {
     color: white;
 }
 
-.NB-dark .NB-welcome-header-title {
-    color: white;
-    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.2);
-}
-
 .NB-dark .NB-welcome-header .NB-welcome-header-tagline {
-    color: #FBDB9B;
+    color: rgba(251, 232, 190, 0.86);
 }
 
 .NB-dark .NB-welcome-header-formcard {
@@ -3217,9 +3227,7 @@ a.NB-fgi img {
 }
 
 .NB-dark .NB-platform-badge {
-    color: #D9A621;
-    border-color: rgba(217, 166, 33, 0.3);
-    background: rgba(217, 166, 33, 0.15);
+    color: #E3B341;
 }
 
 .NB-dark .NB-platform-title {
@@ -3356,7 +3364,7 @@ a.NB-fgi img {
 }
 
 .NB-dark .NB-platform-description {
-    color: rgba(255, 255, 255, 0.55);
+    color: rgba(255, 255, 255, 0.66);
 }
 
 /* Pricing */
