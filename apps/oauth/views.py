@@ -826,10 +826,6 @@ def api_share_new_story(request):
     # views.py: a team site's story is read for the team (apps/team/accounts.py).
     accounts = site_accounts(user)
     if not shared_story:
-        # views.py: a new share is reading the story, which a team bills a teammate for (apps/team/accounts.py
-        # note_reading), recorded before the share is made so a failure leaves none for the next try to find. A story
-        # shared already is not read again.
-        accounts.note_reading()
         title_max = MSharedStory._fields["story_title"].max_length
         story_db = {
             "story_guid": story_url,
@@ -844,7 +840,14 @@ def api_share_new_story(request):
             "has_comments": bool(comments),
         }
         try:
-            shared_story = MSharedStory.objects.create(**story_db)
+            # views.py: a new share is reading the story, which a team bills a teammate for (apps/team/accounts.py
+            # note_reading). The month is recorded first and the share made with it, in one transaction while the month
+            # is unrecorded (reading_together), so a share refused when it is made, or made at the same moment by
+            # another request, rolls the month back, and a month that can't be recorded makes no share for the next
+            # try to find. A story shared already is not read again.
+            with accounts.reading_together():
+                accounts.note_reading()
+                shared_story = MSharedStory.objects.create(**story_db)
             created_share = True
             socialsubs = MSocialSubscription.objects.filter(subscription_user_id=user.pk)
             for socialsub in socialsubs:

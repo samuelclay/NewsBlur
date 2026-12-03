@@ -10,6 +10,7 @@ import threading
 import time
 from unittest.mock import patch
 
+import mongoengine.errors
 import redis
 from django.conf import settings
 from django.contrib.auth.models import User
@@ -165,12 +166,12 @@ class ActiveTeammatesMixin(MarkingMixin):
             },
         )
 
-    def share_by_bookmarklet(self, title, comments=""):
+    def share_by_bookmarklet(self, title, comments="", story_title=None):
         response = self.client_for(self.rosa).post(
             "/api/share_story",
             {
                 "story_url": "https://column.example/%s" % title,
-                "title": title,
+                "title": story_title or title,
                 "content": title,
                 "comments": comments,
                 "feed_id": self.column.pk,
@@ -287,6 +288,68 @@ class Test_ActiveTeammates(ActiveTeammatesMixin, TestCase):
         self.own_blurblog(True)
         self.share_by_bookmarklet("pier-lights")
         self.assertEqual(self.readers()[-1], (utc_time(year, 3, 1), "rosa"))
+
+    def test_a_share_refused_when_it_is_made_makes_nobody_active_and_one_made_on_the_next_try_does(self):
+        self.set_up_ways_of_reading()
+        year = self.common_year()
+        self.own_blurblog(False)
+        shares = MSharedStory.objects(user_id=self.rosa.pk)
+        self.pin_clock(utc_time(year, 1, 20))
+        # apps/team/test_active_teammates.py: the bookmarklet sends a title longer than a shared story keeps, and the
+        # database refuses the share IFTTT asks for.
+        with self.assertRaises(mongoengine.errors.ValidationError):
+            self.share_by_bookmarklet("long-title", story_title="Harbor news " * 100)
+        with patch.object(MSharedStory, "save", side_effect=mongoengine.errors.OperationError("refused")):
+            with self.assertRaises(mongoengine.errors.OperationError):
+                self.share_by_ifttt("refused")
+        self.assertEqual((self.readers(), shares.count()), ([], 0))
+
+        # apps/team/test_active_teammates.py: a month that can't be recorded makes no share, so the same share sent
+        # again makes it and records the month, through each way of sharing.
+        for month, (way, share) in enumerate(
+            (
+                ("the bookmarklet", lambda: self.share_by_bookmarklet("pier-lights")),
+                ("IFTTT", lambda: self.share_by_ifttt("ferry-times")),
+            ),
+            start=1,
+        ):
+            with self.subTest(way=way):
+                self.pin_clock(utc_time(year, month, 25))
+                before, shared_before = self.readers(), shares.count()
+                with patch.object(
+                    TeamMonthlyReader.objects,
+                    "bulk_create",
+                    side_effect=DatabaseError("the database went away"),
+                ):
+                    with self.assertRaises(DatabaseError):
+                        share()
+                self.assertEqual((self.readers(), shares.count()), (before, shared_before))
+
+                share()
+
+                self.assertEqual(self.readers(), before + [(utc_time(year, month, 1), "rosa")])
+                self.assertEqual(shares.count(), shared_before + 1)
+
+    def test_a_new_share_by_an_account_on_no_team_or_by_the_owner_opens_no_transaction_for_the_month(self):
+        self.set_up_ways_of_reading()
+        solo = self.reader("solo", "pro", premium_expire=self.now + self.days(30))
+        self.addCleanup(lambda: MSharedStory.objects(user_id__in=[self.owner.pk, solo.pk]).delete())
+        self.pin_clock(utc_time(self.common_year(), 1, 20))
+        for user in (solo, self.owner):
+            with self.subTest(user=user.username):
+                sql, _ = self.record(
+                    user,
+                    "/api/share_story",
+                    {
+                        "story_url": "https://column.example/%s-share" % user.username,
+                        "title": "Shared by %s" % user.username,
+                        "content": "Shared",
+                        "feed_id": self.column.pk,
+                    },
+                    method="post",
+                )
+                self.assertEqual([query for query in sql if "SAVEPOINT" in query], [])
+        self.assertEqual(self.readers(), [])
 
     def test_a_read_whose_month_could_not_be_recorded_stays_unread_and_is_recorded_when_sent_again(self):
         year = self.common_year()

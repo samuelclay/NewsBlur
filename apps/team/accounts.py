@@ -25,6 +25,7 @@ of the team's is sent to them under their own title (sent_folder_name).
 Reader code imports this module where it needs it, as it does apps/team/sites.py, since this module imports
 apps.reader.models."""
 
+import contextlib
 from collections import namedtuple
 
 import redis
@@ -324,6 +325,13 @@ class SiteAccounts:
         team's record of who read it doesn't name them for. Without, the caller knows one is new. Marking a whole site,
         a folder or everything read is not reading and doesn't call this. Nothing, and no query or Redis command, for
         an account on no team."""
+
+    def reading_together(self):
+        """A context for note_reading and the change that makes the reading, such as a new share (apps/api/views.py
+        share_story), so either both happen or neither does: a transaction while a teammate's span is unrecorded, which
+        a refused change rolls the record back with, and nothing at all, not even a savepoint, for anyone else.
+        """
+        return contextlib.nullcontext()
 
     def announce_reads(self, story_hashes, unread=False):
         """Tell everyone else who reads the team's read state of these stories' sites that they are now read, or
@@ -792,11 +800,9 @@ class TeamAccounts(SiteAccounts):
         (reads_a_story_first). The owner, whose subscription pays for the span, is never one of its readers, and a
         former owner still holding the team's state during a hand over is a teammate again (Team.state_holder_id).
         """
-        if self.user_id == self.team.owner_id:
-            return
         now = months.now_unix()
-        span_start = months.span_start(now, self.team.billed_since)
-        if self.seat.active_month == span_start:
+        span_start = self._unrecorded_span(now)
+        if span_start is None:
             return
         if story_hashes is not None and not self.reads_a_story_first(story_hashes):
             return
@@ -817,6 +823,19 @@ class TeamAccounts(SiteAccounts):
                 ignore_conflicts=True,
             )
         self.seat.active_month = span_start
+
+    def reading_together(self):
+        if self._unrecorded_span(months.now_unix()) is None:
+            return contextlib.nullcontext()
+        return transaction.atomic()
+
+    def _unrecorded_span(self, now):
+        """The start of the span of the team's billing that holds now, when the person is a teammate whose seat, as this
+        request read it, doesn't hold that span yet, or None: no query."""
+        if self.user_id == self.team.owner_id:
+            return None
+        span_start = months.span_start(now, self.team.billed_since)
+        return None if self.seat.active_month == span_start else span_start
 
     def reads_a_story_first(self, story_hashes):
         """Whether marking these stories read would be the person's reading of one: a story not in both of the read

@@ -444,11 +444,6 @@ def share_story(request, token=None):
     created_share = not shared_story
     # views.py: a team site's story is read for the team (apps/team/accounts.py).
     accounts = site_accounts(profile.user)
-    # views.py: a new share is reading the story, which a team bills a teammate for (apps/team/accounts.py
-    # note_reading), recorded before the share is made so a failure leaves none for the next try to find. Changing an
-    # existing share's comments is not reading.
-    if created_share:
-        accounts.note_reading()
     if not shared_story:
         story_db = {
             "story_guid": story_guid,
@@ -461,7 +456,14 @@ def share_story(request, token=None):
             "comments": comments,
             "has_comments": bool(comments),
         }
-        shared_story = MSharedStory.objects.create(**story_db)
+        # views.py: a new share is reading the story, which a team bills a teammate for (apps/team/accounts.py
+        # note_reading). The month is recorded first and the share made with it, in one transaction while the month is
+        # unrecorded (reading_together), so a share refused when it is made rolls the month back, and a month that
+        # can't be recorded makes no share for the next try to find. Changing an existing share's comments is not
+        # reading.
+        with accounts.reading_together():
+            accounts.note_reading()
+            shared_story = MSharedStory.objects.create(**story_db)
         socialsubs = MSocialSubscription.objects.filter(subscription_user_id=profile.user.pk)
         for socialsub in socialsubs:
             socialsub.needs_unread_recalc = True
