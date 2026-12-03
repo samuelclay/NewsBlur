@@ -1532,16 +1532,9 @@ class StoryViewAdapter(
             // the view will display a stale, recycled thumb before the new one loads if the old is not cleared
             if (thumbnailStyle.isLeft()) {
                 val thumbSizeGuess = vh.thumbViewLeft.measuredHeight
+                bindThumbnail(vh, vh.thumbViewLeft, story.thumbnailUrl, thumbSizeGuess)
                 vh.thumbViewRight.visibility = View.GONE
-                // StoryViewAdapter.kt: a story with no image gives its text the full row, as it does with the image on the right.
-                if (TextUtils.isEmpty(story.thumbnailUrl)) {
-                    vh.thumbLoader?.cancel = true
-                    vh.lastThumbView = null
-                    vh.thumbViewLeft.visibility = View.GONE
-                } else {
-                    bindThumbnail(vh, vh.thumbViewLeft, story.thumbnailUrl, thumbSizeGuess)
-                    vh.thumbViewLeft.visibility = View.VISIBLE
-                }
+                vh.thumbViewLeft.visibility = View.VISIBLE
             } else if (thumbnailStyle.isRight()) {
                 val thumbSizeGuess = vh.thumbViewRight.measuredHeight
                 vh.thumbViewLeft.visibility = View.GONE
