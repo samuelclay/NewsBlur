@@ -153,8 +153,13 @@ public class ItemSetFragment extends NbFragment {
     // The stories already listed when the pill was tapped; anything else in the next commit arrived with it.
     @NonNull
     private Set<String> storyHashesBeforeNewStories = Collections.emptySet();
+    // Where they went: the list's top or end, or null for a list in relevance order, where each joined its group.
     @Nullable
     private RealtimeUpdates.NewStories.Placement pendingNewStoryPlacement;
+    // ItemSetFragment.java brings the first story placed in a list in relevance order into view; the stories that
+    // scroll passes stay unread, as the reader skipped them rather than read them (held until the scroll ends or the
+    // reader takes over).
+    private boolean holdScrollMarkRead = false;
     @Nullable
     private NewStoriesEntrance newStoriesEntrance;
     @Nullable
@@ -335,6 +340,9 @@ public class ItemSetFragment extends NbFragment {
                 }, hashes -> {
                     showReplacedWithNewest();
                     return kotlin.Unit.INSTANCE;
+                }, hashes -> {
+                    showAddedNewStories(hashes, null);
+                    return kotlin.Unit.INSTANCE;
                 }, (count, placement) -> {
                     // NewStoriesPill.kt stepped aside: the stories it still offers wait in a row at the list's edge.
                     if (adapter != null) {
@@ -443,11 +451,11 @@ public class ItemSetFragment extends NbFragment {
     }
 
     /**
-     * NewStoriesPill.kt added these stories to the reading session. The adapter normally holds back
-     * stories newer than the ones on screen after a resume (skipBackFillingStories), so let them in,
-     * then bring them into view.
+     * NewStoriesPill.kt added these stories to the reading session, at the list's edge (placement), or for a list in
+     * relevance order (null) each at its place in its group. The adapter normally holds back stories newer than the
+     * ones on screen after a resume (skipBackFillingStories), so let them in, then bring them into view.
      */
-    private void showAddedNewStories(@NonNull List<String> hashes, @NonNull RealtimeUpdates.NewStories.Placement placement) {
+    private void showAddedNewStories(@NonNull List<String> hashes, @Nullable RealtimeUpdates.NewStories.Placement placement) {
         if (!isAdded() || binding == null || hashes.isEmpty()) return;
         finishNewStoriesEntrance();
         skipBackFillingStories = false;
@@ -492,6 +500,7 @@ public class ItemSetFragment extends NbFragment {
             // (BlurDatabaseHelper.java pins them), with any it held back since the last resume just below.
             scrollToTop();
         } else {
+            holdScrollMarkRead = pendingNewStoryPlacement == null;
             binding.itemgridfragmentGrid.smoothScrollToPosition(adapter.getDisplayPositionForStoryIndex(firstIndex));
         }
         // NewStoriesEntrance.kt slides them in during the frame that first lays them out.
@@ -786,6 +795,9 @@ public class ItemSetFragment extends NbFragment {
         if (adapter != null) adapter.onStoryListScrollStateChanged(newState);
         int oldState = storyListScrollState;
         storyListScrollState = newState;
+        if (newState == RecyclerView.SCROLL_STATE_DRAGGING || newState == RecyclerView.SCROLL_STATE_IDLE) {
+            holdScrollMarkRead = false;
+        }
 
         if (newState == RecyclerView.SCROLL_STATE_DRAGGING) {
             hasBottomNextFeedActiveDragStartOffset = true;
@@ -1188,7 +1200,11 @@ public class ItemSetFragment extends NbFragment {
             int lastAutoMarkPosition = getLastAutoMarkPosition();
             boolean topRowHalfwayPastFold = isTopRowHalfwayPastFold(firstVisible, storyCount);
             int markEnd = AutoMarkReadRangeDecider.findMarkEnd(firstVisible, topRowHalfwayPastFold, storyCount);
-            if (markEnd > lastAutoMarkPosition) {
+            if (holdScrollMarkRead && markEnd > lastAutoMarkPosition) {
+                // ItemSetFragment.java: the scroll to a placed new story passes these unread; later scrolling starts after them.
+                Story passed = adapter.getStory(markEnd);
+                if (passed != null) lastAutoMarkStoryHash = passed.storyHash;
+            } else if (markEnd > lastAutoMarkPosition) {
                 // mark all stories between the previous mark position and the new one
                 for (int i = lastAutoMarkPosition + 1; i <= markEnd; i++) {
                     Story story = adapter.getStory(i);

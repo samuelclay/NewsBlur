@@ -16,6 +16,7 @@ import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
@@ -59,12 +60,12 @@ class RelevanceLearnedActivity : NbActivity() {
     private lateinit var binding: ActivityTeamDialogBinding
     private lateinit var views: TeamSheetViews
     private lateinit var model: RelevanceLearnedModel
+    private lateinit var holder: RelevanceLearnedHolder
+    private lateinit var siteTitles: SiteTitles
     private var tabsScrolled = 0
 
-    // RelevanceLearnedActivity.kt: the name of each site the rows name, from the reader's own feed list, read off the
-    // main thread once; null for a site the person doesn't follow.
-    private val siteTitles = mutableMapOf<String, String?>()
-    private val siteAsked = mutableSetOf<String>()
+    // RelevanceLearnedActivity.kt: this screen's drawing, attached to the holder while the screen is shown.
+    private val redraw: () -> Unit = { render() }
 
     private val viewerId: Long? get() = prefsRepo.getUserId()?.toLongOrNull()
 
@@ -96,21 +97,35 @@ class RelevanceLearnedActivity : NbActivity() {
             )
         val fixtures = RelevanceFixtures.enabled(this)
         val viewer = viewerId
+        val viewerName = prefsRepo.getUserName()
+        // RelevanceLearnedActivity.kt: the model outlives this screen across a turn of the device (RelevanceLearnedHolder.kt),
+        // so what it calls holds nothing of the screen.
+        val api = teamApi
+        val db = dbHelper
+        holder = ViewModelProvider(this)[RelevanceLearnedHolder::class.java]
+        siteTitles = holder.siteTitles { ids -> withContext(Dispatchers.IO) { ids.associateWith { db.getFeed(it)?.title } } }
         model =
-            RelevanceLearnedModel(
-                send = { request -> if (fixtures) RelevanceFixtures.send(request, viewer) else teamApi.send(request) },
-                scope = lifecycleScope,
-                viewerId = viewer,
-                viewerName = prefsRepo.getUserName(),
-                teamName = team?.teamName,
-                isTeamSite = { feedId -> TeamStateStore.peek()?.isTeamSite(feedId) == true },
-                storiesChanged = { NbSyncManager.submitUpdate(NbSyncManager.UPDATE_STORY) },
-                changed = ::render,
-                openingTab = tab,
-                openingScope = side,
-            )
-        model.open()
+            holder.attach(redraw) { scope, changed ->
+                RelevanceLearnedModel(
+                    send = { request -> if (fixtures) RelevanceFixtures.send(request, viewer) else api.send(request) },
+                    scope = scope,
+                    viewerId = viewer,
+                    viewerName = viewerName,
+                    teamName = team?.teamName,
+                    isTeamSite = { feedId -> TeamStateStore.peek()?.isTeamSite(feedId) == true },
+                    storiesChanged = { NbSyncManager.submitUpdate(NbSyncManager.UPDATE_STORY) },
+                    changed = changed,
+                    openingTab = tab,
+                    openingScope = side,
+                    pressScope = RelevanceLists.appScope,
+                )
+            }
         render()
+    }
+
+    override fun onDestroy() {
+        if (::holder.isInitialized) holder.detach(redraw)
+        super.onDestroy()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -149,6 +164,7 @@ class RelevanceLearnedActivity : NbActivity() {
             }
         }
         binding.container.post { binding.container.scrollTo(0, scrolled) }
+        siteTitles.askMissing()
     }
 
     private fun text(phrase: Phrase): CharSequence = RelevanceText.text(this, phrase)
@@ -348,22 +364,12 @@ class RelevanceLearnedActivity : NbActivity() {
 
     // ===== Sites the rows name =====
 
-    // RelevanceLearnedActivity.kt: a site's name in the reader's own feed list, read once off the main thread; the
-    // screen is drawn again once it is known.
-    private fun siteTitle(feedId: String?): String? {
-        if (feedId.isNullOrEmpty()) return null
-        if (siteTitles.containsKey(feedId)) return siteTitles[feedId]
-        if (siteAsked.add(feedId)) {
-            lifecycleScope.launch {
-                val title = withContext(Dispatchers.IO) { dbHelper.getFeed(feedId)?.title }
-                siteTitles[feedId] = title
-                render()
-            }
-        }
-        return null
-    }
+    // RelevanceLearnedActivity.kt: a site's name in the reader's own feed list. The names a drawing lacks are read
+    // together once it is done, and the screen is drawn once more when they are known (RelevanceLearnedHolder.kt
+    // SiteTitles).
+    private fun siteTitle(feedId: String?): String? = siteTitles.title(feedId)
 
-    private fun followed(feedId: String?): Boolean = feedId != null && (!siteTitles.containsKey(feedId) || siteTitles[feedId] != null)
+    private fun followed(feedId: String?): Boolean = siteTitles.followed(feedId)
 
     // ===== Rows of stories =====
 
@@ -861,7 +867,7 @@ class RelevanceLearnedActivity : NbActivity() {
                 fill.requestLayout()
             }
         }
-        if (followed(row.feedId) && siteTitles[row.feedId] != null) {
+        if (siteTitles.known(row.feedId)) {
             box.addView(views.line(views.action(getString(R.string.relevance_train_site), null, true) { trainSite(row.feedId) }))
         }
     }

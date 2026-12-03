@@ -184,6 +184,127 @@ class Test_RealtimeUpdates {
             }
         }
 
+    private fun rank(
+        tier: Int,
+        offset: Long,
+    ) = (tier + 2) * com.newsblur.relevance.RelevanceRules.TIER_SPAN + offset
+
+    private fun Story.placed(
+        tier: Int,
+        offset: Long,
+    ) = apply {
+        relevanceTier = tier
+        relevanceRank = rank(tier, offset)
+    }
+
+    // Test_RealtimeUpdates.kt: a folder open in relevance order, paged to a story of the Neutral group (offset 50).
+    private fun relevanceFolder(): Pair<FeedSet, RelevanceList> {
+        every { prefs.getString(any(), any()) } returns "none"
+        val folder = FeedSet.folder("Reading", linkedSetOf("1", "2"))
+        val list = RelevanceLists.list(folder, prefs)!!
+        list.takeAnswer(RelevanceList.Answer("relevance", "snap1", "${rank(0, 50)}:1:last", mapOf("0" to 5), 0, false, null))
+        return folder to list
+    }
+
+    private fun RealtimeUpdates.announce(vararg hashes: String) {
+        val now = EPOCH / 1000
+        for (hash in hashes) send("feed:story:new", "${hash.substringBefore(':')}:story", "$hash,$now")
+    }
+
+    @Test
+    fun test_new_stories_of_a_list_in_relevance_order_are_asked_with_its_snapshot_and_any_other_order_asks_as_before() =
+        runTest {
+            RelevanceLists.clear()
+            try {
+                val (folder, list) = relevanceFolder()
+                every { prefs.getStoryOrder(any()) } returns StoryOrder.RELEVANCE
+                val asked = mutableListOf<List<Pair<String, String>>>()
+                coEvery { storyApi.getStoriesByHash(any(), any(), any()) } answers {
+                    asked += thirdArg<List<Pair<String, String>>>()
+                    StoriesResponse().apply {
+                        relevanceCounts = mapOf("0" to 7)
+                        stories = arrayOf(story("1:above").placed(0, 60), story("2:below").placed(0, 40), story("1:unplaced"))
+                    }
+                }
+                val realtime = realtime()
+                realtime.setOpenStoryList(folder)
+                realtime.announce("1:above", "2:below", "1:unplaced")
+                settle()
+                assertEquals(listOf(listOf("order" to "relevance", "relevance_snapshot" to "snap1", "f" to "1", "f" to "2")), asked)
+                // Test_RealtimeUpdates.kt: only a story placed above where paging has reached waits for the pill; the
+                // one below it is left for paging, and the counts hold them both.
+                assertEquals(listOf("1:above"), realtime.newStories.value.storyHashes)
+                assertEquals(7, list.counts(emptyList()).first[0])
+                // Test_RealtimeUpdates.kt: the same list in Newest first asks exactly as it always has.
+                every { prefs.getStoryOrder(any()) } returns StoryOrder.NEWEST
+                realtime.clearOpenStoryList(folder)
+                realtime.setOpenStoryList(folder)
+                realtime.announce("2:newest")
+                settle()
+                assertEquals(emptyList<Pair<String, String>>(), asked.last())
+            } finally {
+                RelevanceLists.clear()
+            }
+        }
+
+    @Test
+    fun test_an_order_out_of_date_places_no_new_story_and_says_so_with_refresh() =
+        runTest {
+            RelevanceLists.clear()
+            try {
+                val (folder, list) = relevanceFolder()
+                every { prefs.getStoryOrder(any()) } returns StoryOrder.RELEVANCE
+                coEvery { storyApi.getStoriesByHash(any(), any(), any()) } answers {
+                    StoriesResponse().apply {
+                        message = "Refresh to see the latest order."
+                        relevanceReason = "snapshot_expired"
+                        stories = arrayOf(story("1:late"))
+                    }
+                }
+                val realtime = realtime()
+                realtime.setOpenStoryList(folder)
+                realtime.announce("1:late")
+                settle()
+                assertEquals(0, realtime.newStories.value.count)
+                assertEquals(RelevanceList.Intro.Line(RelevanceList.Intro.LineKind.STALE), list.intro(emptyList(), dismissed = true).line)
+            } finally {
+                RelevanceLists.clear()
+            }
+        }
+
+    @Test
+    fun test_the_pills_tap_puts_each_new_story_at_its_place_in_its_group_once() =
+        runTest {
+            RelevanceLists.clear()
+            try {
+                val (folder, list) = relevanceFolder()
+                every { prefs.getStoryOrder(any()) } returns StoryOrder.RELEVANCE
+                coEvery { storyApi.getStoriesByHash(any(), any(), any()) } answers {
+                    StoriesResponse().apply { stories = arrayOf(story("1:above").placed(1, 70), story("2:top").placed(2, 80)) }
+                }
+                val added = mutableListOf<Map<String, Long>>()
+                every { db.placeRelevanceMoves(7L, any(), any(), any(), any(), any(), any()) } answers {
+                    if (!secondArg<java.util.function.BooleanSupplier>().asBoolean) return@answers false
+                    added += arg<Map<String, Long>>(4)
+                    arg<Runnable>(6).run()
+                    true
+                }
+                val realtime = realtime()
+                realtime.setOpenStoryList(folder)
+                realtime.announce("1:above", "2:top")
+                settle()
+                assertEquals(listOf("2:top", "1:above").sorted(), realtime.newStories.value.storyHashes.sorted())
+                assertEquals(listOf("2:top", "1:above").sorted(), realtime.placeNewStoriesForTap(folder, 7L)?.sorted())
+                assertEquals(listOf(mapOf("1:above" to rank(1, 70), "2:top" to rank(2, 80))), added)
+                assertEquals(1, list.tierOf("1:above"))
+                assertEquals(0, realtime.newStories.value.count)
+                // Test_RealtimeUpdates.kt: each is placed once; a second tap has nothing left to place.
+                assertEquals(emptyList<String>(), realtime.placeNewStoriesForTap(folder, 7L))
+            } finally {
+                RelevanceLists.clear()
+            }
+        }
+
     @Test
     fun test_count_messages_in_a_burst_share_one_request() =
         runTest {

@@ -33,6 +33,7 @@ import com.newsblur.service.NbSyncManager.UPDATE_STORY
 import com.newsblur.service.NbSyncManager.submitError
 import com.newsblur.service.NbSyncManager.submitUpdate
 import com.newsblur.service.SyncServiceUtil.isStoryResponseGood
+import com.newsblur.relevance.RelevanceIntroPreference
 import com.newsblur.relevance.RelevanceList
 import com.newsblur.relevance.RelevanceLists
 import com.newsblur.util.StoryOrder
@@ -551,6 +552,9 @@ open class SyncService :
             prefsRepo.putBoolean(PrefConstants.CLUSTER_MARK_READ, feedResponse.clusterMarkRead)
             // SyncService.kt brings in the Listen settings and story button toggles saved on other devices.
             listenPreferences.applyServerPreferences(feedResponse.preferences)
+            // SyncService.kt: whether the relevance first run card was put away, on the web or another device; one put
+            // away only on this device is saved to the account first.
+            RelevanceIntroPreference.accountLoaded(prefsRepo, feedResponse.preferences) { key, value -> userApi.setPreference(key, value) }
             // SyncService.kt saves a language chosen on this device first; otherwise the account's language wins.
             val localLanguage = LanguageSettings.selected(this)
             if (LanguageSettings.pending(this)) {

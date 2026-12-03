@@ -222,6 +222,7 @@ class StoryApiImpl(
     override suspend fun getStoriesByHash(
         storyHashes: List<String>,
         cancellable: kotlin.Boolean,
+        relevance: List<Pair<String, String>>,
     ): StoriesResponse? {
         val values =
             ValueMultimap().apply {
@@ -229,9 +230,12 @@ class StoryApiImpl(
                     put(APIConstants.PARAMETER_H, hash)
                 }
                 put(APIConstants.PARAMETER_INCLUDE_HIDDEN, APIConstants.VALUE_TRUE)
+                for ((name, value) in relevance) put(name, value)
             }
         val urlString = APIConstants.buildUrl(APIConstants.PATH_RIVER_STORIES)
-        val response: APIResponse = get(urlString, values, cancellable)
+        // StoryApiImpl.kt: new stories of a list in relevance order are a POST with every parameter in its body, since
+        // the list's sites can be too many for an address; every other fetch by hash is asked as it always was.
+        val response: APIResponse = if (relevance.isEmpty()) get(urlString, values, cancellable) else networkClient.post(urlString, values)
         return response.getResponse(gson, StoriesResponse::class.java)?.apply {
             // StoryApiImpl.kt hash lookups return placeholder top-level unread flags from the server.
             readStatusAuthoritative = false

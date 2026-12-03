@@ -228,10 +228,6 @@ object RelevanceViews {
         holder.row.setOnClickListener { onToggle() }
     }
 
-    // RelevanceViews.kt: the person dismissed the first run card, kept on this device (the web keeps it as the
-    // relevance_intro_dismissed preference).
-    const val INTRO_DISMISSED = "relevance_intro_dismissed"
-
     /** What sits above a list in relevance order (RelevanceList.intro): the first run card and one line. */
     class IntroHolder(
         val column: LinearLayout,
@@ -251,7 +247,8 @@ object RelevanceViews {
     /**
      * The first run card says what relevance does, or that it has nothing to go on yet, with the way to what it has
      * learned, Got it and Dismiss, both of which put it away for good. The line under it says how many stories are still
-     * being ranked, then offers Sort again, which opens the list afresh.
+     * being ranked, then offers Sort again, which opens the list afresh; for new stories that arrived after the order was
+     * made it offers Refresh (onSort too), which sorts them in.
      */
     fun bindIntro(
         holder: IntroHolder,
@@ -342,6 +339,7 @@ object RelevanceViews {
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
             )
             if (line.kind == RelevanceList.Intro.LineKind.RANKED) row.addView(action(R.string.relevance_sort_again, onSort))
+            if (line.kind == RelevanceList.Intro.LineKind.STALE) row.addView(action(R.string.relevance_refresh, onSort))
             holder.column.addView(row)
         }
     }
@@ -355,6 +353,7 @@ object RelevanceViews {
                 .getIntegerInstance()
                 .format(line.count)
         return when (line.kind) {
+            RelevanceList.Intro.LineKind.STALE -> context.getString(R.string.relevance_stale_line)
             RelevanceList.Intro.LineKind.RANKING -> context.resources.getQuantityString(R.plurals.relevance_ranking, line.count, count)
             RelevanceList.Intro.LineKind.RANKED ->
                 if (line.count > 0) {

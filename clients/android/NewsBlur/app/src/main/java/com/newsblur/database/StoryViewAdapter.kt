@@ -51,6 +51,7 @@ import com.newsblur.fragment.ReturnedStoryScrollDecider
 import com.newsblur.fragment.StoryIntelTrainerFragment
 import com.newsblur.network.FolderPath
 import com.newsblur.preference.PrefsRepo
+import com.newsblur.relevance.RelevanceIntroPreference
 import com.newsblur.relevance.RelevanceLearnedActivity
 import com.newsblur.relevance.RelevanceList
 import com.newsblur.relevance.RelevanceLists
@@ -96,6 +97,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -514,15 +516,18 @@ class StoryViewAdapter(
         (context as? ItemsList)?.restartReadingSession()
     }
 
-    // StoryViewAdapter.kt: whether the first run card was put away on this device, asked only of a list in relevance
-    // order, the only list that has one.
-    private fun relevanceIntroDismissed(relevance: RelevanceList?): Boolean =
-        relevance != null && prefsRepo.getBoolean(RelevanceViews.INTRO_DISMISSED, false)
+    // StoryViewAdapter.kt: whether the first run card was put away (relevance/RelevanceIntroPreference.kt), asked only of
+    // a list in relevance order, the only list that has one.
+    private fun relevanceIntroDismissed(relevance: RelevanceList?): Boolean = relevance != null && RelevanceIntroPreference.dismissed(prefsRepo)
 
-    // StoryViewAdapter.kt: Got it and Dismiss put the first run card away for good on this device; the list redraws
-    // without it, with the quiet line when there is still nothing to go on.
+    // StoryViewAdapter.kt: Got it and Dismiss put the first run card away for good, on the account as the web keeps it;
+    // the list redraws without it, with the quiet line when there is still nothing to go on.
     private fun dismissRelevanceIntro() {
-        prefsRepo.putBoolean(RelevanceViews.INTRO_DISMISSED, true)
+        val userApi = RelevanceIntroPreference.userApi(context)
+        // StoryViewAdapter.kt: UserApi.kt posts on the thread that calls it, so the post goes off the main thread.
+        RelevanceIntroPreference.dismiss(prefsRepo, RelevanceLists.appScope) { key, value ->
+            withContext(Dispatchers.IO) { userApi.setPreference(key, value) }
+        }
         NbSyncManager.submitUpdate(NbSyncManager.UPDATE_STORY)
     }
 

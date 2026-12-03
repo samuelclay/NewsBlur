@@ -216,6 +216,7 @@ object RelevanceLearned {
         val reload: Boolean = false,
         val ownPressCount: Int? = null,
         val ownDelta: Int = 0,
+        val ownAsked: Int = 0,
         val sequence: Int = 0,
         val revision: Int = 0,
         val learning: Learning? = null,
@@ -224,10 +225,12 @@ object RelevanceLearned {
         inline fun <reified T : Row> rowsOf(): List<T> = rows.filterIsInstance<T>()
     }
 
+    // RelevanceLearned.kt: a page notes the change the screen's saved presses had made to the person's own count when
+    // it was asked (ownAsked), since its own_press_count already holds those (pageLoaded).
     fun pageStarted(
         page: Page,
         more: Boolean,
-    ): Page = page.copy(loading = true, failure = null, reload = false, more = more, sequence = page.sequence + 1)
+    ): Page = page.copy(loading = true, failure = null, reload = false, more = more, sequence = page.sequence + 1, ownAsked = page.ownDelta)
 
     /** What a page asks: the profile, mine=1 for the person's own presses, and the cursor the last page ended at. */
     fun pageParams(
@@ -390,7 +393,10 @@ object RelevanceLearned {
             failure = null,
             restarted = if (page.more) false else page.restarted,
             ownPressCount = ownCount ?: page.ownPressCount,
-            ownDelta = if (ownCount != null) 0 else page.ownDelta,
+            // RelevanceLearned.kt: the count holds the presses saved before the page was asked; those saved while it was
+            // on its way still count on top of it, as the header's pressDelta does.
+            ownDelta = if (ownCount != null) page.ownDelta - page.ownAsked else page.ownDelta,
+            ownAsked = 0,
             revision = if (kind == Kind.INTERESTS) int(answer, "revision") ?: 0 else page.revision,
             learning = if (kind == Kind.INTERESTS) learningOf(answer) else page.learning,
             matching = if (kind == Kind.INTERESTS) matchingOf(answer) else page.matching,

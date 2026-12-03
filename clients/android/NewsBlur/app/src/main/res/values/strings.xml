@@ -3373,4 +3373,5 @@ people together to talk about the world.</string>
     <string name="relevance_ranked_more">More stories are ranked.</string>
     <string name="relevance_sort_again">Sort again</string>
     <string name="relevance_nothing_line">Nothing to go on yet, so every story is Neutral for now.</string>
+    <string name="relevance_stale_line">New stories arrived after this order was made.</string>
 </resources>

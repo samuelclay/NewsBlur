@@ -31,6 +31,9 @@ import java.time.Instant
  * of the last answer the list took. A press made here goes out through the one store of presses still being made that
  * the story list shares (RelevanceLists.presses), with its side, and shows on the story list's copies of the story when
  * that side ranks the story's site there. changed() is called after every change of state, for the screen to draw it.
+ * scope runs the screen's own requests and lives as long as the screen's state does (RelevanceLearnedActivity.kt keeps
+ * it across a turn of the device); pressScope runs a press's request and the shared store's step after its answer, and
+ * outlives the screen (RelevanceLists.appScope), so a press made here is settled in the store after the screen closes.
  */
 class RelevanceLearnedModel(
     private val send: suspend (TeamRequests.Request) -> TeamApi.Answer,
@@ -43,6 +46,7 @@ class RelevanceLearnedModel(
     private val changed: () -> Unit,
     openingTab: Tab = Tab.INTERESTS,
     openingScope: String = RelevanceLearned.PERSONAL,
+    private val pressScope: CoroutineScope = scope,
 ) {
     val onTeam: Boolean = teamName != null
     var tab: Tab = openingTab
@@ -83,11 +87,14 @@ class RelevanceLearnedModel(
     private val noteTimers = mutableMapOf<String, Job>()
 
     // RelevanceLearnedModel.kt: a contribution changed on the screen: what the server last confirmed, the latest choice
-    // not yet confirmed (what the row shows), and whether a request for it is out, since only one goes at a time.
+    // not yet confirmed (what the row shows), and whether a request for it is out, since only one goes at a time. stamp
+    // is the number of the side's latest page request of What you taught's contributions when the server last
+    // confirmed it (applyStates): a page asked by then is older than that answer.
     private class ContributionState(
         var confirmed: Boolean,
         var pending: Boolean? = null,
         var sending: Boolean = false,
+        var stamp: Int? = null,
     )
 
     private val contributionStates = mutableMapOf<String, ContributionState>()
@@ -101,6 +108,22 @@ class RelevanceLearnedModel(
     )
 
     private val confirmedPresses = mutableMapOf<String, Confirmed>()
+
+    // RelevanceLearnedModel.kt: a press saved here, kept per list of presses (More and less, and the person's own) and
+    // story, as the web's press_records: what the server confirmed, and the number of that list's latest page request
+    // at the answer (applyStates). Each list judges its own pages against its own record.
+    private data class PressRecord(
+        val confirmed: Confirmed,
+        val stamp: Int,
+    )
+
+    private data class PressRecordKey(
+        val kind: Kind,
+        val side: String,
+        val storyHash: String,
+    )
+
+    private val pressRecords = mutableMapOf<PressRecordKey, PressRecord>()
     private var takenCount = 0
 
     data class ResetState(
@@ -237,7 +260,7 @@ class RelevanceLearnedModel(
             if (answer.ok && body != null) {
                 pages[kind to side] = RelevanceLearned.pageLoaded(page(kind, side), kind, body)
                 if (kind == Kind.INTERESTS) followEditors(side)
-                applyStates(side)
+                applyStates(side, kind, started.sequence)
             } else {
                 val failed = RelevanceLearned.pageFailed(page(kind, side), answer.code, answer.reason, answer.message)
                 pages[kind to side] = failed
@@ -522,76 +545,99 @@ class RelevanceLearnedModel(
 
     /**
      * A press shows at once, on its rows here and on the story list's copies, and goes out in the side of the list it
-     * was made in. The answer to the latest press of a story decides what its rows say: in More and less a saved one
-     * says what it did with Undo, and a refused or failed one puts the rows back to what the server last confirmed and
-     * says why. Every saved press moves the counts: the person's own presses the lists keep and the header's.
+     * was made in, through the store the story list shares: one request per story at a time, a press made meanwhile
+     * going after its answer when it still differs from what the server holds. The request and the store's step after
+     * it run in pressScope, so they finish after the screen closes. The answer that leaves the story settled decides
+     * what its rows say: in More and less a saved one says what it did with Undo, and a refused or failed one puts the
+     * rows back to what the server last confirmed and says why. Every saved press moves the counts (the person's own
+     * presses the lists keep and the header's) and is recorded for a page asked before its answer (applyStates).
      */
     private fun sendPress(
         press: RelevancePress.Press,
         side: String,
         fromVotes: Boolean,
     ) {
-        val rows = pressRows(side, press.storyHash)
-        val row = rows.firstOrNull() ?: return
+        val row = pressRows(side, press.storyHash).firstOrNull() ?: return
         val key = storeKey(side, press.storyHash)
-        val shows = showsInList(side, press.storyHash)
         val generation = RelevanceLists.generation
         val store = RelevanceLists.presses
         confirmedPresses.getOrPut(key) { Confirmed(row.value, row.userId, row.username, row.date) }
-        val sent = store.send(key, press.after, held = RelevancePress.Store.Held(row.value, row.username))
+        val start = { _: Int -> requestPress(press, side, fromVotes, key, generation, store) }
+        store.send(key, press.after, held = RelevancePress.Store.Held(row.value, row.username), start = start)?.let(start)
         draw(side, press.storyHash, press.after)
         clearNote(noteKey(side, press.storyHash))
-        if (shows) storiesChanged()
+        if (showsInList(side, press.storyHash)) storiesChanged()
         changed()
-        scope.launch {
+    }
+
+    private fun requestPress(
+        press: RelevancePress.Press,
+        side: String,
+        fromVotes: Boolean,
+        key: String,
+        generation: Long,
+        store: RelevancePress.Store,
+    ) {
+        val shows = showsInList(side, press.storyHash)
+        pressScope.launch {
             val answer = send(TeamRequests.Request(PRESS_PATH, RelevancePress.params(press), retry = false))
             if (RelevanceLists.generation != generation) return@launch
             val body = answer.body
             if (!answer.ok || body == null) {
-                val back = store.failed(key, sent) ?: return@launch
-                val confirmed = confirmedPresses[key]
-                pressRows(side, press.storyHash).forEach { each ->
-                    each.value = back.value
-                    confirmed?.let {
-                        each.userId = it.userId
-                        each.username = it.username
-                        each.date = it.date
+                val answered = store.failed(key) ?: return@launch
+                if (answered.next == null) {
+                    val confirmed = confirmedPresses.remove(key)
+                    pressRows(side, press.storyHash).forEach { each ->
+                        each.value = answered.held.value
+                        confirmed?.let {
+                            each.userId = it.userId
+                            each.username = it.username
+                            each.date = it.date
+                        }
+                    }
+                    if (shows) {
+                        RelevanceLists.setHeld(press.storyHash, answered.held)
+                        storiesChanged()
                     }
                 }
-                if (shows) {
-                    RelevanceLists.setHeld(press.storyHash, back)
-                    storiesChanged()
+                answered.next?.invoke()
+                if (answered.latest) {
+                    val refused = answer.code != null && !answer.message.isNullOrBlank()
+                    showNote(
+                        noteKey(side, press.storyHash),
+                        Note(
+                            NoteKind.FAILED,
+                            if (refused) null else RelevanceText.of(R.string.relevance_not_saved),
+                            if (refused) answer.message else null,
+                            if (refused) null else R.string.relevance_retry,
+                            if (refused) null else ({ retryPress(press, side, fromVotes) }),
+                        ),
+                        RelevancePress.UNDO_MILLIS / 1000,
+                    )
                 }
-                val refused = answer.code != null && !answer.message.isNullOrBlank()
-                showNote(
-                    noteKey(side, press.storyHash),
-                    Note(
-                        NoteKind.FAILED,
-                        if (refused) null else RelevanceText.of(R.string.relevance_not_saved),
-                        if (refused) answer.message else null,
-                        if (refused) null else R.string.relevance_retry,
-                        if (refused) null else ({ retryPress(press, side, fromVotes) }),
-                    ),
-                    RelevancePress.UNDO_MILLIS / 1000,
-                )
                 changed()
                 return@launch
             }
             val value = body.get("value")?.takeIf { it.isJsonPrimitive }?.asInt ?: press.after
-            val before = confirmedPresses[key] ?: Confirmed(press.before, row.userId, row.username, row.date)
+            val before = confirmedPresses[key] ?: Confirmed(press.before, null, null, null)
             val after =
                 if (value == RelevancePress.NONE) before.copy(value = value) else Confirmed(value, viewerId, viewerName, Instant.now().toString())
             val held = RelevancePress.Store.Held(after.value, after.username)
-            val saved = store.saved(key, sent, held)
-            if (saved.advanced) {
-                confirmedPresses[key] = after
-                pressSaved(side, press.storyHash, before, after)
-                if (shows) {
-                    RelevanceLists.setHeld(press.storyHash, held)
-                    storiesChanged()
-                }
+            val answered = store.saved(key, held) ?: return@launch
+            confirmedPresses[key] = after
+            pressSaved(side, press.storyHash, before, after)
+            // RelevanceLearnedModel.kt: each list of presses the side has records the answer with its own stamp; a list
+            // not asked for yet will only have pages newer than it.
+            for (kind in listOf(Kind.HISTORY, Kind.MINE)) {
+                val list = pages[kind to side] ?: continue
+                pressRecords[PressRecordKey(kind, side, press.storyHash)] = PressRecord(after, list.sequence)
             }
-            if (saved.latest) {
+            if (shows) {
+                RelevanceLists.setHeld(press.storyHash, held)
+                storiesChanged()
+            }
+            answered.next?.invoke()
+            if (answered.next == null) {
                 confirmedPresses.remove(key)
                 draw(side, press.storyHash, after.value, after)
                 if (fromVotes) {
@@ -677,18 +723,59 @@ class RelevanceLearnedModel(
         profiles[side]?.let { profiles[side] = it.copy(pressDelta = it.pressDelta + standing) }
     }
 
-    // RelevanceLearnedModel.kt: a page that arrives while presses or changes are still being made shows them as the
-    // screen knows them.
-    private fun applyStates(side: String) {
-        for (kind in listOf(Kind.HISTORY, Kind.MINE)) {
-            pages[kind to side]?.rowsOf<PressRow>()?.forEach { row ->
-                RelevanceLists.presses.shown(storeKey(side, row.storyHash))?.let { row.value = it }
+    /**
+     * A page of a list arrived: page request number sequence of that list on a side. Each row a press or change made
+     * here touches shows, by one rule for presses and contributions alike:
+     * - while its request is out (or a newer choice waits), the reader's latest choice;
+     * - once answered, what the server confirmed, while the page was asked at or before the answer (its number at or
+     *   below the stamp the answer took), since that page is older than the write;
+     * - otherwise the page, which is newer, and what was kept for it is forgotten. A failed request keeps the stamp of
+     *   the last answer, so with none any page is the newer.
+     */
+    private fun applyStates(
+        side: String,
+        kind: Kind,
+        sequence: Int,
+    ) {
+        if (kind == Kind.HISTORY || kind == Kind.MINE) {
+            page(kind, side).rowsOf<PressRow>().forEach { row ->
+                val waiting = RelevanceLists.presses.shown(storeKey(side, row.storyHash))
+                val recordKey = PressRecordKey(kind, side, row.storyHash)
+                val record = pressRecords[recordKey]
+                when {
+                    waiting != null -> row.value = waiting
+                    record == null -> Unit
+                    sequence <= record.stamp -> showConfirmed(row, record.confirmed)
+                    else -> pressRecords.remove(recordKey)
+                }
             }
         }
-        for ((key, state) in contributionStates) {
-            if (!key.startsWith("$side:")) continue
-            contributionRow(side, key.removePrefix("$side:"))?.excluded = state.pending ?: state.confirmed
+        if (kind == Kind.CONTRIBUTIONS) {
+            val each = contributionStates.entries.iterator()
+            while (each.hasNext()) {
+                val (key, state) = each.next()
+                if (!key.startsWith("$side:")) continue
+                val row = contributionRow(side, key.removePrefix("$side:"))
+                val stamp = state.stamp
+                when {
+                    state.sending -> row?.excluded = state.pending ?: state.confirmed
+                    stamp != null && sequence <= stamp -> row?.excluded = state.confirmed
+                    else -> each.remove()
+                }
+            }
         }
+    }
+
+    private fun showConfirmed(
+        row: PressRow,
+        confirmed: Confirmed,
+    ) {
+        row.value = confirmed.value
+        if (confirmed.value == RelevancePress.NONE) return
+        row.lastValue = confirmed.value
+        row.userId = confirmed.userId
+        row.username = confirmed.username
+        row.date = confirmed.date
     }
 
     // ===== Contributions =====
@@ -704,7 +791,8 @@ class RelevanceLearnedModel(
      * the answer comes (and only if it differs from what the server then says), so the server always takes them in the
      * order they were made. Every answer that saves says whether the server now leaves it out, and the header is asked
      * again for its counts. A failure with no newer choice waiting puts the row back to what the server last confirmed,
-     * and says why under it with Retry. After a Reset of the side, an answer to a request sent before it is set aside.
+     * and says why under it with Retry. A page that arrives later shows the row by applyStates's rule. After a Reset of
+     * the side, an answer to a request sent before it is set aside.
      */
     fun changeContribution(
         rowKey: String,
@@ -739,6 +827,8 @@ class RelevanceLearnedModel(
             val saved = answer.ok && body != null
             if (saved) {
                 state.confirmed = body?.get("excluded")?.takeIf { it.isJsonPrimitive }?.asBoolean ?: change
+                // RelevanceLearnedModel.kt: every page of the contributions asked by now is older than this answer.
+                state.stamp = page(Kind.CONTRIBUTIONS, side).sequence
                 loadProfile(side)
             }
             val next = state.pending
@@ -818,6 +908,7 @@ class RelevanceLearnedModel(
     private fun resetDone(side: String) {
         for (kind in RelevanceLearned.resetKinds()) pages[kind to side] = Page(sequence = page(kind, side).sequence + 1)
         contributionStates.keys.filter { it.startsWith("$side:") }.forEach(contributionStates::remove)
+        pressRecords.keys.filter { it.side == side }.forEach(pressRecords::remove)
         notes.keys.filter { it.startsWith("$side:") }.forEach(::clearNote)
         interestState(side).apply {
             editing.clear()

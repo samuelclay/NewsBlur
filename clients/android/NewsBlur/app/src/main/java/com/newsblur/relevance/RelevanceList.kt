@@ -97,10 +97,18 @@ class RelevanceList(
     @Volatile
     var ranked = false
         private set
+
+    // RelevanceList.kt: new stories were refused for an out of date snapshot (markStale); the list says so with Refresh.
+    @Volatile
+    var stale = false
+        private set
     private var counts: Map<Int, Int> = emptyMap()
     private var hidden = 0
     private var emptyRun = 0
     private val loaded = mutableMapOf<String, Loaded>()
+
+    // RelevanceList.kt: new stories placed above where paging has reached, waiting for the pill's tap (takeArrivals).
+    private val arrivals = linkedMapOf<String, PageStory>()
 
     /**
      * What a page adds to the list's usual parameters: the open groups when any is collapsed, and on every page after
@@ -128,10 +136,12 @@ class RelevanceList(
         ranking = 0
         unranked = 0
         ranked = false
+        stale = false
         counts = emptyMap()
         hidden = 0
         emptyRun = 0
         loaded.clear()
+        arrivals.clear()
     }
 
     /**
@@ -170,6 +180,50 @@ class RelevanceList(
         return true
     }
 
+    /** Where a new story fetched with the list's snapshot goes (the web's arrival_places). */
+    enum class Arrival { INSERT, PAGE, NONE }
+
+    /**
+     * New stories fetched by hash with the list's snapshot (the web's take_arrivals and arrival_places). The answer
+     * carries the list's counts with them in, taken only while the list still holds that snapshot. A story placed above
+     * where paging has reached (anywhere, once the list has paged to its end) waits for the pill's tap (INSERT); one
+     * placed below it is left for paging to bring (PAGE); one with no place, or loaded already, goes nowhere (NONE).
+     * Returns each story's place, or null when the list holds another snapshot now and takes nothing.
+     */
+    @Synchronized
+    fun takeArrivals(
+        snapshot: String,
+        counts: Map<String, Int>?,
+        hidden: Int?,
+        stories: List<PageStory>,
+    ): Map<String, Arrival>? {
+        if (snapshot != this.snapshot) return null
+        counts?.let { given -> this.counts = given.mapNotNull { (tier, count) -> tier.toIntOrNull()?.let { it to count } }.toMap() }
+        hidden?.let { this.hidden = it }
+        val edge = RelevanceRules.cursorRank(cursor)?.takeIf { !done }
+        return stories.associate { story ->
+            val rank = story.rank
+            val place =
+                when {
+                    rank == null || story.tier == null || loaded.containsKey(story.hash) -> Arrival.NONE
+                    edge == null || rank > edge -> Arrival.INSERT
+                    else -> Arrival.PAGE
+                }
+            if (place == Arrival.INSERT) arrivals[story.hash] = story
+            story.hash to place
+        }
+    }
+
+    /** The waiting arrivals among hashes, for the pill's tap to put in the list at their places; each is taken once. */
+    @Synchronized
+    fun arrivalsFor(hashes: List<String>): List<PageStory> = hashes.mapNotNull { arrivals.remove(it) }.filter { !loaded.containsKey(it.hash) }
+
+    /** New stories asked for with snapshot were refused for an out of date snapshot, while the list still holds it. */
+    @Synchronized
+    fun markStale(snapshot: String) {
+        if (snapshot == this.snapshot) stale = true
+    }
+
     /** What sits above the list (the web's intro): the first run card until dismissed, and one line. */
     data class Intro(
         val card: Card?,
@@ -177,7 +231,7 @@ class RelevanceList(
     ) {
         enum class Card { FIRST, NOTHING }
 
-        enum class LineKind { RANKED, RANKING, NOTHING }
+        enum class LineKind { STALE, RANKED, RANKING, NOTHING }
 
         data class Line(
             val kind: LineKind,
@@ -190,7 +244,8 @@ class RelevanceList(
     /**
      * The first run card shows until the person dismisses it; with every story Neutral and nothing still being ranked
      * it says there is nothing to go on yet, and once dismissed a quiet line says so instead. Stories still being ranked
-     * say how many, and become Sort again once the server says they are ranked.
+     * say how many, and become Sort again once the server says they are ranked. An order out of date for new stories
+     * says so with Refresh before any other line.
      */
     @Synchronized
     fun intro(
@@ -208,6 +263,7 @@ class RelevanceList(
             }
         val line =
             when {
+                stale -> Intro.Line(Intro.LineKind.STALE)
                 ranked -> Intro.Line(Intro.LineKind.RANKED, ranking)
                 ranking > 0 -> Intro.Line(Intro.LineKind.RANKING, ranking)
                 nothing && dismissed -> Intro.Line(Intro.LineKind.NOTHING)

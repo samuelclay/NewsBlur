@@ -4,6 +4,9 @@ import com.newsblur.domain.Story
 import com.newsblur.network.domain.StoriesResponse
 import com.newsblur.preference.PrefsRepo
 import com.newsblur.util.FeedSet
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 /**
  * RelevanceLists.kt: the lists open in relevance order in this run of the app, each by the list it is (a site, a
@@ -36,6 +39,14 @@ object RelevanceLists {
     @Volatile
     var presses = RelevancePress.Store()
         private set
+
+    /**
+     * Where a relevance request runs that must finish after the screen it was made on closes, for as long as the app
+     * runs: a press's request and the store's step after its answer (RelevancePresser.kt, RelevanceLearnedModel.kt), so
+     * closing or turning that screen never leaves a press waiting in the store with no answer to settle it, and the
+     * first run card's Got it (RelevanceIntroPreference.kt). Only drawing an answer follows the screen.
+     */
+    val appScope: CoroutineScope by lazy { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
 
     /** Which account's state this is: it changes with clear(), so an answer asked for before then can be told apart. */
     @Volatile
@@ -109,7 +120,8 @@ object RelevanceLists {
         return served
     }
 
-    private fun pageStory(story: Story): RelevanceList.PageStory? {
+    /** A story of a page, or a new story fetched with the snapshot, as a list in relevance order notes it. */
+    fun pageStory(story: Story): RelevanceList.PageStory? {
         val hash = story.storyHash ?: return null
         val hidden = story.intelligence.calcTotalIntel() < 0
         return RelevanceList.PageStory(hash, story.relevanceTier, story.relevanceRank, story.read, hidden)

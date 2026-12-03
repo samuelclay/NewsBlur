@@ -3,6 +3,7 @@ package com.newsblur.relevance
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.newsblur.R
+import com.newsblur.preference.PrefsRepo
 import com.newsblur.relevance.RelevanceLearned.AddDraft
 import com.newsblur.relevance.RelevanceLearned.EditorDraft
 import com.newsblur.relevance.RelevanceLearned.InterestRow
@@ -15,11 +16,19 @@ import com.newsblur.relevance.RelevanceLearned.Tab
 import com.newsblur.relevance.RelevanceText.Part
 import com.newsblur.team.TeamApi
 import com.newsblur.team.TeamRequests
+import io.mockk.every
+import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -97,13 +106,33 @@ class Test_RelevanceLearned {
         fun asked(path: String) = requests.count { !it.post && it.path == path }
     }
 
+    /** The screen's model: screen runs its own requests (the test's by default), presses run in the test's scope. */
     private fun TestScope.model(
         server: Server,
         teamName: String? = null,
         isTeamSite: (String) -> Boolean = { false },
         tab: Tab = Tab.INTERESTS,
         scope: String = PERSONAL,
-    ) = RelevanceLearnedModel(server::send, backgroundScope, VIEWER, "maya", teamName, isTeamSite, {}, {}, tab, scope)
+        screen: CoroutineScope = backgroundScope,
+    ) = RelevanceLearnedModel(server::send, screen, VIEWER, "maya", teamName, isTeamSite, {}, {}, tab, scope, pressScope = backgroundScope)
+
+    private fun press(
+        storyHash: String,
+        value: Int,
+    ) = """{"story_hash": "$storyHash", "story_feed_id": 69, "story_title": "Dock vote", "story_permalink": "https://example.com",
+            "date": "2026-12-01T10:00:00Z", "value": $value, "user_id": $VIEWER, "username": "maya"}"""
+
+    private fun history(
+        vararg presses: String,
+        own: Int? = null,
+    ) = json("""{"code": 1, ${own?.let { "\"own_press_count\": $it," } ?: ""} "presses": [${presses.joinToString(",")}]}""")
+
+    private fun contributions(excluded: Boolean) =
+        json(
+            """{"code": 1, "contributions": [{"story_hash": "69:def", "story_feed_id": 69, "story_title": "Long read",
+                "story_permalink": "https://example.com", "date": "2026-12-01T10:00:00Z", "kind": "read", "seconds": 95,
+                "excluded": $excluded}]}""",
+        )
 
     @Before
     fun forgetPresses() = RelevanceLists.clear()
@@ -565,6 +594,275 @@ class Test_RelevanceLearned {
         }
 
     @Test
+    fun test_two_quick_presses_on_the_screen_go_one_after_the_other_and_are_settled_after_the_screen_closes() =
+        runTest {
+            val server =
+                Server { request ->
+                    when (request.path) {
+                        "/relevance/history" -> ok(history(press("69:abc", 1)))
+                        "/relevance/interests" -> ok(interests(1))
+                        "/relevance/profile" -> ok(profile)
+                        else -> null
+                    }
+                }
+            val closing = Job()
+            val learned = model(server, tab = Tab.VOTES, screen = CoroutineScope(backgroundScope.coroutineContext + closing))
+            learned.open()
+            runCurrent()
+            learned.pressFromList("69:abc", RelevancePress.LESS)
+            runCurrent()
+            // Test_RelevanceLearned.kt: More pressed again before Less is answered shows at once and waits for that answer.
+            learned.pressFromList("69:abc", RelevancePress.MORE)
+            runCurrent()
+            val key = learned.storeKey(PERSONAL, "69:abc")
+            assertEquals(1, RelevanceLists.presses.shown(key))
+            assertEquals(listOf("story_hash" to "69:abc", "value" to "-1", "scope" to PERSONAL), server.posts().single().params)
+            // Test_RelevanceLearned.kt: the screen closes while Less is out; its answer sends More, whose answer settles it.
+            closing.cancel()
+            server.reply(ok(json("""{"code": 1, "value": -1}""")))
+            runCurrent()
+            assertEquals(listOf("story_hash" to "69:abc", "value" to "1", "scope" to PERSONAL), server.posts()[1].params)
+            server.reply(ok(json("""{"code": 1, "value": 1}""")))
+            runCurrent()
+            assertNull(RelevanceLists.presses.shown(key))
+            assertEquals(1, RelevanceLists.held("69:abc").value)
+        }
+
+    @Test
+    fun test_a_page_of_contributions_asked_before_a_changes_answer_shows_what_it_confirmed_and_one_asked_after_wins() =
+        runTest {
+            // Test_RelevanceLearned.kt: each page of contributions in turn: answered at once with excluded, or held (null).
+            val pages = ArrayDeque(listOf(false, null, false, null))
+            val server =
+                Server { request ->
+                    when (request.path) {
+                        "/relevance/contributions" -> pages.removeFirst()?.let { ok(contributions(it)) }
+                        "/relevance/history" -> ok(history())
+                        "/relevance/interests" -> ok(interests(1))
+                        "/relevance/profile" -> ok(profile)
+                        else -> null
+                    }
+                }
+            val learned = model(server, tab = Tab.TAUGHT)
+            learned.open()
+            runCurrent()
+            fun excluded() = learned.page(Kind.CONTRIBUTIONS).rowsOf<RelevanceLearned.ContributionRow>().single().excluded
+            learned.changeContribution("69:def:read", restore = false)
+            runCurrent()
+            learned.loadList(Kind.CONTRIBUTIONS, false, PERSONAL)
+            runCurrent()
+            server.reply("/relevance/remove_contribution", ok(json("""{"code": 1, "excluded": true}""")))
+            runCurrent()
+            // Test_RelevanceLearned.kt: the page asked before the answer, arriving after it, still lists the row as it was.
+            server.reply("/relevance/contributions", ok(contributions(false)))
+            runCurrent()
+            assertTrue(excluded())
+            // Test_RelevanceLearned.kt: a page asked after the answer is newer (Undo on another device) and wins.
+            learned.loadList(Kind.CONTRIBUTIONS, false, PERSONAL)
+            runCurrent()
+            assertFalse(excluded())
+            // Test_RelevanceLearned.kt: a Remove that gets no answer changes nothing on the server, so a page asked
+            // before the failure and arriving after it wins too.
+            learned.changeContribution("69:def:read", restore = false)
+            runCurrent()
+            learned.loadList(Kind.CONTRIBUTIONS, false, PERSONAL)
+            runCurrent()
+            server.reply("/relevance/remove_contribution", TeamApi.Answer(null, null, null, null))
+            runCurrent()
+            assertFalse(excluded())
+            server.reply("/relevance/contributions", ok(contributions(true)))
+            runCurrent()
+            assertTrue(excluded())
+        }
+
+    @Test
+    fun test_a_page_of_presses_asked_before_a_presss_answer_shows_what_it_confirmed_and_one_asked_after_wins() =
+        runTest {
+            // Test_RelevanceLearned.kt: each page of More and less in turn: the story's value answered at once, or held.
+            val pages = ArrayDeque(listOf(1, 1, null, 0))
+            val server =
+                Server { request ->
+                    when (request.path) {
+                        "/relevance/history" -> pages.removeFirst()?.let { ok(history(press("69:abc", it))) }
+                        "/relevance/interests" -> ok(interests(1))
+                        "/relevance/profile" -> ok(profile)
+                        else -> null
+                    }
+                }
+            val learned = model(server, tab = Tab.VOTES)
+            learned.open()
+            runCurrent()
+            fun value() = learned.page(Kind.HISTORY).rowsOf<RelevanceLearned.PressRow>().single().value
+            learned.pressFromList("69:abc", RelevancePress.LESS)
+            runCurrent()
+            // Test_RelevanceLearned.kt: a page that arrives while the press is out shows the press.
+            learned.loadList(Kind.HISTORY, false, PERSONAL)
+            runCurrent()
+            assertEquals(-1, value())
+            learned.loadList(Kind.HISTORY, false, PERSONAL)
+            runCurrent()
+            server.reply("/relevance/feedback", ok(json("""{"code": 1, "value": -1}""")))
+            runCurrent()
+            // Test_RelevanceLearned.kt: the page asked before the answer shows what it confirmed, and a press that fails
+            // afterwards goes back to that, not to the page's older value.
+            server.reply("/relevance/history", ok(history(press("69:abc", 1))))
+            runCurrent()
+            assertEquals(-1, value())
+            learned.pressFromList("69:abc", RelevancePress.MORE)
+            runCurrent()
+            server.reply("/relevance/feedback", TeamApi.Answer(null, null, null, null))
+            runCurrent()
+            assertEquals(-1, value())
+            // Test_RelevanceLearned.kt: a page asked after the answer is newer (cleared on another device) and wins.
+            learned.loadList(Kind.HISTORY, false, PERSONAL)
+            runCurrent()
+            assertEquals(0, value())
+        }
+
+    @Test
+    fun test_each_list_of_presses_keeps_its_own_confirmed_press_so_a_newer_page_of_one_leaves_the_other_alone() =
+        runTest {
+            // Test_RelevanceLearned.kt: More and less, and the person's own presses, on the team's side: each page in turn.
+            val more = ArrayDeque(listOf(1, 0))
+            val mine = ArrayDeque(listOf(1, null))
+            val server =
+                Server { request ->
+                    when (request.path) {
+                        "/relevance/history" -> {
+                            val pages = if ("mine" to "1" in request.params) mine else more
+                            pages.removeFirst()?.let { ok(history(press("69:abc", it))) }
+                        }
+                        "/relevance/contributions" -> ok(json("""{"code": 1, "contributions": []}"""))
+                        "/relevance/interests" -> ok(interests(1))
+                        "/relevance/profile" -> ok(profile)
+                        else -> null
+                    }
+                }
+            val learned = model(server, teamName = "Harbor Desk", isTeamSite = { it == "69" }, tab = Tab.VOTES, scope = TEAM)
+            learned.open()
+            runCurrent()
+            learned.switchTab(Tab.TAUGHT)
+            runCurrent()
+            fun value(kind: Kind) = learned.page(kind, TEAM).rowsOf<RelevanceLearned.PressRow>().single().value
+            learned.pressFromList("69:abc", RelevancePress.LESS)
+            runCurrent()
+            learned.loadList(Kind.MINE, false, TEAM)
+            runCurrent()
+            server.reply("/relevance/feedback", ok(json("""{"code": 1, "value": -1}""")))
+            runCurrent()
+            // Test_RelevanceLearned.kt: a newer page of More and less (cleared elsewhere) wins in More and less only.
+            learned.loadList(Kind.HISTORY, false, TEAM)
+            runCurrent()
+            assertEquals(0, value(Kind.HISTORY))
+            // Test_RelevanceLearned.kt: the person's own list, asked before the answer, still shows what it confirmed.
+            server.reply("/relevance/history", ok(history(press("69:abc", 1))))
+            runCurrent()
+            assertEquals(-1, value(Kind.MINE))
+        }
+
+    @Test
+    fun test_the_persons_own_press_count_keeps_a_press_saved_while_a_page_was_on_its_way_and_takes_a_newer_pages_count() =
+        runTest {
+            val pages = ArrayDeque(listOf<Int?>(5, null, 6))
+            val server =
+                Server { request ->
+                    when (request.path) {
+                        "/relevance/history" -> pages.removeFirst()?.let { ok(history(press("69:abc", 0), own = it)) }
+                        "/relevance/contributions" -> ok(json("""{"code": 1, "contributions": []}"""))
+                        "/relevance/interests" -> ok(interests(1))
+                        "/relevance/profile" -> ok(profile)
+                        else -> null
+                    }
+                }
+            val learned = model(server, tab = Tab.TAUGHT)
+            learned.open()
+            runCurrent()
+            fun count() = RelevanceLearned.taughtPresses(learned.page(Kind.HISTORY), VIEWER, PERSONAL).count
+            assertEquals(5, count())
+            learned.loadList(Kind.HISTORY, false, PERSONAL)
+            runCurrent()
+            learned.pressFromList("69:abc", RelevancePress.MORE)
+            runCurrent()
+            server.reply("/relevance/feedback", ok(json("""{"code": 1, "value": 1}""")))
+            runCurrent()
+            // Test_RelevanceLearned.kt: the page asked before the press reached the server counts 5 without it.
+            server.reply("/relevance/history", ok(history(press("69:abc", 0), own = 5)))
+            runCurrent()
+            assertEquals(6, count())
+            // Test_RelevanceLearned.kt: a page asked after it counts it already.
+            learned.loadList(Kind.HISTORY, false, PERSONAL)
+            runCurrent()
+            assertEquals(6, count())
+        }
+
+    @Test
+    fun test_the_site_names_a_page_lacks_are_read_together_and_drawn_once() =
+        runTest {
+            val reads = mutableListOf<List<String>>()
+            var drawn = 0
+            val titles =
+                SiteTitles(backgroundScope, { ids ->
+                    reads += ids
+                    ids.associateWith { if (it == "3") null else "Site $it" }
+                }) { drawn += 1 }
+            listOf("1", "2", "1", "3").forEach { assertNull(titles.title(it)) }
+            titles.askMissing()
+            runCurrent()
+            assertEquals(listOf(listOf("1", "2", "3")), reads)
+            assertEquals(1, drawn)
+            assertEquals("Site 2", titles.title("2"))
+            assertTrue(titles.known("1"))
+            assertFalse(titles.followed("3"))
+            titles.askMissing()
+            runCurrent()
+            assertEquals(1, reads.size)
+        }
+
+    @Test
+    fun test_turning_the_device_keeps_the_screens_model_with_its_drafts_and_draws_on_the_new_screen_only() =
+        runTest {
+            Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+            try {
+                val server =
+                    Server { request ->
+                        when (request.path) {
+                            "/relevance/interests" -> ok(interests(1, interest("i1")))
+                            "/relevance/profile" -> ok(profile)
+                            else -> null
+                        }
+                    }
+                val holder = RelevanceLearnedHolder()
+                var made = 0
+                val make = { scope: CoroutineScope, changed: () -> Unit ->
+                    made += 1
+                    RelevanceLearnedModel(server::send, scope, VIEWER, "maya", null, { false }, {}, changed)
+                }
+                var firstDrawn = 0
+                val first = { firstDrawn += 1 }
+                val learned = holder.attach(first, make)
+                runCurrent()
+                learned.openEditor("i1")
+                val draft = EditorDraft("Port autom", "Cranes and terminal software at container ports")
+                learned.editDraft("i1", draft)
+                learned.addDraft(AddDraft("container po", direction = -1))
+                // Test_RelevanceLearned.kt: the device turns, and the screen is made again with half typed drafts.
+                holder.detach(first)
+                var secondDrawn = 0
+                val second = { secondDrawn += 1 }
+                val again = holder.attach(second, make)
+                assertEquals(1, made)
+                assertEquals(draft, again.interestState().editing["i1"])
+                assertEquals(AddDraft("container po", direction = -1), again.interestState().add)
+                val drawnBefore = firstDrawn
+                again.toggleRemoved()
+                assertEquals(drawnBefore, firstDrawn)
+                assertEquals(1, secondDrawn)
+            } finally {
+                Dispatchers.resetMain()
+            }
+        }
+
+    @Test
     fun test_reset_sends_the_word_as_typed_for_the_side_shown_and_a_load_from_before_it_never_lands() =
         runTest {
             // Test_RelevanceLearned.kt: the side's first header and interests are still on their way when Reset is made.
@@ -604,6 +902,44 @@ class Test_RelevanceLearned {
         }
 
     // ===== Above a list in relevance order =====
+
+    @Test
+    fun test_got_it_keeps_the_dismissal_on_the_account_as_the_web_does_and_one_kept_only_on_this_device_is_sent_once() =
+        runTest {
+            val kept = mutableMapOf<String, Boolean>()
+            val prefs = mockk<PrefsRepo>()
+            every { prefs.getBoolean(any(), any()) } answers { kept[firstArg()] ?: secondArg() }
+            every { prefs.putBoolean(any(), any()) } answers { kept[firstArg()] = secondArg() }
+            val sent = mutableListOf<Pair<String, String>>()
+            var saves = true
+            val send: suspend (String, String) -> Boolean = { key, value ->
+                sent += key to value
+                saves
+            }
+            // Test_RelevanceLearned.kt: put away on the web, which keeps "true" as text, and brought back there.
+            RelevanceIntroPreference.accountLoaded(prefs, json("""{"relevance_intro_dismissed": "true"}"""), send)
+            assertTrue(RelevanceIntroPreference.dismissed(prefs))
+            RelevanceIntroPreference.accountLoaded(prefs, json("""{"relevance_intro_dismissed": false}"""), send)
+            assertFalse(RelevanceIntroPreference.dismissed(prefs))
+            assertTrue(sent.isEmpty())
+            // Test_RelevanceLearned.kt: Got it here puts it away at once; a save that doesn't go through waits on this
+            // device and goes with the next feed list load, once.
+            saves = false
+            RelevanceIntroPreference.dismiss(prefs, backgroundScope, send)
+            assertTrue(RelevanceIntroPreference.dismissed(prefs))
+            runCurrent()
+            assertEquals(listOf("relevance_intro_dismissed" to "true"), sent)
+            saves = true
+            RelevanceIntroPreference.accountLoaded(prefs, json("""{}"""), send)
+            assertEquals(2, sent.size)
+            assertTrue(RelevanceIntroPreference.dismissed(prefs))
+            RelevanceIntroPreference.accountLoaded(prefs, json("""{"relevance_intro_dismissed": "true"}"""), send)
+            assertEquals(2, sent.size)
+            // Test_RelevanceLearned.kt: once sent, this device holds nothing of its own: the account alone decides.
+            RelevanceIntroPreference.accountLoaded(prefs, json("""{"relevance_intro_dismissed": false}"""), send)
+            assertFalse(RelevanceIntroPreference.dismissed(prefs))
+            assertEquals(2, sent.size)
+        }
 
     @Test
     fun test_the_first_run_card_shows_until_dismissed_and_says_when_there_is_nothing_to_go_on() {

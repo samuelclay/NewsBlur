@@ -1,6 +1,7 @@
 package com.newsblur.relevance
 
 import com.newsblur.R
+import com.newsblur.network.APIConstants
 import com.newsblur.preference.PrefsRepo
 import com.newsblur.util.FeedSet
 import com.newsblur.util.StoryOrder
@@ -93,6 +94,21 @@ object RelevanceRules {
     fun tierOf(rank: Long): Int = Math.floorDiv(rank, TIER_SPAN).toInt() - 2
 
     fun cursorRank(cursor: String?): Long? = cursor?.substringBefore(':')?.toDoubleOrNull()?.toLong()
+
+    /**
+     * What a fetch of new stories by hash adds for a list open in relevance order (the web's arrival_params): the order
+     * and the list's snapshot, so the server places each story in its group and adds it to the snapshot
+     * (apps/relevance/order.py _arrive), and the list's sites as its pages name them.
+     */
+    fun arrivalParams(
+        snapshot: String,
+        fs: FeedSet,
+    ): List<Pair<String, String>> {
+        val params = mutableListOf(APIConstants.PARAMETER_ORDER to StoryOrder.RELEVANCE.parameterValue, "relevance_snapshot" to snapshot)
+        val feeds = fs.singleFeed?.let { listOf(it) } ?: fs.multipleFeeds?.toList().orEmpty()
+        feeds.forEach { params += APIConstants.PARAMETER_FEEDS to it }
+        return params
+    }
 
     fun tierLabel(tier: Int): Int =
         when (tier) {

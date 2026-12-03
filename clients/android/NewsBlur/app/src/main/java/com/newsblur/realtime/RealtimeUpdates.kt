@@ -12,8 +12,10 @@ import com.newsblur.network.StoryApi
 import com.newsblur.network.domain.UnreadCountResponse
 import com.newsblur.preference.PrefsRepo
 import com.newsblur.service.NBSync
+import com.newsblur.relevance.RelevanceList
 import com.newsblur.relevance.RelevanceLists
 import com.newsblur.relevance.RelevancePress
+import com.newsblur.relevance.RelevanceRules
 import com.newsblur.service.NbSyncManager
 import com.newsblur.service.NbSyncManager.UPDATE_METADATA
 import com.newsblur.service.NbSyncManager.UPDATE_STORY
@@ -735,10 +737,53 @@ class RealtimeUpdates internal constructor(
     }
 
     /**
-     * Whether the pill opens the list afresh instead of adding its stories: a list in relevance order, whose new stories
-     * take their places when the server takes a new snapshot (NewStoriesPill.kt).
+     * Whether the pill puts its stories at their places in their groups instead of at the list's edge: a list in
+     * relevance order (NewStoriesPill.kt, placeNewStoriesForTap).
      */
-    fun opensAfresh(fs: FeedSet): Boolean = CursorFilters(prefsRepo, fs).storyOrder == StoryOrder.RELEVANCE
+    fun placesByRank(fs: FeedSet): Boolean = CursorFilters(prefsRepo, fs).storyOrder == StoryOrder.RELEVANCE
+
+    // RealtimeUpdates.kt: the open list's relevance state while it is in relevance order (relevance/RelevanceLists.kt).
+    private fun relevanceListOf(fs: FeedSet): RelevanceList? = if (placesByRank(fs)) RelevanceLists.peek(fs) else null
+
+    /**
+     * NewStoriesPill.kt's tap on a list in relevance order (the web's insert_relevance_new_stories). Up to the cap each
+     * waiting story joins the open list once, at the place the server gave it in its group, and nothing listed moves:
+     * returns the stories placed. Past the cap, with stories counted but never fetched, it returns null and the list opens
+     * afresh, which sorts every one in. Nothing is placed in a list reloaded, switched or given another snapshot since
+     * (session, and the snapshot the stories were placed in).
+     */
+    fun placeNewStoriesForTap(
+        fs: FeedSet,
+        session: Long,
+    ): List<String>? {
+        val hashes =
+            synchronized(lock) {
+                val current = _newStories.value
+                if (current.feedSet != fs || current.count == 0) return emptyList()
+                clearNewStoriesLocked()
+                if (current.overCap) return null
+                current.storyHashes
+            }
+        val list = relevanceListOf(fs) ?: return null
+        val snapshot = list.snapshot
+        var placed = emptyList<String>()
+        // RealtimeUpdates.kt: the paging lock, then the database's (placeRelevanceMoves), as SyncService.kt's page commits.
+        synchronized(syncServiceState.pendingFeedMutex) {
+            val arrivals = list.arrivalsFor(hashes).filter { it.rank != null && !dbHelper.isStoryInReadingSession(it.hash) }
+            dbHelper.placeRelevanceMoves(
+                session,
+                { list.snapshot == snapshot },
+                {},
+                emptyMap(),
+                arrivals.associate { it.hash to it.rank!! },
+                emptyList(),
+            ) {
+                list.noteStories(arrivals)
+                placed = arrivals.map { it.hash }
+            }
+        }
+        return placed
+    }
 
     /**
      * NewStoriesPill.kt's tap. Up to the cap it adds the fetched stories. Past it, it picks the newest
@@ -988,7 +1033,19 @@ class RealtimeUpdates internal constructor(
         if (requested.isEmpty()) return
         val hashes = requested.keys.toList()
         if (BuildConfig.DEBUG) android.util.Log.d(LOG_TAG, "fetching new stories $hashes")
-        val response = storyApi.getStoriesByHash(hashes)
+        // RealtimeUpdates.kt: a list open in relevance order asks with its snapshot, which places each new story in its
+        // group (relevance/RelevanceList.kt takeArrivals); a list in any other order asks as it always has.
+        val relevance = relevanceListOf(fs)
+        val snapshot = relevance?.snapshot
+        val placing = relevance != null && snapshot != null
+        val response =
+            storyApi.getStoriesByHash(hashes, relevance = if (placing) RelevanceRules.arrivalParams(snapshot!!, fs) else emptyList())
+        if (placing && response?.relevanceReason != null) {
+            // RealtimeUpdates.kt: an order out of date places nothing; the list says so, and its Refresh sorts them in.
+            relevance!!.markStale(snapshot!!)
+            submitUpdate(UPDATE_STORY)
+            return
+        }
         val stories = response?.stories
         if (response == null || response.isError || stories == null) {
             Log.w(this, "couldn't fetch ${hashes.size} new stories")
@@ -1006,10 +1063,22 @@ class RealtimeUpdates internal constructor(
         if (!writeForAccount(account) { dbHelper.insertStories(response, filters.stateFilter, false) }) return
         val placement = NewStoryRules.placement(filters.storyOrder, syncServiceState.isFeedSetExhausted(fs)) ?: return
         val subscribed = synchronized(lock) { subscribedFeedIds }
-        val accepted =
+        val shows =
             stories.filter { story ->
                 story.storyHash in hashes && showsInList(story, fs, filters, subscribed) &&
                     !dbHelper.isStoryInReadingSession(story.storyHash)
+            }
+        // RealtimeUpdates.kt: in relevance order the answer's counts hold the new stories, and the pill offers only those
+        // placed above where the list's paging has reached; paging brings the rest. A list opened again since, with
+        // another snapshot, takes none of them.
+        val accepted =
+            if (placing) {
+                val places =
+                    relevance!!.takeArrivals(snapshot!!, response.relevanceCounts, response.relevanceHidden, shows.mapNotNull(RelevanceLists::pageStory))
+                submitUpdate(UPDATE_STORY)
+                shows.filter { places?.get(it.storyHash) == RelevanceList.Arrival.INSERT }
+            } else {
+                shows
             }
         if (BuildConfig.DEBUG) {
             android.util.Log.d(LOG_TAG, "fetched ${stories.size} new stories, ${accepted.size} shown by the list's filter")

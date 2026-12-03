@@ -137,7 +137,7 @@ class Test_RelevanceSession {
     @Test fun test_an_older_press_whose_fetch_ends_after_a_newer_press_writes_nothing() {
         stubWrites()
         val store = RelevancePress.Store()
-        val older = store.send("1:x", 1, inList = true, held = RelevancePress.Store.Held(0, null))
+        val older = store.send("1:x", 1, inList = true, held = RelevancePress.Store.Held(0, null))!!
         // Test_RelevanceSession.kt: the older press's fetch is still out when the newer press is made in the same list.
         store.send("1:y", -1, inList = true, held = RelevancePress.Store.Held(0, null))
         val late = Write(helper.readingSessionVersion) { store.moves(older, "snap1", "snap1") }

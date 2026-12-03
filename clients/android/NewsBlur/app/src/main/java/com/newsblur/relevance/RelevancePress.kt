@@ -159,12 +159,15 @@ object RelevancePress {
     }
 
     /**
-     * One entry for each story with presses still out (the web's PressStore): what the server last confirmed, and the
-     * latest press still waiting, which every copy of the story shows meanwhile. An answer to an earlier press never
-     * undoes a later one, and a failed latest press puts every copy back to what the server holds. It also knows the
-     * newest press made in a list in relevance order: only that press's answer moves stories and sets the counts, so an
-     * earlier press answered late can't put back an order or counts a newer one changed. Presses are made on the main
-     * thread and teammates' presses are heard on the realtime thread, so each step holds the store's lock.
+     * One entry for each story with a press still out (the web's PressStore): what the server last confirmed, and the
+     * reader's latest choice, which every copy of the story shows meanwhile. One request per story goes at a time, from
+     * the story list and "What relevance has learned" alike, so the server takes a story's presses in the order they
+     * were made: a press made while one is out waits, a newer one replaces it, and once the answer comes it is sent only
+     * when it differs from what the server then holds. A failed press with no newer one waiting puts every copy back to
+     * what the server holds. It also knows the newest press sent from a list in relevance order: only that press's
+     * answer moves stories and sets the counts, so an earlier press of another story answered late can't put back an
+     * order or counts a newer one changed. Presses are made on the main thread and teammates' presses are heard on the
+     * realtime thread, so each step holds the store's lock.
      */
     class Store {
         data class Held(
@@ -174,10 +177,10 @@ object RelevancePress {
 
         private class Entry(
             var confirmed: Held,
-            var confirmedSequence: Int = 0,
-            var pending: Int? = null,
-            var pendingSequence: Int = 0,
-            var waiting: Int = 0,
+            var chosen: Int? = null,
+            var sending: Boolean = false,
+            var waiting: ((Int) -> Unit)? = null,
+            var waitingInList: Boolean = false,
         )
 
         private val entries = mutableMapOf<String, Entry>()
@@ -185,10 +188,13 @@ object RelevancePress {
         private var newestListPress = 0
 
         /**
-         * A press goes out; held is what the server holds now, kept only when no other press of the story waits.
-         * inList: it was made in a list in relevance order, naming the list's snapshot. held is read by the caller
-         * before this takes the store's lock, so the store never waits on RelevanceLists.kt's lock while holding its
-         * own (RelevanceLists.shownVote takes them the other way round).
+         * The reader chose after for a story; held is what the server holds now, kept only when no press of the story is
+         * out. With none out the press goes now: this returns its number, and the caller starts its request with it.
+         * With one out it waits (replacing any press already waiting) and this returns null: start is then called with
+         * its number once the press out is answered, if the choice still differs from what the server holds. inList: it
+         * was made in a list in relevance order, naming the list's snapshot. held is read by the caller before this
+         * takes the store's lock, so the store never waits on RelevanceLists.kt's lock while holding its own
+         * (RelevanceLists.shownVote takes them the other way round).
          */
         @Synchronized
         fun send(
@@ -196,40 +202,48 @@ object RelevancePress {
             after: Int,
             inList: Boolean = false,
             held: Held,
-        ): Int {
+            start: (Int) -> Unit = {},
+        ): Int? {
             val entry = entries.getOrPut(storyHash) { Entry(held) }
+            entry.chosen = after
+            if (entry.sending) {
+                entry.waiting = start
+                entry.waitingInList = inList
+                return null
+            }
+            return begin(entry, inList)
+        }
+
+        private fun begin(
+            entry: Entry,
+            inList: Boolean,
+        ): Int {
             sequence += 1
-            entry.pending = after
-            entry.pendingSequence = sequence
-            entry.waiting += 1
+            entry.sending = true
             if (inList) newestListPress = sequence
             return sequence
         }
 
         /**
-         * What a saved press's answer may change: latest, it is still the story's latest press, so its notice is the
-         * one to show; advanced, no later press of the story was answered before it, so what the server holds now is
-         * this answer's value.
+         * What an answer leaves. latest: no newer press of the story was made while it was out, so its notice, or why it
+         * failed, is the one to say. held: what the server holds now, which every copy shows when next is null. next: the
+         * newer press that goes now, for the caller to start once it has taken this answer.
          */
-        data class Saved(
+        data class Answered(
             val latest: Boolean,
-            val advanced: Boolean,
+            val held: Held,
+            val next: (() -> Unit)?,
         )
 
-        /** The server saved press number sent, and now holds held. */
+        /** The server saved the story's press out, and now holds held. Null once the store was cleared meanwhile. */
         @Synchronized
         fun saved(
             storyHash: String,
-            sent: Int,
             held: Held,
-        ): Saved {
-            val entry = entries[storyHash] ?: return Saved(latest = false, advanced = false)
-            val advanced = sent > entry.confirmedSequence
-            if (advanced) {
-                entry.confirmed = held
-                entry.confirmedSequence = sent
-            }
-            return Saved(answered(storyHash, entry, sent), advanced)
+        ): Answered? {
+            val entry = entries[storyHash] ?: return null
+            entry.confirmed = held
+            return answered(storyHash, entry)
         }
 
         /**
@@ -243,15 +257,11 @@ object RelevancePress {
             listSnapshot: String?,
         ): Boolean = pressSnapshot != null && sent == newestListPress && pressSnapshot == listSnapshot
 
-        /** A press failed. When it was the latest, every copy goes back to what the server confirmed: returns that. */
+        /** The story's press out failed, so the server holds what it last confirmed. Null once the store was cleared. */
         @Synchronized
-        fun failed(
-            storyHash: String,
-            sent: Int,
-        ): Held? {
+        fun failed(storyHash: String): Answered? {
             val entry = entries[storyHash] ?: return null
-            val confirmed = entry.confirmed
-            return if (answered(storyHash, entry, sent)) confirmed else null
+            return answered(storyHash, entry)
         }
 
         /** A teammate's press heard while one here waits: the server holds theirs now, for a failure to go back to. */
@@ -265,20 +275,25 @@ object RelevancePress {
             return true
         }
 
-        /** The value every copy shows while a press waits, or null when none does. */
+        /** The value every copy shows while a press is out or waits, or null when none is. */
         @Synchronized
-        fun shown(storyHash: String): Int? = entries[storyHash]?.pending
+        fun shown(storyHash: String): Int? = entries[storyHash]?.chosen
 
+        // RelevancePress.kt: the press out was answered. A press that waited goes now when the reader's latest choice
+        // still differs from what the server holds; otherwise the story is settled and leaves the store.
         private fun answered(
             storyHash: String,
             entry: Entry,
-            sent: Int,
-        ): Boolean {
-            val latest = entry.pendingSequence == sent
-            if (latest) entry.pending = null
-            entry.waiting -= 1
-            if (entry.waiting <= 0) entries.remove(storyHash)
-            return latest
+        ): Answered {
+            entry.sending = false
+            val waiting = entry.waiting
+            entry.waiting = null
+            if (waiting != null && entry.chosen != entry.confirmed.value) {
+                val number = begin(entry, entry.waitingInList)
+                return Answered(latest = false, held = entry.confirmed, next = { waiting(number) })
+            }
+            entries.remove(storyHash)
+            return Answered(latest = waiting == null, held = entry.confirmed, next = null)
         }
     }
 }

@@ -2,7 +2,6 @@ package com.newsblur.relevance
 
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
-import androidx.lifecycle.lifecycleScope
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.snackbar.Snackbar
 import com.google.gson.JsonArray
@@ -58,6 +57,10 @@ class RelevancePresser(
         )
     }
 
+    // RelevancePresser.kt: the press shows on every copy at once and goes when no other press of the story is out, or
+    // after that one's answer (RelevancePress.Store). Its request and the store's step after the answer run for as long
+    // as the app does (RelevanceLists.appScope), so closing this screen never leaves the press shown unconfirmed; only
+    // the notice needs the screen.
     private fun send(
         press: RelevancePress.Press,
         list: RelevanceList?,
@@ -68,18 +71,32 @@ class RelevancePresser(
         val session = dbHelper.getReadingSessionVersion()
         val store = RelevanceLists.presses
         val heldNow = RelevanceLists.held(press.storyHash)
-        val sent = store.send(press.storyHash, press.after, inList = press.snapshot != null, held = heldNow)
+        val start = { sent: Int -> request(press, list, fs, sent, generation, session, store) }
+        store.send(press.storyHash, press.after, inList = press.snapshot != null, held = heldNow, start = start)?.let(start)
         NbSyncManager.submitUpdate(NbSyncManager.UPDATE_STORY)
-        activity.lifecycleScope.launch {
+    }
+
+    private fun request(
+        press: RelevancePress.Press,
+        list: RelevanceList?,
+        fs: FeedSet?,
+        sent: Int,
+        generation: Long,
+        session: Long,
+        store: RelevancePress.Store,
+    ) {
+        RelevanceLists.appScope.launch {
             val answer = teamApi.send(TeamRequests.Request(PATH, RelevancePress.params(press), retry = false))
             // RelevancePresser.kt: an answer for the account signed out since changes nothing kept for the next one.
             if (RelevanceLists.generation != generation) return@launch
             val body = answer.body
             if (!answer.ok || body == null) {
-                // RelevancePresser.kt: the latest press failing puts every copy back to what the server holds.
-                store.failed(press.storyHash, sent)?.let { RelevanceLists.setHeld(press.storyHash, it) }
+                val answered = store.failed(press.storyHash) ?: return@launch
+                // RelevancePresser.kt: with no newer press going, every copy goes back to what the server holds.
+                if (answered.next == null) RelevanceLists.setHeld(press.storyHash, answered.held)
+                answered.next?.invoke()
                 NbSyncManager.submitUpdate(NbSyncManager.UPDATE_STORY)
-                failed(answer, press, list, fs)
+                if (answered.latest) failed(answer, press, list, fs)
                 return@launch
             }
             val value = body.get("value")?.takeIf { it.isJsonPrimitive }?.asInt ?: press.after
@@ -87,17 +104,20 @@ class RelevancePresser(
             // RelevancePresser.kt: a More or Less is the presser's now; a clear leaves who chose it before, to say what was cleared.
             val held =
                 if (value == RelevancePress.NONE) before.copy(value = value) else RelevancePress.Store.Held(value, prefs.getUserName())
-            val saved = store.saved(press.storyHash, sent, held)
-            // RelevancePresser.kt: an earlier press answered after a later one of the same story leaves the later value.
-            if (saved.advanced) RelevanceLists.setHeld(press.storyHash, held)
+            val answered = store.saved(press.storyHash, held) ?: return@launch
+            RelevanceLists.setHeld(press.storyHash, held)
             val moved = (body.get("moved") as? JsonArray) ?: JsonArray()
             if (list != null && fs != null && store.moves(sent, press.snapshot, list.snapshot)) {
                 placeMoves(list, fs, press, sent, body, moved, session)
             }
+            answered.next?.invoke()
             NbSyncManager.submitUpdate(NbSyncManager.UPDATE_STORY)
-            if (saved.latest) saved(press, moved, list, fs)
+            if (answered.next == null) saved(press, moved, list, fs)
         }
     }
+
+    // RelevancePresser.kt: a notice belongs to the screen the press was made on, and says nothing once it is gone.
+    private fun screenGone(): Boolean = activity.isFinishing || activity.isDestroyed
 
     // RelevancePresser.kt: each moved story the list holds goes to its new place; one whose place is past the paging,
     // or in a collapsed group, leaves the list until a page or the group's opening brings it; one not loaded whose place
@@ -172,6 +192,7 @@ class RelevancePresser(
         list: RelevanceList?,
         fs: FeedSet?,
     ) {
+        if (screenGone()) return
         val count = moved.count { (it as? JsonObject)?.get("story_hash")?.asString != press.storyHash }
         val notice = RelevancePress.savedNotice(press, count)
         val text =
@@ -190,6 +211,7 @@ class RelevancePresser(
         list: RelevanceList?,
         fs: FeedSet?,
     ) {
+        if (screenGone()) return
         // RelevancePresser.kt: a refusal says the server's words and isn't offered again; no answer offers Retry.
         val refused = answer.code != null && !answer.message.isNullOrBlank()
         val bar =
