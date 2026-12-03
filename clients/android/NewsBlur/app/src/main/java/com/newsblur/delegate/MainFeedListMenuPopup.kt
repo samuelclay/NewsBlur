@@ -26,10 +26,13 @@ import com.newsblur.fragment.FolderListFragment
 import com.newsblur.fragment.LoginAsDialogFragment
 import com.newsblur.fragment.LogoutDialogFragment
 import com.newsblur.fragment.NewslettersFragment
+import com.newsblur.fragment.ReaderStyleSheet
 import com.newsblur.keyboard.KeyboardManager
 import com.newsblur.preference.PrefsRepo
 import com.newsblur.util.PopupMenuTextScaler
 import com.newsblur.util.PrefConstants.ThemeValue
+import com.newsblur.util.ReaderAppearance
+import com.newsblur.util.ReaderAppearanceArea
 import com.newsblur.util.SpacingStyle
 import com.newsblur.util.UIUtils
 import com.newsblur.widget.WidgetUtils
@@ -97,6 +100,20 @@ class MainFeedListMenuPopup(
                     ) {
                         popupWindow.dismiss()
                         activity.startActivity(Intent(activity, Settings::class.java))
+                    },
+                )
+                // MainFeedListMenuPopup.kt: Style opens ReaderStyleSheet.kt on the feed list's choices and names the preset in use.
+                add(
+                    MainMenuRow(
+                        title =
+                            activity.getString(
+                                R.string.reader_style_menu_row,
+                                ReaderAppearance(activity).currentPresetTitle(activity, ReaderAppearanceArea.FEEDS),
+                            ),
+                        iconRes = R.drawable.ic_reader_style,
+                    ) {
+                        popupWindow.dismiss()
+                        ReaderStyleSheet.show(activity.supportFragmentManager, ReaderAppearanceArea.FEEDS)
                     },
                 )
                 add(

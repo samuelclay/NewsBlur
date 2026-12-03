@@ -18,8 +18,12 @@ import com.google.android.material.button.MaterialButtonToggleGroup
 import com.newsblur.R
 import com.newsblur.activity.ItemsList
 import com.newsblur.databinding.PopupItemlistMenuBinding
+import com.newsblur.databinding.ViewMainMenuRowBinding
+import com.newsblur.fragment.ReaderStyleSheet
 import com.newsblur.util.PrefConstants
 import com.newsblur.util.PopupMenuTextScaler
+import com.newsblur.util.ReaderAppearance
+import com.newsblur.util.ReaderAppearanceArea
 import com.newsblur.util.UIUtils
 import kotlin.math.max
 import kotlin.math.min
@@ -95,9 +99,25 @@ class ItemListMenuPopup(
         accessoryColor: Int,
         anchor: View,
     ) {
-        binding.dividerActions.visibility = View.GONE
-
-        binding.containerActions.visibility = View.GONE
+        // ItemListMenuPopup.kt: Style opens ReaderStyleSheet.kt on the story titles' choices and names the preset in use.
+        binding.containerActions.removeAllViews()
+        val styleBinding = ViewMainMenuRowBinding.inflate(LayoutInflater.from(activity), binding.containerActions, false)
+        styleBinding.textMenuTitle.text =
+            activity.getString(
+                R.string.reader_style_menu_row,
+                ReaderAppearance(activity).currentPresetTitle(activity, ReaderAppearanceArea.TITLES),
+            )
+        styleBinding.textMenuTitle.setTextColor(textColor)
+        styleBinding.iconMenu.setImageResource(R.drawable.ic_reader_style)
+        styleBinding.iconMenu.setColorFilter(accessoryColor)
+        styleBinding.iconAccessory.visibility = View.GONE
+        styleBinding.root.setOnClickListener {
+            popupWindow.dismiss()
+            ReaderStyleSheet.show(activity.supportFragmentManager, ReaderAppearanceArea.TITLES)
+        }
+        binding.containerActions.addView(styleBinding.root)
+        binding.containerActions.visibility = View.VISIBLE
+        binding.dividerActions.visibility = View.VISIBLE
         hideSections(binding, isVisible = true)
         configureSections(binding, menu, popupWindow, anchor)
     }
