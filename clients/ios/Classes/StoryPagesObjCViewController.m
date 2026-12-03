@@ -3773,6 +3773,16 @@
     [self.previousPage changeLineSpacing:lineSpacing];
 }
 
+// StoryPagesObjCViewController.m swaps the style classes (ReaderAppearance.swift) on the stories that are
+// already loaded, so a choice on the Style screen shows without reloading them.
+- (void)applyReaderAppearance {
+    NSString *script = [ReaderAppearance storyBodyClassScript];
+    for (StoryDetailViewController *page in @[self.currentPage ?: (id)NSNull.null, self.nextPage ?: (id)NSNull.null, self.previousPage ?: (id)NSNull.null]) {
+        if (![page isKindOfClass:[StoryDetailObjCViewController class]]) continue;
+        [page.webView evaluateJavaScript:script completionHandler:nil];
+    }
+}
+
 - (void)changedFullscreen {
     if (self.useCustomToolbar) {
         // Custom toolbar is always active on iPhone; fullscreen setting only controls scroll-to-hide.

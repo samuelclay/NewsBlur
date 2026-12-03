@@ -6904,54 +6904,14 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
         }
     }
 
-    if (!self.appDelegate.detailViewController.storyTitlesInGrid) {
-        NSString *preferenceKey = @"story_list_preview_text_size";
-        NSArray *titles = @[[NBLocalization text:@"Title"], @"content_preview_small.png", @"content_preview_medium.png", @"content_preview_large.png"];
-        NSArray *values = @[@"title", @"short", @"medium", @"long"];
-
-        [viewController addSegmentedControlWithTitles:titles values:values preferenceKey:preferenceKey selectionShouldDismiss:NO handler:^(NSUInteger selectedIndex) {
-            [self.appDelegate resizePreviewSize];
-        }];
-
-        // Upgrade the prefs; can remove these lines eventually, once most existing users are likely on version 11 or later.
-        NSString *preview = [[NSUserDefaults standardUserDefaults] stringForKey:@"story_list_preview_images_size"];
-
-        if ([preview isEqualToString:@"small"]) {
-            [[NSUserDefaults standardUserDefaults] setObject:@"small_right" forKey:@"story_list_preview_images_size"];
-        } else if ([preview isEqualToString:@"large"]) {
-            [[NSUserDefaults standardUserDefaults] setObject:@"large_right" forKey:@"story_list_preview_images_size"];
-        }
-
-        preferenceKey = @"story_list_preview_images_size";
-        titles = @[@"No image", @"image_preview_small_left.png", @"image_preview_large_left.png", @"image_preview_large_right.png", @"image_preview_small_right.png"];
-        values = @[@"none", @"small_left", @"large_left", @"large_right", @"small_right"];
-
-        [viewController addSegmentedControlWithTitles:titles values:values preferenceKey:preferenceKey selectionShouldDismiss:NO handler:^(NSUInteger selectedIndex) {
-            [self.appDelegate resizePreviewSize];
-        }];
-    }
-
-    {
-        NSString *preferenceKey = @"feed_list_font_size";
-        // FeedDetailObjCViewController.m keeps the size abbreviations language-neutral, like clothing sizes.
-        NSArray *titles = @[@"XS", @"S", @"M", @"L", @"XL"];
-        NSArray *values = @[@"xs", @"small", @"medium", @"large", @"xl"];
-
-        [viewController addSegmentedControlWithTitles:titles values:values preferenceKey:preferenceKey selectionShouldDismiss:NO handler:^(NSUInteger selectedIndex) {
-            [self.appDelegate resizeFontSize];
-        }];
-    }
-
-    {
-        NSString *preferenceKey = @"feed_list_spacing";
-        NSArray *titles = @[[NBLocalization text:@"Compact"], [NBLocalization text:@"Comfortable"]];
-        NSArray *values = @[@"compact", @"comfortable"];
-
-        [viewController addSegmentedControlWithTitles:titles values:values defaultValue:@"comfortable" preferenceKey:preferenceKey selectionShouldDismiss:NO handler:^(NSUInteger selectedIndex) {
-            [self.appDelegate.feedsViewController reloadFeedTitlesTable];
-            [self reloadWithSizing];
-        }];
-    }
+    // FeedDetailObjCViewController.m: preview, image, size, spacing and the rest of a row's look are on the Style
+    // screen (ReaderAppearanceView.swift). The row names the preset in use.
+    NSString *styleTitle = [NSString stringWithFormat:@"%@ · %@", [NBLocalization text:@"Style"],
+                            [ReaderAppearance currentPresetTitleForArea:ReaderAppearanceAreaTitles]];
+    [viewController addFeedListTitle:styleTitle systemIconName:@"slider.horizontal.3" selectionShouldDismiss:YES handler:^{
+        [ReaderAppearancePresenter presentArea:ReaderAppearanceAreaTitles fromViewController:self
+                                    sourceView:self.appDelegate.isPhone ? nil : self.storyTitlesHeaderBar.optionsPill barButtonItem:nil];
+    }];
 
     [viewController addThemeSegmentedControl];
 

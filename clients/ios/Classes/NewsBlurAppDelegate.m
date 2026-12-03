@@ -334,6 +334,8 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
     [NBLocalization configureDirection];
     [ReaderPerformance install];
+    // NewsBlurAppDelegate.m: style choices (ReaderAppearance.swift) redraw the reader as they change.
+    [[ReaderAppearanceRefresher shared] start];
     if ([UIApplicationShortcutItem class] && launchOptions[UIApplicationLaunchOptionsShortcutItemKey]) {
         self.launchedShortcutItem = launchOptions[UIApplicationLaunchOptionsShortcutItemKey];
         return NO;

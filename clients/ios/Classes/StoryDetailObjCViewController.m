@@ -963,7 +963,7 @@
                             "<!DOCTYPE html>\n"
                             "<html%@>"
                             "<head>%@</head>" // header string
-                            "<body id=\"story_pane\" class=\"%@ %@\">"
+                            "<body id=\"story_pane\" class=\"%@ %@ %@\">"
                             "    <div class=\"%@\" id=\"NB-premium-check\">"
                             "    <div class=\"%@\" id=\"NB-font-style\"%@>"
                             "    <div class=\"%@\" id=\"NB-font-size\">"
@@ -974,6 +974,7 @@
                             headerString,
                             contentWidthClass,
                             riverClass,
+                            [ReaderAppearance storyBodyClasses],
                             premiumOnlyClass,
                             fontStyleClass,
                             customStyle,
@@ -4145,13 +4146,14 @@
 
     NSString *jsString = [[NSString alloc] initWithFormat:
                           @"var w = %li;"
-                          "if (document.body) { document.body.className = '%@ %@ %@ NB-width-' + w; }"
+                          "if (document.body) { document.body.className = '%@ %@ %@ %@ NB-width-' + w; }"
                           "var viewport = document.getElementById('viewport');"
                           "if (viewport) { viewport.setAttribute('content', 'width=%li, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no'); }",
                           (long)contentWidth,
                           baseWidthClass,
                           alternateViewClass,
                           riverClass,
+                          [ReaderAppearance storyBodyClasses],
                           (long)contentWidth];
     [self.webView evaluateJavaScript:jsString completionHandler:nil];
 }

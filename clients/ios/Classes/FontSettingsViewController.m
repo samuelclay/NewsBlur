@@ -47,12 +47,20 @@
     if ([self isGoToFeedEnabled]) [training addObject:@6];
     [training addObject:@14];
     NSInteger last = UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPhone ? 13 : 12;
-    NSMutableArray *appearance = [NSMutableArray array];
+    // FontSettingsViewController.m: action 16 opens the Style screen (ReaderAppearanceView.swift) for the story's
+    // title, byline, tags and action buttons.
+    NSMutableArray *appearance = [NSMutableArray arrayWithObject:@16];
     for (NSInteger row = 7; row <= last; row++) [appearance addObject:@(row)];
     // FontSettingsViewController.m: action 15 adds the story to Listen's Up Next (Listen/ListenQueue.swift); 14 is Keyboard Shortcuts.
     NSMutableArray *reading = [NSMutableArray arrayWithArray:@[@1, @0]];
     if ([ListenStoryBridge offersQueueForStory:self.appDelegate.activeStory]) [reading addObject:@15];
     return @[reading, @[@2, @4], training, appearance];
+}
+
+// FontSettingsViewController.m names the preset in use on the Style row.
+- (NSString *)styleRowTitle {
+    return [NSString stringWithFormat:@"%@ · %@", [NBLocalization text:@"Style"],
+            [ReaderAppearance currentPresetTitleForArea:ReaderAppearanceAreaDetail]];
 }
 
 - (NSInteger)actionAtIndexPath:(NSIndexPath *)indexPath {
@@ -442,6 +450,10 @@
         cell.textLabel.text = [NBLocalization text:@"Go to feed"];
         cell.imageView.image = [[UIImage systemImageNamed:@"newspaper"] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
         cell.imageView.tintColor = UIColorFromRGB(0x95968F);
+    } else if (adjustedRow == 16) {
+        cell.textLabel.text = [self styleRowTitle];
+        cell.imageView.image = [[UIImage systemImageNamed:@"slider.horizontal.3"] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
+        cell.imageView.tintColor = UIColorFromRGB(0x95968F);
     } else if (adjustedRow == 14) {
         cell.textLabel.text = [NBLocalization text:@"Keyboard Shortcuts"];
         cell.imageView.image = [[UIImage systemImageNamed:@"keyboard"] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
@@ -477,6 +489,9 @@
     if (action == 14) {
         return MAX(kMenuOptionHeight, [MenuTableViewCell heightForTitle:[NBLocalization text:@"Keyboard Shortcuts"] width:tableView.bounds.size.width]);
     }
+    if (action == 16) {
+        return MAX(kMenuOptionHeight, [MenuTableViewCell heightForTitle:[self styleRowTitle] width:tableView.bounds.size.width]);
+    }
     if (action == 15) {
         NSString *queueTitle = [ListenStoryBridge queueMenuTitleForStory:self.appDelegate.activeStory];
         return MAX(kMenuOptionHeight, [MenuTableViewCell heightForTitle:queueTitle width:tableView.bounds.size.width]);
@@ -499,6 +514,15 @@
     NSInteger adjustedRow = [self actionAtIndexPath:indexPath];
     if (adjustedRow == 14) {
         [self.appDelegate showKeyboardShortcuts];
+        return;
+    }
+    if (adjustedRow == 16) {
+        NewsBlurAppDelegate *appDelegate = self.appDelegate;
+        [self dismissViewControllerAnimated:YES completion:^{
+            StoryPagesViewController *pages = appDelegate.storyPagesViewController;
+            [ReaderAppearancePresenter presentArea:ReaderAppearanceAreaDetail fromViewController:pages
+                                        sourceView:nil barButtonItem:appDelegate.isPhone ? nil : pages.settingsPresentationBarButton];
+        }];
         return;
     }
     if (adjustedRow != 7 && adjustedRow != 3) {
