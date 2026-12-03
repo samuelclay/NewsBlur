@@ -3120,6 +3120,8 @@ class FakeStripeBilling:
     MINIMUM_CHARGE = 50
     # tests.py: how long Stripe keeps what a request with an idempotency key made.
     IDEMPOTENCY_SECONDS = 24 * 3600
+    # tests.py: how many of an invoice's lines come with it, and in each page Invoice.list_lines gives by default.
+    LINES_PAGE = 10
 
     def __init__(self, test):
         self.subscriptions = []
@@ -3169,6 +3171,7 @@ class FakeStripeBilling:
         test.patch(stripe.Invoice, "list", side_effect=self._list_invoices)
         test.patch(stripe.Invoice, "finalize_invoice", side_effect=self._finalize)
         test.patch(stripe.Invoice, "pay", side_effect=self._pay)
+        test.patch(stripe.Invoice, "list_lines", side_effect=self._list_lines)
         test.patch(stripe.InvoiceItem, "create", side_effect=self._create_item)
         test.patch(stripe.InvoiceItem, "list", side_effect=self._list_items)
         test.patch(stripe.SubscriptionSchedule, "create", side_effect=self._create_schedule)
@@ -3466,7 +3469,9 @@ class FakeStripeBilling:
         self, customer, status, billing_reason, subscription=None, lines=(), takes_pending=True, **more
     ):
         """An invoice of the customer's, its total the sum of its lines. One for a subscription, or one of its own
-        unless it leaves them out, takes the invoice items waiting for the customer's next invoice."""
+        unless it leaves them out, takes the invoice items waiting for the customer's next invoice, which Stripe lists
+        first, newest first, before the subscription's lines; an item added to a draft later comes after them.
+        """
         invoice_id = "in_%s" % (len(self.invoices) + 1)
         self.invoices[invoice_id] = dict(
             more,
@@ -3481,26 +3486,51 @@ class FakeStripeBilling:
             lines={"data": list(lines)},
         )
         if takes_pending:
-            for item in self.items:
-                if item.customer == customer and item.invoice is None:
-                    self._put_on(item, invoice_id)
+            pending = [item for item in self.items if item.customer == customer and item.invoice is None]
+            for position, item in enumerate(reversed(pending)):
+                self._put_on(item, invoice_id, position)
         return invoice_id
 
-    def _put_on(self, item, invoice_id):
+    def _put_on(self, item, invoice_id, position=None):
         item["invoice"] = invoice_id
         invoice = self.invoices[invoice_id]
-        invoice["lines"]["data"].append(
-            {
-                "type": "invoiceitem",
-                "invoice_item": item.id,
-                "amount": item.amount,
-                "description": item.description,
-                "period": dict(item.period),
-                "metadata": dict(item.metadata),
-                "price": None,
-            }
-        )
+        line = {
+            "type": "invoiceitem",
+            "invoice_item": item.id,
+            "amount": item.amount,
+            "description": item.description,
+            "period": dict(item.period),
+            "metadata": dict(item.metadata),
+            "price": None,
+        }
+        if position is None:
+            invoice["lines"]["data"].append(line)
+        else:
+            invoice["lines"]["data"].insert(position, line)
         invoice["total"] += item.amount
+
+    def _lines(self, invoice_id):
+        """Every line of an invoice, each with the id Stripe gives it."""
+        return [
+            dict(line, id="il_%s_%s" % (invoice_id, number))
+            for number, line in enumerate(self.invoices[invoice_id]["lines"]["data"], 1)
+        ]
+
+    def _lines_page(self, invoice_id, lines, page_size=None):
+        page_size = page_size or self.LINES_PAGE
+        return {
+            "object": "list",
+            "data": lines[:page_size],
+            "has_more": len(lines) > page_size,
+            "url": "/v1/invoices/%s/lines" % invoice_id,
+        }
+
+    def _list_lines(self, invoice, limit=None, starting_after=None):
+        """stripe.Invoice.list_lines: the page of an invoice's lines after starting_after."""
+        lines = self._lines(invoice)
+        if starting_after:
+            lines = lines[[line["id"] for line in lines].index(starting_after) + 1 :]
+        return stripe.ListObject.construct_from(self._lines_page(invoice, lines, limit), "sk_test")
 
     def _collect(self, invoice_id):
         invoice = self.invoices[invoice_id]
@@ -3535,7 +3565,9 @@ class FakeStripeBilling:
         return charge
 
     def _invoice(self, invoice_id, expand=None):
+        """stripe.Invoice.retrieve, with the first page of its lines, as Stripe gives an invoice."""
         invoice = dict(self.invoices[invoice_id])
+        invoice["lines"] = self._lines_page(invoice_id, self._lines(invoice_id))
         charge_id = invoice.pop("charge", None)
         invoice["charge"] = self.charge(charge_id).to_dict_recursive() if charge_id else None
         if invoice["status"] == "paid" and "status_transitions" not in invoice:

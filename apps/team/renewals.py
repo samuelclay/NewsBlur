@@ -10,6 +10,7 @@ from django.contrib.auth.models import User
 from apps.profile.models import PaypalIds, Profile
 from apps.team import months
 from apps.team.grants import PROVIDER_ERRORS, renewing_subscriptions
+from apps.team.models import TeamOwnPlanCredit
 from utils import log as logging
 
 
@@ -19,13 +20,14 @@ def stop_renewals_made_before(user, started_at, kept_id=None, credit_unused=Fals
     Profile.cancel_premium_paypal stops only the first it finds. With credit_unused, for a team subscription that
     starts billing the account's team (apps/team/stripe_billing.py sync_stripe_event), a Stripe one ends at once
     instead and Stripe credits its unused part to the account's balance, which pays toward the account's next
-    invoices, and its payment rows pay for no time after it ended (apps/team/payments.py own_plan_turned_to_credit); a
-    PayPal one still runs to the end of its period. kept_id, the subscription that bills the team now,
+    invoices, and its payment rows pay for no time after it ended (apps/team/payments.py settle_own_plan_credit), work
+    recorded first (TeamOwnPlanCredit) so the hourly TeamProGrants finishes it if Stripe can't be read now; a PayPal one
+    still runs to the end of its period. kept_id, the subscription that bills the team now,
     and the AI filter usage billing subscription keep running (apps/team/grants.py renewing_subscriptions). Returns
     True once Stripe and PayPal confirm none of them renews. Errors from Stripe or PayPal reach the task, which
     retries."""
     # renewals.py: apps/team/payments.py imports apps/team/tasks.py, which imports this module.
-    from apps.team.payments import own_plan_turned_to_credit
+    from apps.team.payments import settle_own_plan_credit
 
     renewing = _renewing_except(user, started_at, kept_id)
     if renewing is None:
@@ -34,9 +36,17 @@ def stop_renewals_made_before(user, started_at, kept_id=None, credit_unused=Fals
     for provider, subscription_id in renewing:
         if provider == "stripe" and credit_unused:
             stripe.api_key = settings.STRIPE_SECRET
-            stripe.Subscription.cancel(subscription_id, prorate=True, invoice_now=True)
-            # renewals.py: the plan's payment rows stop paying for the time that turned to credit.
-            own_plan_turned_to_credit(user, subscription_id, months.now_unix())
+            cancelled = stripe.Subscription.cancel(subscription_id, prorate=True, invoice_now=True)
+            # renewals.py: the plan's payment rows stop paying for the time that turned to credit, now or, when
+            # Stripe can't be read now, in a later hour, as the work is recorded first.
+            ended_at = cancelled.get("ended_at")
+            if not isinstance(ended_at, int):
+                ended_at = months.now_unix()
+            credit, _ = TeamOwnPlanCredit.objects.get_or_create(
+                subscription_id=subscription_id,
+                defaults=dict(user=user, ended_date=months.as_datetime(ended_at)),
+            )
+            settle_own_plan_credit(credit)
         elif provider == "stripe":
             profile.cancel_premium_stripe(subscription_ids=[subscription_id])
         else:

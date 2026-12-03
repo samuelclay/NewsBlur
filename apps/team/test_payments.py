@@ -5,18 +5,21 @@ counts it once, and a charge for a month's teammates alone gives nobody time of 
 
 import datetime
 import re
+import threading
 from unittest.mock import patch
 
 import stripe
-from django.test import TestCase
+from django.db import transaction
+from django.test import TestCase, TransactionTestCase
 from django.urls import reverse
 
 from apps.profile.models import PaymentHistory
 from apps.profile.tasks import EmailStaffNotification
-from apps.team import months
-from apps.team.models import Team, TeamBillingMonth, TeamCharge
+from apps.team import months, payments
+from apps.team.models import Team, TeamBillingMonth, TeamCharge, TeamOwnPlanCredit
 from apps.team.month_bill import SPAN_METADATA
 from apps.team.test_month_bill import MonthBillMixin
+from apps.team.tests import TeamStripeMixin
 
 
 class Test_TeamPayments(MonthBillMixin, TestCase):
@@ -268,6 +271,79 @@ class Test_TeamPayments(MonthBillMixin, TestCase):
         self.assertIn("Paid from your account credit", html)
         self.assertEqual((amounts, total), ([2900, 600, -236], 3264))
 
+    def test_an_own_plan_ended_as_credit_whose_invoices_stripe_wont_give_has_its_rows_ended_by_a_later_hour_once(
+        self,
+    ):
+        self.pin_clock(self.at(2, 20, 12))
+        archive_end = self.at(2, 20, 12) + 365 * 86400
+        owner = self.reader("deskowner", "archive", premium_expire=self.local(archive_end))
+        self.stripe.known_customer(owner)
+        archive = self.stripe.subscribe(owner, "archive", period_end=self.local(archive_end))
+        self.stripe_event("invoice.paid", self.stripe.invoice_event(archive))
+        # Stripe can't be reached the first time Archive's invoices are asked for.
+        list_invoices = stripe.Invoice.list
+        asked = []
+
+        def unreachable_once(**params):
+            if params.get("subscription") == archive.id:
+                asked.append(params)
+                if len(asked) == 1:
+                    raise stripe.error.APIConnectionError("Stripe can't be reached")
+            return list_invoices(**params)
+
+        self.patch(stripe.Invoice, "list", side_effect=unreachable_once)
+
+        # Premium Team bought on October 20 at noon ends Archive at once, its unused part credited, and its row still
+        # pays for Archive's year until its invoices can be read.
+        self.pin_clock(self.at(10, 20, 12))
+        self.buy_team(owner)
+        self.assertEqual((archive.status, self.stripe.balance(owner)), ("canceled", -3336))
+        credit = TeamOwnPlanCredit.objects.get(subscription_id=archive.id)
+        self.assertEqual((credit.ended_date, credit.settled_date), (self.local(self.at(10, 20, 12)), None))
+        self.assertEqual(self.premium_expire(owner), self.local(archive_end))
+
+        # The next hour ends Archive's row where Archive ended, and its premium_expire comes back to the team's.
+        self.backstop(self.at(10, 20, 13))
+        self.assertEqual(self.rows(owner)[0], (99, "archive", self.local(self.at(10, 20, 12)), None))
+        self.assertEqual(self.premium_expire(owner), self.local(self.at(11, 1)))
+        settled = TeamOwnPlanCredit.objects.get(pk=credit.pk).settled_date
+        self.assertIsNotNone(settled)
+
+        # The hour after reads nothing more and changes nothing.
+        self.backstop(self.at(10, 20, 14))
+        self.assertEqual(len(asked), 2)
+        self.assertEqual(TeamOwnPlanCredit.objects.get(pk=credit.pk).settled_date, settled)
+        self.assertEqual(self.premium_expire(owner), self.local(self.at(11, 1)))
+
+    def test_a_renewal_whose_base_line_comes_on_its_invoices_second_page_is_named_by_it(self):
+        owner, subscription, team = self.bought("deskowner", self.at(10, 10, 12))
+        ana = self.joins("ana", team, self.at(10, 10, 13))
+        november = self.renews(subscription, self.at(11, 1))
+        self.run_bills(self.at(11, 1, 0, 5))
+        self.charge_draft(subscription, november, self.at(11, 1, 1))
+        self.reads(ana, self.at(11, 5))
+        # Staff add eleven $1 items in Stripe's dashboard, which wait for the next invoice. Stripe lists them first,
+        # so December's renewal comes with ten of them, and its base and teammates lines are on the next page.
+        self.pin_clock(self.at(11, 20))
+        for _ in range(11):
+            stripe.InvoiceItem.create(
+                customer=subscription.customer, amount=100, currency="usd", description="Adjustment"
+            )
+        december = self.renews(subscription, self.at(12, 1))
+        self.run_bills(self.at(12, 1, 0, 5))
+        self.charge_draft(subscription, december, self.at(12, 1, 1))
+
+        charge = self.stripe.latest_charge(subscription)
+        self.assertEqual(charge.amount, 1100 + 2900 + 600)
+        row = PaymentHistory.objects.filter(user=owner, payment_amount__gt=0).latest("payment_date")
+        self.assertEqual(
+            (row.payment_amount, row.plan, row.period_end, row.payment_identifier),
+            (46, Team.PLAN_TEAM, months.as_datetime(utc_new_year(self.year)), charge.id),
+        )
+        html, amounts, total = self.receipt(owner, row)
+        self.assertIn("Premium Team base for December %s" % self.year, html)
+        self.assertEqual((amounts, total), ([100] * 11 + [2900, 600], 4600))
+
     def test_a_plans_first_charge_carrying_the_teams_last_month_pays_for_that_plans_month_alone(self):
         owner, subscription, team = self.bought("deskowner", self.at(5, 10))
         kim = self.joins("kim", team, self.at(5, 10, 1))
@@ -407,6 +483,38 @@ class Test_TeamPayments(MonthBillMixin, TestCase):
         )
         html, amounts, total = self.receipt(buyer, self.charge_row(charge))
         self.assertEqual(total, 7900)
+
+
+class Test_TeamPaymentsAtOnce(TeamStripeMixin, TransactionTestCase):
+    """Real commits, so two notices of one charge can race."""
+
+    def test_two_notices_of_one_charge_at_once_leave_one_payment_row(self):
+        owner = self.reader("teamowner")
+        self.stripe.known_customer(owner)
+        subscription = self.stripe.subscribe(owner, Team.PLAN_TEAM)
+        [charge] = stripe.Charge.list(customer=subscription.customer, expand=["data.invoice"]).data
+        # The second notice looks for the charge's row before the first has committed one, and goes on only once it
+        # has.
+        first_committed = threading.Event()
+        look_for_row = payments._charge_row
+
+        def looks_before_the_first_commits(user, charge_id, paid_at):
+            row = look_for_row(user, charge_id, paid_at)
+            if threading.current_thread() is not threading.main_thread():
+                first_committed.wait(timeout=10)
+            return row
+
+        self.patch(payments, "_charge_row", side_effect=looks_before_the_first_commits)
+
+        def first_notice():
+            payments.record_team_charge(owner, charge)
+            transaction.on_commit(first_committed.set)
+
+        self.while_held(first_notice, lambda: payments.record_team_charge(owner, charge))
+
+        rows = PaymentHistory.objects.filter(user=owner, payment_identifier=charge.id)
+        self.assertEqual(rows.count(), 1)
+        self.assertEqual(TeamCharge.objects.get(charge_id=charge.id).payment_id, rows.get().pk)
 
 
 def utc_new_year(year):

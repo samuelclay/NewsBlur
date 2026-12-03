@@ -2011,6 +2011,36 @@ class TeamCharge(models.Model):
         return self.charged_cents - sum(line["cents"] for line in self.lines)
 
 
+class TeamOwnPlanCredit(models.Model):
+    """A plan of a team owner's own that Stripe billed, ended at once when their team's subscription began billing,
+    with the unused part of its period credited to their Stripe balance (apps/team/renewals.py). Its payment rows are
+    then made to end where it ended, which reads its invoices from Stripe (apps/team/payments.py
+    own_plan_turned_to_credit). This records that work until it is done: a read Stripe refuses leaves it unsettled for
+    the hourly TeamProGrants to finish, and settled_date is set only once the rows are right."""
+
+    user = models.ForeignKey(User, related_name="+", on_delete=models.CASCADE)
+    subscription_id = models.CharField(max_length=100, unique=True)
+    ended_date = models.DateTimeField()
+    settled_date = models.DateTimeField(null=True, blank=True)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+
+    class Meta:
+        indexes = [
+            # models.py: the hourly TeamProGrants looks only for the few not settled yet.
+            models.Index(
+                fields=["created_date"], condition=Q(settled_date=None), name="team_own_plan_credit_unsettled"
+            ),
+        ]
+
+    def __str__(self):
+        return "Own plan %s of %s ended as credit at %s, settled %s" % (
+            self.subscription_id,
+            self.user_id,
+            self.ended_date,
+            self.settled_date,
+        )
+
+
 def profile_photos(user_ids):
     """The profile photo each of these accounts chose, by user id, for the teammates in the team dialog. An account
     that never chose one is left out, so the dialog draws its own placeholder rather than the default photo.

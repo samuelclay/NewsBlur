@@ -425,21 +425,23 @@ class Profile(models.Model):
     @classmethod
     def stripe_payment_period(cls, charge):
         """(plan, end of the period paid for) from the invoice a Stripe charge paid, which comes expanded with a charge
-        the history sync lists or is read from Stripe by its id: the first line that charges for a plan
-        (stripe_price_plan), with the service period Stripe gives it. (None, None) when the charge paid for no plan or
-        Stripe can't say. A team's charges are recorded by apps/team/payments.py instead."""
+        the history sync lists or is read from Stripe by its id: the first line, on any page of its lines, that charges
+        for a plan (stripe_price_plan), with the service period Stripe gives it. (None, None) when the charge paid for no
+        plan or Stripe can't say. A team's charges are recorded by apps/team/payments.py instead."""
+        # models.py: apps/team/payments.py imports this module.
+        from apps.team.payments import all_invoice_lines
+
         invoice = charge.get("invoice")
-        if isinstance(invoice, str):
-            try:
+        try:
+            if isinstance(invoice, str):
                 invoice = stripe.Invoice.retrieve(invoice)
-            except stripe.error.StripeError as e:
-                logging.debug(
-                    " ---> Couldn't read Stripe invoice %s for its plan: %s" % (charge.get("invoice"), e)
-                )
-                return None, None
-        if not invoice:
+            lines = all_invoice_lines(invoice) if invoice else []
+        except stripe.error.StripeError as e:
+            logging.debug(
+                " ---> Couldn't read the invoice of Stripe charge %s for its plan: %s" % (charge.get("id"), e)
+            )
             return None, None
-        for line in (invoice.get("lines") or {}).get("data") or []:
+        for line in lines:
             plan = cls.stripe_price_plan(line.get("price"))
             if plan and (line.get("amount") or 0) > 0:
                 return plan, datetime.datetime.fromtimestamp(line["period"]["end"])

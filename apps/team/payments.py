@@ -12,8 +12,9 @@ up to the charge.
 
 When a plan of the account's own that Stripe bills ends with its unused part credited to the account's Stripe balance,
 which pays toward the team's next invoices (apps/team/renewals.py), its payment row keeps its amount, collected once,
-and ends its period where the plan ended (own_plan_turned_to_credit); the team invoices that credit pays are recorded
-as Stripe charged them, for what was left or not at all when nothing was."""
+and ends its period where the plan ended (own_plan_turned_to_credit), once Stripe gives its invoices, which the hourly
+TeamProGrants tries until it does (apps/team/models.py TeamOwnPlanCredit); the team invoices that credit pays are
+recorded as Stripe charged them, for what was left or not at all when nothing was."""
 
 import datetime
 
@@ -22,7 +23,7 @@ from django.db import IntegrityError, transaction
 
 from apps.profile.models import PaymentHistory, Profile
 from apps.team import months, rates
-from apps.team.models import Team, TeamBillingMonth, TeamCharge
+from apps.team.models import Team, TeamBillingMonth, TeamCharge, TeamOwnPlanCredit
 from apps.team.month_bill import SPAN_METADATA, invoice_subscription
 from utils import log as logging
 
@@ -47,12 +48,25 @@ def charge_invoice(charge):
     return invoice or None
 
 
+def all_invoice_lines(invoice):
+    """Every line of a Stripe invoice. An invoice comes with the first page of its lines, and while Stripe says more
+    follow, the pages after it are read by the invoice's id (Invoice.list_lines). Errors from Stripe reach the caller,
+    so a charge is never named from part of its invoice."""
+    page = invoice.get("lines") or {}
+    lines = list(page.get("data") or [])
+    while page.get("has_more") is True and lines:
+        page = stripe.Invoice.list_lines(invoice.get("id"), limit=100, starting_after=lines[-1].get("id"))
+        lines.extend(page.get("data") or [])
+    return lines
+
+
 def invoice_lines(invoice):
-    """Each line of a Stripe invoice as TeamCharge keeps them: kind "teammates" for a span's line, which names its span
-    and the plan its teammates were priced at; "plan" for a line at a plan's price (_price_plan), a credit for a plan
-    left below zero; and "other" for any other, with Stripe's description."""
+    """Each line of a Stripe invoice, all its pages (all_invoice_lines), as TeamCharge keeps them: kind "teammates" for a
+    span's line, which names its span and the plan its teammates were priced at; "plan" for a line at a plan's price
+    (_price_plan), a credit for a plan left below zero; and "other" for any other, with Stripe's description. Errors
+    from Stripe reach the caller."""
     lines = []
-    for line in (invoice.get("lines") or {}).get("data") or []:
+    for line in all_invoice_lines(invoice):
         metadata = line.get("metadata") or {}
         period = line.get("period") or {}
         span = _span_key(metadata)
@@ -122,13 +136,21 @@ def record_team_charge(user, charge):
     none. It holds what Stripe charged in whole dollars, which a balance paid part of is less than the invoice's lines,
     whether it was refunded in full or disputed, and the plan and period its invoice names (plan_and_period). A team's
     charge always names a team plan or the owner's own plan, never none, so nothing reads it by its amount, and when its
-    lines name no period it pays for none. Its invoice's lines are kept beside it (TeamCharge), one record per charge,
-    so two notices of one charge at once record it once. Returns True for a team's charge, for the caller to leave out of
-    the rows it dedupes by day, and False for any other."""
+    lines name no period it pays for none. Its invoice's lines, every page of them, are kept beside it (TeamCharge).
+    Two notices of one charge at once write one row: each looks for the row only once it holds the account's profile
+    row lock (_lock_payment_rows), so the second finds the row the first wrote, and TeamCharge's one record per charge
+    stands behind that. Returns True for a team's charge, for the caller to leave out of the rows it dedupes by day, and
+    False for any other. A charge whose invoice's later pages Stripe won't give now is left for the next sync, and True
+    is returned for it too, so it is never recorded from part of its invoice as a plan of the account's own.
+    """
     invoice = charge_invoice(charge)
     if not invoice:
         return False
-    lines = invoice_lines(invoice)
+    try:
+        lines = invoice_lines(invoice)
+    except stripe.error.StripeError as e:
+        logging.user(user, "~FRCouldn't read every line of the invoice of charge %s: %s" % (charge["id"], e))
+        return True
     if not is_team_invoice(invoice, lines):
         return False
     plan, period_end = plan_and_period(lines)
@@ -142,12 +164,13 @@ def record_team_charge(user, charge):
         # payments.py: a disputed charge is taken back as a refunded one is (apps/team/billing.py end_team_now).
         refunded=True if charge.get("refunded") or charge.get("disputed") is True else None,
     )
-    recorded = TeamCharge.objects.filter(charge_id=charge["id"]).select_related("payment").first()
-    if recorded and recorded.payment.refunded == fields["refunded"]:
-        # payments.py: a charge recorded already changes only by being refunded or disputed.
+    if _recorded_as(charge["id"], fields["refunded"]):
         return True
     try:
         with transaction.atomic():
+            _lock_payment_rows(user)
+            if _recorded_as(charge["id"], fields["refunded"]):
+                return True
             row = _charge_row(user, charge["id"], paid_at)
             if row:
                 PaymentHistory.objects.filter(pk=row.pk).update(payment_identifier=charge["id"], **fields)
@@ -175,6 +198,21 @@ def record_team_charge(user, charge):
     return True
 
 
+def _recorded_as(charge_id, refunded):
+    """Whether the charge is recorded already as it is now: a charge recorded changes only by being refunded or
+    disputed."""
+    recorded = TeamCharge.objects.filter(charge_id=charge_id).select_related("payment").first()
+    return bool(recorded) and recorded.payment.refunded == refunded
+
+
+def _lock_payment_rows(user):
+    """Called inside a transaction before a Stripe charge's row is looked for: the account's profile row is locked,
+    which every writer here of a row that names a charge takes first, so two notices of one charge look for its row
+    one after the other, and the second finds what the first wrote once it commits. The profile comes after a team row
+    in the lock order, which the history sync may already hold (apps/team/billing.py record_team_payment)."""
+    list(Profile.objects.select_for_update().filter(user_id=user.pk).values_list("pk", flat=True))
+
+
 def _charge_row(user, charge_id, paid_at):
     """The payment row of a Stripe charge: the one that names it, or else one the sync wrote for it at the moment it was
     paid before it named charges, when none at that moment names another."""
@@ -192,46 +230,72 @@ def own_plan_turned_to_credit(user, subscription_id, at):
     time after at keeps its amount, which Stripe collected once and revenue counts once, now names the charge and its
     plan, and ends its period at at, so it pays for no time after it (Profile.premium_expire_from_payments). The
     account's premium_expire, which only ever moves forward, comes back to where its payments and its team's paid
-    period leave it (_bring_premium_expire_back). A Stripe error is logged, and the rows stay as they were."""
+    period leave it (_bring_premium_expire_back). Returns True once the rows are right, and False, with the rows as
+    they were, when Stripe won't give every invoice and line now (settle_own_plan_credit tries again). Running it again
+    once it is done changes nothing."""
     ended = datetime.datetime.fromtimestamp(at)
     try:
-        invoices = list(
-            stripe.Invoice.list(
-                subscription=subscription_id,
-                status="paid",
-                created={"gte": int(at) - CREDIT_LOOKBACK},
-                expand=["data.charge"],
-                limit=100,
-            ).auto_paging_iter()
-        )
+        paid = []
+        for invoice in stripe.Invoice.list(
+            subscription=subscription_id,
+            status="paid",
+            created={"gte": int(at) - CREDIT_LOOKBACK},
+            expand=["data.charge"],
+            limit=100,
+        ).auto_paging_iter():
+            charge = invoice.get("charge")
+            if isinstance(charge, dict) and charge.get("amount"):
+                paid.append((charge, [line for line in invoice_lines(invoice) if line["kind"] == "plan"]))
     except stripe.error.StripeError as e:
         logging.user(
             user, "~FRCouldn't read the invoices of %s, ended with credit: %s" % (subscription_id, e)
         )
-        return
-    for invoice in invoices:
-        charge = invoice.get("charge")
-        if not isinstance(charge, dict) or not charge.get("amount"):
-            continue
-        paid_for = [line for line in invoice_lines(invoice) if line["kind"] == "plan" and line["cents"] > 0]
+        return False
+    for charge, plan_lines in paid:
+        paid_for = [line for line in plan_lines if line["cents"] > 0]
         if not paid_for or max(line["end"] or 0 for line in paid_for) <= at:
             continue
         paid_at = datetime.datetime.fromtimestamp(charge["created"])
         fields = dict(payment_identifier=charge["id"], plan=paid_for[0]["plan"], period_end=ended)
-        row = _charge_row(user, charge["id"], paid_at)
-        if row:
-            PaymentHistory.objects.filter(pk=row.pk).update(**fields)
-        else:
-            PaymentHistory.objects.create(
-                user=user,
-                payment_date=paid_at,
-                payment_amount=max(1, int(round(charge["amount"] / 100.0))),
-                payment_provider="stripe",
-                refunded=True if charge.get("refunded") or charge.get("disputed") is True else None,
-                **fields,
-            )
+        with transaction.atomic():
+            _lock_payment_rows(user)
+            row = _charge_row(user, charge["id"], paid_at)
+            if row:
+                PaymentHistory.objects.filter(pk=row.pk).update(**fields)
+            else:
+                PaymentHistory.objects.create(
+                    user=user,
+                    payment_date=paid_at,
+                    payment_amount=max(1, int(round(charge["amount"] / 100.0))),
+                    payment_provider="stripe",
+                    refunded=True if charge.get("refunded") or charge.get("disputed") is True else None,
+                    **fields,
+                )
     logging.user(user, "~FCOwn plan %s ended with its unused part as credit" % subscription_id)
     _bring_premium_expire_back(user)
+    return True
+
+
+def settle_own_plan_credit(credit):
+    """Ends the payment rows of a plan of the owner's own that ended as credit (apps/team/models.py TeamOwnPlanCredit)
+    where it ended (own_plan_turned_to_credit), and marks the work settled only once they are right, so a read Stripe
+    refuses is tried again by the next hourly run, and a run after it is settled does nothing. Returns whether it is
+    settled."""
+    if credit.settled_date:
+        return True
+    if not own_plan_turned_to_credit(credit.user, credit.subscription_id, months.as_unix(credit.ended_date)):
+        return False
+    TeamOwnPlanCredit.objects.filter(pk=credit.pk, settled_date=None).update(
+        settled_date=datetime.datetime.now()
+    )
+    return True
+
+
+def settle_own_plan_credits_left():
+    """The hourly TeamProGrants (apps/team/tasks.py): every plan of an owner's own that ended as credit whose payment
+    rows a read Stripe refused left as they were is settled now (settle_own_plan_credit)."""
+    for credit in TeamOwnPlanCredit.objects.filter(settled_date=None).select_related("user"):
+        settle_own_plan_credit(credit)
 
 
 def _bring_premium_expire_back(user):

@@ -261,6 +261,12 @@ def TeamProGrants():
     # tasks.py: and staff hear of a span Stripe would never bill whose notice couldn't be queued when it failed.
     tell_staff_of_failed_spans()
 
+    # tasks.py: a plan of an owner's own that ended as credit when their team began billing has its payment rows ended
+    # where it ended, when Stripe couldn't be read at the time (apps/team/payments.py). It imports this module.
+    from apps.team.payments import settle_own_plan_credits_left
+
+    settle_own_plan_credits_left()
+
     # tasks.py: once a newer rate version is offered, each team's owner is emailed about it once, and the team's base
     # moves to its price in the month before it starts for them (apps/team/rate_changes.py). It imports this module.
     from apps.team.rate_changes import move_teams_to_offered_rates
