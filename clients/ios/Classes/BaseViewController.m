@@ -682,9 +682,28 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
     UICommand *command = sender;
     NSString *string = command.propertyList;
     
+    // BaseViewController.m: the menu bar's size applies to both lists; the Style screen (ReaderAppearance.swift)
+    // sets the feed list and story titles apart.
     [[NSUserDefaults standardUserDefaults] setObject:string forKey:@"feed_list_font_size"];
+    [[NSUserDefaults standardUserDefaults] setObject:string forKey:ReaderAppearance.titleFontSizeKey];
     
     [self.appDelegate resizeFontSize];
+    [self.appDelegate.feedDetailViewController reloadWithSizing];
+}
+
+- (IBAction)showReaderStyle:(id)sender {
+    // BaseViewController.m: the Style screen opens on the part of the reader this window is showing.
+    ReaderAppearanceArea area = ReaderAppearanceAreaFeeds;
+    if (self.appDelegate.storyPagesViewController.view.window && self.appDelegate.activeStory) {
+        area = ReaderAppearanceAreaDetail;
+    } else if (self.appDelegate.feedDetailViewController.view.window) {
+        area = ReaderAppearanceAreaTitles;
+    }
+    UIViewController *presenter = self.appDelegate.window.rootViewController;
+    while (presenter.presentedViewController) {
+        presenter = presenter.presentedViewController;
+    }
+    [ReaderAppearancePresenter presentArea:area fromViewController:presenter sourceView:nil barButtonItem:nil];
 }
 
 - (IBAction)chooseSpacing:(id)sender {
@@ -692,6 +711,7 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
     NSString *string = command.propertyList;
     
     [[NSUserDefaults standardUserDefaults] setObject:string forKey:@"feed_list_spacing"];
+    [[NSUserDefaults standardUserDefaults] setObject:string forKey:ReaderAppearance.titleSpacingKey];
     
     [self.appDelegate.feedsViewController reloadFeedTitlesTable];
     [self.appDelegate.feedDetailViewController reloadWithSizing];

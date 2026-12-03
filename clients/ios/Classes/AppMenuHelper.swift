@@ -350,6 +350,12 @@ class AppMenuHelper: NSObject {
                 ]),
             ]),
             UIMenu(title: "", options: .displayInline, children: [
+                // AppMenuHelper.swift: opens the Style screen (ReaderAppearanceView.swift) for the feed list,
+                // story titles and story.
+                UIKeyCommand(title: NBLocalization.text("Style…"),
+                             image: UIImage(systemName: "slider.horizontal.3"),
+                             action: #selector(BaseViewController.showReaderStyle(_:)),
+                             input: "y", modifierFlags: [.command, .alternate]),
                 // Submenu: Typography / Spacing / Theme
                 UIMenu(title: NBLocalization.text("Font Size"), image: UIImage(systemName: "textformat.size"), children: [
                     UIKeyCommand(title: NBLocalization.text("Extra Small"),
