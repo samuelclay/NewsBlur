@@ -3101,14 +3101,6 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         });
     },
 
-    // assetmodel.js: the PayPal plan a team purchase subscribes to, asked as the PayPal button opens, so the server
-    // decides who may buy a team there (apps/team/views.py paypal_plan).
-    fetch_team_paypal_plan: function (plan, callback, error_callback) {
-        this.make_request('/team/paypal_plan', { plan: plan }, callback, error_callback, {
-            request_type: 'GET', retry: false
-        });
-    },
-
     // assetmodel.js: the stories of these sites that are unread now, by site, each with its timestamp, newest first
     // or, for order 'oldest', oldest first (apps/reader/views.py unread_story_hashes), for an open list following a
     // whole team site marked or put back elsewhere (reader.js follow_team_bulk_change). The timestamps say how far

@@ -33,6 +33,7 @@ const accounts = {
     casey: { is_authenticated: true, is_premium: true, is_premium_trial: true },
     free: { is_authenticated: true },
     paypal_pro: { is_authenticated: true, is_premium: true, is_pro: true, active_provider: 'paypal', premium_renewal: true },
+    stripe_archive: { is_authenticated: true, is_premium: true, is_archive: true, active_provider: 'stripe', premium_renewal: true },
     stripe_owner: { is_authenticated: true, is_premium: true, is_pro: true, team_plan: 'team', team_role: 'owner', team_billing_provider: 'stripe', team_paid_through: paid_through },
     paypal_enterprise_owner: { is_authenticated: true, is_premium: true, is_pro: true, team_plan: 'team_enterprise', team_role: 'owner', team_billing_provider: 'paypal', team_paid_through: paid_through },
     switching_owner: { is_authenticated: true, is_premium: true, is_pro: true, team_plan: 'team_enterprise', team_role: 'owner', team_billing_provider: 'stripe', team_paid_through: paid_through, team_pending_plan: 'team' },
@@ -50,33 +51,27 @@ test('each kind of account sees the team cards it can use, and each button posts
         const view = plans.viewer(accounts[name]);
         return plain(plans.TEAM_PLANS.map(plan => {
             const card = plans.card(plan, view);
-            return [card.kind, card.action && card.action.kind, plans.action_request(card.action), card.alternate];
+            return [card.kind, card.action && card.action.kind, plans.action_request(card.action)];
         }));
     };
     const stripe = plan => ({ url: '/profile/switch_stripe_subscription', data: { plan: plan } });
     const paypal = plan => ({ url: '/profile/switch_paypal_subscription', data: { plan: plan } });
-    const billing = ['team_dialog', null, null];
+    const billing = ['team_dialog', null];
 
-    // Someone on no team starts either plan with Stripe and PayPal beside it, or through PayPal when it already
-    // bills them (apps/profile/views.py switch_stripe_subscription and switch_paypal_subscription).
+    // Someone on no team starts either plan through Stripe (apps/profile/views.py switch_stripe_subscription).
     assert.deepEqual(cards('casey'), [
-        ['start', 'checkout', stripe('team'), 'paypal'],
-        ['start', 'checkout', stripe('team_enterprise'), 'paypal'],
+        ['start', 'checkout', stripe('team')],
+        ['start', 'checkout', stripe('team_enterprise')],
     ]);
-    assert.deepEqual(cards('paypal_pro'), [
-        ['start', 'checkout', paypal('team'), 'card'],
-        ['start', 'checkout', paypal('team_enterprise'), 'card'],
-    ]);
-    assert.equal(plans.card('team', plans.viewer(accounts.paypal_pro)).prorated, true);
 
     // The owner's own plan leads to the Billing tab, and the other plan switches with the provider that bills the
     // team: up at once, down at the end of the paid month (apps/team/stripe_billing.py switch_team_subscription).
     assert.deepEqual(cards('stripe_owner'), [
         ['current'].concat(billing),
-        ['switch_up', 'switch', stripe('team_enterprise'), null],
+        ['switch_up', 'switch', stripe('team_enterprise')],
     ]);
     assert.deepEqual(cards('paypal_enterprise_owner'), [
-        ['switch_down', 'switch', paypal('team'), null],
+        ['switch_down', 'switch', paypal('team')],
         ['current'].concat(billing),
     ]);
     // A switch down already scheduled is said, not offered again.
@@ -87,17 +82,41 @@ test('each kind of account sees the team cards it can use, and each button posts
     assert.deepEqual(cards('maya'), [['current'].concat(billing), ['comped'].concat(billing)]);
 
     // A manager or member sees their team's plan, managed by the owner, and nothing to buy.
-    assert.deepEqual(cards('devon'), [['teammate'].concat(billing), ['teammate_other', null, null, null]]);
-    assert.deepEqual(cards('priya'), [['teammate'].concat(billing), ['teammate_other', null, null, null]]);
+    assert.deepEqual(cards('devon'), [['teammate'].concat(billing), ['teammate_other', null, null]]);
+    assert.deepEqual(cards('priya'), [['teammate'].concat(billing), ['teammate_other', null, null]]);
 
     // The teammate asked to take the team over accepts by buying its plan, or in the team dialog for a comp
     // (apps/team/stripe_billing.py team_purchase_refusal).
     assert.deepEqual(cards('asked_to_take_over'), [
-        ['take_over', 'checkout', stripe('team'), 'paypal'],
-        ['teammate_other', null, null, null],
+        ['take_over', 'checkout', stripe('team')],
+        ['teammate_other', null, null],
     ]);
     assert.equal(plans.card('team', plans.viewer(accounts.asked_to_take_over)).price, 79);
-    assert.deepEqual(cards('asked_to_take_over_comp')[0], ['take_over_comped', 'team_dialog', null, null]);
+    assert.deepEqual(cards('asked_to_take_over_comp')[0], ['take_over_comped', 'team_dialog', null]);
+});
+
+test('a team plan is bought through Stripe whoever bills the account\'s own plan, and only a Stripe plan is said to be prorated', () => {
+    const { plans } = load();
+    const stripe = plan => ({ url: '/profile/switch_stripe_subscription', data: { plan: plan } });
+    const bought = globals => plain(plans.TEAM_PLANS.map(plan => {
+        const card = plans.card(plan, plans.viewer(globals));
+        return card.action && card.action.kind == 'checkout' ? plans.action_request(card.action) : null;
+    }));
+    const paypal = accounts.paypal_pro;
+
+    // Team plans are paid by card through Stripe only (apps/profile/views.py switch_paypal_subscription sells none),
+    // so a PayPal payer starts, renews and takes over a team there like everyone else.
+    for (const globals of [accounts.casey, accounts.free, accounts.stripe_archive, paypal,
+        Object.assign({}, paypal, { team_owned_inactive_plan: 'team' })]) {
+        assert.deepEqual(bought(globals), [stripe('team'), stripe('team_enterprise')]);
+    }
+    assert.deepEqual(bought(Object.assign({}, accounts.asked_to_take_over, { active_provider: 'paypal', premium_renewal: true })),
+        [stripe('team'), null]);
+
+    // apps/team/renewals.py stop_renewals_made_before credits the unused part of a Stripe plan of the account's own,
+    // and lets a PayPal one run to the end of the period paid for.
+    assert.equal(plans.card('team', plans.viewer(accounts.stripe_archive)).prorated, true);
+    assert.equal(plans.card('team', plans.viewer(paypal)).prorated, false);
 });
 
 test('someone on a team sees the personal plans come with it, and only an owner billed on the web can move to a plan of their own', () => {
@@ -167,41 +186,15 @@ test('the owner of a team whose plan ended renews it from the row, on the plan i
     assert.deepEqual(cards(accounts.casey), [['start', stripe('team')], ['start', stripe('team_enterprise')]]);
 });
 
-test('the request for more seats is checked with the server\'s own limits before it is sent', () => {
-    const { plans } = load();
-    const problem = fields => plans.contact_problem(Object.assign({ team_name: 'Harbor Dispatch', seats: '25', note: '' }, fields));
-
-    assert.equal(problem({}), null);
-    assert.equal(problem({ seats: ' 11 ', note: 'x'.repeat(2000) }), null);
-    // apps/team/views.py contact: a one line name of up to 100 characters, more than 10 seats, a note of up to 2000.
-    assert.equal(problem({ team_name: '   ' }), 'invalid_name');
-    assert.equal(problem({ team_name: 'Harbor\nDispatch' }), 'invalid_name');
-    assert.equal(problem({ team_name: 'x'.repeat(101) }), 'invalid_name');
-    assert.equal(problem({ seats: '10' }), 'invalid_seats');
-    assert.equal(problem({ seats: '' }), 'invalid_seats');
-    assert.equal(problem({ seats: '12.5' }), 'invalid_seats');
-    assert.equal(problem({ seats: 'twelve' }), 'invalid_seats');
-    assert.equal(problem({ note: 'x'.repeat(2001) }), 'note_too_long');
-
-    // Each reason the client gives is one the server gives too, so the message matches a refusal from the server.
-    const source = read('apps/team/views.py');
-    const body = source.slice(source.indexOf('def contact('), source.indexOf('return {"code": 1, "message": str(MORE_SEATS_SENT)}'));
-    const server_reasons = new Set([...body.matchAll(/_failure\("(\w+)"\)/g)].map(match => match[1]));
-    for (const reason of ['invalid_name', 'invalid_seats', 'note_too_long']) {
-        assert.ok(server_reasons.has(reason), reason);
-    }
-});
-
 // team_plans.test.js: the dialog's own handling, on an object made from its prototype with the drawing replaced.
 function dialog_for(name, extra) {
     const loaded = load();
+    loaded.context.NEWSBLUR.Globals = accounts[name];
     const dialog = Object.assign(Object.create(loaded.Dialog.prototype), {
         team_view: loaded.plans.viewer(accounts[name]),
         team_confirm: null,
-        contact: { open: true, sent: null, error: null, busy: false, values: {} },
         renders: [],
         render_team_card(plan) { this.renders.push(['card', plan, this.team_confirm]); },
-        render_team_contact() { this.renders.push(['contact', this.contact.busy, this.contact.error, this.contact.sent]); },
         resize_modal() {},
         $modal: { find: () => ({ first: () => ({ focus() {} }), last: () => ({ focus() {} }) }) },
     }, extra);
@@ -243,38 +236,23 @@ test('Start a team posts its plan, and a switch Stripe would make at once is ask
     assert.deepEqual(plain(opened), [{ tab: 'billing' }]);
 });
 
-test('the request for more seats says why it can\'t be sent, says when it was sent, and shows the server\'s refusal in place', () => {
-    const requests = [];
-    const { dialog } = dialog_for('casey', {
-        model: { team_action: (action, data, success, error) => requests.push({ action, data, success, error }) },
-    });
-    dialog.read_contact_values = function () { this.contact.values = this.next_values; };
+test('someone PayPal bills buys and changes a plan of their own through PayPal, as before', () => {
+    const { dialog, posted, context } = dialog_for('paypal_pro');
+    const button = () => ({ hasClass() { return false; }, attr() { return this; }, text() { return this; }, addClass() { return this; } });
+    // team_plans.test.js: jquery.newsblur.js targetIs, for a press on the personal card button named.
+    context.$.targetIs = (e, options, callback) => {
+        if (options.tagSelector == e.pressed) callback(button());
+    };
+    const press = selector => dialog.handle_mousedown(null, { pressed: selector, preventDefault() {} });
 
-    // A request the server would refuse is not sent, and the reason is shown where the form is.
-    dialog.next_values = { team_name: 'Harbor Dispatch', seats: '8', note: '' };
-    dialog.send_team_contact();
-    assert.equal(requests.length, 0);
-    assert.match(dialog.contact.error, /more than 10 seats/);
-
-    // Sent, then answered: the form says it was sent with the server's words.
-    dialog.next_values = { team_name: ' Harbor Dispatch ', seats: '25', note: 'Two newsrooms' };
-    dialog.send_team_contact();
-    assert.equal(requests.length, 1);
-    assert.deepEqual(plain(requests[0].data), { team_name: 'Harbor Dispatch', seats: '25', note: 'Two newsrooms' });
-    assert.equal(dialog.contact.busy, true);
-    dialog.send_team_contact();
-    assert.equal(requests.length, 1, 'a second press while sending sends nothing');
-    requests[0].success({ code: 1, message: 'Thanks, your request was sent. You\'ll get a reply by email.' });
-    assert.equal(dialog.contact.sent, 'Thanks, your request was sent. You\'ll get a reply by email.');
-    assert.equal(dialog.contact.error, null);
-
-    // Refused by the server: its message shows in place and the form is kept to fix and send again.
-    dialog.contact = { open: true, sent: null, error: null, busy: false, values: {} };
-    dialog.next_values = { team_name: 'Harbor Dispatch', seats: '25', note: '' };
-    dialog.send_team_contact();
-    requests[1].error({ code: -1, reason: 'note_too_long', message: 'That note is too long. Shorten it and send it again.' });
-    assert.equal(dialog.contact.sent, null);
-    assert.equal(dialog.contact.busy, false);
-    assert.equal(dialog.contact.error, 'That note is too long. Shorten it and send it again.');
-    assert.deepEqual(plain(dialog.contact.values), { team_name: 'Harbor Dispatch', seats: '25', note: '' });
+    // Team plans are sold through Stripe alone, but the personal cards' buttons still go to PayPal for an account
+    // PayPal bills (apps/profile/views.py switch_paypal_subscription).
+    press('.NB-provider-button-archive');
+    press('.NB-provider-button-pro');
+    press('.NB-provider-button-change');
+    assert.deepEqual(plain(posted), [
+        { url: '/profile/switch_paypal_subscription', data: { plan: 'archive' } },
+        { url: '/profile/switch_paypal_subscription', data: { plan: 'pro' } },
+        { url: '/profile/switch_paypal_subscription', data: { plan: 'change_paypal' } },
+    ]);
 });

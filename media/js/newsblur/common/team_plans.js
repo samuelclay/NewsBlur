@@ -18,11 +18,6 @@
     var TEAM_PLANS = ['team', 'team_enterprise'];
     var WEB_PROVIDERS = ['stripe', 'paypal'];
     var STORES = ['app_store', 'play'];
-    // team_plans.js: what "More than 10 teammates? Get in touch" checks before it sends, the same limits the server
-    // checks (apps/team/views.py contact, Team.NAME_MAX_LENGTH, Team.DEFAULT_SEAT_LIMIT, CONTACT_NOTE_MAX_LENGTH).
-    var NAME_MAX_LENGTH = 100;
-    var SEATS_INCLUDED = 10;
-    var NOTE_MAX_LENGTH = 2000;
 
     function contains(list, value) {
         return list.indexOf(value) != -1;
@@ -56,21 +51,16 @@
         };
     }
 
-    // How a new team plan is bought: through PayPal when PayPal already bills the account's own plan, which the
-    // switch prorates (apps/profile/views.py switch_paypal_subscription), otherwise Stripe, where a card
-    // subscription the account already has is switched with proration and anyone else goes to Checkout
-    // (switch_stripe_subscription, stripe_checkout). The other one is offered beside it, as on the other cards.
-    function buy_action(plan, view) {
-        var provider = view.active_provider == 'paypal' ? 'paypal' : 'stripe';
-        return {
-            action: { kind: 'checkout', provider: provider, plan: plan },
-            alternate: provider == 'paypal' ? 'card' : 'paypal'
-        };
+    // How a new team plan is bought: through Stripe alone, whoever bills the account's own plan, since team plans are
+    // paid by card through Stripe only (apps/profile/views.py switch_stripe_subscription, stripe_checkout;
+    // switch_paypal_subscription sells no team plan). A plan of the account's own that PayPal bills is still bought
+    // and switched through PayPal on the personal cards.
+    function buy_action(plan) {
+        return { kind: 'checkout', provider: 'stripe', plan: plan };
     }
 
-    // What one team card shows this account. Returns {plan, kind, action, alternate, ...}: kind names what the
-    // card says, action is what its button does, or null when it has no button, and alternate is the second way to
-    // pay ("paypal" for the PayPal button, "card" for Stripe Checkout) when the card sells the plan.
+    // What one team card shows this account. Returns {plan, kind, action, ...}: kind names what the card says, and
+    // action is what its button does, or null when it has no button.
     //   start: an account on no team starts one, which makes it the team's owner.
     //   renew, renew_on: the owner of a team whose plan has ended buys a team plan again, which brings that team back
     //     with everyone on it (apps/team/billing.py record_team_payment) rather than starting another: renew on the
@@ -86,19 +76,19 @@
     //   teammate: a manager or member's team plan, which the owner manages. teammate_other: the plan they aren't on.
     function card(plan, view) {
         var team_plan = view.team_plan;
-        var result = { plan: plan, kind: null, action: null, alternate: null };
+        var result = { plan: plan, kind: null, action: null };
         var billing = { kind: 'team_dialog', tab: 'billing' };
 
         if (!team_plan) {
-            var buy = buy_action(plan, view);
             result.kind = 'start';
             if (view.team_owned_inactive_plan) {
                 result.kind = plan == view.team_owned_inactive_plan ? 'renew' : 'renew_on';
             }
-            result.action = buy.action;
-            result.alternate = buy.alternate;
-            // team_plans.js: a Stripe or PayPal plan of the account's own is moved onto the team plan, prorated.
-            result.prorated = contains(WEB_PROVIDERS, view.active_provider) && view.premium_renewal;
+            result.action = buy_action(plan);
+            // team_plans.js: a Stripe plan of the account's own ends once the team is paid for, with its unused part
+            // credited (apps/team/renewals.py stop_renewals_made_before). A PayPal one runs to the end of the period
+            // paid for, so it isn't said to be prorated.
+            result.prorated = view.active_provider == 'stripe' && view.premium_renewal;
             return result;
         }
 
@@ -109,10 +99,8 @@
                     result.action = { kind: 'team_dialog', tab: 'members' };
                     return result;
                 }
-                var take_over = buy_action(plan, view);
                 result.kind = 'take_over';
-                result.action = take_over.action;
-                result.alternate = take_over.alternate;
+                result.action = buy_action(plan);
                 result.price = view.team_transfer_monthly_price;
                 return result;
             }
@@ -206,22 +194,8 @@
         return view.authenticated && !view.team_plan;
     }
 
-    // Why "More than 10 teammates? Get in touch" can't be sent as filled in, as the server's own reason
-    // (apps/team/views.py contact FAILURE_MESSAGES), or null when it can.
-    function contact_problem(fields) {
-        var name = String(fields.team_name || '').trim();
-        if (!name || name.length > NAME_MAX_LENGTH || /[\r\n]/.test(name)) return 'invalid_name';
-        var seats = String(fields.seats || '').trim();
-        if (!/^\d+$/.test(seats) || parseInt(seats, 10) <= SEATS_INCLUDED) return 'invalid_seats';
-        if (String(fields.note || '').trim().length > NOTE_MAX_LENGTH) return 'note_too_long';
-        return null;
-    }
-
     return {
         TEAM_PLANS: TEAM_PLANS,
-        SEATS_INCLUDED: SEATS_INCLUDED,
-        NAME_MAX_LENGTH: NAME_MAX_LENGTH,
-        NOTE_MAX_LENGTH: NOTE_MAX_LENGTH,
         is_team_plan: is_team_plan,
         viewer: viewer,
         card: card,
@@ -229,7 +203,6 @@
         action_request: action_request,
         switch_needs_confirming: switch_needs_confirming,
         own_plan_note: own_plan_note,
-        shows_callouts: shows_callouts,
-        contact_problem: contact_problem
+        shows_callouts: shows_callouts
     };
 });

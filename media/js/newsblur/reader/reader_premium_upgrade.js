@@ -32,11 +32,9 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
     runner: function () {
         this.listen_hours = this.initial_listen_hours();
         // reader_premium_upgrade.js: the "For teams" row (common/team_plans.js). team_confirm is the card whose
-        // switch is being asked about in place, and contact the "More than 10 teammates" form shown instead of
-        // the cards.
+        // switch is being asked about in place.
         this.team_view = NEWSBLUR.team_plans.viewer(NEWSBLUR.Globals);
         this.team_confirm = null;
-        this.contact = { open: false, sent: null, error: null, busy: false, values: {} };
         this.make_modal();
         this.bind_team_events();
         this.apply_listen_hours();
@@ -366,9 +364,7 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
                         ])
                     ])
                 ])
-            ]),
-            // reader_premium_upgrade.js: "More than 10 teammates? Get in touch" opens here, in place of the plans.
-            $.make('div', { className: 'NB-premium-contact NB-modal-preferences NB-modal-team' })
+            ])
         ]);
     },
 
@@ -442,12 +438,7 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
                     gettext('Up to 10 NewsBlur accounts on one bill. Everyone keeps their own account with their own sites, and every teammate gets Premium Pro.'))
             ]),
             $.make('div', { className: 'NB-premium-teams-cards' }, _.map(NEWSBLUR.team_plans.TEAM_PLANS, this.make_team_card, this)),
-            $.make('div', { className: 'NB-premium-teams-contact' }, NEWSBLUR.utils.interpolate_nodes(
-                gettext('More than 10 teammates? %(get_in_touch)s'),
-                { get_in_touch: $.make('button', { type: 'button', className: 'NB-premium-teams-contact-open' }, gettext('Get in touch.'))[0] },
-                function (text) { return $.make('span').text(text)[0]; }
-            )),
-            note && $.make('div', { className: 'NB-premium-teams-note' }, this.own_plan_note_text(note))
+            note &&$.make('div', { className: 'NB-premium-teams-note' }, this.own_plan_note_text(note))
         ]));
     },
 
@@ -529,7 +520,6 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
                         type: 'button',
                         className: 'NB-premium-team-start NB-modal-submit-button NB-modal-submit-green'
                     }, start_labels[state.kind]),
-                    this.make_team_alternate(plan, state),
                     start_notes[state.kind] && $.make('div', { className: 'NB-premium-team-note' }, start_notes[state.kind]),
                     state.prorated && $.make('div', { className: 'NB-premium-prorate-message' }, gettext('Your subscription will be prorated'))
                 ]));
@@ -599,26 +589,6 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
             ])),
             $button
         ]));
-    },
-
-    // reader_premium_upgrade.js: PayPal beside Stripe Checkout, as on the other cards. Someone PayPal already bills
-    // is switched through PayPal and offered a card instead.
-    make_team_alternate: function (plan, state) {
-        if (state.alternate == 'card') {
-            return $.make('div', { className: 'NB-provider-alternate' }, [
-                $.make('button', {
-                    type: 'button',
-                    className: 'NB-premium-team-card NB-modal-submit-button NB-modal-submit-grey'
-                }, gettext('Switch to Credit Card'))
-            ]);
-        }
-        return $.make('div', { className: 'NB-provider-alternate' }, NEWSBLUR.utils.interpolate_nodes(
-            gettext('or subscribe with %(paypal_button)s'),
-            { paypal_button: $.make('div', { className: 'NB-splash-link NB-paypal-button', 'data-plan': plan }, '') },
-            function (text) {
-                return $.trim(text) ? $.make('span', { className: 'NB-provider-text' }).text(text) : null;
-            }
-        ));
     },
 
     // reader_premium_upgrade.js: Stripe makes a switch the moment it is posted, so the card asks first, in place,
@@ -745,150 +715,6 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
         return null;
     },
 
-    // ==================================
-    // = For teams: more than 10 seats  =
-    // ==================================
-
-    open_team_contact: function () {
-        this.contact = { open: true, sent: null, error: null, busy: false, values: this.contact.values || {} };
-        this.team_confirm = null;
-        this.render_team_contact();
-        this.$modal.addClass('NB-premium-contact-open');
-        var $scroller = this.scroll_parent(this.$modal.find('.NB-premium-contact')) || $('#simplemodal-container');
-        $scroller.scrollTop(0);
-        _.defer(_.bind(this.resize_modal, this));
-        this.$modal.find('.NB-premium-contact input[name=team_name]').focus();
-    },
-
-    // reader_premium_upgrade.js: back to the plans, at the row the form was opened from.
-    close_team_contact: function () {
-        if (!this.contact.open) return false;
-        this.read_contact_values();
-        this.contact.open = false;
-        this.$modal.removeClass('NB-premium-contact-open');
-        this.$modal.find('.NB-premium-contact').empty();
-        _.defer(_.bind(this.resize_modal, this));
-        _.defer(_.bind(function () {
-            this.show_team_row();
-            this.$modal.find('.NB-premium-teams-contact-open').focus();
-        }, this));
-        return true;
-    },
-
-    read_contact_values: function () {
-        var $form = this.$modal.find('.NB-premium-contact');
-        if (!$form.find('input[name=team_name]').length) return;
-        this.contact.values = {
-            team_name: $form.find('input[name=team_name]').val(),
-            seats: $form.find('input[name=seats]').val(),
-            note: $form.find('textarea[name=note]').val()
-        };
-    },
-
-    // reader_premium_upgrade.js: the form is made of the team dialog's pieces (common/settings_dialog.js), the same
-    // three fields as its own "More than 10 teammates?" row (reader_team.js make_more_seats_row).
-    render_team_contact: function () {
-        var dialog = NEWSBLUR.SettingsDialog;
-        var contact = this.contact;
-        var values = contact.values || {};
-        var $sheet = this.$modal.find('.NB-premium-contact').empty();
-        var $crumbs = $.make('div', { className: 'NB-team-crumbs NB-premium-contact-crumbs' }, [
-            $.make('button', {
-                type: 'button',
-                className: 'NB-team-crumb-link NB-premium-contact-back',
-                'aria-label': gettext('Back to the plans')
-            }, [
-                $.make('span', { className: 'NB-team-icon NB-team-icon-back', 'aria-hidden': 'true' }),
-                gettext('Plans')
-            ]),
-            $.make('span', { className: 'NB-team-crumb-sep', 'aria-hidden': 'true' }, '›'),
-            $.make('span', { className: 'NB-team-crumb-current' }, gettext('More than 10 teammates'))
-        ]);
-        var body;
-        if (contact.sent) {
-            body = [
-                $.make('div', { className: 'NB-team-notice NB-team-notice-info', role: 'status' }, [
-                    $.make('div', { className: 'NB-team-notice-title' }, gettext('Sent')),
-                    $.make('div', { className: 'NB-team-notice-text' }).text(contact.sent),
-                    $.make('div', { className: 'NB-team-notice-buttons' }, [
-                        $.make('button', { type: 'button', className: 'NB-premium-contact-back NB-modal-submit-button NB-modal-submit-grey' }, gettext('Back to the plans'))
-                    ])
-                ])
-            ];
-        } else {
-            body = [
-                $.make('div', { className: 'NB-premium-contact-intro' },
-                    gettext('Both team plans come with up to 10 teammates. Say how many seats you need and you\'ll get a reply by email.')),
-                dialog.make_group(gettext('Get in touch'), [
-                    dialog.make_row('NB-premium-contact-name', gettext('Team name'), null, [
-                        $.make('input', { type: 'text', className: 'NB-team-input', name: 'team_name', maxlength: 100, dir: 'auto', value: values.team_name || '' })
-                    ]),
-                    dialog.make_row('NB-premium-contact-seats', gettext('Seats wanted'), gettext('More than 10'), [
-                        $.make('input', { type: 'number', className: 'NB-team-input NB-premium-contact-seats-input', name: 'seats', min: 11, step: 1, value: values.seats || '' })
-                    ]),
-                    dialog.make_row('NB-premium-contact-note', gettext('Note'), gettext('If you like'), [
-                        $.make('textarea', { className: 'NB-team-input', name: 'note', rows: 4, maxlength: 2000, dir: 'auto' }).val(values.note || '')
-                    ])
-                ]),
-                $.make('div', { className: 'NB-team-buttons NB-premium-contact-buttons' }, [
-                    $.make('button', {
-                        type: 'button',
-                        className: 'NB-premium-contact-send NB-modal-submit-button NB-modal-submit-green',
-                        disabled: contact.busy
-                    }, contact.busy ? gettext('Sending...') : gettext('Send')),
-                    $.make('button', { type: 'button', className: 'NB-premium-contact-back NB-modal-submit-button NB-modal-submit-grey' }, gettext('Cancel'))
-                ]),
-                contact.error && $.make('div', { className: 'NB-preference-error NB-team-error NB-premium-contact-error', role: 'alert' }).text(contact.error)
-            ];
-        }
-        $sheet.append([$crumbs].concat(_.compact(body)));
-    },
-
-    contact_problem_message: function (reason) {
-        var messages = {
-            invalid_name: gettext('Give the team a name of up to 100 characters.'),
-            invalid_seats: gettext('Ask for more than 10 seats. Both team plans come with up to 10.'),
-            note_too_long: gettext('That note is too long. Shorten it and send it again.')
-        };
-        return messages[reason] || gettext('That didn\'t go through. Check your connection and try again.');
-    },
-
-    // reader_premium_upgrade.js: checked here first with the server's own limits (common/team_plans.js
-    // contact_problem), then sent to apps/team/views.py contact, whose refusal shows in the same place.
-    send_team_contact: function () {
-        if (this.contact.busy) return;
-        this.read_contact_values();
-        var values = this.contact.values;
-        var problem = NEWSBLUR.team_plans.contact_problem(values);
-        if (problem) {
-            this.contact.error = this.contact_problem_message(problem);
-            this.render_team_contact();
-            return;
-        }
-        this.contact.busy = true;
-        this.contact.error = null;
-        this.render_team_contact();
-        this.model.team_action('contact', {
-            team_name: $.trim(values.team_name),
-            seats: $.trim(values.seats),
-            note: $.trim(values.note || '')
-        }, _.bind(function (response) {
-            this.contact.busy = false;
-            this.contact.sent = (response && response.message) || gettext('Thanks, your request was sent. You\'ll get a reply by email.');
-            this.contact.values = {};
-            if (this.contact.open) {
-                this.render_team_contact();
-                _.defer(_.bind(this.resize_modal, this));
-                this.$modal.find('.NB-premium-contact .NB-premium-contact-back').last().focus();
-            }
-        }, this), _.bind(function (response) {
-            this.contact.busy = false;
-            this.contact.error = response && response.reason ? (response.message || this.contact_problem_message(response.reason)) :
-                this.contact_problem_message(null);
-            if (this.contact.open) this.render_team_contact();
-        }, this));
-    },
-
     // ==========================
     // = For teams: the events  =
     // ==========================
@@ -914,10 +740,6 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
                 NEWSBLUR.team_plans.personal_card(plan, this.team_view);
             this.take_team_action(state, $button);
         });
-        on('.NB-premium-team-card', function ($button) {
-            var plan = card_plan($button);
-            this.take_team_action({ plan: plan, action: { kind: 'checkout', provider: 'stripe', plan: plan } }, $button);
-        });
         on('.NB-premium-team-confirm-yes', function ($button) {
             var plan = $button.attr('data-plan');
             var state = NEWSBLUR.team_plans.is_team_plan(plan) ?
@@ -926,22 +748,13 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
             this.take_team_action(state, $button);
         });
         on('.NB-premium-team-confirm-no', function () { this.cancel_team_confirm(); });
-        on('.NB-premium-teams-contact-open', function () { this.open_team_contact(); });
-        on('.NB-premium-contact-back', function () { this.close_team_contact(); });
-        on('.NB-premium-contact-send', function () { this.send_team_contact(); });
-        this.$modal.on('keydown', '.NB-premium-contact input', function (e) {
-            if (e.which == 13) {
-                e.preventDefault();
-                self.send_team_contact();
-            }
-        });
 
-        // reader_premium_upgrade.js: Esc steps back one level, a switch being asked about, then the contact form,
-        // before simplemodal's own Esc (jquery.simplemodal-1.4.js) closes the dialog.
+        // reader_premium_upgrade.js: Esc puts back a card whose switch is being asked about, before simplemodal's
+        // own Esc (jquery.simplemodal-1.4.js) closes the dialog.
         this.escape_listener = function (e) {
             if (e.key != 'Escape' && e.keyCode != 27) return;
             if (!self.$modal || !$.contains(document, self.$modal[0])) return;
-            if (self.cancel_team_confirm() || self.close_team_contact()) {
+            if (self.cancel_team_confirm()) {
                 e.preventDefault();
                 e.stopPropagation();
             }
@@ -1288,30 +1101,19 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
                     },
 
                     createSubscription: function (data, actions) {
-                        var subscribe = function (subscribe_plan_id) {
-                            return actions.subscription.create({
-                                'plan_id': subscribe_plan_id,
-                                'application_context': {
-                                    'shipping_preference': 'NO_SHIPPING',
-                                    'user_action': 'SUBSCRIBE_NOW'
-                                },
-                                'custom_id': NEWSBLUR.Globals.user_id
-                            });
-                        };
-                        // reader_premium_upgrade.js: a team plan's PayPal plan comes from the server, which
-                        // refuses it to anyone who can't buy a team.
-                        if (NEWSBLUR.team_plans.is_team_plan(plan)) {
-                            return self.fetch_team_paypal_plan(plan).then(subscribe);
-                        }
-                        return subscribe(plan_id);
+                        return actions.subscription.create({
+                            'plan_id': plan_id,
+                            'application_context': {
+                                'shipping_preference': 'NO_SHIPPING',
+                                'user_action': 'SUBSCRIBE_NOW'
+                            },
+                            'custom_id': NEWSBLUR.Globals.user_id
+                        });
                     },
 
                     onApprove: function (data, actions) {
                         console.log('Paypal approve result', data.subscriptionID, JSON.stringify(data, null, 2));
-                        if (NEWSBLUR.team_plans.is_team_plan(plan)) {
-                            // The return page waits for the team, then opens the team dialog to name it.
-                            actions.redirect(NEWSBLUR.URLs.paypal_return + '?plan=' + plan);
-                        } else if (plan == "archive" || plan == "archive_extra") {
+                        if (plan == "archive" || plan == "archive_extra") {
                             // The Archive return page waits for Archive Extra when its address names it.
                             actions.redirect(NEWSBLUR.URLs.paypal_archive_return + '?plan=' + plan);
                         } else if (plan == "pro") {
@@ -1332,32 +1134,6 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
                 });
             });
         }, this));
-    },
-
-    // reader_premium_upgrade.js: the team plan PayPal subscribes to (apps/team/views.py paypal_plan), as a promise
-    // the PayPal button waits on. A refusal shows under the card's button and opens nothing.
-    fetch_team_paypal_plan: function (plan) {
-        var self = this;
-        var show_error = function (message) {
-            var $actions = self.$modal.find('.NB-premium-tier-team[data-plan="' + plan + '"] .NB-premium-tier-buttons');
-            $actions.find('.NB-premium-team-error').remove();
-            $actions.append($.make('div', { className: 'NB-premium-team-error', role: 'alert' }).text(message));
-            _.defer(_.bind(self.resize_modal, self));
-        };
-        return new Promise(function (resolve, reject) {
-            self.model.fetch_team_paypal_plan(plan, function (response) {
-                if (response && response.plan_id) {
-                    resolve(response.plan_id);
-                } else {
-                    show_error(gettext('That didn\'t go through. Check your connection and try again.'));
-                    reject(new Error('no plan'));
-                }
-            }, function (response) {
-                show_error((response && response.reason && response.message) ||
-                    gettext('That didn\'t go through. Check your connection and try again.'));
-                reject(new Error((response && response.reason) || 'failed'));
-            });
-        });
     },
 
     resize_modal: function () {

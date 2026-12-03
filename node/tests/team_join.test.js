@@ -222,8 +222,11 @@ test('Join goes to the reader once the server agrees, shows the server\'s refusa
 
     const refused = make();
     refused.dialog.join();
-    answers[1].error({ code: -1, reason: 'seat_limit', message: 'This team has no open seats. Ask the team\'s owner to free one up.' });
+    // apps/team/views.py _join_refused names the owner, who can raise the team's maximum size, and the screen says it.
+    const full = 'This team is at its maximum size. Ask maya, its owner, to raise it.';
+    answers[1].error({ code: -1, reason: 'seat_limit', message: full });
     assert.deepEqual([refused.dialog.state.kind, refused.dialog.state.reason], ['refused', 'seat_limit']);
+    assert.equal(refused.dialog.refusal_text(refused.dialog.state.reason, refused.dialog.state.message), full);
     refused.delayed.forEach(fn => fn());
     assert.equal(refused.context.window.location.href, '/');
 

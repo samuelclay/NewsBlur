@@ -1,8 +1,9 @@
-// reader_team.js: the team dialog. A team is up to 10 NewsBlur accounts on one bill (apps/team). The dialog is
-// made of the same pieces as Preferences (common/settings_dialog.js): tabs, titled groups of rows, option cards
-// with drawings and the pill that says a change was saved. Each control sends its own change to the team
-// endpoints (apps/team/views.py), which answer with the team as it is now, and the dialog redraws from that.
-// What a role may not do, the server refuses, so the dialog shows each role only the controls it can use.
+// reader_team.js: the team dialog. A team is NewsBlur accounts on one bill, up to the maximum size its owner sets
+// (apps/team). The dialog is made of the same pieces as Preferences (common/settings_dialog.js): tabs, titled
+// groups of rows, option cards with drawings and the pill that says a change was saved. Each control sends its own
+// change to the team endpoints (apps/team/views.py), which answer with the team as it is now, and the dialog
+// redraws from that. What a role may not do, the server refuses, so the dialog shows each role only the controls it
+// can use.
 
 NEWSBLUR.ReaderTeam = function (options) {
     var defaults = {
@@ -22,7 +23,6 @@ NEWSBLUR.ReaderTeam = function (options) {
     this.pending_members_edit = null;
     this.confirming = null;
     this.invite_role = 'member';
-    this.contact = { open: false, sent: null };
     this.activity = { entries: [], page: 0, has_more: false, loading: false, error: null, stale: true };
     this.notice = this.options.team_purchase && NEWSBLUR.ReaderTeam.purchase_refusal_message(this.options.team_purchase);
     // reader_team.js: the Folders tab. listing is the team's folders as the server last sent them
@@ -116,8 +116,7 @@ _.extend(NEWSBLUR.ReaderTeam, {
             hand_over: is_owner,
             leave: !is_owner,
             activity: true,
-            full_activity: is_manager,
-            more_seats: is_manager
+            full_activity: is_manager
         };
     },
 
@@ -313,10 +312,23 @@ _.extend(NEWSBLUR.ReaderTeam, {
                 values = { actor: actor, username: named(details.user_id, details.username) || gettext('a teammate') };
                 break;
             case 'seat_limit_changed':
-                message = details.seat_limit < details.old_seat_limit ?
-                    gettext('The seat limit was lowered to %(seat_limit)s by NewsBlur staff') :
-                    gettext('The seat limit was raised to %(seat_limit)s by NewsBlur staff');
-                values = { seat_limit: details.seat_limit };
+                // reader_team.js: the team's owner sets its maximum size, and so can staff (apps/team/models.py
+                // Team.set_seat_limit). Someone on the team is named; staff, or an owner who has since left, are not.
+                var lowered = details.seat_limit < details.old_seat_limit;
+                var by_teammate = !!entry.actor && _.any(members || [], function (member) {
+                    return member.user_id == entry.actor_id;
+                });
+                if (by_teammate) {
+                    message = lowered ?
+                        gettext('%(actor)s lowered the team\'s maximum size to %(seat_limit)s') :
+                        gettext('%(actor)s raised the team\'s maximum size to %(seat_limit)s');
+                    values = { actor: actor, seat_limit: details.seat_limit };
+                } else {
+                    message = lowered ?
+                        gettext('The team\'s maximum size was lowered to %(seat_limit)s') :
+                        gettext('The team\'s maximum size was raised to %(seat_limit)s');
+                    values = { seat_limit: details.seat_limit };
+                }
                 break;
             case 'plan_changed':
                 message = gettext('The team was moved to %(plan)s by NewsBlur staff');
@@ -406,11 +418,6 @@ _.extend(NEWSBLUR.ReaderTeam, {
                     message = gettext('%(actor)s tried to undo a change to what was read, but every site had changed again since');
                 }
                 values = { actor: actor, site: site, count: details.sites };
-                break;
-            case 'more_seats_requested':
-                message = ngettext('%(actor)s asked NewsBlur for a team of %(count)s seat',
-                    '%(actor)s asked NewsBlur for a team of %(count)s seats', details.seats);
-                values = { actor: actor, count: details.seats };
                 break;
             // reader_team.js: how long a folder can go unread before Coverage calls it out (apps/team/coverage.py).
             case 'coverage_stale_days_changed':
@@ -1121,7 +1128,6 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                     }, true)),
                 this.make_seats_meter(team.seats_used, team.seat_limit)
             ]));
-        if (sections.more_seats) rows.push(this.make_more_seats_row());
         return this.make_group(gettext('Team'), rows);
     },
 
@@ -1134,41 +1140,6 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         return $.make('div', { className: 'NB-team-seats-meter', 'aria-hidden': 'true' }, _.map(_.range(limit), function (i) {
             return $.make('span', { className: 'NB-team-seat' + (i < used ? ' NB-taken' : '') });
         }));
-    },
-
-    // reader_team.js: "More than 10 teammates? Get in touch" is a short form that emails staff
-    // (apps/team/views.py contact).
-    make_more_seats_row: function () {
-        var bigger = this.team && this.team.seat_limit > 10;
-        var title = bigger ? gettext('Need more seats?') : gettext('More than 10 teammates?');
-        var hint = gettext('Say how many seats you need and you\'ll get a reply by email.');
-        var controls;
-        if (this.contact.sent) {
-            controls = $.make('div', { className: 'NB-team-text NB-team-sent' }).text(this.contact.sent);
-        } else if (!this.contact.open) {
-            controls = this.make_button('NB-team-contact-open', gettext('Get in touch'));
-        } else {
-            controls = $.make('div', { className: 'NB-team-form' }, _.compact([
-                $.make('label', { className: 'NB-team-field' }, [
-                    $.make('span', { className: 'NB-team-field-label' }, gettext('Team name')),
-                    $.make('input', { type: 'text', className: 'NB-team-input', name: 'team_name', maxlength: 100, dir: 'auto', 'data-draft': 'contact_name', value: this.team ? this.team.name : '' })
-                ]),
-                $.make('label', { className: 'NB-team-field NB-team-field-short' }, [
-                    $.make('span', { className: 'NB-team-field-label' }, gettext('Seats wanted')),
-                    $.make('input', { type: 'number', className: 'NB-team-input', name: 'seats', min: 11, step: 1, 'data-draft': 'contact_seats' })
-                ]),
-                $.make('label', { className: 'NB-team-field' }, [
-                    $.make('span', { className: 'NB-team-field-label' }, gettext('Note, if you like')),
-                    $.make('textarea', { className: 'NB-team-input', name: 'note', rows: 3, maxlength: 2000, dir: 'auto', 'data-draft': 'contact_note' })
-                ]),
-                $.make('div', { className: 'NB-team-buttons' }, [
-                    this.make_button('NB-team-contact-send', this.busy.contact ? gettext('Sending...') : gettext('Send'), { color: 'green', disabled: this.busy.contact }),
-                    this.make_button('NB-team-contact-cancel', gettext('Cancel'))
-                ]),
-                this.make_error('contact')
-            ]));
-        }
-        return this.make_row('NB-team-more-seats', title, hint, controls);
     },
 
     make_teammates_group: function () {
@@ -4113,8 +4084,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                 ]),
                 this.make_row('NB-team-about', gettext('Joining a team?'), null, $.make('div', { className: 'NB-team-text' },
                     gettext('Open the invite email or the join link a teammate sent you.')))
-            ]),
-            this.make_group(gettext('Bigger teams'), [this.make_more_seats_row()])
+            ])
         ];
     },
 
@@ -4283,22 +4253,6 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         });
     },
 
-    send_contact: function () {
-        var $form = $('.NB-team-form', this.$modal);
-        this.act('contact', 'contact', {
-            team_name: $('input[name=team_name]', $form).val(),
-            seats: $('input[name=seats]', $form).val(),
-            note: $('textarea[name=note]', $form).val()
-        }, {
-            saving_message: gettext('Sending...'),
-            saved_message: gettext('Sent'),
-            success: function (response) {
-                this.contact = { open: false, sent: response.message };
-                _.each(['contact_name', 'contact_seats', 'contact_note'], function (name) { this.forget_draft(name); }, this);
-            }
-        });
-    },
-
     leave_team: function () {
         var name = this.team.name;
         this.act('leave', 'leave', {}, {
@@ -4438,17 +4392,6 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         on('.NB-team-copy-link', function () { this.copy_join_link(); });
         on('.NB-team-new-link', function () { this.act('join_link', 'join_link', {}); });
         on('.NB-team-link-off', function () { this.act('join_link', 'revoke_join_link', {}); });
-        on('.NB-team-contact-open', function () {
-            this.contact = { open: true, sent: null };
-            this.render();
-            $('.NB-team-form input[name=seats]', this.$modal).focus();
-        });
-        on('.NB-team-contact-cancel', function () {
-            this.contact = { open: false, sent: null };
-            delete this.errors.contact;
-            this.render();
-        });
-        on('.NB-team-contact-send', function () { this.send_contact(); });
         on('.NB-team-request-transfer', function () {
             this.act('hand_over', 'transfer_ownership', { user_id: this.hand_over_to }, { saved_message: gettext('Request sent') });
         });

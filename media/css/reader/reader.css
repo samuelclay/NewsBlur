@@ -26881,14 +26881,6 @@ h5.NB-classifier-section-header {
     text-wrap: pretty;
 }
 
-.NB-premium-team-error {
-    margin-top: 10px;
-    font-size: 12px;
-    line-height: 16px;
-    color: #b3382c;
-    text-wrap: pretty;
-}
-
 /* reader.css: a switch Stripe would make at once is asked about in place, under the card it is for. */
 .NB-premium-team-confirm {
     padding: 12px 14px;
@@ -26916,15 +26908,7 @@ h5.NB-classifier-section-header {
     white-space: nowrap;
 }
 
-.NB-premium-teams-contact {
-    margin: 12px 2px 0;
-    font-size: 13px;
-    text-align: center;
-    color: #4b5563;
-}
-
 /* reader.css: a line of text that does something, in the team's blue. */
-.NB-premium-teams-contact button,
 .NB-premium-see-teams {
     margin: 0;
     padding: 0;
@@ -26940,12 +26924,10 @@ h5.NB-classifier-section-header {
     transition: text-decoration-color 0.15s ease;
 }
 
-.NB-premium-teams-contact button:hover,
 .NB-premium-see-teams:hover {
     text-decoration-color: currentColor;
 }
 
-.NB-premium-teams-contact button:focus-visible,
 .NB-premium-see-teams:focus-visible {
     outline: 2px solid rgba(92, 137, 201, 0.6);
     outline-offset: 2px;
@@ -26990,67 +26972,6 @@ h5.NB-classifier-section-header {
     }
 }
 
-/* reader.css: "More than 10 teammates? Get in touch" takes the place of the plans, with a way back. */
-.NB-premium-contact {
-    display: none;
-}
-
-.NB-modal-premium-upgrade.NB-premium-contact-open .NB-premium-tiers,
-.NB-modal-premium-upgrade.NB-premium-contact-open .NB-premium-teams,
-.NB-modal-premium-upgrade.NB-premium-contact-open .NB-premium-tiers-bottom {
-    display: none;
-}
-
-/* reader.css: as tall as the shortest the dialog gets (reader_premium_upgrade.js resize_modal), so a short answer
- * leaves no bare strip under it. */
-.NB-modal-premium-upgrade.NB-premium-contact-open {
-    box-sizing: border-box;
-    min-height: 484px;
-}
-
-.NB-modal-premium-upgrade.NB-premium-contact-open .NB-premium-contact {
-    display: block;
-    max-width: 780px;
-    margin: 0 auto;
-    padding: 0 0 12px;
-    overflow: visible;
-}
-
-.NB-premium-contact .NB-team-crumbs.NB-premium-contact-crumbs {
-    position: static;
-    margin: 0;
-    padding: 2px 0 6px;
-    background: none;
-    box-shadow: none;
-}
-
-.NB-premium-contact-intro {
-    margin: 12px 2px 0;
-    font-size: 13px;
-    line-height: 19px;
-    text-wrap: pretty;
-}
-
-.NB-premium-contact .NB-preference-group {
-    margin-top: 14px;
-}
-
-.NB-modal-team.NB-premium-contact .NB-preference .NB-preference-options .NB-premium-contact-seats-input {
-    max-width: 140px;
-}
-
-.NB-premium-contact .NB-premium-contact-buttons {
-    margin-top: 14px;
-}
-
-.NB-premium-contact .NB-premium-contact-error {
-    margin-top: 10px;
-}
-
-.NB-premium-contact .NB-team-notice {
-    margin-top: 14px;
-}
-
 @media (max-width: 900px) {
     .NB-premium-teams {
         padding: 12px;
@@ -27074,10 +26995,6 @@ h5.NB-classifier-section-header {
     color: var(--nb-sepia-500);
 }
 
-.NB-sepia .NB-premium-teams-contact {
-    color: var(--nb-sepia-700);
-}
-
 .NB-sepia .NB-premium-tier-team .NB-premium-tier-buttons .NB-modal-submit-button.NB-modal-submit-grey {
     background: var(--nb-sepia-0);
     border-color: var(--nb-sepia-300);
@@ -27098,10 +27015,6 @@ h5.NB-classifier-section-header {
 
 .NB-dark .NB-premium-tier-features li.NB-premium-tier-team-link {
     border-top-color: rgba(255, 255, 255, 0.07);
-}
-
-.NB-dark .NB-premium-teams-contact {
-    color: var(--nb-dark-text, #d1d5db);
 }
 
 .NB-dark .NB-premium-tier-team .NB-premium-tier-features li.NB-premium-tier-includes {
@@ -27153,10 +27066,6 @@ h5.NB-classifier-section-header {
     background-color: rgba(217, 169, 78, 0.12);
     box-shadow: inset 0 0 0 1px rgba(217, 169, 78, 0.35);
     color: var(--nb-dark-text, #e5e7eb);
-}
-
-.NB-dark .NB-premium-team-error {
-    color: #E8A0A6;
 }
 
 /* ============================================ */
@@ -29728,33 +29637,6 @@ h5.NB-classifier-section-header {
     flex-wrap: wrap;
     gap: 4px 18px;
     margin-top: 6px;
-}
-
-/* reader.css: the short form for asking about more than ten seats. */
-.NB-team-form {
-    display: grid;
-    gap: 12px;
-    max-width: 480px;
-}
-
-.NB-modal-team .NB-preference .NB-preference-options label.NB-team-field {
-    display: block;
-    float: none;
-    margin: 0;
-    padding: 0;
-    cursor: default;
-}
-
-.NB-modal-team .NB-preference .NB-preference-options .NB-team-field-short .NB-team-input {
-    max-width: 140px;
-}
-
-.NB-team-form .NB-team-buttons {
-    margin-top: 0;
-}
-
-.NB-team-sent {
-    font-weight: bold;
 }
 
 /* reader.css: the activity log, a sentence and a time to each line. */

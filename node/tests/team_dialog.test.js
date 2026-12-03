@@ -56,14 +56,14 @@ test('only owners and managers invite and read the whole activity log, members g
     const sections = (role, status) => plain(rules.team_sections({ role: role, status: status || 'active' }));
 
     assert.deepEqual(sections('owner'), {
-        rename: true, invite: true, invite_managers: true, hand_over: true, leave: false, activity: true, full_activity: true, more_seats: true,
+        rename: true, invite: true, invite_managers: true, hand_over: true, leave: false, activity: true, full_activity: true,
     });
     assert.deepEqual(sections('manager'), {
-        rename: false, invite: true, invite_managers: false, hand_over: false, leave: true, activity: true, full_activity: true, more_seats: true,
+        rename: false, invite: true, invite_managers: false, hand_over: false, leave: true, activity: true, full_activity: true,
     });
     // apps/team/views.py activity answers a member with the bulk marks of sites they see, any of which they can undo.
     assert.deepEqual(sections('member'), {
-        rename: false, invite: false, invite_managers: false, hand_over: false, leave: true, activity: true, full_activity: false, more_seats: false,
+        rename: false, invite: false, invite_managers: false, hand_over: false, leave: true, activity: true, full_activity: false,
     });
     const tabs = role => Object.assign(Object.create(Dialog.prototype), { team: { role: role } }).visible_tabs().map(tab => tab.name);
     assert.ok(tabs('member').includes('activity'));
@@ -174,18 +174,23 @@ test('an action the dialog has no sentence for, or by an account since deleted, 
     assert.equal(text({ action: 'member_left', actor: null, details: {} }), 'Someone left the team');
 });
 
-test('a change staff made is said to be NewsBlur staff\'s, not the staff member\'s', () => {
+test('a change staff made never names the staff member, and a change of the maximum team size names the owner who made it', () => {
     const { rules, interpolate } = team_rules();
-    const text = (action, details) => {
-        const sentence = rules.activity_message({ action: action, actor: 'samuel', details: details }, []);
+    const members = [{ user_id: 1, username: 'maya', role: 'owner' }, { user_id: 3, username: 'priya', role: 'member' }];
+    const text = (action, details, actor) => {
+        const entry = Object.assign({ action: action, actor: 'staffer', actor_id: 900, details: details }, actor);
+        const sentence = rules.activity_message(entry, members);
         return interpolate(sentence.message, sentence.values);
     };
 
-    assert.equal(text('seat_limit_changed', { seat_limit: 25, old_seat_limit: 10 }), 'The seat limit was raised to 25 by NewsBlur staff');
-    assert.equal(text('seat_limit_changed', { seat_limit: 12, old_seat_limit: 25 }), 'The seat limit was lowered to 12 by NewsBlur staff');
     for (const action of ['plan_changed', 'comp_started', 'comp_ended']) {
-        assert.doesNotMatch(text(action, { plan: 'team' }), /samuel/, action);
+        assert.doesNotMatch(text(action, { plan: 'team' }), /staffer/, action);
     }
+    // apps/team/models.py Team.set_seat_limit: the owner sets the maximum size, and staff can too.
+    const maya = { actor: 'maya', actor_id: 1 };
+    assert.equal(text('seat_limit_changed', { seat_limit: 25, old_seat_limit: 10 }, maya), 'maya raised the team\'s maximum size to 25');
+    assert.equal(text('seat_limit_changed', { seat_limit: 6, old_seat_limit: 25 }, maya), 'maya lowered the team\'s maximum size to 6');
+    assert.equal(text('seat_limit_changed', { seat_limit: 40, old_seat_limit: 25 }), 'The team\'s maximum size was raised to 40');
 });
 
 test('a teammate the log names only by id is found among the members, or left out of the sentence', () => {

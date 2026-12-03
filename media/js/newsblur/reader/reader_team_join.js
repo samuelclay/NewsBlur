@@ -142,7 +142,7 @@ _.extend(NEWSBLUR.ReaderTeamJoin.prototype, NEWSBLUR.SettingsDialog, {
             case 'refused':
                 children = [
                     this.make_notice(state.reason == 'failed' ? 'error' : 'warning', this.refusal_title(state.reason),
-                        this.refusal_text(state.reason) || state.message || gettext('Check your connection and try again.')),
+                        this.refusal_text(state.reason, state.message) || state.message || gettext('Check your connection and try again.')),
                     this.make_buttons(_.compact([
                         state.reason == 'failed' && this.make_button('NB-team-join-retry', gettext('Try again'), 'green'),
                         this.make_button('NB-team-join-close', gettext('Close'))
@@ -228,15 +228,18 @@ _.extend(NEWSBLUR.ReaderTeamJoin.prototype, NEWSBLUR.SettingsDialog, {
     },
 
     // reader_team_join.js: what happened and what to do next, for each reason the server gives (apps/team/models.py
-    // TeamInvite.refusal_reason and accept). A reason this screen doesn't know shows the server's own message.
-    refusal_text: function (reason) {
+    // TeamInvite.refusal_reason and accept). A reason this screen doesn't know shows the server's own message, and so
+    // does a team at its maximum size, whose message names the owner who can raise it (apps/team/views.py
+    // _join_refused).
+    refusal_text: function (reason, message) {
+        if (reason == 'seat_limit' && message) return message;
         var texts = {
             invite_not_found: gettext('Check that the whole link was copied, or ask the team for a new invite.'),
             invite_expired: gettext('Email invites last 14 days. Ask the team for a new one.'),
             invite_revoked: gettext('A manager cancelled it, or made a new join link in its place. Ask the team for a new one.'),
             invite_used: gettext('Each email invite works once, and someone has joined with this one. Ask the team for a new one.'),
             team_inactive: gettext('The team\'s plan has ended, so it can\'t take new teammates. Once its owner renews the plan, try this invite again.'),
-            seat_limit: gettext('All of its seats are taken. Ask the team\'s owner to free one up.'),
+            seat_limit: gettext('It is at its maximum size. Ask the team\'s owner to raise it.'),
             removed_by_team: gettext('Only a new email invite brings you back. Ask a manager on the team to send you one.')
         };
         return texts[reason] || null;
