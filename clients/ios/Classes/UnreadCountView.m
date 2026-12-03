@@ -36,6 +36,16 @@ const int COUNT_HEIGHT = 18;
 // UnreadCountView.m takes the direction from its caller because FeedTableCell.m draws counts with a view
 // that is never added to the hierarchy.
 - (void)drawInRect:(CGRect)r ps:(NSInteger)ps nt:(NSInteger)nt listType:(NBFeedListType)listType rightToLeft:(BOOL)rightToLeft {
+    // UnreadCountView.m: the Feeds style choices (ReaderAppearance.swift) draw a count as a square badge, a
+    // round one, a bare number in the color of its kind, or not at all.
+    NSString *style = [ReaderAppearance choiceForKey:@"fl_counts"];
+    if ([style isEqualToString:@"hidden"]) {
+        psCount = 0;
+        ntCount = 0;
+        return;
+    }
+    BOOL plain = [style isEqualToString:@"plain"];
+    CGFloat radius = [style isEqualToString:@"round"] ? COUNT_HEIGHT / 2.0 : 4;
     rect = CGRectInset(r, 12, 0);
     rect.size.width -= 18; // Scrollbar padding
     
@@ -75,7 +85,7 @@ const int COUNT_HEIGHT = 18;
         } else {
             [UIColorFromFixedRGB(0x6EA74A) set];
         }
-        [UIView drawRoundRectangleInRect:rr withRadius:4];
+        if (!plain) [UIView drawRoundRectangleInRect:rr withRadius:radius];
         
         
         NSString *psStr = [NSString stringWithFormat:@"%ld", (long)ps];
@@ -89,15 +99,22 @@ const int COUNT_HEIGHT = 18;
         } else {
             psColor = UIColorFromFixedRGB(0x4E872A);
         }
-        [psStr
-         drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos + 1)
-         withAttributes:@{NSFontAttributeName: indicatorFont,
-                          NSForegroundColorAttributeName: psColor}];
-        
-        [psStr
-         drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos)
-         withAttributes:@{NSFontAttributeName: indicatorFont,
-                          NSForegroundColorAttributeName: UIColorFromFixedRGB(NEWSBLUR_WHITE_COLOR)}];
+        if (plain) {
+            UIColor *plainColor = blueCount ? UIColorFromLightSepiaMediumDarkRGB(0x11448B, 0x11448B, 0x7FA6E0, 0x7FA6E0)
+                                            : UIColorFromLightSepiaMediumDarkRGB(0x4F8A2C, 0x4F8A2C, 0x7FC75A, 0x7FC75A);
+            [psStr drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos)
+                withAttributes:@{NSFontAttributeName: indicatorFont, NSForegroundColorAttributeName: plainColor}];
+        } else {
+            [psStr
+             drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos + 1)
+             withAttributes:@{NSFontAttributeName: indicatorFont,
+                              NSForegroundColorAttributeName: psColor}];
+            
+            [psStr
+             drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos)
+             withAttributes:@{NSFontAttributeName: indicatorFont,
+                              NSForegroundColorAttributeName: UIColorFromFixedRGB(NEWSBLUR_WHITE_COLOR)}];
+        }
     }
     
     if (nt > 0 && appDelegate.selectedIntelligence <= 0) {        
@@ -120,22 +137,28 @@ const int COUNT_HEIGHT = 18;
         rr = [NBLocalization directionalRect:rr within:r rightToLeft:rightToLeft];
         
         [UIColorFromLightDarkRGB(0xB3B6AD, 0xA3A69D) set];
-        [UIView drawRoundRectangleInRect:rr withRadius:4];        
+        if (!plain) [UIView drawRoundRectangleInRect:rr withRadius:radius];
         
         NSString *ntStr = [NSString stringWithFormat:@"%ld", (long)nt];
         CGSize size = [ntStr sizeWithAttributes:@{NSFontAttributeName: indicatorFont}];
         float x_pos = (rr.size.width - size.width) / 2;
         float y_pos = (rr.size.height - size.height) / 2;
         
-        [ntStr
-         drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos + 1)
-         withAttributes:@{NSFontAttributeName: indicatorFont,
-                          NSForegroundColorAttributeName:UIColorFromLightSepiaMediumDarkRGB(0x93968D, 0x93968D, 0x93968D, 0x93968D)}];
-        
-        [ntStr
-         drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos)
-         withAttributes:@{NSFontAttributeName: indicatorFont,
-                          NSForegroundColorAttributeName:UIColorFromLightSepiaMediumDarkRGB(0xFFFFFF, 0xFAF5ED, 0x606060, 0x000000)}];
+        if (plain) {
+            [ntStr drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos)
+                withAttributes:@{NSFontAttributeName: indicatorFont,
+                                 NSForegroundColorAttributeName:UIColorFromLightSepiaMediumDarkRGB(0x8B8E86, 0x8B7B6B, 0xA5A39C, 0xA5A39C)}];
+        } else {
+            [ntStr
+             drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos + 1)
+             withAttributes:@{NSFontAttributeName: indicatorFont,
+                              NSForegroundColorAttributeName:UIColorFromLightSepiaMediumDarkRGB(0x93968D, 0x93968D, 0x93968D, 0x93968D)}];
+            
+            [ntStr
+             drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos)
+             withAttributes:@{NSFontAttributeName: indicatorFont,
+                              NSForegroundColorAttributeName:UIColorFromLightSepiaMediumDarkRGB(0xFFFFFF, 0xFAF5ED, 0x606060, 0x000000)}];
+        }
     }
 }
 
@@ -149,6 +172,7 @@ const int COUNT_HEIGHT = 18;
 
 - (NSInteger)offsetWidth {
     NSInteger width = 0;
+    if ([ReaderAppearance is:@"fl_counts" equalTo:@"hidden"]) return 0;
     if (self.psCount > 0) {
         width += psWidth + psPadding;
     }

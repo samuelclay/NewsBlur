@@ -227,11 +227,22 @@ static NSString *NBAccessibilitySlug(NSString *value) {
     if (!isUserFolderName) {
         paragraphStyle.baseWritingDirection = self.nb_interfaceWritingDirection;
     }
+    // FolderTitleView.m: the Feeds style choices (ReaderAppearance.swift) can quiet folder names to the weight of
+    // a site name, or set them in small spaced capitals.
+    NSString *folderStyle = [ReaderAppearance choiceForKey:@"fl_folders"];
+    NSMutableDictionary *titleAttributes = [@{NSFontAttributeName: font,
+                                              NSForegroundColorAttributeName: textColor,
+                                              NSParagraphStyleAttributeName: paragraphStyle} mutableCopy];
+    if ([folderStyle isEqualToString:@"quiet"]) {
+        titleAttributes[NSFontAttributeName] = [UIFont fontWithName:@"WhitneySSm-Book" size:font.pointSize] ?: font;
+    } else if ([folderStyle isEqualToString:@"caps"]) {
+        folderTitle = [folderTitle localizedUppercaseString];
+        titleAttributes[NSFontAttributeName] = [font fontWithSize:round(font.pointSize * 0.86)];
+        titleAttributes[NSKernAttributeName] = @(font.pointSize * 0.08);
+    }
     [folderTitle
      drawInRect:[self nb_directionalRect:CGRectMake(rect.origin.x + 36.0, titleOffsetY, rect.size.width - 36 - 36 - countWidth, font.pointSize + 5) within:headerBounds]
-     withAttributes:@{NSFontAttributeName: font,
-                      NSForegroundColorAttributeName: textColor,
-                      NSParagraphStyleAttributeName: paragraphStyle}];
+     withAttributes:titleAttributes];
         
     invisibleHeaderButton = [UIButton buttonWithType:UIButtonTypeCustom];
 #if TARGET_OS_MACCATALYST
