@@ -917,9 +917,9 @@ class Test_RelevanceLearned {
                 saves
             }
             // Test_RelevanceLearned.kt: put away on the web, which keeps "true" as text, and brought back there.
-            RelevanceIntroPreference.accountLoaded(prefs, json("""{"relevance_intro_dismissed": "true"}"""), send)
+            RelevanceIntroPreference.accountLoaded(prefs, json("""{"relevance_intro_dismissed": "true"}"""), RelevanceIntroPreference.feedListAsked(), send)
             assertTrue(RelevanceIntroPreference.dismissed(prefs))
-            RelevanceIntroPreference.accountLoaded(prefs, json("""{"relevance_intro_dismissed": false}"""), send)
+            RelevanceIntroPreference.accountLoaded(prefs, json("""{"relevance_intro_dismissed": false}"""), RelevanceIntroPreference.feedListAsked(), send)
             assertFalse(RelevanceIntroPreference.dismissed(prefs))
             assertTrue(sent.isEmpty())
             // Test_RelevanceLearned.kt: Got it here puts it away at once; a save that doesn't go through waits on this
@@ -930,15 +930,34 @@ class Test_RelevanceLearned {
             runCurrent()
             assertEquals(listOf("relevance_intro_dismissed" to "true"), sent)
             saves = true
-            RelevanceIntroPreference.accountLoaded(prefs, json("""{}"""), send)
+            RelevanceIntroPreference.accountLoaded(prefs, json("""{}"""), RelevanceIntroPreference.feedListAsked(), send)
             assertEquals(2, sent.size)
             assertTrue(RelevanceIntroPreference.dismissed(prefs))
-            RelevanceIntroPreference.accountLoaded(prefs, json("""{"relevance_intro_dismissed": "true"}"""), send)
+            RelevanceIntroPreference.accountLoaded(prefs, json("""{"relevance_intro_dismissed": "true"}"""), RelevanceIntroPreference.feedListAsked(), send)
             assertEquals(2, sent.size)
             // Test_RelevanceLearned.kt: once sent, this device holds nothing of its own: the account alone decides.
-            RelevanceIntroPreference.accountLoaded(prefs, json("""{"relevance_intro_dismissed": false}"""), send)
+            RelevanceIntroPreference.accountLoaded(prefs, json("""{"relevance_intro_dismissed": false}"""), RelevanceIntroPreference.feedListAsked(), send)
             assertFalse(RelevanceIntroPreference.dismissed(prefs))
             assertEquals(2, sent.size)
+        }
+
+    @Test
+    fun test_a_feed_list_asked_before_got_it_was_saved_never_brings_the_card_back_and_one_asked_after_decides() =
+        runTest {
+            val kept = mutableMapOf<String, Boolean>()
+            val prefs = mockk<PrefsRepo>()
+            every { prefs.getBoolean(any(), any()) } answers { kept[firstArg()] ?: secondArg() }
+            every { prefs.putBoolean(any(), any()) } answers { kept[firstArg()] = secondArg() }
+            val send: suspend (String, String) -> Boolean = { _, _ -> true }
+            // Test_RelevanceLearned.kt: a feed list request is out when Got it is saved, and its answer comes after.
+            val before = RelevanceIntroPreference.feedListAsked()
+            RelevanceIntroPreference.dismiss(prefs, backgroundScope, send)
+            runCurrent()
+            RelevanceIntroPreference.accountLoaded(prefs, json("""{"relevance_intro_dismissed": false}"""), before, send)
+            assertTrue(RelevanceIntroPreference.dismissed(prefs))
+            // Test_RelevanceLearned.kt: a request started after the save is newer, and what it says stands.
+            RelevanceIntroPreference.accountLoaded(prefs, json("""{"relevance_intro_dismissed": false}"""), RelevanceIntroPreference.feedListAsked(), send)
+            assertFalse(RelevanceIntroPreference.dismissed(prefs))
         }
 
     @Test

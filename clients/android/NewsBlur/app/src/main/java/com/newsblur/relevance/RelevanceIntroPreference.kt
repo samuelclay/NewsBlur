@@ -10,6 +10,7 @@ import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * RelevanceIntroPreference.kt: whether the first run card of a list in relevance order was put away (Got it or its
@@ -29,6 +30,16 @@ object RelevanceIntroPreference {
     // RelevanceIntroPreference.kt: a dismissal on this device the account doesn't hold yet. The device kept the card's
     // dismissal under the preference's own name before the account kept it, so one kept then is sent the same way.
     private const val DEVICE = KEY
+
+    // RelevanceIntroPreference.kt: feed list requests started in this run of the app, numbered, and the number of the
+    // latest one started when a dismissal was last saved: an answer to a request started by then is older than it.
+    private val feedListsAsked = AtomicInteger()
+
+    @Volatile
+    private var savedAt = 0
+
+    /** A feed list request starts (SyncService.kt): its number, which accountLoaded is given with its answer. */
+    fun feedListAsked(): Int = feedListsAsked.incrementAndGet()
 
     /** Whether the card stays away: put away on the account, or on this device and not sent yet. */
     fun dismissed(prefs: PrefsRepo): Boolean = prefs.getBoolean(ACCOUNT, false) || prefs.getBoolean(DEVICE, false)
@@ -50,16 +61,19 @@ object RelevanceIntroPreference {
     }
 
     /**
-     * A feed list load brought the account's preferences: the account's value is kept, and a dismissal on this device
-     * the account doesn't hold yet is posted once, then forgotten.
+     * A feed list load brought the account's preferences, for request number asked (feedListAsked): the account's value
+     * is kept, unless the request was started before a dismissal was saved here and says the card is back, since that
+     * answer is older than the dismissal; a request started after it decides. A dismissal on this device the account
+     * doesn't hold yet is posted once, then forgotten.
      */
     suspend fun accountLoaded(
         prefs: PrefsRepo,
         preferences: JsonObject?,
+        asked: Int,
         send: suspend (String, String) -> Boolean,
     ) {
         val onAccount = accountValue(preferences)
-        prefs.putBoolean(ACCOUNT, onAccount)
+        if (onAccount || asked > savedAt) prefs.putBoolean(ACCOUNT, onAccount)
         if (!prefs.getBoolean(DEVICE, false)) return
         if (onAccount || send(KEY, true.toString())) sent(prefs)
     }
@@ -71,6 +85,7 @@ object RelevanceIntroPreference {
     }
 
     private fun sent(prefs: PrefsRepo) {
+        savedAt = feedListsAsked.get()
         prefs.putBoolean(ACCOUNT, true)
         prefs.putBoolean(DEVICE, false)
     }

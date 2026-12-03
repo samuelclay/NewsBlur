@@ -102,6 +102,13 @@ class RelevanceList(
     @Volatile
     var stale = false
         private set
+
+    // RelevanceList.kt: this opening's first page has answered (takeAnswer), so the list holds the snapshot new stories
+    // are asked for with, or never will (served in another order, or refused). Until then new stories wait
+    // (realtime/RealtimeUpdates.kt fetchNewStories).
+    @Volatile
+    var answered = false
+        private set
     private var counts: Map<Int, Int> = emptyMap()
     private var hidden = 0
     private var emptyRun = 0
@@ -137,6 +144,7 @@ class RelevanceList(
         unranked = 0
         ranked = false
         stale = false
+        answered = false
         counts = emptyMap()
         hidden = 0
         emptyRun = 0
@@ -151,6 +159,7 @@ class RelevanceList(
      */
     @Synchronized
     fun takeAnswer(answer: Answer): Boolean {
+        answered = true
         if (answer.refused != null) {
             refused = answer.refused
             done = true
@@ -181,14 +190,16 @@ class RelevanceList(
     }
 
     /** Where a new story fetched with the list's snapshot goes (the web's arrival_places). */
-    enum class Arrival { INSERT, PAGE, NONE }
+    enum class Arrival { INSERT, PAGE, COLLAPSED, NONE }
 
     /**
      * New stories fetched by hash with the list's snapshot (the web's take_arrivals and arrival_places). The answer
-     * carries the list's counts with them in, taken only while the list still holds that snapshot. A story placed above
-     * where paging has reached (anywhere, once the list has paged to its end) waits for the pill's tap (INSERT); one
-     * placed below it is left for paging to bring (PAGE); one with no place, or loaded already, goes nowhere (NONE).
-     * Returns each story's place, or null when the list holds another snapshot now and takes nothing.
+     * carries the list's counts with them in, taken only while the list still holds that snapshot. A story placed in a
+     * collapsed group only counts there (COLLAPSED), as a moved story does (place): its row stays out of sight, so it is
+     * neither offered nor put in the list. Otherwise a story placed above where paging has reached (anywhere, once the
+     * list has paged to its end) waits for the pill's tap (INSERT); one placed below it is left for paging to bring
+     * (PAGE); one with no place, or loaded already, goes nowhere (NONE). Returns each story's place, or null when the
+     * list holds another snapshot now and takes nothing.
      */
     @Synchronized
     fun takeArrivals(
@@ -206,6 +217,7 @@ class RelevanceList(
             val place =
                 when {
                     rank == null || story.tier == null || loaded.containsKey(story.hash) -> Arrival.NONE
+                    story.tier in collapsed -> Arrival.COLLAPSED
                     edge == null || rank > edge -> Arrival.INSERT
                     else -> Arrival.PAGE
                 }
@@ -214,9 +226,16 @@ class RelevanceList(
         }
     }
 
-    /** The waiting arrivals among hashes, for the pill's tap to put in the list at their places; each is taken once. */
+    /**
+     * The waiting arrivals among hashes, for the pill's tap to put in the list at their places; each is taken once, and
+     * one a page has loaded since is left out. Null, taking none, when any of them has no place in this opening of the
+     * list (it was fetched for an earlier one): the list then opens afresh, which sorts every one in.
+     */
     @Synchronized
-    fun arrivalsFor(hashes: List<String>): List<PageStory> = hashes.mapNotNull { arrivals.remove(it) }.filter { !loaded.containsKey(it.hash) }
+    fun arrivalsFor(hashes: List<String>): List<PageStory>? {
+        if (hashes.any { it !in arrivals }) return null
+        return hashes.mapNotNull { arrivals.remove(it) }.filter { !loaded.containsKey(it.hash) }
+    }
 
     /** New stories asked for with snapshot were refused for an out of date snapshot, while the list still holds it. */
     @Synchronized

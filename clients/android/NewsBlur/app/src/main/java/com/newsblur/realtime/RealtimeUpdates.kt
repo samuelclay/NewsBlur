@@ -768,8 +768,11 @@ class RealtimeUpdates internal constructor(
         val snapshot = list.snapshot
         var placed = emptyList<String>()
         // RealtimeUpdates.kt: the paging lock, then the database's (placeRelevanceMoves), as SyncService.kt's page commits.
+        // A story with no place in the list's opening now (it started again since the story was fetched) has the list
+        // open afresh instead, which sorts it in.
         synchronized(syncServiceState.pendingFeedMutex) {
-            val arrivals = list.arrivalsFor(hashes).filter { it.rank != null && !dbHelper.isStoryInReadingSession(it.hash) }
+            val waiting = list.arrivalsFor(hashes) ?: return null
+            val arrivals = waiting.filter { it.rank != null && !dbHelper.isStoryInReadingSession(it.hash) }
             dbHelper.placeRelevanceMoves(
                 session,
                 { list.snapshot == snapshot },
@@ -1014,6 +1017,16 @@ class RealtimeUpdates internal constructor(
                     clearNewStoriesLocked()
                     return
                 }
+                // RealtimeUpdates.kt: a list in relevance order asks for its new stories with the snapshot its first page
+                // brings, so they wait for that page's answer (relevance/RelevanceList.kt answered), asking again shortly.
+                if (placesByRank(fs) && RelevanceLists.peek(fs)?.answered != true) {
+                    newStoryFetchJob =
+                        scope.launch {
+                            delay(NEW_STORY_THROTTLE_MILLIS)
+                            fetchNewStories(fs)
+                        }
+                    return
+                }
                 // Load only those among the 20 a tap would show, with what's loaded already; newer arrivals since may
                 // have pushed some waiting stories out of them, and those are counted instead.
                 val newestFirst = CursorFilters(prefsRepo, fs).storyOrder != StoryOrder.OLDEST
@@ -1069,8 +1082,8 @@ class RealtimeUpdates internal constructor(
                     !dbHelper.isStoryInReadingSession(story.storyHash)
             }
         // RealtimeUpdates.kt: in relevance order the answer's counts hold the new stories, and the pill offers only those
-        // placed above where the list's paging has reached; paging brings the rest. A list opened again since, with
-        // another snapshot, takes none of them.
+        // placed above where the list's paging has reached, in a group that is open; paging brings the rest, and a
+        // collapsed group only counts its own. A list opened again since, with another snapshot, takes none of them.
         val accepted =
             if (placing) {
                 val places =

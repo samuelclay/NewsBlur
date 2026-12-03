@@ -305,6 +305,110 @@ class Test_RealtimeUpdates {
             }
         }
 
+    // Test_RealtimeUpdates.kt: the tap's write to the reading session (session 7), recording each story placed.
+    private fun placesInSession(added: MutableList<Map<String, Long>>) {
+        every { db.placeRelevanceMoves(7L, any(), any(), any(), any(), any(), any()) } answers {
+            if (!secondArg<java.util.function.BooleanSupplier>().asBoolean) return@answers false
+            added += arg<Map<String, Long>>(4)
+            arg<Runnable>(6).run()
+            true
+        }
+    }
+
+    @Test
+    fun test_a_new_story_waits_for_the_first_pages_snapshot_and_is_then_placed_by_the_tap() =
+        runTest {
+            RelevanceLists.clear()
+            try {
+                every { prefs.getString(any(), any()) } returns "none"
+                every { prefs.getStoryOrder(any()) } returns StoryOrder.RELEVANCE
+                val folder = FeedSet.folder("Reading", linkedSetOf("1", "2"))
+                // Test_RealtimeUpdates.kt: the list's first page is on its way (SyncService.kt restarts the list).
+                val list = RelevanceLists.list(folder, prefs)!!
+                val asked = mutableListOf<List<Pair<String, String>>>()
+                coEvery { storyApi.getStoriesByHash(any(), any(), any()) } answers {
+                    asked += thirdArg<List<Pair<String, String>>>()
+                    StoriesResponse().apply { stories = arrayOf(story("1:early").placed(0, 60)) }
+                }
+                val added = mutableListOf<Map<String, Long>>()
+                placesInSession(added)
+                val realtime = realtime()
+                realtime.setOpenStoryList(folder)
+                realtime.announce("1:early")
+                settle()
+                assertTrue(asked.isEmpty())
+                assertEquals(0, realtime.newStories.value.count)
+                list.takeAnswer(RelevanceList.Answer("relevance", "snap1", "${rank(0, 50)}:1:last", mapOf("0" to 5), 0, false, null))
+                settle()
+                assertEquals(listOf(listOf("order" to "relevance", "relevance_snapshot" to "snap1", "f" to "1", "f" to "2")), asked)
+                assertEquals(listOf("1:early"), realtime.newStories.value.storyHashes)
+                assertEquals(listOf("1:early"), realtime.placeNewStoriesForTap(folder, 7L))
+                assertEquals(listOf(mapOf("1:early" to rank(0, 60))), added)
+            } finally {
+                RelevanceLists.clear()
+            }
+        }
+
+    @Test
+    fun test_a_new_story_fetched_before_the_list_started_again_has_the_tap_open_the_list_afresh() =
+        runTest {
+            RelevanceLists.clear()
+            try {
+                val (folder, list) = relevanceFolder()
+                every { prefs.getStoryOrder(any()) } returns StoryOrder.RELEVANCE
+                coEvery { storyApi.getStoriesByHash(any(), any(), any()) } answers {
+                    StoriesResponse().apply { stories = arrayOf(story("1:arrived").placed(0, 60)) }
+                }
+                val added = mutableListOf<Map<String, Long>>()
+                placesInSession(added)
+                val realtime = realtime()
+                realtime.setOpenStoryList(folder)
+                realtime.announce("1:arrived")
+                settle()
+                assertEquals(listOf("1:arrived"), realtime.newStories.value.storyHashes)
+                // Test_RealtimeUpdates.kt: the list's first page comes again, with another snapshot, before the tap.
+                list.restart()
+                list.takeAnswer(RelevanceList.Answer("relevance", "snap2", "${rank(0, 50)}:1:last", mapOf("0" to 6), 0, false, null))
+                assertEquals(null, realtime.placeNewStoriesForTap(folder, 7L))
+                assertTrue(added.isEmpty())
+            } finally {
+                RelevanceLists.clear()
+            }
+        }
+
+    @Test
+    fun test_a_new_story_of_a_collapsed_group_only_counts_there_and_one_of_an_open_group_is_placed() =
+        runTest {
+            RelevanceLists.clear()
+            try {
+                every { prefs.getString(any(), any()) } returns "-1"
+                every { prefs.getStoryOrder(any()) } returns StoryOrder.RELEVANCE
+                val folder = FeedSet.folder("Reading", linkedSetOf("1", "2"))
+                val list = RelevanceLists.list(folder, prefs)!!
+                // Test_RealtimeUpdates.kt: paged to its end, Less relevant collapsed.
+                list.takeAnswer(RelevanceList.Answer("relevance", "snap1", null, mapOf("0" to 5, "-1" to 2), 0, false, null))
+                coEvery { storyApi.getStoriesByHash(any(), any(), any()) } answers {
+                    StoriesResponse().apply {
+                        relevanceCounts = mapOf("0" to 6, "-1" to 3)
+                        stories = arrayOf(story("1:open").placed(0, 60), story("2:collapsed").placed(-1, 60))
+                    }
+                }
+                val added = mutableListOf<Map<String, Long>>()
+                placesInSession(added)
+                val realtime = realtime()
+                realtime.setOpenStoryList(folder)
+                realtime.announce("1:open", "2:collapsed")
+                settle()
+                assertEquals(listOf("1:open"), realtime.newStories.value.storyHashes)
+                assertEquals(3, list.counts(emptyList()).first[-1])
+                assertEquals(listOf("1:open"), realtime.placeNewStoriesForTap(folder, 7L))
+                assertEquals(listOf(mapOf("1:open" to rank(0, 60))), added)
+                assertFalse(list.isLoaded("2:collapsed"))
+            } finally {
+                RelevanceLists.clear()
+            }
+        }
+
     @Test
     fun test_count_messages_in_a_burst_share_one_request() =
         runTest {

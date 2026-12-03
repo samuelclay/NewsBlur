@@ -501,6 +501,8 @@ open class SyncService :
         try {
             // SyncService.kt: the team store's generation before the request, so a sign out meanwhile drops its team.
             val teamGeneration = TeamStateStore.generation()
+            // SyncService.kt: this request's number, so its answer can't undo a first run card put away meanwhile.
+            val introAsked = RelevanceIntroPreference.feedListAsked()
             val feedResponse = feedApi.getFolderFeedMapping(true)
             currentCoroutineContext().ensureActive()
 
@@ -554,7 +556,7 @@ open class SyncService :
             listenPreferences.applyServerPreferences(feedResponse.preferences)
             // SyncService.kt: whether the relevance first run card was put away, on the web or another device; one put
             // away only on this device is saved to the account first.
-            RelevanceIntroPreference.accountLoaded(prefsRepo, feedResponse.preferences) { key, value -> userApi.setPreference(key, value) }
+            RelevanceIntroPreference.accountLoaded(prefsRepo, feedResponse.preferences, introAsked) { key, value -> userApi.setPreference(key, value) }
             // SyncService.kt saves a language chosen on this device first; otherwise the account's language wins.
             val localLanguage = LanguageSettings.selected(this)
             if (LanguageSettings.pending(this)) {
