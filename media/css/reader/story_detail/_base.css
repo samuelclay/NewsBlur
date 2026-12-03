@@ -1,0 +1,131 @@
+/* story_detail/_base.css: how an open story is drawn: its header, its text and its actions.
+ *
+ * The pieces are styled in the files beside this one: header.css (title, byline, tags and the
+ * matching-stories button), story.css (the story's text) and actions.css. Each choice a reader
+ * makes in the Style menu (views/appearance_popover.js) is a body class NB-sd-<setting>-<value>.
+ * The markup in views/story_detail_view.js is untouched, and three things stay with their own
+ * settings: the story font, the Story position (left, center, right, full width) and the header's
+ * color.
+ *
+ * This file holds what every choice shares: the colors, the unread mark centered on the title's
+ * first line, and the byline laid out as a wrapping row.
+ */
+
+body .NB-feed-story {
+    --sd-ink: #1b1a18;
+    --sd-body: #2c2b28;
+    --sd-meta: #7d7c76;
+    --sd-rule: #e2e0d8;
+    --sd-rule-strong: #c9c6bb;
+    --sd-paper: #fff;
+    --sd-fill: #f3f2ed;
+    --sd-fill-hover: #e6e3db;
+    --sd-action-ink: #33322e;
+    --sd-action-rest: #a3a19a;
+    --sd-title-size: 1.72em;
+    --sd-title-leading: 1.2;
+
+    /* The header keeps its own color and its place. Where the title and the story sit across
+     * the pane is still the reader's Story position setting (left, center, right or full width;
+     * reader.css .NB-pref-story-position-*), so this file leaves every width and margin alone. */
+    & .NB-feed-story-header-info {
+        padding-top: 22px !important;
+        padding-bottom: 20px !important;
+    }
+
+    & .NB-feed-story-title {
+        display: block;
+        color: var(--sd-ink) !important;
+        font-size: var(--sd-title-size) !important;
+        line-height: var(--sd-title-leading) !important;
+        text-wrap: balance;
+    }
+
+    /* The unread mark and the menu arrow sit on the middle of the title's first line. */
+    & .NB-feed-story-sentiment {
+        top: calc(var(--sd-title-size) * var(--sd-title-leading) / 2 - 8px) !important;
+        background-position: center !important;
+    }
+
+    & .NB-feed-story-manage-icon {
+        top: calc(var(--sd-title-size) * var(--sd-title-leading) / 2 - 11px) !important;
+        background-position: 13px center !important;
+    }
+
+    /* The byline: a row that wraps, instead of floats. */
+    & .NB-feed-story-date-line {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 0;
+        margin-top: 12px !important;
+        color: var(--sd-meta);
+        font-size: 13px;
+        line-height: 1.5;
+    }
+
+    & .NB-feed-story-date-line > * {
+        float: none !important;
+        margin: 0 !important;
+    }
+
+    & .NB-feed-story-date,
+    & .NB-feed-story-author-wrapper {
+        color: inherit;
+        font-size: inherit !important;
+        text-shadow: none;
+    }
+
+    & .NB-feed-story-author-wrapper .NB-middot,
+    & .NB-feed-story-tags .NB-middot {
+        float: none;
+        margin: 0;
+        padding: 0 7px;
+        font-size: inherit;
+        color: inherit;
+        opacity: 0.6;
+    }
+
+    & .NB-feed-story-url-match,
+    & .NB-feed-story-ai-classifiers {
+        flex-basis: 100%;
+    }
+
+    & .NB-feed-story-content {
+        color: var(--sd-body);
+    }
+}
+
+/* Dark and gray themes. */
+.NB-dark .NB-feed-story {
+    --sd-ink: #eceae3;
+    --sd-body: #cfcdc6;
+    --sd-meta: #8f8d86;
+    --sd-rule: #3a3936;
+    --sd-rule-strong: #55534e;
+    --sd-paper: #262523;
+    --sd-fill: #2e2d2a;
+    --sd-fill-hover: #3b3a36;
+    --sd-action-ink: #d8d6cf;
+    --sd-action-rest: #77756f;
+}
+
+/* Warm theme: the same tokens on paper-colored ground. */
+.NB-sepia .NB-feed-story {
+    --sd-ink: #2b2318;
+    --sd-body: #3a3024;
+    --sd-meta: #8f8371;
+    --sd-rule: #ddd2bd;
+    --sd-rule-strong: #c4b79f;
+    --sd-paper: #fbf5e8;
+    --sd-fill: #efe6d3;
+    --sd-fill-hover: #e3d8c1;
+    --sd-action-ink: #40362a;
+    --sd-action-rest: #a99d8a;
+}
+
+.NB-sepia .NB-feed-story .NB-feed-story-tag {
+    --sd-tag-ink: #7a6d5a;
+    --sd-tag-fill: #e9dfca;
+    --sd-tag-line: #d5c9b1;
+}
