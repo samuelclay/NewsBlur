@@ -1,0 +1,10 @@
+[Unit]
+Description=Deduplicate packs in the NewsBlur deployment checkout
+
+[Service]
+Type=oneshot
+User=nb
+WorkingDirectory=/srv/newsblur
+Nice=19
+IOSchedulingClass=idle
+ExecStart=/usr/local/bin/newsblur-git-repack
