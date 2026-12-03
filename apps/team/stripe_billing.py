@@ -25,6 +25,7 @@ from apps.team.billing import (
 )
 from apps.team.grants import STRIPE_ENDED_STATUSES
 from apps.team.models import Team, TeamMember, TeamRateAgreement
+from apps.team.payments import all_invoice_lines
 from apps.team.tasks import StopRenewalsMadeBefore
 from utils import log as logging
 
@@ -422,8 +423,8 @@ def refund_unused_month(user, subscription_id, at):
     its own share and never from one charge for another's (_spread_refund), and is one payment row. When Stripe
     refuses a part, nothing more is asked for, the row holds what went back, and the result says what didn't.
     Profile.refund_prorated_stripe_payment prorates the account's latest charge over a year instead. Returns a
-    BaseRefund, or None when Stripe shows nothing paid that is left to refund. Errors from Stripe before any refund
-    reach the caller."""
+    BaseRefund, or None when Stripe shows nothing paid that is left to refund. Errors from Stripe before any refund,
+    a page of an invoice's lines it won't give among them, reach the caller with nothing refunded."""
     stripe.api_key = settings.STRIPE_SECRET
     at = at.timestamp()
     shares, credits, from_credit = [], 0.0, 0.0
@@ -439,9 +440,12 @@ def refund_unused_month(user, subscription_id, at):
         if charge and charge.get("disputed"):
             # stripe_billing.py: a disputed payment comes back through its dispute, so nothing of it counts here.
             continue
-        share = _unused_base(invoice, at)
+        # stripe_billing.py: every page of the invoice's lines, read before anything is refunded, so a page Stripe
+        # won't give stops the refund whole rather than refunding from part of an invoice.
+        lines = all_invoice_lines(invoice)
+        share = _unused_base(lines, at)
         if charge:
-            shares.append((charge, share, _base_paid(invoice, charge)))
+            shares.append((charge, share, _base_paid(lines, charge)))
         elif share < 0:
             credits += share
         else:
@@ -483,13 +487,13 @@ def refund_unused_month(user, subscription_id, at):
     return BaseRefund(refunded / 100.0, total / 100.0, error, from_credit)
 
 
-def _unused_base(invoice, at):
-    """The cents, unrounded, an invoice paid for a team plan's base for the time after at, a Unix time: each of its
-    lines for a team plan's price prorated by how much of its service period is after at, a credit counting against.
-    A period that began after at, as a renewal charged just before a hand over at the turn of a month, is all unused.
-    """
+def _unused_base(lines, at):
+    """The cents, unrounded, an invoice paid for a team plan's base for the time after at, a Unix time, from all its
+    lines (apps/team/payments.py all_invoice_lines): each line for a team plan's price prorated by how much of its
+    service period is after at, a credit counting against. A period that began after at, as a renewal charged just
+    before a hand over at the turn of a month, is all unused."""
     unused = 0.0
-    for line in (invoice.get("lines") or {}).get("data") or []:
+    for line in lines:
         period = line.get("period") or {}
         start, end = period.get("start"), period.get("end")
         if price_plan(line.get("price")) not in TEAM_PLANS or not start or not end or end <= start:
@@ -498,14 +502,15 @@ def _unused_base(invoice, at):
     return unused
 
 
-def _base_paid(invoice, charge):
+def _base_paid(lines, charge):
     """The cents of a charge that paid a team plan's base and are not yet refunded: the charge less what was refunded
-    on it and less every other line it paid, the teammates of a renewal among them, so a refund never gives back
-    teammates billed for a month already used. A balance that paid part of the invoice is taken to have paid its base,
-    the least the card could have paid of it."""
+    on it and less every other of its invoice's lines (all of them, apps/team/payments.py all_invoice_lines), the
+    teammates of a renewal among them, so a refund never gives back teammates billed for a month already used. A
+    balance that paid part of the invoice is taken to have paid its base, the least the card could have paid of it.
+    """
     others = sum(
         line.get("amount") or 0
-        for line in (invoice.get("lines") or {}).get("data") or []
+        for line in lines
         if price_plan(line.get("price")) not in TEAM_PLANS and (line.get("amount") or 0) > 0
     )
     return max(0, charge["amount"] - (charge.get("amount_refunded") or 0) - others)

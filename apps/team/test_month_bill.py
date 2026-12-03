@@ -681,3 +681,53 @@ class Test_TeamLastMonth(MonthBillMixin, TestCase):
         for at in (self.at(10, 4, 1, 30), self.at(10, 4, 2, 30), self.at(10, 5, 3)):
             self.backstop(at)
         self.assertEqual(queue["sent"], ["team_span_not_billed"])
+
+    def renewal_with_its_base_on_the_second_page(self):
+        """apps/team/test_month_bill.py: a team bought October 10 whose November renewal has eleven $1 items staff added
+        in Stripe's dashboard. Stripe lists them first, so the invoice comes with ten of them and its base line is on
+        the next page. Returns the owner, the subscription and the renewal's charge."""
+        owner, subscription, team = self.bought("deskowner", self.at(10, 10, 12))
+        self.pin_clock(self.at(10, 20))
+        for _ in range(11):
+            stripe.InvoiceItem.create(
+                customer=subscription.customer, amount=100, currency="usd", description="Adjustment"
+            )
+        november = self.renews(subscription, self.at(11, 1))
+        self.run_bills(self.at(11, 1, 0, 5))
+        self.charge_draft(subscription, november, self.at(11, 1, 1))
+        first_page = stripe.Invoice.retrieve(november)["lines"]
+        self.assertEqual(
+            ([line["amount"] for line in first_page["data"]], first_page["has_more"]), ([100] * 10, True)
+        )
+        renewal = self.stripe.latest_charge(subscription)
+        self.assertEqual(renewal.amount, 1100 + 2900)
+        return owner, subscription, renewal
+
+    def test_a_hand_over_refunds_the_unused_base_of_a_renewal_whose_base_line_is_on_its_second_page(self):
+        self.settle_hand_overs()
+        owner, subscription, renewal = self.renewal_with_its_base_on_the_second_page()
+        mail_sent = len(self.mail_to(owner))
+
+        self.handed_over(owner, self.at(11, 15), self.at(11, 20))
+
+        # 11 of November's 30 days of the $29 base come back, $10.63, and none of the $11 of other items.
+        self.assertEqual(renewal.amount_refunded, int(2900 * 11 / 30))
+        [old_owner_email] = self.mail_to(owner)[mail_sent:]
+        self.assertIn("$10.63", old_owner_email.body)
+        self.assertNotIn("team_handover_not_refunded", self.staff_events())
+
+    def test_a_hand_over_refunds_nothing_on_a_guess_while_stripe_wont_give_a_page_of_lines_and_tells_staff(
+        self,
+    ):
+        self.settle_hand_overs()
+        owner, subscription, renewal = self.renewal_with_its_base_on_the_second_page()
+
+        with patch.object(
+            stripe.Invoice, "list_lines", side_effect=stripe.error.APIConnectionError("Timeout")
+        ):
+            heir = self.handed_over(owner, self.at(11, 15), self.at(11, 20))
+
+        # The hand over stands, nothing is refunded from the page Stripe gave, and staff are told why.
+        self.assertEqual(self.owned_team(heir).billing_reference, self.stripe.subscriptions[-1].id)
+        self.assertEqual(renewal.amount_refunded, 0)
+        self.assertIn("APIConnectionError", self.staff_notice("team_handover_not_refunded"))
