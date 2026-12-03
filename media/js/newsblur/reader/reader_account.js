@@ -240,7 +240,7 @@ _.extend(NEWSBLUR.ReaderAccount.prototype, {
                         $.make('div', { className: 'NB-preference NB-preference-team-callout' }, [
                             $.make('div', { className: 'NB-preference-options' }, [
                                 $.make('div', { className: 'NB-account-team-callout-text' },
-                                    gettext('Up to 10 NewsBlur accounts on one bill. Everyone keeps their own account, and every teammate gets Premium Pro.')),
+                                    gettext('Your team\'s NewsBlur accounts on one bill, at a size you choose. Everyone keeps their own account, and every teammate gets Premium Pro.')),
                                 $.make('a', { href: '#', className: 'NB-modal-submit-button NB-modal-submit-grey NB-account-team-plans' }, [
                                     $.make('span', { className: 'NB-team-icon NB-team-icon-team', 'aria-hidden': 'true' }),
                                     gettext('See the team plans')
@@ -994,12 +994,16 @@ _.extend(NEWSBLUR.ReaderAccount.prototype, {
                         ]);
                     }
 
-                    $history.append($.make('li', { className: 'NB-account-payment ' + (payment.scheduled ? ' NB-scheduled' : '') + (payment.refunded ? ' NB-refunded' : '') }, [
+                    // reader_account.js: a team owner's next bill says, in the server's words, that it is the team's base
+                    // and an estimate of this month's teammates so far (apps/team/client_billing.py next_invoice_terms).
+                    var message = payment.scheduled && payment.message;
+                    $history.append($.make('li', { className: 'NB-account-payment ' + (payment.scheduled ? ' NB-scheduled' : '') + (payment.refunded ? ' NB-refunded' : '') + (message ? ' NB-has-message' : '') }, _.compact([
                         $.make('div', { className: 'NB-account-payment-date' }, self.format_billing_date(date, { year: 'numeric', month: 'long', day: '2-digit' })),
                         $.make('div', { className: 'NB-account-payment-amount' }, "$" + payment.payment_amount),
                         $.make('div', { className: 'NB-account-payment-provider' }, payment.payment_provider),
-                        $invoice_link
-                    ]));
+                        $invoice_link,
+                        message && $.make('div', { className: 'NB-account-payment-message' }).text(message)
+                    ])));
                 });
             }
 

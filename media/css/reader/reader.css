@@ -26775,18 +26775,24 @@ h5.NB-classifier-section-header {
     background: linear-gradient(145deg, #4e6f9f 0%, #36537f 50%, #243a5c 100%);
 }
 
-.NB-premium-tier-seats {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
+/* reader.css: under a team card's price, the amount for each other teammate who reads a story that month
+ * (reader_premium_upgrade.js make_team_card). It sits on the card's blue header in every theme. */
+.NB-premium-tier-teammate-rate {
     margin-top: 10px;
-    padding: 3px 10px 3px 8px;
-    border-radius: 999px;
-    background-color: rgba(255, 255, 255, 0.18);
-    color: #FFFFFF;
+    color: rgba(255, 255, 255, 0.94);
     font-size: 12px;
     font-weight: 600;
+    line-height: 16px;
+    text-align: center;
+    text-wrap: balance;
+}
+
+.NB-premium-tier-teammate-rate .NB-team-icon {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    margin-inline-end: 6px;
+    vertical-align: -2px;
 }
 
 .NB-premium-tier-features.NB-premium-tier-features-team {
@@ -26906,6 +26912,119 @@ h5.NB-classifier-section-header {
     font-weight: 600;
     border-radius: 8px;
     white-space: nowrap;
+}
+
+/* reader.css: the step before Stripe, in place on the card (reader_premium_upgrade.js make_team_start): the team's
+ * maximum size, the most a month can cost at it, and the rates to agree to. */
+.NB-premium-tier-buttons.NB-premium-team-start-step {
+    padding: 14px;
+    border-radius: 8px;
+    background-color: rgba(92, 137, 201, 0.07);
+    box-shadow: inset 0 0 0 1px rgba(92, 137, 201, 0.3);
+    font-size: 12px;
+    line-height: 17px;
+    text-align: start;
+}
+
+.NB-premium-team-size {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.NB-premium-team-size-label {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.NB-premium-team-start-step .NB-premium-team-size-input {
+    box-sizing: border-box;
+    width: 96px;
+    height: 34px;
+    margin: 0;
+    padding: 0 10px;
+    border: 1px solid rgba(0, 0, 0, 0.22);
+    border-radius: 6px;
+    background-color: #FFFFFF;
+    color: inherit;
+    font-family: inherit;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+.NB-premium-team-start-step .NB-premium-team-size-input:focus {
+    outline: none;
+    border-color: #5C89C9;
+    box-shadow: 0 0 0 3px rgba(92, 137, 201, 0.25);
+}
+
+.NB-premium-team-size-fixed {
+    font-size: 14px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.NB-premium-team-size-hint,
+.NB-premium-team-billing-note {
+    margin-top: 6px;
+    color: #6b7280;
+    font-size: 11px;
+    line-height: 15px;
+    text-wrap: pretty;
+}
+
+.NB-premium-team-most {
+    margin-top: 10px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background-color: rgba(92, 137, 201, 0.1);
+    color: var(--nb-team-accent-text);
+    font-weight: 600;
+    text-wrap: pretty;
+}
+
+.NB-premium-team-agree {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 12px;
+    cursor: pointer;
+    text-wrap: pretty;
+}
+
+.NB-premium-team-agree input {
+    flex: 0 0 auto;
+    margin: 2px 0 0;
+}
+
+.NB-premium-team-start-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.NB-premium-tier-buttons .NB-premium-team-start-buttons .NB-modal-submit-button {
+    flex: 1 1 auto;
+    width: auto;
+    padding: 10px 12px;
+}
+
+.NB-premium-tier-buttons .NB-premium-team-start-buttons .NB-premium-team-checkout {
+    flex-grow: 2;
+}
+
+.NB-premium-tier-team .NB-premium-tier-buttons .NB-modal-submit-button:disabled {
+    cursor: default;
+    opacity: 0.5;
+    box-shadow: none;
+}
+
+/* reader.css: the half hour before a 1st, said where the buy button is off. */
+.NB-premium-team-note.NB-premium-team-turning {
+    color: #8C5A0E;
+    font-weight: 600;
 }
 
 /* reader.css: a line of text that does something, in the team's blue. */
@@ -27066,6 +27185,46 @@ h5.NB-classifier-section-header {
     background-color: rgba(217, 169, 78, 0.12);
     box-shadow: inset 0 0 0 1px rgba(217, 169, 78, 0.35);
     color: var(--nb-dark-text, #e5e7eb);
+}
+
+.NB-sepia .NB-premium-team-size-hint,
+.NB-sepia .NB-premium-team-billing-note {
+    color: var(--nb-sepia-500);
+}
+
+.NB-sepia .NB-premium-team-start-step .NB-premium-team-size-input {
+    border-color: var(--nb-sepia-300);
+    background-color: var(--nb-sepia-0);
+}
+
+.NB-dark .NB-premium-tier-buttons.NB-premium-team-start-step {
+    background-color: rgba(143, 189, 232, 0.06);
+    box-shadow: inset 0 0 0 1px rgba(143, 189, 232, 0.25);
+    color: var(--nb-dark-text, #e5e7eb);
+}
+
+.NB-dark .NB-premium-team-size-hint,
+.NB-dark .NB-premium-team-billing-note {
+    color: var(--nb-dark-muted, #9ca3af);
+}
+
+.NB-dark .NB-premium-team-start-step .NB-premium-team-size-input {
+    border-color: var(--nb-dark-border, #4b5563);
+    background-color: var(--nb-dark-canvas, #1f2937);
+    color: var(--nb-dark-text, #e5e7eb);
+}
+
+.NB-dark .NB-premium-team-start-step .NB-premium-team-size-input:focus {
+    border-color: #8FBDE8;
+    box-shadow: 0 0 0 3px rgba(143, 189, 232, 0.25);
+}
+
+.NB-dark .NB-premium-team-most {
+    background-color: rgba(143, 189, 232, 0.12);
+}
+
+.NB-dark .NB-premium-team-note.NB-premium-team-turning {
+    color: #EBC27A;
 }
 
 /* ============================================ */
@@ -29433,6 +29592,140 @@ h5.NB-classifier-section-header {
 .NB-dark .NB-team-seat.NB-taken,
 .NB-dark .NB-team-seats-bar-fill {
     background-color: #8FBDE8;
+}
+
+/* reader.css: the Billing tab's teammates who read a story this month, each with what they cost, and the total
+ * (reader_team.js make_billing_months_group). */
+.NB-team-billing-sentence {
+    padding-top: 3px;
+}
+
+.NB-team-billing-readers {
+    max-width: 480px;
+    margin-top: 10px;
+    border-top: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.NB-team-billing-reader {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.NB-team-billing-reader .NB-team-avatar {
+    width: 26px;
+    height: 26px;
+    font-size: 12px;
+}
+
+.NB-team-billing-reader-names {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.NB-team-billing-reader-name {
+    display: block;
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: bold;
+    line-height: 18px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.NB-team-billing-reader-detail {
+    font-size: 12px;
+    line-height: 16px;
+    opacity: 0.65;
+}
+
+.NB-team-billing-amount {
+    flex: 0 0 auto;
+    font-size: 13px;
+    font-weight: bold;
+    font-variant-numeric: tabular-nums;
+}
+
+.NB-team-billing-reader.NB-team-billing-total {
+    max-width: 480px;
+    border-bottom: none;
+}
+
+.NB-team-billing-total .NB-team-billing-amount {
+    font-size: 14px;
+}
+
+.NB-dark .NB-team-billing-readers,
+.NB-dark .NB-team-billing-reader {
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
+/* reader.css: the control for the team's maximum size, and the most a month can cost at what is typed. */
+.NB-modal-team .NB-preference .NB-preference-options .NB-team-inline .NB-team-input.NB-team-seat-limit-input {
+    flex: 0 0 auto;
+    width: 110px;
+    font-variant-numeric: tabular-nums;
+}
+
+.NB-team-seat-limit-used {
+    margin-top: 6px;
+}
+
+.NB-team-seat-limit-most:empty {
+    display: none;
+}
+
+.NB-team-seat-limit-most {
+    max-width: 480px;
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background-color: rgba(92, 137, 201, 0.1);
+    color: var(--nb-team-accent-text);
+    font-weight: bold;
+}
+
+.NB-dark .NB-team-seat-limit-most {
+    background-color: rgba(143, 189, 232, 0.12);
+}
+
+/* reader.css: the rates the teammate taking a team over agrees to, in the request (reader_team.js
+ * make_transfer_request). */
+.NB-team-agree {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 10px;
+    font-weight: bold;
+    cursor: pointer;
+    text-wrap: pretty;
+}
+
+.NB-team-agree input {
+    flex: 0 0 auto;
+    margin: 3px 0 0;
+}
+
+.NB-team-notice-text + .NB-team-notice-text {
+    margin-top: 6px;
+}
+
+.NB-team-notice-text.NB-team-turning {
+    margin-top: 8px;
+    color: #8C5A0E;
+    font-weight: bold;
+}
+
+.NB-dark .NB-team-notice-text.NB-team-turning {
+    color: #EBC27A;
+}
+
+/* reader.css: a link in the Billing tab, drawn as the dialog's other text buttons. */
+a.NB-team-link-button {
+    display: inline-block;
+    text-decoration: none;
 }
 
 /* reader.css: one row a teammate: their photo or initial and name on the left, their role on the right. */
@@ -36161,6 +36454,25 @@ body.NB-mobile .NB-relevance-why-body {
     border-bottom: none;
     margin-bottom: 0;
     padding-bottom: 0;
+}
+
+/* reader.css: a team owner's next bill, with the server's sentence saying what it is made of
+ * (reader_account.js fetch_payment_history). */
+.NB-account-payments .NB-account-payment.NB-has-message {
+    flex-wrap: wrap;
+}
+
+.NB-account-payments .NB-account-payment-message {
+    flex: 1 1 100%;
+    margin-top: 6px;
+    color: #707070;
+    font-size: 12px;
+    line-height: 17px;
+    text-wrap: pretty;
+}
+
+.NB-dark .NB-account-payments .NB-account-payment-message {
+    color: #aaa;
 }
 
 .NB-account-payments .NB-payments-loading {

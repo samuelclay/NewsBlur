@@ -12,17 +12,84 @@ const read = file => fs.readFileSync(path.join(__dirname, '../..', file), 'utf8'
 const plain = value => JSON.parse(JSON.stringify(value));
 
 // team_dialog.test.js: reader_team.js's rules (NEWSBLUR.ReaderTeam) on the underscore the reader ships, with
-// gettext's English.
-function team_rules() {
+// gettext's English and the team plans' shared rules (common/team_plans.js). $ answers the dialog's few lookups:
+// fields maps a selector to what that field holds, and redirectPost records what the page would post.
+function team_rules(fields) {
+    const posted = [];
+    const $ = (selector) => ({
+        length: fields && selector in fields ? 1 : 0,
+        val: () => fields[selector],
+        text() { return this; },
+        removeAttr() { return this; },
+    });
+    $.redirectPost = (url, data) => posted.push({ url: url, data: data });
     const context = {
-        NEWSBLUR: { Modal: function () {}, SettingsDialog: {} },
+        NEWSBLUR: { Modal: function () {}, SettingsDialog: {}, Globals: {} },
         gettext: text => text,
         ngettext: (singular, plural, count) => (count == 1 ? singular : plural),
         interpolate: (format, values) => format.replace(/%\((\w+)\)s/g, (match, name) => String(values[name])),
+        document: { documentElement: { lang: 'en' } },
+        $: $,
     };
     vm.runInNewContext(read('media/js/vendor/underscore-1.4.3.js'), context);
+    vm.runInNewContext(read('media/js/newsblur/common/team_plans.js'), context);
     vm.runInNewContext(read('media/js/newsblur/reader/reader_team.js'), context);
-    return { rules: context.NEWSBLUR.ReaderTeam, Dialog: context.NEWSBLUR.ReaderTeam, interpolate: context.interpolate };
+    return {
+        rules: context.NEWSBLUR.ReaderTeam, Dialog: context.NEWSBLUR.ReaderTeam, interpolate: context.interpolate,
+        plans: context.NEWSBLUR.team_plans, context: context, posted: posted,
+    };
+}
+
+// team_dialog.test.js: GET /team/ for the owner at 12:00 UTC on October 15, 2027, the contract's example
+// (apps/team/test_client_billing.py test_the_owner_sees_this_months_teammates_at_what_the_1st_bills_for_them).
+const owner_team = () => ({
+    id: 69651, name: 'deskowner\'s team', plan: 'team', status: 'active', seat_limit: 5, seats_used: 4, can_change_seat_limit: true, role: 'owner',
+    members: [
+        { user_id: 167, username: 'deskowner', role: 'owner' }, { user_id: 168, username: 'ana', role: 'member' },
+        { user_id: 169, username: 'ben', role: 'member' }, { user_id: 170, username: 'cal', role: 'member' },
+    ],
+    transfer: null,
+    billing: {
+        currency: 'usd', provider: 'stripe', comped: false,
+        month: '2027-10', month_start: 1822348800, month_end: 1825027200,
+        billed_since: 1821441600, span_start: 1822348800, paid_through: 1825027200,
+        last_payment: { payment_id: 34627, date: 1822352400, cents: 3100 },
+        pending_plan: null,
+        rates: {
+            version: 1, currency: 'usd',
+            team: { base_cents: 2900, teammate_cents: 600, message: 'It\'s $29 a month, plus $6 for each other teammate who reads a story that month.' },
+            team_enterprise: { base_cents: 4900, teammate_cents: 900, message: 'It\'s $49 a month, plus $9 for each other teammate who reads a story that month.' },
+        },
+        base_cents: 2900, teammate_cents: 600,
+        most_a_month_cents: 5300, most_a_month_message: 'At its maximum size of 5 people, the team costs at most $53 a month.',
+        active_teammates: [
+            { user_id: 168, username: 'ana', first_read_date: 1822694400, cents: 600 },
+            { user_id: 169, username: 'ben', first_read_date: 1823299200, cents: 425 },
+        ],
+        teammates_so_far_cents: 1025, teammates_so_far_rounded_cents: 1000,
+        so_far_message: 'So far this month, 2 teammates have read a story: $10 if they stay on the team until the month ends.',
+        last_month: {
+            month: '2027-09', span_start: 1821441600, span_end: 1822348800, status: 'billed', teammates: 1, teammates_cents: 200,
+            billed_cents: 200, billed_date: 1822349100, message: 'In September, 1 teammate read a story, and $2 was billed for them.',
+        },
+        agreed: { username: 'deskowner', date: 1796302988, plan: 'team', rate_version: 1, seat_limit: 5 },
+        next_rates: null,
+    },
+});
+
+// team_dialog.test.js: a dialog made from the prototype with the drawing replaced, sending through a recorded model.
+function dialog_with(loaded, team) {
+    const sent = [];
+    const dialog = Object.assign(Object.create(loaded.rules.prototype), {
+        team: team, busy: {}, errors: {}, drafts: {}, activity: {}, transfer_agreed: false,
+        render() {},
+        set_status() {},
+        model: {
+            team_action: (action, params, success, failure) => sent.push({ action: action, params: params, success: success, failure: failure }),
+            fetch_team() {},
+        },
+    });
+    return { dialog: dialog, sent: sent };
 }
 
 const team_sources = () => fs.readdirSync(path.join(__dirname, '../../apps/team'))
@@ -207,51 +274,155 @@ test('a teammate the log names only by id is found among the members, or left ou
 
 test('the Billing tab offers a change of plan only where the web can make it', () => {
     const { rules } = team_rules();
-    const owner_team = (billing, status) => ({
+    const team_with = (billing, status) => ({
         role: 'owner', status: status || 'active', plan: 'team',
         members: [{ user_id: 1, username: 'maya', role: 'owner' }],
-        billing: Object.assign({ comped: false, paid_through: '2026-12-27 10:00:00', pending_plan: null, monthly_price: 79 }, billing),
+        billing: Object.assign({ comped: false, paid_through: 1798761600, pending_plan: null }, billing),
     });
     const state = team => plain(rules.billing_state(team));
 
-    assert.deepEqual(state(owner_team({ provider: 'stripe' })).actions, ['change_plan', 'manage_stripe']);
-    assert.deepEqual(state(owner_team({ provider: 'paypal' })).actions, ['change_plan', 'manage_paypal']);
+    assert.deepEqual(state(team_with({ provider: 'stripe' })).actions, ['change_plan', 'manage_stripe']);
+    assert.deepEqual(state(team_with({ provider: 'paypal' })).actions, ['change_plan', 'manage_paypal']);
     // A store's subscription is changed in that store; the web would refuse it (apps/team/stripe_billing.py).
     for (const provider of ['app_store', 'play']) {
-        const store = state(owner_team({ provider: provider }));
+        const store = state(team_with({ provider: provider }));
         assert.deepEqual([store.store, store.actions], [true, []], provider);
     }
-    const comped = state(owner_team({ provider: 'comp', comped: true, paid_through: null }));
+    const comped = state(team_with({ provider: 'comp', comped: true, paid_through: null }));
     assert.deepEqual([comped.provider, comped.actions, comped.paid_through], ['comp', [], null]);
     // A team whose plan ended can be bought again on the web, whoever billed it before.
-    const ended = state(owner_team({ provider: 'app_store' }, 'inactive'));
+    const ended = state(team_with({ provider: 'app_store' }, 'inactive'));
     assert.deepEqual([ended.ended, ended.actions], [true, ['renew']]);
     // A switch down to a plan of the owner's own ends the team; one between team plans doesn't.
-    assert.equal(state(owner_team({ provider: 'stripe', pending_plan: 'pro' })).pending.ends_team, true);
-    assert.equal(state(owner_team({ provider: 'stripe', pending_plan: 'team' })).pending.ends_team, false);
+    assert.equal(state(team_with({ provider: 'stripe', pending_plan: 'pro' })).pending.ends_team, true);
+    assert.equal(state(team_with({ provider: 'stripe', pending_plan: 'team' })).pending.ends_team, false);
 });
 
-test('a teammate\'s Billing tab names the owner and the plan, with nothing to change', () => {
-    const { rules } = team_rules();
-    const teammate = plain(rules.billing_state({
-        role: 'manager', status: 'active', plan: 'team_enterprise',
-        members: [{ user_id: 2, username: 'devon', role: 'manager' }, { user_id: 1, username: 'maya', role: 'owner' }],
-    }));
+test('only the owner has a Billing tab, and a manager or member is shown no billing even from a payload that carried it', () => {
+    const { rules, Dialog } = team_rules();
+    const tabs = role => Object.assign(Object.create(Dialog.prototype), { team: { role: role } }).visible_tabs().map(tab => tab.name);
 
-    assert.deepEqual([teammate.kind, teammate.owner, teammate.plan, teammate.actions], ['teammate', 'maya', 'team_enterprise', []]);
+    assert.ok(tabs('owner').includes('billing'));
+    assert.ok(!tabs('manager').includes('billing'));
+    assert.ok(!tabs('member').includes('billing'));
+    // apps/team/client_billing.py sends billing to the owner alone; the dialog doesn't lean on that.
+    for (const role of ['manager', 'member']) {
+        const state = plain(rules.billing_state(Object.assign(owner_team(), { role: role })));
+        assert.deepEqual([state.kind, state.paid_through, state.provider], ['teammate', undefined, undefined], role);
+    }
+    assert.equal(rules.billing_state(owner_team()).kind, 'owner');
 });
 
-test('every reason the server turns a team purchase away with has a message', () => {
+test('the Billing tab reads its times as Unix seconds and names each month from its "YYYY-MM", so a reader west of UTC sees the right month', () => {
+    const { rules, plans } = team_rules();
+    const team = owner_team();
+
+    // apps/team/client_billing.py: paid_through is 00:00 UTC on November 1, 2027, in Unix seconds.
+    assert.equal(rules.billing_state(team).paid_through.toISOString(), '2027-11-01T00:00:00.000Z');
+    assert.equal(rules.unix_date(team.billing.last_payment.date).toISOString(), '2027-10-01T01:00:00.000Z');
+    // October's month_start is still September 30 in California, where these tests run; the month is named from
+    // "2027-10" on the UTC calendar team billing runs on.
+    assert.equal(plans.format_month(team.billing.month, 'en'), 'October 2027');
+    assert.equal(plans.format_month(team.billing.last_month.month, 'en'), 'September 2027');
+    assert.equal(plans.format_month('2028-01', 'en'), 'January 2028');
+});
+
+test('the size control shows the server\'s sentence at the team\'s size and the contract\'s formula at any other, and none for a comp', () => {
     const { rules } = team_rules();
-    const source = read('apps/team/stripe_billing.py');
-    const body = source.slice(source.indexOf('def team_purchase_refusal'), source.indexOf('\ndef ', source.indexOf('def team_purchase_refusal') + 1));
-    const reasons = [...body.matchAll(/return "(\w+)"/g)].map(match => match[1]);
-    assert.ok(reasons.length >= 3, 'found only ' + reasons.join(', '));
+    const team = owner_team();
+    const most = typed => plain(rules.seat_limit_most(team, typed, 'en'));
+
+    assert.deepEqual(most('5'), { size: 5, cents: 5300, message: 'At its maximum size of 5 people, the team costs at most $53 a month.' });
+    // apps/team/client_billing.py owner_billing: base + (size - 1) x teammate, at this month's rates.
+    assert.deepEqual(most('7'), { size: 7, cents: 6500, message: 'At a maximum size of 7 people, the team costs at most $65 a month.' });
+    assert.deepEqual(most('1'), { size: 1, cents: 2900, message: 'At a maximum size of 1 person, the team costs at most $29 a month.' });
+    for (const typed of ['', '0', '2.5', 'many']) assert.equal(most(typed), null, typed);
+    const comp = Object.assign(owner_team(), { billing: Object.assign(owner_team().billing, { comped: true, base_cents: 0, teammate_cents: 0, most_a_month_cents: 0, most_a_month_message: null }) });
+    assert.equal(rules.seat_limit_most(comp, '7', 'en'), null);
+});
+
+test('the owner\'s size control sends what was typed, keeps the team\'s size when the server refuses, and shows the refusal in the server\'s words', () => {
+    const fields = { '.NB-team-seat-limit-input': ' 3 ' };
+    const loaded = team_rules(fields);
+    const { dialog, sent } = dialog_with(loaded, owner_team());
+
+    dialog.save_seat_limit();
+    assert.deepEqual(plain(sent.map(change => [change.action, change.params])), [['seat_limit', { team_id: 69651, seat_limit: '3' }]]);
+    // apps/team/views.py seat_limit: four seats are held, so three is refused.
+    const refusal = { code: -1, reason: 'seat_limit_below_seats', message: 'The team has more teammates than that. Remove some first.' };
+    sent[0].success(refusal);
+    assert.equal(dialog.team.seat_limit, 5);
+    assert.equal(dialog.errors.seat_limit, refusal.message);
+
+    // Nothing to send for the size the team has, or for an empty field.
+    fields['.NB-team-seat-limit-input'] = '5';
+    dialog.save_seat_limit();
+    fields['.NB-team-seat-limit-input'] = '';
+    dialog.save_seat_limit();
+    assert.equal(sent.length, 1);
+
+    // What the server answers with is the team the dialog shows.
+    fields['.NB-team-seat-limit-input'] = '12';
+    dialog.save_seat_limit();
+    sent[1].success({ code: 1, team: Object.assign(owner_team(), { seat_limit: 12 }) });
+    assert.equal(dialog.team.seat_limit, 12);
+    assert.equal(dialog.errors.seat_limit, undefined);
+});
+
+test('a refused team purchase is told in the server\'s own words, whatever the reason, and nothing is shown without them', () => {
+    const { rules } = team_rules();
+    // apps/team/client_billing.py PURCHASE_MESSAGES: every reason a checkout or switch is sent back with.
+    const source = read('apps/team/client_billing.py');
+    const body = source.slice(source.indexOf('PURCHASE_MESSAGES = {'), source.indexOf('\n}\n', source.indexOf('PURCHASE_MESSAGES = {')));
+    const reasons = [...body.matchAll(/^    "(\w+)":/gm)].map(match => match[1]);
+    assert.ok(reasons.length >= 10, 'found only ' + reasons.join(', '));
 
     for (const reason of reasons) {
-        assert.ok(rules.purchase_refusal_message(reason), reason);
+        const refusal = { reason: reason, message: 'What the server says about ' + reason + '.', retry_at: null };
+        assert.equal(rules.purchase_notice(reason, refusal), refusal.message, reason);
     }
-    assert.equal(rules.purchase_refusal_message('not_a_reason'), null);
+    // templates/base.html writes null for an address the server gave no reason for.
+    assert.equal(rules.purchase_notice('call_us', null), null);
+    assert.equal(rules.purchase_notice(null, { reason: 'on_team', message: 'You can only be on one team at a time.' }), null);
+});
+
+test('a paid take over goes to the checkout with the request\'s rate version and size once the rates are agreed to, a comp is accepted in the dialog, and a missing price is no comp', () => {
+    const transfer = { plan: 'team', pending_owner: 'ana', is_pending_owner: true, expire_date: '2027-10-20 12:00:00', currency: 'usd',
+        base_cents: 3500, teammate_cents: 700, rate_version: 2, seat_limit: 5, message: 'It\'s $35 a month, plus $7 for each other teammate who reads a story that month. The team keeps its maximum size of 5 people.' };
+    const take_over = (fields, globals) => {
+        const loaded = team_rules();
+        Object.assign(loaded.context.NEWSBLUR.Globals, globals);
+        const made = dialog_with(loaded, Object.assign(owner_team(), { role: 'member', billing: undefined, transfer: Object.assign({}, transfer, fields) }));
+        return Object.assign(made, { posted: loaded.posted });
+    };
+
+    const paid = take_over({});
+    paid.dialog.accept_transfer();
+    assert.deepEqual([paid.posted, paid.sent], [[], []]);
+    paid.dialog.transfer_agreed = true;
+    paid.dialog.accept_transfer();
+    assert.deepEqual(plain(paid.posted), [{
+        url: '/profile/switch_stripe_subscription',
+        data: { plan: 'team', agreed_plan: 'team', agreed_rate_version: 2, seat_limit: 5 },
+    }]);
+    assert.deepEqual(paid.sent, []);
+
+    // In the half hour before a 1st nothing goes to Stripe (templates/base.html team_month_turning).
+    const now = Date.now() / 1000;
+    const turning = take_over({}, { team_month_turning: { from: now - 60, until: now + 600, message: 'Try again after 7:00pm.' } });
+    turning.dialog.transfer_agreed = true;
+    turning.dialog.accept_transfer();
+    assert.deepEqual(turning.posted, []);
+
+    // apps/team/client_billing.py transfer_terms: a comp has no rate version and costs 0 and 0.
+    const comp = take_over({ base_cents: 0, teammate_cents: 0, rate_version: null, message: 'The team\'s plan is free, so there\'s nothing to pay.' });
+    comp.dialog.accept_transfer();
+    assert.deepEqual([comp.posted, comp.sent.map(change => change.action)], [[], ['accept_transfer']]);
+
+    // A request whose price didn't reach the page goes to the checkout, which the server answers in its own words.
+    const unpriced = take_over({ base_cents: undefined, teammate_cents: undefined, rate_version: undefined, message: undefined });
+    unpriced.dialog.accept_transfer();
+    assert.deepEqual([unpriced.posted.length, unpriced.sent], [1, []]);
 });
 
 test('a server date is read as UTC', () => {

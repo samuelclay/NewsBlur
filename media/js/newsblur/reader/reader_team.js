@@ -24,7 +24,9 @@ NEWSBLUR.ReaderTeam = function (options) {
     this.confirming = null;
     this.invite_role = 'member';
     this.activity = { entries: [], page: 0, has_more: false, loading: false, error: null, stale: true };
-    this.notice = this.options.team_purchase && NEWSBLUR.ReaderTeam.purchase_refusal_message(this.options.team_purchase);
+    this.notice = NEWSBLUR.ReaderTeam.purchase_notice(this.options.team_purchase, NEWSBLUR.Globals.team_purchase_refusal);
+    // reader_team.js: the take over's agreement to the rates, ticked in the request (make_transfer_request).
+    this.transfer_agreed = false;
     // reader_team.js: the Folders tab. listing is the team's folders as the server last sent them
     // (apps/team/folders.py team_folder_listing), folder_view the folder whose settings are open in the tab and
     // where they were opened from, and pending what a control shows while its change is out.
@@ -456,10 +458,17 @@ _.extend(NEWSBLUR.ReaderTeam, {
             gettext('Undo this? Those stories are unread again for everyone, except any read since.');
     },
 
-    // reader_team.js: what the Billing tab shows. The owner sees who bills the team and can change the plan
-    // where the web sells it. A store's plan is changed in that store, a comp has nothing to pay, and a team
-    // whose plan ended can be bought again on the web whoever billed it before (apps/team/stripe_billing.py
-    // team_purchase_refusal). Everyone else sees who owns the team and its plan.
+    // reader_team.js: a time in team.billing, which is Unix seconds (apps/team/client_billing.py), as a Date shown in
+    // the reader's own zone.
+    unix_date: function (seconds) {
+        return _.isNumber(seconds) ? new Date(seconds * 1000) : null;
+    },
+
+    // reader_team.js: what the Billing tab shows, to the owner alone: the server sends team.billing to the owner and
+    // to nobody else (apps/team/client_billing.py owner_billing). The owner sees who bills the team and can change
+    // the plan where the web sells it. A store's plan is changed in that store, a comp has nothing to pay, and a
+    // team whose plan ended can be bought again on the web whoever billed it before (apps/team/stripe_billing.py
+    // team_purchase_refusal). Everyone else is a teammate, with no billing to see.
     billing_state: function (team) {
         var owner = NEWSBLUR.ReaderTeam.owner_of(team);
         var state = {
@@ -476,8 +485,7 @@ _.extend(NEWSBLUR.ReaderTeam, {
         state.kind = 'owner';
         state.provider = billing.comped ? 'comp' : billing.provider;
         state.store = _.contains(['app_store', 'play'], state.provider);
-        state.paid_through = billing.comped ? null : NEWSBLUR.ReaderTeam.parse_date(billing.paid_through);
-        state.monthly_price = billing.monthly_price;
+        state.paid_through = billing.comped ? null : NEWSBLUR.ReaderTeam.unix_date(billing.paid_through);
         if (billing.pending_plan && !state.ended) {
             state.pending = {
                 plan: billing.pending_plan,
@@ -496,16 +504,36 @@ _.extend(NEWSBLUR.ReaderTeam, {
         return state;
     },
 
-    // reader_team.js: why the server sent someone back from buying a team plan (apps/profile/views.py
-    // _team_purchase_refused, apps/team/stripe_billing.py team_purchase_refusal), or null for a reason it
-    // doesn't give.
-    purchase_refusal_message: function (reason) {
-        var messages = {
-            on_team: gettext('You can only be on one team at a time, so leave your current team before you start one.'),
-            team_billed_elsewhere: gettext('Your team is already paid for another way, so change its plan where you pay for it.'),
-            team_comped: gettext('This team\'s plan is free, so accept the request to take it over instead of buying it.')
+    // reader_team.js: why the server sent someone back from buying or switching a team plan, in the server's own
+    // words: reason is the page's team_purchase, which opened the dialog (views/feed_list_view.js), and refusal is
+    // NEWSBLUR.Globals.team_purchase_refusal, which the server reads from that same address and fills in only for a
+    // reason it gives (templates/base.html, apps/team/client_billing.py purchase_refusal). Null when either is missing.
+    purchase_notice: function (reason, refusal) {
+        if (!reason || !refusal || !refusal.message) return null;
+        return refusal.message;
+    },
+
+    // reader_team.js: what the size control shows under the maximum team size the owner types into it, from the
+    // team's own rates this month (team.billing). At the size the team has, it is the server's own sentence; at
+    // another whole number, the most a month would cost at it (common/team_plans.js most_a_month_cents); a size that
+    // isn't a whole number of at least 1, or a comp, shows none. Returns {size, cents, message} or null.
+    seat_limit_most: function (team, typed, language) {
+        var billing = team.billing;
+        var size = NEWSBLUR.team_plans.parse_size(typed);
+        if (!billing || billing.comped || !size) return null;
+        if (size == team.seat_limit && billing.most_a_month_message) {
+            return { size: size, cents: billing.most_a_month_cents, message: billing.most_a_month_message };
+        }
+        var cents = NEWSBLUR.team_plans.most_a_month_cents(billing.base_cents, billing.teammate_cents, size);
+        return {
+            size: size,
+            cents: cents,
+            message: interpolate(ngettext(
+                'At a maximum size of %(count)s person, the team costs at most %(amount)s a month.',
+                'At a maximum size of %(count)s people, the team costs at most %(amount)s a month.', size), {
+                count: size, amount: NEWSBLUR.team_plans.format_money(cents, billing.currency, language)
+            }, true)
         };
-        return messages[reason] || null;
     },
 
     // reader_team.js: what the viewer can change on one of the team's folders, the way the server allows it
@@ -738,7 +766,8 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             { name: 'folders', title: gettext('Folders'), make: this.make_folders_tab },
             { name: 'coverage', title: gettext('Coverage'), make: this.make_coverage_tab },
             { name: 'activity', title: gettext('Activity'), make: this.make_activity_tab },
-            { name: 'billing', title: gettext('Billing'), make: this.make_billing_tab }
+            // reader_team.js: billing is the owner's alone, as the server sends it (apps/team/client_billing.py).
+            { name: 'billing', title: gettext('Billing'), make: this.make_billing_tab, roles: ['owner'] }
         ];
     },
 
@@ -974,6 +1003,12 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         return date.toLocaleDateString(language + '-u-nu-latn', { month: 'long', day: 'numeric', year: 'numeric' });
     },
 
+    format_short_day: function (date) {
+        if (!date) return '';
+        var language = document.documentElement.lang || 'en';
+        return date.toLocaleDateString(language + '-u-nu-latn', { month: 'short', day: 'numeric' });
+    },
+
     format_moment: function (date) {
         if (!date) return '';
         var language = document.documentElement.lang || 'en';
@@ -982,8 +1017,12 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         return date.toLocaleString(language + '-u-nu-latn', options);
     },
 
-    format_price: function (price) {
-        return interpolate(gettext('$%(price)s a month'), { price: price }, true);
+    format_money: function (cents, currency) {
+        return NEWSBLUR.team_plans.format_money(cents, currency, document.documentElement.lang || 'en');
+    },
+
+    format_month: function (month) {
+        return NEWSBLUR.team_plans.format_month(month, document.documentElement.lang || 'en');
     },
 
     make_avatar: function (member) {
@@ -1044,8 +1083,10 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         ]));
     },
 
-    // reader_team.js: the teammate the owner asked to take the team over sees the request first, with what
-    // taking it over costs (Team.transfer_canonical).
+    // reader_team.js: the teammate the owner asked to take the team over sees the request first, with what taking it
+    // over costs in the server's words (team.transfer.message, apps/team/client_billing.py transfer_terms), the most
+    // a month can cost at the size the team keeps, and the rates to agree to. A paid team's Accept goes to the
+    // checkout with the transfer's rate version and size (accept_transfer); a comp is accepted here.
     make_transfer_request: function () {
         var transfer = this.team.transfer;
         if (!transfer || !transfer.is_pending_owner) return null;
@@ -1054,24 +1095,44 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         var values = {
             owner: owner_name,
             team: this.team.name,
-            plan: NEWSBLUR.ReaderTeam.plan_name(transfer.plan),
-            price: transfer.monthly_price,
             date: this.format_day(NEWSBLUR.ReaderTeam.parse_date(transfer.expire_date))
         };
-        var comped = !transfer.monthly_price;
-        var text = comped ?
-            gettext('NewsBlur comps this team\'s %(plan)s plan, so there is nothing to pay, and %(owner)s stays on as a manager. This request runs out on %(date)s.') :
-            gettext('From then on you pay for the team\'s plan, %(plan)s at $%(price)s a month, and %(owner)s stays on as a manager. This request runs out on %(date)s.');
+        var free = NEWSBLUR.team_plans.transfer_is_free(transfer);
+        var turning = !free && NEWSBLUR.team_plans.month_turning(NEWSBLUR.Globals.team_month_turning, Date.now() / 1000);
+        var agreement = null;
+        var most = null;
+        if (!free && _.isNumber(transfer.base_cents) && _.isNumber(transfer.teammate_cents) && transfer.seat_limit) {
+            var cents = NEWSBLUR.team_plans.most_a_month_cents(transfer.base_cents, transfer.teammate_cents, transfer.seat_limit);
+            most = interpolate(ngettext(
+                'At its maximum size of %(count)s person, the team costs at most %(amount)s a month.',
+                'At its maximum size of %(count)s people, the team costs at most %(amount)s a month.', transfer.seat_limit), {
+                count: transfer.seat_limit, amount: this.format_money(cents, transfer.currency)
+            }, true);
+            agreement = $.make('label', { className: 'NB-team-agree' }, [
+                $.make('input', { type: 'checkbox', className: 'NB-team-transfer-agree', 'data-focus': 'transfer_agree', checked: this.transfer_agreed, disabled: !!this.busy.transfer }),
+                $.make('span', interpolate(gettext('I agree to pay %(base)s a month, plus %(teammate)s for each other teammate who reads a story that month.'), {
+                    base: this.format_money(transfer.base_cents, transfer.currency),
+                    teammate: this.format_money(transfer.teammate_cents, transfer.currency)
+                }, true))
+            ]);
+        }
+        var text = free ?
+            gettext('%(owner)s stays on as a manager. This request runs out on %(date)s.') :
+            gettext('From the day you pay, the team is yours, and %(owner)s stays on as a manager. This request runs out on %(date)s.');
         return this.make_notice('accent NB-team-transfer-request', _.compact([
             $.make('div', { className: 'NB-team-notice-title' }, this.make_sentence(
                 gettext('%(owner)s asked you to take over %(team)s'), values, ['owner', 'team'])),
+            transfer.message && $.make('div', { className: 'NB-team-notice-text' }).text(transfer.message),
+            most && $.make('div', { className: 'NB-team-notice-text' }).text(most),
             $.make('div', { className: 'NB-team-notice-text' }, this.make_sentence(text, values, ['owner'])),
+            agreement,
             $.make('div', { className: 'NB-team-notice-buttons' }, [
-                this.make_button('NB-team-transfer-accept', comped ? gettext('Accept') : gettext('Accept and pay'), {
-                    color: 'green', disabled: this.busy.transfer
+                this.make_button('NB-team-transfer-accept', free ? gettext('Accept') : gettext('Accept and pay'), {
+                    color: 'green', disabled: this.busy.transfer || (!free && ((agreement && !this.transfer_agreed) || !!turning))
                 }),
                 this.make_button('NB-team-transfer-decline', gettext('Decline'), { disabled: this.busy.transfer })
             ]),
+            turning && $.make('div', { className: 'NB-team-notice-text NB-team-turning', role: 'status' }).text(turning.message),
             this.make_error('transfer')
         ]));
     },
@@ -1119,15 +1180,30 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                 this.make_error('name')
             ] : this.make_value(this.make_text('NB-team-name-text', team.name))));
         }
-        rows.push(this.make_row('NB-team-seats', gettext('Seats'),
-            open_seats ? interpolate(ngettext('%(count)s seat is open', '%(count)s seats are open', open_seats), { count: open_seats }, true) :
-                gettext('Every seat is taken'), [
+        // reader_team.js: a manager or member sees the team's plan and who pays for it here, since billing is the
+        // owner's alone (tabs).
+        if (team.role != 'owner') {
+            var owner = NEWSBLUR.ReaderTeam.owner_of(team);
+            var line = team.status != 'active' ?
+                gettext('The team\'s plan has ended. When %(owner)s pays for it again, the team comes straight back.') :
+                gettext('%(owner)s owns this team and pays for its plan.');
+            rows.push(this.make_row('NB-team-plan', gettext('Plan'), null, this.make_value(NEWSBLUR.ReaderTeam.plan_name(team.plan),
+                this.make_sentence(line, { owner: owner ? owner.username : gettext('The owner') }, ['owner']))));
+        }
+        // reader_team.js: everyone sees the team's maximum size, which its owner sets, and how many places are used;
+        // the owner changes it in Billing (make_seat_limit_group).
+        rows.push(this.make_row('NB-team-seats', gettext('Team size'),
+            open_seats ? interpolate(ngettext('%(count)s place is open', '%(count)s places are open', open_seats), { count: open_seats }, true) :
+                gettext('Every place is taken'), _.compact([
                 $.make('div', { className: 'NB-team-seats-count' },
-                    interpolate(ngettext('%(used)s of %(count)s seat used', '%(used)s of %(count)s seats used', team.seat_limit), {
+                    interpolate(ngettext('%(used)s of a maximum of %(count)s person', '%(used)s of a maximum of %(count)s people', team.seat_limit), {
                         used: team.seats_used, count: team.seat_limit
                     }, true)),
-                this.make_seats_meter(team.seats_used, team.seat_limit)
-            ]));
+                this.make_seats_meter(team.seats_used, team.seat_limit),
+                team.can_change_seat_limit && $.make('div', { className: 'NB-team-link-actions' }, [
+                    this.make_link_button('NB-team-change-size', gettext('Change the maximum size'))
+                ])
+            ])));
         return this.make_group(gettext('Team'), rows);
     },
 
@@ -1236,7 +1312,9 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                 $.make('div', { className: 'NB-team-field-label' }, gettext('They join as')),
                 this.make_invite_role_cards()
             ]),
-            full && $.make('div', { className: 'NB-team-text NB-team-muted' }, gettext('Every seat is taken, so nobody can join until a seat opens.')),
+            full && $.make('div', { className: 'NB-team-text NB-team-muted' }, team.can_change_seat_limit ?
+                gettext('The team is at its maximum size, so nobody can join until a place opens or you raise it.') :
+                gettext('The team is at its maximum size, so nobody can join until a place opens or the owner raises it.')),
             $.make('div', { className: 'NB-team-buttons' }, [
                 this.make_button('NB-team-send-invites', this.busy.invite ? gettext('Sending...') : gettext('Send invites'), { color: 'green', disabled: this.busy.invite })
             ]),
@@ -1318,7 +1396,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             return gettext('The team stays comped, so they have nothing to pay, and you stay on as a manager.');
         }
         if (provider == 'stripe' || provider == 'paypal') {
-            return gettext('They pay for the team\'s plan from then on, and you stay on as a manager. The unused part of your month is refunded.');
+            return gettext('They pay for the team from the day they take it over, and you stay on as a manager. The unused part of this month\'s base is refunded to you, and the teammates who read a story before then are charged to you.');
         }
         if (provider == 'app_store' || provider == 'play') {
             return gettext('They pay for the team\'s plan from then on, and you stay on as a manager. You get an email with a link to cancel your store subscription.');
@@ -3995,39 +4073,41 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     // = Billing tab =
     // ===============
 
+    // reader_team.js: the owner's billing, from team.billing (apps/team/client_billing.py owner_billing): the plan and
+    // its rates this month and how it is paid, the teammates who read a story this month and last, and the control
+    // for the team's maximum size. A comp shows that it is free and none of the money. Managers and members have no
+    // Billing tab (tabs); the server sends them no billing.
     make_billing_tab: function () {
         var state = NEWSBLUR.ReaderTeam.billing_state(this.team);
-        var plan_name = NEWSBLUR.ReaderTeam.plan_name(state.plan);
-        if (state.kind == 'teammate') {
-            var line = state.ended ?
-                gettext('The team\'s plan has ended. When %(owner)s pays for it again, the team comes straight back.') :
-                gettext('%(owner)s owns this team and pays for its plan.');
-            return [this.make_group(gettext('Plan'), [
-                this.make_row('NB-team-billing-plan', gettext('Plan'), null, this.make_value(plan_name,
-                    this.make_sentence(line, { owner: state.owner || gettext('The owner') }, ['owner'])))
-            ])];
-        }
+        if (state.kind != 'owner') return [];
+        var billing = this.team.billing;
+        return [
+            this.make_billing_plan_group(state, billing),
+            this.make_billing_months_group(state, billing),
+            this.team.can_change_seat_limit && this.make_seat_limit_group(state, billing)
+        ];
+    },
 
+    make_billing_plan_group: function (state, billing) {
+        var plan_name = NEWSBLUR.ReaderTeam.plan_name(state.plan);
         var rows = [];
-        var price;
-        if (state.provider == 'comp') {
-            price = gettext('NewsBlur comps this team, so there\'s nothing to pay.');
-        } else if (state.monthly_price === null || _.isUndefined(state.monthly_price)) {
-            price = interpolate(ngettext('%(count)s seat, at the price agreed with NewsBlur', '%(count)s seats, at the price agreed with NewsBlur', this.team.seat_limit), { count: this.team.seat_limit }, true);
-        } else {
-            price = this.format_price(state.monthly_price);
-        }
         if (state.ended) {
             rows.push(this.make_row('NB-team-billing-plan', gettext('Plan'), null, this.make_value(plan_name,
                 state.paid_through ? interpolate(gettext('Ended on %(date)s'), { date: this.format_day(state.paid_through) }, true) : gettext('Ended'))));
             rows.push(this.make_row('NB-team-billing-renew', gettext('Bring it back'),
                 gettext('Paying for the plan again brings the team straight back, with everyone on it.'),
                 this.make_button('NB-team-open-upgrade', gettext('Renew the plan'), { color: 'green' })));
-            return [this.make_group(gettext('Plan'), rows)];
+            return this.make_group(gettext('Plan'), rows);
+        }
+        if (state.provider == 'comp') {
+            rows.push(this.make_row('NB-team-billing-plan', gettext('Plan'), null, this.make_value(plan_name,
+                gettext('NewsBlur comps this team, so there\'s nothing to pay.'))));
+            return this.make_group(gettext('Plan'), rows);
         }
 
-        rows.push(this.make_row('NB-team-billing-plan', gettext('Plan'), null, this.make_value(plan_name, price)));
-        if (state.provider == 'comp') return [this.make_group(gettext('Plan'), rows)];
+        // reader_team.js: the plan's rates in force for the team this month, in the server's words.
+        var rates = billing.rates && billing.rates[state.plan];
+        rows.push(this.make_row('NB-team-billing-plan', gettext('Plan'), null, this.make_value(plan_name, rates && rates.message)));
         var providers = {
             stripe: [gettext('Card, through Stripe'), null],
             paypal: [gettext('PayPal'), null],
@@ -4041,6 +4121,23 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             this.make_value(provider[0], provider[1]),
             manage && $.make('div', { className: 'NB-team-buttons' }, [manage])
         ])));
+        var payment = billing.last_payment;
+        if (payment) {
+            rows.push(this.make_row('NB-team-billing-last-payment', gettext('Last payment'), null, _.compact([
+                this.make_value(interpolate(gettext('%(amount)s on %(date)s'), {
+                    amount: this.format_money(payment.cents, billing.currency),
+                    date: this.format_day(NEWSBLUR.ReaderTeam.unix_date(payment.date))
+                }, true)),
+                payment.payment_id && $.make('div', { className: 'NB-team-link-actions' }, [
+                    $.make('a', {
+                        className: 'NB-team-link-button NB-team-invoice',
+                        href: '/profile/invoice/' + payment.payment_id + '/',
+                        target: '_blank',
+                        rel: 'noopener'
+                    }, gettext('Invoice'))
+                ])
+            ])));
+        }
         if (state.paid_through) {
             rows.push(this.make_row('NB-team-billing-paid', gettext('Paid through'), null, this.make_value(this.format_day(state.paid_through))));
         }
@@ -4052,12 +4149,143 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             rows.push(this.make_row('NB-team-billing-pending', gettext('Coming up'), null, this.make_value(change,
                 state.pending.ends_team ? gettext('The team ends that day, and everyone on it goes back to their own plan.') : gettext('The team keeps its current plan until then.'))));
         }
+        // reader_team.js: newer rates the owner was emailed about, while the month they start in is still to come.
+        if (billing.next_rates) {
+            rows.push(this.make_row('NB-team-billing-next-rates', gettext('New rates'), null, this.make_value(
+                interpolate(gettext('From %(month)s'), { month: this.format_month(billing.next_rates.month) }, true),
+                billing.next_rates.message)));
+        }
+        // reader_team.js: who agreed to the rates at checkout, and when.
+        var agreed = billing.agreed;
+        if (agreed) {
+            rows.push(this.make_row('NB-team-billing-agreed', gettext('Rates agreed'), null, this.make_value(
+                this.make_sentence(gettext('%(username)s agreed on %(date)s'), {
+                    username: agreed.username,
+                    date: this.format_day(NEWSBLUR.ReaderTeam.unix_date(agreed.date))
+                }, ['username']),
+                interpolate(ngettext('For %(plan)s, at a maximum size of %(count)s person', 'For %(plan)s, at a maximum size of %(count)s people', agreed.seat_limit), {
+                    plan: NEWSBLUR.ReaderTeam.plan_name(agreed.plan), count: agreed.seat_limit
+                }, true))));
+        }
         if (_.contains(state.actions, 'change_plan')) {
             rows.push(this.make_row('NB-team-billing-change', gettext('Change plan'),
                 gettext('Switch between Premium Team and Premium Team Enterprise, or move to a plan of your own.'),
                 this.make_button('NB-team-open-upgrade', gettext('Change plan'))));
         }
-        return [this.make_group(gettext('Plan'), rows)];
+        return this.make_group(gettext('Plan'), rows);
+    },
+
+    // reader_team.js: the teammates other than the owner who read a story this month, with what each costs if they
+    // stay on the team until the month ends, and last month's bill for them. The server rounds the month's total
+    // down to whole dollars, which it says in its sentence; each teammate's share is shown as it is. A comp lists who
+    // read, with no money.
+    make_billing_months_group: function (state, billing) {
+        var comp = state.provider == 'comp';
+        var rows = [];
+        var readers = billing.active_teammates || [];
+        if (!state.ended && (billing.so_far_message || readers.length)) {
+            rows.push(this.make_row('NB-team-billing-month', this.format_month(billing.month), gettext('This month, so far'), _.compact([
+                billing.so_far_message && $.make('div', { className: 'NB-team-text NB-team-billing-sentence' }).text(billing.so_far_message),
+                readers.length && $.make('div', { className: 'NB-team-billing-readers' }, _.map(readers, function (reader) {
+                    return this.make_billing_reader(reader, comp ? null : this.format_money(reader.cents, billing.currency));
+                }, this)),
+                !comp && readers.length && this.make_billing_total(billing)
+            ])));
+        }
+        var last = billing.last_month;
+        if (last && !comp) {
+            var status;
+            if (last.status == 'billed') {
+                status = interpolate(gettext('%(amount)s, billed on %(date)s'), {
+                    amount: this.format_money(last.billed_cents, billing.currency),
+                    date: this.format_day(NEWSBLUR.ReaderTeam.unix_date(last.billed_date))
+                }, true);
+            } else if (last.status == 'open') {
+                status = interpolate(gettext('%(amount)s, being billed now'), { amount: this.format_money(last.teammates_cents, billing.currency) }, true);
+            } else if (last.status == 'billed_nothing') {
+                status = gettext('Nothing billed');
+            } else {
+                // reader_team.js: a month Stripe never billed, or one whose payment was taken back, wasn't charged.
+                status = gettext('Not charged');
+            }
+            rows.push(this.make_row('NB-team-billing-last-month', this.format_month(last.month), gettext('Last month'),
+                this.make_value(status, last.message)));
+        }
+        if (!rows.length) return null;
+        return this.make_group(gettext('Teammates who read'), rows);
+    },
+
+    make_billing_reader: function (reader, amount) {
+        var member = _.find(this.team.members, function (member) { return member.user_id == reader.user_id; });
+        return $.make('div', { className: 'NB-team-billing-reader' }, _.compact([
+            this.make_avatar(member || { username: reader.username }),
+            $.make('div', { className: 'NB-team-billing-reader-names' }, [
+                this.make_text('NB-team-billing-reader-name', reader.username),
+                $.make('div', { className: 'NB-team-billing-reader-detail' }, interpolate(gettext('First read on %(date)s'), {
+                    date: this.format_short_day(NEWSBLUR.ReaderTeam.unix_date(reader.first_read_date))
+                }, true))
+            ]),
+            amount && $.make('div', { className: 'NB-team-billing-amount' }, amount)
+        ]));
+    },
+
+    make_billing_total: function (billing) {
+        var rounded = billing.teammates_so_far_rounded_cents;
+        var sum = billing.teammates_so_far_cents;
+        return $.make('div', { className: 'NB-team-billing-reader NB-team-billing-total' }, [
+            $.make('div', { className: 'NB-team-billing-reader-names' }, _.compact([
+                $.make('div', { className: 'NB-team-billing-reader-name' }, gettext('So far')),
+                rounded != sum && $.make('div', { className: 'NB-team-billing-reader-detail' }, interpolate(gettext('%(amount)s before rounding down to whole dollars'), {
+                    amount: this.format_money(sum, billing.currency)
+                }, true))
+            ])),
+            $.make('div', { className: 'NB-team-billing-amount' }, this.format_money(rounded, billing.currency))
+        ]);
+    },
+
+    // reader_team.js: the control for the team's maximum size, the owner's alone (apps/team/views.py seat_limit). Save
+    // sends what was typed and the server checks it; a refusal shows under the field in the server's words, and the
+    // team keeps the size it had. As the owner types, the line under it says the most a month would cost at that
+    // size (seat_limit_most).
+    make_seat_limit_group: function (state, billing) {
+        var team = this.team;
+        var typed = _.has(this.drafts, 'seat_limit') && this.drafts.seat_limit !== null ? this.drafts.seat_limit : String(team.seat_limit);
+        var most = NEWSBLUR.ReaderTeam.seat_limit_most(team, typed, document.documentElement.lang || 'en');
+        return this.make_group(gettext('Team size'), [
+            this.make_row('NB-team-seat-limit', gettext('Maximum team size'),
+                gettext('The most people who may be on the team, you included. Invites past it are refused until you raise it.'), _.compact([
+                    $.make('div', { className: 'NB-team-inline' }, [
+                        $.make('input', {
+                            type: 'number',
+                            min: 1,
+                            step: 1,
+                            inputmode: 'numeric',
+                            className: 'NB-team-input NB-team-seat-limit-input',
+                            'data-draft': 'seat_limit',
+                            'data-saved': team.seat_limit,
+                            'data-focus': 'seat_limit',
+                            'aria-label': gettext('Maximum team size'),
+                            value: team.seat_limit
+                        }),
+                        this.make_button('NB-team-save-seat-limit', this.busy.seat_limit ? gettext('Saving...') : gettext('Save'), {
+                            color: 'green', disabled: this.busy.seat_limit || !this.seat_limit_changed(typed)
+                        })
+                    ]),
+                    $.make('div', { className: 'NB-team-value-detail NB-team-seat-limit-used' },
+                        interpolate(ngettext('%(count)s person is on the team now.', '%(count)s people are on the team now.', team.seats_used), { count: team.seats_used }, true)),
+                    state.provider != 'comp' && $.make('div', { className: 'NB-team-text NB-team-seat-limit-most', 'aria-live': 'polite' }, most ? most.message : ''),
+                    this.make_error('seat_limit')
+                ]))
+        ]);
+    },
+
+    // reader_team.js: whether what is typed in the size field is something to send: anything but nothing or the
+    // size the team has. What isn't a whole number of at least 1 is sent too, for the server to say so.
+    seat_limit_changed: function (typed) {
+        typed = String(typed || '').trim();
+        if (!typed) return false;
+        var size = NEWSBLUR.team_plans.parse_size(typed);
+        return !(size && size == this.team.seat_limit);
     },
 
     // ===============
@@ -4068,20 +4296,26 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         var notice = this.left_team ?
             interpolate(gettext('You left %(team)s. Your account is back on its own plan.'), { team: this.left_team }, true) :
             this.notice;
+        // reader_team.js: what each team plan costs, in the server's words, at the rates sold now (templates/base.html
+        // team_rates).
+        var rates = NEWSBLUR.Globals.team_rates;
+        var costs = rates ? _.compact(_.map(NEWSBLUR.team_plans.TEAM_PLANS, function (plan) {
+            return rates[plan] && this.make_value(NEWSBLUR.ReaderTeam.plan_name(plan), rates[plan].message);
+        }, this)) : [];
         return [
             notice && this.make_notice(this.left_team ? 'info' : 'warning', [$.make('div', { className: 'NB-team-notice-text' }).text(notice)]),
             this.make_group(gettext('Premium Team'), [
                 this.make_row('NB-team-about', gettext('What a team is'), null, $.make('div', { className: 'NB-team-text' },
-                    gettext('Up to 10 NewsBlur accounts on one bill. Everyone keeps their own account, with their own sites and folders.'))),
+                    gettext('Your team\'s NewsBlur accounts on one bill, at a size you choose. Everyone keeps their own account, with their own sites and folders.'))),
                 this.make_row('NB-team-about', gettext('What everyone gets'), null, $.make('div', { className: 'NB-team-text' },
                     gettext('Premium Pro, shared by the whole team: 10,000 sites and 10 hours of Listen a week between you.'))),
-                this.make_row('NB-team-about', gettext('What it costs'), null, [
+                this.make_row('NB-team-about', gettext('What it costs'), null, costs.concat([
                     $.make('div', { className: 'NB-team-text' },
-                        gettext('$79 a month for Premium Team, or $129 a month for Premium Team Enterprise. The person who starts the team pays, and nobody else does.')),
+                        gettext('A teammate who reads nothing in a month costs nothing that month. The person who starts the team pays, and nobody else does.')),
                     $.make('div', { className: 'NB-team-buttons' }, [
                         this.make_button('NB-team-open-upgrade', gettext('Start a team'), { color: 'green' })
                     ])
-                ]),
+                ])),
                 this.make_row('NB-team-about', gettext('Joining a team?'), null, $.make('div', { className: 'NB-team-text' },
                     gettext('Open the invite email or the join link a teammate sent you.')))
             ])
@@ -4268,13 +4502,52 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         });
     },
 
+    // reader_team.js: a comp is taken over here (apps/team/views.py accept_transfer). A paid team is taken over by
+    // buying its plan, so Accept goes to the checkout with the rate version and the size the request gives
+    // (apps/team/client_billing.py transfer_terms), once the rates are agreed to and outside the half hour before a
+    // 1st. A refusal from either comes back in the server's words.
     accept_transfer: function () {
-        var transfer = this.team.transfer;
-        if (transfer && transfer.monthly_price) {
-            this.open_upgrade();
+        var transfer = this.team && this.team.transfer;
+        if (!transfer || this.busy.transfer) return;
+        if (NEWSBLUR.team_plans.transfer_is_free(transfer)) {
+            this.act('transfer', 'accept_transfer', {}, { saved_message: gettext('The team is yours') });
             return;
         }
-        this.act('transfer', 'accept_transfer', {}, { saved_message: gettext('The team is yours') });
+        if (NEWSBLUR.team_plans.month_turning(NEWSBLUR.Globals.team_month_turning, Date.now() / 1000)) return;
+        var priced = _.isNumber(transfer.base_cents) && _.isNumber(transfer.teammate_cents);
+        if (priced && !this.transfer_agreed) return;
+        var request = NEWSBLUR.team_plans.checkout_request(transfer.plan, transfer.rate_version, transfer.seat_limit);
+        this.busy.transfer = true;
+        this.render();
+        $('.NB-team-transfer-accept', this.$modal).text(gettext('Loading checkout...'));
+        $.redirectPost(request.url, request.data);
+    },
+
+    // reader_team.js: the owner sets the team's maximum size (apps/team/views.py seat_limit). The team in the
+    // dialog changes only to the one the server answers with; a refusal leaves it as it was, with what was typed
+    // still in the field and the server's reason under it.
+    save_seat_limit: function () {
+        var $input = $('.NB-team-seat-limit-input', this.$modal);
+        if (!$input.length || !this.team) return;
+        var typed = String($input.val() || '').trim();
+        if (!this.seat_limit_changed(typed)) return;
+        this.act('seat_limit', 'seat_limit', { seat_limit: typed }, {
+            success: function () { this.forget_draft('seat_limit', typed); }
+        });
+    },
+
+    // reader_team.js: the most a month would cost and Save follow what is typed, drawn in place so the cursor stays.
+    update_seat_limit_control: function () {
+        var $input = $('.NB-team-seat-limit-input', this.$modal);
+        if (!$input.length || !this.team) return;
+        var typed = $input.val();
+        var most = NEWSBLUR.ReaderTeam.seat_limit_most(this.team, typed, document.documentElement.lang || 'en');
+        $('.NB-team-seat-limit-most', this.$modal).text(most ? most.message : '');
+        $('.NB-team-save-seat-limit', this.$modal).prop('disabled', !!this.busy.seat_limit || !this.seat_limit_changed(typed));
+        if (this.errors.seat_limit) {
+            delete this.errors.seat_limit;
+            $('.NB-team-seat-limit .NB-team-error', this.$modal).remove();
+        }
     },
 
     // reader_team.js: plans are bought and switched in the upgrade dialog (reader_premium_upgrade.js).
@@ -4399,6 +4672,34 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         on('.NB-team-transfer-accept', function () { this.accept_transfer(); });
         on('.NB-team-transfer-decline', function () { this.act('transfer', 'decline_transfer', {}); });
         on('.NB-team-open-upgrade', function () { this.open_upgrade(); });
+        on('.NB-team-save-seat-limit', function () { this.save_seat_limit(); });
+        on('.NB-team-change-size', function () {
+            this.switch_to_tab('billing');
+            var $input = $('.NB-team-seat-limit-input', this.$modal);
+            if ($input.length) $input.focus().select();
+        });
+        this.$modal.on('change', '.NB-team-transfer-agree', function () {
+            self.transfer_agreed = this.checked;
+            self.focus_after_render = 'transfer_agree';
+            self.render();
+        });
+        this.$modal.on('input', '.NB-team-seat-limit-input', function () {
+            self.update_seat_limit_control();
+        });
+        // reader_team.js: Enter saves the maximum size, and Escape puts back the one the team has.
+        this.$modal.on('keydown', '.NB-team-seat-limit-input', function (e) {
+            if (e.which == 13) {
+                e.preventDefault();
+                self.save_seat_limit();
+            } else if (e.which == 27) {
+                e.preventDefault();
+                e.stopPropagation();
+                $(this).val(self.team.seat_limit);
+                delete self.drafts.seat_limit;
+                self.update_seat_limit_control();
+                $(this).blur();
+            }
+        });
         on('.NB-team-manage-stripe', function ($button) {
             $button.prop('disabled', true).text(gettext('Opening Stripe...'));
             $.redirectPost('/profile/switch_stripe_subscription', { plan: 'change_stripe' });

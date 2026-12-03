@@ -26,24 +26,46 @@ function load() {
     return { plans: context.NEWSBLUR.team_plans, Dialog: context.NEWSBLUR.ReaderPremiumUpgrade, posted: posted, context: context };
 }
 
+// team_plans.test.js: the rates templates/base.html writes for every signed in account (team_rates, from
+// apps/team/client_billing.py offered_rates_canonical), as the contract's example gives them.
+const team_rates = {
+    version: 1, currency: 'usd',
+    team: { base_cents: 2900, teammate_cents: 600, message: 'It\'s $29 a month, plus $6 for each other teammate who reads a story that month.' },
+    team_enterprise: { base_cents: 4900, teammate_cents: 900, message: 'It\'s $49 a month, plus $9 for each other teammate who reads a story that month.' },
+};
+const signed_in = { is_authenticated: true, team_rates: team_rates };
+
 // team_plans.test.js: NEWSBLUR.Globals as templates/base.html writes them for each demo account
 // (apps/team/models.py team_plan_fields gives the billing provider and paid through date to the owner only).
 const paid_through = new Date(Date.UTC(2026, 11, 27, 10));
 const accounts = {
-    casey: { is_authenticated: true, is_premium: true, is_premium_trial: true },
-    free: { is_authenticated: true },
-    paypal_pro: { is_authenticated: true, is_premium: true, is_pro: true, active_provider: 'paypal', premium_renewal: true },
-    stripe_archive: { is_authenticated: true, is_premium: true, is_archive: true, active_provider: 'stripe', premium_renewal: true },
-    stripe_owner: { is_authenticated: true, is_premium: true, is_pro: true, team_plan: 'team', team_role: 'owner', team_billing_provider: 'stripe', team_paid_through: paid_through },
-    paypal_enterprise_owner: { is_authenticated: true, is_premium: true, is_pro: true, team_plan: 'team_enterprise', team_role: 'owner', team_billing_provider: 'paypal', team_paid_through: paid_through },
-    switching_owner: { is_authenticated: true, is_premium: true, is_pro: true, team_plan: 'team_enterprise', team_role: 'owner', team_billing_provider: 'stripe', team_paid_through: paid_through, team_pending_plan: 'team' },
-    app_store_owner: { is_authenticated: true, is_premium: true, is_pro: true, team_plan: 'team', team_role: 'owner', team_billing_provider: 'app_store', team_paid_through: paid_through },
-    maya: { is_authenticated: true, is_premium: true, is_pro: true, team_plan: 'team', team_role: 'owner', team_billing_provider: 'comp' },
-    devon: { is_authenticated: true, is_premium: true, is_pro: true, team_plan: 'team', team_role: 'manager' },
-    priya: { is_authenticated: true, is_premium: true, is_pro: true, team_plan: 'team', team_role: 'member' },
-    asked_to_take_over: { is_authenticated: true, is_premium: true, is_pro: true, team_plan: 'team', team_role: 'member', team_is_pending_owner: true, team_transfer_monthly_price: 79 },
-    asked_to_take_over_comp: { is_authenticated: true, is_premium: true, is_pro: true, team_plan: 'team', team_role: 'manager', team_is_pending_owner: true, team_transfer_monthly_price: 0 },
+    casey: { ...signed_in, is_premium: true, is_premium_trial: true },
+    free: { ...signed_in },
+    paypal_pro: { ...signed_in, is_premium: true, is_pro: true, active_provider: 'paypal', premium_renewal: true },
+    stripe_archive: { ...signed_in, is_premium: true, is_archive: true, active_provider: 'stripe', premium_renewal: true },
+    stripe_owner: { ...signed_in, is_premium: true, is_pro: true, team_plan: 'team', team_role: 'owner', team_billing_provider: 'stripe', team_paid_through: paid_through },
+    paypal_enterprise_owner: { ...signed_in, is_premium: true, is_pro: true, team_plan: 'team_enterprise', team_role: 'owner', team_billing_provider: 'paypal', team_paid_through: paid_through },
+    switching_owner: { ...signed_in, is_premium: true, is_pro: true, team_plan: 'team_enterprise', team_role: 'owner', team_billing_provider: 'stripe', team_paid_through: paid_through, team_pending_plan: 'team' },
+    app_store_owner: { ...signed_in, is_premium: true, is_pro: true, team_plan: 'team', team_role: 'owner', team_billing_provider: 'app_store', team_paid_through: paid_through },
+    maya: { ...signed_in, is_premium: true, is_pro: true, team_plan: 'team', team_role: 'owner', team_billing_provider: 'comp' },
+    devon: { ...signed_in, is_premium: true, is_pro: true, team_plan: 'team', team_role: 'manager' },
+    priya: { ...signed_in, is_premium: true, is_pro: true, team_plan: 'team', team_role: 'member' },
+    asked_to_take_over: { ...signed_in, is_premium: true, is_pro: true, team_plan: 'team', team_role: 'member', team_is_pending_owner: true, team_transfer_base_cents: 2900, team_transfer_teammate_cents: 600, team_transfer_seat_limit: 10 },
+    asked_to_take_over_comp: { ...signed_in, is_premium: true, is_pro: true, team_plan: 'team', team_role: 'manager', team_is_pending_owner: true, team_transfer_base_cents: 0, team_transfer_teammate_cents: 0, team_transfer_seat_limit: 10 },
 };
+
+// team_plans.test.js: what a card's button posts. A switch posts straight away; buying opens the start step, which
+// posts once a size is typed and the rates are agreed to (team_plans.js start_step).
+const NOON = Date.UTC(2026, 11, 15, 12) / 1000;
+function posts(plans, plan, view) {
+    const card = plans.card(plan, view);
+    if (card.action && card.action.kind == 'checkout') return plans.start_step(plan, view, { size: '4', agreed: true }, NOON).request;
+    return plans.action_request(card.action);
+}
+const checkout = (plan, size, version) => ({
+    url: '/profile/switch_stripe_subscription',
+    data: { plan: plan, agreed_plan: plan, agreed_rate_version: version || 1, seat_limit: size || 4 },
+});
 
 test('each kind of account sees the team cards it can use, and each button posts where the server takes it', () => {
     const { plans } = load();
@@ -51,21 +73,22 @@ test('each kind of account sees the team cards it can use, and each button posts
         const view = plans.viewer(accounts[name]);
         return plain(plans.TEAM_PLANS.map(plan => {
             const card = plans.card(plan, view);
-            return [card.kind, card.action && card.action.kind, plans.action_request(card.action)];
+            return [card.kind, card.action && card.action.kind, posts(plans, plan, view)];
         }));
     };
     const stripe = plan => ({ url: '/profile/switch_stripe_subscription', data: { plan: plan } });
     const paypal = plan => ({ url: '/profile/switch_paypal_subscription', data: { plan: plan } });
     const billing = ['team_dialog', null];
 
-    // Someone on no team starts either plan through Stripe (apps/profile/views.py switch_stripe_subscription).
+    // Someone on no team starts either plan through Stripe (apps/profile/views.py switch_stripe_subscription), with
+    // the size they chose and the rates they agreed to (apps/team/stripe_billing.py team_checkout).
     assert.deepEqual(cards('casey'), [
-        ['start', 'checkout', stripe('team')],
-        ['start', 'checkout', stripe('team_enterprise')],
+        ['start', 'checkout', checkout('team')],
+        ['start', 'checkout', checkout('team_enterprise')],
     ]);
 
     // The owner's own plan leads to the Billing tab, and the other plan switches with the provider that bills the
-    // team: up at once, down at the end of the paid month (apps/team/stripe_billing.py switch_team_subscription).
+    // team, at once either way (apps/team/stripe_billing.py switch_team_plan), posting the plan alone.
     assert.deepEqual(cards('stripe_owner'), [
         ['current'].concat(billing),
         ['switch_up', 'switch', stripe('team_enterprise')],
@@ -81,26 +104,28 @@ test('each kind of account sees the team cards it can use, and each button posts
     assert.deepEqual(cards('app_store_owner'), [['current'].concat(billing), ['store'].concat(billing)]);
     assert.deepEqual(cards('maya'), [['current'].concat(billing), ['comped'].concat(billing)]);
 
-    // A manager or member sees their team's plan, managed by the owner, and nothing to buy.
-    assert.deepEqual(cards('devon'), [['teammate'].concat(billing), ['teammate_other', null, null]]);
-    assert.deepEqual(cards('priya'), [['teammate'].concat(billing), ['teammate_other', null, null]]);
+    // A manager or member sees their team's plan, managed by the owner, and nothing to buy; the card leads to the
+    // team dialog's Members tab, since billing is the owner's alone.
+    const members = ['team_dialog', null];
+    assert.deepEqual(cards('devon'), [['teammate'].concat(members), ['teammate_other', null, null]]);
+    assert.deepEqual(cards('priya'), [['teammate'].concat(members), ['teammate_other', null, null]]);
+    assert.equal(plans.card('team', plans.viewer(accounts.priya)).action.tab, 'members');
 
-    // The teammate asked to take the team over accepts by buying its plan, or in the team dialog for a comp
-    // (apps/team/stripe_billing.py team_purchase_refusal).
+    // The teammate asked to take the team over accepts by buying its plan at the team's own size, or in the team
+    // dialog for a comp (apps/team/stripe_billing.py team_purchase_refusal).
     assert.deepEqual(cards('asked_to_take_over'), [
-        ['take_over', 'checkout', stripe('team')],
+        ['take_over', 'checkout', checkout('team', 10)],
         ['teammate_other', null, null],
     ]);
-    assert.equal(plans.card('team', plans.viewer(accounts.asked_to_take_over)).price, 79);
     assert.deepEqual(cards('asked_to_take_over_comp')[0], ['take_over_comped', 'team_dialog', null]);
 });
 
 test('a team plan is bought through Stripe whoever bills the account\'s own plan, and only a Stripe plan is said to be prorated', () => {
     const { plans } = load();
-    const stripe = plan => ({ url: '/profile/switch_stripe_subscription', data: { plan: plan } });
     const bought = globals => plain(plans.TEAM_PLANS.map(plan => {
-        const card = plans.card(plan, plans.viewer(globals));
-        return card.action && card.action.kind == 'checkout' ? plans.action_request(card.action) : null;
+        const view = plans.viewer(globals);
+        const card = plans.card(plan, view);
+        return card.action && card.action.kind == 'checkout' ? posts(plans, plan, view) : null;
     }));
     const paypal = accounts.paypal_pro;
 
@@ -108,10 +133,10 @@ test('a team plan is bought through Stripe whoever bills the account\'s own plan
     // so a PayPal payer starts, renews and takes over a team there like everyone else.
     for (const globals of [accounts.casey, accounts.free, accounts.stripe_archive, paypal,
         Object.assign({}, paypal, { team_owned_inactive_plan: 'team' })]) {
-        assert.deepEqual(bought(globals), [stripe('team'), stripe('team_enterprise')]);
+        assert.deepEqual(bought(globals), [checkout('team'), checkout('team_enterprise')]);
     }
     assert.deepEqual(bought(Object.assign({}, accounts.asked_to_take_over, { active_provider: 'paypal', premium_renewal: true })),
-        [stripe('team'), null]);
+        [checkout('team', 10), null]);
 
     // apps/team/renewals.py stop_renewals_made_before credits the unused part of a Stripe plan of the account's own,
     // and lets a PayPal one run to the end of the period paid for.
@@ -172,46 +197,147 @@ test('someone who pays for a plan of their own in a store is told starting a tea
 test('the owner of a team whose plan ended renews it from the row, on the plan it had or the other one, and nobody else does', () => {
     const { plans } = load();
     const cards = globals => plain(plans.TEAM_PLANS.map(plan => {
-        const card = plans.card(plan, plans.viewer(globals));
-        return [card.kind, plans.action_request(card.action)];
+        const view = plans.viewer(globals);
+        return [plans.card(plan, view).kind, posts(plans, plan, view)];
     }));
-    const stripe = plan => ({ url: '/profile/switch_stripe_subscription', data: { plan: plan } });
 
     // apps/team/billing.py record_team_payment: buying a team plan brings the lapsed team back on the plan bought.
-    const lapsed_owner = { is_authenticated: true, is_premium: true, is_pro: true, team_owned_inactive_plan: 'team_enterprise' };
-    assert.deepEqual(cards(lapsed_owner), [['renew_on', stripe('team')], ['renew', stripe('team_enterprise')]]);
+    const lapsed_owner = { ...signed_in, is_premium: true, is_pro: true, team_owned_inactive_plan: 'team_enterprise' };
+    assert.deepEqual(cards(lapsed_owner), [['renew_on', checkout('team')], ['renew', checkout('team_enterprise')]]);
     assert.deepEqual(cards(Object.assign({}, lapsed_owner, { team_owned_inactive_plan: 'team' })),
-        [['renew', stripe('team')], ['renew_on', stripe('team_enterprise')]]);
+        [['renew', checkout('team')], ['renew_on', checkout('team_enterprise')]]);
     // Everyone else on no team starts one.
-    assert.deepEqual(cards(accounts.casey), [['start', stripe('team')], ['start', stripe('team_enterprise')]]);
+    assert.deepEqual(cards(accounts.casey), [['start', checkout('team')], ['start', checkout('team_enterprise')]]);
+});
+
+test('the team cards show the rates the server sells now, and the checkout agrees to that version at any size the buyer chooses', () => {
+    const { plans } = load();
+    // apps/team/rates.py: newer rates offered, version 2, which every account's page now carries.
+    const newer = {
+        version: 2, currency: 'usd',
+        team: { base_cents: 3500, teammate_cents: 700, message: 'It\'s $35 a month, plus $7 for each other teammate who reads a story that month.' },
+        team_enterprise: { base_cents: 5550, teammate_cents: 1125, message: 'It\'s $55.50 a month, plus $11.25 for each other teammate who reads a story that month.' },
+    };
+    const view = plans.viewer(Object.assign({}, accounts.casey, { team_rates: newer }));
+
+    assert.deepEqual(plain(plans.card_rates('team', view, 'en')), { base: '$35', teammate: '$7' });
+    assert.deepEqual(plain(plans.card_rates('team_enterprise', view, 'en')), { base: '$55.50', teammate: '$11.25' });
+    // No team plan has a ceiling on its size (PREMIUM_TEAM.md, Decided on 2026-12-02), and the checkout posts the
+    // plan agreed to at the version shown (apps/team/stripe_billing.py team_checkout refuses any other).
+    assert.deepEqual(plain(plans.start_step('team_enterprise', view, { size: '25', agreed: true }, NOON).request),
+        checkout('team_enterprise', 25, 2));
+    // A page with no rates (signed out) shows no price and can't start a checkout.
+    const no_rates = plans.viewer({ is_authenticated: false });
+    assert.equal(plans.card_rates('team', no_rates, 'en'), null);
+    assert.equal(plans.start_step('team', no_rates, { size: '3', agreed: true }, NOON).ready, false);
+});
+
+test('the buy button stays off until a whole number of at least 1 is typed and the rates are agreed to, and through the half hour before a 1st', () => {
+    const { plans } = load();
+    // templates/base.html team_month_turning: the half hour before 00:00 UTC on January 1.
+    const until = Date.UTC(2027, 0, 1) / 1000;
+    const turning = { from: until - 1860, until: until, message: 'Every team\'s month turns over at midnight UTC on the 1st, so no team plan can be bought in the half hour before it. Try again after 4:00pm.' };
+    const view = plans.viewer(Object.assign({}, accounts.casey, { team_month_turning: turning }));
+    const step = (size, agreed, now) => plans.start_step('team', view, { size: size, agreed: agreed }, now || NOON);
+
+    for (const size of ['', '   ', '0', '-2', '2.5', '1e1', 'ten', null, undefined]) {
+        const empty = step(size, true);
+        assert.deepEqual([empty.ready, empty.size, empty.request], [false, null, null], String(size));
+    }
+    assert.equal(step('4', false).ready, false);
+    assert.equal(step(' 1 ', true).ready, true);
+    assert.equal(step('4', true).ready, true);
+
+    // In the half hour, the button is off and says what the server says, and back on at the time it gives.
+    const during = step('4', true, until - 60);
+    assert.deepEqual([during.ready, during.request, during.turning.message], [false, null, turning.message]);
+    assert.equal(step('4', true, until - 1861).ready, true);
+    assert.equal(step('4', true, until).ready, true);
+});
+
+test('the most a team can cost in a month is its base plus the teammate rate for everyone else its size has room for', () => {
+    const { plans } = load();
+    const view = plans.viewer(accounts.casey);
+    const most = (plan, size) => plans.start_step(plan, view, { size: size }, NOON).most_cents;
+
+    // apps/team/client_billing.py owner_billing: "At its maximum size of 5 people, the team costs at most $53 a month."
+    assert.equal(most('team', '5'), 5300);
+    assert.equal(most('team', '1'), 2900);
+    assert.equal(most('team_enterprise', '12'), 4900 + 11 * 900);
+    assert.equal(most('team', ''), null);
+});
+
+test('taking a team over is at what the server says it costs, at the team\'s own size, and only both prices at 0 make it free', () => {
+    const { plans } = load();
+    // apps/team/client_billing.py transfer_terms: the plan's base and teammate rate sold now, and the size the
+    // checkout must confirm.
+    const asked = Object.assign({}, accounts.asked_to_take_over, { team_transfer_base_cents: 3500, team_transfer_teammate_cents: 700, team_transfer_seat_limit: 12 });
+    const view = plans.viewer(asked);
+    const step = plans.start_step('team', view, { size: '3', agreed: true }, NOON);
+    assert.deepEqual([step.size, step.most_cents, step.terms.base_cents, step.terms.teammate_cents], [12, 3500 + 11 * 700, 3500, 700]);
+    assert.deepEqual(plain(step.request), checkout('team', 12));
+
+    // A page that names no price for the hand over is not a comp: the buyer goes to the checkout, which the server
+    // answers. Only the server's 0 and 0 is.
+    for (const missing of [{}, { team_transfer_base_cents: null, team_transfer_teammate_cents: null }, { team_transfer_base_cents: 0, team_transfer_teammate_cents: 700 }]) {
+        const globals = Object.assign({}, asked, { team_transfer_base_cents: undefined, team_transfer_teammate_cents: undefined }, missing);
+        assert.equal(plans.card('team', plans.viewer(globals)).kind, 'take_over', JSON.stringify(missing));
+    }
+    assert.equal(plans.card('team', plans.viewer(accounts.asked_to_take_over_comp)).kind, 'take_over_comped');
 });
 
 // team_plans.test.js: the dialog's own handling, on an object made from its prototype with the drawing replaced.
+// typed is what the start step's fields hold: the size typed and whether the agreement is ticked.
 function dialog_for(name, extra) {
     const loaded = load();
     loaded.context.NEWSBLUR.Globals = accounts[name];
+    const typed = { size: '', agreed: false };
+    const node = fields => Object.assign({
+        length: 1, 0: { focus() {} }, first() { return this; }, last() { return this; }, focus() {},
+        text() { return this; }, prop() { return this; },
+    }, fields);
+    const step = {
+        find: selector => {
+            if (selector == '.NB-premium-team-size-input') return node({ val: () => typed.size });
+            if (selector == '.NB-premium-team-agree-input') return node({ is: () => typed.agreed });
+            return node({ find: () => node({}) });
+        },
+    };
     const dialog = Object.assign(Object.create(loaded.Dialog.prototype), {
         team_view: loaded.plans.viewer(accounts[name]),
         team_confirm: null,
+        team_start: null,
         renders: [],
-        render_team_card(plan) { this.renders.push(['card', plan, this.team_confirm]); },
+        render_team_card(plan) { this.renders.push(['card', plan, this.team_confirm, this.team_start && this.team_start.plan]); },
         resize_modal() {},
-        $modal: { find: () => ({ first: () => ({ focus() {} }), last: () => ({ focus() {} }) }) },
+        $modal: { find: selector => (selector.includes('NB-premium-team-start-step') ? step : node({ find: () => node({}) })) },
     }, extra);
-    return Object.assign(loaded, { dialog: dialog });
+    return Object.assign(loaded, { dialog: dialog, typed: typed });
 }
 
-test('Start a team posts its plan, and a switch Stripe would make at once is asked about in place first', () => {
+test('Start a team opens the step before Stripe, which posts once a size is typed and the rates agreed to, and a switch Stripe would make at once is asked about in place first', () => {
     const start = dialog_for('casey');
     const button = { prop() { return this; }, addClass() { return this; }, text() { return this; } };
     start.dialog.take_team_action(start.plans.card('team_enterprise', start.dialog.team_view), button);
-    assert.deepEqual(plain(start.posted), [{ url: '/profile/switch_stripe_subscription', data: { plan: 'team_enterprise' } }]);
+    assert.deepEqual(start.posted, []);
+    assert.deepEqual(start.dialog.renders, [['card', 'team_enterprise', null, 'team_enterprise']]);
+    // Nothing goes to Stripe without a size and the agreement.
+    start.dialog.send_team_checkout(button);
+    start.typed.size = '6';
+    start.dialog.send_team_checkout(button);
+    assert.deepEqual(start.posted, []);
+    start.typed.agreed = true;
+    start.dialog.send_team_checkout(button);
+    assert.deepEqual(plain(start.posted), [checkout('team_enterprise', 6)]);
+    // Cancel, or Esc, puts the card back.
+    assert.equal(start.dialog.cancel_team_start(), true);
+    assert.equal(start.dialog.team_start, null);
 
     const owner = dialog_for('stripe_owner');
     const switch_up = owner.plans.card('team_enterprise', owner.dialog.team_view);
     owner.dialog.take_team_action(switch_up, button);
     assert.deepEqual(owner.posted, []);
-    assert.deepEqual(owner.dialog.renders, [['card', 'team_enterprise', 'team_enterprise']]);
+    assert.deepEqual(owner.dialog.renders, [['card', 'team_enterprise', 'team_enterprise', null]]);
     // Cancel, or Esc, puts the card back, and nothing was posted.
     assert.equal(owner.dialog.cancel_team_confirm(), true);
     assert.equal(owner.dialog.team_confirm, null);
@@ -227,13 +353,13 @@ test('Start a team posts its plan, and a switch Stripe would make at once is ask
     paypal_owner.dialog.take_team_action(paypal_owner.plans.card('team', paypal_owner.dialog.team_view), button);
     assert.deepEqual(plain(paypal_owner.posted), [{ url: '/profile/switch_paypal_subscription', data: { plan: 'team' } }]);
 
-    // A teammate's card opens the team dialog's Billing tab instead of posting anything.
+    // A teammate's card opens the team dialog's Members tab instead of posting anything.
     const opened = [];
     const member = dialog_for('priya', { close(callback) { callback(); } });
     member.context.NEWSBLUR.reader = { open_team_modal: options => opened.push(options) };
     member.dialog.take_team_action(member.plans.card('team', member.dialog.team_view), button);
     assert.deepEqual(member.posted, []);
-    assert.deepEqual(plain(opened), [{ tab: 'billing' }]);
+    assert.deepEqual(plain(opened), [{ tab: 'members' }]);
 });
 
 test('someone PayPal bills buys and changes a plan of their own through PayPal, as before', () => {
