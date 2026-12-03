@@ -2,7 +2,8 @@
 welcome_page.py: screenshots of the signed-out welcome page (templates/reader/welcome.xhtml,
 media/css/pages/welcome.css) at desktop width, in the light and dark themes.
 
-Shots are welcome-<theme>.png (the hero) and welcome-<theme>-platforms.png (the platform rows).
+Shots are welcome-<theme>.png (the hero) and welcome-<theme>-platforms.png (the platform rows) and
+welcome-<theme>-pricing.png.
 """
 
 from harness import BASE_URL
@@ -20,6 +21,9 @@ def run(ctx):
         ctx.page.evaluate("document.querySelector('.NB-welcome-platforms').scrollIntoView()")
         ctx.wait(1200)
         ctx.page.screenshot(path=str(ctx.out / f"welcome-{theme}-platforms.png"))
+        ctx.page.evaluate("document.querySelector('.NB-welcome-pricing').scrollIntoView()")
+        ctx.wait(1200)
+        ctx.page.screenshot(path=str(ctx.out / f"welcome-{theme}-pricing.png"))
         logo = ctx.page.evaluate(
             "Array.from(document.querySelectorAll('.NB-welcome-header-logo img')).filter(function (i) { return i.offsetWidth; }).map(function (i) { return i.className + ':' + i.naturalWidth; })"
         )

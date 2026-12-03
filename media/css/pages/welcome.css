@@ -1358,46 +1358,68 @@ a.NB-fgi img {
     overflow: hidden;
     clear: both;
     margin: 0;
-    padding: 48px 0;
+    padding: 72px 0 56px;
     background: linear-gradient(180deg, #f5eedd 0%, #ebe0c2 100%);
     border-bottom: 1px solid rgba(0, 0, 0, 0.06);
 }
 
+/* The heading and the line under it match the platform section's (.NB-platforms-heading). */
 .NB-welcome-pricing h2 {
     text-align: center;
     font-family: 'Gotham Narrow A', 'Gotham Narrow B', sans-serif;
-    font-size: 40px;
+    font-size: 42px;
     font-weight: 700;
-    margin: 0 0 12px;
-    color: #3a2e1e;
+    line-height: 1.1;
+    margin: 0 0 16px;
+    color: #2d261a;
     letter-spacing: -0.5px;
 }
 
 .NB-welcome-pricing>.NB-inner>p {
     text-align: center;
-    line-height: 26px;
-    font-size: 16px;
-    color: rgba(58, 46, 30, 0.6);
-    margin: 0 auto 24px;
-    max-width: 750px;
+    line-height: 1.55;
+    font-size: 17px;
+    color: rgba(45, 38, 26, 0.7);
+    margin: 0 auto 28px;
+    max-width: 600px;
+    text-wrap: balance;
 }
 
+/* The trial is the one thing to notice before the prices: a pill in the sun's gold, led by a dot. */
 .NB-pricing-trial-callout {
-    background: rgba(16, 185, 129, 0.08);
-    border: 1px solid rgba(16, 185, 129, 0.25);
-    border-radius: 8px;
-    padding: 14px 20px;
-    margin: 0 auto 32px;
+    display: block;
+    width: fit-content;
+    max-width: calc(100% - 32px);
+    box-sizing: border-box;
+    margin: 0 auto 44px;
+    padding: 10px 22px 10px 38px;
+    position: relative;
+    border: 1px solid rgba(197, 96, 21, 0.22);
+    border-radius: 22px;
+    background: rgba(234, 171, 66, 0.16);
     text-align: center;
     font-size: 15px;
-    color: #0d7c5a;
-    max-width: 580px;
-    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.05);
+    line-height: 1.4;
+    color: #6b4a12;
+    text-wrap: balance;
+}
+
+.NB-pricing-trial-callout::before {
+    content: "";
+    position: absolute;
+    left: 18px;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    margin-top: -4px;
+    border-radius: 50%;
+    background: #D1751D;
+    box-shadow: 0 0 0 3px rgba(234, 171, 66, 0.35);
 }
 
 .NB-pricing-trial-callout strong {
-    color: #0a6b4d;
-    font-weight: 600;
+    color: #4a3008;
+    font-weight: 700;
 }
 
 /* Tier Card Layout */
@@ -3374,11 +3396,11 @@ a.NB-fgi img {
 }
 
 .NB-dark .NB-welcome-pricing h2 {
-    color: #ffffff;
+    color: #FFF5E0;
 }
 
 .NB-dark .NB-welcome-pricing>.NB-inner>p {
-    color: rgba(255, 255, 255, 0.55);
+    color: rgba(255, 255, 255, 0.68);
 }
 
 .NB-dark .NB-pricing-tier {
@@ -3417,6 +3439,19 @@ a.NB-fgi img {
 
 .NB-dark .NB-pricing-tier-features li.NB-pricing-tier-includes {
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* The plan colors of the light theme are too dim on the dark cards. */
+.NB-dark .NB-pricing-tier-premium .NB-pricing-tier-features li.NB-pricing-tier-includes {
+    color: #4ade80;
+}
+
+.NB-dark .NB-pricing-tier-archive .NB-pricing-tier-features li.NB-pricing-tier-includes {
+    color: #2dd4bf;
+}
+
+.NB-dark .NB-pricing-tier-pro .NB-pricing-tier-features li.NB-pricing-tier-includes {
+    color: #fb923c;
 }
 
 .NB-dark .NB-pricing-tier-features li.NB-pricing-tier-upcoming-header {
@@ -3623,13 +3658,18 @@ a.NB-fgi img {
 
 /* Trial callout */
 .NB-dark .NB-pricing-trial-callout {
-    background: rgba(16, 185, 129, 0.1);
-    border: 1px solid rgba(110, 231, 183, 0.3);
-    color: #6ee7b7;
+    background: rgba(234, 171, 66, 0.13);
+    border: 1px solid rgba(234, 171, 66, 0.32);
+    color: rgba(251, 232, 190, 0.88);
+}
+
+.NB-dark .NB-pricing-trial-callout::before {
+    background: #EAAB42;
+    box-shadow: 0 0 0 3px rgba(234, 171, 66, 0.22);
 }
 
 .NB-dark .NB-pricing-trial-callout strong {
-    color: #a7f3d0;
+    color: #FFF5E0;
 }
 
 /* Footer */
