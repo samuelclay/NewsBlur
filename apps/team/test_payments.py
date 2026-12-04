@@ -580,10 +580,10 @@ class Test_TeamPayments(MonthBillMixin, TestCase):
         self.backstop(self.at(10, 11, 1))
         self.assert_share_refund_finished(owner, subscription, team, renewal, share)
 
-    def stopped_before_stripe_was_asked(self, owner):
-        """apps/team/test_payments.py: staff refund the owner's latest payment on October 11, and the request never
-        reaches Stripe. Nothing is refunded and the team runs on."""
-        self.pin_clock(self.at(10, 11))
+    def stopped_before_stripe_was_asked(self, owner, at=None):
+        """apps/team/test_payments.py: staff refund the owner's latest payment at at, a Unix time, or else on October
+        11, and the request never reaches Stripe. Nothing is refunded and the team runs on."""
+        self.pin_clock(at or self.at(10, 11))
         with patch.object(stripe.Refund, "create", side_effect=stripe.error.APIConnectionError("Timeout")):
             with self.assertRaises(stripe.error.APIConnectionError):
                 self.staff_refund(owner)
@@ -735,6 +735,96 @@ class Test_TeamPayments(MonthBillMixin, TestCase):
         self.assertEqual([charge_id for charge_id, _ in self.stripe.refunds], [archive_charge.id])
         self.assertEqual(october.amount_refunded, 0)
         self.assertEqual(self.owned_team(owner).status, Team.STATUS_ACTIVE)
+
+    def test_a_staff_refund_stopped_before_stripe_was_asked_then_a_hand_over_leaves_only_the_hand_overs_refund(
+        self,
+    ):
+        self.settle_hand_overs()
+        owner, subscription, team, october = self.renewal_with_teammates("deskowner")
+        # Late in October, so the charge has room left for the kept share after the hand over's refund.
+        self.stopped_before_stripe_was_asked(owner, self.at(10, 25))
+        # Within the day, the owner hands the team over, which gives back the unused base.
+        self.handed_over(owner, self.at(10, 25, 1), self.at(10, 25, 2))
+        hand_over_refunds = list(self.stripe.refunds)
+        self.assertEqual([charge_id for charge_id, _ in hand_over_refunds], [october.id])
+
+        self.pin_clock(self.at(10, 25, 3))
+        answer = self.staff_refund(owner)
+
+        # Nothing more is asked of Stripe, and no refund of the charge waits.
+        self.assertEqual((answer["code"], answer["refunded"]), (1, 0))
+        self.assertEqual(self.stripe.refunds, hand_over_refunds)
+        self.assertFalse(TeamShareRefund.objects.filter(status=TeamShareRefund.STATUS_ASKED).exists())
+
+    def test_a_staff_refund_stopped_before_stripe_was_asked_then_a_dispute_refunds_nothing_more(self):
+        owner, subscription, team, october = self.renewal_with_teammates("deskowner")
+        self.stopped_before_stripe_was_asked(owner, self.at(10, 25))
+        # Within the day, the owner disputes the charge, which ends the team.
+        self.pin_clock(self.at(10, 25, 2))
+        october["disputed"] = True
+        self.stripe_event("charge.dispute.created", {"id": "dp_1", "charge": october.id})
+        self.assertEqual(self.owned_team(owner).status, Team.STATUS_INACTIVE)
+
+        self.pin_clock(self.at(10, 25, 3))
+        answer = self.staff_refund(owner)
+
+        self.assertEqual((answer["code"], answer["refunded"]), (1, 0))
+        self.assertEqual(self.stripe.refunds, [])
+        self.assertFalse(TeamShareRefund.objects.filter(status=TeamShareRefund.STATUS_ASKED).exists())
+
+    def test_a_staff_refund_stripe_refuses_keeps_nothing_so_the_next_press_decides_afresh(self):
+        owner, subscription, team, renewal = self.renewal_with_teammates("deskowner")
+        self.pin_clock(self.at(10, 11))
+        refusal = stripe.error.InvalidRequestError("This charge can't be refunded now.", "charge")
+        with patch.object(stripe.Refund, "create", side_effect=refusal):
+            answer = self.staff_refund(owner)
+
+        # Staff hear Stripe's refusal, and nothing is kept or ended.
+        self.assertEqual(answer["code"], -1)
+        self.assertFalse(TeamShareRefund.objects.exists())
+        self.assertEqual(self.owned_team(owner).status, Team.STATUS_ACTIVE)
+
+        # Two hours on, staff press again, and what is left of October at this press comes back.
+        self.pin_clock(self.at(10, 11, 2))
+        answer = self.staff_refund(owner)
+
+        share = int(renewal.amount * (21 * 24 - 2) / (31 * 24))
+        self.assertEqual((answer["code"], answer["refunded"]), (1, share / 100))
+        self.assert_share_refund_finished(owner, subscription, team, renewal, share)
+
+    def test_a_staff_refund_stripe_made_before_a_hand_over_is_finished_by_the_next_press_asking_nothing_more(
+        self,
+    ):
+        self.settle_hand_overs()
+        owner, subscription, team, october = self.renewal_with_teammates("deskowner")
+        self.pin_clock(self.at(10, 25))
+        # Stripe refunds the share, but its answer never arrives.
+        refund = stripe.Refund.create
+
+        def made_but_lost(**params):
+            refund(**params)
+            raise stripe.error.APIConnectionError("Timeout")
+
+        with patch.object(stripe.Refund, "create", side_effect=made_but_lost):
+            with self.assertRaises(stripe.error.APIConnectionError):
+                self.staff_refund(owner)
+        share = int(october.amount * 7 / 31)
+        # Within the day, the owner hands the team over. The share already given back covers the unused base, so the
+        # hand over gives back nothing more.
+        self.handed_over(owner, self.at(10, 25, 1), self.at(10, 25, 2))
+        self.assertEqual(self.stripe.refunds, [(october.id, share)])
+
+        self.pin_clock(self.at(10, 25, 3))
+        answer = self.staff_refund(owner)
+
+        # The press finishes the rows for the refund Stripe made, and asks Stripe for nothing more.
+        self.assertEqual((answer["code"], answer["refunded"]), (1, share / 100))
+        self.assertEqual(self.stripe.refunds, [(october.id, share)])
+        self.assertTrue(self.charge_row(october).refunded)
+        self.assertEqual(self.refund_rows(owner), [-round(share / 100)])
+        self.assertEqual(
+            list(TeamShareRefund.objects.values_list("status", flat=True)), [TeamShareRefund.STATUS_REFUNDED]
+        )
 
     def test_a_hand_over_whose_refund_stripe_refuses_in_part_tells_staff_what_went_back_and_what_didnt(self):
         self.settle_hand_overs()

@@ -51,9 +51,12 @@ BASE_LOOKBACK = 32 * 24 * 60 * 60
 # it was decided (TeamShareRefund.created_date): a day, how long Stripe keeps a request's idempotency key. Inside it,
 # Stripe asked again with the record's key and amount refunds once, even when its list of the charge's refunds hasn't
 # caught up with a refund just made. Past it the key is gone and that list is the whole truth, so an amount Stripe never
-# refunded is dropped and the next press decides afresh from its own day (_finish_kept_share_refund). The kept amount
+# refunded is dropped and the next press decides afresh from its own day (_finish_share_refund). The kept amount
 # finishes an interruption; it holds no price.
 SHARE_REFUND_KEPT_FOR = datetime.timedelta(days=1)
+# stripe_billing.py: why a kept share refund was dropped without asking Stripe (_kept_share_refund_lapsed).
+SHARE_REFUND_TEAM_CHANGED = "the team changed hands or ended since it was decided"
+SHARE_REFUND_DAY_PASSED = "decided a day ago or more"
 
 
 class TeamCheckout(NamedTuple):
@@ -567,27 +570,31 @@ def refund_unused_share(user, charge):
 
     It is made at most once for a charge, however a press is interrupted, in three steps. First, under the team's row
     lock, so staff asking twice at once decide it once, the amount is decided and committed (TeamShareRefund) before
-    Stripe is asked. Then Stripe refunds that amount, asked with a key named for the record (_ask_share_refund). Then,
-    under the lock again, the charge's row is recorded (apps/team/payments.py record_team_charge), the team ends now
-    with the month it cut short waived and the charge's row marked refunded (apps/team/billing.py end_team_now), the
-    charge keeps how much of it was refunded in all for its receipt (TeamCharge.refunded_cents), a negative row holds
-    what was refunded, and the record says so, all in one commit. Last, the team's own subscription stops renewing
-    (_stop_share_refund_renewal). A later press finishes whatever of that the first did not (_finish_kept_share_refund):
-    with the refund Stripe made for the record, whatever its age, or else with the amount the first press decided while
-    that amount is good (SHARE_REFUND_KEPT_FOR). Past that, an amount Stripe never refunded is dropped and the press
-    decides afresh for the charge staff pressed. A refund Stripe refuses ends nothing and keeps nothing, so a later
-    press decides afresh. Stripe shows the charge refunded only in part, so its notices of the refund, before or after,
-    find the team active and unchanged or ended on that payment, and change nothing (apps/team/billing.py
-    _apply_payment).
+    Stripe is asked. Then, under the team's row lock again, held from the first look through Stripe's answer to the
+    commit (_finish_share_refund), Stripe is asked for that amount with a key named for the record, only while the team
+    is still the one the amount was decided for, and the charge's row is recorded (apps/team/payments.py
+    record_team_charge), the team ends now with the month it cut short waived and the charge's row marked refunded
+    (apps/team/billing.py end_team_now), the charge keeps how much of it was refunded in all for its receipt
+    (TeamCharge.refunded_cents), a negative row holds what was refunded, and the record says so, all in one commit. A
+    hand over, a dispute's notice or a second press that waits on the lock meanwhile finds the team ended and the
+    refund made. Last, the team's own subscription stops renewing (_stop_share_refund_renewal). A later press finishes
+    whatever of that the first did not, with the refund Stripe made for the record, whatever its age, or else with the
+    amount the first press decided while that amount is good (SHARE_REFUND_KEPT_FOR) and the team is the same. A team
+    that has changed hands or ended meanwhile is asked for nothing more. Past its day, an amount Stripe never refunded is
+    dropped and the press decides afresh for the charge staff pressed. A refund Stripe refuses ends nothing and keeps
+    nothing, so a later press decides afresh. Stripe shows the charge refunded only in part, so its notices of the
+    refund, before or after, find the team active and unchanged or ended on that payment, and change nothing
+    (apps/team/billing.py _apply_payment).
 
     Returns the dollars refunded by the press that finished the refund; 0 when the period the charge paid for is over,
-    or the refund was finished already, as when staff ask again once the team has ended, so nothing more is refunded;
-    or None when the charge isn't an active team's, for the caller's refund as for an account of no team."""
+    or the refund was finished already, as when staff ask again once the team has ended, or the team is no longer the
+    one a kept amount was decided for, so nothing more is refunded; or None when the charge isn't an active team's, for
+    the caller's refund as for an account of no team."""
     record = TeamShareRefund.objects.filter(charge_id=charge["id"]).first() or _unfinished_share_refund(
         user, charge
     )
     if record:
-        finished = _finish_kept_share_refund(user, record, charge)
+        finished = _finish_share_refund(user, record, charge)
         if finished is not None:
             return finished
         # stripe_billing.py: the kept amount was past its day and Stripe never refunded it, so it was dropped, and
@@ -618,8 +625,8 @@ def refund_unused_share(user, charge):
         # stripe_billing.py: the team's row is locked before anything else of it, the order every change to a team
         # takes them in. A second press that waited on it finds the record the first one kept and finishes that.
         Team.objects.select_for_update().filter(pk=team.pk).first()
-        kept = TeamShareRefund.objects.filter(charge_id=charge["id"]).first()
-        if not kept:
+        record = TeamShareRefund.objects.filter(charge_id=charge["id"]).first()
+        if not record:
             if not Team.objects.filter(pk=team.pk, status=Team.STATUS_ACTIVE).exists():
                 return 0
             record = TeamShareRefund.objects.create(
@@ -631,18 +638,16 @@ def refund_unused_share(user, charge):
                 refunded_before=charge.get("amount_refunded") or 0,
                 created_date=months.as_datetime(months.now_unix()),
             )
-    if kept:
-        # stripe_billing.py: a press at once decided first, moments ago, so its amount is good and is finished here.
-        finished = _finish_kept_share_refund(user, kept, charge)
-        return finished if finished is not None else 0
-    # stripe_billing.py: the amount is committed before Stripe is asked for it.
-    return _finish_share_refund(user, record, charge, stripe_lines)
+    # stripe_billing.py: the amount is committed before Stripe is asked for it. A press at once that decided first,
+    # moments ago, kept the record finished here, and None, only once another press dropped it, refunds nothing more.
+    finished = _finish_share_refund(user, record, charge, stripe_lines)
+    return finished if finished is not None else 0
 
 
 def _unfinished_share_refund(user, charge):
     """A share refund of an earlier charge of the same team subscription as this one, which a press decided and never
     finished, so a press on the newer charge finishes it, while it can, instead of deciding another
-    (_finish_kept_share_refund). A payment of anything else, such as a plan of the account's own, leaves it be.
+    (_finish_share_refund). A payment of anything else, such as a plan of the account's own, leaves it be.
     """
     unfinished = TeamShareRefund.objects.filter(user=user, status=TeamShareRefund.STATUS_ASKED)
     if not unfinished.exists():
@@ -654,94 +659,123 @@ def _unfinished_share_refund(user, charge):
     return unfinished.filter(subscription_id=subscription_id).first()
 
 
-def _finish_kept_share_refund(user, record, pressed_charge):
-    """A press that finds a share refund an earlier press decided (refund_unused_share). Interrupted after the commit,
-    the press only makes sure the subscription stops renewing, and returns 0. Otherwise the charge's refunds are read
-    back first (_made_share_refund). The refund Stripe made for the record is finished with, whatever the record's
-    age, since Stripe moved the money and the rows follow it. With none made, a record under a day old
-    (SHARE_REFUND_KEPT_FOR) is finished by asking Stripe for its amount with its key. One a day old or more is dropped,
-    by a delete of the record only while it is still asked, so of two presses at once one drops it and the other reads
-    it again; and None says the press decides afresh. Returns what _finish_share_refund does, or None once dropped.
-    """
-    if record.status == TeamShareRefund.STATUS_REFUNDED:
-        _stop_share_refund_renewal(record)
-        return 0
-    refund_id = _made_share_refund(record)
-    kept_until = record.created_date + SHARE_REFUND_KEPT_FOR
-    if not refund_id and kept_until <= months.as_datetime(months.now_unix()):
-        dropped, _ = TeamShareRefund.objects.filter(
-            pk=record.pk, status=TeamShareRefund.STATUS_ASKED
-        ).delete()
-        if not dropped:
-            # stripe_billing.py: another press dropped it, or finished it, first.
-            record = TeamShareRefund.objects.filter(pk=record.pk).first()
-            return _finish_kept_share_refund(user, record, pressed_charge) if record else None
-        logging.user(
-            user,
-            "~FRDropped the unused share of team charge %s Stripe never refunded, decided a day ago or more"
-            % record.charge_id,
-        )
-        return None
+def _finish_share_refund(user, record, pressed_charge, stripe_lines=None):
+    """Everything of a share refund (refund_unused_share) after its amount was decided and kept, done by the press that
+    decided it or by a later one. The team's row lock, taken first as every change to a team takes it, is held from the
+    first look through Stripe's answers to the commit, so a hand over, a dispute's notice or another press that waits
+    on it then finds the team ended and the refund made, or the team as it was and nothing asked. The record is read
+    again under it, and then:
+
+    An earlier press finished it: only the renewal is made sure of, and nothing more is refunded. Otherwise the
+    charge's refunds are read back first (_made_share_refund), and the refund Stripe made for the record is finished
+    with, whatever the record's age and whatever became of the team, since Stripe moved the money and the rows follow
+    it. With none made, the record is dropped and nothing is asked of Stripe once the team is no longer the one its
+    amount was decided for, or once the amount is past its day (_kept_share_refund_lapsed). Otherwise Stripe is asked
+    for the kept amount with the record's key (_ask_share_refund), and the refund is recorded in the same commit
+    (_record_share_refund). A refund Stripe refuses drops the record in a commit of its own before the error reaches
+    staff, so it leaves nothing; any other error, after which Stripe may or may not have refunded it, rolls back to the
+    record as it was, for the next press to read back.
+
+    Returns the dollars refunded when this press finished it; 0 when an earlier press had, or the team is no longer
+    the one the amount was decided for; or None once the amount was past its day, or another press dropped it, so the
+    press decides afresh for the charge staff pressed."""
     charge = pressed_charge
     if record.charge_id != pressed_charge["id"]:
         # stripe_billing.py: the refund was of an earlier charge of the same subscription, before a newer one came.
         charge = stripe.Charge.retrieve(record.charge_id)
-    return _finish_share_refund(user, record, charge, refund_id=refund_id)
-
-
-def _finish_share_refund(user, record, charge, stripe_lines=None, refund_id=None):
-    """Everything of a share refund (refund_unused_share) after its amount was decided and kept, done by the press that
-    decided it or by a later one (_finish_kept_share_refund), the record read again at each step so nothing is done
-    twice. Stripe is asked for the kept amount (_ask_share_refund) unless refund_id names the refund it made for the
-    record already. Returns the dollars refunded when this press ended the team for it, or 0 when an earlier one had.
-    """
-    if not refund_id:
-        refund_id = _ask_share_refund(record)
+        stripe_lines = None
     if stripe_lines is None:
         stripe_lines = all_invoice_lines(charge_invoice(charge))
+    refused = None
     with transaction.atomic():
         Team.objects.select_for_update().filter(pk=record.team_id).first()
-        if (
-            not TeamShareRefund.objects.select_for_update()
-            .filter(pk=record.pk, status=TeamShareRefund.STATUS_ASKED)
-            .exists()
-        ):
-            return 0
-        record_team_charge(user, charge, stripe_lines)
-        end_team_now(
-            user,
-            Team.PROVIDER_STRIPE,
-            record.subscription_id,
-            datetime.datetime.fromtimestamp(charge["created"]),
-            charge_id=record.charge_id,
-        )
-        # stripe_billing.py: the charge's row says refunded, though part of it is left, even when the team had ended
-        # by another way before this press, so it pays for no time and Stripe's notices change nothing.
-        PaymentHistory.objects.filter(
-            user=user, payment_provider="stripe", payment_identifier=record.charge_id, payment_amount__gt=0
-        ).update(refunded=True)
-        # stripe_billing.py: the receipt reads how much went back from here (apps/profile/views.py invoice).
-        refunded_cents = record.refunded_before + record.cents
-        TeamCharge.objects.filter(charge_id=record.charge_id).exclude(
-            refunded_cents__gte=refunded_cents
-        ).update(refunded_cents=refunded_cents)
-        PaymentHistory.objects.create(
-            user=user,
-            payment_date=datetime.datetime.now(),
-            payment_amount=-int(round(record.cents / 100.0)),
-            payment_provider="stripe",
-            payment_identifier=refund_id,
-            refunded=True,
-        )
-        TeamShareRefund.objects.filter(pk=record.pk).update(
-            status=TeamShareRefund.STATUS_REFUNDED, refund_id=refund_id, refunded_date=datetime.datetime.now()
-        )
+        record = TeamShareRefund.objects.select_for_update().filter(pk=record.pk).first()
+        if not record:
+            return None
+        finished_before = record.status == TeamShareRefund.STATUS_REFUNDED
+        if not finished_before:
+            refund_id = _made_share_refund(record)
+            lapsed = None if refund_id else _kept_share_refund_lapsed(record)
+            if lapsed:
+                record.delete()
+                logging.user(
+                    user,
+                    "~FRDropped the unused share of team charge %s Stripe never refunded: %s"
+                    % (record.charge_id, lapsed),
+                )
+                return 0 if lapsed == SHARE_REFUND_TEAM_CHANGED else None
+            if not refund_id:
+                try:
+                    refund_id = _ask_share_refund(record)
+                except (stripe.error.InvalidRequestError, stripe.error.CardError) as e:
+                    record.delete()
+                    refused = e
+            if not refused:
+                _record_share_refund(user, record, charge, stripe_lines, refund_id)
+    if refused:
+        raise refused
+    _stop_share_refund_renewal(record)
+    if finished_before:
+        return 0
     logging.user(
         user,
         "~FRRefunded the unused share of team charge %s: $%.2f" % (record.charge_id, record.cents / 100.0),
     )
-    _stop_share_refund_renewal(record)
     return record.cents / 100.0
+
+
+def _kept_share_refund_lapsed(record):
+    """Why Stripe may no longer be asked for a kept share refund Stripe never made (_finish_share_refund), read under
+    the team's row lock, or None while it may. SHARE_REFUND_TEAM_CHANGED once the team is no longer the one its amount
+    was decided for: active, owned by the record's account and billed by the record's subscription, as after a hand
+    over, which gave back its own part of the month (refund_unused_month), or a dispute, which takes the charge back.
+    SHARE_REFUND_DAY_PASSED once the amount is past its day (SHARE_REFUND_KEPT_FOR), so a press decides afresh.
+    """
+    same_team = (
+        _team_billed_by(record.user_id, record.subscription_id)
+        .filter(pk=record.team_id, status=Team.STATUS_ACTIVE)
+        .exists()
+    )
+    if not same_team:
+        return SHARE_REFUND_TEAM_CHANGED
+    if record.created_date + SHARE_REFUND_KEPT_FOR <= months.as_datetime(months.now_unix()):
+        return SHARE_REFUND_DAY_PASSED
+    return None
+
+
+def _record_share_refund(user, record, charge, stripe_lines, refund_id):
+    """The commit of a share refund Stripe made (_finish_share_refund), under the team's row lock: the charge's row
+    recorded, the team ended with its month waived, the rows and the receipt right, and the record refunded.
+    """
+    record_team_charge(user, charge, stripe_lines)
+    end_team_now(
+        user,
+        Team.PROVIDER_STRIPE,
+        record.subscription_id,
+        datetime.datetime.fromtimestamp(charge["created"]),
+        charge_id=record.charge_id,
+    )
+    # stripe_billing.py: the charge's row says refunded, though part of it is left, even when the team had ended
+    # by another way before this press, so it pays for no time and Stripe's notices change nothing.
+    PaymentHistory.objects.filter(
+        user=user, payment_provider="stripe", payment_identifier=record.charge_id, payment_amount__gt=0
+    ).update(refunded=True)
+    # stripe_billing.py: the receipt reads how much went back from here (apps/profile/views.py invoice).
+    refunded_cents = record.refunded_before + record.cents
+    TeamCharge.objects.filter(charge_id=record.charge_id).exclude(refunded_cents__gte=refunded_cents).update(
+        refunded_cents=refunded_cents
+    )
+    PaymentHistory.objects.create(
+        user=user,
+        payment_date=datetime.datetime.now(),
+        payment_amount=-int(round(record.cents / 100.0)),
+        payment_provider="stripe",
+        payment_identifier=refund_id,
+        refunded=True,
+    )
+    TeamShareRefund.objects.filter(pk=record.pk).update(
+        status=TeamShareRefund.STATUS_REFUNDED, refund_id=refund_id, refunded_date=datetime.datetime.now()
+    )
 
 
 def _made_share_refund(record):
@@ -757,19 +791,14 @@ def _made_share_refund(record):
 def _ask_share_refund(record):
     """The id of Stripe's refund of the record's kept amount, asked for with a key named for the record and the kept
     amount, the same on every press while the amount is good (SHARE_REFUND_KEPT_FOR), so two presses at once make one
-    refund. A refund Stripe refuses leaves nothing done: the record is dropped, so the next press decides afresh, and
-    the error reaches staff. Any other error, after which Stripe may or may not have refunded it, keeps the record for
-    the next press to read back (_finish_kept_share_refund)."""
-    try:
-        refund = stripe.Refund.create(
-            charge=record.charge_id,
-            amount=record.cents,
-            metadata={"team_share_refund": str(record.pk)},
-            idempotency_key="team-unused-share-%s" % record.pk,
-        )
-    except (stripe.error.InvalidRequestError, stripe.error.CardError):
-        TeamShareRefund.objects.filter(pk=record.pk, status=TeamShareRefund.STATUS_ASKED).delete()
-        raise
+    refund. Stripe's errors reach the caller (_finish_share_refund), which drops the record when Stripe refuses.
+    """
+    refund = stripe.Refund.create(
+        charge=record.charge_id,
+        amount=record.cents,
+        metadata={"team_share_refund": str(record.pk)},
+        idempotency_key="team-unused-share-%s" % record.pk,
+    )
     return refund.id
 
 

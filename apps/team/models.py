@@ -2112,8 +2112,10 @@ class TeamShareRefund(models.Model):
     one for each charge. The amount is decided once and committed here before Stripe is asked, and Stripe is asked for
     that amount with a key named for this record, so a press interrupted anywhere is finished by the next press, never
     refunded twice: with the refund Stripe made for the record, or else with the first press's amount for a day from
-    created_date, as long as Stripe keeps the key. A record a day old that Stripe never refunded is dropped, and the
-    press decides afresh (apps/team/stripe_billing.py SHARE_REFUND_KEPT_FOR). Once the refund and the end of the team
+    created_date, as long as Stripe keeps the key, and only while the team is still active, owned by user and billed by
+    subscription_id. A record a day old that Stripe never refunded is dropped, and the press decides afresh
+    (apps/team/stripe_billing.py SHARE_REFUND_KEPT_FOR); one whose team changed hands or ended is dropped, and nothing
+    more is refunded (_kept_share_refund_lapsed). Once the refund and the end of the team
     have committed, the team's own subscription, the one that made the charge, stops renewing, which every staff press
     on the charge and the hourly TeamProGrants try until Stripe confirms it (stop_share_refund_renewals)."""
 
