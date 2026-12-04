@@ -241,7 +241,12 @@ final class ReorganizePromptController: UIHostingController<ReorganizePromptView
                                         onLater: { [weak self] in self?.onLater?() })
         modalPresentationStyle = .pageSheet
         if let sheet = sheetPresentationController {
-            sheet.detents = [.custom(identifier: .init("organize-prompt")) { _ in 340 }]
+            // As tall as the words and buttons, which grow with the interface language.
+            sheet.detents = [.custom(identifier: .init("organize-prompt")) { [weak self] context in
+                guard let self else { return context.maximumDetentValue }
+                let width = self.view.bounds.width > 0 ? self.view.bounds.width : UIScreen.main.bounds.width
+                return min(ReorganizePromptView.fittingHeight(siteCount: siteCount, width: width), context.maximumDetentValue)
+            }]
             sheet.prefersGrabberVisible = true
             sheet.preferredCornerRadius = 16
         }
@@ -264,6 +269,19 @@ struct ReorganizePromptView: View {
     @StateObject private var themeObserver = AskAIThemeObserver()
 
     var body: some View {
+        ReorganizePromptView.content(siteCount: siteCount, onSee: onSee, onLater: onLater)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .background(ReorganizeColors.surface.ignoresSafeArea())
+            .id(themeObserver.themeVersion)
+    }
+
+    /// The height the prompt's sheet needs at `width` (ReorganizePromptController's detent).
+    static func fittingHeight(siteCount: Int, width: CGFloat) -> CGFloat {
+        let measure = UIHostingController(rootView: content(siteCount: siteCount, onSee: {}, onLater: {}))
+        return ceil(measure.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height)
+    }
+
+    private static func content(siteCount: Int, onSee: @escaping () -> Void, onLater: @escaping () -> Void) -> some View {
         VStack(spacing: 14) {
             Image("feed-menu-organize")
                 .resizable()
@@ -292,8 +310,6 @@ struct ReorganizePromptView: View {
         .padding(.top, 24)
         .padding(.bottom, 12)
         .frame(maxWidth: 480)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(ReorganizeColors.surface.ignoresSafeArea())
-        .id(themeObserver.themeVersion)
+        .frame(maxWidth: .infinity)
     }
 }
