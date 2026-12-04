@@ -50,6 +50,7 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
     body.NB-st-mweight-bold & { --st-meta-weight: 700; }
 
     body.NB-st-psize-xs & { --st-preview-scale: 0.82; }
+    /* The preview is S unless chosen otherwise; M is the size story_titles.css names. */
     body.NB-st-psize-s & { --st-preview-scale: 0.91; }
     body.NB-st-psize-l & { --st-preview-scale: 1.1; }
     body.NB-st-psize-xl & { --st-preview-scale: 1.22; }

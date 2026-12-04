@@ -478,9 +478,12 @@ body.NB-density-compact :is(#story_titles, .NB-story-titles) .NB-story-title:not
 body.NB-content-preview-small :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
     &.NB-story-title-split { --st-preview-lines: 2; }
     &.NB-story-title-list { --st-preview-lines: 1; }
-    /* With compact spacing a short preview is a single line, so a compact row stays compact. */
-    body.NB-density-compact &.NB-story-title-split { --st-preview-lines: 1; }
     &.NB-story-title-magazine { --st-preview-lines: 2; }
+}
+
+/* With compact spacing a short preview is a single line, so a compact row stays compact. */
+body.NB-content-preview-small.NB-density-compact :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item).NB-story-title-split {
+    --st-preview-lines: 1;
 }
 
 body.NB-content-preview-medium :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {

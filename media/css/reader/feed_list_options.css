@@ -86,10 +86,10 @@ body.NB-fl-ssize-xs .NB-feedlist .feed .feed_title { font-size: 0.82em; }
 body.NB-fl-ssize-s .NB-feedlist .feed .feed_title { font-size: 0.91em; }
 body.NB-fl-ssize-l .NB-feedlist .feed .feed_title { font-size: 1.1em; }
 body.NB-fl-ssize-xl .NB-feedlist .feed .feed_title { font-size: 1.22em; }
-body.NB-fl-scolor-lighter .NB-feedlist .feed:not(.selected) .feed_title { color: var(--fl-tone-lighter); }
-body.NB-fl-scolor-light .NB-feedlist .feed:not(.selected) .feed_title { color: var(--fl-tone-light); }
-body.NB-fl-scolor-gray .NB-feedlist .feed:not(.selected) .feed_title { color: var(--fl-tone-gray); }
-body.NB-fl-scolor-black .NB-feedlist .feed:not(.selected) .feed_title { color: var(--fl-tone-black); }
+body.NB-fl-scolor-lighter .NB-feedlist .feed:not(.selected):not(.NB-feed-exception):not(.NB-feed-unfetched) .feed_title { color: var(--fl-tone-lighter); }
+body.NB-fl-scolor-light .NB-feedlist .feed:not(.selected):not(.NB-feed-exception):not(.NB-feed-unfetched) .feed_title { color: var(--fl-tone-light); }
+body.NB-fl-scolor-gray .NB-feedlist .feed:not(.selected):not(.NB-feed-exception):not(.NB-feed-unfetched) .feed_title { color: var(--fl-tone-gray); }
+body.NB-fl-scolor-black .NB-feedlist .feed:not(.selected):not(.NB-feed-exception):not(.NB-feed-unfetched) .feed_title { color: var(--fl-tone-black); }
 body.NB-fl-sweight-regular .NB-feedlist .feed .feed_title { font-weight: 400; }
 body.NB-fl-sweight-medium .NB-feedlist .feed .feed_title { font-weight: 500; }
 body.NB-fl-sweight-semibold .NB-feedlist .feed .feed_title { font-weight: 600; }

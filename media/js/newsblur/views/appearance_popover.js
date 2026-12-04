@@ -181,17 +181,17 @@ NEWSBLUR.Appearance = {
                     // Seven rows, each with one idea about how large, dark and heavy its title is beside its byline
                     // and preview. Each names the older settings too (preview length, image, list style and
                     // spacing), so moving between presets always lands on the same row.
-                    { name: 'standard', label: gettext('Standard'), set: { st_psize: 's', show_content_preview: 'medium', image_preview: 'small-right', list_style: 'stacked', story_title_density: 'comfortable' } },
+                    { name: 'standard', label: gettext('Standard'), set: { show_content_preview: 'medium', image_preview: 'small-right', list_style: 'stacked', story_title_density: 'comfortable' } },
                     // Headline: capital byline over a large black title, a big image.
                     { name: 'headline', label: gettext('Headline'), set: { st_title: 'bold', st_size: 'xl', st_place: 'above', st_meta: 'caps', st_psize: 'l', st_pcolor: 'dark', st_bar: 'bar', show_content_preview: 'large', image_preview: 'large-right', list_style: 'stacked', story_title_density: 'comfortable' } },
                     // Magazine: a bold title beside a large image, with a long dark preview to read.
-                    { name: 'magazine', label: gettext('Magazine'), set: { st_title: 'bold', st_size: 'l', st_pcolor: 'dark', show_content_preview: 'large', image_preview: 'large-left', list_style: 'stacked', story_title_density: 'comfortable' } },
+                    { name: 'magazine', label: gettext('Magazine'), set: { st_title: 'bold', st_size: 'l', st_psize: 'm', st_pcolor: 'dark', show_content_preview: 'large', image_preview: 'large-left', list_style: 'stacked', story_title_density: 'comfortable' } },
                     // Large: everything a size up, for reading at a distance.
                     { name: 'large', label: gettext('Large'), set: { st_size: 'xl', st_psize: 'l', show_content_preview: 'medium', image_preview: 'small-right', list_style: 'stacked', story_title_density: 'comfortable' } },
                     // Soft: nothing shouts. A medium gray title over a pale byline and preview, no site color.
-                    { name: 'soft', label: gettext('Soft'), set: { st_title: 'medium', st_color: 'gray', st_pcolor: 'lighter', st_mcolor: 'lighter', st_meta: 'quiet', st_bar: 'none', show_content_preview: 'medium', image_preview: 'small-right', list_style: 'stacked', story_title_density: 'comfortable' } },
+                    { name: 'soft', label: gettext('Soft'), set: { st_title: 'medium', st_color: 'gray', st_psize: 'm', st_pcolor: 'lighter', st_mcolor: 'lighter', st_meta: 'quiet', st_bar: 'none', show_content_preview: 'medium', image_preview: 'small-right', list_style: 'stacked', story_title_density: 'comfortable' } },
                     // Compact: small text, one line of preview, a small square image and tight spacing.
-                    { name: 'compact', label: gettext('Compact'), set: { st_size: 's', st_psize: 's', st_pcolor: 'light', st_msize: 'xs', st_place: 'between', st_meta: 'time', st_image: 'square', st_author: 'off', show_content_preview: 'small', image_preview: 'small-left', list_style: 'stacked', story_title_density: 'compact' } },
+                    { name: 'compact', label: gettext('Compact'), set: { st_size: 's', st_pcolor: 'light', st_msize: 'xs', st_place: 'between', st_meta: 'time', st_image: 'square', st_author: 'off', show_content_preview: 'small', image_preview: 'small-left', list_style: 'stacked', story_title_density: 'compact' } },
                     // Minimal: a ledger. One line per story in List, no preview or image, and unread is bold
                     // while read is regular, so nothing has to fade.
                     { name: 'minimal', label: gettext('Minimal'), set: { st_title: 'bold', st_meta: 'quiet', st_bar: 'hair', st_read: 'weight', st_author: 'off', show_content_preview: 'title', image_preview: 'none', list_style: 'single', story_title_density: 'compact' } }
@@ -211,7 +211,7 @@ NEWSBLUR.Appearance = {
                     ].concat(text_controls(['msize', 'mcolor', 'mweight'], ['m', 'light', 'regular'])) },
                     { title: gettext('Preview'), controls: [
                         { pref: 'show_content_preview', reset: true, label: gettext('Length'), icon: 'preview', options: [['title', gettext('None'), 'lines-0'], ['small', gettext('Short'), 'lines-1'], ['medium', gettext('Medium'), 'lines-2'], ['large', gettext('Long'), 'lines-3']] }
-                    ].concat(text_controls(['psize', 'pcolor', 'pweight'], ['m', 'gray', 'regular'])) },
+                    ].concat(text_controls(['psize', 'pcolor', 'pweight'], ['s', 'gray', 'regular'])) },
                     { title: gettext('Image'), controls: [
                         { pref: 'image_preview', reset: true, label: gettext('Placement'), icon: 'image', options: [['none', gettext('None'), 'image-none'], ['small-left', '', 'image-small-left'], ['large-left', '', 'image-large-left'], ['large-right', '', 'image-large-right'], ['small-right', '', 'image-small-right']] },
                         { key: 'image', def: 'tall', label: gettext('Shape'), icon: 'image', options: [['tall', gettext('Story height'), 'image-tall'], ['square', gettext('Square'), 'image-square'], ['wide', gettext('Landscape'), 'image-wide']] }
@@ -318,12 +318,20 @@ NEWSBLUR.Appearance = {
         // Listen shows unless it was turned off, as views/story_detail_view.js draws it.
         if (setting.switched) return (setting.pref == 'show_sideoption_listen' ? value !== false : !!value) ? 'on' : 'off';
         if (setting.inherit && !value) value = NEWSBLUR.Preferences[setting.inherit];
-        // Weight and size were one choice before they were two: Larger was the bold one.
+        // Choices saved before a setting was split in two still read as they looked.
+        // Weight and size were one choice: Larger was the bold, largest one.
         if (setting.pref == 'st_title' && value == 'larger') return 'bold';
+        if (!value && setting.pref == 'st_size' && NEWSBLUR.Preferences.st_title == 'larger') return 'xl';
         // The preview's one Text choice became its color and size.
         var old_preview = NEWSBLUR.Preferences.st_preview;
         if (!value && setting.pref == 'st_pcolor' && _.contains(['light', 'dark'], old_preview)) return old_preview == 'light' ? 'lighter' : 'dark';
         if (!value && setting.pref == 'st_psize' && old_preview == 'small') return 's';
+        // The story header's one Title choice became its size and weight.
+        var old_title = { medium: ['l', 'medium'], large: ['l', 'semibold'], bold: ['l', 'bold'], heavy: ['xl', 'bold'] }[NEWSBLUR.Preferences.sd_title];
+        if (!value && old_title && setting.pref == 'sd_tsize') return old_title[0];
+        if (!value && old_title && setting.pref == 'sd_tweight') return old_title[1];
+        // Folder names had Bold, Medium and Capitals in one row: Medium is now a weight.
+        if (!value && setting.pref == 'fl_fweight' && NEWSBLUR.Preferences.fl_folders == 'quiet') return 'medium';
         if (setting.own && !_.contains(setting.values, value)) return setting.def;
         // Accounts older than the preview lengths hold true, which draws as Medium.
         if (setting.pref == 'show_content_preview' && (value === true || value === 1)) return 'medium';
