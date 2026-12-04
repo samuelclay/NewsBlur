@@ -195,7 +195,9 @@ private fun Steps(
                 ) {
                     Text(
                         (index + 1).toString(),
-                        color = if (current) palette.onSolid else if (enabled) palette.text else palette.textFaint,
+                        // ReorganizeTab.kt: the current step's number sits on the link color, so it takes the page's own
+                        // background, dark on light themes and light on dark ones.
+                        color = if (current) palette.background else if (enabled) palette.text else palette.textFaint,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                     )
