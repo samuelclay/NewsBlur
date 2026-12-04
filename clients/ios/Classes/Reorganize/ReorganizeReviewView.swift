@@ -97,6 +97,9 @@ struct ReorganizeReviewList: View {
                 .padding(.horizontal, 12)
                 .padding(.bottom, 24)
             }
+            // Each of By folder, All moves and Final preview opens at its top: an offset carried over
+            // from a longer view can land past the end of a shorter one and show nothing.
+            .id(viewModel.effectiveReviewView)
             .onChange(of: viewModel.flashRowId) { _, rowId in
                 guard let rowId else { return }
                 // The row's card may only now be drawn, after a switch to By folder.

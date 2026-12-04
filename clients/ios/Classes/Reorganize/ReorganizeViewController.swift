@@ -47,6 +47,14 @@ final class ReorganizeViewController: BaseViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         ThemeManager.shared.update(navigationController)
+        themeToolbar()
+    }
+
+    /// The Manually Organize toolbar, in the navigation bar's colors (ThemeManager.m themes only the bar).
+    private func themeToolbar() {
+        guard let navigationController else { return }
+        navigationController.toolbar.barTintColor = navigationController.navigationBar.barTintColor
+        navigationController.toolbar.tintColor = navigationController.navigationBar.tintColor
     }
 
     override func viewDidDisappear(_ animated: Bool) {
@@ -80,18 +88,32 @@ final class ReorganizeViewController: BaseViewController {
             ])
             current.didMove(toParent: self)
         }
+        // The switch and Done stay in the navigation bar on both tabs. FeedChooserViewController.m's
+        // own Done only dismisses in its organize operation, so this Done stands in for it.
+        navigationItem.leftBarButtonItems = nil
+        navigationItem.rightBarButtonItems = [UIBarButtonItem(barButtonSystemItem: .done, target: self, action: #selector(close))]
         if ai {
-            navigationItem.leftBarButtonItems = nil
-            navigationItem.rightBarButtonItems = [UIBarButtonItem(barButtonSystemItem: .done, target: self, action: #selector(close))]
+            setToolbarItems(nil, animated: false)
+            navigationController?.setToolbarHidden(true, animated: false)
             if !startedAI {
                 startedAI = true
                 viewModel.start()
             }
         } else if let manual = manualViewController {
-            // FeedChooserViewController.m keeps enabling its Move and Delete items as rows are picked,
-            // so the same items show here.
-            navigationItem.leftBarButtonItems = manual.navigationItem.leftBarButtonItems
-            navigationItem.rightBarButtonItems = manual.navigationItem.rightBarButtonItems
+            // FeedChooserViewController.m's Move, Delete and sort items go in a toolbar, since a phone's
+            // navigation bar has no room for them beside the switch. It keeps enabling Move and Delete
+            // as rows are picked, so the same items show here.
+            let flexible = { UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil) }
+            var items: [UIBarButtonItem] = []
+            for item in manual.navigationItem.leftBarButtonItems ?? [] {
+                items.append(item)
+                items.append(flexible())
+            }
+            let doneAction = #selector(close)
+            let options = (manual.navigationItem.rightBarButtonItems ?? []).filter { $0.action != doneAction && $0.action != Selector(("done")) }
+            items.append(contentsOf: options)
+            setToolbarItems(items, animated: false)
+            navigationController?.setToolbarHidden(items.isEmpty, animated: false)
         }
     }
 
@@ -130,6 +152,7 @@ final class ReorganizeViewController: BaseViewController {
         guard isViewLoaded else { return }
         view.backgroundColor = UIColor(ReorganizeColors.canvas)
         ThemeManager.shared.update(navigationController)
+        themeToolbar()
     }
 }
 
