@@ -17,6 +17,41 @@ protocol ReorganizeTransport: AnyObject {
     func post(_ path: String, parameters: [String: String], completion: @escaping (ReorganizeFields?) -> Void)
 }
 
+/// An answer with the parts that take long to read already read. A big account's review takes about 90 ms to
+/// read into ReorganizeModels.swift's types, long enough to stall the screen on every tap, so
+/// ReorganizeAnswerReader reads each answer off the main thread.
+struct ReorganizeAnswer {
+    let fields: ReorganizeFields
+    /// The answer's own `review`, as a locks or decisions answer carries it (refusals included).
+    let review: ReorganizeReview?
+    /// The `proposal` of a status, propose, revise, apply or undo answer: nil when the answer has no
+    /// `proposal`, and .some(nil) when it says there is none.
+    let proposal: ReorganizeSummary??
+    let setup: ReorganizeSetup?
+    let limits: ReorganizeLimits?
+
+    init(_ fields: ReorganizeFields) {
+        self.fields = fields
+        review = fields.object("review").map(ReorganizeReview.init)
+        proposal = fields.raw.keys.contains("proposal") ? .some(fields.object("proposal").map(ReorganizeSummary.init)) : nil
+        setup = fields.object("setup").map(ReorganizeSetup.init)
+        limits = fields.object("limits").map(ReorganizeLimits.init)
+    }
+}
+
+/// Reads ReorganizeViewModel.swift's answers on one background queue, in the order they came, and hands
+/// each to the main thread in that same order, so an older answer is never shown over a newer one.
+enum ReorganizeAnswerReader {
+    static let queue = DispatchQueue(label: "com.newsblur.reorganize.read", qos: .userInitiated)
+
+    static func read(_ fields: ReorganizeFields?, then completion: @escaping (ReorganizeAnswer?) -> Void) {
+        queue.async {
+            let answer = fields.map(ReorganizeAnswer.init)
+            DispatchQueue.main.async { completion(answer) }
+        }
+    }
+}
+
 /// ReorganizeViewModel.swift's transport through NewsBlurAppDelegate.m, signed in with the session cookie.
 final class ReorganizeAppTransport: ReorganizeTransport {
     private var appDelegate: NewsBlurAppDelegate? { NewsBlurAppDelegate.shared() }
@@ -339,6 +374,15 @@ final class ReorganizeViewModel: ObservableObject {
 
     // MARK: - Status
 
+    /// Sends a request and hands back its answer read off the main thread (ReorganizeAnswerReader).
+    private func get(_ path: String, completion: @escaping (ReorganizeAnswer?) -> Void) {
+        transport.get(path) { fields in ReorganizeAnswerReader.read(fields, then: completion) }
+    }
+
+    private func post(_ path: String, parameters: [String: String], completion: @escaping (ReorganizeAnswer?) -> Void) {
+        transport.post(path, parameters: parameters) { fields in ReorganizeAnswerReader.read(fields, then: completion) }
+    }
+
     func start() {
         loadStatus()
     }
@@ -351,31 +395,30 @@ final class ReorganizeViewModel: ObservableObject {
     func loadStatus(quiet: Bool = false) {
         guard !closed else { return }
         statusLoading = true
-        transport.get(statusPath) { [weak self] fields in
+        get(statusPath) { [weak self] answer in
             guard let self, !self.closed else { return }
             self.statusLoading = false
-            guard let fields, fields.int("code") == 1 else {
+            guard let answer, answer.fields.int("code") == 1 else {
                 if self.phase == .loading { self.phase = .loadFailed }
                 self.updatePolling()
                 return
             }
-            self.update(fields)
+            self.update(answer)
         }
     }
 
     /// Takes the answer of status, propose, revise, apply or undo, using whichever of limits, locks,
     /// setup and proposal it carries.
-    func update(_ fields: ReorganizeFields) {
-        if let limits = fields.object("limits") { self.limits = ReorganizeLimits(limits) }
-        if let setup = fields.object("setup") {
-            let setup = ReorganizeSetup(setup)
+    func update(_ answer: ReorganizeAnswer) {
+        if let limits = answer.limits { self.limits = limits }
+        if let setup = answer.setup {
             self.setup = setup
             // The locks are read from the setup rows locked on their own, never from `locks`, so a
             // legacy "keep" lock is saved back as "skip" with the next lock change (contract: Locks).
             if !lockSaveInFlight { self.locks = ReorganizeLocks(skip: setup.ownLockPaths) }
         }
-        if fields.raw.keys.contains("proposal") {
-            setProposal(fields.object("proposal").map(ReorganizeSummary.init))
+        if let proposal = answer.proposal {
+            setProposal(proposal)
         }
         phase = .setup
         updatePolling()
@@ -532,22 +575,22 @@ final class ReorganizeViewModel: ObservableObject {
         errorCode = nil
         notice = nil
         let form = self.form
-        transport.post("/reorganize/propose", parameters: [
+        post("/reorganize/propose", parameters: [
             "level": form.level,
             "find_dead": form.findDead ? "true" : "false",
             "instructions": form.instructions,
             "find_sites": form.findSites ? "true" : "false",
             "site_amount": form.siteAmount,
             "max_folder_sites": String(form.maxFolderSites),
-        ]) { [weak self] fields in
+        ]) { [weak self] answer in
             guard let self, !self.closed else { return }
             self.proposing = false
-            if let fields, fields.int("code") == 1 {
-                self.update(fields)
+            if let answer, answer.fields.int("code") == 1 {
+                self.update(answer)
                 return
             }
-            if let limits = fields?.object("limits") { self.limits = ReorganizeLimits(limits) }
-            let reason = fields?.string("reason")
+            if let limits = answer?.limits { self.limits = limits }
+            let reason = answer?.fields.string("reason")
             if reason == "already_running" {
                 self.loadStatus()
                 return
@@ -599,21 +642,21 @@ final class ReorganizeViewModel: ObservableObject {
         lockSaveQueued = false
         var parameters = ["keep": "[]", "skip": Self.json(locks.skip)]
         if let proposal, proposal.status == "ready" { parameters["proposal_id"] = proposal.id }
-        transport.post("/reorganize/locks", parameters: withPreview(parameters)) { [weak self] fields in
+        post("/reorganize/locks", parameters: withPreview(parameters)) { [weak self] answer in
             guard let self, !self.closed else { return }
             self.lockSaveInFlight = false
             if self.lockSaveQueued {
                 self.saveLocks()
                 return
             }
-            guard let fields, fields.int("code") == 1 else {
+            guard let answer, answer.fields.int("code") == 1 else {
                 self.errorCode = "locks_failed"
                 self.loadStatus()
                 return
             }
-            if let setup = fields.object("setup") { self.setup = ReorganizeSetup(setup) }
-            if let review = fields.object("review"), !self.savingDecisions, self.pendingIntents.isEmpty {
-                self.review = ReorganizeReview(review)
+            if let setup = answer.setup { self.setup = setup }
+            if let review = answer.review, !self.savingDecisions, self.pendingIntents.isEmpty {
+                self.review = review
                 self.overlay = ReorganizeOverlay()
             }
         }
@@ -644,20 +687,20 @@ final class ReorganizeViewModel: ObservableObject {
         let batch = pendingIntents
         pendingIntents = []
         savingDecisions = true
-        transport.post("/reorganize/decisions", parameters: withPreview([
+        post("/reorganize/decisions", parameters: withPreview([
             "proposal_id": proposalId,
             "actions": ReorganizeIntent.actions(batch),
-        ])) { [weak self] fields in
+        ])) { [weak self] answer in
             guard let self, !self.closed else { return }
             self.savingDecisions = false
             guard proposalId == self.decisionsFor else { return }
-            if let fields, fields.int("code") == 1 {
+            if let answer, answer.fields.int("code") == 1 {
                 if !self.pendingIntents.isEmpty {
                     self.sendDecisions()
                     return
                 }
-                if let review = fields.object("review") {
-                    self.review = ReorganizeReview(review)
+                if let review = answer.review {
+                    self.review = review
                 }
                 self.overlay = ReorganizeOverlay()
                 self.runSaveWaiters()
@@ -666,9 +709,9 @@ final class ReorganizeViewModel: ObservableObject {
             // A refusal drops every choice not yet saved and shows what the server has.
             self.pendingIntents = []
             self.overlay = ReorganizeOverlay()
-            if let review = fields?.object("review") { self.review = ReorganizeReview(review) }
+            if let review = answer?.review { self.review = review }
             self.cancelSaveWaiters()
-            let reason = fields?.string("reason")
+            let reason = answer?.fields.string("reason")
             self.reviewError = ["replaced", "already_applied", "not_ready", "not_found"].contains(reason ?? "")
                 ? reason
                 : "decisions_failed"
@@ -736,12 +779,12 @@ final class ReorganizeViewModel: ObservableObject {
     private func loadPreviewIfMissing() {
         guard wantsPreview, let review, !review.previewLoaded, !previewLoading, !previewTried, !closed else { return }
         previewLoading = true
-        transport.get(statusPath) { [weak self] fields in
+        get(statusPath) { [weak self] answer in
             guard let self, !self.closed else { return }
             self.previewLoading = false
             self.previewTried = true
-            guard let fields, fields.int("code") == 1 else { return }
-            self.update(fields)
+            guard let answer, answer.fields.int("code") == 1 else { return }
+            self.update(answer)
         }
     }
 
@@ -882,20 +925,20 @@ final class ReorganizeViewModel: ObservableObject {
         setReviseError(nil)
         afterSaves({ [weak self] in
             guard let self else { return }
-            self.transport.post("/reorganize/revise", parameters: ["proposal_id": proposal.id, "request": request]) { [weak self] fields in
+            self.post("/reorganize/revise", parameters: ["proposal_id": proposal.id, "request": request]) { [weak self] answer in
                 guard let self, !self.closed else { return }
                 self.revising = false
-                if let fields, fields.int("code") == 1 {
-                    self.update(fields)
+                if let answer, answer.fields.int("code") == 1 {
+                    self.update(answer)
                     return
                 }
-                if let limits = fields?.object("limits") { self.limits = ReorganizeLimits(limits) }
-                let reason = fields?.string("reason")
+                if let limits = answer?.limits { self.limits = limits }
+                let reason = answer?.fields.string("reason")
                 if reason == "already_running" {
                     self.loadStatus()
                     return
                 }
-                self.setReviseError(reason ?? "request_failed", limit: fields?.int("limit"), nextDate: fields?.string("next_date"))
+                self.setReviseError(reason ?? "request_failed", limit: answer?.fields.int("limit"), nextDate: answer?.fields.string("next_date"))
             }
         }, cancelled: { [weak self] in
             self?.revising = false
@@ -925,20 +968,20 @@ final class ReorganizeViewModel: ObservableObject {
         notice = nil
         afterSaves({ [weak self] in
             guard let self else { return }
-            self.transport.post("/reorganize/apply", parameters: ["proposal_id": proposal.id]) { [weak self] fields in
+            self.post("/reorganize/apply", parameters: ["proposal_id": proposal.id]) { [weak self] answer in
                 guard let self else { return }
                 self.applying = false
-                let reason = fields?.int("code") == -1 ? fields?.string("reason") : nil
-                if let fields, fields.int("code") == 1 {
+                let reason = answer?.fields.int("code") == -1 ? answer?.fields.string("reason") : nil
+                if let answer, answer.fields.int("code") == 1 {
                     self.onFoldersChanged?()
                     guard !self.closed else { return }
-                    self.update(fields)
+                    self.update(answer)
                     return
                 }
                 // A failed request may have applied some or all of it; already_applied may be another client's.
                 if reason == nil || reason == "already_applied" { self.onFoldersChanged?() }
                 guard !self.closed else { return }
-                if let limits = fields?.object("limits") { self.limits = ReorganizeLimits(limits) }
+                if let limits = answer?.limits { self.limits = limits }
                 if reason == "archive_required" { return }
                 self.showServerState(proposalId: proposal.id, code: reason == "not_ready" ? "apply_not_ready" : (reason ?? "apply_failed"))
             }
@@ -950,14 +993,14 @@ final class ReorganizeViewModel: ObservableObject {
     /// After a refusal or a failed request, shows the proposal as the server has it now, with `code`
     /// explained above it, unless the request went through after all.
     private func showServerState(proposalId: String, code: String) {
-        transport.get(statusPath) { [weak self] fields in
+        get(statusPath) { [weak self] answer in
             guard let self, !self.closed else { return }
-            guard let fields, fields.int("code") == 1 else {
+            guard let answer, answer.fields.int("code") == 1 else {
                 self.notice = ReorganizeNotice(text: ReorganizeWords.errorMessage(code), isError: true)
                 return
             }
             var code: String? = code
-            let incoming = fields.object("proposal").map(ReorganizeSummary.init)
+            let incoming = answer.proposal ?? nil
             let same = incoming?.id == proposalId
             if same && code == "apply_failed" && incoming?.status != "ready" { code = nil }
             if same && code == "undo_failed" && incoming?.status == "undone" {
@@ -965,7 +1008,7 @@ final class ReorganizeViewModel: ObservableObject {
                 code = nil
             }
             if let code { self.notice = ReorganizeNotice(text: ReorganizeWords.errorMessage(code), isError: true) }
-            self.update(fields)
+            self.update(answer)
         }
     }
 
@@ -975,15 +1018,15 @@ final class ReorganizeViewModel: ObservableObject {
         guard !undoing, let proposal, proposal.canUndo else { return }
         undoing = true
         notice = nil
-        transport.post("/reorganize/undo", parameters: ["proposal_id": proposal.id]) { [weak self] fields in
+        post("/reorganize/undo", parameters: ["proposal_id": proposal.id]) { [weak self] answer in
             guard let self else { return }
-            let reason = fields?.int("code") == -1 ? fields?.string("reason") : nil
+            let reason = answer?.fields.int("code") == -1 ? answer?.fields.string("reason") : nil
             self.undoing = false
-            if let fields, fields.int("code") == 1 {
+            if let answer, answer.fields.int("code") == 1 {
                 self.onFoldersChanged?()
                 guard !self.closed else { return }
                 self.notice = ReorganizeNotice(text: NBLocalization.text("Your folders are back to how they were before the reorganization."), isError: false)
-                self.update(fields)
+                self.update(answer)
                 return
             }
             if reason == nil || reason == "not_applied" { self.onFoldersChanged?() }

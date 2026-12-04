@@ -27,8 +27,14 @@ final class ReorganizeFakeTransport: ReorganizeTransport {
         requests.filter { $0.path == path }
     }
 
+    /// Answers `request` and waits until ReorganizeViewModel.swift has taken the answer: it is read on
+    /// ReorganizeAnswerReader's queue and taken on the main thread after, so the test looks only then.
     func answer(_ request: Request, _ payload: [String: Any]?) {
         request.completion(payload.map { ReorganizeFields($0) })
+        ReorganizeAnswerReader.queue.sync {}
+        let taken = XCTestExpectation(description: "the answer is taken on the main thread")
+        DispatchQueue.main.async { taken.fulfill() }
+        XCTWaiter().wait(for: [taken], timeout: 5)
     }
 }
 
