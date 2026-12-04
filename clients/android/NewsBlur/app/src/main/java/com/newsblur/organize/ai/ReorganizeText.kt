@@ -60,6 +60,13 @@ private fun Any.resolveArg(resources: Resources): Any = if (this is UiText) reso
 @Composable
 fun UiText.text(): String = resolve(LocalContext.current.resources)
 
+/** Several sentences or parts as one line, joined by [separator] as the web writes them side by side. */
+@Composable
+fun List<UiText>.joinedText(separator: String = " "): String {
+    val resources = LocalContext.current.resources
+    return joinToString(separator) { it.resolve(resources) }
+}
+
 object ReorganizeText {
     const val UNDO_DAYS = 30
 

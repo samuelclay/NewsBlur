@@ -6,6 +6,9 @@ import com.google.gson.JsonParser
 import com.newsblur.domain.ValueMultimap
 import com.newsblur.network.APIConstants
 import com.newsblur.network.NetworkClient
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /**
@@ -68,7 +71,7 @@ class ReorganizeApi
 
         /** The organize growth prompt's "shown", "clicked" or "dismissed", counted for its rollout and never retried. */
         suspend fun promptEvent(event: String) {
-            runCatching { request("/reorganize/prompt", linkedMapOf("event" to event), once = true) }
+            request("/reorganize/prompt", linkedMapOf("event" to event), once = true)
         }
 
         private suspend fun request(
@@ -79,14 +82,21 @@ class ReorganizeApi
         ): ReorganizeAnswer {
             val values = ValueMultimap().apply { params.forEach { (key, value) -> put(key, value) } }
             val url = APIConstants.buildUrl(path)
+            // ReorganizeApi.kt: NetworkClient reads the answer on the calling thread, so every request leaves the main one.
             val response =
-                runCatching {
-                    when {
-                        !post -> client.get(url, values)
-                        once -> client.postWithoutRetry(url, values, APPLY_TIMEOUT_SECONDS)
-                        else -> client.post(url, values)
+                try {
+                    withContext(Dispatchers.IO) {
+                        when {
+                            !post -> client.get(url, values)
+                            once -> client.postWithoutRetry(url, values, APPLY_TIMEOUT_SECONDS)
+                            else -> client.post(url, values)
+                        }
                     }
-                }.getOrNull() ?: return ReorganizeAnswer.Failed
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    return ReorganizeAnswer.Failed
+                }
             val body = response.responseBody
             if (body.isNullOrBlank()) return ReorganizeAnswer.Failed
             val json = runCatching { JsonParser.parseString(body).asJsonObject }.getOrNull() ?: return ReorganizeAnswer.Failed

@@ -5,9 +5,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.gson.JsonObject
 import com.newsblur.database.BlurDatabaseHelper
+import com.newsblur.di.IconLoader
 import com.newsblur.domain.Feed
 import com.newsblur.network.NewsBlurSocketClient
 import com.newsblur.preference.PrefsRepo
+import com.newsblur.util.ImageLoader
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -140,6 +142,7 @@ class ReorganizeViewModel
         private val socketClient: NewsBlurSocketClient,
         private val prefsRepo: PrefsRepo,
         private val dbHelper: BlurDatabaseHelper,
+        @param:IconLoader val iconLoader: ImageLoader,
     ) : ViewModel() {
         private val mutable = MutableStateFlow(ReorganizeState())
         val state: StateFlow<ReorganizeState> = mutable.asStateFlow()

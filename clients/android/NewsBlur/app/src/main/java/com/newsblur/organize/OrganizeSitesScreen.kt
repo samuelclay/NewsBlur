@@ -94,7 +94,7 @@ fun OrganizeSitesScreen(
             HorizontalDivider(Modifier.padding(top = 6.dp), color = palette.divider)
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (tab) {
-                    OrganizeTab.AI -> ReorganizeTab(palette, wide, folderVersion, onFoldersChanged, onUpgrade)
+                    OrganizeTab.AI -> ReorganizeTab(palette, wide, folderVersion, onFoldersChanged, onUpgrade, onDone = onBack)
                     OrganizeTab.MANUAL -> ManualOrganizeTab(palette, wide, folderVersion, onFoldersChanged)
                 }
             }
