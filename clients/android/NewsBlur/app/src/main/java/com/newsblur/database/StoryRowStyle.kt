@@ -15,6 +15,7 @@ import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.ColorUtils
 import com.newsblur.R
 import com.newsblur.util.ReaderAppearance
+import com.newsblur.util.ReaderTextStyle
 import com.newsblur.util.SpacingStyle
 import com.newsblur.util.StoryRowTypography
 import com.newsblur.util.UIUtils
@@ -46,7 +47,7 @@ class StoryRowByline(
 /**
  * StoryRowStyle.kt draws a story row from the Story titles style choices in ReaderAppearance.kt, the same ones
  * the web and iOS (FeedDetailTableCell.m) offer: one byline of site, author and time that sits below the preview,
- * under the title or above it, the title's weight, the preview's text, the site color mark, the unread mark and how
+ * under the title or above it, the size, color and weight of the title, byline and preview, the site color mark, the unread mark and how
  * read stories fade. StoryViewAdapter.kt calls it at the end of binding a row, so every call sets every property
  * it owns and recycled rows stay right.
  */
@@ -92,16 +93,31 @@ class StoryRowStyle(
         isRead: Boolean,
     ): Int = if (isRead) (255 - (255 - faded) * readBlend()).roundToInt() else 255
 
-    /** The preview's color: the byline's gray, pulled toward the title's color when set darker, or let through when lighter. */
-    fun previewColor(
-        metadata: Int,
-        heading: Int,
-    ): Int =
-        when (appearance.value("st_preview")) {
-            "dark" -> ColorUtils.blendARGB(metadata, heading, 0.6f)
-            "light" -> ColorUtils.setAlphaComponent(metadata, 0xA6)
-            else -> metadata
-        }
+    /** The three colors a row draws with before any color is chosen: the byline's, the preview's and the title's. */
+    class RowColors(
+        val byline: Int,
+        val preview: Int,
+        val title: Int,
+    )
+
+    /**
+     * The color of the row's title ("st_color"), byline ("st_mcolor") or preview ("st_pcolor"). The five colors
+     * are stepped from the row's own three (ReaderTextStyle.kt), once for an unread story and once for a read
+     * one, so a read story keeps its read colors and fades as far as the Read stories choice says.
+     */
+    fun textColor(
+        key: String,
+        unread: RowColors,
+        read: RowColors,
+        isRead: Boolean,
+    ): Int {
+        val choice = appearance.value(key)
+        return readColor(
+            ReaderTextStyle.rowTone(choice, unread.byline, unread.preview, unread.title),
+            ReaderTextStyle.rowTone(choice, read.byline, read.preview, read.title),
+            isRead,
+        )
+    }
 
     fun apply(
         views: StoryRowViews,
@@ -113,7 +129,8 @@ class StoryRowStyle(
     ) {
         views.title.typeface = titleTypeface(isRead)
         views.title.textSize = typography.titleSp * titleScale()
-        views.preview.textSize = typography.previewSp * (if (appearance.value("st_preview") == "small") 0.88f else 1f)
+        views.preview.textSize = typography.previewSp * ReaderTextStyle.scale(appearance.value("st_psize"))
+        views.preview.typeface = ReaderTextStyle.typeface(context, appearance.value("st_pweight"))
         views.dot.visibility = if (appearance.isOn("st_dot")) View.VISIBLE else View.GONE
         // The row's date and author line gives way to the one byline.
         views.oldMetadata.visibility = View.GONE
@@ -130,6 +147,7 @@ class StoryRowStyle(
         typography: StoryRowTypography,
     ): Boolean {
         val style = appearance.value("st_meta")
+        val weight = appearance.value("st_mweight")
         val site = parts.site?.takeIf { appearance.isOn("st_site") && it.isNotBlank() }
         val author = parts.author?.takeIf { appearance.isOn("st_author") && it.isNotBlank() }
         val time = parts.time?.takeIf { appearance.isOn("st_time") && it.isNotBlank() }
@@ -138,8 +156,9 @@ class StoryRowStyle(
         val text = SpannableStringBuilder()
         if (site != null) {
             text.append(site)
+            // Plain sets the site name like the rest of the byline. The other styles keep it a weight heavier.
             if (style == "site" || style == "time") {
-                text.setSpan(TypefaceSpan(medium), 0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                text.setSpan(TypefaceSpan(siteTypeface(weight)), 0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
         }
         listOfNotNull(author, time.takeIf { !timeOnRight }).forEach { part ->
@@ -148,9 +167,9 @@ class StoryRowStyle(
         }
 
         val isCaps = style == "caps"
-        val size = (typography.metadataSp + 1f) * (if (isCaps) 0.9f else 1f)
+        val size = (typography.metadataSp + 1f) * (if (isCaps) 0.9f else 1f) * ReaderTextStyle.scale(appearance.value("st_msize"))
         listOf(views.byline, views.bylineTime).forEach { view ->
-            view.typeface = book
+            view.typeface = ReaderTextStyle.typeface(context, weight)
             view.textSize = size
             view.isAllCaps = isCaps
             view.letterSpacing = if (isCaps) 0.08f else 0f
@@ -173,6 +192,13 @@ class StoryRowStyle(
         }
         return visible
     }
+
+    private fun siteTypeface(bylineWeight: String): Typeface? =
+        when (bylineWeight) {
+            "regular" -> medium
+            "medium" -> semibold
+            else -> bold
+        }
 
     /** Orders title, byline and preview down the row by re-pointing their RelativeLayout rules. */
     private fun arrange(

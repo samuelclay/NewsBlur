@@ -1413,12 +1413,15 @@ class StoryViewAdapter(
             val unreadHeading = StoryRowPalette.storyTitleArgb(theme, false)
             val unreadMetadata = StoryRowPalette.metadataArgb(theme, false)
             val unreadFeed = StoryRowPalette.feedTitleArgb(theme, false)
-            val byline = rowStyle.readColor(unreadFeed, feedColor, isRead)
+            // StoryViewAdapter.kt: the title, byline and preview each take their Color choice, stepped from these colors.
+            val unreadColors = StoryRowStyle.RowColors(unreadFeed, unreadMetadata, unreadHeading)
+            val readColors = StoryRowStyle.RowColors(feedColor, metadataColor, headingColor)
+            val byline = rowStyle.textColor("st_mcolor", unreadColors, readColors, isRead)
             vh.storyTitleView.typeface = rowStyle.titleTypeface(isRead)
             textColors += vh.feedTitleView to byline
             textColors += vh.rowViews.bylineTime to byline
-            textColors += vh.storyTitleView to rowStyle.readColor(unreadHeading, headingColor, isRead)
-            textColors += vh.storySnippet to rowStyle.readColor(rowStyle.previewColor(unreadMetadata, unreadHeading), metadataColor, isRead)
+            textColors += vh.storyTitleView to rowStyle.textColor("st_color", unreadColors, readColors, isRead)
+            textColors += vh.storySnippet to rowStyle.textColor("st_pcolor", unreadColors, readColors, isRead)
             imageAlpha = rowStyle.readAlpha(READ_STORY_ALPHA_B255, isRead)
         } else {
             vh.feedTitleView.typeface = if (isRead) storyBookTypeface else storyMediumTypeface
@@ -1473,7 +1476,8 @@ class StoryViewAdapter(
             } else if (storyContentPreviewStyle == StoryContentPreviewStyle.MEDIUM) {
                 vh.storySnippet.maxLines = 4
             } else if (storyContentPreviewStyle == StoryContentPreviewStyle.SMALL) {
-                vh.storySnippet.maxLines = 2
+                // StoryViewAdapter.kt: a short preview in a compact list is a single line.
+                vh.storySnippet.maxLines = if (spacingStyle == SpacingStyle.COMPACT) 1 else 2
             }
             if (!TextUtils.isEmpty(story.shortContent)) {
                 vh.storySnippet.visibility = View.VISIBLE

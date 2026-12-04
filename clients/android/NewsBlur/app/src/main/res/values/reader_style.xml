@@ -95,4 +95,13 @@
     <string name="reader_style_ghost">Ghost</string>
     <string name="reader_style_full">Full</string>
     <string name="reader_style_names">Names</string>
+    <string name="reader_style_color">Color</string>
+    <string name="reader_style_light">Light</string>
+    <string name="reader_style_dark">Dark</string>
+    <string name="reader_style_black">Black</string>
+    <string name="reader_style_preset_headline">Headline</string>
+    <string name="reader_style_preset_soft">Soft</string>
+    <string name="reader_style_plain">Plain</string>
+    <string name="reader_style_as_written">As written</string>
+    <string name="reader_style_order">Order</string>
 </resources>

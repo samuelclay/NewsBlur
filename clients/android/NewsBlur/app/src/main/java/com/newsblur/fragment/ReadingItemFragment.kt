@@ -1410,7 +1410,7 @@ class ReadingItemFragment :
                 }
             }
 
-            storyStyle?.styleTag(chip, tag, isTrainedTag)
+            storyStyle?.styleTag(chip, tag, isTrainedTag, binding.readingItemTitle, binding.readingItemDate)
 
             // tapping tags in saved stories doesn't bring up training
             if (!(fs!!.isAllSaved || fs!!.singleSavedTag != null)) {
@@ -1469,13 +1469,15 @@ class ReadingItemFragment :
         binding.readingItemTitle.text = UIUtils.fromHtml(title)
 
         storyStyle?.let { style ->
-            style.styleTitle(binding.readingItemTitle)
+            style.styleTitle(binding.readingItemTitle, binding.readingItemDate, story!!.read)
             style.styleByline(
                 binding.readingItemTitle,
                 binding.readingItemDate,
                 binding.readingItemAuthors,
                 StoryUtils.formatLongDate(requireContext(), story!!.timestamp),
                 story!!.authors?.takeIf { it.isNotEmpty() }?.let { BidiText.isolate(it) },
+                isAuthorTrained =
+                    classifier?.authors?.get(story!!.authors) in listOf(Classifier.LIKE, Classifier.DISLIKE, Classifier.SUPER_DISLIKE),
             )
         }
     }
@@ -2478,14 +2480,11 @@ class ReadingItemFragment :
 
     private val updateStoryReadTitleState = {
         story?.let {
-            val (typeFace, iconVisibility) =
-                if (it.read) {
-                    Typeface.create(binding.readingItemTitle.typeface, Typeface.NORMAL) to View.GONE
-                } else {
-                    Typeface.create(binding.readingItemTitle.typeface, Typeface.BOLD) to View.VISIBLE
-                }
-            binding.readingItemTitle.typeface = typeFace
-            binding.readingItemUnreadIcon.visibility = iconVisibility
+            // ReadingItemFragment.kt: an unread title is bold unless the reader chose a weight for it (ReadingStoryStyle.kt).
+            val title = binding.readingItemTitle
+            title.typeface =
+                storyStyle?.titleTypeface(title, it.read) ?: Typeface.create(title.typeface, if (it.read) Typeface.NORMAL else Typeface.BOLD)
+            binding.readingItemUnreadIcon.visibility = if (it.read) View.GONE else View.VISIBLE
         }
     }
 

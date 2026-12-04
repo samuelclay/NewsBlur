@@ -75,7 +75,12 @@ class ReaderAppearance(
             else -> {
                 val stored = prefs.getString(key, null)?.takeIf { it.isNotEmpty() } ?: DEFAULTS[key].orEmpty()
                 // Weight and size were one choice before they were two: Quiet was semibold, Larger was bold.
-                if (key == "st_title") LEGACY_TITLE_WEIGHTS[stored] ?: stored else stored
+                when (key) {
+                    "st_title" -> LEGACY_TITLE_WEIGHTS[stored] ?: stored
+                    // Folder names had a quieter choice before they had a color and a weight of their own.
+                    "fl_folders" -> if (stored == "quiet") "regular" else stored
+                    else -> stored
+                }
             }
         }
 
@@ -187,7 +192,7 @@ class ReaderAppearance(
         notifyChanged(null)
     }
 
-    /** Classes for the story page's body, one per choice, named as the web names them (NB-sd-title-quiet). */
+    /** Classes for the story page's body, one per choice, named as the web names them (NB-sd-tsize-m). */
     fun storyBodyClasses(): String =
         presetKeys(ReaderAppearanceArea.DETAIL).joinToString(" ") { "NB-" + it.replace('_', '-') + "-" + value(it) }
 
@@ -228,11 +233,23 @@ class ReaderAppearance(
             mapOf(
                 "fl_counts" to "square", "fl_lines" to "one", "fl_favicons" to "on", "fl_folders" to "regular",
                 "st_title" to "semibold", "st_size" to "m", "st_place" to "below", "st_meta" to "site", "st_site" to "on",
-                "st_author" to "on", "st_time" to "on", "st_dot" to "on", "st_preview" to "gray",
+                "st_author" to "on", "st_time" to "on", "st_dot" to "on",
                 "st_image" to "tall", "st_bar" to "inset", "st_read" to "fade",
-                "sd_title" to "quiet", "sd_meta" to "inline", "sd_date" to "on", "sd_author" to "on",
+                "sd_meta" to "inline", "sd_date" to "on", "sd_author" to "on",
                 "sd_showtags" to "on", "sd_tags" to "pill", "sd_tagsat" to "line", "sd_actions" to "soft",
                 "sd_actionsize" to "small", "sd_actionrest" to "ghost", "sd_labels" to "on", "sd_lede" to "off",
+                // Every piece of text has a size, a color and a weight. Each default is the one that draws the
+                // text as this app has always drawn it, so site names, folder names and the story's title start
+                // at the regular weight they have here, where the web starts them heavier.
+                "fl_ssize" to "m", "fl_scolor" to "dark", "fl_sweight" to "regular",
+                "fl_fsize" to "m", "fl_fcolor" to "black", "fl_fweight" to "regular",
+                "fl_csize" to "m", "fl_ccolor" to "black", "fl_cweight" to "bold",
+                "st_color" to "black",
+                "st_msize" to "m", "st_mcolor" to "light", "st_mweight" to "regular",
+                "st_psize" to "m", "st_pcolor" to "gray", "st_pweight" to "regular",
+                "sd_tsize" to "m", "sd_tcolor" to "black", "sd_tweight" to "regular",
+                "sd_msize" to "m", "sd_mcolor" to "light", "sd_mweight" to "regular",
+                "sd_gsize" to "m", "sd_gcolor" to "gray", "sd_gweight" to "regular",
             )
 
         private val listeners = java.util.concurrent.CopyOnWriteArraySet<Listener>()
@@ -258,40 +275,66 @@ class ReaderAppearance(
                         ReaderAppearancePreset(
                             "quiet",
                             R.string.reader_style_preset_minimal,
-                            mapOf("fl_counts" to "plain", "fl_folders" to "quiet"),
+                            // Folder names step back. Here they are already at the regular weight, so they
+                            // step back in color, where the web takes them from bold to medium.
+                            mapOf("fl_counts" to "plain", "fl_fcolor" to "gray"),
                         ),
                     )
-                // Four rows that look nothing alike. Each names the preview and image too, so moving between
-                // presets always lands on the same row. Spacing and size stay the reader's own.
+                // Seven rows that look nothing alike. Each names the preview, the image and the spacing too, so
+                // moving between presets always lands on the same row. Size stays the reader's own.
                 ReaderAppearanceArea.TITLES ->
                     listOf(
                         ReaderAppearancePreset(
                             "standard",
                             R.string.reader_style_preset_standard,
-                            mapOf(PREVIEW_TEXT to "medium", PREVIEW_IMAGE to "large_right"),
+                            // ReaderAppearance.kt: Standard keeps the large right image Android has always drawn,
+                            // so a reader who changed nothing is on Standard; the web's Standard image is small.
+                            mapOf(PREVIEW_TEXT to "medium", PREVIEW_IMAGE to "large_right", TITLE_SPACING to "comfortable"),
                         ),
                         ReaderAppearancePreset(
-                            "bold",
-                            R.string.reader_style_bold,
+                            "headline",
+                            R.string.reader_style_preset_headline,
                             mapOf(
-                                "st_title" to "bold", "st_size" to "xl", "st_place" to "above", "st_meta" to "caps", "st_preview" to "dark",
-                                "st_bar" to "bar", PREVIEW_TEXT to "long", PREVIEW_IMAGE to "large_right",
+                                "st_title" to "bold", "st_size" to "xl", "st_place" to "above", "st_meta" to "caps", "st_psize" to "l",
+                                "st_pcolor" to "dark", "st_bar" to "bar", PREVIEW_TEXT to "long", PREVIEW_IMAGE to "large_right",
+                            ),
+                        ),
+                        ReaderAppearancePreset(
+                            "magazine",
+                            R.string.reader_style_preset_magazine,
+                            mapOf(
+                                "st_title" to "bold", "st_size" to "l", "st_pcolor" to "dark",
+                                PREVIEW_TEXT to "long", PREVIEW_IMAGE to "large_left",
+                            ),
+                        ),
+                        ReaderAppearancePreset(
+                            "large",
+                            R.string.reader_style_large,
+                            mapOf("st_size" to "xl", "st_psize" to "l"),
+                        ),
+                        ReaderAppearancePreset(
+                            "soft",
+                            R.string.reader_style_preset_soft,
+                            mapOf(
+                                "st_title" to "medium", "st_color" to "gray", "st_pcolor" to "lighter", "st_mcolor" to "lighter",
+                                "st_meta" to "quiet", "st_bar" to "none",
                             ),
                         ),
                         ReaderAppearancePreset(
                             "compact",
                             R.string.compact,
                             mapOf(
-                                "st_size" to "l", "st_place" to "between", "st_meta" to "time", "st_preview" to "small",
-                                "st_image" to "square", "st_author" to "off", PREVIEW_TEXT to "short", PREVIEW_IMAGE to "small_left",
+                                "st_size" to "s", "st_psize" to "s", "st_pcolor" to "light", "st_msize" to "xs",
+                                "st_place" to "between", "st_meta" to "time", "st_image" to "square", "st_author" to "off",
+                                PREVIEW_TEXT to "short", PREVIEW_IMAGE to "small_left", TITLE_SPACING to "compact",
                             ),
                         ),
                         ReaderAppearancePreset(
                             "minimal",
                             R.string.reader_style_preset_minimal,
                             mapOf(
-                                "st_title" to "bold", "st_size" to "l", "st_meta" to "quiet", "st_bar" to "hair", "st_read" to "weight",
-                                "st_author" to "off", PREVIEW_TEXT to "title", PREVIEW_IMAGE to "none",
+                                "st_title" to "bold", "st_meta" to "quiet", "st_bar" to "hair", "st_read" to "weight",
+                                "st_author" to "off", PREVIEW_TEXT to "title", PREVIEW_IMAGE to "none", TITLE_SPACING to "compact",
                             ),
                         ),
                     )
@@ -302,7 +345,7 @@ class ReaderAppearance(
                             "bold",
                             R.string.reader_style_bold,
                             mapOf(
-                                "sd_title" to "bold", "sd_meta" to "author", "sd_tags" to "hash",
+                                "sd_tsize" to "l", "sd_tweight" to "bold", "sd_meta" to "author", "sd_tags" to "hash",
                                 "sd_actionsize" to "regular", "sd_actionrest" to "full",
                             ),
                         ),
@@ -310,14 +353,17 @@ class ReaderAppearance(
                             "magazine",
                             R.string.reader_style_preset_magazine,
                             mapOf(
-                                "sd_title" to "heavy", "sd_meta" to "caps", "sd_tags" to "caps", "sd_lede" to "on",
+                                "sd_tsize" to "xl", "sd_tweight" to "bold", "sd_meta" to "caps", "sd_tags" to "caps", "sd_lede" to "on",
                                 "sd_actions" to "pill", "sd_actionsize" to "regular", "sd_actionrest" to "faded",
                             ),
                         ),
                         ReaderAppearancePreset(
                             "minimal",
                             R.string.reader_style_preset_minimal,
-                            mapOf("sd_title" to "medium", "sd_showtags" to "off", "sd_actions" to "pill", "sd_labels" to "off"),
+                            mapOf(
+                                "sd_tsize" to "l", "sd_tweight" to "medium", "sd_showtags" to "off", "sd_actions" to "pill",
+                                "sd_labels" to "off",
+                            ),
                         ),
                     )
             }
@@ -325,7 +371,7 @@ class ReaderAppearance(
         /** The keys a preset of this area decides: the area's own settings, plus the older ones its presets name. */
         fun presetKeys(area: ReaderAppearanceArea): List<String> {
             val keys = DEFAULTS.keys.filter { it.startsWith(area.prefix) }.sorted()
-            return if (area == ReaderAppearanceArea.TITLES) keys + listOf(PREVIEW_TEXT, PREVIEW_IMAGE) else keys
+            return if (area == ReaderAppearanceArea.TITLES) keys + listOf(PREVIEW_TEXT, PREVIEW_IMAGE, TITLE_SPACING) else keys
         }
 
         private fun option(
@@ -348,6 +394,34 @@ class ReaderAppearance(
         /** How much larger or smaller than the row's base size each title size is; the web's list is the same but for XL. */
         val TITLE_SCALES = mapOf("xs" to 0.85f, "s" to 0.9f, "m" to 0.95f, "l" to 1f, "xl" to 1.14f)
 
+        private val colorOptions =
+            listOf(
+                option("lighter", R.string.reader_style_lighter),
+                option("light", R.string.reader_style_light),
+                option("gray", R.string.reader_style_gray),
+                option("dark", R.string.reader_style_dark),
+                option("black", R.string.reader_style_black),
+            )
+
+        private val weightOptions =
+            listOf(
+                option("regular", R.string.reader_style_regular),
+                option("medium", R.string.reader_style_medium),
+                option("semibold", R.string.reader_style_semibold),
+                option("bold", R.string.reader_style_bold),
+            )
+
+        /** The three choices every piece of text has, in the order every group shows them: Size, Color, Weight. */
+        private fun textControls(
+            size: String,
+            color: String,
+            weight: String,
+        ) = listOf(
+            ReaderAppearanceSetting(size, R.string.reader_style_size, titleSizeOptions),
+            ReaderAppearanceSetting(color, R.string.reader_style_color, colorOptions),
+            ReaderAppearanceSetting(weight, R.string.reader_style_weight, weightOptions),
+        )
+
         private val spacingOptions = listOf(option("compact", R.string.compact), option("comfortable", R.string.comfortable))
 
         fun groups(area: ReaderAppearanceArea): List<ReaderAppearanceGroup> =
@@ -358,22 +432,11 @@ class ReaderAppearance(
                             R.string.reader_style_group_sites,
                             listOf(
                                 ReaderAppearanceSetting(
-                                    "fl_counts",
-                                    R.string.reader_style_unread_counts,
-                                    listOf(
-                                        option("square", R.string.reader_style_square),
-                                        option("round", R.string.reader_style_round),
-                                        option("plain", R.string.reader_style_number),
-                                        option("hidden", R.string.reader_style_hidden),
-                                    ),
-                                ),
-                                ReaderAppearanceSetting(
                                     "fl_lines",
                                     R.string.reader_style_site_names,
                                     listOf(option("one", R.string.reader_style_one_line), option("two", R.string.reader_style_two_lines)),
                                 ),
-                                toggle("fl_favicons", R.string.reader_style_site_icons),
-                            ),
+                            ) + textControls("fl_ssize", "fl_scolor", "fl_sweight") + toggle("fl_favicons", R.string.reader_style_site_icons),
                         ),
                         ReaderAppearanceGroup(
                             R.string.reader_style_group_folders,
@@ -382,12 +445,27 @@ class ReaderAppearance(
                                     "fl_folders",
                                     R.string.reader_style_folder_names,
                                     listOf(
-                                        option("regular", R.string.reader_style_bold),
-                                        option("quiet", R.string.reader_style_medium),
+                                        option("regular", R.string.reader_style_as_written),
                                         option("caps", R.string.reader_style_capitals),
                                     ),
                                 ),
-                            ),
+                            ) + textControls("fl_fsize", "fl_fcolor", "fl_fweight"),
+                        ),
+                        ReaderAppearanceGroup(
+                            R.string.reader_style_unread_counts,
+                            listOf(
+                                ReaderAppearanceSetting(
+                                    "fl_counts",
+                                    R.string.reader_style_shape,
+                                    listOf(
+                                        option("square", R.string.reader_style_square),
+                                        option("round", R.string.reader_style_round),
+                                        option("plain", R.string.reader_style_number),
+                                        option("hidden", R.string.reader_style_hidden),
+                                    ),
+                                ),
+                                // A count is a badge: its size scales the whole badge and its color is how strongly it shows.
+                            ) + textControls("fl_csize", "fl_ccolor", "fl_cweight"),
                         ),
                         ReaderAppearanceGroup(
                             R.string.reader_style_group_text,
@@ -401,20 +479,9 @@ class ReaderAppearance(
                     listOf(
                         ReaderAppearanceGroup(
                             R.string.reader_style_group_title,
-                            listOf(
-                                ReaderAppearanceSetting(
-                                    "st_title",
-                                    R.string.reader_style_weight,
-                                    listOf(
-                                        option("regular", R.string.reader_style_regular),
-                                        option("medium", R.string.reader_style_medium),
-                                        option("semibold", R.string.reader_style_semibold),
-                                        option("bold", R.string.reader_style_bold),
-                                    ),
-                                ),
-                                // The title's size beside the rest of the row; the Text group's Size scales the whole row.
-                                ReaderAppearanceSetting("st_size", R.string.reader_style_size, titleSizeOptions),
-                            ),
+                            // The title's size beside the rest of the row; the Text group's Size scales the whole row.
+                            // Its weight keeps the name it had before every text had one.
+                            textControls("st_size", "st_color", "st_title"),
                         ),
                         ReaderAppearanceGroup(
                             R.string.reader_style_group_byline,
@@ -433,7 +500,7 @@ class ReaderAppearance(
                                     R.string.reader_style_style,
                                     listOf(
                                         option("site", R.string.reader_style_site_in_bold),
-                                        option("quiet", R.string.reader_style_all_gray),
+                                        option("quiet", R.string.reader_style_plain),
                                         option("time", R.string.reader_style_time_on_right),
                                         option("caps", R.string.reader_style_capitals),
                                     ),
@@ -442,7 +509,7 @@ class ReaderAppearance(
                                 toggle("st_author", R.string.reader_style_author),
                                 toggle("st_time", R.string.reader_style_time),
                                 toggle("st_dot", R.string.reader_style_unread_mark),
-                            ),
+                            ) + textControls("st_msize", "st_mcolor", "st_mweight"),
                         ),
                         ReaderAppearanceGroup(
                             R.string.reader_style_group_preview,
@@ -457,17 +524,7 @@ class ReaderAppearance(
                                         option("long", R.string.reader_style_long),
                                     ),
                                 ),
-                                ReaderAppearanceSetting(
-                                    "st_preview",
-                                    R.string.reader_style_group_text,
-                                    listOf(
-                                        option("light", R.string.reader_style_lighter),
-                                        option("gray", R.string.reader_style_gray),
-                                        option("dark", R.string.reader_style_darker),
-                                        option("small", R.string.reader_style_smaller),
-                                    ),
-                                ),
-                            ),
+                            ) + textControls("st_psize", "st_pcolor", "st_pweight"),
                         ),
                         ReaderAppearanceGroup(
                             R.string.reader_style_group_image,
@@ -531,22 +588,15 @@ class ReaderAppearance(
                             listOf(toggle("sd_lede", R.string.reader_style_larger_first_paragraph)),
                         ),
                         ReaderAppearanceGroup(
-                            R.string.reader_style_group_story_header,
+                            R.string.reader_style_group_title,
+                            textControls("sd_tsize", "sd_tcolor", "sd_tweight"),
+                        ),
+                        ReaderAppearanceGroup(
+                            R.string.reader_style_group_byline,
                             listOf(
                                 ReaderAppearanceSetting(
-                                    "sd_title",
-                                    R.string.reader_style_group_title,
-                                    listOf(
-                                        option("quiet", R.string.reader_style_small),
-                                        option("medium", R.string.reader_style_medium),
-                                        option("large", R.string.reader_style_large),
-                                        option("bold", R.string.reader_style_bold),
-                                        option("heavy", R.string.reader_style_heavy),
-                                    ),
-                                ),
-                                ReaderAppearanceSetting(
                                     "sd_meta",
-                                    R.string.reader_style_group_byline,
+                                    R.string.reader_style_order,
                                     listOf(
                                         option("inline", R.string.reader_style_date_author),
                                         option("author", R.string.reader_style_author_date),
@@ -557,7 +607,7 @@ class ReaderAppearance(
                                 toggle("sd_date", R.string.reader_style_date),
                                 toggle("sd_author", R.string.reader_style_author),
                                 toggle("sd_showtags", R.string.reader_style_group_tags),
-                            ),
+                            ) + textControls("sd_msize", "sd_mcolor", "sd_mweight"),
                         ),
                         ReaderAppearanceGroup(
                             R.string.reader_style_group_tags,
@@ -573,7 +623,8 @@ class ReaderAppearance(
                                         option("link", R.string.reader_style_links),
                                     ),
                                 ),
-                            ),
+                                // A tag's size scales the whole tag. A liked or disliked tag keeps its green or red.
+                            ) + textControls("sd_gsize", "sd_gcolor", "sd_gweight"),
                         ),
                         ReaderAppearanceGroup(
                             R.string.reader_style_group_actions,

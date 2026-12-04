@@ -80,6 +80,23 @@ class Test_ReaderAppearance {
     }
 
     @Test
+    fun test_a_story_titles_preset_sets_spacing_without_moving_the_feed_list() {
+        appearance.applyPreset("compact", ReaderAppearanceArea.TITLES)
+        assertEquals(SpacingStyle.COMPACT, appearance.titleSpacingStyle)
+        assertEquals("comfortable", appearance.value(ReaderAppearance.FEED_SPACING))
+
+        appearance.applyPreset("headline", ReaderAppearanceArea.TITLES)
+        assertEquals(SpacingStyle.COMFORTABLE, appearance.titleSpacingStyle)
+    }
+
+    @Test
+    fun test_a_folder_style_saved_before_folders_had_a_color_reads_as_written() {
+        values["fl_folders"] = "quiet"
+
+        assertEquals("regular", appearance.value("fl_folders"))
+    }
+
+    @Test
     fun test_listeners_hear_the_changed_key_and_null_for_a_preset() {
         val heard = mutableListOf<String?>()
         val listener = ReaderAppearance.Listener { heard += it }

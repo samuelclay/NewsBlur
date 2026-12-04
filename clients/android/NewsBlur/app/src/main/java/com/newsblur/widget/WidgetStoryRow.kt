@@ -12,6 +12,7 @@ import android.widget.RemoteViews
 import androidx.core.content.ContextCompat
 import com.newsblur.R
 import com.newsblur.util.ReaderAppearance
+import com.newsblur.util.ReaderTextStyle
 import com.newsblur.util.UIUtils
 import java.util.Locale
 
@@ -47,7 +48,7 @@ internal class WidgetStoryRow(
     ): RemoteViews? {
         bindTitle(row, title.orEmpty())
         val showsPreview = appearance.value(ReaderAppearance.PREVIEW_TEXT) != "title" && !preview.isNullOrBlank()
-        row.setTextViewText(R.id.story_item_content, preview.orEmpty())
+        row.setTextViewText(R.id.story_item_content, weighted(preview.orEmpty(), appearance.value("st_pweight")))
         row.setViewVisibility(R.id.story_item_content, if (showsPreview) View.VISIBLE else View.GONE)
         // A widget row is half the story list's, so each preview length gets half the list's two, four or six lines.
         val previewLines =
@@ -60,15 +61,9 @@ internal class WidgetStoryRow(
         row.setTextViewTextSize(
             R.id.story_item_content,
             TypedValue.COMPLEX_UNIT_SP,
-            if (appearance.value("st_preview") == "small") 11.5f else 13f,
+            13f * ReaderTextStyle.scale(appearance.value("st_psize")),
         )
-        row.setTextColor(
-            R.id.story_item_content,
-            ContextCompat.getColor(
-                context,
-                if (appearance.value("st_preview") == "dark") R.color.widget_story_date_time else R.color.widget_story_content,
-            ),
-        )
+        row.setTextColor(R.id.story_item_content, tone("st_pcolor"))
         bindBars(row, feedColor, feedFade)
         return bindByline(row, parts)
     }
@@ -77,14 +72,28 @@ internal class WidgetStoryRow(
         row: WidgetRemoteViews,
         title: String,
     ) {
-        val choice = appearance.value("st_title")
-        val text = SpannableStringBuilder(title)
-        if (choice == "semibold" || choice == "bold") {
-            text.setSpan(StyleSpan(Typeface.BOLD), 0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-        row.setTextViewText(R.id.story_item_title, text)
+        row.setTextViewText(R.id.story_item_title, weighted(title, appearance.value("st_title")))
+        row.setTextColor(R.id.story_item_title, tone("st_color"))
         row.setTextViewTextSize(R.id.story_item_title, TypedValue.COMPLEX_UNIT_SP, 15f * appearance.titleScale())
     }
+
+    /** A widget has two weights to draw with, so semibold and bold are bold and the lighter two are regular. */
+    private fun weighted(
+        text: String,
+        weight: String,
+    ): CharSequence {
+        if (!ReaderTextStyle.isHeavy(weight)) return text
+        return SpannableStringBuilder(text).apply { setSpan(StyleSpan(Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
+    }
+
+    /** One of the five colors, stepped from the three the widget row has always used (ReaderTextStyle.kt). */
+    private fun tone(key: String): Int =
+        ReaderTextStyle.rowTone(
+            appearance.value(key),
+            ContextCompat.getColor(context, R.color.widget_story_date_time),
+            ContextCompat.getColor(context, R.color.widget_story_content),
+            ContextCompat.getColor(context, R.color.widget_story_title),
+        )
 
     /** The site color is a wide pair of bars, the same pair held off the row's edges, a thin pair, or nothing. */
     private fun bindBars(
@@ -124,12 +133,15 @@ internal class WidgetStoryRow(
             text.append(if (isCaps) site.uppercase(Locale.getDefault()) else site)
             if (style == "site" || style == "time") {
                 text.setSpan(StyleSpan(Typeface.BOLD), 0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                text.setSpan(
-                    ForegroundColorSpan(ContextCompat.getColor(context, R.color.widget_story_title)),
-                    0,
-                    text.length,
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
-                )
+                // The site name stands out in the title's color while the byline keeps the color it has always had.
+                if (appearance.value("st_mcolor") == "light") {
+                    text.setSpan(
+                        ForegroundColorSpan(ContextCompat.getColor(context, R.color.widget_story_title)),
+                        0,
+                        text.length,
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+                    )
+                }
             }
         }
         listOfNotNull(author, time.takeIf { !timeOnRight }).forEach { part ->
@@ -137,9 +149,15 @@ internal class WidgetStoryRow(
             text.append(if (isCaps) part.uppercase(Locale.getDefault()) else part)
         }
         if (text.isEmpty()) return null
+        if (ReaderTextStyle.isHeavy(appearance.value("st_mweight"))) {
+            text.setSpan(StyleSpan(Typeface.BOLD), 0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
 
         val byline = RemoteViews(context.packageName, R.layout.view_widget_story_byline)
-        val size = if (isCaps) 10.5f else 12f
+        val size = (if (isCaps) 10.5f else 12f) * ReaderTextStyle.scale(appearance.value("st_msize"))
+        val color = tone("st_mcolor")
+        byline.setTextColor(R.id.story_item_byline, color)
+        byline.setTextColor(R.id.story_item_date, color)
         byline.setTextViewText(R.id.story_item_byline, text)
         byline.setTextViewTextSize(R.id.story_item_byline, TypedValue.COMPLEX_UNIT_SP, size)
         byline.setTextViewText(R.id.story_item_date, if (timeOnRight) time else "")
@@ -153,7 +171,8 @@ internal class WidgetStoryRow(
     companion object {
         private val STYLE_KEYS =
             listOf(
-                "st_title", "st_size", "st_place", "st_meta", "st_site", "st_author", "st_time", "st_preview", "st_bar",
+                "st_title", "st_size", "st_color", "st_place", "st_meta", "st_site", "st_author", "st_time", "st_bar",
+                "st_msize", "st_mcolor", "st_mweight", "st_psize", "st_pcolor", "st_pweight",
                 ReaderAppearance.PREVIEW_TEXT, ReaderAppearance.PREVIEW_IMAGE,
             )
 
