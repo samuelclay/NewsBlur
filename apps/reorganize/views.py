@@ -242,7 +242,7 @@ def _save_intents(request, proposal_doc):
     make_review = ReviewInputs(user).review_maker(proposal_doc)
     before = _decisions(proposal_doc)
     level = review.suggest_level(proposal_doc.site_amount)
-    hand_kept = list(proposal_doc.hand_kept or [])
+    hand_kept = proposal_doc.kept_by_hand()
     state = intents.apply_intents(
         intents.State(make_review, proposal_doc.plain("proposal"), before, level, hand_kept), actions
     )
@@ -251,7 +251,8 @@ def _save_intents(request, proposal_doc):
         before,
         state.decisions,
         site_amount=state.level if state.level != proposal_doc.site_amount else None,
-        hand_kept=state.hand_kept if state.hand_kept != hand_kept else None,
+        kept_before=hand_kept,
+        kept_after=state.hand_kept,
     )
     _reload_decisions(proposal_doc)
     if not saved:
@@ -262,10 +263,10 @@ def _save_intents(request, proposal_doc):
     saved_state = (
         _decisions(proposal_doc),
         review.suggest_level(proposal_doc.site_amount),
-        list(proposal_doc.hand_kept or []),
+        proposal_doc.kept_by_hand(),
     )
     preview = _wants_preview(request)
-    if saved_state == (state.decisions, state.level, state.hand_kept):
+    if saved_state == (state.decisions, state.level, sorted(state.hand_kept)):
         review_json = state.review.to_json(preview=preview)
     else:
         review_json = make_review(*saved_state).to_json(preview=preview)
@@ -514,7 +515,7 @@ class ReviewInputs:
         return make_review(
             _decisions(proposal_doc),
             review.suggest_level(proposal_doc.site_amount),
-            proposal_doc.hand_kept or [],
+            proposal_doc.kept_by_hand(),
         ).to_json(preview=preview)
 
 

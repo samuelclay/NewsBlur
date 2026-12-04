@@ -53,10 +53,10 @@ class MReorganizeProposal(mongo.Document):
     `site_amount`, the reader's level, says how many of each folder's best the review offers and an
     apply adds (in_play()).
     `max_folder_sites` is one of FOLDER_SIZES; a proposal made before there was a choice has none,
-    which means DEFAULT_FOLDER_SIZE (folder_size()). `hand_kept` lists the ids of the dead sites the
-    reader kept with a control of their own rather than their group's Keep, which the review in
+    which means DEFAULT_FOLDER_SIZE (folder_size()). `hand_kept` holds {id: True} for each dead site
+    the reader kept with a control of their own rather than their group's Keep, which the review in
     apps/reorganize/review.py shows apart (dead_kept_by_hand()); the intents in
-    apps/reorganize/intents.py set and clear it.
+    apps/reorganize/intents.py set and clear it, one id at a time (change_decisions()).
 
     A revision is a proposal made again from an earlier one at the user's request: `revises` is the
     earlier proposal's id, `revision_request` what the user asked to change, and `revisions` how
@@ -79,7 +79,7 @@ class MReorganizeProposal(mongo.Document):
     answer = mongo.DictField()
     stats = mongo.DictField()
     decisions = mongo.DictField()
-    hand_kept = mongo.ListField(mongo.StringField())
+    hand_kept = mongo.DictField()
     revisions = mongo.IntField(default=0)
     revises = mongo.ObjectIdField()
     revision_request = mongo.StringField()
@@ -155,26 +155,33 @@ class MReorganizeProposal(mongo.Document):
             copies[name] = (stored, _plain_copy(stored))
         return copies[name][1]
 
+    def kept_by_hand(self):
+        """The ids in `hand_kept`, sorted."""
+        return sorted(self.hand_kept or {})
+
     def in_play(self):
         """The proposal with only the suggested sites its level offers (adds_in_play())."""
         return adds_in_play(self.proposal, self.site_amount)
 
     @classmethod
-    def change_decisions(cls, proposal_id, before, after, site_amount=None, hand_kept=None):
+    def change_decisions(cls, proposal_id, before, after, site_amount=None, kept_before=(), kept_after=None):
         """Save the decisions `after` over `before`, the reader's level of suggested sites
-        `site_amount` (one of SITE_AMOUNTS) when it is given, and `hand_kept`, the dead ids the reader
-        kept by hand, when it is given, on a ready proposal, in one update, so an apply or a revision
-        claiming the proposal sees all or none of them. Returns whether it was ready.
+        `site_amount` (one of SITE_AMOUNTS) when it is given, and the dead ids the reader kept by hand,
+        `kept_after` over `kept_before`, when it is given, on a ready proposal, in one update, so an
+        apply or a revision claiming the proposal sees all or none of them. Returns whether it was
+        ready.
 
-        Each choice is its own field in the update, so two requests that change different choices at
-        once both keep theirs.
+        Each choice is its own field in the update, and so is each dead id kept by hand, so two
+        requests that change different choices at once both keep theirs.
         """
         before_fields, after_fields = _decision_fields(before), _decision_fields(after)
+        kept_before = set(kept_before or ())
+        kept_after = kept_before if kept_after is None else set(kept_after)
         update = {
             "$set": {
                 "updated_date": datetime.datetime.now(),
                 **({"site_amount": site_amount} if site_amount is not None else {}),
-                **({"hand_kept": list(hand_kept)} if hand_kept is not None else {}),
+                **{"hand_kept.%s" % dead_id: True for dead_id in kept_after - kept_before},
                 **{
                     name: value
                     for name, value in after_fields.items()
@@ -183,6 +190,7 @@ class MReorganizeProposal(mongo.Document):
             }
         }
         removed = {name: "" for name in before_fields if name not in after_fields}
+        removed.update({"hand_kept.%s" % dead_id: "" for dead_id in kept_before - kept_after})
         if removed:
             update["$unset"] = removed
         return cls.objects(id=proposal_id, status=READY).update_one(__raw__=update) == 1
