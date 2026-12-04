@@ -348,6 +348,11 @@
     max-height: none;
 }
 
+/* A row meant to wrap (the story's Buttons and Sharing chips) takes no part in that measuring. */
+.NB-appearance-measure .NB-appearance-control-wraps {
+    display: none;
+}
+
 .NB-appearance-label {
     white-space: nowrap;
 }

@@ -130,6 +130,8 @@ NEWSBLUR.Appearance = {
     // one; `toggles` is a row of on/off settings.
     areas: function () {
         if (this._areas) return this._areas;
+        // The sharing services are named by the asset model, which loads after the first styling pass.
+        var sharing_services = NEWSBLUR.assets && NEWSBLUR.assets.third_party_sharing_services;
         var sizes = [['xs', 'XS'], ['s', 'S'], ['m', 'M'], ['l', 'L'], ['xl', 'XL']];
         // Every piece of text has the same three choices: how large, how dark and how heavy.
         var tones = [['lighter', gettext('Lighter')], ['light', gettext('Light')], ['gray', gettext('Gray')], ['dark', gettext('Dark')], ['black', gettext('Black')]];
@@ -179,7 +181,7 @@ NEWSBLUR.Appearance = {
                     // Seven rows, each with one idea about how large, dark and heavy its title is beside its byline
                     // and preview. Each names the older settings too (preview length, image, list style and
                     // spacing), so moving between presets always lands on the same row.
-                    { name: 'standard', label: gettext('Standard'), set: { show_content_preview: 'medium', image_preview: 'small-right', list_style: 'stacked', story_title_density: 'comfortable' } },
+                    { name: 'standard', label: gettext('Standard'), set: { st_psize: 's', show_content_preview: 'medium', image_preview: 'small-right', list_style: 'stacked', story_title_density: 'comfortable' } },
                     // Headline: capital byline over a large black title, a big image.
                     { name: 'headline', label: gettext('Headline'), set: { st_title: 'bold', st_size: 'xl', st_place: 'above', st_meta: 'caps', st_psize: 'l', st_pcolor: 'dark', st_bar: 'bar', show_content_preview: 'large', image_preview: 'large-right', list_style: 'stacked', story_title_density: 'comfortable' } },
                     // Magazine: a bold title beside a large image, with a long dark preview to read.
@@ -259,7 +261,15 @@ NEWSBLUR.Appearance = {
                         { key: 'actions', def: 'soft', label: gettext('Shape'), icon: 'actions', options: [['soft', gettext('Filled')], ['round', gettext('Round')], ['pill', gettext('Outlined')], ['ios', gettext('Bordered')]] },
                         { key: 'actionsize', def: 'small', label: gettext('Size'), icon: 'size', options: [['small', gettext('Small')], ['regular', gettext('Regular')]] },
                         { key: 'actionrest', def: 'ghost', label: gettext('At rest'), icon: 'read-fade', options: [['ghost', gettext('Ghost')], ['faded', gettext('Faded')], ['full', gettext('Full')]] },
-                        { label: gettext('Show'), icon: 'show', toggles: [{ key: 'labels', def: 'on', label: gettext('Names'), icon: 'labels' }] }
+                        { label: gettext('Show'), icon: 'show', toggles: [{ key: 'labels', def: 'on', label: gettext('Names'), icon: 'labels' }] },
+                        // Which buttons a story has. These are the account's own preferences (the same ones
+                        // Preferences > Stories shows), so they follow the reader to every device.
+                        { label: gettext('Buttons'), icon: 'actions', switches: _.map({ email: gettext('Email'), save: gettext('Save'), train: gettext('Train'), share: gettext('Share'), related: gettext('Related'), ask_ai: gettext('Ask AI'), listen: gettext('Listen') }, function (label, key) {
+                            return { pref: 'show_sideoption_' + key, label: label };
+                        }) },
+                        { label: gettext('Sharing'), icon: 'arrow', switches: _.map(sharing_services || {}, function (label, key) {
+                            return { pref: 'story_share_' + key, label: label };
+                        }) }
                     ] },
                     { title: gettext('Split layout'), layout: 'split', controls: [
                         { pref: 'story_pane_anchor', update: 'update_story_titles_pane', label: gettext('Story titles'), icon: 'pane', options: [['west', gettext('Left'), 'pane-west'], ['north', gettext('Top'), 'pane-north'], ['south', gettext('Bottom'), 'pane-south']] },
@@ -272,7 +282,10 @@ NEWSBLUR.Appearance = {
                 ]
             }
         };
-        return this._areas;
+        var areas = this._areas;
+        // Described again once the services are known, so the Sharing row is never left empty.
+        if (!sharing_services) this._areas = null;
+        return areas;
     },
 
     // appearance_popover.js: every setting of an area as a flat list of {pref, def, values, own}.
@@ -281,7 +294,12 @@ NEWSBLUR.Appearance = {
         var settings = [];
         _.each(area.groups, function (group) {
             _.each(group.controls, function (control) {
-                if (control.toggles) {
+                if (control.switches) {
+                    // On or off, kept as a true or false account preference; no preset touches these.
+                    _.each(control.switches, function (item) {
+                        settings.push({ pref: item.pref, switched: true });
+                    });
+                } else if (control.toggles) {
                     _.each(control.toggles, function (toggle) {
                         settings.push({ pref: area.prefix + '_' + toggle.key, key: toggle.key, def: toggle.def, values: ['on', 'off'], own: true, prefix: area.prefix });
                     });
@@ -297,6 +315,8 @@ NEWSBLUR.Appearance = {
 
     value: function (setting) {
         var value = NEWSBLUR.Preferences[setting.pref];
+        // Listen shows unless it was turned off, as views/story_detail_view.js draws it.
+        if (setting.switched) return (setting.pref == 'show_sideoption_listen' ? value !== false : !!value) ? 'on' : 'off';
         if (setting.inherit && !value) value = NEWSBLUR.Preferences[setting.inherit];
         // Weight and size were one choice before they were two: Larger was the bold one.
         if (setting.pref == 'st_title' && value == 'larger') return 'bold';
@@ -331,6 +351,11 @@ NEWSBLUR.Appearance = {
     change: function (area_name, pref, value) {
         var setting = _.find(this.settings(area_name), function (s) { return s.pref == pref; });
         if (!setting) return;
+        if (setting.switched) {
+            NEWSBLUR.assets.preference(pref, value == 'on');
+            NEWSBLUR.reader.apply_story_styling(true);
+            return;
+        }
         if ((/^\d+$/).test(value)) value = parseInt(value, 10);
         if (setting.update) {
             // An older setting whose change does more than restyle (views/story_options_popover.js).
@@ -415,7 +440,11 @@ NEWSBLUR.Appearance = {
             ]);
             _.each(group.controls, function (control) {
                 var $options = $.make('div', { className: 'NB-appearance-options' });
-                if (control.toggles) {
+                if (control.switches) {
+                    _.each(control.switches, function (item) {
+                        $options.append(option(item.pref, 'toggle', item.label, null, 'NB-appearance-toggle NB-appearance-switch'));
+                    });
+                } else if (control.toggles) {
                     _.each(control.toggles, function (toggle) {
                         $options.append(option(area.prefix + '_' + toggle.key, 'toggle', toggle.label, toggle.icon, 'NB-appearance-toggle'));
                     });
@@ -432,6 +461,8 @@ NEWSBLUR.Appearance = {
                 }
                 var $row = row(control.label, control.icon, $options);
                 if (control.pref) $row.addClass('NB-appearance-control-' + control.pref);
+                // A row of many on and off chips wraps inside the menu instead of setting its width.
+                if (control.switches) $row.addClass('NB-appearance-control-wraps');
                 $group.append($row);
             });
             $root.append($group);

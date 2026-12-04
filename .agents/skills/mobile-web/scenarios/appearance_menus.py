@@ -111,7 +111,7 @@ def run(ctx):
             ctx.wait(900)
             gap = ctx.evaluate("(() => { var p = $('.NB-popover:visible')[0].getBoundingClientRect(); var b = $('%s:visible')[0].getBoundingClientRect(); return Math.round(Math.min(Math.abs(p.top - b.bottom), Math.abs(b.top - p.bottom))); })()" % selector)
             ctx.check(f"the {area} menu hangs from its button", gap < 30, f"{gap}px away")
-            wrapped = ctx.evaluate("(() => $('.NB-popover:visible .NB-appearance-options, .NB-popover:visible .NB-appearance-heading').filter(function () { var mids = $(this).children(':visible').map(function () { var r = this.getBoundingClientRect(); return Math.round((r.top + r.bottom) / 2); }).get(); return _.max(mids) - _.min(mids) > 6; }).map(function () { return $(this).prev().text() || 'heading'; }).get().join(', '))()")
+            wrapped = ctx.evaluate("(() => $('.NB-popover:visible .NB-appearance-control:not(.NB-appearance-control-wraps) .NB-appearance-options, .NB-popover:visible .NB-appearance-heading').filter(function () { var mids = $(this).children(':visible').map(function () { var r = this.getBoundingClientRect(); return Math.round((r.top + r.bottom) / 2); }).get(); return _.max(mids) - _.min(mids) > 6; }).map(function () { return $(this).prev().text() || 'heading'; }).get().join(', '))()")
             ctx.check(f"no row wraps in the {area} menu", wrapped == "", wrapped)
             shot(ctx, f"menu-{area}{suffix}")
             # The menus scroll; a second shot shows the rest.
