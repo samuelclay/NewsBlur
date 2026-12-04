@@ -75,7 +75,7 @@ Decided on 2026-11-26:
 - [x] A new team is named after its owner ("samuel's team") until the owner renames it
 - [x] When a team's coverage ends, an owner who still has a valid plan of their own goes back to exactly that plan: a lifetime plan, or one bought elsewhere that is still paid for. An owner with no other plan goes through the normal expiry window. The owner's own plan is remembered the same way a teammate's is
 - [x] A payment notice that arrives late or twice cannot undo a newer one, and a payment for a period that has already lapsed starts and revives nothing
-- [x] On Stripe a payment counts as confirmed when the subscription is active and its latest invoice is paid. A full refund or a dispute ends the team at once. A partial refund does not
+- [x] On Stripe a payment counts as confirmed when the subscription is active and its latest invoice is paid. A full refund, a dispute or a staff refund of the latest payment's unused share ends the team at once. Any other partial refund does not
 - [x] A switch down from a team plan on Stripe is a subscription schedule: the paid plan until the period ends, then the lower one. `Team.pending_plan` shows the owner what is coming
 - [x] Voice previews and transcription are shared across the team like Listen and Ask AI. Days and weeks follow the owner's timezone, and a staff Listen reset for any teammate resets the team's hours
 - [x] The message at a shared limit names the team. Only the site limit message names the owner, since making room for sites is something the owner can do
@@ -1043,7 +1043,7 @@ The last month:
 - [x] Cancelled: the subscription ends on the 1st (`customer.subscription.deleted`, `stripe_team_subscription_ended`), and the month's teammates are charged once, on an invoice of their own
 - [x] Switched down to a plan of the owner's own: that plan's first invoice draft carries the team's last month
 - [x] Lapsed after a failed renewal: the teammates are already on that invoice with the base, and Stripe's retries and a recovery collect both, with nothing billed again
-- [x] Refunded in full, disputed or refunded in full by staff (`end_team_now`): the open spans of that subscription, the one it cut short among them, are waived
+- [x] Refunded in full, disputed, or its unused share refunded by staff (`end_team_now`): the open spans of that subscription, the one it cut short among them, are waived
 - [x] Handed over: the old owner's span ends where the new owner's subscription began, and its teammates are charged to the old owner on an invoice of their own a few minutes after the hand over is settled (`settle_former_owners_plan`)
 - [x] A comp has no spans, so nothing is billed
 
@@ -1054,8 +1054,8 @@ Payment rows and receipts:
 - [x] A team charge's row records what Stripe charged in whole dollars, and the plan and period its invoice names. A renewal is read by its base line, so one that also carries the month before's teammates pays for the month its base began. A charge of teammates alone names the plan of their line and the end of the span it billed, which ended before it was charged, so it buys no time of any plan, whatever its amount
 - [x] `Profile.MONTHLY_PRICES` holds 29 alone, `Profile.team_payments()` finds team rows by their plan, and a payment on one of the archived team prices (`rates.RETIRED_LOOKUP_KEYS`) names its team plan
 - [x] An own Stripe plan ended as credit when the team began billing (`TeamOwnPlanCredit`) has its rows end where it ended, once Stripe gives its invoices, which the hourly `TeamProGrants` tries until it does, so it is counted once and pays for no time after the team starts
-- [x] The receipt (`apps/profile/views.py invoice`, `payments.team_receipt`) lists the base for its month, a switch's credit for the plan it left, each active teammate with the dates they held a seat and their share, the rounding, and any account credit that paid part of it, adding up to the charge. A month that was failed or waived shows as not charged
-- [x] A staff refund of the latest payment refunds the team's latest base charge, never a charge of teammates alone (`Profile.is_teammates_charge`)
+- [x] The receipt (`apps/profile/views.py invoice`, `payments.team_receipt`) lists the base for its month, a switch's credit for the plan it left, each active teammate with the dates they held a seat and their share, the rounding, and any account credit that paid part of it, adding up to the charge. A month that was failed or waived shows as not charged. A charge whose unused share staff refunded says how much of the payment was refunded (`TeamCharge.refunded_cents`), and a payment refunded whole says it was refunded
+- [x] A staff refund of the latest payment of an active team refunds the unused share of the team's latest charge, base and teammates on it alike, up to what the charge has left, and never a charge of teammates alone (`refund_unused_share`, `Profile.is_teammates_charge`). The team ends then and the month it cuts short is waived. The User Admin dialog shows the dollars refunded
 - [x] The renewal notice, the welcome email and the request to take a team over state the base and the amount for each other teammate who reads a story that month
 
 Credits by active teammates:
@@ -1097,7 +1097,7 @@ Ownership transfer:
 - [x] Only the pending owner of a team may buy a team plan while holding a seat on it
 - [x] Nobody's grant is released and nobody's flags change at the handover. The new owner's grant becomes an owner's, with the end of their own plan recorded. The old owner's becomes a teammate's, remembering the plan they have on their own, never the team's
 - [x] A team plan's payments count toward the expiry of the account that owns the team and nobody else's, so the old owner's team payments do not become a plan of their own
-- [x] The old owner's Stripe subscription stops renewing, and `refund_unused_month` refunds them the unused part of the base they paid for the rest of the month: from each paid invoice of the subscription since the month before, a switch's credit counting against it, with every page of its lines read before anything is refunded. A disputed payment gives nothing back, a renewal's teammates are never refunded, and each charge gives back no more than its own share. A base the account credit paid goes back to no card. When none or only part of it goes back, the transfer stands and staff are told what went back and what didn't
+- [x] The old owner's Stripe subscription stops renewing, and `refund_unused_month` refunds them the unused part of the base they paid for the rest of the month: from each paid invoice of the subscription since the month before, a switch's credit counting against it, with every page of its lines read before anything is refunded. A disputed payment gives nothing back, a renewal's teammates are never refunded, and each charge gives back no more than its own share. A base the account credit paid goes back onto the old owner's Stripe balance as one credit, made once. A switch down's credit counts first against what the cards paid, and what is left of it lowers what goes back onto the balance, so the two together never come to more than the unused base. A try Stripe fails before anything went back waits in its record (`TeamHandOverRefund`) and is tried again each hour (`retry_hand_over_refunds`) until a day from the hand over, when staff are told once and the tries stop. When only part goes back, the transfer stands and staff are told at once what went back and what didn't
 - [x] The old owner pays for the teammates who read before the hand over, on their own span, and the new owner for those who read after it, the old owner among them
 - [x] The old owner's later payment notices do nothing to the team
 - [x] A comped team is handed over on acceptance with nothing to pay, and stays comped
@@ -1106,7 +1106,7 @@ Ownership transfer:
 Staff:
 
 - [x] The staff User Admin dialog (`media/js/newsblur/reader/reader_admin.js`) gets a team block: the maximum team size, up to the largest the server takes, plan, comp a team with no payment and no lapse date, and end a comp
-- [x] A full staff refund for an owner ends the team now
+- [x] A staff refund of an owner's latest team payment refunds its unused share and ends the team now
 
 What clients read (`apps/team/client_billing.py`):
 
@@ -1366,16 +1366,18 @@ Written before any code. Each one is a test.
 - [x] A switch between the team plans doesn't prorate the base, or is charged at other rates than the Billing tab showed, also when the month turns to newer rates between showing them and the switch
 - [x] A hand over bills the old owner for a teammate who read only after it or the new owner for one who read only before it, refunds the teammates on a renewal, or charges the old owner later than a few minutes on
 - [x] A hand over at the turn of a month leaves the new month to the old owner's subscription
-- [x] A hand over refunds a disputed payment, a base the account credit paid, or one charge's share from another
+- [x] A hand over refunds a disputed payment or one charge's share from another, refunds to a card a base the account credit paid, credits it twice, or puts back on the balance more than the lower plan's unused base after a switch down
 - [x] A hand over after a switch between the team plans refunds only the switch's invoice
 - [x] A hand over's refund misses a base line on a later page of an invoice's lines, or refunds from part of them when Stripe won't give a page
+- [x] A hand over's refund Stripe failed before anything went back is never tried again, is tried past a day, tells staff more than once, or is made twice when tries of it overlap
 - [x] A charge of a month's teammates alone reads as a plan of a year by its amount, or a team charge is recorded without its team plan
 - [x] Two charges on one day leave one payment row, or two notices of one charge at once leave two
 - [x] A renewal's row pays for the month its teammates were billed for instead of its base's month, or its receipt doesn't add up to the charge
 - [x] A renewal whose base line is on its invoice's second page is recorded with no plan
 - [x] An own plan ended as credit is counted twice in revenue or pays for time after the team starts, also when Stripe won't give its invoices at first
 - [x] A plan's first charge that carries the team's last month buys a year of that plan
-- [x] A staff refund of the latest payment refunds a charge of teammates alone
+- [x] A staff refund of the latest payment refunds a charge of teammates alone, the whole charge instead of its unused share, or more than the charge has left
+- [x] Stripe's notice of a staff refund of a team's unused share brings the team back, or a second staff refund refunds again
 - [x] A payment at an archived team price names no plan or gives one
 - [x] A story read on the web, in the apps, through a blurblog, a bookmarklet or IFTTT share, or the archive extension makes nobody active
 - [x] Stories already read and sent again, or marking a whole site, folder or everything read, make someone active
