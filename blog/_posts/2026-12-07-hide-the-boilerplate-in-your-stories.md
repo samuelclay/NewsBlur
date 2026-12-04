@@ -1,0 +1,27 @@
+---
+layout: post
+title: "Hide the boilerplate that feeds tack onto every story"
+date: 2026-12-07 09:00:00 -0800
+tags: ["web", "ios", "android"]
+---
+
+Every MacRumors story ends the same way: "This article, [title] first appeared on MacRumors.com" and a link to discuss it in their forums. Someone on the forum [asked for a way to hide that text](https://forum.newsblur.com/t/hide-certain-text-pattern-from-post-body/13982) without hiding the stories, so the Intelligence Trainer now has a Hide Text section.
+
+Open the trainer on a story and type the text you want gone. A * stands in for whatever changes from story to story. Before you save, the trainer highlights what the pattern takes out.
+
+<img src="/assets/hide-text-trainer.webp" alt="The Hide Text section of the trainer with This article, &quot;*&quot; first appeared on MacRumors.com typed in, a Hides 1 passage in this story badge, the matching MacRumors line highlighted in pink, and two saved patterns as dark pills" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;">
+
+Like other classifiers, a pattern can apply to one site, a folder, or every site. A few worth setting up:
+
+- `This article, "*" first appeared on MacRumors.com` and `Discuss this article in our forums` on MacRumors.
+- `The post * appeared first on *` on all your sites, since WordPress adds it to thousands of blogs.
+- `View this email in your browser` on your newsletters folder.
+- `^Sponsored by .*$` as a regex, which removes a paragraph only when it starts with "Sponsored by". Regex patterns need Premium Pro.
+
+Hide Text never hides a story or changes its score. When a story has text hidden, a "Show hidden text" link sits next to the date, and clicking it brings the text back in pink.
+
+<img src="/assets/hide-text-story-hidden.webp" alt="The top and end of a MacRumors story about the Disney+ app, with Show hidden text next to the date and the story ending at Related Forum: iPhone" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto 12px;display: block;">
+
+<img src="/assets/hide-text-story-revealed.webp" alt="The same story after clicking the link: the header says Hide text again and both MacRumors footer lines are back, highlighted in pink" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 12px auto 24px;display: block;">
+
+Hidden text stays out of the Text view and Listen too. Hide Text is available now on the web with Premium Archive. The iOS and Android apps show cleaned stories now, and their next updates add the trainer section and link. Thanks to AvocadoToast for the idea. If there's boilerplate a pattern can't catch, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.

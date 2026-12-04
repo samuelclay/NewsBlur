@@ -10,7 +10,7 @@
   <link href="/feed-page-2.xml" rel="next" type="application/atom+xml" />
   
 
-  <updated>2026-12-02T10:55:01-05:00</updated>
+  <updated>2026-12-04T17:14:25-05:00</updated>
   <id>https://blog.newsblur.com/feed.xml</id>
   <title type="html">The NewsBlur Blog</title>
   
@@ -20,6 +20,54 @@ A new sound of an old instrument.
   
   
 
+  
+  <entry>
+    <title type="html">Hide the boilerplate that feeds tack onto every story</title>
+    <link href="https://blog.newsblur.com/2026/12/07/hide-the-boilerplate-in-your-stories/" rel="alternate" type="text/html" title="Hide the boilerplate that feeds tack onto every story" />
+    <published>2026-12-07T12:00:00-05:00</published>
+    <updated>2026-12-07T12:00:00-05:00</updated>
+    <id>https://blog.newsblur.com/2026/12/07/hide-the-boilerplate-in-your-stories</id>
+    <content type="html" xml:base="https://blog.newsblur.com/2026/12/07/hide-the-boilerplate-in-your-stories/">
+      <![CDATA[<p>Every MacRumors story ends the same way: “This article, [title] first appeared on MacRumors.com” and a link to discuss it in their forums. Someone on the forum <a href="https://forum.newsblur.com/t/hide-certain-text-pattern-from-post-body/13982">asked for a way to hide that text</a> without hiding the stories, so the Intelligence Trainer now has a Hide Text section.</p>
+
+<p>Open the trainer on a story and type the text you want gone. A * stands in for whatever changes from story to story. Before you save, the trainer highlights what the pattern takes out.</p>
+
+<p><img src="/assets/hide-text-trainer.webp" alt="The Hide Text section of the trainer with This article, &quot;*&quot; first appeared on MacRumors.com typed in, a Hides 1 passage in this story badge, the matching MacRumors line highlighted in pink, and two saved patterns as dark pills" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p>Like other classifiers, a pattern can apply to one site, a folder, or every site. A few worth setting up:</p>
+
+<ul>
+  <li><code class="language-plaintext highlighter-rouge">This article, "*" first appeared on MacRumors.com</code> and <code class="language-plaintext highlighter-rouge">Discuss this article in our forums</code> on MacRumors.</li>
+  <li><code class="language-plaintext highlighter-rouge">The post * appeared first on *</code> on all your sites, since WordPress adds it to thousands of blogs.</li>
+  <li><code class="language-plaintext highlighter-rouge">View this email in your browser</code> on your newsletters folder.</li>
+  <li><code class="language-plaintext highlighter-rouge">^Sponsored by .*$</code> as a regex, which removes a paragraph only when it starts with “Sponsored by”. Regex patterns need Premium Pro.</li>
+</ul>
+
+<p>Hide Text never hides a story or changes its score. When a story has text hidden, a “Show hidden text” link sits next to the date, and clicking it brings the text back in pink.</p>
+
+<p><img src="/assets/hide-text-story-hidden.webp" alt="The top and end of a MacRumors story about the Disney+ app, with Show hidden text next to the date and the story ending at Related Forum: iPhone" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto 12px;display: block;" /></p>
+
+<p><img src="/assets/hide-text-story-revealed.webp" alt="The same story after clicking the link: the header says Hide text again and both MacRumors footer lines are back, highlighted in pink" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 12px auto 24px;display: block;" /></p>
+
+<p>Hidden text stays out of the Text view and Listen too. Hide Text is available now on the web with Premium Archive. The iOS and Android apps show cleaned stories now, and their next updates add the trainer section and link. Thanks to AvocadoToast for the idea. If there’s boilerplate a pattern can’t catch, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
+]]>
+    </content>
+    
+    
+    
+    <category term="web" />
+    
+    <category term="ios" />
+    
+    <category term="android" />
+    
+    
+    <summary type="html">
+      <![CDATA[Every MacRumors story ends the same way: “This article, [title] first appeared on MacRumors.com” and a link to discuss it in their forums. Someone on the forum asked for a way to hide that text without hiding the stories, so the Intelligence Trainer now has a Hide Text section.
+]]>
+    </summary>
+    
+  </entry>
   
   <entry>
     <title type="html">Reorganize your sites with AI</title>
@@ -144,8 +192,6 @@ A new sound of an old instrument.
 
 
 
-
-
 <figure class="mobile-release-phone mobile-release-phone--iphone-17">
   <div class="mobile-release-phone__device">
     <div class="mobile-release-phone__screen">
@@ -155,8 +201,6 @@ A new sound of an old instrument.
     </div>
   </div>
 </figure>
-
-
 
 
 
@@ -215,142 +259,6 @@ A new sound of an old instrument.
     
     <summary type="html">
       <![CDATA[Finding something new to read has always started with knowing what it’s called. Add + Discover Sites can find a site by its name, its address, or its category, and that works when somebody has already told you about a blog. It doesn’t help when all you have is a...]]>
-    </summary>
-    
-  </entry>
-  
-  <entry>
-    <title type="html">Hide the boilerplate that feeds tack onto every story</title>
-    <link href="https://blog.newsblur.com/2026/11/29/hide-the-boilerplate-in-your-stories/" rel="alternate" type="text/html" title="Hide the boilerplate that feeds tack onto every story" />
-    <published>2026-11-29T12:00:00-05:00</published>
-    <updated>2026-11-29T12:00:00-05:00</updated>
-    <id>https://blog.newsblur.com/2026/11/29/hide-the-boilerplate-in-your-stories</id>
-    <content type="html" xml:base="https://blog.newsblur.com/2026/11/29/hide-the-boilerplate-in-your-stories/">
-      <![CDATA[<p>Some feeds wrap every story in the same few lines. A popular WordPress plugin adds “The post [title] appeared first on [site].” to the bottom of every single post. Other feeds open each excerpt with the same little greeting before getting to the point. Someone on the forum <a href="https://forum.newsblur.com/t/hide-certain-text-pattern-from-post-body/13982">asked for a way to hide that text</a> without hiding the stories themselves, and I wanted the same thing. So there’s a new filter in the Intelligence Trainer called Hide Text.</p>
-
-<h3 id="hide-text-in-the-trainer">Hide Text in the trainer</h3>
-
-<p>Open the trainer on a story and you’ll find Hide Text right under Story Text. Type the text you want gone, and use a * for the parts that change from story to story. <code class="language-plaintext highlighter-rouge">The post * appeared first on *</code> catches that WordPress footer no matter which post or site it names. A * only reaches the end of its own paragraph, so a pattern can’t run on and swallow the rest of the story.</p>
-
-<p><img src="/assets/hide-text-web-trainer.webp" alt="The Hide Text section of the trainer with The post * appeared first on * typed in, a Hides 1 passage in this story badge, the matching Brownstoner footer highlighted in pink, and the saved pattern as a dark pill with an eye icon" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p>As you type, the trainer shows you exactly what the pattern would take out of the story you’re training, highlighted in pink. If it says “Not found in story”, the pattern doesn’t match yet, so you can adjust it before you save. Once you save, the stories you have open are cleaned up right away.</p>
-
-<p>Like every other classifier, a Hide Text pattern applies to one site, a folder, or all of your sites. That WordPress footer shows up on hundreds of unrelated blogs, so it’s a good one to set once for everything. Your saved patterns are also listed in Train this site, and on the web in Manage Training, so you can turn one off even when no story in front of you has that text anymore. If you’re on Premium Pro, you can switch a pattern to Regex for anything a * can’t describe.</p>
-
-<h3 id="the-story-stays-the-text-goes">The story stays, the text goes</h3>
-
-<p>This is different from Hide in the trainer, which hides whole stories. Hide Text never changes a story’s score. The story shows up exactly where it would have, just without the boilerplate. Your other classifiers still read the full story, so a text classifier that matches something in that footer still matches.</p>
-
-<p>When a story had text taken out, a “Show hidden text” link sits next to the date.</p>
-
-<p><img src="/assets/hide-text-web-header.webp" alt="A Brownstoner story with Show hidden text next to the date and the story ending after Read More, with no footer" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p>Click it and the text comes back, highlighted in pink like a story change, so you can see exactly what your pattern caught. Click “Hide text again” to put it away.</p>
-
-<p><img src="/assets/hide-text-web-revealed.webp" alt="The same story after clicking the link: the header now says Hide text again and the footer The post Top 10 Brooklyn Real Estate Listings appeared first on Brownstoner is back, highlighted in pink" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p>Hidden text stays out of the Text view too, and Listen skips it, so you won’t hear “appeared first on” read aloud at the end of every story.</p>
-
-<h3 id="on-ios-mac-and-android">On iOS, Mac, and Android</h3>
-
-<p>The text is removed on the server, so the iOS, Mac, and Android apps show cleaned stories as soon as you set up a pattern, even before you update them. The next versions of the apps add the Hide Text section to their trainers and the Show hidden text link to their stories.</p>
-
-<div style="display: flex;gap: 24px;justify-content: center;flex-wrap: wrap;margin: 24px auto;">
-
-
-
-
-
-
-
-
-<figure class="mobile-release-phone mobile-release-phone--iphone-air">
-  <div class="mobile-release-phone__device">
-    <div class="mobile-release-phone__screen">
-      
-      <img src="/assets/ios-hide-text-trainer.webp" alt="The Hide Text section of the trainer on iPhone, with The post * appeared first on * typed in, Hides 1 passage in this story, the Brownstoner footer highlighted in pink, and the saved pattern as a dark pill" loading="lazy" />
-      
-    </div>
-  </div>
-</figure>
-
-
-
-
-
-
-
-
-
-<figure class="mobile-release-phone mobile-release-phone--galaxy-s22">
-  <div class="mobile-release-phone__device">
-    <div class="mobile-release-phone__screen">
-      
-      <img src="/assets/android-hide-text-trainer.webp" alt="The Hide Text section of the trainer on Android, with the saved pattern as a dark pill, The post * appeared first on * typed in, Hides 1 passage in this story, and the footer highlighted in pink" loading="lazy" />
-      
-    </div>
-  </div>
-</figure>
-
-</div>
-
-<div style="display: flex;gap: 24px;justify-content: center;flex-wrap: wrap;margin: 24px auto;">
-
-
-
-
-
-
-
-
-<figure class="mobile-release-phone mobile-release-phone--iphone-air">
-  <div class="mobile-release-phone__device">
-    <div class="mobile-release-phone__screen">
-      
-      <img src="/assets/ios-hide-text-revealed.webp" alt="A Brownstoner story on iPhone after tapping the link: the header says Hide text again and the footer is back in pink" loading="lazy" />
-      
-    </div>
-  </div>
-</figure>
-
-
-
-
-
-
-
-
-
-<figure class="mobile-release-phone mobile-release-phone--galaxy-s22">
-  <div class="mobile-release-phone__device">
-    <div class="mobile-release-phone__screen">
-      
-      <img src="/assets/android-hide-text-revealed.webp" alt="The same Brownstoner story on Android after tapping the link: Hide text again under the date and the footer back in pink" loading="lazy" />
-      
-    </div>
-  </div>
-</figure>
-
-</div>
-
-<h3 id="availability">Availability</h3>
-
-<p>Hide Text is available now on the web for Premium Archive subscribers, and regex patterns need Premium Pro. The trainer section and the Show hidden text link come to iOS, Mac, and Android with their next updates. Thanks to AvocadoToast for the idea. If there’s a bit of boilerplate a pattern can’t catch, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
-]]>
-    </content>
-    
-    
-    
-    <category term="web" />
-    
-    <category term="ios" />
-    
-    <category term="android" />
-    
-    
-    <summary type="html">
-      <![CDATA[Some feeds wrap every story in the same few lines. A popular WordPress plugin adds “The post [title] appeared first on [site].” to the bottom of every single post. Other feeds open each excerpt with the same little greeting before getting to the point. Someone on the forum asked for...]]>
     </summary>
     
   </entry>
