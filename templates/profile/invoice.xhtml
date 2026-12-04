@@ -410,7 +410,7 @@
 
 {% if payment.refunded %}
 <div class="refund-notice">
-    {% trans "This payment has been refunded." %}
+    {% if refunded_part %}{% blocktrans with amount=refunded_part total=total %}{{ amount }} of this payment of {{ total }} has been refunded.{% endblocktrans %}{% else %}{% trans "This payment has been refunded." %}{% endif %}
 </div>
 {% endif %}
 

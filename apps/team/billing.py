@@ -5,7 +5,9 @@ Team)."""
 import datetime
 from typing import NamedTuple, Optional
 
+import stripe
 from django.db import transaction
+from django.db.models import F
 from django.utils.translation import gettext
 
 from apps.profile.models import PaymentHistory, Profile
@@ -22,6 +24,7 @@ from apps.team.models import (
     Team,
     TeamActivity,
     TeamBillingMonth,
+    TeamHandOverRefund,
     TeamMember,
     TeamProGrant,
     TeamRateAgreement,
@@ -29,6 +32,7 @@ from apps.team.models import (
 from apps.team.month_bill import queue_month_bill
 from apps.team.state_move import start_state_move
 from apps.team.tasks import (
+    EmailTeamFormerOwner,
     EmailTeamNewOwner,
     EmailTeamWelcome,
     SettleHandOver,
@@ -46,11 +50,18 @@ RATE_VERSION_FIELDS = (
     "rate_change_month",
     "rate_price_moved_date",
 )
+# billing.py: how long after a hand over a refund Stripe failed before anything went back is tried again each hour,
+# before staff are told and settle it by hand (retry_hand_over_refunds).
+HAND_OVER_REFUND_TRIED_FOR = datetime.timedelta(days=1)
+# billing.py: a try at a hand over's refund takes seconds, so one claimed this long ago without an outcome stopped part
+# way, as when its worker restarted, and what it gave back is unknown.
+HAND_OVER_REFUND_STOPPED_AFTER = datetime.timedelta(hours=1)
 
 
 class TeamPayment(NamedTuple):
     """What record_team_payment did. reason is None when the payment was applied, and otherwise says why it
-    changed nothing or only part: "on_team", "no_paid_through", "no_paid_at", "comped" or "lapsed"."""
+    changed nothing or only part: "on_team", "no_paid_through", "no_paid_at", "comped", "lapsed" or "ended".
+    """
 
     team: Optional[Team]
     reason: Optional[str] = None
@@ -68,6 +79,7 @@ def record_team_payment(
     replaces_own_plan=False,
     rate_agreement_id=None,
     paid_from=None,
+    charge_id=None,
 ):
     """Apply a payment for a team plan that the provider has confirmed. Stripe and staff comps call this, for the
     first purchase and for every renewal, and calling it again for the same payment changes nothing more.
@@ -105,6 +117,10 @@ def record_team_payment(
     else paid_at. Each Stripe payment that bills the team opens the span of the calendar month in UTC its period began
     in, once (_open_span): from the purchase for a first part month, a team bought again after a lapse or a new owner's
     take over, and from the 1st for a renewal, whenever its notice arrives. A comp opens none.
+
+    charge_id is the Stripe charge that made the payment, when there is one. A payment whose charge's row is marked
+    refunded was taken back and ended the team (end_team_now), so it brings back no team it ended, though Stripe shows
+    it paid, as it does a charge staff refunded the unused share of (apps/team/stripe_billing.py refund_unused_share).
 
     The teammate a team's owner asked to take it over pays for it this way too, and their payment hands them the
     team (_hand_over_on_payment).
@@ -161,6 +177,7 @@ def record_team_payment(
                 period_start,
                 created,
                 now,
+                charge_id,
             )
     if reason == "on_team" and not _handed_on_their_team(user):
         _tell_staff_buyer_is_on_a_team(user, plan, provider, reference)
@@ -361,67 +378,191 @@ def _handed_on_their_team(user):
 
 def settle_former_owners_plan(user, team, provider, reference, handed_over_at):
     """Run by SettleHandOver (apps/team/tasks.py) once a team has changed hands (_hand_over), for its old owner, user,
-    whose subscription provider billed it through reference. A Stripe subscription is refunded the unused part of
-    the base it last paid, prorated over the period that base paid for, and never any of the teammates billed with it
-    (apps/team/stripe_billing.py refund_unused_month), and stops renewing, which is retried until Stripe confirms it
-    (StopRenewalsMadeBefore). The old owner's span ended at the hand over, and its teammates are charged to them a few
-    minutes on, on an invoice of its own (apps/team/month_bill.py). The refund is tried once, so it can't be made
-    twice, and when none or only part of it is made staff are told what went back and what didn't, and the hand over
-    stands. A comp has nothing to settle. Returns the dollars refunded, or None."""
+    whose subscription provider billed it through reference. A Stripe subscription gives back the unused part of the
+    base it last paid, prorated over the period that base paid for, and never any of the teammates billed with it: to
+    the cards that paid it, and onto the owner's Stripe balance as credit what their account credit paid
+    (apps/team/stripe_billing.py refund_unused_month). It is tried from the hand over's record (TeamHandOverRefund),
+    which a second delivery of this task finds and leaves to whichever run claimed it (_try_hand_over_refund), and a
+    try Stripe failed before anything went back waits for the hourly TeamProGrants (retry_hand_over_refunds). The
+    subscription stops renewing, which is retried until Stripe confirms it (StopRenewalsMadeBefore). The old owner's
+    span ended at the hand over, and its teammates are charged to them a few minutes on, on an invoice of its own
+    (apps/team/month_bill.py). The hand over stands whatever Stripe answers. The old owner is emailed once
+    (EmailTeamFormerOwner): at once when there is nothing to settle, as for a comp, and for Stripe once its refund is
+    settled or left to staff, with what went back."""
+    if provider != Team.PROVIDER_STRIPE:
+        EmailTeamFormerOwner.delay(team_id=team.pk, user_id=user.pk, provider=provider)
+        return
+    record, _ = TeamHandOverRefund.objects.get_or_create(
+        team=team, handed_over_date=handed_over_at, defaults=dict(user=user, reference=reference)
+    )
+    _try_hand_over_refund(record)
+    StopRenewalsMadeBefore.delay(user_id=user.pk, started_at=handed_over_at.timestamp())
+    queue_month_bill(reference)
+
+
+def retry_hand_over_refunds():
+    """Run by the hourly TeamProGrants (apps/team/tasks.py). A hand over's refund Stripe failed before anything went
+    back is tried again (_try_hand_over_refund) until a day from the hand over, and then it is left to staff, who are
+    told once, with Stripe's last answer, and no try is made after. A try claimed an hour ago that never finished
+    stopped part way, so what it gave back is unknown, and it is left to staff too."""
+    now = months.as_datetime(months.now_unix())
+    open_records = (
+        TeamHandOverRefund.objects.filter(
+            status__in=(TeamHandOverRefund.STATUS_WAITING, TeamHandOverRefund.STATUS_SETTLING)
+        )
+        .select_related("user", "team__owner")
+        .order_by("created_date")
+    )
+    for record in open_records:
+        if record.status == TeamHandOverRefund.STATUS_SETTLING:
+            if record.claimed_date and record.claimed_date <= now - HAND_OVER_REFUND_STOPPED_AFTER:
+                _leave_hand_over_refund_to_staff(
+                    record,
+                    TeamHandOverRefund.STATUS_SETTLING,
+                    "a try at it stopped part way through, so Stripe needs a look for what went back",
+                )
+        elif record.handed_over_date + HAND_OVER_REFUND_TRIED_FOR <= now:
+            _leave_hand_over_refund_to_staff(
+                record,
+                TeamHandOverRefund.STATUS_WAITING,
+                "Stripe failed each of %s tries over a day, the last with %s" % (record.tries, record.error),
+            )
+        else:
+            _try_hand_over_refund(record)
+
+
+def _try_hand_over_refund(record):
+    """One try at what a hand over gives back (settle_former_owners_plan). Only the run that claims the record, by
+    moving it from waiting to settling in one conditional update, asks Stripe for anything, so two runs never both
+    give it back: the hourly retry overlapping itself, or a retry overlapping the first try. A Stripe error before
+    anything went back puts the record back to wait, quietly, for the next hour. Any other error, after which the old
+    owner may be owed money nobody knows of, leaves it to staff at once. Otherwise it is settled: staff are told of
+    what didn't go back, and the old owner is emailed what did, once, by this run alone."""
     # billing.py: apps/team/stripe_billing.py imports this module.
     from apps.team.stripe_billing import refund_unused_month
 
-    new_owner = team.owner.username if team.owner else "nobody"
-    if provider != Team.PROVIDER_STRIPE:
-        return None
-
-    result, problem = None, "nothing was refunded"
+    claimed = TeamHandOverRefund.objects.filter(
+        pk=record.pk, status=TeamHandOverRefund.STATUS_WAITING
+    ).update(
+        status=TeamHandOverRefund.STATUS_SETTLING,
+        claimed_date=months.as_datetime(months.now_unix()),
+        tries=F("tries") + 1,
+    )
+    if not claimed:
+        return
+    record = TeamHandOverRefund.objects.select_related("user", "team__owner").get(pk=record.pk)
+    handed_over = record.handed_over_date
     try:
-        result = refund_unused_month(user, reference, handed_over_at)
+        result = refund_unused_month(
+            record.user,
+            record.reference,
+            handed_over,
+            # billing.py: the credit's idempotency key and description are the same on every try of one hand over, so
+            # a credit Stripe made whose answer was lost is given back by Stripe, never made twice.
+            "team-hand-over-credit-%s" % record.pk,
+            "Unused part of a Premium Team month paid by account credit, put back when team %s was handed over on "
+            "%s %s, %s" % (record.team_id, handed_over.strftime("%B"), handed_over.day, handed_over.year),
+        )
+    except stripe.error.StripeError as e:
+        logging.user(record.user, "~FRTeam hand over refund waits for the next hour: %s" % e)
+        TeamHandOverRefund.objects.filter(pk=record.pk, status=TeamHandOverRefund.STATUS_SETTLING).update(
+            status=TeamHandOverRefund.STATUS_WAITING, error=repr(e)
+        )
+        return
     except Exception as e:
         # billing.py: whatever went wrong, the old owner may be owed money, so this never ends silently.
-        problem = repr(e)
-    if result and result.error:
-        problem = result.error
-    elif result and result.from_credit:
-        problem = "$%.2f of it was paid from their account credit, which no card refund gives back" % (
-            result.from_credit
+        _leave_hand_over_refund_to_staff(record, TeamHandOverRefund.STATUS_SETTLING, repr(e))
+        return
+    settled = TeamHandOverRefund.objects.filter(
+        pk=record.pk, status=TeamHandOverRefund.STATUS_SETTLING
+    ).update(status=TeamHandOverRefund.STATUS_SETTLED, settled_date=months.as_datetime(months.now_unix()))
+    if not settled:
+        return
+    if result is None or not (result.refunded or result.credited):
+        _tell_staff_not_refunded(record, "nothing was refunded")
+    else:
+        _tell_staff_partly_refunded(record, result)
+    EmailTeamFormerOwner.delay(
+        team_id=record.team_id,
+        user_id=record.user_id,
+        provider=Team.PROVIDER_STRIPE,
+        refund=result.refunded if result and result.refunded else None,
+        credit=result.credited if result and result.credited else None,
+    )
+
+
+def _leave_hand_over_refund_to_staff(record, status, problem):
+    """The hand over's refund, while still in status, is left to staff, who are told why once, and the old owner is
+    emailed without a word of a refund, which staff settle by hand."""
+    left = TeamHandOverRefund.objects.filter(pk=record.pk, status=status).update(
+        status=TeamHandOverRefund.STATUS_STAFF,
+        settled_date=months.as_datetime(months.now_unix()),
+        error=problem,
+    )
+    if not left:
+        return
+    _tell_staff_not_refunded(record, problem)
+    EmailTeamFormerOwner.delay(team_id=record.team_id, user_id=record.user_id, provider=Team.PROVIDER_STRIPE)
+
+
+def _tell_staff_not_refunded(record, problem):
+    user, team = record.user, record.team
+    logging.user(user, "~FRNo refund for a team handed over: %s" % problem)
+    EmailStaffNotification.delay(
+        event_type="team_handover_not_refunded",
+        subject="Team handed over, unused month not refunded: %s" % user.username,
+        body="%s handed %s to %s, but the unused part of the month their %s subscription %s last paid for wasn't "
+        "refunded (%s). It needs a look, and a refund or an account credit by hand if one is due."
+        % (
+            user.username,
+            team.name,
+            team.owner.username if team.owner else "nobody",
+            Team.PROVIDER_STRIPE,
+            record.reference,
+            problem,
+        ),
+    )
+
+
+def _tell_staff_partly_refunded(record, result):
+    """Staff hear what of a hand over's unused base went back and what still needs giving back by hand: a refund Stripe
+    refused part of, or a credit it refused. Nothing is said when all of it went back."""
+    card_left = int(round(result.owed * 100)) - int(round(result.refunded * 100))
+    credit_left = int(round(result.from_credit * 100)) - int(round(result.credited * 100))
+    if card_left <= 0 and credit_left <= 0:
+        return
+    went_back = []
+    if result.refunded:
+        went_back.append("$%.2f was refunded to their card" % result.refunded)
+    if result.credited:
+        went_back.append("$%.2f was put back on their Stripe balance as credit" % result.credited)
+    still_owed = []
+    if card_left > 0:
+        still_owed.append(
+            "$%.2f still needs a refund by hand (%s)."
+            % (card_left / 100.0, result.error or "the charges that paid it had no more left to refund")
         )
-    refund = result.refunded if result and result.refunded else None
-    if refund is None:
-        logging.user(user, "~FRNo refund for a team handed over: %s" % problem)
-        EmailStaffNotification.delay(
-            event_type="team_handover_not_refunded",
-            subject="Team handed over, unused month not refunded: %s" % user.username,
-            body="%s handed %s to %s, but the unused part of the month their %s subscription %s last paid for wasn't "
-            "refunded (%s). It needs a look, and a refund or an account credit by hand if one is due."
-            % (user.username, team.name, new_owner, provider, reference, problem),
+    if credit_left > 0:
+        still_owed.append(
+            "$%.2f still needs an account credit by hand (%s)." % (credit_left / 100.0, result.credit_error)
         )
-    elif result.error or result.from_credit or result.refunded < result.owed:
-        if not result.error and not result.from_credit:
-            problem = "part of it was paid from their account credit, which no card refund gives back"
-        unused = result.owed + result.from_credit
-        logging.user(user, "~FRPart of a team's unused month not refunded: %s" % problem)
-        EmailStaffNotification.delay(
-            event_type="team_handover_partly_refunded",
-            subject="Team handed over, unused month partly refunded: %s" % user.username,
-            body="%s handed %s to %s. Of the $%.2f unused of the month their %s subscription %s last paid for, $%.2f "
-            "was refunded and the other $%.2f wasn't (%s). That part needs a refund or an account credit by hand."
-            % (
-                user.username,
-                team.name,
-                new_owner,
-                unused,
-                provider,
-                reference,
-                result.refunded,
-                unused - result.refunded,
-                problem,
-            ),
-        )
-    StopRenewalsMadeBefore.delay(user_id=user.pk, started_at=handed_over_at.timestamp())
-    queue_month_bill(reference)
-    return refund
+    user, team = record.user, record.team
+    logging.user(user, "~FRPart of a team's unused month not given back: %s" % " ".join(still_owed))
+    EmailStaffNotification.delay(
+        event_type="team_handover_partly_refunded",
+        subject="Team handed over, unused month partly refunded: %s" % user.username,
+        body="%s handed %s to %s. Of the $%.2f unused of the month their %s subscription %s last paid for, %s. %s"
+        % (
+            user.username,
+            team.name,
+            team.owner.username if team.owner else "nobody",
+            result.owed + result.from_credit,
+            Team.PROVIDER_STRIPE,
+            record.reference,
+            " and ".join(went_back),
+            " ".join(still_owed),
+        ),
+    )
 
 
 def _owners_team(user, plan, lapsed):
@@ -636,6 +777,7 @@ def _apply_payment(
     period_start,
     created,
     now,
+    charge_id=None,
 ):
     if team.billing_provider == Team.PROVIDER_COMP and team.paid_through is None:
         if provider != Team.PROVIDER_COMP:
@@ -648,6 +790,19 @@ def _apply_payment(
         return TeamPayment(team, "comped")
 
     first_payment = team.billing_provider is None
+    same_billing = (provider, reference) == (team.billing_provider, team.billing_reference)
+    if (
+        team.status == Team.STATUS_INACTIVE
+        and same_billing
+        and charge_id
+        and PaymentHistory.objects.filter(
+            user=user, payment_provider=provider, payment_identifier=charge_id, refunded=True
+        ).exists()
+    ):
+        # billing.py: a payment taken back ended the team, and its row says so, while Stripe can still show it as paid,
+        # as for the share of it staff refund (apps/team/stripe_billing.py refund_unused_share). Read under the team's
+        # row lock, which that refund holds until its end of the team commits.
+        return TeamPayment(team, "ended")
     newest = team.last_payment_date is None or paid_at >= team.last_payment_date
     # billing.py: a second subscription paying for a team whose month is already paid for. Stripe is the one paid
     # provider, so two places are two of its subscriptions.
@@ -674,7 +829,6 @@ def _apply_payment(
             ),
         )
 
-    same_billing = (provider, reference) == (team.billing_provider, team.billing_reference)
     team.billed_since = _billed_since(team, provider, same_billing, newest, period_start)
     if newest and not same_billing and provider in Team.PAID_PROVIDERS:
         _start_rate_version(team, user, rate_agreement_id)

@@ -17,8 +17,13 @@ from apps.profile.models import Profile
 from apps.profile.tasks import EmailStaffNotification
 from apps.team import months
 from apps.team.billing import end_comp
-from apps.team.models import Team, TeamBillingMonth, TeamMonthlyReader
-from apps.team.tasks import TeamProGrants
+from apps.team.models import (
+    Team,
+    TeamBillingMonth,
+    TeamHandOverRefund,
+    TeamMonthlyReader,
+)
+from apps.team.tasks import SettleHandOver, TeamProGrants
 from apps.team.tests import TeamStripeMixin, utc_time
 
 
@@ -586,44 +591,173 @@ class Test_TeamLastMonth(MonthBillMixin, TestCase):
         self.assertEqual((renewal.amount_refunded, switch.amount_refunded), (0, int(switch.amount * 11 / 20)))
         self.assertNotIn("team_handover_partly_refunded", self.staff_events())
 
-    def test_a_hand_over_gives_no_card_back_a_base_the_account_credit_paid_and_tells_staff(self):
-        self.settle_hand_overs()
+    def renewal_the_account_credit_paid(self):
+        """apps/team/test_month_bill.py: a team bought October 25 whose November renewal $60 of credit on the owner's
+        Stripe balance paid whole. Returns the owner, the subscription and the purchase's charge, the subscription's
+        only one."""
         owner, subscription, team = self.bought("deskowner", self.at(10, 25, 12))
-        # $60 of credit on the owner's Stripe balance pays November's renewal whole.
         self.stripe.balances[subscription.customer] = -6000
         november = self.renews(subscription, self.at(11, 1))
         self.run_bills(self.at(11, 1, 0, 5))
         self.charge_draft(subscription, november, self.at(11, 1, 1))
         [purchase] = self.charges_of(subscription)
+        return owner, subscription, purchase
+
+    def test_a_hand_over_puts_a_base_the_account_credit_paid_back_as_credit_once_however_often_it_is_settled(
+        self,
+    ):
+        self.settle_hand_overs()
+        owner, subscription, purchase = self.renewal_the_account_credit_paid()
+        balance = self.stripe.balance(owner)
+        mail_sent = len(self.mail_to(owner))
 
         self.handed_over(owner, self.at(11, 15), self.at(11, 20))
+        # The settle task, delivered again, settles nothing more.
+        [settle] = SettleHandOver.delay.call_args_list
+        SettleHandOver.apply(kwargs=settle.kwargs).get()
 
-        # 11 of November's 30 days of $49, $17.96, were paid from credit: nothing comes back from the card that paid
-        # for October's days, and staff are told what is owed.
+        # 11 of November's 30 days of $49, $17.96, were paid from credit: they go back onto the balance once, nothing
+        # comes back from the card that paid for October's days, and staff have nothing to do.
         self.assertEqual(purchase.amount_refunded, 0)
-        self.assertIn("$17.96", self.staff_notice("team_handover_not_refunded"))
+        self.assertEqual(self.stripe.balance(owner), balance - int(self.base * 11 / 30))
+        self.assertEqual(len(self.stripe.balance_transactions), 1)
+        self.assertEqual(self.staff_events(), [])
+        [old_owner_email] = self.mail_to(owner)[mail_sent:]
+        self.assertIn("You've been given $17.96 back as credit on your account", old_owner_email.body)
+        self.assertNotIn("refunded", old_owner_email.body)
 
-    def test_a_hand_over_refunds_only_the_base_a_card_paid_and_never_the_teammates_it_paid(self):
+    def test_a_credit_whose_answer_stripe_lost_is_made_once_when_the_next_hour_tries_again(self):
         self.settle_hand_overs()
+        owner, subscription, purchase = self.renewal_the_account_credit_paid()
+        balance = self.stripe.balance(owner)
+        mail_sent = len(self.mail_to(owner))
+        # Stripe makes the credit, but its answer never arrives.
+        credit = stripe.Customer.create_balance_transaction
+
+        def made_but_lost(customer, **params):
+            credit(customer, **params)
+            raise stripe.error.APIConnectionError("Timeout")
+
+        with patch.object(stripe.Customer, "create_balance_transaction", side_effect=made_but_lost):
+            self.handed_over(owner, self.at(11, 15), self.at(11, 20))
+        self.assertEqual((self.staff_events(), self.mail_to(owner)[mail_sent:]), ([], []))
+
+        self.backstop(self.at(11, 20, 1))
+
+        # The next hour asks again with the same key, and Stripe gives back the credit it made, made once.
+        self.assertEqual(self.stripe.balance(owner), balance - int(self.base * 11 / 30))
+        self.assertEqual(self.staff_events(), [])
+        [old_owner_email] = self.mail_to(owner)[mail_sent:]
+        self.assertIn("You've been given $17.96 back as credit on your account", old_owner_email.body)
+
+    def renewal_the_card_and_credit_paid(self):
+        """apps/team/test_month_bill.py: a team bought October 25 whose November renewal, $49 and October's teammates
+        $1, $45 of credit on the owner's Stripe balance paid part of, and the card $5. Returns the owner, the
+        subscription, the purchase's charge and the renewal's."""
         owner, subscription, team = self.bought("deskowner", self.at(10, 25, 12))
         ana = self.joins("ana", team, self.at(10, 26))
         self.reads(ana, self.at(10, 27))
-        # November's renewal is $49 and October's teammates $1: $45 of credit pays part of it, and the card $5.
         self.stripe.balances[subscription.customer] = -4500
         november = self.renews(subscription, self.at(11, 1))
         self.run_bills(self.at(11, 1, 0, 5))
         self.charge_draft(subscription, november, self.at(11, 1, 1))
         purchase, renewal = self.charges_of(subscription)
         self.assertEqual(renewal.amount, 500)
+        return owner, subscription, purchase, renewal
+
+    def test_a_hand_over_refunds_the_base_a_card_paid_credits_what_credit_paid_and_never_the_teammates(self):
+        self.settle_hand_overs()
+        owner, subscription, purchase, renewal = self.renewal_the_card_and_credit_paid()
+        balance = self.stripe.balance(owner)
+        mail_sent = len(self.mail_to(owner))
 
         self.handed_over(owner, self.at(11, 15), self.at(11, 20))
 
-        # Of the $17.96 of base left unused, the $4 of base the card paid comes back. October's teammates' $1 stays,
-        # nothing comes from the card that paid for October's days, and staff are told of the rest.
+        # Of the $17.96 of base left unused, the $4 of base the card paid comes back to the card, and the $13.96 the
+        # credit paid goes back onto the balance. October's teammates' $1 stays, nothing comes from the card that paid
+        # for October's days, and staff have nothing to do.
+        unused = int(self.base * 11 / 30)
         self.assertEqual((purchase.amount_refunded, renewal.amount_refunded), (0, 400))
+        self.assertEqual(self.stripe.balance(owner), balance - (unused - 400))
+        self.assertEqual(self.staff_events(), [])
+        [old_owner_email] = self.mail_to(owner)[mail_sent:]
+        self.assertIn(
+            "You've been refunded $4 to your card and $13.96 as credit on your account", old_owner_email.body
+        )
+
+    def test_a_credit_stripe_refuses_tells_staff_what_still_needs_crediting_and_the_card_refund_stands(self):
+        self.settle_hand_overs()
+        owner, subscription, purchase, renewal = self.renewal_the_card_and_credit_paid()
+        mail_sent = len(self.mail_to(owner))
+
+        with patch.object(
+            stripe.Customer, "create_balance_transaction", side_effect=stripe.error.APIError("Server error")
+        ):
+            self.handed_over(owner, self.at(11, 15), self.at(11, 20))
+        # Later hours give nothing more back, since part of it went back.
+        for at in (self.at(11, 20, 1), self.at(11, 21, 1)):
+            self.backstop(at)
+
+        # The $4 the card paid came back, and staff are told the $13.96 the credit paid still needs crediting.
+        self.assertEqual(renewal.amount_refunded, 400)
+        self.assertEqual(self.stripe.balance_transactions, [])
         body = self.staff_notice("team_handover_partly_refunded")
-        for amount in ("$17.96", "$4.00", "$13.96"):
-            self.assertIn(amount, body)
+        self.assertIn("$%.2f still needs an account credit" % ((int(self.base * 11 / 30) - 400) / 100), body)
+        [old_owner_email] = self.mail_to(owner)[mail_sent:]
+        self.assertIn("You've been refunded $4, the unused part of the month", old_owner_email.body)
+        self.assertNotIn("credit", old_owner_email.body)
+
+    def switched_down_on_november_10(self, balance=0):
+        """apps/team/test_month_bill.py: an Enterprise team bought October 25 whose November renewal, $79, is paid by
+        balance, Stripe credit on the owner's balance first and the card for the rest, and which switches down to
+        Premium Team on November 10, when 21 of November's 30 days are left. Stripe credits the $21 that switch takes
+        off the month to the balance, with no charge. Returns the owner, the subscription and its charges."""
+        owner, subscription, team = self.bought(
+            "deskowner", self.at(10, 25, 12), plan=Team.PLAN_TEAM_ENTERPRISE
+        )
+        self.stripe.balances[subscription.customer] = balance
+        november = self.renews(subscription, self.at(11, 1))
+        self.run_bills(self.at(11, 1, 0, 5))
+        self.charge_draft(subscription, november, self.at(11, 1, 1))
+        self.pin_clock(self.at(11, 10))
+        self.switch_plan(owner, Team.PLAN_TEAM)
+        self.assertEqual(self.owned_team(owner).plan, Team.PLAN_TEAM)
+        return owner, subscription, self.charges_of(subscription)
+
+    def test_a_hand_over_after_a_switch_down_puts_back_on_the_balance_only_the_lower_plans_unused_base(self):
+        self.settle_hand_overs()
+        # The balance's $80 of credit pays the whole $79 renewal.
+        owner, subscription, charges = self.switched_down_on_november_10(balance=-8000)
+        self.assertEqual(len(charges), 1)
+        balance = self.stripe.balance(owner)
+        mail_sent = len(self.mail_to(owner))
+
+        self.handed_over(owner, self.at(11, 15), self.at(11, 20))
+
+        # The renewal's Enterprise base for the last 11 days, less the switch's credit for them, is Premium Team's base
+        # for those days, $17.96, and only that goes back onto the balance. No card paid any of it.
+        self.assertEqual(self.stripe.balance(owner), balance - int(self.base * 11 / 30))
+        self.assertEqual(self.stripe.refunds, [])
+        self.assertEqual(self.staff_events(), [])
+        [old_owner_email] = self.mail_to(owner)[mail_sent:]
+        self.assertIn("You've been given $17.96 back as credit on your account", old_owner_email.body)
+
+    def test_a_hand_over_after_a_switch_down_refunds_the_card_only_the_lower_plans_unused_base(self):
+        self.settle_hand_overs()
+        owner, subscription, (purchase, renewal) = self.switched_down_on_november_10()
+        self.assertEqual(renewal.amount, self.enterprise_base)
+        balance = self.stripe.balance(owner)
+        mail_sent = len(self.mail_to(owner))
+
+        self.handed_over(owner, self.at(11, 15), self.at(11, 20))
+
+        # The card that paid the renewal gets back Premium Team's base for the last 11 days, $17.96, and the switch's
+        # credit stays on the balance, where nothing more is put.
+        self.assertEqual((purchase.amount_refunded, renewal.amount_refunded), (0, int(self.base * 11 / 30)))
+        self.assertEqual((self.stripe.balance(owner), self.stripe.balance_transactions), (balance, []))
+        self.assertEqual(self.staff_events(), [])
+        [old_owner_email] = self.mail_to(owner)[mail_sent:]
+        self.assertIn("You've been refunded $17.96, the unused part of the month", old_owner_email.body)
 
     def test_any_stripe_error_on_a_switch_between_the_team_plans_keeps_the_waiting_switch(self):
         owner, subscription, team = self.bought("deskowner", self.at(5, 10))
@@ -724,18 +858,111 @@ class Test_TeamLastMonth(MonthBillMixin, TestCase):
         self.assertIn("$17.96", old_owner_email.body)
         self.assertNotIn("team_handover_not_refunded", self.staff_events())
 
-    def test_a_hand_over_refunds_nothing_on_a_guess_while_stripe_wont_give_a_page_of_lines_and_tells_staff(
+    def lines_refused(self):
+        return patch.object(
+            stripe.Invoice, "list_lines", side_effect=stripe.error.APIConnectionError("Timeout")
+        )
+
+    def test_a_hand_over_refund_stripe_wont_give_a_page_of_lines_for_waits_quietly_until_an_hour_it_does(
         self,
     ):
         self.settle_hand_overs()
         owner, subscription, renewal = self.renewal_with_its_base_on_the_second_page()
+        mail_sent = len(self.mail_to(owner))
 
-        with patch.object(
-            stripe.Invoice, "list_lines", side_effect=stripe.error.APIConnectionError("Timeout")
-        ):
+        with self.lines_refused():
             heir = self.handed_over(owner, self.at(11, 15), self.at(11, 20))
+            # The next hour Stripe still won't give the page.
+            self.backstop(self.at(11, 20, 1))
 
-        # The hand over stands, nothing is refunded from the page Stripe gave, and staff are told why.
+        # The hand over stands and the old owner's subscription won't renew. Nothing is refunded on a guess from the
+        # page Stripe gave, and nobody has heard of it yet.
         self.assertEqual(self.owned_team(heir).billing_reference, self.stripe.subscriptions[-1].id)
+        self.assertTrue(subscription.cancel_at_period_end)
         self.assertEqual(renewal.amount_refunded, 0)
+        self.assertEqual((self.staff_events(), self.mail_to(owner)[mail_sent:]), ([], []))
+
+        for at in (self.at(11, 20, 2), self.at(11, 20, 3), self.at(11, 22)):
+            self.backstop(at)
+
+        # The hour Stripe gives it, 11 of November's 30 days of the $49 base come back, once, and the old owner hears it
+        # once.
+        self.assertEqual(self.stripe.refunds, [(renewal.id, int(self.base * 11 / 30))])
+        [old_owner_email] = self.mail_to(owner)[mail_sent:]
+        self.assertIn("You've been refunded $17.96", old_owner_email.body)
+        self.assertEqual(self.staff_events(), [])
+
+    def test_a_hand_over_refund_stripe_fails_for_a_day_goes_to_staff_once_and_is_tried_no_more(self):
+        self.settle_hand_overs()
+        owner, subscription, renewal = self.renewal_with_its_base_on_the_second_page()
+        mail_sent = len(self.mail_to(owner))
+
+        with self.lines_refused():
+            self.handed_over(owner, self.at(11, 15), self.at(11, 20))
+            for at in (self.at(11, 20, 1), self.at(11, 20, 23)):
+                self.backstop(at)
+            self.assertEqual(self.staff_events(), [])
+            self.backstop(self.at(11, 21, 0, 30))
+        # However Stripe answers after that, nothing more is tried.
+        for at in (self.at(11, 21, 1, 30), self.at(11, 22)):
+            self.backstop(at)
+
+        # A day from the hand over staff are told once, with Stripe's last answer, and the old owner hears of the hand
+        # over with no word of a refund, which staff settle by hand.
+        self.assertEqual(renewal.amount_refunded, 0)
+        self.assertEqual(self.staff_events(), ["team_handover_not_refunded"])
         self.assertIn("APIConnectionError", self.staff_notice("team_handover_not_refunded"))
+        [old_owner_email] = self.mail_to(owner)[mail_sent:]
+        self.assertIn("won't renew", old_owner_email.body)
+        self.assertNotIn("refunded", old_owner_email.body)
+
+    def test_a_hand_over_refund_is_made_once_when_tries_of_it_overlap(self):
+        self.settle_hand_overs()
+        owner, subscription, renewal = self.renewal_with_its_base_on_the_second_page()
+        mail_sent = len(self.mail_to(owner))
+        with self.lines_refused():
+            self.handed_over(owner, self.at(11, 15), self.at(11, 20))
+        [settle] = SettleHandOver.delay.call_args_list
+        # The next hour's try reads Stripe and asks it for the refund, and before Stripe answers, another hourly run
+        # starts and the settle task is delivered again.
+        refund = stripe.Refund.create
+        overlapped = []
+
+        def others_start_before_stripe_answers(**params):
+            if not overlapped:
+                overlapped.append(True)
+                self.committed(TeamProGrants)
+                SettleHandOver.apply(kwargs=settle.kwargs).get()
+            return refund(**params)
+
+        with patch.object(stripe.Refund, "create", side_effect=others_start_before_stripe_answers):
+            self.backstop(self.at(11, 20, 1))
+
+        self.assertEqual(self.stripe.refunds, [(renewal.id, int(self.base * 11 / 30))])
+        self.assertEqual(len(self.mail_to(owner)[mail_sent:]), 1)
+
+    def test_a_hand_over_refund_whose_try_stopped_part_way_goes_to_staff_once_an_hour_on(self):
+        self.settle_hand_overs()
+        owner, subscription, renewal = self.renewal_with_its_base_on_the_second_page()
+        mail_sent = len(self.mail_to(owner))
+        with self.lines_refused():
+            self.handed_over(owner, self.at(11, 15), self.at(11, 20))
+        # The hourly run at 01:00 claims it, and its worker restarts after Stripe refunded it but before the run could
+        # record that.
+        TeamHandOverRefund.objects.update(
+            status=TeamHandOverRefund.STATUS_SETTLING, claimed_date=months.as_datetime(self.at(11, 20, 1))
+        )
+        self.pin_clock(self.at(11, 20, 1))
+        stripe.Refund.create(charge=renewal.id, amount=int(self.base * 11 / 30))
+        self.backstop(self.at(11, 20, 1, 30))
+        self.assertEqual(self.staff_events(), [])
+
+        for at in (self.at(11, 20, 2, 5), self.at(11, 20, 3)):
+            self.backstop(at)
+
+        # An hour on, staff are told once to look in Stripe for what went back, nothing is refunded again, and the old
+        # owner hears of the hand over with no word of a refund.
+        self.assertEqual(len(self.stripe.refunds), 1)
+        self.assertIn("stopped part way", self.staff_notice("team_handover_not_refunded"))
+        [old_owner_email] = self.mail_to(owner)[mail_sent:]
+        self.assertNotIn("refunded", old_owner_email.body)

@@ -555,13 +555,14 @@ def send_new_owner_email(team, former_owner):
     _send(profile, subject, text, html, "team_new_owner")
 
 
-def send_former_owner_email(user, team, provider, refund):
-    """Sent by SettleHandOver (apps/team/tasks.py) to a team's old owner once its hand over has committed and their
-    subscription for it was settled (apps/team/billing.py settle_former_owners_plan). It says what happens to that
-    subscription: it stops renewing, with the dollars refunded on Stripe of the base they paid for the month, and the
-    teammates who read a story in the month before the hand over are charged to them at the teammate rate, for the
-    share of the month up to it (apps/team/month_bill.py), at the rates in force for the month of their last span on
-    the team (_former_owners_rates)."""
+def send_former_owner_email(user, team, provider, refund, credit=None):
+    """Sent by EmailTeamFormerOwner (apps/team/tasks.py) to a team's old owner once its hand over has committed and
+    their subscription for it was settled (apps/team/billing.py settle_former_owners_plan). It says what happens to that
+    subscription: it stops renewing, with the dollars of the base they paid for the month refunded to their card and
+    put back as credit on their account, each when there were some, and the teammates who read a story in the month
+    before the hand over are charged to them at the teammate rate, for the share of the month up to it
+    (apps/team/month_bill.py), at the rates in force for the month of their last span on the team
+    (_former_owners_rates)."""
     profile = Profile.objects.get(user=user)
     if not user.email:
         logging.user(user, "~FMNot sending team former owner email, no email address")
@@ -574,6 +575,7 @@ def send_former_owner_email(user, team, provider, refund):
         team_name=team.name,
         provider=provider,
         refund=refund,
+        credit=credit,
         base=dollars(plan_rates.base_cents) if plan_rates else None,
         teammate=dollars(plan_rates.teammate_cents) if plan_rates else None,
     )

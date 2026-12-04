@@ -4,6 +4,7 @@ charge for a team is one row of its own with the plan its invoice names, whateve
 counts it once, and a charge for a month's teammates alone gives nobody time of any plan whatever its amount."""
 
 import datetime
+import json
 import re
 import threading
 from unittest.mock import patch
@@ -13,7 +14,7 @@ from django.db import transaction
 from django.test import TestCase, TransactionTestCase
 from django.urls import reverse
 
-from apps.profile.models import PaymentHistory
+from apps.profile.models import PaymentHistory, Profile
 from apps.profile.tasks import EmailStaffNotification
 from apps.team import months, payments
 from apps.team.models import Team, TeamBillingMonth, TeamCharge, TeamOwnPlanCredit
@@ -394,15 +395,151 @@ class Test_TeamPayments(MonthBillMixin, TestCase):
         )
         self.assertEqual(self.owned_team(owner).status, Team.STATUS_ACTIVE)
 
-        # Staff refunding the latest payment refund the base October was paid with, which ends the team now and
-        # bills nobody for the month it cut short, which Jo read in.
+        # Staff refunding the latest payment on October 4 refund the unused share of the base October was paid with,
+        # 28 of its 31 days, which ends the team now and bills nobody for the month it cut short, which Jo read in.
         self.reads(jo, self.at(10, 4))
         self.profile_post(self.staff, "refund_premium", user_id=owner.pk)
 
-        self.assertEqual((renewal.amount_refunded, teammates.amount_refunded), (4900, 400))
+        share = int(renewal.amount * 28 / 31)
+        self.assertEqual((renewal.amount_refunded, teammates.amount_refunded), (share, 400))
         self.assertEqual(self.owned_team(owner).status, Team.STATUS_INACTIVE)
         self.assertEqual(self.span(team, self.at(10, 1)).status, TeamBillingMonth.STATUS_WAIVED)
         self.assertTrue(self.charge_row(renewal).refunded)
+        self.assertEqual(self.refund_rows(owner), [-round(share / 100)])
+
+    def refund_rows(self, user):
+        """apps/team/test_payments.py: the dollars of the account's refund rows, oldest first."""
+        return list(
+            PaymentHistory.objects.filter(user=user, payment_amount__lt=0)
+            .order_by("payment_date", "pk")
+            .values_list("payment_amount", flat=True)
+        )
+
+    def renewal_with_teammates(self, username):
+        """apps/team/test_payments.py: a team bought September 10 whose October renewal carries September's teammates
+        with its base. Returns the owner, the subscription, the team and the renewal's charge."""
+        owner, subscription, team = self.bought(username, self.at(9, 10))
+        jo = self.joins("%sjo" % username, team, self.at(9, 10, 1))
+        self.reads(jo, self.at(9, 11))
+        october = self.renews(subscription, self.at(10, 1))
+        self.run_bills(self.at(10, 1, 0, 5))
+        self.charge_draft(subscription, october, self.at(10, 1, 1))
+        renewal = self.stripe.latest_charge(subscription)
+        self.assertGreater(renewal.amount, self.base)
+        self.reads(jo, self.at(10, 5))
+        return owner, subscription, team, renewal
+
+    def staff_refund(self, owner, **post):
+        """apps/team/test_payments.py: staff refund the account's latest payment in the User Admin dialog. Returns the
+        answer."""
+        return json.loads(self.profile_post(self.staff, "refund_premium", user_id=owner.pk, **post).content)
+
+    def test_a_staff_refund_gives_back_the_unused_share_of_a_renewal_and_its_teammates_and_ends_the_team_for_good(
+        self,
+    ):
+        owner, subscription, team, renewal = self.renewal_with_teammates("deskowner")
+        # Staff refund the latest payment on October 11, and Stripe's notice of the refund arrives before their request
+        # has finished.
+        refund = stripe.Refund.create
+
+        def notice_arrives_at_once(**params):
+            made = refund(**params)
+            self.stripe_event("charge.refunded", {"id": renewal.id, "customer": renewal.customer})
+            return made
+
+        self.pin_clock(self.at(10, 11))
+        with patch.object(stripe.Refund, "create", side_effect=notice_arrives_at_once):
+            answer = self.staff_refund(owner)
+
+        # 21 of October's 31 days are left, and that share of the whole charge comes back, base and teammates alike,
+        # which staff are shown.
+        share = int(renewal.amount * 21 / 31)
+        self.assertEqual(
+            (renewal.amount_refunded, answer["code"], answer["refunded"]), (share, 1, share / 100)
+        )
+        # The team ends now, the month it cut short is waived, the charge stops carrying a plan beside a negative row of
+        # what came back, and the subscription won't renew.
+        self.assertEqual(self.owned_team(owner).status, Team.STATUS_INACTIVE)
+        self.assertEqual(self.span(team, self.at(10, 1)).status, TeamBillingMonth.STATUS_WAIVED)
+        self.assertTrue(self.charge_row(renewal).refunded)
+        self.assertEqual(self.refund_rows(owner), [-round(share / 100)])
+        self.assertTrue(subscription.cancel_at_period_end)
+
+        # Stripe's later notices, which show the charge refunded only in part and October paid for, change nothing.
+        self.stripe_event("charge.refunded", {"id": renewal.id, "customer": renewal.customer})
+        self.stripe_event("customer.subscription.updated", self.stripe.subscription_event(subscription))
+        self.paid_invoice(owner, subscription.latest_invoice)
+
+        self.assertEqual(self.owned_team(owner).status, Team.STATUS_INACTIVE)
+        self.assertTrue(self.charge_row(renewal).refunded)
+        self.assertEqual(self.refund_rows(owner), [-round(share / 100)])
+        # Staff asking again refund nothing more.
+        self.assertEqual(self.staff_refund(owner)["refunded"], 0)
+        self.assertEqual(len(self.stripe.refunds), 1)
+
+    def test_a_staff_refund_of_a_first_part_month_gives_back_the_unused_share_of_its_own_period(self):
+        owner, subscription, team = self.bought("deskowner", self.at(5, 10, 12))
+        purchase = self.stripe.latest_charge(subscription)
+
+        self.pin_clock(self.at(5, 20))
+        self.staff_refund(owner)
+
+        # The purchase paid for May 10 at noon to June 1, 21 and a half days, of which 12 are left.
+        self.assertEqual(purchase.amount_refunded, int(purchase.amount * 12 / 21.5))
+        self.assertEqual(self.owned_team(owner).status, Team.STATUS_INACTIVE)
+
+    def test_a_staff_refund_after_a_partial_one_gives_back_no_more_than_the_charge_has_left(self):
+        owner, subscription, team, renewal = self.renewal_with_teammates("deskowner")
+        # Two hours into October staff refund $12 of it, which keeps the team, and then the latest payment, nearly all
+        # of which is unused: more than the charge has left.
+        self.pin_clock(self.at(10, 1, 2))
+        self.staff_refund(owner, partial="true")
+        self.assertEqual(self.owned_team(owner).status, Team.STATUS_ACTIVE)
+        self.assertGreater(int(renewal.amount * (31 * 24 - 2) / (31 * 24)), renewal.amount - 1200)
+
+        self.staff_refund(owner)
+
+        # What the charge had left comes back, and the team ends.
+        self.assertEqual(renewal.amount_refunded, renewal.amount)
+        self.assertEqual(self.owned_team(owner).status, Team.STATUS_INACTIVE)
+        self.assertEqual(self.refund_rows(owner), [-12, -round((renewal.amount - 1200) / 100)])
+
+    def test_a_staff_refund_of_a_payment_whose_period_is_over_refunds_nothing_and_changes_nothing(self):
+        owner, subscription, team, renewal = self.renewal_with_teammates("deskowner")
+        # November's renewal is open as a draft that Stripe hasn't charged yet when staff refund the latest payment,
+        # October's, whose month is over.
+        self.renews(subscription, self.at(11, 1))
+        self.pin_clock(self.at(11, 1, 0, 30))
+
+        answer = self.staff_refund(owner)
+
+        self.assertEqual((answer["code"], answer["refunded"]), (1, 0))
+        self.assertEqual((self.stripe.refunds, self.refund_rows(owner)), ([], []))
+        self.assertEqual(self.owned_team(owner).status, Team.STATUS_ACTIVE)
+        self.assertFalse(subscription.cancel_at_period_end)
+
+    def test_a_receipt_of_a_payment_staff_refunded_the_unused_share_of_says_how_much_went_back_until_all_has(
+        self,
+    ):
+        owner, subscription, team, renewal = self.renewal_with_teammates("deskowner")
+        self.pin_clock(self.at(10, 11))
+        self.staff_refund(owner)
+
+        # 21 of October's 31 days of the charge came back, and the receipt says how much of it.
+        share = int(renewal.amount * 21 / 31)
+        html, _, _ = self.receipt(owner, self.charge_row(renewal))
+        self.assertIn(
+            "$%.2f of this payment of $%.2f has been refunded." % (share / 100, renewal.amount / 100), html
+        )
+        self.assertNotIn("This payment has been refunded.", html)
+
+        # The rest refunded later in Stripe's dashboard makes it a payment refunded whole.
+        self.stripe.refund(renewal.id)
+        self.stripe_event("charge.refunded", {"id": renewal.id, "customer": renewal.customer})
+
+        html, _, _ = self.receipt(owner, self.charge_row(renewal))
+        self.assertIn("This payment has been refunded.", html)
+        self.assertNotIn("of this payment of", html)
 
     def test_a_hand_over_whose_refund_stripe_refuses_in_part_tells_staff_what_went_back_and_what_didnt(self):
         self.settle_hand_overs()
@@ -449,6 +586,12 @@ class Test_TeamPayments(MonthBillMixin, TestCase):
         self.assertIn(
             "You paid $79 a month for the team, plus $9 for each other teammate", old_owner_email.body
         )
+        # Part of it went back, so it is never tried again: later hours refund nothing more and tell nobody more.
+        for at in (self.at(11, 20, 1), self.at(11, 21, 1)):
+            self.backstop(at)
+        self.assertEqual(self.stripe.charges[1].amount_refunded, 0)
+        self.assertEqual(self.staff_events(), ["team_handover_partly_refunded"])
+        self.assertEqual(len(self.mail_to(owner)[mail_sent:]), 1)
 
     def test_a_payment_recorded_before_charges_were_named_at_a_retired_team_price_names_its_plan_and_gives_none(
         self,
@@ -515,6 +658,24 @@ class Test_TeamPaymentsAtOnce(TeamStripeMixin, TransactionTestCase):
         rows = PaymentHistory.objects.filter(user=owner, payment_identifier=charge.id)
         self.assertEqual(rows.count(), 1)
         self.assertEqual(TeamCharge.objects.get(charge_id=charge.id).payment_id, rows.get().pk)
+
+    def test_two_staff_refunds_of_a_teams_latest_payment_at_once_refund_its_unused_share_once(self):
+        self.pin_clock(self.mid_month())
+        owner, subscription = self.team_owner("teamowner")
+        charge = self.stripe.latest_charge(subscription)
+        # Ten days on, staff refund the latest payment twice at once, and the second request waits on the team the
+        # first has locked.
+        self.pin_clock(self.mid_month() + 10 * 24 * 3600)
+        first = []
+
+        def refund_latest_payment():
+            return Profile.objects.get(user=owner).refund_latest_stripe_payment()
+
+        _, second = self.while_held(lambda: first.append(refund_latest_payment()), refund_latest_payment)
+
+        self.assertEqual(second, 0)
+        self.assertEqual(self.stripe.refunds, [(charge.id, round(first[0] * 100))])
+        self.assertEqual(self.owned_team(owner).status, Team.STATUS_INACTIVE)
 
 
 def utc_new_year(year):

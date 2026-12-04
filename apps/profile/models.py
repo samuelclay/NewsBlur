@@ -2776,6 +2776,18 @@ class Profile(models.Model):
         if not stripe_payments:
             return False
 
+        if not partial:
+            # models.py: the latest payment of the active team the account owns gives back its unused share and ends
+            # the team (apps/team/stripe_billing.py). It imports this module.
+            from apps.team.stripe_billing import refund_unused_share
+
+            team_refund = refund_unused_share(self.user, stripe_payments[0])
+            if team_refund is not None:
+                if team_refund:
+                    self.cancel_premium_stripe()
+                    self.setup_premium_history()
+                return team_refund
+
         if partial:
             stripe.Refund.create(charge=stripe_payments[0].id, amount=1200)
             refunded = 12

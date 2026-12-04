@@ -9,6 +9,7 @@ import calendar
 import datetime
 import functools
 import json as python_json
+import numbers
 import re
 from urllib.parse import urlencode
 
@@ -2073,11 +2074,16 @@ def invoice(request, payment_id):
     team_charge = TeamCharge.objects.filter(payment=payment).first()
     receipt_lines = None
     total = "$%s.00" % payment.payment_amount
+    # views.py: a team's charge staff refunded the unused share of says how much of it went back, while a payment
+    # refunded whole keeps the plain sentence (apps/team/stripe_billing.py refund_unused_share).
+    refunded_part = None
     if team_charge:
         receipt_lines = [
             dict(line, plan_name=TIER_NAMES.get(line.get("plan"))) for line in team_receipt(team_charge)
         ]
         total = receipt_amount(team_charge.charged_cents)
+        if payment.refunded and 0 < (team_charge.refunded_cents or 0) < team_charge.charged_cents:
+            refunded_part = receipt_amount(team_charge.refunded_cents)
 
     return render(
         request,
@@ -2092,6 +2098,7 @@ def invoice(request, payment_id):
             "plan_name": plan_name,
             "receipt_lines": receipt_lines,
             "total": total,
+            "refunded_part": refunded_part,
         },
     )
 
@@ -2121,7 +2128,11 @@ def refund_premium(request):
     except PayPalAPIResponseError as e:
         refunded = e
 
-    return {"code": 1 if type(refunded) == int else -1, "refunded": refunded}
+    # views.py: the dollars refunded are a success whatever their type, as the cents of a team charge's unused share
+    # make them a fraction (apps/team/stripe_billing.py refund_unused_share), and 0 when nothing was left to refund.
+    # False, None and an error are not.
+    succeeded = isinstance(refunded, numbers.Real) and not isinstance(refunded, bool)
+    return {"code": 1 if succeeded else -1, "refunded": refunded}
 
 
 @staff_member_required

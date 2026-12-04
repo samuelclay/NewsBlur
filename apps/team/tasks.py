@@ -165,8 +165,9 @@ def EmailTeamTransferRequested(team_id, pending_owner_id):
 
 
 # tasks.py: queued once a team has changed hands (apps/team/billing.py _hand_over), for its old owner, with the
-# subscription that billed the team until then. Never retried, so its refund can't be made twice. Then the old owner
-# is emailed what happened to that subscription.
+# subscription that billed the team until then. Never retried by Celery: a refund Stripe failed before anything went
+# back waits in its record for the hourly TeamProGrants, and only the run that claims that record asks Stripe, so it
+# can't be made twice. The old owner is emailed what happened to that subscription once it is settled.
 @app.task(name="team-settle-hand-over")
 def SettleHandOver(team_id, user_id, provider, reference, handed_over_at):
     # tasks.py: apps/team/billing.py imports this module.
@@ -177,22 +178,23 @@ def SettleHandOver(team_id, user_id, provider, reference, handed_over_at):
     if not team or not user:
         return
     handed_over_at = datetime.datetime.fromtimestamp(handed_over_at)
-    refund = settle_former_owners_plan(user, team, provider, reference, handed_over_at)
-    EmailTeamFormerOwner.delay(team_id=team_id, user_id=user_id, provider=provider, refund=refund)
+    settle_former_owners_plan(user, team, provider, reference, handed_over_at)
 
 
+# tasks.py: queued by apps/team/billing.py once a hand over is settled, with the dollars refunded to the old owner's
+# card and put back on their Stripe balance as credit, either None when there was none.
 @app.task(
     name="email-team-former-owner",
     autoretry_for=(Exception,),
     retry_backoff=60,
     retry_kwargs={"max_retries": 3},
 )
-def EmailTeamFormerOwner(team_id, user_id, provider, refund=None):
+def EmailTeamFormerOwner(team_id, user_id, provider, refund=None, credit=None):
     team = Team.objects.select_related("owner").filter(pk=team_id).first()
     user = User.objects.filter(pk=user_id).first()
     if not team or not team.owner or not user:
         return
-    send_former_owner_email(user, team, provider, refund)
+    send_former_owner_email(user, team, provider, refund, credit)
 
 
 # tasks.py: queued once a team has changed hands (apps/team/billing.py _hand_over).
@@ -266,6 +268,12 @@ def TeamProGrants():
     from apps.team.payments import settle_own_plan_credits_left
 
     settle_own_plan_credits_left()
+
+    # tasks.py: a hand over's refund Stripe failed before anything went back is tried again, until a day from the hand
+    # over, when staff are told (apps/team/billing.py). It imports this module.
+    from apps.team.billing import retry_hand_over_refunds
+
+    retry_hand_over_refunds()
 
     # tasks.py: once a newer rate version is offered, each team's owner is emailed about it once, and the team's base
     # moves to its price in the month before it starts for them (apps/team/rate_changes.py). It imports this module.

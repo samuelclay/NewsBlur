@@ -60,13 +60,13 @@ def all_invoice_lines(invoice):
     return lines
 
 
-def invoice_lines(invoice):
-    """Each line of a Stripe invoice, all its pages (all_invoice_lines), as TeamCharge keeps them: kind "teammates" for a
-    span's line, which names its span and the plan its teammates were priced at; "plan" for a line at a plan's price
-    (_price_plan), a credit for a plan left below zero; and "other" for any other, with Stripe's description. Errors
-    from Stripe reach the caller."""
+def invoice_lines(invoice, stripe_lines=None):
+    """Each line of a Stripe invoice, all its pages (all_invoice_lines), or stripe_lines when the caller read them
+    already, as TeamCharge keeps them: kind "teammates" for a span's line, which names its span and the plan its
+    teammates were priced at; "plan" for a line at a plan's price (_price_plan), a credit for a plan left below zero;
+    and "other" for any other, with Stripe's description. Errors from Stripe reach the caller."""
     lines = []
-    for line in all_invoice_lines(invoice):
+    for line in all_invoice_lines(invoice) if stripe_lines is None else stripe_lines:
         metadata = line.get("metadata") or {}
         period = line.get("period") or {}
         span = _span_key(metadata)
@@ -130,7 +130,7 @@ def plan_and_period(lines):
     return None, None
 
 
-def record_team_charge(user, charge):
+def record_team_charge(user, charge, stripe_lines=None):
     """The payment row of a Stripe charge the account made, when it paid for anything of a team's (is_team_invoice),
     found by the charge's id, or a row the sync wrote for it before it recorded charges by id, at the same moment with
     none. It holds what Stripe charged in whole dollars, which a balance paid part of is less than the invoice's lines,
@@ -141,13 +141,15 @@ def record_team_charge(user, charge):
     row lock (_lock_payment_rows), so the second finds the row the first wrote, and TeamCharge's one record per charge
     stands behind that. Returns True for a team's charge, for the caller to leave out of the rows it dedupes by day, and
     False for any other. A charge whose invoice's later pages Stripe won't give now is left for the next sync, and True
-    is returned for it too, so it is never recorded from part of its invoice as a plan of the account's own.
+    is returned for it too, so it is never recorded from part of its invoice as a plan of the account's own. A caller
+    that read every line of the invoice already passes them as stripe_lines, and nothing more is read from Stripe. A
+    charge staff refunded the unused share of has how much of it was refunded kept up to date (TeamCharge.refunded_cents).
     """
     invoice = charge_invoice(charge)
     if not invoice:
         return False
     try:
-        lines = invoice_lines(invoice)
+        lines = invoice_lines(invoice, stripe_lines)
     except stripe.error.StripeError as e:
         logging.user(user, "~FRCouldn't read every line of the invoice of charge %s: %s" % (charge["id"], e))
         return True
@@ -163,6 +165,13 @@ def record_team_charge(user, charge):
         period_end=period_end or paid_at,
         # payments.py: a disputed charge is taken back as a refunded one is (apps/team/billing.py end_team_now).
         refunded=True if charge.get("refunded") or charge.get("disputed") is True else None,
+    )
+    # payments.py: a charge staff refunded the unused share of keeps how much of it was refunded for its receipt
+    # (apps/team/stripe_billing.py refund_unused_share), which grows when more of it is refunded later, as in Stripe's
+    # dashboard, and never shrinks for a sync that read the charge before a refund.
+    refunded_cents = charge.get("amount_refunded") or 0
+    TeamCharge.objects.filter(charge_id=charge["id"], refunded_cents__lt=refunded_cents).update(
+        refunded_cents=refunded_cents
     )
     if _recorded_as(charge["id"], fields["refunded"]):
         return True
@@ -200,9 +209,11 @@ def record_team_charge(user, charge):
 
 def _recorded_as(charge_id, refunded):
     """Whether the charge is recorded already as it is now: a charge recorded changes only by being refunded or
-    disputed."""
+    disputed. A row once refunded stays so, since a refund is never taken back, and staff refunding the unused share
+    of a team's charge mark its row refunded while Stripe shows the charge refunded only in part
+    (apps/team/stripe_billing.py refund_unused_share)."""
     recorded = TeamCharge.objects.filter(charge_id=charge_id).select_related("payment").first()
-    return bool(recorded) and recorded.payment.refunded == refunded
+    return bool(recorded) and (recorded.payment.refunded is True or recorded.payment.refunded == refunded)
 
 
 def _lock_payment_rows(user):

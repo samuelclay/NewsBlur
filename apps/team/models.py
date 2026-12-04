@@ -1989,6 +1989,11 @@ class TeamCharge(models.Model):
     # models.py: the subscription the invoice was for, or None for an invoice of the teammates' own.
     subscription_id = models.CharField(max_length=100, null=True, blank=True)
     charged_cents = models.IntegerField()
+    # models.py: how much of the charge was refunded in all, in cents, kept once staff refunded its unused share
+    # (apps/team/stripe_billing.py refund_unused_share), which marks its row refunded though part of it is left, so its
+    # receipt says how much went back without asking Stripe. None for any other charge, whose row is refunded only when
+    # all of it was.
+    refunded_cents = models.IntegerField(null=True, blank=True)
     # models.py: each line of the invoice as {"kind", "plan", "cents", "start", "end", "span", "description"}: kind
     # "plan" for a line of a plan's price, "teammates" for a span's line (apps/team/month_bill.py), with span its key,
     # and "other" for any other line; start and end are the line's period as Unix times.
@@ -2040,6 +2045,65 @@ class TeamOwnPlanCredit(models.Model):
             self.user_id,
             self.ended_date,
             self.settled_date,
+        )
+
+
+class TeamHandOverRefund(models.Model):
+    """What a team's old owner gets back of the base they paid through Stripe for the rest of the month the team was
+    handed over in: a refund to the cards that paid it, and a credit on their Stripe balance for what their account
+    credit paid (apps/team/billing.py settle_former_owners_plan). One for each hand over of a team Stripe billed, written
+    by the first try, so a task delivered again finds it. A try that Stripe failed before anything went back leaves it
+    waiting, and the hourly TeamProGrants tries it again (retry_hand_over_refunds) until a day from the hand over, when
+    it goes to staff. Only a try that claimed it, by moving it from waiting to settling in one conditional update, asks
+    Stripe for anything, so two tries never both give it back."""
+
+    STATUS_WAITING = "waiting"
+    STATUS_SETTLING = "settling"
+    STATUS_SETTLED = "settled"
+    STATUS_STAFF = "staff"
+    STATUS_CHOICES = (
+        (STATUS_WAITING, "Waiting for the next try"),
+        (STATUS_SETTLING, "Being tried now"),
+        (STATUS_SETTLED, "Settled"),
+        (STATUS_STAFF, "Left to staff"),
+    )
+
+    team = models.ForeignKey(Team, related_name="+", on_delete=models.CASCADE)
+    # models.py: the old owner, and the subscription they paid for the team with until the hand over.
+    user = models.ForeignKey(User, related_name="+", on_delete=models.CASCADE)
+    reference = models.CharField(max_length=100)
+    handed_over_date = models.DateTimeField()
+    # models.py: settled once a try gave back what it could, all of it or part with staff told of the rest; left to
+    # staff once it failed for a day before anything went back, or a try stopped part way, as when its worker restarted.
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default=STATUS_WAITING)
+    tries = models.PositiveIntegerField(default=0)
+    # models.py: Stripe's answer to the last try that failed, which staff are told when they take it over.
+    error = models.TextField(null=True, blank=True)
+    claimed_date = models.DateTimeField(null=True, blank=True)
+    settled_date = models.DateTimeField(null=True, blank=True)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+
+    class Meta:
+        constraints = [
+            # models.py: a team is handed over once at a moment, so every delivery of its settle task finds one record.
+            models.UniqueConstraint(fields=["team", "handed_over_date"], name="team_hand_over_refund_once"),
+        ]
+        indexes = [
+            # models.py: the hourly TeamProGrants looks only for the few still waiting or being tried.
+            models.Index(
+                fields=["created_date"],
+                condition=Q(status__in=("waiting", "settling")),
+                name="team_hand_over_refund_open",
+            ),
+        ]
+
+    def __str__(self):
+        return "Refund of %s for handing team %s over at %s (%s, %s tries)" % (
+            self.user_id,
+            self.team_id,
+            self.handed_over_date,
+            self.status,
+            self.tries,
         )
 
 

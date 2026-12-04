@@ -3222,8 +3222,12 @@ class FakeStripeBilling:
         self.schedules = {}
         self.released = []
         self.sessions = []
-        # tests.py: each customer's balance in cents, below zero while Stripe holds a credit for them.
+        # tests.py: each customer's balance in cents, below zero while Stripe holds a credit for them, and every change
+        # to it made by hand, as a hand over's credit is.
         self.balances = {}
+        self.balance_transactions = []
+        # tests.py: (charge id, cents) of every refund Stripe made.
+        self.refunds = []
         self.prices = {}
         # tests.py: every invoice item Stripe made, each made once however often a request with its key came.
         self.items = []
@@ -3277,6 +3281,7 @@ class FakeStripeBilling:
         )
         self.checkout = test.patch(stripe.checkout.Session, "create", side_effect=self._create_session)
         test.patch(stripe.Refund, "create", side_effect=self.refund)
+        test.patch(stripe.Customer, "create_balance_transaction", side_effect=self._credit_balance)
 
     def now(self):
         return int(months.now_unix())
@@ -4032,10 +4037,33 @@ class FakeStripeBilling:
         self.invoice(subscription, invoice_status, self.amount(plan))
 
     def refund(self, charge, amount=None):
+        """stripe.Refund.create: amount cents of the charge, or all it has left, added to what was refunded of it
+        before. Stripe refuses more than the charge has left."""
         charge = self.charge(charge)
-        charge["amount_refunded"] = amount or charge.amount
+        left = charge.amount - charge.amount_refunded
+        amount = left if amount is None else amount
+        if amount <= 0 or amount > left:
+            raise stripe.error.InvalidRequestError(
+                "Refund amount (%s) is greater than unrefunded amount on charge (%s)" % (amount, left),
+                "amount",
+            )
+        charge["amount_refunded"] += amount
         charge["refunded"] = charge.amount_refunded >= charge.amount
-        return MagicMock(id="re_%s" % charge.id)
+        self.refunds.append((charge.id, amount))
+        return MagicMock(id="re_%s" % len(self.refunds))
+
+    def _credit_balance(self, customer, idempotency_key=None, **params):
+        """stripe.Customer.create_balance_transaction: amount cents added to the customer's balance, below zero for a
+        credit, made once for an idempotency key."""
+
+        def make():
+            self._refuse_deleted(customer)
+            self.balances[customer] = self.balances.get(customer, 0) + params["amount"]
+            made = dict(params, customer=customer)
+            self.balance_transactions.append(made)
+            return MagicMock(id="cbtxn_%s" % len(self.balance_transactions), **made)
+
+        return self._idempotent(idempotency_key, "balance_transaction", dict(params, customer=customer), make)
 
     def subscription_event(self, subscription):
         """customer.subscription.* as the webhook delivers it."""
@@ -5057,27 +5085,33 @@ class Test_TeamStripeBilling(TeamStripeMixin, TestCase):
         self.assertEqual([share["username"] for share in heirs_span.shares], ["ben", "teamowner"])
         self.assertEqual(len(self.stripe.items), 3)
 
-    def test_a_refund_stripe_refuses_goes_to_staff_and_the_team_keeps_its_new_owner(self):
+    def test_a_refund_stripe_refuses_waits_for_the_next_hour_and_the_team_keeps_its_new_owner(self):
         self.settle_hand_overs()
         owner, old_subscription = self.team_owner("teamowner", period_end=self.now + self.days(10))
         heir, team = self.heir_of(owner)
         mail.outbox = []
-        self.patch(
-            stripe.Refund,
-            "create",
-            side_effect=stripe.error.APIConnectionError("Stripe can't be reached"),
-        )
 
         self.stripe.known_customer(heir)
         subscription = self.stripe.subscribe(heir, Team.PLAN_TEAM)
-        self.stripe_event("invoice.paid", self.stripe.invoice_event(subscription))
+        with patch.object(
+            stripe.Refund, "create", side_effect=stripe.error.APIConnectionError("Stripe can't be reached")
+        ):
+            self.stripe_event("invoice.paid", self.stripe.invoice_event(subscription))
 
+        # The team has its new owner and the old subscription won't renew, while the refund waits quietly.
         team.refresh_from_db()
         self.assertEqual((team.owner, team.billing_reference), (heir, subscription.id))
         self.assertTrue(old_subscription.cancel_at_period_end)
-        self.assertEqual(self.staff_events(), ["team_handover_not_refunded"])
+        self.assertEqual((self.staff_events(), self.mail_to(owner)), ([], []))
+
+        # The next hour Stripe refunds it, and the old owner is emailed what came back.
+        self.committed(TeamProGrants)
+
+        old_charge = self.stripe.latest_charge(old_subscription)
+        self.assertGreater(old_charge.amount_refunded, 0)
         [old_owner_email] = self.mail_to(owner)
-        self.assertNotIn("refunded", old_owner_email.body)
+        self.assertIn("$%.2f" % (old_charge.amount_refunded / 100), old_owner_email.body)
+        self.assertEqual(self.staff_events(), [])
 
 
 def paypal_time(moment):
