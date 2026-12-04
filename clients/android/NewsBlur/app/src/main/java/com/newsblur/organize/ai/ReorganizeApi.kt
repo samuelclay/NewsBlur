@@ -59,7 +59,10 @@ class ReorganizeApi
             val list = JsonArray()
             actions.forEach { list.add(it.toJson()) }
             val params = linkedMapOf("proposal_id" to proposalId, "actions" to list.toString())
-            return request("/reorganize/decisions", previewParams(params, preview))
+            // ReorganizeApi.kt: most intents flip a choice, so a retry after a lost answer would flip it back. They're
+            // sent once, as reader_organizer_ai.js and ReorganizeViewModel.swift send them, and a failure reloads what
+            // the server saved (ReorganizeViewModel.kt).
+            return request("/reorganize/decisions", previewParams(params, preview), once = true)
         }
 
         suspend fun revise(
