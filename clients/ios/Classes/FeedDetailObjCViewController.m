@@ -135,6 +135,9 @@ static const NSInteger NBTryFeedTitleFallbackPageCount = 5;
 @property (nonatomic, strong) NSBlockOperation *storyPreviewPrefetchOperation;
 @property (nonatomic, copy) NSSet<NSIndexPath *> *storyPreviewPrefetchActiveRows;
 @property (nonatomic, strong) NSMutableDictionary<NSNumber *, NSNumber *> *storyRowHeightCache;
+// FeedDetailObjCViewController.m: the part of a story's height cache key that is the same for every row of the
+// list (storyHeightListKeyForTableView:). Built once and dropped whenever the row heights are.
+@property (nonatomic, copy) NSString *storyHeightListKey;
 @property (nonatomic) CGFloat storyRowHeightWidth;
 @property (nonatomic) FeedDetailTextSize storyRowHeightTextSize;
 @property (nonatomic) BOOL storyRowHeightShortTitles;
@@ -5539,24 +5542,35 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
     return height;
 }
 
-// FeedDetailObjCViewController.m: the key of a row's cached height. A story's fitted height also depends on
-// whether it is read (a read title can be drawn in a lighter face, ReaderAppearance.swift) and whether its
-// image is still expected, so both are part of the key and a row that changes either is measured again.
-- (NSNumber *)storyRowHeightKeyForIndexPath:(NSIndexPath *)indexPath {
-    NSInteger location = [self storyLocationForIndexPath:indexPath];
-    NSDictionary *story = (location >= 0 && location < storiesCollection.storyLocationsCount) ?
-        [self getStoryAtLocation:location] : nil;
-    NSInteger state = 0;
-    if (story) {
-        state = ([storiesCollection isStoryUnread:story] ? 0 : 1) | ([self storyIsExpectedToShowImage:story] ? 2 : 0);
-    }
-    return @(indexPath.row * 4 + state);
+// FeedDetailObjCViewController.m: dropping the per-row heights also drops the list's shared height key, since
+// both go stale together: a reload, a sizing reset, or a change of width or preview length.
+- (void)setStoryRowHeightCache:(NSMutableDictionary<NSNumber *, NSNumber *> *)storyRowHeightCache {
+    _storyRowHeightCache = storyRowHeightCache;
+    if (!storyRowHeightCache) self.storyHeightListKey = nil;
 }
 
-// FeedDetailObjCViewController.m: the key a story's measured row height is kept under in storyHeightCache: the
-// story and everything about the list that changes the height. It outlives a reload, which storyRowHeightCache
-// does not.
-- (NSString *)storyHeightCacheKeyForStory:(NSDictionary *)story location:(NSInteger)location tableView:(UITableView *)tableView {
+// FeedDetailObjCViewController.m: the two things about a story that change its fitted height besides its text:
+// whether it is read (a read title can be drawn in a lighter face, ReaderAppearance.swift) and whether its
+// image is still expected. Both are part of every height key, so a row that changes either is measured again.
+- (NSInteger)storyHeightStateForStory:(NSDictionary *)story {
+    if (!story) return 0;
+    return ([storiesCollection isStoryUnread:story] ? 0 : 1) | ([self storyIsExpectedToShowImage:story] ? 2 : 0);
+}
+
+- (NSDictionary *)storyForHeightAtIndexPath:(NSIndexPath *)indexPath location:(NSInteger *)location {
+    *location = [self storyLocationForIndexPath:indexPath];
+    return (*location >= 0 && *location < storiesCollection.storyLocationsCount) ? [self getStoryAtLocation:*location] : nil;
+}
+
+// FeedDetailObjCViewController.m: the key of a row's cached height.
+- (NSNumber *)storyRowHeightKeyForRow:(NSInteger)row state:(NSInteger)state {
+    return @(row * 4 + state);
+}
+
+// FeedDetailObjCViewController.m: everything about the list, rather than about one story, that changes a row's
+// height. Reading it costs two preference lookups, the Story titles signature and a font descriptor, so it is
+// built once for the list (storyHeightListKeyForTableView:) and not once per row.
+- (NSString *)buildStoryHeightListKeyForTableView:(UITableView *)tableView {
     NSString *layoutMode = (storiesCollection.isRiverView ||
                             storiesCollection.isSavedView ||
                             storiesCollection.isReadView ||
@@ -5564,18 +5578,42 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
                             storiesCollection.isSocialView ||
                             storiesCollection.isSocialRiverView) ? @"river" : @"feed";
     UIFontDescriptor *fontDescriptor = [self fontDescriptorUsingPreferredSize:UIFontTextStyleCaption1];
-    return [NSString stringWithFormat:@"%@|%@|%.0f|%@|%d|%d|%ld|%@|%@|%.1f|%d",
-            [self storyRenderCacheKeyForStory:story location:location],
+    return [NSString stringWithFormat:@"%@|%.0f|%@|%ld|%@|%@|%.1f|%d",
             layoutMode,
             CGRectGetWidth(tableView.bounds),
             [[NSUserDefaults standardUserDefaults] stringForKey:@"story_list_preview_images_size"] ?: @"",
-            ![storiesCollection isStoryUnread:story],
-            [self storyIsExpectedToShowImage:story],
             (long)self.textSize,
             [ReaderAppearance choiceForKey:ReaderAppearance.titleSpacingKey] ?: @"default",
             [ReaderAppearance storyLayoutSignature],
             fontDescriptor.pointSize,
             [self isShortTitles]];
+}
+
+- (NSString *)storyHeightListKeyForTableView:(UITableView *)tableView {
+    if (!self.storyHeightListKey) self.storyHeightListKey = [self buildStoryHeightListKeyForTableView:tableView];
+    return self.storyHeightListKey;
+}
+
+// FeedDetailObjCViewController.m: the key a story's measured row height is kept under in storyHeightCache: the
+// story, its read and image state, and the list's shared key. It is kept by story, so it survives the rows
+// moving, which storyRowHeightCache does not.
+- (NSString *)storyHeightCacheKeyForStory:(NSDictionary *)story location:(NSInteger)location
+                                    state:(NSInteger)state tableView:(UITableView *)tableView {
+    return [NSString stringWithFormat:@"%@|%ld|%@", [self storyRenderCacheKeyForStory:story location:location],
+            (long)state, [self storyHeightListKeyForTableView:tableView]];
+}
+
+// FeedDetailObjCViewController.m: the per-row heights are for one width, preview length and title length.
+- (void)dropStoryRowHeightsIfLayoutChangedForTableView:(UITableView *)tableView {
+    CGFloat width = CGRectGetWidth(tableView.bounds);
+    BOOL shortTitles = [self isShortTitles];
+    if (width != self.storyRowHeightWidth || self.textSize != self.storyRowHeightTextSize ||
+        shortTitles != self.storyRowHeightShortTitles) {
+        self.storyRowHeightCache = nil;
+        self.storyRowHeightWidth = width;
+        self.storyRowHeightTextSize = self.textSize;
+        self.storyRowHeightShortTitles = shortTitles;
+    }
 }
 
 // FeedDetailObjCViewController.m: a story row's height is its measured title and preview
@@ -5593,19 +5631,17 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
         // Cluster rows, the loading row and the other tables this controller serves are sized without measuring text.
         return [self tableView:tableView heightForRowAtIndexPath:indexPath];
     }
-    if (CGRectGetWidth(tableView.bounds) == self.storyRowHeightWidth && self.textSize == self.storyRowHeightTextSize &&
-        [self isShortTitles] == self.storyRowHeightShortTitles) {
-        NSNumber *cachedRowHeight = self.storyRowHeightCache[[self storyRowHeightKeyForIndexPath:indexPath]];
-        if (cachedRowHeight) return cachedRowHeight.doubleValue;
-    }
+    [self dropStoryRowHeightsIfLayoutChangedForTableView:tableView];
+    NSInteger location = 0;
+    NSDictionary *story = [self storyForHeightAtIndexPath:indexPath location:&location];
+    NSInteger state = [self storyHeightStateForStory:story];
+    NSNumber *cachedRowHeight = self.storyRowHeightCache[[self storyRowHeightKeyForRow:indexPath.row state:state]];
+    if (cachedRowHeight) return cachedRowHeight.doubleValue;
     // A reload forgets the per-row heights; the story's own measured height, when it has one, keeps the rows
     // above the screen where they were.
-    NSInteger location = [self storyLocationForIndexPath:indexPath];
-    NSDictionary *story = (location >= 0 && location < storiesCollection.storyLocationsCount) ?
-        [self getStoryAtLocation:location] : nil;
     if (story) {
         NSNumber *measuredHeight = [self.storyHeightCache
-            objectForKey:[self storyHeightCacheKeyForStory:story location:location tableView:tableView]];
+            objectForKey:[self storyHeightCacheKeyForStory:story location:location state:state tableView:tableView]];
         if (measuredHeight) return measuredHeight.doubleValue;
     }
     CGFloat estimate;
@@ -5627,18 +5663,15 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
     BOOL cacheRowHeight = tableView == self.storyTitlesTable && self.isLegacyTable &&
         !storiesCollection.isDailyBriefing && indexPath.section == 0 &&
         indexPath.row >= 0 && indexPath.row < self.visibleStoryRows.count;
+    NSNumber *rowHeightKey = nil;
+    NSInteger heightState = 0;
     if (cacheRowHeight) {
-        CGFloat width = CGRectGetWidth(tableView.bounds);
-        BOOL shortTitles = [self isShortTitles];
-        if (width != self.storyRowHeightWidth || self.textSize != self.storyRowHeightTextSize ||
-            shortTitles != self.storyRowHeightShortTitles) {
-            self.storyRowHeightCache = nil;
-            self.storyRowHeightWidth = width;
-            self.storyRowHeightTextSize = self.textSize;
-            self.storyRowHeightShortTitles = shortTitles;
-        }
+        [self dropStoryRowHeightsIfLayoutChangedForTableView:tableView];
+        NSInteger heightLocation = 0;
+        heightState = [self storyHeightStateForStory:[self storyForHeightAtIndexPath:indexPath location:&heightLocation]];
+        rowHeightKey = [self storyRowHeightKeyForRow:indexPath.row state:heightState];
         // FeedDetailObjCViewController.m keeps only scalar geometry for loaded rows; the loading row is never cached.
-        NSNumber *cachedRowHeight = self.storyRowHeightCache[[self storyRowHeightKeyForIndexPath:indexPath]];
+        NSNumber *cachedRowHeight = self.storyRowHeightCache[rowHeightKey];
         if (cachedRowHeight) return cachedRowHeight.doubleValue;
     }
     NSInteger storyCount = storiesCollection.storyLocationsCount;
@@ -5690,7 +5723,9 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
         NSDictionary *story = location < storyCount ? [self getStoryAtLocation:location] : nil;
         NSString *heightCacheKey = nil;
         if (story) {
-            heightCacheKey = [self storyHeightCacheKeyForStory:story location:location tableView:tableView];
+            heightCacheKey = [self storyHeightCacheKeyForStory:story location:location
+                                                         state:(cacheRowHeight ? heightState : [self storyHeightStateForStory:story])
+                                                     tableView:tableView];
             NSNumber *cachedHeight = [self.storyHeightCache objectForKey:heightCacheKey];
             if (cachedHeight) {
                 rowHeight = [cachedHeight doubleValue];
@@ -5775,7 +5810,7 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
 finish_height_measurement:
     if (cacheRowHeight) {
         if (!self.storyRowHeightCache) self.storyRowHeightCache = [NSMutableDictionary dictionary];
-        self.storyRowHeightCache[[self storyRowHeightKeyForIndexPath:indexPath]] = @(rowHeight);
+        self.storyRowHeightCache[rowHeightKey] = @(rowHeight);
     }
     if (shouldMeasureRender) {
         double elapsedMs = NBDailyBriefingElapsedMs(renderStartedAt);

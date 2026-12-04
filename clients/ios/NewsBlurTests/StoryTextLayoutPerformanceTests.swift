@@ -77,6 +77,24 @@ import ObjectiveC.runtime
         let fixture = makeFixture(count: count)
         let probe = try TextMeasurementProbe(matching: Set((0..<count).map(rowTitle))) { _ in }
         defer { probe.restore() }
+        // The estimate looks every row up by a key. The part of it shared by the whole list (preferences, the
+        // Story titles signature, a font descriptor) must be built for the list, not again for each row.
+        let builder = NSSelectorFromString("buildStoryHeightListKeyForTableView:")
+        let method = try XCTUnwrap(class_getInstanceMethod(FeedDetailObjCViewController.self, builder))
+        let original = method_getImplementation(method)
+        typealias Builder = @convention(c) (AnyObject, Selector, UITableView) -> NSString
+        let build = unsafeBitCast(original, to: Builder.self)
+        var listKeyBuilds = 0
+        let counting: @convention(block) (AnyObject, UITableView) -> NSString = { controller, table in
+            listKeyBuilds += 1
+            return build(controller, builder, table)
+        }
+        let replacement = imp_implementationWithBlock(counting)
+        method_setImplementation(method, replacement)
+        defer {
+            method_setImplementation(method, original)
+            imp_removeBlock(replacement)
+        }
         let window = UIWindow(frame: fixture.table.frame)
         window.addSubview(fixture.table)
         // The story titles table in MainInterface.storyboard has no estimated row height of its own, unlike a
@@ -91,6 +109,8 @@ import ObjectiveC.runtime
         XCTAssertGreaterThanOrEqual(fixture.table.numberOfRows(inSection: 0), count)
         XCTAssertGreaterThan(probe.counts.main, 0, "The rows on screen are sized from their measured text.")
         XCTAssertLessThan(probe.counts.main, count / 4, "Rows far from the screen must not be measured at reload.")
+        XCTAssertGreaterThan(listKeyBuilds, 0)
+        XCTAssertLessThan(listKeyBuilds, 10, "The list's shared height key must not be rebuilt for every row.")
         fixture.table.dataSource = nil
         fixture.table.delegate = nil
     }
