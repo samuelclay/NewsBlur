@@ -22,16 +22,20 @@ class ReorganizeApi
     constructor(
         private val client: NetworkClient,
     ) {
-        suspend fun status(): ReorganizeAnswer = request("/reorganize/status", post = false)
+        // ReorganizeApi.kt: the Final preview names every site the reader follows, so status, locks and decisions ask
+        // for it (`preview=1`, apps/reorganize/views.py _wants_preview) only while the review shows that view.
+        suspend fun status(preview: Boolean = false): ReorganizeAnswer =
+            request("/reorganize/status", previewParams(linkedMapOf(), preview), post = false)
 
         // ReorganizeApi.kt: every lock the app saves is "skip" (contract CHANGELOG), so "keep" always goes out empty.
         suspend fun saveLocks(
             skip: List<List<String>>,
             proposalId: String?,
+            preview: Boolean = false,
         ): ReorganizeAnswer {
             val params = linkedMapOf("keep" to "[]", "skip" to pathsJson(skip))
             if (proposalId != null) params["proposal_id"] = proposalId
-            return request("/reorganize/locks", params)
+            return request("/reorganize/locks", previewParams(params, preview))
         }
 
         suspend fun propose(form: ProposeForm): ReorganizeAnswer =
@@ -50,10 +54,12 @@ class ReorganizeApi
         suspend fun decide(
             proposalId: String,
             actions: List<ReorganizeIntent>,
+            preview: Boolean = false,
         ): ReorganizeAnswer {
             val list = JsonArray()
             actions.forEach { list.add(it.toJson()) }
-            return request("/reorganize/decisions", linkedMapOf("proposal_id" to proposalId, "actions" to list.toString()))
+            val params = linkedMapOf("proposal_id" to proposalId, "actions" to list.toString())
+            return request("/reorganize/decisions", previewParams(params, preview))
         }
 
         suspend fun revise(
@@ -72,6 +78,14 @@ class ReorganizeApi
         /** The organize growth prompt's "shown", "clicked" or "dismissed", counted for its rollout and never retried. */
         suspend fun promptEvent(event: String) {
             request("/reorganize/prompt", linkedMapOf("event" to event), once = true)
+        }
+
+        private fun previewParams(
+            params: LinkedHashMap<String, String>,
+            preview: Boolean,
+        ): LinkedHashMap<String, String> {
+            if (preview) params["preview"] = "1"
+            return params
         }
 
         private suspend fun request(

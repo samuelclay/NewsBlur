@@ -485,6 +485,8 @@ data class Review(
     val outline: List<OutlineRow>,
     val previewFolders: List<PreviewNode>,
     val previewFoot: PreviewFoot,
+    /** Whether the answer carried the Final preview, which the server sends only when asked (`preview=1`). */
+    val hasPreview: Boolean,
     val chooser: List<ChooserOption>,
     val canApply: Boolean,
 ) {
@@ -600,6 +602,7 @@ data class Review(
                     },
                 previewFolders = preview.list("folders").map(::parseNode),
                 previewFoot = PreviewFoot(foot.int("unsubscribed") ?: 0, foot.int("merged") ?: 0, foot.int("removed") ?: 0),
+                hasPreview = json.obj("preview") != null,
                 chooser =
                     json.list("chooser").map {
                         ChooserOption(

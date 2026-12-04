@@ -207,7 +207,7 @@ class ReorganizeViewModel
             if (!state.value.loaded) mutable.update { it.copy(loadFailed = false) }
             loadJob =
                 viewModelScope.launch {
-                    val answer = api.status()
+                    val answer = api.status(wantsPreview)
                     mutable.update { it.copy(loading = false) }
                     if (answer is ReorganizeAnswer.Done) {
                         update(answer.json)
@@ -410,6 +410,20 @@ class ReorganizeViewModel
                 val filter = if (it.filter == "both" && view != "preview") "all" else it.filter
                 it.copy(view = view, filter = filter)
             }
+            fetchPreview()
+        }
+
+        /** Whether requests that answer with a review ask for its Final preview: only while that view is showing. */
+        private val wantsPreview: Boolean get() = state.value.view == "preview"
+
+        /**
+         * Brings the Final preview when the view shows it and the review on hand came without one. It waits for the
+         * queue: the next decision it sends asks for the preview anyway, and a status read beside it could be older.
+         */
+        private fun fetchPreview() {
+            val review = state.value.review ?: return
+            if (!wantsPreview || review.hasPreview || !queue.idle || loadJob?.isActive == true) return
+            load()
         }
 
         fun setFilter(filter: String) {
@@ -507,6 +521,7 @@ class ReorganizeViewModel
                         }
                     }
                     publishQueue()
+                    fetchPreview()
                 }
         }
 
@@ -516,7 +531,7 @@ class ReorganizeViewModel
                 queue.decisionsFailed()
                 return
             }
-            val answer = api.decide(proposalId, intents)
+            val answer = api.decide(proposalId, intents, wantsPreview)
             if (proposalId != reviewFor) {
                 queue.answered()
                 return
@@ -549,7 +564,7 @@ class ReorganizeViewModel
 
         private suspend fun sendLocks(skip: List<List<String>>) {
             val proposalId = state.value.proposal?.takeIf { it.status == "ready" }?.id
-            val answer = api.saveLocks(skip, proposalId)
+            val answer = api.saveLocks(skip, proposalId, wantsPreview)
             when (answer) {
                 is ReorganizeAnswer.Done -> {
                     val setup = ReorganizeSetup.parse(answer.json.objectOrNull("setup"))
@@ -688,7 +703,7 @@ class ReorganizeViewModel
             failure: String,
         ) {
             mutable.update { it.copy(loading = true) }
-            val answer = api.status()
+            val answer = api.status(wantsPreview)
             mutable.update { it.copy(loading = false) }
             if (answer !is ReorganizeAnswer.Done) {
                 mutable.update { it.copy(notice = ReorganizeNotice(failure, done = false)) }
