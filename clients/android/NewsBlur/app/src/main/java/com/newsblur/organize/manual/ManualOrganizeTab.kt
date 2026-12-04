@@ -5,9 +5,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -124,7 +123,9 @@ fun ManualOrganizeTab(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+// ManualOrganizeTab.kt: wide enough for "999 selected  All  None" and the five sorts on one line.
+private val HEADER_ONE_LINE_WIDTH = 640.dp
+
 @Composable
 private fun WideLayout(
     state: ManualOrganizeState,
@@ -140,15 +141,24 @@ private fun WideLayout(
     var jumpChoice by remember { mutableStateOf(emptyList<String>()) }
     Row(Modifier.fillMaxSize().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         Column(Modifier.weight(0.7f).fillMaxHeight()) {
-            // ManualOrganizeTab.kt: Select on the left and Sort on the right, as the web dialog's header has them; on a
-            // narrower tablet Sort wraps under Select instead of being cut off.
-            FlowRow(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                itemVerticalAlignment = Alignment.CenterVertically,
-            ) {
-                SelectBar(state, palette, model::selectAll, model::selectNone)
-                SortBar(state.sorting, palette, model::tapSort)
+            // ManualOrganizeTab.kt: Select on the left and Sort on the right, as the web dialog's header floats them
+            // (reader.css .NB-organizer-selects/.NB-organizer-sorts). Where the list is too narrow for both, Sort sits
+            // above Select as in the web's phone layout (mobile.css). The choice depends on the width only, so the
+            // header doesn't jump when "Select" turns into "15 selected".
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                if (maxWidth >= HEADER_ONE_LINE_WIDTH) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        SelectBar(state, palette, model::selectAll, model::selectNone)
+                        Box(Modifier.weight(1f).padding(start = 24.dp), contentAlignment = Alignment.CenterEnd) {
+                            SortBar(state.sorting, palette, model::tapSort)
+                        }
+                    }
+                } else {
+                    Column {
+                        SortBar(state.sorting, palette, model::tapSort)
+                        SelectBar(state, palette, model::selectAll, model::selectNone)
+                    }
+                }
             }
             OrganizerList(
                 rows,
