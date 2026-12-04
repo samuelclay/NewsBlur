@@ -234,6 +234,7 @@
 "Bring your feeds and folders from another reader." = "Neem je feeds en mappen mee uit een andere reader.";
 "Bullets" = "Opsommingstekens";
 "Bundle folder name" = "Naam van bundelmap";
+"Buttons" = "Knoppen";
 "Byline" = "Auteursregel";
 "Cancel" = "Annuleren";
 "Cannot reply to this story" = "Je kunt niet reageren op dit artikel";
@@ -292,6 +293,10 @@
 "Continue" = "Doorgaan";
 "Control how much is included and how it is written" = "Bepaal hoeveel er wordt opgenomen en hoe het wordt geschreven";
 "Copied" = "Gekopieerd";
+"Copied URL" = "URL gekopieerd";
+"Copied text" = "Tekst gekopieerd";
+"Copy Text" = "Tekst kopiëren";
+"Copy URL" = "URL kopiëren";
 "Copyright" = "Auteursrecht";
 "Coral Rose" = "Koraalroze";
 "Could not completely clear the cache. Please try again." = "De cache kon niet volledig worden gewist. Probeer het opnieuw.";
@@ -919,6 +924,7 @@
 "Previous folder" = "Vorige map";
 "Previous site" = "Vorige site";
 "Previous story" = "Vorig artikel";
+"Print" = "Afdrukken";
 "Priority support" = "Prioriteitsondersteuning";
 "Privacy Policy" = "Privacybeleid";
 "Privacy options for your blurblog" = "Privacyopties voor je blurblog";

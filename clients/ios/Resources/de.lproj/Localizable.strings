@@ -234,6 +234,7 @@
 "Bring your feeds and folders from another reader." = "Importiere deine Feeds und Ordner aus einem anderen Reader.";
 "Bullets" = "Stichpunkte";
 "Bundle folder name" = "Name des Bündelordners";
+"Buttons" = "Schaltflächen";
 "Byline" = "Autorenzeile";
 "Cancel" = "Abbrechen";
 "Cannot reply to this story" = "Auf diesen Artikel kann nicht geantwortet werden";
@@ -292,6 +293,10 @@
 "Continue" = "Weiter";
 "Control how much is included and how it is written" = "Steuere, wie viel enthalten ist und wie es formuliert wird";
 "Copied" = "Kopiert";
+"Copied URL" = "URL kopiert";
+"Copied text" = "Text kopiert";
+"Copy Text" = "Text kopieren";
+"Copy URL" = "URL kopieren";
 "Copyright" = "Copyright";
 "Coral Rose" = "Korallenrosa";
 "Could not completely clear the cache. Please try again." = "Der Cache konnte nicht vollständig geleert werden. Bitte versuche es erneut.";
@@ -919,6 +924,7 @@
 "Previous folder" = "Vorheriger Ordner";
 "Previous site" = "Vorherige Website";
 "Previous story" = "Vorheriger Artikel";
+"Print" = "Drucken";
 "Priority support" = "Priorisierter Support";
 "Privacy Policy" = "Datenschutzerklärung";
 "Privacy options for your blurblog" = "Datenschutzoptionen für deinen Blurblog";

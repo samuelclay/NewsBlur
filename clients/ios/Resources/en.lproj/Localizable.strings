@@ -234,6 +234,7 @@
 "Bring your feeds and folders from another reader." = "Bring your feeds and folders from another reader.";
 "Bullets" = "Bullets";
 "Bundle folder name" = "Bundle folder name";
+"Buttons" = "Buttons";
 "Byline" = "Byline";
 "Cancel" = "Cancel";
 "Cannot reply to this story" = "Cannot reply to this story";
@@ -292,6 +293,10 @@
 "Continue" = "Continue";
 "Control how much is included and how it is written" = "Control how much is included and how it is written";
 "Copied" = "Copied";
+"Copied URL" = "Copied URL";
+"Copied text" = "Copied text";
+"Copy Text" = "Copy Text";
+"Copy URL" = "Copy URL";
 "Copyright" = "Copyright";
 "Coral Rose" = "Coral Rose";
 "Could not completely clear the cache. Please try again." = "Could not completely clear the cache. Please try again.";
@@ -919,6 +924,7 @@
 "Previous folder" = "Previous folder";
 "Previous site" = "Previous site";
 "Previous story" = "Previous story";
+"Print" = "Print";
 "Priority support" = "Priority support";
 "Privacy Policy" = "Privacy Policy";
 "Privacy options for your blurblog" = "Privacy options for your blurblog";

@@ -140,6 +140,14 @@
     <string name="reader_style_plain">Polos</string>
     <string name="reader_style_as_written">Sesuai aslinya</string>
     <string name="reader_style_order">Urutan</string>
+    <string name="reader_style_buttons">Tombol</string>
+    <string name="reader_style_sharing">Berbagi</string>
+    <string name="story_button_email">Email</string>
+    <string name="story_share_copy_url">Salin URL</string>
+    <string name="story_share_copy_text">Salin teks</string>
+    <string name="story_share_print">Cetak</string>
+    <string name="story_share_copied_url">URL disalin</string>
+    <string name="story_share_copied_text">Teks disalin</string>
     <string name="story_title_mark_story_read">Tandai artikel telah dibaca…</string>
     <string name="story_title_list_font_size">Ukuran font judul feed dan artikel</string>
     <string name="listen_voice_rotation">Rotasi suara</string>

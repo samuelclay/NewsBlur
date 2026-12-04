@@ -234,6 +234,7 @@
 "Bring your feeds and folders from another reader." = "다른 리더에서 피드와 폴더를 가져오세요.";
 "Bullets" = "글머리 기호";
 "Bundle folder name" = "번들 폴더 이름";
+"Buttons" = "버튼";
 "Byline" = "작성자";
 "Cancel" = "취소";
 "Cannot reply to this story" = "이 스토리에 답글을 달 수 없습니다";
@@ -292,6 +293,10 @@
 "Continue" = "계속";
 "Control how much is included and how it is written" = "포함할 내용의 양과 작성 방식을 조정하세요";
 "Copied" = "복사됨";
+"Copied URL" = "URL 복사 완료";
+"Copied text" = "텍스트 복사 완료";
+"Copy Text" = "텍스트 복사";
+"Copy URL" = "URL 복사";
 "Copyright" = "저작권";
 "Coral Rose" = "코럴 로즈";
 "Could not completely clear the cache. Please try again." = "캐시를 완전히 비우지 못했습니다. 다시 시도해 주세요.";
@@ -919,6 +924,7 @@
 "Previous folder" = "이전 폴더";
 "Previous site" = "이전 사이트";
 "Previous story" = "이전 스토리";
+"Print" = "인쇄";
 "Priority support" = "우선 지원";
 "Privacy Policy" = "개인정보 처리방침";
 "Privacy options for your blurblog" = "Blurblog 개인정보 보호 옵션";

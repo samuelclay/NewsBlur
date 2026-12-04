@@ -140,6 +140,14 @@
     <string name="reader_style_plain">सादा</string>
     <string name="reader_style_as_written">जैसा लिखा है</string>
     <string name="reader_style_order">क्रम</string>
+    <string name="reader_style_buttons">बटन</string>
+    <string name="reader_style_sharing">साझा करना</string>
+    <string name="story_button_email">ईमेल</string>
+    <string name="story_share_copy_url">URL कॉपी करें</string>
+    <string name="story_share_copy_text">टेक्स्ट कॉपी करें</string>
+    <string name="story_share_print">प्रिंट करें</string>
+    <string name="story_share_copied_url">URL कॉपी किया गया</string>
+    <string name="story_share_copied_text">टेक्स्ट कॉपी किया गया</string>
     <string name="story_title_mark_story_read">लेख को पढ़ा हुआ चिह्नित करें…</string>
     <string name="story_title_list_font_size">फ़ीड और लेख के शीर्षक का फ़ॉन्ट आकार</string>
     <string name="listen_voice_rotation">आवाज़ों का क्रम</string>

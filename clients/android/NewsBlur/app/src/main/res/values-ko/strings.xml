@@ -140,6 +140,14 @@
     <string name="reader_style_plain">일반</string>
     <string name="reader_style_as_written">원문 그대로</string>
     <string name="reader_style_order">순서</string>
+    <string name="reader_style_buttons">버튼</string>
+    <string name="reader_style_sharing">공유</string>
+    <string name="story_button_email">이메일</string>
+    <string name="story_share_copy_url">URL 복사</string>
+    <string name="story_share_copy_text">텍스트 복사</string>
+    <string name="story_share_print">인쇄</string>
+    <string name="story_share_copied_url">URL 복사 완료</string>
+    <string name="story_share_copied_text">텍스트 복사 완료</string>
     <string name="story_title_mark_story_read">스토리 읽음으로 표시…</string>
     <string name="story_title_list_font_size">피드 및 스토리 제목 글꼴 크기</string>
     <string name="listen_voice_rotation">음성 순환</string>

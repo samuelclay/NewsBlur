@@ -234,6 +234,7 @@
 "Bring your feeds and folders from another reader." = "從其他閱讀器匯入你的訂閱來源和資料夾。";
 "Bullets" = "重點條列";
 "Bundle folder name" = "套件資料夾名稱";
+"Buttons" = "按鈕";
 "Byline" = "署名";
 "Cancel" = "取消";
 "Cannot reply to this story" = "無法回覆這則文章";
@@ -292,6 +293,10 @@
 "Continue" = "繼續";
 "Control how much is included and how it is written" = "控制包含的內容及其撰寫方式";
 "Copied" = "已複製";
+"Copied URL" = "已複製網址";
+"Copied text" = "已複製文字";
+"Copy Text" = "複製文字";
+"Copy URL" = "複製網址";
 "Copyright" = "著作權";
 "Coral Rose" = "珊瑚玫瑰";
 "Could not completely clear the cache. Please try again." = "無法完全清除快取。請再試一次。";
@@ -919,6 +924,7 @@
 "Previous folder" = "上一個資料夾";
 "Previous site" = "上一個網站";
 "Previous story" = "上一篇文章";
+"Print" = "列印";
 "Priority support" = "優先支援";
 "Privacy Policy" = "隱私權政策";
 "Privacy options for your blurblog" = "你的 Blurblog 隱私選項";

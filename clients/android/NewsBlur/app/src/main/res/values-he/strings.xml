@@ -140,6 +140,14 @@
     <string name="reader_style_plain">פשוט</string>
     <string name="reader_style_as_written">כפי שנכתב</string>
     <string name="reader_style_order">סדר</string>
+    <string name="reader_style_buttons">כפתורים</string>
+    <string name="reader_style_sharing">שיתוף</string>
+    <string name="story_button_email">אימייל</string>
+    <string name="story_share_copy_url">העתקת URL</string>
+    <string name="story_share_copy_text">העתקת טקסט</string>
+    <string name="story_share_print">הדפסה</string>
+    <string name="story_share_copied_url">כתובת URL הועתקה</string>
+    <string name="story_share_copied_text">הטקסט הועתק</string>
     <string name="story_title_mark_story_read">סמן כתבה כנקראה…</string>
     <string name="story_title_list_font_size">גודל הגופן של שמות הפידים והכתבות</string>
     <string name="listen_voice_rotation">סבב קולות</string>

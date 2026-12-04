@@ -234,6 +234,7 @@
 "Bring your feeds and folders from another reader." = "Перенесіть свої стрічки та папки з іншої програми для читання.";
 "Bullets" = "Маркери";
 "Bundle folder name" = "Назва папки добірки";
+"Buttons" = "Кнопки";
 "Byline" = "Автор";
 "Cancel" = "Скасувати";
 "Cannot reply to this story" = "Не можна відповісти на цю статтю";
@@ -292,6 +293,10 @@
 "Continue" = "Продовжити";
 "Control how much is included and how it is written" = "Налаштуйте обсяг включеного вмісту та стиль його викладу";
 "Copied" = "Скопійовано";
+"Copied URL" = "URL скопійовано";
+"Copied text" = "Текст скопійовано";
+"Copy Text" = "Копіювати текст";
+"Copy URL" = "Копіювати URL";
 "Copyright" = "Авторське право";
 "Coral Rose" = "Коралово-рожевий";
 "Could not completely clear the cache. Please try again." = "Не вдалося повністю очистити кеш. Спробуйте ще раз.";
@@ -919,6 +924,7 @@
 "Previous folder" = "Попередня папка";
 "Previous site" = "Попередній сайт";
 "Previous story" = "Попередня стаття";
+"Print" = "Друк";
 "Priority support" = "Пріоритетна підтримка";
 "Privacy Policy" = "Політика конфіденційності";
 "Privacy options for your blurblog" = "Налаштування приватності вашого Blurblog";

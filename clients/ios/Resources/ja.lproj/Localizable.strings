@@ -234,6 +234,7 @@
 "Bring your feeds and folders from another reader." = "別のリーダーからフィードとフォルダーを移行できます。";
 "Bullets" = "箇条書き";
 "Bundle folder name" = "バンドルフォルダー名";
+"Buttons" = "ボタン";
 "Byline" = "署名";
 "Cancel" = "キャンセル";
 "Cannot reply to this story" = "この記事には返信できません";
@@ -292,6 +293,10 @@
 "Continue" = "続行";
 "Control how much is included and how it is written" = "含める量と文章の書き方を調整";
 "Copied" = "コピーしました";
+"Copied URL" = "URLをコピーしました";
+"Copied text" = "テキストをコピーしました";
+"Copy Text" = "テキストをコピー";
+"Copy URL" = "URLをコピー";
 "Copyright" = "著作権";
 "Coral Rose" = "コーラルローズ";
 "Could not completely clear the cache. Please try again." = "キャッシュを完全に消去できませんでした。もう一度お試しください。";
@@ -919,6 +924,7 @@
 "Previous folder" = "前のフォルダー";
 "Previous site" = "前のサイト";
 "Previous story" = "前の記事";
+"Print" = "印刷";
 "Priority support" = "優先サポート";
 "Privacy Policy" = "プライバシーポリシー";
 "Privacy options for your blurblog" = "Blurblogのプライバシー設定";

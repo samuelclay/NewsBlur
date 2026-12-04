@@ -140,6 +140,14 @@
     <string name="reader_style_plain">純文字</string>
     <string name="reader_style_as_written">照原樣</string>
     <string name="reader_style_order">順序</string>
+    <string name="reader_style_buttons">按鈕</string>
+    <string name="reader_style_sharing">分享</string>
+    <string name="story_button_email">電子郵件</string>
+    <string name="story_share_copy_url">複製網址</string>
+    <string name="story_share_copy_text">複製文字</string>
+    <string name="story_share_print">列印</string>
+    <string name="story_share_copied_url">已複製網址</string>
+    <string name="story_share_copied_text">已複製文字</string>
     <string name="story_title_mark_story_read">將文章標記為已讀…</string>
     <string name="story_title_list_font_size">訂閱來源與文章標題字級</string>
     <string name="listen_voice_rotation">語音輪替</string>

@@ -140,6 +140,14 @@
     <string name="reader_style_plain">Обычный</string>
     <string name="reader_style_as_written">Как в оригинале</string>
     <string name="reader_style_order">Порядок</string>
+    <string name="reader_style_buttons">Кнопки</string>
+    <string name="reader_style_sharing">Поделиться</string>
+    <string name="story_button_email">Электронная почта</string>
+    <string name="story_share_copy_url">Копировать URL</string>
+    <string name="story_share_copy_text">Копировать текст</string>
+    <string name="story_share_print">Печать</string>
+    <string name="story_share_copied_url">URL скопирован</string>
+    <string name="story_share_copied_text">Текст скопирован</string>
     <string name="story_title_mark_story_read">Отметить статью как прочитанную…</string>
     <string name="story_title_list_font_size">Размер шрифта названий лент и статей</string>
     <string name="listen_voice_rotation">Чередование голосов</string>

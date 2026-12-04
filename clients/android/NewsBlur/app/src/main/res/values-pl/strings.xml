@@ -140,6 +140,14 @@
     <string name="reader_style_plain">Prosty</string>
     <string name="reader_style_as_written">Tak jak w oryginale</string>
     <string name="reader_style_order">Kolejność</string>
+    <string name="reader_style_buttons">Przyciski</string>
+    <string name="reader_style_sharing">Udostępnianie</string>
+    <string name="story_button_email">E-mail</string>
+    <string name="story_share_copy_url">Kopiuj adres URL</string>
+    <string name="story_share_copy_text">Kopiuj tekst</string>
+    <string name="story_share_print">Drukuj</string>
+    <string name="story_share_copied_url">Skopiowano adres URL</string>
+    <string name="story_share_copied_text">Skopiowano tekst</string>
     <string name="story_title_mark_story_read">Oznacz artykuł jako przeczytany…</string>
     <string name="story_title_list_font_size">Rozmiar czcionki tytułów kanałów i artykułów</string>
     <string name="listen_voice_rotation">Rotacja głosów</string>

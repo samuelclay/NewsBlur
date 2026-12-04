@@ -140,6 +140,14 @@
     <string name="reader_style_plain">بسيط</string>
     <string name="reader_style_as_written">كما هو مكتوب</string>
     <string name="reader_style_order">الترتيب</string>
+    <string name="reader_style_buttons">الأزرار</string>
+    <string name="reader_style_sharing">المشاركة</string>
+    <string name="story_button_email">البريد الإلكتروني</string>
+    <string name="story_share_copy_url">نسخ عنوان URL</string>
+    <string name="story_share_copy_text">نسخ النص</string>
+    <string name="story_share_print">طباعة</string>
+    <string name="story_share_copied_url">تم نسخ عنوان URL</string>
+    <string name="story_share_copied_text">تم نسخ النص</string>
     <string name="story_title_mark_story_read">وضع علامة مقروء على القصة…</string>
     <string name="story_title_list_font_size">حجم خط الخلاصات وعناوين القصص</string>
     <string name="listen_voice_rotation">تناوب الأصوات</string>

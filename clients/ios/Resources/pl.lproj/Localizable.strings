@@ -234,6 +234,7 @@
 "Bring your feeds and folders from another reader." = "Zaimportuj swoje kanały i foldery z innego czytnika.";
 "Bullets" = "Wypunktowania";
 "Bundle folder name" = "Nazwa folderu pakietu";
+"Buttons" = "Przyciski";
 "Byline" = "Autor";
 "Cancel" = "Anuluj";
 "Cannot reply to this story" = "Nie można odpowiedzieć na ten artykuł";
@@ -292,6 +293,10 @@
 "Continue" = "Kontynuuj";
 "Control how much is included and how it is written" = "Określ, ile treści ma zawierać przegląd i jak ma być napisany";
 "Copied" = "Skopiowano";
+"Copied URL" = "Skopiowano adres URL";
+"Copied text" = "Skopiowano tekst";
+"Copy Text" = "Kopiuj tekst";
+"Copy URL" = "Kopiuj adres URL";
 "Copyright" = "Prawa autorskie";
 "Coral Rose" = "Koralowa róża";
 "Could not completely clear the cache. Please try again." = "Nie udało się całkowicie wyczyścić pamięci podręcznej. Spróbuj ponownie.";
@@ -919,6 +924,7 @@
 "Previous folder" = "Poprzedni folder";
 "Previous site" = "Poprzednia witryna";
 "Previous story" = "Poprzedni artykuł";
+"Print" = "Drukuj";
 "Priority support" = "Priorytetowa pomoc techniczna";
 "Privacy Policy" = "Polityka prywatności";
 "Privacy options for your blurblog" = "Opcje prywatności Twojego blurbloga";

@@ -140,6 +140,14 @@
     <string name="reader_style_plain">Eenvoudig</string>
     <string name="reader_style_as_written">Zoals geschreven</string>
     <string name="reader_style_order">Volgorde</string>
+    <string name="reader_style_buttons">Knoppen</string>
+    <string name="reader_style_sharing">Delen</string>
+    <string name="story_button_email">E-mail</string>
+    <string name="story_share_copy_url">URL kopiëren</string>
+    <string name="story_share_copy_text">Tekst kopiëren</string>
+    <string name="story_share_print">Afdrukken</string>
+    <string name="story_share_copied_url">URL gekopieerd</string>
+    <string name="story_share_copied_text">Tekst gekopieerd</string>
     <string name="story_title_mark_story_read">Artikel als gelezen markeren…</string>
     <string name="story_title_list_font_size">Lettergrootte van feed- en artikeltitels</string>
     <string name="listen_voice_rotation">Stemrotatie</string>

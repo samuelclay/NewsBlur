@@ -234,6 +234,7 @@
 "Bring your feeds and folders from another reader." = "استورد خلاصاتك ومجلداتك من قارئ آخر.";
 "Bullets" = "تعداد نقطي";
 "Bundle folder name" = "اسم مجلد الحزمة";
+"Buttons" = "الأزرار";
 "Byline" = "اسم الكاتب";
 "Cancel" = "إلغاء";
 "Cannot reply to this story" = "لا يمكن الرد على هذه القصة";
@@ -292,6 +293,10 @@
 "Continue" = "متابعة";
 "Control how much is included and how it is written" = "تحكّم في مقدار المحتوى وكيفية كتابته";
 "Copied" = "تم النسخ";
+"Copied URL" = "تم نسخ عنوان URL";
+"Copied text" = "تم نسخ النص";
+"Copy Text" = "نسخ النص";
+"Copy URL" = "نسخ عنوان URL";
 "Copyright" = "حقوق النشر";
 "Coral Rose" = "وردي مرجاني";
 "Could not completely clear the cache. Please try again." = "تعذّر مسح ذاكرة التخزين المؤقت بالكامل. يُرجى المحاولة مرة أخرى.";
@@ -919,6 +924,7 @@
 "Previous folder" = "المجلد السابق";
 "Previous site" = "الموقع السابق";
 "Previous story" = "القصة السابقة";
+"Print" = "طباعة";
 "Priority support" = "دعم بأولوية";
 "Privacy Policy" = "سياسة الخصوصية";
 "Privacy options for your blurblog" = "خيارات الخصوصية لمدونتك على Blurblog";

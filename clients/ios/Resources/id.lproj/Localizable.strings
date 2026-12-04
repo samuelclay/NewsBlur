@@ -234,6 +234,7 @@
 "Bring your feeds and folders from another reader." = "Impor feed dan folder Anda dari pembaca lain.";
 "Bullets" = "Poin-poin";
 "Bundle folder name" = "Nama folder bundel";
+"Buttons" = "Tombol";
 "Byline" = "Baris kredit";
 "Cancel" = "Batal";
 "Cannot reply to this story" = "Tidak dapat membalas artikel ini";
@@ -292,6 +293,10 @@
 "Continue" = "Lanjutkan";
 "Control how much is included and how it is written" = "Atur seberapa banyak yang disertakan dan cara penulisannya";
 "Copied" = "Disalin";
+"Copied URL" = "URL disalin";
+"Copied text" = "Teks disalin";
+"Copy Text" = "Salin teks";
+"Copy URL" = "Salin URL";
 "Copyright" = "Hak cipta";
 "Coral Rose" = "Mawar Koral";
 "Could not completely clear the cache. Please try again." = "Tidak dapat mengosongkan cache sepenuhnya. Silakan coba lagi.";
@@ -919,6 +924,7 @@
 "Previous folder" = "Folder sebelumnya";
 "Previous site" = "Situs sebelumnya";
 "Previous story" = "Artikel sebelumnya";
+"Print" = "Cetak";
 "Priority support" = "Dukungan prioritas";
 "Privacy Policy" = "Kebijakan Privasi";
 "Privacy options for your blurblog" = "Opsi privasi untuk blurblog Anda";

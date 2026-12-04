@@ -234,6 +234,7 @@
 "Bring your feeds and folders from another reader." = "从其他阅读器导入你的订阅源和文件夹。";
 "Bullets" = "要点";
 "Bundle folder name" = "合集文件夹名称";
+"Buttons" = "按钮";
 "Byline" = "署名";
 "Cancel" = "取消";
 "Cannot reply to this story" = "无法回复此文章";
@@ -292,6 +293,10 @@
 "Continue" = "继续";
 "Control how much is included and how it is written" = "控制包含的内容和写作方式";
 "Copied" = "已复制";
+"Copied URL" = "已复制 URL";
+"Copied text" = "已复制文本";
+"Copy Text" = "复制文本";
+"Copy URL" = "复制 URL";
 "Copyright" = "版权";
 "Coral Rose" = "珊瑚玫瑰";
 "Could not completely clear the cache. Please try again." = "无法完全清除缓存。请重试。";
@@ -919,6 +924,7 @@
 "Previous folder" = "上一个文件夹";
 "Previous site" = "上一个网站";
 "Previous story" = "上一篇文章";
+"Print" = "打印";
 "Priority support" = "优先支持";
 "Privacy Policy" = "隐私政策";
 "Privacy options for your blurblog" = "你的 Blurblog 隐私选项";

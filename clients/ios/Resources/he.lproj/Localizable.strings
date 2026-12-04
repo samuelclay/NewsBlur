@@ -234,6 +234,7 @@
 "Bring your feeds and folders from another reader." = "ייבאו את הפידים והתיקיות שלכם מקורא אחר.";
 "Bullets" = "תבליטים";
 "Bundle folder name" = "שם תיקיית האיגוד";
+"Buttons" = "כפתורים";
 "Byline" = "שם המחבר";
 "Cancel" = "ביטול";
 "Cannot reply to this story" = "אי אפשר להשיב לכתבה הזו";
@@ -292,6 +293,10 @@
 "Continue" = "המשך";
 "Control how much is included and how it is written" = "שליטה בכמות התוכן שנכללת ובאופן כתיבתו";
 "Copied" = "הועתק";
+"Copied URL" = "כתובת URL הועתקה";
+"Copied text" = "הטקסט הועתק";
+"Copy Text" = "העתקת טקסט";
+"Copy URL" = "העתקת URL";
 "Copyright" = "זכויות יוצרים";
 "Coral Rose" = "ורד אלמוג";
 "Could not completely clear the cache. Please try again." = "לא ניתן היה לנקות את המטמון במלואו. נסה שוב.";
@@ -919,6 +924,7 @@
 "Previous folder" = "התיקייה הקודמת";
 "Previous site" = "האתר הקודם";
 "Previous story" = "הכתבה הקודמת";
+"Print" = "הדפסה";
 "Priority support" = "תמיכה בעדיפות";
 "Privacy Policy" = "מדיניות הפרטיות";
 "Privacy options for your blurblog" = "אפשרויות פרטיות ל־Blurblog שלך";

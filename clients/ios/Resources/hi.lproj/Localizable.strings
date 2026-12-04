@@ -234,6 +234,7 @@
 "Bring your feeds and folders from another reader." = "अपने फ़ीड और फ़ोल्डर किसी दूसरे रीडर से लाएँ।";
 "Bullets" = "बुलेट";
 "Bundle folder name" = "बंडल फ़ोल्डर का नाम";
+"Buttons" = "बटन";
 "Byline" = "लेखक का नाम";
 "Cancel" = "रद्द करें";
 "Cannot reply to this story" = "इस लेख का जवाब नहीं दिया जा सकता";
@@ -292,6 +293,10 @@
 "Continue" = "जारी रखें";
 "Control how much is included and how it is written" = "नियंत्रित करें कि कितना शामिल हो और उसे कैसे लिखा जाए";
 "Copied" = "कॉपी किया गया";
+"Copied URL" = "URL कॉपी किया गया";
+"Copied text" = "टेक्स्ट कॉपी किया गया";
+"Copy Text" = "टेक्स्ट कॉपी करें";
+"Copy URL" = "URL कॉपी करें";
 "Copyright" = "कॉपीराइट";
 "Coral Rose" = "कोरल रोज़";
 "Could not completely clear the cache. Please try again." = "कैश पूरी तरह साफ़ नहीं किया जा सका। कृपया फिर से कोशिश करें।";
@@ -919,6 +924,7 @@
 "Previous folder" = "पिछला फ़ोल्डर";
 "Previous site" = "पिछली साइट";
 "Previous story" = "पिछला लेख";
+"Print" = "प्रिंट करें";
 "Priority support" = "प्राथमिकता सहायता";
 "Privacy Policy" = "गोपनीयता नीति";
 "Privacy options for your blurblog" = "अपने Blurblog के लिए गोपनीयता विकल्प";

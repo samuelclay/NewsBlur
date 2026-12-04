@@ -234,6 +234,7 @@
 "Bring your feeds and folders from another reader." = "Перенесите ленты и папки из другого ридера.";
 "Bullets" = "Маркеры";
 "Bundle folder name" = "Название папки подборки";
+"Buttons" = "Кнопки";
 "Byline" = "Автор";
 "Cancel" = "Отмена";
 "Cannot reply to this story" = "На эту статью нельзя ответить";
@@ -292,6 +293,10 @@
 "Continue" = "Продолжить";
 "Control how much is included and how it is written" = "Настройте объём включаемого материала и стиль его изложения";
 "Copied" = "Скопировано";
+"Copied URL" = "URL скопирован";
+"Copied text" = "Текст скопирован";
+"Copy Text" = "Копировать текст";
+"Copy URL" = "Копировать URL";
 "Copyright" = "Авторские права";
 "Coral Rose" = "Коралловая роза";
 "Could not completely clear the cache. Please try again." = "Не удалось полностью очистить кэш. Повторите попытку.";
@@ -919,6 +924,7 @@
 "Previous folder" = "Предыдущая папка";
 "Previous site" = "Предыдущий сайт";
 "Previous story" = "Предыдущая статья";
+"Print" = "Печать";
 "Priority support" = "Приоритетная поддержка";
 "Privacy Policy" = "Политика конфиденциальности";
 "Privacy options for your blurblog" = "Настройки конфиденциальности вашего Blurblog";

@@ -234,6 +234,7 @@
 "Bring your feeds and folders from another reader." = "Akışlarınızı ve klasörlerinizi başka bir okuyucudan aktarın.";
 "Bullets" = "Madde işaretleri";
 "Bundle folder name" = "Paket klasörünün adı";
+"Buttons" = "Düğmeler";
 "Byline" = "Yazar satırı";
 "Cancel" = "İptal";
 "Cannot reply to this story" = "Bu habere yanıt verilemiyor";
@@ -292,6 +293,10 @@
 "Continue" = "Devam et";
 "Control how much is included and how it is written" = "Nelerin ne kadar dahil edileceğini ve nasıl yazılacağını kontrol edin";
 "Copied" = "Kopyalandı";
+"Copied URL" = "URL kopyalandı";
+"Copied text" = "Metin kopyalandı";
+"Copy Text" = "Metni Kopyala";
+"Copy URL" = "URL'yi Kopyala";
 "Copyright" = "Telif hakkı";
 "Coral Rose" = "Mercan Gülü";
 "Could not completely clear the cache. Please try again." = "Önbellek tamamen temizlenemedi. Lütfen yeniden deneyin.";
@@ -919,6 +924,7 @@
 "Previous folder" = "Önceki klasör";
 "Previous site" = "Önceki site";
 "Previous story" = "Önceki haber";
+"Print" = "Yazdır";
 "Priority support" = "Öncelikli destek";
 "Privacy Policy" = "Gizlilik Politikası";
 "Privacy options for your blurblog" = "Blurblog'unuz için gizlilik seçenekleri";

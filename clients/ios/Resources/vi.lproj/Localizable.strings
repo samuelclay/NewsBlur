@@ -234,6 +234,7 @@
 "Bring your feeds and folders from another reader." = "Nhập nguồn cấp dữ liệu và thư mục từ một trình đọc khác.";
 "Bullets" = "Dấu đầu dòng";
 "Bundle folder name" = "Tên thư mục gói";
+"Buttons" = "Nút";
 "Byline" = "Tên tác giả";
 "Cancel" = "Hủy";
 "Cannot reply to this story" = "Không thể trả lời bài viết này";
@@ -292,6 +293,10 @@
 "Continue" = "Tiếp tục";
 "Control how much is included and how it is written" = "Kiểm soát nội dung được đưa vào và cách trình bày";
 "Copied" = "Đã sao chép";
+"Copied URL" = "Đã sao chép URL";
+"Copied text" = "Đã sao chép văn bản";
+"Copy Text" = "Sao chép văn bản";
+"Copy URL" = "Sao chép URL";
 "Copyright" = "Bản quyền";
 "Coral Rose" = "Hồng san hô";
 "Could not completely clear the cache. Please try again." = "Không thể xóa hoàn toàn bộ nhớ đệm. Vui lòng thử lại.";
@@ -919,6 +924,7 @@
 "Previous folder" = "Thư mục trước";
 "Previous site" = "Trang web trước";
 "Previous story" = "Bài viết trước";
+"Print" = "In";
 "Priority support" = "Hỗ trợ ưu tiên";
 "Privacy Policy" = "Chính sách quyền riêng tư";
 "Privacy options for your blurblog" = "Tùy chọn quyền riêng tư cho blurblog của bạn";

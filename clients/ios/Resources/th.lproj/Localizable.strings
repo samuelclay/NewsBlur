@@ -234,6 +234,7 @@
 "Bring your feeds and folders from another reader." = "นำเข้าฟีดและโฟลเดอร์จากโปรแกรมอ่านอื่น";
 "Bullets" = "หัวข้อย่อย";
 "Bundle folder name" = "ชื่อโฟลเดอร์ชุด";
+"Buttons" = "ปุ่ม";
 "Byline" = "ชื่อผู้เขียน";
 "Cancel" = "ยกเลิก";
 "Cannot reply to this story" = "ไม่สามารถตอบกลับบทความนี้ได้";
@@ -292,6 +293,10 @@
 "Continue" = "ดำเนินการต่อ";
 "Control how much is included and how it is written" = "ควบคุมปริมาณเนื้อหาที่รวมและวิธีเขียน";
 "Copied" = "คัดลอกแล้ว";
+"Copied URL" = "คัดลอก URL แล้ว";
+"Copied text" = "คัดลอกข้อความแล้ว";
+"Copy Text" = "คัดลอกข้อความ";
+"Copy URL" = "คัดลอก URL";
 "Copyright" = "ลิขสิทธิ์";
 "Coral Rose" = "ชมพูกุหลาบปะการัง";
 "Could not completely clear the cache. Please try again." = "ล้างแคชได้ไม่หมด โปรดลองอีกครั้ง";
@@ -919,6 +924,7 @@
 "Previous folder" = "โฟลเดอร์ก่อนหน้า";
 "Previous site" = "เว็บไซต์ก่อนหน้า";
 "Previous story" = "บทความก่อนหน้า";
+"Print" = "พิมพ์";
 "Priority support" = "บริการช่วยเหลือแบบเร่งด่วน";
 "Privacy Policy" = "นโยบายความเป็นส่วนตัว";
 "Privacy options for your blurblog" = "ตัวเลือกความเป็นส่วนตัวสำหรับ blurblog ของคุณ";
