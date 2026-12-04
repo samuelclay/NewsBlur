@@ -18,6 +18,7 @@ function harness() {
             appendChild(child) { this.children.push(child); this.childNodes.push(child); child.parentElement = this; },
             getClientRects() { return [this.bounds]; },
             getBoundingClientRect() { return this.bounds; },
+            contains(other) { for (let at = other; at; at = at.parentElement) if (at === this) return true; return false; },
             removeAttribute() {}, setAttribute() {}, remove() { this.removed = true; },
             querySelectorAll() { return this.children.flatMap(child => [child, ...child.querySelectorAll()]); },
             cloneNode(deep) {
@@ -61,12 +62,20 @@ function harness() {
             getPropertyValue(name) { property_reads.set(element, (property_reads.get(element) || 0) + 1); return values[name] || ''; },
             getPropertyPriority: () => '' };
     }
-    const context = { NEWSBLUR: {}, document: { body }, getComputedStyle: computed,
+    // test_departure_motion.cjs: jquery.simplemodal puts an open dialog in #simplemodal-container on <body>.
+    const by_id = {};
+    function open_dialog() {
+        const dialog = node('simplemodal-container', 100, 400);
+        body.appendChild(dialog);
+        by_id['simplemodal-container'] = dialog;
+        return dialog;
+    }
+    const context = { NEWSBLUR: {}, document: { body, getElementById: id => by_id[id] || null }, getComputedStyle: computed,
         window: { innerWidth: 1200, innerHeight: 800, matchMedia: () => ({ matches: false, addEventListener() {} }) },
         $: () => ({ on() {} }) };
     vm.runInNewContext(fs.readFileSync('media/js/newsblur/common/motion.js', 'utf8'), context);
     return { motion: context.NEWSBLUR.motion, body, pane, titles, row, headline, offscreen, offscreen_headline,
-        computed, style_reads, property_reads, animations };
+        computed, style_reads, property_reads, animations, node, open_dialog };
 }
 
 test('outgoing titles retain their rendered headline width and layout outside the original pane', () => {
@@ -109,4 +118,17 @@ test('a scrolled title snapshot keeps visible rows at their original positions w
     assert.equal(ghost.children[0].style.top, '1000px', 'The visible row stays at viewport y=100 rather than jumping to the top');
     assert.equal(h.style_reads.has(h.row), false);
     assert.equal(h.style_reads.has(h.headline), false);
+});
+
+test('a view leaving behind an open dialog draws no copy over it, while one leaving inside the dialog still fades', () => {
+    const h = harness();
+    const dialog = h.open_dialog();
+    const children_before = h.body.children.length;
+    h.motion.depart(h.titles, { snapshot_layout: true });
+    assert.equal(h.body.children.length, children_before, 'A dashboard river reloading behind Organize sites must not flash across it');
+    assert.equal(h.animations.length, 0);
+    const pane_in_dialog = h.node('dialog-pane', 120, 200);
+    dialog.appendChild(pane_in_dialog);
+    h.motion.depart(pane_in_dialog);
+    assert.equal(h.animations.length, 1, 'A view inside the open dialog keeps its outgoing fade');
 });
