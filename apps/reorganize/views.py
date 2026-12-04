@@ -16,8 +16,8 @@ from django.views.decorators.http import require_http_methods
 from kombu.exceptions import OperationalError
 from pymongo import ReadPreference
 
-from apps.reader.models import UserSubscriptionFolders
-from apps.reorganize import apply, decisions, rollout, sites, tasks, usage
+from apps.reader.models import UserSubscription, UserSubscriptionFolders
+from apps.reorganize import apply, decisions, intents, review, rollout, sites, tasks, usage
 from apps.reorganize.models import (
     APPLIED,
     APPLYING,
@@ -28,6 +28,7 @@ from apps.reorganize.models import (
     REPLACED,
     SITE_AMOUNTS,
     UNDONE,
+    WORKING,
     MReorganizeLocks,
     MReorganizePromptDay,
     MReorganizeProposal,
@@ -53,16 +54,25 @@ APPLIED_STATUSES = (APPLYING, APPLIED, UNDONE)
 @require_http_methods(["GET"])
 @json.json_view
 def status(request):
-    """Everything the dialog needs to open: the limits, the locks, and the current proposal."""
+    """Everything the dialog needs to open: the limits, the locks, what the setup screen shows of the
+    reader's folders, and the current proposal.
+
+    Opening the dialog makes the growth prompt that invites the reader into it moot, whichever client
+    opened it, so this saves the prompt as seen (rollout.record_prompt_seen()). A "keep" lock saved by
+    an earlier version of the dialog reads as locked in the setup and the review (review.read_locks())."""
     user = request.user
+    rollout.record_prompt_seen(user)
     # Read first, since usage.limits() fails a run left working too long and current() should show it so.
     limits = _limits(user)
     current = MReorganizeProposal.current(user.pk)
+    locks = MReorganizeLocks.for_user(user.pk)
+    inputs = ReviewInputs(user, locks=locks, limits=limits)
     return {
         "code": 1,
         "limits": limits,
-        "locks": MReorganizeLocks.for_user(user.pk),
-        "proposal": summary(user, current) if current else None,
+        "locks": locks,
+        "setup": review.setup(inputs.folders, inputs.locks),
+        "proposal": summary(user, current, inputs) if current else None,
     }
 
 
@@ -70,7 +80,9 @@ def status(request):
 @require_http_methods(["POST"])
 @json.json_view
 def save_locks(request):
-    """Replace the user's locks with `keep` and `skip`, each a JSON list of folder paths.
+    """Replace the user's locks with `keep` and `skip`, each a JSON list of folder paths, and answer
+    with them, what the setup screen shows of the folders under them, and, when `proposal_id` names
+    the user's ready proposal, its review worked out under them.
 
     A path that names no folder the user has is dropped. Anything else that is not a list of
     folder names refuses the whole request.
@@ -93,7 +105,14 @@ def save_locks(request):
         "~FBReorganize: locked ~SB%s~SN kept and ~SB%s~SN skipped folders"
         % (len(locks["keep"]), len(locks["skip"])),
     )
-    return {"code": 1, "locks": locks}
+    inputs = ReviewInputs(user, locks=locks)
+    proposal_doc = _users_proposal(request)
+    return {
+        "code": 1,
+        "locks": locks,
+        "setup": review.setup(inputs.folders, inputs.locks),
+        "review": inputs.review_json(proposal_doc) if proposal_doc and proposal_doc.status == READY else None,
+    }
 
 
 @ajax_login_required
@@ -124,14 +143,25 @@ def propose(request):
 @require_http_methods(["POST"])
 @json.json_view
 def save_decisions(request):
-    """Merge `decisions`, a JSON object of only what changed, into a ready proposal's decisions, and
-    save `site_amount`, the reader's level of suggested sites, when it is sent. A request with only
-    the level may leave `decisions` out. The reader's choices about suggested sites are kept for
-    every one, offered at that level or not, so one turned down stays turned down when the level
-    drops and comes back up."""
+    """Apply `actions`, a JSON list of the reader's intents (apps/reorganize/intents.py), to a ready
+    proposal's decisions, and answer with the decisions and the review they leave. Each intent
+    applies against the review as the ones before it left it, and all of them are saved in one
+    update.
+
+    The form earlier web builds send is kept for browser tabs still running one: `decisions`, a JSON
+    object of only what changed, merged into the proposal's decisions, and `site_amount`, the
+    reader's level of suggested sites, saved when it is sent. A request with only the level may
+    leave `decisions` out. The reader's choices about suggested sites are kept for every one,
+    offered at that level or not, so one turned down stays turned down when the level drops and
+    comes back up.
+
+    A refusal of a ready proposal carries its review, so a client can drop what it showed ahead of
+    the answer and show what is saved."""
     proposal_doc = _users_proposal(request)
     if proposal_doc is None:
         return {"code": -1, "reason": apply.NOT_FOUND}
+    if "actions" in request.POST:
+        return _save_intents(request, proposal_doc)
     site_amount = request.POST.get("site_amount")
     if site_amount is not None and site_amount not in SITE_AMOUNTS:
         return {"code": -1, "reason": tasks.UNKNOWN_SITE_AMOUNT}
@@ -141,18 +171,67 @@ def save_decisions(request):
     except ValueError:
         changes = None
     if not isinstance(changes, dict):
-        return {"code": -1, "reason": INVALID_DECISIONS}
+        return _decisions_refusal(request.user, proposal_doc, INVALID_DECISIONS)
     refusal = tasks.ready_refusal(proposal_doc)
     if refusal:
-        return {"code": -1, "reason": refusal}
+        return _decisions_refusal(request.user, proposal_doc, refusal)
 
     before = decisions.merge_decisions(proposal_doc.decisions, {}, proposal_doc.proposal)
     after = decisions.merge_decisions(proposal_doc.decisions, changes, proposal_doc.proposal)
     if not MReorganizeProposal.change_decisions(proposal_doc.id, before, after, site_amount):
         proposal_doc.reload()
-        return {"code": -1, "reason": tasks.ready_refusal(proposal_doc) or apply.NOT_READY}
+        return _decisions_refusal(
+            request.user, proposal_doc, tasks.ready_refusal(proposal_doc) or apply.NOT_READY
+        )
     proposal_doc.reload()
-    return {"code": 1, "decisions": _decisions(proposal_doc)}
+    return {
+        "code": 1,
+        "decisions": _decisions(proposal_doc),
+        "review": ReviewInputs(request.user).review_json(proposal_doc),
+    }
+
+
+def _save_intents(request, proposal_doc):
+    """save_decisions() for a request that sends `actions`."""
+    user = request.user
+    try:
+        actions = intents.parse_actions(json.decode(request.POST.get("actions") or ""))
+    except ValueError:
+        actions = None
+    if actions is None:
+        return _decisions_refusal(user, proposal_doc, INVALID_DECISIONS)
+    refusal = tasks.ready_refusal(proposal_doc)
+    if refusal:
+        return _decisions_refusal(user, proposal_doc, refusal)
+
+    inputs = ReviewInputs(user)
+    before = _decisions(proposal_doc)
+    level = review.suggest_level(proposal_doc.site_amount)
+    hand_kept = list(proposal_doc.hand_kept or [])
+    state = intents.apply_intents(
+        intents.State(inputs.review_maker(proposal_doc), proposal_doc.proposal, before, level, hand_kept),
+        actions,
+    )
+    saved = MReorganizeProposal.change_decisions(
+        proposal_doc.id,
+        before,
+        state.decisions,
+        site_amount=state.level if state.level != proposal_doc.site_amount else None,
+        hand_kept=state.hand_kept if state.hand_kept != hand_kept else None,
+    )
+    proposal_doc.reload()
+    if not saved:
+        return _decisions_refusal(user, proposal_doc, tasks.ready_refusal(proposal_doc) or apply.NOT_READY)
+    logging.user(request, "~FBReorganize: decided ~SB%s~SN intents" % len(actions))
+    return {"code": 1, "decisions": _decisions(proposal_doc), "review": inputs.review_json(proposal_doc)}
+
+
+def _decisions_refusal(user, proposal_doc, reason):
+    """A refusal to save decisions, with the review as it is saved while the proposal is ready."""
+    refusal = {"code": -1, "reason": reason}
+    if proposal_doc.status == READY:
+        refusal["review"] = ReviewInputs(user).review_json(proposal_doc)
+    return refusal
 
 
 @ajax_login_required
@@ -226,15 +305,23 @@ def prompt_event(request):
         return {"code": -1, "reason": INVALID_EVENT}
     plan = usage.ARCHIVE_PLAN if usage.archive_readers([request.user.pk]) else usage.OTHER_PLAN
     MReorganizePromptDay.count(rollout.today(), event, plan)
+    if event == "shown":
+        # The apps show the prompt and need no preference call of their own to keep it from showing
+        # again, as the web's record_organize_seen makes.
+        rollout.record_prompt_seen(request.user)
     return {"code": 1}
 
 
-def summary(user, proposal_doc):
+def summary(user, proposal_doc, inputs=None):
     """What the dialog shows of one proposal. Site titles and icons are left out, since the web
     client already has every subscription by feed id, except for the suggested sites the reader
     does not follow yet, which "suggested_feeds" describes. "failed_revision" is the proposal's
     latest revision that failed (_failed_revision), so the dialog can say why however it learns of
-    the failure."""
+    the failure.
+
+    What every client shows is worked out here too (apps/reorganize/review.py): "review" for a
+    ready proposal, "progress_steps" for one still working, and "applied" for one applied, being
+    applied or undone. `inputs` is the ReviewInputs of the request, when it has them already."""
     can_undo = proposal_doc.status in (APPLYING, APPLIED) and apply.undo_refusal(user, proposal_doc) is None
     data = {
         "id": str(proposal_doc.id),
@@ -260,12 +347,113 @@ def summary(user, proposal_doc):
         data["proposal"] = proposal_doc.proposal
         data["decisions"] = _decisions(proposal_doc)
         data["suggested_feeds"] = suggested_feeds(user, proposal_doc.proposal)
+    if proposal_doc.status == WORKING:
+        inputs = inputs or ReviewInputs(user)
+        data["progress_steps"] = review.progress_steps(
+            data, review.setup(inputs.folders, inputs.locks)["sites_sent"]
+        )
+    if proposal_doc.status == READY:
+        inputs = inputs or ReviewInputs(user)
+        data["review"] = inputs.review_json(proposal_doc, described=data["suggested_feeds"])
     if proposal_doc.status in APPLIED_STATUSES:
         data["result"] = proposal_doc.result or None
         data["applied_date"] = _iso(proposal_doc.applied_date)
         if can_undo:
             data["undo_until"] = _iso(proposal_doc.applied_date + datetime.timedelta(days=apply.UNDO_DAYS))
+        inputs = inputs or ReviewInputs(user)
+        data["applied"] = review.applied(
+            proposal_doc.proposal,
+            data["decisions"],
+            proposal_doc.result,
+            inputs.sites,
+            data["suggested_feeds"],
+        )
     return data
+
+
+class ReviewInputs:
+    """What the review of a user's proposal is worked out from besides the proposal itself, read
+    once a request as it is first needed: the stored folders with only the sites the user follows,
+    as every client's folder list holds them; the locks as the dialog reads them
+    (review.read_locks()); the subscriptions, {feed id: {"title", "active"}}; and the limits
+    (usage.limits())."""
+
+    def __init__(self, user, locks=None, limits=None):
+        self.user = user
+        self._locks = locks
+        self._limits = limits
+
+    @property
+    def sites(self):
+        if "_sites" not in self.__dict__:
+            rows = UserSubscription.objects.filter(user=self.user).values_list(
+                "feed_id", "user_title", "feed__feed_title", "active"
+            )
+            self._sites = {
+                feed_id: {"title": user_title or feed_title or "", "active": active}
+                for feed_id, user_title, feed_title, active in rows
+            }
+        return self._sites
+
+    @property
+    def folders(self):
+        if "_folders" not in self.__dict__:
+            self._folders = _followed_folders(_stored_folders(self.user), self.sites)
+        return self._folders
+
+    @property
+    def locks(self):
+        if self._locks is None:
+            self._locks = MReorganizeLocks.for_user(self.user.pk)
+        return review.read_locks(self._locks)
+
+    @property
+    def limits(self):
+        if self._limits is None:
+            self._limits = usage.limits(self.user)
+        return self._limits
+
+    def review_maker(self, proposal_doc, described=None):
+        """A function of (decisions, level, hand_kept) that works out the review of `proposal_doc`
+        with them."""
+        if described is None:
+            described = suggested_feeds(self.user, proposal_doc.proposal)
+
+        def make_review(proposal_decisions, level, hand_kept):
+            return review.Review(
+                proposal_doc.proposal,
+                proposal_decisions,
+                level,
+                hand_kept,
+                self.folders,
+                self.locks,
+                self.sites,
+                described,
+                self.limits,
+            )
+
+        return make_review
+
+    def review_json(self, proposal_doc, described=None):
+        """The review of a ready proposal with its saved decisions, as summary() sends it."""
+        make_review = self.review_maker(proposal_doc, described)
+        return make_review(
+            _decisions(proposal_doc),
+            review.suggest_level(proposal_doc.site_amount),
+            proposal_doc.hand_kept or [],
+        ).to_json()
+
+
+def _followed_folders(folders, sites):
+    """The stored folders with only the sites in `sites`, the ones the user follows, which is what
+    every client's folder list holds."""
+    followed = []
+    for item in folders if isinstance(folders, list) else []:
+        if isinstance(item, dict):
+            followed.append({name: _followed_folders(children, sites) for name, children in item.items()})
+        elif is_feed_id(item) and item in sites:
+            followed.append(item)
+    return followed
 
 
 def _failed_revision(proposal_doc):

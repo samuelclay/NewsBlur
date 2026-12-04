@@ -24,6 +24,7 @@ from pymongo.errors import PyMongoError
 
 from apps.reorganize import usage
 from apps.statistics.models import MStatistics
+from utils import json_functions as json
 from utils import log as logging
 
 START_KEY = "reorganize_prompt_rollout_start"
@@ -98,3 +99,49 @@ def forget_start():
     between cases, since each case removes the recorded start from the test MongoDB."""
     global _known_start
     _known_start = None
+
+
+# The profile preference that says when the prompt was shown, or made moot by the reader opening
+# Reorganize with AI, as the web's record_organize_seen in
+# media/js/newsblur/reader/reader_growth_prompts.js saves it: Date.now() as a string, as
+# set_preference in apps/profile/views.py stores whatever it is posted.
+PROMPT_PREFERENCE = "growth_prompt_organize_shown"
+# Sites a reader follows before the prompt shows (MIN_FEEDS_FOR_ORGANIZE in reader_growth_prompts.js).
+MIN_FEEDS_FOR_PROMPT = 20
+
+
+def prompt_due(user, feed_count=None):
+    """Whether the iOS and Android apps should show the prompt, as the web's organize_prompt_due()
+    decides it: the reader's id ends in two digits below today's share (page_percent()), the prompt
+    was never shown nor made moot (PROMPT_PREFERENCE), and they follow MIN_FEEDS_FOR_PROMPT sites or
+    more. `feed_count` is how many sites they follow, counted here when the caller doesn't know."""
+    if user.pk % 100 >= page_percent():
+        return False
+    if _preferences(user).get(PROMPT_PREFERENCE):
+        return False
+    if feed_count is None:
+        from apps.reader.models import UserSubscription
+
+        feed_count = UserSubscription.objects.filter(user=user).count()
+    return feed_count >= MIN_FEEDS_FOR_PROMPT
+
+
+def record_prompt_seen(user):
+    """Save PROMPT_PREFERENCE, unless it is saved already, once the prompt is on screen in an app or
+    the reader opens Reorganize with AI on any client, which makes the prompt moot."""
+    profile = user.profile
+    preferences = _preferences(user)
+    if preferences.get(PROMPT_PREFERENCE):
+        return
+    now = usage.clock().replace(tzinfo=datetime.timezone.utc)
+    preferences[PROMPT_PREFERENCE] = str(int(now.timestamp() * 1000))
+    profile.preferences = json.encode(preferences)
+    profile.save(update_fields=["preferences"])
+
+
+def _preferences(user):
+    try:
+        preferences = json.decode(user.profile.preferences or "{}")
+    except ValueError:
+        return {}
+    return preferences if isinstance(preferences, dict) else {}
