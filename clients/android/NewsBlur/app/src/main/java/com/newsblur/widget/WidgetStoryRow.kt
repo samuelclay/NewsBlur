@@ -79,17 +79,11 @@ internal class WidgetStoryRow(
     ) {
         val choice = appearance.value("st_title")
         val text = SpannableStringBuilder(title)
-        if (choice == "semibold" || choice == "bold" || choice == "larger") {
+        if (choice == "semibold" || choice == "bold") {
             text.setSpan(StyleSpan(Typeface.BOLD), 0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
-        val scale =
-            when (choice) {
-                "medium" -> 1.06f
-                "larger" -> 1.14f
-                else -> 1f
-            }
         row.setTextViewText(R.id.story_item_title, text)
-        row.setTextViewTextSize(R.id.story_item_title, TypedValue.COMPLEX_UNIT_SP, 14f * scale)
+        row.setTextViewTextSize(R.id.story_item_title, TypedValue.COMPLEX_UNIT_SP, 15f * appearance.titleScale())
     }
 
     /** The site color is a wide pair of bars, the same pair held off the row's edges, a thin pair, or nothing. */
@@ -159,7 +153,7 @@ internal class WidgetStoryRow(
     companion object {
         private val STYLE_KEYS =
             listOf(
-                "st_title", "st_place", "st_meta", "st_site", "st_author", "st_time", "st_preview", "st_bar",
+                "st_title", "st_size", "st_place", "st_meta", "st_site", "st_author", "st_time", "st_preview", "st_bar",
                 ReaderAppearance.PREVIEW_TEXT, ReaderAppearance.PREVIEW_IMAGE,
             )
 

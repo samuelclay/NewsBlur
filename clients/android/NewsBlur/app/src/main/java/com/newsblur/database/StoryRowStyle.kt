@@ -63,18 +63,14 @@ class StoryRowStyle(
     fun titleTypeface(isRead: Boolean): Typeface? {
         if (isRead && appearance.value("st_read") == "weight") return book
         return when (appearance.value("st_title")) {
-            "semibold" -> semibold
-            "bold", "larger" -> bold
-            else -> medium
+            "regular" -> book
+            "medium" -> medium
+            "bold" -> bold
+            else -> semibold
         }
     }
 
-    private fun titleScale(): Float =
-        when (appearance.value("st_title")) {
-            "medium" -> 1.06f
-            "larger" -> 1.14f
-            else -> 1f
-        }
+    private fun titleScale(): Float = appearance.titleScale()
 
     /** How far a read story moves toward the read colors: 1 is fully faded. */
     fun readBlend(): Float =
@@ -96,11 +92,16 @@ class StoryRowStyle(
         isRead: Boolean,
     ): Int = if (isRead) (255 - (255 - faded) * readBlend()).roundToInt() else 255
 
-    /** The preview's color: the byline's gray, or pulled toward the title's color when set darker. */
+    /** The preview's color: the byline's gray, pulled toward the title's color when set darker, or let through when lighter. */
     fun previewColor(
         metadata: Int,
         heading: Int,
-    ): Int = if (appearance.value("st_preview") == "dark") ColorUtils.blendARGB(metadata, heading, 0.6f) else metadata
+    ): Int =
+        when (appearance.value("st_preview")) {
+            "dark" -> ColorUtils.blendARGB(metadata, heading, 0.6f)
+            "light" -> ColorUtils.setAlphaComponent(metadata, 0xA6)
+            else -> metadata
+        }
 
     fun apply(
         views: StoryRowViews,

@@ -72,8 +72,15 @@ class ReaderAppearance(
                     value(FEED_SIZE)
                 }
             TITLE_SPACING -> prefs.getString(STORY_LIST_SPACING_PREF, null)?.let { spacingValue(it) } ?: value(FEED_SPACING)
-            else -> prefs.getString(key, null)?.takeIf { it.isNotEmpty() } ?: DEFAULTS[key].orEmpty()
+            else -> {
+                val stored = prefs.getString(key, null)?.takeIf { it.isNotEmpty() } ?: DEFAULTS[key].orEmpty()
+                // Weight and size were one choice before they were two: Quiet was semibold, Larger was bold.
+                if (key == "st_title") LEGACY_TITLE_WEIGHTS[stored] ?: stored else stored
+            }
         }
+
+    /** The title's size beside the row's base size, from the Story titles Size choice. */
+    fun titleScale(): Float = TITLE_SCALES[value("st_size")] ?: 0.95f
 
     fun isOn(key: String): Boolean = value(key) != "off"
 
@@ -220,7 +227,7 @@ class ReaderAppearance(
         private val DEFAULTS =
             mapOf(
                 "fl_counts" to "square", "fl_lines" to "one", "fl_favicons" to "on", "fl_folders" to "regular",
-                "st_title" to "quiet", "st_place" to "below", "st_meta" to "site", "st_site" to "on",
+                "st_title" to "semibold", "st_size" to "m", "st_place" to "below", "st_meta" to "site", "st_site" to "on",
                 "st_author" to "on", "st_time" to "on", "st_dot" to "on", "st_preview" to "gray",
                 "st_image" to "tall", "st_bar" to "inset", "st_read" to "fade",
                 "sd_title" to "quiet", "sd_meta" to "inline", "sd_date" to "on", "sd_author" to "on",
@@ -250,7 +257,7 @@ class ReaderAppearance(
                         ReaderAppearancePreset("rounded", R.string.reader_style_preset_rounded, mapOf("fl_counts" to "round")),
                         ReaderAppearancePreset(
                             "quiet",
-                            R.string.reader_style_quiet,
+                            R.string.reader_style_preset_minimal,
                             mapOf("fl_counts" to "plain", "fl_folders" to "quiet"),
                         ),
                     )
@@ -267,7 +274,7 @@ class ReaderAppearance(
                             "bold",
                             R.string.reader_style_bold,
                             mapOf(
-                                "st_title" to "larger", "st_place" to "above", "st_meta" to "caps", "st_preview" to "dark",
+                                "st_title" to "bold", "st_size" to "xl", "st_place" to "above", "st_meta" to "caps", "st_preview" to "dark",
                                 "st_bar" to "bar", PREVIEW_TEXT to "long", PREVIEW_IMAGE to "large_right",
                             ),
                         ),
@@ -275,7 +282,7 @@ class ReaderAppearance(
                             "compact",
                             R.string.compact,
                             mapOf(
-                                "st_title" to "semibold", "st_place" to "between", "st_meta" to "time", "st_preview" to "small",
+                                "st_size" to "l", "st_place" to "between", "st_meta" to "time", "st_preview" to "small",
                                 "st_image" to "square", "st_author" to "off", PREVIEW_TEXT to "short", PREVIEW_IMAGE to "small_left",
                             ),
                         ),
@@ -283,7 +290,7 @@ class ReaderAppearance(
                             "minimal",
                             R.string.reader_style_preset_minimal,
                             mapOf(
-                                "st_title" to "bold", "st_meta" to "quiet", "st_bar" to "hair", "st_read" to "weight",
+                                "st_title" to "bold", "st_size" to "l", "st_meta" to "quiet", "st_bar" to "hair", "st_read" to "weight",
                                 "st_author" to "off", PREVIEW_TEXT to "title", PREVIEW_IMAGE to "none",
                             ),
                         ),
@@ -334,6 +341,13 @@ class ReaderAppearance(
         // The size abbreviations stay language-neutral, like clothing sizes.
         private val sizeOptions = ListTextSize.entries.map { ReaderAppearanceOption(it.name.lowercase(), label = it.name) }
 
+        private val LEGACY_TITLE_WEIGHTS = mapOf("quiet" to "semibold", "larger" to "bold")
+
+        private val titleSizeOptions = listOf("xs", "s", "m", "l", "xl").map { ReaderAppearanceOption(it, label = it.uppercase()) }
+
+        /** How much larger or smaller than the row's base size each title size is; the web's list is the same but for XL. */
+        val TITLE_SCALES = mapOf("xs" to 0.85f, "s" to 0.9f, "m" to 0.95f, "l" to 1f, "xl" to 1.14f)
+
         private val spacingOptions = listOf(option("compact", R.string.compact), option("comfortable", R.string.comfortable))
 
         fun groups(area: ReaderAppearanceArea): List<ReaderAppearanceGroup> =
@@ -369,7 +383,7 @@ class ReaderAppearance(
                                     R.string.reader_style_folder_names,
                                     listOf(
                                         option("regular", R.string.reader_style_bold),
-                                        option("quiet", R.string.reader_style_quiet),
+                                        option("quiet", R.string.reader_style_medium),
                                         option("caps", R.string.reader_style_capitals),
                                     ),
                                 ),
@@ -392,13 +406,14 @@ class ReaderAppearance(
                                     "st_title",
                                     R.string.reader_style_weight,
                                     listOf(
-                                        option("quiet", R.string.reader_style_quiet),
+                                        option("regular", R.string.reader_style_regular),
                                         option("medium", R.string.reader_style_medium),
                                         option("semibold", R.string.reader_style_semibold),
                                         option("bold", R.string.reader_style_bold),
-                                        option("larger", R.string.reader_style_larger),
                                     ),
                                 ),
+                                // The title's size beside the rest of the row; the Text group's Size scales the whole row.
+                                ReaderAppearanceSetting("st_size", R.string.reader_style_size, titleSizeOptions),
                             ),
                         ),
                         ReaderAppearanceGroup(
@@ -418,7 +433,7 @@ class ReaderAppearance(
                                     R.string.reader_style_style,
                                     listOf(
                                         option("site", R.string.reader_style_site_in_bold),
-                                        option("quiet", R.string.reader_style_all_quiet),
+                                        option("quiet", R.string.reader_style_all_gray),
                                         option("time", R.string.reader_style_time_on_right),
                                         option("caps", R.string.reader_style_capitals),
                                     ),
@@ -446,6 +461,7 @@ class ReaderAppearance(
                                     "st_preview",
                                     R.string.reader_style_group_text,
                                     listOf(
+                                        option("light", R.string.reader_style_lighter),
                                         option("gray", R.string.reader_style_gray),
                                         option("dark", R.string.reader_style_darker),
                                         option("small", R.string.reader_style_smaller),
@@ -521,7 +537,7 @@ class ReaderAppearance(
                                     "sd_title",
                                     R.string.reader_style_group_title,
                                     listOf(
-                                        option("quiet", R.string.reader_style_quiet),
+                                        option("quiet", R.string.reader_style_small),
                                         option("medium", R.string.reader_style_medium),
                                         option("large", R.string.reader_style_large),
                                         option("bold", R.string.reader_style_bold),

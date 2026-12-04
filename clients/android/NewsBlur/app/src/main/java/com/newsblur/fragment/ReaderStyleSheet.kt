@@ -117,10 +117,12 @@ class ReaderStyleSheet : BottomSheetDialogFragment() {
         super.onStart()
         val dialog = dialog as? BottomSheetDialog ?: return
         NewsBlurBottomSheet.expandWithTheme(dialog, prefsRepo.getResolvedTheme(requireContext()))
-        dialog.behavior.skipCollapsed = false
-        dialog.behavior.isFitToContents = false
-        dialog.behavior.halfExpandedRatio = 0.55f
-        dialog.behavior.state = BottomSheetBehavior.STATE_HALF_EXPANDED
+        // ReaderStyleSheet.kt: the sheet never grows past the lower half of the screen, so its choices scroll
+        // inside it and the list or story being styled stays in view above. Dragging it down closes it.
+        dialog.behavior.maxHeight = (resources.displayMetrics.heightPixels * SHEET_HEIGHT_FRACTION).toInt()
+        dialog.behavior.isFitToContents = true
+        dialog.behavior.skipCollapsed = true
+        dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
     }
 
     override fun onCreateView(
@@ -145,6 +147,7 @@ class ReaderStyleSheet : BottomSheetDialogFragment() {
     companion object {
         private const val ARG_AREA = "area"
         private const val TAG = "reader_style"
+        private const val SHEET_HEIGHT_FRACTION = 0.55f
         private const val WIDGET_STYLE_AT_OPEN = "widget_style_at_open"
 
         @JvmStatic

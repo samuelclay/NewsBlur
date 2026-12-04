@@ -12,11 +12,9 @@
     <string name="reader_style_preset_rounded">Rounded</string>
     <string name="reader_style_preset_minimal">Minimal</string>
     <string name="reader_style_preset_magazine">Magazine</string>
-    <string name="reader_style_quiet">Quiet</string>
     <string name="reader_style_bold">Bold</string>
     <string name="reader_style_medium">Medium</string>
     <string name="reader_style_semibold">Semibold</string>
-    <string name="reader_style_larger">Larger</string>
     <string name="reader_style_large">Large</string>
     <string name="reader_style_heavy">Heavy</string>
     <string name="reader_style_group_sites">Sites</string>
@@ -51,7 +49,7 @@
     <string name="reader_style_above_title">Above title</string>
     <string name="reader_style_style">Style</string>
     <string name="reader_style_site_in_bold">Site in bold</string>
-    <string name="reader_style_all_quiet">All quiet</string>
+    <string name="reader_style_all_gray">All gray</string>
     <string name="reader_style_time_on_right">Time on right</string>
     <string name="reader_style_site">Site</string>
     <string name="reader_style_author">Author</string>
@@ -62,6 +60,7 @@
     <string name="reader_style_short">Short</string>
     <string name="reader_style_long">Long</string>
     <string name="reader_style_gray">Gray</string>
+    <string name="reader_style_lighter">Lighter</string>
     <string name="reader_style_darker">Darker</string>
     <string name="reader_style_smaller">Smaller</string>
     <string name="reader_style_placement">Placement</string>
