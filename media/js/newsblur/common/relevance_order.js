@@ -143,8 +143,12 @@
             loaded: {},
             marked: {},
             // relevance_order.js: stories placed in a collapsed group above where the paging that reaches the group has
-            // got to, which opening the group asks for by hash ({story hash: tier}, keep_places and open_group).
-            kept: {}
+            // got to, and stories asked for by hash, each kept with its group until the list holds it or an answer
+            // lets it go ({story hash: tier}; keep_places, ask_kept, open_group, let_go).
+            kept: {},
+            // relevance_order.js: the kept stories a request by hash is out for ({story hash: true}), which opening
+            // their group meanwhile asks for no second time (ask_kept, open_group, unasked).
+            asking: {}
         };
     }
 
@@ -470,10 +474,14 @@
 
     // relevance_order.js: opening a collapsed group again (reader.js open_relevance_group). A group the list hasn't
     // paged past is paged with the rest, now that relevance_tiers names it; one it paged past with no chain of its
-    // own starts one from its top ("from_top", group_params), which brings every story in it. The stories kept for
-    // the group are let go either way, and asked for by hash with the snapshot ("fetch") only when the group isn't
-    // read from its top: each sits above where its paging has got to, which only moves down, so no page brings it,
-    // and the answer puts it at its rank once (stories.js insert_by_rank leaves out a story the list holds).
+    // own starts one from its top ("from_top", group_params), which brings every story in it. A story kept for the
+    // group stays kept until the list holds it: one the list holds now is let go, and when the group isn't read from
+    // its top the rest are asked for by hash with the snapshot ("fetch"), each above where its paging has got to,
+    // which only moves down, so no page brings it. One a request is still out for is not asked for again
+    // (ask_kept); its answer puts it at its rank once, and a request that ends without an answer leaves it kept for
+    // the next opening (unasked). A group read from its top asks for none, since its pages bring them; a later
+    // opening, the group paging on its own by then, asks by hash for the ones the list doesn't hold yet, which also
+    // covers a page of the group that failed and ended its chain.
     function open_group(state, tier) {
         delete state.collapsed[tier];
         var edge = loaded_edge(state);
@@ -483,10 +491,42 @@
         var fetch = [];
         for (var hash in state.kept || {}) {
             if (!state.kept.hasOwnProperty(hash) || state.kept[hash] != tier) continue;
-            if (!from_top) fetch.push(hash);
-            delete state.kept[hash];
+            if (state.loaded[hash]) {
+                let_go(state, [hash]);
+            } else if (!from_top && !(state.asking && state.asking[hash])) {
+                fetch.push(hash);
+            }
         }
         return { from_top: from_top, fetch: fetch };
+    }
+
+    // relevance_order.js: stories about to be asked for by hash with the snapshot (reader.js fetch_relevance_moves),
+    // each {story_hash, tier}: kept with its group until an answer lets it go (let_go), with a request out for it.
+    function ask_kept(state, places) {
+        if (!state.kept) state.kept = {};
+        if (!state.asking) state.asking = {};
+        for (var i = 0; i < (places || []).length; i++) {
+            state.kept[places[i].story_hash] = places[i].tier;
+            state.asking[places[i].story_hash] = true;
+        }
+    }
+
+    // relevance_order.js: stories an answer to a request by hash came back for. Each it brought the list holds now,
+    // and one it left out has no place in the list's snapshot any longer (apps/relevance/order.py _arrive), so
+    // none is kept.
+    function let_go(state, story_hashes) {
+        for (var i = 0; i < (story_hashes || []).length; i++) {
+            if (state.kept) delete state.kept[story_hashes[i]];
+            if (state.asking) delete state.asking[story_hashes[i]];
+        }
+    }
+
+    // relevance_order.js: stories whose request by hash ended without an answer: they stay kept, with no request out
+    // for them now, so their group's next opening asks for them again (open_group).
+    function unasked(state, story_hashes) {
+        for (var i = 0; i < (story_hashes || []).length; i++) {
+            if (state.asking) delete state.asking[story_hashes[i]];
+        }
     }
 
     // relevance_order.js: a press's answer, or its Undo's, carries the snapshot's totals after it (relevance_counts,
@@ -888,6 +928,9 @@
         take_moves: take_moves,
         keep_places: keep_places,
         open_group: open_group,
+        ask_kept: ask_kept,
+        let_go: let_go,
+        unasked: unasked,
         end_lines: end_lines,
         intro: intro,
         heard_ranked: heard_ranked,

@@ -1222,6 +1222,87 @@ test('a collapsed group the list paged past after a new story reached it opens f
     assert.deepEqual(plain([group_pages().length, page.by_hash().map(request => request.data.h)]), [1, [['627:n1'], ['627:n2'], ['627:n2']]]);
 });
 
+// relevance_order.test.js: a request by hash that fails, as does make_request's one retry of it.
+function fail_twice(page, request) {
+    request.error({ status: 502 }, 'error', 'Bad Gateway');
+    page.by_hash()[page.by_hash().length - 1].error({ status: 502 }, 'error', 'Bad Gateway');
+}
+
+test('the kept stories of a collapsed group stay kept when their request by hash fails, so opening the group again asks for them again, and the answer puts each it brings once at its place and lets them all go, one it left out too', () => {
+    const page = press_page(PRESS_LIST(), { cursor: rank(0, 1796000200) + ':109:b2', relevance_counts: PRESS_COUNTS });
+    const reader = page.reader;
+    reader.clear_realtime_new_stories();
+    page.state().collapsed[0] = true;
+    // A new story and two a press moved reach collapsed Neutral above the cursor, and are kept for its opening.
+    arrive(page, '627:n1', rank(0, 1796000400), { 2: 2, 1: 0, 0: 7, '-1': 1, '-2': 0 });
+    reader.press_relevance('627:a1', -1);
+    page.answer(page.presses()[0], { code: 1, value: -1, moved_count: 2, moved: [
+        { story_hash: '109:m1', tier: 0, rank: rank(0, 1796000250) },
+        { story_hash: '109:m2', tier: 0, rank: rank(0, 1796000240) },
+    ], relevance_counts: { 2: 2, 1: 0, 0: 9, '-1': 1, '-2': 0 }, relevance_hidden: 0 });
+
+    // Opening Neutral asks for the three, and the request fails: nothing joins the list.
+    reader.open_relevance_group(0);
+    fail_twice(page, page.by_hash()[1]);
+    assert.deepEqual(hashes(page.assets.stories.models), ['627:a1', '627:a2', '109:b1', '109:b2']);
+
+    // Collapsed and opened again, Neutral asks for the same three. The answer brings two, each once at its place;
+    // 109:m2 has left its site, so the snapshot no longer holds it.
+    page.state().collapsed[0] = true;
+    reader.open_relevance_group(0);
+    const again = page.by_hash()[3];
+    assert.deepEqual(plain(again.data.h.slice().sort()), ['109:m1', '109:m2', '627:n1']);
+    page.answer(again, { code: 1, relevance_counts: { 2: 2, 1: 0, 0: 8, '-1': 1, '-2': 0 }, relevance_hidden: 0, stories: [
+        placed('627:n1', 0, 1796000400), placed('109:m1', 0, 1796000250)] });
+    assert.deepEqual(hashes(page.assets.stories.models), ['627:a1', '627:a2', '627:n1', '109:b1', '109:m1', '109:b2']);
+
+    // The answer let all three go: opening Neutral once more asks for nothing.
+    page.state().collapsed[0] = true;
+    reader.open_relevance_group(0);
+    assert.equal(page.by_hash().length, 4);
+});
+
+test('a request by hash still out when its group is collapsed and opened again is not sent a second time, and its slow answer puts the story in the list once', () => {
+    const page = press_page(PRESS_LIST(), { cursor: rank(0, 1796000200) + ':109:b2', relevance_counts: PRESS_COUNTS });
+    const reader = page.reader;
+    reader.clear_realtime_new_stories();
+    page.state().collapsed[0] = true;
+    arrive(page, '627:n1', rank(0, 1796000400), { 2: 2, 1: 0, 0: 7, '-1': 1, '-2': 0 });
+
+    // Opened, collapsed and opened again before the answer comes: one request for the story.
+    reader.open_relevance_group(0);
+    page.state().collapsed[0] = true;
+    reader.open_relevance_group(0);
+    assert.deepEqual(plain(page.by_hash().map(request => request.data.h)), [['627:n1'], ['627:n1']]);
+
+    page.answer(page.by_hash()[1], { code: 1, relevance_counts: { 2: 2, 1: 0, 0: 7, '-1': 1, '-2': 0 }, relevance_hidden: 0,
+        stories: [placed('627:n1', 0, 1796000400)] });
+    assert.deepEqual([hashes(page.assets.stories.models), page.rows],
+        [['627:a1', '627:a2', '627:n1', '109:b1', '109:b2'], [{ lit_inserted: ['627:n1'] }]]);
+});
+
+test('a story a press moved above the cursor of an open group whose request by hash fails is kept for the group, and asked for again when the group is collapsed and opened again', () => {
+    const page = press_page(PRESS_LIST(), { cursor: rank(0, 1796000200) + ':109:b2', relevance_counts: PRESS_COUNTS });
+    const reader = page.reader;
+    reader.press_relevance('627:a1', -1);
+    page.answer(page.presses()[0], { code: 1, value: -1, moved_count: 1,
+        moved: [{ story_hash: '109:m1', tier: 0, rank: rank(0, 1796000250) }],
+        relevance_counts: { 2: 2, 1: 0, 0: 7, '-1': 1, '-2': 0 }, relevance_hidden: 0 });
+    // Neutral is open and paging has passed the story's place, so it is asked for by hash, and the request fails.
+    assert.deepEqual(plain(page.by_hash().map(request => request.data.h)), [['109:m1']]);
+    fail_twice(page, page.by_hash()[0]);
+    assert.equal(page.assets.stories.get_by_story_hash('109:m1'), undefined);
+
+    // The reader collapses Neutral and opens it again: the story is asked for again and put at its place.
+    page.state().collapsed[0] = true;
+    reader.open_relevance_group(0);
+    const again = page.by_hash()[2];
+    assert.deepEqual(plain(again.data.h), ['109:m1']);
+    page.answer(again, { code: 1, relevance_counts: { 2: 2, 1: 0, 0: 7, '-1': 1, '-2': 0 }, relevance_hidden: 0,
+        stories: [placed('109:m1', 0, 1796000250)] });
+    assert.deepEqual(hashes(page.assets.stories.models), ['627:a1', '627:a2', '109:b1', '109:m1', '109:b2']);
+});
+
 test('Undo places the stories from its own answer, and one the server could no longer honour leaves them where they are and still says the press was undone', () => {
     const page = press_page(PRESS_LIST(), { cursor: rank(0, 1796000200) + ':109:b2', relevance_counts: PRESS_COUNTS });
     page.reader.press_relevance('627:a1', 1);

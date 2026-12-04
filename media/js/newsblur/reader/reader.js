@@ -4579,20 +4579,30 @@
             // reader.js: the story pane's feed view holds the same stories in the same order (views/story_list_view.js).
             var pane = NEWSBLUR.app.story_list;
             if (pane && pane.move_relevance_stories) pane.move_relevance_stories(moved, left);
-            var fetching = _.pluck(_.where(places, { place: 'fetch' }), 'story_hash');
+            var fetching = _.where(places, { place: 'fetch' });
             if (fetching.length) this.fetch_relevance_moves(state, fetching);
         },
 
         // reader.js: stories a press moved to a place in the open list that paging has passed, or that reached a
         // collapsed group above where its paging had got to as it opens (open_relevance_group), asked for by hash with
         // the list's snapshot, which answers the place the snapshot gave them (common/relevance_order.js
-        // arrival_params), and put there, with the same short light. Paging never brings them again.
-        fetch_relevance_moves: function (state, story_hashes) {
-            var params = _.extend({ h: story_hashes, include_hidden: true }, NEWSBLUR.relevance_order.arrival_params(state));
+        // arrival_params), and put there, with the same short light. Paging never brings them again. places are each
+        // {story_hash, tier}. Each story stays kept with its group until the answer comes (ask_kept, let_go); a
+        // request that fails, is refused or is abandoned leaves them kept, so their group's next opening asks for
+        // them again (unasked).
+        fetch_relevance_moves: function (state, places) {
+            var rules = NEWSBLUR.relevance_order;
+            var story_hashes = _.pluck(places, 'story_hash');
+            rules.ask_kept(state, places);
+            var unanswered = _.bind(function () {
+                if (this.model.stories.relevance === state) rules.unasked(state, story_hashes);
+            }, this);
+            var params = _.extend({ h: story_hashes, include_hidden: true }, rules.arrival_params(state));
             this.model.make_request('/reader/river_stories', params, _.bind(function (data) {
                 var stories = this.model.stories;
                 if (stories.relevance !== state) return;
-                NEWSBLUR.relevance_order.take_arrivals(state, data);
+                if (!rules.take_arrivals(state, data)) return unanswered();
+                rules.let_go(state, story_hashes);
                 if (data && data.user_profiles) this.model.add_user_profiles(data.user_profiles);
                 var placed = _.filter((data && data.stories) || [], function (attributes) {
                     return _.contains(story_hashes, attributes.story_hash) && typeof attributes.relevance_rank == 'number';
@@ -4601,7 +4611,7 @@
                 var titles = NEWSBLUR.app.story_titles;
                 if (titles && titles.light_relevance_rows) titles.light_relevance_rows(added);
                 if (titles) titles.draw_relevance();
-            }, this), function () {}, { 'ajax_group': 'rapid', 'request_type': 'GET' });
+            }, this), unanswered, { 'ajax_group': 'rapid', 'request_type': 'GET', 'on_abandon': unanswered });
         },
 
         // reader.js: Retry, from the toast after a press that failed, sends that press again from where the story is
@@ -4805,7 +4815,11 @@
             if (!state) return;
             var opened = NEWSBLUR.relevance_order.open_group(state, tier);
             if (opened.from_top) this.load_relevance_group_page(tier);
-            if (opened.fetch.length) this.fetch_relevance_moves(state, opened.fetch);
+            if (opened.fetch.length) {
+                this.fetch_relevance_moves(state, _.map(opened.fetch, function (story_hash) {
+                    return { story_hash: story_hash, tier: tier };
+                }));
+            }
         },
 
         // reader.js: the next page of a group opened again after the list paged past it. Its stories join the list at
