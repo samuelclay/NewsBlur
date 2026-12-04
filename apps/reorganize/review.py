@@ -1818,26 +1818,38 @@ def applied(proposal, decisions, result, sites, described):
     decisions = decisions if isinstance(decisions, dict) else {}
     lines = {name: result.get(name) if _is_number(result.get(name)) else 0 for name in RESULT_LINES}
 
-    add_ids = {entry["id"] for entry in _dicts(proposal.get("adds")) if isinstance(entry.get("id"), str)}
+    # review.py finds each skipped item by its id in these, read once, since an apply can skip
+    # thousands of moves.
+    entries = {section: _entries_by_id(proposal.get(section)) for section in ("moves", "ops", "dead", "adds")}
     skipped_adds = dict.fromkeys(COUNTED_ADD_SKIPS, 0)
     others = []
     for item in result.get("skipped") or []:
         item = item if isinstance(item, dict) else {}
-        if item.get("id") in add_ids and item.get("reason") in COUNTED_ADD_SKIPS:
+        if item.get("id") in entries["adds"] and item.get("reason") in COUNTED_ADD_SKIPS:
             skipped_adds[item["reason"]] += 1
             continue
-        what, names = _skipped_title(proposal, decisions, item.get("id"), sites, described)
+        what, names = _skipped_title(proposal, entries, decisions, item.get("id"), sites, described)
         others.append({"id": item.get("id"), "what": what, "names": names, "reason": item.get("reason")})
     return {"lines": lines, "skipped_adds": skipped_adds, "skipped": others}
 
 
-def _skipped_title(proposal, decisions, entry_id, sites, described):
-    """(what, names) of a skipped item, found in the proposal by its id (applied())."""
+def _entries_by_id(entries):
+    """{id: entry} for a proposal section's entries, the first of any id given twice."""
+    found = {}
+    for entry in _dicts(entries):
+        if isinstance(entry.get("id"), str):
+            found.setdefault(entry["id"], entry)
+    return found
+
+
+def _skipped_title(proposal, entries, decisions, entry_id, sites, described):
+    """(what, names) of a skipped item, found by its id in `entries`, the proposal's sections as
+    {section: {id: entry}} (applied())."""
 
     def find(section):
         if not isinstance(entry_id, str):
             return None
-        return next((entry for entry in _dicts(proposal.get(section)) if entry.get("id") == entry_id), None)
+        return entries[section].get(entry_id)
 
     def folder(key):
         return proposal_folder_name(proposal, key)
