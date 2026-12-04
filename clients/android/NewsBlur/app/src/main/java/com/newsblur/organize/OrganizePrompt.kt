@@ -10,12 +10,14 @@ import com.newsblur.activity.NbActivity
 import com.newsblur.activity.OrganizeSitesActivity
 import com.newsblur.organize.ai.ReorganizeApi
 import com.newsblur.organize.ai.ReorganizeText
+import com.newsblur.preference.PrefsRepo
+import com.newsblur.util.PrefConstants
 import kotlinx.coroutines.launch
 
 /**
  * OrganizePrompt.kt: the organize growth prompt of reader_growth_prompts.js on Android. The server decides when it is
  * due (`organize_prompt_due` on the feed list, kept by SyncService.kt); Main.java reports each feed list load and the
- * prompt shows at most once a launch, once the list has synced and nothing else is over it. "See a proposal" opens
+ * prompt shows at most once a launch, when no feed list sync is running and nothing else is over it. "See a proposal" opens
  * Organize Sites on Reorganize with AI. Each outcome is posted to /reorganize/prompt, and "shown" is what tells the
  * server not to ask again.
  */
@@ -27,28 +29,26 @@ object OrganizePromptGate {
     // Decided at most once per app session.
     private var decided = false
 
-    // OrganizePrompt.kt: the server's organize_prompt_due and the reader's site count from this launch's feed list
-    // sync. Kept in memory only, so an answer from an earlier launch, made stale by the reader opening Reorganize with
-    // AI on another client since, never shows the prompt.
-    @Volatile
-    private var due = false
-
-    @Volatile
-    private var sites = 0
-
-    /** SyncService.kt calls this with each feed list it syncs. */
+    /**
+     * SyncService.kt calls this with each feed list it syncs. The answer is kept, since a launch within
+     * AppConstants.AUTO_SYNC_TIME_MILLIS of the last sync draws the feed list without fetching it again.
+     */
     @JvmStatic
     fun feedsSynced(
+        prefsRepo: PrefsRepo,
         due: Boolean,
         sites: Int,
     ) {
-        this.due = due
-        this.sites = sites
+        prefsRepo.putBoolean(PrefConstants.ORGANIZE_PROMPT_DUE, due)
+        prefsRepo.putLong(PrefConstants.ORGANIZE_PROMPT_SITES, sites.toLong())
     }
 
-    /** ReorganizeViewModel.kt calls this when the reader opens Reorganize with AI, which makes the prompt moot. */
-    fun moot() {
-        due = false
+    /**
+     * ReorganizeViewModel.kt calls this when the reader opens Reorganize with AI, which makes the prompt moot. The server
+     * saves that too, and the next sync says so.
+     */
+    fun moot(prefsRepo: PrefsRepo) {
+        prefsRepo.putBoolean(PrefConstants.ORGANIZE_PROMPT_DUE, false)
     }
 
     /** Main.java calls this whenever the feed list renders; [setupPending] is an onboarding import still running. */
@@ -59,7 +59,7 @@ object OrganizePromptGate {
         setupPending: Boolean,
     ) {
         if (decided || setupPending || !ready(activity)) return
-        if (!due) return
+        if (!activity.prefsRepo.getBoolean(PrefConstants.ORGANIZE_PROMPT_DUE, false)) return
         decided = true
         activity.window.decorView.postDelayed({
             // OrganizePrompt.kt: another dialog went up meanwhile, or the screen went away: a later feed list load tries again.
@@ -79,8 +79,10 @@ object OrganizePromptGate {
         activity: NbActivity,
         api: ReorganizeApi,
     ) {
-        // OrganizePrompt.kt: the server saves the prompt as seen with "shown", and a later sync this launch says so.
-        due = false
+        // OrganizePrompt.kt: the server saves the prompt as seen with "shown"; until the next sync says so, this
+        // device remembers it too.
+        moot(activity.prefsRepo)
+        val sites = activity.prefsRepo.getLong(PrefConstants.ORGANIZE_PROMPT_SITES, 0L).toInt()
         val body = activity.resources.getQuantityString(R.plurals.organize_prompt_body, sites, ReorganizeText.count(sites))
         var answered = false
         AlertDialog

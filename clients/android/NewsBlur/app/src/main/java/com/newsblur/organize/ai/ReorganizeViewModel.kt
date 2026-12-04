@@ -165,8 +165,8 @@ class ReorganizeViewModel
             if (started) return
             started = true
             // ReorganizeViewModel.kt: opening the tab makes the organize growth prompt moot (the server saves that on
-            // status), so this launch stops offering it too.
-            OrganizePromptGate.moot()
+            // status), so this device stops offering it before its next sync says so.
+            OrganizePromptGate.moot(prefsRepo)
             prefsRepo.getUserName()?.let { socketClient.connect(username = it) }
             EVENTS.forEach { event -> socketClient.subscribe(event) { data -> handleEvent(event, data) } }
             loadFavicons()
