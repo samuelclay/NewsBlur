@@ -406,6 +406,7 @@
     <string name="menu_shortcuts">Skróty…</string>
     <string name="main_menu_preferences">Preferencje</string>
     <string name="main_menu_mute_sites">Wycisz witryny</string>
+    <string name="main_menu_organize_sites">Organizuj witryny</string>
     <string name="main_menu_widget_sites">Witryny w widżecie</string>
     <string name="main_menu_notifications">Powiadomienia</string>
     <string name="main_menu_interactions">Interakcje</string>
@@ -1735,4 +1736,749 @@
         <item quantity="one">%d nowy artykuł</item>
         <item quantity="other">%d nowych artykułów</item>
     </plurals>
+    <string name="organize_sites_title">Organizuj witryny</string>
+    <string name="organize_tab_ai">Zreorganizuj za pomocą AI</string>
+    <string name="organize_tab_manual">Organizuj ręcznie</string>
+    <string name="organize_ai_checking">Sprawdzanie blokad folderów i najnowszej propozycji…</string>
+    <string name="organize_ai_load_failed">Nie udało się wczytać funkcji „Zreorganizuj za pomocą AI”.</string>
+    <string name="organize_ai_try_again">Spróbuj ponownie</string>
+    <string name="organize_ai_step_setup">Konfiguracja</string>
+    <string name="organize_ai_step_review">Sprawdź</string>
+    <string name="organize_ai_step_apply">Zastosuj</string>
+    <string name="organize_ai_propose">Zaproponuj zmiany</string>
+    <string name="organize_ai_proposing">Przygotowywanie propozycji…</string>
+    <string name="organize_ai_lock_title">Zablokuj foldery, których AI nie powinno zmieniać</string>
+    <string name="organize_ai_locked_folders">Zablokowane foldery: %1$s</string>
+    <string name="organize_ai_how_much">Zakres zmian</string>
+    <string name="organize_ai_level_tidy">Porządkuj</string>
+    <string name="organize_ai_level_tidy_text">Przyporządkuj witryny do istniejących folderów.</string>
+    <string name="organize_ai_level_reorganize">Zreorganizuj</string>
+    <string name="organize_ai_level_reorganize_text">Możesz też dodawać, zmieniać nazwy, scalać, zagnieżdżać i usuwać foldery.</string>
+    <string name="organize_ai_level_fresh">Zacznij od nowa</string>
+    <string name="organize_ai_level_fresh_text">Zaproponuj nowy układ folderów. Zablokowane foldery pozostaną bez zmian.</string>
+    <string name="organize_ai_also_look_for">Szukaj też</string>
+    <string name="organize_ai_find_dead">Nieaktywne witryny, które przestały publikować lub nieustannie mają problemy</string>
+    <string name="organize_ai_find_sites">Zaproponuj nowe witryny</string>
+    <string name="organize_ai_amount_none">Brak</string>
+    <string name="organize_ai_amount_few">Kilka</string>
+    <string name="organize_ai_amount_some">Niektóre</string>
+    <string name="organize_ai_amount_many">Wiele</string>
+    <plurals name="organize_ai_amount_per_folder">
+        <item quantity="few">%1$s na folder</item>
+        <item quantity="many">%1$s na folder</item>
+        <item quantity="one">%1$s na folder</item>
+        <item quantity="other">%1$s na folder</item>
+    </plurals>
+    <string name="organize_ai_instructions_title">Czy AI powinno jeszcze coś wiedzieć?</string>
+    <string name="organize_ai_instructions_hint">Trzymaj osobiste blogi razem. Podziel folder „Technologia” na mniejsze foldery.</string>
+    <string name="organize_ai_folder_size">Rozmiar folderu</string>
+    <plurals name="organize_ai_split_over">
+        <item quantity="few">Podziel foldery zawierające ponad %1$s witryn</item>
+        <item quantity="many">Podziel foldery zawierające ponad %1$s witryn</item>
+        <item quantity="one">Podziel foldery zawierające ponad %1$s witrynę</item>
+        <item quantity="other">Podziel foldery zawierające ponad %1$s witryn</item>
+    </plurals>
+    <string name="organize_ai_no_split">Nie dziel folderów ze względu na ich wielkość</string>
+    <string name="organize_ai_largest_folder">Twój największy folder zawiera %1$s.</string>
+    <string name="organize_ai_none_over">Żaden z Twoich folderów nie przekracza już %1$s.</string>
+    <plurals name="organize_ai_folders_over">
+        <item quantity="few">%1$s folderów zawiera teraz ponad %2$s:</item>
+        <item quantity="many">%1$s folderów przekracza teraz limit %2$s:</item>
+        <item quantity="one">Folder %1$s znajduje się teraz ponad %2$s:</item>
+        <item quantity="other">%1$s folderów przekracza teraz limit %2$s:</item>
+    </plurals>
+    <plurals name="organize_ai_more">
+        <item quantity="few">%1$s więcej</item>
+        <item quantity="many">jeszcze %1$s</item>
+        <item quantity="one">Jeszcze %1$s</item>
+        <item quantity="other">Jeszcze %1$s</item>
+    </plurals>
+    <string name="organize_ai_folder_with_count">%1$s (%2$s)</string>
+    <string name="organize_ai_two_parts">%1$s %2$s</string>
+    <plurals name="organize_ai_sends">
+        <item quantity="few">Do modelu AI zostaną wysłane nazwy, adresy i najnowsze nagłówki z %1$s witryn. Nic się nie zmieni, dopóki tego nie zatwierdzisz.</item>
+        <item quantity="many">Nazwy, adresy i najnowsze nagłówki z %1$s witryn zostaną wysłane do modelu AI. Nic się nie zmieni, dopóki tego nie zatwierdzisz.</item>
+        <item quantity="one">Do modelu AI zostaną wysłane nazwy, adresy i najnowsze nagłówki z %1$s witryny. Nic się nie zmieni, dopóki tego nie zatwierdzisz.</item>
+        <item quantity="other">Nazwy, adresy i najnowsze nagłówki z %1$s witryn zostaną wysłane do modelu AI. Nic się nie zmieni, dopóki tego nie zatwierdzisz.</item>
+    </plurals>
+    <string name="organize_ai_propose_replaces">Ponowne wygenerowanie propozycji zastąpi tę, którą teraz przeglądasz.</string>
+    <string name="organize_ai_propose_ends_undo">Gdy zgłosisz kolejną propozycję, nie będzie już można cofnąć ostatniej reorganizacji.</string>
+    <string name="organize_ai_loading">Wczytywanie…</string>
+    <string name="organize_ai_month_used_date">Propozycja na ten miesiąc jest już gotowa. Następna będzie dostępna %1$s.</string>
+    <string name="organize_ai_month_used">Wykorzystano już propozycję na ten miesiąc.</string>
+    <plurals name="organize_ai_day_used_date">
+        <item quantity="few">W ciągu ostatniego dnia zgłoszono %1$s propozycji. Następna będzie dostępna %2$s.</item>
+        <item quantity="many">W ciągu ostatniej doby zgłoszono %1$s propozycji. Następna będzie dostępna %2$s.</item>
+        <item quantity="one">W ciągu ostatniego dnia utworzono %1$s propozycję. Następna będzie dostępna %2$s.</item>
+        <item quantity="other">W ciągu ostatniej doby utworzono %1$s propozycji. Kolejna będzie dostępna %2$s.</item>
+    </plurals>
+    <plurals name="organize_ai_day_used">
+        <item quantity="few">Utworzono %1$s propozycji w ciągu ostatniej doby.</item>
+        <item quantity="many">W ciągu ostatniej doby utworzono %1$s propozycji.</item>
+        <item quantity="one">W ciągu ostatniej doby utworzono %1$s propozycję.</item>
+        <item quantity="other">W ciągu ostatniej doby wysłano %1$s propozycji.</item>
+    </plurals>
+    <string name="organize_ai_nothing_sent">Wszystkie witryny znajdują się w pominiętym przez Ciebie folderze. Otwórz folder, aby AI mogła przejrzeć witryny.</string>
+    <string name="organize_ai_one_a_month">Przysługuje Ci jedna propozycja miesięcznie. Jej zastosowanie wymaga planu Premium Archive.</string>
+    <plurals name="organize_ai_n_a_month">
+        <item quantity="few">Przysługują Ci %1$s propozycje miesięcznie. Do ich zastosowania potrzebujesz planu Premium Archive.</item>
+        <item quantity="many">Co miesiąc otrzymujesz %1$s propozycji. Do zastosowania jednej z nich potrzebujesz Premium Archive.</item>
+        <item quantity="one">Przysługuje Ci %1$s propozycja miesięcznie. Do jej zastosowania potrzebujesz planu Premium Archive.</item>
+        <item quantity="other">Możesz utworzyć %1$s propozycji miesięcznie. Do zastosowania jednej z nich potrzebujesz planu Premium Archive.</item>
+    </plurals>
+    <string name="organize_ai_locked_with_parent">Zablokowano razem z folderem nadrzędnym</string>
+    <string name="organize_ai_locked">Zablokowano</string>
+    <string name="organize_ai_locked_hint">AI pozostawia ten folder i jego witryny bez zmian.</string>
+    <string name="organize_ai_lock_this">Zablokuj ten folder</string>
+    <string name="organize_ai_revising_title">AI modyfikuje propozycję</string>
+    <string name="organize_ai_working_title">AI przegląda Twoje witryny</string>
+    <string name="organize_ai_progress">Postęp</string>
+    <plurals name="organize_ai_step_reading">
+        <item quantity="few">Odczytywanie %1$s witryn</item>
+        <item quantity="many">Odczytywanie %1$s witryn</item>
+        <item quantity="one">Odczytywanie witryny %1$s</item>
+        <item quantity="other">Czytanie witryn: %1$s</item>
+    </plurals>
+    <string name="organize_ai_step_making_change">Wprowadzanie zmiany</string>
+    <string name="organize_ai_step_sketching">Szkicowanie folderów</string>
+    <string name="organize_ai_step_sorting">Sortowanie witryn do folderów</string>
+    <string name="organize_ai_step_dead">Sprawdzanie nieaktywnych witryn</string>
+    <string name="organize_ai_step_finding_sites">Wyszukiwanie witryn do dodania</string>
+    <string name="organize_ai_step_choosing_sites">Wybieranie witryn do poszczególnych folderów</string>
+    <string name="organize_ai_step_icons">Wybieranie ikon folderów</string>
+    <string name="organize_ai_step_assembling">Przygotowywanie propozycji</string>
+    <string name="organize_ai_top_level">Najwyższy poziom</string>
+    <string name="organize_ai_a_folder">folder</string>
+    <string name="organize_ai_view_folders">Według folderów</string>
+    <string name="organize_ai_view_list">Wszystkie przeniesienia</string>
+    <string name="organize_ai_view_preview">Podgląd końcowy</string>
+    <string name="organize_ai_filter_all">Wszystko</string>
+    <string name="organize_ai_filter_open">Do rozpatrzenia</string>
+    <string name="organize_ai_filter_no">Odrzucono</string>
+    <string name="organize_ai_filter_both">W dwóch folderach</string>
+    <string name="organize_ai_filter_suggested">Sugerowane</string>
+    <string name="organize_ai_icon_new">Nowa ikona</string>
+    <string name="organize_ai_icon_skipped">Pominięto ikonę</string>
+    <string name="organize_ai_stale">Nieaktualne: %1$s</string>
+    <string name="organize_ai_no_stories">Brak artykułów</string>
+    <string name="organize_ai_dead_intro">Dla każdej witryny proponowana jest opcja.</string>
+    <string name="organize_ai_dead_sites">Nieaktywne witryny</string>
+    <plurals name="organize_ai_subscribers">
+        <item quantity="few">%1$s subskrybentów</item>
+        <item quantity="many">%1$s subskrybentów</item>
+        <item quantity="one">%1$s subskrybent</item>
+        <item quantity="other">%1$s subskrybentów</item>
+    </plurals>
+    <plurals name="organize_ai_stories_month">
+        <item quantity="few">%1$s artykułów miesięcznie</item>
+        <item quantity="many">%1$s artykułów miesięcznie</item>
+        <item quantity="one">%1$s artykuł miesięcznie</item>
+        <item quantity="other">%1$s artykułów miesięcznie</item>
+    </plurals>
+    <string name="organize_ai_group_failing">Nie udało się pobrać</string>
+    <string name="organize_ai_group_quiet">Brak nowych artykułów</string>
+    <string name="organize_ai_keep">Zachowaj</string>
+    <string name="organize_ai_mute">Wycisz</string>
+    <string name="organize_ai_unsubscribe">Anuluj subskrypcję</string>
+    <string name="organize_ai_no_stories_since">Brak artykułów od %1$s.</string>
+    <string name="organize_ai_never_story">Nigdy nie było w niej żadnego artykułu.</string>
+    <string name="organize_ai_moves_legend">Te witryny pozostaną w swoich dotychczasowych folderach i są też proponowane do przeniesienia do nowych. Wybierz folder dla każdej z nich.</string>
+    <string name="organize_ai_route_move">Przenieś</string>
+    <string name="organize_ai_route_both">Oba</string>
+    <string name="organize_ai_route_stay">Pozostaw</string>
+    <string name="organize_ai_new_folder">Nowy folder</string>
+    <string name="organize_ai_rename_detail">„%1$s” zmienia się w „%2$s”</string>
+    <string name="organize_ai_renamed">Zmieniono nazwę</string>
+    <string name="organize_ai_skip_icon">Pomiń tę ikonę</string>
+    <string name="organize_ai_no_longer_in">Nie ma już w %1$s</string>
+    <string name="organize_ai_muted">Wyciszone</string>
+    <string name="organize_ai_suggested_mark">Zasugerowane</string>
+    <string name="organize_ai_turn_down">Odrzuć tę zmianę</string>
+    <string name="organize_ai_declined_add">Pominięto</string>
+    <string name="organize_ai_declined_dead">Zachowano</string>
+    <string name="organize_ai_declined_move">Pozostaje</string>
+    <string name="organize_ai_copy_from">Skopiuj z %1$s</string>
+    <string name="organize_ai_from">Z %1$s</string>
+    <string name="organize_ai_tally_approved">zatwierdzono</string>
+    <string name="organize_ai_tally_rejected">odrzucono</string>
+    <string name="organize_ai_tally_open">do rozstrzygnięcia</string>
+    <string name="organize_ai_revise_hint">Zgrupuj blogi fotograficzne. Podziel wiadomości według kraju.</string>
+    <string name="organize_ai_revise">Popraw propozycję</string>
+    <string name="organize_ai_revising">Wprowadzanie zmian…</string>
+    <string name="organize_ai_your_decisions">Twoje decyzje</string>
+    <string name="organize_ai_filter">Filtruj</string>
+    <string name="organize_ai_suggested_sites">Sugerowane witryny</string>
+    <string name="organize_ai_folders_after">Foldery po zmianach</string>
+    <string name="organize_ai_ask_revise">Poproś AI o poprawki</string>
+    <string name="organize_ai_overview">Przegląd</string>
+    <plurals name="organize_ai_section_suggested">
+        <item quantity="few">Sugerowane (%1$s)</item>
+        <item quantity="many">Zasugerowane %1$s</item>
+        <item quantity="one">Sugerowane: %1$s</item>
+        <item quantity="other">Sugerowane: %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_flagged">
+        <item quantity="few">Oflagowano %1$s</item>
+        <item quantity="many">Oflagowano %1$s</item>
+        <item quantity="one">Oznaczono (%1$s)</item>
+        <item quantity="other">Oznaczono %1$s</item>
+    </plurals>
+    <string name="organize_ai_nothing_matches">Brak wyników dla tego filtra.</string>
+    <string name="organize_ai_nothing_found">AI nie znalazła niczego do zmiany.</string>
+    <string name="organize_ai_pill_chosen">Twój wybór</string>
+    <string name="organize_ai_show_move_in">Pokaż to przeniesienie w %1$s</string>
+    <string name="organize_ai_pill_both">W obu folderach</string>
+    <string name="organize_ai_do_not_put">Nie umieszczaj tutaj</string>
+    <string name="organize_ai_copy_offered_to">Zaproponowano kopię dla %1$s</string>
+    <string name="organize_ai_to">Do %1$s</string>
+    <string name="organize_ai_choose_another">Wybierz inny folder</string>
+    <string name="organize_ai_choose_folder_for">Wybierz folder dla: %1$s</string>
+    <string name="organize_ai_proposed">Propozycja</string>
+    <string name="organize_ai_also_in">Również w %1$s</string>
+    <string name="organize_ai_copy_undecided">Skopiuj nierozstrzygnięte</string>
+    <string name="organize_ai_no_copy">Nie kopiuj</string>
+    <string name="organize_ai_keep_here">Zostaw tutaj</string>
+    <string name="organize_ai_merge_reason">Przenosi się razem z %1$s podczas scalania.</string>
+    <string name="organize_ai_locked_keep">Folder jest zablokowany, aby zachować znajdujące się w nim witryny.</string>
+    <string name="organize_ai_remove_reason">Po wprowadzeniu pozostałych zmian w tym folderze nic nie zostanie.</string>
+    <string name="organize_ai_op_rename">Zmień nazwę</string>
+    <string name="organize_ai_op_nest">Zagnieźdź</string>
+    <string name="organize_ai_op_merge">Scal</string>
+    <string name="organize_ai_op_remove">Usuń</string>
+    <string name="organize_ai_reject">Odrzuć</string>
+    <string name="organize_ai_inside">W %1$s</string>
+    <string name="organize_ai_goes_inside">Zagnieżdż w %1$s</string>
+    <string name="organize_ai_merge_into">Do %1$s, a następnie usuń</string>
+    <string name="organize_ai_blocked_child">Pozostaje, ponieważ folder w nim pozostaje.</string>
+    <plurals name="organize_ai_blocked_sites">
+        <item quantity="few">Pozostaje, ponieważ pozostaje w nim %1$s witryn.</item>
+        <item quantity="many">Pozostaje, ponieważ pozostaje w nim %1$s witryn.</item>
+        <item quantity="one">Pozostaje, ponieważ znajduje się w nim %1$s witryna.</item>
+        <item quantity="other">Pozostaje, ponieważ znajduje się w nim %1$s witryn.</item>
+    </plurals>
+    <string name="organize_ai_blocked_empty">Do tego folderu nic nie trafia, więc nie zostanie utworzony.</string>
+    <string name="organize_ai_blocked_name">W tym miejscu jest już inny folder o tej nazwie.</string>
+    <string name="organize_ai_blocked_rejected">Wymaga nowego folderu, którego nie zaakceptowano.</string>
+    <string name="organize_ai_blocked_other">Ta zmiana nie pasuje do pozostałych Twoich wyborów.</string>
+    <string name="organize_ai_skip_site">Pomiń tę witrynę</string>
+    <plurals name="organize_ai_failing_count">
+        <item quantity="few">Nie udało się pobrać (%1$s)</item>
+        <item quantity="many">Nie udało się pobrać %1$s</item>
+        <item quantity="one">Nie udało się pobrać: %1$s</item>
+        <item quantity="other">Nie udało się pobrać %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_quiet_count">
+        <item quantity="few">Brak nowych artykułów %1$s</item>
+        <item quantity="many">Brak nowych artykułów %1$s</item>
+        <item quantity="one">Brak nowych artykułów %1$s</item>
+        <item quantity="other">Brak nowych artykułów %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_sites">
+        <item quantity="few">%1$s witryny</item>
+        <item quantity="many">%1$s witryn</item>
+        <item quantity="one">%1$s witryna</item>
+        <item quantity="other">%1$s witryn</item>
+    </plurals>
+    <plurals name="organize_ai_set_keep">
+        <item quantity="few">%1$s ustawiono jako zachowane</item>
+        <item quantity="many">%1$s oznaczonych do zachowania</item>
+        <item quantity="one">%1$s zestaw do zachowania</item>
+        <item quantity="other">%1$s ustawiono jako zachowywane</item>
+    </plurals>
+    <plurals name="organize_ai_set_mute">
+        <item quantity="few">%1$s witryn do wyciszenia</item>
+        <item quantity="many">%1$s ustawiono jako wyciszone</item>
+        <item quantity="one">Ustawiono wyciszenie (%1$s)</item>
+        <item quantity="other">%1$s ustawiono jako wyciszane</item>
+    </plurals>
+    <plurals name="organize_ai_set_unsubscribe">
+        <item quantity="few">%1$s ustawiono do anulowania subskrypcji</item>
+        <item quantity="many">Ustawiono %1$s do anulowania subskrypcji</item>
+        <item quantity="one">%1$s ustawiono do anulowania subskrypcji</item>
+        <item quantity="other">%1$s witryn do anulowania subskrypcji</item>
+    </plurals>
+    <plurals name="organize_ai_set_add">
+        <item quantity="few">%1$s ustawiono do dodania</item>
+        <item quantity="many">%1$s oznaczono do dodania</item>
+        <item quantity="one">%1$s zestaw do dodania</item>
+        <item quantity="other">%1$s zestawów do dodania</item>
+    </plurals>
+    <plurals name="organize_ai_set_skip">
+        <item quantity="few">%1$s ustawiono do pominięcia</item>
+        <item quantity="many">%1$s ustawiono jako pomijane</item>
+        <item quantity="one">%1$s do pominięcia</item>
+        <item quantity="other">Ustawiono pomijanie dla %1$s</item>
+    </plurals>
+    <string name="organize_ai_no_room">Twój plan nie pozwala dodać więcej witryn, więc te witryny nie zostaną dodane.</string>
+    <plurals name="organize_ai_room">
+        <item quantity="few">W Twoim planie jest miejsce na jeszcze %1$s witryn.</item>
+        <item quantity="many">W Twoim planie jest miejsce na jeszcze %1$s witryn.</item>
+        <item quantity="one">Twój plan pozwala dodać jeszcze %1$s witrynę.</item>
+        <item quantity="other">Twój plan pozwala dodać jeszcze %1$s witryn.</item>
+    </plurals>
+    <plurals name="organize_ai_left_out">
+        <item quantity="few">%1$s sugerowanych witryn zostanie pominiętych.</item>
+        <item quantity="many">%1$s sugerowane witryny zostaną pominięte.</item>
+        <item quantity="one">%1$s sugerowana witryna zostanie pominięta.</item>
+        <item quantity="other">%1$s sugerowanych witryn zostanie pominiętych.</item>
+    </plurals>
+    <string name="organize_ai_note_skip_locked">Pominięto. W tym folderze nic się nie zmieni.</string>
+    <string name="organize_ai_note_keep_locked">Nic nie zostanie przeniesione z tego folderu.</string>
+    <plurals name="organize_ai_note_others">
+        <item quantity="few">Pozostałe %1$s witryny w tym miejscu nie są objęte żadną zmianą.</item>
+        <item quantity="many">Pozostałe %1$s witryn tutaj nie są objęte żadną zmianą.</item>
+        <item quantity="one">Ta pozostała witryna (%1$s) nie jest objęta żadną zmianą.</item>
+        <item quantity="other">Pozostałe %1$s witryn nie są objęte żadnymi zmianami.</item>
+    </plurals>
+    <plurals name="organize_ai_note_none">
+        <item quantity="few">%1$s witryn w tym miejscu nie jest objętych żadną zmianą.</item>
+        <item quantity="many">%1$s witryn bez żadnych zmian</item>
+        <item quantity="one">Jest tu %1$s witryna, żadna nie jest częścią zmian.</item>
+        <item quantity="other">Jest tu %1$s witryn, których nie dotyczy żadna zmiana.</item>
+    </plurals>
+    <plurals name="organize_ai_count_change">
+        <item quantity="few">%1$s → %2$s witryn</item>
+        <item quantity="many">%1$s → %2$s witryn</item>
+        <item quantity="one">%1$s → %2$s witryna</item>
+        <item quantity="other">%1$s → %2$s witryn</item>
+    </plurals>
+    <plurals name="organize_ai_arriving">
+        <item quantity="few">Nadchodzące %1$s</item>
+        <item quantity="many">Przenoszone %1$s</item>
+        <item quantity="one">Pojawi się %1$s</item>
+        <item quantity="other">Nadchodzące %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_leaving">
+        <item quantity="few">Opuszczanie %1$s</item>
+        <item quantity="many">Opuszczanie %1$s</item>
+        <item quantity="one">Opuszczanie %1$s</item>
+        <item quantity="other">Opuszczanie %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_copies">
+        <item quantity="few">Zaproponowano gdzie indziej jako kopie: %1$s</item>
+        <item quantity="many">Udostępniono jako kopie gdzie indziej: %1$s</item>
+        <item quantity="one">Udostępniono gdzie indziej jako kopię %1$s</item>
+        <item quantity="other">Oferowane gdzie indziej jako kopie: %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_let_go">
+        <item quantity="few">Przenieś te %1$s witryny</item>
+        <item quantity="many">Przenieś te witryny: %1$s</item>
+        <item quantity="one">Przenieś tę witrynę %1$s</item>
+        <item quantity="other">Przenieś te %1$s witryn</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_add_all">
+        <item quantity="few">Dodaj te %1$s witryny</item>
+        <item quantity="many">Dodaj te %1$s witryn</item>
+        <item quantity="one">Dodaj tę %1$s witrynę</item>
+        <item quantity="other">Dodaj te %1$s witryn</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_skip_all">
+        <item quantity="few">Pomiń te %1$s witryn</item>
+        <item quantity="many">Pomiń te %1$s witryn</item>
+        <item quantity="one">Pomiń tę %1$s witrynę</item>
+        <item quantity="other">Pomiń te %1$s witryn</item>
+    </plurals>
+    <string name="organize_ai_bulk_accept">Zaakceptuj wszystkie</string>
+    <string name="organize_ai_bulk_reject">Odrzuć wszystkie</string>
+    <string name="organize_ai_bulk_keep">Zachowaj wszystkie tutaj</string>
+    <string name="organize_ai_bulk_decline">Odrzuć wszystkie kopie</string>
+    <string name="organize_ai_no_changes">Brak zmian</string>
+    <string name="organize_ai_outline_in">+%1$s</string>
+    <string name="organize_ai_outline_out">−%1$s</string>
+    <string name="organize_ai_revised_as">Poprawiono zgodnie z Twoją prośbą: „%1$s”</string>
+    <plurals name="organize_ai_still_open">
+        <item quantity="few">Pozostało %1$s do decyzji. Wszystko, co pozostanie bez decyzji, zostanie bez zmian.</item>
+        <item quantity="many">Pozostało %1$s do rozpatrzenia. Wszystko, co nie zostanie rozpatrzone, pozostanie bez zmian.</item>
+        <item quantity="one">Pozostał %1$s do rozstrzygnięcia. Nierozstrzygnięte elementy pozostaną bez zmian.</item>
+        <item quantity="other">Pozostało %1$s decyzji. Wszystko, co pozostanie bez decyzji, nie ulegnie zmianie.</item>
+    </plurals>
+    <string name="organize_ai_needs_archive">Do zastosowania zmian potrzebny jest plan Premium Archive. Twoje decyzje zostały zapisane i będą tu dostępne po przejściu na wyższy plan.</string>
+    <string name="organize_ai_upgrade">Przejdź na Premium Archive</string>
+    <plurals name="organize_ai_apply_count">
+        <item quantity="few">Zastosuj %1$s zmian</item>
+        <item quantity="many">Zastosuj %1$s zmian</item>
+        <item quantity="one">Zastosuj %1$s zmianę</item>
+        <item quantity="other">Zastosuj %1$s zmian</item>
+    </plurals>
+    <plurals name="organize_ai_revisions_day_date">
+        <item quantity="few">W ciągu ostatniej doby wprowadzono %1$s zmian. Następna będzie dostępna %2$s.</item>
+        <item quantity="many">W ciągu ostatniej doby wprowadzono %1$s zmian. Następna będzie dostępna %2$s.</item>
+        <item quantity="one">W ciągu ostatniego dnia wprowadzono %1$s zmianę. Następna będzie dostępna %2$s.</item>
+        <item quantity="other">W ciągu ostatniej doby wprowadzono %1$s zmian. Kolejna będzie dostępna %2$s.</item>
+    </plurals>
+    <plurals name="organize_ai_revisions_day">
+        <item quantity="few">W ciągu ostatniej doby wprowadzono %1$s poprawek.</item>
+        <item quantity="many">W ciągu ostatniej doby wprowadzono %1$s zmian.</item>
+        <item quantity="one">W ciągu ostatniego dnia wprowadzono %1$s poprawkę.</item>
+        <item quantity="other">W ciągu ostatniej doby wprowadzono %1$s zmian.</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_title">
+        <item quantity="few">Zastosować zmiany: %1$s?</item>
+        <item quantity="many">Zastosować %1$s zmian?</item>
+        <item quantity="one">Zastosować %1$s zmianę?</item>
+        <item quantity="other">Zastosować %1$s zmian?</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_open">
+        <item quantity="few">%1$s witryn nadal nie ma przypisanej decyzji i pozostanie bez zmian.</item>
+        <item quantity="many">%1$s witryn nadal nie ma decyzji i pozostanie bez zmian.</item>
+        <item quantity="one">%1$s witryna nie ma jeszcze decyzji i pozostaje bez zmian.</item>
+        <item quantity="other">%1$s witryn nadal nie ma przypisanej decyzji i pozostanie bez zmian.</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_undo_days">
+        <item quantity="few">Najpierw zapisujemy Twoje obecne foldery, więc przez %1$s dni możesz cofnąć tę zmianę.</item>
+        <item quantity="many">Najpierw zapisujemy Twoje obecne foldery, więc przez %1$s dni możesz cofnąć tę zmianę.</item>
+        <item quantity="one">Najpierw zapisywana jest bieżąca struktura folderów, więc przez %1$s dzień można cofnąć tę zmianę.</item>
+        <item quantity="other">Najpierw zapisywana jest bieżąca struktura folderów, więc można ją przywrócić przez %1$s dni.</item>
+    </plurals>
+    <plurals name="organize_ai_will_move">
+        <item quantity="few">%1$s witryn zostanie przeniesionych do innego folderu</item>
+        <item quantity="many">%1$s witryn zostanie przeniesionych do innego folderu</item>
+        <item quantity="one">%1$s witryna zostanie przeniesiona do innego folderu</item>
+        <item quantity="other">%1$s witryn zostanie przeniesionych do innego folderu</item>
+    </plurals>
+    <plurals name="organize_ai_will_copy">
+        <item quantity="few">%1$s witryn dodano do drugiego folderu</item>
+        <item quantity="many">%1$s witryn zostanie dodanych do drugiego folderu</item>
+        <item quantity="one">%1$s witryna zostanie dodana do drugiego folderu</item>
+        <item quantity="other">%1$s witryn zostanie dodanych do drugiego folderu</item>
+    </plurals>
+    <plurals name="organize_ai_will_create">
+        <item quantity="few">Dodano %1$s foldery</item>
+        <item quantity="many">Dodano %1$s folderów</item>
+        <item quantity="one">Dodany zostanie %1$s folder</item>
+        <item quantity="other">Dodano %1$s folderów</item>
+    </plurals>
+    <plurals name="organize_ai_will_rename">
+        <item quantity="few">Zmieniono nazwy %1$s folderów</item>
+        <item quantity="many">%1$s folderów zostanie przemianowanych</item>
+        <item quantity="one">Zmieniono nazwę folderu %1$s</item>
+        <item quantity="other">Zmieniono nazwy folderów: %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_will_nest">
+        <item quantity="few">%1$s foldery zostaną przeniesione do innych folderów</item>
+        <item quantity="many">%1$s folderów zostanie przeniesionych do innych folderów</item>
+        <item quantity="one">%1$s folder zostanie przeniesiony do innego folderu</item>
+        <item quantity="other">%1$s foldery zostaną przeniesione do innych folderów</item>
+    </plurals>
+    <plurals name="organize_ai_will_merge">
+        <item quantity="few">%1$s foldery zostaną połączone z innymi</item>
+        <item quantity="many">%1$s folderów zostanie połączonych z innymi</item>
+        <item quantity="one">%1$s folder zostanie połączony z innym</item>
+        <item quantity="other">Scalono %1$s folderów z innymi</item>
+    </plurals>
+    <plurals name="organize_ai_will_remove">
+        <item quantity="few">Zostanie usuniętych %1$s pustych folderów</item>
+        <item quantity="many">Usunięto %1$s pustych folderów</item>
+        <item quantity="one">Usunięto %1$s pusty folder</item>
+        <item quantity="other">%1$s puste foldery zostaną usunięte</item>
+    </plurals>
+    <plurals name="organize_ai_will_mute">
+        <item quantity="few">%1$s nieaktywne witryny zostaną wyciszone</item>
+        <item quantity="many">%1$s nieaktywnych witryn zostanie wyciszonych</item>
+        <item quantity="one">%1$s nieaktywna witryna jest wyciszona</item>
+        <item quantity="other">Wyciszono %1$s nieaktywnych witryn</item>
+    </plurals>
+    <plurals name="organize_ai_will_unsubscribe">
+        <item quantity="few">Anulujesz subskrypcję %1$s nieaktywnych witryn</item>
+        <item quantity="many">Anulujesz subskrypcję %1$s nieaktywnych witryn</item>
+        <item quantity="one">Anuluj subskrypcję %1$s nieaktywnej witryny</item>
+        <item quantity="other">Anulowujesz subskrypcję %1$s nieaktywnych witryn</item>
+    </plurals>
+    <plurals name="organize_ai_will_add">
+        <item quantity="few">Subskrybujesz %1$s nowych witryn</item>
+        <item quantity="many">Będziesz subskrybować %1$s nowych witryn</item>
+        <item quantity="one">Subskrybujesz %1$s nową witrynę</item>
+        <item quantity="other">Subskrybujesz %1$s nowych witryn</item>
+    </plurals>
+    <plurals name="organize_ai_will_icons">
+        <item quantity="few">%1$s foldery otrzymają nową ikonę</item>
+        <item quantity="many">%1$s folderów otrzyma nową ikonę</item>
+        <item quantity="one">Folder (%1$s) otrzyma nową ikonę</item>
+        <item quantity="other">%1$s folderów otrzyma nową ikonę</item>
+    </plurals>
+    <string name="organize_ai_nothing_changes">Nic się nie zmienia.</string>
+    <plurals name="organize_ai_unsubscribe_warning">
+        <item quantity="few">Anulowania subskrypcji %1$s nieaktywnych witryn nie można cofnąć. Cofnięcie przywróci foldery, ale nie przywróci subskrypcji.</item>
+        <item quantity="many">Wypisania z subskrypcji %1$s nieaktywnych witryn nie można cofnąć. Cofnięcie przywróci foldery, ale nie zasubskrybuje witryn ponownie.</item>
+        <item quantity="one">Anulowania subskrypcji nieaktywnej witryny (%1$s) nie można cofnąć. Cofnięcie przywróci foldery, ale nie wznowi subskrypcji.</item>
+        <item quantity="other">Wypisania z subskrypcji %1$s nieaktywnych witryn nie można cofnąć. Cofnięcie przywróci foldery, ale nie zasubskrybuje witryn ponownie.</item>
+    </plurals>
+    <string name="organize_ai_back_to_review">Wróć do przeglądu</string>
+    <string name="organize_ai_applying">Zastosowywanie…</string>
+    <string name="organize_ai_apply_changes">Zastosuj zmiany</string>
+    <string name="organize_ai_applied_on">Zastosowano do %1$s.</string>
+    <string name="organize_ai_stopped_on">Stosowanie zmian w %1$s przerwano w trakcie, więc niektóre foldery mogły ulec zmianie.</string>
+    <string name="organize_ai_stopped">Zastosowanie zmian zostało przerwane w trakcie, więc niektóre foldery mogły ulec zmianie.</string>
+    <string name="organize_ai_folders_updated">Zaktualizowano foldery</string>
+    <string name="organize_ai_didnt_finish">Nie udało się dokończyć tej reorganizacji</string>
+    <string name="organize_ai_undo_puts_back">Cofnięcie przywróci foldery do stanu sprzed rozpoczęcia.</string>
+    <string name="organize_ai_nothing_changed">Nic się nie zmieniło.</string>
+    <plurals name="organize_ai_did_move">
+        <item quantity="few">%1$s witryny przeniesione do innego folderu</item>
+        <item quantity="many">%1$s witryn przeniesiono do innego folderu</item>
+        <item quantity="one">Przeniesiono %1$s witrynę do innego folderu</item>
+        <item quantity="other">Przeniesiono %1$s witryn do innego folderu</item>
+    </plurals>
+    <plurals name="organize_ai_did_copy">
+        <item quantity="few">%1$s witryny dodane do drugiego folderu</item>
+        <item quantity="many">%1$s witryn dodano do drugiego folderu</item>
+        <item quantity="one">%1$s witryna dodana do drugiego folderu</item>
+        <item quantity="other">Dodano %1$s witryn do drugiego folderu</item>
+    </plurals>
+    <plurals name="organize_ai_did_create">
+        <item quantity="few">Dodano %1$s folderów</item>
+        <item quantity="many">Dodano foldery (%1$s)</item>
+        <item quantity="one">Dodano %1$s folder</item>
+        <item quantity="other">Dodano %1$s folderów</item>
+    </plurals>
+    <plurals name="organize_ai_did_change">
+        <item quantity="few">Zmieniono nazwy folderów lub przeniesiono je: %1$s</item>
+        <item quantity="many">Zmieniono nazwy lub przeniesiono %1$s folderów</item>
+        <item quantity="one">Zmieniono nazwę folderu %1$s lub przeniesiono go</item>
+        <item quantity="other">Zmieniono nazwy lub przeniesiono %1$s folderów</item>
+    </plurals>
+    <plurals name="organize_ai_did_merge">
+        <item quantity="few">Połączono %1$s folderów z innymi</item>
+        <item quantity="many">%1$s folderów połączono z innymi</item>
+        <item quantity="one">Folder %1$s scalono z innym folderem</item>
+        <item quantity="other">Scalono %1$s folderów z innymi</item>
+    </plurals>
+    <plurals name="organize_ai_did_remove">
+        <item quantity="few">Usunięto %1$s pustych folderów</item>
+        <item quantity="many">Usunięto %1$s pustych folderów</item>
+        <item quantity="one">Usunięto %1$s pusty folder</item>
+        <item quantity="other">Usunięto %1$s pustych folderów</item>
+    </plurals>
+    <plurals name="organize_ai_did_mute">
+        <item quantity="few">Wyciszono %1$s nieaktywnych witryn</item>
+        <item quantity="many">Wyciszono %1$s nieaktywnych witryn</item>
+        <item quantity="one">Wyciszono %1$s nieaktywną witrynę</item>
+        <item quantity="other">Wyciszono %1$s nieaktywnych witryn</item>
+    </plurals>
+    <plurals name="organize_ai_did_unsubscribe">
+        <item quantity="few">Anulowano subskrypcję %1$s nieaktywnych witryn</item>
+        <item quantity="many">Anulowano subskrypcję %1$s nieaktywnych witryn</item>
+        <item quantity="one">Anulowano subskrypcję martwej witryny %1$s</item>
+        <item quantity="other">Zrezygnowano z subskrypcji %1$s nieaktywnych witryn</item>
+    </plurals>
+    <plurals name="organize_ai_did_add">
+        <item quantity="few">Zasubskrybowano %1$s nowych witryn</item>
+        <item quantity="many">Subskrybujesz %1$s nowych witryn</item>
+        <item quantity="one">Subskrybujesz %1$s nową witrynę</item>
+        <item quantity="other">Subskrybujesz %1$s nowych witryn</item>
+    </plurals>
+    <plurals name="organize_ai_did_icons">
+        <item quantity="few">%1$s foldery zyskały nową ikonę</item>
+        <item quantity="many">Dodano nową ikonę do %1$s folderów</item>
+        <item quantity="one">Zmieniono ikonę folderu (%1$s)</item>
+        <item quantity="other">%1$s folderów otrzymało nową ikonę</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_site_limit">
+        <item quantity="few">Nie dodano %1$s polecanych witryn, ponieważ Twój plan nie pozwala na dodanie większej liczby witryn.</item>
+        <item quantity="many">Nie dodano %1$s sugerowanych witryn, ponieważ Twój plan nie pozwala na dodanie kolejnych.</item>
+        <item quantity="one">Nie dodano sugerowanej witryny %1$s, ponieważ Twój plan nie pozwala na dodanie kolejnych witryn.</item>
+        <item quantity="other">Nie dodano %1$s sugerowanych witryn, ponieważ Twój plan nie pozwala na dodanie kolejnych.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_already_subscribed">
+        <item quantity="few">Nie dodano %1$s sugerowanych witryn, ponieważ już je obserwujesz.</item>
+        <item quantity="many">Nie dodano %1$s sugerowanych witryn, ponieważ już je obserwujesz.</item>
+        <item quantity="one">Nie dodano sugerowanej witryny %1$s, ponieważ już ją obserwujesz.</item>
+        <item quantity="other">Nie dodano %1$s sugerowanych witryn, ponieważ już je obserwujesz.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_unavailable">
+        <item quantity="few">Nie dodano %1$s sugerowanych witryn, ponieważ nie można już ich subskrybować.</item>
+        <item quantity="many">Nie dodano %1$s sugerowanych witryn, ponieważ nie można już ich subskrybować.</item>
+        <item quantity="one">Nie dodano sugerowanej witryny %1$s, ponieważ nie można już jej subskrybować.</item>
+        <item quantity="other">Nie dodano %1$s sugerowanych witryn, ponieważ nie można ich już subskrybować.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_locked">
+        <item quantity="few">Nie dodano %1$s sugerowanych witryn, ponieważ ich foldery są zablokowane.</item>
+        <item quantity="many">Nie dodano %1$s polecanych witryn, ponieważ ich foldery są zablokowane.</item>
+        <item quantity="one">Nie dodano %1$s polecanej witryny, ponieważ jej folder jest zablokowany.</item>
+        <item quantity="other">Nie dodano %1$s sugerowanych witryn, ponieważ ich foldery są zablokowane.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_folder_changed">
+        <item quantity="few">Nie dodano %1$s sugerowanych witryn, ponieważ ich foldery już nie istnieją.</item>
+        <item quantity="many">Nie dodano %1$s sugerowanych witryn, ponieważ ich foldery już nie istnieją.</item>
+        <item quantity="one">Nie dodano sugerowanej witryny (%1$s), ponieważ jej folder już nie istnieje.</item>
+        <item quantity="other">Nie dodano %1$s sugerowanych witryn, ponieważ ich foldery już nie istnieją.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_count">
+        <item quantity="few">Nie udało się wprowadzić %1$s zmian.</item>
+        <item quantity="many">Nie udało się wprowadzić %1$s zmian.</item>
+        <item quantity="one">Nie udało się wprowadzić %1$s zmiany.</item>
+        <item quantity="other">Nie udało się wprowadzić %1$s zmian.</item>
+    </plurals>
+    <string name="organize_ai_show_them">Pokaż</string>
+    <string name="organize_ai_hide_them">Ukryj je</string>
+    <string name="organize_ai_skipped_move">Przenieś %1$s do %2$s</string>
+    <string name="organize_ai_skipped_create">Dodaj folder %1$s</string>
+    <string name="organize_ai_skipped_rename">Zmień nazwę „%1$s” na „%2$s”</string>
+    <string name="organize_ai_skipped_nest">Umieść %1$s w %2$s</string>
+    <string name="organize_ai_skipped_merge">Scal %1$s z %2$s</string>
+    <string name="organize_ai_skipped_remove">Usuń folder %1$s</string>
+    <string name="organize_ai_skipped_unsubscribe">Anuluj subskrypcję %1$s</string>
+    <string name="organize_ai_skipped_mute">Wycisz %1$s</string>
+    <string name="organize_ai_skipped_add">Dodaj %1$s do %2$s</string>
+    <string name="organize_ai_skipped_other">Jedna z proponowanych zmian</string>
+    <string name="organize_ai_gone_site">witryna, której już nie obserwujesz</string>
+    <string name="organize_ai_reason_invalid">Propozycja została opisana w sposób, który uniemożliwia jej zastosowanie.</string>
+    <string name="organize_ai_reason_folder_changed">Potrzebny folder został zmieniony, przeniesiony lub usunięty po utworzeniu propozycji.</string>
+    <string name="organize_ai_reason_feed_not_in_folder">Witryna nie znajdowała się już w miejscu wskazanym w propozycji.</string>
+    <string name="organize_ai_reason_locked">Dotyczy folderu, który został przez Ciebie zablokowany.</string>
+    <string name="organize_ai_reason_name_taken">Inny folder ma już tę nazwę.</string>
+    <string name="organize_ai_reason_would_cycle">Folder zostałby umieszczony wewnątrz samego siebie.</string>
+    <string name="organize_ai_reason_not_empty">Folder nadal zawierał witryny lub foldery, więc nie został usunięty.</string>
+    <string name="organize_ai_reason_folder_rejected">Wymaga nowego folderu, który został odrzucony.</string>
+    <string name="organize_ai_reason_already_subscribed">Już obserwujesz tę witrynę.</string>
+    <string name="organize_ai_reason_other">Nie udało się wprowadzić tej zmiany.</string>
+    <string name="organize_ai_undo_until">Możesz cofnąć tę zmianę do %1$s.</string>
+    <string name="organize_ai_cannot_undo">Nie można już cofnąć tej reorganizacji.</string>
+    <string name="organize_ai_undo_start">Cofnij tę zmianę organizacji</string>
+    <string name="organize_ai_reorganize_again">Zorganizuj ponownie</string>
+    <string name="organize_ai_done">Gotowe</string>
+    <string name="organize_ai_undo_title">Cofnąć tę reorganizację?</string>
+    <string name="organize_ai_undo_folders_back">Twoje foldery zostaną przywrócone do stanu sprzed reorganizacji.</string>
+    <string name="organize_ai_undo_new_sites_stay">Witryny, które zasubskrybujesz od tego czasu, pozostaną.</string>
+    <string name="organize_ai_undo_unmuted">Wyciszenie nieaktywnych witryn zostało wyłączone.</string>
+    <string name="organize_ai_undo_not_back">Witryny, z których anulowano subskrypcję, nie zostaną przywrócone.</string>
+    <plurals name="organize_ai_undo_not_back_count">
+        <item quantity="few">%1$s nieaktywnych witryn, z których anulowano Twoją subskrypcję, nie zostanie przywróconych.</item>
+        <item quantity="many">%1$s nieaktywnych witryn, z których anulowano subskrypcję, nie zostanie przywróconych.</item>
+        <item quantity="one">Nieaktywna witryna (%1$s), z której anulowano subskrypcję, nie zostanie przywrócona.</item>
+        <item quantity="other">Nie przywrócono %1$s nieaktywnych witryn, z których anulowano Twoje subskrypcje.</item>
+    </plurals>
+    <string name="organize_ai_keep_new">Zachowaj nowe foldery</string>
+    <string name="organize_ai_undo">Cofnij</string>
+    <string name="organize_ai_undoing">Cofanie…</string>
+    <string name="organize_ai_restored">Przywrócono poprzedni układ folderów.</string>
+    <string name="organize_ai_error_archive_required">Zastosowanie zmian wymaga planu Premium Archive.</string>
+    <string name="organize_ai_error_apply_not_ready">Ta propozycja nie jest gotowa do zastosowania.</string>
+    <string name="organize_ai_error_apply_failed">Nie udało się zastosować zmian. Spróbuj ponownie.</string>
+    <string name="organize_ai_error_not_applied">Ta reorganizacja nie została zastosowana, więc nie ma czego cofać.</string>
+    <plurals name="organize_ai_error_expired">
+        <item quantity="few">Minęło ponad %1$s dni, więc nie można już cofnąć tej reorganizacji.</item>
+        <item quantity="many">Minęło już ponad %1$s dni, więc nie można już cofnąć tej reorganizacji.</item>
+        <item quantity="one">Minął ponad %1$s dzień, więc nie można już cofnąć tej reorganizacji.</item>
+        <item quantity="other">Minęło ponad %1$s dni, więc nie można już cofnąć tej reorganizacji.</item>
+    </plurals>
+    <string name="organize_ai_error_superseded">Zastosowano późniejszą reorganizację, więc tej nie można już cofnąć.</string>
+    <string name="organize_ai_error_undo_failed">Nie udało się cofnąć reorganizacji. Spróbuj ponownie.</string>
+    <string name="organize_ai_error_no_api_key">AI jest teraz niedostępna. Spróbuj ponownie później.</string>
+    <string name="organize_ai_error_nothing_to_organize">AI nie miała nic do uporządkowania. Otwórz więcej folderów albo wybierz „Zreorganizuj”, aby dodać foldery.</string>
+    <string name="organize_ai_error_model_declined">AI nie udało się przygotować propozycji dla Twoich witryn. Spróbuj ponownie.</string>
+    <string name="organize_ai_error_model_failed">AI miała problem z udzieleniem odpowiedzi. Spróbuj ponownie.</string>
+    <string name="organize_ai_error_run_failed">Coś poszło nie tak podczas tworzenia propozycji. Spróbuj ponownie.</string>
+    <string name="organize_ai_error_unchanged">To nie zmieniło propozycji. Spróbuj ująć to inaczej.</string>
+    <string name="organize_ai_error_stalled">Przygotowanie propozycji trwało zbyt długo i zostało przerwane. Spróbuj ponownie.</string>
+    <string name="organize_ai_error_already_applied">Ta propozycja została już zastosowana.</string>
+    <string name="organize_ai_error_already_running">Propozycja jest już przygotowywana.</string>
+    <string name="organize_ai_error_daily_cap">Osiągnięto dzienny limit propozycji.</string>
+    <string name="organize_ai_error_unknown_level">Wybierz zakres zmian i spróbuj ponownie.</string>
+    <string name="organize_ai_error_unknown_site_amount">Wybierz, ilu nowych witryn szukać, a następnie spróbuj ponownie.</string>
+    <string name="organize_ai_error_unknown_folder_size">Wybierz, ile witryn może zawierać folder, i spróbuj ponownie.</string>
+    <string name="organize_ai_error_locks_failed">Nie udało się zapisać zablokowanych folderów. Spróbuj ponownie.</string>
+    <string name="organize_ai_error_decisions_failed">Nie udało się zapisać ostatniego wyboru, dlatego wyświetlane są zapisane wybory. Spróbuj ponownie.</string>
+    <string name="organize_ai_error_replaced">Tę propozycję zastąpiła nowsza.</string>
+    <string name="organize_ai_error_not_ready">Tej propozycji nie można teraz zmienić.</string>
+    <string name="organize_ai_error_not_found">Nie udało się znaleźć tej propozycji.</string>
+    <string name="organize_ai_error_empty_request">Powiedz, co AI ma zmienić, i spróbuj ponownie.</string>
+    <string name="organize_ai_error_generic">Coś poszło nie tak. Spróbuj ponownie.</string>
+    <string name="organize_prompt_title">Pozwól NewsBlur uporządkować Twoje witryny</string>
+    <plurals name="organize_prompt_body">
+        <item quantity="few">Utwórz propozycję folderów dla %1$s witryn, a następnie zatwierdź lub odrzuć każdą zmianę.</item>
+        <item quantity="many">Uzyskaj propozycję folderów dla swoich %1$s witryn, a następnie zatwierdź lub odrzuć każdą zmianę.</item>
+        <item quantity="one">Uzyskaj propozycję zestawu folderów dla swojej witryny %1$s, a następnie zatwierdź lub odrzuć każdą zmianę.</item>
+        <item quantity="other">Wyświetl proponowany zestaw folderów dla swoich %1$s witryn, a następnie zaakceptuj lub odrzuć każdą zmianę.</item>
+    </plurals>
+    <string name="organize_prompt_cta">Zobacz propozycję</string>
+    <string name="organize_prompt_later">Może później</string>
+    <string name="organize_prompt_close">Zamknij</string>
+    <string name="organize_manual_sort">Sortuj</string>
+    <string name="organize_manual_sort_name">Nazwa</string>
+    <string name="organize_manual_sort_subscribers">Subskrybenci</string>
+    <string name="organize_manual_sort_frequency">Częstotliwość</string>
+    <string name="organize_manual_sort_recency">Według daty ostatniej aktualizacji</string>
+    <string name="organize_manual_sort_opens">Otwarcia</string>
+    <string name="organize_manual_select">Wybierz</string>
+    <string name="organize_manual_select_all">Wszystkie</string>
+    <string name="organize_manual_select_none">Brak</string>
+    <plurals name="organize_manual_selected">
+        <item quantity="few">Wybrano: %s</item>
+        <item quantity="many">Wybrano %s</item>
+        <item quantity="one">Wybrano %s</item>
+        <item quantity="other">Wybrano %s</item>
+    </plurals>
+    <string name="organize_manual_show_folders">Pokaż foldery</string>
+    <string name="organize_manual_nested">Zagnieżdżone</string>
+    <string name="organize_manual_flat">Płaska struktura</string>
+    <string name="organize_manual_top_level">Poziom główny</string>
+    <string name="organize_manual_move_to_folder">Przenieś do folderu</string>
+    <string name="organize_manual_add_folder">Dodaj folder</string>
+    <string name="organize_manual_new_folder_hint">Nazwa nowego folderu…</string>
+    <string name="organize_manual_move">Przenieś</string>
+    <plurals name="organize_manual_move_sites">
+        <item quantity="few">Przenieś %s witryny</item>
+        <item quantity="many">Przenieś %s witryn</item>
+        <item quantity="one">Przenieś %s witrynę</item>
+        <item quantity="other">Przenieś %s witryn</item>
+    </plurals>
+    <string name="organize_manual_moving">Przenoszenie…</string>
+    <string name="organize_manual_moved">Przeniesiono!</string>
+    <string name="organize_manual_move_error">Przepraszamy, wystąpił problem podczas przenoszenia kanałów.</string>
+    <string name="organize_manual_delete_sites">Usuń witryny</string>
+    <string name="organize_manual_delete">Usuń</string>
+    <plurals name="organize_manual_delete_sites_button">
+        <item quantity="few">Usuń %s witryn</item>
+        <item quantity="many">Usuń %s witryn</item>
+        <item quantity="one">Usuń witrynę %s</item>
+        <item quantity="other">Usuń %s witryn</item>
+    </plurals>
+    <plurals name="organize_manual_delete_confirm">
+        <item quantity="few">Usunąć %s witryn?</item>
+        <item quantity="many">Usunąć %s witryn?</item>
+        <item quantity="one">Usunąć %s witrynę?</item>
+        <item quantity="other">Usunąć %s witryn?</item>
+    </plurals>
+    <string name="organize_manual_deleting">Usuwanie…</string>
+    <string name="organize_manual_deleted">Usunięto!</string>
+    <string name="organize_manual_delete_error">Nie udało się usunąć kanałów.</string>
+    <string name="organize_manual_jump_to_folder">Przejdź do folderu</string>
+    <plurals name="organize_manual_subscribers">
+        <item quantity="few">Subskrybenci (%s)</item>
+        <item quantity="many">Subskrybenci (%s)</item>
+        <item quantity="one">%s subskrybent</item>
+        <item quantity="other">%s subskrybentów</item>
+    </plurals>
+    <plurals name="organize_manual_stories_per_month">
+        <item quantity="few">%s artykułów miesięcznie</item>
+        <item quantity="many">%s artykułów/miesiąc</item>
+        <item quantity="one">%s artykuł miesięcznie</item>
+        <item quantity="other">%s artykułów miesięcznie</item>
+    </plurals>
+    <plurals name="organize_manual_opens">
+        <item quantity="few">Otwarcia (%s)</item>
+        <item quantity="many">%s otwarć</item>
+        <item quantity="one">%s otwarcie</item>
+        <item quantity="other">%s otwarć</item>
+    </plurals>
+    <plurals name="organize_manual_minutes_ago">
+        <item quantity="few">%s minut temu</item>
+        <item quantity="many">%s minut temu</item>
+        <item quantity="one">%s minutę temu</item>
+        <item quantity="other">%s minut temu</item>
+    </plurals>
+    <plurals name="organize_manual_hours_ago">
+        <item quantity="few">%s godziny temu</item>
+        <item quantity="many">%s godzin temu</item>
+        <item quantity="one">%s godzinę temu</item>
+        <item quantity="other">%s godzin temu</item>
+    </plurals>
+    <plurals name="organize_manual_days_ago">
+        <item quantity="few">%s dni temu</item>
+        <item quantity="many">%s dni temu</item>
+        <item quantity="one">%s dzień temu</item>
+        <item quantity="other">%s dni temu</item>
+    </plurals>
+    <string name="organize_manual_never">Nigdy</string>
 </resources>

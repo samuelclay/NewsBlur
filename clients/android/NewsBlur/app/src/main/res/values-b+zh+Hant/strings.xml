@@ -397,6 +397,7 @@
     <string name="menu_shortcuts">快速鍵…</string>
     <string name="main_menu_preferences">偏好設定</string>
     <string name="main_menu_mute_sites">靜音網站</string>
+    <string name="main_menu_organize_sites">整理網站</string>
     <string name="main_menu_widget_sites">小工具網站</string>
     <string name="main_menu_notifications">通知</string>
     <string name="main_menu_interactions">互動</string>
@@ -1588,4 +1589,506 @@
     <plurals name="new_stories_pill">
         <item quantity="other">%d 篇新文章</item>
     </plurals>
+    <string name="organize_sites_title">整理網站</string>
+    <string name="organize_tab_ai">使用 AI 重新整理</string>
+    <string name="organize_tab_manual">手動整理</string>
+    <string name="organize_ai_checking">正在檢查你的資料夾鎖定狀態和最新提案…</string>
+    <string name="organize_ai_load_failed">無法載入「使用 AI 重新整理」。</string>
+    <string name="organize_ai_try_again">再試一次</string>
+    <string name="organize_ai_step_setup">設定</string>
+    <string name="organize_ai_step_review">檢視</string>
+    <string name="organize_ai_step_apply">套用</string>
+    <string name="organize_ai_propose">提出變更</string>
+    <string name="organize_ai_proposing">正在提出建議…</string>
+    <string name="organize_ai_lock_title">鎖定你不希望 AI 變更的資料夾</string>
+    <string name="organize_ai_locked_folders">已鎖定的資料夾：%1$s</string>
+    <string name="organize_ai_how_much">變更幅度</string>
+    <string name="organize_ai_level_tidy">整理</string>
+    <string name="organize_ai_level_tidy_text">將網站歸入你現有的資料夾。</string>
+    <string name="organize_ai_level_reorganize">重新整理</string>
+    <string name="organize_ai_level_reorganize_text">也能新增、重新命名、合併、設為子資料夾及移除資料夾。</string>
+    <string name="organize_ai_level_fresh">重新開始</string>
+    <string name="organize_ai_level_fresh_text">提出一組新的資料夾。已鎖定的資料夾會保留。</string>
+    <string name="organize_ai_also_look_for">也搜尋</string>
+    <string name="organize_ai_find_dead">尋找已停止發布或持續發生錯誤的失效網站</string>
+    <string name="organize_ai_find_sites">建議新增網站</string>
+    <string name="organize_ai_amount_none">無</string>
+    <string name="organize_ai_amount_few">少數</string>
+    <string name="organize_ai_amount_some">部分</string>
+    <string name="organize_ai_amount_many">許多</string>
+    <plurals name="organize_ai_amount_per_folder">
+        <item quantity="other">每個資料夾 %1$s 個</item>
+    </plurals>
+    <string name="organize_ai_instructions_title">有什麼是 AI 應該知道的</string>
+    <string name="organize_ai_instructions_hint">將個人部落格放在一起，並將科技類拆分成較小的資料夾。</string>
+    <string name="organize_ai_folder_size">資料夾大小</string>
+    <plurals name="organize_ai_split_over">
+        <item quantity="other">拆分包含超過 %1$s 個網站的資料夾</item>
+    </plurals>
+    <string name="organize_ai_no_split">不要依照資料夾大小拆分</string>
+    <string name="organize_ai_largest_folder">你最大的資料夾有 %1$s 個網站。</string>
+    <string name="organize_ai_none_over">目前沒有資料夾超過 %1$s。</string>
+    <plurals name="organize_ai_folders_over">
+        <item quantity="other">目前有 %1$s 個資料夾超過 %2$s：</item>
+    </plurals>
+    <plurals name="organize_ai_more">
+        <item quantity="other">更多 %1$s</item>
+    </plurals>
+    <string name="organize_ai_folder_with_count">%1$s（%2$s）</string>
+    <string name="organize_ai_two_parts">%1$s %2$s</string>
+    <plurals name="organize_ai_sends">
+        <item quantity="other">會將 %1$s 個網站的名稱、網址和近期標題傳送至 AI 模型。你核准前不會有任何變更。</item>
+    </plurals>
+    <string name="organize_ai_propose_replaces">再次提出建議會取代你目前正在檢視的建議。</string>
+    <string name="organize_ai_propose_ends_undo">再次提出提案後，就無法復原上一次的重新整理。</string>
+    <string name="organize_ai_loading">載入中…</string>
+    <string name="organize_ai_month_used_date">你已使用本月的提案次數。下一次可用時間為 %1$s。</string>
+    <string name="organize_ai_month_used">你已收到本月的提案。</string>
+    <plurals name="organize_ai_day_used_date">
+        <item quantity="other">你在過去一天內已提出 %1$s 個提案。下一個提案可於 %2$s 提出。</item>
+    </plurals>
+    <plurals name="organize_ai_day_used">
+        <item quantity="other">你在過去一天提出了 %1$s 項建議。</item>
+    </plurals>
+    <string name="organize_ai_nothing_sent">所有網站都在你略過的資料夾中。請開啟一個資料夾，讓 AI 有網站可以檢視。</string>
+    <string name="organize_ai_one_a_month">你每月可提出一項建議。套用建議需要 Premium Archive。</string>
+    <plurals name="organize_ai_n_a_month">
+        <item quantity="other">你每月可取得 %1$s 項提案。套用提案需要 Premium Archive。</item>
+    </plurals>
+    <string name="organize_ai_locked_with_parent">與上層一同鎖定</string>
+    <string name="organize_ai_locked">已鎖定</string>
+    <string name="organize_ai_locked_hint">AI 不會變更這個資料夾及其中的網站。</string>
+    <string name="organize_ai_lock_this">鎖定這個資料夾</string>
+    <string name="organize_ai_revising_title">AI 正在修改提案</string>
+    <string name="organize_ai_working_title">AI 正在瀏覽你的網站</string>
+    <string name="organize_ai_progress">進度</string>
+    <plurals name="organize_ai_step_reading">
+        <item quantity="other">正在讀取 %1$s 個網站</item>
+    </plurals>
+    <string name="organize_ai_step_making_change">正在套用變更</string>
+    <string name="organize_ai_step_sketching">正在規劃資料夾</string>
+    <string name="organize_ai_step_sorting">將網站分類至資料夾</string>
+    <string name="organize_ai_step_dead">正在檢查失效網站</string>
+    <string name="organize_ai_step_finding_sites">正在尋找要新增的網站</string>
+    <string name="organize_ai_step_choosing_sites">為各資料夾選擇網站</string>
+    <string name="organize_ai_step_icons">選擇資料夾圖示</string>
+    <string name="organize_ai_step_assembling">正在整理提案</string>
+    <string name="organize_ai_top_level">最上層</string>
+    <string name="organize_ai_a_folder">一個資料夾</string>
+    <string name="organize_ai_view_folders">依資料夾</string>
+    <string name="organize_ai_view_list">所有移動項目</string>
+    <string name="organize_ai_view_preview">最終預覽</string>
+    <string name="organize_ai_filter_all">全部</string>
+    <string name="organize_ai_filter_open">待決定</string>
+    <string name="organize_ai_filter_no">已拒絕</string>
+    <string name="organize_ai_filter_both">位於兩個資料夾</string>
+    <string name="organize_ai_filter_suggested">建議</string>
+    <string name="organize_ai_icon_new">新圖示</string>
+    <string name="organize_ai_icon_skipped">略過圖示</string>
+    <string name="organize_ai_stale">過期的 %1$s</string>
+    <string name="organize_ai_no_stories">沒有文章</string>
+    <string name="organize_ai_dead_intro">每個網站都會先有一個建議選項。</string>
+    <string name="organize_ai_dead_sites">失效網站</string>
+    <plurals name="organize_ai_subscribers">
+        <item quantity="other">%1$s 位訂閱者</item>
+    </plurals>
+    <plurals name="organize_ai_stories_month">
+        <item quantity="other">每月 %1$s 篇文章</item>
+    </plurals>
+    <string name="organize_ai_group_failing">擷取失敗</string>
+    <string name="organize_ai_group_quiet">沒有新文章</string>
+    <string name="organize_ai_keep">保留</string>
+    <string name="organize_ai_mute">靜音</string>
+    <string name="organize_ai_unsubscribe">取消訂閱</string>
+    <string name="organize_ai_no_stories_since">自 %1$s 起沒有新文章。</string>
+    <string name="organize_ai_never_story">它從未有過文章。</string>
+    <string name="organize_ai_moves_legend">這些網站會保留在原本的資料夾，也會列入新資料夾的選項。請為每個網站選擇要放置的位置。</string>
+    <string name="organize_ai_route_move">移動</string>
+    <string name="organize_ai_route_both">兩者</string>
+    <string name="organize_ai_route_stay">維持原狀</string>
+    <string name="organize_ai_new_folder">新增資料夾</string>
+    <string name="organize_ai_rename_detail">「%1$s」將改為「%2$s」</string>
+    <string name="organize_ai_renamed">已重新命名</string>
+    <string name="organize_ai_skip_icon">略過此圖示</string>
+    <string name="organize_ai_no_longer_in">不再位於 %1$s</string>
+    <string name="organize_ai_muted">已靜音</string>
+    <string name="organize_ai_suggested_mark">建議</string>
+    <string name="organize_ai_turn_down">拒絕這項變更</string>
+    <string name="organize_ai_declined_add">已略過</string>
+    <string name="organize_ai_declined_dead">已保留</string>
+    <string name="organize_ai_declined_move">維持原狀</string>
+    <string name="organize_ai_copy_from">從 %1$s 複製</string>
+    <string name="organize_ai_from">來自 %1$s</string>
+    <string name="organize_ai_tally_approved">已核准</string>
+    <string name="organize_ai_tally_rejected">已拒絕</string>
+    <string name="organize_ai_tally_open">待決定</string>
+    <string name="organize_ai_revise_hint">把攝影部落格放在一起，並按國家拆分新聞。</string>
+    <string name="organize_ai_revise">修改提案</string>
+    <string name="organize_ai_revising">正在修改…</string>
+    <string name="organize_ai_your_decisions">你的決定</string>
+    <string name="organize_ai_filter">篩選</string>
+    <string name="organize_ai_suggested_sites">建議的網站</string>
+    <string name="organize_ai_folders_after">整理後的資料夾</string>
+    <string name="organize_ai_ask_revise">請詢問 AI 修改</string>
+    <string name="organize_ai_overview">總覽</string>
+    <plurals name="organize_ai_section_suggested">
+        <item quantity="other">建議的 %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_flagged">
+        <item quantity="other">%1$s 個已標記</item>
+    </plurals>
+    <string name="organize_ai_nothing_matches">沒有符合此篩選條件的項目。</string>
+    <string name="organize_ai_nothing_found">AI 找不到需要變更的項目。</string>
+    <string name="organize_ai_pill_chosen">你的選擇</string>
+    <string name="organize_ai_show_move_in">在 %1$s 中顯示此移動</string>
+    <string name="organize_ai_pill_both">位於兩個資料夾</string>
+    <string name="organize_ai_do_not_put">不要放在這裡</string>
+    <string name="organize_ai_copy_offered_to">已提供副本至 %1$s</string>
+    <string name="organize_ai_to">至 %1$s</string>
+    <string name="organize_ai_choose_another">選擇其他資料夾</string>
+    <string name="organize_ai_choose_folder_for">為 %1$s 選擇資料夾</string>
+    <string name="organize_ai_proposed">已提議</string>
+    <string name="organize_ai_also_in">也在 %1$s 中</string>
+    <string name="organize_ai_copy_undecided">複製未決項目</string>
+    <string name="organize_ai_no_copy">不複製</string>
+    <string name="organize_ai_keep_here">保留在這裡</string>
+    <string name="organize_ai_merge_reason">合併時會一併移動 %1$s。</string>
+    <string name="organize_ai_locked_keep">此資料夾已鎖定，以保留其中的網站。</string>
+    <string name="organize_ai_remove_reason">套用其他變更後，此資料夾已空無一物。</string>
+    <string name="organize_ai_op_rename">重新命名</string>
+    <string name="organize_ai_op_nest">巢狀排列</string>
+    <string name="organize_ai_op_merge">合併</string>
+    <string name="organize_ai_op_remove">移除</string>
+    <string name="organize_ai_reject">拒絕</string>
+    <string name="organize_ai_inside">位於 %1$s 中</string>
+    <string name="organize_ai_goes_inside">移入 %1$s</string>
+    <string name="organize_ai_merge_into">移入 %1$s，然後移除</string>
+    <string name="organize_ai_blocked_child">保留此資料夾，因為裡面的資料夾會保留。</string>
+    <plurals name="organize_ai_blocked_sites">
+        <item quantity="other">保留，因為有 %1$s 個網站仍在其中。</item>
+    </plurals>
+    <string name="organize_ai_blocked_empty">沒有任何內容會移至這個資料夾，因此不會建立它。</string>
+    <string name="organize_ai_blocked_name">那裡已經有另一個資料夾使用這個名稱。</string>
+    <string name="organize_ai_blocked_rejected">這需要一個你拒絕新增的資料夾。</string>
+    <string name="organize_ai_blocked_other">這項變更與你的其他選擇不相容。</string>
+    <string name="organize_ai_skip_site">略過此網站</string>
+    <plurals name="organize_ai_failing_count">
+        <item quantity="other">無法擷取 %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_quiet_count">
+        <item quantity="other">%1$s 沒有新文章</item>
+    </plurals>
+    <plurals name="organize_ai_sites">
+        <item quantity="other">%1$s 個網站</item>
+    </plurals>
+    <plurals name="organize_ai_set_keep">
+        <item quantity="other">%1$s 個設為保留</item>
+    </plurals>
+    <plurals name="organize_ai_set_mute">
+        <item quantity="other">%1$s 個網站已設為靜音</item>
+    </plurals>
+    <plurals name="organize_ai_set_unsubscribe">
+        <item quantity="other">%1$s 個網站已設為取消訂閱</item>
+    </plurals>
+    <plurals name="organize_ai_set_add">
+        <item quantity="other">設定要新增的 %1$s 個項目</item>
+    </plurals>
+    <plurals name="organize_ai_set_skip">
+        <item quantity="other">已將 %1$s 設為略過</item>
+    </plurals>
+    <string name="organize_ai_no_room">你的方案已沒有可新增網站的空間，因此不會新增這些網站。</string>
+    <plurals name="organize_ai_room">
+        <item quantity="other">你的方案還能再新增 %1$s 個網站。</item>
+    </plurals>
+    <plurals name="organize_ai_left_out">
+        <item quantity="other">將略過 %1$s 個建議的網站。</item>
+    </plurals>
+    <string name="organize_ai_note_skip_locked">已略過。這個資料夾不會有任何變更。</string>
+    <string name="organize_ai_note_keep_locked">沒有任何內容會離開這個資料夾。</string>
+    <plurals name="organize_ai_note_others">
+        <item quantity="other">這裡另外有 %1$s 個網站不受任何變更影響。</item>
+    </plurals>
+    <plurals name="organize_ai_note_none">
+        <item quantity="other">此處有 %1$s 個網站，沒有一個會受到變更影響。</item>
+    </plurals>
+    <plurals name="organize_ai_count_change">
+        <item quantity="other">%1$s → %2$s 個網站</item>
+    </plurals>
+    <plurals name="organize_ai_arriving">
+        <item quantity="other">即將到達 %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_leaving">
+        <item quantity="other">正在離開 %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_copies">
+        <item quantity="other">在其他位置以副本形式提供 %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_let_go">
+        <item quantity="other">移動這 %1$s 個網站</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_add_all">
+        <item quantity="other">新增這 %1$s 個網站</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_skip_all">
+        <item quantity="other">略過這些 %1$s 個網站</item>
+    </plurals>
+    <string name="organize_ai_bulk_accept">全部接受</string>
+    <string name="organize_ai_bulk_reject">全部拒絕</string>
+    <string name="organize_ai_bulk_keep">全部保留在此處</string>
+    <string name="organize_ai_bulk_decline">拒絕所有副本</string>
+    <string name="organize_ai_no_changes">沒有變更</string>
+    <string name="organize_ai_outline_in">+%1$s</string>
+    <string name="organize_ai_outline_out">−%1$s</string>
+    <string name="organize_ai_revised_as">已依照你的要求修改：「%1$s」</string>
+    <plurals name="organize_ai_still_open">
+        <item quantity="other">還有 %1$s 個項目待決定。尚未決定的項目會維持原狀。</item>
+    </plurals>
+    <string name="organize_ai_needs_archive">套用變更需要 Premium Archive。你的決定已儲存，升級後仍會保留。</string>
+    <string name="organize_ai_upgrade">升級至 Premium Archive</string>
+    <plurals name="organize_ai_apply_count">
+        <item quantity="other">套用 %1$s 項變更</item>
+    </plurals>
+    <plurals name="organize_ai_revisions_day_date">
+        <item quantity="other">你在過去一天已修改 %1$s 次。下次可修改時間為 %2$s。</item>
+    </plurals>
+    <plurals name="organize_ai_revisions_day">
+        <item quantity="other">你在過去一天內修改了 %1$s 次。</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_title">
+        <item quantity="other">要套用 %1$s 項變更嗎？</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_open">
+        <item quantity="other">%1$s 個網站尚未決定，將維持原狀。</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_undo_days">
+        <item quantity="other">系統會先儲存你目前的資料夾，因此你可以在 %1$s 天內復原。</item>
+    </plurals>
+    <plurals name="organize_ai_will_move">
+        <item quantity="other">將 %1$s 個網站移至其他資料夾</item>
+    </plurals>
+    <plurals name="organize_ai_will_copy">
+        <item quantity="other">%1$s 個網站會新增至第二個資料夾</item>
+    </plurals>
+    <plurals name="organize_ai_will_create">
+        <item quantity="other">將新增 %1$s 個資料夾</item>
+    </plurals>
+    <plurals name="organize_ai_will_rename">
+        <item quantity="other">%1$s 個資料夾將重新命名</item>
+    </plurals>
+    <plurals name="organize_ai_will_nest">
+        <item quantity="other">將 %1$s 個資料夾移至其他資料夾內</item>
+    </plurals>
+    <plurals name="organize_ai_will_merge">
+        <item quantity="other">%1$s 個資料夾將併入其他資料夾</item>
+    </plurals>
+    <plurals name="organize_ai_will_remove">
+        <item quantity="other">移除 %1$s 個空資料夾</item>
+    </plurals>
+    <plurals name="organize_ai_will_mute">
+        <item quantity="other">%1$s 個已失效網站將設為靜音</item>
+    </plurals>
+    <plurals name="organize_ai_will_unsubscribe">
+        <item quantity="other">你將取消訂閱 %1$s 個失效網站</item>
+    </plurals>
+    <plurals name="organize_ai_will_add">
+        <item quantity="other">你將訂閱 %1$s 個新網站</item>
+    </plurals>
+    <plurals name="organize_ai_will_icons">
+        <item quantity="other">%1$s 個資料夾將換上新圖示</item>
+    </plurals>
+    <string name="organize_ai_nothing_changes">不會有任何變更。</string>
+    <plurals name="organize_ai_unsubscribe_warning">
+        <item quantity="other">取消訂閱 %1$s 個失效網站後便無法復原。復原操作會還原你的資料夾，但不會重新訂閱這些網站。</item>
+    </plurals>
+    <string name="organize_ai_back_to_review">返回審核</string>
+    <string name="organize_ai_applying">正在套用…</string>
+    <string name="organize_ai_apply_changes">套用變更</string>
+    <string name="organize_ai_applied_on">已於 %1$s 套用。</string>
+    <string name="organize_ai_stopped_on">套用至 %1$s 時中途停止，因此部分資料夾可能已變更。</string>
+    <string name="organize_ai_stopped">套用時中途停止，因此部分資料夾可能已變更。</string>
+    <string name="organize_ai_folders_updated">資料夾已更新</string>
+    <string name="organize_ai_didnt_finish">這次重新整理未完成</string>
+    <string name="organize_ai_undo_puts_back">復原會將資料夾還原為開始前的狀態。</string>
+    <string name="organize_ai_nothing_changed">沒有變更。</string>
+    <plurals name="organize_ai_did_move">
+        <item quantity="other">已將 %1$s 個網站移至其他資料夾</item>
+    </plurals>
+    <plurals name="organize_ai_did_copy">
+        <item quantity="other">將 %1$s 個網站新增至第二個資料夾</item>
+    </plurals>
+    <plurals name="organize_ai_did_create">
+        <item quantity="other">新增了 %1$s 個資料夾</item>
+    </plurals>
+    <plurals name="organize_ai_did_change">
+        <item quantity="other">已重新命名或移動 %1$s 個資料夾</item>
+    </plurals>
+    <plurals name="organize_ai_did_merge">
+        <item quantity="other">已將 %1$s 個資料夾合併至其他資料夾</item>
+    </plurals>
+    <plurals name="organize_ai_did_remove">
+        <item quantity="other">已移除 %1$s 個空資料夾</item>
+    </plurals>
+    <plurals name="organize_ai_did_mute">
+        <item quantity="other">已將 %1$s 個失效網站設為靜音</item>
+    </plurals>
+    <plurals name="organize_ai_did_unsubscribe">
+        <item quantity="other">已取消訂閱 %1$s 個失效網站</item>
+    </plurals>
+    <plurals name="organize_ai_did_add">
+        <item quantity="other">已訂閱 %1$s 個新網站</item>
+    </plurals>
+    <plurals name="organize_ai_did_icons">
+        <item quantity="other">%1$s 個資料夾已換上新圖示</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_site_limit">
+        <item quantity="other">有 %1$s 個建議網站未新增，因為你的方案沒有更多網站名額。</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_already_subscribed">
+        <item quantity="other">未新增 %1$s 個建議網站，因為你已追蹤這些網站。</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_unavailable">
+        <item quantity="other">未新增 %1$s 個建議網站，因為這些網站已無法訂閱。</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_locked">
+        <item quantity="other">由於資料夾已鎖定，因此未新增 %1$s 個建議網站。</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_folder_changed">
+        <item quantity="other">有 %1$s 個建議網站未新增，因為它們的資料夾已不存在。</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_count">
+        <item quantity="other">無法完成 %1$s 項變更。</item>
+    </plurals>
+    <string name="organize_ai_show_them">顯示這些項目</string>
+    <string name="organize_ai_hide_them">隱藏這些項目</string>
+    <string name="organize_ai_skipped_move">將 %1$s 移至 %2$s</string>
+    <string name="organize_ai_skipped_create">新增資料夾 %1$s</string>
+    <string name="organize_ai_skipped_rename">將「%1$s」重新命名為「%2$s」</string>
+    <string name="organize_ai_skipped_nest">將 %1$s 放入 %2$s</string>
+    <string name="organize_ai_skipped_merge">將 %1$s 合併至 %2$s</string>
+    <string name="organize_ai_skipped_remove">移除資料夾 %1$s</string>
+    <string name="organize_ai_skipped_unsubscribe">取消訂閱 %1$s</string>
+    <string name="organize_ai_skipped_mute">將 %1$s 設為靜音</string>
+    <string name="organize_ai_skipped_add">將 %1$s 新增至 %2$s</string>
+    <string name="organize_ai_skipped_other">其中一項建議的變更</string>
+    <string name="organize_ai_gone_site">你已不再追蹤的網站</string>
+    <string name="organize_ai_reason_invalid">提案的描述方式無法套用。</string>
+    <string name="organize_ai_reason_folder_changed">提出提案後，它所需的資料夾已重新命名、移動或刪除。</string>
+    <string name="organize_ai_reason_feed_not_in_folder">網站已不在提案預期的位置。</string>
+    <string name="organize_ai_reason_locked">其中包含你已鎖定的資料夾。</string>
+    <string name="organize_ai_reason_name_taken">那裡已有另一個資料夾使用這個名稱。</string>
+    <string name="organize_ai_reason_would_cycle">這樣會把資料夾放進它自己裡面。</string>
+    <string name="organize_ai_reason_not_empty">資料夾中仍有網站或資料夾，因此保留了這個資料夾。</string>
+    <string name="organize_ai_reason_folder_rejected">需要一個你已拒絕的新資料夾。</string>
+    <string name="organize_ai_reason_already_subscribed">你已追蹤此網站。</string>
+    <string name="organize_ai_reason_other">無法進行這項變更。</string>
+    <string name="organize_ai_undo_until">你可以在 %1$s 前復原這項變更。</string>
+    <string name="organize_ai_cannot_undo">無法再復原這次重新整理。</string>
+    <string name="organize_ai_undo_start">復原這次重新整理</string>
+    <string name="organize_ai_reorganize_again">再次重新整理</string>
+    <string name="organize_ai_done">完成</string>
+    <string name="organize_ai_undo_title">要復原這次整理嗎？</string>
+    <string name="organize_ai_undo_folders_back">你的資料夾會還原為重新整理前的狀態。</string>
+    <string name="organize_ai_undo_new_sites_stay">之後訂閱的網站會保留。</string>
+    <string name="organize_ai_undo_unmuted">已取消靜音被靜音的失效網站。</string>
+    <string name="organize_ai_undo_not_back">取消訂閱的網站不會恢復。</string>
+    <plurals name="organize_ai_undo_not_back_count">
+        <item quantity="other">已取消訂閱的 %1$s 個失效網站不會恢復。</item>
+    </plurals>
+    <string name="organize_ai_keep_new">保留新增的資料夾</string>
+    <string name="organize_ai_undo">復原</string>
+    <string name="organize_ai_undoing">正在復原…</string>
+    <string name="organize_ai_restored">資料夾已恢復為重新整理前的狀態。</string>
+    <string name="organize_ai_error_archive_required">套用變更需要 Premium Archive。</string>
+    <string name="organize_ai_error_apply_not_ready">這項建議尚未準備好套用。</string>
+    <string name="organize_ai_error_apply_failed">無法套用變更。請再試一次。</string>
+    <string name="organize_ai_error_not_applied">尚未套用這次重新整理，因此無需復原。</string>
+    <plurals name="organize_ai_error_expired">
+        <item quantity="other">已超過 %1$s 天，因此無法再復原這次重新整理。</item>
+    </plurals>
+    <string name="organize_ai_error_superseded">已套用較晚的重新整理，因此無法復原這次變更。</string>
+    <string name="organize_ai_error_undo_failed">無法復原這次重新整理。請再試一次。</string>
+    <string name="organize_ai_error_no_api_key">AI 目前無法使用，請稍後再試。</string>
+    <string name="organize_ai_error_nothing_to_organize">AI 沒有可整理的內容。請開啟更多資料夾，或選擇「重新整理」以新增資料夾。</string>
+    <string name="organize_ai_error_model_declined">AI 無法完成網站整理提案。請再試一次。</string>
+    <string name="organize_ai_error_model_failed">AI 回答時遇到問題，請再試一次。</string>
+    <string name="organize_ai_error_run_failed">產生提案時發生錯誤。請再試一次。</string>
+    <string name="organize_ai_error_unchanged">提案沒有變更。請換個方式說明。</string>
+    <string name="organize_ai_error_stalled">提案處理時間過長，已停止。請再試一次。</string>
+    <string name="organize_ai_error_already_applied">此提案已套用。</string>
+    <string name="organize_ai_error_already_running">已有提案正在建立。</string>
+    <string name="organize_ai_error_daily_cap">你已達到今天的建議上限。</string>
+    <string name="organize_ai_error_unknown_level">選擇變更幅度，然後再試一次。</string>
+    <string name="organize_ai_error_unknown_site_amount">選擇要搜尋的新網站數量，然後再試一次。</string>
+    <string name="organize_ai_error_unknown_folder_size">選擇資料夾可容納的網站數量，然後再試一次。</string>
+    <string name="organize_ai_error_locks_failed">無法儲存你鎖定的資料夾。請再試一次。</string>
+    <string name="organize_ai_error_decisions_failed">抱歉，無法儲存你上次的選擇，因此這裡顯示的是已儲存的選擇。請再試一次。</string>
+    <string name="organize_ai_error_replaced">這項建議已由較新的建議取代。</string>
+    <string name="organize_ai_error_not_ready">目前無法變更這項提案。</string>
+    <string name="organize_ai_error_not_found">找不到這項提案。</string>
+    <string name="organize_ai_error_empty_request">說明你希望 AI 修改的內容，然後再試一次。</string>
+    <string name="organize_ai_error_generic">發生錯誤。請再試一次。</string>
+    <string name="organize_prompt_title">讓 NewsBlur 為你整理網站</string>
+    <plurals name="organize_prompt_body">
+        <item quantity="other">取得適用於你 %1$s 個網站的建議資料夾配置，然後逐一接受或拒絕變更。</item>
+    </plurals>
+    <string name="organize_prompt_cta">查看提案</string>
+    <string name="organize_prompt_later">稍後再說</string>
+    <string name="organize_prompt_close">關閉</string>
+    <string name="organize_manual_sort">排序</string>
+    <string name="organize_manual_sort_name">名稱</string>
+    <string name="organize_manual_sort_subscribers">訂閱者</string>
+    <string name="organize_manual_sort_frequency">頻率</string>
+    <string name="organize_manual_sort_recency">最近更新</string>
+    <string name="organize_manual_sort_opens">開啟</string>
+    <string name="organize_manual_select">選取</string>
+    <string name="organize_manual_select_all">全部</string>
+    <string name="organize_manual_select_none">無</string>
+    <plurals name="organize_manual_selected">
+        <item quantity="other">已選取 %s 個</item>
+    </plurals>
+    <string name="organize_manual_show_folders">顯示資料夾</string>
+    <string name="organize_manual_nested">巢狀</string>
+    <string name="organize_manual_flat">平面</string>
+    <string name="organize_manual_top_level">最上層</string>
+    <string name="organize_manual_move_to_folder">移至資料夾</string>
+    <string name="organize_manual_add_folder">新增資料夾</string>
+    <string name="organize_manual_new_folder_hint">新資料夾名稱…</string>
+    <string name="organize_manual_move">移動</string>
+    <plurals name="organize_manual_move_sites">
+        <item quantity="other">移動 %s 個網站</item>
+    </plurals>
+    <string name="organize_manual_moving">正在移動…</string>
+    <string name="organize_manual_moved">已移動！</string>
+    <string name="organize_manual_move_error">抱歉，移動訂閱來源時發生問題。</string>
+    <string name="organize_manual_delete_sites">刪除網站</string>
+    <string name="organize_manual_delete">刪除</string>
+    <plurals name="organize_manual_delete_sites_button">
+        <item quantity="other">刪除 %s 個網站</item>
+    </plurals>
+    <plurals name="organize_manual_delete_confirm">
+        <item quantity="other">要刪除 %s 個網站嗎？</item>
+    </plurals>
+    <string name="organize_manual_deleting">正在刪除…</string>
+    <string name="organize_manual_deleted">已刪除！</string>
+    <string name="organize_manual_delete_error">抱歉，刪除訂閱來源時發生問題。</string>
+    <string name="organize_manual_jump_to_folder">跳至資料夾</string>
+    <plurals name="organize_manual_subscribers">
+        <item quantity="other">%s 位訂閱者</item>
+    </plurals>
+    <plurals name="organize_manual_stories_per_month">
+        <item quantity="other">每月 %s 篇文章</item>
+    </plurals>
+    <plurals name="organize_manual_opens">
+        <item quantity="other">%s 次開啟</item>
+    </plurals>
+    <plurals name="organize_manual_minutes_ago">
+        <item quantity="other">%s 分鐘前</item>
+    </plurals>
+    <plurals name="organize_manual_hours_ago">
+        <item quantity="other">%s 小時前</item>
+    </plurals>
+    <plurals name="organize_manual_days_ago">
+        <item quantity="other">%s 天前</item>
+    </plurals>
+    <string name="organize_manual_never">永不</string>
 </resources>

@@ -397,6 +397,7 @@
     <string name="menu_shortcuts">ショートカット…</string>
     <string name="main_menu_preferences">設定</string>
     <string name="main_menu_mute_sites">サイトをミュート</string>
+    <string name="main_menu_organize_sites">サイトを整理</string>
     <string name="main_menu_widget_sites">ウィジェットに表示するサイト</string>
     <string name="main_menu_notifications">通知</string>
     <string name="main_menu_interactions">やり取り</string>
@@ -1588,4 +1589,506 @@
     <plurals name="new_stories_pill">
         <item quantity="other">新着記事：%d件</item>
     </plurals>
+    <string name="organize_sites_title">サイトを整理</string>
+    <string name="organize_tab_ai">AIで再編成</string>
+    <string name="organize_tab_manual">手動で整理</string>
+    <string name="organize_ai_checking">フォルダーのロックと最新の提案を確認しています…</string>
+    <string name="organize_ai_load_failed">AIでの再編成を読み込めませんでした。</string>
+    <string name="organize_ai_try_again">もう一度試す</string>
+    <string name="organize_ai_step_setup">設定</string>
+    <string name="organize_ai_step_review">確認</string>
+    <string name="organize_ai_step_apply">適用</string>
+    <string name="organize_ai_propose">変更を提案</string>
+    <string name="organize_ai_proposing">提案しています…</string>
+    <string name="organize_ai_lock_title">AIが変更しないフォルダーをロック</string>
+    <string name="organize_ai_locked_folders">ロックされたフォルダー：%1$s</string>
+    <string name="organize_ai_how_much">変更の程度</string>
+    <string name="organize_ai_level_tidy">整理</string>
+    <string name="organize_ai_level_tidy_text">既存のフォルダーにサイトを整理します。</string>
+    <string name="organize_ai_level_reorganize">再編成</string>
+    <string name="organize_ai_level_reorganize_text">フォルダーの追加、名前変更、統合、入れ子化、削除も行う</string>
+    <string name="organize_ai_level_fresh">新しく始める</string>
+    <string name="organize_ai_level_fresh_text">新しいフォルダー構成を提案します。ロックされたフォルダーはそのまま残ります。</string>
+    <string name="organize_ai_also_look_for">あわせて探す</string>
+    <string name="organize_ai_find_dead">更新が停止した、または取得に失敗し続けているサイト</string>
+    <string name="organize_ai_find_sites">新しいサイトを提案</string>
+    <string name="organize_ai_amount_none">なし</string>
+    <string name="organize_ai_amount_few">少し</string>
+    <string name="organize_ai_amount_some">一部</string>
+    <string name="organize_ai_amount_many">多数</string>
+    <plurals name="organize_ai_amount_per_folder">
+        <item quantity="other">フォルダーあたり%1$s件</item>
+    </plurals>
+    <string name="organize_ai_instructions_title">AIに伝えておきたいこと</string>
+    <string name="organize_ai_instructions_hint">個人ブログはまとめ、テクノロジーは小さなフォルダーに分けてください。</string>
+    <string name="organize_ai_folder_size">フォルダーのサイズ</string>
+    <plurals name="organize_ai_split_over">
+        <item quantity="other">%1$s件を超えるサイトがあるフォルダーを分割</item>
+    </plurals>
+    <string name="organize_ai_no_split">件数を理由にフォルダーを分割しない</string>
+    <string name="organize_ai_largest_folder">最も大きいフォルダーは%1$sです。</string>
+    <string name="organize_ai_none_over">現在、%1$sを超えるフォルダーはありません。</string>
+    <plurals name="organize_ai_folders_over">
+        <item quantity="other">%1$s個のフォルダーが現在%2$sを超えています：</item>
+    </plurals>
+    <plurals name="organize_ai_more">
+        <item quantity="other">さらに%1$s件</item>
+    </plurals>
+    <string name="organize_ai_folder_with_count">%1$s（%2$s）</string>
+    <string name="organize_ai_two_parts">%1$s %2$s</string>
+    <plurals name="organize_ai_sends">
+        <item quantity="other">%1$s件のサイト名、アドレス、最近の見出しをAIモデルに送信します。承認するまで変更は適用されません。</item>
+    </plurals>
+    <string name="organize_ai_propose_replaces">もう一度提案すると、確認中の提案は置き換えられます。</string>
+    <string name="organize_ai_propose_ends_undo">もう一度提案すると、直前の再編成を元に戻せなくなります。</string>
+    <string name="organize_ai_loading">読み込み中…</string>
+    <string name="organize_ai_month_used_date">今月分の提案はすでに利用済みです。次回分は%1$sに利用可能になります。</string>
+    <string name="organize_ai_month_used">今月の提案はすでに利用済みです。</string>
+    <plurals name="organize_ai_day_used_date">
+        <item quantity="other">過去1日で%1$s件の提案を作成しました。次回は%2$sに利用できます。</item>
+    </plurals>
+    <plurals name="organize_ai_day_used">
+        <item quantity="other">過去1日で%1$s件の提案を作成しました。</item>
+    </plurals>
+    <string name="organize_ai_nothing_sent">対象のサイトはすべて、対象外にしたフォルダー内にあります。フォルダーを開くと、AIがサイトを確認できます。</string>
+    <string name="organize_ai_one_a_month">提案は月に1件利用できます。適用するにはプレミアムアーカイブが必要です。</string>
+    <plurals name="organize_ai_n_a_month">
+        <item quantity="other">提案は月に%1$s件利用できます。適用にはプレミアムアーカイブが必要です。</item>
+    </plurals>
+    <string name="organize_ai_locked_with_parent">親と連動してロック</string>
+    <string name="organize_ai_locked">ロック済み</string>
+    <string name="organize_ai_locked_hint">AIはこのフォルダーとそのサイトを変更しません。</string>
+    <string name="organize_ai_lock_this">このフォルダーをロック</string>
+    <string name="organize_ai_revising_title">AIが提案を修正しています</string>
+    <string name="organize_ai_working_title">AIがサイトを確認しています</string>
+    <string name="organize_ai_progress">進行状況</string>
+    <plurals name="organize_ai_step_reading">
+        <item quantity="other">%1$s件のサイトを確認しています</item>
+    </plurals>
+    <string name="organize_ai_step_making_change">変更を適用中</string>
+    <string name="organize_ai_step_sketching">フォルダーを作成中</string>
+    <string name="organize_ai_step_sorting">サイトをフォルダーに振り分け中</string>
+    <string name="organize_ai_step_dead">リンク切れのサイトを確認中</string>
+    <string name="organize_ai_step_finding_sites">追加するサイトを検索中</string>
+    <string name="organize_ai_step_choosing_sites">各フォルダーのサイトを選択中</string>
+    <string name="organize_ai_step_icons">フォルダーアイコンを選択中</string>
+    <string name="organize_ai_step_assembling">提案をまとめています</string>
+    <string name="organize_ai_top_level">最上位</string>
+    <string name="organize_ai_a_folder">フォルダー</string>
+    <string name="organize_ai_view_folders">フォルダー別</string>
+    <string name="organize_ai_view_list">すべての移動</string>
+    <string name="organize_ai_view_preview">最終プレビュー</string>
+    <string name="organize_ai_filter_all">すべて</string>
+    <string name="organize_ai_filter_open">確認が必要</string>
+    <string name="organize_ai_filter_no">却下</string>
+    <string name="organize_ai_filter_both">2つのフォルダー内</string>
+    <string name="organize_ai_filter_suggested">提案済み</string>
+    <string name="organize_ai_icon_new">新しいアイコン</string>
+    <string name="organize_ai_icon_skipped">アイコンをスキップ</string>
+    <string name="organize_ai_stale">古い%1$s</string>
+    <string name="organize_ai_no_stories">記事なし</string>
+    <string name="organize_ai_dead_intro">各サイトには、最初におすすめの選択肢が設定されています。</string>
+    <string name="organize_ai_dead_sites">停止中のサイト</string>
+    <plurals name="organize_ai_subscribers">
+        <item quantity="other">%1$s人の購読者</item>
+    </plurals>
+    <plurals name="organize_ai_stories_month">
+        <item quantity="other">月に%1$s件の記事</item>
+    </plurals>
+    <string name="organize_ai_group_failing">取得に失敗</string>
+    <string name="organize_ai_group_quiet">新しい記事はありません</string>
+    <string name="organize_ai_keep">保持</string>
+    <string name="organize_ai_mute">ミュート</string>
+    <string name="organize_ai_unsubscribe">購読を解除</string>
+    <string name="organize_ai_no_stories_since">%1$s以降、記事がありません。</string>
+    <string name="organize_ai_never_story">記事が投稿されたことはありません。</string>
+    <string name="organize_ai_moves_legend">これらのサイトは元のフォルダーに残す設定ですが、新しいフォルダーにも候補として表示されています。それぞれの保存先を選んでください。</string>
+    <string name="organize_ai_route_move">移動</string>
+    <string name="organize_ai_route_both">両方</string>
+    <string name="organize_ai_route_stay">そのままにする</string>
+    <string name="organize_ai_new_folder">新しいフォルダー</string>
+    <string name="organize_ai_rename_detail">「%1$s」を「%2$s」に変更</string>
+    <string name="organize_ai_renamed">名前を変更しました</string>
+    <string name="organize_ai_skip_icon">このアイコンをスキップ</string>
+    <string name="organize_ai_no_longer_in">%1$sから削除</string>
+    <string name="organize_ai_muted">ミュート済み</string>
+    <string name="organize_ai_suggested_mark">おすすめ</string>
+    <string name="organize_ai_turn_down">この変更を却下</string>
+    <string name="organize_ai_declined_add">スキップ</string>
+    <string name="organize_ai_declined_dead">維持しました</string>
+    <string name="organize_ai_declined_move">そのままにする</string>
+    <string name="organize_ai_copy_from">%1$sからコピー</string>
+    <string name="organize_ai_from">%1$sから</string>
+    <string name="organize_ai_tally_approved">承認済み</string>
+    <string name="organize_ai_tally_rejected">却下</string>
+    <string name="organize_ai_tally_open">決定待ち</string>
+    <string name="organize_ai_revise_hint">写真ブログをまとめ、ニュースを国別に分ける</string>
+    <string name="organize_ai_revise">提案を修正</string>
+    <string name="organize_ai_revising">修正中…</string>
+    <string name="organize_ai_your_decisions">あなたの選択</string>
+    <string name="organize_ai_filter">フィルター</string>
+    <string name="organize_ai_suggested_sites">おすすめのサイト</string>
+    <string name="organize_ai_folders_after">変更後のフォルダー</string>
+    <string name="organize_ai_ask_revise">AIに修正を依頼</string>
+    <string name="organize_ai_overview">概要</string>
+    <plurals name="organize_ai_section_suggested">
+        <item quantity="other">%1$s件のおすすめ</item>
+    </plurals>
+    <plurals name="organize_ai_flagged">
+        <item quantity="other">%1$s件にフラグを付けました</item>
+    </plurals>
+    <string name="organize_ai_nothing_matches">このフィルターに一致するものはありません。</string>
+    <string name="organize_ai_nothing_found">AIは変更する項目を見つけられませんでした。</string>
+    <string name="organize_ai_pill_chosen">選択済み</string>
+    <string name="organize_ai_show_move_in">%1$sでこの移動を表示</string>
+    <string name="organize_ai_pill_both">両方のフォルダー</string>
+    <string name="organize_ai_do_not_put">ここには置かない</string>
+    <string name="organize_ai_copy_offered_to">%1$sへのコピーを提案</string>
+    <string name="organize_ai_to">%1$sへ</string>
+    <string name="organize_ai_choose_another">別のフォルダーを選択</string>
+    <string name="organize_ai_choose_folder_for">%1$sのフォルダーを選択</string>
+    <string name="organize_ai_proposed">提案済み</string>
+    <string name="organize_ai_also_in">%1$sにも</string>
+    <string name="organize_ai_copy_undecided">未決定の項目をコピー</string>
+    <string name="organize_ai_no_copy">コピーしない</string>
+    <string name="organize_ai_keep_here">ここに残す</string>
+    <string name="organize_ai_merge_reason">統合時に%1$sと一緒に移動します。</string>
+    <string name="organize_ai_locked_keep">サイトを保持するため、このフォルダーはロックされています。</string>
+    <string name="organize_ai_remove_reason">他の変更を適用すると、このフォルダーには何も残りません。</string>
+    <string name="organize_ai_op_rename">名前を変更</string>
+    <string name="organize_ai_op_nest">入れ子にする</string>
+    <string name="organize_ai_op_merge">統合</string>
+    <string name="organize_ai_op_remove">削除</string>
+    <string name="organize_ai_reject">却下</string>
+    <string name="organize_ai_inside">%1$sの中</string>
+    <string name="organize_ai_goes_inside">%1$sの中に移動</string>
+    <string name="organize_ai_merge_into">%1$sに統合してから削除</string>
+    <string name="organize_ai_blocked_child">中にあるフォルダーが残るため、こちらも残ります。</string>
+    <plurals name="organize_ai_blocked_sites">
+        <item quantity="other">%1$s件のサイトが残るため、このまま維持されます。</item>
+    </plurals>
+    <string name="organize_ai_blocked_empty">このフォルダーに追加するものがないため、作成されません。</string>
+    <string name="organize_ai_blocked_name">同じ名前のフォルダーがすでにあります。</string>
+    <string name="organize_ai_blocked_rejected">却下された新しいフォルダーが必要です。</string>
+    <string name="organize_ai_blocked_other">この変更は、ほかの選択内容と両立しません。</string>
+    <string name="organize_ai_skip_site">このサイトをスキップ</string>
+    <plurals name="organize_ai_failing_count">
+        <item quantity="other">%1$s件の取得に失敗</item>
+    </plurals>
+    <plurals name="organize_ai_quiet_count">
+        <item quantity="other">%1$s新しい記事なし</item>
+    </plurals>
+    <plurals name="organize_ai_sites">
+        <item quantity="other">%1$s件のサイト</item>
+    </plurals>
+    <plurals name="organize_ai_set_keep">
+        <item quantity="other">保持する%1$sセット</item>
+    </plurals>
+    <plurals name="organize_ai_set_mute">
+        <item quantity="other">%1$sをミュートに設定</item>
+    </plurals>
+    <plurals name="organize_ai_set_unsubscribe">
+        <item quantity="other">%1$sを購読解除に設定</item>
+    </plurals>
+    <plurals name="organize_ai_set_add">
+        <item quantity="other">追加する%1$sセット</item>
+    </plurals>
+    <plurals name="organize_ai_set_skip">
+        <item quantity="other">%1$sをスキップに設定</item>
+    </plurals>
+    <string name="organize_ai_no_room">現在のプランではこれ以上サイトを追加できないため、これらのサイトは追加されません。</string>
+    <plurals name="organize_ai_room">
+        <item quantity="other">現在のプランでは、あと%1$s件のサイトを追加できます。</item>
+    </plurals>
+    <plurals name="organize_ai_left_out">
+        <item quantity="other">提案されたサイト%1$s件は除外されます。</item>
+    </plurals>
+    <string name="organize_ai_note_skip_locked">対象外です。このフォルダーには変更を加えません。</string>
+    <string name="organize_ai_note_keep_locked">このフォルダーから移動するものはありません。</string>
+    <plurals name="organize_ai_note_others">
+        <item quantity="other">ここにある他の%1$s件のサイトは、どの変更の対象にもなりません。</item>
+    </plurals>
+    <plurals name="organize_ai_note_none">
+        <item quantity="other">ここには%1$s件のサイトがあり、変更対象はありません。</item>
+    </plurals>
+    <plurals name="organize_ai_count_change">
+        <item quantity="other">%1$s → %2$s件のサイト</item>
+    </plurals>
+    <plurals name="organize_ai_arriving">
+        <item quantity="other">%1$sに到着</item>
+    </plurals>
+    <plurals name="organize_ai_leaving">
+        <item quantity="other">%1$sを離れています</item>
+    </plurals>
+    <plurals name="organize_ai_copies">
+        <item quantity="other">他の場所ではコピーとして提供：%1$s</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_let_go">
+        <item quantity="other">これらの%1$sサイトを移動</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_add_all">
+        <item quantity="other">これらの%1$sサイトを追加</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_skip_all">
+        <item quantity="other">これらの%1$s件のサイトをスキップ</item>
+    </plurals>
+    <string name="organize_ai_bulk_accept">すべて承認</string>
+    <string name="organize_ai_bulk_reject">すべて却下</string>
+    <string name="organize_ai_bulk_keep">すべてここに保持</string>
+    <string name="organize_ai_bulk_decline">すべてのコピーを却下</string>
+    <string name="organize_ai_no_changes">変更はありません</string>
+    <string name="organize_ai_outline_in">+%1$s</string>
+    <string name="organize_ai_outline_out">−%1$s</string>
+    <string name="organize_ai_revised_as">ご要望に合わせて修正しました：「%1$s」</string>
+    <plurals name="organize_ai_still_open">
+        <item quantity="other">あと%1$s件を決める必要があります。決定されなかったものはそのまま維持されます。</item>
+    </plurals>
+    <string name="organize_ai_needs_archive">変更を適用するにはプレミアムアーカイブが必要です。決定内容は保存されており、アップグレード後もここに表示されます。</string>
+    <string name="organize_ai_upgrade">プレミアムアーカイブにアップグレード</string>
+    <plurals name="organize_ai_apply_count">
+        <item quantity="other">%1$s件の変更を適用</item>
+    </plurals>
+    <plurals name="organize_ai_revisions_day_date">
+        <item quantity="other">過去1日で%1$s回修正しました。次回は%2$sに利用できます。</item>
+    </plurals>
+    <plurals name="organize_ai_revisions_day">
+        <item quantity="other">過去1日間に%1$s回修正しました。</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_title">
+        <item quantity="other">%1$sの変更を適用しますか？</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_open">
+        <item quantity="other">%1$s件のサイトは判断されておらず、現在の状態のままです。</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_undo_days">
+        <item quantity="other">現在のフォルダーは先に保存されるため、%1$s日間は元に戻せます。</item>
+    </plurals>
+    <plurals name="organize_ai_will_move">
+        <item quantity="other">%1$sサイトを別のフォルダーに移動</item>
+    </plurals>
+    <plurals name="organize_ai_will_copy">
+        <item quantity="other">%1$sサイトを2つ目のフォルダーに追加</item>
+    </plurals>
+    <plurals name="organize_ai_will_create">
+        <item quantity="other">%1$s個のフォルダーを追加</item>
+    </plurals>
+    <plurals name="organize_ai_will_rename">
+        <item quantity="other">%1$s個のフォルダーの名前を変更</item>
+    </plurals>
+    <plurals name="organize_ai_will_nest">
+        <item quantity="other">%1$s個のフォルダーを他のフォルダー内に移動</item>
+    </plurals>
+    <plurals name="organize_ai_will_merge">
+        <item quantity="other">%1$s個のフォルダーを他のフォルダーに統合</item>
+    </plurals>
+    <plurals name="organize_ai_will_remove">
+        <item quantity="other">空のフォルダーを%1$s個削除</item>
+    </plurals>
+    <plurals name="organize_ai_will_mute">
+        <item quantity="other">停止中のサイトを%1$s件ミュート</item>
+    </plurals>
+    <plurals name="organize_ai_will_unsubscribe">
+        <item quantity="other">更新停止中のサイト%1$s件の購読を解除します</item>
+    </plurals>
+    <plurals name="organize_ai_will_add">
+        <item quantity="other">新しいサイトを%1$s件購読します</item>
+    </plurals>
+    <plurals name="organize_ai_will_icons">
+        <item quantity="other">%1$s個のフォルダーに新しいアイコンを設定</item>
+    </plurals>
+    <string name="organize_ai_nothing_changes">変更はありません。</string>
+    <plurals name="organize_ai_unsubscribe_warning">
+        <item quantity="other">停止したサイト%1$s件の購読解除は元に戻せません。元に戻すとフォルダーは復元されますが、再び購読することはありません。</item>
+    </plurals>
+    <string name="organize_ai_back_to_review">確認に戻る</string>
+    <string name="organize_ai_applying">適用中…</string>
+    <string name="organize_ai_apply_changes">変更を適用</string>
+    <string name="organize_ai_applied_on">%1$sに適用しました。</string>
+    <string name="organize_ai_stopped_on">%1$sでの適用が途中で停止したため、一部のフォルダーが変更されている可能性があります。</string>
+    <string name="organize_ai_stopped">適用が途中で停止したため、一部のフォルダーが変更されている可能性があります。</string>
+    <string name="organize_ai_folders_updated">フォルダーを更新しました</string>
+    <string name="organize_ai_didnt_finish">この再編成は完了しませんでした</string>
+    <string name="organize_ai_undo_puts_back">元に戻すと、開始前のフォルダー構成に戻ります。</string>
+    <string name="organize_ai_nothing_changed">変更はありません。</string>
+    <plurals name="organize_ai_did_move">
+        <item quantity="other">%1$s件のサイトを別のフォルダーに移動しました</item>
+    </plurals>
+    <plurals name="organize_ai_did_copy">
+        <item quantity="other">%1$s件のサイトを2つ目のフォルダーに追加しました</item>
+    </plurals>
+    <plurals name="organize_ai_did_create">
+        <item quantity="other">%1$s個のフォルダーを追加しました</item>
+    </plurals>
+    <plurals name="organize_ai_did_change">
+        <item quantity="other">%1$s個のフォルダーの名前を変更または移動</item>
+    </plurals>
+    <plurals name="organize_ai_did_merge">
+        <item quantity="other">%1$s個のフォルダーをほかのフォルダーに統合</item>
+    </plurals>
+    <plurals name="organize_ai_did_remove">
+        <item quantity="other">空のフォルダーを%1$s件削除しました</item>
+    </plurals>
+    <plurals name="organize_ai_did_mute">
+        <item quantity="other">%1$s件の停止したサイトをミュート</item>
+    </plurals>
+    <plurals name="organize_ai_did_unsubscribe">
+        <item quantity="other">更新停止中のサイト%1$s件の購読を解除しました</item>
+    </plurals>
+    <plurals name="organize_ai_did_add">
+        <item quantity="other">%1$s件の新しいサイトを購読しました</item>
+    </plurals>
+    <plurals name="organize_ai_did_icons">
+        <item quantity="other">%1$s個のフォルダーのアイコンを変更しました</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_site_limit">
+        <item quantity="other">プランのサイト上限に達しているため、提案された%1$s件のサイトは追加されませんでした。</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_already_subscribed">
+        <item quantity="other">すでにフォローしているため、提案された%1$s件のサイトは追加されませんでした。</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_unavailable">
+        <item quantity="other">購読できなくなったため、提案された%1$s件のサイトは追加されませんでした。</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_locked">
+        <item quantity="other">フォルダーがロックされているため、提案されたサイト%1$s件を追加できませんでした。</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_folder_changed">
+        <item quantity="other">フォルダーがなくなったため、提案された%1$s件のサイトは追加されませんでした。</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_count">
+        <item quantity="other">%1$s件の変更を適用できませんでした。</item>
+    </plurals>
+    <string name="organize_ai_show_them">表示する</string>
+    <string name="organize_ai_hide_them">非表示にする</string>
+    <string name="organize_ai_skipped_move">%1$sを%2$sに移動</string>
+    <string name="organize_ai_skipped_create">フォルダー%1$sを追加</string>
+    <string name="organize_ai_skipped_rename">「%1$s」を「%2$s」に名前変更</string>
+    <string name="organize_ai_skipped_nest">%1$sを%2$sの中に入れる</string>
+    <string name="organize_ai_skipped_merge">%1$sを%2$sに統合</string>
+    <string name="organize_ai_skipped_remove">フォルダー%1$sを削除</string>
+    <string name="organize_ai_skipped_unsubscribe">%1$sの購読を解除</string>
+    <string name="organize_ai_skipped_mute">%1$sをミュート</string>
+    <string name="organize_ai_skipped_add">%1$sを%2$sに追加</string>
+    <string name="organize_ai_skipped_other">提案された変更のいずれか</string>
+    <string name="organize_ai_gone_site">フォローをやめたサイト</string>
+    <string name="organize_ai_reason_invalid">提案の説明が適用できない形式でした。</string>
+    <string name="organize_ai_reason_folder_changed">提案後に、必要なフォルダーの名前が変更されたか、移動または削除されました。</string>
+    <string name="organize_ai_reason_feed_not_in_folder">サイトが提案で想定されていた場所にありません。</string>
+    <string name="organize_ai_reason_locked">ロックしたフォルダーが関係しています。</string>
+    <string name="organize_ai_reason_name_taken">そこにはすでに同じ名前のフォルダーがあります。</string>
+    <string name="organize_ai_reason_would_cycle">フォルダーをその中に入れることになるため、実行できませんでした。</string>
+    <string name="organize_ai_reason_not_empty">フォルダー内にサイトまたはフォルダーが残っていたため、そのまま残しました。</string>
+    <string name="organize_ai_reason_folder_rejected">却下した新しいフォルダーが必要です。</string>
+    <string name="organize_ai_reason_already_subscribed">このサイトはすでにフォローしています。</string>
+    <string name="organize_ai_reason_other">この変更は適用できませんでした。</string>
+    <string name="organize_ai_undo_until">%1$sまで元に戻せます。</string>
+    <string name="organize_ai_cannot_undo">この整理は元に戻せません。</string>
+    <string name="organize_ai_undo_start">この再編成を元に戻す</string>
+    <string name="organize_ai_reorganize_again">もう一度整理</string>
+    <string name="organize_ai_done">完了</string>
+    <string name="organize_ai_undo_title">この整理を元に戻しますか？</string>
+    <string name="organize_ai_undo_folders_back">フォルダーは再編成前の状態に戻ります。</string>
+    <string name="organize_ai_undo_new_sites_stay">その後に購読したサイトはそのまま残ります。</string>
+    <string name="organize_ai_undo_unmuted">ミュートされていた停止中のサイトのミュートが解除されました。</string>
+    <string name="organize_ai_undo_not_back">購読解除したサイトは元に戻りません。</string>
+    <plurals name="organize_ai_undo_not_back_count">
+        <item quantity="other">購読解除された%1$s件の停止中サイトは復元されません。</item>
+    </plurals>
+    <string name="organize_ai_keep_new">新しいフォルダーを保持</string>
+    <string name="organize_ai_undo">元に戻す</string>
+    <string name="organize_ai_undoing">元に戻しています…</string>
+    <string name="organize_ai_restored">フォルダーを整理前の状態に戻しました。</string>
+    <string name="organize_ai_error_archive_required">変更を適用するにはプレミアムアーカイブが必要です。</string>
+    <string name="organize_ai_error_apply_not_ready">この提案はまだ適用できません。</string>
+    <string name="organize_ai_error_apply_failed">変更を適用できませんでした。もう一度お試しください。</string>
+    <string name="organize_ai_error_not_applied">この再編成は適用されていないため、元に戻すものはありません。</string>
+    <plurals name="organize_ai_error_expired">
+        <item quantity="other">%1$s日以上経過したため、この再編成は元に戻せなくなりました。</item>
+    </plurals>
+    <string name="organize_ai_error_superseded">後から行った再編成が適用されたため、この操作は取り消せません。</string>
+    <string name="organize_ai_error_undo_failed">再編成を元に戻せませんでした。もう一度お試しください。</string>
+    <string name="organize_ai_error_no_api_key">AIは現在利用できません。しばらくしてからもう一度お試しください。</string>
+    <string name="organize_ai_error_nothing_to_organize">AIで整理できるものがありませんでした。さらにフォルダーを開くか、「再編成」を選択してフォルダーを追加してください。</string>
+    <string name="organize_ai_error_model_declined">AIがサイトの整理案を完成できませんでした。もう一度お試しください。</string>
+    <string name="organize_ai_error_model_failed">AIが回答できませんでした。もう一度お試しください。</string>
+    <string name="organize_ai_error_run_failed">提案の作成中に問題が発生しました。もう一度お試しください。</string>
+    <string name="organize_ai_error_unchanged">提案に変更はありませんでした。別の言い方でお試しください。</string>
+    <string name="organize_ai_error_stalled">提案の処理に時間がかかりすぎたため中断されました。もう一度お試しください。</string>
+    <string name="organize_ai_error_already_applied">この提案はすでに適用されています。</string>
+    <string name="organize_ai_error_already_running">すでに提案を作成中です。</string>
+    <string name="organize_ai_error_daily_cap">本日の提案上限に達しました。</string>
+    <string name="organize_ai_error_unknown_level">変更の範囲を選んで、もう一度お試しください。</string>
+    <string name="organize_ai_error_unknown_site_amount">探す新しいサイトの数を選んでから、もう一度お試しください。</string>
+    <string name="organize_ai_error_unknown_folder_size">フォルダーに追加できるサイト数を選択してから、もう一度お試しください。</string>
+    <string name="organize_ai_error_locks_failed">ロックしたフォルダーを保存できませんでした。もう一度お試しください。</string>
+    <string name="organize_ai_error_decisions_failed">最後の選択を保存できなかったため、保存済みの選択肢を表示しています。もう一度お試しください。</string>
+    <string name="organize_ai_error_replaced">この提案は新しい提案に置き換えられました。</string>
+    <string name="organize_ai_error_not_ready">現在、この提案は変更できません。</string>
+    <string name="organize_ai_error_not_found">この提案が見つかりませんでした。</string>
+    <string name="organize_ai_error_empty_request">AIに変更内容を伝えて、もう一度お試しください。</string>
+    <string name="organize_ai_error_generic">問題が発生しました。もう一度お試しください。</string>
+    <string name="organize_prompt_title">NewsBlurにサイトを整理してもらう</string>
+    <plurals name="organize_prompt_body">
+        <item quantity="other">%1$sサイト向けのフォルダー案を作成し、変更を1つずつ承認または却下できます。</item>
+    </plurals>
+    <string name="organize_prompt_cta">提案を見る</string>
+    <string name="organize_prompt_later">後で</string>
+    <string name="organize_prompt_close">閉じる</string>
+    <string name="organize_manual_sort">並べ替え</string>
+    <string name="organize_manual_sort_name">名前</string>
+    <string name="organize_manual_sort_subscribers">購読者</string>
+    <string name="organize_manual_sort_frequency">頻度</string>
+    <string name="organize_manual_sort_recency">新しさ順</string>
+    <string name="organize_manual_sort_opens">開く</string>
+    <string name="organize_manual_select">選択</string>
+    <string name="organize_manual_select_all">すべて</string>
+    <string name="organize_manual_select_none">なし</string>
+    <plurals name="organize_manual_selected">
+        <item quantity="other">%s件を選択</item>
+    </plurals>
+    <string name="organize_manual_show_folders">フォルダーを表示</string>
+    <string name="organize_manual_nested">入れ子にする</string>
+    <string name="organize_manual_flat">フラット</string>
+    <string name="organize_manual_top_level">最上位</string>
+    <string name="organize_manual_move_to_folder">フォルダーに移動</string>
+    <string name="organize_manual_add_folder">フォルダーを追加</string>
+    <string name="organize_manual_new_folder_hint">新しいフォルダー名…</string>
+    <string name="organize_manual_move">移動</string>
+    <plurals name="organize_manual_move_sites">
+        <item quantity="other">%s件のサイトを移動</item>
+    </plurals>
+    <string name="organize_manual_moving">移動中…</string>
+    <string name="organize_manual_moved">移動しました！</string>
+    <string name="organize_manual_move_error">フィードの移動中に問題が発生しました。</string>
+    <string name="organize_manual_delete_sites">サイトを削除</string>
+    <string name="organize_manual_delete">削除</string>
+    <plurals name="organize_manual_delete_sites_button">
+        <item quantity="other">%s件のサイトを削除</item>
+    </plurals>
+    <plurals name="organize_manual_delete_confirm">
+        <item quantity="other">サイトを%s件削除しますか？</item>
+    </plurals>
+    <string name="organize_manual_deleting">削除中…</string>
+    <string name="organize_manual_deleted">削除しました！</string>
+    <string name="organize_manual_delete_error">フィードの削除中に問題が発生しました。</string>
+    <string name="organize_manual_jump_to_folder">フォルダーに移動</string>
+    <plurals name="organize_manual_subscribers">
+        <item quantity="other">%s人の購読者</item>
+    </plurals>
+    <plurals name="organize_manual_stories_per_month">
+        <item quantity="other">月あたり%s件の記事</item>
+    </plurals>
+    <plurals name="organize_manual_opens">
+        <item quantity="other">%s回開く</item>
+    </plurals>
+    <plurals name="organize_manual_minutes_ago">
+        <item quantity="other">%s分前</item>
+    </plurals>
+    <plurals name="organize_manual_hours_ago">
+        <item quantity="other">%s時間前</item>
+    </plurals>
+    <plurals name="organize_manual_days_ago">
+        <item quantity="other">%s日前</item>
+    </plurals>
+    <string name="organize_manual_never">しない</string>
 </resources>
