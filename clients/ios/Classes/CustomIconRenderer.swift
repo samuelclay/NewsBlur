@@ -80,17 +80,23 @@ class CustomIconRenderer: NSObject {
 
         let iconColor = iconData["icon_color"] as? String
         let iconSet = (iconData["icon_set"] as? String) ?? "lucide"
+        let themed = takesThemeTextColor(iconType: iconType, iconColor: iconColor)
 
         // CustomIconRenderer.swift keys by configuration so icon edits and appearance changes take effect immediately.
+        // A preset drawn in the theme's text color is keyed by the theme, so switching themes draws it again.
         let cacheKey = RenderedIconKey(
-            iconType: iconType, iconData: iconDataStr, iconColor: iconColor, iconSet: iconSet, size: size
+            iconType: iconType, iconData: iconDataStr,
+            iconColor: themed ? "theme:" + (ThemeManager.shared.effectiveTheme ?? "") : iconColor,
+            iconSet: iconSet, size: size
         )
         if let image = renderedIconCache.object(forKey: cacheKey) {
             return image
         }
 
         var color: UIColor?
-        if let iconColor = iconColor, !iconColor.isEmpty {
+        if themed {
+            color = themeTextColor
+        } else if let iconColor = iconColor, !iconColor.isEmpty {
             color = colorFromHex(iconColor)
         }
 
@@ -124,6 +130,21 @@ class CustomIconRenderer: NSObject {
             }
         }
         return renderedImage
+    }
+
+    /// Whether a preset is drawn in the theme's text color: one saved with no color of its own, none or the web's
+    /// default "#000000", which would otherwise be black on a dark background. The web draws such a preset in the color
+    /// around it (reader_team.js make_folder_icon). Every custom icon the app draws comes through renderIcon: the feed
+    /// list, the story titles, and a team folder's settings and icon chooser (TeamFoldersView.swift TeamFolderIconView).
+    static func takesThemeTextColor(iconType: String, iconColor: String?) -> Bool {
+        guard iconType == "preset" else { return false }
+        guard let iconColor, !iconColor.isEmpty else { return true }
+        return iconColor.lowercased() == "#000000"
+    }
+
+    /// The theme's text color such a preset is drawn in: the feed list's folder titles' (FolderTitleView.m).
+    static var themeTextColor: UIColor {
+        ThemeManager.shared.color(fromLightRGB: 0x4C4D4A, sepiaRGB: 0x5C4A3D, mediumRGB: 0xE0E0E0, darkRGB: 0xE8E8E8)
     }
 
     /// Renders an emoji string to a UIImage.

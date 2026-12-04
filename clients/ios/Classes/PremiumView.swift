@@ -427,7 +427,8 @@ struct PremiumView: View {
                          palette: TeamPlansPalette(card: PremiumColors.cardBackground, secondary: PremiumColors.secondaryBackground,
                                                    text: PremiumColors.textPrimary, detail: PremiumColors.textSecondary,
                                                    border: PremiumColors.border, green: PremiumColors.newsblurGreen),
-                         ownSubscription: viewModel.ownStoreSubscription)
+                         ownSubscription: viewModel.ownStoreSubscription,
+                         storefrontAllowsLinkOut: viewModel.teamStorefrontAllowsLinkOut)
     }
 
     // MARK: - Section Header
@@ -946,6 +947,11 @@ class PremiumViewModel: ObservableObject {
     @Published var teamViewer = TeamPlanViewer()
     /// The plan of its own this Apple Account pays for in the App Store, for the team row's notes.
     @Published var ownStoreSubscription: TeamOwnStoreSubscription?
+    /// Whether this device's App Store storefront allows the team row's link to the web's team plans, asked once as
+    /// the screen opens (TeamPlansView.swift); nil until it answers. Each opening of the premium screen makes a new
+    /// model (PremiumViewController.m configureScrollToArchive), so each opening asks again.
+    @Published var teamStorefrontAllowsLinkOut: Bool?
+    private var teamStorefrontAsked = false
 
     var archiveCard: PremiumArchiveCard {
         PremiumArchiveCard(isPremium: isPremium, isArchive: isPremiumArchive, isArchiveExtra: isPremiumArchiveExtra,
@@ -985,6 +991,12 @@ class PremiumViewModel: ObservableObject {
         // (TeamPlansView.swift). It reads, and buys nothing.
         MainActor.assumeIsolated {
             TeamOwnStoreCheck.ask { [weak self] subscription in self?.ownStoreSubscription = subscription }
+            // PremiumView.swift: the storefront is asked once for the screen's life, so a screen already open never
+            // gains or loses the team row's button.
+            if !teamStorefrontAsked {
+                teamStorefrontAsked = true
+                TeamStorefrontQuestion.ask(TeamStorefrontReader.app) { [weak self] allowed in self?.teamStorefrontAllowsLinkOut = allowed }
+            }
         }
     }
 

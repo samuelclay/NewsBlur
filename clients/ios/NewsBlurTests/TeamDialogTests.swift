@@ -61,7 +61,7 @@ import XCTest
         if role == "owner" {
             json["billing"] = ["currency": "usd", "provider": provider, "comped": provider == "comp", "month": "2026-12",
                                "paid_through": provider == "comp" ? NSNull() : 1798761600 as Any, "pending_plan": NSNull(),
-                               "base_cents": provider == "comp" ? 0 : 2900, "teammate_cents": provider == "comp" ? 0 : 600,
+                               "base_cents": provider == "comp" ? 0 : 4900, "teammate_cents": provider == "comp" ? 0 : 600,
                                "active_teammates": [], "teammates_so_far_cents": 0, "teammates_so_far_rounded_cents": 0,
                                "last_month": NSNull(), "agreed": NSNull(), "next_rates": NSNull()]
         }
@@ -137,8 +137,8 @@ import XCTest
     }
 
     private let paidTerms: [String: Any] = [
-        "currency": "usd", "base_cents": 3500, "teammate_cents": 700, "rate_version": 2, "seat_limit": 10,
-        "message": "It's $35 a month, plus $7 for each other teammate who reads a story that month. The team keeps its maximum size of 10 people.",
+        "currency": "usd", "base_cents": 5500, "teammate_cents": 700, "rate_version": 2, "seat_limit": 10,
+        "message": "It's $55 a month, plus $7 for each other teammate who reads a story that month. The team keeps its maximum size of 10 people.",
     ]
 
     /// Rule: a take over is free only when the server says so, with no rate version or with both prices 0. A paid one
@@ -157,7 +157,7 @@ import XCTest
 
         let manager = team("manager", transfer: transferJSON(paidTerms))
         XCTAssertEqual(paid.message, paidTerms["message"] as? String)
-        XCTAssertEqual(TeamDialogText.transferMost(paid), "At its maximum size of 10 people, the team costs at most $98 a month.")
+        XCTAssertEqual(TeamDialogText.transferMost(paid), "At its maximum size of 10 people, the team costs at most $118 a month.")
         XCTAssertEqual(TeamDialogText.transferText(manager, paid),
                        "From the day you pay, the team is yours, and maya stays on as a manager. This request runs out on December 7, 2026.")
         XCTAssertNil(TeamDialogText.transferMost(comp), "A comp costs nothing at any size")
@@ -272,6 +272,93 @@ import XCTest
         XCTAssertEqual(TeamBillingText.teammateLine(team("member")), "maya owns this team and pays for its plan.")
         XCTAssertEqual(TeamBillingText.teammateLine(team("member", status: "inactive")),
                        "The team's plan has ended. When maya pays for it again, the team comes straight back.")
+    }
+
+    // MARK: - The link to the web's team plans
+
+    /// An address no other text in the dialog carries, unlike localhost, which the join link has.
+    private let plansAddress = URL(string: "https://teamplans.example/?next=premium&plan=teams")!
+
+    /// A dialog that has read GET /team/ (nil for an account on no team) and, unless storefront is nil, asked that
+    /// storefront and heard its answer.
+    private func storefrontDialog(_ json: [String: Any]?, viewerId: Int, tab: TeamDialogTab,
+                                  storefront: TeamStorefrontReader?) -> TeamDialogModel {
+        let requests = Requests()
+        let model = TeamDialogModel(tab: tab, viewer: viewer(viewerId), requests: requests)
+        let address = plansAddress
+        model.plansURL = { address }
+        model.reload()
+        requests.sent.first?.done(["code": 1, "team": json.map { $0 as Any } ?? NSNull()])
+        if let storefront {
+            model.askStorefront(storefront)
+            let deadline = Date().addingTimeInterval(SimulatorTestTiming.realWorkTimeout)
+            while model.storefrontAllowsLinkOut == nil, Date() < deadline {
+                RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+            }
+            XCTAssertNotNil(model.storefrontAllowsLinkOut, "The storefront answered")
+        }
+        return model
+    }
+
+    /// Rule: every place in the dialog that leads to the web's team plans shows its button only where the storefront
+    /// allows a link to a purchase outside the app: the no team tab, an ended team's notice and its Billing tab's Bring
+    /// it back for its owner, a paid take over, and the Billing tab's foot. In any other storefront, or one that can't
+    /// be read, the line that team plans are managed on the web shows alone, and before the storefront answers neither
+    /// shows. No place ever shows the web's address. Each dialog is drawn for real and read as VoiceOver reads it.
+    func test_everyPlaceThatLeadsToTheWebsTeamPlansHasItsButtonOnlyWhereTheStorefrontAllowsIt() throws {
+        let ended = teamJSON("owner", status: "inactive", provider: "stripe")
+        let places: [(name: String, json: [String: Any]?, viewerId: Int, tab: TeamDialogTab, anchor: String)] = [
+            ("the no team tab", nil, 30, .members, "Joining a team?"),
+            ("an ended team's notice", ended, 23, .members, "Teammates"),
+            ("a paid take over", teamJSON("manager", transfer: transferJSON(paidTerms)), 24, .members, "Teammates"),
+            ("an ended team's Bring it back", ended, 23, .billing, "Bring it back"),
+            ("the Billing tab's foot", teamJSON("owner", provider: "stripe"), 23, .billing, "Maximum team size"),
+        ]
+        let storefronts: [(code: String??, button: Bool, line: Bool)] = [
+            (.some("USA"), true, true),
+            (.some("usa"), true, true),
+            (.some("FRA"), false, true),
+            (.some("GBR"), false, true),
+            (.some(nil), false, true),
+            (nil, false, false),
+        ]
+        for place in places {
+            for storefront in storefronts {
+                let reader = storefront.code.map { code in TeamStorefrontReader { code } }
+                let model = storefrontDialog(place.json, viewerId: place.viewerId, tab: place.tab, storefront: reader)
+                let drawn = try TeamDrawn.elements(TeamDialogView(model: model, close: {}), until: place.anchor)
+                let state = "\(place.name), storefront \(storefront.code.map { $0 ?? "unreadable" } ?? "not answered")"
+                XCTAssertEqual(drawn.filter(\.leadsToTheWebsPlans).count, storefront.button ? 1 : 0, state)
+                XCTAssertEqual(drawn.filter { $0.label == TeamPlanText.managedOnWeb }.count, storefront.line ? 1 : 0, state)
+                XCTAssertEqual(drawn.filter { $0.shows(plansAddress) }.map(\.label), [], "No address in any text, \(state)")
+            }
+        }
+    }
+
+    /// Rule: the dialog asks the storefront as it opens and keeps that answer while it is open, so the button never
+    /// comes or goes under the reader; a storefront that changed while the app ran counts from the next dialog, as the
+    /// answer is never kept for the app's life.
+    func test_eachDialogAsksTheStorefrontAsItOpens_andKeepsItsAnswerWhileOpen() {
+        var code: String? = "USA"
+        var asked = 0
+        let reader = TeamStorefrontReader {
+            asked += 1
+            return code
+        }
+        let open = storefrontDialog(teamJSON("owner", provider: "stripe"), viewerId: 23, tab: .billing, storefront: reader)
+        XCTAssertEqual(open.webPlans, .button(plansAddress))
+        code = "FRA"
+        open.reload()
+        open.select(.members)
+        XCTAssertEqual(asked, 1, "An open dialog doesn't ask again")
+        XCTAssertEqual(open.webPlans, .button(plansAddress))
+
+        let next = storefrontDialog(teamJSON("owner", provider: "stripe"), viewerId: 23, tab: .billing, storefront: reader)
+        XCTAssertEqual(asked, 2, "The next dialog asks again")
+        XCTAssertEqual(next.webPlans, .lineOnly, "and hears the storefront as it is now")
+        code = "USA"
+        let after = storefrontDialog(nil, viewerId: 30, tab: .members, storefront: reader)
+        XCTAssertEqual(after.webPlans, .button(plansAddress))
     }
 
     // MARK: - What each control sends
@@ -801,5 +888,83 @@ import XCTest
         model.loadMoreActivity()
         requests.sent.last?.done(activityJSON([entry(7)], hasMore: false))
         XCTAssertEqual(requests.sent.count, asked + 1, "With no more, a page that adds nothing asks no further")
+    }
+}
+
+/// TeamDialogTests.swift: a team screen drawn for real in a window and read as VoiceOver reads it, which is what a
+/// reader can see and tap: every element's label and value, whether it is a button, and its identifier.
+@MainActor enum TeamDrawn {
+    struct Element {
+        let label: String
+        let value: String
+        let identifier: String?
+        let isButton: Bool
+
+        /// A button that opens the web's team plans (TeamWebPlansLink, TeamPlansSection).
+        var leadsToTheWebsPlans: Bool {
+            identifier == "team-plans-web" || (isButton && label == TeamPlanText.openOnWeb)
+        }
+
+        /// Whether the element's words carry the address of the web's team plans.
+        func shows(_ address: URL) -> Bool {
+            let words = label + " " + value
+            return words.contains(address.absoluteString) || words.contains(address.host() ?? address.absoluteString)
+        }
+    }
+
+    /// Draws the view in a tall window, waits until an element whose label contains anchor is drawn, and reads every
+    /// element.
+    static func elements<V: View>(_ view: V, until anchor: String) throws -> [Element] {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previousWindow = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 430, height: 5000)
+        let host = UIHostingController(rootView: view)
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer {
+            window.isHidden = true
+            previousWindow?.makeKeyAndVisible()
+        }
+        var found: [Element] = []
+        let deadline = Date().addingTimeInterval(SimulatorTestTiming.realWorkTimeout)
+        repeat {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+            host.view.layoutIfNeeded()
+            found = read(host.view)
+        } while !found.contains(where: { $0.label.localizedCaseInsensitiveContains(anchor) }) && Date() < deadline
+        XCTAssertTrue(found.contains { $0.label.localizedCaseInsensitiveContains(anchor) }, "\(anchor) is drawn")
+        return found
+    }
+
+    private static func read(_ root: NSObject) -> [Element] {
+        var found: [Element] = []
+        var seen: Set<ObjectIdentifier> = []
+        func visit(_ element: NSObject, depth: Int) {
+            // TeamDialogTests.swift: an element is reached both as its view's accessibility element and as a subview.
+            guard depth < 60, seen.insert(ObjectIdentifier(element)).inserted else { return }
+            let identifier = element.responds(to: NSSelectorFromString("accessibilityIdentifier"))
+                ? element.value(forKey: "accessibilityIdentifier") as? String : nil
+            let label = element.accessibilityLabel ?? ""
+            let value = element.accessibilityValue ?? ""
+            if !label.isEmpty || !value.isEmpty || identifier?.isEmpty == false {
+                found.append(Element(label: label, value: value, identifier: identifier,
+                                     isButton: element.accessibilityTraits.contains(.button)))
+            }
+            let count = element.accessibilityElementCount()
+            if count > 0, count != NSNotFound {
+                for index in 0..<count {
+                    if let child = element.accessibilityElement(at: index) as? NSObject { visit(child, depth: depth + 1) }
+                }
+            } else if let children = element.accessibilityElements {
+                for case let child as NSObject in children { visit(child, depth: depth + 1) }
+            }
+            // TeamDialogTests.swift: a navigation bar or a hosted screen inside a UIKit container is a subview.
+            if let view = element as? UIView, !view.isHidden {
+                for subview in view.subviews { visit(subview, depth: depth + 1) }
+            }
+        }
+        visit(root, depth: 0)
+        return found
     }
 }

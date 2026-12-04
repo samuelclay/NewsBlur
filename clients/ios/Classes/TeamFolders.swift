@@ -215,7 +215,8 @@ enum TeamFolderSettingChange: Equatable {
 /// A team folder's icon in the shape the server takes and gives (apps/reader/views.py _clean_icon_payload) and the
 /// feed list draws (CustomIconRenderer.swift): a preset of an icon set with its color, an emoji, or an uploaded image.
 struct TeamFolderIcon: Equatable {
-    /// The color the web gives a preset picked with no color of its own, which takes the color around it.
+    /// The color the web gives a preset picked with no color of its own, which the app draws in the theme's text
+    /// color (CustomIconRenderer.takesThemeTextColor).
     static let noColor = "#000000"
 
     let type: String
@@ -244,9 +245,6 @@ struct TeamFolderIcon: Equatable {
         if let set { payload["icon_set"] = set }
         return payload as NSDictionary
     }
-
-    /// A preset with no color of its own, drawn in the color around it.
-    var takesSurroundingColor: Bool { type == "preset" && (color == nil || color == Self.noColor) }
 }
 
 /// What the icon chooser's picks make of the icon being chosen, as the web's team folder settings apply the icon
@@ -265,6 +263,14 @@ enum TeamFolderIconRules {
         guard var icon = current else { return TeamFolderIcon(type: "preset", data: "folder-open", color: color, set: "lucide") }
         icon.color = color
         return icon
+    }
+
+    /// What the server keeps of an icon (apps/reader/views.py _clean_icon_payload): an emoji or an image keeps no
+    /// color or icon set. A color picked over an emoji is kept for the next preset picked, as the web's picker keeps
+    /// it, but changes nothing the folder would show.
+    static func kept(_ icon: TeamFolderIcon?) -> TeamFolderIcon? {
+        guard let icon, icon.type == "emoji" || icon.type == "upload" else { return icon }
+        return TeamFolderIcon(type: icon.type, data: icon.data)
     }
 }
 

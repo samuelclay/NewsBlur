@@ -10,7 +10,8 @@ import SwiftUI
 import UIKit
 
 /// TeamPlansView.swift: the team plans in the app. Team plans are bought and managed on the web only, so where the
-/// app sold them it shows their rates and the line that they are managed on the web, with a button to it: the premium
+/// app sold them it shows their rates and the line that they are managed on the web, with a button to it only where
+/// this device's App Store storefront allows a link to a purchase outside the app (TeamStorefronts): the premium
 /// screen's "For teams" row (PremiumView.swift), with both plans, their rates from the server, the web's feature lists
 /// and what each card says to this account; and the team dialog's Billing tab, read only, for the team's owner. The
 /// rules are TeamBilling.swift's.
@@ -27,9 +28,9 @@ import UIKit
         premium.dismiss(animated: true) { TeamDialogPresenter.present(tab: tab) }
     }
 
-    /// The web page where team plans are bought and managed (team_plans_url), in the browser.
-    static func openWeb(_ url: URL?) {
-        guard let url else { return }
+    /// The web page where team plans are bought and managed (team_plans_url), in the browser. Only a button the
+    /// storefront allows calls it (TeamPlanRules.webPlans).
+    static func openWeb(_ url: URL) {
         UIApplication.shared.open(url)
     }
 
@@ -48,6 +49,26 @@ import UIKit
 extension TeamPlanViewer {
     /// The signed in account, from the profile the feed list loaded.
     @MainActor static var current: TeamPlanViewer { TeamPlanViewer(profile: NewsBlurAppDelegate.shared?.dictUserProfile) }
+}
+
+// MARK: - The storefront
+
+extension TeamStorefrontReader {
+    /// This device's App Store storefront as StoreKit 2 reads it now, on the iPhone, the iPad and the Mac alike; nil
+    /// when StoreKit can't say. A simulator build can stand a fixture in for it (TeamBillingFixtures.swift).
+    static var app: TeamStorefrontReader {
+        TeamBillingFixtures.storefront() ?? TeamStorefrontReader { await Storefront.current?.countryCode }
+    }
+}
+
+/// TeamPlansView.swift: a team screen asks the storefront once, as it opens, and calls done on the main actor with
+/// whether it allows the link out. The screen draws nothing where the button would be until then.
+@MainActor enum TeamStorefrontQuestion {
+    static func ask(_ reader: TeamStorefrontReader, done: @escaping @MainActor (Bool) -> Void) {
+        Task { @MainActor in
+            done(await reader.allowsLinkOut())
+        }
+    }
 }
 
 // MARK: - The plan of one's own in the App Store
@@ -138,13 +159,18 @@ enum TeamPlanFeatures {
 }
 
 /// The "For teams" row: a short header, a card for each plan with its rates, the line that team plans are managed on
-/// the web with its button for whoever has something to do there, and the note about a plan of one's own the App
-/// Store bills.
+/// the web for whoever has something to do there, with its button where the storefront allows it, and the note about a
+/// plan of one's own the App Store bills.
 struct TeamPlansSection: View {
     let viewer: TeamPlanViewer
     let palette: TeamPlansPalette
     /// The plan of its own this Apple Account pays for in the App Store, as StoreKit says.
     let ownSubscription: TeamOwnStoreSubscription?
+    /// Whether this device's storefront allows the link to the web's team plans, asked as the premium screen opened;
+    /// nil until it answers.
+    let storefrontAllowsLinkOut: Bool?
+
+    private var webPlans: TeamWebPlans { TeamPlanRules.webPlans(viewer.plansURL, storefrontAllows: storefrontAllowsLinkOut) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -170,7 +196,7 @@ struct TeamPlansSection: View {
                 TeamPlanCardView(card: TeamPlanRules.card(plan, viewer: viewer), viewer: viewer, palette: palette)
             }
 
-            if TeamPlanRules.offersWeb(viewer) {
+            if TeamPlanRules.offersWeb(viewer), webPlans != .asking {
                 web
             }
 
@@ -193,14 +219,14 @@ struct TeamPlansSection: View {
     }
 
     /// Where the buy buttons were: the line that team plans are managed on the web, and the button that opens
-    /// team_plans_url in the browser.
+    /// team_plans_url in the browser where the storefront allows it.
     private var web: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(verbatim: TeamPlanText.managedOnWeb)
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundColor(palette.text)
                 .fixedSize(horizontal: false, vertical: true)
-            if let url = viewer.plansURL {
+            if case let .button(url) = webPlans {
                 Button { TeamPlansPresenter.openWeb(url) } label: {
                     HStack(spacing: 8) {
                         Text(verbatim: TeamPlanText.openOnWeb).font(.system(size: 17, weight: .bold))
@@ -339,21 +365,24 @@ struct TeamPlanCardView: View {
 
 // MARK: - The team dialog
 
-/// TeamPlansView.swift: in the team dialog, where it sold a plan, the line that team plans are managed on the web and
-/// the button that opens team_plans_url in the browser.
+/// TeamPlansView.swift: in the team dialog, where it sold a plan, the line that team plans are managed on the web and,
+/// where the storefront allows it, the button that opens team_plans_url in the browser (TeamPlanRules.webPlans).
+/// Nothing is drawn while the storefront hasn't answered.
 struct TeamWebPlansLink: View {
-    let url: URL?
+    let plans: TeamWebPlans
     var style: TeamButton.Style = .primary
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(verbatim: TeamPlanText.managedOnWeb)
-                .font(TeamSheetLook.font("WhitneySSm-Book", 14, .callout))
-                .foregroundColor(TeamSheetLook.text)
-                .fixedSize(horizontal: false, vertical: true)
-            if let url {
-                TeamButton(title: TeamPlanText.openOnWeb, style: style) { TeamPlansPresenter.openWeb(url) }
-                    .accessibilityIdentifier("team-plans-web")
+        if plans != .asking {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(verbatim: TeamPlanText.managedOnWeb)
+                    .font(TeamSheetLook.font("WhitneySSm-Book", 14, .callout))
+                    .foregroundColor(TeamSheetLook.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                if case let .button(url) = plans {
+                    TeamButton(title: TeamPlanText.openOnWeb, style: style) { TeamPlansPresenter.openWeb(url) }
+                        .accessibilityIdentifier("team-plans-web")
+                }
             }
         }
     }
@@ -367,7 +396,8 @@ struct TeamWebPlansLink: View {
 struct TeamBillingTabView: View {
     let team: TeamDialogTeam
     let tab: TeamBillingTab
-    let plansURL: URL?
+    /// The line that team plans are managed on the web, with its button where the storefront allows it.
+    let webPlans: TeamWebPlans
 
     var body: some View {
         TeamGroup(title: NBLocalization.text("Plan")) {
@@ -376,7 +406,7 @@ struct TeamBillingTabView: View {
                 TeamRowDivider()
                 TeamRow(title: NBLocalization.text("Bring it back"),
                         text: NBLocalization.text("Paying for the plan again brings the team straight back, with everyone on it.")) {
-                    TeamWebPlansLink(url: plansURL)
+                    TeamWebPlansLink(plans: webPlans)
                 }
             }
             if let lastPayment = tab.lastPayment {
@@ -433,7 +463,7 @@ struct TeamBillingTabView: View {
             }
         }
         if !tab.ended {
-            TeamWebPlansLink(url: plansURL)
+            TeamWebPlansLink(plans: webPlans)
                 .padding(.horizontal, 4)
         }
     }

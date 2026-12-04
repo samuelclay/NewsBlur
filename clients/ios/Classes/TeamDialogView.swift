@@ -69,6 +69,11 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     @Published private(set) var undoResults: [Int: TeamUndoResult] = [:]
     /// Who edits the team's folders as picked while that change is out, shown at once.
     @Published private(set) var pendingMembersEdit: Bool?
+    /// Whether this device's App Store storefront allows the link to the web's team plans, asked once as the dialog
+    /// opens (askStorefront) and kept while it is open; nil until it answers.
+    @Published private(set) var storefrontAllowsLinkOut: Bool?
+    /// Where the profile says team plans are on the web (team_plans_url), which tests hand in themselves.
+    var plansURL: @MainActor () -> URL? = { TeamPlanViewer.current.plansURL }
 
     /// The Folders and Coverage tabs (TeamFoldersView.swift, TeamCoverageView.swift).
     let folders: TeamFoldersModel
@@ -104,6 +109,17 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     }
 
     var abilities: TeamDialogAbilities { team.map(TeamDialogRules.abilities) ?? TeamDialogAbilities() }
+
+    /// What every place in the dialog that leads to the web's team plans draws: the Members tab's notice of an ended
+    /// team and its take over request, the Billing tab's Bring it back and its foot, and the no team tab
+    /// (TeamPlanRules.webPlans).
+    var webPlans: TeamWebPlans { TeamPlanRules.webPlans(plansURL(), storefrontAllows: storefrontAllowsLinkOut) }
+
+    /// Asks this device's storefront whether the dialog may link to the web's team plans. The dialog asks once, as it
+    /// opens (TeamDialogPresenter.present), so a storefront changed while the app runs counts from the next dialog.
+    func askStorefront(_ reader: TeamStorefrontReader) {
+        TeamStorefrontQuestion.ask(reader) { [weak self] allowed in self?.storefrontAllowsLinkOut = allowed }
+    }
 
     /// The owner's formatted bill, for drawing the Billing tab. It formats every reader's amount and date, so it is
     /// built the first time the tab is drawn for a payload and kept until the next one, never for another tab.
@@ -518,7 +534,7 @@ struct TeamDialogView: View {
                 case .coverage: TeamCoverageTab(dialog: model, model: model.folders, team: team)
                 case .billing:
                     if let billing = model.billingTab() {
-                        TeamBillingTabView(team: team, tab: billing, plansURL: TeamPlanViewer.current.plansURL)
+                        TeamBillingTabView(team: team, tab: billing, webPlans: model.webPlans)
                     }
                 }
             }
@@ -526,8 +542,8 @@ struct TeamDialogView: View {
     }
 
     /// An account on no team: what a team is, what each plan costs in the server's words at the rates sold now
-    /// (team_rates), the line that team plans are managed on the web with its button, and how to join one
-    /// (reader_team.js make_none_tab).
+    /// (team_rates), the line that team plans are managed on the web with its button where the storefront allows it,
+    /// and how to join one (reader_team.js make_none_tab).
     private var noTeam: some View {
         let viewer = TeamPlanViewer.current
         return TeamGroup(title: NBLocalization.text("Premium Team")) {
@@ -537,7 +553,7 @@ struct TeamDialogView: View {
                 ForEach(TeamPlans.all.filter { viewer.rates?[$0] != nil }, id: \.self) { plan in
                     TeamValue(title: TeamDialogText.planName(plan), detail: viewer.rates?[plan]?.message)
                 }
-                TeamWebPlansLink(url: viewer.plansURL)
+                TeamWebPlansLink(plans: model.webPlans)
             }
             TeamRowDivider()
             TeamRow(title: NBLocalization.text("Joining a team?"),
@@ -563,7 +579,7 @@ struct TeamMembersTab: View {
                 // TeamDialogView.swift: paying for the plan again brings the team back, on the web, where team plans
                 // are bought (TeamPlansView.swift).
                 if team.role == "owner" {
-                    TeamWebPlansLink(url: TeamPlanViewer.current.plansURL)
+                    TeamWebPlansLink(plans: model.webPlans)
                 }
             }
         }
@@ -858,7 +874,7 @@ struct TeamMembersTab: View {
             } else {
                 // TeamDialogView.swift: taking over a team that is paid for is paying for its plan, on the web, where team
                 // plans are bought (TeamPlansView.swift); declining stays here.
-                TeamWebPlansLink(url: TeamPlanViewer.current.plansURL)
+                TeamWebPlansLink(plans: model.webPlans)
                 TeamButton(title: NBLocalization.text("Decline"), style: .secondary, disabled: model.busy.contains("transfer")) {
                     model.send(.declineHandOver)
                 }
@@ -1387,6 +1403,7 @@ struct TeamSeatsMeter: View {
         // TeamDialogView.swift: a change to the team's folders shows in the feed list at once, and a refusal saying the
         // folder or site is gone reads the feed list again too, as the team's menus do (TeamMenuActions.swift send).
         model.folders.after = { _ in NewsBlurAppDelegate.shared?.reloadFeedsView(false) }
+        model.askStorefront(TeamStorefrontReader.app)
         let host = makeDialog(model: model, account: account)
         prepareSheet(host)
         TeamMarkRead.topPresenter()?.present(host, animated: true)

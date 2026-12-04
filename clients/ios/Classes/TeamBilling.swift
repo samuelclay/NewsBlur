@@ -33,7 +33,7 @@ private func serverText(_ value: Any?) -> String? {
 
 /// TeamBilling.swift: the server's money is a whole number of cents with its currency beside it, written with the
 /// platform's currency formatter in the interface language and Latin digits, without cents when there are none, as the
-/// web writes it (common/team_plans.js format_money): "$29", "$10.25".
+/// web writes it (common/team_plans.js format_money): "$49", "$10.25".
 enum TeamMoney {
     static func text(_ cents: Int, currency: String?) -> String {
         let formatter = NumberFormatter()
@@ -476,6 +476,43 @@ struct TeamPlanCard: Equatable {
     }
 }
 
+/// TeamBilling.swift: the App Store storefronts whose rules let an app link to a purchase outside it, which the "Open on
+/// the web" button under team plans is (PREMIUM_TEAM.md, decided on 2026-12-03). Everywhere else the apps say that team
+/// plans are managed on the web, with no button. A storefront is named by the three letter country code StoreKit gives
+/// it (Storefront.countryCode, ISO 3166-1 alpha-3), so allowing another country is one more entry here.
+enum TeamStorefronts {
+    static let linkingOut: Set<String> = ["USA"]
+
+    /// Whether a storefront allows the link. One that can't be read doesn't.
+    static func allowLinkOut(_ countryCode: String?) -> Bool {
+        guard let code = countryCode?.trimmingCharacters(in: .whitespaces).uppercased(), !code.isEmpty else { return false }
+        return linkingOut.contains(code)
+    }
+}
+
+/// TeamBilling.swift: reads this device's App Store storefront, StoreKit 2's Storefront.current in the app
+/// (TeamPlansView.swift TeamStorefrontReader.app) and a stand-in in NewsBlurTests. It keeps no answer: every team
+/// screen asks as it opens and keeps what it heard while it is open, so a storefront changed while the app runs counts
+/// from the next team screen opened.
+struct TeamStorefrontReader {
+    /// The storefront's three letter country code, or nil when it can't be read.
+    let countryCode: () async -> String?
+
+    func allowsLinkOut() async -> Bool {
+        TeamStorefronts.allowLinkOut(await countryCode())
+    }
+}
+
+/// What a team screen draws where team plans are bought and managed on the web (TeamPlanRules.webPlans).
+enum TeamWebPlans: Equatable {
+    /// The storefront hasn't answered yet, so nothing is drawn: the button never shows and then goes, or the other way.
+    case asking
+    /// The line that team plans are managed on the web, with no button, address or link.
+    case lineOnly
+    /// The line, and the button that opens the web's team plans in the browser.
+    case button(URL)
+}
+
 enum TeamPlanRules {
     static func card(_ plan: String, viewer: TeamPlanViewer) -> TeamPlanCard {
         var card = TeamPlanCard(plan: plan, kind: .start)
@@ -510,6 +547,15 @@ enum TeamPlanRules {
         guard viewer.teamPlan != nil else { return true }
         if viewer.teamRole == "owner" { return ["stripe", "paypal"].contains(viewer.billingProvider ?? "") }
         return viewer.isPendingOwner && !viewer.takeOverIsFree
+    }
+
+    /// What a team screen shows where team plans are bought and managed on the web: nothing until the storefront has
+    /// answered (TeamStorefrontReader), then the line that team plans are managed on the web, with the button to
+    /// team_plans_url only where the storefront allows a link to a purchase outside the app (TeamStorefronts).
+    static func webPlans(_ url: URL?, storefrontAllows: Bool?) -> TeamWebPlans {
+        guard let storefrontAllows else { return .asking }
+        guard storefrontAllows, let url else { return .lineOnly }
+        return .button(url)
     }
 
     /// A card's prices from the rates sold now: the base a month, and the amount for each other teammate who reads a

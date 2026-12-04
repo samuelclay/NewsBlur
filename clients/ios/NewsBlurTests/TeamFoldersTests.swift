@@ -499,10 +499,79 @@ import XCTest
         let star = TeamFolderIconRules.preset("star", set: "heroicons-solid", current: red)
         XCTAssertEqual(star, TeamFolderIcon(type: "preset", data: "star", color: "#e53935", set: "heroicons-solid"))
         XCTAssertEqual(TeamFolderIconRules.color("#1e88e5", current: star).data, "star")
-        XCTAssertEqual(TeamFolderIconRules.preset("star", set: "lucide", current: nil).color, TeamFolderIcon.noColor,
-                       "A preset with no color picked takes the color around it")
-        XCTAssertTrue(TeamFolderIconRules.preset("star", set: "lucide", current: nil).takesSurroundingColor)
+        let plain = TeamFolderIconRules.preset("star", set: "lucide", current: nil)
+        XCTAssertEqual(plain.color, TeamFolderIcon.noColor, "A preset with no color picked takes the web's default")
+        XCTAssertTrue(CustomIconRenderer.takesThemeTextColor(iconType: plain.type, iconColor: plain.color),
+                      "which is drawn in the theme's text color")
         XCTAssertEqual(TeamFolderIconRules.emoji("📰", current: red), TeamFolderIcon(type: "emoji", data: "📰", color: "#e53935"))
+    }
+
+    /// Rule: with an emoji chosen, a color tapped changes nothing the folder would show, since the server keeps no
+    /// color on an emoji, so Save stays off. The color is kept for the next preset picked, as the web's picker keeps
+    /// it (reader_team.js pick_folder_icon), and that preset turns Save on.
+    func test_aColorTappedOverAnEmojiLeavesSaveOff_andIsKeptForTheNextPreset() {
+        var draft = TeamFolderIconDraft(current: TeamFolderIcon(type: "emoji", data: "📰"))
+        XCTAssertFalse(draft.changed)
+        draft.pickColor("#e53935")
+        XCTAssertEqual(draft.icon?.type, "emoji", "The emoji stays")
+        XCTAssertFalse(draft.changed, "A color on an emoji is nothing to save")
+        draft.pickPreset("star", set: "lucide")
+        XCTAssertEqual(draft.icon, TeamFolderIcon(type: "preset", data: "star", color: "#e53935", set: "lucide"),
+                       "The next preset takes the color tapped")
+        XCTAssertTrue(draft.changed)
+
+        var picked = TeamFolderIconDraft(current: nil)
+        picked.pickEmoji("🐶")
+        XCTAssertTrue(picked.changed, "A new emoji is something to save")
+        picked.pickColor("#1e88e5")
+        XCTAssertTrue(picked.changed)
+        var recolored = TeamFolderIconDraft(current: TeamFolderIcon(type: "preset", data: "star", color: "#e53935", set: "lucide"))
+        recolored.pickColor("#1e88e5")
+        XCTAssertTrue(recolored.changed, "A color on a preset changes it")
+    }
+
+    /// Rule: a photo still loading never replaces a newer choice. Every pick after a photo, and a second photo, makes
+    /// its load stale, and a stale load changes nothing, not even to say it couldn't be read.
+    func test_aPhotoStillLoadingNeverReplacesANewerChoice() {
+        let png = Data([0x89, 0x50, 0x4E, 0x47])
+        var draft = TeamFolderIconDraft(current: nil)
+        let slow = draft.startPhoto()
+        draft.pickPreset("landmark", set: "lucide")
+        XCTAssertEqual(draft.finishPhoto(png, choice: slow), .stale)
+        XCTAssertEqual(draft.icon?.data, "landmark", "The preset picked while the photo loaded stays")
+        XCTAssertNil(draft.image, "and Save sends the preset, not the photo")
+        XCTAssertEqual(draft.finishPhoto(nil, choice: slow), .stale, "A stale photo that can't be read says nothing")
+
+        let first = draft.startPhoto()
+        let second = draft.startPhoto()
+        XCTAssertEqual(draft.finishPhoto(png, choice: first), .stale, "A second photo picked replaces the first")
+        XCTAssertEqual(draft.finishPhoto(png, choice: second), .applied)
+        XCTAssertEqual(draft.image, png)
+        XCTAssertEqual(draft.icon?.type, "upload")
+        XCTAssertTrue(draft.changed)
+
+        let unreadable = draft.startPhoto()
+        XCTAssertEqual(draft.finishPhoto(nil, choice: unreadable), .unreadable)
+        XCTAssertEqual(draft.image, png, "A photo that can't be read leaves the choice before it")
+        draft.pickColor("#e53935")
+        XCTAssertNil(draft.image, "A pick after a photo replaces it")
+        XCTAssertEqual(draft.icon, TeamFolderIcon(type: "preset", data: "folder-open", color: "#e53935", set: "lucide"))
+    }
+
+    /// Rule: a connection that can't send files sends nothing for an image and answers that nothing came, so the
+    /// folder's icon stays as it was. The test doubles here send no files.
+    func test_aConnectionThatCantSendFilesSendsNothing_andTheIconStays() throws {
+        let requests = Requests()
+        let dialog = loadedFolders("member", viewerId: 25, requests: requests)
+        let model = dialog.folders
+        let zz = try XCTUnwrap(model.listing?.folder(9))
+        let sentBefore = requests.sent.count
+
+        model.send(.iconUpload(folderId: 9, isRoot: false, png: Data([1, 2, 3])))
+        XCTAssertEqual(requests.sent.count, sentBefore, "Nothing is sent without the file")
+        XCTAssertNil(model.shownIcon(zz), "The folder keeps the icon it had")
+        XCTAssertFalse(model.busy.contains("folder_icon:9"))
+        XCTAssertEqual(model.errors["folder_icon:9"], TeamMenus.failedMessage)
     }
 
     /// Rule: the chooser offers only icons the app draws: every outline and filled icon it lists is bundled.
@@ -516,14 +585,30 @@ import XCTest
         XCTAssertTrue(TeamFolderIconPalette.matches("folder open", name: "folder-open", category: "Files"))
         XCTAssertFalse(TeamFolderIconPalette.matches("pizza", name: "folder-open", category: "Files"))
 
-        // TeamFoldersTests.swift: an image from the library is made small before it is sent.
-        let wide = UIGraphicsImageRenderer(size: CGSize(width: 1000, height: 500)).pngData { context in
-            UIColor.red.setFill()
-            context.fill(CGRect(x: 0, y: 0, width: 1000, height: 500))
+        // TeamFoldersTests.swift: an image from the library is made small before it is sent, off the main thread,
+        // where the chooser makes it, and a small one keeps its size.
+        func photo(_ width: CGFloat, _ height: CGFloat) -> Data {
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            return UIGraphicsImageRenderer(size: CGSize(width: width, height: height), format: format).pngData { context in
+                UIColor.red.setFill()
+                context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+            }
         }
-        let png = TeamFolderIconPalette.iconImage(wide).flatMap(UIImage.init(data:))
+        let wide = photo(1000, 500)
+        var made: Data?
+        let done = expectation(description: "made small off the main thread")
+        DispatchQueue.global(qos: .userInitiated).async {
+            made = TeamFolderIconPalette.iconImage(wide)
+            done.fulfill()
+        }
+        wait(for: [done], timeout: SimulatorTestTiming.realWorkTimeout)
+        let png = made.flatMap(UIImage.init(data:))
         XCTAssertEqual(png.map { $0.size.width * $0.scale }, 256)
         XCTAssertEqual(png.map { $0.size.height * $0.scale }, 128)
+        let small = TeamFolderIconPalette.iconImage(photo(100, 50)).flatMap(UIImage.init(data:))
+        XCTAssertEqual(small.map { $0.size.width * $0.scale }, 100, "A small image is never made larger")
+        XCTAssertEqual(small.map { $0.size.height * $0.scale }, 50)
         XCTAssertNil(TeamFolderIconPalette.iconImage(Data("not an image".utf8)))
     }
 

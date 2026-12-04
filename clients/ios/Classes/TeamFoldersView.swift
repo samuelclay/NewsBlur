@@ -1280,7 +1280,6 @@ enum TeamFolderLook {
         }
     }
 
-    /// The team's own icon for a folder, as the feed list draws it, or nil for the plain one.
     private static let templates = NSCache<NSString, UIImage>()
 
     /// A preset icon of the app's bundled sets (CustomIconRenderer.swift) as a template, which SwiftUI tints.
@@ -1295,6 +1294,7 @@ enum TeamFolderLook {
         return image
     }
 
+    /// The team's own icon for a folder, as the feed list draws it, or nil for the plain one.
     static func customIcon(_ icon: NSDictionary?, size: CGFloat) -> UIImage? {
         guard let icon, let type = icon["icon_type"] as? String, type != "none" else { return nil }
         return CustomIconRenderer.renderIcon(icon as? [AnyHashable: Any], size: CGSize(width: size, height: size))
@@ -1308,12 +1308,9 @@ struct TeamFolderIconView: View {
 
     var body: some View {
         Group {
-            // TeamFoldersView.swift: a preset with no color of its own takes the color around it, so it reads in every
-            // theme, as the web draws it (reader_team.js make_folder_icon).
-            if let preset = TeamFolderIcon(icon), preset.takesSurroundingColor,
-               let image = TeamFolderLook.presetTemplate(preset.data, set: preset.set ?? "lucide") {
-                Image(uiImage: image).resizable().scaledToFit().foregroundColor(TeamSheetLook.text)
-            } else if let image = TeamFolderLook.customIcon(icon, size: size) {
+            // TeamFoldersView.swift: drawn by the renderer the feed list draws with, so a preset with no color of its
+            // own takes the theme's text color here as it does there (CustomIconRenderer.takesThemeTextColor).
+            if let image = TeamFolderLook.customIcon(icon, size: size) {
                 Image(uiImage: image).resizable().scaledToFit()
             } else {
                 Image(systemName: isRoot ? "person.3.fill" : "folder.fill")

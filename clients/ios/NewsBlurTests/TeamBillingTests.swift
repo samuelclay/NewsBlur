@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 
 @testable import NewsBlur
@@ -30,10 +31,10 @@ import XCTest
 
     private let rates: [String: Any] = [
         "version": 1, "currency": "usd",
-        "team": ["base_cents": 2900, "teammate_cents": 600,
-                 "message": "It's $29 a month, plus $6 for each other teammate who reads a story that month."],
-        "team_enterprise": ["base_cents": 4900, "teammate_cents": 900,
-                            "message": "It's $49 a month, plus $9 for each other teammate who reads a story that month."],
+        "team": ["base_cents": 4900, "teammate_cents": 600,
+                 "message": "It's $49 a month, plus $6 for each other teammate who reads a story that month."],
+        "team_enterprise": ["base_cents": 7900, "teammate_cents": 900,
+                            "message": "It's $79 a month, plus $9 for each other teammate who reads a story that month."],
     ]
 
     /// The owner's billing at 12:00 UTC on October 15, 2027, as the contract's example has it: the team was bought on
@@ -43,9 +44,9 @@ import XCTest
             "currency": "usd", "provider": "stripe", "comped": false,
             "month": "2027-10", "month_start": 1822348800, "month_end": 1825027200,
             "billed_since": 1821441600, "span_start": 1822348800, "paid_through": 1825027200,
-            "last_payment": ["payment_id": 34627, "date": 1822352400, "cents": 3100],
-            "pending_plan": NSNull(), "rates": rates, "offered_rates": rates, "base_cents": 2900, "teammate_cents": 600,
-            "most_a_month_cents": 5300, "most_a_month_message": "At its maximum size of 5 people, the team costs at most $53 a month.",
+            "last_payment": ["payment_id": 34627, "date": 1822352400, "cents": 5100],
+            "pending_plan": NSNull(), "rates": rates, "offered_rates": rates, "base_cents": 4900, "teammate_cents": 600,
+            "most_a_month_cents": 7300, "most_a_month_message": "At its maximum size of 5 people, the team costs at most $73 a month.",
             "active_teammates": [["user_id": 24, "username": "devon", "first_read_date": 1822694400, "cents": 600],
                                  ["user_id": 25, "username": "priya", "first_read_date": 1823299200, "cents": 425]],
             "teammates_so_far_cents": 1025, "teammates_so_far_rounded_cents": 1000,
@@ -87,8 +88,8 @@ import XCTest
     func test_theOwnersBillingTabShowsTheServersBillingRowByRow() throws {
         let tab = try tab(team())
         XCTAssertEqual(tab.planLine, TeamBillingLine(title: "Premium Team",
-                                                     detail: "It's $29 a month, plus $6 for each other teammate who reads a story that month."))
-        XCTAssertEqual(tab.lastPayment?.title, "$31 on October 1, 2027")
+                                                     detail: "It's $49 a month, plus $6 for each other teammate who reads a story that month."))
+        XCTAssertEqual(tab.lastPayment?.title, "$51 on October 1, 2027")
         XCTAssertEqual(tab.invoicePath, "/profile/invoice/34627/")
         XCTAssertEqual(tab.paidThrough, "November 1, 2027", "paid_through is Unix seconds")
         let month = try XCTUnwrap(tab.month)
@@ -105,7 +106,7 @@ import XCTest
         XCTAssertEqual(tab.agreed, TeamBillingLine(title: "maya agreed on September 20, 2027",
                                                    detail: "For Premium Team, at a maximum size of 5 people"))
         XCTAssertEqual(tab.maximumSize, TeamBillingLine(title: "5 people", detail: "4 people are on the team now."))
-        XCTAssertEqual(tab.mostAMonth, "At its maximum size of 5 people, the team costs at most $53 a month.")
+        XCTAssertEqual(tab.mostAMonth, "At its maximum size of 5 people, the team costs at most $73 a month.")
         XCTAssertNil(tab.comingUp)
         XCTAssertNil(tab.newRates)
 
@@ -135,7 +136,7 @@ import XCTest
         var next = rates
         next["from_month"] = 1827619200
         next["month"] = "2027-12"
-        next["message"] = "From December 1, 2027, your team's plan costs $35 a month, plus $7 for each other teammate who reads a story that month."
+        next["message"] = "From December 1, 2027, your team's plan costs $55 a month, plus $7 for each other teammate who reads a story that month."
         let tab = try tab(team(billing: billing(["pending_plan": "pro", "next_rates": next])))
         XCTAssertEqual(tab.comingUp, TeamBillingLine(title: "Moves to Premium Pro on November 1, 2027",
                                                      detail: "The team ends that day, and everyone on it goes back to their own plan."))
@@ -198,9 +199,9 @@ import XCTest
     /// team plans are bought and managed on the web only. A teammate, or a comp's owner, has nothing to do there.
     func test_theTeamCardsShowTheServersRatesAndSendEveryPurchaseToTheWeb() throws {
         let casey = TeamPlanViewer(profile: profile([:]))
-        XCTAssertEqual(TeamPlanRules.rates("team", viewer: casey)?.base, "$29")
+        XCTAssertEqual(TeamPlanRules.rates("team", viewer: casey)?.base, "$49")
         XCTAssertEqual(TeamPlanRules.rates("team", viewer: casey)?.teammate, "$6")
-        XCTAssertEqual(TeamPlanRules.rates("team_enterprise", viewer: casey)?.base, "$49")
+        XCTAssertEqual(TeamPlanRules.rates("team_enterprise", viewer: casey)?.base, "$79")
         XCTAssertEqual(TeamPlanRules.rates("team_enterprise", viewer: casey)?.teammate, "$9")
         XCTAssertEqual(TeamPlanText.teammateRate("$6"), "plus $6 for each other teammate who reads a story that month")
         XCTAssertEqual(casey.plansURL, URL(string: "https://localhost/?next=premium&plan=teams"))
@@ -239,18 +240,54 @@ import XCTest
         XCTAssertNil(TeamPlanViewer(profile: profile(["team_plans_url": "javascript:alert(1)"])).plansURL, "Only a web page is opened")
     }
 
+    /// Rule: the premium screen's team cards end with the line that team plans are managed on the web for whoever has
+    /// something to do there, with the button only where the storefront allows a link out; before the storefront
+    /// answers neither shows, so nothing appears and then goes. No state shows the web's address. The section is drawn
+    /// for real and read as VoiceOver reads it.
+    func test_thePremiumScreensTeamCardsHaveTheWebButtonOnlyWhereTheStorefrontAllowsIt() throws {
+        let address = try XCTUnwrap(URL(string: "https://teamplans.example/?next=premium&plan=teams"))
+        let casey = TeamPlanViewer(profile: profile(["team_plans_url": address.absoluteString]))
+        let palette = TeamPlansPalette(card: .white, secondary: .gray, text: .black, detail: .gray, border: .gray, green: .green)
+        for (allows, button, line) in [(true, true, true), (false, false, true), (nil, false, false)] as [(Bool?, Bool, Bool)] {
+            let section = TeamPlansSection(viewer: casey, palette: palette, ownSubscription: nil, storefrontAllowsLinkOut: allows)
+            let drawn = try TeamDrawn.elements(section, until: "For teams")
+            let state = "storefront allows: \(allows.map(String.init(describing:)) ?? "not answered")"
+            XCTAssertEqual(drawn.filter(\.leadsToTheWebsPlans).count, button ? 1 : 0, state)
+            XCTAssertEqual(drawn.filter { $0.label == TeamPlanText.managedOnWeb }.count, line ? 1 : 0, state)
+            XCTAssertEqual(drawn.filter { $0.shows(address) }.map(\.label), [], state)
+        }
+    }
+
+    /// Rule: the button to the web's team plans shows only in a storefront whose rules allow a link to a purchase
+    /// outside the app, the United States today. Anywhere else, or where the storefront can't be read, the line that
+    /// team plans are managed on the web shows alone, and until the storefront answers nothing shows.
+    func test_theButtonToTheWebsTeamPlansShowsOnlyWhereTheStorefrontAllowsALinkOut() throws {
+        XCTAssertTrue(TeamStorefronts.allowLinkOut("USA"))
+        for code in ["GBR", "FRA", "DEU", "NLD", "CAN", "MEX", "BRA", "JPN", "KOR", "AUS", "IND"] {
+            XCTAssertFalse(TeamStorefronts.allowLinkOut(code), code)
+        }
+        XCTAssertFalse(TeamStorefronts.allowLinkOut(nil), "A storefront that can't be read allows no link")
+        XCTAssertFalse(TeamStorefronts.allowLinkOut(""))
+
+        let url = try XCTUnwrap(TeamPlanViewer(profile: profile([:])).plansURL)
+        XCTAssertEqual(TeamPlanRules.webPlans(url, storefrontAllows: true), .button(url))
+        XCTAssertEqual(TeamPlanRules.webPlans(url, storefrontAllows: false), .lineOnly)
+        XCTAssertEqual(TeamPlanRules.webPlans(url, storefrontAllows: nil), .asking, "Nothing shows before the storefront answers")
+        XCTAssertEqual(TeamPlanRules.webPlans(nil, storefrontAllows: true), .lineOnly, "A profile with no address gets the line alone")
+    }
+
     /// Rule: taking a team over is free only when the profile says both its prices are 0. A paid one says what it costs
     /// and goes to the web; one whose prices are missing is not read as free.
     func test_takingOverIsFreeOnlyWhenTheProfileSaysBothPricesAre0() {
         let paid = TeamPlanViewer(profile: profile(["team_plan": "team", "team_role": "manager", "team_is_pending_owner": true,
-                                                    "team_transfer_base_cents": 3500, "team_transfer_teammate_cents": 700,
+                                                    "team_transfer_base_cents": 5500, "team_transfer_teammate_cents": 700,
                                                     "team_transfer_seat_limit": 10, "team_transfer_rate_version": 2]))
         let card = TeamPlanRules.card("team", viewer: paid)
         XCTAssertEqual(card.kind, .takeOver)
         XCTAssertNil(card.teamTab)
         XCTAssertTrue(TeamPlanRules.offersWeb(paid))
         XCTAssertEqual(TeamPlanText.note(card, viewer: paid),
-                       "From the day you pay, the team is yours, at $35 a month plus $7 for each other teammate who reads a story that month.")
+                       "From the day you pay, the team is yours, at $55 a month plus $7 for each other teammate who reads a story that month.")
         XCTAssertEqual(TeamPlanRules.card("team_enterprise", viewer: paid).kind, .teammateOther, "Only the team's own plan takes it over")
 
         let comped = TeamPlanViewer(profile: profile(["team_plan": "team", "team_role": "manager", "team_is_pending_owner": true,

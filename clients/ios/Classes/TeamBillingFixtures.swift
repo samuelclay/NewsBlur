@@ -9,8 +9,9 @@ import Foundation
 
 /// TeamBillingFixtures.swift: where the team dialog sends its requests: the server, or in a simulator build with the
 /// user default team_billing_fixture or team_folders_fixture set, the server with the owner's billing, or the team's
-/// folders, partly taken from the fixtures below. The app target defines no DEBUG for Swift, so the simulator is what
-/// keeps the fixtures out of every device and App Store build, as RelevanceFixtures.swift does.
+/// folders, partly taken from the fixtures below; and, with team_storefront_fixture set, the App Store storefront the
+/// team screens read. The app target defines no DEBUG for Swift, so the simulator is what keeps the fixtures out of
+/// every device and App Store build, as RelevanceFixtures.swift does.
 enum TeamBillingFixtures {
     @MainActor static func requests() -> TeamRequesting {
         #if targetEnvironment(simulator)
@@ -21,6 +22,18 @@ enum TeamBillingFixtures {
         }
         #endif
         return AppTeamRequests()
+    }
+
+    /// In a simulator build with the user default team_storefront_fixture set, the App Store storefront the team screens
+    /// read (TeamStorefrontReader.app): a three letter country code such as "USA" or "FRA", or "none" for a storefront
+    /// that can't be read. Nil everywhere else, where StoreKit's own storefront is read.
+    static func storefront() -> TeamStorefrontReader? {
+        #if targetEnvironment(simulator)
+        if let code = UserDefaults.standard.string(forKey: "team_storefront_fixture") {
+            return TeamStorefrontReader { code == "none" ? nil : code }
+        }
+        #endif
+        return nil
     }
 }
 

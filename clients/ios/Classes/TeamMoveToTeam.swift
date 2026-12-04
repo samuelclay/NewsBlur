@@ -96,10 +96,10 @@ struct TeamMoveSiteStatus: Equatable {
 }
 
 extension TeamRequesting {
-    /// A connection that sends no files, as the test doubles are, sends the parameters as an ordinary post.
-    /// AppTeamRequests sends the file.
+    /// A connection that can't send files sends nothing and answers that nothing came, so the change fails and what it
+    /// would have changed stays as it was. AppTeamRequests sends the file.
     func upload(_ path: String, _ parameters: [String: String], file: TeamUploadFile, done: @escaping (Any?) -> Void) {
-        post(path, parameters, done: done)
+        done(nil)
     }
 
     /// A connection that sends no lists, as the test doubles of earlier screens are, sends the rest as an ordinary post.

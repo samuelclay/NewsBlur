@@ -5,9 +5,11 @@
 //  Copyright © 2026 NewsBlur. All rights reserved.
 //
 
+import ImageIO
 import PhotosUI
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 /// TeamFolderIconChooser.swift: the icon chooser of a team folder's settings, for whoever may change the team's
 /// folders (TeamFolderControls.icon). It offers what the web's icon picker offers (media/js/newsblur/common/
@@ -32,6 +34,68 @@ struct TeamEmojiCategory {
 enum TeamFolderIconChoice: Equatable {
     case icon(TeamFolderIcon?)
     case image(Data)
+}
+
+/// TeamFolderIconChooser.swift: the choice being made in the chooser, kept apart from drawing so
+/// NewsBlurTests/TeamFoldersTests.swift can check it. Every pick is a new choice. A photo from the library is read and
+/// made small off the main actor, and what it gives is used only while it is still the newest choice, so a photo that
+/// loads late never replaces an icon picked after it.
+struct TeamFolderIconDraft: Equatable {
+    /// What a photo's load came to.
+    enum PhotoOutcome: Equatable {
+        case applied
+        /// It couldn't be read as an image, which the chooser says.
+        case unreadable
+        /// A choice made after it stays, and the photo is dropped.
+        case stale
+    }
+
+    /// The folder's icon when the chooser opened.
+    let current: TeamFolderIcon?
+    private(set) var icon: TeamFolderIcon?
+    /// The PNG of the photo picked, which Save sends.
+    private(set) var image: Data?
+    /// Counts the choices made, so a photo still loading knows whether one came after it.
+    private(set) var choice = 0
+
+    init(current: TeamFolderIcon?) {
+        self.current = current
+        self.icon = current
+    }
+
+    /// Whether Save would change the folder: a photo picked, or an icon the server keeps differently from the folder's
+    /// own. A color tapped over an emoji changes nothing the server keeps, so Save stays off for it.
+    var changed: Bool { image != nil || TeamFolderIconRules.kept(icon) != TeamFolderIconRules.kept(current) }
+
+    /// The icon a pick builds on: a photo picked has no color or name to keep.
+    var base: TeamFolderIcon? { icon?.type == "upload" ? nil : icon }
+
+    mutating func pickColor(_ color: String) { pick(TeamFolderIconRules.color(color, current: base)) }
+
+    mutating func pickPreset(_ name: String, set: String) { pick(TeamFolderIconRules.preset(name, set: set, current: base)) }
+
+    mutating func pickEmoji(_ emoji: String) { pick(TeamFolderIconRules.emoji(emoji, current: base)) }
+
+    /// A photo was picked: every choice before it is out of date, and its load answers with the number this gives.
+    mutating func startPhoto() -> Int {
+        choice += 1
+        return choice
+    }
+
+    /// What a photo's load gave, the icon's PNG or nil, used only while its choice is still the newest one.
+    mutating func finishPhoto(_ png: Data?, choice: Int) -> PhotoOutcome {
+        guard choice == self.choice else { return .stale }
+        guard let png else { return .unreadable }
+        image = png
+        icon = TeamFolderIcon(type: "upload", data: png.base64EncodedString())
+        return .applied
+    }
+
+    private mutating func pick(_ icon: TeamFolderIcon) {
+        choice += 1
+        self.icon = icon
+        image = nil
+    }
 }
 
 /// TeamFolderIconChooser.swift: the web picker's icons, emoji and colors, in its order (icon_picker.js
@@ -128,17 +192,27 @@ enum TeamFolderIconPalette {
         return words.allSatisfy { haystack.contains($0) }
     }
 
-    /// An image from the photo library as the icon's PNG: no side longer than 256 points, as the server makes a 128
-    /// point square of it (apps/reader/views.py _process_icon_upload). Nil when it can't be read as an image.
-    static func iconImage(_ data: Data) -> Data? {
-        guard let image = UIImage(data: data), image.size.width > 0, image.size.height > 0 else { return nil }
-        let scale = min(1, 256 / max(image.size.width, image.size.height))
-        let size = CGSize(width: max(1, (image.size.width * scale).rounded()), height: max(1, (image.size.height * scale).rounded()))
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        return UIGraphicsImageRenderer(size: size, format: format).pngData { _ in
-            image.draw(in: CGRect(origin: .zero, size: size))
+    /// An image from the photo library as the icon's PNG: no side longer than 256 pixels, as the server makes a 128
+    /// point square of it (apps/reader/views.py _process_icon_upload). Image I/O decodes it straight to that size, so a
+    /// camera photo is never decoded whole, and it runs on whatever thread calls it: the chooser calls it off the main
+    /// actor. Nil when it can't be read as an image.
+    nonisolated static func iconImage(_ data: Data) -> Data? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
+              CGImageSourceGetCount(source) > 0 else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: 256,
+        ]
+        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary),
+              image.width > 0, image.height > 0 else { return nil }
+        let png = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(png as CFMutableData, UTType.png.identifier as CFString, 1, nil) else {
+            return nil
         }
+        CGImageDestinationAddImage(destination, image, nil)
+        return CGImageDestinationFinalize(destination) ? png as Data : nil
     }
 }
 
@@ -152,22 +226,28 @@ struct TeamFolderIconChooser: View {
     let close: () -> Void
     let save: (TeamFolderIconChoice) -> Void
 
-    @State private var draft: TeamFolderIcon?
-    @State private var image: Data?
-    @State private var started = false
+    @State private var draft: TeamFolderIconDraft
     @State private var filter = ""
     @State private var photo: PhotosPickerItem?
     @State private var photoError: String?
 
-    private var changed: Bool { image != nil || draft != current }
+    init(folderTitle: String, isRoot: Bool, current: TeamFolderIcon?, close: @escaping () -> Void,
+         save: @escaping (TeamFolderIconChoice) -> Void) {
+        self.folderTitle = folderTitle
+        self.isRoot = isRoot
+        self.current = current
+        self.close = close
+        self.save = save
+        _draft = State(initialValue: TeamFolderIconDraft(current: current))
+    }
 
-    /// The icon a pick builds on: an image picked has no color or name to keep.
-    private var base: TeamFolderIcon? { draft?.type == "upload" ? nil : draft }
+    private var base: TeamFolderIcon? { draft.base }
 
-    /// The color the grid's icons are drawn in: the one picked, or the text's when none is.
+    /// The color the grid's icons are drawn in: the one picked, or the theme's text color a preset with none takes
+    /// (CustomIconRenderer.takesThemeTextColor).
     private var tint: Color {
-        guard let color = draft?.color, color != TeamFolderIcon.noColor, let ui = CustomIconRenderer.colorFromHex(color) else {
-            return TeamSheetLook.text
+        guard let color = draft.icon?.color, color != TeamFolderIcon.noColor, let ui = CustomIconRenderer.colorFromHex(color) else {
+            return Color(CustomIconRenderer.themeTextColor)
         }
         return Color(ui)
     }
@@ -198,29 +278,24 @@ struct TeamFolderIconChooser: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(NBLocalization.text("Save")) {
-                        if let image {
+                        if let image = draft.image {
                             save(.image(image))
                         } else {
-                            save(.icon(draft))
+                            save(.icon(draft.icon))
                         }
                     }
-                    .disabled(!changed)
+                    .disabled(!draft.changed)
                     .accessibilityIdentifier("team-icon-save")
                 }
             }
         }
         .preferredColorScheme(ThemeManager.shared.isDarkTheme ? .dark : .light)
-        .onAppear {
-            guard !started else { return }
-            started = true
-            draft = current
-        }
         .onChange(of: photo) { _, item in load(item) }
     }
 
     private var preview: some View {
         HStack(spacing: 14) {
-            TeamFolderIconView(icon: draft?.payload, isRoot: isRoot, size: 40)
+            TeamFolderIconView(icon: draft.icon?.payload, isRoot: isRoot, size: 40)
                 .padding(12)
                 .background(RoundedRectangle(cornerRadius: 12).fill(TeamSheetLook.rowBackground))
             VStack(alignment: .leading, spacing: 3) {
@@ -265,8 +340,7 @@ struct TeamFolderIconChooser: View {
             ForEach(TeamFolderIconPalette.colors, id: \.self) { color in
                 let picked = base?.color == color
                 Button {
-                    draft = TeamFolderIconRules.color(color, current: base)
-                    image = nil
+                    draft.pickColor(color)
                 } label: {
                     Circle()
                         .fill(Color(CustomIconRenderer.colorFromHex(color) ?? .gray))
@@ -294,8 +368,7 @@ struct TeamFolderIconChooser: View {
                         ForEach(category.1, id: \.self) { name in
                             let picked = base?.type == "preset" && base?.data == name && (base?.set ?? "lucide") == set
                             Button {
-                                draft = TeamFolderIconRules.preset(name, set: set, current: base)
-                                image = nil
+                                draft.pickPreset(name, set: set)
                             } label: {
                                 Group {
                                     if let template = TeamFolderLook.presetTemplate(name, set: set) {
@@ -332,8 +405,7 @@ struct TeamFolderIconChooser: View {
                         ForEach(category.1, id: \.emoji) { entry in
                             let picked = base?.type == "emoji" && base?.data == entry.emoji
                             Button {
-                                draft = TeamFolderIconRules.emoji(entry.emoji, current: base)
-                                image = nil
+                                draft.pickEmoji(entry.emoji)
                             } label: {
                                 Text(verbatim: entry.emoji)
                                     .font(.system(size: 24))
@@ -367,18 +439,19 @@ struct TeamFolderIconChooser: View {
             .padding(.top, 4)
     }
 
-    /// TeamFolderIconChooser.swift reads the image picked and shows it in the preview; Save sends it.
+    /// TeamFolderIconChooser.swift reads the image picked and makes it the icon's size off the main actor, so only the
+    /// small PNG comes back to it, then shows it in the preview, unless a newer choice was made while it loaded; Save
+    /// sends it.
     private func load(_ item: PhotosPickerItem?) {
         guard let item else { return }
         photoError = nil
+        let choice = draft.startPhoto()
         Task { @MainActor in
             let data = try? await item.loadTransferable(type: Data.self)
-            guard let png = data.flatMap(TeamFolderIconPalette.iconImage) else {
+            let png = await Task.detached(priority: .userInitiated) { data.flatMap(TeamFolderIconPalette.iconImage) }.value
+            if draft.finishPhoto(png, choice: choice) == .unreadable {
                 photoError = NBLocalization.text("That image couldn't be read. Choose another one.")
-                return
             }
-            image = png
-            draft = TeamFolderIcon(type: "upload", data: png.base64EncodedString())
         }
     }
 }
