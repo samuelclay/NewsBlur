@@ -45,6 +45,8 @@ import UIKit
     private let topLine: Bool
     private let bottomReserve: CGFloat
     private let betweenReserve: CGFloat
+    // StoryTextLayoutCache.swift: compact spacing shortens a Short preview to one line.
+    private let compact: Bool
     private let requestHash: Int
     let byteCost: Int
 
@@ -62,6 +64,7 @@ import UIKit
         topLine = ReaderAppearance.storyMetaPlace(river: river) == "above"
         bottomReserve = ReaderAppearance.storyRowBottomReserve(river: river)
         betweenReserve = ReaderAppearance.storyRowBetweenReserve(river: river)
+        compact = ReaderAppearance.titleSpacingIsCompact
         self.textSize = textSize
         self.shortTitles = shortTitles
         self.river = river
@@ -84,7 +87,9 @@ import UIKit
         hasher.combine(paragraphStyle.hash)
         hasher.combine(titleFont.fontName)
         hasher.combine(titleFont.pointSize)
+        hasher.combine(previewFont.fontName)
         hasher.combine(previewFont.pointSize)
+        hasher.combine(compact)
         hasher.combine(topLine)
         hasher.combine(bottomReserve)
         hasher.combine(betweenReserve)
@@ -103,7 +108,7 @@ import UIKit
             && comfortMargin == other.comfortMargin && riverPadding == other.riverPadding
             && hasImage == other.hasImage && paragraphStyle.isEqual(other.paragraphStyle)
             && topLine == other.topLine && bottomReserve == other.bottomReserve
-            && betweenReserve == other.betweenReserve
+            && betweenReserve == other.betweenReserve && compact == other.compact
     }
 
     @objc(contentWidthForBoundsWidth:imageStyle:hasImage:)
@@ -120,7 +125,8 @@ import UIKit
     private var previewLines: CGFloat {
         if shortTitles { return 1 }
         switch textSize {
-        case 1: return 2
+        // With compact spacing a Short preview is a single line, as on the web.
+        case 1: return compact ? 1 : 2
         case 3: return 5
         default: return 3
         }

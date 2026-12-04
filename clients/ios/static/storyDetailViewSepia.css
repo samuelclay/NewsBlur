@@ -355,6 +355,7 @@ span.NB-listen-run.NB-listen-highlight {
 /* storyDetailViewSepia.css: colors for the Story style choices (storyDetailView.css, ReaderAppearance.swift). */
 body {
     --sd-ink: #3c3226;
+    --sd-meta: #8b7b6b;
     --sd-fill: rgba(92, 64, 30, 0.09);
     --sd-fill-active: rgba(92, 64, 30, 0.18);
     --sd-rule: rgba(92, 64, 30, 0.24);

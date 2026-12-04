@@ -691,7 +691,9 @@ struct CardContentView: View {
                     
                     if cache.isGrid || cache.settings.content != .title {
                         Text(content)
-                            .font(font(named: "WhitneySSm-Book", size: 14))
+                            // FeedDetailCardView.swift: the preview's own size and weight (ReaderAppearance.swift).
+                            .font(font(named: ReaderAppearance.fontName("st_pweight"),
+                                       size: 14 * ReaderAppearance.textScale("st_psize")))
                             .foregroundColor(contentColor)
                             .lineLimit(contentLimit)
                             .truncationMode(.tail)
@@ -777,7 +779,8 @@ struct CardContentView: View {
         } else if story.isRead {
             return Color.themed([0x585858, 0x585858, 0x989898, 0x888888])
         } else {
-            return Color.themed([0x111111, 0x333333, 0xD0D0D0, 0xCCCCCC])
+            // FeedDetailCardView.swift: an unread card's title takes the Story titles color (ReaderAppearance.swift).
+            return Color(ReaderAppearance.storyColor("st_color", read: false))
         }
     }
     
@@ -789,7 +792,8 @@ struct CardContentView: View {
         } else if story.isRead {
             return Color.themed([0xB8B8B8, 0xB8B8B8, 0xA0A0A0, 0x707070])
         } else {
-            return Color.themed([0x404040, 0x404040, 0xC0C0C0, 0xB0B0B0])
+            // FeedDetailCardView.swift: an unread card's preview takes the Story titles preview color.
+            return Color(ReaderAppearance.storyColor("st_pcolor", read: false))
         }
     }
     

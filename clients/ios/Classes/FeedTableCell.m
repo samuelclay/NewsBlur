@@ -244,16 +244,21 @@ static UIFont *textFont = nil;
                      rightToLeft:rightToLeft];
     }
     
+    // FeedTableCell.m: a site name has its own size, color and weight (ReaderAppearance.swift). The weight is
+    // for sites with unread stories; a site with none stays in the regular face, so the two still tell apart.
     UIColor *textColor = isHighlighted ?
                          UIColorFromRGB(NEWSBLUR_BLACK_COLOR):
-                         UIColorFromRGB(0x3A3A3A);
+                         [ReaderAppearance feedColorForKey:@"fl_scolor" base:UIColorFromRGB(0x3A3A3A)
+                                                 strongest:UIColorFromRGB(NEWSBLUR_BLACK_COLOR)];
     UIFont *font;
     UIFontDescriptor *fontDescriptor = [cell fontDescriptorUsingPreferredSize:UIFontTextStyleFootnote];
+    CGFloat siteScale = [ReaderAppearance textScaleForKey:@"fl_ssize"];
     if (cell.negativeCount || cell.neutralCount || cell.positiveCount) {
         UIFontDescriptor *boldFontDescriptor = [fontDescriptor fontDescriptorWithSymbolicTraits:UIFontDescriptorTraitBold];
-        font = [UIFont fontWithName:@"WhitneySSm-Medium" size:boldFontDescriptor.pointSize];
+        font = [UIFont fontWithName:[ReaderAppearance fontNameForKey:@"fl_sweight"]
+                               size:round(boldFontDescriptor.pointSize * siteScale * 2) / 2];
     } else {
-        font = [UIFont fontWithName:@"WhitneySSm-Book" size:fontDescriptor.pointSize];
+        font = [UIFont fontWithName:@"WhitneySSm-Book" size:round(fontDescriptor.pointSize * siteScale * 2) / 2];
     }
     NSInteger titleOffsetY = ((r.size.height - font.pointSize) / 2) - 1;
     NSMutableParagraphStyle *paragraphStyle = [[NSMutableParagraphStyle defaultParagraphStyle] mutableCopy];

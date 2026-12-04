@@ -361,7 +361,7 @@ static UIFont *indicatorFont = nil;
     UIColor *readTextColor = UIColorFromLightSepiaMediumDarkRGB(0xB8B8B8, 0xB8B8B8, 0xA0A0A0, 0x707070);
     UIColor *headingTextColor = cell.isRead ? readTextColor : (isHighlighted ?
         UIColorFromLightDarkRGB(0x686868, 0xA0A0A0) :
-        UIColorFromLightSepiaMediumDarkRGB(0x111111, 0x333333, 0xD0D0D0, 0xCCCCCC));
+        [ReaderAppearance storyColorForKey:@"st_color" read:NO]);
 #endif
     // FeedDetailTableCell.m: the byline leads the row only when the Story titles choices (ReaderAppearance.swift)
     // put it above the title; otherwise the title starts the row.
@@ -736,10 +736,10 @@ static UIFont *indicatorFont = nil;
     contentParagraphStyle.alignment = self.nb_contentTextAlignment;
     
     // story title
-    // FeedDetailTableCell.m: weight and size come from the Story titles choices; a read story moves toward the
-    // read color by the chosen read style (ReaderAppearance.swift).
+    // FeedDetailTableCell.m: weight, size and color come from the Story titles choices; a read story keeps its
+    // own color and moves toward the read color by the chosen read style (ReaderAppearance.swift).
     font = [ReaderAppearance titleFontWithSize:fontDescriptor.pointSize + 1 read:cell.isRead];
-    textColor = [ReaderAppearance mixColor:UIColorFromLightSepiaMediumDarkRGB(0x111111, 0x333333, 0xD0D0D0, 0xCCCCCC)
+    textColor = [ReaderAppearance mixColor:[ReaderAppearance storyColorForKey:@"st_color" read:cell.isRead]
                                  withColor:UIColorFromLightSepiaMediumDarkRGB(0x585858, 0x585858, 0x989898, 0x888888)
                                     amount:readBlend];
     if (isHighlighted) {
@@ -799,14 +799,9 @@ static UIFont *indicatorFont = nil;
     
 //    CGContextStrokeRect(context, storyTitleFrame);
     
-    // FeedDetailTableCell.m: the preview can be the usual gray, lighter, darker, or smaller (ReaderAppearance.swift).
+    // FeedDetailTableCell.m: the preview has its own size, color and weight (ReaderAppearance.swift).
     UIColor *readBodyColor = UIColorFromLightSepiaMediumDarkRGB(0xB8B8B8, 0xB8B8B8, 0xA0A0A0, 0x707070);
-    UIColor *previewColor = UIColorFromLightSepiaMediumDarkRGB(0x404040, 0x404040, 0xC0C0C0, 0xB0B0B0);
-    if ([ReaderAppearance is:@"st_preview" equalTo:@"dark"]) {
-        previewColor = UIColorFromLightSepiaMediumDarkRGB(0x202020, 0x2B2620, 0xDADADA, 0xCFCFCF);
-    } else if ([ReaderAppearance is:@"st_preview" equalTo:@"light"]) {
-        previewColor = UIColorFromLightSepiaMediumDarkRGB(0x8A8A8A, 0x8F8475, 0x9A9A9A, 0x8A8A8A);
-    }
+    UIColor *previewColor = [ReaderAppearance storyColorForKey:@"st_pcolor" read:cell.isRead];
     textColor = [ReaderAppearance mixColor:previewColor withColor:readBodyColor amount:readBlend];
     font = [ReaderAppearance previewFontWithSize:fontDescriptor.pointSize - 1];
     if (isHighlighted) {
@@ -843,10 +838,13 @@ static UIFont *indicatorFont = nil;
     // FeedDetailTableCell.m: one byline carries the site, author and time, wherever the Story titles choices
     // (ReaderAppearance.swift) place it.
     if (metaPlace.length) {
-        UIColor *metaColor = [ReaderAppearance mixColor:UIColorFromLightSepiaMediumDarkRGB(0x808080, 0x8B7B6B, 0xA0A0A0, 0x8F8F8F)
-                                              withColor:readBodyColor amount:readBlend];
-        UIColor *siteColor = [ReaderAppearance mixColor:UIColorFromLightSepiaMediumDarkRGB(0x505050, 0x5A4E42, 0xC8C8C8, 0xA8A8A8)
-                                              withColor:readBodyColor amount:readBlend];
+        UIColor *bylineColor = [ReaderAppearance storyColorForKey:@"st_mcolor" read:cell.isRead];
+        UIColor *metaColor = [ReaderAppearance mixColor:bylineColor withColor:readBodyColor amount:readBlend];
+        // FeedDetailTableCell.m: a site name in bold is a shade darker than the byline, until the byline's own
+        // color (ReaderAppearance.swift) is darker than that.
+        UIColor *siteBase = (!cell.isRead && [ReaderAppearance bylineColorIsStrong]) ? bylineColor :
+            UIColorFromLightSepiaMediumDarkRGB(0x505050, 0x5A4E42, 0xC8C8C8, 0xA8A8A8);
+        UIColor *siteColor = [ReaderAppearance mixColor:siteBase withColor:readBodyColor amount:readBlend];
         if (isHighlighted) {
             metaColor = textColor;
             siteColor = textColor;
@@ -966,7 +964,8 @@ static UIFont *indicatorFont = nil;
 
 // FeedDetailTableCell.m: the byline reads site, author, time. The site appears only where several sites are mixed.
 // Its style (ReaderAppearance.swift) makes the site stand out, keeps everything quiet, sets the site in small
-// capitals, or moves the time to the trailing edge.
+// capitals, or moves the time to the trailing edge. The byline's size choice scales its text around the line's
+// middle, so the row's measurements (StoryTextLayoutCache.swift) do not depend on it.
 - (void)drawBylineAt:(CGPoint)origin width:(CGFloat)width within:(CGRect)r
            metaColor:(UIColor *)metaColor siteColor:(UIColor *)siteColor {
     NSString *style = [ReaderAppearance choiceForKey:@"st_meta"];
@@ -975,8 +974,10 @@ static UIFont *indicatorFont = nil;
     BOOL showTime = [ReaderAppearance isOn:@"st_time"];
     BOOL timeTrailing = showTime && [style isEqualToString:@"time"];
     BOOL rightToLeft = self.nb_isRightToLeft;
-    UIFont *regularFont = [UIFont fontWithName:@"WhitneySSm-Book" size:11];
-    UIFont *strongFont = [UIFont fontWithName:@"WhitneySSm-Medium" size:11];
+    UIFont *regularFont = [ReaderAppearance bylineFontStrong:NO];
+    UIFont *strongFont = [ReaderAppearance bylineFontStrong:YES];
+    CGFloat lineHeight = MAX(15.0, ceil(regularFont.lineHeight));
+    CGFloat lineY = origin.y - floor((lineHeight - 15.0) / 2);
     NSString *date = showTime ? (cell.storyDate ?: [Utilities formatShortDateFromTimestamp:cell.storyTimestamp]) : nil;
     CGFloat x = origin.x;
     CGFloat remaining = width;
@@ -1006,7 +1007,7 @@ static UIFont *indicatorFont = nil;
         trailingStyle.alignment = rightToLeft ? NSTextAlignmentLeft : NSTextAlignmentRight;
         NSMutableDictionary *trailing = [regular mutableCopy];
         trailing[NSParagraphStyleAttributeName] = trailingStyle;
-        [date drawInRect:[self nb_directionalRect:CGRectMake(x + remaining - dateWidth, origin.y, dateWidth, 15.0) within:r]
+        [date drawInRect:[self nb_directionalRect:CGRectMake(x + remaining - dateWidth, lineY, dateWidth, lineHeight) within:r]
           withAttributes:trailing];
         remaining -= dateWidth + 10;
     }
@@ -1018,7 +1019,7 @@ static UIFont *indicatorFont = nil;
         NSString *siteTitle = cell.siteTitle;
         if ([style isEqualToString:@"caps"]) {
             siteTitle = [siteTitle localizedUppercaseString];
-            site[NSFontAttributeName] = [strongFont fontWithSize:10];
+            site[NSFontAttributeName] = [strongFont fontWithSize:round(strongFont.pointSize * 10 / 11 * 2) / 2];
             site[NSKernAttributeName] = @0.6;
             site[NSForegroundColorAttributeName] = siteColor;
         } else if (![style isEqualToString:@"quiet"]) {
@@ -1036,7 +1037,7 @@ static UIFont *indicatorFont = nil;
         [line appendAttributedString:[[NSAttributedString alloc] initWithString:date attributes:regular]];
     }
     if (line.length && remaining > 20) {
-        [line drawWithRect:[self nb_directionalRect:CGRectMake(x, origin.y, remaining, 15.0) within:r]
+        [line drawWithRect:[self nb_directionalRect:CGRectMake(x, lineY, remaining, lineHeight) within:r]
                    options:NSStringDrawingUsesLineFragmentOrigin | NSStringDrawingTruncatesLastVisibleLine
                    context:nil];
     }

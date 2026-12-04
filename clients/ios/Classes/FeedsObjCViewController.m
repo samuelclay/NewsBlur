@@ -3072,7 +3072,10 @@ static BOOL NBBoolPreferenceValue(id value) {
     }
     
     UIFontDescriptor *fontDescriptor = [self fontDescriptorUsingPreferredSize:UIFontTextStyleCaption1];
-    UIFont *font = [UIFont fontWithName:@"WhitneySSm-Medium" size:fontDescriptor.pointSize];
+    // FeedsObjCViewController.m: a row grows and shrinks with the site names' own size (ReaderAppearance.swift),
+    // as FeedTableCell.m draws them.
+    UIFont *font = [UIFont fontWithName:@"WhitneySSm-Medium"
+                                   size:round(fontDescriptor.pointSize * [ReaderAppearance textScaleForKey:@"fl_ssize"] * 2) / 2];
     NSString *spacing = [[NSUserDefaults standardUserDefaults] objectForKey:@"feed_list_spacing"];
     NSInteger offset = [spacing isEqualToString:@"compact"] ? 6 : 0;
     

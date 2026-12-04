@@ -168,9 +168,13 @@ static NSString *NBAccessibilitySlug(NSString *value) {
 #if !TARGET_OS_MACCATALYST
     UIColor *backgroundColor = UIColorFromLightSepiaMediumDarkRGB(0xEAECE6, 0xEBDDCC, 0x3A3A3C, 0x2C2C2E);
 #endif
-    UIColor *textColor = UIColorFromLightSepiaMediumDarkRGB(0x4C4D4A, 0x5C4A3D, 0xE0E0E0, 0xE8E8E8);
+    // FolderTitleView.m: a folder name has its own size, color and weight (ReaderAppearance.swift).
+    UIColor *textColor = [ReaderAppearance feedColorForKey:@"fl_fcolor"
+                                                      base:UIColorFromLightSepiaMediumDarkRGB(0x4C4D4A, 0x5C4A3D, 0xE0E0E0, 0xE8E8E8)
+                                                 strongest:UIColorFromLightSepiaMediumDarkRGB(0x000000, 0x2B2118, 0xFFFFFF, 0xFFFFFF)];
     UIFontDescriptor *boldFontDescriptor = [self fontDescriptorUsingPreferredSize:UIFontTextStyleCaption1];
-    UIFont *font = [UIFont fontWithName:@"WhitneySSm-Medium" size:boldFontDescriptor.pointSize];
+    UIFont *font = [UIFont fontWithName:[ReaderAppearance fontNameForKey:@"fl_fweight"]
+                                   size:round(boldFontDescriptor.pointSize * [ReaderAppearance textScaleForKey:@"fl_fsize"] * 2) / 2];
     NSInteger titleOffsetY = ((rect.size.height - font.pointSize) / 2) - 1;
     NSString *folderTitle;
     BOOL isUserFolderName = NO;
@@ -227,15 +231,13 @@ static NSString *NBAccessibilitySlug(NSString *value) {
     if (!isUserFolderName) {
         paragraphStyle.baseWritingDirection = self.nb_interfaceWritingDirection;
     }
-    // FolderTitleView.m: the Feeds style choices (ReaderAppearance.swift) can quiet folder names to the weight of
-    // a site name, or set them in small spaced capitals.
+    // FolderTitleView.m: the Feeds style choices (ReaderAppearance.swift) can set folder names in small spaced
+    // capitals.
     NSString *folderStyle = [ReaderAppearance choiceForKey:@"fl_folders"];
     NSMutableDictionary *titleAttributes = [@{NSFontAttributeName: font,
                                               NSForegroundColorAttributeName: textColor,
                                               NSParagraphStyleAttributeName: paragraphStyle} mutableCopy];
-    if ([folderStyle isEqualToString:@"quiet"]) {
-        titleAttributes[NSFontAttributeName] = [UIFont fontWithName:@"WhitneySSm-Book" size:font.pointSize] ?: font;
-    } else if ([folderStyle isEqualToString:@"caps"]) {
+    if ([folderStyle isEqualToString:@"caps"]) {
         folderTitle = [folderTitle localizedUppercaseString];
         titleAttributes[NSFontAttributeName] = [font fontWithSize:round(font.pointSize * 0.86)];
         titleAttributes[NSKernAttributeName] = @(font.pointSize * 0.08);

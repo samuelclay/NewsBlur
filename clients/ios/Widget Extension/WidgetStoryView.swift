@@ -9,8 +9,8 @@
 import WidgetKit
 import SwiftUI
 
-/// The reader's Story titles choices that a widget row can show: title weight, where the byline sits,
-/// how it is written, what it holds, and the site color bar. The app copies them to the app group
+/// The reader's Story titles choices that a widget row can show: the title's size, color and weight, where the
+/// byline sits, how it is written, what it holds, its size, color and weight, and the site color bar. The app copies them to the app group
 /// (Classes/ReaderAppearance.swift shareWithWidget); a widget that has none yet uses the app's defaults.
 struct WidgetStoryStyle {
     static let key = "widget:story_style"
@@ -38,6 +38,44 @@ struct WidgetStoryStyle {
         case "xl": return 1.14
         default: return 0.95
         }
+    }
+
+    /// WidgetStoryView.swift: the five colors run lightest to darkest. Black, the title's default, is the
+    /// widget's own text color, and Light, the byline's default, is the gray a widget byline has always had.
+    private func tone(_ name: String) -> Color {
+        switch name {
+        case "lighter": return Color.gray.opacity(0.7)
+        case "light": return .gray
+        case "gray": return .secondary
+        case "dark": return Color.primary.opacity(0.82)
+        default: return .primary
+        }
+    }
+
+    private func scale(_ key: String) -> CGFloat {
+        switch value(key, "m") {
+        case "xs": return 0.82
+        case "s": return 0.91
+        case "l": return 1.1
+        case "xl": return 1.22
+        default: return 1
+        }
+    }
+
+    var titleColor: Color { tone(value("st_color", "black")) }
+    var bylineColor: Color { tone(value("st_mcolor", "light")) }
+    var bylineScale: CGFloat { scale("st_msize") }
+    /// A site name in bold stays a shade darker than a byline in one of the lighter colors.
+    var bylineSiteColor: Color {
+        ["dark", "black"].contains(value("st_mcolor", "light")) ? bylineColor : .secondary
+    }
+
+    /// The byline's face. A widget byline has always been Medium, so that is what Regular draws here; the
+    /// site name's `strong` face is one step heavier.
+    func bylineFontName(strong: Bool) -> String {
+        let steps = ["WhitneySSm-Medium", "WhitneySSm-Semibold", "WhitneySSm-Bold"]
+        let step = ["regular": 0, "medium": 0, "semibold": 1, "bold": 2][value("st_mweight", "regular")] ?? 0
+        return steps[min(step + (strong ? 1 : 0), steps.count - 1)]
     }
 
     var bylineAboveTitle: Bool { value("st_place", "below") == "above" }
@@ -86,7 +124,7 @@ struct WidgetStoryView: View {
         let style = cache.style
         let parts = bylineParts
         let capitals = style.bylineStyle == "caps"
-        let size: CGFloat = capitals ? 9 : 10
+        let size: CGFloat = (capitals ? 9 : 10) * style.bylineScale
         let timeOnRight = style.bylineStyle == "time"
         // WidgetStoryView.swift: as in FeedDetailTableCell.m, the site is bold unless the byline is all quiet or capitals.
         let boldSite = style.bylineStyle == "site" || style.bylineStyle == "time"
@@ -103,11 +141,11 @@ struct WidgetStoryView: View {
                 }
 
                 (Text(capitals ? parts.site.uppercased() : parts.site)
-                    .font(.custom(boldSite ? "WhitneySSm-Semibold" : "WhitneySSm-Medium", size: size))
-                    .foregroundColor(boldSite ? .secondary : .gray)
+                    .font(.custom(style.bylineFontName(strong: boldSite), size: size))
+                    .foregroundColor(boldSite ? style.bylineSiteColor : style.bylineColor)
                  + Text(capitals ? lead.uppercased() : lead)
-                    .font(.custom("WhitneySSm-Medium", size: size))
-                    .foregroundColor(.gray))
+                    .font(.custom(style.bylineFontName(strong: false), size: size))
+                    .foregroundColor(style.bylineColor))
                     .kerning(capitals ? 0.6 : 0)
                     .lineLimit(1)
 
@@ -115,8 +153,8 @@ struct WidgetStoryView: View {
                     Spacer(minLength: 4)
 
                     Text(parts.time)
-                        .font(.custom("WhitneySSm-Medium", size: size))
-                        .foregroundColor(.gray)
+                        .font(.custom(style.bylineFontName(strong: false), size: size))
+                        .foregroundColor(style.bylineColor)
                         .lineLimit(1)
                 }
             }
@@ -158,6 +196,7 @@ struct WidgetStoryView: View {
 
                         Text(cache.cleaned(story.title))
                             .font(.custom(cache.style.titleFontName, size: (isCompact ? 11 : 12) * cache.style.titleScale))
+                            .foregroundColor(cache.style.titleColor)
                             .lineLimit(2)
                             .frame(maxWidth: .infinity, alignment: .leading)
 

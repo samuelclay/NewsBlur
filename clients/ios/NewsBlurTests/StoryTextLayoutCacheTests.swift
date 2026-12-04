@@ -30,6 +30,33 @@ final class Test_StoryTextLayoutCache: XCTestCase {
         XCTAssertNotNil(cache.cachedLayout(for: request()))
     }
 
+    func test_previewSizeWeightAndCompactSpacingAreMeasuredApart() {
+        let defaults = UserDefaults.standard
+        let keys = ["st_psize", "st_pweight", "st_preview", ReaderAppearance.titleSpacingKey]
+        let previous = keys.map { defaults.object(forKey: $0) }
+        defer { zip(keys, previous).forEach { defaults.set($1, forKey: $0) } }
+        keys.forEach { defaults.removeObject(forKey: $0) }
+        defaults.set("comfortable", forKey: ReaderAppearance.titleSpacingKey)
+
+        let cache = StoryTextLayoutCache()
+        let standard = request(textSize: 1)
+        let twoLines = standard.measure()
+        cache.cacheLayout(twoLines, for: standard)
+        // A larger or heavier preview wraps at different words, so the standard preview's lines must not be reused.
+        for (key, value) in [("st_psize", "xl"), ("st_pweight", "bold")] {
+            defaults.set(value, forKey: key)
+            XCTAssertNil(cache.cachedLayout(for: request(textSize: 1)), "\(key) changed the preview's font")
+            defaults.removeObject(forKey: key)
+        }
+        XCTAssertNotNil(cache.cachedLayout(for: request(textSize: 1)))
+
+        // With compact spacing a Short preview is one line, and its row is not the comfortable row's.
+        defaults.set("compact", forKey: ReaderAppearance.titleSpacingKey)
+        let compact = request(textSize: 1)
+        XCTAssertNil(cache.cachedLayout(for: compact))
+        XCTAssertLessThan(compact.measure().previewSize.height, twoLines.previewSize.height)
+    }
+
     func test_mutableInputsAreSnapshottedBeforeWorkerMeasurement() {
         let title = NSMutableString(string: "A short title")
         let paragraph = NSMutableParagraphStyle()

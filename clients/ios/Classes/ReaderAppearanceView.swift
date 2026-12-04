@@ -192,6 +192,9 @@ struct ReaderAppearanceView: View {
     }
 
     private var presets: some View {
+        // ReaderAppearanceView.swift: reading the revision makes the preset row follow every change. The row
+        // keeps its identity, so a row scrolled sideways stays where it was when a preset is tapped.
+        _ = model.revision
         let current = ReaderAppearance.currentPreset(for: model.area)?.name
         return VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 8) {
@@ -214,8 +217,6 @@ struct ReaderAppearanceView: View {
                 }
             }
         }
-        // Reading the revision makes the preset row follow single changes made below it.
-        .id(model.revision)
     }
 }
 
