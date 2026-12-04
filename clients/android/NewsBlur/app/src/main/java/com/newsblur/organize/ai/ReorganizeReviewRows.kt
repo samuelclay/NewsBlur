@@ -490,7 +490,11 @@ fun DeadRow(
                 TitleLine(ctx.title(dead.feedId), palette.text, dead.since, true, null, palette)
             }
         }
-        Row(Modifier.padding(start = 24.dp, top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(
+            Modifier.padding(start = 24.dp, top = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
             DEAD_ACTIONS.forEach { choice ->
                 val (solid, wash, washText) = deadColors(choice, palette)
                 WideChoice(
@@ -649,7 +653,12 @@ fun RouteRow(
                 if (!reason.isNullOrBlank()) Text(reason, color = palette.textMuted, style = MaterialTheme.typography.bodySmall)
             }
         }
-        Row(Modifier.padding(start = 24.dp, top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        // ReorganizeReviewRows.kt: the choices wrap to a second line rather than run off a narrow screen in a long language.
+        FlowRow(
+            Modifier.padding(start = 24.dp, top = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
             move.route.buttons.forEach { route ->
                 val (solid, wash, washText) =
                     when (route) {
