@@ -37,6 +37,8 @@ enum ReorganizeColors {
     static var redSolid: Color { themed(light: 0xB23A30, sepia: 0xB23A30, medium: 0x8C3341, dark: 0x8C3341) }
     static var purple: Color { themed(light: 0x6A47A6, sepia: 0x6A47A6, medium: 0xD2C7FD, dark: 0xC4B5FD) }
     static var purpleWash: Color { themed(light: 0xECE4F7, sepia: 0xEADFF0, medium: 0x4A4260, dark: 0x2C2440) }
+    // The upgrade button's fill under white text: the web's archive badge stays deep purple in every theme.
+    static var purpleSolid: Color { themed(light: 0x6A47A6, sepia: 0x6A47A6, medium: 0x7B5BD6, dark: 0x7B5BD6) }
     static var error: Color { themed(light: 0x7F080A, sepia: 0x7F080A, medium: 0xF2AAAA, dark: 0xEF9A9A) }
     static var errorWash: Color { themed(light: 0xFBF3F1, sepia: 0xF8E9E2, medium: 0x4E3A3A, dark: 0x2E1C1C) }
     static var staleDot: Color { colorFromHex(0xF9A825) }

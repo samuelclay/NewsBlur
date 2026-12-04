@@ -369,7 +369,7 @@ struct ReorganizeArchiveCallout: View {
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundColor(.white)
                     .frame(maxWidth: .infinity, minHeight: 40)
-                    .background(RoundedRectangle(cornerRadius: 9).fill(ReorganizeColors.purple))
+                    .background(RoundedRectangle(cornerRadius: 9).fill(ReorganizeColors.purpleSolid))
             }
             .buttonStyle(.plain)
         }
