@@ -667,14 +667,21 @@ class Test_ApplyAndUndo(ViewsTestCase):
     def test_undo_puts_the_folders_back(self):
         before = self.tree()
         proposal = self.propose_ready()
-        self.post("apply", proposal_id=proposal["id"])
+        setup_before = self.status()["setup"]
+        applied = self.post("apply", proposal_id=proposal["id"])
         self.assertNotEqual(self.tree(), before)
+        # Start over on the applied screen leads to the setup screen, which shows the folders as the
+        # apply left them.
+        self.assertEqual(applied["setup"], self.status()["setup"])
+        self.assertNotEqual(applied["setup"], setup_before)
 
         undone = self.post("undo", proposal_id=proposal["id"])
 
         self.assertEqual(undone["code"], 1)
         self.assertEqual(self.tree(), before)
         self.assertEqual((undone["proposal"]["status"], undone["proposal"]["can_undo"]), ("undone", False))
+        # An undo leads to the setup screen too.
+        self.assertEqual(undone["setup"], setup_before)
 
 
 class Test_OtherUsers(ViewsTestCase):
@@ -2481,7 +2488,8 @@ class Test_OrganizePrompt(TestCase):
         )
         self.assertEqual(self.counts(self.DAY + datetime.timedelta(days=1)), {"shown": {"other": 1}})
 
-    def follow_sites(self, reader, count):
+    def follow_sites(self, reader, count, muted=0):
+        """Subscribe `reader` to `count` sites, the last `muted` of them muted."""
         for index in range(count):
             feed_id = PROMPT_FEED_ID + index
             feed, _ = Feed.objects.get_or_create(
@@ -2492,7 +2500,7 @@ class Test_OrganizePrompt(TestCase):
                     "feed_title": "Prompt Site %s" % index,
                 },
             )
-            UserSubscription.objects.create(user=reader, feed=feed, active=True)
+            UserSubscription.objects.create(user=reader, feed=feed, active=index < count - muted)
         UserSubscriptionFolders.objects.update_or_create(
             user=reader, defaults={"folders": json.dumps([PROMPT_FEED_ID + index for index in range(count)])}
         )
@@ -2511,12 +2519,13 @@ class Test_OrganizePrompt(TestCase):
     def test_the_apps_show_the_prompt_until_it_is_shown_once_or_reorganize_is_opened(self):
         # Fifty days in, the rollout reaches everyone.
         rollout.record_start(self.DAY - datetime.timedelta(days=50))
-        for reader in (self.archive, self.pro, self.free):
-            self.follow_sites(reader, 20 if reader is not self.pro else 19)
+        for reader in (self.archive, self.free):
+            self.follow_sites(reader, 20)
+        self.follow_sites(self.pro, 20, muted=1)
 
         with self.on(self.DAY):
             self.assertEqual([self.prompt_due(reader) for reader in (self.archive, self.free)], [True, True])
-            # Too few sites for organizing to help.
+            # Too few sites for organizing to help: a muted site doesn't count.
             self.assertFalse(self.prompt_due(self.pro))
 
             # One app shows the prompt, and another reader opens Reorganize with AI on any client.

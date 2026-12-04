@@ -316,7 +316,8 @@ def revise(request):
 @require_http_methods(["POST"])
 @plain_json_view
 def apply_proposal(request):
-    """Apply a ready proposal with its stored decisions."""
+    """Apply a ready proposal with its stored decisions, and answer with its summary, the folders,
+    what the setup screen shows of them now (Start over leads there), and the limits."""
     user = request.user
     proposal_doc = _users_proposal(request)
     if proposal_doc is None:
@@ -329,10 +330,12 @@ def apply_proposal(request):
         return {"code": -1, "reason": applied["code"], "limits": _limits(user)}
     proposal_doc.reload()
     logging.user(request, "~FBReorganize: applied a ~SB%s~SN proposal" % proposal_doc.level)
+    inputs = ReviewInputs(user)
     return {
         "code": 1,
-        "proposal": summary(user, proposal_doc),
+        "proposal": summary(user, proposal_doc, inputs),
         "folders": applied["folders"],
+        "setup": review.setup(inputs.folders, inputs.locks),
         "limits": _limits(user),
     }
 
@@ -341,7 +344,8 @@ def apply_proposal(request):
 @require_http_methods(["POST"])
 @plain_json_view
 def undo_proposal(request):
-    """Put back what an applied proposal changed."""
+    """Put back what an applied proposal changed, and answer with its summary, the folders, and what
+    the setup screen, where the dialog goes next, shows of them now."""
     user = request.user
     proposal_doc = _users_proposal(request)
     if proposal_doc is None:
@@ -352,7 +356,13 @@ def undo_proposal(request):
         return {"code": -1, "reason": undone["code"]}
     proposal_doc.reload()
     logging.user(request, "~FBReorganize: undid a ~SB%s~SN proposal" % proposal_doc.level)
-    return {"code": 1, "proposal": summary(user, proposal_doc), "folders": undone["folders"]}
+    inputs = ReviewInputs(user)
+    return {
+        "code": 1,
+        "proposal": summary(user, proposal_doc, inputs),
+        "folders": undone["folders"],
+        "setup": review.setup(inputs.folders, inputs.locks),
+    }
 
 
 @ajax_login_required

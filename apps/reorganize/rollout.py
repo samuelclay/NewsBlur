@@ -106,7 +106,8 @@ def forget_start():
 # media/js/newsblur/reader/reader_growth_prompts.js saves it: Date.now() as a string, as
 # set_preference in apps/profile/views.py stores whatever it is posted.
 PROMPT_PREFERENCE = "growth_prompt_organize_shown"
-# Sites a reader follows before the prompt shows (MIN_FEEDS_FOR_ORGANIZE in reader_growth_prompts.js).
+# Sites a reader follows, muted ones left out, before the prompt shows (MIN_FEEDS_FOR_ORGANIZE in
+# reader_growth_prompts.js).
 MIN_FEEDS_FOR_PROMPT = 20
 
 
@@ -114,7 +115,8 @@ def prompt_due(user, feed_count=None):
     """Whether the iOS and Android apps should show the prompt, as the web's organize_prompt_due()
     decides it: the reader's id ends in two digits below today's share (page_percent()), the prompt
     was never shown nor made moot (PROMPT_PREFERENCE), and they follow MIN_FEEDS_FOR_PROMPT sites or
-    more. `feed_count` is how many sites they follow, counted here when the caller doesn't know."""
+    more, muted ones left out. `feed_count` is how many active subscriptions they have, counted here
+    when the caller doesn't know (active_count())."""
     if user.pk % 100 >= page_percent():
         return False
     if _preferences(user).get(PROMPT_PREFERENCE):
@@ -122,8 +124,15 @@ def prompt_due(user, feed_count=None):
     if feed_count is None:
         from apps.reader.models import UserSubscription
 
-        feed_count = UserSubscription.objects.filter(user=user).count()
+        feed_count = UserSubscription.objects.filter(user=user, active=True).count()
     return feed_count >= MIN_FEEDS_FOR_PROMPT
+
+
+def active_count(feeds):
+    """How many of the sites in a /reader/feeds answer (apps/reader/views.py load_feeds and
+    load_feeds_flat), {feed id: canonical subscription}, are active, the count prompt_due() takes.
+    The flat form leaves muted sites out of `feeds` and the other form keeps them, marked inactive."""
+    return sum(1 for feed in feeds.values() if feed.get("active"))
 
 
 def record_prompt_seen(user):

@@ -733,7 +733,9 @@ def load_feeds(request):
         "playback_state": playback_state,
         "share_ext_token": user.profile.secret_token,
         # Whether to show the growth prompt into Reorganize with AI (apps/reorganize/rollout.py).
-        "organize_prompt_due": user.is_authenticated and rollout.prompt_due(user, len(feeds)),
+        "organize_prompt_due": (
+            user.is_authenticated and rollout.prompt_due(user, rollout.active_count(feeds))
+        ),
     }
     return data
 
@@ -911,7 +913,7 @@ def load_feeds_flat(request):
         "playback_state": playback_state,
         "share_ext_token": user.profile.secret_token,
         # Whether the app should show the growth prompt into Reorganize with AI (apps/reorganize/rollout.py).
-        "organize_prompt_due": rollout.prompt_due(user),
+        "organize_prompt_due": rollout.prompt_due(user, rollout.active_count(feeds)),
     }
     return data
 
