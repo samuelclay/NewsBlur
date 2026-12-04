@@ -1925,7 +1925,7 @@ people together to talk about the world.</string>
     <string name="organize_ai_proposing">Proposing…</string>
     <string name="organize_ai_lock_title">Lock the folders the AI should leave alone</string>
     <!-- A row on the phone setup screen that opens the folder list, followed by how many folders are locked. -->
-    <string name="organize_ai_locked_folders">Locked folders</string>
+    <string name="organize_ai_locked_folders">Locked folders: %1$s</string>
     <string name="organize_ai_how_much">How much to change</string>
     <string name="organize_ai_level_tidy">Tidy</string>
     <string name="organize_ai_level_tidy_text">File sites into the folders you already have.</string>

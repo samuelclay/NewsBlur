@@ -169,7 +169,6 @@ private fun SetupOptions(
     if (onLocks != null) {
         val folders = state.setupFolders
         val locked = folders.count { it.lock != null }
-        SideTitle(stringResource(R.string.organize_ai_locked_folders), palette)
         Panel(palette) {
             Row(
                 Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onLocks).padding(vertical = 4.dp),
@@ -178,7 +177,7 @@ private fun SetupOptions(
                 Icon(Icons.Rounded.Lock, null, Modifier.size(18.dp), tint = palette.textMuted)
                 Column(Modifier.weight(1f).padding(start = 10.dp)) {
                     Text(
-                        stringResource(R.string.organize_ai_locked_folders) + ": " + ReorganizeText.count(locked),
+                        stringResource(R.string.organize_ai_locked_folders, ReorganizeText.count(locked)),
                         color = palette.textStrong,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,

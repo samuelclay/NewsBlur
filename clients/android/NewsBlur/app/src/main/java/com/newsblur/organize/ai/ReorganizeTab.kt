@@ -1,5 +1,6 @@
 package com.newsblur.organize.ai
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -72,6 +73,11 @@ fun ReorganizeTab(
     }
     // ReorganizeTab.kt: a feed list sync brings new favicons and sites, which the rows draw from.
     LaunchedEffect(version) { if (version > 0) viewModel.loadFavicons() }
+    // ReorganizeTab.kt: back steps out of a question or a revisited step before it closes the screen.
+    BackHandler(enabled = state.confirming && !state.applying) { viewModel.backToReview() }
+    BackHandler(enabled = state.askingUndo && !state.undoing) { viewModel.cancelUndo() }
+    val returnStep = listOf(ReorganizeStep.REVIEW, ReorganizeStep.APPLY).firstOrNull { state.revisitingSetup && state.canVisit(it) }
+    BackHandler(enabled = returnStep != null) { returnStep?.let(viewModel::visitStep) }
 
     val icons =
         remember(state.favicons, state.proposal?.suggestedFeeds) {
