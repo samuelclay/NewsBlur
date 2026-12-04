@@ -414,7 +414,7 @@ def _line(kind, cents, **shown):
 
 
 def receipt_amount(cents):
-    """Cents as a receipt shows them: "$29.00", or "-$0.20" taken off."""
+    """Cents as a receipt shows them: "$49.00", or "-$0.20" taken off."""
     return ("-$%.2f" if cents < 0 else "$%.2f") % (abs(cents) / 100.0)
 
 

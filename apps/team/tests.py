@@ -875,13 +875,13 @@ class TeamProMixin(TeamClientMixin):
         self.token = self.join_link_token(self.team, self.owner)
         self.billing_clock = None
 
-    # tests.py: a second rate version a test offers, as a deploy adds one: Premium Team at $35 a month and $7 a
-    # teammate, Enterprise at $59 and $11, under lookup keys of their own (offer_second_rates).
+    # tests.py: a second rate version a test offers, as a deploy adds one: Premium Team at $55 a month and $7 a
+    # teammate, Enterprise at $89 and $11, under lookup keys of their own (offer_second_rates).
     SECOND_RATES = RateVersion(
         2,
         {
-            Team.PLAN_TEAM: PlanRates(3500, 700, "newsblur-premium-team-base-35"),
-            Team.PLAN_TEAM_ENTERPRISE: PlanRates(5900, 1100, "newsblur-premium-team-enterprise-base-59"),
+            Team.PLAN_TEAM: PlanRates(5500, 700, "newsblur-premium-team-base-55"),
+            Team.PLAN_TEAM_ENTERPRISE: PlanRates(8900, 1100, "newsblur-premium-team-enterprise-base-89"),
         },
     )
 
@@ -2710,7 +2710,7 @@ class Test_TeamBilling(TeamProMixin, TestCase):
 
         [notice] = mail.outbox
         self.assertIn("Premium Team Enterprise", notice.subject)
-        self.assertIn("$49 for the next month, plus $9 for each other teammate", notice.body)
+        self.assertIn("$79 for the next month, plus $9 for each other teammate", notice.body)
 
     def test_each_new_team_gets_a_default_name_within_the_name_rules_and_a_slug_of_its_own(self):
         owners = [self.reader(username) for username in ("samuel", "samuel.", "s" * 150)]
@@ -2910,9 +2910,9 @@ class Test_TeamTransfer(TeamProMixin, TestCase):
             )
 
         # A new owner pays the rates sold now, from the day they pay, and confirms the team's maximum size.
-        self.assertEqual(seen(old_owner), ("heir", False, 3500, 700, size, 2, False, 3500, 700, size, 2))
-        self.assertEqual(seen(heir), ("heir", True, 3500, 700, size, 2, True, 3500, 700, size, 2))
-        self.assertEqual(self.get(old_owner, "")["team"]["billing"]["base_cents"], 2900)
+        self.assertEqual(seen(old_owner), ("heir", False, 5500, 700, size, 2, False, 5500, 700, size, 2))
+        self.assertEqual(seen(heir), ("heir", True, 5500, 700, size, 2, True, 5500, 700, size, 2))
+        self.assertEqual(self.get(old_owner, "")["team"]["billing"]["base_cents"], 4900)
         # A comp's new owner pays nothing and buys nothing.
         comp_size = Team.objects.get(pk=self.team.pk).seat_limit
         self.assertEqual(seen(member), ("member", True, 0, 0, comp_size, None, True, 0, 0, comp_size, None))
@@ -2928,11 +2928,11 @@ class Test_TeamTransfer(TeamProMixin, TestCase):
 
         [welcome] = self.mail_to(owner)
         self.assertIn(
-            "Each month costs $49, plus $9 for each other teammate who reads a story that month", welcome.body
+            "Each month costs $79, plus $9 for each other teammate who reads a story that month", welcome.body
         )
         [request_email] = self.mail_to(heir)
         self.assertIn(
-            "It's $49 a month, plus $9 for each other teammate who reads a story that month",
+            "It's $79 a month, plus $9 for each other teammate who reads a story that month",
             request_email.body,
         )
 
@@ -2946,7 +2946,7 @@ class Test_TeamTransfer(TeamProMixin, TestCase):
         grants = {user.username: self.grant(user).pk for user in (old_owner, heir, teammate)}
         self.ask(old_owner, heir, team)
         [request_email] = self.mail_to(heir)
-        self.assertIn("$29", request_email.body)
+        self.assertIn("$49", request_email.body)
         mail.outbox = []
 
         # Only the teammate asked takes the team over by paying.
@@ -3196,11 +3196,11 @@ class FakeStripeBilling:
     # them from the code under test: the base prices by their lookup keys, and the $79 and $129 prices that came
     # before them, archived.
     TEAM_PRICES = {
-        Team.PLAN_TEAM: ("price_team_base_29", "newsblur-premium-team-base-29", 2900),
+        Team.PLAN_TEAM: ("price_team_base_49", "newsblur-premium-team-base-49", 4900),
         Team.PLAN_TEAM_ENTERPRISE: (
-            "price_enterprise_base_49",
-            "newsblur-premium-team-enterprise-base-49",
-            4900,
+            "price_enterprise_base_79",
+            "newsblur-premium-team-enterprise-base-79",
+            7900,
         ),
     }
     ARCHIVED_PRICES = (
@@ -4176,13 +4176,14 @@ class Test_TeamStripeBilling(TeamStripeMixin, TestCase):
 
     def test_a_team_bought_on_any_day_renews_from_the_next_1st_at_midnight_utc(self):
         year = self.common_year()
+        base = self.stripe.amount(Team.PLAN_TEAM)
         # Each buyer, when they buy, the 1st their team is anchored to, and what Stripe charges for the part month.
         purchases = [
             # An hour before February: under Stripe's least charge, so the invoice is paid with no charge at all.
             ("lastday", utc_time(year, 1, 31, 23), utc_time(year, 2, 1), None),
             # 18 and a half of a February's 28 days are left.
-            ("february", utc_time(year, 2, 10, 12), utc_time(year, 3, 1), round(2900 * 18.5 / 28)),
-            ("december", utc_time(year, 12, 16), utc_time(year + 1, 1, 1), round(2900 * 16 / 31)),
+            ("february", utc_time(year, 2, 10, 12), utc_time(year, 3, 1), round(base * 18.5 / 28)),
+            ("december", utc_time(year, 12, 16), utc_time(year + 1, 1, 1), round(base * 16 / 31)),
         ]
         # The server's clock and the buyers' own are 14 hours ahead of UTC, where January 31 at 23:00 is February 1.
         with self.settings(TIME_ZONE="Pacific/Kiritimati"):
@@ -4287,7 +4288,7 @@ class Test_TeamStripeBilling(TeamStripeMixin, TestCase):
                 agreement.enterprise_base_cents,
                 agreement.enterprise_teammate_cents,
             ),
-            (2900, 600, 4900, 900),
+            (4900, 600, 7900, 900),
         )
 
     def test_the_first_payment_links_the_agreement_and_sets_the_teams_size_once(self):
@@ -4388,7 +4389,7 @@ class Test_TeamStripeBilling(TeamStripeMixin, TestCase):
 
         # Charged, but the invoice isn't marked paid yet: neither a team nor Premium.
         subscription["status"] = "active"
-        charge = self.stripe.charge_invoice(subscription.latest_invoice, 2900)
+        charge = self.stripe.charge_invoice(subscription.latest_invoice, self.stripe.amount(Team.PLAN_TEAM))
         self.stripe_event("charge.succeeded", {"id": charge.id, "customer": charge.customer})
         self.assertIsNone(self.owned_team(buyer))
         self.assertEqual(self.plan_of(buyer), "free")
@@ -4614,7 +4615,10 @@ class Test_TeamStripeBilling(TeamStripeMixin, TestCase):
         # Enterprise's higher base comes back as credit.
         self.assertEqual((subscription.current_period_start, subscription.current_period_end), period)
         left = (period[1] - time.time()) / (period[1] - period[0])
-        self.assertAlmostEqual(self.stripe.balance(owner), -(4900 - 2900) * left, delta=2)
+        enterprise, team_base = self.stripe.amount(Team.PLAN_TEAM_ENTERPRISE), self.stripe.amount(
+            Team.PLAN_TEAM
+        )
+        self.assertAlmostEqual(self.stripe.balance(owner), -(enterprise - team_base) * left, delta=2)
 
         # Back up at once, which that credit pays for.
         up = self.switch_plan(owner, Team.PLAN_TEAM_ENTERPRISE)
@@ -4979,6 +4983,7 @@ class Test_TeamStripeBilling(TeamStripeMixin, TestCase):
     ):
         self.settle_hand_overs()
         year = self.common_year()
+        base = self.stripe.amount(Team.PLAN_TEAM)
         self.pin_clock(utc_time(year, 10, 10, 12))
         owner = self.reader("teamowner")
         old_subscription = self.buy_team(owner)
@@ -4990,7 +4995,7 @@ class Test_TeamStripeBilling(TeamStripeMixin, TestCase):
         november = self.renews(old_subscription, utc_time(year, 11, 1))
         self.run_bills(utc_time(year, 11, 1, 0, 5))
         self.charge_draft(old_subscription, november, utc_time(year, 11, 1, 1))
-        self.assertEqual(self.stripe.charged(owner)[-1], 2900 + 300)
+        self.assertEqual(self.stripe.charged(owner)[-1], base + 300)
         self.reads(ana, utc_time(year, 11, 5))
         self.pin_clock(utc_time(year, 11, 15))
         heir, team = self.heir_of(owner)
@@ -5011,7 +5016,7 @@ class Test_TeamStripeBilling(TeamStripeMixin, TestCase):
         )
         # The old owner gets back 11 of 30 days of the base, and none of October's teammates it was charged with.
         old_charge = self.stripe.latest_charge(old_subscription)
-        self.assertEqual(old_charge.amount_refunded, int(2900 * 11 / 30))
+        self.assertEqual(old_charge.amount_refunded, int(base * 11 / 30))
         self.assertTrue(old_subscription.cancel_at_period_end)
         self.assertFalse(subscription.cancel_at_period_end)
         [old_owner_email] = self.mail_to(owner)
@@ -5875,8 +5880,8 @@ class Test_TeamMaximumSize(TeamProMixin, TestCase):
 
         billing = self.get(owner, "")["team"]["billing"]
 
-        # Enterprise's $49 base, and $9 for each of the 24 places besides the owner's.
-        self.assertEqual(billing["most_a_month_cents"], 4900 + 24 * 900)
+        # Enterprise's $79 base, and $9 for each of the 24 places besides the owner's.
+        self.assertEqual(billing["most_a_month_cents"], 7900 + 24 * 900)
         self.assertEqual(self.get(self.owner, "")["team"]["billing"]["most_a_month_cents"], 0)
 
 

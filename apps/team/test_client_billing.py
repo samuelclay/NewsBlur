@@ -299,7 +299,7 @@ class Test_TeamClientBilling(RateChangeMixin, TestCase):
         # Other teams' charges, as years of them would be: two for each subscription.
         others = self.reader("others")
         payments = PaymentHistory.objects.bulk_create(
-            PaymentHistory(user=others, payment_date=self.now, payment_amount=29, payment_provider="stripe")
+            PaymentHistory(user=others, payment_date=self.now, payment_amount=49, payment_provider="stripe")
             for _ in range(2000)
         )
         TeamCharge.objects.bulk_create(
@@ -308,7 +308,7 @@ class Test_TeamClientBilling(RateChangeMixin, TestCase):
                 charge_id="ch_other_%s" % number,
                 invoice_id="in_other_%s" % number,
                 subscription_id="sub_other_%s" % (number // 2),
-                charged_cents=2900,
+                charged_cents=4900,
             )
             for number, payment in enumerate(payments)
         )

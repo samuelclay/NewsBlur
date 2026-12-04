@@ -24,11 +24,13 @@ from apps.team.tests import TeamStripeMixin, utc_time
 
 class MonthBillMixin(TeamStripeMixin):
     """apps/team/test_month_bill.py: dates in a year to come whose February has 28 days, so every month's length is
-    known."""
+    known, and the bases Stripe charges for Premium Team and Premium Team Enterprise ($49 and $79)."""
 
     def setUp(self):
         super().setUp()
         self.year = self.common_year()
+        self.base = self.stripe.amount(Team.PLAN_TEAM)
+        self.enterprise_base = self.stripe.amount(Team.PLAN_TEAM_ENTERPRISE)
 
     def at(self, month, day, hour=0, minute=0):
         return utc_time(self.year, month, day, hour, minute)
@@ -112,7 +114,7 @@ class Test_TeamMonthBill(MonthBillMixin, TestCase):
         self.assertEqual(self.shares(november), [("ana", 600), ("ben", 220)])
         # Stripe charges the draft an hour on: December's base and November's teammates in one charge.
         self.charge_draft(subscription, december, self.at(12, 1, 1))
-        self.assertEqual(self.stripe.charged(owner)[1:], [2900, 2900 + 800])
+        self.assertEqual(self.stripe.charged(owner)[1:], [self.base, self.base + 800])
 
     def test_a_first_part_months_teammates_pay_their_share_of_the_whole_month_on_the_first_1st(self):
         # February has 28 days, and the team starts on the 10th at noon.
@@ -227,7 +229,7 @@ class Test_TeamMonthBill(MonthBillMixin, TestCase):
         self.assertEqual(self.shares(april), [("gus", 40)])
         self.charge_draft(subscription, may, self.at(5, 1, 1))
         self.backstop(self.at(5, 1, 3))
-        self.assertEqual(self.stripe.charged(owner)[1:], [2900])
+        self.assertEqual(self.stripe.charged(owner)[1:], [self.base])
         self.assertEqual(self.stripe.own_invoices(owner), [])
 
     def test_a_month_is_billed_once_when_its_record_is_lost_and_stripe_sends_its_draft_again(self):
@@ -257,7 +259,7 @@ class Test_TeamMonthBill(MonthBillMixin, TestCase):
             (march.status, march.stripe_invoice_id, march.stripe_item_id, item.invoice, item.amount),
             (TeamBillingMonth.STATUS_BILLED, april, item.id, april, 400),
         )
-        self.assertEqual(self.stripe.charged(owner)[1:], [2900 + 400])
+        self.assertEqual(self.stripe.charged(owner)[1:], [self.base + 400])
         self.assertEqual(self.stripe.own_invoices(owner), [])
 
     def test_stripe_hears_no_error_from_a_draft_whatever_goes_wrong_queueing_its_bill(self):
@@ -386,7 +388,7 @@ class Test_TeamLastMonth(MonthBillMixin, TestCase):
         [item] = self.stripe.items_on(pro)
         self.assertEqual(item.amount, 400)
         self.assertEqual(len(self.stripe.items), 1)
-        self.assertEqual(self.stripe.charged(owner)[1:], [2900 + 400])
+        self.assertEqual(self.stripe.charged(owner)[1:], [self.stripe.amount("pro") + 400])
 
     def test_a_line_on_an_invoice_stripe_couldnt_charge_is_kept_through_the_lapse_and_recovery_and_billed_once(
         self,
@@ -421,7 +423,7 @@ class Test_TeamLastMonth(MonthBillMixin, TestCase):
         # 20 days and 23 hours of June's 30 are $4.19: one line of $4, collected once with July's base.
         [item] = self.stripe.items
         self.assertEqual((item.invoice, item.amount, june.stripe_item_id), (july, 400, item.id))
-        self.assertEqual(self.stripe.charged(owner)[1:], [2900 + 400])
+        self.assertEqual(self.stripe.charged(owner)[1:], [self.base + 400])
         self.assertEqual(self.stripe.own_invoices(owner), [])
 
     def test_a_month_whose_payment_was_taken_back_is_never_billed(self):
@@ -485,7 +487,7 @@ class Test_TeamLastMonth(MonthBillMixin, TestCase):
             (item.invoice, item.amount, invoice["status"], invoice["default_payment_method"]),
             (invoice["id"], 400, "paid", self.stripe.card(owner)),
         )
-        self.assertEqual(self.stripe.charged(owner)[1:], [2900, 400])
+        self.assertEqual(self.stripe.charged(owner)[1:], [self.base, 400])
         self.assertEqual(self.span(team, self.at(9, 10)).stripe_invoice_id, invoice["id"])
         self.assertFalse(TeamBillingMonth.objects.filter(team=self.team).exists())
 
@@ -529,10 +531,11 @@ class Test_TeamLastMonth(MonthBillMixin, TestCase):
         november = self.renews(subscription, self.at(11, 1))
         self.run_bills(self.at(11, 1, 0, 5))
         self.charge_draft(subscription, november, self.at(11, 1, 1))
-        # Enterprise from November 11: Stripe charges 20 of November's 30 days of the $20 difference.
+        # Enterprise from November 11: Stripe charges 20 of November's 30 days of the $30 difference, $20.
         self.pin_clock(self.at(11, 11))
         self.switch_plan(owner, Team.PLAN_TEAM_ENTERPRISE)
-        self.assertEqual(self.stripe.charged(owner)[1:], [2900, 1333])
+        switch_charge = round((self.enterprise_base - self.base) * 20 / 30)
+        self.assertEqual(self.stripe.charged(owner)[1:], [self.base, switch_charge])
         self.pin_clock(self.at(11, 15))
         heir, team = self.heir_of(owner)
         mail_sent = len(self.mail_to(owner))
@@ -544,16 +547,21 @@ class Test_TeamLastMonth(MonthBillMixin, TestCase):
         self.stripe.complete_checkout(heir)
         self.stripe_event("invoice.paid", self.stripe.invoice_event(self.stripe.subscriptions[-1]))
 
-        # The old owner gets back Enterprise's base for those 11 days, $17.96, from both of their November charges:
-        # 11 of 30 days of Team's $29 from the renewal, and 11 of the 20 days the switch's $13.33 paid for.
+        # The old owner gets back Enterprise's base for those 11 days, $28.96, from both of their November charges:
+        # 11 of 30 days of Team's $49 from the renewal, $17.96, and 11 of the 20 days the switch's $20 paid for, $11.
         self.assertEqual(self.owned_team(heir).pk, team.pk)
         renewal, switch = [
             charge for charge in self.stripe.charges if charge.customer == subscription.customer
         ][1:]
-        self.assertEqual(renewal.amount_refunded + switch.amount_refunded, int(4900 * 11 / 30))
-        self.assertEqual((renewal.amount_refunded, switch.amount_refunded), (1063, 733))
+        self.assertEqual(
+            renewal.amount_refunded + switch.amount_refunded, int(self.enterprise_base * 11 / 30)
+        )
+        self.assertEqual(
+            (renewal.amount_refunded, switch.amount_refunded),
+            (int(self.base * 11 / 30), int(switch_charge * 11 / 20)),
+        )
         [old_owner_email] = self.mail_to(owner)[mail_sent:]
-        self.assertIn("$17.96", old_owner_email.body)
+        self.assertIn("$28.96", old_owner_email.body)
 
     def test_a_hand_over_gives_back_nothing_of_a_disputed_renewal_and_takes_no_other_charge_for_it(self):
         self.settle_hand_overs()
@@ -573,16 +581,16 @@ class Test_TeamLastMonth(MonthBillMixin, TestCase):
 
         self.handed_over(owner, self.at(11, 15), self.at(11, 20))
 
-        # Only 11 of the 20 days the switch's $13.33 paid for come back, $7.33. The renewal's base comes back through
-        # its dispute, and no other charge gives it back again.
-        self.assertEqual((renewal.amount_refunded, switch.amount_refunded), (0, 733))
+        # Only 11 of the 20 days the switch's $20 paid for come back, $11. The renewal's base comes back through its
+        # dispute, and no other charge gives it back again.
+        self.assertEqual((renewal.amount_refunded, switch.amount_refunded), (0, int(switch.amount * 11 / 20)))
         self.assertNotIn("team_handover_partly_refunded", self.staff_events())
 
     def test_a_hand_over_gives_no_card_back_a_base_the_account_credit_paid_and_tells_staff(self):
         self.settle_hand_overs()
         owner, subscription, team = self.bought("deskowner", self.at(10, 25, 12))
-        # $40 of credit on the owner's Stripe balance pays November's renewal whole.
-        self.stripe.balances[subscription.customer] = -4000
+        # $60 of credit on the owner's Stripe balance pays November's renewal whole.
+        self.stripe.balances[subscription.customer] = -6000
         november = self.renews(subscription, self.at(11, 1))
         self.run_bills(self.at(11, 1, 0, 5))
         self.charge_draft(subscription, november, self.at(11, 1, 1))
@@ -590,18 +598,18 @@ class Test_TeamLastMonth(MonthBillMixin, TestCase):
 
         self.handed_over(owner, self.at(11, 15), self.at(11, 20))
 
-        # 11 of November's 30 days of $29, $10.63, were paid from credit: nothing comes back from the card that paid
+        # 11 of November's 30 days of $49, $17.96, were paid from credit: nothing comes back from the card that paid
         # for October's days, and staff are told what is owed.
         self.assertEqual(purchase.amount_refunded, 0)
-        self.assertIn("$10.63", self.staff_notice("team_handover_not_refunded"))
+        self.assertIn("$17.96", self.staff_notice("team_handover_not_refunded"))
 
     def test_a_hand_over_refunds_only_the_base_a_card_paid_and_never_the_teammates_it_paid(self):
         self.settle_hand_overs()
         owner, subscription, team = self.bought("deskowner", self.at(10, 25, 12))
         ana = self.joins("ana", team, self.at(10, 26))
         self.reads(ana, self.at(10, 27))
-        # November's renewal is $29 and October's teammates $1: $25 of credit pays part of it, and the card $5.
-        self.stripe.balances[subscription.customer] = -2500
+        # November's renewal is $49 and October's teammates $1: $45 of credit pays part of it, and the card $5.
+        self.stripe.balances[subscription.customer] = -4500
         november = self.renews(subscription, self.at(11, 1))
         self.run_bills(self.at(11, 1, 0, 5))
         self.charge_draft(subscription, november, self.at(11, 1, 1))
@@ -610,11 +618,11 @@ class Test_TeamLastMonth(MonthBillMixin, TestCase):
 
         self.handed_over(owner, self.at(11, 15), self.at(11, 20))
 
-        # Of the $10.63 of base left unused, the $4 of base the card paid comes back. October's teammates' $1 stays,
+        # Of the $17.96 of base left unused, the $4 of base the card paid comes back. October's teammates' $1 stays,
         # nothing comes from the card that paid for October's days, and staff are told of the rest.
         self.assertEqual((purchase.amount_refunded, renewal.amount_refunded), (0, 400))
         body = self.staff_notice("team_handover_partly_refunded")
-        for amount in ("$10.63", "$4.00", "$6.63"):
+        for amount in ("$17.96", "$4.00", "$13.96"):
             self.assertIn(amount, body)
 
     def test_any_stripe_error_on_a_switch_between_the_team_plans_keeps_the_waiting_switch(self):
@@ -700,7 +708,7 @@ class Test_TeamLastMonth(MonthBillMixin, TestCase):
             ([line["amount"] for line in first_page["data"]], first_page["has_more"]), ([100] * 10, True)
         )
         renewal = self.stripe.latest_charge(subscription)
-        self.assertEqual(renewal.amount, 1100 + 2900)
+        self.assertEqual(renewal.amount, 1100 + self.base)
         return owner, subscription, renewal
 
     def test_a_hand_over_refunds_the_unused_base_of_a_renewal_whose_base_line_is_on_its_second_page(self):
@@ -710,10 +718,10 @@ class Test_TeamLastMonth(MonthBillMixin, TestCase):
 
         self.handed_over(owner, self.at(11, 15), self.at(11, 20))
 
-        # 11 of November's 30 days of the $29 base come back, $10.63, and none of the $11 of other items.
-        self.assertEqual(renewal.amount_refunded, int(2900 * 11 / 30))
+        # 11 of November's 30 days of the $49 base come back, $17.96, and none of the $11 of other items.
+        self.assertEqual(renewal.amount_refunded, int(self.base * 11 / 30))
         [old_owner_email] = self.mail_to(owner)[mail_sent:]
-        self.assertIn("$10.63", old_owner_email.body)
+        self.assertIn("$17.96", old_owner_email.body)
         self.assertNotIn("team_handover_not_refunded", self.staff_events())
 
     def test_a_hand_over_refunds_nothing_on_a_guess_while_stripe_wont_give_a_page_of_lines_and_tells_staff(

@@ -43,15 +43,17 @@ RATE_VERSIONS = {
     1: RateVersion(
         1,
         {
-            Team.PLAN_TEAM: PlanRates(2900, 600, "newsblur-premium-team-base-29"),
-            Team.PLAN_TEAM_ENTERPRISE: PlanRates(4900, 900, "newsblur-premium-team-enterprise-base-49"),
+            Team.PLAN_TEAM: PlanRates(4900, 600, "newsblur-premium-team-base-49"),
+            Team.PLAN_TEAM_ENTERPRISE: PlanRates(7900, 900, "newsblur-premium-team-enterprise-base-79"),
         },
     ),
 }
 # rates.py: the version every team was billed at before a team's version was recorded (Team.rate_version).
 FIRST_VERSION = 1
 # rates.py: the lookup keys of the flat monthly prices the team plans were sold at before rates by use, archived in
-# Stripe. A payment made on one still names its team plan on its payment row (paid_lookup_key_plan).
+# Stripe. A payment made on one still names its team plan on its payment row (paid_lookup_key_plan). A key is matched
+# whole, so the archived $79 Premium Team price ("newsblur-premium-team-79") is never Enterprise's $79 base, whose key
+# names it ("newsblur-premium-team-enterprise-base-79").
 RETIRED_LOOKUP_KEYS = {
     "newsblur-premium-team-79": Team.PLAN_TEAM,
     "newsblur-premium-team-enterprise-129": Team.PLAN_TEAM_ENTERPRISE,
@@ -125,7 +127,7 @@ def paid_lookup_key_plan(lookup_key):
 
 
 def dollars(cents):
-    """Cents as dollars for a price in a sentence: "29" for a whole number of dollars, "6.50" otherwise."""
+    """Cents as dollars for a price in a sentence: "49" for a whole number of dollars, "6.50" otherwise."""
     if cents % 100 == 0:
         return "%d" % (cents // 100)
     return "%.2f" % (cents / 100.0)

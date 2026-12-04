@@ -408,7 +408,7 @@ class Test_TeamPurchaseRefusals(JoinAndPlansMixin, TeamStripeMixin, TestCase):
         self.stripe.declines.add(subscription.customer)
         switch = self.switch_plan(stripe_owner, Team.PLAN_TEAM_ENTERPRISE)
         refused.append((stripe_owner, switch["Location"], "card_declined"))
-        self.stripe.prices["price_team_base_29"]["active"] = False
+        self.stripe.prices["price_team_base_49"]["active"] = False
         refused.append((buyer, self.team_checkout(buyer), "prices_unavailable"))
         next_1st = months.next_month_start(self.mid_month())
         self.pin_clock(next_1st - 10 * 60)

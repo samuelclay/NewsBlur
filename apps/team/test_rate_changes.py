@@ -1,6 +1,6 @@
 """Teams moving to newer rates (apps/team/rate_changes.py, apps/team/rates.py), through the hourly TeamProGrants, Stripe's
 events and FakeStripeBilling. There is one rate version in the code, so each test offers a second one of its own: Premium
-Team at $35 a month and $7 a teammate, Enterprise at $59 and $11, under lookup keys Stripe has prices for. An existing
+Team at $55 a month and $7 a teammate, Enterprise at $89 and $11, under lookup keys Stripe has prices for. An existing
 team's owner is emailed once, and the team moves to the new rates at the first month that starts at least 30 days after
 that email: its base on that month's renewal, its teammates from that month on, while the month before's teammates on
 the same invoice keep the rates before. A team bought or taken over once the new rates are offered is on them from its
@@ -26,8 +26,8 @@ class RateChangeMixin(MonthBillMixin):
         """apps/team/test_rate_changes.py: a second rate version, offered from offered_from, a Unix time, as a deploy
         adds one (TeamProMixin.SECOND_RATES), and its prices set up in Stripe."""
         self.offer_second_rates(offered_from)
-        self.stripe.add_price("price_team_base_35", "newsblur-premium-team-base-35", 3500)
-        self.stripe.add_price("price_enterprise_base_59", "newsblur-premium-team-enterprise-base-59", 5900)
+        self.stripe.add_price("price_team_base_55", "newsblur-premium-team-base-55", 5500)
+        self.stripe.add_price("price_enterprise_base_89", "newsblur-premium-team-enterprise-base-89", 8900)
 
     def hourly(self, at):
         """apps/team/test_rate_changes.py: TeamProGrants runs at at, a Unix time, as it does every hour."""
@@ -90,8 +90,8 @@ class Test_TeamRateChanges(RateChangeMixin, TestCase):
         # Sent at 10:00 UTC on June 2, 30 days on is 10:00 on July 2, so the new rates start on August 1.
         self.assertEqual(email.subject, "The rates for %s change on August 1, %s" % (team.name, self.year))
         for line in (
-            "$35 a month, plus $7 for each other teammate",
-            "$29 a month, plus $6 for each other teammate",
+            "$55 a month, plus $7 for each other teammate",
+            "$49 a month, plus $6 for each other teammate",
         ):
             self.assertIn(line, email.body)
         told = Team.objects.get(pk=team.pk)
@@ -102,12 +102,12 @@ class Test_TeamRateChanges(RateChangeMixin, TestCase):
         self.assertEqual((moves_in_june, self.base_moves()), (0, [subscription.id]))
         # July's renewal is the old base with June's teammate, August's the new base with July's teammate at the old
         # rate, and September's the new base with August's teammate at the new rate.
-        self.assertEqual(self.stripe.charged(owner)[1:], [2900, 2900 + 600, 3500 + 600, 3500 + 700])
+        self.assertEqual(self.stripe.charged(owner)[1:], [self.base, self.base + 600, 5500 + 600, 5500 + 700])
         self.assertEqual(
             [self.bill_of(team, self.at(month, 1)) for month in (6, 7, 8)], [(1, 600), (1, 600), (2, 700)]
         )
         # The most a month can cost, with the five places the owner chose, follows the same months.
-        self.assertEqual((most_in_july, most_in_august), (2900 + 4 * 600, 3500 + 4 * 700))
+        self.assertEqual((most_in_july, most_in_august), (4900 + 4 * 600, 5500 + 4 * 700))
 
     def test_a_team_moves_only_once_an_email_reaches_its_owner_and_a_staff_comp_never_does(self):
         owner, subscription, team = self.bought("deskowner", self.at(5, 20, 12))
@@ -136,9 +136,9 @@ class Test_TeamRateChanges(RateChangeMixin, TestCase):
         self.assertEqual((refused.rate_notice_version, refused.rate_notice_date), (None, None))
         self.assertEqual(Team.objects.get(pk=team.pk).rate_change_month, months.as_datetime(self.at(8, 1)))
         self.assertEqual(len(self.rate_emails(owner)), 1)
-        self.assertEqual(self.stripe.charged(owner)[-1], 3500)
+        self.assertEqual(self.stripe.charged(owner)[-1], 5500)
         # The team whose owner had no email address stayed on its rates, and staff heard of it once.
-        self.assertEqual(self.stripe.charged(quiet)[-1], 2900)
+        self.assertEqual(self.stripe.charged(quiet)[-1], self.base)
         self.assertEqual(
             [call.kwargs["event_type"] for call in EmailStaffNotification.delay.call_args_list].count(
                 "team_rate_change_unsent"
@@ -190,15 +190,15 @@ class Test_TeamRateChanges(RateChangeMixin, TestCase):
         self.hourly(self.at(7, 5))
 
         self.assertEqual(refusal, "agree_to_rates")
-        # June 10 at noon to July 1 is 20 and a half of June's 30 days of $35, and June 15 to July 1 is 16.
-        self.assertEqual(self.stripe.charged(fresh_owner)[0], 2392)
-        self.assertEqual(self.stripe.charged(heir)[0], 1867)
+        # June 10 at noon to July 1 is 20 and a half of June's 30 days of $55, and June 15 to July 1 is 16.
+        self.assertEqual(self.stripe.charged(fresh_owner)[0], round(5500 * 20.5 / 30))
+        self.assertEqual(self.stripe.charged(heir)[0], round(5500 * 16 / 30))
         self.assertEqual(self.bill_of(fresh, self.at(6, 10, 12)), (2, 700))
         # The old owner's part of June is billed at the rates they were on, and the heir's at the new ones.
         self.assertEqual(self.bill_of(team, self.at(6, 1)), (1, 600))
         self.assertEqual(self.bill_of(team, self.at(6, 15)), (2, 700))
-        self.assertEqual(most_for_heir, 3500 + 4 * 700)
-        self.assertEqual(self.stripe.charged(heir)[1:], [3500 + 300])
+        self.assertEqual(most_for_heir, 5500 + 4 * 700)
+        self.assertEqual(self.stripe.charged(heir)[1:], [5500 + 300])
         handed = Team.objects.get(pk=team.pk)
         self.assertEqual(
             (handed.rate_version, handed.rate_notice_version, handed.rate_change_month), (2, None, None)
@@ -223,8 +223,8 @@ class Test_TeamRateChanges(RateChangeMixin, TestCase):
         switch = self.stripe.charged(owner)[-1]
         self.month(subscription, self.at(8, 1))
 
-        # July was paid at $29, so what is left of it, 16 of 31 days, costs the $20 more Enterprise's $49 costs, and
-        # August renews at Enterprise's new $59.
-        self.assertEqual(switch, 1032)
-        self.assertEqual(self.stripe.charged(owner)[-1], 5900)
+        # July was paid at $49, so what is left of it, 16 of 31 days, costs the $30 more Enterprise's $79 costs, and
+        # August renews at Enterprise's new $89.
+        self.assertEqual(switch, round((self.enterprise_base - self.base) * 16 / 31))
+        self.assertEqual(self.stripe.charged(owner)[-1], 8900)
         self.assertEqual(Team.objects.get(pk=team.pk).plan, Team.PLAN_TEAM_ENTERPRISE)

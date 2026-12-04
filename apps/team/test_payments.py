@@ -149,11 +149,11 @@ class Test_TeamPayments(MonthBillMixin, TestCase):
         self.switch_plan(owner, Team.PLAN_TEAM_ENTERPRISE)
 
         renewal, switch = self.stripe.charged(owner)[1:]
-        self.assertEqual(renewal, 2900 + 400)
+        self.assertEqual(renewal, 4900 + 400)
         self.assertEqual(
             self.rows(owner)[1:],
             [
-                (33, Team.PLAN_TEAM, self.local(self.at(12, 1)), None),
+                (53, Team.PLAN_TEAM, self.local(self.at(12, 1)), None),
                 (round(switch / 100), Team.PLAN_TEAM_ENTERPRISE, self.local(self.at(12, 1)), None),
             ],
         )
@@ -188,11 +188,11 @@ class Test_TeamPayments(MonthBillMixin, TestCase):
 
         # December's base and November's teammates in one charge, paying for December.
         charge = self.stripe.latest_charge(subscription)
-        self.assertEqual(charge.amount, 3700)
+        self.assertEqual(charge.amount, 5700)
         row = self.charge_row(charge)
         self.assertEqual(
             (row.payment_amount, row.plan, row.period_end),
-            (37, Team.PLAN_TEAM, months.as_datetime(utc_new_year(self.year))),
+            (57, Team.PLAN_TEAM, months.as_datetime(utc_new_year(self.year))),
         )
         # $6 for Ana's month and $2.20 for Ben's 11 days of 30 are $8.20, rounded down to $8.
         html, amounts, total = self.receipt(owner, row)
@@ -202,7 +202,7 @@ class Test_TeamPayments(MonthBillMixin, TestCase):
         self.assertIn("ana: November 1 to November 30", html)
         self.assertIn("ben: November 20 to November 30", html)
         self.assertIn("Rounded down to whole dollars", html)
-        self.assertEqual((amounts, total), ([2900, 600, 220, -20], 3700))
+        self.assertEqual((amounts, total), ([4900, 600, 220, -20], 5700))
         self.assertEqual(sum(amounts), total)
 
         # December's teammates are never charged: its renewal draft is charged without them and Stripe refuses the
@@ -218,44 +218,44 @@ class Test_TeamPayments(MonthBillMixin, TestCase):
         html, amounts, total = self.receipt(owner, self.charge_row(self.stripe.latest_charge(subscription)))
         self.assertIn("Premium Team base for January %s" % (self.year + 1), html)
         self.assertIn("Active teammates for December %s: not charged" % self.year, html)
-        self.assertEqual((amounts, total), ([2900], 2900))
+        self.assertEqual((amounts, total), ([4900], 4900))
 
     def test_an_own_plan_turned_to_credit_is_counted_once_and_pays_for_no_time_once_the_team_starts(self):
-        # Premium Archive of their own, bought on February 20 and running to February 20 of the next year.
-        self.pin_clock(self.at(2, 20, 12))
-        archive_end = self.at(2, 20, 12) + 365 * 86400
+        # Premium Archive of their own, bought on May 10 and running to May 10 of the next year.
+        self.pin_clock(self.at(5, 10, 12))
+        archive_end = self.at(5, 10, 12) + 365 * 86400
         owner = self.reader("deskowner", "archive", premium_expire=self.local(archive_end))
         self.stripe.known_customer(owner)
         archive = self.stripe.subscribe(owner, "archive", period_end=self.local(archive_end))
         self.stripe_event("invoice.paid", self.stripe.invoice_event(archive))
 
-        # Premium Team bought on October 20 at noon: its 123 days left of Archive's 365 are $33.36 of credit.
+        # Premium Team bought on October 20 at noon: its 202 days left of Archive's 365 are $54.79 of credit.
         self.pin_clock(self.at(10, 20, 12))
         subscription = self.buy_team(owner)
         team = self.owned_team(owner)
-        self.assertEqual((archive.status, self.stripe.balance(owner)), ("canceled", -3336))
+        self.assertEqual((archive.status, self.stripe.balance(owner)), ("canceled", -5479))
         self.assertEqual(self.premium_expire(owner), self.local(self.at(11, 1)))
         ana = self.joins("ana", team, self.at(10, 21))
         self.reads(ana, self.at(10, 22))
-        # November's renewal, $29 and October's $2 of teammates, is paid from the credit with nothing charged.
+        # November's renewal, $49 and October's $2 of teammates, is paid from the credit with nothing charged.
         november = self.renews(subscription, self.at(11, 1))
         self.run_bills(self.at(11, 1, 0, 5))
         self.charge_draft(subscription, november, self.at(11, 1, 1))
         self.reads(ana, self.at(11, 5))
-        # December's, $29 and November's $6, takes the last $2.36 of it.
+        # December's, $49 and November's $6, takes the last $3.79 of it.
         december = self.renews(subscription, self.at(12, 1))
         self.run_bills(self.at(12, 1, 0, 5))
         self.charge_draft(subscription, december, self.at(12, 1, 1))
 
         # Each charge is one row: Archive's, whose time ended where the team began, the first part month's, and
         # December's, for what Stripe charged. November's, which nothing was charged for, has none.
-        self.assertEqual(self.stripe.charged(owner), [9900, 1076, 3264])
+        self.assertEqual(self.stripe.charged(owner), [9900, 1818, 5121])
         self.assertEqual(
             self.rows(owner),
             [
                 (99, "archive", self.local(self.at(10, 20, 12)), None),
-                (11, Team.PLAN_TEAM, self.local(self.at(11, 1)), None),
-                (33, Team.PLAN_TEAM, months.as_datetime(utc_new_year(self.year)), None),
+                (18, Team.PLAN_TEAM, self.local(self.at(11, 1)), None),
+                (51, Team.PLAN_TEAM, months.as_datetime(utc_new_year(self.year)), None),
             ],
         )
         self.assertEqual(
@@ -264,12 +264,12 @@ class Test_TeamPayments(MonthBillMixin, TestCase):
                 .order_by("pk")
                 .values_list("charged_cents", flat=True)
             ),
-            [1076, 3264],
+            [1818, 5121],
         )
         self.assertEqual(self.premium_expire(owner), months.as_datetime(utc_new_year(self.year)))
         html, amounts, total = self.receipt(owner, self.charge_row(self.stripe.latest_charge(subscription)))
         self.assertIn("Paid from your account credit", html)
-        self.assertEqual((amounts, total), ([2900, 600, -236], 3264))
+        self.assertEqual((amounts, total), ([4900, 600, -379], 5121))
 
     def test_an_own_plan_ended_as_credit_whose_invoices_stripe_wont_give_has_its_rows_ended_by_a_later_hour_once(
         self,
@@ -334,15 +334,15 @@ class Test_TeamPayments(MonthBillMixin, TestCase):
         self.charge_draft(subscription, december, self.at(12, 1, 1))
 
         charge = self.stripe.latest_charge(subscription)
-        self.assertEqual(charge.amount, 1100 + 2900 + 600)
+        self.assertEqual(charge.amount, 1100 + 4900 + 600)
         row = PaymentHistory.objects.filter(user=owner, payment_amount__gt=0).latest("payment_date")
         self.assertEqual(
             (row.payment_amount, row.plan, row.period_end, row.payment_identifier),
-            (46, Team.PLAN_TEAM, months.as_datetime(utc_new_year(self.year)), charge.id),
+            (66, Team.PLAN_TEAM, months.as_datetime(utc_new_year(self.year)), charge.id),
         )
         html, amounts, total = self.receipt(owner, row)
         self.assertIn("Premium Team base for December %s" % self.year, html)
-        self.assertEqual((amounts, total), ([100] * 11 + [2900, 600], 4600))
+        self.assertEqual((amounts, total), ([100] * 11 + [4900, 600], 6600))
 
     def test_a_plans_first_charge_carrying_the_teams_last_month_pays_for_that_plans_month_alone(self):
         owner, subscription, team = self.bought("deskowner", self.at(5, 10))
@@ -383,7 +383,7 @@ class Test_TeamPayments(MonthBillMixin, TestCase):
         renewal, teammates = [
             charge for charge in self.stripe.charges if charge.customer == subscription.customer
         ][1:]
-        self.assertEqual((renewal.amount, teammates.amount), (2900, 400))
+        self.assertEqual((renewal.amount, teammates.amount), (4900, 400))
 
         # The teammates' charge refunded in Stripe's dashboard is that charge's row alone, and the team goes on.
         self.pin_clock(self.at(10, 3))
@@ -399,7 +399,7 @@ class Test_TeamPayments(MonthBillMixin, TestCase):
         self.reads(jo, self.at(10, 4))
         self.profile_post(self.staff, "refund_premium", user_id=owner.pk)
 
-        self.assertEqual((renewal.amount_refunded, teammates.amount_refunded), (2900, 400))
+        self.assertEqual((renewal.amount_refunded, teammates.amount_refunded), (4900, 400))
         self.assertEqual(self.owned_team(owner).status, Team.STATUS_INACTIVE)
         self.assertEqual(self.span(team, self.at(10, 1)).status, TeamBillingMonth.STATUS_WAIVED)
         self.assertTrue(self.charge_row(renewal).refunded)
@@ -430,11 +430,11 @@ class Test_TeamPayments(MonthBillMixin, TestCase):
             self.stripe.complete_checkout(heir)
             self.stripe_event("invoice.paid", self.stripe.invoice_event(self.stripe.subscriptions[-1]))
 
-        # Of Enterprise's $17.96 for the 11 days left, the switch's charge gave back $7.33 and the renewal's $10.63
+        # Of Enterprise's $28.96 for the 11 days left, the switch's charge gave back $11.00 and the renewal's $17.96
         # wasn't.
         self.assertEqual(self.staff_events(), ["team_handover_partly_refunded"])
         body = EmailStaffNotification.delay.call_args.kwargs["body"]
-        for amount in ("$17.96", "$7.33", "$10.63"):
+        for amount in ("$28.96", "$11.00", "$17.96"):
             self.assertIn(amount, body)
         self.assertEqual(
             list(
@@ -442,12 +442,12 @@ class Test_TeamPayments(MonthBillMixin, TestCase):
                     "payment_amount", flat=True
                 )
             ),
-            [-7],
+            [-11],
         )
         [old_owner_email] = self.mail_to(owner)[mail_sent:]
-        self.assertIn("You've been refunded $7.33", old_owner_email.body)
+        self.assertIn("You've been refunded $11, the unused part of the month", old_owner_email.body)
         self.assertIn(
-            "You paid $49 a month for the team, plus $9 for each other teammate", old_owner_email.body
+            "You paid $79 a month for the team, plus $9 for each other teammate", old_owner_email.body
         )
 
     def test_a_payment_recorded_before_charges_were_named_at_a_retired_team_price_names_its_plan_and_gives_none(
