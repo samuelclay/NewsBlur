@@ -94,6 +94,11 @@ class LetterOrder:
             parts = self.parts.get(raw_char)
             if parts is None:
                 parts = self.parts[raw_char] = tuple(_character_parts(raw_char, self))
+            if not parts and digits:
+                # A character the order ignores, such as a hyphen in Thai, still ends a number: ICU
+                # reads only an unbroken run of digits as one, so "1-2" sorts as 1 then 2, before "3".
+                key.append((NUMBER, int(digits), ""))
+                digits = ""
             for part in parts:
                 if part.__class__ is str:
                     digits += part

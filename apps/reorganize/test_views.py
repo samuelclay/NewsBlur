@@ -294,6 +294,14 @@ class Test_Status(ViewsTestCase):
 
         self.assertEqual(names, {"en": ["Łódź", "Lublin"], "pl": ["Lublin", "Łódź"]})
 
+    def test_a_number_ends_at_punctuation_the_readers_language_ignores(self):
+        # Thai ignores the hyphen, but "1-2" is still the numbers 1 and 2, so it comes before "3".
+        self.set_tree([{"3": []}, {"1-2": []}])
+
+        setup = self.client.get("/reorganize/status", HTTP_ACCEPT_LANGUAGE="th").json()["setup"]
+
+        self.assertEqual([row["name"] for row in setup["folders"]], ["1-2", "3"])
+
 
 class Test_Propose(ViewsTestCase):
     def test_a_run_shows_its_progress_while_it_works_and_its_proposal_once_ready(self):
