@@ -1174,7 +1174,7 @@ Core:
   - [x] p. The read mode cards and receipt counts on the web
   - [x] q. iOS and macOS for all of the above: the team's section of the feed list, its menus and "Move to team", the banner, "Read by", marking with its confirmation and Undo, a folder's settings with its read mode, and Coverage
   - [x] r. Android for all of the above
-  - [ ] s. iOS, macOS and Android: choosing a team folder's icon and the "One for the team" group in a folder's settings
+  - [x] s. iOS, macOS and Android: choosing a team folder's icon and the "One for the team" group in a folder's settings
 - [ ] Sort by relevance, on the server and the web first, in these parts (the AI matching parts after the AI credits work is on main and merged in; team relevance after parts i and j):
   - [x] S1. `apps/relevance`: profiles, presses and signals, and the gate that costs other accounts nothing
   - [x] S2. More and Less: the endpoint, the history, each story's press in story payloads
