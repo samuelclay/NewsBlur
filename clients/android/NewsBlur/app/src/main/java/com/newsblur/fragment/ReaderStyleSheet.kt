@@ -13,6 +13,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -58,6 +60,7 @@ import com.newsblur.R
 import com.newsblur.design.NewsBlurTheme
 import com.newsblur.design.ReaderSheetPalette
 import com.newsblur.design.toVariant
+import com.newsblur.preference.ListenPreferences
 import com.newsblur.preference.PrefsRepo
 import com.newsblur.util.NewsBlurBottomSheet
 import com.newsblur.util.ReaderAppearance
@@ -78,6 +81,10 @@ import javax.inject.Inject
 class ReaderStyleSheet : BottomSheetDialogFragment() {
     @Inject
     lateinit var prefsRepo: PrefsRepo
+
+    // ReaderStyleSheet.kt: the Buttons and Sharing rows are account preferences, read and saved through here.
+    @Inject
+    lateinit var listenPreferences: ListenPreferences
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog =
         NewsBlurBottomSheet.createDialog(this).also { dialog ->
@@ -138,7 +145,17 @@ class ReaderStyleSheet : BottomSheetDialogFragment() {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 NewsBlurTheme(variant = prefsRepo.getSelectedTheme().toVariant(), dynamic = false) {
-                    ReaderStyleScreen(appearance, startArea, colors, onDone = { dismissAllowingStateLoss() })
+                    ReaderStyleScreen(
+                        appearance,
+                        startArea,
+                        colors,
+                        isStoryChoiceOn = listenPreferences::isStoryChoiceOn,
+                        onStoryChoice = { prefKey, on ->
+                            listenPreferences.setStoryChoice(prefKey, on)
+                            ReaderAppearance.notifyStoryChoiceChanged(prefKey)
+                        },
+                        onDone = { dismissAllowingStateLoss() },
+                    )
                 }
             }
         }
@@ -168,6 +185,8 @@ private fun ReaderStyleScreen(
     appearance: ReaderAppearance,
     startArea: ReaderAppearanceArea,
     colors: ReaderSheetPalette.Colors,
+    isStoryChoiceOn: (String) -> Boolean,
+    onStoryChoice: (String, Boolean) -> Unit,
     onDone: () -> Unit,
 ) {
     var area by remember { mutableStateOf(startArea) }
@@ -265,7 +284,11 @@ private fun ReaderStyleScreen(
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
                 group.settings.forEach { setting ->
-                    SettingRow(appearance, setting, revision, colors)
+                    if (setting.switches.isNotEmpty()) {
+                        SwitchesRow(setting, revision, colors, isStoryChoiceOn, onStoryChoice)
+                    } else {
+                        SettingRow(appearance, setting, revision, colors)
+                    }
                 }
             }
         }
@@ -316,6 +339,36 @@ private fun SettingRow(
     }
 }
 
+/**
+ * A setting whose chips are each on or off on their own: the story's buttons and the services it can be sent
+ * to. They are account preferences (ListenPreferences.kt), so no preset changes them and they wrap onto as many
+ * lines as they need instead of scrolling sideways.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SwitchesRow(
+    setting: ReaderAppearanceSetting,
+    revision: Int,
+    colors: ReaderSheetPalette.Colors,
+    isOn: (String) -> Boolean,
+    onChange: (String, Boolean) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Box(Modifier.padding(horizontal = 16.dp)) { SettingTitle(stringResource(setting.title), colors) }
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            setting.switches.forEach { item ->
+                val on = remember(item.prefKey, revision) { isOn(item.prefKey) }
+                val title = item.label ?: stringResource(item.title)
+                Chip(title, on, colors, "appearance-${item.prefKey}", role = Role.Switch) { onChange(item.prefKey, !on) }
+            }
+        }
+    }
+}
+
 /** A row of chips that scrolls sideways when the choices are wider than the screen. */
 @Composable
 private fun ChipRow(content: @Composable () -> Unit) {
@@ -333,6 +386,7 @@ private fun Chip(
     isSelected: Boolean,
     colors: ReaderSheetPalette.Colors,
     tag: String,
+    role: Role = Role.RadioButton,
     onClick: () -> Unit,
 ) {
     Surface(
@@ -342,7 +396,7 @@ private fun Chip(
         modifier =
             Modifier
                 .clip(RoundedCornerShape(8.dp))
-                .clickable(role = Role.RadioButton, onClick = onClick)
+                .clickable(role = role, onClick = onClick)
                 .semantics { selected = isSelected }
                 .testTag(tag),
     ) {

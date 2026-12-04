@@ -104,4 +104,12 @@
     <string name="reader_style_plain">Plain</string>
     <string name="reader_style_as_written">As written</string>
     <string name="reader_style_order">Order</string>
+    <string name="reader_style_buttons">Buttons</string>
+    <string name="reader_style_sharing">Sharing</string>
+    <string name="story_button_email">Email</string>
+    <string name="story_share_copy_url">Copy URL</string>
+    <string name="story_share_copy_text">Copy Text</string>
+    <string name="story_share_print">Print</string>
+    <string name="story_share_copied_url">Copied URL</string>
+    <string name="story_share_copied_text">Copied text</string>
 </resources>

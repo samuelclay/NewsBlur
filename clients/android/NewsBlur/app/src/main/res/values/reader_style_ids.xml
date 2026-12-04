@@ -7,4 +7,6 @@
     <item name="reader_style_scaled_size" type="id" />
     <item name="reader_style_original_typeface" type="id" />
     <item name="reader_style_original_color" type="id" />
+    <!-- reader_style_ids.xml: ReadingItemFragment.kt keeps a story button's own side padding here while names are off. -->
+    <item name="story_button_padding" type="id" />
 </resources>

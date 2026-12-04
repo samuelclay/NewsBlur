@@ -1,5 +1,11 @@
 package com.newsblur.fragment
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.print.PrintAttributes
+import android.print.PrintManager
+import com.google.android.material.button.MaterialButton
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
@@ -86,6 +92,7 @@ import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.ReadingTextSize
 import com.newsblur.util.StoryButton
 import com.newsblur.util.StoryButtonLayout
+import com.newsblur.util.StorySharingService
 import com.newsblur.util.StoryChangesState
 import com.newsblur.util.StoryClusterBadgeViewBinder
 import com.newsblur.util.StoryClusterDisplayDecision
@@ -399,7 +406,9 @@ class ReadingItemFragment :
     private val storyStyle: ReadingStoryStyle? by lazy { ReadingStoryStyle(requireContext(), readerAppearance) }
     private val appearanceListener =
         ReaderAppearance.Listener { key ->
-            if (view != null && story != null && (key == null || key.startsWith("sd_"))) applyStoryStyle()
+            // The story's buttons and sharing services are account preferences the Style screen also changes.
+            val isStoryChoice = key != null && (key.startsWith("sd_") || key.startsWith("show_sideoption_") || key.startsWith("story_share_"))
+            if (view != null && story != null && (key == null || isStoryChoice)) applyStoryStyle()
         }
 
     private fun applyStoryStyle() {
@@ -416,9 +425,11 @@ class ReadingItemFragment :
     private fun styleActionButtons() {
         val style = storyStyle ?: return
         val actions = readingItemActionsBinding
-        listOf(
-            actions.markReadStoryButton, actions.trainStoryButton, actions.saveStoryButton, actions.shareStoryButton,
-            actions.askAiStoryButton, actions.listenStoryButton,
+        (
+            listOf(
+                actions.markReadStoryButton, actions.trainStoryButton, actions.saveStoryButton, actions.shareStoryButton,
+                actions.askAiStoryButton, actions.listenStoryButton,
+            ) + addedStoryButtons.values
         ).forEach { button ->
             style.styleAction(button)
             style.styleActionLabel(button)
@@ -490,6 +501,9 @@ class ReadingItemFragment :
         binding = FragmentReadingitemBinding.inflate(inflater, container, false)
         readingItemActionsBinding = ReadingItemActionsBinding.bind(binding.root)
         lastStoryButtonRows = null
+        addedStoryButtons.clear()
+        addedStoryButtonLabels.clear()
+        addedStoryButtonRows.clear()
         lastMetadataSnapshot = null
         nativeHeaderStoryHash = null
         lastClusterSnapshot = null
@@ -949,49 +963,113 @@ class ReadingItemFragment :
         intelFrag.show(requireActivity().supportFragmentManager, StoryIntelTrainerFragment::class.java.name)
     }
 
+    // ReadingItemFragment.kt: Email and the sharing services have no view in reading_item_actions.xml. Each is
+    // made the first time it is turned on and kept by its preference name, with its own label to put back.
+    private val addedStoryButtons = linkedMapOf<String, MaterialButton>()
+    private val addedStoryButtonLabels = mutableMapOf<String, String>()
+    private val addedStoryButtonRows = mutableListOf<LinearLayout>()
+
+    /** How wide a button is while names are off, or 0 while the buttons share their row's width. */
+    private var compactStoryButtonWidth = 0
+
+    private fun addedStoryButton(
+        prefKey: String,
+        label: String,
+        @DrawableRes icon: Int,
+        keepsIconColors: Boolean,
+        onClick: () -> Unit,
+    ): MaterialButton =
+        addedStoryButtons.getOrPut(prefKey) {
+            (layoutInflater.inflate(R.layout.story_action_button, readingItemActionsBinding.storyActionButtonsRow, false) as MaterialButton).apply {
+                id = View.generateViewId()
+                setIconResource(icon)
+                // A service's icon is its own mark in its own colors, a little larger than the one-color glyphs.
+                if (keepsIconColors) {
+                    iconTint = null
+                    iconSize = UIUtils.dp2px(requireContext(), 15)
+                }
+                setOnClickListener {
+                    com.newsblur.view.ReaderMotion.pop(it)
+                    onClick()
+                }
+                addedStoryButtonLabels[prefKey] = label
+            }
+        }
+
     /**
-     * StoryButtons.kt places the manual read action before the actions enabled in Settings.
-     * Training needs a feed, so feedless stories never show Train.
+     * StoryButtons.kt places the manual read action before the actions enabled in Settings or on the Style
+     * screen, in the web's order: Email, the sharing services, Train, Save, Share, Ask AI, Listen.
+     * Training needs a feed, so feedless stories never show Train. With names off the buttons are small
+     * squares that sit together, as many to a row as fit.
      */
     private fun updateStoryButtons() {
         val currentStory = story ?: return
         val actions = readingItemActionsBinding
-        val buttons =
+        val buttons = mutableListOf<View>()
+        if (listenPreferences.isStoryButtonVisible(StoryButton.EMAIL)) {
+            buttons += addedStoryButton(StoryButton.EMAIL.prefKey, getString(R.string.story_button_email), R.drawable.ic_story_email, false) { emailStory() }
+        }
+        StorySharingService.entries.filter(listenPreferences::isSharingServiceOn).forEach { service ->
+            val label = service.label ?: getString(service.title)
+            buttons += addedStoryButton(service.prefKey, label, service.icon, true) { sendStoryTo(service) }
+        }
+        buttons +=
             listOf(
                 StoryButton.TRAIN to actions.trainStoryButton,
                 StoryButton.SAVE to actions.saveStoryButton,
                 StoryButton.SHARE to actions.shareStoryButton,
                 StoryButton.ASK_AI to actions.askAiStoryButton,
                 StoryButton.LISTEN to actions.listenStoryButtonContainer,
-            )
-        val visible =
-            buttons
-                .filter { (button, _) ->
-                    listenPreferences.isStoryButtonVisible(button) && (button != StoryButton.TRAIN || currentStory.feedId != "0")
-                }.map { it.second }
-        val rows = StoryButtonLayout.rows(visible, actions.markReadStoryButton, markStoryReadBehavior, fs!!)
-        if (rows.firstOrNull()?.firstOrNull() === actions.markReadStoryButton) updateReadButton(currentStory.read)
-        listenRowSize = rows.firstOrNull { actions.listenStoryButtonContainer in it }?.size ?: 0
-        val signature = rows.map { row -> row.map { it.id } }
-        if (signature == lastStoryButtonRows) return
-        controlMotion?.invalidate()
-        lastStoryButtonRows = signature
+            ).filter { (button, _) ->
+                listenPreferences.isStoryButtonVisible(button) && (button != StoryButton.TRAIN || currentStory.feedId != "0")
+            }.map { it.second }
 
         val gap = UIUtils.dp2px(requireContext(), 6)
         val height = storyStyle?.actionHeight ?: UIUtils.dp2px(requireContext(), 38)
-        val containers = listOf(actions.storyActionButtonsRow, actions.storyActionButtonsRow2)
+        val isCompact = storyStyle?.showsActionLabels == false
+        val compactWidth = height + UIUtils.dp2px(requireContext(), 4)
+        val rowWidth =
+            (actions.actionsContainer.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels) -
+                actions.actionsContainer.paddingStart - actions.actionsContainer.paddingEnd
+        // Listen's cell also holds the Up Next button, so a compact row keeps room for one more.
+        val perRow = if (isCompact) ((rowWidth + gap) / (compactWidth + gap) - 1).coerceAtLeast(2) else null
+        val rows = StoryButtonLayout.rows(buttons, actions.markReadStoryButton, markStoryReadBehavior, fs!!, perRow)
+        if (rows.firstOrNull()?.firstOrNull() === actions.markReadStoryButton) updateReadButton(currentStory.read)
+        listenRowSize = rows.firstOrNull { actions.listenStoryButtonContainer in it }?.size ?: 0
+        val signature = listOf(listOf(if (isCompact) compactWidth else 0, height)) + rows.map { row -> row.map { it.id } }
+        if (signature == lastStoryButtonRows) return
+        controlMotion?.invalidate()
+        lastStoryButtonRows = signature
+        compactStoryButtonWidth = if (isCompact) compactWidth else 0
+
+        // reading_item_actions.xml has two rows; a story with more buttons than they hold gets rows of its own.
+        while (addedStoryButtonRows.size < rows.size - 2) {
+            val row =
+                LinearLayout(requireContext()).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = android.view.Gravity.CENTER
+                    clipChildren = false
+                }
+            val after = actions.actionsContainer.indexOfChild(addedStoryButtonRows.lastOrNull() ?: actions.storyActionButtonsRow2)
+            actions.actionsContainer.addView(row, after + 1, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            addedStoryButtonRows += row
+        }
+        val containers = listOf(actions.storyActionButtonsRow, actions.storyActionButtonsRow2) + addedStoryButtonRows
         containers.forEach { it.removeAllViews() }
         containers.forEachIndexed { rowIndex, row ->
             val views = rows.getOrNull(rowIndex).orEmpty()
             views.forEachIndexed { index, view ->
                 val params =
-                    LinearLayout.LayoutParams(0, height, 1f).apply {
-                        marginStart = if (index == 0) 0 else gap
-                        marginEnd = if (index == views.lastIndex) 0 else gap
+                    (if (isCompact) LinearLayout.LayoutParams(compactWidth, height) else LinearLayout.LayoutParams(0, height, 1f)).apply {
+                        marginStart = if (index == 0) 0 else if (isCompact) gap / 2 else gap
+                        marginEnd = if (index == views.lastIndex) 0 else if (isCompact) gap / 2 else gap
                     }
                 row.addView(view, params)
             }
             row.visibility = if (views.isEmpty()) View.GONE else View.VISIBLE
+            if (rowIndex > 0) {
+                (row.layoutParams as LinearLayout.LayoutParams).topMargin = UIUtils.dp2px(requireContext(), if (isCompact) 6 else 12)
+            }
         }
         // The Listen cell's width changed, so its label may now fit beside the Up Next button or not.
         applyListenButtonLook(listenButtonLook(listenManager.state.value))
@@ -1000,7 +1078,86 @@ class ReadingItemFragment :
         actions.askAiStoryButton.setText(R.string.ask_ai)
         actions.trainStoryButton.iconPadding = UIUtils.dp2px(requireContext(), 6)
         actions.askAiStoryButton.iconPadding = UIUtils.dp2px(requireContext(), 6)
+        addedStoryButtons.forEach { (prefKey, button) ->
+            button.text = addedStoryButtonLabels[prefKey]
+            button.iconPadding = UIUtils.dp2px(requireContext(), 6)
+        }
         styleActionButtons()
+        compactStoryButtons()
+    }
+
+    /** ReadingItemFragment.kt: a button without its name is its icon alone, centered, with no room held for text. */
+    private fun compactStoryButtons() {
+        val actions = readingItemActionsBinding
+        val isCompact = compactStoryButtonWidth > 0
+        (
+            listOf(
+                actions.markReadStoryButton, actions.trainStoryButton, actions.saveStoryButton, actions.shareStoryButton,
+                actions.askAiStoryButton, actions.listenStoryButton,
+            ) + addedStoryButtons.values
+        ).forEach { button ->
+            // The button's own side padding and icon placement, to put back when names return.
+            val original =
+                button.getTag(R.id.story_button_padding) as? Triple<*, *, *>
+                    ?: Triple(button.paddingStart, button.paddingEnd, button.iconGravity).also { button.setTag(R.id.story_button_padding, it) }
+            val start = if (isCompact) 0 else original.first as Int
+            val end = if (isCompact) 0 else original.second as Int
+            button.setPaddingRelative(start, button.paddingTop, end, button.paddingBottom)
+            button.iconGravity = if (isCompact) MaterialButton.ICON_GRAVITY_TEXT_START else original.third as Int
+        }
+    }
+
+    /** Opens a mail app with the story's title and link filled in. */
+    private fun emailStory() {
+        val currentStory = story ?: return
+        val intent =
+            Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")).apply {
+                putExtra(Intent.EXTRA_SUBJECT, currentStory.title)
+                putExtra(Intent.EXTRA_TEXT, currentStory.permalink)
+            }
+        try {
+            startActivity(intent)
+        } catch (_: android.content.ActivityNotFoundException) {
+            // No mail app: the story goes to whatever else can send its title and link.
+            feedUtils.sendStoryUrl(currentStory, requireContext())
+        }
+    }
+
+    /**
+     * Sends the story to a sharing service the reader turned on. Copying and printing happen here; every other
+     * service opens its own page for the story (StoryButtons.kt shareUrl) in the reader's browser.
+     */
+    private fun sendStoryTo(service: StorySharingService) {
+        val currentStory = story ?: return
+        val context = requireContext()
+        val title = currentStory.title.orEmpty()
+        val permalink = currentStory.permalink.orEmpty()
+        when (service) {
+            StorySharingService.COPY_URL -> copyStoryText(permalink, R.string.story_share_copied_url)
+            StorySharingService.COPY_TEXT -> {
+                val text = UIUtils.fromHtml(storyContent.orEmpty()).toString().trim()
+                copyStoryText("$title\n\n$permalink\n\n$text", R.string.story_share_copied_text)
+            }
+            StorySharingService.PRINT -> {
+                val webview = readingWebview ?: return
+                val printManager = requireActivity().getSystemService(Context.PRINT_SERVICE) as? PrintManager ?: return
+                val jobName = title.ifBlank { getString(R.string.story_share_print) }
+                printManager.print(jobName, webview.createPrintDocumentAdapter(jobName), PrintAttributes.Builder().build())
+            }
+            else -> {
+                val url = service.shareUrl(title, permalink, currentStory.tags?.toList().orEmpty()) ?: return
+                UIUtils.handleUri(context, prefsRepo, Uri.parse(url))
+            }
+        }
+    }
+
+    private fun copyStoryText(
+        text: String,
+        @StringRes confirmation: Int,
+    ) {
+        val clipboard = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
+        clipboard.setPrimaryClip(ClipData.newPlainText(story?.title, text))
+        showUpNextMessage(getString(confirmation))
     }
 
     private fun updateReadButton(isRead: Boolean) {
@@ -1078,6 +1235,16 @@ class ReadingItemFragment :
         actions.listenStoryPreviewPill.text =
             resources.getQuantityString(R.plurals.listen_preview_pill_seconds, look.previewSeconds, look.previewSeconds)
         actions.listenQueueButton.visibility = if (showsUpNext) View.VISIBLE else View.GONE
+        // With names off Listen is a small square like the rest, and widens only to hold the Up Next button.
+        if (compactStoryButtonWidth > 0) {
+            (actions.listenStoryButtonContainer.layoutParams as? LinearLayout.LayoutParams)?.let { params ->
+                val width = if (showsUpNext) compactStoryButtonWidth * 2 + UIUtils.dp2px(requireContext(), 6) else compactStoryButtonWidth
+                if (params.width != width) {
+                    params.width = width
+                    actions.listenStoryButtonContainer.layoutParams = params
+                }
+            }
+        }
         if (showsUpNext) {
             val queued = look.upNext == UpNextButton.QUEUED
             actions.listenQueueButton.setIconResource(if (queued) R.drawable.ic_checkmark else R.drawable.ic_add)

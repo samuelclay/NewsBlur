@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- story_action_button.xml: one story button that ReadingItemFragment.kt adds for Email or a sharing service
+     the reader turned on, styled like the fixed buttons of reading_item_actions.xml. -->
+<com.google.android.material.button.MaterialButton xmlns:android="http://schemas.android.com/apk/res/android"
+    style="?storyButtons"
+    android:layout_width="0dp"
+    android:layout_height="38dp"
+    android:maxLines="1" />

@@ -23,12 +23,26 @@ data class ReaderAppearanceOption(
     val label: String? = null,
 )
 
-/** A setting drawn as one row of choices, or (when [isToggle]) as an on and off switch. */
+/**
+ * One on and off chip of a [ReaderAppearanceSetting.switches] row. It is one of the account's own preferences
+ * ([prefKey], kept by ListenPreferences.kt and shared with the web and iOS), not a style choice of this device.
+ */
+data class ReaderAppearanceSwitch(
+    val prefKey: String,
+    @StringRes val title: Int = 0,
+    val label: String? = null,
+)
+
+/**
+ * A setting drawn as one row of choices, or (when [isToggle]) as an on and off switch, or (when it has
+ * [switches]) as a row of on and off chips, each an account preference. No preset touches the last kind.
+ */
 data class ReaderAppearanceSetting(
     val key: String,
     @StringRes val title: Int,
     val options: List<ReaderAppearanceOption>,
     val isToggle: Boolean = false,
+    val switches: List<ReaderAppearanceSwitch> = emptyList(),
 )
 
 /** A titled group of settings, such as Byline or Image. */
@@ -209,6 +223,10 @@ class ReaderAppearance(
         const val TITLE_SIZE = "title_size"
         const val TITLE_SPACING = "title_spacing"
 
+        // Rows of the account's on and off choices on the Style screen. They name a row, not a stored value.
+        const val STORY_BUTTONS = "story_buttons"
+        const val STORY_SHARING = "story_sharing"
+
         private const val STORY_LIST_TEXT_SIZE_PREF = "story_list_text_size"
         private const val STORY_LIST_SPACING_PREF = "story_list_spacing_style"
 
@@ -237,7 +255,7 @@ class ReaderAppearance(
                 "st_image" to "tall", "st_bar" to "inset", "st_read" to "fade",
                 "sd_meta" to "inline", "sd_date" to "on", "sd_author" to "on",
                 "sd_showtags" to "on", "sd_tags" to "pill", "sd_tagsat" to "line", "sd_actions" to "soft",
-                "sd_actionsize" to "small", "sd_actionrest" to "ghost", "sd_labels" to "on", "sd_lede" to "off",
+                "sd_actionsize" to "small", "sd_actionrest" to "faded", "sd_labels" to "on", "sd_lede" to "off",
                 // Every piece of text has a size, a color and a weight. Each default is the one that draws the
                 // text as this app has always drawn it, so site names, folder names and the story's title start
                 // at the regular weight they have here, where the web starts them heavier.
@@ -261,6 +279,12 @@ class ReaderAppearance(
         fun removeListener(listener: Listener) {
             listeners.remove(listener)
         }
+
+        /**
+         * Tells the open story that one of the account's story button or sharing choices changed, so it draws
+         * its buttons again. [prefKey] is the preference's own name (show_sideoption_save, story_share_reddit).
+         */
+        fun notifyStoryChoiceChanged(prefKey: String) = notifyChanged(prefKey)
 
         private fun notifyChanged(key: String?) {
             listeners.forEach { it.onReaderAppearanceChanged(key) }
@@ -289,7 +313,7 @@ class ReaderAppearance(
                             R.string.reader_style_preset_standard,
                             // ReaderAppearance.kt: Standard keeps the large right image Android has always drawn,
                             // so a reader who changed nothing is on Standard; the web's Standard image is small.
-                            mapOf(PREVIEW_TEXT to "medium", PREVIEW_IMAGE to "large_right", TITLE_SPACING to "comfortable"),
+                            mapOf("st_psize" to "s", PREVIEW_TEXT to "medium", PREVIEW_IMAGE to "large_right", TITLE_SPACING to "comfortable"),
                         ),
                         ReaderAppearancePreset(
                             "headline",
@@ -654,6 +678,28 @@ class ReaderAppearance(
                                     ),
                                 ),
                                 toggle("sd_labels", R.string.reader_style_names),
+                                // Which buttons a story has and which services it can be sent to. These are the
+                                // account's own preferences, so they follow the reader to the web and iOS.
+                                ReaderAppearanceSetting(
+                                    STORY_BUTTONS,
+                                    R.string.reader_style_buttons,
+                                    emptyList(),
+                                    switches =
+                                        listOf(
+                                            ReaderAppearanceSwitch(StoryButton.EMAIL.prefKey, R.string.story_button_email),
+                                            ReaderAppearanceSwitch(StoryButton.SAVE.prefKey, R.string.save_this),
+                                            ReaderAppearanceSwitch(StoryButton.TRAIN.prefKey, R.string.train_this),
+                                            ReaderAppearanceSwitch(StoryButton.SHARE.prefKey, R.string.share_this),
+                                            ReaderAppearanceSwitch(StoryButton.ASK_AI.prefKey, R.string.ask_ai),
+                                            ReaderAppearanceSwitch(StoryButton.LISTEN.prefKey, R.string.listen_story_button),
+                                        ),
+                                ),
+                                ReaderAppearanceSetting(
+                                    STORY_SHARING,
+                                    R.string.reader_style_sharing,
+                                    emptyList(),
+                                    switches = StorySharingService.entries.map { ReaderAppearanceSwitch(it.prefKey, it.title, it.label) },
+                                ),
                             ),
                         ),
                     )
