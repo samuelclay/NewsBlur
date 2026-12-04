@@ -2477,4 +2477,82 @@ people together to talk about the world.</string>
     <string name="organize_prompt_cta">See a proposal</string>
     <string name="organize_prompt_later">Maybe later</string>
     <string name="organize_prompt_close">Close</string>
+    <!-- ManualOrganizeTab.kt, ManualOrganizeControls.kt and ManualOrganizeList.kt: the Manually Organize tab of Organize Sites, worded as the web dialog's (reader_organizer.js). -->
+    <string name="organize_manual_sort">Sort</string>
+    <string name="organize_manual_sort_name">Name</string>
+    <string name="organize_manual_sort_subscribers">Subscribers</string>
+    <string name="organize_manual_sort_frequency">Frequency</string>
+    <string name="organize_manual_sort_recency">Recency</string>
+    <!-- Sorts sites by how often the reader opened them. -->
+    <string name="organize_manual_sort_opens">Opens</string>
+    <!-- Title of the select actions, replaced by organize_manual_selected once a site is picked. -->
+    <string name="organize_manual_select">Select</string>
+    <!-- Picks every site. -->
+    <string name="organize_manual_select_all">All</string>
+    <!-- Picks no site. -->
+    <string name="organize_manual_select_none">None</string>
+    <plurals name="organize_manual_selected">
+        <item quantity="one">%s selected</item>
+        <item quantity="other">%s selected</item>
+    </plurals>
+    <string name="organize_manual_show_folders">Show Folders</string>
+    <!-- Lists sites inside their folders. -->
+    <string name="organize_manual_nested">Nested</string>
+    <!-- Lists every site once, without folders. -->
+    <string name="organize_manual_flat">Flat</string>
+    <string name="organize_manual_top_level">Top Level</string>
+    <string name="organize_manual_move_to_folder">Move to folder</string>
+    <string name="organize_manual_add_folder">Add folder</string>
+    <string name="organize_manual_new_folder_hint">New folder name…</string>
+    <string name="organize_manual_move">Move</string>
+    <plurals name="organize_manual_move_sites">
+        <item quantity="one">Move %s site</item>
+        <item quantity="other">Move %s sites</item>
+    </plurals>
+    <string name="organize_manual_moving">Moving…</string>
+    <string name="organize_manual_moved">Moved!</string>
+    <string name="organize_manual_move_error">Sorry, there was a problem moving feeds.</string>
+    <string name="organize_manual_delete_sites">Delete sites</string>
+    <string name="organize_manual_delete">Delete</string>
+    <plurals name="organize_manual_delete_sites_button">
+        <item quantity="one">Delete %s site</item>
+        <item quantity="other">Delete %s sites</item>
+    </plurals>
+    <!-- Title of the dialog that asks before deleting the picked sites. -->
+    <plurals name="organize_manual_delete_confirm">
+        <item quantity="one">Delete %s site?</item>
+        <item quantity="other">Delete %s sites?</item>
+    </plurals>
+    <string name="organize_manual_deleting">Deleting…</string>
+    <string name="organize_manual_deleted">Deleted!</string>
+    <string name="organize_manual_delete_error">Sorry, there was a problem deleting feeds.</string>
+    <string name="organize_manual_jump_to_folder">Jump to Folder</string>
+    <plurals name="organize_manual_subscribers">
+        <item quantity="one">%s subscriber</item>
+        <item quantity="other">%s subscribers</item>
+    </plurals>
+    <plurals name="organize_manual_stories_per_month">
+        <item quantity="one">%s story/month</item>
+        <item quantity="other">%s stories/month</item>
+    </plurals>
+    <!-- How many times the reader opened a site. -->
+    <plurals name="organize_manual_opens">
+        <item quantity="one">%s open</item>
+        <item quantity="other">%s opens</item>
+    </plurals>
+    <!-- When a site's last story came out. -->
+    <plurals name="organize_manual_minutes_ago">
+        <item quantity="one">%s minute ago</item>
+        <item quantity="other">%s minutes ago</item>
+    </plurals>
+    <plurals name="organize_manual_hours_ago">
+        <item quantity="one">%s hour ago</item>
+        <item quantity="other">%s hours ago</item>
+    </plurals>
+    <plurals name="organize_manual_days_ago">
+        <item quantity="one">%s day ago</item>
+        <item quantity="other">%s days ago</item>
+    </plurals>
+    <!-- A site that has never had a story. -->
+    <string name="organize_manual_never">Never</string>
 </resources>

@@ -103,24 +103,17 @@ internal fun nameSortKey(title: String): String {
 
 /** ManualOrganizeModel.kt: a row of the site list. */
 sealed interface OrganizerRow {
-    val key: String
-
     data class FolderRow(
         val folder: OrganizerFolder,
         val depth: Int,
-    ) : OrganizerRow {
-        override val key: String get() = "folder:" + folder.path.joinToString("\u001F")
-    }
+    ) : OrganizerRow
 
     data class SiteRow(
         val site: OrganizerSite,
         val placement: Placement,
         val depth: Int,
         val flat: Boolean,
-    ) : OrganizerRow {
-        override val key: String
-            get() = if (flat) "site:${site.id}" else "site:${site.id}:" + placement.folder.joinToString("\u001F")
-    }
+    ) : OrganizerRow
 }
 
 /**

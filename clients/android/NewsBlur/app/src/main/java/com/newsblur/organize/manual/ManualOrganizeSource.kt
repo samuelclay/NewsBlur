@@ -70,14 +70,15 @@ class ManualOrganizeSource
             opens = feed.feedOpens,
         )
 
-        // ManualOrganizeSource.kt: last_story_date is UTC, "2026-12-01 14:03:22" (FeedChooserAdapter.java reads it the same way).
+        // ManualOrganizeSource.kt: last_story_date is UTC. /reader/feeds sends it as isoformat(), "2026-12-01T14:03:22.310775",
+        // and older payloads as "2026-12-01 14:03:22"; the seconds are enough for "N days ago".
         private fun secondsSince(
             lastStoryDate: String?,
             now: Instant,
         ): Long {
             if (lastStoryDate.isNullOrBlank()) return 0
             return runCatching {
-                val story = LocalDateTime.parse(lastStoryDate.take(19), STORY_DATE).toInstant(ZoneOffset.UTC)
+                val story = LocalDateTime.parse(lastStoryDate.take(19).replace('T', ' '), STORY_DATE).toInstant(ZoneOffset.UTC)
                 Duration.between(story, now).seconds
             }.getOrDefault(0)
         }
