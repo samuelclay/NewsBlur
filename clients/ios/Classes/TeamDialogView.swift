@@ -1167,6 +1167,7 @@ struct TeamButton: View {
         .buttonStyle(.plain)
         .disabled(disabled)
         .opacity(disabled ? 0.5 : 1)
+        .teamDrawn(title, isButton: true)
     }
 
     private var foreground: Color {

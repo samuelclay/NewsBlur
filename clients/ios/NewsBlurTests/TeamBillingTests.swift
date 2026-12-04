@@ -243,14 +243,14 @@ import XCTest
     /// Rule: the premium screen's team cards end with the line that team plans are managed on the web for whoever has
     /// something to do there, with the button only where the storefront allows a link out; before the storefront
     /// answers neither shows, so nothing appears and then goes. No state shows the web's address. The section is drawn
-    /// for real and read as VoiceOver reads it.
+    /// for real in a window and read through what its views say they draw (TeamDrawn): the line and the button.
     func test_thePremiumScreensTeamCardsHaveTheWebButtonOnlyWhereTheStorefrontAllowsIt() throws {
         let address = try XCTUnwrap(URL(string: "https://teamplans.example/?next=premium&plan=teams"))
         let casey = TeamPlanViewer(profile: profile(["team_plans_url": address.absoluteString]))
         let palette = TeamPlansPalette(card: .white, secondary: .gray, text: .black, detail: .gray, border: .gray, green: .green)
         for (allows, button, line) in [(true, true, true), (false, false, true), (nil, false, false)] as [(Bool?, Bool, Bool)] {
             let section = TeamPlansSection(viewer: casey, palette: palette, ownSubscription: nil, storefrontAllowsLinkOut: allows)
-            let drawn = try TeamDrawn.elements(section, until: "For teams")
+            let drawn = try TeamDrawn.elements(section)
             let state = "storefront allows: \(allows.map(String.init(describing:)) ?? "not answered")"
             XCTAssertEqual(drawn.filter(\.leadsToTheWebsPlans).count, button ? 1 : 0, state)
             XCTAssertEqual(drawn.filter { $0.label == TeamPlanText.managedOnWeb }.count, line ? 1 : 0, state)

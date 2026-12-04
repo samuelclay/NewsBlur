@@ -304,15 +304,16 @@ import XCTest
     /// allows a link to a purchase outside the app: the no team tab, an ended team's notice and its Billing tab's Bring
     /// it back for its owner, a paid take over, and the Billing tab's foot. In any other storefront, or one that can't
     /// be read, the line that team plans are managed on the web shows alone, and before the storefront answers neither
-    /// shows. No place ever shows the web's address. Each dialog is drawn for real and read as VoiceOver reads it.
+    /// shows. No place ever shows the web's address. Each dialog is drawn for real in a window and read through what
+    /// its views say they draw (TeamDrawn): every TeamButton's title and the line.
     func test_everyPlaceThatLeadsToTheWebsTeamPlansHasItsButtonOnlyWhereTheStorefrontAllowsIt() throws {
         let ended = teamJSON("owner", status: "inactive", provider: "stripe")
-        let places: [(name: String, json: [String: Any]?, viewerId: Int, tab: TeamDialogTab, anchor: String)] = [
-            ("the no team tab", nil, 30, .members, "Joining a team?"),
-            ("an ended team's notice", ended, 23, .members, "Teammates"),
-            ("a paid take over", teamJSON("manager", transfer: transferJSON(paidTerms)), 24, .members, "Teammates"),
-            ("an ended team's Bring it back", ended, 23, .billing, "Bring it back"),
-            ("the Billing tab's foot", teamJSON("owner", provider: "stripe"), 23, .billing, "Maximum team size"),
+        let places: [(name: String, json: [String: Any]?, viewerId: Int, tab: TeamDialogTab)] = [
+            ("the no team tab", nil, 30, .members),
+            ("an ended team's notice", ended, 23, .members),
+            ("a paid take over", teamJSON("manager", transfer: transferJSON(paidTerms)), 24, .members),
+            ("an ended team's Bring it back", ended, 23, .billing),
+            ("the Billing tab's foot", teamJSON("owner", provider: "stripe"), 23, .billing),
         ]
         let storefronts: [(code: String??, button: Bool, line: Bool)] = [
             (.some("USA"), true, true),
@@ -326,7 +327,7 @@ import XCTest
             for storefront in storefronts {
                 let reader = storefront.code.map { code in TeamStorefrontReader { code } }
                 let model = storefrontDialog(place.json, viewerId: place.viewerId, tab: place.tab, storefront: reader)
-                let drawn = try TeamDrawn.elements(TeamDialogView(model: model, close: {}), until: place.anchor)
+                let drawn = try TeamDrawn.elements(TeamDialogView(model: model, close: {}))
                 let state = "\(place.name), storefront \(storefront.code.map { $0 ?? "unreadable" } ?? "not answered")"
                 XCTAssertEqual(drawn.filter(\.leadsToTheWebsPlans).count, storefront.button ? 1 : 0, state)
                 XCTAssertEqual(drawn.filter { $0.label == TeamPlanText.managedOnWeb }.count, storefront.line ? 1 : 0, state)
@@ -891,85 +892,89 @@ import XCTest
     }
 }
 
-/// TeamDialogTests.swift: a team screen drawn for real in a window and read as VoiceOver reads it, which is what a
-/// reader can see and tap: every element's label and value, whether it is a button, and its identifier.
+/// TeamDialogTests.swift: a team screen drawn for real in a window, read through the words its views say they draw
+/// (TeamDrawnTexts in TeamPlansView.swift): every TeamButton's title, and the team plans block's line and its button
+/// on the premium screen. SwiftUI builds preferences whatever the device's accessibility settings are. It builds a
+/// hosted view's accessibility elements only where app accessibility is on, which a simulator booted for one CI run
+/// has off, so reading those found nothing there.
 @MainActor enum TeamDrawn {
     struct Element {
         let label: String
-        let value: String
-        let identifier: String?
         let isButton: Bool
 
         /// A button that opens the web's team plans (TeamWebPlansLink, TeamPlansSection).
-        var leadsToTheWebsPlans: Bool {
-            identifier == "team-plans-web" || (isButton && label == TeamPlanText.openOnWeb)
-        }
+        var leadsToTheWebsPlans: Bool { isButton && label == TeamPlanText.openOnWeb }
 
         /// Whether the element's words carry the address of the web's team plans.
         func shows(_ address: URL) -> Bool {
-            let words = label + " " + value
-            return words.contains(address.absoluteString) || words.contains(address.host() ?? address.absoluteString)
+            label.contains(address.absoluteString) || label.contains(address.host() ?? address.absoluteString)
         }
     }
 
-    /// Draws the view in a tall window, waits until an element whose label contains anchor is drawn, and reads every
-    /// element.
-    static func elements<V: View>(_ view: V, until anchor: String) throws -> [Element] {
-        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let previousWindow = scene.windows.first(where: \.isKeyWindow)
-        let window = UIWindow(windowScene: scene)
-        window.frame = CGRect(x: 0, y: 0, width: 430, height: 5000)
-        let host = UIHostingController(rootView: view)
-        window.rootViewController = host
-        window.makeKeyAndVisible()
-        defer {
+    /// How long a view has to come on the screen: far past the stalls CI's slow runners show, short enough that a view
+    /// that never comes costs one brief failure, after which the test stops instead of trying its next state.
+    static let appearTimeout: TimeInterval = 15
+
+    /// A view on the screen in a window of its own, until close takes it away.
+    @MainActor final class Shown {
+        private let window: UIWindow
+        private let previousWindow: UIWindow?
+        fileprivate let drawn: Drawn
+
+        fileprivate init(window: UIWindow, previousWindow: UIWindow?, drawn: Drawn) {
+            self.window = window
+            self.previousWindow = previousWindow
+            self.drawn = drawn
+        }
+
+        /// Takes the view off the screen, as a sheet closing does.
+        func close() {
+            window.rootViewController = nil
             window.isHidden = true
             previousWindow?.makeKeyAndVisible()
         }
-        var found: [Element] = []
-        let deadline = Date().addingTimeInterval(SimulatorTestTiming.realWorkTimeout)
-        repeat {
-            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
-            host.view.layoutIfNeeded()
-            found = read(host.view)
-        } while !found.contains(where: { $0.label.localizedCaseInsensitiveContains(anchor) }) && Date() < deadline
-        XCTAssertTrue(found.contains { $0.label.localizedCaseInsensitiveContains(anchor) }, "\(anchor) is drawn")
-        return found
     }
 
-    /// Whether a view the test keeps in its own window has drawn an element with this accessibility identifier.
-    static func draws(_ root: UIView, identifier: String) -> Bool {
-        read(root).contains { $0.identifier == identifier }
+    /// What the view said it draws, and whether it has come on the screen.
+    fileprivate final class Drawn: @unchecked Sendable {
+        var texts: [TeamDrawnText]?
+        var appeared = false
     }
 
-    private static func read(_ root: NSObject) -> [Element] {
-        var found: [Element] = []
-        var seen: Set<ObjectIdentifier> = []
-        func visit(_ element: NSObject, depth: Int) {
-            // TeamDialogTests.swift: an element is reached both as its view's accessibility element and as a subview.
-            guard depth < 60, seen.insert(ObjectIdentifier(element)).inserted else { return }
-            let identifier = element.responds(to: NSSelectorFromString("accessibilityIdentifier"))
-                ? element.value(forKey: "accessibilityIdentifier") as? String : nil
-            let label = element.accessibilityLabel ?? ""
-            let value = element.accessibilityValue ?? ""
-            if !label.isEmpty || !value.isEmpty || identifier?.isEmpty == false {
-                found.append(Element(label: label, value: value, identifier: identifier,
-                                     isButton: element.accessibilityTraits.contains(.button)))
-            }
-            let count = element.accessibilityElementCount()
-            if count > 0, count != NSNotFound {
-                for index in 0..<count {
-                    if let child = element.accessibilityElement(at: index) as? NSObject { visit(child, depth: depth + 1) }
-                }
-            } else if let children = element.accessibilityElements {
-                for case let child as NSObject in children { visit(child, depth: depth + 1) }
-            }
-            // TeamDialogTests.swift: a navigation bar or a hosted screen inside a UIKit container is a subview.
-            if let view = element as? UIView, !view.isHidden {
-                for subview in view.subviews { visit(subview, depth: depth + 1) }
-            }
+    /// The test's own mark at the root of what it draws. It arrives in the same pass as everything under it, so once
+    /// it is there the whole view has said what it draws.
+    private static let root = TeamDrawnText(text: "TeamDrawn root", isButton: false)
+
+    /// Draws the view in a window and waits until it is on the screen and has said what it draws. A view that doesn't
+    /// come within appearTimeout fails once and throws, which stops the test.
+    static func show<V: View>(_ view: V, height: CGFloat = 5000) throws -> Shown {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let drawn = Drawn()
+        let marked = view
+            .transformPreference(TeamDrawnTexts.self) { $0.append(root) }
+            .onPreferenceChange(TeamDrawnTexts.self) { texts in drawn.texts = texts }
+            .onAppear { drawn.appeared = true }
+        let previousWindow = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 430, height: height)
+        window.rootViewController = UIHostingController(rootView: marked)
+        window.makeKeyAndVisible()
+        let shown = Shown(window: window, previousWindow: previousWindow, drawn: drawn)
+        let deadline = Date().addingTimeInterval(appearTimeout)
+        while !(drawn.appeared && drawn.texts?.contains(root) == true) && Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.02))
         }
-        visit(root, depth: 0)
-        return found
+        let appeared = drawn.appeared && drawn.texts?.contains(root) == true
+        if !appeared {
+            shown.close()
+        }
+        return try XCTUnwrap(appeared ? shown : nil, "The view came on the screen within \(Int(appearTimeout)) seconds")
+    }
+
+    /// Draws the view in a tall window and reads every element it says it draws.
+    static func elements<V: View>(_ view: V) throws -> [Element] {
+        let shown = try show(view)
+        defer { shown.close() }
+        return (shown.drawn.texts ?? []).filter { $0 != root }.map { Element(label: $0.text, isButton: $0.isButton) }
     }
 }

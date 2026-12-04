@@ -624,24 +624,12 @@ import XCTest
         let model = TeamFolderIconChooserModel(current: nil, makeIcon: { conversions.make($0) })
         let chooser = TeamFolderIconChooser(folderTitle: "City Hall", isRoot: false, current: nil, model: model,
                                             close: {}, save: { _ in })
-        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let previousWindow = scene.windows.first(where: \.isKeyWindow)
-        let window = UIWindow(windowScene: scene)
-        window.frame = CGRect(x: 0, y: 0, width: 430, height: 900)
-        let host = UIHostingController(rootView: chooser)
-        window.rootViewController = host
-        window.makeKeyAndVisible()
-        defer {
-            window.isHidden = true
-            previousWindow?.makeKeyAndVisible()
-        }
-        XCTAssertTrue(runUntil { host.view.layoutIfNeeded(); return TeamDrawn.draws(host.view, identifier: "team-icon-preview") },
-                      "The chooser is on the screen")
+        let shown = try TeamDrawn.show(chooser, height: 900)
 
         let photo = PhotoRead()
         let load = model.pickPhoto { await photo.data() }
         wait(for: [photo.asked], timeout: SimulatorTestTiming.realWorkTimeout)
-        window.rootViewController = nil
+        shown.close()
         XCTAssertTrue(runUntil { load.isCancelled }, "Closing the chooser stops the photo's load")
 
         photo.arrive(Data([1, 2, 3]))

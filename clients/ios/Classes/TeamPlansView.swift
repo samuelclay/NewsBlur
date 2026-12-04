@@ -226,6 +226,7 @@ struct TeamPlansSection: View {
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundColor(palette.text)
                 .fixedSize(horizontal: false, vertical: true)
+                .teamDrawn(TeamPlanText.managedOnWeb)
             if case let .button(url) = webPlans {
                 Button { TeamPlansPresenter.openWeb(url) } label: {
                     HStack(spacing: 8) {
@@ -240,6 +241,7 @@ struct TeamPlansSection: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("team-plans-web")
+                .teamDrawn(TeamPlanText.openOnWeb, isButton: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -363,6 +365,33 @@ struct TeamPlanCardView: View {
     }
 }
 
+// MARK: - What the team plans block draws
+
+/// TeamPlansView.swift: words a team screen draws, as it draws them: every TeamButton's title (TeamDialogView.swift),
+/// and in the team plans block the line that team plans are managed on the web and the premium screen's button that
+/// opens them. Nothing in the app reads them. NewsBlurTests (TeamDrawn in TeamDialogTests.swift) reads them to check
+/// what each place draws for each storefront. A hosted view's accessibility elements would say the same, but SwiftUI
+/// builds those only on a device where app accessibility is on, and a simulator booted for one test run has it off.
+struct TeamDrawnText: Equatable {
+    let text: String
+    let isButton: Bool
+}
+
+struct TeamDrawnTexts: PreferenceKey {
+    static let defaultValue: [TeamDrawnText] = []
+
+    static func reduce(value: inout [TeamDrawnText], nextValue: () -> [TeamDrawnText]) {
+        value.append(contentsOf: nextValue())
+    }
+}
+
+extension View {
+    /// Says what this view draws (TeamDrawnTexts), adding to whatever the views inside it say.
+    func teamDrawn(_ text: String, isButton: Bool = false) -> some View {
+        transformPreference(TeamDrawnTexts.self) { $0.append(TeamDrawnText(text: text, isButton: isButton)) }
+    }
+}
+
 // MARK: - The team dialog
 
 /// TeamPlansView.swift: in the team dialog, where it sold a plan, the line that team plans are managed on the web and,
@@ -379,6 +408,7 @@ struct TeamWebPlansLink: View {
                     .font(TeamSheetLook.font("WhitneySSm-Book", 14, .callout))
                     .foregroundColor(TeamSheetLook.text)
                     .fixedSize(horizontal: false, vertical: true)
+                    .teamDrawn(TeamPlanText.managedOnWeb)
                 if case let .button(url) = plans {
                     TeamButton(title: TeamPlanText.openOnWeb, style: style) { TeamPlansPresenter.openWeb(url) }
                         .accessibilityIdentifier("team-plans-web")
