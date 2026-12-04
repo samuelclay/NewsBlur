@@ -1207,6 +1207,35 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
         return combined;
     };
 
+    // How many more sites there is room for once an apply has run, and how many of the suggested
+    // sites set to be added take a place, as _refused_adds() in apps/reorganize/apply.py counts
+    // them. `sites_left` is the room the limits give now (sites_left in apps/reorganize/usage.py), or
+    // null when there is no limit to count. `room` is the proposal summary's: null for a reader on
+    // no team, whose room grows by one for each dead site set to mute or unsubscribe that is still
+    // active, and whose every add takes a place; on a team {frees, followed} (apps/reorganize/views.py),
+    // where only a dead site in `frees` makes a place, and an add takes one unless its site is in
+    // `followed` (TeamRoom in apps/team/sites.py). `leaving` is [{feed_id, active}] for the dead
+    // sites set to mute or unsubscribe, and `adding` the feed ids of the suggested sites set to be
+    // added, each a different site (apps/reorganize/derive.py). Returns {room, taking}, with room
+    // null for no limit.
+    var count_room = function (sites_left, room, leaving, adding) {
+        var team = room && _.isObject(room) && !_.isArray(room);
+        var listed = function (feed_ids) {
+            var set = {};
+            _.each(_.isArray(feed_ids) ? feed_ids : [], function (feed_id) { set[feed_id] = true; });
+            return set;
+        };
+        var frees = team ? listed(room.frees) : {};
+        var followed = team ? listed(room.followed) : {};
+        var taking = _.filter(adding, function (feed_id) { return !followed[feed_id]; }).length;
+        if (!_.isNumber(sites_left)) return { room: null, taking: taking };
+        var count = sites_left;
+        _.each(leaving, function (dead) {
+            if (team ? frees[dead.feed_id] : dead.active !== false) count += 1;
+        });
+        return { room: count, taking: taking };
+    };
+
     // Folder paths in reading order: name by name with `collator`, a folder before those inside it.
     var compare_places = function (collator, a, b) {
         for (var i = 0; i < Math.min(a.length, b.length); i++) {
@@ -1224,6 +1253,7 @@ NEWSBLUR.ReaderOrganizerAI.Rules = (function () {
         merge_decisions: merge_decisions,
         combine_changes: combine_changes,
         compare_places: compare_places,
+        count_room: count_room,
         chosen_folder: chosen_folder,
         folder_choices: folder_choices
     };
@@ -3931,9 +3961,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // The Suggested sites module, after Dead sites and built like one of its groups (make_dead_groups):
     // its icon with how many suggestions are in play as its words, a segmented control for the level
     // (None, A few, Some, Many, the setup screen's words and titles) named by the module's heading and
-    // that count, and, when the reader's plan can't take every site set to be added, how many it has
-    // room for. Each segment is a button pressed or not, as on the setup screen. fill_suggest_module
-    // writes it.
+    // that count, and, when the reader's plan, or their team's shared room, can't take every site set
+    // to be added, how many it has room for (suggest_room). Each segment is a button pressed or not, as
+    // on the setup screen. fill_suggest_module writes it.
     make_suggest_module: function () {
         var control = this.review.suggest_control = { signature: null, buttons: {} };
         _.each(NEWSBLUR.ReaderOrganizerAI.SUGGEST_LEVELS, _.bind(function (level) {
@@ -4053,7 +4083,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
 
         this.fill_review_toolbar();
         this.fill_review_filters(tally);
-        this.fill_suggest_module(tally);
+        this.fill_suggest_module();
         this.fill_review_tally(tally);
         this.fill_review_outline();
         this.fill_revise_box();
@@ -4504,7 +4534,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // turned down, how they split, as the Dead sites module shows a group (fill_dead_groups). Hidden
     // when the proposal holds no suggestions at any level, so a proposal made without them looks as
     // it always has; at None it stays, so they can be turned back on.
-    fill_suggest_module: function (tally) {
+    fill_suggest_module: function () {
         var review = this.review;
         var control = review.suggest_control;
         if (!control) return;
@@ -4521,8 +4551,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             total: total,
             counts: counts,
             pressed: this.suggest_level,
-            room: room,
-            adding: tally.added
+            room: room.room,
+            adding: room.taking,
+            team: this.team_room() ? this.team_name() || true : null
         };
         var signature = JSON.stringify(view);
         if (signature == control.signature) return;
@@ -4544,35 +4575,76 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         control.$split.toggleClass('NB-hidden', !counts.skip).empty().append(_.map(['add', 'skip'], function (action) {
             return $.make('span', interpolate(split[action], { count: Inflector.commas(counts[action]) }, true));
         }));
-        var room_text = this.suggest_room_sentence(room, tally.added);
+        var room_text = this.suggest_room_sentence(room);
         control.$room.text(room_text).toggleClass('NB-hidden', !room_text);
     },
 
-    // How many more sites the reader's plan has room for once this apply has run, or null for no
-    // limit and for a reader on a team, whose shared room only the apply counts (sites_left in
-    // apps/reorganize/usage.py is null for them): the room the limits say there is now, and one
-    // more for each site that is still active and that the apply mutes or unsubscribes from, which
-    // is how apps/reorganize/apply.py counts it. Null too for a reader who can't apply: the plan
-    // that lets them apply has a limit of its own, so their current one is beside the point.
+    // How many more sites there is room for once this apply has run, and how many of the suggested
+    // sites set to be added take a place ({room, taking}, Rules.count_room). The room is the
+    // reader's plan's, or, on a team, the one the team shares (sites_left in
+    // apps/reorganize/usage.py), counted with the proposal summary's `room` (team_room). room is
+    // null for no limit, and for a reader who can't apply: the plan that lets them apply has a limit
+    // of its own, so their current one is beside the point.
     suggest_room: function () {
-        var room = this.limits && this.limits.can_apply ? this.limits.sites_left : null;
-        if (!_.isNumber(room)) return null;
+        var sites_left = this.limits && this.limits.can_apply ? this.limits.sites_left : null;
         var plan = this.review.plan;
+        var leaving = [];
+        var adding = [];
         _.each(this.review.dead, function (dead) {
             var state = plan.dead[dead.id];
-            if (state.offered && (state.action == 'mute' || state.action == 'unsubscribe') && dead.feed.get('active') !== false) {
-                room += 1;
+            if (state.offered && (state.action == 'mute' || state.action == 'unsubscribe')) {
+                leaving.push({ feed_id: dead.entry.feed_id, active: dead.feed.get('active') });
             }
         });
-        return room;
+        // The suggested sites review_tally counts as added.
+        _.each(this.review.adds, function (add) {
+            var state = plan.adds[add.id];
+            if (state && state.offered && state.approved !== false && state.happens) adding.push(add.entry.feed_id);
+        });
+        return NEWSBLUR.ReaderOrganizerAI.Rules.count_room(sites_left, this.team_room(), leaving, adding);
     },
 
-    // One plain line when the reader's plan can't take every site set to be added, or ''.
-    suggest_room_sentence: function (room, adding) {
+    // The proposal summary's `room` (apps/reorganize/views.py): {frees, followed} for a reader on a
+    // team, or null for one on no team. A summary without it, from an older answer, counts as on no
+    // team.
+    team_room: function () {
+        var room = this.proposal && this.proposal.room;
+        return room && _.isObject(room) && !_.isArray(room) ? room : null;
+    },
+
+    // The name of the reader's team, from the team's top level folder in their feed list, as the
+    // feed list's team band shows it (common/assetmodel.js team_root, apps/team/folders.py), or null
+    // when the page doesn't have it.
+    team_name: function () {
+        var root = this.model.team_root && this.model.team_root();
+        return root && _.isString(root.team_name) && root.team_name ? root.team_name : null;
+    },
+
+    // One plain line when the room can't take every site set to be added, or ''. On a team it names
+    // the team, whose room it is.
+    suggest_room_sentence: function (counted) {
+        var room = counted.room;
+        var adding = counted.taking;
         if (room === null || adding <= room) return '';
-        if (!room) return gettext("Your plan has no room for more sites, so these won't be added.");
-        return interpolate(ngettext('Your plan has room for %(count)s more site.', 'Your plan has room for %(count)s more sites.', room),
-            { count: Inflector.commas(room) }, true) + ' ' +
+        var on_team = !!this.team_room();
+        var team = on_team ? this.team_name() : null;
+        if (!room) {
+            if (team) return interpolate(gettext("%(team)s has no room for more sites, so these won't be added."), { team: team }, true);
+            if (on_team) return gettext("Your team has no room for more sites, so these won't be added.");
+            return gettext("Your plan has no room for more sites, so these won't be added.");
+        }
+        var has_room;
+        if (team) {
+            has_room = interpolate(ngettext('%(team)s has room for %(count)s more site.', '%(team)s has room for %(count)s more sites.', room),
+                { team: team, count: Inflector.commas(room) }, true);
+        } else if (on_team) {
+            has_room = interpolate(ngettext('Your team has room for %(count)s more site.', 'Your team has room for %(count)s more sites.', room),
+                { count: Inflector.commas(room) }, true);
+        } else {
+            has_room = interpolate(ngettext('Your plan has room for %(count)s more site.', 'Your plan has room for %(count)s more sites.', room),
+                { count: Inflector.commas(room) }, true);
+        }
+        return has_room + ' ' +
             interpolate(ngettext('%(count)s suggested site will be left out.', '%(count)s suggested sites will be left out.', adding - room),
                 { count: Inflector.commas(adding - room) }, true);
     },
@@ -6061,7 +6133,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             ['add', tally.added, ngettext('You subscribe to %(count)s new site', 'You subscribe to %(count)s new sites', tally.added)],
             ['folder', tally.icons, ngettext('%(count)s folder gets a new icon', '%(count)s folders get a new icon', tally.icons)]
         ];
-        var room_text = this.suggest_room_sentence(this.suggest_room(), tally.added);
+        var room_text = this.suggest_room_sentence(this.suggest_room());
 
         this.$confirm_back = $.make('button', {
             type: 'button',
@@ -6132,7 +6204,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     },
 
     // What an apply does or did, one sentence for each kind of change, leaving out the kinds with
-    // nothing in them. Each line is [kind, count, its message from ngettext].
+    // nothing in them. Each line is [kind, count, its message from ngettext], and, for a message with
+    // other placeholders than its count, the text for each of them.
     make_summary: function (lines, nothing_text) {
         var shown = _.filter(lines, function (line) { return line[1] > 0; });
         if (!shown.length) return $.make('p', { className: 'NB-organizer-ai-center-text' }, nothing_text);
@@ -6140,7 +6213,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             var $count = $.make('b', { className: 'NB-organizer-ai-summary-count' }).text(Inflector.commas(line[1]));
             return $.make('li', { className: 'NB-organizer-ai-summary-line NB-organizer-ai-summary-' + line[0] }, [
                 $.make('span', { className: 'NB-organizer-ai-summary-mark' }),
-                $.make('span', { className: 'NB-organizer-ai-summary-text' }, NEWSBLUR.utils.interpolate_nodes(line[2], { count: $count }))
+                $.make('span', { className: 'NB-organizer-ai-summary-text' },
+                    NEWSBLUR.utils.interpolate_nodes(line[2], _.extend({}, line[3], { count: $count })))
             ]);
         }));
     },
@@ -6339,13 +6413,28 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // reader whose plan ran out of room reads that once instead of a line for every site. They follow
     // the result's lines in the same list (make_applied_screen). split_skipped sends only the
     // reasons in COUNTED_ADD_SKIPS here.
+    // On a team, the room that ran out is the one the team shares (team_room), and its line names the
+    // team.
     skipped_add_lines: function (skipped) {
         var counts = _.countBy(skipped, 'reason');
         _.each(NEWSBLUR.ReaderOrganizerAI.COUNTED_ADD_SKIPS, function (reason) { counts[reason] = counts[reason] || 0; });
+        var on_team = !!this.team_room();
+        var team = on_team ? this.team_name() : null;
+        var site_limit_line = ['skipped', counts.site_limit, ngettext(
+            "%(count)s suggested site wasn't added because your plan has no room for more sites.",
+            "%(count)s suggested sites weren't added because your plan has no room for more sites.", counts.site_limit)];
+        if (team) {
+            site_limit_line = ['skipped', counts.site_limit, ngettext(
+                "%(count)s suggested site wasn't added because %(team)s has no room for more sites.",
+                "%(count)s suggested sites weren't added because %(team)s has no room for more sites.", counts.site_limit),
+                { team: team }];
+        } else if (on_team) {
+            site_limit_line = ['skipped', counts.site_limit, ngettext(
+                "%(count)s suggested site wasn't added because your team has no room for more sites.",
+                "%(count)s suggested sites weren't added because your team has no room for more sites.", counts.site_limit)];
+        }
         return [
-            ['skipped', counts.site_limit, ngettext(
-                "%(count)s suggested site wasn't added because your plan has no room for more sites.",
-                "%(count)s suggested sites weren't added because your plan has no room for more sites.", counts.site_limit)],
+            site_limit_line,
             ['skipped', counts.already_subscribed, ngettext(
                 "%(count)s suggested site wasn't added because you already follow it.",
                 "%(count)s suggested sites weren't added because you already follow them.", counts.already_subscribed)],
