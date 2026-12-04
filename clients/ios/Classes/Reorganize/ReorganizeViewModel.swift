@@ -292,6 +292,13 @@ final class ReorganizeViewModel: ObservableObject {
     private let subscribesToSocket: Bool
     /// Runs after an apply or an undo changed the reader's folders, so the feed list loads again.
     var onFoldersChanged: (() -> Void)?
+    /// Counts the feed list loads that followed an apply or undo (readerFoldersLoaded), so Set up's
+    /// folder rows, drawn with the reader's own folder icons, are drawn again with the new ones.
+    @Published private(set) var readerFoldersVersion = 0
+
+    func readerFoldersLoaded() {
+        readerFoldersVersion += 1
+    }
 
     private var pendingIntents: [ReorganizeIntent] = []
     private(set) var savingDecisions = false

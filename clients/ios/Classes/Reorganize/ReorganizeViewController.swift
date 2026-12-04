@@ -24,6 +24,9 @@ final class ReorganizeViewController: BaseViewController {
     private var tabControl: UISegmentedControl?
     private var showingAI = true
     private var startedAI = false
+    /// Waits for the feed list load an apply or undo starts (FeedsObjCViewController.m posts
+    /// FinishedLoadingFeedsNotification when it ends).
+    private var foldersLoadedObserver: NSObjectProtocol?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -31,6 +34,7 @@ final class ReorganizeViewController: BaseViewController {
         view.backgroundColor = UIColor(ReorganizeColors.canvas)
 
         viewModel.onFoldersChanged = { [weak self] in
+            self?.redrawWhenFoldersLoad()
             self?.appDelegate?.reloadFeedsView(false)
         }
 
@@ -61,6 +65,25 @@ final class ReorganizeViewController: BaseViewController {
         super.viewDidDisappear(animated)
         if isBeingDismissed || navigationController?.isBeingDismissed == true {
             viewModel.close()
+        }
+    }
+
+    deinit {
+        if let foldersLoadedObserver { NotificationCenter.default.removeObserver(foldersLoadedObserver) }
+    }
+
+    /// Set up's folders show the reader's own icons (ReorganizeIcons.setupFolderIcon in
+    /// ReorganizeTheme.swift), which change only once the feed list has loaded again after an apply or
+    /// undo, so it is drawn again then, as the web's finish_folder_change does.
+    private func redrawWhenFoldersLoad() {
+        guard foldersLoadedObserver == nil else { return }
+        foldersLoadedObserver = NotificationCenter.default.addObserver(
+            forName: Notification.Name("FinishedLoadingFeedsNotification"), object: nil, queue: .main
+        ) { [weak self] _ in
+            guard let self else { return }
+            if let observer = self.foldersLoadedObserver { NotificationCenter.default.removeObserver(observer) }
+            self.foldersLoadedObserver = nil
+            self.viewModel.readerFoldersLoaded()
         }
     }
 

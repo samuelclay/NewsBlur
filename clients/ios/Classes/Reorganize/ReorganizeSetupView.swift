@@ -234,6 +234,9 @@ struct ReorganizeLockList: View {
                 Divider().background(ReorganizeColors.line)
             }
         }
+        // The rows' icons are the reader's own, read when drawn, so a feed list load after an apply or
+        // undo draws them again (ReorganizeViewController.swift redrawWhenFoldersLoad).
+        .id(viewModel.readerFoldersVersion)
     }
 
     private func row(_ folder: ReorganizeSetupFolder) -> some View {
