@@ -81,6 +81,28 @@ object ReaderTextStyle {
         }
 
     /**
+     * One of the five colors for a text whose own color [own] is the one named [usual], stepped the same way
+     * for any text: the lighter colors let less of [own] through, the darker ones move it toward [ink], the
+     * strongest text color beside it. The home screen widget uses this (WidgetStoryRow.kt), because its three
+     * colors do not run from lightest to darkest the way a story row's do.
+     */
+    fun steppedTone(
+        color: String,
+        usual: String,
+        own: Int,
+        ink: Int,
+    ): Int {
+        val chosen = STRENGTHS[color] ?: return own
+        val base = STRENGTHS[usual] ?: return own
+        val strongest = STRENGTHS.getValue("black")
+        return when {
+            chosen < base -> fade(own, chosen / base)
+            chosen > base -> ColorUtils.blendARGB(own, ink, (chosen - base) / (strongest - base))
+            else -> own
+        }
+    }
+
+    /**
      * How strongly a color shows beside the one that draws the text as it has always been drawn ([usual]):
      * 1 for that one, less for the lighter ones and more for the darker.
      */

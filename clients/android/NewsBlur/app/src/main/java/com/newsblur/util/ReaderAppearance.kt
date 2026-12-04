@@ -87,7 +87,8 @@ class ReaderAppearance(
                 }
             TITLE_SPACING -> prefs.getString(STORY_LIST_SPACING_PREF, null)?.let { spacingValue(it) } ?: value(FEED_SPACING)
             else -> {
-                val stored = prefs.getString(key, null)?.takeIf { it.isNotEmpty() } ?: DEFAULTS[key].orEmpty()
+                // A choice made under a setting that has since been split up is read until its new setting is chosen.
+                val stored = prefs.getString(key, null)?.takeIf { it.isNotEmpty() } ?: legacyValue(key) ?: DEFAULTS[key].orEmpty()
                 // Weight and size were one choice before they were two: Quiet was semibold, Larger was bold.
                 when (key) {
                     "st_title" -> LEGACY_TITLE_WEIGHTS[stored] ?: stored
@@ -96,6 +97,22 @@ class ReaderAppearance(
                     else -> stored
                 }
             }
+        }
+
+    /**
+     * What an older build's choice means for a setting that has replaced it, or null when there is none.
+     * The preview had one Text choice (st_preview) before it had a size and a color, the story titles' Larger
+     * weight (st_title) was also a size, and the story's title had one choice (sd_title) before it had a size
+     * and a weight.
+     */
+    private fun legacyValue(key: String): String? =
+        when (key) {
+            "st_pcolor" -> LEGACY_PREVIEW_COLORS[prefs.getString("st_preview", null)]
+            "st_psize" -> if (prefs.getString("st_preview", null) == "small") "s" else null
+            "st_size" -> if (prefs.getString("st_title", null) == "larger") "xl" else null
+            "sd_tsize" -> LEGACY_STORY_TITLES[prefs.getString("sd_title", null)]?.first
+            "sd_tweight" -> LEGACY_STORY_TITLES[prefs.getString("sd_title", null)]?.second
+            else -> null
         }
 
     /** The title's size beside the row's base size, from the Story titles Size choice. */
@@ -264,7 +281,7 @@ class ReaderAppearance(
                 "fl_csize" to "m", "fl_ccolor" to "black", "fl_cweight" to "bold",
                 "st_color" to "black",
                 "st_msize" to "m", "st_mcolor" to "light", "st_mweight" to "regular",
-                "st_psize" to "m", "st_pcolor" to "gray", "st_pweight" to "regular",
+                "st_psize" to "s", "st_pcolor" to "gray", "st_pweight" to "regular",
                 "sd_tsize" to "m", "sd_tcolor" to "black", "sd_tweight" to "regular",
                 "sd_msize" to "m", "sd_mcolor" to "light", "sd_mweight" to "regular",
                 "sd_gsize" to "m", "sd_gcolor" to "gray", "sd_gweight" to "regular",
@@ -313,7 +330,7 @@ class ReaderAppearance(
                             R.string.reader_style_preset_standard,
                             // ReaderAppearance.kt: Standard keeps the large right image Android has always drawn,
                             // so a reader who changed nothing is on Standard; the web's Standard image is small.
-                            mapOf("st_psize" to "s", PREVIEW_TEXT to "medium", PREVIEW_IMAGE to "large_right", TITLE_SPACING to "comfortable"),
+                            mapOf(PREVIEW_TEXT to "medium", PREVIEW_IMAGE to "large_right", TITLE_SPACING to "comfortable"),
                         ),
                         ReaderAppearancePreset(
                             "headline",
@@ -327,7 +344,7 @@ class ReaderAppearance(
                             "magazine",
                             R.string.reader_style_preset_magazine,
                             mapOf(
-                                "st_title" to "bold", "st_size" to "l", "st_pcolor" to "dark",
+                                "st_title" to "bold", "st_size" to "l", "st_psize" to "m", "st_pcolor" to "dark",
                                 PREVIEW_TEXT to "long", PREVIEW_IMAGE to "large_left",
                             ),
                         ),
@@ -340,15 +357,15 @@ class ReaderAppearance(
                             "soft",
                             R.string.reader_style_preset_soft,
                             mapOf(
-                                "st_title" to "medium", "st_color" to "gray", "st_pcolor" to "lighter", "st_mcolor" to "lighter",
-                                "st_meta" to "quiet", "st_bar" to "none",
+                                "st_title" to "medium", "st_color" to "gray", "st_psize" to "m", "st_pcolor" to "lighter",
+                                "st_mcolor" to "lighter", "st_meta" to "quiet", "st_bar" to "none",
                             ),
                         ),
                         ReaderAppearancePreset(
                             "compact",
                             R.string.compact,
                             mapOf(
-                                "st_size" to "s", "st_psize" to "s", "st_pcolor" to "light", "st_msize" to "xs",
+                                "st_size" to "s", "st_pcolor" to "light", "st_msize" to "xs",
                                 "st_place" to "between", "st_meta" to "time", "st_image" to "square", "st_author" to "off",
                                 PREVIEW_TEXT to "short", PREVIEW_IMAGE to "small_left", TITLE_SPACING to "compact",
                             ),
@@ -412,6 +429,12 @@ class ReaderAppearance(
         private val sizeOptions = ListTextSize.entries.map { ReaderAppearanceOption(it.name.lowercase(), label = it.name) }
 
         private val LEGACY_TITLE_WEIGHTS = mapOf("quiet" to "semibold", "larger" to "bold")
+
+        private val LEGACY_PREVIEW_COLORS = mapOf("light" to "lighter", "dark" to "dark")
+
+        /** The story title's old single choice as the size and weight it drew. */
+        private val LEGACY_STORY_TITLES =
+            mapOf("medium" to ("l" to "medium"), "large" to ("l" to "semibold"), "bold" to ("l" to "bold"), "heavy" to ("xl" to "bold"))
 
         private val titleSizeOptions = listOf("xs", "s", "m", "l", "xl").map { ReaderAppearanceOption(it, label = it.uppercase()) }
 

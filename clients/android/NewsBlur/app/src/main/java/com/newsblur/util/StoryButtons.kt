@@ -33,7 +33,9 @@ enum class StoryButton(
  * StoryButtons.kt: the services a story can be sent to, in the web's order (assetmodel.js
  * third_party_sharing_services). Each is a button under the story once its account preference
  * story_share_<key> is on; all are off until a reader turns them on. Brand names are not translated, so they
- * are [label]s, while the three that are plain words have a [title].
+ * are [label]s, while the three that are plain words have a [title]. Two of the web's services are left out
+ * here: Pocket shut down in 2025, and Delicious no longer has a page to save to that answers over https. A
+ * preference stored for either is never read, so neither can draw a button.
  */
 enum class StorySharingService(
     val key: String,
@@ -47,9 +49,7 @@ enum class StorySharingService(
     FACEBOOK("facebook", R.drawable.story_share_facebook, "Facebook"),
     TWITTER("twitter", R.drawable.story_share_twitter, "X / Twitter"),
     REDDIT("reddit", R.drawable.story_share_reddit, "Reddit"),
-    POCKET("readitlater", R.drawable.story_share_readitlater, "Pocket"),
     TUMBLR("tumblr", R.drawable.story_share_tumblr, "Tumblr"),
-    DELICIOUS("delicious", R.drawable.story_share_delicious, "Delicious"),
     BLOGGER("blogger", R.drawable.story_share_blogger, "Blogger"),
     PINBOARD("pinboard", R.drawable.story_share_pinboard, "Pinboard"),
     RAINDROP("raindrop", R.drawable.story_share_raindrop, "Raindrop"),
@@ -90,9 +90,7 @@ enum class StorySharingService(
             FACEBOOK -> "https://www.facebook.com/sharer/sharer.php?u=$url&t=$title"
             TWITTER -> "https://x.com/intent/post?text=$title&url=$url&via=NewsBlur"
             REDDIT -> "https://www.reddit.com/submit?url=$url&title=$title"
-            POCKET -> "https://getpocket.com/save?url=$url&title=$title"
             TUMBLR -> "https://www.tumblr.com/share?v=3&u=$url&t=$title"
-            DELICIOUS -> "http://www.delicious.com/save?v=6&url=$url&title=$title"
             BLOGGER -> "https://www.blogger.com/blog-this.g?n=$title&source=newsblur&b=$url"
             PINBOARD -> "https://pinboard.in/add?url=$url&title=$title&tags=$tagged"
             RAINDROP -> "https://app.raindrop.io/add?link=$url&title=$title&tags=$tagged"
@@ -104,7 +102,8 @@ enum class StorySharingService(
             DIIGO -> "https://www.diigo.com/post?url=$url&title=$title&tags=$tagged"
             EVERNOTE -> "https://www.evernote.com/clip.action?url=$url&title=$title&tags=$tagged"
             INSTAPAPER -> "https://www.instapaper.com/edit?url=$url&title=$title"
-            LIVEJOURNAL -> "http://www.livejournal.com/update.bml?subject=$title&event=$url"
+            // The web's link is plain http; the same page answers over https, so a story is never sent in the clear.
+            LIVEJOURNAL -> "https://www.livejournal.com/update.bml?subject=$title&event=$url"
             FLIPBOARD -> "https://share.flipboard.com/bookmarklet/popout?v=2&title=$title&url=$url"
             LINE -> "https://social-plugins.line.me/lineit/share?url=$url"
             HACKER_NEWS -> "https://news.ycombinator.com/submitlink?t=$title&u=$url"

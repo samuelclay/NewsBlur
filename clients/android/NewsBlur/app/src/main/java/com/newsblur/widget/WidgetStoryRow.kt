@@ -86,14 +86,23 @@ internal class WidgetStoryRow(
         return SpannableStringBuilder(text).apply { setSpan(StyleSpan(Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
     }
 
-    /** One of the five colors, stepped from the three the widget row has always used (ReaderTextStyle.kt). */
-    private fun tone(key: String): Int =
-        ReaderTextStyle.rowTone(
-            appearance.value(key),
-            ContextCompat.getColor(context, R.color.widget_story_date_time),
-            ContextCompat.getColor(context, R.color.widget_story_content),
-            ContextCompat.getColor(context, R.color.widget_story_title),
-        )
+    /**
+     * One of the five colors for the title ("st_color"), byline ("st_mcolor") or preview ("st_pcolor"). A
+     * widget is always light text on its own dark panel, whatever the app's theme, and its preview is dimmer
+     * than its byline, so each text is stepped from the color it has always had: lighter choices let less of
+     * it through and darker ones move it toward the title's, the strongest (ReaderTextStyle.kt steppedTone).
+     * Every choice of one text is then a different color, and the default is the color drawn before.
+     */
+    private fun tone(key: String): Int {
+        val title = ContextCompat.getColor(context, R.color.widget_story_title)
+        val (usual, own) =
+            when (key) {
+                "st_color" -> "black" to title
+                "st_mcolor" -> "light" to ContextCompat.getColor(context, R.color.widget_story_date_time)
+                else -> "gray" to ContextCompat.getColor(context, R.color.widget_story_content)
+            }
+        return ReaderTextStyle.steppedTone(appearance.value(key), usual, own, title)
+    }
 
     /** The site color is a wide pair of bars, the same pair held off the row's edges, a thin pair, or nothing. */
     private fun bindBars(

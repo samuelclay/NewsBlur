@@ -97,6 +97,53 @@ class Test_ReaderAppearance {
     }
 
     @Test
+    fun test_a_preview_style_saved_before_previews_had_a_size_and_color_still_reads() {
+        values["st_preview"] = "light"
+        assertEquals("lighter", appearance.value("st_pcolor"))
+        values["st_preview"] = "dark"
+        assertEquals("dark", appearance.value("st_pcolor"))
+        values["st_preview"] = "small"
+        assertEquals("s", appearance.value("st_psize"))
+        assertEquals("gray", appearance.value("st_pcolor"))
+
+        values["st_preview"] = "dark"
+        appearance.set("st_pcolor", "light")
+        appearance.set("st_psize", "xl")
+        assertEquals("light", appearance.value("st_pcolor"))
+        assertEquals("xl", appearance.value("st_psize"))
+    }
+
+    @Test
+    fun test_a_larger_title_saved_before_titles_had_a_size_reads_bold_and_extra_large() {
+        values["st_title"] = "larger"
+        assertEquals("bold", appearance.value("st_title"))
+        assertEquals("xl", appearance.value("st_size"))
+
+        appearance.set("st_size", "s")
+        assertEquals("s", appearance.value("st_size"))
+    }
+
+    @Test
+    fun test_a_story_title_saved_as_one_choice_reads_as_its_size_and_weight() {
+        mapOf("medium" to ("l" to "medium"), "large" to ("l" to "semibold"), "bold" to ("l" to "bold"), "heavy" to ("xl" to "bold")).forEach { (old, now) ->
+            values["sd_title"] = old
+            assertEquals(now.first, appearance.value("sd_tsize"))
+            assertEquals(now.second, appearance.value("sd_tweight"))
+        }
+
+        appearance.set("sd_tsize", "xs")
+        appearance.set("sd_tweight", "regular")
+        assertEquals("xs", appearance.value("sd_tsize"))
+        assertEquals("regular", appearance.value("sd_tweight"))
+    }
+
+    @Test
+    fun test_an_untouched_reader_is_on_the_standard_story_titles_preset() {
+        assertEquals("s", appearance.value("st_psize"))
+        assertEquals("standard", appearance.currentPreset(ReaderAppearanceArea.TITLES)?.name)
+    }
+
+    @Test
     fun test_listeners_hear_the_changed_key_and_null_for_a_preset() {
         val heard = mutableListOf<String?>()
         val listener = ReaderAppearance.Listener { heard += it }
