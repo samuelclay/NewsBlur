@@ -6,8 +6,8 @@
  * - After adding a feed (when user has 5+ feeds)
  * - After reading 20 stories in a session
  *
- * Apart from those, the organize prompt invites every reader with 20+ sites, on any plan, to have
- * their sites organized in the Organize sites dialog's Reorganize with AI tab
+ * Apart from those, the organize prompt invites every reader with 20+ sites they haven't muted, on
+ * any plan, to have their sites organized in the Organize sites dialog's Reorganize with AI tab
  * (reader_organizer_ai.js). It shows once, on load, under a preference of its own, to the share of
  * readers the server's rollout lets in, and reports whether it was shown, clicked or dismissed.
  */
@@ -20,7 +20,7 @@ NEWSBLUR.ReaderGrowthPrompts.prototype = {
 
     SESSION_STORY_THRESHOLD: 20,  // Stories read before showing milestone prompt
     MIN_FEEDS_FOR_PROMPT: 5,  // Minimum feeds before showing feed_added prompt
-    MIN_FEEDS_FOR_ORGANIZE: 20,  // Sites a reader follows before the organize prompt shows
+    MIN_FEEDS_FOR_ORGANIZE: 20,  // Sites a reader follows, muted ones left out, before the organize prompt shows
     ORGANIZE_PREFERENCE: 'growth_prompt_organize_shown',  // When the organize prompt was shown or made moot
 
     init: function() {
@@ -61,6 +61,12 @@ NEWSBLUR.ReaderGrowthPrompts.prototype = {
     // Get user's feed count
     get_feed_count: function() {
         return NEWSBLUR.assets.feeds.size();
+    },
+
+    // Sites the reader follows, muted ones left out, which decides who the organize prompt reaches,
+    // as prompt_due in apps/reorganize/rollout.py decides it for the iOS and Android apps.
+    get_active_feed_count: function() {
+        return NEWSBLUR.assets.feeds.active().length;
     },
 
     // Check if a prompt was ever shown (only show once per user)
@@ -255,16 +261,16 @@ NEWSBLUR.ReaderGrowthPrompts.prototype = {
         setTimeout(attempt_show, 500);
     },
 
-    // Every signed-in reader on any plan, with MIN_FEEDS_FOR_ORGANIZE or more sites, once, as the
-    // rollout reaches them (in_organize_rollout). ?test=growth3 shows it whatever the plan, the count,
-    // the rollout or the preference.
+    // Every signed-in reader on any plan, with MIN_FEEDS_FOR_ORGANIZE or more sites they haven't muted,
+    // once, as the rollout reaches them (in_organize_rollout). ?test=growth3 shows it whatever the
+    // plan, the count, the rollout or the preference.
     organize_prompt_due: function() {
         if (this.get_test_prompt_type() === 'organize') return true;
         if (!NEWSBLUR.Globals.is_authenticated) return false;
         if (!this.in_organize_rollout()) return false;
         if (NEWSBLUR.assets.preference(this.ORGANIZE_PREFERENCE)) return false;
         if (this.prompt_shown_this_session) return false;
-        return this.get_feed_count() >= this.MIN_FEEDS_FOR_ORGANIZE;
+        return this.get_active_feed_count() >= this.MIN_FEEDS_FOR_ORGANIZE;
     },
 
     // The prompt reaches readers a share at a time: NEWSBLUR.Globals.organize_prompt_percent is the
