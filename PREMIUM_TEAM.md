@@ -174,7 +174,7 @@ The upgrade dialog (`media/js/newsblur/reader/reader_premium_upgrade.js`) has th
 
 - [ ] A "For teams" row between them with two cards side by side
 - [x] Each team card shows its base a month and, under it, the amount for each other teammate who reads a story that month, both from the rates the server sells now (`team_rates`), so the page holds no price
-- [x] "Start a team" on each card opens a step on the card before Stripe Checkout: a maximum team size, empty until the owner types one, the most a month can cost at that size, updated as they type, and an agreement to the rates in plain words. Continue to payment stays off until a whole number of at least 1 is typed and the rates are agreed to. Renewing a lapsed team and taking one over go through the same step, a take over with the team's own size fixed
+- [x] "Start a team" on each card opens a step on the card before Stripe Checkout: a maximum team size, empty until the owner types one, the most a month can cost at that size, updated as they type, and a line under Continue to payment that states the rates. Continue to payment stays off until a whole number of at least 1 is typed, and pressing it is the agreement to the rates. Renewing a lapsed team and taking one over go through the same step, a take over with the team's own size fixed
 - [x] The start step takes any maximum size from 1 to the largest the server takes, with no limit of 10, and says why a larger one can't be used
 - [x] Team plans are bought through Stripe Checkout alone, whoever bills the account's own plan. PayPal stays on the personal cards
 - [x] In the half hour before a 1st, when every team's month turns over, the buy button is off with the server's sentence saying when to try again, and no team checkout opens on the server
@@ -215,7 +215,7 @@ The upgrade dialog (`media/js/newsblur/reader/reader_premium_upgrade.js`) has th
 **Screenshots**
 
 - [ ] The upgrade dialog with the "For teams" row
-- [ ] The start step with a maximum team size, the most a month can cost and the agreement
+- [ ] The start step with a maximum team size, the most a month can cost and the line under the button that states the rates
 - [ ] Stripe Checkout for a team
 
 ## Features, part 1: the core
@@ -1443,6 +1443,7 @@ Written before any code. Each one is a test.
 - [ ] `order=relevance` from an account without the plan returns anything but the Newest first list, or ranks anything
 - [ ] A story arriving above the reader shifts or repeats the next page
 - [ ] A collapsed group is marked read by scrolling past it or by reaching the end of the list
+- [x] A story placed in a collapsed group the list is still paging through is missing when the group opens, or comes again when paging on
 - [ ] A story training hides is dropped from a relevance list, or a press on it cannot bring it up
 - [ ] A press is lost, counted twice, or cannot be undone exactly
 - [ ] A skipped story counts against stories like it
