@@ -133,9 +133,9 @@ struct TeamFolderIconDraft: Equatable {
     }
 
     /// A photo was picked, and read reads its data (PhotosPickerItem.loadTransferable in the chooser). The load before
-    /// it stops. A load stopped while it reads drops the data it gets and makes nothing of it; a conversion already
-    /// under way finishes off the main actor and is dropped, with nothing the person sees waiting for it. The task is
-    /// returned so a test can wait for it to end.
+    /// it stops. A load stopped before its task first runs reads nothing; one stopped while it reads drops the data it
+    /// gets and makes nothing of it; a conversion already under way finishes off the main actor and is dropped, with
+    /// nothing the person sees waiting for it. The task is returned so a test can wait for it to end.
     @discardableResult
     func pickPhoto(_ read: @escaping @MainActor () async -> Data?) -> Task<Void, Never> {
         stopPhoto()
@@ -143,6 +143,8 @@ struct TeamFolderIconDraft: Equatable {
         let choice = draft.startPhoto()
         let makeIcon = makeIcon
         let load = Task { @MainActor [weak self] in
+            // TeamFolderIconChooser.swift: a newer choice can stop the load before this task's first turn.
+            guard !Task.isCancelled else { return }
             let data = await read()
             guard !Task.isCancelled else { return }
             var png: Data?

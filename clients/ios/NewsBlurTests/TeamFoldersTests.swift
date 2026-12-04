@@ -559,6 +559,25 @@ import XCTest
         XCTAssertEqual(draft.icon, TeamFolderIcon(type: "preset", data: "folder-open", color: "#e53935", set: "lucide"))
     }
 
+    /// Rule: a photo load stopped before it started reads nothing. A preset picked straight after the photo, with no
+    /// turn of the main actor between them, stops the load before its task first runs, so the photo is never read.
+    func test_aPhotoLoadStoppedBeforeItStartsNeverReadsThePhoto() {
+        let conversions = PhotoConversions()
+        let model = TeamFolderIconChooserModel(current: nil, makeIcon: { conversions.make($0) })
+        var reads = 0
+        let load = model.pickPhoto {
+            reads += 1
+            return Data([1, 2, 3])
+        }
+        model.pickPreset("landmark", set: "lucide")
+        waitForEnd(of: load)
+
+        XCTAssertEqual(reads, 0, "The stopped photo is never read")
+        XCTAssertEqual(conversions.made, [], "nor made into an icon")
+        XCTAssertEqual(model.draft.icon?.data, "landmark", "and the preset picked stays")
+        XCTAssertNil(model.draft.image)
+    }
+
     /// Rule: a photo something newer replaced is never made into an icon. A preset picked while the photo is still
     /// being read stops its load, so the data that arrives afterwards starts no conversion, and the preset stays.
     func test_aPhotoLoadStoppedBeforeItsDataArrivesStartsNoConversion() {
