@@ -8,6 +8,7 @@ import com.newsblur.database.BlurDatabaseHelper
 import com.newsblur.di.IconLoader
 import com.newsblur.domain.Feed
 import com.newsblur.network.NewsBlurSocketClient
+import com.newsblur.organize.OrganizePromptGate
 import com.newsblur.preference.PrefsRepo
 import com.newsblur.util.ImageLoader
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -163,6 +164,9 @@ class ReorganizeViewModel
         fun start() {
             if (started) return
             started = true
+            // ReorganizeViewModel.kt: opening the tab makes the organize growth prompt moot (the server saves that on
+            // status), so this launch stops offering it too.
+            OrganizePromptGate.moot()
             prefsRepo.getUserName()?.let { socketClient.connect(username = it) }
             EVENTS.forEach { event -> socketClient.subscribe(event) { data -> handleEvent(event, data) } }
             loadFavicons()

@@ -708,8 +708,6 @@ data class Review(
             json.obj("bulk_by_filter")?.entrySet()?.forEach { (filter, value) ->
                 byFilter[filter] = parseBulk(value.takeIf { it.isJsonObject }?.asJsonObject)
             }
-            // ReorganizeModels.kt: `bulk` and `bulk_counts` repeat bulk_by_filter's "all" entry (contract CHANGELOG).
-            if ("all" !in byFilter) byFilter["all"] = parseBulk(json)
             return ReviewCard(
                 folderId = json.str("folder_id").orEmpty(),
                 filters = json.strings("filters"),
