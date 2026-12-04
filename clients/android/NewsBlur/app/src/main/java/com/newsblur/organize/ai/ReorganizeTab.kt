@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,8 +30,8 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -472,9 +474,14 @@ private fun UndoQuestion(
     palette: OrganizePalette.Colors,
 ) {
     val shape = RoundedCornerShape(8.dp)
+    // ReorganizeTab.kt: the question opens below the summary, under the bottom of a phone's screen, so it scrolls up
+    // to show its buttons.
+    val visible = remember { BringIntoViewRequester() }
+    LaunchedEffect(Unit) { visible.bringIntoView() }
     Column(
         Modifier
             .fillMaxWidth()
+            .bringIntoViewRequester(visible)
             .clip(shape)
             .background(palette.questionWash)
             .border(1.dp, palette.questionEdge, shape)
