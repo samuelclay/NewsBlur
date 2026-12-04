@@ -451,6 +451,29 @@ class Test_Decisions(ViewsTestCase):
         self.assertEqual(saved["decisions"]["moves"], expected)
         self.assertEqual(self.status()["proposal"]["decisions"]["moves"], expected)
 
+    def test_intents_answer_with_the_review_of_what_is_saved_when_another_request_saved_meanwhile(self):
+        proposal = self.propose_ready()
+        gadgets_move, phones_move = move_id(proposal, self.gadgets), move_id(proposal, self.phones)
+        save = MReorganizeProposal.change_decisions
+        racing = [True]
+
+        def another_request_saves_first(*args, **kwargs):
+            if racing:
+                racing.clear()
+                self.decide(proposal["id"], {"moves": {phones_move: {"arrive": False}}})
+            return save(*args, **kwargs)
+
+        with patch.object(MReorganizeProposal, "change_decisions", side_effect=another_request_saves_first):
+            answer = self.post(
+                "decisions",
+                proposal_id=proposal["id"],
+                actions=json.dumps([{"do": "toggle_move", "id": gadgets_move}]),
+            )
+
+        turned_down = {entry["id"]: entry["turned_down"] for entry in answer["review"]["moves"]}
+        self.assertEqual((turned_down[gadgets_move], turned_down[phones_move]), (True, True))
+        self.assertEqual(answer["review"], self.status()["proposal"]["review"])
+
     def test_a_decision_is_refused_once_an_apply_has_claimed_the_proposal(self):
         proposal = self.propose_ready()
         save = MReorganizeProposal.change_decisions

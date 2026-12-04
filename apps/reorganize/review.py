@@ -120,7 +120,7 @@ def site_title(raw):
 
 def place_key(place):
     """A sort key for folder paths in reading order: name by name, a folder before those inside it."""
-    return [collation_key(name) for name in place]
+    return tuple(collation_key(name) for name in place)
 
 
 class Plan:
@@ -550,10 +550,14 @@ class Review:
 
     def move_destination_id(self, move):
         """The folder id a move's site goes to: the folder the reader chose for it (its decision's
-        "to", chosen_folder() in plan.py), or else the one the proposal names."""
-        chosen = chosen_folder(move.entry, self.move_decision(move))
-        folder_id = self.folder_ids.get(chosen) if chosen is not None else None
-        return folder_id if folder_id and self.folder(folder_id) else move.destination_id
+        "to", chosen_folder() in plan.py), or else the one the proposal names. A review's decisions
+        never change, so each move's is worked out once."""
+        destinations = self.__dict__.setdefault("_destinations", {})
+        if move.id not in destinations:
+            chosen = chosen_folder(move.entry, self.move_decision(move))
+            folder_id = self.folder_ids.get(chosen) if chosen is not None else None
+            destinations[move.id] = folder_id if folder_id and self.folder(folder_id) else move.destination_id
+        return destinations[move.id]
 
     def move_redirected(self, move):
         """Whether the reader chose the folder a move's site goes to, rather than the proposal's."""
@@ -578,30 +582,35 @@ class Review:
         return "both" if both else "move"
 
     def move_visible(self, move, filter_name):
-        """Whether a move's rows show under a filter: it is offered and its outcome matches."""
-        source = self.folder(move.source_id)
-        destination = self.folder(self.move_destination_id(move))
-        if source is None or (destination is None and not move.removes_copy):
+        """Whether a move's rows show under a filter: it is offered and its outcome matches. Whether
+        it shows at all is worked out once a move, since every card and filter asks."""
+        offered = self.__dict__.setdefault("_moves_offered", {})
+        if move.id not in offered:
+            source = self.folder(move.source_id)
+            destination = self.folder(self.move_destination_id(move))
             # A folder deleted by hand since the proposal was made takes its rows with it.
-            return False
-        state = self.move_state(move)
-        return state["offered"] and _filter_matches(state["outcome"], filter_name)
+            offered[move.id] = (
+                source is not None
+                and (destination is not None or move.removes_copy)
+                and self.move_state(move)["offered"]
+            )
+        return offered[move.id] and _filter_matches(self.move_state(move)["outcome"], filter_name)
 
     def merge_governs(self, move):
         """Whether a leaving row goes where its folder's merge row sends every site of the folder, so
         a bulk choice leaves it to that row. Only a merge that is offered counts, since only that row
         shows, and a site the reader sent elsewhere isn't governed by it."""
-        destination_id = self.move_destination_id(move)
-        for op in self.ops:
-            state = self.plan.ops[op["id"]]
-            if (
+        governed = self.__dict__.setdefault("_merge_governs", {})
+        if move.id not in governed:
+            destination_id = self.move_destination_id(move)
+            governed[move.id] = any(
                 op["entry"].get("type") == "merge"
                 and op["folder_id"] == move.source_id
-                and state["offered"]
+                and self.plan.ops[op["id"]]["offered"]
                 and self.folder_ids.get(_hashable(op["entry"].get("into"))) == destination_id
-            ):
-                return True
-        return False
+                for op in self.ops
+            )
+        return governed[move.id]
 
     def copy_kept_in(self, move):
         """Where a site whose extra copy is taken away has its other copy with the decisions as they

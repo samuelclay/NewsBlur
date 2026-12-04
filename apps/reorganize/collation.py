@@ -66,36 +66,50 @@ def collation_key(text):
     key = []
     digits = ""
     for raw_char in unicodedata.normalize("NFC", text or ""):
-        if unicodedata.category(raw_char) == "No":
-            # A fraction, superscript or circled number sorts after every plain number, by its digits.
-            if digits:
-                key.append((NUMBER, int(digits), ""))
-                digits = ""
-            key.append((NUMBER, float("inf"), unicodedata.normalize("NFKD", raw_char)))
-            continue
-        chars = raw_char if raw_char in PUNCTUATION_RANK else unicodedata.normalize("NFKD", raw_char)
-        for char in chars:
-            if unicodedata.combining(char):
-                continue
-            if char.isdecimal():
-                digits += char
+        parts = _CHARACTER_PARTS.get(raw_char)
+        if parts is None:
+            parts = _CHARACTER_PARTS[raw_char] = tuple(_character_parts(raw_char))
+        for part in parts:
+            if part.__class__ is str:
+                digits += part
                 continue
             if digits:
                 key.append((NUMBER, int(digits), ""))
                 digits = ""
-            if char in PUNCTUATION_RANK:
-                key.append((PUNCTUATION, PUNCTUATION_RANK[char], ""))
-            elif char.isspace():
-                key.append((SPACE, 0, ""))
-            elif unicodedata.category(char) == "Sc":
-                key.append((PUNCTUATION, len(PUNCTUATION_ORDER), char))
-            elif unicodedata.category(char)[0] in "PSZ":
-                key.append((PUNCTUATION, OTHER_SYMBOL_RANK, char))
-            else:
-                # Letter by letter, so "ß" sorts as "ss" between "sr" and "st".
-                for letter in char.casefold():
-                    for plain in LETTER_EXPANSIONS.get(letter, letter):
-                        key.append((LETTER, 0, plain))
+            key.append(part)
     if digits:
         key.append((NUMBER, int(digits), ""))
-    return key
+    return tuple(key)
+
+
+# What each character seen so far adds to a key (_character_parts()), since titles repeat a small
+# alphabet and a review sorts hundreds of them.
+_CHARACTER_PARTS = {}
+
+
+def _character_parts(raw_char):
+    """What one character adds to a key: a digit as itself, which collation_key() reads with the
+    digits around it as one number, and anything else as its key elements."""
+    if unicodedata.category(raw_char) == "No":
+        # A fraction, superscript or circled number sorts after every plain number, by its digits.
+        yield (NUMBER, float("inf"), unicodedata.normalize("NFKD", raw_char))
+        return
+    chars = raw_char if raw_char in PUNCTUATION_RANK else unicodedata.normalize("NFKD", raw_char)
+    for char in chars:
+        if unicodedata.combining(char):
+            continue
+        if char.isdecimal():
+            yield char
+        elif char in PUNCTUATION_RANK:
+            yield (PUNCTUATION, PUNCTUATION_RANK[char], "")
+        elif char.isspace():
+            yield (SPACE, 0, "")
+        elif unicodedata.category(char) == "Sc":
+            yield (PUNCTUATION, len(PUNCTUATION_ORDER), char)
+        elif unicodedata.category(char)[0] in "PSZ":
+            yield (PUNCTUATION, OTHER_SYMBOL_RANK, char)
+        else:
+            # Letter by letter, so "ß" sorts as "ss" between "sr" and "st".
+            for letter in char.casefold():
+                for plain in LETTER_EXPANSIONS.get(letter, letter):
+                    yield (LETTER, 0, plain)

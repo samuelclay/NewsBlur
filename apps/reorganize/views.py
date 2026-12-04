@@ -204,13 +204,12 @@ def _save_intents(request, proposal_doc):
     if refusal:
         return _decisions_refusal(user, proposal_doc, refusal)
 
-    inputs = ReviewInputs(user)
+    make_review = ReviewInputs(user).review_maker(proposal_doc)
     before = _decisions(proposal_doc)
     level = review.suggest_level(proposal_doc.site_amount)
     hand_kept = list(proposal_doc.hand_kept or [])
     state = intents.apply_intents(
-        intents.State(inputs.review_maker(proposal_doc), proposal_doc.proposal, before, level, hand_kept),
-        actions,
+        intents.State(make_review, proposal_doc.proposal, before, level, hand_kept), actions
     )
     saved = MReorganizeProposal.change_decisions(
         proposal_doc.id,
@@ -223,7 +222,18 @@ def _save_intents(request, proposal_doc):
     if not saved:
         return _decisions_refusal(user, proposal_doc, tasks.ready_refusal(proposal_doc) or apply.NOT_READY)
     logging.user(request, "~FBReorganize: decided ~SB%s~SN intents" % len(actions))
-    return {"code": 1, "decisions": _decisions(proposal_doc), "review": inputs.review_json(proposal_doc)}
+    # What was saved is what the intents worked out, and its review is made already, unless another
+    # request saved a change of its own meanwhile.
+    saved_state = (
+        _decisions(proposal_doc),
+        review.suggest_level(proposal_doc.site_amount),
+        list(proposal_doc.hand_kept or []),
+    )
+    if saved_state == (state.decisions, state.level, state.hand_kept):
+        review_json = state.review.to_json()
+    else:
+        review_json = make_review(*saved_state).to_json()
+    return {"code": 1, "decisions": saved_state[0], "review": review_json}
 
 
 def _decisions_refusal(user, proposal_doc, reason):
