@@ -1330,6 +1330,42 @@ class Test_Summary(ViewsTestCase):
         self.assertFalse(PRIVATE_KEYS & all_keys(self.status()))
 
 
+class Test_FinalPreview(ViewsTestCase):
+    def test_every_request_answering_with_a_review_carries_the_final_preview_only_when_asked(self):
+        # The Final preview names every site the reader follows, so an app asks for it with
+        # `preview=1` only while it shows that view, and every request that answers with a review
+        # takes the flag.
+        proposal = self.propose_ready()
+        self.assertNotIn("preview", proposal["review"])
+        toggle = json.dumps([{"do": "toggle_move", "id": move_id(proposal, self.gadgets)}])
+
+        def status_review(**data):
+            return self.client.get("/reorganize/status", data).json()["proposal"]["review"]
+
+        requests = {
+            "status": status_review,
+            "locks": lambda **data: self.post(
+                "locks", keep="[]", skip="[]", proposal_id=proposal["id"], **data
+            )["review"],
+            "decisions": lambda **data: self.post(
+                "decisions", proposal_id=proposal["id"], actions=toggle, **data
+            )["review"],
+            "earlier web decisions": lambda **data: self.post(
+                "decisions", proposal_id=proposal["id"], decisions="{}", **data
+            )["review"],
+            "refused decisions": lambda **data: self.post(
+                "decisions", proposal_id=proposal["id"], actions="not json", **data
+            )["review"],
+        }
+        for name, review_of in requests.items():
+            with self.subTest(name):
+                self.assertNotIn("preview", review_of())
+                previewed = review_of(preview="1")
+                self.assertTrue(previewed["preview"]["folders"])
+                # It is the preview of what is saved, so status shows the same.
+                self.assertEqual(previewed["preview"], status_review(preview="1")["preview"])
+
+
 class Test_Revise(ViewsTestCase):
     def test_a_one_site_request_moves_that_site_with_one_call_and_keeps_the_rest(self):
         original = self.propose_ready()

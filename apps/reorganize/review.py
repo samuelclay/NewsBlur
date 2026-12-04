@@ -378,6 +378,9 @@ class Review:
         self.plan = work_out(self.data, decisions, folders, locks)
         self.folder_ids = self.plan.folder_ids
         self._titles = {}
+        # What the review works out once and asks again for every card and filter: each title's sort
+        # key, each move's folder and filters, and the sites in each folder.
+        self._sort_keys, self._destinations, self._move_filters, self._feed_sets = {}, {}, {}, {}
         self._collect_items()
         self._make_cards()
 
@@ -392,6 +395,14 @@ class Review:
                 raw = (self.described.get(str(feed_id)) or {}).get("feed_title")
             self._titles[feed_id] = site_title(raw)
         return self._titles[feed_id]
+
+    def sort_key(self, text):
+        """collation_key() of a title, worked out once a review, since the same titles sort in the
+        lists, the cards and the Final preview."""
+        keys = self._sort_keys
+        if text not in keys:
+            keys[text] = collation_key(text)
+        return keys[text]
 
     def knows(self, feed_id):
         """A site the review shows: one the reader follows, or a suggested one."""
@@ -419,7 +430,7 @@ class Review:
         """The moves, folder changes, dead sites, suggested sites and icons the screen can show. A site
         the reader doesn't follow is left out, except suggested sites the proposal describes."""
         data, plan = self.data, self.plan
-        by_title = lambda item: collation_key(item.title)
+        by_title = lambda item: self.sort_key(item.title)
 
         self.moves, self.moves_by_id = [], {}
         for entry in _dicts(data.get("moves")):
@@ -465,7 +476,7 @@ class Review:
                 }
                 self.dead.append(dead)
                 self.dead_by_id[entry_id] = dead
-        self.dead.sort(key=lambda dead: collation_key(dead["title"]))
+        self.dead.sort(key=lambda dead: self.sort_key(dead["title"]))
         self.dead_by_feed = {dead["feed_id"]: dead for dead in self.dead}
 
         # Every suggestion gets its rows whatever the level, and those past it have no state in the
@@ -487,7 +498,7 @@ class Review:
             }
             self.adds.append(add)
             self.adds_by_id[entry_id] = add
-        self.adds.sort(key=lambda add: collation_key(add["title"]))
+        self.adds.sort(key=lambda add: self.sort_key(add["title"]))
 
         # A suggestion's rank, its own or its place among its folder's suggestions, counted over every
         # suggestion the proposal holds.
@@ -552,7 +563,7 @@ class Review:
         """The folder id a move's site goes to: the folder the reader chose for it (its decision's
         "to", chosen_folder() in plan.py), or else the one the proposal names. A review's decisions
         never change, so each move's is worked out once."""
-        destinations = self.__dict__.setdefault("_destinations", {})
+        destinations = self._destinations
         if move.id not in destinations:
             chosen = chosen_folder(move.entry, self.move_decision(move))
             folder_id = self.folder_ids.get(chosen) if chosen is not None else None
@@ -582,35 +593,36 @@ class Review:
         return "both" if both else "move"
 
     def move_visible(self, move, filter_name):
-        """Whether a move's rows show under a filter: it is offered and its outcome matches. Whether
-        it shows at all is worked out once a move, since every card and filter asks."""
-        offered = self.__dict__.setdefault("_moves_offered", {})
-        if move.id not in offered:
+        """Whether a move's rows show under a filter (move_filters())."""
+        return filter_name in self.move_filters(move)
+
+    def move_filters(self, move):
+        """The filters a move's rows show under, in FILTERS order: those its outcome matches, when it
+        is offered. Worked out once a move, since every card and filter asks."""
+        filters = self._move_filters
+        if move.id not in filters:
             source = self.folder(move.source_id)
             destination = self.folder(self.move_destination_id(move))
+            state = self.move_state(move)
             # A folder deleted by hand since the proposal was made takes its rows with it.
-            offered[move.id] = (
-                source is not None
-                and (destination is not None or move.removes_copy)
-                and self.move_state(move)["offered"]
+            shown = source is not None and (destination is not None or move.removes_copy) and state["offered"]
+            filters[move.id] = (
+                tuple(name for name in FILTERS if _filter_matches(state["outcome"], name)) if shown else ()
             )
-        return offered[move.id] and _filter_matches(self.move_state(move)["outcome"], filter_name)
+        return filters[move.id]
 
     def merge_governs(self, move):
         """Whether a leaving row goes where its folder's merge row sends every site of the folder, so
         a bulk choice leaves it to that row. Only a merge that is offered counts, since only that row
         shows, and a site the reader sent elsewhere isn't governed by it."""
-        governed = self.__dict__.setdefault("_merge_governs", {})
-        if move.id not in governed:
-            destination_id = self.move_destination_id(move)
-            governed[move.id] = any(
-                op["entry"].get("type") == "merge"
-                and op["folder_id"] == move.source_id
-                and self.plan.ops[op["id"]]["offered"]
-                and self.folder_ids.get(_hashable(op["entry"].get("into"))) == destination_id
-                for op in self.ops
-            )
-        return governed[move.id]
+        if "_merge_destinations" not in self.__dict__:
+            # {merging folder id: the ids of the folders its offered merges send its sites to}
+            self._merge_destinations = {}
+            for op in self.ops:
+                if op["entry"].get("type") == "merge" and self.plan.ops[op["id"]]["offered"]:
+                    into = self.folder_ids.get(_hashable(op["entry"].get("into")))
+                    self._merge_destinations.setdefault(op["folder_id"], set()).add(into)
+        return self.move_destination_id(move) in self._merge_destinations.get(move.source_id, ())
 
     def copy_kept_in(self, move):
         """Where a site whose extra copy is taken away has its other copy with the decisions as they
@@ -633,7 +645,7 @@ class Review:
         return next((folder for folder in self.plan.folders if holds(folder)), named)
 
     def _feed_set(self, folder):
-        sets = self.__dict__.setdefault("_feed_sets", {})
+        sets = self._feed_sets
         if folder["id"] not in sets:
             sets[folder["id"]] = set(folder["feeds"])
         return sets[folder["id"]]
@@ -1032,17 +1044,19 @@ class Review:
 
     # The review as data
 
-    def to_json(self):
-        """The review as apps/reorganize/views.py sends it, the "review" of a ready proposal's summary."""
+    def to_json(self, preview=False):
+        """The review as apps/reorganize/views.py sends it, the "review" of a ready proposal's summary.
+        The Final preview, which names every site the reader follows, is worked out and sent only
+        with `preview`, which a client asks for while it shows that view."""
         self.feed_ids_named = set()
         moves = [self._move_json(move) for move in self.moves]
         ops = [self._op_json(op) for op in self.ops]
         dead = [self._dead_json(dead) for dead in self.dead]
         adds = [self._add_json(add) for add in self.adds]
         cards = [self._card_json(card) for card in sorted(self.cards, key=self._card_place)]
-        preview = self._preview_json()
+        final_preview = self._preview_json() if preview else None
         tally = self.tally()
-        return {
+        data = {
             "level": self.level,
             "titles": {str(feed_id): self.title(feed_id) for feed_id in sorted(self.feed_ids_named)},
             "folders": {folder["id"]: self._folder_json(folder) for folder in self.plan.folders},
@@ -1056,10 +1070,12 @@ class Review:
             "dead_groups": self._dead_groups(),
             "suggest": self._suggest_json(tally),
             "outline": self._outline(),
-            "preview": preview,
             "chooser": self.chooser(),
             "can_apply": bool(self.limits.get("can_apply")),
         }
+        if preview:
+            data["preview"] = final_preview
+        return data
 
     def _card_place(self, card):
         folder = self.folder(card.folder_id)
@@ -1170,7 +1186,7 @@ class Review:
             "offered": state["offered"],
             "happens": state["happens"],
             "turned_down": turned_down,
-            "filters": [name for name in FILTERS if self.move_visible(move, name)],
+            "filters": list(self.move_filters(move)),
             "reason": reason,
             "merge_from": merge_from,
             "kept_in": kept_in["id"] if kept_in else None,
@@ -1331,8 +1347,6 @@ class Review:
             "suggested": [add["id"] for add in card.suggested],
             "leaving": [move.id for move in card.leaving],
             "leaving_mode": "copies" if folder.get("lock") == "keep" else "leaving",
-            "bulk": bulk_by_filter["all"]["bulk"],
-            "bulk_counts": bulk_by_filter["all"]["bulk_counts"],
             "bulk_by_filter": bulk_by_filter,
             "lock_tool": lock_tool,
             "locked": locked,
@@ -1550,7 +1564,7 @@ class Review:
                         "change": {"kind": "add", "id": add["id"]},
                     }
                 )
-            sites.sort(key=lambda site: collation_key(self.title(site["feed_id"])))
+            sites.sort(key=lambda site: self.sort_key(self.title(site["feed_id"])))
             self.feed_ids_named.update(site["feed_id"] for site in sites)
             path = self.path_of(folder["id"])
             icon = self.icon_state(folder["id"])

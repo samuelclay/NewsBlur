@@ -87,8 +87,8 @@ class Reader:
         intents.apply_intents(self.state, actions)
         return self
 
-    def review(self):
-        return self.state.review.to_json()
+    def review(self, preview=False):
+        return self.state.review.to_json(preview=preview)
 
     def item(self, section, item_id):
         return next(entry for entry in self.review()[section] if entry["id"] == item_id)
@@ -101,7 +101,7 @@ class Reader:
                         yield site
                 yield from walk(node["children"])
 
-        return next(walk(self.review()["preview"]["folders"]))
+        return next(walk(self.review(preview=True)["preview"]["folders"]))
 
 
 class Test_CopyRemovals(unittest.TestCase):
@@ -197,7 +197,8 @@ class Test_BulkChoices(unittest.TestCase):
         )
         reader = Reader(tree, proposal)
         [card] = [card for card in reader.review()["cards"] if card["folder_id"] == A]
-        self.assertEqual((card["bulk"]["leaving"], card["bulk_counts"]["leaving"]), (["keep"], 2))
+        everything = card["bulk_by_filter"]["all"]
+        self.assertEqual((everything["bulk"]["leaving"], everything["bulk_counts"]["leaving"]), (["keep"], 2))
 
         reader.tap("bulk", folder_id=A, choice="keep")
 

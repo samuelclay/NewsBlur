@@ -1137,10 +1137,13 @@ class _Applier:
             elif action == "mute":
                 self.mute.append(feed_id)
             elif action == "unsubscribe":
-                for folder in self.tree.root.walk():
-                    if feed_id in folder.items:
-                        folder.items.remove(feed_id)
                 self.unsubscribe.append(feed_id)
+        # Each unsubscribed site leaves every folder that holds it, all found in one walk of the tree.
+        leaving = set(self.unsubscribe)
+        if leaving:
+            for folder in self.tree.root.walk():
+                for feed_id in leaving.intersection(folder.items):
+                    folder.items.remove(feed_id)
 
     def _apply_renames(self):
         for entry in self._ops("rename"):

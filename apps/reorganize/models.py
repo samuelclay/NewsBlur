@@ -141,6 +141,20 @@ class MReorganizeProposal(mongo.Document):
         """The most sites the reader wants in one folder, NO_FOLDER_LIMIT for no limit."""
         return DEFAULT_FOLDER_SIZE if self.max_folder_sites is None else self.max_folder_sites
 
+    def plain(self, name):
+        """The DictField `name`, `proposal` or `decisions`, as plain dicts and lists, copied once
+        while the document holds the same value, and never to be changed in place.
+
+        mongoengine hands a DictField out as a BaseDict, walks all of it for references on every
+        read, and wraps each nested value as it is reached, which for a few thousand moves costs more
+        than working out their review (ReviewInputs in apps/reorganize/views.py). A reload or an
+        assignment stores a new value, which is copied afresh."""
+        stored = self._data.get(name)
+        copies = self.__dict__.setdefault("_plain_copies", {})
+        if name not in copies or copies[name][0] is not stored:
+            copies[name] = (stored, _plain_copy(stored))
+        return copies[name][1]
+
     def in_play(self):
         """The proposal with only the suggested sites its level offers (adds_in_play())."""
         return adds_in_play(self.proposal, self.site_amount)
@@ -172,6 +186,16 @@ class MReorganizeProposal(mongo.Document):
         if removed:
             update["$unset"] = removed
         return cls.objects(id=proposal_id, status=READY).update_one(__raw__=update) == 1
+
+
+def _plain_copy(value):
+    """`value` with every dict and list in it, mongoengine's BaseDict and BaseList included, copied
+    as a plain one (MReorganizeProposal.plain())."""
+    if isinstance(value, dict):
+        return {key: _plain_copy(item) for key, item in dict.items(value)}
+    if isinstance(value, list):
+        return [_plain_copy(item) for item in list.__iter__(value)]
+    return value
 
 
 def adds_in_play(proposal, site_amount):
