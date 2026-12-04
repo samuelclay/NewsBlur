@@ -65,7 +65,7 @@ import ObjectiveC.runtime
         XCTAssertEqual(beforeDraw.main, 0)
         XCTAssertEqual(beforeDraw.worker, 2)
         XCTAssertEqual(probe.counts.main, 0, "A prepared first draw must not repeat either boundingRect on main.")
-        let oldPixels = try withOldLayout { render(cell, app: fixture.app, size: size) }
+        let oldPixels = unprepared(cell) { render(cell, app: fixture.app, size: size) }
         XCTAssertEqual(pixels, oldPixels)
     }
 
@@ -80,11 +80,11 @@ import ObjectiveC.runtime
         cell.storyTitle = title + title
         cell.storyContent = preview
         let actual = bitmap(view)
-        let reference = try withOldLayout { bitmap(makeContentView(cell, app: app, size: view.bounds.size)) }
+        let reference = unprepared(cell) { bitmap(makeContentView(cell, app: app, size: view.bounds.size)) }
         XCTAssertEqual(actual, reference, "The same story hash can receive a replacement title and preview.")
     }
 
-    func test_currentCellPixelsAndSizesMatchOriginalLayoutAcrossSupportedPresentation() throws {
+    func test_preparedCellPixelsAndSizesMatchAnUnpreparedDrawAcrossSupportedPresentation() throws {
         let app = TextLayoutAppDelegate()
         let queue = DispatchQueue(label: "test.story-text-layout.parity")
         let cache = StoryTextLayoutCache(worker: queue)
@@ -120,10 +120,10 @@ import ObjectiveC.runtime
                             let actualPixels = bitmap(actualView)
                             XCTAssertEqual(probe.counts.main, mainBefore, "A prepared matrix case should not measure during drawRect.")
                             let actualSizes = layoutSizes(actualView)
-                            let expected = try withOldLayout { () -> (Data, [NSValue]) in
-                                let view = makeContentView(cell, app: app, size: size)
-                                return (bitmap(view), layoutSizes(view))
-                            }
+                            // The reference is the same row with nothing prepared: it measures as it draws.
+                            cell.storyTextLayoutCache = nil
+                            let coldView = makeContentView(cell, app: app, size: size)
+                            let expected = (bitmap(coldView), layoutSizes(coldView))
                             let context = "\(theme) \(pointSize)pt \(width) \(spacing) \(imageStyle) case \(cases)"
                             XCTAssertEqual(actualSizes, expected.1, context)
                             XCTAssertEqual(actualPixels, expected.0, context)
@@ -205,7 +205,7 @@ import ObjectiveC.runtime
                 app.image = fixtureImage()
                 let view = makeContentView(cell, app: app, size: CGSize(width: 390, height: 42))
                 let actual = bitmap(view)
-                let expected = try withOldLayout { bitmap(makeContentView(cell, app: app, size: view.bounds.size)) }
+                let expected = unprepared(cell) { bitmap(makeContentView(cell, app: app, size: view.bounds.size)) }
                 XCTAssertEqual(actual, expected)
                 XCTAssertNil(view.value(forKey: "cachedRegularLayoutKey"))
             }
@@ -280,7 +280,7 @@ import ObjectiveC.runtime
         return StoryTextLayoutRequest(title: (cell.storyTitle ?? "") as NSString,
             preview: (cell.storyContent ?? "") as NSString,
             contentWidth: StoryTextLayoutRequest.contentWidth(boundsWidth: size.width, imageStyle: imageStyle, hasImage: hasImage),
-            boundsHeight: size.height, fontPointSize: app.fontDescriptorTitleSize.pointSize,
+            fontPointSize: app.fontDescriptorTitleSize.pointSize,
             textSize: Int(cell.textSize.rawValue), shortTitles: cell.isShort, river: cell.isRiverOrSocial,
             comfortMargin: margin,
             riverPadding: ReaderAppearance.storyRowTopPadding(river: cell.isRiverOrSocial, comfortMargin: margin),
@@ -305,58 +305,20 @@ import ObjectiveC.runtime
          NSNumber(value: view.value(forKey: "cachedRegularContentGap") as! Double)]
     }
 
+    /// StoryTextLayoutPerformanceTests.swift: runs `body` with nothing prepared for the cell, so a fresh view
+    /// measures its text as it draws. That draw is the reference a prepared or reused one must match.
+    private func unprepared<T>(_ cell: FeedDetailTableCell, _ body: () -> T) -> T {
+        let cache = cell.storyTextLayoutCache
+        cell.storyTextLayoutCache = nil
+        defer { cell.storyTextLayoutCache = cache }
+        return body()
+    }
+
     private func fixtureImage() -> UIImage {
         UIGraphicsImageRenderer(size: CGSize(width: 20, height: 30)).image { context in
             UIColor.orange.setFill()
             context.fill(CGRect(x: 0, y: 0, width: 20, height: 30))
         }
-    }
-
-    private func withOldLayout<T>(_ body: () throws -> T) throws -> T {
-        let selector = NSSelectorFromString("updateRegularLayoutCacheWithBounds:contentRect:fontDescriptor:paragraphStyle:comfortMargin:riverPadding:hasCachedImage:")
-        let method = try XCTUnwrap(class_getInstanceMethod(FeedDetailTableCellView.self, selector))
-        let original = method_getImplementation(method)
-        let block: @convention(block) (FeedDetailTableCellView, CGRect, CGRect, UIFontDescriptor,
-                                      NSMutableParagraphStyle, CGFloat, CGFloat, Bool) -> Void = { view, bounds, rect, descriptor, style, margin, river, _ in
-            let cell = view.cell!
-            // StoryTextLayoutPerformanceTests.swift: the reference follows the Story titles choices
-            // (ReaderAppearance.swift) the same way FeedDetailTableCell.m draws them.
-            let titleFont = ReaderAppearance.titleFont(size: descriptor.pointSize + 1, read: false)
-            let bottom = ReaderAppearance.storyRowBottomReserve(river: cell.isRiverOrSocial)
-            let between = ReaderAppearance.storyRowBetweenReserve(river: cell.isRiverOrSocial)
-            let topLine = ReaderAppearance.storyMetaPlace(river: cell.isRiverOrSocial) == "above"
-            var titleRows: CGFloat = cell.isShort ? 1.5 : 4
-            if !cell.isShort && cell.textSize.rawValue >= 2 {
-                titleRows = min((bounds.height - 24) / titleFont.pointSize - 2, 4)
-            }
-            let title = (cell.storyTitle ?? "") as NSString
-            let options: NSStringDrawingOptions = [.truncatesLastVisibleLine, .usesLineFragmentOrigin]
-            let titleSize = title.boundingRect(with: CGSize(width: rect.width, height: titleFont.pointSize * titleRows),
-                options: options, attributes: [.font: titleFont, .paragraphStyle: style], context: nil).size
-            var contentSize = CGSize.zero
-            var gap: CGFloat = 0
-            if let content = cell.storyContent, !content.isEmpty {
-                let font = ReaderAppearance.previewFont(size: descriptor.pointSize - 1)
-                var rows: CGFloat = cell.isShort ? 1.5 : 3
-                if !cell.isShort && cell.textSize.rawValue >= 2 {
-                    rows = max(3, (bounds.height - 12 - bottom - between - margin - (14 + river + titleSize.height)) / font.pointSize)
-                }
-                contentSize = (content as NSString).boundingRect(with: CGSize(width: rect.width, height: font.pointSize * rows),
-                    options: options, attributes: [.font: font, .paragraphStyle: style], context: nil).size
-                gap = max((bounds.height - bottom - margin - (topLine ? river : 0)
-                    - titleSize.height - contentSize.height - between) / 3, 2)
-            }
-            view.setValue(NSValue(cgSize: titleSize), forKey: "cachedRegularTitleSize")
-            view.setValue(NSValue(cgSize: contentSize), forKey: "cachedRegularContentSize")
-            view.setValue(gap, forKey: "cachedRegularContentGap")
-        }
-        let replacement = imp_implementationWithBlock(block)
-        method_setImplementation(method, replacement)
-        defer {
-            method_setImplementation(method, original)
-            imp_removeBlock(replacement)
-        }
-        return try body()
     }
 }
 

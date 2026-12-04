@@ -4,12 +4,27 @@ import UIKit
 @objcMembers final class StoryTextLayout: NSObject {
     let titleSize: CGSize
     let previewSize: CGSize
-    let contentGap: CGFloat
+    /// The row height that holds this text with the row's standard padding. FeedDetailObjCViewController.m
+    /// gives the row this height, so a row is as tall as its own title and preview, as on the web.
+    let fittedHeight: CGFloat
+    /// The space above the text in a row of exactly the fitted height.
+    let fittedGap: CGFloat
 
-    init(titleSize: CGSize, previewSize: CGSize, contentGap: CGFloat) {
+    /// Space between the title (and a byline under it) and the preview, as on the web's story titles.
+    static let previewLead: CGFloat = 4
+
+    init(titleSize: CGSize, previewSize: CGSize, fittedHeight: CGFloat, fittedGap: CGFloat) {
         self.titleSize = titleSize
         self.previewSize = previewSize
-        self.contentGap = contentGap
+        self.fittedHeight = fittedHeight
+        self.fittedGap = fittedGap
+    }
+
+    /// The space above the text in a row of the given height. A row taller than its text (one held open by
+    /// its image) centers the text.
+    @objc(contentGapForBoundsHeight:)
+    func contentGap(boundsHeight: CGFloat) -> CGFloat {
+        previewSize.height > 0 ? max((boundsHeight - fittedHeight) / 2 + fittedGap, 2) : 0
     }
 }
 
@@ -17,7 +32,6 @@ import UIKit
     private let title: NSString
     private let preview: NSString
     private let contentWidth: CGFloat
-    private let boundsHeight: CGFloat
     private let titleFont: UIFont
     private let previewFont: UIFont
     private let textSize: Int
@@ -34,7 +48,7 @@ import UIKit
     private let requestHash: Int
     let byteCost: Int
 
-    init(title: NSString, preview: NSString, contentWidth: CGFloat, boundsHeight: CGFloat,
+    init(title: NSString, preview: NSString, contentWidth: CGFloat,
          fontPointSize: CGFloat, textSize: Int, shortTitles: Bool, river: Bool,
          comfortMargin: CGFloat, riverPadding: CGFloat, hasImage: Bool, read: Bool = false,
          paragraphStyle: NSParagraphStyle) {
@@ -42,7 +56,6 @@ import UIKit
         self.title = title.copy() as! NSString
         self.preview = preview.copy() as! NSString
         self.contentWidth = contentWidth
-        self.boundsHeight = boundsHeight
         // StoryTextLayoutCache.swift measures with the font FeedDetailTableCell.m draws: a read story can use a lighter one.
         titleFont = ReaderAppearance.titleFont(size: fontPointSize + 1, read: read)
         previewFont = ReaderAppearance.previewFont(size: fontPointSize - 1)
@@ -61,7 +74,6 @@ import UIKit
         hasher.combine(title.hash)
         hasher.combine(preview.hash)
         hasher.combine(contentWidth)
-        hasher.combine(boundsHeight)
         hasher.combine(fontPointSize)
         hasher.combine(textSize)
         hasher.combine(shortTitles)
@@ -85,7 +97,7 @@ import UIKit
     override func isEqual(_ object: Any?) -> Bool {
         guard let other = object as? StoryTextLayoutRequest else { return false }
         return title.isEqual(other.title) && preview.isEqual(other.preview)
-            && contentWidth == other.contentWidth && boundsHeight == other.boundsHeight
+            && contentWidth == other.contentWidth
             && titleFont.isEqual(other.titleFont) && previewFont.isEqual(other.previewFont)
             && textSize == other.textSize && shortTitles == other.shortTitles && river == other.river
             && comfortMargin == other.comfortMargin && riverPadding == other.riverPadding
@@ -104,37 +116,54 @@ import UIKit
         return width
     }
 
+    /// How many lines of preview each preview length shows, as the web's split view does (story_titles.css).
+    private var previewLines: CGFloat {
+        if shortTitles { return 1 }
+        switch textSize {
+        case 1: return 2
+        case 3: return 5
+        default: return 3
+        }
+    }
+
     func measure() -> StoryTextLayout {
         // StoryTextLayoutCache.swift preserves FeedDetailTableCell.m's bounding rectangles and drawing options.
+        // The text is capped by lines, never by a row height: the row is sized to the text (fittedHeight), so
+        // one measurement serves both the row's height and its drawing.
         let options: NSStringDrawingOptions = [.truncatesLastVisibleLine, .usesLineFragmentOrigin]
-        var titleRows: CGFloat = shortTitles ? 1.5 : 4
-        if !shortTitles && (textSize == 2 || textSize == 3) {
-            titleRows = min((boundsHeight - 24) / titleFont.pointSize - 2, 4)
-        }
+        let lineScale = paragraphStyle.lineHeightMultiple > 0 ? paragraphStyle.lineHeightMultiple : 1
+        let titleLines: CGFloat = shortTitles ? 2 : 4
         let titleStarted = ReaderPerformance.start()
         let titleSize = title.boundingRect(
-            with: CGSize(width: contentWidth, height: titleFont.pointSize * titleRows), options: options,
+            with: CGSize(width: contentWidth, height: ceil(titleFont.lineHeight * lineScale * titleLines) + 1),
+            options: options,
             attributes: [.font: titleFont, .paragraphStyle: paragraphStyle], context: nil).size
         if titleStarted > 0 { ReaderPerformance.finish("story.title.layout", since: titleStarted) }
         var previewSize = CGSize.zero
-        var gap: CGFloat = 0
+        let topEdge = topLine ? riverPadding : 0
+        // Padding above and below the text. A comfortable row (comfortMargin) breathes a little more.
+        let pad = 8 + comfortMargin / 2
+        // FeedDetailTableCell.m keeps the title within 6 points of a byline that leads the row.
+        let gap = topLine ? 6 : pad
+        let fitted: CGFloat
         if preview.length > 0 {
-            var previewRows: CGFloat = shortTitles ? 1.5 : 3
-            if !shortTitles && (textSize == 2 || textSize == 3) {
-                let titleBottom = 14 + riverPadding + titleSize.height
-                previewRows = max(3, (boundsHeight - 12 - bottomReserve - betweenReserve - comfortMargin - titleBottom)
-                                  / previewFont.pointSize)
-            }
             let previewStarted = ReaderPerformance.start()
             previewSize = preview.boundingRect(
-                with: CGSize(width: contentWidth, height: previewFont.pointSize * previewRows), options: options,
+                with: CGSize(width: contentWidth, height: ceil(previewFont.lineHeight * lineScale * previewLines) + 1),
+                options: options,
                 attributes: [.font: previewFont, .paragraphStyle: paragraphStyle], context: nil).size
             if previewStarted > 0 { ReaderPerformance.finish("story.preview.layout", since: previewStarted) }
-            let dateY = boundsHeight - bottomReserve - comfortMargin
-            let topEdge = topLine ? riverPadding : 0
-            gap = max((dateY - topEdge - titleSize.height - previewSize.height - betweenReserve) / 3, 2)
+            let block = titleSize.height + betweenReserve + StoryTextLayout.previewLead + previewSize.height
+            fitted = topEdge + gap + block + pad + bottomReserve + comfortMargin
+        } else if topLine {
+            // FeedDetailTableCell.m centers a lone title under a byline that leads the row.
+            fitted = riverPadding + titleSize.height + 8 + bottomReserve + comfortMargin
+        } else {
+            // FeedDetailTableCell.m starts a lone title 14 points under the row's top padding.
+            fitted = 14 + riverPadding + titleSize.height + betweenReserve + 6 + bottomReserve + comfortMargin
         }
-        return StoryTextLayout(titleSize: titleSize, previewSize: previewSize, contentGap: gap)
+        return StoryTextLayout(titleSize: titleSize, previewSize: previewSize,
+                               fittedHeight: ceil(fitted), fittedGap: gap)
     }
 }
 

@@ -228,7 +228,35 @@ class ReaderAppearancePresenter: NSObject {
     @objc(presentArea:fromViewController:sourceView:barButtonItem:)
     static func present(area: ReaderAppearanceArea, from presenter: UIViewController, sourceView: UIView?,
                         barButtonItem: UIBarButtonItem?) {
-        guard #available(iOS 15.0, *) else { return }
+        present(area: area, from: presenter, sourceView: sourceView, sourceRect: .null, barButtonItem: barButtonItem)
+    }
+
+    /// `sourceRect` is the spot in `sourceView` the popover points at; a null rect means the whole view.
+    @objc(presentArea:fromViewController:sourceView:sourceRect:barButtonItem:)
+    static func present(area: ReaderAppearanceArea, from presenter: UIViewController, sourceView: UIView?,
+                        sourceRect: CGRect, barButtonItem: UIBarButtonItem?) {
+        present(area: area, from: presenter, sourceView: sourceView, sourceRect: sourceRect,
+                barButtonItem: barButtonItem, sourceItem: nil)
+    }
+
+    /// Points the popover at the control that was clicked, when it is neither a view nor a bar button item:
+    /// the Mac's window toolbar items.
+    @objc(presentArea:fromViewController:sourceItem:)
+    static func present(area: ReaderAppearanceArea, from presenter: UIViewController, sourceItem: AnyObject) {
+        present(area: area, from: presenter, sourceView: nil, sourceRect: .null, barButtonItem: nil, sourceItem: sourceItem)
+    }
+
+    private static func present(area: ReaderAppearanceArea, from presenter: UIViewController, sourceView: UIView?,
+                                sourceRect: CGRect, barButtonItem: UIBarButtonItem?, sourceItem: AnyObject?) {
+        guard #available(iOS 16.0, *) else { return }
+        let sourceItem = sourceItem as? UIPopoverPresentationControllerSourceItem
+        let sourceView = sourceView?.window == nil ? nil : sourceView
+        #if targetEnvironment(macCatalyst)
+        // ReaderAppearanceView.swift: the Mac's toolbar items are AppKit's, and a popover asked to point at a
+        // bar button item there never appears. Callers pass the clicked item or a spot in a view; without
+        // either the screen opens as a sheet.
+        let barButtonItem: UIBarButtonItem? = nil
+        #endif
         let model = ReaderAppearanceModel(area: area)
         let host = UIHostingController(rootView: AnyView(EmptyView()))
         host.rootView = AnyView(ReaderAppearanceView(model: model) { [weak host] in
@@ -237,11 +265,14 @@ class ReaderAppearancePresenter: NSObject {
         host.preferredContentSize = CGSize(width: 420, height: 640)
 
         let isPhone = UIDevice.current.userInterfaceIdiom == .phone
-        if !isPhone, sourceView != nil || barButtonItem != nil {
+        if !isPhone, let sourceItem {
+            host.modalPresentationStyle = .popover
+            host.popoverPresentationController?.sourceItem = sourceItem
+        } else if !isPhone, sourceView != nil || barButtonItem != nil {
             host.modalPresentationStyle = .popover
             host.popoverPresentationController?.sourceView = sourceView
             if let sourceView {
-                host.popoverPresentationController?.sourceRect = sourceView.bounds
+                host.popoverPresentationController?.sourceRect = sourceRect.isNull ? sourceView.bounds : sourceRect
             }
             host.popoverPresentationController?.barButtonItem = barButtonItem
         } else {

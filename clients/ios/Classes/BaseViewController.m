@@ -394,7 +394,11 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
         return [reader respondsToSelector:readerAction] && [reader canPerformAction:readerAction withSender:sender];
     }
 
-    if (action == @selector(chooseLayout:) || action == @selector(findInFeedDetail:)) {
+    if (action == @selector(showStoryStyle:)) {
+        return self.isStoryShown;
+    }
+    if (action == @selector(chooseLayout:) || action == @selector(findInFeedDetail:) ||
+        action == @selector(showStoryTitlesStyle:)) {
         return self.isFeedShown;
     } else if (action == @selector(chooseTitle:) || action == @selector(choosePreview:)) {
         return self.isFeedShown && !self.isGrid;
@@ -699,9 +703,28 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
     } else if (self.appDelegate.feedDetailViewController.view.window) {
         area = ReaderAppearanceAreaTitles;
     }
+    [self presentStyleArea:area sender:nil];
+}
+
+// BaseViewController.m: the Mac toolbar's two Style buttons (ToolbarDelegate.swift).
+- (IBAction)showStoryTitlesStyle:(id)sender {
+    [self presentStyleArea:ReaderAppearanceAreaTitles sender:sender];
+}
+
+- (IBAction)showStoryStyle:(id)sender {
+    [self presentStyleArea:ReaderAppearanceAreaDetail sender:sender];
+}
+
+// A toolbar button gets a popover pointing at itself; a menu command has nothing to point at and gets a sheet.
+- (void)presentStyleArea:(ReaderAppearanceArea)area sender:(id)sender {
     UIViewController *presenter = self.appDelegate.window.rootViewController;
     while (presenter.presentedViewController) {
         presenter = presenter.presentedViewController;
+    }
+    if ([sender conformsToProtocol:@protocol(UIPopoverPresentationControllerSourceItem)] &&
+        ![sender isKindOfClass:[UIBarButtonItem class]] && ![sender isKindOfClass:[UIView class]]) {
+        [ReaderAppearancePresenter presentArea:area fromViewController:presenter sourceItem:sender];
+        return;
     }
     [ReaderAppearancePresenter presentArea:area fromViewController:presenter sourceView:nil barButtonItem:nil];
 }

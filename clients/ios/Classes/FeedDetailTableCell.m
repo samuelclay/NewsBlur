@@ -34,6 +34,7 @@ static UIFont *indicatorFont = nil;
 @interface FeedDetailTableCellView ()
 
 @property (nonatomic, strong) StoryTextLayoutRequest *cachedRegularLayoutKey;
+@property (nonatomic, strong) StoryTextLayout *cachedRegularLayout;
 @property (nonatomic) CGSize cachedRegularTitleSize;
 @property (nonatomic) CGSize cachedRegularContentSize;
 @property (nonatomic) CGFloat cachedRegularContentGap;
@@ -317,11 +318,15 @@ static UIFont *indicatorFont = nil;
                             hasCachedImage:(BOOL)hasCachedImage {
     StoryTextLayoutRequest *request = [[StoryTextLayoutRequest alloc]
         initWithTitle:cell.storyTitle ?: @"" preview:cell.storyContent ?: @""
-        contentWidth:contentRect.size.width boundsHeight:bounds.size.height
+        contentWidth:contentRect.size.width
         fontPointSize:fontDescriptor.pointSize textSize:cell.textSize shortTitles:cell.isShort
         river:cell.isRiverOrSocial comfortMargin:comfortMargin riverPadding:riverPadding
         hasImage:hasCachedImage read:cell.isRead paragraphStyle:paragraphStyle];
-    if ([self.cachedRegularLayoutKey isEqual:request]) return;
+    if ([self.cachedRegularLayoutKey isEqual:request] && self.cachedRegularLayout) {
+        // FeedDetailTableCell.m: the same text in a row of another height only moves, it is not measured again.
+        self.cachedRegularContentGap = [self.cachedRegularLayout contentGapForBoundsHeight:bounds.size.height];
+        return;
+    }
     self.cachedRegularLayoutKey = request;
 
     StoryTextLayout *layout = [cell.storyTextLayoutCache cachedLayoutForRequest:request];
@@ -332,7 +337,8 @@ static UIFont *indicatorFont = nil;
     }
     self.cachedRegularTitleSize = layout.titleSize;
     self.cachedRegularContentSize = layout.previewSize;
-    self.cachedRegularContentGap = layout.contentGap;
+    self.cachedRegularLayout = layout;
+    self.cachedRegularContentGap = [layout contentGapForBoundsHeight:bounds.size.height];
 }
 
 - (UIColor *)clusterTierBadgeColorForTier:(NSString *)clusterTier {
@@ -793,11 +799,14 @@ static UIFont *indicatorFont = nil;
     
 //    CGContextStrokeRect(context, storyTitleFrame);
     
-    // FeedDetailTableCell.m: the preview can be the usual gray, darker, or smaller (ReaderAppearance.swift).
+    // FeedDetailTableCell.m: the preview can be the usual gray, lighter, darker, or smaller (ReaderAppearance.swift).
     UIColor *readBodyColor = UIColorFromLightSepiaMediumDarkRGB(0xB8B8B8, 0xB8B8B8, 0xA0A0A0, 0x707070);
-    UIColor *previewColor = [ReaderAppearance is:@"st_preview" equalTo:@"dark"] ?
-        UIColorFromLightSepiaMediumDarkRGB(0x202020, 0x2B2620, 0xDADADA, 0xCFCFCF) :
-        UIColorFromLightSepiaMediumDarkRGB(0x404040, 0x404040, 0xC0C0C0, 0xB0B0B0);
+    UIColor *previewColor = UIColorFromLightSepiaMediumDarkRGB(0x404040, 0x404040, 0xC0C0C0, 0xB0B0B0);
+    if ([ReaderAppearance is:@"st_preview" equalTo:@"dark"]) {
+        previewColor = UIColorFromLightSepiaMediumDarkRGB(0x202020, 0x2B2620, 0xDADADA, 0xCFCFCF);
+    } else if ([ReaderAppearance is:@"st_preview" equalTo:@"light"]) {
+        previewColor = UIColorFromLightSepiaMediumDarkRGB(0x8A8A8A, 0x8F8475, 0x9A9A9A, 0x8A8A8A);
+    }
     textColor = [ReaderAppearance mixColor:previewColor withColor:readBodyColor amount:readBlend];
     font = [ReaderAppearance previewFontWithSize:fontDescriptor.pointSize - 1];
     if (isHighlighted) {
@@ -811,10 +820,10 @@ static UIFont *indicatorFont = nil;
     if (cell.storyContent) {
         CGSize contentSize = self.cachedRegularContentSize;
 
-        // Equal spacing: center content between title bottom and date
+        // FeedDetailTableCell.m: the preview follows the title (and a byline under it) closely, as on the web;
+        // StoryTextLayoutCache.swift sizes the row to the two together.
         CGFloat bottomOfTitle = storyTitleY + theSize.height + betweenReserve;
-        CGFloat dateY = r.size.height - bottomReserve - comfortMargin;
-        int storyContentY = (int)(bottomOfTitle + (dateY - bottomOfTitle - contentSize.height) / 2);
+        int storyContentY = (int)(bottomOfTitle + StoryTextLayout.previewLead);
 
         CFTimeInterval previewDrawStarted = [ReaderPerformance start];
         [cell.storyContent

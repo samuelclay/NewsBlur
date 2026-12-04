@@ -26,6 +26,8 @@ extension NSToolbarItem.Identifier {
     static let toggleFullScreen = NSToolbarItem.Identifier("com.newsblur.toggleFullScreen")
     static let feedDetailUnread = NSToolbarItem.Identifier("com.newsblur.feedDetailUnread")
     static let feedDetailSettings = NSToolbarItem.Identifier("com.newsblur.feedDetailSettings")
+    static let feedDetailStyle = NSToolbarItem.Identifier("com.newsblur.feedDetailStyle")
+    static let storyPagesStyle = NSToolbarItem.Identifier("com.newsblur.storyPagesStyle")
     static let storyPagesSettings = NSToolbarItem.Identifier("com.newsblur.storyPagesSettings")
     static let storyPagesBrowser = NSToolbarItem.Identifier("com.newsblur.storyPagesBrowser")
     static let listenPlayPause = NSToolbarItem.Identifier("com.newsblur.listenPlayPause")
@@ -41,8 +43,10 @@ extension ToolbarDelegate: NSToolbarDelegate {
             .space,
             .feedDetailUnread,
             .feedDetailSettings,
+            .feedDetailStyle,
             .flexibleSpace,
             .listenPlayPause,
+            .storyPagesStyle,
             .storyPagesSettings,
             .storyPagesBrowser
         ]
@@ -82,6 +86,20 @@ extension ToolbarDelegate: NSToolbarDelegate {
                                        image: Utilities.imageNamed("settings", sized: 24),
                                        label: NBLocalization.text("Site Settings"),
                                        action: #selector(BaseViewController.openSettingsMenu(_:)))
+
+            // ToolbarDelegate.swift: the Mac has room for the Style screen (ReaderAppearanceView.swift) on the
+            // toolbar itself, once for the story titles and once for the story.
+            case .feedDetailStyle:
+                return makeToolbarItem(itemIdentifier,
+                                       image: UIImage(systemName: "slider.horizontal.3"),
+                                       label: NBLocalization.text("Story Titles Style"),
+                                       action: #selector(BaseViewController.showStoryTitlesStyle(_:)))
+
+            case .storyPagesStyle:
+                return makeToolbarItem(itemIdentifier,
+                                       image: UIImage(systemName: "slider.horizontal.3"),
+                                       label: NBLocalization.text("Story Style"),
+                                       action: #selector(BaseViewController.showStoryStyle(_:)))
 
             case .storyPagesSettings:
                 return makeToolbarItem(itemIdentifier,

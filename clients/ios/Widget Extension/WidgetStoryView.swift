@@ -22,18 +22,21 @@ struct WidgetStoryStyle {
     }
 
     var titleFontName: String {
-        switch value("st_title", "quiet") {
+        switch value("st_title", "semibold") {
+        case "regular": return "WhitneySSm-Book"
         case "medium": return "WhitneySSm-Medium"
-        case "bold", "larger": return "WhitneySSm-Bold"
+        case "bold": return "WhitneySSm-Bold"
         default: return "WhitneySSm-Semibold"
         }
     }
 
     var titleScale: CGFloat {
-        switch value("st_title", "quiet") {
-        case "quiet": return 0.95
-        case "larger": return 1.14
-        default: return 1.0
+        switch value("st_size", "m") {
+        case "xs": return 0.85
+        case "s": return 0.9
+        case "l": return 1.0
+        case "xl": return 1.14
+        default: return 0.95
         }
     }
 

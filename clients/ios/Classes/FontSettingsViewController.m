@@ -520,8 +520,17 @@
         NewsBlurAppDelegate *appDelegate = self.appDelegate;
         [self dismissViewControllerAnimated:YES completion:^{
             StoryPagesViewController *pages = appDelegate.storyPagesViewController;
+#if TARGET_OS_MACCATALYST
+            // FontSettingsViewController.m: the Mac's gear is a window toolbar item, so the popover points at the
+            // same spot this menu did (StoryPagesObjCViewController.m toggleFontSize).
+            UIView *storiesView = pages.navigationController.view;
+            [ReaderAppearancePresenter presentArea:ReaderAppearanceAreaDetail fromViewController:pages
+                                        sourceView:storiesView
+                                        sourceRect:CGRectMake(storiesView.frame.size.width - 59, 0, 20, 20) barButtonItem:nil];
+#else
             [ReaderAppearancePresenter presentArea:ReaderAppearanceAreaDetail fromViewController:pages
                                         sourceView:nil barButtonItem:appDelegate.isPhone ? nil : pages.settingsPresentationBarButton];
+#endif
         }];
         return;
     }

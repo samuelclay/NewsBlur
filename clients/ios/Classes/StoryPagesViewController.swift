@@ -81,7 +81,7 @@ class StoryPagesViewController: StoryPagesObjCViewController {
     
 #if targetEnvironment(macCatalyst)
     @objc func validateToolbarItem(_ item: NSToolbarItem) -> Bool {
-        if [.storyPagesSettings, .storyPagesBrowser].contains(item.itemIdentifier) {
+        if [.storyPagesStyle, .storyPagesSettings, .storyPagesBrowser].contains(item.itemIdentifier) {
             return self.isStoryShown
         } else {
             return true

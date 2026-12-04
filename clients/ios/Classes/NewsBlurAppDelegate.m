@@ -7011,6 +7011,12 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     return MAX(1, (NSUInteger)(image.size.width * image.scale * image.size.height * image.scale * 4));
 }
 
+// NewsBlurAppDelegate.m: a story whose image was looked for and not found. FeedDetailObjCViewController.m
+// sizes such a row for text alone.
+- (BOOL)isStoryImageKnownMissingForStoryHash:(NSString *)storyHash {
+    return storyHash.length && [self.missingStoryImages objectForKey:storyHash] != nil;
+}
+
 - (UIImage *)cachedImageForStoryHash:(NSString *)storyHash {
     if (!storyHash.length) return nil;
 
