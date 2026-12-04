@@ -17,10 +17,10 @@ top level, '["Tech","Apple"]'), or a new folder's key ("n3"). Items keep the pro
 import html
 import json
 import re
-import unicodedata
 
 from django.utils.html import strip_tags
 
+from apps.reorganize.collation import collation_key
 from apps.reorganize.models import DEFAULT_SITE_AMOUNT, SITE_AMOUNTS, SITES_PER_FOLDER
 from apps.reorganize.plan import (
     DEAD_ACTIONS,
@@ -116,38 +116,6 @@ def site_title(raw):
     entities are read, and a title that is nothing but markup stays as it was."""
     raw = raw or ""
     return html.unescape(strip_tags(raw)) or raw
-
-
-def collation_key(text):
-    """A sort key that orders text as the reader's eye does, the way the web client's
-    Intl.Collator with sensitivity "base" and numeric ordering does: case and accents are ignored,
-    a run of digits counts as its number, and spaces, then punctuation, then symbols, then numbers
-    come before letters."""
-    text = unicodedata.normalize("NFKD", text or "")
-    key = []
-    digits = ""
-    for char in text:
-        if unicodedata.combining(char):
-            continue
-        if char.isdecimal():
-            digits += char
-            continue
-        if digits:
-            key.append((3, int(digits), ""))
-            digits = ""
-        category = unicodedata.category(char)
-        if char.isspace():
-            weight = 0
-        elif category.startswith("P"):
-            weight = 1
-        elif category.startswith("S"):
-            weight = 2
-        else:
-            weight = 4
-        key.append((weight, 0, char.casefold()))
-    if digits:
-        key.append((3, int(digits), ""))
-    return key
 
 
 def place_key(place):
@@ -513,7 +481,8 @@ class Review:
                 "id": entry_id,
                 "entry": entry,
                 "feed_id": entry.get("feed_id"),
-                "title": self.title(entry.get("feed_id")),
+                # Sorted by what the proposal says of the site, as its row shows it.
+                "title": site_title((self.described.get(str(entry.get("feed_id"))) or {}).get("feed_title")),
                 "destination_id": destination_id,
             }
             self.adds.append(add)
