@@ -309,15 +309,21 @@ fun ReorganizeReviewScreen(
         Row(Modifier.fillMaxSize()) {
             list(Modifier.weight(1f).fillMaxHeight())
             VerticalDivider(color = palette.divider)
-            Column(
-                Modifier
-                    .width(340.dp)
-                    .fillMaxHeight()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 24.dp),
-            ) {
-                ReviewSidebar(state, review, view, palette, viewModel, goToFolder, onUpgrade, includeTally = true, includeApply = true)
+            // ReorganizeReviewScreen.kt: the apply area stays at the foot of the sidebar while the rest scrolls, as the
+            // web's .NB-organizer-ai-apply is sticky.
+            Column(Modifier.width(340.dp).fillMaxHeight()) {
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 16.dp),
+                ) {
+                    ReviewSidebar(state, review, view, palette, viewModel, goToFolder, onUpgrade, includeTally = true, applyNotes = false)
+                }
+                HorizontalDivider(color = palette.divider)
+                SidebarApply(state, review, palette, onApply = viewModel::confirmApply, onUpgrade = onUpgrade)
             }
         }
     } else {
@@ -350,7 +356,7 @@ fun ReorganizeReviewScreen(
                         },
                         onUpgrade = onUpgrade,
                         includeTally = true,
-                        includeApply = false,
+                        applyNotes = true,
                     )
                 }
             }
@@ -530,7 +536,7 @@ fun ReviewSidebar(
     onGoToFolder: (String) -> Unit,
     onUpgrade: () -> Unit,
     includeTally: Boolean,
-    includeApply: Boolean,
+    applyNotes: Boolean,
 ) {
     val tally = review.tally
     val overlay = state.overlay
@@ -723,32 +729,51 @@ fun ReviewSidebar(
         }
     }
 
-    val canApply = state.limits?.canApply ?: review.canApply
-    val openNote =
-        if (tally.open > 0) pluralStringResource(R.plurals.organize_ai_still_open, tally.open, ReorganizeText.count(tally.open)) else null
-    if (includeApply) {
-        Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (canApply) {
-                OrganizeButton(
-                    pluralStringResource(R.plurals.organize_ai_apply_count, tally.approved, ReorganizeText.count(tally.approved)),
-                    ButtonKind.GREEN,
-                    palette,
-                    Modifier.fillMaxWidth(),
-                    enabled = tally.approved > 0 && !state.applying,
-                    onClick = viewModel::confirmApply,
-                )
-            } else {
-                ArchiveCallout(stringResource(R.string.organize_ai_needs_archive), palette, onUpgrade)
-            }
-            openNote?.let { NoteText(it, palette) }
-        }
-    } else {
+    // ReorganizeReviewScreen.kt: on a phone the Apply button is in ReviewBottomBar, and the Overview sheet keeps the
+    // notes that go with it. A tablet's SidebarApply has both.
+    if (applyNotes) {
+        val canApply = state.limits?.canApply ?: review.canApply
         Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!canApply) ArchiveCallout(stringResource(R.string.organize_ai_needs_archive), palette, onUpgrade)
-            openNote?.let { NoteText(it, palette) }
+            openNote(tally)?.let { NoteText(it, palette) }
         }
     }
 }
+
+/** The tablet sidebar's foot: Apply, or the Archive upgrade when the reader's plan can't apply, and what's still open. */
+@Composable
+private fun SidebarApply(
+    state: ReorganizeState,
+    review: Review,
+    palette: OrganizePalette.Colors,
+    onApply: () -> Unit,
+    onUpgrade: () -> Unit,
+) {
+    val tally = review.tally
+    val canApply = state.limits?.canApply ?: review.canApply
+    Column(
+        Modifier.fillMaxWidth().background(palette.background).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (canApply) {
+            OrganizeButton(
+                pluralStringResource(R.plurals.organize_ai_apply_count, tally.approved, ReorganizeText.count(tally.approved)),
+                ButtonKind.GREEN,
+                palette,
+                Modifier.fillMaxWidth(),
+                enabled = tally.approved > 0 && !state.applying,
+                onClick = onApply,
+            )
+        } else {
+            ArchiveCallout(stringResource(R.string.organize_ai_needs_archive), palette, onUpgrade)
+        }
+        openNote(tally)?.let { NoteText(it, palette) }
+    }
+}
+
+@Composable
+private fun openNote(tally: ReviewTally): String? =
+    if (tally.open > 0) pluralStringResource(R.plurals.organize_ai_still_open, tally.open, ReorganizeText.count(tally.open)) else null
 
 @Composable
 private fun TallyCell(
