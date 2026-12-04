@@ -9,6 +9,7 @@ import android.graphics.Canvas
 import android.graphics.ImageDecoder
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
+import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
 import android.text.InputType
@@ -50,18 +51,22 @@ import java.io.IOException
  *
  * It is a full screen dialog over the team dialog, drawn in the dialog's theme colors (TeamSheetViews.kt). The choice
  * being made is TeamFolderIconDraft (TeamFolderIcons.kt); a photo is read off the main thread, one at a time, and a
- * newer pick of any kind, Save and closing all stop the one being read.
+ * newer pick of any kind, Save and closing all stop the one being read. folderId is the folder it is for, null for the
+ * top level folder while it has none; picked are the picks of the chooser before it, when the team dialog was made
+ * again (TeamFoldersPane.kt reopenIconChooser).
  */
 class TeamFolderIconChooser(
     private val activity: TeamDialogActivity,
+    val folderId: Long?,
     private val folderTitle: String,
     private val root: Boolean,
     current: TeamFolderIcon?,
+    picked: TeamFolderIconDraft.Picked?,
     private val onSave: (TeamFolderIconChoice) -> Unit,
 ) {
     private val views = activity.views
     private val colors = views.colors
-    private val draft = TeamFolderIconDraft(current)
+    private val draft = TeamFolderIconDraft(current, picked)
     private var filter = ""
     private var photoError: String? = null
     private var photoLoad: Job? = null
@@ -108,6 +113,9 @@ class TeamFolderIconChooser(
     }
 
     val isShowing: Boolean get() = dialog.isShowing
+
+    /** The picks made so far, which a chooser made again starts from (TeamFolderIconDraft.picked). */
+    fun picked(): TeamFolderIconDraft.Picked? = draft.picked()
 
     // ===== Picks =====
 
@@ -322,8 +330,11 @@ class TeamFolderIconChooser(
         fun isCell(position: Int): Boolean = items.getOrNull(position).let { it is Item.Preset || it is Item.Emoji }
 
         // TeamFolderIconChooser.kt: the upload and the colors always show; the filter keeps the icons and emoji whose
-        // names or categories hold every word typed, and a category left empty goes with its heading.
+        // names or categories hold every word typed, and a category left empty goes with its heading. What is typed is
+        // made into words once for the whole grid, and with none typed every icon and emoji shows unlooked at.
         fun rebuild() {
+            val words = TeamFolderIconPalette.words(filter)
+            val filtering = words.isNotEmpty()
             val list = mutableListOf<Item>(Item.Upload)
             photoError?.let { list += Item.Error(it) }
             list += Item.Heading(string(R.string.team_folder_icon_color))
@@ -336,14 +347,15 @@ class TeamFolderIconChooser(
                 val shown =
                     categories.mapNotNull { category ->
                         val label = string(category.label)
-                        val names = category.items.filter { TeamFolderIconPalette.matches(filter, it, label) }
+                        val names =
+                            if (filtering) category.items.filter { TeamFolderIconPalette.matches(words, it, label) } else category.items
                         if (names.isEmpty()) null else label to names
                     }
                 if (shown.isEmpty()) continue
                 matched = true
                 list += Item.Heading(string(title))
                 shown.forEach { (label, names) ->
-                    if (filter.isBlank()) list += Item.Label(label)
+                    if (!filtering) list += Item.Label(label)
                     names.forEach { list += Item.Preset(it, set) }
                 }
             }
@@ -351,14 +363,15 @@ class TeamFolderIconChooser(
             val emoji =
                 TeamFolderIconPalette.emoji.mapNotNull { category ->
                     if (category.label != 0) heading = string(category.label)
-                    val entries = category.items.filter { TeamFolderIconPalette.matches(filter, it.second, heading) }
+                    val entries =
+                        if (filtering) category.items.filter { TeamFolderIconPalette.matches(words, it.second, heading) } else category.items
                     if (entries.isEmpty()) null else (if (category.label != 0) heading else null) to entries
                 }
             if (emoji.isNotEmpty()) {
                 matched = true
                 list += Item.Heading(string(R.string.team_folder_icon_emoji))
                 emoji.forEach { (label, entries) ->
-                    if (label != null && filter.isBlank()) list += Item.Label(label)
+                    if (label != null && !filtering) list += Item.Label(label)
                     entries.forEach { list += Item.Emoji(it.first, it.second) }
                 }
             }
@@ -618,8 +631,9 @@ class TeamFolderIconChooser(
          * A photo as the icon's PNG, made the way the server makes its 128 point icon (apps/reader/views.py
          * _process_icon_upload): its longest side TeamFolderIconRules.IMAGE_SIDE at most, its shape kept, centered on a
          * clear square, so the chooser's preview is the icon the folder gets. It is decoded straight to that size, so a
-         * camera photo is never decoded whole; from Android 9 the decoder also turns it the way it was taken. Null when
-         * it can't be read as an image.
+         * camera photo is never decoded whole, and turned the way it was taken: from Android 9 the decoder does that
+         * itself, and before it BitmapFactory leaves the photo as the camera stored it, so its EXIF orientation is read
+         * and applied here (TeamFolderIconRules.upright). Null when it can't be read as an image.
          */
         fun iconImage(
             resolver: ContentResolver,
@@ -643,7 +657,7 @@ class TeamFolderIconChooser(
                         val decoded = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
                         decoded?.let {
                             val (width, height) = TeamFolderIconRules.fitted(it.width, it.height)
-                            Bitmap.createScaledBitmap(it, width, height, true)
+                            upright(Bitmap.createScaledBitmap(it, width, height, true), orientation(resolver, uri))
                         }
                     }
                 bitmap?.let { squared(it) }?.let { ByteArrayOutputStream().also { out -> it.compress(Bitmap.CompressFormat.PNG, 100, out) }.toByteArray() }
@@ -654,6 +668,29 @@ class TeamFolderIconChooser(
             } catch (_: IllegalArgumentException) {
                 null
             }
+
+        // TeamFolderIconChooser.kt: the photo's EXIF orientation, read with the framework's ExifInterface as
+        // StoryImageLoader.kt reads it; a photo without one, or whose EXIF can't be read, is taken as stored.
+        private fun orientation(
+            resolver: ContentResolver,
+            uri: Uri,
+        ): Int =
+            runCatching {
+                resolver.openInputStream(uri)?.use { ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL) }
+            }.getOrNull() ?: ExifInterface.ORIENTATION_NORMAL
+
+        // TeamFolderIconChooser.kt: the scaled photo turned and mirrored the way it was taken, its sides swapped by a
+        // quarter turn; one already upright is kept as it is.
+        private fun upright(
+            image: Bitmap,
+            orientation: Int,
+        ): Bitmap {
+            if (orientation == ExifInterface.ORIENTATION_NORMAL || orientation == ExifInterface.ORIENTATION_UNDEFINED) return image
+            val stored = IntArray(image.width * image.height)
+            image.getPixels(stored, 0, image.width, 0, 0, image.width, image.height)
+            val shown = TeamFolderIconRules.upright(TeamIconPixels(image.width, image.height, stored), orientation)
+            return Bitmap.createBitmap(shown.pixels, shown.width, shown.height, Bitmap.Config.ARGB_8888)
+        }
 
         private fun squared(image: Bitmap): Bitmap {
             val side = maxOf(image.width, image.height)

@@ -1,5 +1,6 @@
 package com.newsblur.team
 
+import android.media.ExifInterface
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.newsblur.R
@@ -508,10 +509,126 @@ class Test_TeamFolders {
 
     @Test
     fun test_the_filter_keeps_only_icons_whose_name_or_category_holds_every_word_typed() {
-        assertTrue(TeamFolderIconPalette.matches("shopping cart", "shopping-cart", "Finance"))
-        assertTrue(TeamFolderIconPalette.matches("folder-open", "folder-open", "Files"))
-        assertTrue(TeamFolderIconPalette.matches("FOOD piz", "pizza", "Food"))
-        assertTrue(TeamFolderIconPalette.matches("  ", "anchor", "Misc"))
-        assertFalse(TeamFolderIconPalette.matches("cart blue", "shopping-cart", "Finance"))
+        fun keeps(
+            query: String,
+            name: String,
+            category: String,
+        ) = TeamFolderIconPalette.matches(TeamFolderIconPalette.words(query), name, category)
+        assertTrue(keeps("shopping cart", "shopping-cart", "Finance"))
+        assertTrue(keeps("folder-open", "folder-open", "Files"))
+        assertTrue(keeps("FOOD piz", "pizza", "Food"))
+        assertTrue(keeps("  ", "anchor", "Misc"))
+        assertFalse(keeps("cart blue", "shopping-cart", "Finance"))
+    }
+
+    @Test
+    fun test_a_photo_stored_turned_or_mirrored_comes_out_as_it_was_taken_for_every_exif_orientation() {
+        // Test_TeamFolders.kt: a photo 3 across and 2 down as it was taken, and how a camera stores it under each
+        // orientation, the turn and mirror that bring it back (EXIF tag 274); the last four store it on its side.
+        val taken = Triple(3, 2, listOf(1, 2, 3, 4, 5, 6))
+        val stored =
+            mapOf(
+                ExifInterface.ORIENTATION_NORMAL to Triple(3, 2, listOf(1, 2, 3, 4, 5, 6)),
+                ExifInterface.ORIENTATION_FLIP_HORIZONTAL to Triple(3, 2, listOf(3, 2, 1, 6, 5, 4)),
+                ExifInterface.ORIENTATION_ROTATE_180 to Triple(3, 2, listOf(6, 5, 4, 3, 2, 1)),
+                ExifInterface.ORIENTATION_FLIP_VERTICAL to Triple(3, 2, listOf(4, 5, 6, 1, 2, 3)),
+                ExifInterface.ORIENTATION_TRANSPOSE to Triple(2, 3, listOf(1, 4, 2, 5, 3, 6)),
+                ExifInterface.ORIENTATION_ROTATE_90 to Triple(2, 3, listOf(3, 6, 2, 5, 1, 4)),
+                ExifInterface.ORIENTATION_TRANSVERSE to Triple(2, 3, listOf(6, 3, 5, 2, 4, 1)),
+                ExifInterface.ORIENTATION_ROTATE_270 to Triple(2, 3, listOf(4, 1, 5, 2, 6, 3)),
+            )
+        for ((orientation, photo) in stored) {
+            val (width, height, pixels) = photo
+            val shown = TeamFolderIconRules.upright(TeamIconPixels(width, height, pixels.toIntArray()), orientation)
+            assertEquals("orientation $orientation", taken, Triple(shown.width, shown.height, shown.pixels.toList()))
+        }
+        // Test_TeamFolders.kt: a photo whose orientation isn't one of the eight is taken as stored.
+        val unknown = TeamFolderIconRules.upright(TeamIconPixels(2, 3, intArrayOf(1, 2, 3, 4, 5, 6)), ExifInterface.ORIENTATION_UNDEFINED)
+        assertEquals(Triple(2, 3, listOf(1, 2, 3, 4, 5, 6)), Triple(unknown.width, unknown.height, unknown.pixels.toList()))
+    }
+
+    @Test
+    fun test_a_chooser_made_again_starts_from_the_picks_made_and_a_photo_too_big_to_keep_leaves_the_folders_icon() {
+        val landmark = TeamFolderIcon("preset", "landmark", "#1e88e5", "lucide")
+        // Test_TeamFolders.kt: an emoji picked after a color comes back as it was, so a preset picked next takes the
+        // color, as it would have before.
+        val draft = TeamFolderIconDraft(landmark)
+        draft.pickColor("#e53935")
+        draft.pickEmoji("📰")
+        val again = TeamFolderIconDraft(landmark, draft.picked())
+        assertEquals(draft.icon, again.icon)
+        assertTrue(again.changed)
+        again.pickPreset("anchor", "lucide")
+        assertEquals(TeamFolderIcon("preset", "anchor", "#e53935", "lucide"), again.icon)
+        // Test_TeamFolders.kt: a photo applied comes back to be saved as the same image.
+        val png = ByteArray(TeamFolderIconRules.KEPT_PHOTO_BYTES) { it.toByte() }
+        draft.finishPhoto(png, draft.startPhoto())
+        val photo = TeamFolderIconDraft(landmark, draft.picked()).choiceToSave()
+        assertTrue(png.contentEquals((photo as TeamFolderIconChoice.Image).png))
+        // Test_TeamFolders.kt: one too big to keep in the dialog's saved state leaves the folder's own icon, Save off.
+        draft.finishPhoto(ByteArray(TeamFolderIconRules.KEPT_PHOTO_BYTES + 1), draft.startPhoto())
+        val tooBig = TeamFolderIconDraft(landmark, draft.picked())
+        assertEquals(landmark, tooBig.icon)
+        assertFalse(tooBig.changed)
+        // Test_TeamFolders.kt: with nothing picked nothing is kept, so the folder's icon as it is by then shows.
+        assertNull(TeamFolderIconDraft(landmark).picked())
+    }
+
+    @Test
+    fun test_a_photo_picked_while_the_dialog_was_made_again_reaches_its_chooser_once_the_folders_are_read() {
+        val out =
+            TeamIconChooserReturn(
+                teamId = 1,
+                folderId = 2,
+                from = "READER",
+                picked = TeamFolderIconDraft.Picked.Icon(TeamFolderIcon("emoji", "📰")),
+                photoOut = true,
+            )
+        val returns = TeamIconChooserReturns<String>()
+        // Test_TeamFolders.kt: the picker answers before the folders are read, so the photo is held, and the chooser
+        // comes back once, over City Hall's settings as opened from the feed list, with its picks and the photo.
+        returns.restore(out)
+        assertTrue(returns.photoReturned("photo"))
+        val reopen = requireNotNull(returns.foldersRead(1, "active", listing()))
+        assertEquals("City Hall", reopen.folder.title)
+        assertEquals("READER", reopen.from)
+        assertEquals(out.picked, reopen.picked)
+        assertEquals("photo", reopen.photo)
+        assertFalse(reopen.photoStillOut)
+        assertNull(returns.foldersRead(1, "active", listing()))
+        // Test_TeamFolders.kt: folders read before the answer bring the chooser back with the picker still out for it.
+        returns.restore(out)
+        val early = requireNotNull(returns.foldersRead(1, "active", listing()))
+        assertNull(early.photo)
+        assertTrue(early.photoStillOut)
+        // Test_TeamFolders.kt: the folder gone, its icon no longer the person's to change, the team ended, or another
+        // team: nothing opens, and the photo held goes.
+        for ((saved, team, read) in listOf(
+            Triple(out.copy(folderId = 99), 1L to "active", listing()),
+            Triple(out, 1L to "active", listing(canEdit = false)),
+            Triple(out, 1L to "inactive", listing()),
+            Triple(out, 2L to "active", listing()),
+        )) {
+            returns.restore(saved)
+            assertTrue(returns.photoReturned("photo"))
+            assertNull(returns.foldersRead(team.first, team.second, read))
+        }
+        // Test_TeamFolders.kt: a dialog made again once more before its folders are read, as a phone turned there and
+        // back does, keeps the chooser still to come back, before the picker answers and after.
+        returns.restore(out)
+        val turnedBack = TeamIconChooserReturns<String>()
+        turnedBack.restore(returns.pending, returns.heldPhoto)
+        assertTrue(turnedBack.photoReturned("photo"))
+        val turnedAgain = TeamIconChooserReturns<String>()
+        turnedAgain.restore(turnedBack.pending, turnedBack.heldPhoto)
+        val twice = requireNotNull(turnedAgain.foldersRead(1, "active", listing()))
+        assertEquals("photo", twice.photo)
+        assertEquals(out.picked, twice.picked)
+        // Test_TeamFolders.kt: an answer with no chooser coming back, or for none whose picker was out, is dropped.
+        returns.restore(null)
+        assertFalse(returns.photoReturned("photo"))
+        returns.restore(out.copy(photoOut = false))
+        assertFalse(returns.photoReturned("photo"))
+        assertNull(requireNotNull(returns.foldersRead(1, "active", listing())).photo)
     }
 }

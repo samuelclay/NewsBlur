@@ -89,12 +89,15 @@ class TeamDialogActivity : NbActivity() {
     private var joinLink = TeamDialogRules.JoinLinkRow()
 
     // TeamDialogActivity.kt: the system's photo picker, for a team folder's icon (TeamFolderIconChooser.kt). Its answer
-    // goes to the chooser that asked, if it is still open.
+    // goes to the chooser that asked, if it is still open. A dialog destroyed and made again while the picker was in
+    // front gets the answer with no chooser yet: the pane holds it for the chooser it brings back
+    // (TeamFoldersPane.photoReturned).
     private var photoFor: TeamFolderIconChooser? = null
     private val photoPicker =
         registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-            photoFor?.photoPicked(uri)
+            val chooser = photoFor
             photoFor = null
+            if (chooser != null) chooser.photoPicked(uri) else pane.photoReturned(uri)
         }
 
     // TeamDialogActivity.kt: the owner's bill, worded only when the Billing tab is drawn, once for each payload.
@@ -111,6 +114,7 @@ class TeamDialogActivity : NbActivity() {
         binding.refresh.setOnRefreshListener { load(showTab = true) }
         tab = intent.getStringExtra(EXTRA_TAB)?.let { name -> Tab.entries.firstOrNull { it.name == name } } ?: Tab.MEMBERS
         savedInstanceState?.getString(STATE_TAB)?.let { name -> Tab.entries.firstOrNull { it.name == name }?.let { tab = it } }
+        pane.restoreIconChooser(savedInstanceState)
         // TeamDialogActivity.kt: a folder's settings asked for from the feed list's menus or a banner open in place,
         // and back from them goes straight back to the feed list.
         if (savedInstanceState == null && intent.getBooleanExtra(EXTRA_FOLDER, false)) {
@@ -145,6 +149,7 @@ class TeamDialogActivity : NbActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(STATE_TAB, tab.name)
+        pane.saveIconChooser(outState, photoOut = photoFor != null)
     }
 
     override fun onResume() {
@@ -220,6 +225,11 @@ class TeamDialogActivity : NbActivity() {
     internal fun pickIconPhoto(chooser: TeamFolderIconChooser) {
         photoFor = chooser
         photoPicker.launch(PickVisualMediaRequest.Builder().setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly).build())
+    }
+
+    /** A chooser opened again while the photo picker it asked for is still out (TeamFoldersPane.reopenIconChooser). */
+    internal fun awaitIconPhoto(chooser: TeamFolderIconChooser) {
+        photoFor = chooser
     }
 
     /**

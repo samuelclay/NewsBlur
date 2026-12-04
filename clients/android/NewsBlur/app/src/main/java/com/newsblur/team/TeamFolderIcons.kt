@@ -1,5 +1,6 @@
 package com.newsblur.team
 
+import android.media.ExifInterface
 import androidx.annotation.StringRes
 import com.newsblur.R
 import com.newsblur.domain.CustomIcon
@@ -65,6 +66,12 @@ object TeamFolderIconRules {
 
     /** The longest side of an image made into an icon; the server then makes a 128 point square of it. */
     const val IMAGE_SIDE = 256
+
+    /**
+     * The largest photo PNG a chooser keeps across the team dialog being made again. The PNG goes into the dialog's
+     * saved state, which the system holds for it while the dialog is gone, and that state is meant to stay small.
+     */
+    const val KEPT_PHOTO_BYTES = 100 * 1024
 
     fun preset(
         name: String,
@@ -137,19 +144,78 @@ object TeamFolderIconRules {
         if (longest <= IMAGE_SIDE || width <= 0 || height <= 0) return width to height
         return (width * IMAGE_SIDE / longest).coerceAtLeast(1) to (height * IMAGE_SIDE / longest).coerceAtLeast(1)
     }
+
+    /**
+     * A photo as it was taken, from its pixels as the camera stored them and its EXIF orientation (TIFF tag 274, read
+     * with android.media.ExifInterface): turned a quarter, a half or three quarters, mirrored, or both, so the icon is
+     * upright and unmirrored. The four orientations that turn it a quarter swap its sides. Any other value leaves it as
+     * stored. TeamFolderIconChooser.kt applies it where the decoder doesn't, before Android 9.
+     */
+    fun upright(
+        image: TeamIconPixels,
+        orientation: Int,
+    ): TeamIconPixels {
+        val width = image.width
+        val height = image.height
+        val swapped =
+            orientation == ExifInterface.ORIENTATION_TRANSPOSE ||
+                orientation == ExifInterface.ORIENTATION_ROTATE_90 ||
+                orientation == ExifInterface.ORIENTATION_TRANSVERSE ||
+                orientation == ExifInterface.ORIENTATION_ROTATE_270
+        val shownWidth = if (swapped) height else width
+        val shown = IntArray(image.pixels.size)
+        for (y in 0 until height) {
+            for (x in 0 until width) {
+                // TeamFolderIcons.kt: where the stored pixel at (x, y) goes in the photo as it was taken.
+                val (toX, toY) =
+                    when (orientation) {
+                        ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> (width - 1 - x) to y
+                        ExifInterface.ORIENTATION_ROTATE_180 -> (width - 1 - x) to (height - 1 - y)
+                        ExifInterface.ORIENTATION_FLIP_VERTICAL -> x to (height - 1 - y)
+                        ExifInterface.ORIENTATION_TRANSPOSE -> y to x
+                        ExifInterface.ORIENTATION_ROTATE_90 -> (height - 1 - y) to x
+                        ExifInterface.ORIENTATION_TRANSVERSE -> (height - 1 - y) to (width - 1 - x)
+                        ExifInterface.ORIENTATION_ROTATE_270 -> y to (width - 1 - x)
+                        else -> x to y
+                    }
+                shown[toY * shownWidth + toX] = image.pixels[y * width + x]
+            }
+        }
+        return TeamIconPixels(shownWidth, if (swapped) width else height, shown)
+    }
 }
+
+/** An image's pixels row by row, as Bitmap.getPixels gives them, so turning a photo upright is checked off a device. */
+class TeamIconPixels(
+    val width: Int,
+    val height: Int,
+    val pixels: IntArray,
+)
 
 /**
  * TeamFolderIcons.kt: the choice being made in the icon chooser (TeamFolderIconChooser.kt), kept apart from drawing so
  * Test_TeamFolders.kt can check it. Every pick is a new choice. The draft is the folder's own icon until something is
  * picked, then an icon picked (preset, emoji or color), a photo loading (its choice number taken, the icon before it
  * still showing), or a photo applied (its PNG, which Save sends). What a photo's load gives is used only while it is
- * still the newest choice.
+ * still the newest choice. A chooser made again after the team dialog was (TeamFoldersPane.kt saveIconChooser) starts
+ * from the picks the one before had made.
  */
 class TeamFolderIconDraft(
     val current: TeamFolderIcon?,
+    picked: Picked? = null,
 ) {
     enum class PhotoOutcome { APPLIED, UNREADABLE, STALE }
+
+    /** The picks a chooser made again brings back: the icon picked, or the photo applied. */
+    sealed interface Picked {
+        data class Icon(
+            val icon: TeamFolderIcon,
+        ) : Picked
+
+        class Photo(
+            val png: ByteArray,
+        ) : Picked
+    }
 
     var icon: TeamFolderIcon? = current
         private set
@@ -159,6 +225,29 @@ class TeamFolderIconDraft(
         private set
 
     private var choice = 0
+
+    init {
+        when (picked) {
+            is Picked.Icon -> icon = picked.icon
+            is Picked.Photo -> {
+                image = picked.png
+                icon = TeamFolderIconRules.upload(picked.png)
+            }
+            null -> Unit
+        }
+    }
+
+    /**
+     * What a chooser made again needs to show these picks: the icon picked, as it is, so a color picked over an emoji
+     * still goes to the next preset, or the photo applied while its PNG is small enough to keep in the dialog's saved
+     * state (TeamFolderIconRules.KEPT_PHOTO_BYTES). Null when nothing was picked, or the photo is bigger than that: the
+     * chooser then comes back on the folder's own icon.
+     */
+    fun picked(): Picked? {
+        image?.let { png -> return if (png.size <= TeamFolderIconRules.KEPT_PHOTO_BYTES) Picked.Photo(png) else null }
+        val icon = icon ?: return null
+        return if (icon != current) Picked.Icon(icon) else null
+    }
 
     /**
      * Whether Save would change the folder: a photo picked, or an icon the server keeps differently from the folder's
@@ -642,18 +731,102 @@ object TeamFolderIconPalette {
     /** The palette's colors in a row, its twelve hues from gray to orange, light to dark down the rows. */
     const val COLOR_COLUMNS = 12
 
+    private val SPACES = Regex("\\s+")
+
     /**
-     * Whether an icon or emoji stays under what is typed in the filter: every word of it is in its name or its
-     * category, as the web's filter keeps an icon only when every word matches (icon_picker.js filter_icons).
+     * What is typed in the filter as the words it is matched by, lowercased. The chooser makes them once each time it
+     * draws the grid again (TeamFolderIconChooser.kt), and none means the filter keeps every icon and emoji.
+     */
+    fun words(query: String): List<String> = query.lowercase().split(SPACES).filter { it.isNotEmpty() }
+
+    /**
+     * Whether an icon or emoji stays under the filter's words: every one of them is in its name or its category, as
+     * the web's filter keeps an icon only when every word matches (icon_picker.js filter_icons).
      */
     fun matches(
-        query: String,
+        words: List<String>,
         name: String,
         category: String,
     ): Boolean {
-        val words = query.lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
         if (words.isEmpty()) return true
         val haystack = "$name $category".lowercase()
         return words.all { it in haystack }
+    }
+}
+
+/**
+ * TeamFolderIcons.kt: an icon chooser that was open when the team dialog was destroyed to be made again (a rotation, a
+ * theme change, the system taking it back while the photo picker was in front): the team and folder it was for, where
+ * the folder's settings were opened from (TeamFoldersPane.From), the picks made in it, and whether the photo picker
+ * was out for it.
+ */
+data class TeamIconChooserReturn(
+    val teamId: Long,
+    val folderId: Long?,
+    val from: String,
+    val picked: TeamFolderIconDraft.Picked?,
+    val photoOut: Boolean,
+)
+
+/**
+ * TeamFolderIcons.kt: brings an icon chooser back in the team dialog made again (TeamFoldersPane.kt), with the photo
+ * picked for it. The picker's answer reaches the new dialog before its folders have been read, so the photo is held
+ * until they are. The chooser comes back only for the same team and a folder still listed whose icon the person may
+ * still change; otherwise nothing opens, the photo goes, and nothing is sent. P is the photo, a Uri in the app.
+ */
+class TeamIconChooserReturns<P : Any> {
+    /** What the chooser coming back is given: its folder, its picks, the photo, and whether the picker is still out. */
+    class Reopen<P : Any>(
+        val folder: TeamListedFolder,
+        val from: String,
+        val picked: TeamFolderIconDraft.Picked?,
+        val photo: P?,
+        val photoStillOut: Boolean,
+    )
+
+    private var waiting: TeamIconChooserReturn? = null
+    private var photo: P? = null
+
+    /**
+     * The chooser still to come back and the photo held for it, which the dialog keeps again when it is made anew once
+     * more before its folders were read, as a phone turned there and back with the picker still out makes it.
+     */
+    val pending: TeamIconChooserReturn? get() = waiting
+    val heldPhoto: P? get() = photo
+
+    /** The chooser to bring back, from the dialog's saved state, and a photo already held for it; null when none was open. */
+    fun restore(
+        saved: TeamIconChooserReturn?,
+        held: P? = null,
+    ) {
+        waiting = saved
+        photo = held.takeIf { saved != null }
+    }
+
+    /**
+     * The photo picker answered with no chooser open to take it: the photo is held for the chooser coming back when the
+     * picker was out for it, or dropped. Null is a pick given up. True when it is held.
+     */
+    fun photoReturned(picked: P?): Boolean {
+        val waiting = waiting?.takeIf { it.photoOut } ?: return false
+        this.waiting = waiting.copy(photoOut = false)
+        photo = picked
+        return true
+    }
+
+    /** The team's folders were read: the chooser to open again, once, or null. */
+    fun foldersRead(
+        teamId: Long,
+        teamStatus: String?,
+        listing: TeamFolderListing,
+    ): Reopen<P>? {
+        val waiting = waiting ?: return null
+        val held = photo
+        this.waiting = null
+        photo = null
+        if (waiting.teamId != teamId) return null
+        val folder = TeamFolderRules.listedFolder(listing, waiting.folderId) ?: return null
+        if (!TeamFolderRules.controls(listing, folder, teamStatus).icon) return null
+        return Reopen(folder, waiting.from, waiting.picked, held, waiting.photoOut)
     }
 }
