@@ -49,6 +49,8 @@ from apps.statistics.models import MStatistics
 # The dev server shares this Redis and MongoDB, so test sites take ids far above any local feed and
 # apart from the ids other test modules use.
 FIRST_FEED_ID = 2_000_300_000
+# The sites the growth prompt's readers follow (Test_OrganizePrompt).
+PROMPT_FEED_ID = 2_000_390_000
 
 NO_DECISIONS = {"ops": {}, "moves": {}, "dead": {}, "adds": {}, "icons": {}}
 
@@ -313,8 +315,21 @@ class Test_Propose(ViewsTestCase):
         self.assertEqual((working["id"], working["status"]), (started["proposal"]["id"], "working"))
         self.assertGreaterEqual(working["progress"]["done"], 1)
         self.assertLess(working["progress"]["done"], working["progress"]["total"])
+        # The apps list the steps as the web's progress screen does: the four sites are read and the
+        # design sketched, and the sites are being sorted.
+        self.assertEqual(
+            [(step["step"], step["count"], step["state"]) for step in working["progress_steps"][:4]],
+            [
+                ("reading", 4, "done"),
+                ("sketching", None, "done"),
+                ("sorting", None, "current"),
+                ("icons", None, "pending"),
+            ],
+        )
+        self.assertNotIn("review", working)
         current = self.status()["proposal"]
         self.assertEqual((current["id"], current["status"]), (started["proposal"]["id"], "ready"))
+        self.assertNotIn("progress_steps", current)
         self.assertEqual(current["decisions"], NO_DECISIONS)
         self.assertEqual(
             sorted(entry["feed_id"] for entry in current["proposal"]["moves"]),
@@ -349,6 +364,34 @@ class Test_Locks(ViewsTestCase):
             self.assertEqual((refused["code"], refused["reason"]), (-1, "invalid_locks"), malformed)
 
         self.assertEqual(self.status()["locks"], {"keep": [["Tech"]], "skip": []})
+
+    def test_locks_sent_with_a_proposal_answer_with_its_review_under_them(self):
+        proposal = self.propose_ready()
+        gadgets_move, phones_move = move_id(proposal, self.gadgets), move_id(proposal, self.phones)
+
+        # A "keep" lock an earlier version of the dialog saved locks a folder just as "skip" does.
+        for kind in ("skip", "keep"):
+            with self.subTest(kind=kind):
+                saved = self.post(
+                    "locks",
+                    keep='[["Tech"]]' if kind == "keep" else "[]",
+                    skip='[["Tech"]]' if kind == "skip" else "[]",
+                    proposal_id=proposal["id"],
+                )
+
+                moves = {entry["id"]: entry for entry in saved["review"]["moves"]}
+                self.assertEqual(
+                    (moves[gadgets_move]["offered"], moves[phones_move]["offered"]), (False, False)
+                )
+                [tech_card] = [card for card in saved["review"]["cards"] if card["folder_id"] == '["Tech"]']
+                self.assertEqual(tech_card["note"], {"code": "skip_locked"})
+                tech_row = next(row for row in saved["setup"]["folders"] if row["path"] == ["Tech"])
+                self.assertEqual(tech_row["lock"], "own")
+                self.assertEqual((saved["setup"]["sites_sent"], saved["setup"]["total_sites"]), (1, 4))
+                self.assertEqual(self.status()["proposal"]["review"], saved["review"])
+
+        # Without the proposal, as the setup screen saves them, the answer has no review.
+        self.assertIsNone(self.post("locks", keep="[]", skip="[]")["review"])
 
 
 class Test_Decisions(ViewsTestCase):
@@ -455,6 +498,88 @@ class Test_Decisions(ViewsTestCase):
             (stored.decisions.get("moves"), stored.site_amount), ({move: {"arrive": False}}, "none")
         )
 
+    def test_intents_apply_in_order_each_on_what_the_ones_before_left_and_save_together(self):
+        proposal = self.propose_ready()
+        gadgets_move, phones_move = move_id(proposal, self.gadgets), move_id(proposal, self.phones)
+        create = op_id(proposal, "create")
+
+        # Turning down the new Handsets folder turns down the phone blog's move into it, and bringing
+        # that move back makes the folder again. An intent naming a move the proposal lacks does
+        # nothing, and the rest still apply.
+        answer = self.post(
+            "decisions",
+            proposal_id=proposal["id"],
+            actions=json.dumps(
+                [
+                    {"do": "toggle_op", "id": create},
+                    {"do": "route", "id": phones_move, "value": "move"},
+                    {"do": "toggle_move", "id": "m404"},
+                    {"do": "toggle_move", "id": gadgets_move},
+                ]
+            ),
+        )
+
+        expected = dict(NO_DECISIONS, moves={gadgets_move: {"arrive": False}})
+        self.assertEqual((answer["code"], answer["decisions"]), (1, expected))
+        moves = {entry["id"]: entry for entry in answer["review"]["moves"]}
+        self.assertEqual((moves[gadgets_move]["turned_down"], moves[phones_move]["happens"]), (True, True))
+        self.assertEqual(self.status()["proposal"]["decisions"], expected)
+        self.assertEqual(self.status()["proposal"]["review"], answer["review"])
+
+    def test_a_list_that_isnt_intents_is_refused_with_the_review_as_saved(self):
+        proposal = self.propose_ready()
+        gadgets_move = move_id(proposal, self.gadgets)
+        # The form earlier web builds send answers with the review too.
+        decided = self.decide(proposal["id"], {"moves": {gadgets_move: {"arrive": False}}})
+        [gadgets] = [entry for entry in decided["review"]["moves"] if entry["id"] == gadgets_move]
+        self.assertTrue(gadgets["turned_down"])
+
+        for malformed in (
+            "not json",
+            '{"do": "toggle_move", "id": "m1"}',
+            '[{"do": "fly"}]',
+            '[{"do": "toggle_move"}]',
+            '[{"do": "route", "id": "m1", "value": "sideways"}]',
+        ):
+            refused = self.post("decisions", proposal_id=proposal["id"], actions=malformed)
+            self.assertEqual((refused["code"], refused["reason"]), (-1, "invalid_decisions"), malformed)
+            self.assertEqual(refused["review"], decided["review"], malformed)
+
+        self.assertEqual(self.status()["proposal"]["decisions"], decided["decisions"])
+
+    def test_a_dead_site_kept_by_hand_reads_so_in_later_requests_until_its_group_is_set(self):
+        # Field Notes has never had a story and its feed is years old, so the proposal finds it dead.
+        Feed.objects.filter(pk=self.notes).update(
+            creation=datetime.date(2020, 1, 1), last_story_date=datetime.datetime.utcnow()
+        )
+        self.post("propose", level="reorganize", find_dead="true")
+        self.run_queued()
+        proposal = self.status()["proposal"]
+        [dead] = proposal["review"]["dead"]
+        self.assertNotEqual(dead["action"], "keep")
+
+        def kept_by_hand(summary):
+            [entry] = summary["review"]["dead"]
+            return entry["action"], entry["kept_by_hand"]
+
+        # Kept with its own control, the only site of its group reads as kept by hand, which the
+        # decisions alone can't tell from the group's Keep.
+        kept = self.post(
+            "decisions",
+            proposal_id=proposal["id"],
+            actions=json.dumps([{"do": "dead", "id": dead["id"], "value": "keep"}]),
+        )
+        self.assertEqual(kept_by_hand(kept), ("keep", True))
+        self.assertEqual(kept_by_hand(self.status()["proposal"]), ("keep", True))
+
+        self.post(
+            "decisions",
+            proposal_id=proposal["id"],
+            actions=json.dumps([{"do": "dead_group", "group": dead["group"], "value": "keep"}]),
+        )
+
+        self.assertEqual(kept_by_hand(self.status()["proposal"]), ("keep", False))
+
     def test_decisions_are_refused_while_the_proposal_is_working(self):
         started = self.post("propose", level="reorganize")["proposal"]
 
@@ -480,8 +605,30 @@ class Test_ApplyAndUndo(ViewsTestCase):
         self.assertEqual(
             (summary["status"], summary["result"]["moved"], summary["can_undo"]), ("applied", 1, True)
         )
+        self.assertEqual((summary["applied"]["lines"]["moved"], summary["applied"]["skipped"]), (1, []))
         self.assertTrue(applied["limits"]["can_apply"])
         self.assertEqual(self.status()["proposal"]["status"], "applied")
+
+    def test_the_applied_screen_names_each_change_that_couldnt_be_made(self):
+        proposal = self.propose_ready()
+        gadgets_move = move_id(proposal, self.gadgets)
+        # Since the proposal was made, the reader filed Gadget Blog in Sorted by hand.
+        self.set_tree([{"Tech": [self.phones, self.laptops]}, {"Sorted": [self.notes, self.gadgets]}])
+
+        applied = self.post("apply", proposal_id=proposal["id"])
+
+        self.assertEqual(
+            applied["proposal"]["applied"]["skipped"],
+            [
+                {
+                    "id": gadgets_move,
+                    "what": "move",
+                    "names": {"site": "Gadget Blog", "folder": "Sorted"},
+                    "reason": "feed_not_in_folder",
+                }
+            ],
+        )
+        self.assertEqual(self.status()["proposal"]["applied"], applied["proposal"]["applied"])
 
     def test_applying_needs_premium_archive_and_leaves_the_folders(self):
         self.set_plan(self.user, archive=False)
@@ -699,6 +846,26 @@ class Test_SuggestedSites(DiscoverIndexMixin, ViewsTestCase):
         # Ranks 1 and 3 of the three offered at "some".
         self.assertEqual(applied["proposal"]["result"]["added"], 2)
         self.assertFalse(self.follows(second["feed_id"]))
+
+    def test_the_level_intent_saves_with_the_decisions_and_the_apply_follows_both(self):
+        proposal = self.propose_with_candidates("some")
+        best, second = self.adds_by_rank(proposal)[1], self.adds_by_rank(proposal)[2]
+
+        answer = self.post(
+            "decisions",
+            proposal_id=proposal["id"],
+            actions=json.dumps([{"do": "toggle_add", "id": second["id"]}, {"do": "level", "value": "few"}]),
+        )
+
+        adds = {entry["id"]: entry for entry in answer["review"]["adds"]}
+        self.assertEqual((answer["review"]["level"], adds[second["id"]]["in_play"]), ("few", False))
+        current = self.status()["proposal"]
+        self.assertEqual(
+            (current["site_amount"], current["decisions"]["adds"]), ("few", {second["id"]: False})
+        )
+        applied = self.post("apply", proposal_id=proposal["id"])
+        self.assertEqual(applied["proposal"]["result"]["added"], 1)
+        self.assertTrue(self.follows(best["feed_id"]))
 
     def test_a_revision_keeps_the_level_and_the_ranks(self):
         proposal = self.propose_with_candidates("few")
@@ -2254,6 +2421,53 @@ class Test_OrganizePrompt(TestCase):
             {"shown": {"archive": 2, "other": 1}, "clicked": {"archive": 1}, "dismissed": {"other": 1}},
         )
         self.assertEqual(self.counts(self.DAY + datetime.timedelta(days=1)), {"shown": {"other": 1}})
+
+    def follow_sites(self, reader, count):
+        for index in range(count):
+            feed_id = PROMPT_FEED_ID + index
+            feed, _ = Feed.objects.get_or_create(
+                pk=feed_id,
+                defaults={
+                    "feed_address": "https://prompt-%s.example.com/rss" % feed_id,
+                    "feed_link": "https://prompt-%s.example.com/" % feed_id,
+                    "feed_title": "Prompt Site %s" % index,
+                },
+            )
+            UserSubscription.objects.create(user=reader, feed=feed, active=True)
+        UserSubscriptionFolders.objects.update_or_create(
+            user=reader, defaults={"folders": json.dumps([PROMPT_FEED_ID + index for index in range(count)])}
+        )
+
+    def prompt_due(self, reader):
+        """What each form of the feed list tells `reader`'s apps about the prompt."""
+        self.client.force_login(reader)
+        due = set()
+        for url in ("/reader/feeds", "/reader/feeds?flat=true"):
+            response = self.client.get(url, HTTP_USER_AGENT="NewsBlur iOS App")
+            self.assertEqual(response.status_code, 200, url)
+            due.add(response.json()["organize_prompt_due"])
+        self.assertEqual(len(due), 1, "both forms agree")
+        return due.pop()
+
+    def test_the_apps_show_the_prompt_until_it_is_shown_once_or_reorganize_is_opened(self):
+        # Fifty days in, the rollout reaches everyone.
+        rollout.record_start(self.DAY - datetime.timedelta(days=50))
+        for reader in (self.archive, self.pro, self.free):
+            self.follow_sites(reader, 20 if reader is not self.pro else 19)
+
+        with self.on(self.DAY):
+            self.assertEqual([self.prompt_due(reader) for reader in (self.archive, self.free)], [True, True])
+            # Too few sites for organizing to help.
+            self.assertFalse(self.prompt_due(self.pro))
+
+            # One app shows the prompt, and another reader opens Reorganize with AI on any client.
+            self.post_event(self.free, "shown")
+            self.client.force_login(self.archive)
+            self.assertEqual(self.client.get("/reorganize/status").json()["code"], 1)
+
+            self.assertEqual(
+                [self.prompt_due(reader) for reader in (self.archive, self.free)], [False, False]
+            )
 
     def test_an_unknown_event_or_a_signed_out_request_counts_nothing(self):
         with self.on(self.DAY):
