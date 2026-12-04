@@ -186,6 +186,21 @@ def run(ctx):
         shot(ctx, "separate-feeds" + suffix)
         ctx.page.locator(".NB-appearance-popover [data-pref=feed_size][data-value=m]").first.click()
         close_popover(ctx)
+
+        # The preview's default S is drawn smaller than M: its rule is nested under the row's own selector
+        # (css/reader/story_titles_options.css), which only works while the browser resolves that nesting.
+        preview_scale = "getComputedStyle($('#story_titles .NB-story-title:visible')[2]).getPropertyValue('--st-preview-scale').trim()"
+        preview_size = "$('#story_titles .NB-story-title:visible .NB-storytitles-content-preview').first().css('font-size')"
+        ctx.evaluate("(() => { delete NEWSBLUR.Preferences.st_psize; delete NEWSBLUR.Preferences.st_preview; NEWSBLUR.reader.apply_story_styling(); })()")
+        small = [ctx.evaluate(preview_scale), ctx.evaluate(preview_size)]
+        ctx.page.locator(".NB-appearance-trigger-titles >> visible=true").first.click()
+        ctx.wait(700)
+        ctx.page.locator(".NB-appearance-popover [data-pref=st_psize][data-value=m]").first.click()
+        ctx.wait(600)
+        medium = [ctx.evaluate(preview_scale), ctx.evaluate(preview_size)]
+        ctx.check("the preview's default S is drawn smaller than M", small[0] == "0.91" and medium[0] == "1" and small[1] != medium[1], f"{small} -> {medium}")
+        ctx.page.locator(".NB-appearance-popover [data-pref=st_psize][data-value=s]").first.click()
+        close_popover(ctx)
         # Click through real controls: an option, a switch, an older setting and a preset.
         ctx.page.locator(".NB-appearance-trigger-titles >> visible=true").first.click()
         ctx.wait(700)
