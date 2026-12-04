@@ -174,8 +174,8 @@
 "All Topics" = "모든 주제";
 "All done" = "모두 완료";
 "All feeds fetched every 5-15 minutes" = "모든 피드를 5~15분마다 가져옵니다";
+"All gray" = "모두 회색";
 "All patterns are case-insensitive by default" = "모든 패턴은 기본적으로 대소문자를 구분하지 않습니다";
-"All quiet" = "모두 조용하게";
 "All stories" = "모든 스토리";
 "Alphabetical" = "알파벳순";
 "Already have an account? Sign in" = "이미 계정이 있으신가요? 로그인";
@@ -588,7 +588,6 @@
 "Large [text size]" = "크게";
 "Large left" = "왼쪽 크게";
 "Large right" = "오른쪽 크게";
-"Larger" = "더 크게";
 "Larger first paragraph" = "첫 문단 크게";
 "Last used" = "최근 사용";
 "Lavender Iris" = "라벤더 아이리스";
@@ -600,6 +599,7 @@
 "Length & Style" = "길이 및 스타일";
 "Light" = "라이트";
 "Light appearance" = "밝은 테마";
+"Lighter" = "더 가벼운";
 "Lightly" = "약하게";
 "Like" = "좋아요";
 "Like beats any number of dislikes:" = "좋아요 하나가 싫어요 개수와 관계없이 우선합니다:";
@@ -922,7 +922,6 @@
 "Privacy options for your blurblog" = "Blurblog 개인정보 보호 옵션";
 "Profiling..." = "프로파일링 중...";
 "Queued" = "대기열에 추가됨";
-"Quiet" = "조용하게";
 "RECOMMENDED PEOPLE TO FOLLOW" = "추천 팔로우 사용자";
 "RELATED SITES" = "관련 사이트";
 "Re-ask" = "다시 질문";
@@ -1192,6 +1191,8 @@
 "Story Options" = "스토리 옵션";
 "Story Preview" = "스토리 미리보기";
 "Story Settings" = "스토리 설정";
+"Story Style" = "스토리 스타일";
+"Story Titles Style" = "스토리 제목 스타일";
 "Story count" = "스토리 수";
 "Story detail" = "스토리 세부 정보";
 "Story header" = "스토리 헤더";

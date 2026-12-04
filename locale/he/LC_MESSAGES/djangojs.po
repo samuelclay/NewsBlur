@@ -1631,6 +1631,9 @@ msgstr "הכול הושלם!"
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "כל הפידים מתעדכנים כל 5–15 דקות"
 
+msgid "All gray"
+msgstr "הכול באפור"
+
 msgid "All moves"
 msgstr "כל ההעברות"
 
@@ -1639,9 +1642,6 @@ msgid "All patterns are case-insensitive by default. Use %(code)s for word bound
 msgstr ""
 "כברירת מחדל, כל התבניות אינן תלויות באותיות רישיות. השתמשו ב-%(code)s לציון גבולות מילים, כדי למנוע התאמות "
 "חלקיות."
-
-msgid "All quiet"
-msgstr "שקט לחלוטין"
 
 msgid "All sites"
 msgstr "כל האתרים"
@@ -4751,9 +4751,6 @@ msgstr "גדול, משמאל"
 msgid "Large, right"
 msgstr "גדול, מימין"
 
-msgid "Larger"
-msgstr "גדול יותר"
-
 msgid "Larger lede"
 msgstr "פתיח גדול יותר"
 
@@ -4824,6 +4821,9 @@ msgid ""
 msgstr ""
 "ערכות נושא בהירות, כהות ואוטומטיות באינטרנט, ב-iOS וב-Android. גופנים, גדלי טקסט, מרווח בין שורות, צפיפות "
 "ותצוגות מקדימות של תמונות — הכול ניתן להתאמה לכל פיד."
+
+msgid "Lighter"
+msgstr "בהיר יותר"
 
 msgid "Lightly"
 msgstr "בעדינות"
@@ -6635,9 +6635,6 @@ msgstr "נוסף לתור. לחצו להסרה מהתור הבא"
 
 msgid "Quick search for a site"
 msgstr "חיפוש מהיר של אתר"
-
-msgid "Quiet"
-msgstr "עדין"
 
 msgid "Quota exceeded"
 msgstr "חריגה מהמכסה"

@@ -1517,6 +1517,9 @@ msgstr "เสร็จเรียบร้อย!"
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "ดึงข้อมูลฟีดทั้งหมดทุก 5-15 นาที"
 
+msgid "All gray"
+msgstr "สีเทาทั้งหมด"
+
 msgid "All moves"
 msgstr "การย้ายทั้งหมด"
 
@@ -1525,9 +1528,6 @@ msgid "All patterns are case-insensitive by default. Use %(code)s for word bound
 msgstr ""
 "รูปแบบทั้งหมดไม่แยกตัวพิมพ์เล็กและใหญ่โดยค่าเริ่มต้น ใช้ %(code)s "
 "สำหรับขอบเขตคำเพื่อหลีกเลี่ยงการจับคู่บางส่วน"
-
-msgid "All quiet"
-msgstr "เงียบทั้งหมด"
 
 msgid "All sites"
 msgstr "ทุกเว็บไซต์"
@@ -4614,9 +4614,6 @@ msgstr "ใหญ่ ซ้าย"
 msgid "Large, right"
 msgstr "ใหญ่ อยู่ด้านขวา"
 
-msgid "Larger"
-msgstr "ใหญ่ขึ้น"
-
 msgid "Larger lede"
 msgstr "ข้อความเกริ่นนำขนาดใหญ่ขึ้น"
 
@@ -4686,6 +4683,9 @@ msgid ""
 msgstr ""
 "เลือกธีมสว่าง มืด หรืออัตโนมัติได้ทั้งบนเว็บ iOS และ Android ปรับแต่งแบบอักษร ขนาดข้อความ ระยะห่างบรรทัด "
 "ความหนาแน่น และตัวอย่างภาพได้แยกตามฟีด"
+
+msgid "Lighter"
+msgstr "สว่างขึ้น"
 
 msgid "Lightly"
 msgstr "เล็กน้อย"
@@ -6472,9 +6472,6 @@ msgstr "เข้าคิวแล้ว คลิกเพื่อนำอ�
 
 msgid "Quick search for a site"
 msgstr "ค้นหาเว็บไซต์อย่างรวดเร็ว"
-
-msgid "Quiet"
-msgstr "ไม่เด่น"
 
 msgid "Quota exceeded"
 msgstr "ใช้โควตาเกินกำหนด"

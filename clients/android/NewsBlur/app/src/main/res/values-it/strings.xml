@@ -48,11 +48,9 @@
     <string name="reader_style_preset_rounded">Arrotondato</string>
     <string name="reader_style_preset_minimal">Minimalista</string>
     <string name="reader_style_preset_magazine">Rivista</string>
-    <string name="reader_style_quiet">Discreto</string>
     <string name="reader_style_bold">Grassetto</string>
     <string name="reader_style_medium">Medio</string>
     <string name="reader_style_semibold">Semigrassetto</string>
-    <string name="reader_style_larger">Più grande</string>
     <string name="reader_style_large">Grande</string>
     <string name="reader_style_heavy">Pesante</string>
     <string name="reader_style_group_sites">Siti</string>
@@ -87,7 +85,7 @@
     <string name="reader_style_above_title">Sopra il titolo</string>
     <string name="reader_style_style">Stile</string>
     <string name="reader_style_site_in_bold">Sito in grassetto</string>
-    <string name="reader_style_all_quiet">Tutto silenzioso</string>
+    <string name="reader_style_all_gray">Tutto grigio</string>
     <string name="reader_style_time_on_right">Ora a destra</string>
     <string name="reader_style_site">Sito</string>
     <string name="reader_style_author">Autore</string>
@@ -98,6 +96,7 @@
     <string name="reader_style_short">Corto</string>
     <string name="reader_style_long">Lungo</string>
     <string name="reader_style_gray">Grigio</string>
+    <string name="reader_style_lighter">Più chiaro</string>
     <string name="reader_style_darker">Più scuro</string>
     <string name="reader_style_smaller">Più piccolo</string>
     <string name="reader_style_placement">Posizione</string>

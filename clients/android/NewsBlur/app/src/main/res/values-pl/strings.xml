@@ -48,11 +48,9 @@
     <string name="reader_style_preset_rounded">Zaokrąglony</string>
     <string name="reader_style_preset_minimal">Minimalny</string>
     <string name="reader_style_preset_magazine">Magazyn</string>
-    <string name="reader_style_quiet">Stonowany</string>
     <string name="reader_style_bold">Pogrubienie</string>
     <string name="reader_style_medium">Średni</string>
     <string name="reader_style_semibold">Półgruby</string>
-    <string name="reader_style_larger">Większy</string>
     <string name="reader_style_large">Duży</string>
     <string name="reader_style_heavy">Gruby</string>
     <string name="reader_style_group_sites">Witryny</string>
@@ -87,7 +85,7 @@
     <string name="reader_style_above_title">Nad tytułem</string>
     <string name="reader_style_style">Styl</string>
     <string name="reader_style_site_in_bold">Nazwa witryny pogrubiona</string>
-    <string name="reader_style_all_quiet">Całkowicie wyciszony</string>
+    <string name="reader_style_all_gray">Całkowicie szare</string>
     <string name="reader_style_time_on_right">Godzina po prawej</string>
     <string name="reader_style_site">Witryna</string>
     <string name="reader_style_author">Autor</string>
@@ -98,6 +96,7 @@
     <string name="reader_style_short">Krótki</string>
     <string name="reader_style_long">Długi</string>
     <string name="reader_style_gray">Szary</string>
+    <string name="reader_style_lighter">Jaśniejszy</string>
     <string name="reader_style_darker">Ciemniejszy</string>
     <string name="reader_style_smaller">Mniejsze</string>
     <string name="reader_style_placement">Położenie</string>

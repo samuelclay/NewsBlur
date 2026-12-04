@@ -174,8 +174,8 @@
 "All Topics" = "Tất cả chủ đề";
 "All done" = "Hoàn tất";
 "All feeds fetched every 5-15 minutes" = "Tất cả nguồn cấp dữ liệu được tải mỗi 5–15 phút";
+"All gray" = "Tất cả màu xám";
 "All patterns are case-insensitive by default" = "Theo mặc định, mọi mẫu đều không phân biệt chữ hoa chữ thường";
-"All quiet" = "Tất cả yên tĩnh";
 "All stories" = "Tất cả bài viết";
 "Alphabetical" = "Theo thứ tự bảng chữ cái";
 "Already have an account? Sign in" = "Đã có tài khoản? Đăng nhập";
@@ -588,7 +588,6 @@
 "Large [text size]" = "Lớn";
 "Large left" = "Lớn bên trái";
 "Large right" = "Bên phải lớn";
-"Larger" = "Lớn hơn";
 "Larger first paragraph" = "Đoạn đầu lớn hơn";
 "Last used" = "Dùng gần đây nhất";
 "Lavender Iris" = "Diên vĩ oải hương";
@@ -600,6 +599,7 @@
 "Length & Style" = "Độ dài & phong cách";
 "Light" = "Sáng";
 "Light appearance" = "Giao diện sáng";
+"Lighter" = "Nhạt hơn";
 "Lightly" = "Nhẹ";
 "Like" = "Thích";
 "Like beats any number of dislikes:" = "Một lượt thích có giá trị hơn bất kỳ số lượt không thích nào:";
@@ -922,7 +922,6 @@
 "Privacy options for your blurblog" = "Tùy chọn quyền riêng tư cho blurblog của bạn";
 "Profiling..." = "Đang tải hồ sơ...";
 "Queued" = "Đã xếp hàng";
-"Quiet" = "Yên tĩnh";
 "RECOMMENDED PEOPLE TO FOLLOW" = "NHỮNG NGƯỜI ĐƯỢC ĐỀ XUẤT THEO DÕI";
 "RELATED SITES" = "CÁC TRANG WEB LIÊN QUAN";
 "Re-ask" = "Hỏi lại";
@@ -1192,6 +1191,8 @@
 "Story Options" = "Tùy chọn bài viết";
 "Story Preview" = "Xem trước bài viết";
 "Story Settings" = "Cài đặt bài viết";
+"Story Style" = "Kiểu bài viết";
+"Story Titles Style" = "Kiểu tiêu đề bài viết";
 "Story count" = "Số lượng bài viết";
 "Story detail" = "Chi tiết bài viết";
 "Story header" = "Tiêu đề bài viết";

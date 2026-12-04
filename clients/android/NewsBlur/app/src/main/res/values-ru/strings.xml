@@ -48,11 +48,9 @@
     <string name="reader_style_preset_rounded">Скруглённый</string>
     <string name="reader_style_preset_minimal">Минималистичный</string>
     <string name="reader_style_preset_magazine">Журнальный</string>
-    <string name="reader_style_quiet">Ненавязчивый</string>
     <string name="reader_style_bold">Полужирный</string>
     <string name="reader_style_medium">Средний</string>
     <string name="reader_style_semibold">Полужирный</string>
-    <string name="reader_style_larger">Крупнее</string>
     <string name="reader_style_large">Большой</string>
     <string name="reader_style_heavy">Жирный</string>
     <string name="reader_style_group_sites">Сайты</string>
@@ -87,7 +85,7 @@
     <string name="reader_style_above_title">Над заголовком</string>
     <string name="reader_style_style">Стиль</string>
     <string name="reader_style_site_in_bold">Название сайта жирным</string>
-    <string name="reader_style_all_quiet">Полностью скрытый</string>
+    <string name="reader_style_all_gray">Всё серое</string>
     <string name="reader_style_time_on_right">Время справа</string>
     <string name="reader_style_site">Сайт</string>
     <string name="reader_style_author">Автор</string>
@@ -98,6 +96,7 @@
     <string name="reader_style_short">Короткий</string>
     <string name="reader_style_long">Длинный</string>
     <string name="reader_style_gray">Серый</string>
+    <string name="reader_style_lighter">Светлее</string>
     <string name="reader_style_darker">Темнее</string>
     <string name="reader_style_smaller">Меньше</string>
     <string name="reader_style_placement">Расположение</string>

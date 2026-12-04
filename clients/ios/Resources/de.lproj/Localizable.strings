@@ -174,8 +174,8 @@
 "All Topics" = "Alle Themen";
 "All done" = "Fertig";
 "All feeds fetched every 5-15 minutes" = "Alle Feeds werden alle 5–15 Minuten abgerufen";
+"All gray" = "Alles grau";
 "All patterns are case-insensitive by default" = "Alle Muster unterscheiden standardmäßig nicht zwischen Groß- und Kleinschreibung";
-"All quiet" = "Ganz dezent";
 "All stories" = "Alle Artikel";
 "Alphabetical" = "Alphabetisch";
 "Already have an account? Sign in" = "Du hast bereits ein Konto? Anmelden";
@@ -588,7 +588,6 @@
 "Large [text size]" = "Groß";
 "Large left" = "Groß links";
 "Large right" = "Groß rechts";
-"Larger" = "Größer";
 "Larger first paragraph" = "Größerer erster Absatz";
 "Last used" = "Zuletzt verwendet";
 "Lavender Iris" = "Lavendel-Iris";
@@ -600,6 +599,7 @@
 "Length & Style" = "Länge & Stil";
 "Light" = "Hell";
 "Light appearance" = "Helles Erscheinungsbild";
+"Lighter" = "Heller";
 "Lightly" = "Leicht";
 "Like" = "Gefällt mir";
 "Like beats any number of dislikes:" = "Ein „Gefällt mir“ schlägt beliebig viele „Gefällt mir nicht“:";
@@ -922,7 +922,6 @@
 "Privacy options for your blurblog" = "Datenschutzoptionen für deinen Blurblog";
 "Profiling..." = "Profil wird geladen …";
 "Queued" = "In die Warteschlange gestellt";
-"Quiet" = "Dezent";
 "RECOMMENDED PEOPLE TO FOLLOW" = "EMPFOHLENE PERSONEN ZUM FOLGEN";
 "RELATED SITES" = "ÄHNLICHE WEBSITES";
 "Re-ask" = "Erneut fragen";
@@ -1192,6 +1191,8 @@
 "Story Options" = "Artikeloptionen";
 "Story Preview" = "Artikelvorschau";
 "Story Settings" = "Artikeleinstellungen";
+"Story Style" = "Artikelstil";
+"Story Titles Style" = "Stil der Artikeltitel";
 "Story count" = "Artikelanzahl";
 "Story detail" = "Artikeldetails";
 "Story header" = "Artikelkopf";

@@ -174,8 +174,8 @@
 "All Topics" = "Все темы";
 "All done" = "Готово";
 "All feeds fetched every 5-15 minutes" = "Все ленты обновляются каждые 5–15 минут";
+"All gray" = "Всё серое";
 "All patterns are case-insensitive by default" = "По умолчанию все шаблоны не учитывают регистр";
-"All quiet" = "Полностью скрытый";
 "All stories" = "Все статьи";
 "Alphabetical" = "По алфавиту";
 "Already have an account? Sign in" = "Уже есть аккаунт? Войти";
@@ -588,7 +588,6 @@
 "Large [text size]" = "Крупный";
 "Large left" = "Крупный слева";
 "Large right" = "Крупный справа";
-"Larger" = "Крупнее";
 "Larger first paragraph" = "Увеличенный первый абзац";
 "Last used" = "В прошлый раз";
 "Lavender Iris" = "Лавандовый ирис";
@@ -600,6 +599,7 @@
 "Length & Style" = "Длина и стиль";
 "Light" = "Светлая";
 "Light appearance" = "Светлый режим";
+"Lighter" = "Светлее";
 "Lightly" = "Слегка";
 "Like" = "Нравится";
 "Like beats any number of dislikes:" = "Одна отметка «нравится» перевешивает любое количество отметок «не нравится»:";
@@ -922,7 +922,6 @@
 "Privacy options for your blurblog" = "Настройки конфиденциальности вашего Blurblog";
 "Profiling..." = "Загрузка профиля...";
 "Queued" = "Добавлено в очередь";
-"Quiet" = "Скрытый";
 "RECOMMENDED PEOPLE TO FOLLOW" = "НА КОГО ПОДПИСАТЬСЯ";
 "RELATED SITES" = "ПОХОЖИЕ САЙТЫ";
 "Re-ask" = "Спросить ещё раз";
@@ -1192,6 +1191,8 @@
 "Story Options" = "Параметры статьи";
 "Story Preview" = "Предпросмотр статьи";
 "Story Settings" = "Настройки статьи";
+"Story Style" = "Стиль статьи";
+"Story Titles Style" = "Стиль заголовков статей";
 "Story count" = "Количество статей";
 "Story detail" = "Подробности статьи";
 "Story header" = "Заголовок статьи";

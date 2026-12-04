@@ -1521,6 +1521,9 @@ msgstr "Hoàn tất!"
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "Tất cả nguồn cấp được tải lại sau mỗi 5–15 phút"
 
+msgid "All gray"
+msgstr "Tất cả màu xám"
+
 msgid "All moves"
 msgstr "Mọi lần di chuyển"
 
@@ -1529,9 +1532,6 @@ msgid "All patterns are case-insensitive by default. Use %(code)s for word bound
 msgstr ""
 "Theo mặc định, mọi mẫu đều không phân biệt chữ hoa chữ thường. Dùng %(code)s để xác định ranh giới từ và "
 "tránh khớp một phần."
-
-msgid "All quiet"
-msgstr "Tất cả yên tĩnh"
 
 msgid "All sites"
 msgstr "Tất cả trang web"
@@ -4635,9 +4635,6 @@ msgstr "Lớn, bên trái"
 msgid "Large, right"
 msgstr "Lớn, bên phải"
 
-msgid "Larger"
-msgstr "Lớn hơn"
-
 msgid "Larger lede"
 msgstr "Đoạn dẫn lớn hơn"
 
@@ -4707,6 +4704,9 @@ msgid ""
 msgstr ""
 "Giao diện sáng, tối và tự động trên web, iOS và Android. Tùy chỉnh phông chữ, cỡ chữ, giãn dòng, mật độ "
 "hiển thị và xem trước hình ảnh riêng cho từng nguồn cấp dữ liệu."
+
+msgid "Lighter"
+msgstr "Nhạt hơn"
 
 msgid "Lightly"
 msgstr "Nhẹ"
@@ -6507,9 +6507,6 @@ msgstr "Đã xếp hàng. Nhấp để xóa khỏi danh sách phát tiếp theo"
 
 msgid "Quick search for a site"
 msgstr "Tìm nhanh trang web"
-
-msgid "Quiet"
-msgstr "Nhẹ"
 
 msgid "Quota exceeded"
 msgstr "Đã vượt quá hạn mức"

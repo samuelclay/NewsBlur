@@ -48,11 +48,9 @@
     <string name="reader_style_preset_rounded">Yuvarlatılmış</string>
     <string name="reader_style_preset_minimal">Minimal</string>
     <string name="reader_style_preset_magazine">Dergi</string>
-    <string name="reader_style_quiet">Sade</string>
     <string name="reader_style_bold">Kalın</string>
     <string name="reader_style_medium">Orta</string>
     <string name="reader_style_semibold">Yarı kalın</string>
-    <string name="reader_style_larger">Daha büyük</string>
     <string name="reader_style_large">Büyük</string>
     <string name="reader_style_heavy">Kalın</string>
     <string name="reader_style_group_sites">Siteler</string>
@@ -87,7 +85,7 @@
     <string name="reader_style_above_title">Başlığın üstünde</string>
     <string name="reader_style_style">Stil</string>
     <string name="reader_style_site_in_bold">Site adı kalın</string>
-    <string name="reader_style_all_quiet">Tümü sakin</string>
+    <string name="reader_style_all_gray">Tümü gri</string>
     <string name="reader_style_time_on_right">Saat sağda</string>
     <string name="reader_style_site">Site</string>
     <string name="reader_style_author">Yazar</string>
@@ -98,6 +96,7 @@
     <string name="reader_style_short">Kısa</string>
     <string name="reader_style_long">Uzun</string>
     <string name="reader_style_gray">Gri</string>
+    <string name="reader_style_lighter">Daha açık</string>
     <string name="reader_style_darker">Daha koyu</string>
     <string name="reader_style_smaller">Daha küçük</string>
     <string name="reader_style_placement">Konum</string>

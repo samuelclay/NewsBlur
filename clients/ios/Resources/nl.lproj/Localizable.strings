@@ -174,8 +174,8 @@
 "All Topics" = "Alle onderwerpen";
 "All done" = "Helemaal klaar";
 "All feeds fetched every 5-15 minutes" = "Alle feeds worden elke 5-15 minuten opgehaald";
+"All gray" = "Alles grijs";
 "All patterns are case-insensitive by default" = "Alle patronen zijn standaard niet hoofdlettergevoelig";
-"All quiet" = "Alles rustig";
 "All stories" = "Alle artikelen";
 "Alphabetical" = "Alfabetisch";
 "Already have an account? Sign in" = "Heb je al een account? Log in";
@@ -588,7 +588,6 @@
 "Large [text size]" = "Groot";
 "Large left" = "Groot links";
 "Large right" = "Groot rechts";
-"Larger" = "Groter";
 "Larger first paragraph" = "Grotere eerste alinea";
 "Last used" = "Laatst gebruikt";
 "Lavender Iris" = "Lavendeliris";
@@ -600,6 +599,7 @@
 "Length & Style" = "Lengte en stijl";
 "Light" = "Licht";
 "Light appearance" = "Lichte weergave";
+"Lighter" = "Lichter";
 "Lightly" = "Licht";
 "Like" = "Vind ik leuk";
 "Like beats any number of dislikes:" = "Een like weegt zwaarder dan hoeveel dislikes dan ook:";
@@ -922,7 +922,6 @@
 "Privacy options for your blurblog" = "Privacyopties voor je blurblog";
 "Profiling..." = "Profileren...";
 "Queued" = "In de wachtrij";
-"Quiet" = "Rustig";
 "RECOMMENDED PEOPLE TO FOLLOW" = "AANBEVOLEN MENSEN OM TE VOLGEN";
 "RELATED SITES" = "GERELATEERDE SITES";
 "Re-ask" = "Opnieuw vragen";
@@ -1192,6 +1191,8 @@
 "Story Options" = "Artikelopties";
 "Story Preview" = "Artikelvoorbeeld";
 "Story Settings" = "Artikelinstellingen";
+"Story Style" = "Artikelstijl";
+"Story Titles Style" = "Stijl van artikeltitels";
 "Story count" = "Aantal artikelen";
 "Story detail" = "Artikeldetails";
 "Story header" = "Artikelkop";

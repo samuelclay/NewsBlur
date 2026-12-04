@@ -48,11 +48,9 @@
     <string name="reader_style_preset_rounded">מעוגל</string>
     <string name="reader_style_preset_minimal">מינימלי</string>
     <string name="reader_style_preset_magazine">מגזין</string>
-    <string name="reader_style_quiet">שקט</string>
     <string name="reader_style_bold">מודגש</string>
     <string name="reader_style_medium">בינוני</string>
     <string name="reader_style_semibold">חצי מודגש</string>
-    <string name="reader_style_larger">גדול יותר</string>
     <string name="reader_style_large">גדול</string>
     <string name="reader_style_heavy">כבד</string>
     <string name="reader_style_group_sites">אתרים</string>
@@ -87,7 +85,7 @@
     <string name="reader_style_above_title">מעל הכותרת</string>
     <string name="reader_style_style">סגנון</string>
     <string name="reader_style_site_in_bold">שם האתר מודגש</string>
-    <string name="reader_style_all_quiet">שקט לחלוטין</string>
+    <string name="reader_style_all_gray">הכול באפור</string>
     <string name="reader_style_time_on_right">השעה מימין</string>
     <string name="reader_style_site">אתר</string>
     <string name="reader_style_author">מחבר</string>
@@ -98,6 +96,7 @@
     <string name="reader_style_short">קצר</string>
     <string name="reader_style_long">ארוך</string>
     <string name="reader_style_gray">אפור</string>
+    <string name="reader_style_lighter">בהיר יותר</string>
     <string name="reader_style_darker">כהה יותר</string>
     <string name="reader_style_smaller">קטן יותר</string>
     <string name="reader_style_placement">מיקום</string>

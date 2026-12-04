@@ -174,8 +174,8 @@
 "All Topics" = "Semua Topik";
 "All done" = "Selesai";
 "All feeds fetched every 5-15 minutes" = "Semua feed diperbarui setiap 5–15 menit";
+"All gray" = "Semua abu-abu";
 "All patterns are case-insensitive by default" = "Semua pola tidak peka huruf besar-kecil secara default";
-"All quiet" = "Semuanya senyap";
 "All stories" = "Semua artikel";
 "Alphabetical" = "Urut alfabetis";
 "Already have an account? Sign in" = "Sudah punya akun? Masuk";
@@ -588,7 +588,6 @@
 "Large [text size]" = "Besar";
 "Large left" = "Kiri besar";
 "Large right" = "Besar di kanan";
-"Larger" = "Lebih besar";
 "Larger first paragraph" = "Paragraf pertama lebih besar";
 "Last used" = "Terakhir digunakan";
 "Lavender Iris" = "Lavender Iris";
@@ -600,6 +599,7 @@
 "Length & Style" = "Panjang & Gaya";
 "Light" = "Terang";
 "Light appearance" = "Tampilan terang";
+"Lighter" = "Lebih terang";
 "Lightly" = "Sedikit";
 "Like" = "Suka";
 "Like beats any number of dislikes:" = "Satu suka mengalahkan berapa pun jumlah tidak suka:";
@@ -922,7 +922,6 @@
 "Privacy options for your blurblog" = "Opsi privasi untuk blurblog Anda";
 "Profiling..." = "Membuat profil...";
 "Queued" = "Masuk antrean";
-"Quiet" = "Senyap";
 "RECOMMENDED PEOPLE TO FOLLOW" = "ORANG YANG DIREKOMENDASIKAN UNTUK DIIKUTI";
 "RELATED SITES" = "SITUS TERKAIT";
 "Re-ask" = "Tanyakan lagi";
@@ -1192,6 +1191,8 @@
 "Story Options" = "Opsi Artikel";
 "Story Preview" = "Pratinjau Artikel";
 "Story Settings" = "Pengaturan Artikel";
+"Story Style" = "Gaya Artikel";
+"Story Titles Style" = "Gaya Judul Artikel";
 "Story count" = "Jumlah artikel";
 "Story detail" = "Detail artikel";
 "Story header" = "Header artikel";

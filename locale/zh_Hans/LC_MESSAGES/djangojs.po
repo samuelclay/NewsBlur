@@ -1511,15 +1511,15 @@ msgstr "全部完成！"
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "每 5–15 分钟抓取所有订阅源"
 
+msgid "All gray"
+msgstr "全部设为灰色"
+
 msgid "All moves"
 msgstr "所有移动操作"
 
 #, python-format
 msgid "All patterns are case-insensitive by default. Use %(code)s for word boundaries to avoid partial matches."
 msgstr "默认情况下，所有模式均不区分大小写。使用 %(code)s 表示单词边界，以避免部分匹配。"
-
-msgid "All quiet"
-msgstr "完全静默"
 
 msgid "All sites"
 msgstr "所有网站"
@@ -4570,9 +4570,6 @@ msgstr "大号，左侧"
 msgid "Large, right"
 msgstr "大，靠右"
 
-msgid "Larger"
-msgstr "较大"
-
 msgid "Larger lede"
 msgstr "更大的导语"
 
@@ -4640,6 +4637,9 @@ msgid ""
 "Light, dark, and auto themes across web, iOS, and Android. Fonts, text sizes, line spacing, density, and "
 "image previews, all customizable per-feed."
 msgstr "网页、iOS 和 Android 均支持浅色、深色和自动主题。字体、文字大小、行间距、内容密度和图片预览都可按订阅源自定义。"
+
+msgid "Lighter"
+msgstr "更浅"
 
 msgid "Lightly"
 msgstr "轻微"
@@ -6414,9 +6414,6 @@ msgstr "已加入队列。点击即可从接下来播放中移除"
 
 msgid "Quick search for a site"
 msgstr "快速搜索网站"
-
-msgid "Quiet"
-msgstr "低调"
 
 msgid "Quota exceeded"
 msgstr "已超出配额"

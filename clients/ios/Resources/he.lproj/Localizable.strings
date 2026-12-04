@@ -174,8 +174,8 @@
 "All Topics" = "כל הנושאים";
 "All done" = "הכול הושלם";
 "All feeds fetched every 5-15 minutes" = "כל הפידים נבדקים כל 5–15 דקות";
+"All gray" = "הכול באפור";
 "All patterns are case-insensitive by default" = "כל התבניות אינן תלויות ברישיות כברירת מחדל";
-"All quiet" = "שקט לחלוטין";
 "All stories" = "כל הכתבות";
 "Alphabetical" = "לפי סדר אלפביתי";
 "Already have an account? Sign in" = "כבר יש לך חשבון? התחברות";
@@ -588,7 +588,6 @@
 "Large [text size]" = "גדול";
 "Large left" = "גדול משמאל";
 "Large right" = "גדול מימין";
-"Larger" = "גדול יותר";
 "Larger first paragraph" = "פסקת פתיחה גדולה יותר";
 "Last used" = "בשימוש לאחרונה";
 "Lavender Iris" = "איריס לבנדר";
@@ -600,6 +599,7 @@
 "Length & Style" = "אורך וסגנון";
 "Light" = "בהיר";
 "Light appearance" = "מראה בהיר";
+"Lighter" = "בהיר יותר";
 "Lightly" = "בעדינות";
 "Like" = "אהבתי";
 "Like beats any number of dislikes:" = "לייק גובר על כל מספר של דיסלייקים:";
@@ -922,7 +922,6 @@
 "Privacy options for your blurblog" = "אפשרויות פרטיות ל־Blurblog שלך";
 "Profiling..." = "יוצר פרופיל...";
 "Queued" = "נוסף לתור";
-"Quiet" = "שקט";
 "RECOMMENDED PEOPLE TO FOLLOW" = "אנשים מומלצים למעקב";
 "RELATED SITES" = "אתרים קשורים";
 "Re-ask" = "שאל שוב";
@@ -1192,6 +1191,8 @@
 "Story Options" = "אפשרויות כתבה";
 "Story Preview" = "תצוגה מקדימה של כתבה";
 "Story Settings" = "הגדרות כתבה";
+"Story Style" = "סגנון כתבות";
+"Story Titles Style" = "סגנון כותרות הכתבות";
 "Story count" = "מספר הכתבות";
 "Story detail" = "פרטי הכתבה";
 "Story header" = "כותרת הכתבה";

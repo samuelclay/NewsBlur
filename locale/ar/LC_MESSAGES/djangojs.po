@@ -2096,15 +2096,15 @@ msgstr "اكتمل كل شيء!"
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "يتم جلب جميع الخلاصات كل 5-15 دقيقة"
 
+msgid "All gray"
+msgstr "كلها باللون الرمادي"
+
 msgid "All moves"
 msgstr "كل عمليات النقل"
 
 #, python-format
 msgid "All patterns are case-insensitive by default. Use %(code)s for word boundaries to avoid partial matches."
 msgstr "الأنماط غير حساسة لحالة الأحرف افتراضيًا. استخدم %(code)s لحدود الكلمات لتجنب المطابقات الجزئية."
-
-msgid "All quiet"
-msgstr "هادئ تمامًا"
 
 msgid "All sites"
 msgstr "كل المواقع"
@@ -5314,9 +5314,6 @@ msgstr "كبير، يسار"
 msgid "Large, right"
 msgstr "كبير، إلى اليمين"
 
-msgid "Larger"
-msgstr "أكبر"
-
 msgid "Larger lede"
 msgstr "مقدمة أكبر"
 
@@ -5391,6 +5388,9 @@ msgid ""
 msgstr ""
 "سمات فاتحة وداكنة وتلقائية على الويب وiOS وAndroid. خصّص الخطوط وأحجام النص وتباعد الأسطر وكثافة العرض "
 "ومعاينات الصور لكل خلاصة."
+
+msgid "Lighter"
+msgstr "أفتح"
 
 msgid "Lightly"
 msgstr "بشكل خفيف"
@@ -7296,9 +7296,6 @@ msgstr "أُضيفت إلى قائمة الانتظار. انقر للإزالة
 
 msgid "Quick search for a site"
 msgstr "بحث سريع عن موقع"
-
-msgid "Quiet"
-msgstr "هادئ"
 
 msgid "Quota exceeded"
 msgstr "تم تجاوز الحصة"

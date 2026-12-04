@@ -1641,6 +1641,9 @@ msgstr "Fatto!"
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "Tutti i feed vengono aggiornati ogni 5-15 minuti"
 
+msgid "All gray"
+msgstr "Tutto grigio"
+
 msgid "All moves"
 msgstr "Tutti gli spostamenti"
 
@@ -1649,9 +1652,6 @@ msgid "All patterns are case-insensitive by default. Use %(code)s for word bound
 msgstr ""
 "Tutti gli schemi non distinguono tra maiuscole e minuscole per impostazione predefinita. Usa %(code)s per "
 "delimitare le parole ed evitare corrispondenze parziali."
-
-msgid "All quiet"
-msgstr "Tutto silenzioso"
 
 msgid "All sites"
 msgstr "Tutti i siti"
@@ -4796,9 +4796,6 @@ msgstr "Grande, a sinistra"
 msgid "Large, right"
 msgstr "Grande, a destra"
 
-msgid "Larger"
-msgstr "Più grande"
-
 msgid "Larger lede"
 msgstr "Introduzione più grande"
 
@@ -4869,6 +4866,9 @@ msgid ""
 msgstr ""
 "Temi chiari, scuri e automatici su web, iOS e Android. Personalizza per ogni feed font, dimensioni del "
 "testo, spaziatura, densità e anteprime delle immagini."
+
+msgid "Lighter"
+msgstr "Più chiaro"
 
 msgid "Lightly"
 msgstr "Leggermente"
@@ -6706,9 +6706,6 @@ msgstr "In coda. Fai clic per rimuovere da In coda"
 
 msgid "Quick search for a site"
 msgstr "Ricerca rapida di un sito"
-
-msgid "Quiet"
-msgstr "Discreto"
 
 msgid "Quota exceeded"
 msgstr "Quota superata"

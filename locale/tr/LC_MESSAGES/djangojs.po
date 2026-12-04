@@ -1523,6 +1523,9 @@ msgstr "Hepsi tamam!"
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "Tüm akışlar her 5-15 dakikada bir alınır"
 
+msgid "All gray"
+msgstr "Tümü gri"
+
 msgid "All moves"
 msgstr "Tüm taşımalar"
 
@@ -1531,9 +1534,6 @@ msgid "All patterns are case-insensitive by default. Use %(code)s for word bound
 msgstr ""
 "Tüm kalıplar varsayılan olarak büyük/küçük harfe duyarsızdır. Kısmi eşleşmeleri önlemek için sözcük "
 "sınırlarında %(code)s kullanın."
-
-msgid "All quiet"
-msgstr "Tümü sakin"
 
 msgid "All sites"
 msgstr "Tüm siteler"
@@ -4652,9 +4652,6 @@ msgstr "Büyük, sol"
 msgid "Large, right"
 msgstr "Büyük, sağda"
 
-msgid "Larger"
-msgstr "Daha büyük"
-
 msgid "Larger lede"
 msgstr "Daha büyük giriş metni"
 
@@ -4724,6 +4721,9 @@ msgid ""
 msgstr ""
 "Web, iOS ve Android'de açık, koyu ve otomatik temalar. Yazı tiplerini, metin boyutlarını, satır aralığını, "
 "yoğunluğu ve görsel önizlemelerini her akış için özelleştirin."
+
+msgid "Lighter"
+msgstr "Daha açık"
 
 msgid "Lightly"
 msgstr "Hafifçe"
@@ -6530,9 +6530,6 @@ msgstr "Sıraya alındı. Sıradan çıkarmak için tıklayın"
 
 msgid "Quick search for a site"
 msgstr "Bir siteyi hızlıca ara"
-
-msgid "Quiet"
-msgstr "Sade"
 
 msgid "Quota exceeded"
 msgstr "Kota aşıldı"

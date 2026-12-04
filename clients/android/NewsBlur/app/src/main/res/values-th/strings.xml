@@ -48,11 +48,9 @@
     <string name="reader_style_preset_rounded">มุมมน</string>
     <string name="reader_style_preset_minimal">มินิมอล</string>
     <string name="reader_style_preset_magazine">นิตยสาร</string>
-    <string name="reader_style_quiet">ไม่เด่น</string>
     <string name="reader_style_bold">ตัวหนา</string>
     <string name="reader_style_medium">ปานกลาง</string>
     <string name="reader_style_semibold">กึ่งหนา</string>
-    <string name="reader_style_larger">ใหญ่ขึ้น</string>
     <string name="reader_style_large">ใหญ่</string>
     <string name="reader_style_heavy">หนามาก</string>
     <string name="reader_style_group_sites">เว็บไซต์</string>
@@ -87,7 +85,7 @@
     <string name="reader_style_above_title">เหนือชื่อเรื่อง</string>
     <string name="reader_style_style">รูปแบบ</string>
     <string name="reader_style_site_in_bold">ชื่อเว็บไซต์ตัวหนา</string>
-    <string name="reader_style_all_quiet">เงียบทั้งหมด</string>
+    <string name="reader_style_all_gray">สีเทาทั้งหมด</string>
     <string name="reader_style_time_on_right">เวลาอยู่ด้านขวา</string>
     <string name="reader_style_site">เว็บไซต์</string>
     <string name="reader_style_author">ผู้เขียน</string>
@@ -98,6 +96,7 @@
     <string name="reader_style_short">สั้น</string>
     <string name="reader_style_long">ยาว</string>
     <string name="reader_style_gray">สีเทา</string>
+    <string name="reader_style_lighter">สว่างขึ้น</string>
     <string name="reader_style_darker">เข้มขึ้น</string>
     <string name="reader_style_smaller">เล็กลง</string>
     <string name="reader_style_placement">ตำแหน่ง</string>

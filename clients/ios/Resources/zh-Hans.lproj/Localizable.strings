@@ -174,8 +174,8 @@
 "All Topics" = "所有主题";
 "All done" = "全部完成";
 "All feeds fetched every 5-15 minutes" = "所有订阅源每 5–15 分钟抓取一次";
+"All gray" = "全部设为灰色";
 "All patterns are case-insensitive by default" = "所有模式默认不区分大小写";
-"All quiet" = "完全静默";
 "All stories" = "所有文章";
 "Alphabetical" = "按字母顺序";
 "Already have an account? Sign in" = "已有账户？登录";
@@ -588,7 +588,6 @@
 "Large [text size]" = "大";
 "Large left" = "左侧大";
 "Large right" = "右侧较大";
-"Larger" = "更大";
 "Larger first paragraph" = "首段放大";
 "Last used" = "上次使用";
 "Lavender Iris" = "薰衣草鸢尾";
@@ -600,6 +599,7 @@
 "Length & Style" = "长度和样式";
 "Light" = "浅色";
 "Light appearance" = "浅色外观";
+"Lighter" = "更浅";
 "Lightly" = "浅色";
 "Like" = "喜欢";
 "Like beats any number of dislikes:" = "一次“喜欢”胜过任意数量的“不喜欢”：";
@@ -922,7 +922,6 @@
 "Privacy options for your blurblog" = "你的 Blurblog 隐私选项";
 "Profiling..." = "正在分析…";
 "Queued" = "已加入队列";
-"Quiet" = "静默";
 "RECOMMENDED PEOPLE TO FOLLOW" = "推荐关注的人";
 "RELATED SITES" = "相关网站";
 "Re-ask" = "重新提问";
@@ -1192,6 +1191,8 @@
 "Story Options" = "文章选项";
 "Story Preview" = "文章预览";
 "Story Settings" = "文章设置";
+"Story Style" = "文章样式";
+"Story Titles Style" = "文章标题样式";
 "Story count" = "文章数量";
 "Story detail" = "文章详情";
 "Story header" = "文章标题";

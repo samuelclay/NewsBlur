@@ -1511,15 +1511,15 @@ msgstr "全部完成！"
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "每 5 至 15 分鐘擷取所有訂閱來源"
 
+msgid "All gray"
+msgstr "全部灰階"
+
 msgid "All moves"
 msgstr "所有移動"
 
 #, python-format
 msgid "All patterns are case-insensitive by default. Use %(code)s for word boundaries to avoid partial matches."
 msgstr "所有模式預設都不區分大小寫。使用 %(code)s 表示字詞邊界，避免部分比對。"
-
-msgid "All quiet"
-msgstr "全部靜音"
 
 msgid "All sites"
 msgstr "所有網站"
@@ -4570,9 +4570,6 @@ msgstr "大型，靠左"
 msgid "Large, right"
 msgstr "大，靠右"
 
-msgid "Larger"
-msgstr "較大"
-
 msgid "Larger lede"
 msgstr "較大的導讀文字"
 
@@ -4640,6 +4637,9 @@ msgid ""
 "Light, dark, and auto themes across web, iOS, and Android. Fonts, text sizes, line spacing, density, and "
 "image previews, all customizable per-feed."
 msgstr "在網頁、iOS 和 Android 上提供淺色、深色及自動主題。字型、文字大小、行距、密度和圖片預覽皆可針對各訂閱來源自訂。"
+
+msgid "Lighter"
+msgstr "較淺"
 
 msgid "Lightly"
 msgstr "稍微"
@@ -6414,9 +6414,6 @@ msgstr "已排入佇列。點選即可從接下來播放中移除"
 
 msgid "Quick search for a site"
 msgstr "快速搜尋網站"
-
-msgid "Quiet"
-msgstr "低調"
 
 msgid "Quota exceeded"
 msgstr "已超出配額"

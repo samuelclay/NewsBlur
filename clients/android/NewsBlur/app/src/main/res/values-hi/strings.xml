@@ -48,11 +48,9 @@
     <string name="reader_style_preset_rounded">गोलाकार</string>
     <string name="reader_style_preset_minimal">न्यूनतम</string>
     <string name="reader_style_preset_magazine">पत्रिका</string>
-    <string name="reader_style_quiet">शांत</string>
     <string name="reader_style_bold">बोल्ड</string>
     <string name="reader_style_medium">मध्यम</string>
     <string name="reader_style_semibold">सेमीबोल्ड</string>
-    <string name="reader_style_larger">बड़ा</string>
     <string name="reader_style_large">बड़ा</string>
     <string name="reader_style_heavy">मोटा</string>
     <string name="reader_style_group_sites">साइटें</string>
@@ -87,7 +85,7 @@
     <string name="reader_style_above_title">शीर्षक के ऊपर</string>
     <string name="reader_style_style">शैली</string>
     <string name="reader_style_site_in_bold">साइट का नाम गाढ़े अक्षरों में</string>
-    <string name="reader_style_all_quiet">सब शांत</string>
+    <string name="reader_style_all_gray">सब कुछ धूसर</string>
     <string name="reader_style_time_on_right">समय दाईं ओर</string>
     <string name="reader_style_site">साइट</string>
     <string name="reader_style_author">लेखक</string>
@@ -98,6 +96,7 @@
     <string name="reader_style_short">छोटा</string>
     <string name="reader_style_long">लंबा</string>
     <string name="reader_style_gray">धूसर</string>
+    <string name="reader_style_lighter">हल्का</string>
     <string name="reader_style_darker">ज़्यादा गहरा</string>
     <string name="reader_style_smaller">छोटा</string>
     <string name="reader_style_placement">स्थान</string>

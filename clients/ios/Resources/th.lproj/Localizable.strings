@@ -174,8 +174,8 @@
 "All Topics" = "หัวข้อทั้งหมด";
 "All done" = "เสร็จเรียบร้อย";
 "All feeds fetched every 5-15 minutes" = "ดึงข้อมูลทุกฟีดทุก 5–15 นาที";
+"All gray" = "สีเทาทั้งหมด";
 "All patterns are case-insensitive by default" = "รูปแบบทั้งหมดไม่แยกตัวพิมพ์ใหญ่และตัวพิมพ์เล็กโดยค่าเริ่มต้น";
-"All quiet" = "เงียบทั้งหมด";
 "All stories" = "บทความทั้งหมด";
 "Alphabetical" = "ตามตัวอักษร";
 "Already have an account? Sign in" = "มีบัญชีอยู่แล้วใช่ไหม? เข้าสู่ระบบ";
@@ -588,7 +588,6 @@
 "Large [text size]" = "ใหญ่";
 "Large left" = "ขนาดใหญ่ด้านซ้าย";
 "Large right" = "ใหญ่ด้านขวา";
-"Larger" = "ใหญ่ขึ้น";
 "Larger first paragraph" = "ย่อหน้าแรกใหญ่ขึ้น";
 "Last used" = "ใช้ล่าสุด";
 "Lavender Iris" = "ไอริสลาเวนเดอร์";
@@ -600,6 +599,7 @@
 "Length & Style" = "ความยาวและรูปแบบ";
 "Light" = "สว่าง";
 "Light appearance" = "รูปลักษณ์สว่าง";
+"Lighter" = "สว่างขึ้น";
 "Lightly" = "เล็กน้อย";
 "Like" = "ชอบ";
 "Like beats any number of dislikes:" = "การกดถูกใจมีน้ำหนักมากกว่าการกดไม่ถูกใจจำนวนเท่าใดก็ได้:";
@@ -922,7 +922,6 @@
 "Privacy options for your blurblog" = "ตัวเลือกความเป็นส่วนตัวสำหรับ blurblog ของคุณ";
 "Profiling..." = "กำลังวิเคราะห์โปรไฟล์...";
 "Queued" = "เข้าคิวแล้ว";
-"Quiet" = "เงียบ";
 "RECOMMENDED PEOPLE TO FOLLOW" = "บุคคลที่แนะนำให้ติดตาม";
 "RELATED SITES" = "เว็บไซต์ที่เกี่ยวข้อง";
 "Re-ask" = "ถามอีกครั้ง";
@@ -1192,6 +1191,8 @@
 "Story Options" = "ตัวเลือกบทความ";
 "Story Preview" = "ตัวอย่างบทความ";
 "Story Settings" = "การตั้งค่าบทความ";
+"Story Style" = "รูปแบบบทความ";
+"Story Titles Style" = "รูปแบบชื่อบทความ";
 "Story count" = "จำนวนบทความ";
 "Story detail" = "รายละเอียดบทความ";
 "Story header" = "ส่วนหัวบทความ";

@@ -174,8 +174,8 @@
 "All Topics" = "Tous les sujets";
 "All done" = "Tout est prêt";
 "All feeds fetched every 5-15 minutes" = "Tous les flux sont actualisés toutes les 5 à 15 minutes";
+"All gray" = "Tout en gris";
 "All patterns are case-insensitive by default" = "Tous les motifs ne tiennent pas compte de la casse par défaut";
-"All quiet" = "Tout discret";
 "All stories" = "Tous les articles";
 "Alphabetical" = "Alphabétique";
 "Already have an account? Sign in" = "Vous avez déjà un compte ? Connectez-vous";
@@ -588,7 +588,6 @@
 "Large [text size]" = "Grand";
 "Large left" = "Grande marge gauche";
 "Large right" = "Grand à droite";
-"Larger" = "Plus grand";
 "Larger first paragraph" = "Premier paragraphe plus grand";
 "Last used" = "Utilisé récemment";
 "Lavender Iris" = "Iris lavande";
@@ -600,6 +599,7 @@
 "Length & Style" = "Longueur et style";
 "Light" = "Clair";
 "Light appearance" = "Apparence claire";
+"Lighter" = "Plus clair";
 "Lightly" = "Léger";
 "Like" = "J’aime";
 "Like beats any number of dislikes:" = "Un « J’aime » l’emporte sur n’importe quel nombre de « Je n’aime pas » :";
@@ -922,7 +922,6 @@
 "Privacy options for your blurblog" = "Options de confidentialité de votre blurblog";
 "Profiling..." = "Profilage...";
 "Queued" = "Mis en file d’attente";
-"Quiet" = "Discret";
 "RECOMMENDED PEOPLE TO FOLLOW" = "PERSONNES À SUIVRE RECOMMANDÉES";
 "RELATED SITES" = "SITES ASSOCIÉS";
 "Re-ask" = "Redemander";
@@ -1192,6 +1191,8 @@
 "Story Options" = "Options de l’article";
 "Story Preview" = "Aperçu de l’article";
 "Story Settings" = "Paramètres des articles";
+"Story Style" = "Style de l’article";
+"Story Titles Style" = "Style des titres d’articles";
 "Story count" = "Nombre d’articles";
 "Story detail" = "Détail de l’article";
 "Story header" = "En-tête de l’article";

@@ -174,8 +174,8 @@
 "All Topics" = "すべてのトピック";
 "All done" = "完了";
 "All feeds fetched every 5-15 minutes" = "すべてのフィードを5～15分ごとに取得";
+"All gray" = "すべてグレー";
 "All patterns are case-insensitive by default" = "すべてのパターンでは、デフォルトで大文字と小文字を区別しません";
-"All quiet" = "すべて静か";
 "All stories" = "すべての記事";
 "Alphabetical" = "アルファベット順";
 "Already have an account? Sign in" = "アカウントをお持ちですか？ログイン";
@@ -588,7 +588,6 @@
 "Large [text size]" = "大";
 "Large left" = "大きく左寄せ";
 "Large right" = "右側を大きく";
-"Larger" = "大きく";
 "Larger first paragraph" = "最初の段落を大きく";
 "Last used" = "前回使用";
 "Lavender Iris" = "ラベンダーアイリス";
@@ -600,6 +599,7 @@
 "Length & Style" = "長さとスタイル";
 "Light" = "ライト";
 "Light appearance" = "ライトテーマ";
+"Lighter" = "より明るく";
 "Lightly" = "薄く";
 "Like" = "いいね";
 "Like beats any number of dislikes:" = "「いいね」は「低評価」がいくつあっても優先されます：";
@@ -922,7 +922,6 @@
 "Privacy options for your blurblog" = "Blurblogのプライバシー設定";
 "Profiling..." = "プロファイル中...";
 "Queued" = "キューに追加しました";
-"Quiet" = "控えめ";
 "RECOMMENDED PEOPLE TO FOLLOW" = "おすすめのフォロー相手";
 "RELATED SITES" = "関連サイト";
 "Re-ask" = "再質問";
@@ -1192,6 +1191,8 @@
 "Story Options" = "記事のオプション";
 "Story Preview" = "記事プレビュー";
 "Story Settings" = "記事の設定";
+"Story Style" = "記事のスタイル";
+"Story Titles Style" = "記事タイトルのスタイル";
 "Story count" = "記事数";
 "Story detail" = "記事の詳細";
 "Story header" = "記事ヘッダー";

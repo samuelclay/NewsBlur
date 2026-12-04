@@ -1637,6 +1637,9 @@ msgstr "Helemaal klaar!"
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "Alle feeds worden elke 5-15 minuten opgehaald"
 
+msgid "All gray"
+msgstr "Alles grijs"
+
 msgid "All moves"
 msgstr "Alle verplaatsingen"
 
@@ -1645,9 +1648,6 @@ msgid "All patterns are case-insensitive by default. Use %(code)s for word bound
 msgstr ""
 "Alle patronen zijn standaard hoofdletterongevoelig. Gebruik %(code)s voor woordgrenzen om gedeeltelijke "
 "overeenkomsten te voorkomen."
-
-msgid "All quiet"
-msgstr "Alles rustig"
 
 msgid "All sites"
 msgstr "Alle sites"
@@ -4782,9 +4782,6 @@ msgstr "Groot, links"
 msgid "Large, right"
 msgstr "Groot, rechts"
 
-msgid "Larger"
-msgstr "Groter"
-
 msgid "Larger lede"
 msgstr "Grotere intro"
 
@@ -4855,6 +4852,9 @@ msgid ""
 msgstr ""
 "Lichte, donkere en automatische thema's op web, iOS en Android. Pas lettertypen, tekstgrootte, "
 "regelafstand, dichtheid en afbeeldingsvoorbeelden per feed aan."
+
+msgid "Lighter"
+msgstr "Lichter"
 
 msgid "Lightly"
 msgstr "Licht"
@@ -6688,9 +6688,6 @@ msgstr "In de wachtrij. Klik om uit Hierna afspelen te verwijderen"
 
 msgid "Quick search for a site"
 msgstr "Snel zoeken naar een site"
-
-msgid "Quiet"
-msgstr "Rustig"
 
 msgid "Quota exceeded"
 msgstr "Quotum overschreden"

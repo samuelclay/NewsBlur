@@ -174,8 +174,8 @@
 "All Topics" = "Tüm Konular";
 "All done" = "Tamamlandı";
 "All feeds fetched every 5-15 minutes" = "Tüm akışlar 5-15 dakikada bir alınır";
+"All gray" = "Tümü gri";
 "All patterns are case-insensitive by default" = "Tüm desenler varsayılan olarak büyük/küçük harfe duyarsızdır";
-"All quiet" = "Tümü sakin";
 "All stories" = "Tüm haberler";
 "Alphabetical" = "Alfabetik";
 "Already have an account? Sign in" = "Zaten hesabınız var mı? Giriş yapın";
@@ -588,7 +588,6 @@
 "Large [text size]" = "Büyük";
 "Large left" = "Sol büyük";
 "Large right" = "Sağda büyük";
-"Larger" = "Daha büyük";
 "Larger first paragraph" = "İlk paragraf daha büyük";
 "Last used" = "Son kullanılan";
 "Lavender Iris" = "Lavanta Süseni";
@@ -600,6 +599,7 @@
 "Length & Style" = "Uzunluk ve Stil";
 "Light" = "Açık";
 "Light appearance" = "Açık görünüm";
+"Lighter" = "Daha açık";
 "Lightly" = "Hafif";
 "Like" = "Beğen";
 "Like beats any number of dislikes:" = "Bir beğeni, istediğiniz sayıda beğenmemenin önüne geçer:";
@@ -922,7 +922,6 @@
 "Privacy options for your blurblog" = "Blurblog'unuz için gizlilik seçenekleri";
 "Profiling..." = "Profil oluşturuluyor...";
 "Queued" = "Sıraya alındı";
-"Quiet" = "Sakin";
 "RECOMMENDED PEOPLE TO FOLLOW" = "TAKİP EDİLMESİ ÖNERİLEN KİŞİLER";
 "RELATED SITES" = "İLGİLİ SİTELER";
 "Re-ask" = "Tekrar sor";
@@ -1192,6 +1191,8 @@
 "Story Options" = "Haber Seçenekleri";
 "Story Preview" = "Haber Önizlemesi";
 "Story Settings" = "Haber Ayarları";
+"Story Style" = "Haber Stili";
+"Story Titles Style" = "Haber Başlığı Stili";
 "Story count" = "Haber sayısı";
 "Story detail" = "Haber ayrıntısı";
 "Story header" = "Haber başlığı";

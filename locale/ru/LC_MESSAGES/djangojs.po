@@ -1762,6 +1762,9 @@ msgstr "Готово!"
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "Все ленты обновляются каждые 5–15 минут"
 
+msgid "All gray"
+msgstr "Всё серое"
+
 msgid "All moves"
 msgstr "Все перемещения"
 
@@ -1770,9 +1773,6 @@ msgid "All patterns are case-insensitive by default. Use %(code)s for word bound
 msgstr ""
 "По умолчанию регистр не учитывается во всех шаблонах. Используйте %(code)s для обозначения границ слов и "
 "предотвращения частичных совпадений."
-
-msgid "All quiet"
-msgstr "Полностью скрытый"
 
 msgid "All sites"
 msgstr "Все сайты"
@@ -4938,9 +4938,6 @@ msgstr "Большой, слева"
 msgid "Large, right"
 msgstr "Крупный, справа"
 
-msgid "Larger"
-msgstr "Крупнее"
-
 msgid "Larger lede"
 msgstr "Более крупный лид"
 
@@ -5012,6 +5009,9 @@ msgid ""
 msgstr ""
 "Светлая, тёмная и автоматическая темы в веб-версии, iOS и Android. Настраивайте шрифты, размер текста, "
 "межстрочный интервал, плотность и предпросмотр изображений отдельно для каждой ленты."
+
+msgid "Lighter"
+msgstr "Светлее"
 
 msgid "Lightly"
 msgstr "Слегка"
@@ -6866,9 +6866,6 @@ msgstr "Добавлено в очередь. Нажмите, чтобы убр�
 
 msgid "Quick search for a site"
 msgstr "Быстрый поиск сайта"
-
-msgid "Quiet"
-msgstr "Ненавязчивый"
 
 msgid "Quota exceeded"
 msgstr "Квота превышена"

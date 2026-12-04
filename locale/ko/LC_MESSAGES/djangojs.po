@@ -1511,15 +1511,15 @@ msgstr "완료!"
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "모든 피드를 5~15분마다 가져옵니다"
 
+msgid "All gray"
+msgstr "모두 회색"
+
 msgid "All moves"
 msgstr "모든 이동"
 
 #, python-format
 msgid "All patterns are case-insensitive by default. Use %(code)s for word boundaries to avoid partial matches."
 msgstr "기본적으로 모든 패턴은 대소문자를 구분하지 않습니다. 부분 일치를 피하려면 단어 경계에 %(code)s을(를) 사용하세요."
-
-msgid "All quiet"
-msgstr "모두 조용하게"
 
 msgid "All sites"
 msgstr "모든 사이트"
@@ -4578,9 +4578,6 @@ msgstr "왼쪽에 크게"
 msgid "Large, right"
 msgstr "크게, 오른쪽"
 
-msgid "Larger"
-msgstr "더 크게"
-
 msgid "Larger lede"
 msgstr "리드 문장 크게"
 
@@ -4648,6 +4645,9 @@ msgid ""
 "Light, dark, and auto themes across web, iOS, and Android. Fonts, text sizes, line spacing, density, and "
 "image previews, all customizable per-feed."
 msgstr "웹, iOS, Android에서 라이트·다크·자동 테마를 사용할 수 있습니다. 글꼴, 글자 크기, 줄 간격, 표시 밀도, 이미지 미리보기를 피드별로 맞춤 설정할 수 있습니다."
+
+msgid "Lighter"
+msgstr "더 가벼운"
 
 msgid "Lightly"
 msgstr "약하게"
@@ -6422,9 +6422,6 @@ msgstr "대기열에 추가되었습니다. 클릭하여 다음 재생 목록에
 
 msgid "Quick search for a site"
 msgstr "사이트 빠른 검색"
-
-msgid "Quiet"
-msgstr "조용하게"
 
 msgid "Quota exceeded"
 msgstr "할당량 초과"

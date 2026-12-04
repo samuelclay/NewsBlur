@@ -174,8 +174,8 @@
 "All Topics" = "所有主題";
 "All done" = "全部完成";
 "All feeds fetched every 5-15 minutes" = "所有訂閱來源每 5–15 分鐘擷取一次";
+"All gray" = "全部灰階";
 "All patterns are case-insensitive by default" = "所有模式預設皆不區分大小寫";
-"All quiet" = "全部靜音";
 "All stories" = "所有文章";
 "Alphabetical" = "按字母排序";
 "Already have an account? Sign in" = "已有帳戶？登入";
@@ -588,7 +588,6 @@
 "Large [text size]" = "大";
 "Large left" = "左側大型";
 "Large right" = "右側大型";
-"Larger" = "較大";
 "Larger first paragraph" = "放大第一段文字";
 "Last used" = "上次使用";
 "Lavender Iris" = "薰衣草鳶尾";
@@ -600,6 +599,7 @@
 "Length & Style" = "長度與風格";
 "Light" = "淺色";
 "Light appearance" = "淺色外觀";
+"Lighter" = "較淺";
 "Lightly" = "淡化";
 "Like" = "喜歡";
 "Like beats any number of dislikes:" = "「喜歡」勝過任意數量的「不喜歡」：";
@@ -922,7 +922,6 @@
 "Privacy options for your blurblog" = "你的 Blurblog 隱私選項";
 "Profiling..." = "分析中…";
 "Queued" = "已排入佇列";
-"Quiet" = "靜音";
 "RECOMMENDED PEOPLE TO FOLLOW" = "推薦追蹤的人";
 "RELATED SITES" = "相關網站";
 "Re-ask" = "重新提問";
@@ -1192,6 +1191,8 @@
 "Story Options" = "文章選項";
 "Story Preview" = "文章預覽";
 "Story Settings" = "文章設定";
+"Story Style" = "文章樣式";
+"Story Titles Style" = "文章標題樣式";
 "Story count" = "文章數量";
 "Story detail" = "文章詳細資料";
 "Story header" = "文章標題";

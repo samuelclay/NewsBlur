@@ -174,8 +174,8 @@
 "All Topics" = "Усі теми";
 "All done" = "Готово";
 "All feeds fetched every 5-15 minutes" = "Усі стрічки оновлюються кожні 5–15 хвилин";
+"All gray" = "Усе сіре";
 "All patterns are case-insensitive by default" = "За замовчуванням усі шаблони не чутливі до регістру";
-"All quiet" = "Повністю приховано";
 "All stories" = "Усі статті";
 "Alphabetical" = "За абеткою";
 "Already have an account? Sign in" = "Уже маєте обліковий запис? Увійти";
@@ -588,7 +588,6 @@
 "Large [text size]" = "Великий";
 "Large left" = "Великий ліворуч";
 "Large right" = "Великий праворуч";
-"Larger" = "Більший";
 "Larger first paragraph" = "Збільшити перший абзац";
 "Last used" = "Використано востаннє";
 "Lavender Iris" = "Лавандовий ірис";
@@ -600,6 +599,7 @@
 "Length & Style" = "Довжина й стиль";
 "Light" = "Світла";
 "Light appearance" = "Світле оформлення";
+"Lighter" = "Світліший";
 "Lightly" = "Легкий";
 "Like" = "Подобається";
 "Like beats any number of dislikes:" = "Одне «Подобається» переважає будь-яку кількість «Не подобається»:";
@@ -922,7 +922,6 @@
 "Privacy options for your blurblog" = "Налаштування приватності вашого Blurblog";
 "Profiling..." = "Створення профілю...";
 "Queued" = "У черзі";
-"Quiet" = "Приховано";
 "RECOMMENDED PEOPLE TO FOLLOW" = "РЕКОМЕНДОВАНІ ЛЮДИ, НА ЯКИХ ВАРТО ПІДПИСАТИСЯ";
 "RELATED SITES" = "ПОВ’ЯЗАНІ САЙТИ";
 "Re-ask" = "Запитати ще раз";
@@ -1192,6 +1191,8 @@
 "Story Options" = "Параметри статті";
 "Story Preview" = "Попередній перегляд статті";
 "Story Settings" = "Налаштування статті";
+"Story Style" = "Стиль статті";
+"Story Titles Style" = "Стиль заголовків статей";
 "Story count" = "Кількість статей";
 "Story detail" = "Деталі статті";
 "Story header" = "Заголовок статті";

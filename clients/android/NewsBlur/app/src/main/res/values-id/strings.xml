@@ -48,11 +48,9 @@
     <string name="reader_style_preset_rounded">Membulat</string>
     <string name="reader_style_preset_minimal">Minimal</string>
     <string name="reader_style_preset_magazine">Majalah</string>
-    <string name="reader_style_quiet">Tenang</string>
     <string name="reader_style_bold">Tebal</string>
     <string name="reader_style_medium">Sedang</string>
     <string name="reader_style_semibold">Semibold</string>
-    <string name="reader_style_larger">Lebih besar</string>
     <string name="reader_style_large">Besar</string>
     <string name="reader_style_heavy">Tebal</string>
     <string name="reader_style_group_sites">Situs</string>
@@ -87,7 +85,7 @@
     <string name="reader_style_above_title">Di atas judul</string>
     <string name="reader_style_style">Gaya</string>
     <string name="reader_style_site_in_bold">Nama situs dicetak tebal</string>
-    <string name="reader_style_all_quiet">Semuanya senyap</string>
+    <string name="reader_style_all_gray">Semua abu-abu</string>
     <string name="reader_style_time_on_right">Waktu di sebelah kanan</string>
     <string name="reader_style_site">Situs</string>
     <string name="reader_style_author">Penulis</string>
@@ -98,6 +96,7 @@
     <string name="reader_style_short">Pendek</string>
     <string name="reader_style_long">Panjang</string>
     <string name="reader_style_gray">Abu-abu</string>
+    <string name="reader_style_lighter">Lebih terang</string>
     <string name="reader_style_darker">Lebih gelap</string>
     <string name="reader_style_smaller">Lebih kecil</string>
     <string name="reader_style_placement">Penempatan</string>

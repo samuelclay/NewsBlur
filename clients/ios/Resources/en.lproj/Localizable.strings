@@ -174,8 +174,8 @@
 "All Topics" = "All Topics";
 "All done" = "All done";
 "All feeds fetched every 5-15 minutes" = "All feeds fetched every 5-15 minutes";
+"All gray" = "All gray";
 "All patterns are case-insensitive by default" = "All patterns are case-insensitive by default";
-"All quiet" = "All quiet";
 "All stories" = "All stories";
 "Alphabetical" = "Alphabetical";
 "Already have an account? Sign in" = "Already have an account? Sign in";
@@ -588,7 +588,6 @@
 "Large [text size]" = "Large";
 "Large left" = "Large left";
 "Large right" = "Large right";
-"Larger" = "Larger";
 "Larger first paragraph" = "Larger first paragraph";
 "Last used" = "Last used";
 "Lavender Iris" = "Lavender Iris";
@@ -600,6 +599,7 @@
 "Length & Style" = "Length & Style";
 "Light" = "Light";
 "Light appearance" = "Light appearance";
+"Lighter" = "Lighter";
 "Lightly" = "Lightly";
 "Like" = "Like";
 "Like beats any number of dislikes:" = "Like beats any number of dislikes:";
@@ -922,7 +922,6 @@
 "Privacy options for your blurblog" = "Privacy options for your blurblog";
 "Profiling..." = "Profiling...";
 "Queued" = "Queued";
-"Quiet" = "Quiet";
 "RECOMMENDED PEOPLE TO FOLLOW" = "RECOMMENDED PEOPLE TO FOLLOW";
 "RELATED SITES" = "RELATED SITES";
 "Re-ask" = "Re-ask";
@@ -1192,6 +1191,8 @@
 "Story Options" = "Story Options";
 "Story Preview" = "Story Preview";
 "Story Settings" = "Story Settings";
+"Story Style" = "Story Style";
+"Story Titles Style" = "Story Titles Style";
 "Story count" = "Story count";
 "Story detail" = "Story detail";
 "Story header" = "Story header";

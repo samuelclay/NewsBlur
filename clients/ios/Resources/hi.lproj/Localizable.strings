@@ -174,8 +174,8 @@
 "All Topics" = "सभी विषय";
 "All done" = "सब पूरा हुआ";
 "All feeds fetched every 5-15 minutes" = "सभी फ़ीड हर 5–15 मिनट में प्राप्त किए जाते हैं";
+"All gray" = "सब कुछ धूसर";
 "All patterns are case-insensitive by default" = "डिफ़ॉल्ट रूप से सभी पैटर्न में बड़े-छोटे अक्षरों का भेद नहीं होता";
-"All quiet" = "सब शांत";
 "All stories" = "सभी लेख";
 "Alphabetical" = "वर्णमाला के क्रम में";
 "Already have an account? Sign in" = "क्या आपका खाता पहले से है? साइन इन करें";
@@ -588,7 +588,6 @@
 "Large [text size]" = "बड़ा";
 "Large left" = "बड़ा बायाँ";
 "Large right" = "बड़ा दायाँ";
-"Larger" = "बड़ा";
 "Larger first paragraph" = "पहला अनुच्छेद बड़ा";
 "Last used" = "आख़िरी बार इस्तेमाल किया गया";
 "Lavender Iris" = "लैवेंडर आइरिस";
@@ -600,6 +599,7 @@
 "Length & Style" = "लंबाई और शैली";
 "Light" = "हल्का";
 "Light appearance" = "हल्का रूप";
+"Lighter" = "हल्का";
 "Lightly" = "हल्का";
 "Like" = "पसंद करें";
 "Like beats any number of dislikes:" = "एक पसंद कितनी भी नापसंद पर भारी पड़ती है:";
@@ -922,7 +922,6 @@
 "Privacy options for your blurblog" = "अपने Blurblog के लिए गोपनीयता विकल्प";
 "Profiling..." = "प्रोफ़ाइलिंग...";
 "Queued" = "कतार में जोड़ा गया";
-"Quiet" = "शांत";
 "RECOMMENDED PEOPLE TO FOLLOW" = "फ़ॉलो करने के लिए सुझाए गए लोग";
 "RELATED SITES" = "संबंधित साइटें";
 "Re-ask" = "फिर से पूछें";
@@ -1192,6 +1191,8 @@
 "Story Options" = "लेख विकल्प";
 "Story Preview" = "लेख पूर्वावलोकन";
 "Story Settings" = "लेख सेटिंग";
+"Story Style" = "लेख शैली";
+"Story Titles Style" = "लेख शीर्षक शैली";
 "Story count" = "लेखों की संख्या";
 "Story detail" = "लेख का विवरण";
 "Story header" = "लेख का शीर्षक";

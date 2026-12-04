@@ -48,11 +48,9 @@
     <string name="reader_style_preset_rounded">角丸</string>
     <string name="reader_style_preset_minimal">ミニマル</string>
     <string name="reader_style_preset_magazine">マガジン</string>
-    <string name="reader_style_quiet">控えめ</string>
     <string name="reader_style_bold">太字</string>
     <string name="reader_style_medium">中</string>
     <string name="reader_style_semibold">セミボールド</string>
-    <string name="reader_style_larger">大きく</string>
     <string name="reader_style_large">大</string>
     <string name="reader_style_heavy">太字</string>
     <string name="reader_style_group_sites">サイト</string>
@@ -87,7 +85,7 @@
     <string name="reader_style_above_title">タイトルの上</string>
     <string name="reader_style_style">スタイル</string>
     <string name="reader_style_site_in_bold">サイト名を太字</string>
-    <string name="reader_style_all_quiet">すべて静か</string>
+    <string name="reader_style_all_gray">すべてグレー</string>
     <string name="reader_style_time_on_right">時刻を右側に表示</string>
     <string name="reader_style_site">サイト</string>
     <string name="reader_style_author">著者</string>
@@ -98,6 +96,7 @@
     <string name="reader_style_short">短</string>
     <string name="reader_style_long">長く</string>
     <string name="reader_style_gray">グレー</string>
+    <string name="reader_style_lighter">より明るく</string>
     <string name="reader_style_darker">濃く</string>
     <string name="reader_style_smaller">小さく</string>
     <string name="reader_style_placement">配置</string>

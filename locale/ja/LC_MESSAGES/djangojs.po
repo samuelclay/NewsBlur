@@ -1511,15 +1511,15 @@ msgstr "完了しました！"
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "すべてのフィードを5～15分ごとに取得"
 
+msgid "All gray"
+msgstr "すべてグレー"
+
 msgid "All moves"
 msgstr "すべての移動"
 
 #, python-format
 msgid "All patterns are case-insensitive by default. Use %(code)s for word boundaries to avoid partial matches."
 msgstr "すべてのパターンはデフォルトで大文字と小文字を区別しません。部分一致を避けるには、単語境界に %(code)s を使用してください。"
-
-msgid "All quiet"
-msgstr "すべて静か"
 
 msgid "All sites"
 msgstr "すべてのサイト"
@@ -4570,9 +4570,6 @@ msgstr "大きく、左側"
 msgid "Large, right"
 msgstr "大きく、右"
 
-msgid "Larger"
-msgstr "大きく"
-
 msgid "Larger lede"
 msgstr "リード文を大きく"
 
@@ -4640,6 +4637,9 @@ msgid ""
 "Light, dark, and auto themes across web, iOS, and Android. Fonts, text sizes, line spacing, density, and "
 "image previews, all customizable per-feed."
 msgstr "ウェブ、iOS、Androidで、ライト・ダーク・自動のテーマを利用できます。フォント、文字サイズ、行間、表示密度、画像プレビューもフィードごとにカスタマイズできます。"
+
+msgid "Lighter"
+msgstr "より明るく"
 
 msgid "Lightly"
 msgstr "薄く"
@@ -6414,9 +6414,6 @@ msgstr "キューに追加しました。クリックして次に再生から削
 
 msgid "Quick search for a site"
 msgstr "サイトをすばやく検索"
-
-msgid "Quiet"
-msgstr "控えめ"
 
 msgid "Quota exceeded"
 msgstr "クォータを超過しました"

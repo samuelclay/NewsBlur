@@ -48,11 +48,9 @@
     <string name="reader_style_preset_rounded">Bo tròn</string>
     <string name="reader_style_preset_minimal">Tối giản</string>
     <string name="reader_style_preset_magazine">Tạp chí</string>
-    <string name="reader_style_quiet">Nhẹ nhàng</string>
     <string name="reader_style_bold">Đậm</string>
     <string name="reader_style_medium">Vừa</string>
     <string name="reader_style_semibold">Nửa đậm</string>
-    <string name="reader_style_larger">Lớn hơn</string>
     <string name="reader_style_large">Lớn</string>
     <string name="reader_style_heavy">Đậm</string>
     <string name="reader_style_group_sites">Trang web</string>
@@ -87,7 +85,7 @@
     <string name="reader_style_above_title">Phía trên tiêu đề</string>
     <string name="reader_style_style">Kiểu</string>
     <string name="reader_style_site_in_bold">Tên trang web in đậm</string>
-    <string name="reader_style_all_quiet">Tất cả yên tĩnh</string>
+    <string name="reader_style_all_gray">Tất cả màu xám</string>
     <string name="reader_style_time_on_right">Thời gian ở bên phải</string>
     <string name="reader_style_site">Trang web</string>
     <string name="reader_style_author">Tác giả</string>
@@ -98,6 +96,7 @@
     <string name="reader_style_short">Ngắn</string>
     <string name="reader_style_long">Dài</string>
     <string name="reader_style_gray">Xám</string>
+    <string name="reader_style_lighter">Nhạt hơn</string>
     <string name="reader_style_darker">Đậm hơn</string>
     <string name="reader_style_smaller">Nhỏ hơn</string>
     <string name="reader_style_placement">Vị trí</string>

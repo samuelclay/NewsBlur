@@ -1758,6 +1758,9 @@ msgstr "Готово!"
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "Усі стрічки оновлюються кожні 5–15 хвилин"
 
+msgid "All gray"
+msgstr "Усе сіре"
+
 msgid "All moves"
 msgstr "Усі переміщення"
 
@@ -1766,9 +1769,6 @@ msgid "All patterns are case-insensitive by default. Use %(code)s for word bound
 msgstr ""
 "Усі шаблони за замовчуванням не враховують регістр. Використовуйте %(code)s для позначення меж слів, щоб "
 "уникнути часткових збігів."
-
-msgid "All quiet"
-msgstr "Повністю приховано"
 
 msgid "All sites"
 msgstr "Усі сайти"
@@ -4932,9 +4932,6 @@ msgstr "Великий, ліворуч"
 msgid "Large, right"
 msgstr "Великий, праворуч"
 
-msgid "Larger"
-msgstr "Більший"
-
 msgid "Larger lede"
 msgstr "Більший лід"
 
@@ -5006,6 +5003,9 @@ msgid ""
 msgstr ""
 "Світла, темна й автоматична теми для вебверсії, iOS та Android. Шрифти, розмір тексту, міжрядковий "
 "інтервал, щільність і попередній перегляд зображень — усе можна налаштувати окремо для кожної стрічки."
+
+msgid "Lighter"
+msgstr "Світліший"
 
 msgid "Lightly"
 msgstr "Легко"
@@ -6858,9 +6858,6 @@ msgstr "У черзі. Натисніть, щоб видалити з черги
 
 msgid "Quick search for a site"
 msgstr "Швидкий пошук сайту"
-
-msgid "Quiet"
-msgstr "Непомітний"
 
 msgid "Quota exceeded"
 msgstr "Квоту перевищено"

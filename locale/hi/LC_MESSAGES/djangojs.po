@@ -1633,6 +1633,9 @@ msgstr "सब हो गया!"
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "सभी फ़ीड हर 5–15 मिनट में फ़ेच किए जाते हैं"
 
+msgid "All gray"
+msgstr "सब कुछ धूसर"
+
 msgid "All moves"
 msgstr "सभी स्थानांतरण"
 
@@ -1641,9 +1644,6 @@ msgid "All patterns are case-insensitive by default. Use %(code)s for word bound
 msgstr ""
 "डिफ़ॉल्ट रूप से सभी पैटर्न में बड़े-छोटे अक्षरों का अंतर नहीं माना जाता। आंशिक मिलान से बचने के लिए "
 "शब्द-सीमाओं हेतु %(code)s का उपयोग करें।"
-
-msgid "All quiet"
-msgstr "सब शांत"
 
 msgid "All sites"
 msgstr "सभी साइटें"
@@ -4771,9 +4771,6 @@ msgstr "बड़ा, बाईं ओर"
 msgid "Large, right"
 msgstr "बड़ा, दाईं ओर"
 
-msgid "Larger"
-msgstr "बड़ा"
-
 msgid "Larger lede"
 msgstr "बड़ा परिचयात्मक पाठ"
 
@@ -4844,6 +4841,9 @@ msgid ""
 msgstr ""
 "वेब, iOS और Android पर हल्की, गहरी और स्वचालित थीम। फ़ॉन्ट, टेक्स्ट आकार, पंक्ति रिक्ति, घनत्व और छवि "
 "पूर्वावलोकन—सब कुछ हर फ़ीड के लिए अनुकूलित किया जा सकता है।"
+
+msgid "Lighter"
+msgstr "हल्का"
 
 msgid "Lightly"
 msgstr "हल्का"
@@ -6667,9 +6667,6 @@ msgstr "कतार में जोड़ा गया। अगला सु�
 
 msgid "Quick search for a site"
 msgstr "साइट के लिए त्वरित खोज"
-
-msgid "Quiet"
-msgstr "हल्का"
 
 msgid "Quota exceeded"
 msgstr "कोटा पार हो गया"

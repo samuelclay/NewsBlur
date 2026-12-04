@@ -174,8 +174,8 @@
 "All Topics" = "كل الموضوعات";
 "All done" = "اكتمل كل شيء";
 "All feeds fetched every 5-15 minutes" = "يتم جلب جميع الخلاصات كل 5 إلى 15 دقيقة";
+"All gray" = "كلها باللون الرمادي";
 "All patterns are case-insensitive by default" = "جميع الأنماط غير حساسة لحالة الأحرف افتراضيًا";
-"All quiet" = "هادئ تمامًا";
 "All stories" = "كل القصص";
 "Alphabetical" = "أبجديًا";
 "Already have an account? Sign in" = "لديك حساب بالفعل؟ سجّل الدخول";
@@ -588,7 +588,6 @@
 "Large [text size]" = "كبير";
 "Large left" = "كبير يسارًا";
 "Large right" = "يمين كبير";
-"Larger" = "أكبر";
 "Larger first paragraph" = "فقرة أولى أكبر";
 "Last used" = "آخر استخدام";
 "Lavender Iris" = "السوسن الخزامي";
@@ -600,6 +599,7 @@
 "Length & Style" = "الطول والأسلوب";
 "Light" = "فاتح";
 "Light appearance" = "المظهر الفاتح";
+"Lighter" = "أفتح";
 "Lightly" = "خفيف";
 "Like" = "إعجاب";
 "Like beats any number of dislikes:" = "الإعجاب يتغلب على أي عدد من حالات عدم الإعجاب:";
@@ -922,7 +922,6 @@
 "Privacy options for your blurblog" = "خيارات الخصوصية لمدونتك على Blurblog";
 "Profiling..." = "جارٍ إنشاء الملف التعريفي...";
 "Queued" = "في قائمة الانتظار";
-"Quiet" = "هادئ";
 "RECOMMENDED PEOPLE TO FOLLOW" = "أشخاص موصى بمتابعتهم";
 "RELATED SITES" = "مواقع ذات صلة";
 "Re-ask" = "إعادة السؤال";
@@ -1192,6 +1191,8 @@
 "Story Options" = "خيارات القصة";
 "Story Preview" = "معاينة القصة";
 "Story Settings" = "إعدادات القصة";
+"Story Style" = "نمط القصة";
+"Story Titles Style" = "نمط عناوين القصص";
 "Story count" = "عدد القصص";
 "Story detail" = "تفاصيل القصة";
 "Story header" = "رأس القصة";

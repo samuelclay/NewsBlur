@@ -1761,6 +1761,9 @@ msgstr "Gotowe!"
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "Wszystkie kanały są pobierane co 5–15 minut"
 
+msgid "All gray"
+msgstr "Całkowicie szare"
+
 msgid "All moves"
 msgstr "Wszystkie przeniesienia"
 
@@ -1769,9 +1772,6 @@ msgid "All patterns are case-insensitive by default. Use %(code)s for word bound
 msgstr ""
 "Wszystkie wzorce domyślnie nie rozróżniają wielkości liter. Użyj %(code)s, aby wyznaczyć granice słów i "
 "uniknąć częściowych dopasowań."
-
-msgid "All quiet"
-msgstr "Całkowicie wyciszony"
 
 msgid "All sites"
 msgstr "Wszystkie witryny"
@@ -4948,9 +4948,6 @@ msgstr "Duży, po lewej"
 msgid "Large, right"
 msgstr "Duży, po prawej"
 
-msgid "Larger"
-msgstr "Większy"
-
 msgid "Larger lede"
 msgstr "Większy lead"
 
@@ -5022,6 +5019,9 @@ msgid ""
 msgstr ""
 "Jasny, ciemny i automatyczny motyw w wersjach webowej, na iOS i Androida. Czcionki, rozmiar tekstu, odstępy"
 " między wierszami, gęstość widoku i podgląd obrazów — wszystko można dostosować dla każdego kanału."
+
+msgid "Lighter"
+msgstr "Jaśniejszy"
 
 msgid "Lightly"
 msgstr "Lekko"
@@ -6880,9 +6880,6 @@ msgstr "Dodano do kolejki. Kliknij, aby usunąć z kolejki „Następne”"
 
 msgid "Quick search for a site"
 msgstr "Szybkie wyszukiwanie witryny"
-
-msgid "Quiet"
-msgstr "Stonowany"
 
 msgid "Quota exceeded"
 msgstr "Przekroczono limit"

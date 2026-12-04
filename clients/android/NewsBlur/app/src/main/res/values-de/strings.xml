@@ -48,11 +48,9 @@
     <string name="reader_style_preset_rounded">Abgerundet</string>
     <string name="reader_style_preset_minimal">Minimal</string>
     <string name="reader_style_preset_magazine">Magazin</string>
-    <string name="reader_style_quiet">Dezent</string>
     <string name="reader_style_bold">Fett</string>
     <string name="reader_style_medium">Mittel</string>
     <string name="reader_style_semibold">Halbfett</string>
-    <string name="reader_style_larger">Größer</string>
     <string name="reader_style_large">Groß</string>
     <string name="reader_style_heavy">Fett</string>
     <string name="reader_style_group_sites">Websites</string>
@@ -87,7 +85,7 @@
     <string name="reader_style_above_title">Über dem Titel</string>
     <string name="reader_style_style">Stil</string>
     <string name="reader_style_site_in_bold">Website fett</string>
-    <string name="reader_style_all_quiet">Ganz dezent</string>
+    <string name="reader_style_all_gray">Alles grau</string>
     <string name="reader_style_time_on_right">Uhrzeit rechts</string>
     <string name="reader_style_site">Website</string>
     <string name="reader_style_author">Autor</string>
@@ -98,6 +96,7 @@
     <string name="reader_style_short">Kurz</string>
     <string name="reader_style_long">Lang</string>
     <string name="reader_style_gray">Grau</string>
+    <string name="reader_style_lighter">Heller</string>
     <string name="reader_style_darker">Dunkler</string>
     <string name="reader_style_smaller">Kleiner</string>
     <string name="reader_style_placement">Position</string>

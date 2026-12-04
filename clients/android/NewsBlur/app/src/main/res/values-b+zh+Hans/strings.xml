@@ -48,11 +48,9 @@
     <string name="reader_style_preset_rounded">圆角</string>
     <string name="reader_style_preset_minimal">极简</string>
     <string name="reader_style_preset_magazine">杂志</string>
-    <string name="reader_style_quiet">低调</string>
     <string name="reader_style_bold">粗体</string>
     <string name="reader_style_medium">中等</string>
     <string name="reader_style_semibold">半粗体</string>
-    <string name="reader_style_larger">较大</string>
     <string name="reader_style_large">大</string>
     <string name="reader_style_heavy">粗体</string>
     <string name="reader_style_group_sites">网站</string>
@@ -87,7 +85,7 @@
     <string name="reader_style_above_title">标题上方</string>
     <string name="reader_style_style">样式</string>
     <string name="reader_style_site_in_bold">网站名称加粗</string>
-    <string name="reader_style_all_quiet">完全静默</string>
+    <string name="reader_style_all_gray">全部设为灰色</string>
     <string name="reader_style_time_on_right">时间靠右</string>
     <string name="reader_style_site">网站</string>
     <string name="reader_style_author">作者</string>
@@ -98,6 +96,7 @@
     <string name="reader_style_short">短</string>
     <string name="reader_style_long">长</string>
     <string name="reader_style_gray">灰色</string>
+    <string name="reader_style_lighter">更浅</string>
     <string name="reader_style_darker">较深</string>
     <string name="reader_style_smaller">更小</string>
     <string name="reader_style_placement">位置</string>

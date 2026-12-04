@@ -1643,6 +1643,9 @@ msgstr "Selesai!"
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "Semua feed diambil setiap 5–15 menit"
 
+msgid "All gray"
+msgstr "Semua abu-abu"
+
 msgid "All moves"
 msgstr "Semua pemindahan"
 
@@ -1651,9 +1654,6 @@ msgid "All patterns are case-insensitive by default. Use %(code)s for word bound
 msgstr ""
 "Semua pola secara default tidak membedakan huruf besar dan kecil. Gunakan %(code)s untuk menandai batas "
 "kata agar tidak cocok dengan sebagian kata."
-
-msgid "All quiet"
-msgstr "Semuanya senyap"
 
 msgid "All sites"
 msgstr "Semua situs"
@@ -4790,9 +4790,6 @@ msgstr "Besar, kiri"
 msgid "Large, right"
 msgstr "Besar, kanan"
 
-msgid "Larger"
-msgstr "Lebih besar"
-
 msgid "Larger lede"
 msgstr "Teras lebih besar"
 
@@ -4863,6 +4860,9 @@ msgid ""
 msgstr ""
 "Tema terang, gelap, dan otomatis di web, iOS, dan Android. Font, ukuran teks, jarak baris, kepadatan, dan "
 "pratinjau gambar dapat disesuaikan untuk setiap feed."
+
+msgid "Lighter"
+msgstr "Lebih terang"
 
 msgid "Lightly"
 msgstr "Sedikit"
@@ -6690,9 +6690,6 @@ msgstr "Masuk antrean. Klik untuk menghapus dari Berikutnya"
 
 msgid "Quick search for a site"
 msgstr "Cari situs dengan cepat"
-
-msgid "Quiet"
-msgstr "Redup"
 
 msgid "Quota exceeded"
 msgstr "Kuota terlampaui"

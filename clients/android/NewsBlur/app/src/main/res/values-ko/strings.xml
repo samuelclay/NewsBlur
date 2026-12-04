@@ -48,11 +48,9 @@
     <string name="reader_style_preset_rounded">둥근 모서리</string>
     <string name="reader_style_preset_minimal">최소형</string>
     <string name="reader_style_preset_magazine">매거진</string>
-    <string name="reader_style_quiet">은은하게</string>
     <string name="reader_style_bold">굵게</string>
     <string name="reader_style_medium">중간</string>
     <string name="reader_style_semibold">세미볼드</string>
-    <string name="reader_style_larger">더 크게</string>
     <string name="reader_style_large">크게</string>
     <string name="reader_style_heavy">두껍게</string>
     <string name="reader_style_group_sites">사이트</string>
@@ -87,7 +85,7 @@
     <string name="reader_style_above_title">제목 위</string>
     <string name="reader_style_style">스타일</string>
     <string name="reader_style_site_in_bold">사이트 이름 굵게 표시</string>
-    <string name="reader_style_all_quiet">모두 조용하게</string>
+    <string name="reader_style_all_gray">모두 회색</string>
     <string name="reader_style_time_on_right">시간을 오른쪽에 표시</string>
     <string name="reader_style_site">사이트</string>
     <string name="reader_style_author">작성자</string>
@@ -98,6 +96,7 @@
     <string name="reader_style_short">짧게</string>
     <string name="reader_style_long">길게</string>
     <string name="reader_style_gray">회색</string>
+    <string name="reader_style_lighter">더 가벼운</string>
     <string name="reader_style_darker">더 어둡게</string>
     <string name="reader_style_smaller">더 작게</string>
     <string name="reader_style_placement">배치</string>
