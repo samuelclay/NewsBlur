@@ -20,7 +20,7 @@ import re
 
 from django.utils.html import strip_tags
 
-from apps.reorganize.collation import collation_key
+from apps.reorganize.collation import letter_order
 from apps.reorganize.models import DEFAULT_SITE_AMOUNT, SITE_AMOUNTS, SITES_PER_FOLDER
 from apps.reorganize.plan import (
     DEAD_ACTIONS,
@@ -116,11 +116,6 @@ def site_title(raw):
     entities are read, and a title that is nothing but markup stays as it was."""
     raw = raw or ""
     return html.unescape(strip_tags(raw)) or raw
-
-
-def place_key(place):
-    """A sort key for folder paths in reading order: name by name, a folder before those inside it."""
-    return tuple(collation_key(name) for name in place)
 
 
 class Plan:
@@ -381,6 +376,8 @@ class Review:
         # What the review works out once and asks again for every card and filter: each title's sort
         # key, each move's folder and filters, and the sites in each folder.
         self._sort_keys, self._destinations, self._move_filters, self._feed_sets = {}, {}, {}, {}
+        # Titles and folders sort in the order of the reader's interface language.
+        self._letters = letter_order()
         self._collect_items()
         self._make_cards()
 
@@ -397,12 +394,16 @@ class Review:
         return self._titles[feed_id]
 
     def sort_key(self, text):
-        """collation_key() of a title, worked out once a review, since the same titles sort in the
-        lists, the cards and the Final preview."""
+        """The sort key of a title or folder name (apps/reorganize/collation.py), worked out once a
+        review, since the same titles sort in the lists, the cards and the Final preview."""
         keys = self._sort_keys
         if text not in keys:
-            keys[text] = collation_key(text)
+            keys[text] = self._letters.key(text)
         return keys[text]
+
+    def place_key(self, place):
+        """A sort key for folder paths in reading order: name by name, a folder before those inside it."""
+        return tuple(self.sort_key(name) for name in place)
 
     def knows(self, feed_id):
         """A site the review shows: one the reader follows, or a suggested one."""
@@ -970,7 +971,7 @@ class Review:
                 continue
             seen.add(folder["id"])
             options.append({"key": key, "folder_id": folder["id"], "here": here, "place": folder["place"]})
-        options.sort(key=lambda option: place_key(option["place"]))
+        options.sort(key=lambda option: self.place_key(option["place"]))
         return options
 
     def new_folder_empty_only(self, key):
@@ -1020,7 +1021,7 @@ class Review:
             option["place"] = folder["place"]
             options.append(option)
             by_folder[folder["id"]] = option
-        options.sort(key=lambda option: place_key(option["place"]))
+        options.sort(key=lambda option: self.place_key(option["place"]))
 
         offered = {}
         for option in options:
@@ -1079,7 +1080,7 @@ class Review:
 
     def _card_place(self, card):
         folder = self.folder(card.folder_id)
-        return place_key(folder["place"] if folder else [])
+        return self.place_key(folder["place"] if folder else [])
 
     def _folder_json(self, folder):
         path = self.path_of(folder["id"])
@@ -1363,7 +1364,7 @@ class Review:
             and folder["id"] not in shown
             and (folder["id"] != TOP_ID or folder["before"])
         ]
-        folders.sort(key=lambda folder: place_key(folder["place"]))
+        folders.sort(key=lambda folder: self.place_key(folder["place"]))
         return [folder["id"] for folder in folders]
 
     def _dead_groups(self):
@@ -1420,7 +1421,7 @@ class Review:
             for folder in self.plan.folders
             if folder["exists"] or folder["fate"] in ("merged", "removed")
         ]
-        folders.sort(key=lambda folder: place_key(folder["place"]))
+        folders.sort(key=lambda folder: self.place_key(folder["place"]))
         rows = []
         for folder in folders:
             arrivals = folder["arrivals"] + len(folder["added"])
@@ -1503,7 +1504,7 @@ class Review:
                 declined_adds.setdefault(add["destination_id"], []).append(add)
 
         folders = [folder for folder in plan.folders if folder["exists"]]
-        folders.sort(key=lambda folder: place_key(folder["place"]))
+        folders.sort(key=lambda folder: self.place_key(folder["place"]))
         roots, by_place = [], {}
         for folder in folders:
             arrived = set(folder["arrived"])
@@ -1658,6 +1659,7 @@ def setup(folders, locks):
     dialog reads them (read_locks())."""
     rows = []
     sent, every = set(), set()
+    letters = letter_order()
 
     def walk(items, path):
         subfolders = []
@@ -1669,7 +1671,7 @@ def setup(folders, locks):
             elif isinstance(item, dict):
                 subfolders.extend(item.items())
         # A stable sort, so two folders whose names read the same keep the order they are stored in.
-        subfolders.sort(key=lambda named: collation_key(named[0]))
+        subfolders.sort(key=lambda named: letters.key(named[0]))
         for name, children in subfolders:
             children = children if isinstance(children, list) else []
             folder_path = path + [name]

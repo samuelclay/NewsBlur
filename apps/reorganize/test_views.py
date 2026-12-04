@@ -283,6 +283,17 @@ class Test_Status(ViewsTestCase):
         self.assertEqual(limits["remaining"], limits["limit"])
         self.assertGreater(limits["remaining"], 0)
 
+    def test_folders_are_listed_in_the_order_of_the_readers_language(self):
+        # English reads Ł as an accented L, so Łódź comes before Lublin; Polish puts Ł after L.
+        self.set_tree([{"Lublin": []}, {"Łódź": []}])
+
+        names = {}
+        for language in ("en", "pl"):
+            setup = self.client.get("/reorganize/status", HTTP_ACCEPT_LANGUAGE=language).json()["setup"]
+            names[language] = [row["name"] for row in setup["folders"]]
+
+        self.assertEqual(names, {"en": ["Łódź", "Lublin"], "pl": ["Lublin", "Łódź"]})
+
 
 class Test_Propose(ViewsTestCase):
     def test_a_run_shows_its_progress_while_it_works_and_its_proposal_once_ready(self):

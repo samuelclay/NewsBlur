@@ -1,13 +1,29 @@
-"""Sorting text the way a browser's Intl.Collator sorts it.
+"""Sorting text the way a browser's Intl.Collator sorts it in the reader's language.
 
 The Reorganize with AI review orders sites, folders and suggestions as
-Intl.Collator(locale, {sensitivity: "base", numeric: true}) does, which is ICU's root collation: case
-and accents don't count, a run of digits counts as its number, and spaces come first, then
-punctuation and symbols in ICU's own order, then numbers, then letters. apps/reorganize/review.py
-sorts with collation_key(), and the web and the apps list things in the order it sends.
+Intl.Collator(language, {sensitivity: "base", numeric: true}) does in the reader's interface language,
+as the web's review did before the server worked it out: case and accents count only where the
+language makes a letter of them, a run of digits counts as its number, and spaces come first, then
+punctuation and symbols in ICU's own order, then numbers, then letters in the language's order.
+apps/reorganize/review.py sorts with collation_key(), and the web and the apps list things in the
+order it sends.
+
+Each language's letter order is read out of node's Intl.Collator by utils/make_collation_tables.cjs
+into collation_tables.json: Polish puts ą after a, Turkish ı before i, Spanish ñ after n, Russian puts
+Cyrillic before Latin, and Thai ignores spaces and punctuation. Hangul sorts by its jamo and Thai
+vowels written before their consonant sort after it, as ICU sorts them. Han letters sort by code point
+where the script sorts, so Chinese isn't in pinyin or stroke order and Japanese kanji aren't in
+reading order.
 """
 
+import json
+import os
+import re
 import unicodedata
+
+from django.utils import translation
+
+from utils.languages import normalize_language
 
 # ICU's root order for the spaces, punctuation and symbols site and folder names are likely to hold,
 # as Intl.Collator sorts them: each string is a group of characters that sort as equals, and the
@@ -45,60 +61,97 @@ PUNCTUATION_RANK = {char: rank for rank, group in enumerate(PUNCTUATION_ORDER) f
 # before the currency signs, which come last.
 OTHER_SYMBOL_RANK = PUNCTUATION_RANK["\u00a4"] - 0.5
 
-# Latin letters Unicode doesn't decompose that ICU sorts as a plain letter or two, once casefolded.
-LETTER_EXPANSIONS = {
-    "\u00e6": "ae",
-    "\u00f0": "d",
-    "\u00f8": "o",
-    "\u0111": "d",
-    "\u0127": "h",
-    "\u0142": "l",
-    "\u0153": "oe",
-}
-
 SPACE, PUNCTUATION, NUMBER, LETTER = range(4)
 
 
-def collation_key(text):
-    """A sort key that orders text as the web's Intl.Collator does (see this module's docstring).
-    A character the punctuation table knows keeps its own place; any other is decomposed, so an
-    accented letter sorts with its plain letter and a full-width one with its ASCII twin."""
-    key = []
-    digits = ""
-    for raw_char in unicodedata.normalize("NFC", text or ""):
-        parts = _CHARACTER_PARTS.get(raw_char)
-        if parts is None:
-            parts = _CHARACTER_PARTS[raw_char] = tuple(_character_parts(raw_char))
-        for part in parts:
-            if part.__class__ is str:
-                digits += part
-                continue
-            if digits:
-                key.append((NUMBER, int(digits), ""))
-                digits = ""
-            key.append(part)
-    if digits:
-        key.append((NUMBER, int(digits), ""))
-    return tuple(key)
+# A Thai vowel written before the consonant it follows in speech, which ICU sorts after it.
+THAI_VOWEL_BEFORE_CONSONANT = re.compile("([\u0e40-\u0e44])([\u0e01-\u0e2e])")
 
 
-# What each character seen so far adds to a key (_character_parts()), since titles repeat a small
-# alphabet and a review sorts hundreds of them.
-_CHARACTER_PARTS = {}
+class LetterOrder:
+    """One language's letter order from collation_tables.json: `ranks` {letter: its group's place},
+    `expansions` {letter: the two letters it sorts as}, `ignorable` the marks, spaces and punctuation
+    the order skips, and where Han letters sort (`han_rank`). `unknown_rank` is after every letter it
+    knows."""
+
+    def __init__(self, table, han_anchor):
+        self.ranks = {letter: rank for rank, group in enumerate(table["groups"]) for letter in group}
+        self.han_rank = self.ranks.pop(han_anchor)
+        self.expansions = table["expansions"]
+        self.ignorable = set(table["ignorable"])
+        self.unknown_rank = len(table["groups"])
+        # What each character seen so far adds to a key (_character_parts()), since titles repeat a
+        # small alphabet and a review sorts hundreds of them.
+        self.parts = {}
+
+    def key(self, text):
+        """A sort key that orders text as the web's Intl.Collator does in this order's language (see
+        this module's docstring)."""
+        key = []
+        digits = ""
+        text = THAI_VOWEL_BEFORE_CONSONANT.sub(r"\2\1", unicodedata.normalize("NFC", text or ""))
+        for raw_char in text:
+            parts = self.parts.get(raw_char)
+            if parts is None:
+                parts = self.parts[raw_char] = tuple(_character_parts(raw_char, self))
+            for part in parts:
+                if part.__class__ is str:
+                    digits += part
+                    continue
+                if digits:
+                    key.append((NUMBER, int(digits), ""))
+                    digits = ""
+                key.append(part)
+        if digits:
+            key.append((NUMBER, int(digits), ""))
+        return tuple(key)
 
 
-def _character_parts(raw_char):
-    """What one character adds to a key: a digit as itself, which collation_key() reads with the
+def _load_orders():
+    with open(os.path.join(os.path.dirname(__file__), "collation_tables.json"), encoding="utf-8") as tables:
+        data = json.load(tables)
+    orders = [LetterOrder(table, data["han_anchor"]) for table in data["tables"]]
+    return {language: orders[index] for language, index in data["languages"].items()}
+
+
+ORDERS = _load_orders()
+# The order for a language collation_tables.json doesn't have: ICU's root order, which English uses.
+DEFAULT_LANGUAGE = "en"
+
+
+def letter_order(language=None):
+    """The LetterOrder of `language`, or of the language the request is in (apps/profile/language.py
+    activates it) when it is None. Asking for the request's language takes a moment, so a review asks
+    once and sorts with the order's key()."""
+    language = normalize_language(language or translation.get_language())
+    return ORDERS.get(language) or ORDERS[DEFAULT_LANGUAGE]
+
+
+def collation_key(text, language=None):
+    """letter_order(language).key(text): a sort key that orders text as the web's Intl.Collator does
+    in `language`, the request's language when it is None."""
+    return letter_order(language).key(text)
+
+
+def _character_parts(raw_char, order):
+    """What one character adds to a key: a digit as itself, which LetterOrder.key() reads with the
     digits around it as one number, and anything else as its key elements."""
+    if raw_char in order.ignorable:
+        return
+    if raw_char in order.ranks or raw_char in order.expansions:
+        yield from _letter_parts(raw_char, order)
+        return
     if unicodedata.category(raw_char) == "No":
         # A fraction, superscript or circled number sorts after every plain number, by its digits.
         yield (NUMBER, float("inf"), unicodedata.normalize("NFKD", raw_char))
         return
     chars = raw_char if raw_char in PUNCTUATION_RANK else unicodedata.normalize("NFKD", raw_char)
     for char in chars:
-        if unicodedata.combining(char):
+        if char in order.ranks or char in order.expansions:
+            yield from _letter_parts(char, order)
+        elif unicodedata.combining(char) or char in order.ignorable:
             continue
-        if char.isdecimal():
+        elif char.isdecimal():
             yield char
         elif char in PUNCTUATION_RANK:
             yield (PUNCTUATION, PUNCTUATION_RANK[char], "")
@@ -109,7 +162,21 @@ def _character_parts(raw_char):
         elif unicodedata.category(char)[0] in "PSZ":
             yield (PUNCTUATION, OTHER_SYMBOL_RANK, char)
         else:
-            # Letter by letter, so "ß" sorts as "ss" between "sr" and "st".
+            # Letter by letter, so a full-width or other compatibility letter sorts as the one it stands for.
             for letter in char.casefold():
-                for plain in LETTER_EXPANSIONS.get(letter, letter):
-                    yield (LETTER, 0, plain)
+                yield from _letter_parts(letter, order)
+
+
+def _letter_parts(letter, order):
+    """The key elements of one letter in `order`: its group's place, the places of the two letters
+    it sorts as, or, for a Han letter, its script's place and then its code point. A letter the order
+    doesn't know sorts after the ones it knows, by code point."""
+    if letter in order.expansions:
+        for plain in order.expansions[letter]:
+            yield (LETTER, order.ranks[plain], "")
+    elif letter in order.ranks:
+        yield (LETTER, order.ranks[letter], "")
+    elif unicodedata.name(letter, "").startswith(("CJK UNIFIED IDEOGRAPH", "CJK COMPATIBILITY IDEOGRAPH")):
+        yield (LETTER, order.han_rank, letter)
+    else:
+        yield (LETTER, order.unknown_rank, letter)
