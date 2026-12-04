@@ -416,11 +416,14 @@ class Test_ReorganizeTeammates(ReorganizeTeamMixin, TestCase):
             shown = [
                 self.status(user)["limits"]["sites_left"] for user in (self.owner, self.marta, self.rosa)
             ]
+            room = self.status(self.rosa)["proposal"]["room"]
             response = self.reorganize(self.rosa, "apply", proposal_id=proposal_id)
 
-        # apps/reorganize/test_teams.py: the review screen predicts nothing for someone on a team
-        # (media/js/newsblur/reader/reader_organizer_ai.js suggest_room), and the apply's result names what it left out.
-        self.assertEqual(shown, [None] * 3)
+        # apps/reorganize/test_teams.py: everyone on the team is shown the room the team shares, the review of rosa's
+        # proposal is told that gazette, which marta follows, takes none of it (apps/reorganize/usage.py room), and the
+        # apply's result names what it left out.
+        self.assertEqual(shown, [0] * 3)
+        self.assertEqual(room, {"frees": [], "followed": [self.gazette.pk]})
         self.assertEqual(response["code"], 1, response)
         self.assertEqual(self.skips(response), {"a2": SITE_LIMIT})
         self.assertEqual(self.own_folders_of(self.rosa), [{"Reading": [self.nieman.pk, self.gazette.pk]}])

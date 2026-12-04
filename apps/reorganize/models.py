@@ -1,5 +1,6 @@
-"""Stored reorganization proposals, the folder locks a user sets for them, and the daily counts of
-the growth prompt that invites readers to reorganize.
+"""Stored reorganization proposals, the folder locks a user sets for them and those a team's owner and
+managers set for the team's folders, and the daily counts of the growth prompt that invites readers
+to reorganize.
 
 A proposal is made in the background, reviewed in the web Organize sites dialog, then applied and
 possibly undone by apps/reorganize/apply.py. `proposal`, `decisions` and `locks` hold the shapes
@@ -245,6 +246,48 @@ class MReorganizeLocks(mongo.Document):
             set__updated_date=datetime.datetime.now(),
             upsert=True,
         )
+
+
+class MReorganizeTeamLocks(mongo.Document):
+    """The folders a team's owner and managers keep out of reorganizing the team's folders, as lists of folder names
+    below the team's top level folder (apps/reorganize/team_scope.py). One document per team, which its owner and
+    every manager read and save alike. A "keep" folder and a "skip" folder mean what they mean in MReorganizeLocks.
+    """
+
+    team_id = mongo.IntField(required=True, unique=True)
+    keep = mongo.ListField(mongo.ListField(mongo.StringField()))
+    skip = mongo.ListField(mongo.ListField(mongo.StringField()))
+    updated_date = mongo.DateTimeField(default=datetime.datetime.now)
+
+    meta = {
+        "collection": "reorganize_team_locks",
+        "allow_inheritance": False,
+        "strict": False,
+    }
+
+    @classmethod
+    def for_team(cls, team_id):
+        """The team's locks as apps/reorganize/plan.py takes them."""
+        locks = cls.objects(team_id=team_id).read_preference(ReadPreference.PRIMARY).first()
+        if locks is None:
+            return {"keep": [], "skip": []}
+        return {"keep": [list(path) for path in locks.keep], "skip": [list(path) for path in locks.skip]}
+
+    @classmethod
+    def save_locks(cls, team_id, keep, skip):
+        """Replace the team's locks. Anything that is not a list of folder names is left out."""
+        update = dict(
+            set__keep=_folder_paths(keep),
+            set__skip=_folder_paths(skip),
+            set__updated_date=datetime.datetime.now(),
+            upsert=True,
+        )
+        try:
+            cls.objects(team_id=team_id).update_one(**update)
+        except NotUniqueError:
+            # models.py: two managers saved the team's first locks at once, and the other request made the document
+            # between this one finding none and inserting its own, so these locks replace that document's.
+            cls.objects(team_id=team_id).update_one(**update)
 
 
 def _folder_paths(paths):

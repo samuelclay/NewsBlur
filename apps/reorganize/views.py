@@ -17,7 +17,7 @@ from kombu.exceptions import OperationalError
 from pymongo import ReadPreference
 
 from apps.reader.models import UserSubscriptionFolders
-from apps.reorganize import apply, decisions, rollout, sites, tasks, usage
+from apps.reorganize import apply, decisions, rollout, sites, tasks, team_scope, usage
 from apps.reorganize.models import (
     APPLIED,
     APPLYING,
@@ -31,6 +31,7 @@ from apps.reorganize.models import (
     MReorganizeLocks,
     MReorganizePromptDay,
     MReorganizeProposal,
+    MReorganizeTeamLocks,
 )
 from apps.reorganize.plan import FolderTree, is_feed_id
 from apps.rss_feeds.models import FeedData
@@ -74,12 +75,22 @@ def save_locks(request):
 
     A path that names no folder the user has is dropped. Anything else that is not a list of
     folder names refuses the whole request.
+
+    With `scope` "team" the locks are the team's (_save_team_locks), which only its owner and
+    managers save, and anyone else is refused with team_scope.NOT_ALLOWED.
     """
     user = request.user
+    seat = None
+    if request.POST.get("scope") == team_scope.TEAM_SCOPE:
+        seat = team_scope.team_run_seat(user)
+        if seat is None:
+            return {"code": -1, "reason": team_scope.NOT_ALLOWED}
     keep = _lock_paths(request.POST.get("keep"))
     skip = _lock_paths(request.POST.get("skip"))
     if keep is None or skip is None:
         return {"code": -1, "reason": INVALID_LOCKS}
+    if seat is not None:
+        return _save_team_locks(request, seat, keep, skip)
 
     paths = list(FolderTree.from_list(_stored_folders(user)).folder_keys().values())
     MReorganizeLocks.save_locks(
@@ -91,6 +102,25 @@ def save_locks(request):
     logging.user(
         request,
         "~FBReorganize: locked ~SB%s~SN kept and ~SB%s~SN skipped folders"
+        % (len(locks["keep"]), len(locks["skip"])),
+    )
+    return {"code": 1, "locks": locks}
+
+
+def _save_team_locks(request, seat, keep, skip):
+    """Replace the locks of the team `seat` holds a seat on as its owner or a manager, shared by all of them. A path
+    that names no folder a team run covers (apps/reorganize/team_scope.py) is dropped, since every other folder is
+    left alone by a run whatever its lock."""
+    paths = team_scope.TeamRunScope(seat.team).covered_paths()
+    MReorganizeTeamLocks.save_locks(
+        seat.team_id,
+        keep=[path for path in keep if path in paths],
+        skip=[path for path in skip if path in paths],
+    )
+    locks = MReorganizeTeamLocks.for_team(seat.team_id)
+    logging.user(
+        request,
+        "~FBReorganize: locked ~SB%s~SN kept and ~SB%s~SN skipped team folders"
         % (len(locks["keep"]), len(locks["skip"])),
     )
     return {"code": 1, "locks": locks}
@@ -234,7 +264,8 @@ def summary(user, proposal_doc):
     client already has every subscription by feed id, except for the suggested sites the reader
     does not follow yet, which "suggested_feeds" describes. "failed_revision" is the proposal's
     latest revision that failed (_failed_revision), so the dialog can say why however it learns of
-    the failure."""
+    the failure. "room" is what the proposal's choices do to the room the team shares (usage.room),
+    for someone on an active team, beside the limits' sites_left, and None for everyone else."""
     can_undo = proposal_doc.status in (APPLYING, APPLIED) and apply.undo_refusal(user, proposal_doc) is None
     data = {
         "id": str(proposal_doc.id),
@@ -260,12 +291,24 @@ def summary(user, proposal_doc):
         data["proposal"] = proposal_doc.proposal
         data["decisions"] = _decisions(proposal_doc)
         data["suggested_feeds"] = suggested_feeds(user, proposal_doc.proposal)
+        data["room"] = _room(user, proposal_doc)
     if proposal_doc.status in APPLIED_STATUSES:
         data["result"] = proposal_doc.result or None
         data["applied_date"] = _iso(proposal_doc.applied_date)
         if can_undo:
             data["undo_until"] = _iso(proposal_doc.applied_date + datetime.timedelta(days=apply.UNDO_DAYS))
     return data
+
+
+def _room(user, proposal_doc):
+    """usage.room() for a personal proposal of someone on an active team, whose choices change their own
+    subscriptions, or None on no team. The seat is the one the request looked up already
+    (team_scope.team_seat), for its limits or for an apply's or an undo's reading of the team
+    (apps/reorganize/teams.py with_team), so an account on no team pays nothing for it."""
+    seat = team_scope.team_seat(user)
+    if seat is None:
+        return None
+    return usage.room(seat.team_id, user.pk, proposal_doc.proposal)
 
 
 def _failed_revision(proposal_doc):
