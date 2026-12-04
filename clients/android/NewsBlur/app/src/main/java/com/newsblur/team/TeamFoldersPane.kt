@@ -1,5 +1,6 @@
 package com.newsblur.team
 
+import android.content.res.ColorStateList
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -8,9 +9,12 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import androidx.annotation.StringRes
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.gson.JsonObject
 import com.newsblur.R
+import com.newsblur.domain.CustomIcon
 import com.newsblur.network.APIConstants
 import com.newsblur.team.TeamActivityText.Sentence
 import com.newsblur.util.UIUtils
@@ -114,6 +118,7 @@ class TeamFoldersPane(
     private var subfolderOpen = false
     private val drafts = mutableMapOf<String, String>()
     private var membersEditPending: Boolean? = null
+    private var iconChooser: TeamFolderIconChooser? = null
     private var feedListStale = false
 
     private var listScroll = 0
@@ -177,6 +182,7 @@ class TeamFoldersPane(
         drafts.clear()
         membersEditPending = null
         closePickers()
+        closeIconChooser()
         return true
     }
 
@@ -357,6 +363,7 @@ class TeamFoldersPane(
             return
         }
         closePanels()
+        closeIconChooser()
         view = null
         val goneKey = key(open.folderId)
         errors.keys.removeAll { it.split(':').getOrNull(1) == goneKey }
@@ -927,7 +934,7 @@ class TeamFoldersPane(
                     ).joinToString(". ")
                 setOnClickListener { open(folder.id, From.LIST) }
             }
-        row.addView(views.folderIcon(folder.icon, folder.root, 22))
+        row.addView(views.folderIcon(shownIcon(folder), folder.root, 22))
         row.addView(texts, (texts.layoutParams as LinearLayout.LayoutParams).apply { marginStart = dp(10) })
         row.addView(views.glyph(R.drawable.ic_chevron_right, views.colors.textSecondary, 18))
         group.addView(row)
@@ -1022,9 +1029,12 @@ class TeamFoldersPane(
             val text = activity.resources.getQuantityString(R.plurals.team_folder_managed_text, managers.size, views.names(managers))
             views.notice(content, string(R.string.team_folder_managed_title), text)
         }
+        // TeamFoldersPane.kt: someone who may no longer change the folders loses the icon chooser open over them.
+        if (!controls.icon) closeIconChooser()
         renderIdentity(content, team, listing, folder, controls)
         renderAudience(content, listing, folder, controls)
         renderReadMode(content, listing, folder, controls)
+        renderReading(content, folder)
         renderAssignees(content, listing, folder, controls)
         renderSites(content, listing, folder, controls)
         if (controls.delete) renderDelete(content, listing, folder)
@@ -1065,7 +1075,7 @@ class TeamFoldersPane(
                 string(R.string.team_folder_in, parent?.title ?: team.name)
             }
         val title = views.fill(folder.title, 20f, bold = true)
-        content.addView(views.line(views.folderIcon(folder.icon, folder.root, 26), title).apply { setPadding(0, dp(8), 0, 0) })
+        content.addView(views.line(views.folderIcon(shownIcon(folder), folder.root, 26), title).apply { setPadding(0, dp(8), 0, 0) })
         content.addView(views.secondary(where))
     }
 
@@ -1117,26 +1127,124 @@ class TeamFoldersPane(
                 row.addView(views.secondary(string(R.string.team_folder_inside, parent?.title ?: team.name)))
             }
         }
-        if (controls.icon) renderIcon(group, folder)
+        renderIcon(group, folder, controls)
         if (controls.move) renderParent(group, listing, folder)
         if (controls.editable && !folder.root) renderSubfolder(group, folder)
     }
 
-    // TeamFoldersPane.kt: the folder's icon as everyone who gets it sees it. The app has no icon chooser of its own
-    // (CustomIconRenderer.java only draws icons), so the icon is chosen in the team dialog on the web.
+    // TeamFoldersPane.kt: the folder's icon as everyone who gets it sees it, for every teammate who opens its settings.
+    // Whoever may change the team's folders (TeamFolderRules.Controls.icon) changes it in the icon chooser
+    // (TeamFolderIconChooser.kt) or puts back the plain one, as the web's make_folder_icon_row offers. A change shows
+    // here, in the breadcrumb and in the list at once, and goes back to the saved icon with the server's words under
+    // the row when it is refused.
     private fun renderIcon(
         group: LinearLayout,
         folder: TeamListedFolder,
+        controls: TeamFolderRules.Controls,
     ) {
+        val key = iconKey(folder)
+        val icon = shownIcon(folder)
         val row = views.row(group, string(R.string.team_folder_icon), string(R.string.team_folder_icon_hint))
+        val own = icon?.isValid == true
         val what =
             when {
-                folder.icon?.isValid == true -> R.string.team_folder_icon_own
+                own -> R.string.team_folder_icon_own
                 folder.root -> R.string.team_folder_icon_team
                 else -> R.string.team_folder_icon_plain
             }
         row.addView(
-            views.line(views.folderIcon(folder.icon, folder.root, 22), views.word(string(what))).apply { setPadding(0, dp(4), 0, 0) },
+            views.line(views.folderIcon(icon, folder.root, 22), views.word(string(what))).apply { setPadding(0, dp(4), 0, 0) },
+        )
+        if (!controls.icon) return
+        val saving = key in busy
+        val change =
+            views.button(string(R.string.team_folder_icon_change), enabled = !saving) { openIconChooser(folder) }.apply {
+                tag = "team-folder-icon-change"
+            }
+        if (own) {
+            views.buttons(
+                row,
+                change,
+                views.button(string(R.string.team_folder_icon_clear), enabled = !saving) {
+                    saveIcon(folder.id, TeamFolderIconChoice.Icon(null))
+                },
+            )
+        } else {
+            views.buttons(row, change)
+        }
+        errors[key]?.let { row.addView(views.error(it)) }
+    }
+
+    private fun iconKey(folder: TeamListedFolder) = "folder_icon:${key(folder)}"
+
+    /** A folder's icon as it shows: a change still out, or what the folders say. */
+    private fun shownIcon(folder: TeamListedFolder): CustomIcon? = shown(iconKey(folder), folder.icon)
+
+    private fun openIconChooser(folder: TeamListedFolder) {
+        if (iconKey(folder) in busy) return
+        closeIconChooser()
+        val folderId = folder.id
+        iconChooser =
+            TeamFolderIconChooser(activity, folder.title, folder.root, TeamFolderIcon.from(shownIcon(folder))) { choice ->
+                iconChooser = null
+                saveIcon(folderId, choice)
+            }.also { it.show() }
+    }
+
+    /** Closes the icon chooser, leaving the folder's icon as it was (TeamDialogActivity.onDestroy, a folder gone). */
+    fun closeIconChooser() {
+        iconChooser?.dismiss()
+        iconChooser = null
+    }
+
+    // TeamFoldersPane.kt: the folder is found again by id, since the folders may have been read again while the
+    // chooser was open; one that is gone by then is left alone.
+    private fun saveIcon(
+        folderId: Long?,
+        choice: TeamFolderIconChoice,
+    ) {
+        val team = activity.team ?: return
+        val folder = TeamFolderRules.listedFolder(listing, folderId) ?: return
+        folderAct(
+            iconKey(folder),
+            TeamRequests.folderIcon(team.id, folder.requestId, choice),
+            shows = TeamFolderIconRules.shown(choice)?.toCustomIcon(),
+        )
+    }
+
+    // TeamFoldersPane.kt: what is one for the whole team on a site in this folder, whoever does it, for every teammate
+    // who opens its settings (reader_team.js make_folder_reading_group). It follows the read mode shown, a switch
+    // still out included, and changes nothing.
+    private fun renderReading(
+        content: LinearLayout,
+        folder: TeamListedFolder,
+    ) {
+        val one = TeamFolderRules.oneForTheTeam(folder, shown("read_mode:${key(folder)}", folder.readMode))
+        val group = views.group(content, string(R.string.team_folder_reading))
+        val row = views.row(group, string(R.string.team_folder_one_for_the_team), string(R.string.team_folder_one_for_the_team_hint))
+        val items =
+            ChipGroup(activity).apply { chipSpacingVertical = dp(2) }
+        one.items.forEach { item ->
+            items.addView(
+                Chip(activity).apply {
+                    text = string(item)
+                    isClickable = false
+                    isCheckable = false
+                    isFocusable = false
+                    // TeamFoldersPane.kt: a word in a list, not a control, so it needs no touch target around it.
+                    setEnsureMinTouchTargetSize(false)
+                    chipMinHeight = dp(28).toFloat()
+                    setTextColor(views.colors.textPrimary)
+                    chipBackgroundColor = ColorStateList.valueOf(views.colors.inputBackground)
+                    chipStrokeColor = ColorStateList.valueOf(views.colors.cardBorder)
+                    chipStrokeWidth = dp(1).toFloat()
+                },
+            )
+        }
+        row.addView(items)
+        val example = views.fill(views.sentence(one.example), 13f, views.colors.textSecondary)
+        row.addView(
+            views.line(views.glyph(R.drawable.ic_team_people, views.colors.accent, 16), example).apply { setPadding(0, dp(4), 0, 0) },
         )
     }
 

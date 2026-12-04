@@ -106,12 +106,12 @@ class Test_TeamDialog {
                 ).transfer,
             )
         val comp = asked(""""currency": "usd", "base_cents": 0, "teammate_cents": 0, "rate_version": null, "seat_limit": 10""")
-        val paid = asked(""""currency": "usd", "base_cents": 3500, "teammate_cents": 700, "rate_version": 2, "seat_limit": 10""")
+        val paid = asked(""""currency": "usd", "base_cents": 5500, "teammate_cents": 700, "rate_version": 2, "seat_limit": 10""")
         assertEquals(TeamDialogRules.TransferAcceptance.ACCEPT, TeamDialogRules.transferAcceptance(comp))
         assertNull(TeamDialogRules.takeOverMostCents(comp))
         assertEquals(TeamDialogRules.TransferAcceptance.ON_WEB, TeamDialogRules.transferAcceptance(paid))
         // Test_TeamDialog.kt: the base and the nine other places of a team of 10 filled by teammates who read.
-        assertEquals(3500L + 9 * 700, TeamDialogRules.takeOverMostCents(paid))
+        assertEquals(5500L + 9 * 700, TeamDialogRules.takeOverMostCents(paid))
         // Test_TeamDialog.kt: a server that sent no prices didn't say the team is free, so it goes to the web; one that
         // sent a null rate_version did.
         val unpriced = asked(""""monthly_price": 79""")
@@ -130,13 +130,13 @@ class Test_TeamDialog {
                     "member",
                     transfer =
                         """{"pending_owner_id": 25, "pending_owner": "priya", "expire_date": "2026-12-08 10:00:00",
-                        "is_pending_owner": true, "plan": "team", "currency": "usd", "base_cents": 3500,
+                        "is_pending_owner": true, "plan": "team", "currency": "usd", "base_cents": 5500,
                         "teammate_cents": 700, "rate_version": 2, "seat_limit": 2147483647}""",
                 ).transfer,
             )
         val most = requireNotNull(TeamDialogRules.takeOverMostCents(transfer))
-        assertEquals(3500L + 2147483646L * 700L, most)
-        assertEquals("$15,032,385,557", TeamMoney.text(most, transfer.currency, java.util.Locale.US))
+        assertEquals(5500L + 2147483646L * 700L, most)
+        assertEquals("$15,032,385,577", TeamMoney.text(most, transfer.currency, java.util.Locale.US))
     }
 
     @Test

@@ -374,6 +374,46 @@ object TeamFolderRules {
         }
     }
 
+    /** What a folder's "One for the team" row lists, and the example under it. */
+    data class OneForTheTeam(
+        // TeamFolderRules.kt: string resources, in the web's order.
+        val items: List<Int>,
+        val example: Sentence,
+    )
+
+    /**
+     * What is one for the whole team on a site in a team folder, whoever does it (reader_team.js
+     * make_folder_reading_group, apps/team/site_settings.py, apps/team/reads.py): reads only in a shared folder, since in
+     * read receipts and personal ones each person keeps their own, and the rest in every folder. readMode is the one
+     * shown, a switch still out included. The example names a teammate's mute of one of its sites when there is one.
+     */
+    fun oneForTheTeam(
+        folder: TeamListedFolder,
+        readMode: String,
+    ): OneForTheTeam {
+        val shared = readMode == TeamState.MODE_SHARED
+        val items =
+            listOfNotNull(
+                R.string.team_folder_one_reads.takeIf { shared },
+                R.string.team_folder_one_saved,
+                R.string.team_folder_one_training,
+                R.string.team_folder_one_mutes,
+                R.string.team_folder_one_notifications,
+                R.string.team_folder_one_site_names,
+                R.string.team_folder_one_view_settings,
+            )
+        val muted = folder.sites.firstOrNull { it.muted && it.mutedBy != null }
+        val mutedBy = muted?.mutedBy
+        val example =
+            when {
+                muted != null && mutedBy != null ->
+                    Sentence(R.string.team_folder_one_example_muted, args = listOf(Arg.Text(mutedBy), Arg.Text(muted.title)))
+                shared -> Sentence(R.string.team_folder_one_example_reads)
+                else -> Sentence(R.string.team_folder_one_example_saves)
+            }
+        return OneForTheTeam(items, example)
+    }
+
     // ===== Questions =====
 
     /**

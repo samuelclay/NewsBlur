@@ -8,6 +8,9 @@ import com.newsblur.network.APIConstants
 import com.newsblur.network.NetworkClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -60,9 +63,11 @@ class TeamApi
             withContext(Dispatchers.IO) {
                 val values = ValueMultimap().apply { request.params.forEach { (key, value) -> put(key, value) } }
                 val url = APIConstants.buildUrl(request.path)
+                val upload = request.upload
                 val response =
                     when {
                         !request.post -> networkClient.get(url, values)
+                        upload != null -> networkClient.post(url, multipart(request.params, upload))
                         request.retry -> networkClient.post(url, values)
                         else -> networkClient.postWithoutRetry(url, values, ONCE_TIMEOUT_SECONDS)
                     }
@@ -80,6 +85,19 @@ class TeamApi
                     body = body,
                 )
             }
+
+        // TeamApi.kt: the params and the file as a browser's form sends them (the web's upload_team_folder_icon). Sent
+        // again after a lost answer, an icon's image sets the same icon, which changes nothing more.
+        private fun multipart(
+            params: List<Pair<String, String>>,
+            upload: TeamRequests.Upload,
+        ): MultipartBody =
+            MultipartBody
+                .Builder()
+                .setType(MultipartBody.FORM)
+                .apply { params.forEach { (key, value) -> addFormDataPart(key, value) } }
+                .addFormDataPart(upload.field, upload.fileName, upload.bytes.toRequestBody(upload.mimeType.toMediaType()))
+                .build()
 
         /** A team endpoint's answer: code null when none came. */
         data class Answer(

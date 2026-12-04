@@ -58,7 +58,7 @@ private fun latinDigits(locale: Locale): Locale =
 /**
  * TeamBilling.kt: the server's money is a whole number of cents with its currency beside it, written with the
  * platform's currency formatter in the reader's language, without cents when there are none, as the web writes it
- * (common/team_plans.js format_money): "$29", "$10.25".
+ * (common/team_plans.js format_money): "$49", "$10.25".
  */
 object TeamMoney {
     fun text(

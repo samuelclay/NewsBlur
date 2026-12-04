@@ -97,7 +97,7 @@ data class TeamTransfer(
 data class TeamRate(
     @SerializedName("base_cents") val baseCents: Long? = null,
     @SerializedName("teammate_cents") val teammateCents: Long? = null,
-    // The server's sentence saying both: "It's $29 a month, plus $6 for each other teammate who reads a story that month."
+    // The server's sentence saying both: "It's $49 a month, plus $6 for each other teammate who reads a story that month."
     @SerializedName("message") val message: String? = null,
 )
 

@@ -14,6 +14,8 @@ import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
@@ -86,6 +88,15 @@ class TeamDialogActivity : NbActivity() {
     // TeamDialogActivity.kt: what the join link row knows of the team's link after a new one was asked for.
     private var joinLink = TeamDialogRules.JoinLinkRow()
 
+    // TeamDialogActivity.kt: the system's photo picker, for a team folder's icon (TeamFolderIconChooser.kt). Its answer
+    // goes to the chooser that asked, if it is still open.
+    private var photoFor: TeamFolderIconChooser? = null
+    private val photoPicker =
+        registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            photoFor?.photoPicked(uri)
+            photoFor = null
+        }
+
     // TeamDialogActivity.kt: the owner's bill, worded only when the Billing tab is drawn, once for each payload.
     private val bill = TeamBillingRules.OncePerPayload { team -> TeamBillingRules.bill(team, billingWords()) }
 
@@ -139,6 +150,11 @@ class TeamDialogActivity : NbActivity() {
     override fun onResume() {
         super.onResume()
         load(showTab = true)
+    }
+
+    override fun onDestroy() {
+        pane.closeIconChooser()
+        super.onDestroy()
     }
 
     // TeamDialogActivity.kt: a feed list load, which realtime reload:feeds starts for a change made elsewhere, reads the
@@ -200,15 +216,25 @@ class TeamDialogActivity : NbActivity() {
 
     internal fun viewerId(): Long? = prefsRepo.getUserId()?.toLongOrNull()
 
+    /** Opens the system's photo picker for a team folder's icon; the image picked goes to the chooser. */
+    internal fun pickIconPhoto(chooser: TeamFolderIconChooser) {
+        photoFor = chooser
+        photoPicker.launch(PickVisualMediaRequest.Builder().setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly).build())
+    }
+
     /**
-     * Every team request the dialog and its Folders and Coverage tabs send. With a billing fixture on, in a debug build
-     * only (TeamBillingFixtures.kt), the team is read with the fixture's state put in and no change is sent.
+     * Every team request the dialog and its Folders and Coverage tabs send. With a billing or folders fixture on, in a
+     * debug build only (TeamBillingFixtures.kt), the team and its folders are read with the fixture's state put in and
+     * no change is sent.
      */
     internal suspend fun send(request: TeamRequests.Request): TeamApi.Answer {
-        val fixture = TeamBillingFixtures.state(this) ?: return teamApi.send(request)
+        val fixture = TeamBillingFixtures.state(this)
+        val folders = TeamBillingFixtures.foldersState(this)
+        if (fixture == null && folders == null) return teamApi.send(request)
         if (request.post) return TeamApi.Answer(null, null, null, null)
         val answer = teamApi.send(request)
-        if (request != TeamDialogRequests.load()) return answer
+        if (folders != null && request.path == TeamRequests.folders(0).path) return TeamBillingFixtures.foldersAnswer(answer, folders)
+        if (fixture == null || request != TeamDialogRequests.load()) return answer
         return TeamBillingFixtures.answer(answer, fixture, prefsRepo.getTeamPlanViewer().rates, viewerId())
     }
 

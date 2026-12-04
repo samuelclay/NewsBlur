@@ -30,8 +30,8 @@ class Test_TeamBilling {
 
     private val rates =
         """{"version": 1, "currency": "usd",
-        "team": {"base_cents": 2900, "teammate_cents": 600, "message": "It's $29 a month, plus $6 for each other teammate who reads a story that month."},
-        "team_enterprise": {"base_cents": 4900, "teammate_cents": 900, "message": "It's $49 a month, plus $9 for each other teammate who reads a story that month."}}"""
+        "team": {"base_cents": 4900, "teammate_cents": 600, "message": "It's $49 a month, plus $6 for each other teammate who reads a story that month."},
+        "team_enterprise": {"base_cents": 7900, "teammate_cents": 900, "message": "It's $79 a month, plus $9 for each other teammate who reads a story that month."}}"""
 
     // Test_TeamBilling.kt: the contract's example, GET /team/ for the owner at 12:00 UTC on October 15, 2027.
     private fun paid(
@@ -42,9 +42,9 @@ class Test_TeamBilling {
         nextRates: String = "null",
     ) = """{"currency": "usd", "provider": "stripe", "comped": false, "month": "2027-10", "month_start": 1822348800,
         "month_end": 1825027200, "billed_since": 1821441600, "span_start": 1822348800, "paid_through": 1825027200,
-        "last_payment": {"payment_id": 34627, "date": 1822352400, "cents": 3100}, "pending_plan": $pendingPlan,
-        "rates": $rates, "offered_rates": $rates, "base_cents": 2900, "teammate_cents": 600, "most_a_month_cents": 5300,
-        "most_a_month_message": "At its maximum size of 5 people, the team costs at most $53 a month.",
+        "last_payment": {"payment_id": 34627, "date": 1822352400, "cents": 5100}, "pending_plan": $pendingPlan,
+        "rates": $rates, "offered_rates": $rates, "base_cents": 4900, "teammate_cents": 600, "most_a_month_cents": 7300,
+        "most_a_month_message": "At its maximum size of 5 people, the team costs at most $73 a month.",
         "active_teammates": [{"user_id": 168, "username": "ana", "first_read_date": 1822694400, "cents": 600},
                              {"user_id": 169, "username": "ben", "first_read_date": 1823299200, "cents": 425}],
         "teammates_so_far_cents": 1025, "teammates_so_far_rounded_cents": 1000,
@@ -88,10 +88,10 @@ class Test_TeamBilling {
     fun test_the_owners_billing_tab_shows_the_servers_billing_row_by_row() {
         val bill = bill(team("owner", paid()))
         assertEquals(
-            TeamBillLine("Premium Team", "It's $29 a month, plus $6 for each other teammate who reads a story that month."),
+            TeamBillLine("Premium Team", "It's $49 a month, plus $6 for each other teammate who reads a story that month."),
             bill.planLine,
         )
-        assertEquals(TeamBillLine("$31 on October 1, 2027"), bill.lastPayment)
+        assertEquals(TeamBillLine("$51 on October 1, 2027"), bill.lastPayment)
         assertEquals("/profile/invoice/34627/", bill.invoicePath)
         // Test_TeamBilling.kt: paid_through is Unix seconds: 00:00 UTC on November 1.
         assertEquals("November 1, 2027", bill.paidThrough)
@@ -112,7 +112,7 @@ class Test_TeamBilling {
             bill.lastMonth,
         )
         assertEquals(TeamBillLine("5 people", "4 people are on the team now."), bill.maximumSize)
-        assertEquals("At its maximum size of 5 people, the team costs at most $53 a month.", bill.mostAMonth)
+        assertEquals("At its maximum size of 5 people, the team costs at most $73 a month.", bill.mostAMonth)
     }
 
     @Test
@@ -123,7 +123,7 @@ class Test_TeamBilling {
             paid(
                 """{"month": "2027-09", "status": "billed", "teammates": 3000000, "teammates_cents": 2200000000,
                 "billed_cents": 2200000000, "billed_date": 1822349100, "message": "The server's words."}""",
-            ).replace(""""cents": 3100}""", """"cents": 2500002900}""")
+            ).replace(""""cents": 5100}""", """"cents": 2500002900}""")
                 .replace(""""teammates_so_far_cents": 1025""", """"teammates_so_far_cents": 3000000025""")
                 .replace(""""teammates_so_far_rounded_cents": 1000""", """"teammates_so_far_rounded_cents": 3000000000""")
         val bill = bill(team("owner", big))
@@ -288,8 +288,8 @@ class Test_TeamBilling {
     @Test
     fun test_the_team_cards_show_the_servers_rates_and_send_every_purchase_to_the_web() {
         val none = viewer()
-        assertEquals("$29" to "$6", TeamPlanRules.rates(TeamPlans.TEAM, none, Locale.US))
-        assertEquals("$49" to "$9", TeamPlanRules.rates(TeamPlans.TEAM_ENTERPRISE, none, Locale.US))
+        assertEquals("$49" to "$6", TeamPlanRules.rates(TeamPlans.TEAM, none, Locale.US))
+        assertEquals("$79" to "$9", TeamPlanRules.rates(TeamPlans.TEAM_ENTERPRISE, none, Locale.US))
         assertEquals("https://newsblur.example/?next=premium&plan=teams", none.plansUrl)
         // Test_TeamBilling.kt: a profile without rates shows no price at all.
         assertNull(TeamPlanRules.rates(TeamPlans.TEAM, viewer(teamRates = "null"), Locale.US))
@@ -330,10 +330,10 @@ class Test_TeamBilling {
                 "team",
                 "member",
                 pendingOwner = true,
-                transfer = """"team_transfer_base_cents": 3500, "team_transfer_teammate_cents": 700""",
+                transfer = """"team_transfer_base_cents": 5500, "team_transfer_teammate_cents": 700""",
             )
         assertEquals(listOf(Kind.TAKE_OVER, Kind.TEAMMATE_OTHER), kinds(paid))
-        assertEquals("$35" to "$7", TeamPlanRules.takeOverPrices(paid, Locale.US))
+        assertEquals("$55" to "$7", TeamPlanRules.takeOverPrices(paid, Locale.US))
         assertTrue(TeamPlanRules.offersWeb(paid))
         val comp =
             viewer(

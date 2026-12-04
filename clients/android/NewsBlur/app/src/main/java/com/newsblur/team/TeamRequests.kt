@@ -15,6 +15,16 @@ object TeamRequests {
         // TeamRequests.kt: false for a change that must reach the server at most once, such as a new join link, which
         // replaces the team's link on every call; the network client's retry would send it again after a lost answer.
         val retry: Boolean = true,
+        // TeamRequests.kt: a file sent with the params as a multipart form (TeamApi.kt), such as a folder icon's image.
+        val upload: Upload? = null,
+    )
+
+    /** A file a request sends under field, as a browser's form would send it. */
+    class Upload(
+        val field: String,
+        val fileName: String,
+        val mimeType: String,
+        val bytes: ByteArray,
     )
 
     private fun base(team: TeamState) = base(team.teamId)
@@ -156,6 +166,25 @@ object TeamRequests {
         folderId: Long?,
         readMode: String,
     ) = Request("/team/folders/read_mode", base(teamId) + folderParam("folder_id", folderId) + ("read_mode" to readMode))
+
+    /**
+     * A folder's icon for the whole team (apps/team/views.py folder_icon), never the person's own folder icons
+     * (/reader/save_folder_icon): an icon chosen as the web's save_folder_icon sends it, the plain one for none, or an
+     * image sent as photo for the server to make into the icon (apps/reader/views.py _process_icon_upload), as the
+     * web's upload_team_folder_icon sends it.
+     */
+    fun folderIcon(
+        teamId: Long,
+        folderId: Long?,
+        choice: TeamFolderIconChoice,
+    ): Request {
+        val params = base(teamId) + folderParam("folder_id", folderId)
+        return when (choice) {
+            is TeamFolderIconChoice.Icon -> Request("/team/folders/icon", params + TeamFolderIconRules.params(choice.icon))
+            is TeamFolderIconChoice.Image ->
+                Request("/team/folders/icon", params, upload = Upload("photo", "icon.png", "image/png", choice.png))
+        }
+    }
 
     fun folders(teamId: Long) = Request("/team/folders", base(teamId), post = false)
 

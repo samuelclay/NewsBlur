@@ -2,6 +2,7 @@ package com.newsblur.team
 
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.newsblur.R
 import com.newsblur.domain.ValueMultimap
 import com.newsblur.network.APIResponse
 import com.newsblur.network.NetworkClient
@@ -11,11 +12,16 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.runBlocking
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
+import okio.Buffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
+import java.util.Base64
 
 // Test_TeamFolders.kt: the team dialog's Folders tab and a folder's settings (TeamFolderRules.kt, the web's
 // reader_team.js rules): what a viewer may change from the listing's flag, who a change of audience takes a folder
@@ -330,4 +336,182 @@ class Test_TeamFolders {
             assertEquals(FolderAnswer.Unanswered, TeamFolderRules.folderAnswer(made))
             assertEquals(TeamRequests.Outcome(ok = false, message = null, reload = true, unanswered = true), TeamRequests.outcome(added))
         }
+
+    @Test
+    fun test_one_for_the_team_lists_reads_only_in_a_shared_folder_and_names_a_teammates_mute() {
+        val listing = listing()
+        val cityHall = TeamFolderRules.oneForTheTeam(listing.folder("City Hall"), "shared")
+        assertEquals(
+            listOf("Reads", "Saved stories", "Training", "Mutes", "Notifications", "Site names", "View settings"),
+            cityHall.items.map { TeamStringsXml.string(it) },
+        )
+        assertEquals(
+            "A story anyone reads here is read for all of you, and a site anyone renames is renamed for all of you.",
+            said(cityHall.example),
+        )
+        // Test_TeamFolders.kt: in read receipts each person keeps their own reads; a switch to shared still out
+        // lists them again, since the row follows the mode shown.
+        val courts = TeamFolderRules.oneForTheTeam(listing.folder("Courts"), "receipts")
+        assertFalse(R.string.team_folder_one_reads in courts.items)
+        assertEquals(6, courts.items.size)
+        assertEquals(
+            "A story anyone saves here is saved for all of you, and a site anyone renames is renamed for all of you.",
+            said(courts.example),
+        )
+        assertTrue(R.string.team_folder_one_reads in TeamFolderRules.oneForTheTeam(listing.folder("Courts"), "shared").items)
+        // Test_TeamFolders.kt: Labor's Tar Heel Times, which devon muted for the team.
+        val labor = listing.folder("Labor")
+        assertEquals("devon muted Tar Heel Times, so it is muted for all of you.", said(TeamFolderRules.oneForTheTeam(labor, "personal").example))
+        // Test_TeamFolders.kt: a mute the server names nobody for (an older server) says the general example.
+        val unnamed = labor.copy(sites = labor.sites.map { it.copy(mutedBy = null) })
+        assertEquals(said(courts.example), said(TeamFolderRules.oneForTheTeam(unnamed, "personal").example))
+    }
+
+    @Test
+    fun test_a_folder_icon_goes_to_the_teams_own_endpoint_as_the_web_sends_it_and_the_top_level_folder_by_no_id() {
+        val root = listing().folder("Harbor Dispatch")
+        val chosen = TeamRequests.folderIcon(1, 2, TeamFolderIconChoice.Icon(TeamFolderIcon("preset", "landmark", "#1e88e5", "lucide")))
+        assertEquals("/team/folders/icon", chosen.path)
+        assertEquals(
+            listOf(
+                "team_id" to "1",
+                "folder_id" to "2",
+                "icon_type" to "preset",
+                "icon_data" to "landmark",
+                "icon_color" to "#1e88e5",
+                "icon_set" to "lucide",
+            ),
+            chosen.params,
+        )
+        assertNull(chosen.upload)
+        // Test_TeamFolders.kt: the plain icon, as save_folder_icon sends a null icon.
+        val plain = TeamRequests.folderIcon(1, root.requestId, TeamFolderIconChoice.Icon(null))
+        assertEquals("/team/folders/icon", plain.path)
+        assertEquals(
+            listOf("team_id" to "1", "icon_type" to "none", "icon_data" to "", "icon_color" to "", "icon_set" to "lucide"),
+            plain.params,
+        )
+        // Test_TeamFolders.kt: an image goes as photo, beside only the team and the folder.
+        val png = byteArrayOf(1, 2, 3)
+        val image = TeamRequests.folderIcon(1, root.requestId, TeamFolderIconChoice.Image(png))
+        assertEquals("/team/folders/icon", image.path)
+        assertEquals(listOf("team_id" to "1"), image.params)
+        assertEquals("photo", image.upload?.field)
+        assertTrue(png.contentEquals(image.upload?.bytes))
+    }
+
+    @Test
+    fun test_an_icons_image_goes_out_as_a_form_with_the_photo_beside_the_team_and_folder() =
+        runBlocking {
+            val network = mockk<NetworkClient>()
+            val answered = mockk<APIResponse>()
+            every { answered.isError } returns false
+            every { answered.responseBody } returns """{"code": 1, "team_id": 1, "folders": []}"""
+            var sent: RequestBody? = null
+            coEvery { network.post(any(), any<RequestBody>()) } answers {
+                sent = secondArg()
+                answered
+            }
+            coEvery { network.post(any(), any<ValueMultimap>()) } returns answered
+            val answer = TeamApi(network).send(TeamRequests.folderIcon(1, 2, TeamFolderIconChoice.Image(byteArrayOf(9, 8, 7))))
+            assertTrue(answer.ok)
+            // Test_TeamFolders.kt: form encoded values would leave the image behind.
+            coVerify(exactly = 0) { network.post(any(), any<ValueMultimap>()) }
+            val form = sent as MultipartBody
+            val parts =
+                form.parts.associate { part ->
+                    val disposition = part.headers?.get("Content-Disposition").orEmpty()
+                    Regex("name=\"([^\"]+)\"").find(disposition)!!.groupValues[1] to Buffer().also { part.body.writeTo(it) }.readByteArray()
+                }
+            assertEquals(listOf("team_id", "folder_id", "photo"), parts.keys.toList())
+            assertEquals("2", String(parts.getValue("folder_id")))
+            assertTrue(byteArrayOf(9, 8, 7).contentEquals(parts.getValue("photo")))
+            assertEquals("image/png", form.parts.last().body.contentType().toString())
+            // Test_TeamFolders.kt: reading the folders the answer names still goes as a GET, which the server answers.
+            coEvery { network.get(any(), any<ValueMultimap>()) } returns answered
+            TeamApi(network).send(TeamRequests.folders(1))
+            coVerify(exactly = 1) { network.get(any(), any<ValueMultimap>()) }
+            coVerify(exactly = 0) { network.post(any(), any<ValueMultimap>()) }
+        }
+
+    @Test
+    fun test_the_icon_choosers_picks_build_on_each_other_as_the_webs_do_and_save_only_what_the_server_keeps() {
+        // Test_TeamFolders.kt: a color picked before any icon gives the open folder in it.
+        val draft = TeamFolderIconDraft(null)
+        assertFalse(draft.changed)
+        draft.pickColor("#1e88e5")
+        assertEquals(TeamFolderIcon("preset", "folder-open", "#1e88e5", "lucide"), draft.icon)
+        // Test_TeamFolders.kt: an icon picked next keeps that color, in its own set.
+        draft.pickPreset("building-library", "heroicons-solid")
+        assertEquals(TeamFolderIcon("preset", "building-library", "#1e88e5", "heroicons-solid"), draft.icon)
+        // Test_TeamFolders.kt: an emoji keeps it for the next pick, but the server keeps no color for an emoji.
+        draft.pickEmoji("📰")
+        assertEquals(TeamFolderIconChoice.Icon(TeamFolderIcon("emoji", "📰")), draft.choiceToSave())
+        draft.pickPreset("newspaper", "lucide")
+        assertEquals(TeamFolderIcon("preset", "newspaper", "#1e88e5", "lucide"), draft.icon)
+        // Test_TeamFolders.kt: a color tapped over the folder's own emoji changes nothing it keeps, so Save stays off.
+        val emoji = TeamFolderIconDraft(TeamFolderIcon("emoji", "📰"))
+        emoji.pickColor("#e53935")
+        assertFalse(emoji.changed)
+        // Test_TeamFolders.kt: the folder's own icon picked again is no change either.
+        val own = TeamFolderIconDraft(TeamFolderIcon("preset", "landmark", "#1e88e5", "lucide"))
+        own.pickColor("#e53935")
+        assertTrue(own.changed)
+        own.pickColor("#1e88e5")
+        assertFalse(own.changed)
+    }
+
+    @Test
+    fun test_a_photo_read_after_a_newer_pick_is_dropped_and_one_that_cant_be_read_changes_nothing() {
+        val draft = TeamFolderIconDraft(TeamFolderIcon("preset", "landmark", "#1e88e5", "lucide"))
+        val first = draft.startPhoto()
+        draft.pickPreset("anchor", "lucide")
+        assertEquals(TeamFolderIconDraft.PhotoOutcome.STALE, draft.finishPhoto(byteArrayOf(1), first))
+        assertEquals("anchor", draft.icon?.data)
+        // Test_TeamFolders.kt: of two photos picked, only the newer one's load counts.
+        val older = draft.startPhoto()
+        val newer = draft.startPhoto()
+        assertEquals(TeamFolderIconDraft.PhotoOutcome.STALE, draft.finishPhoto(byteArrayOf(1), older))
+        assertEquals(TeamFolderIconDraft.PhotoOutcome.UNREADABLE, draft.finishPhoto(null, newer))
+        assertEquals("anchor", draft.icon?.data)
+        val png = byteArrayOf(4, 5, 6)
+        assertEquals(TeamFolderIconDraft.PhotoOutcome.APPLIED, draft.finishPhoto(png, draft.startPhoto()))
+        val saved = draft.choiceToSave()
+        assertTrue(png.contentEquals((saved as TeamFolderIconChoice.Image).png))
+        // Test_TeamFolders.kt: while it goes out the folder shows the image as the upload it becomes.
+        assertEquals(TeamFolderIcon("upload", Base64.getEncoder().encodeToString(png)), TeamFolderIconRules.shown(saved))
+        // Test_TeamFolders.kt: a photo has no color or name to keep, so a color picked after it starts the open folder.
+        draft.pickColor("#43a047")
+        assertEquals(TeamFolderIcon("preset", "folder-open", "#43a047", "lucide"), draft.icon)
+        assertTrue(draft.choiceToSave() is TeamFolderIconChoice.Icon)
+    }
+
+    @Test
+    fun test_a_photo_is_decoded_no_bigger_than_it_needs_and_sent_at_most_256_on_its_longest_side() {
+        assertEquals(256 to 128, TeamFolderIconRules.fitted(3000, 1500))
+        assertEquals(96 to 256, TeamFolderIconRules.fitted(1200, 3200))
+        assertEquals(100 to 40, TeamFolderIconRules.fitted(100, 40))
+        // Test_TeamFolders.kt: a 12 megapixel photo is decoded at an eighth, still 500 across, never whole.
+        assertEquals(8, TeamFolderIconRules.sampleSize(4000, 3000))
+        assertEquals(1, TeamFolderIconRules.sampleSize(300, 200))
+    }
+
+    @Test
+    fun test_every_icon_the_chooser_offers_is_bundled_so_the_dialog_and_feed_list_can_draw_it() {
+        val assets = listOf("src/main/assets/icons", "app/src/main/assets/icons").map(::File).first { it.exists() }
+        val offered =
+            TeamFolderIconPalette.outline.flatMap { it.items }.map { "lucide/$it" } +
+                TeamFolderIconPalette.filled.flatMap { it.items }.map { "heroicons-solid/$it" } +
+                "lucide/folder-open"
+        assertEquals(emptyList<String>(), offered.filter { !File(assets, "$it.webp").exists() })
+    }
+
+    @Test
+    fun test_the_filter_keeps_only_icons_whose_name_or_category_holds_every_word_typed() {
+        assertTrue(TeamFolderIconPalette.matches("shopping cart", "shopping-cart", "Finance"))
+        assertTrue(TeamFolderIconPalette.matches("folder-open", "folder-open", "Files"))
+        assertTrue(TeamFolderIconPalette.matches("FOOD piz", "pizza", "Food"))
+        assertTrue(TeamFolderIconPalette.matches("  ", "anchor", "Misc"))
+        assertFalse(TeamFolderIconPalette.matches("cart blue", "shopping-cart", "Finance"))
+    }
 }

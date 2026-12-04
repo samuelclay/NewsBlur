@@ -21,6 +21,9 @@ import java.io.File
  */
 object TeamBillingFixtures {
     private const val FILE = "team_billing_fixture"
+    private const val FOLDERS_FILE = "team_folders_fixture"
+    private const val FOLDERS_RECEIPTS = "receipts"
+    private const val FOLDERS_READER = "reader"
 
     // TeamBillingFixtures.kt: the contract's example month (billing-p11), October 2027 on the UTC calendar.
     private const val OCTOBER_1 = 1822348800L
@@ -36,6 +39,60 @@ object TeamBillingFixtures {
         } else {
             null
         }
+
+    /**
+     * The folders fixture, read like the billing one from the app's own files (team_folders_fixture), in a debug build
+     * only. "receipts" shows the Folders tab's first folder with sites in read receipts, its first site muted by the
+     * team's first manager, which the demo team's folders don't hold: a folder's "One for the team" row then lists
+     * no reads and names the mute (TeamFolderRules.oneForTheTeam). "reader" shows the folders as a teammate who may not
+     * change them sees them (can_edit false), while the demo team lets members edit. An empty file turns it off.
+     */
+    fun foldersState(context: Context): String? =
+        if (BuildConfig.DEBUG) {
+            File(context.filesDir, FOLDERS_FILE)
+                .takeIf { it.exists() }
+                ?.readText()
+                ?.trim()
+                ?.takeIf { it == FOLDERS_RECEIPTS || it == FOLDERS_READER }
+        } else {
+            null
+        }
+
+    /** GET /team/folders's answer with the folders fixture's state put in. */
+    fun foldersAnswer(
+        answer: TeamApi.Answer,
+        state: String,
+    ): TeamApi.Answer {
+        val body = answer.body?.deepCopy() ?: return answer
+        if (state == FOLDERS_READER) {
+            body.addProperty("can_edit", false)
+            return answer.copy(body = body)
+        }
+        if (state != FOLDERS_RECEIPTS) return answer
+        val folders = body.getAsJsonArray("folders") ?: return answer
+        val manager =
+            body
+                .getAsJsonArray("members")
+                ?.mapNotNull { it as? JsonObject }
+                ?.firstOrNull { it.get("role")?.asString == TeamDialogRules.ROLE_MANAGER } ?: return answer
+        val folder =
+            folders.mapNotNull { it as? JsonObject }.firstOrNull { folder ->
+                folder.get("parent_id")?.isJsonNull == false && (folder.getAsJsonArray("sites")?.size() ?: 0) > 0
+            } ?: return answer
+        folder.addProperty("read_mode", TeamState.MODE_RECEIPTS)
+        val site = folder.getAsJsonArray("sites")[0] as? JsonObject ?: return answer
+        // TeamBillingFixtures.kt: muted_by as apps/team/folders.py sends it, the teammate who muted the site.
+        site.addProperty("muted", true)
+        site.add(
+            "muted_by",
+            JsonObject().apply {
+                add("user_id", manager.get("user_id"))
+                add("username", manager.get("username"))
+                add("date", JsonNull.INSTANCE)
+            },
+        )
+        return answer.copy(body = body)
+    }
 
     /** GET /team/'s answer with the fixture's state put in, for the viewer the server answered for. */
     fun answer(
@@ -205,6 +262,6 @@ object TeamBillingFixtures {
         return team.copy(billing = billing, status = if (state == "ended") "inactive" else team.status)
     }
 
-    // TeamBillingFixtures.kt: money as the server's English sentences write it, "$29" or "$10.25".
+    // TeamBillingFixtures.kt: money as the server's English sentences write it, "$49" or "$10.25".
     private fun dollars(cents: Long): String = if (cents % 100 == 0L) "$${cents / 100}" else "$%d.%02d".format(cents / 100, cents % 100)
 }

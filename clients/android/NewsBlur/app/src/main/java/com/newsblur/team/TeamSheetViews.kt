@@ -423,14 +423,28 @@ class TeamSheetViews(
 
     /**
      * A team folder's icon: the team's own when it has one (drawn as the feed list draws folder icons,
-     * CustomIconRenderer.java), the team glyph on the top level folder, or the plain folder glyph.
+     * CustomIconRenderer.java), the team glyph on the top level folder, or the plain folder glyph. A preset with no
+     * color of its own is drawn in the text color, as the web's team dialog draws it (reader_team.js make_folder_icon).
      */
     fun folderIcon(
         icon: CustomIcon?,
         root: Boolean,
         sizeDp: Int,
     ): ImageView {
-        val own = icon?.takeIf { it.isValid }?.let { CustomIconRenderer.renderIcon(context, it, dp(sizeDp)) }
+        val chosen = TeamFolderIcon.from(icon)
+        val own =
+            when {
+                chosen == null -> null
+                chosen.takesTextColor ->
+                    CustomIconRenderer.renderPreset(
+                        context,
+                        chosen.data,
+                        chosen.set ?: TeamFolderIconRules.OUTLINE,
+                        dp(sizeDp),
+                        colors.textPrimary,
+                    )
+                else -> CustomIconRenderer.renderIcon(context, chosen.toCustomIcon(), dp(sizeDp))
+            }
         if (own != null) {
             return ImageView(context).apply {
                 setImageBitmap(own)
