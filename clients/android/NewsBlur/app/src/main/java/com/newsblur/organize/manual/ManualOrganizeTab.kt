@@ -6,8 +6,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -123,6 +124,7 @@ fun ManualOrganizeTab(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WideLayout(
     state: ManualOrganizeState,
@@ -138,10 +140,15 @@ private fun WideLayout(
     var jumpChoice by remember { mutableStateOf(emptyList<String>()) }
     Row(Modifier.fillMaxSize().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         Column(Modifier.weight(0.7f).fillMaxHeight()) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            // ManualOrganizeTab.kt: Select on the left and Sort on the right, as the web dialog's header has them; on a
+            // narrower tablet Sort wraps under Select instead of being cut off.
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
                 SelectBar(state, palette, model::selectAll, model::selectNone)
-                Spacer(Modifier.weight(1f))
-                SortBar(state.sorting, palette, model::tapSort, Modifier.weight(1f, fill = false))
+                SortBar(state.sorting, palette, model::tapSort)
             }
             OrganizerList(
                 rows,
