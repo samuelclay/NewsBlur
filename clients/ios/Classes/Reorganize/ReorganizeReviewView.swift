@@ -367,7 +367,7 @@ struct ReorganizeReviewSidebar: View {
                 }
             }
 
-            if let suggest = review?.suggest, suggest.total > 0 {
+            if let suggest = review?.suggest, suggest.shown {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 6) {
                         ReorganizeSuggestIcon()
@@ -449,7 +449,8 @@ struct ReorganizeReviewSidebar: View {
                     let count = group.counts[action] ?? 0
                     return count > 0 ? ReorganizeWords.deadSplit(action, count: count) : nil
                 }
-                ReorganizeNote(text: ReorganizeWords.list(parts))
+                // Separate short statuses, as the web shows them (reader_organizer_ai.js fill_dead_groups).
+                ReorganizeNote(text: parts.joined(separator: " · "))
             }
         }
     }
@@ -457,7 +458,7 @@ struct ReorganizeReviewSidebar: View {
     private func suggestModule(_ suggest: ReorganizeSuggest) -> some View {
         let level = viewModel.suggestLevel()
         return VStack(alignment: .leading, spacing: 6) {
-            Text(ReorganizeWords.sitesCount(suggest.shown))
+            Text(ReorganizeWords.sitesCount(suggest.total))
                 .font(.system(size: 13))
                 .foregroundColor(ReorganizeColors.textMuted)
             ReorganizeSwitch(
@@ -469,7 +470,7 @@ struct ReorganizeReviewSidebar: View {
             }
             let split = ReorganizeWords.suggestSplit(add: suggest.counts["add"] ?? 0, skip: suggest.counts["skip"] ?? 0)
             if !split.isEmpty && level != "none" {
-                ReorganizeNote(text: ReorganizeWords.list(split))
+                ReorganizeNote(text: split.joined(separator: " · "))
             }
             if let room = ReorganizeWords.suggestRoomSentence(room: suggest.room, adding: suggest.adding) {
                 ReorganizeNote(text: room)

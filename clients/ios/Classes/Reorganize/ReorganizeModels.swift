@@ -727,7 +727,9 @@ struct ReorganizeDeadGroup: Equatable, Identifiable {
 }
 
 struct ReorganizeSuggest: Equatable {
-    var shown: Int
+    /// Whether the Suggested sites module shows at all (fill_suggest_module).
+    var shown: Bool
+    /// How many suggested sites the module counts.
     var total: Int
     var counts: [String: Int]
     var level: String
@@ -735,7 +737,7 @@ struct ReorganizeSuggest: Equatable {
     var adding: Int
 
     init(_ fields: ReorganizeFields) {
-        shown = fields.count("shown")
+        shown = fields.bool("shown")
         total = fields.count("total")
         counts = fields.counts("counts")
         level = fields.string("level") ?? "none"

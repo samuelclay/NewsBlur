@@ -281,10 +281,12 @@ struct ReorganizeLocksScreen: View {
                 if viewModel.errorCode == "locks_failed" {
                     ReorganizeErrorBox(text: ReorganizeWords.errorMessage("locks_failed"))
                 }
-                ReorganizeNote(text: ReorganizeWords.sendsSentence(viewModel.sitesSent))
+                ReorganizeSectionTitle(text: NBLocalization.text("Lock the folders the AI should leave alone"))
                 ReorganizeLockList(viewModel: viewModel)
                     .background(RoundedRectangle(cornerRadius: 10).fill(ReorganizeColors.surface))
                     .clipShape(RoundedRectangle(cornerRadius: 10))
+                // How many sites go to the AI changes as folders are locked.
+                ReorganizeNote(text: ReorganizeWords.sendsSentence(viewModel.sitesSent))
             }
             .padding(16)
         }

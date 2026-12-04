@@ -83,7 +83,7 @@ struct ReorganizeCardView: View {
 
     private func header(_ folder: ReorganizeFolder?) -> some View {
         HStack(alignment: .center, spacing: 8) {
-            ReorganizeFolderIconView(folder: folder, skipped: folder?.icon.map { viewModel.iconSkipped($0) } ?? false, size: 18)
+            ReorganizeFolderIconView(folder: folder, proposedSkipped: folder?.icon.map { viewModel.iconSkipped($0) } ?? false, size: 18)
             VStack(alignment: .leading, spacing: 1) {
                 if let parent = folder?.parentName, !parent.isEmpty {
                     Text(parent)
@@ -203,7 +203,7 @@ struct ReorganizeOpLine: View {
                 }
             }
             .opacity(approved ? 1 : 0.6)
-            Spacer(minLength: 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
             ReorganizeRejectButton(pressed: !approved, label: ReorganizeWords.rejectLabel()) {
                 viewModel.decide(.toggleOp(id: op.id))
             }
@@ -244,7 +244,10 @@ struct ReorganizeMoveRow: View {
             VStack(alignment: .leading, spacing: 4) {
                 ReorganizeTitleLine(viewModel: viewModel, feedId: feedId, title: viewModel.siteTitle(feedId), fate: move.fate, declined: declined)
                 HStack(spacing: 6) {
-                    folderLink(side)
+                    // A side with no jump has no link at all, only its pill (Side.jump in the contract).
+                    if side.jump || side.chooser {
+                        folderLink(side)
+                    }
                     if let pill = side.pill {
                         ReorganizeTag(text: ReorganizeWords.pill(pill.code, folder: viewModel.folderName(pill.folderId)), tone: pillTone(pill.code))
                     }
@@ -256,7 +259,7 @@ struct ReorganizeMoveRow: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            Spacer(minLength: 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
             if side.choices {
                 ReorganizeRejectButton(pressed: pressed, label: ReorganizeWords.turnDownLabel(inbound: inbound)) {
                     viewModel.decide(.toggleMove(id: move.id))
@@ -303,23 +306,21 @@ struct ReorganizeMoveRow: View {
                 Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
             }
         }
-        .foregroundColor(side.chooser || side.jump ? ReorganizeColors.link : ReorganizeColors.textMuted)
+        .foregroundColor(ReorganizeColors.link)
         .padding(.horizontal, 6)
         .padding(.vertical, 3)
-        .background(RoundedRectangle(cornerRadius: 5).fill(ReorganizeColors.lockFill.opacity(side.chooser || side.jump ? 1 : 0.5)))
+        .background(RoundedRectangle(cornerRadius: 5).fill(ReorganizeColors.lockFill))
 
         if side.chooser {
             Button { onChooseFolder(move) } label: { label }
                 .buttonStyle(.plain)
                 .accessibilityLabel(sentence)
                 .accessibilityHint(NBLocalization.text("Choose another folder"))
-        } else if side.jump {
+        } else {
             Button { viewModel.jump(to: move, from: inbound ? "in" : "out") } label: { label }
                 .buttonStyle(.plain)
                 .accessibilityLabel(sentence)
                 .accessibilityHint(String(format: NBLocalization.text("Show this move in %@"), name))
-        } else {
-            label.accessibilityElement(children: .ignore).accessibilityLabel(sentence)
         }
     }
 
@@ -466,7 +467,7 @@ struct ReorganizeAddRow: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            Spacer(minLength: 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
             if !(add.blocked && !rejected) {
                 ReorganizeRejectButton(pressed: rejected, label: ReorganizeWords.skipSiteLabel()) {
                     viewModel.decide(.toggleAdd(id: add.id))

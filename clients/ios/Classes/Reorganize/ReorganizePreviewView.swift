@@ -95,7 +95,7 @@ struct ReorganizePreviewNodeView: View {
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundColor(hasContent ? ReorganizeColors.textQuiet : .clear)
                     .frame(width: 12)
-                ReorganizeFolderIconView(folder: folder, skipped: iconSkipped, size: 16)
+                ReorganizeFolderIconView(folder: folder, proposedSkipped: iconSkipped, size: 16)
                 ReorganizeFlow(spacing: 5) {
                     Text(node.name.isEmpty ? ReorganizeWords.topLevel() : node.name)
                         .font(.system(size: 14, weight: .semibold))
@@ -167,7 +167,7 @@ struct ReorganizePreviewSiteRow: View {
                     ReorganizeTag(text: ReorganizeWords.previewDeclined(kind), tone: .red)
                 }
             }
-            Spacer(minLength: 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
             if let kind = site.changeKind, let id = site.changeId {
                 ReorganizeRejectButton(pressed: declined, label: ReorganizeWords.previewTurnDownLabel()) {
                     viewModel.decide(.previewChange(kind: kind, id: id))

@@ -72,18 +72,25 @@ enum ReorganizeIcons {
         appDelegate?.getFavicon(feedId)
     }
 
-    /// A folder's icon: the new icon the proposal gives it, unless skipped, else its icon now.
-    static func folderIcon(_ folder: ReorganizeFolder?, skipped: Bool = false) -> UIImage? {
+    /// A folder's icon now (make_folder_icon in reader_organizer_ai.js): the top level's tray, the
+    /// reader's own icon for a folder that is there today, and a plain folder for a new one.
+    static func folderIcon(_ folder: ReorganizeFolder?) -> UIImage? {
         guard let folder else { return UIImage(named: "folder-open") }
         if folder.isTopLevel { return UIImage(systemName: "tray.full") }
-        if let icon = folder.icon, !skipped, !icon.icon.isEmpty {
+        guard !folder.isNew, let name = folder.nameBefore else { return UIImage(named: "folder-open") }
+        return appDelegate?.folderIcon(name) ?? UIImage(named: "folder-open")
+    }
+
+    /// A folder's icon as it will be (make_review_folder_icon), for card headers and Final preview's
+    /// folders: the preset the proposal gives it while one is on offer and not skipped, else its icon now.
+    static func reviewFolderIcon(_ folder: ReorganizeFolder?, skipped: Bool) -> UIImage? {
+        if let folder, let icon = folder.icon, icon.state != nil, !skipped, !icon.icon.isEmpty {
             let color = icon.color.flatMap { CustomIconRenderer.colorFromHex($0) }
             if let image = CustomIconRenderer.presetIcon(icon.icon, iconSet: icon.set, size: CGSize(width: 20, height: 20), color: color) {
                 return image
             }
         }
-        let name = folder.nameBefore ?? folder.name
-        return appDelegate?.folderIcon(name) ?? UIImage(named: "folder-open")
+        return folderIcon(folder)
     }
 
     /// A folder on the setup screen, by its name now.
@@ -122,12 +129,14 @@ struct ReorganizeSiteIcon: View {
 
 struct ReorganizeFolderIconView: View {
     let folder: ReorganizeFolder?
-    var skipped: Bool = false
+    /// Draws the new icon the proposal offers (card headers and Final preview), unless it is skipped;
+    /// nil draws the folder's icon now, as every other place does.
+    var proposedSkipped: Bool? = nil
     var size: CGFloat = 16
 
     var body: some View {
         Group {
-            if let image = ReorganizeIcons.folderIcon(folder, skipped: skipped) {
+            if let image = proposedSkipped.map({ ReorganizeIcons.reviewFolderIcon(folder, skipped: $0) }) ?? ReorganizeIcons.folderIcon(folder) {
                 Image(uiImage: image).resizable().renderingMode(image.isSymbolImage ? .template : .original).scaledToFit()
             }
         }
