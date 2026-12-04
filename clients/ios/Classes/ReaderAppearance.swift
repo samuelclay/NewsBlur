@@ -91,7 +91,7 @@ class ReaderAppearance: NSObject {
         "st_title": "semibold", "st_size": "m", "st_color": "black",
         "st_place": "below", "st_meta": "site", "st_site": "on", "st_author": "on",
         "st_time": "on", "st_dot": "on", "st_msize": "m", "st_mcolor": "light", "st_mweight": "regular",
-        "st_psize": "m", "st_pcolor": "gray", "st_pweight": "regular", "st_image": "tall", "st_bar": "inset",
+        "st_psize": "s", "st_pcolor": "gray", "st_pweight": "regular", "st_image": "tall", "st_bar": "inset",
         "st_read": "fade",
         "sd_tsize": "m", "sd_tcolor": "black", "sd_tweight": "semibold",
         "sd_meta": "inline", "sd_date": "on", "sd_author": "on", "sd_showtags": "on",
@@ -125,15 +125,39 @@ class ReaderAppearance: NSObject {
             }
             return stored
         }
-        // The preview's one Text choice (st_preview) became its color and its size.
-        if key == "st_pcolor" || key == "st_psize", let old = defaults.string(forKey: "st_preview") {
-            if key == "st_pcolor", let color = ["light": "lighter", "dark": "dark"][old] { return color }
-            if key == "st_psize", old == "small" { return "s" }
+        if let legacy = legacyValue(key) {
+            return legacy
         }
         if let parent = inherited[key] {
             return value(parent)
         }
         return defaultValues[key] ?? ""
+    }
+
+    /// What a choice made before its setting was split or renamed reads as now. Only asked when the new key has
+    /// no stored value, so a reader's later choice always wins.
+    private static func legacyValue(_ key: String) -> String? {
+        switch key {
+        case "st_pcolor":
+            // The preview's one Text choice (st_preview) became its color and its size.
+            return ["light": "lighter", "dark": "dark"][defaults.string(forKey: "st_preview") ?? ""]
+        case "st_psize":
+            return defaults.string(forKey: "st_preview") == "small" ? "s" : nil
+        case "st_size":
+            // The title's Larger choice was both bold and large.
+            return defaults.string(forKey: "st_title") == "larger" ? "xl" : nil
+        case "sd_tsize":
+            // The story title's one choice (sd_title) became its size and its weight.
+            return ["medium": "l", "large": "l", "bold": "l", "heavy": "xl"][defaults.string(forKey: "sd_title") ?? ""]
+        case "sd_tweight":
+            return ["medium": "medium", "large": "semibold", "bold": "bold", "heavy": "bold"][defaults.string(forKey: "sd_title") ?? ""]
+        case "fl_fweight":
+            // Folder names' old Medium choice drew them in the regular face here (FolderTitleView.m), one step
+            // lighter than the Medium face that is this app's default.
+            return defaults.string(forKey: "fl_folders") == "quiet" ? "regular" : nil
+        default:
+            return nil
+        }
     }
 
     @objc(isOn:)
@@ -313,6 +337,14 @@ class ReaderAppearance: NSObject {
         case "dark": return 0.88
         default: return 1
         }
+    }
+
+    /// The rule between story rows: a light line that barely separates them. It is white on the Light theme's
+    /// pale gray list, a warm near-white on Warm, and a line a little darker or lighter than the list on Medium
+    /// and Dark. FeedDetailObjCViewController.m gives it to the table and FeedDetailTableCell.m to a selected row.
+    @objc static var storyRowRuleColor: UIColor {
+        guard let theme = ThemeManager.shared else { return .separator }
+        return theme.color(fromLightRGB: 0xFFFFFF, sepiaRGB: 0xFBF1E2, mediumRGB: 0x464646, darkRGB: 0x1C1C1C)
     }
 
     /// Width of the site color bar on a story row, and how far it sits from the row's edges.
@@ -498,7 +530,7 @@ class ReaderAppearance: NSObject {
             // on the same row. Size stays the reader's own.
             return [
                 ReaderAppearancePreset(name: "standard", title: NBLocalization.text("Standard"),
-                                       values: ["st_psize": "s", previewTextKey: "medium", previewImageKey: "small_right",
+                                       values: [previewTextKey: "medium", previewImageKey: "small_right",
                                                 titleSpacingKey: "comfortable"]),
                 // Headline: capital byline over a large black title, a big image.
                 ReaderAppearancePreset(name: "headline", title: NBLocalization.text("Headline"),
@@ -508,7 +540,7 @@ class ReaderAppearance: NSObject {
                                                 titleSpacingKey: "comfortable"]),
                 // Magazine: a bold title beside a large image, with a long dark preview to read.
                 ReaderAppearancePreset(name: "magazine", title: NBLocalization.text("Magazine"),
-                                       values: ["st_title": "bold", "st_size": "l", "st_pcolor": "dark",
+                                       values: ["st_title": "bold", "st_size": "l", "st_psize": "m", "st_pcolor": "dark",
                                                 previewTextKey: "long", previewImageKey: "large_left",
                                                 titleSpacingKey: "comfortable"]),
                 // Large: everything a size up, for reading at a distance.
@@ -518,13 +550,13 @@ class ReaderAppearance: NSObject {
                                                 titleSpacingKey: "comfortable"]),
                 // Soft: nothing shouts. A medium gray title over a pale byline and preview, no site color.
                 ReaderAppearancePreset(name: "soft", title: NBLocalization.text("Soft"),
-                                       values: ["st_title": "medium", "st_color": "gray", "st_pcolor": "lighter",
+                                       values: ["st_title": "medium", "st_color": "gray", "st_psize": "m", "st_pcolor": "lighter",
                                                 "st_mcolor": "lighter", "st_meta": "quiet", "st_bar": "none",
                                                 previewTextKey: "medium", previewImageKey: "small_right",
                                                 titleSpacingKey: "comfortable"]),
                 // Compact: small text, one line of preview, a small square image and tight spacing.
                 ReaderAppearancePreset(name: "compact", title: NBLocalization.text("Compact"),
-                                       values: ["st_size": "s", "st_psize": "s", "st_pcolor": "light", "st_msize": "xs",
+                                       values: ["st_size": "s", "st_pcolor": "light", "st_msize": "xs",
                                                 "st_place": "between", "st_meta": "time", "st_image": "square",
                                                 "st_author": "off",
                                                 previewTextKey: "short", previewImageKey: "small_left",

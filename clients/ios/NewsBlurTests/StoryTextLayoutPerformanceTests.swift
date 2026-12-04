@@ -69,6 +69,32 @@ import ObjectiveC.runtime
         XCTAssertEqual(pixels, oldPixels)
     }
 
+    // StoryTextLayoutPerformanceTests.swift: a row's height is its measured text, so a table that asked every row
+    // for its height at reload would measure the whole list on main before its first frame. Only the rows on
+    // or near the screen may be measured; the rest wait until they are scrolled to.
+    func test_openingALongListMeasuresOnlyTheRowsNearTheScreenOnMain() throws {
+        let count = 400
+        let fixture = makeFixture(count: count)
+        let probe = try TextMeasurementProbe(matching: Set((0..<count).map(rowTitle))) { _ in }
+        defer { probe.restore() }
+        let window = UIWindow(frame: fixture.table.frame)
+        window.addSubview(fixture.table)
+        // The story titles table in MainInterface.storyboard has no estimated row height of its own, unlike a
+        // table made in code, so the estimate has to come from the controller.
+        fixture.table.estimatedRowHeight = 0
+        fixture.table.dataSource = fixture.controller
+        fixture.table.delegate = fixture.controller
+
+        fixture.table.reloadData()
+        fixture.table.layoutIfNeeded()
+
+        XCTAssertGreaterThanOrEqual(fixture.table.numberOfRows(inSection: 0), count)
+        XCTAssertGreaterThan(probe.counts.main, 0, "The rows on screen are sized from their measured text.")
+        XCTAssertLessThan(probe.counts.main, count / 4, "Rows far from the screen must not be measured at reload.")
+        fixture.table.dataSource = nil
+        fixture.table.delegate = nil
+    }
+
     func test_reusingStoryHashWithChangedTextCannotRetainOldGeometry() throws {
         let app = TextLayoutAppDelegate()
         app.fontDescriptorTitleSize = UIFontDescriptor.preferredFontDescriptor(withTextStyle: .caption1).withSize(13)
@@ -212,7 +238,11 @@ import ObjectiveC.runtime
         }
     }
 
-    private func makeFixture() -> (controller: TextLayoutController, table: UITableView, app: TextLayoutAppDelegate,
+    /// StoryTextLayoutPerformanceTests.swift: a story's title in a list of several, each its own string so the
+    /// measurement probe can tell the rows apart.
+    private func rowTitle(_ row: Int) -> String { "\(title) #\(row)" }
+
+    private func makeFixture(count: Int = 1) -> (controller: TextLayoutController, table: UITableView, app: TextLayoutAppDelegate,
                                   queue: DispatchQueue, cache: StoryTextLayoutCache) {
         let app = TextLayoutAppDelegate()
         app.isPremium = true
@@ -221,11 +251,14 @@ import ObjectiveC.runtime
         let stories = StoriesCollection()
         stories.appDelegate = app
         stories.isRiverView = true
-        stories.setStories([["story_hash": "layout-fixture", "story_feed_id": 1,
-                             "story_title": title, "story_content": preview,
-                             "story_authors": "Author", "short_parsed_date": "3m",
-                             "story_timestamp": 1_800_000_000, "read_status": 0,
-                             "intelligence": ["feed": 0, "title": 0, "author": 0, "tags": 0]]])
+        let hashes = (0..<count).map { count == 1 ? "layout-fixture" : "layout-fixture-\($0)" }
+        stories.setStories(hashes.enumerated().map { row, hash in
+            ["story_hash": hash, "story_feed_id": 1,
+             "story_title": count == 1 ? title : rowTitle(row), "story_content": preview,
+             "story_authors": "Author", "short_parsed_date": "3m",
+             "story_timestamp": 1_800_000_000, "read_status": 0,
+             "intelligence": ["feed": 0, "title": 0, "author": 0, "tags": 0]] as [String: Any]
+        })
         let controller = TextLayoutController()
         controller.appDelegate = app
         controller.storiesCollection = stories
@@ -235,10 +268,10 @@ import ObjectiveC.runtime
         controller.messageView = UIView()
         controller.messageView.isHidden = true
         controller.textSize = FeedDetailTextSize(rawValue: 2)!
-        controller.setValue([["type": 0, "story_location": 0]], forKey: "visibleStoryRows")
+        controller.setValue((0..<count).map { ["type": 0, "story_location": $0] }, forKey: "visibleStoryRows")
         let previews = NSCache<NSString, NSString>()
         previews.countLimit = 512
-        previews.setObject(preview as NSString, forKey: "layout-fixture")
+        for hash in hashes { previews.setObject(preview as NSString, forKey: hash as NSString) }
         controller.setValue(previews, forKey: "storyPreviewTextCache")
         let queue = DispatchQueue(label: "test.story-text-layout.prefetch")
         let cache = StoryTextLayoutCache(worker: queue)

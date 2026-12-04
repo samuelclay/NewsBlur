@@ -770,7 +770,7 @@ struct CardContentView: View {
     }
     
     var feedColor: Color {
-        return contentColor
+        return bylineColor
     }
     
     var titleColor: Color {
@@ -784,6 +784,20 @@ struct CardContentView: View {
         }
     }
     
+    /// FeedDetailCardView.swift: the card's site name and its date and author. They keep the colors they have
+    /// always had, whatever color the preview is given.
+    var bylineColor: Color {
+        if story.isSelected, story.isRead {
+            return Color.themed([0xB8B8B8, 0xB8B8B8, 0xA0A0A0, 0x707070])
+        } else if story.isSelected {
+            return Color.themed([0x888785, 0x686868, 0xA9A9A9, 0x989898])
+        } else if story.isRead {
+            return Color.themed([0xB8B8B8, 0xB8B8B8, 0xA0A0A0, 0x707070])
+        } else {
+            return Color.themed([0x404040, 0x404040, 0xC0C0C0, 0xB0B0B0])
+        }
+    }
+
     var contentColor: Color {
         if story.isSelected, story.isRead {
             return Color.themed([0xB8B8B8, 0xB8B8B8, 0xA0A0A0, 0x707070])
@@ -798,7 +812,7 @@ struct CardContentView: View {
     }
     
     var dateAndAuthorColor: Color {
-        return contentColor
+        return bylineColor
     }
 }
 

@@ -2930,16 +2930,27 @@
         } else if ([action isEqualToString:@"email"] || [action isEqualToString:@"send-to"]) {
             // StoryDetailObjCViewController.m: Email and the sharing services (StoryActions.swift). storyDetailView.js
             // sends the tapped button's frame, so a sheet or popover can point at it.
+            // Sending a story's title and link somewhere is only ever done for one of this page's own buttons:
+            // the navigation must start in the story's main frame, carry the token only those buttons hold, and
+            // name a button the reader has turned on. A link or a frame in the story's content gets nothing.
             BOOL isService = [action isEqualToString:@"send-to"];
-            NSUInteger first = isService ? 3 : 2;
+            NSString *service = (isService && urlComponents.count > 2) ? urlComponents[2] : nil;
+            NSUInteger tokenIndex = isService ? 3 : 2;
+            NSString *token = urlComponents.count > tokenIndex ? urlComponents[tokenIndex] : nil;
+            BOOL fromStoryPage = navigationAction.sourceFrame.isMainFrame && navigationAction.targetFrame.isMainFrame;
+            if (!fromStoryPage || (isService && !service) || ![StoryActions allowsService:service token:token]) {
+                decisionHandler(WKNavigationActionPolicyCancel);
+                return;
+            }
+            NSUInteger first = tokenIndex + 1;
             CGRect buttonRect = CGRectMake(CGRectGetMidX(self.webView.bounds), CGRectGetMidY(self.webView.bounds), 1, 1);
             if (urlComponents.count > first + 3) {
                 buttonRect = CGRectMake([urlComponents[first] doubleValue], [urlComponents[first + 1] doubleValue],
                                         [urlComponents[first + 2] doubleValue], [urlComponents[first + 3] doubleValue]);
             }
-            if (isService && urlComponents.count > 2) {
-                [StoryActions sendStory:self.activeStory toService:urlComponents[2] webView:self.webView sourceRect:buttonRect];
-            } else if (!isService) {
+            if (isService) {
+                [StoryActions sendStory:self.activeStory toService:service webView:self.webView sourceRect:buttonRect];
+            } else {
                 [StoryActions emailStory:self.activeStory from:appDelegate.storyPagesViewController ?: self
                                  webView:self.webView sourceRect:buttonRect];
             }

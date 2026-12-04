@@ -900,27 +900,18 @@ static UIFont *indicatorFont = nil;
     }
     
     // reset for borders
-    UIColor *white = UIColorFromRGB(0xffffff);
+    // FeedDetailTableCell.m: a selected row is edged above and below by the same light rule the table draws
+    // between rows (ReaderAppearance.swift), one line each, where it used to draw a white line over a shadow.
     CGContextSetAlpha(context, 1.0);
     if (isHighlighted) {
         // top border
-        CGContextSetStrokeColor(context, CGColorGetComponents([white CGColor]));
-        
-        CGContextSetLineWidth(context, 1.0f);
-        CGContextBeginPath(context);
-        CGContextMoveToPoint(context, 0, 0.5f);
-        CGContextAddLineToPoint(context, cell.bounds.size.width, 0.5f);
-        CGContextStrokePath(context);
-        
         CGFloat lineWidth = 0.5f;
         CGContextSetLineWidth(context, lineWidth);
-        UIColor *blue = UIColorFromRGB(0xDFDDCF);
-        
-        CGContextSetStrokeColor(context, CGColorGetComponents([blue CGColor]));
-        
+        CGContextSetStrokeColorWithColor(context, [ReaderAppearance storyRowRuleColor].CGColor);
+
         CGContextBeginPath(context);
-        CGContextMoveToPoint(context, 0, 1.0f + 0.5f*lineWidth);
-        CGContextAddLineToPoint(context, cell.bounds.size.width, 1.0f + 0.5f*lineWidth);
+        CGContextMoveToPoint(context, 0, 0.5f*lineWidth);
+        CGContextAddLineToPoint(context, cell.bounds.size.width, 0.5f*lineWidth);
         CGContextStrokePath(context);
         
         // bottom border

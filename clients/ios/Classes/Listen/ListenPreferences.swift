@@ -142,9 +142,26 @@ struct ListenDeliverySettings: Equatable {
     /// account and redraws the buttons under the loaded stories.
     static func setAction(_ key: String, on: Bool) {
         guard isStoryButtonKey(key) || StoryActions.servicePreferenceKeys.contains(key) else { return }
-        save([key: on], completion: nil)
+        // ListenPreferences.swift: until the account has this choice, a /reader/feeds answer already on its way
+        // still holds the old one. syncFromUserProfile leaves the key alone while its save is in flight.
+        actionWrites[key, default: 0] += 1
+        save([key: on]) { _ in
+            // A /reader/feeds request sent before the save can still answer just after it, so the key is held
+            // a little longer than the save itself.
+            DispatchQueue.main.asyncAfter(deadline: .now() + actionWriteGrace) {
+                if let count = actionWrites[key], count > 1 {
+                    actionWrites[key] = count - 1
+                } else {
+                    actionWrites.removeValue(forKey: key)
+                }
+            }
+        }
         ListenStoryBridge.refreshStoryButtons()
     }
+
+    /// Story action keys with a save on its way to the server, and how many.
+    private static var actionWrites = [String: Int]()
+    private static let actionWriteGrace: TimeInterval = 10
 
     /// Whether NSUserDefaults key is one of the synced Listen or story button preferences.
     static func isSyncedKey(_ key: String) -> Bool {
@@ -338,6 +355,7 @@ struct ListenDeliverySettings: Equatable {
                     continue
                 }
             }
+            if actionWrites[button.localKey] != nil { continue }
             if let value = ListenJSON.bool(preferences[serverKey]), store(value, forKey: button.localKey) {
                 changed.append(button.localKey)
             }
@@ -345,7 +363,7 @@ struct ListenDeliverySettings: Equatable {
 
         // ListenPreferences.swift: a sharing service the account never turned on is off, so one left on by a
         // previous account is cleared.
-        for key in StoryActions.servicePreferenceKeys {
+        for key in StoryActions.servicePreferenceKeys where actionWrites[key] == nil {
             if let value = ListenJSON.bool(preferences[key]) {
                 if store(value, forKey: key) { changed.append(key) }
             } else if defaults.object(forKey: key) != nil {

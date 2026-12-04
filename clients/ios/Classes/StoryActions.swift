@@ -25,6 +25,8 @@ struct StorySharingService {
 @objcMembers
 final class StoryActions: NSObject {
     /// The services in the web's order. Only the first three names are translated; the rest are brands.
+    /// Two of the web's are left out: Pocket shut down in 2025, and Delicious no longer takes saves and has
+    /// no HTTPS page to send a story to. Their stored preferences are ignored.
     static var services: [StorySharingService] {
         [
             StorySharingService(key: "copyurl", title: NBLocalization.text("Copy URL"), icon: "copyurl.png"),
@@ -33,9 +35,7 @@ final class StoryActions: NSObject {
             StorySharingService(key: "facebook", title: "Facebook", icon: "facebook.png"),
             StorySharingService(key: "twitter", title: "X / Twitter", icon: "twitter.png"),
             StorySharingService(key: "reddit", title: "Reddit", icon: "reddit.png"),
-            StorySharingService(key: "readitlater", title: "Pocket", icon: "readitlater.png"),
             StorySharingService(key: "tumblr", title: "Tumblr", icon: "tumblr.png"),
-            StorySharingService(key: "delicious", title: "Delicious", icon: "delicious.png"),
             StorySharingService(key: "blogger", title: "Blogger", icon: "blogger.png"),
             StorySharingService(key: "pinboard", title: "Pinboard", icon: "pinboard.png"),
             StorySharingService(key: "raindrop", title: "Raindrop", icon: "raindrop.svg"),
@@ -59,12 +59,27 @@ final class StoryActions: NSObject {
     }
 
     /// The account preference key of every service, for ListenPreferences.swift to sync.
-    static let servicePreferenceKeys: [String] = [
-        "copyurl", "copytext", "print", "facebook", "twitter", "reddit", "readitlater", "tumblr", "delicious",
-        "blogger", "pinboard", "raindrop", "whatsapp", "bluesky", "mastodon", "pinterest", "buffer", "diigo",
-        "evernote", "instapaper", "livejournal", "flipboard", "lineme", "hackernews", "telegram", "linkedin",
-        "readwise", "wallabag",
-    ].map { "story_share_" + $0 }
+    static let servicePreferenceKeys: [String] = services.map(\.preferenceKey)
+
+    /// Whether a service is offered here and the reader has it turned on.
+    static func isEnabled(service key: String) -> Bool {
+        let preferenceKey = "story_share_" + key
+        return servicePreferenceKeys.contains(preferenceKey) && ListenPreferences.isActionOn(preferenceKey)
+    }
+
+    /// A value only this run of the app knows, carried in the links of the Email and sharing buttons. A link
+    /// in a story's own content, or a frame inside it, cannot name it, so it cannot pass for one of the buttons
+    /// (StoryDetailObjCViewController.m checks it before anything is sent).
+    static let buttonToken = UUID().uuidString
+
+    /// Whether a navigation asking for Email (a nil service) or a sharing service may be acted on: it carries
+    /// this run's token, and the button it claims to be is one the reader has turned on.
+    @objc(allowsService:token:)
+    static func allows(service: String?, token: String?) -> Bool {
+        guard let token, token == buttonToken else { return false }
+        guard let service else { return ListenPreferences.showsStoryButton("email") }
+        return isEnabled(service: service)
+    }
 
     // MARK: - Drawing
 
@@ -102,12 +117,13 @@ final class StoryActions: NSObject {
     static var enabledButtonsHTML: [String] {
         var buttons = [String]()
         if ListenPreferences.showsStoryButton("email") {
-            buttons.append(buttonHTML(classes: "NB-email-button", action: "email",
+            buttons.append(buttonHTML(classes: "NB-email-button", action: "email/\(buttonToken)",
                                       title: NBLocalization.text("Email"), icon: "email.svg"))
         }
         for service in services where ListenPreferences.isActionOn(service.preferenceKey) {
             buttons.append(buttonHTML(classes: "NB-service-button NB-service-\(service.key)",
-                                      action: "send-to/\(service.key)", title: service.title, icon: service.icon))
+                                      action: "send-to/\(service.key)/\(buttonToken)", title: service.title,
+                                      icon: service.icon))
         }
         return buttons
     }
@@ -140,9 +156,7 @@ final class StoryActions: NSObject {
         case "facebook": address = "https://www.facebook.com/sharer/sharer.php?u=\(url)&t=\(title)"
         case "twitter": address = "https://x.com/intent/post?text=\(title)&url=\(url)&via=NewsBlur"
         case "reddit": address = "https://www.reddit.com/submit?url=\(url)&title=\(title)"
-        case "readitlater": address = "https://getpocket.com/save?url=\(url)&title=\(title)"
         case "tumblr": address = "https://www.tumblr.com/share?v=3&u=\(url)&t=\(title)"
-        case "delicious": address = "http://www.delicious.com/save?v=6&url=\(url)&title=\(title)"
         case "blogger": address = "https://www.blogger.com/blog-this.g?n=\(title)&source=newsblur&b=\(url)"
         case "pinboard": address = "https://pinboard.in/add?url=\(url)&title=\(title)&tags=\(tags)"
         case "raindrop": address = "https://app.raindrop.io/add?link=\(url)&title=\(title)&tags=\(tags)"
@@ -154,7 +168,7 @@ final class StoryActions: NSObject {
         case "diigo": address = "https://www.diigo.com/post?url=\(url)&title=\(title)&tags=\(tags)"
         case "evernote": address = "https://www.evernote.com/clip.action?url=\(url)&title=\(title)&tags=\(tags)"
         case "instapaper": address = "https://www.instapaper.com/edit?url=\(url)&title=\(title)"
-        case "livejournal": address = "http://www.livejournal.com/update.bml?subject=\(title)&event=\(url)"
+        case "livejournal": address = "https://www.livejournal.com/update.bml?subject=\(title)&event=\(url)"
         case "flipboard": address = "https://share.flipboard.com/bookmarklet/popout?v=2&title=\(title)&url=\(url)"
         case "lineme": address = "https://social-plugins.line.me/lineit/share?url=\(url)"
         case "hackernews": address = "https://news.ycombinator.com/submitlink?t=\(title)&u=\(url)"
@@ -188,7 +202,7 @@ final class StoryActions: NSObject {
     /// from the button, and every other service opens its share page in the browser.
     @objc(sendStory:toService:webView:sourceRect:)
     static func send(story: [AnyHashable: Any]?, to service: String, webView: UIView, sourceRect: CGRect) {
-        guard let story else { return }
+        guard let story, isEnabled(service: service) else { return }
         switch service {
         case "copyurl":
             UIPasteboard.general.string = permalink(of: story)

@@ -7,7 +7,8 @@ final class Test_ListenPreferences: XCTestCase {
                         ListenPreferences.similarityKey, ListenPreferences.styleKey, ListenPreferences.speakerBoostKey,
                         ListenPreferences.speedKey, ListenPreferences.autoContinueKey, ListenPreferences.highlightKey,
                         "show_sideoption_train", "show_sideoption_share", "show_sideoption_save", "show_ask_ai",
-                        "show_sideoption_listen", "listen_migrated_show_ask_ai"]
+                        "show_sideoption_listen", "listen_migrated_show_ask_ai",
+                        "story_share_copyurl", "story_share_print", "story_share_readitlater"]
     private var saved: [String: Any] = [:]
 
     override func setUp() {
@@ -107,6 +108,48 @@ final class Test_ListenPreferences: XCTestCase {
         center.removeObserver(defaultsObserver)
         center.removeObserver(listenObserver)
         return (writes, listenKeys)
+    }
+
+    // ListenPreferencesTests.swift: a /reader/feeds answer that left the server before a sharing service was
+    // turned on does not list it. It must not turn the service back off, while a service the account really
+    // never had is still cleared.
+    @MainActor func test_feedsAnswerInFlightCannotClearASharingServiceJustTurnedOn() throws {
+        let app = try XCTUnwrap(NewsBlurAppDelegate.shared())
+        let oldManager = app.networkManager
+        let oldProfile = app.dictUserProfile
+        let server = DelayedPreferenceServer()
+        app.networkManager = server
+        defer {
+            app.networkManager = oldManager
+            app.dictUserProfile = oldProfile
+        }
+        let defaults = UserDefaults.standard
+        defaults.removeObject(forKey: "story_share_copyurl")
+        defaults.set(true, forKey: "story_share_print")
+
+        ListenPreferences.setAction("story_share_copyurl", on: true)
+        ListenPreferences.syncFromUserProfile(profile(speed: "1"))
+
+        XCTAssertTrue(ListenPreferences.isActionOn("story_share_copyurl"))
+        XCTAssertFalse(ListenPreferences.isActionOn("story_share_print"))
+        while let complete = server.requests.popLast() { complete() }
+    }
+
+    // ListenPreferencesTests.swift: a link or frame in a story's content can ask for a sharing service by name
+    // (StoryDetailObjCViewController.m). Only this run's own buttons, for services that are offered and on, pass.
+    func test_onlyTheStoryPagesOwnEnabledButtonsMaySendAStory() {
+        let defaults = UserDefaults.standard
+        defaults.set(true, forKey: "story_share_copyurl")
+        defaults.set(false, forKey: "story_share_print")
+        defaults.set(true, forKey: "story_share_readitlater")
+        let token = StoryActions.buttonToken
+
+        XCTAssertTrue(StoryActions.allows(service: "copyurl", token: token))
+        XCTAssertFalse(StoryActions.allows(service: "copyurl", token: nil))
+        XCTAssertFalse(StoryActions.allows(service: "copyurl", token: "copyurl"))
+        XCTAssertFalse(StoryActions.allows(service: "print", token: token), "A service the reader has off")
+        XCTAssertFalse(StoryActions.allows(service: "readitlater", token: token), "Pocket is no longer offered")
+        XCTAssertFalse(StoryActions.enabledButtonsHTML.joined().contains("readitlater"))
     }
 
     // ListenPreferencesTests.swift: every UserDefaults write redraws all of Preferences (PreferencesView.swift), so a
