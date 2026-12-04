@@ -26,6 +26,10 @@ msgid " - Folder: Top Level"
 msgstr " — Папка: верхній рівень"
 
 #, python-format
+msgid "\"%(pattern)s\" can't be used to hide text."
+msgstr "Не можна використовувати «%(pattern)s» для приховування тексту."
+
+#, python-format
 msgid ""
 "\"%(value)s\" is already trained for all sites or in another folder. Change the scope on that classifier "
 "instead."
@@ -2929,6 +2933,9 @@ msgstr "Вітаю! Я один із голосів, які можуть чит�
 
 msgid "Hide"
 msgstr "Приховати"
+
+msgid "Hide Text requires Premium Archive"
+msgstr "Для функції «Приховати текст» потрібен Premium Archive"
 
 msgid "Hide the stories you don't like and highlight the stories you do"
 msgstr "Приховуйте статті, які вам не подобаються, і виділяйте ті, що подобаються"

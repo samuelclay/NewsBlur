@@ -830,6 +830,24 @@
 			<string>%@ flux correspondant à votre description trouvés</string>
 		</dict>
 	</dict>
+	<key>Hides %@ passages in this story</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@hidden_text_passage_count@</string>
+		<key>hidden_text_passage_count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>Masque %@ passages dans cet article</string>
+			<key>one</key>
+			<string>Masque %@ passage dans cet article</string>
+			<key>other</key>
+			<string>Masque %@ passages dans cet article</string>
+		</dict>
+	</dict>
 	<key>Images from %@ days ago</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

@@ -212,6 +212,14 @@ struct TrainerView: View {
                 })
 
                 Section(content: {
+                    hiddenTextSection
+                        .listRowBackground(rowBackground)
+                }, header: {
+                    TrainerHiddenTextHeader(font: font(named: "WhitneySSm-Medium", size: 16), color: textColor,
+                                            isPremiumArchive: isArchive, isPremiumPro: cache.appDelegate.isPremiumPro)
+                })
+
+                Section(content: {
                     VStack(alignment: .leading) {
                         if !urls.isEmpty {
                             WrappingHStack(models: urls) { item in

@@ -286,6 +286,8 @@
     <string name="story_show_changes">Показати зміни в статті</string>
     <string name="story_hide_changes">Приховати зміни в статті</string>
     <string name="story_changes_loading">Завантаження змін статті …</string>
+    <string name="story_show_hidden_text">Показати прихований текст</string>
+    <string name="story_hide_hidden_text">Знову приховати текст</string>
     <string name="story_saved_timestamp">Збережено %s</string>
     <string name="your_feeds_search_hint">Пошук у ваших стрічках</string>
     <string name="feed_list_clear_search">Очистити пошук</string>
@@ -795,6 +797,7 @@
     <string name="trainer_section_story_text">Текст статті</string>
     <string name="trainer_section_texts">Текст і фрази</string>
     <string name="trainer_section_story_url">URL статті</string>
+    <string name="trainer_section_hide_text">Приховати текст</string>
     <string name="trainer_section_urls">URL-адреси</string>
     <string name="trainer_section_publisher">Усе від цього видавця</string>
     <string name="trainer_choose_title_words">Виберіть одне або кілька слів із заголовка:</string>
@@ -809,6 +812,8 @@
     <string name="trainer_label_author_regex">Регулярний вираз автора</string>
     <string name="trainer_label_text_regex">Регулярний вираз тексту</string>
     <string name="trainer_label_url_regex">Регулярний вираз URL</string>
+    <string name="trainer_label_hide_text">Приховати текст</string>
+    <string name="trainer_label_hide_text_regex">Регулярний вираз для приховування тексту</string>
     <string name="trainer_exact_phrase">Точна фраза</string>
     <string name="trainer_regex">Регулярний вираз</string>
     <string name="trainer_title_phrase_hint">Введіть фразу із заголовка...</string>
@@ -825,6 +830,17 @@
     <string name="trainer_regex_invalid_pattern">Недійсний шаблон</string>
     <string name="trainer_regex_requires_pro">Для регулярних виразів потрібен Premium Pro</string>
     <string name="trainer_scope_no_folder">Цей сайт не в папці</string>
+    <string name="trainer_hide_text_explainer">Видаляйте повторюваний текст із тексту статей, не приховуючи саму статтю. Використовуйте *, щоб збігався будь-який текст у межах абзацу.</string>
+    <string name="trainer_hide_text_hint">наприклад, Уперше допис з’явився на *</string>
+    <string name="trainer_hide_text_wildcard_only">Додайте текст, крім *</string>
+    <string name="trainer_hide_text_no_match">У статті не знайдено</string>
+    <string name="trainer_hide_text_regex_pro_note">Регулярні вирази працюють лише з Premium Pro</string>
+    <plurals name="trainer_hide_text_matches">
+        <item quantity="few">✓ Приховує %d фрагменти в цій статті</item>
+        <item quantity="many">✓ Приховує %d фрагментів у цій статті</item>
+        <item quantity="one">✓ Приховує %d фрагмент у цій статті</item>
+        <item quantity="other">✓ Приховує %d фрагментів у цій статті</item>
+    </plurals>
     <string name="trainer_regex_help">Довідка з регулярних виразів</string>
     <string name="trainer_regex_help_title">Шаблони регулярних виразів</string>
     <string name="trainer_regex_help_footer">За замовчуванням усі шаблони не враховують регістр</string>

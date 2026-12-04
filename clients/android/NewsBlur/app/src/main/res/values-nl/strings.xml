@@ -286,6 +286,8 @@ om over de wereld te praten.</string>
     <string name="story_show_changes">Wijzigingen in artikel weergeven</string>
     <string name="story_hide_changes">Wijzigingen in artikel verbergen</string>
     <string name="story_changes_loading">Wijzigingen in artikelen laden …</string>
+    <string name="story_show_hidden_text">Verborgen tekst tonen</string>
+    <string name="story_hide_hidden_text">Tekst opnieuw verbergen</string>
     <string name="story_saved_timestamp">Opgeslagen %s</string>
     <string name="your_feeds_search_hint">Zoek in je feeds</string>
     <string name="feed_list_clear_search">Zoekopdracht wissen</string>
@@ -775,6 +777,7 @@ om over de wereld te praten.</string>
     <string name="trainer_section_story_text">Artikeltekst</string>
     <string name="trainer_section_texts">Tekst en woordgroepen</string>
     <string name="trainer_section_story_url">Artikel-URL</string>
+    <string name="trainer_section_hide_text">Tekst verbergen</string>
     <string name="trainer_section_urls">URL\'s</string>
     <string name="trainer_section_publisher">Alles van deze uitgever</string>
     <string name="trainer_choose_title_words">Kies een of meer woorden uit de titel:</string>
@@ -789,6 +792,8 @@ om over de wereld te praten.</string>
     <string name="trainer_label_author_regex">Auteurr regex</string>
     <string name="trainer_label_text_regex">Tekstregex</string>
     <string name="trainer_label_url_regex">URL-regex</string>
+    <string name="trainer_label_hide_text">Tekst verbergen</string>
+    <string name="trainer_label_hide_text_regex">Tekstverbergingsregex</string>
     <string name="trainer_exact_phrase">Exacte woordgroep</string>
     <string name="trainer_regex">Regex</string>
     <string name="trainer_title_phrase_hint">Voer een titelzin in...</string>
@@ -805,6 +810,15 @@ om over de wereld te praten.</string>
     <string name="trainer_regex_invalid_pattern">Ongeldig patroon</string>
     <string name="trainer_regex_requires_pro">Regex vereist Premium Pro</string>
     <string name="trainer_scope_no_folder">Deze site staat niet in een map</string>
+    <string name="trainer_hide_text_explainer">Verwijder herhaalde tekst uit artikelteksten zonder het artikel te verbergen. Gebruik * om elke tekst binnen een alinea te matchen.</string>
+    <string name="trainer_hide_text_hint">bijv. Het bericht * verscheen oorspronkelijk op *</string>
+    <string name="trainer_hide_text_wildcard_only">Voeg naast * nog wat tekst toe</string>
+    <string name="trainer_hide_text_no_match">Niet gevonden in het artikel</string>
+    <string name="trainer_hide_text_regex_pro_note">Regexpatronen werken alleen met Premium Pro</string>
+    <plurals name="trainer_hide_text_matches">
+        <item quantity="one">✓ Verbergt %d passage in dit artikel</item>
+        <item quantity="other">✓ Verbergt %d passages in dit artikel</item>
+    </plurals>
     <string name="trainer_regex_help">Regexhulp</string>
     <string name="trainer_regex_help_title">Regexpatronen</string>
     <string name="trainer_regex_help_footer">Alle patronen zijn standaard niet hoofdlettergevoelig</string>

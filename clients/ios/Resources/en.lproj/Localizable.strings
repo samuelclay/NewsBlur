@@ -126,6 +126,7 @@
 "Add it directly to your selected folder." = "Add it directly to your selected folder.";
 "Add keyword section" = "Add keyword section";
 "Add site" = "Add site";
+"Add some text besides *" = "Add some text besides *";
 "Add this site" = "Add this site";
 "Add to Up Next" = "Add to Up Next";
 "Add to folder" = "Add to folder";
@@ -379,6 +380,7 @@
 "Enter a web page URL..." = "Enter a web page URL...";
 "Enter any web page URL and NewsBlur will use AI to analyze the page structure, find stories, and create a custom RSS feed that you can subscribe to." = "Enter any web page URL and NewsBlur will use AI to analyze the page structure, find stories, and create a custom RSS feed that you can subscribe to.";
 "Enter author phrase..." = "Enter author phrase...";
+"Enter text above" = "Enter text above";
 "Enter text phrase..." = "Enter text phrase...";
 "Enter the name of the new folder." = "Enter the name of the new folder.";
 "Enter title phrase..." = "Enter title phrase...";
@@ -498,11 +500,14 @@
 "Hide Changes" = "Hide Changes";
 "Hide Sidebar" = "Hide Sidebar";
 "Hide Story Titles" = "Hide Story Titles";
+"Hide Text" = "Hide Text";
 "Hide [training level]" = "Hide";
 "Hide beats any number of likes:" = "Hide beats any number of likes:";
 "Hide hidden stories" = "Hide hidden stories";
 "Hide status bar" = "Hide status bar";
+"Hide text again" = "Hide text again";
 "Hide toolbars when reading" = "Hide toolbars when reading";
+"Hides %@ passages in this story" = "Hides %@ passages in this story";
 "Hides the music settings" = "Hides the music settings";
 "Highlight the paragraph being read" = "Highlight the paragraph being read";
 "How credits work" = "How credits work";
@@ -541,6 +546,7 @@
 "Insta-fetch stories" = "Insta-fetch stories";
 "Instead of following system dark/light mode, automatically switch themes based on your screen brightness level. Useful for switching themes based on ambient lighting." = "Instead of following system dark/light mode, automatically switch themes based on your screen brightness level. Useful for switching themes based on ambient lighting.";
 "Interactions" = "Interactions";
+"Invalid regex" = "Invalid regex";
 "Invalid: %@" = "Invalid: %@";
 "Invoice" = "Invoice";
 "Judging" = "Judging";
@@ -766,6 +772,7 @@
 "No voices match these filters" = "No voices match these filters";
 "None" = "None";
 "Normal" = "Normal";
+"Not found in story" = "Not found in story";
 "Not included in bundle" = "Not included in bundle";
 "Not the stories you wanted?" = "Not the stories you wanted?";
 "Notifications" = "Notifications";
@@ -909,6 +916,8 @@
 "Refresh site" = "Refresh site";
 "Regex" = "Regex";
 "Regex Patterns" = "Regex Patterns";
+"Regex patterns only apply with Premium Pro" = "Regex patterns only apply with Premium Pro";
+"Regex requires %@" = "Regex requires %@";
 "Registering..." = "Registering...";
 "Related" = "Related";
 "Related Sites" = "Related Sites";
@@ -919,6 +928,7 @@
 "Remove This List" = "Remove This List";
 "Remove from Up Next" = "Remove from Up Next";
 "Remove from history" = "Remove from history";
+"Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph.";
 "Removed from Up Next" = "Removed from Up Next";
 "Rename" = "Rename";
 "Rename \"%@\"" = "Rename \"%@\"";
@@ -934,6 +944,7 @@
 "Reply" = "Reply";
 "Reply to %@" = "Reply to %@";
 "Replying" = "Replying";
+"Requires %@" = "Requires %@";
 "Reset" = "Reset";
 "Resets %@" = "Resets %@";
 "Resets on %@" = "Resets on %@";
@@ -1047,6 +1058,7 @@
 "Show feed list" = "Show feed list";
 "Show feeds after being read" = "Show feeds after being read";
 "Show hidden stories" = "Show hidden stories";
+"Show hidden text" = "Show hidden text";
 "Show new stories as they arrive" = "Show new stories as they arrive";
 "Show original story" = "Show original story";
 "Show original text" = "Show original text";
@@ -1394,6 +1406,7 @@
 "e.g. %@" = "e.g. %@";
 "e.g., \"AI and machine learning\" or \"local politics\"" = "e.g., \"AI and machine learning\" or \"local politics\"";
 "e.g., \"food photography\" or \"charts and graphs\"" = "e.g., \"food photography\" or \"charts and graphs\"";
+"e.g., The post * appeared first on *" = "e.g., The post * appeared first on *";
 "like" = "like";
 "no content" = "no content";
 "no date" = "no date";

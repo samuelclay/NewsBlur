@@ -922,6 +922,26 @@
 			<string>За вашим описом знайдено %@ стрічок</string>
 		</dict>
 	</dict>
+	<key>Hides %@ passages in this story</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@hidden_text_passage_count@</string>
+		<key>hidden_text_passage_count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Приховує %@ уривки в цій статті</string>
+			<key>many</key>
+			<string>Приховує %@ фрагментів у цій статті</string>
+			<key>one</key>
+			<string>Приховує %@ фрагмент у цій статті</string>
+			<key>other</key>
+			<string>Приховує %@ фрагментів у цій статті</string>
+		</dict>
+	</dict>
 	<key>Images from %@ days ago</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

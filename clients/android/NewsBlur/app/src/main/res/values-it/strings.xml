@@ -286,6 +286,8 @@ le persone per parlare del mondo.</string>
     <string name="story_show_changes">Mostra modifiche all’articolo</string>
     <string name="story_hide_changes">Nascondi modifiche all’articolo</string>
     <string name="story_changes_loading">Caricamento modifiche all\'articolo…</string>
+    <string name="story_show_hidden_text">Mostra il testo nascosto</string>
+    <string name="story_hide_hidden_text">Nascondi di nuovo il testo</string>
     <string name="story_saved_timestamp">Salvato %s</string>
     <string name="your_feeds_search_hint">Cerca nei tuoi feed</string>
     <string name="feed_list_clear_search">Cancella ricerca</string>
@@ -785,6 +787,7 @@ le persone per parlare del mondo.</string>
     <string name="trainer_section_story_text">Testo dell’articolo</string>
     <string name="trainer_section_texts">Testi e frasi</string>
     <string name="trainer_section_story_url">URL dell\'articolo</string>
+    <string name="trainer_section_hide_text">Nascondi testo</string>
     <string name="trainer_section_urls">URL</string>
     <string name="trainer_section_publisher">Tutti i contenuti di questo editore</string>
     <string name="trainer_choose_title_words">Scegli una o più parole dal titolo:</string>
@@ -799,6 +802,8 @@ le persone per parlare del mondo.</string>
     <string name="trainer_label_author_regex">Regex autore</string>
     <string name="trainer_label_text_regex">Regex del testo</string>
     <string name="trainer_label_url_regex">Regex URL</string>
+    <string name="trainer_label_hide_text">Nascondi testo</string>
+    <string name="trainer_label_hide_text_regex">Regex per nascondere il testo</string>
     <string name="trainer_exact_phrase">Frase esatta</string>
     <string name="trainer_regex">Regex</string>
     <string name="trainer_title_phrase_hint">Inserisci una frase del titolo...</string>
@@ -815,6 +820,16 @@ le persone per parlare del mondo.</string>
     <string name="trainer_regex_invalid_pattern">Pattern non valido</string>
     <string name="trainer_regex_requires_pro">La regex richiede Premium Pro</string>
     <string name="trainer_scope_no_folder">Questo sito non è in una cartella</string>
+    <string name="trainer_hide_text_explainer">Rimuovi il testo ripetuto dai corpi degli articoli senza nascondere l\'articolo. Usa * per corrispondere a qualsiasi testo all\'interno di un paragrafo.</string>
+    <string name="trainer_hide_text_hint">ad es., Il post * è apparso per la prima volta su *</string>
+    <string name="trainer_hide_text_wildcard_only">Aggiungi del testo oltre a *</string>
+    <string name="trainer_hide_text_no_match">Non trovato nell\'articolo</string>
+    <string name="trainer_hide_text_regex_pro_note">I pattern di espressioni regolari si applicano solo con Premium Pro</string>
+    <plurals name="trainer_hide_text_matches">
+        <item quantity="many">✓ Nasconde %d passaggi in questo articolo</item>
+        <item quantity="one">✓ Nasconde %d passaggio in questo articolo</item>
+        <item quantity="other">✓ Nasconde %d passaggi in questo articolo</item>
+    </plurals>
     <string name="trainer_regex_help">Guida alle regex</string>
     <string name="trainer_regex_help_title">Pattern regex</string>
     <string name="trainer_regex_help_footer">Tutti i pattern non distinguono tra maiuscole e minuscole per impostazione predefinita</string>

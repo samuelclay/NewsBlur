@@ -286,6 +286,8 @@
     <string name="story_show_changes">스토리 변경 사항 표시</string>
     <string name="story_hide_changes">스토리 변경 사항 숨기기</string>
     <string name="story_changes_loading">스토리 변경 사항을 불러오는 중…</string>
+    <string name="story_show_hidden_text">숨긴 텍스트 표시</string>
+    <string name="story_hide_hidden_text">텍스트 다시 숨기기</string>
     <string name="story_saved_timestamp">%s 저장됨</string>
     <string name="your_feeds_search_hint">피드 검색</string>
     <string name="feed_list_clear_search">검색 지우기</string>
@@ -765,6 +767,7 @@
     <string name="trainer_section_story_text">스토리 본문</string>
     <string name="trainer_section_texts">텍스트 및 구문</string>
     <string name="trainer_section_story_url">스토리 URL</string>
+    <string name="trainer_section_hide_text">텍스트 숨기기</string>
     <string name="trainer_section_urls">URL</string>
     <string name="trainer_section_publisher">이 게시자의 모든 콘텐츠</string>
     <string name="trainer_choose_title_words">제목에서 단어를 하나 이상 선택하세요:</string>
@@ -779,6 +782,8 @@
     <string name="trainer_label_author_regex">작성자 정규식</string>
     <string name="trainer_label_text_regex">텍스트 정규식</string>
     <string name="trainer_label_url_regex">URL 정규식</string>
+    <string name="trainer_label_hide_text">텍스트 숨기기</string>
+    <string name="trainer_label_hide_text_regex">텍스트 숨기기 정규식</string>
     <string name="trainer_exact_phrase">정확한 구문</string>
     <string name="trainer_regex">정규식</string>
     <string name="trainer_title_phrase_hint">제목 구문 입력...</string>
@@ -795,6 +800,14 @@
     <string name="trainer_regex_invalid_pattern">잘못된 패턴</string>
     <string name="trainer_regex_requires_pro">정규식은 프리미엄 프로가 필요합니다</string>
     <string name="trainer_scope_no_folder">이 사이트는 폴더에 없습니다</string>
+    <string name="trainer_hide_text_explainer">스토리 본문에서 반복되는 텍스트를 숨기지 않고 제거합니다. 문단 안의 모든 텍스트와 일치시키려면 *를 사용하세요.</string>
+    <string name="trainer_hide_text_hint">예: 게시물이 *에 처음 게시되었습니다</string>
+    <string name="trainer_hide_text_wildcard_only">* 외에 다른 텍스트를 추가하세요</string>
+    <string name="trainer_hide_text_no_match">스토리에서 찾을 수 없습니다</string>
+    <string name="trainer_hide_text_regex_pro_note">정규식 패턴은 프리미엄 프로에서만 적용됩니다</string>
+    <plurals name="trainer_hide_text_matches">
+        <item quantity="other">✓ 이 스토리에서 %d개의 구간을 숨깁니다</item>
+    </plurals>
     <string name="trainer_regex_help">정규식 도움말</string>
     <string name="trainer_regex_help_title">정규식 패턴</string>
     <string name="trainer_regex_help_footer">모든 패턴은 기본적으로 대소문자를 구분하지 않습니다</string>

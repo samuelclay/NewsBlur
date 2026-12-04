@@ -286,6 +286,8 @@ orang-orang untuk membicarakan dunia.</string>
     <string name="story_show_changes">Tampilkan Perubahan Artikel</string>
     <string name="story_hide_changes">Sembunyikan Perubahan Artikel</string>
     <string name="story_changes_loading">Memuat perubahan artikel …</string>
+    <string name="story_show_hidden_text">Tampilkan teks tersembunyi</string>
+    <string name="story_hide_hidden_text">Sembunyikan teks lagi</string>
     <string name="story_saved_timestamp">Disimpan %s</string>
     <string name="your_feeds_search_hint">Cari feed Anda</string>
     <string name="feed_list_clear_search">Hapus pencarian</string>
@@ -765,6 +767,7 @@ orang-orang untuk membicarakan dunia.</string>
     <string name="trainer_section_story_text">Teks Artikel</string>
     <string name="trainer_section_texts">Teks &amp; Frasa</string>
     <string name="trainer_section_story_url">URL Artikel</string>
+    <string name="trainer_section_hide_text">Sembunyikan Teks</string>
     <string name="trainer_section_urls">URL</string>
     <string name="trainer_section_publisher">Semua Artikel dari Penerbit Ini</string>
     <string name="trainer_choose_title_words">Pilih satu kata atau lebih dari judul:</string>
@@ -779,6 +782,8 @@ orang-orang untuk membicarakan dunia.</string>
     <string name="trainer_label_author_regex">Regex Penulis</string>
     <string name="trainer_label_text_regex">Regex Teks</string>
     <string name="trainer_label_url_regex">Regex URL</string>
+    <string name="trainer_label_hide_text">Sembunyikan Teks</string>
+    <string name="trainer_label_hide_text_regex">Regex Teks yang Disembunyikan</string>
     <string name="trainer_exact_phrase">Frasa persis</string>
     <string name="trainer_regex">Regex</string>
     <string name="trainer_title_phrase_hint">Masukkan frasa judul...</string>
@@ -795,6 +800,14 @@ orang-orang untuk membicarakan dunia.</string>
     <string name="trainer_regex_invalid_pattern">Pola tidak valid</string>
     <string name="trainer_regex_requires_pro">Regex memerlukan Premium Pro</string>
     <string name="trainer_scope_no_folder">Situs ini tidak berada dalam folder</string>
+    <string name="trainer_hide_text_explainer">Hapus teks yang berulang dari isi artikel tanpa menyembunyikan artikelnya. Gunakan * untuk mencocokkan teks apa pun dalam paragraf.</string>
+    <string name="trainer_hide_text_hint">misalnya, Postingan * pertama kali muncul di *</string>
+    <string name="trainer_hide_text_wildcard_only">Tambahkan teks selain *</string>
+    <string name="trainer_hide_text_no_match">Tidak ditemukan dalam artikel</string>
+    <string name="trainer_hide_text_regex_pro_note">Pola regex hanya berlaku dengan Premium Pro</string>
+    <plurals name="trainer_hide_text_matches">
+        <item quantity="other">✓ Menyembunyikan %d bagian dalam artikel ini</item>
+    </plurals>
     <string name="trainer_regex_help">Bantuan regex</string>
     <string name="trainer_regex_help_title">Pola Regex</string>
     <string name="trainer_regex_help_footer">Secara default, semua pola tidak membedakan huruf besar dan kecil</string>

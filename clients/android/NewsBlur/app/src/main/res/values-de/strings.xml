@@ -286,6 +286,8 @@ Menschen zusammenbringt, um über die Welt zu sprechen.</string>
     <string name="story_show_changes">Artikeländerungen anzeigen</string>
     <string name="story_hide_changes">Änderungen am Artikel ausblenden</string>
     <string name="story_changes_loading">Artikeländerungen werden geladen …</string>
+    <string name="story_show_hidden_text">Ausgeblendeten Text anzeigen</string>
+    <string name="story_hide_hidden_text">Text erneut ausblenden</string>
     <string name="story_saved_timestamp">Gespeichert %s</string>
     <string name="your_feeds_search_hint">Feeds durchsuchen</string>
     <string name="feed_list_clear_search">Suche löschen</string>
@@ -775,6 +777,7 @@ Menschen zusammenbringt, um über die Welt zu sprechen.</string>
     <string name="trainer_section_story_text">Artikeltext</string>
     <string name="trainer_section_texts">Text &amp; Formulierungen</string>
     <string name="trainer_section_story_url">Artikel-URL</string>
+    <string name="trainer_section_hide_text">Text ausblenden</string>
     <string name="trainer_section_urls">URLs</string>
     <string name="trainer_section_publisher">Alles von diesem Herausgeber</string>
     <string name="trainer_choose_title_words">Wähle ein oder mehrere Wörter aus dem Titel:</string>
@@ -789,6 +792,8 @@ Menschen zusammenbringt, um über die Welt zu sprechen.</string>
     <string name="trainer_label_author_regex">Autoren-Regex</string>
     <string name="trainer_label_text_regex">Text-Regex</string>
     <string name="trainer_label_url_regex">URL-Regex</string>
+    <string name="trainer_label_hide_text">Text ausblenden</string>
+    <string name="trainer_label_hide_text_regex">Regex zum Ausblenden von Text</string>
     <string name="trainer_exact_phrase">Exakte Formulierung</string>
     <string name="trainer_regex">Regex</string>
     <string name="trainer_title_phrase_hint">Titelformulierung eingeben…</string>
@@ -805,6 +810,15 @@ Menschen zusammenbringt, um über die Welt zu sprechen.</string>
     <string name="trainer_regex_invalid_pattern">Ungültiges Muster</string>
     <string name="trainer_regex_requires_pro">Regex erfordert Premium Pro</string>
     <string name="trainer_scope_no_folder">Diese Website befindet sich in keinem Ordner</string>
+    <string name="trainer_hide_text_explainer">Entferne wiederholten Text aus Artikeltexten, ohne den Artikel auszublenden. Mit * kannst du beliebigen Text innerhalb eines Absatzes finden.</string>
+    <string name="trainer_hide_text_hint">z. B. Der Beitrag * erschien zuerst auf *</string>
+    <string name="trainer_hide_text_wildcard_only">Füge neben * noch Text hinzu</string>
+    <string name="trainer_hide_text_no_match">Im Artikel nicht gefunden</string>
+    <string name="trainer_hide_text_regex_pro_note">Muster für reguläre Ausdrücke funktionieren nur mit Premium Pro</string>
+    <plurals name="trainer_hide_text_matches">
+        <item quantity="one">✓ Blendet %d Passage in diesem Artikel aus</item>
+        <item quantity="other">✓ Blendet %d Textstellen in diesem Artikel aus</item>
+    </plurals>
     <string name="trainer_regex_help">Regex-Hilfe</string>
     <string name="trainer_regex_help_title">Regex-Muster</string>
     <string name="trainer_regex_help_footer">Alle Muster unterscheiden standardmäßig nicht zwischen Groß- und Kleinschreibung</string>

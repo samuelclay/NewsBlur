@@ -112,6 +112,12 @@ public class Story implements Serializable {
     @SerializedName("has_modifications")
     public boolean hasModifications;
 
+    // Story.java: set when the reader's Hide Text patterns removed text from content
+    // (apps/analyzer/hidden_text.py), which ReadingItemFragment.kt offers to show again.
+    // The key is absent otherwise. Added in BlurDatabase.java version 14.
+    @SerializedName("has_hidden_text")
+    public boolean hasHiddenText;
+
     @SerializedName("cluster_stories")
     public ClusterStory[] clusterStories = ClusterStory.EMPTY;
 
@@ -182,6 +188,7 @@ public class Story implements Serializable {
         values.put(DatabaseConstants.STORY_THUMBNAIL_URL, thumbnailUrl);
         values.put(DatabaseConstants.STORY_INFREQUENT, infrequent);
         values.put(DatabaseConstants.STORY_HAS_MODIFICATIONS, hasModifications);
+        values.put(DatabaseConstants.STORY_HAS_HIDDEN_TEXT, hasHiddenText);
         values.put(DatabaseConstants.STORY_CLUSTER_STORIES, DatabaseConstants.JsonHelper.toJson(clusterStories));
         values.put(DatabaseConstants.STORY_PROMPT_CLASSIFIERS, PromptClassifierMatch.toJson(promptClassifiers));
 		return values;
@@ -218,6 +225,8 @@ public class Story implements Serializable {
         story.sharedTimestamp = cursor.getLong(cursor.getColumnIndex(DatabaseConstants.STORY_SHARED_DATE));
 		story.thumbnailUrl = cursor.getString(cursor.getColumnIndex(DatabaseConstants.STORY_THUMBNAIL_URL));
 		story.hasModifications = cursor.getInt(cursor.getColumnIndex(DatabaseConstants.STORY_HAS_MODIFICATIONS)) > 0;
+        int hiddenTextIndex = cursor.getColumnIndex(DatabaseConstants.STORY_HAS_HIDDEN_TEXT);
+        story.hasHiddenText = hiddenTextIndex >= 0 && cursor.getInt(hiddenTextIndex) > 0;
         String clusterStoriesJson = cursor.getString(cursor.getColumnIndex(DatabaseConstants.STORY_CLUSTER_STORIES));
         story.clusterStories = ClusterStory.fromJson(clusterStoriesJson);
         int promptClassifiersIndex = cursor.getColumnIndex(DatabaseConstants.STORY_PROMPT_CLASSIFIERS);
@@ -261,6 +270,7 @@ public class Story implements Serializable {
         copy.promptClassifiers = promptClassifiers;
         copy.storyHash = storyHash;
         copy.hasModifications = hasModifications;
+        copy.hasHiddenText = hasHiddenText;
         copy.lastReadTimestamp = lastReadTimestamp;
         copy.searchHit = searchHit;
         copy.thumbnailUrl = thumbnailUrl;

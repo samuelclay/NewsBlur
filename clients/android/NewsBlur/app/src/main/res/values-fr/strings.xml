@@ -286,6 +286,8 @@ les gens pour parler du monde.</string>
     <string name="story_show_changes">Afficher les modifications de l’article</string>
     <string name="story_hide_changes">Masquer les modifications de l’article</string>
     <string name="story_changes_loading">Chargement des modifications de l’article…</string>
+    <string name="story_show_hidden_text">Afficher le texte masqué</string>
+    <string name="story_hide_hidden_text">Masquer à nouveau le texte</string>
     <string name="story_saved_timestamp">Enregistré %s</string>
     <string name="your_feeds_search_hint">Rechercher dans vos flux</string>
     <string name="feed_list_clear_search">Effacer la recherche</string>
@@ -785,6 +787,7 @@ les gens pour parler du monde.</string>
     <string name="trainer_section_story_text">Texte de l’article</string>
     <string name="trainer_section_texts">Texte et expressions</string>
     <string name="trainer_section_story_url">URL de l’article</string>
+    <string name="trainer_section_hide_text">Masquer le texte</string>
     <string name="trainer_section_urls">URL</string>
     <string name="trainer_section_publisher">Tout le contenu de cet éditeur</string>
     <string name="trainer_choose_title_words">Choisissez un ou plusieurs mots du titre :</string>
@@ -799,6 +802,8 @@ les gens pour parler du monde.</string>
     <string name="trainer_label_author_regex">Expression régulière pour les auteurs</string>
     <string name="trainer_label_text_regex">Expression régulière pour le texte</string>
     <string name="trainer_label_url_regex">Expression régulière pour les URL</string>
+    <string name="trainer_label_hide_text">Masquer le texte</string>
+    <string name="trainer_label_hide_text_regex">Expression régulière pour masquer le texte</string>
     <string name="trainer_exact_phrase">Expression exacte</string>
     <string name="trainer_regex">Regex</string>
     <string name="trainer_title_phrase_hint">Saisissez une expression du titre…</string>
@@ -815,6 +820,16 @@ les gens pour parler du monde.</string>
     <string name="trainer_regex_invalid_pattern">Expression invalide</string>
     <string name="trainer_regex_requires_pro">Les expressions régulières nécessitent Premium Pro</string>
     <string name="trainer_scope_no_folder">Ce site n’est pas dans un dossier</string>
+    <string name="trainer_hide_text_explainer">Retirez les répétitions du corps des articles sans masquer l’article. Utilisez * pour correspondre à n’importe quel texte dans un paragraphe.</string>
+    <string name="trainer_hide_text_hint">Par exemple : L’article * a d’abord été publié sur *</string>
+    <string name="trainer_hide_text_wildcard_only">Ajoutez du texte en plus de *</string>
+    <string name="trainer_hide_text_no_match">Introuvable dans l’article</string>
+    <string name="trainer_hide_text_regex_pro_note">Les expressions régulières ne s’appliquent qu’avec Premium Pro</string>
+    <plurals name="trainer_hide_text_matches">
+        <item quantity="many">✓ Masque %d passages dans cet article</item>
+        <item quantity="one">✓ Masque %d passage dans cet article</item>
+        <item quantity="other">✓ Masque %d passages dans cet article</item>
+    </plurals>
     <string name="trainer_regex_help">Aide sur les expressions régulières</string>
     <string name="trainer_regex_help_title">Motifs regex</string>
     <string name="trainer_regex_help_footer">Tous les motifs ne tiennent pas compte des majuscules par défaut</string>

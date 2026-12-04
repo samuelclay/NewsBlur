@@ -11,7 +11,7 @@ import java.util.Set;
 public class BlurDatabase extends SQLiteOpenHelper {
 
 	public final static String DB_NAME = "blur.db";
-	static final int VERSION = 13;
+	static final int VERSION = 14;
 
 	public BlurDatabase(Context context) {
 		this(context, DB_NAME);
@@ -156,6 +156,18 @@ public class BlurDatabase extends SQLiteOpenHelper {
             if (existing.contains(DatabaseConstants.FEED_TABLE)) {
                 db.execSQL("ALTER TABLE " + DatabaseConstants.FEED_TABLE + " ADD COLUMN " +
                         DatabaseConstants.FEED_STORIES_LAST_MONTH + " INTEGER");
+            }
+        }
+        if (previousVersion < 14 && nextVersion >= 14) {
+            // Story.java and the cached Text view keep has_hidden_text for the reading header's
+            // "Show hidden text" link (ReadingItemFragment.kt).
+            if (existing.contains(DatabaseConstants.STORY_TABLE)) {
+                db.execSQL("ALTER TABLE " + DatabaseConstants.STORY_TABLE + " ADD COLUMN " +
+                        DatabaseConstants.STORY_HAS_HIDDEN_TEXT + " INTEGER");
+            }
+            if (existing.contains(DatabaseConstants.STORY_TEXT_TABLE)) {
+                db.execSQL("ALTER TABLE " + DatabaseConstants.STORY_TEXT_TABLE + " ADD COLUMN " +
+                        DatabaseConstants.STORY_TEXT_HAS_HIDDEN_TEXT + " INTEGER");
             }
         }
     }

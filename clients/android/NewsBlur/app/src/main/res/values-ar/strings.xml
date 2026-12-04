@@ -286,6 +286,8 @@
     <string name="story_show_changes">إظهار تغييرات القصة</string>
     <string name="story_hide_changes">إخفاء تغييرات القصة</string>
     <string name="story_changes_loading">جارٍ تحميل تغييرات القصة…</string>
+    <string name="story_show_hidden_text">إظهار النص المخفي</string>
+    <string name="story_hide_hidden_text">إخفاء النص مجددًا</string>
     <string name="story_saved_timestamp">تم الحفظ %s</string>
     <string name="your_feeds_search_hint">ابحث في خلاصاتك</string>
     <string name="feed_list_clear_search">مسح البحث</string>
@@ -815,6 +817,7 @@
     <string name="trainer_section_story_text">نص القصة</string>
     <string name="trainer_section_texts">النص والعبارات</string>
     <string name="trainer_section_story_url">رابط القصة</string>
+    <string name="trainer_section_hide_text">إخفاء النص</string>
     <string name="trainer_section_urls">عناوين URL</string>
     <string name="trainer_section_publisher">كل ما ينشره هذا الناشر</string>
     <string name="trainer_choose_title_words">اختر كلمة واحدة أو أكثر من العنوان:</string>
@@ -829,6 +832,8 @@
     <string name="trainer_label_author_regex">تعبير نمطي للكاتب</string>
     <string name="trainer_label_text_regex">تعبير نمطي للنص</string>
     <string name="trainer_label_url_regex">تعبير نمطي للرابط</string>
+    <string name="trainer_label_hide_text">إخفاء النص</string>
+    <string name="trainer_label_hide_text_regex">تعبير نمطي لإخفاء النص</string>
     <string name="trainer_exact_phrase">عبارة مطابقة تمامًا</string>
     <string name="trainer_regex">تعبير نمطي</string>
     <string name="trainer_title_phrase_hint">أدخل عبارة العنوان...</string>
@@ -845,6 +850,19 @@
     <string name="trainer_regex_invalid_pattern">نمط غير صالح</string>
     <string name="trainer_regex_requires_pro">يتطلب التعبير النمطي Premium Pro</string>
     <string name="trainer_scope_no_folder">هذا الموقع ليس ضمن مجلد</string>
+    <string name="trainer_hide_text_explainer">أزِل النص المتكرر من متن القصص دون إخفاء القصة. استخدم * لمطابقة أي نص داخل فقرة.</string>
+    <string name="trainer_hide_text_hint">مثال: ظهر المنشور * أولًا على *</string>
+    <string name="trainer_hide_text_wildcard_only">أضف نصًا إلى جانب *</string>
+    <string name="trainer_hide_text_no_match">لم يُعثر عليه في القصة</string>
+    <string name="trainer_hide_text_regex_pro_note">لا تعمل أنماط التعبير النمطي إلا مع Premium Pro</string>
+    <plurals name="trainer_hide_text_matches">
+        <item quantity="few">✓ يخفي %d من المقاطع في هذه القصة</item>
+        <item quantity="many">✓ يخفي مقاطع تطابق %d في هذه القصة</item>
+        <item quantity="one">✓ يخفي مقطعًا واحدًا يطابق %d في هذه القصة</item>
+        <item quantity="other">✓ يخفي %d من المقاطع في هذه القصة</item>
+        <item quantity="two">✓ يخفي مقطعين يطابقان %d في هذه القصة</item>
+        <item quantity="zero">✓ يخفي %d من المقاطع في هذه القصة</item>
+    </plurals>
     <string name="trainer_regex_help">مساعدة التعبيرات النمطية</string>
     <string name="trainer_regex_help_title">أنماط التعبيرات النمطية</string>
     <string name="trainer_regex_help_footer">جميع الأنماط غير حساسة لحالة الأحرف افتراضيًا</string>

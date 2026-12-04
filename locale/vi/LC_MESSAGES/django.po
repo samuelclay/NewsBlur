@@ -25,6 +25,10 @@ msgid " - Folder: Top Level"
 msgstr " - Thư mục: Cấp cao nhất"
 
 #, python-format
+msgid "\"%(pattern)s\" can't be used to hide text."
+msgstr "Không thể dùng \"%(pattern)s\" để ẩn văn bản."
+
+#, python-format
 msgid ""
 "\"%(value)s\" is already trained for all sites or in another folder. Change the scope on that classifier "
 "instead."
@@ -2841,6 +2845,9 @@ msgstr "Xin chào, tôi là một trong những giọng đọc bài viết cho b
 
 msgid "Hide"
 msgstr "Ẩn"
+
+msgid "Hide Text requires Premium Archive"
+msgstr "Ẩn văn bản cần Premium Archive"
 
 msgid "Hide the stories you don't like and highlight the stories you do"
 msgstr "Ẩn những bài viết bạn không thích và làm nổi bật những bài bạn thích"

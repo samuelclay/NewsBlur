@@ -1399,6 +1399,9 @@ msgstr "Thêm trang web"
 msgid "Add site/folder"
 msgstr "Thêm trang web/thư mục"
 
+msgid "Add some text besides *"
+msgstr "Thêm văn bản ngoài dấu *"
+
 msgid "Add story list"
 msgstr "Thêm danh sách bài viết"
 
@@ -4110,6 +4113,9 @@ msgstr "Ẩn"
 msgid "Hide "
 msgstr "Ẩn "
 
+msgid "Hide Text"
+msgstr "Ẩn văn bản"
+
 msgid "Hide all sharing, comments, and blurblog features"
 msgstr "Ẩn tất cả tính năng chia sẻ, bình luận và Blurblog"
 
@@ -4133,6 +4139,9 @@ msgstr "Ẩn các trang web bạn đã đăng ký"
 
 msgid "Hide story changes"
 msgstr "Ẩn các thay đổi của bài viết"
+
+msgid "Hide text again"
+msgstr "Ẩn lại văn bản"
 
 msgid "Hide them"
 msgstr "Ẩn chúng"
@@ -6561,6 +6570,9 @@ msgstr "Tạo lại bản tin tóm tắt"
 msgid "Regex"
 msgstr "Regex"
 
+msgid "Regex patterns only apply with Premium Pro"
+msgstr "Mẫu biểu thức chính quy chỉ áp dụng với Premium Pro"
+
 #, python-format
 msgid "Regex requires %(tier_link)s"
 msgstr "Biểu thức chính quy cần %(tier_link)s"
@@ -6608,6 +6620,11 @@ msgstr "Xóa khỏi danh sách phát tiếp theo"
 
 msgid "Remove from history"
 msgstr "Xóa khỏi lịch sử"
+
+msgid "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph."
+msgstr ""
+"Xóa văn bản lặp lại trong nội dung bài viết mà không ẩn bài viết. Dùng * để khớp với bất kỳ văn bản nào "
+"trong một đoạn."
 
 #, python-format
 msgid "Remove the folder %(folder)s"
@@ -7332,6 +7349,9 @@ msgstr "Hiển thị từng bài viết riêng lẻ, không nhóm"
 
 msgid "Show from both friends and the public"
 msgstr "Hiển thị từ cả bạn bè và mọi người"
+
+msgid "Show hidden text"
+msgstr "Hiện văn bản đã ẩn"
 
 msgid "Show highlighter when selecting text"
 msgstr "Hiện công cụ tô sáng khi chọn văn bản"
@@ -9926,6 +9946,9 @@ msgstr "ví dụ: %(example)s"
 msgid "e.g., %(first)s or %(second)s"
 msgstr "ví dụ: %(first)s hoặc %(second)s"
 
+msgid "e.g., The post * appeared first on *"
+msgstr "ví dụ: Bài viết * xuất hiện đầu tiên trên *"
+
 msgid "edit"
 msgstr "chỉnh sửa"
 
@@ -10122,6 +10145,11 @@ msgstr[0] "✓ %(count)s trên %(total)s hình ảnh khớp với bộ phân lo�
 
 msgid "✓ Found in story"
 msgstr "✓ Tìm thấy trong bài viết"
+
+#, python-format
+msgid "✓ Hides %(count)s passage in this story"
+msgid_plural "✓ Hides %(count)s passages in this story"
+msgstr[0] "✓ Ẩn đoạn %(count)s trong bài viết này"
 
 msgid "✓ Image matches this classifier"
 msgstr "✓ Hình ảnh khớp với bộ phân loại này"

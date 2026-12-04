@@ -126,6 +126,7 @@
 "Add it directly to your selected folder." = "選択したフォルダーに直接追加します。";
 "Add keyword section" = "キーワードセクションを追加";
 "Add site" = "サイトを追加";
+"Add some text besides *" = "* 以外のテキストを入力してください";
 "Add this site" = "このサイトを追加";
 "Add to Up Next" = "次に再生に追加";
 "Add to folder" = "フォルダーに追加";
@@ -379,6 +380,7 @@
 "Enter a web page URL..." = "ウェブページのURLを入力...";
 "Enter any web page URL and NewsBlur will use AI to analyze the page structure, find stories, and create a custom RSS feed that you can subscribe to." = "任意のウェブページのURLを入力すると、NewsBlurがAIでページ構造を分析して記事を見つけ、購読できる専用のRSSフィードを作成します。";
 "Enter author phrase..." = "著者のフレーズを入力...";
+"Enter text above" = "上にテキストを入力";
 "Enter text phrase..." = "テキストのフレーズを入力...";
 "Enter the name of the new folder." = "新しいフォルダー名を入力してください。";
 "Enter title phrase..." = "タイトルのフレーズを入力...";
@@ -498,11 +500,14 @@
 "Hide Changes" = "変更を非表示";
 "Hide Sidebar" = "サイドバーを隠す";
 "Hide Story Titles" = "記事タイトルを非表示";
+"Hide Text" = "テキストを非表示";
 "Hide [training level]" = "非表示";
 "Hide beats any number of likes:" = "「非表示」は「いいね」がいくつあっても優先されます：";
 "Hide hidden stories" = "非表示の記事を隠す";
 "Hide status bar" = "ステータスバーを非表示";
+"Hide text again" = "テキストを再び非表示にする";
 "Hide toolbars when reading" = "記事を読むときにツールバーを非表示にする";
+"Hides %@ passages in this story" = "この記事の%@個の箇所を非表示にします";
 "Hides the music settings" = "音楽の設定を非表示";
 "Highlight the paragraph being read" = "読み上げ中の段落をハイライト";
 "How credits work" = "クレジットの仕組み";
@@ -541,6 +546,7 @@
 "Insta-fetch stories" = "記事を即時取得";
 "Instead of following system dark/light mode, automatically switch themes based on your screen brightness level. Useful for switching themes based on ambient lighting." = "システムのダーク／ライトモードに従う代わりに、画面の明るさに応じてテーマを自動で切り替えます。周囲の明るさに合わせてテーマを切り替えるのに便利です。";
 "Interactions" = "やり取り";
+"Invalid regex" = "無効な正規表現";
 "Invalid: %@" = "無効：%@";
 "Invoice" = "請求書";
 "Judging" = "判定中";
@@ -766,6 +772,7 @@
 "No voices match these filters" = "これらのフィルターに一致する音声はありません";
 "None" = "なし";
 "Normal" = "標準";
+"Not found in story" = "記事内に見つかりません";
 "Not included in bundle" = "バンドルに含まれていません";
 "Not the stories you wanted?" = "読みたい記事が表示されませんか？";
 "Notifications" = "通知";
@@ -909,6 +916,8 @@
 "Refresh site" = "サイトを更新";
 "Regex" = "正規表現";
 "Regex Patterns" = "正規表現パターン";
+"Regex patterns only apply with Premium Pro" = "正規表現パターンはプレミアム Pro でのみ利用できます";
+"Regex requires %@" = "正規表現には%@が必要です";
 "Registering..." = "登録中...";
 "Related" = "関連";
 "Related Sites" = "関連サイト";
@@ -919,6 +928,7 @@
 "Remove This List" = "このリストを削除";
 "Remove from Up Next" = "次に再生から削除";
 "Remove from history" = "履歴から削除";
+"Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "記事本文から繰り返しのテキストを削除します。記事は非表示になりません。段落内の任意のテキストに一致させるには * を使用します。";
 "Removed from Up Next" = "次に再生から削除しました";
 "Rename" = "名前を変更";
 "Rename \"%@\"" = "「%@」の名前を変更";
@@ -934,6 +944,7 @@
 "Reply" = "返信";
 "Reply to %@" = "%@に返信";
 "Replying" = "返信中";
+"Requires %@" = "%@が必要です";
 "Reset" = "リセット";
 "Resets %@" = "%@にリセット";
 "Resets on %@" = "%@にリセット";
@@ -1047,6 +1058,7 @@
 "Show feed list" = "フィード一覧を表示";
 "Show feeds after being read" = "既読後もフィードを表示";
 "Show hidden stories" = "非表示の記事を表示";
+"Show hidden text" = "非表示のテキストを表示";
 "Show new stories as they arrive" = "新しい記事を受信したら表示";
 "Show original story" = "元の記事を表示";
 "Show original text" = "元のテキストを表示";
@@ -1394,6 +1406,7 @@
 "e.g. %@" = "例：%@";
 "e.g., \"AI and machine learning\" or \"local politics\"" = "例：「AIと機械学習」または「地域政治」";
 "e.g., \"food photography\" or \"charts and graphs\"" = "例：「料理の写真」や「チャートとグラフ」";
+"e.g., The post * appeared first on *" = "例：投稿 * は最初に * に掲載されました";
 "like" = "いいね";
 "no content" = "コンテンツなし";
 "no date" = "日付なし";

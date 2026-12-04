@@ -177,6 +177,7 @@ test('saved opinion names keep the regex suffix so a regex edit updates the rege
     assert.equal(classifier_add_utils.opinion_name('author', -2, 1, true), 'super_dislike_author_regex');
     assert.equal(classifier_add_utils.opinion_name('url', 0, 1, true), 'remove_like_url_regex');
     assert.equal(classifier_add_utils.opinion_name('text', 0, -1, false), 'remove_dislike_text');
+    assert.equal(classifier_add_utils.opinion_name('hidden_text', 0, 1, true), 'remove_like_hidden_text_regex');
 });
 
 test('opinion names ignore a regex flag on types without regex classifiers', function () {

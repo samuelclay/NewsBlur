@@ -286,6 +286,8 @@
     <string name="story_show_changes">Pokaż zmiany w artykule</string>
     <string name="story_hide_changes">Ukryj zmiany w artykule</string>
     <string name="story_changes_loading">Ładowanie zmian w artykule…</string>
+    <string name="story_show_hidden_text">Pokaż ukryty tekst</string>
+    <string name="story_hide_hidden_text">Ukryj tekst ponownie</string>
     <string name="story_saved_timestamp">Zapisano %s</string>
     <string name="your_feeds_search_hint">Przeszukaj swoje kanały</string>
     <string name="feed_list_clear_search">Wyczyść wyszukiwanie</string>
@@ -795,6 +797,7 @@
     <string name="trainer_section_story_text">Tekst artykułu</string>
     <string name="trainer_section_texts">Tekst i frazy</string>
     <string name="trainer_section_story_url">Adres URL artykułu</string>
+    <string name="trainer_section_hide_text">Ukrywanie tekstu</string>
     <string name="trainer_section_urls">Adresy URL</string>
     <string name="trainer_section_publisher">Wszystko od tego wydawcy</string>
     <string name="trainer_choose_title_words">Wybierz co najmniej jedno słowo z tytułu:</string>
@@ -809,6 +812,8 @@
     <string name="trainer_label_author_regex">Wyrażenie regularne autora</string>
     <string name="trainer_label_text_regex">Wyrażenie regularne tekstu</string>
     <string name="trainer_label_url_regex">Wyrażenie regularne adresu URL</string>
+    <string name="trainer_label_hide_text">Ukryj tekst</string>
+    <string name="trainer_label_hide_text_regex">Wyrażenie regularne ukrywania tekstu</string>
     <string name="trainer_exact_phrase">Dokładna fraza</string>
     <string name="trainer_regex">Wyrażenie regularne</string>
     <string name="trainer_title_phrase_hint">Wpisz frazę z tytułu...</string>
@@ -825,6 +830,17 @@
     <string name="trainer_regex_invalid_pattern">Nieprawidłowy wzorzec</string>
     <string name="trainer_regex_requires_pro">Wyrażenia regularne wymagają Premium Pro</string>
     <string name="trainer_scope_no_folder">Ta witryna nie znajduje się w folderze</string>
+    <string name="trainer_hide_text_explainer">Usuń powtarzający się tekst z treści artykułów bez ukrywania artykułu. Użyj *, aby dopasować dowolny tekst w akapicie.</string>
+    <string name="trainer_hide_text_hint">np. Wpis * po raz pierwszy pojawił się w *</string>
+    <string name="trainer_hide_text_wildcard_only">Dodaj tekst oprócz *</string>
+    <string name="trainer_hide_text_no_match">Nie znaleziono w artykule</string>
+    <string name="trainer_hide_text_regex_pro_note">Wzorce wyrażeń regularnych działają tylko w planie Premium Pro</string>
+    <plurals name="trainer_hide_text_matches">
+        <item quantity="few">✓ Ukrywa %d fragmenty w tym artykule</item>
+        <item quantity="many">✓ Ukrywa %d fragmenty w tym artykule</item>
+        <item quantity="one">✓ Ukrywa %d fragment w tym artykule</item>
+        <item quantity="other">✓ Ukrywa %d fragmentów w tym artykule</item>
+    </plurals>
     <string name="trainer_regex_help">Pomoc dotycząca wyrażeń regularnych</string>
     <string name="trainer_regex_help_title">Wzorce wyrażeń regularnych</string>
     <string name="trainer_regex_help_footer">Wszystkie wzorce domyślnie nie rozróżniają wielkości liter</string>

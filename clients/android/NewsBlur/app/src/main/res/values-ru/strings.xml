@@ -286,6 +286,8 @@
     <string name="story_show_changes">Показывать изменения статьи</string>
     <string name="story_hide_changes">Скрыть изменения в статье</string>
     <string name="story_changes_loading">Загрузка изменений статьи …</string>
+    <string name="story_show_hidden_text">Показать скрытый текст</string>
+    <string name="story_hide_hidden_text">Скрыть текст снова</string>
     <string name="story_saved_timestamp">Сохранено %s</string>
     <string name="your_feeds_search_hint">Поиск по вашим лентам</string>
     <string name="feed_list_clear_search">Очистить поиск</string>
@@ -795,6 +797,7 @@
     <string name="trainer_section_story_text">Текст статьи</string>
     <string name="trainer_section_texts">Текст и фразы</string>
     <string name="trainer_section_story_url">URL статьи</string>
+    <string name="trainer_section_hide_text">Скрыть текст</string>
     <string name="trainer_section_urls">URL-адреса</string>
     <string name="trainer_section_publisher">Все статьи этого издателя</string>
     <string name="trainer_choose_title_words">Выберите одно или несколько слов из заголовка:</string>
@@ -809,6 +812,8 @@
     <string name="trainer_label_author_regex">Регулярное выражение для автора</string>
     <string name="trainer_label_text_regex">Регулярное выражение для текста</string>
     <string name="trainer_label_url_regex">Регулярное выражение для URL</string>
+    <string name="trainer_label_hide_text">Скрыть текст</string>
+    <string name="trainer_label_hide_text_regex">Регулярное выражение для скрытия текста</string>
     <string name="trainer_exact_phrase">Точное совпадение фразы</string>
     <string name="trainer_regex">Регулярное выражение</string>
     <string name="trainer_title_phrase_hint">Введите фразу из заголовка...</string>
@@ -825,6 +830,17 @@
     <string name="trainer_regex_invalid_pattern">Недопустимый шаблон</string>
     <string name="trainer_regex_requires_pro">Для регулярных выражений требуется Premium Pro</string>
     <string name="trainer_scope_no_folder">Этот сайт не находится в папке</string>
+    <string name="trainer_hide_text_explainer">Удаляйте повторяющийся текст из статей, не скрывая саму статью. Используйте *, чтобы подставить любой текст внутри абзаца.</string>
+    <string name="trainer_hide_text_hint">например, Статья * впервые опубликована на *</string>
+    <string name="trainer_hide_text_wildcard_only">Добавьте текст помимо *</string>
+    <string name="trainer_hide_text_no_match">В статье не найдено</string>
+    <string name="trainer_hide_text_regex_pro_note">Шаблоны регулярных выражений доступны только в Premium Pro</string>
+    <plurals name="trainer_hide_text_matches">
+        <item quantity="few">✓ Скрывает %d фрагмента в этой статье</item>
+        <item quantity="many">✓ Скрывает фрагменты %d в этой статье</item>
+        <item quantity="one">✓ Скрывает фрагмент %d в этой статье</item>
+        <item quantity="other">✓ Скрывает %d фрагментов в этой статье</item>
+    </plurals>
     <string name="trainer_regex_help">Справка по регулярным выражениям</string>
     <string name="trainer_regex_help_title">Регулярные выражения</string>
     <string name="trainer_regex_help_footer">По умолчанию все шаблоны нечувствительны к регистру</string>

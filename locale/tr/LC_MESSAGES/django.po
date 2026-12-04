@@ -25,6 +25,10 @@ msgid " - Folder: Top Level"
 msgstr " - Klasör: En üst düzey"
 
 #, python-format
+msgid "\"%(pattern)s\" can't be used to hide text."
+msgstr "\"%(pattern)s\" metni gizlemek için kullanılamaz."
+
+#, python-format
 msgid ""
 "\"%(value)s\" is already trained for all sites or in another folder. Change the scope on that classifier "
 "instead."
@@ -2857,6 +2861,9 @@ msgstr "Merhaba, ben NewsBlur üzerinde haberlerinizi sizin için okuyabilen ses
 
 msgid "Hide"
 msgstr "Gizle"
+
+msgid "Hide Text requires Premium Archive"
+msgstr "Metni Gizle için Premium Archive gerekir"
 
 msgid "Hide the stories you don't like and highlight the stories you do"
 msgstr "Beğenmediğiniz haberleri gizleyin, beğendiklerinizi öne çıkarın"

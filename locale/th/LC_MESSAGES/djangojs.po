@@ -1395,6 +1395,9 @@ msgstr "เพิ่มเว็บไซต์"
 msgid "Add site/folder"
 msgstr "เพิ่มเว็บไซต์/โฟลเดอร์"
 
+msgid "Add some text besides *"
+msgstr "เพิ่มข้อความอื่นนอกเหนือจาก *"
+
 msgid "Add story list"
 msgstr "เพิ่มรายการบทความ"
 
@@ -4093,6 +4096,9 @@ msgstr "ซ่อน"
 msgid "Hide "
 msgstr "ซ่อน "
 
+msgid "Hide Text"
+msgstr "ซ่อนข้อความ"
+
 msgid "Hide all sharing, comments, and blurblog features"
 msgstr "ซ่อนฟีเจอร์การแชร์ ความคิดเห็น และ Blurblog ทั้งหมด"
 
@@ -4116,6 +4122,9 @@ msgstr "ซ่อนเว็บไซต์ที่คุณสมัครร
 
 msgid "Hide story changes"
 msgstr "ซ่อนการเปลี่ยนแปลงของบทความ"
+
+msgid "Hide text again"
+msgstr "ซ่อนข้อความอีกครั้ง"
 
 msgid "Hide them"
 msgstr "ซ่อนรายการเหล่านี้"
@@ -6526,6 +6535,9 @@ msgstr "สร้างสรุปข่าวใหม่"
 msgid "Regex"
 msgstr "Regex"
 
+msgid "Regex patterns only apply with Premium Pro"
+msgstr "รูปแบบ Regex ใช้ได้เฉพาะกับ Premium Pro"
+
 #, python-format
 msgid "Regex requires %(tier_link)s"
 msgstr "นิพจน์ทั่วไปต้องมี %(tier_link)s"
@@ -6573,6 +6585,9 @@ msgstr "นำออกจากคิวถัดไป"
 
 msgid "Remove from history"
 msgstr "นำออกจากประวัติ"
+
+msgid "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph."
+msgstr "นำข้อความซ้ำออกจากเนื้อหาบทความโดยไม่ซ่อนบทความ ใช้ * เพื่อจับคู่ข้อความใดก็ได้ภายในย่อหน้า"
 
 #, python-format
 msgid "Remove the folder %(folder)s"
@@ -7291,6 +7306,9 @@ msgstr "แสดงแต่ละเรื่องแยกกันโดย
 
 msgid "Show from both friends and the public"
 msgstr "แสดงทั้งจากเพื่อนและสาธารณะ"
+
+msgid "Show hidden text"
+msgstr "แสดงข้อความที่ซ่อนไว้"
 
 msgid "Show highlighter when selecting text"
 msgstr "แสดงแถบไฮไลต์เมื่อเลือกข้อความ"
@@ -9853,6 +9871,9 @@ msgstr "เช่น %(example)s"
 msgid "e.g., %(first)s or %(second)s"
 msgstr "เช่น %(first)s หรือ %(second)s"
 
+msgid "e.g., The post * appeared first on *"
+msgstr "เช่น The post * appeared first on *"
+
 msgid "edit"
 msgstr "แก้ไข"
 
@@ -10049,6 +10070,11 @@ msgstr[0] "✓ รูปภาพ %(count)s จาก %(total)s รูปตร�
 
 msgid "✓ Found in story"
 msgstr "✓ พบในบทความ"
+
+#, python-format
+msgid "✓ Hides %(count)s passage in this story"
+msgid_plural "✓ Hides %(count)s passages in this story"
+msgstr[0] "✓ ซ่อนข้อความบางส่วน %(count)s ในบทความนี้"
 
 msgid "✓ Image matches this classifier"
 msgstr "✓ รูปภาพตรงกับตัวจำแนกนี้"

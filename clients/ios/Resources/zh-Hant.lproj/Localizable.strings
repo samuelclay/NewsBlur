@@ -126,6 +126,7 @@
 "Add it directly to your selected folder." = "直接新增至選取的資料夾。";
 "Add keyword section" = "新增關鍵字區段";
 "Add site" = "新增網站";
+"Add some text besides *" = "請在 * 之外輸入一些文字";
 "Add this site" = "新增此網站";
 "Add to Up Next" = "加入接下來播放";
 "Add to folder" = "加入資料夾";
@@ -379,6 +380,7 @@
 "Enter a web page URL..." = "輸入網頁網址…";
 "Enter any web page URL and NewsBlur will use AI to analyze the page structure, find stories, and create a custom RSS feed that you can subscribe to." = "輸入任何網頁網址，NewsBlur 就會使用 AI 分析頁面結構、尋找文章，並建立可供你訂閱的自訂 RSS 訂閱來源。";
 "Enter author phrase..." = "輸入作者詞組…";
+"Enter text above" = "請在上方輸入文字";
 "Enter text phrase..." = "輸入文字詞組…";
 "Enter the name of the new folder." = "輸入新資料夾的名稱。";
 "Enter title phrase..." = "輸入標題詞組⋯";
@@ -498,11 +500,14 @@
 "Hide Changes" = "隱藏變更";
 "Hide Sidebar" = "隱藏側邊欄";
 "Hide Story Titles" = "隱藏文章標題";
+"Hide Text" = "隱藏文字";
 "Hide [training level]" = "隱藏";
 "Hide beats any number of likes:" = "「隱藏」勝過任意數量的「喜歡」：";
 "Hide hidden stories" = "隱藏已隱藏的文章";
 "Hide status bar" = "隱藏狀態列";
+"Hide text again" = "再次隱藏文字";
 "Hide toolbars when reading" = "閱讀時隱藏工具列";
+"Hides %@ passages in this story" = "在這篇文章中隱藏 %@ 個段落";
 "Hides the music settings" = "隱藏音樂設定";
 "Highlight the paragraph being read" = "醒目標示正在朗讀的段落";
 "How credits work" = "點數如何運作";
@@ -541,6 +546,7 @@
 "Insta-fetch stories" = "即時擷取文章";
 "Instead of following system dark/light mode, automatically switch themes based on your screen brightness level. Useful for switching themes based on ambient lighting." = "不跟隨系統的深色／淺色模式，而是根據螢幕亮度自動切換佈景主題。適合依環境光線切換佈景主題。";
 "Interactions" = "互動";
+"Invalid regex" = "Regex 無效";
 "Invalid: %@" = "無效：%@";
 "Invoice" = "發票";
 "Judging" = "正在判斷";
@@ -766,6 +772,7 @@
 "No voices match these filters" = "沒有符合這些篩選條件的語音";
 "None" = "無";
 "Normal" = "一般";
+"Not found in story" = "文章中找不到";
 "Not included in bundle" = "未包含在套件中";
 "Not the stories you wanted?" = "這些文章不是你想看的嗎？";
 "Notifications" = "通知";
@@ -909,6 +916,8 @@
 "Refresh site" = "重新整理網站";
 "Regex" = "正規表示式";
 "Regex Patterns" = "正規表示式模式";
+"Regex patterns only apply with Premium Pro" = "Regex 模式僅適用於 Premium Pro";
+"Regex requires %@" = "Regex 需要 %@";
 "Registering..." = "正在註冊…";
 "Related" = "相關";
 "Related Sites" = "相關網站";
@@ -919,6 +928,7 @@
 "Remove This List" = "移除此清單";
 "Remove from Up Next" = "從接下來播放中移除";
 "Remove from history" = "從記錄中移除";
+"Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "移除文章內文中的重複文字，但不隱藏文章。使用 * 比對段落中的任意文字。";
 "Removed from Up Next" = "已從接下來播放中移除";
 "Rename" = "重新命名";
 "Rename \"%@\"" = "重新命名「%@」";
@@ -934,6 +944,7 @@
 "Reply" = "回覆";
 "Reply to %@" = "回覆 %@";
 "Replying" = "回覆中";
+"Requires %@" = "需要 %@";
 "Reset" = "重設";
 "Resets %@" = "於 %@ 重設";
 "Resets on %@" = "於 %@ 重設";
@@ -1047,6 +1058,7 @@
 "Show feed list" = "顯示訂閱來源清單";
 "Show feeds after being read" = "閱讀後仍顯示訂閱來源";
 "Show hidden stories" = "顯示已隱藏的文章";
+"Show hidden text" = "顯示隱藏文字";
 "Show new stories as they arrive" = "新文章到達時立即顯示";
 "Show original story" = "顯示原始文章";
 "Show original text" = "顯示原文";
@@ -1394,6 +1406,7 @@
 "e.g. %@" = "例如 %@";
 "e.g., \"AI and machine learning\" or \"local politics\"" = "例如：「AI 和機器學習」或「地方政治」";
 "e.g., \"food photography\" or \"charts and graphs\"" = "例如：「美食攝影」或「圖表」";
+"e.g., The post * appeared first on *" = "例如：The post * appeared first on *";
 "like" = "喜歡";
 "no content" = "沒有內容";
 "no date" = "無日期";

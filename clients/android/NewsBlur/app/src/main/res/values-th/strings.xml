@@ -286,6 +286,8 @@
     <string name="story_show_changes">แสดงการเปลี่ยนแปลงของบทความ</string>
     <string name="story_hide_changes">ซ่อนการเปลี่ยนแปลงของบทความ</string>
     <string name="story_changes_loading">กำลังโหลดการเปลี่ยนแปลงของบทความ …</string>
+    <string name="story_show_hidden_text">แสดงข้อความที่ซ่อน</string>
+    <string name="story_hide_hidden_text">ซ่อนข้อความอีกครั้ง</string>
     <string name="story_saved_timestamp">บันทึกเมื่อ %s</string>
     <string name="your_feeds_search_hint">ค้นหาในฟีดของคุณ</string>
     <string name="feed_list_clear_search">ล้างการค้นหา</string>
@@ -765,6 +767,7 @@
     <string name="trainer_section_story_text">ข้อความในบทความ</string>
     <string name="trainer_section_texts">ข้อความและวลี</string>
     <string name="trainer_section_story_url">URL ของบทความ</string>
+    <string name="trainer_section_hide_text">ซ่อนข้อความ</string>
     <string name="trainer_section_urls">URL</string>
     <string name="trainer_section_publisher">ทุกอย่างจากผู้เผยแพร่รายนี้</string>
     <string name="trainer_choose_title_words">เลือกคำจากชื่อเรื่องอย่างน้อยหนึ่งคำ:</string>
@@ -779,6 +782,8 @@
     <string name="trainer_label_author_regex">Regex ผู้เขียน</string>
     <string name="trainer_label_text_regex">Regex ข้อความ</string>
     <string name="trainer_label_url_regex">Regex URL</string>
+    <string name="trainer_label_hide_text">ซ่อนข้อความ</string>
+    <string name="trainer_label_hide_text_regex">Regex สำหรับซ่อนข้อความ</string>
     <string name="trainer_exact_phrase">วลีตรงกันทุกประการ</string>
     <string name="trainer_regex">Regex</string>
     <string name="trainer_title_phrase_hint">ป้อนวลีในชื่อเรื่อง...</string>
@@ -795,6 +800,14 @@
     <string name="trainer_regex_invalid_pattern">รูปแบบไม่ถูกต้อง</string>
     <string name="trainer_regex_requires_pro">Regex ต้องใช้ Premium Pro</string>
     <string name="trainer_scope_no_folder">เว็บไซต์นี้ไม่ได้อยู่ในโฟลเดอร์</string>
+    <string name="trainer_hide_text_explainer">นำข้อความที่ซ้ำกันออกจากเนื้อหาบทความโดยไม่ซ่อนบทความ ใช้ * เพื่อจับคู่ข้อความใดก็ได้ภายในย่อหน้า</string>
+    <string name="trainer_hide_text_hint">เช่น โพสต์ * ปรากฏครั้งแรกบน *</string>
+    <string name="trainer_hide_text_wildcard_only">เพิ่มข้อความนอกเหนือจาก *</string>
+    <string name="trainer_hide_text_no_match">ไม่พบบทความ</string>
+    <string name="trainer_hide_text_regex_pro_note">รูปแบบ Regex ใช้ได้เฉพาะกับ Premium Pro</string>
+    <plurals name="trainer_hide_text_matches">
+        <item quantity="other">✓ ซ่อนข้อความ %d ช่วงในบทความนี้</item>
+    </plurals>
     <string name="trainer_regex_help">คำแนะนำ Regex</string>
     <string name="trainer_regex_help_title">รูปแบบ Regex</string>
     <string name="trainer_regex_help_footer">รูปแบบทั้งหมดไม่แยกตัวพิมพ์เล็กและใหญ่โดยค่าเริ่มต้น</string>

@@ -1466,10 +1466,13 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         });
     },
 
-    fetch_story_changes: function (story_hash, show_changes, callback, error_callback) {
+    // assetmodel.js: show_hidden_text brings back text removed by the reader's Hide Text
+    // patterns, marked as <del class="NB-hidden-text"> (apps/analyzer/hidden_text.py).
+    fetch_story_changes: function (story_hash, show_changes, callback, error_callback, show_hidden_text) {
         this.make_request('/rss_feeds/story_changes', {
             story_hash: story_hash,
-            show_changes: show_changes
+            show_changes: show_changes,
+            show_hidden_text: !!show_hidden_text
         }, callback, error_callback, {
             'request_type': 'GET'
         });
@@ -1803,6 +1806,31 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         }
 
         return user;
+    },
+
+    // assetmodel.js: The server removes Hide Text matches (apps/analyzer/hidden_text.py),
+    // so after the trainer changes a pattern the loaded stories are fetched again to
+    // show their text with the current patterns.
+    refresh_hidden_text: function () {
+        var story_hashes = _.first(_.compact(this.stories.pluck('story_hash')), 100);
+        if (!story_hashes.length) return;
+        this.make_request('/reader/river_stories', {
+            h: story_hashes,
+            include_hidden: true
+        }, _.bind(function (data) {
+            _.each((data && data.stories) || [], _.bind(function (fresh_story) {
+                var story = this.get_story(fresh_story.story_hash);
+                if (!story || story.get('story_content') == fresh_story.story_content) return;
+                story.set({
+                    has_hidden_text: !!fresh_story.has_hidden_text,
+                    showing_hidden_text: false
+                }, { silent: true });
+                story.set('story_content', fresh_story.story_content);
+                if (story.latest_story_detail_view) {
+                    story.latest_story_detail_view.render_header();
+                }
+            }, this));
+        }, this), null, { ajax_group: 'statistics' });
     },
 
     save_classifier: function (data, callback, error_callback) {
@@ -3017,11 +3045,17 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         this.make_request('/oauth/unfollow_twitter_account', { 'username': username }, callback);
     },
 
-    fetch_original_text: function (story_hash, callback, error_callback) {
+    fetch_original_text: function (story_hash, callback, error_callback, options) {
+        options = options || {};
         var story = this.get_story(story_hash);
         this.make_request('/rss_feeds/original_text', {
-            story_hash: story_hash
+            story_hash: story_hash,
+            show_hidden_text: !!options.show_hidden_text
         }, function (data) {
+            // assetmodel.js: Read by the Text view header's "Show hidden text" link in
+            // media/js/newsblur/views/story_detail_view.js.
+            story.set('original_text_has_hidden_text', !!data.has_hidden_text);
+            story.set('showing_hidden_original_text', !!options.show_hidden_text);
             story.set('original_text', data.original_text);
             story.set('image_urls', data.image_urls);
             story.set('secure_image_urls', data.secure_image_urls);

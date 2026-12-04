@@ -1506,6 +1506,9 @@ msgstr "הוספת אתר"
 msgid "Add site/folder"
 msgstr "הוסף אתר/תיקייה"
 
+msgid "Add some text besides *"
+msgstr "צריך להוסיף טקסט כלשהו מלבד *"
+
 msgid "Add story list"
 msgstr "הוספת רשימת כתבות"
 
@@ -4224,6 +4227,9 @@ msgstr "הסתרה"
 msgid "Hide "
 msgstr "הסתרה "
 
+msgid "Hide Text"
+msgstr "הסתרת טקסט"
+
 msgid "Hide all sharing, comments, and blurblog features"
 msgstr "הסתרת כל תכונות השיתוף, התגובות והבלוג האישי"
 
@@ -4247,6 +4253,9 @@ msgstr "הסתרת אתרים שכבר נרשמת אליהם"
 
 msgid "Hide story changes"
 msgstr "הסתרת השינויים בכתבה"
+
+msgid "Hide text again"
+msgstr "הסתרת הטקסט שוב"
 
 msgid "Hide them"
 msgstr "הסתרה"
@@ -6690,6 +6699,9 @@ msgstr "יצירת התדריך מחדש"
 msgid "Regex"
 msgstr "ביטוי רגולרי"
 
+msgid "Regex patterns only apply with Premium Pro"
+msgstr "דפוסי ביטוי רגולרי חלים רק עם Premium Pro"
+
 #, python-format
 msgid "Regex requires %(tier_link)s"
 msgstr "ביטוי רגולרי דורש %(tier_link)s"
@@ -6737,6 +6749,9 @@ msgstr "הסרה מהתור הבא"
 
 msgid "Remove from history"
 msgstr "הסרה מההיסטוריה"
+
+msgid "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph."
+msgstr "הסרת טקסט שחוזר על עצמו מגוף הכתבה בלי להסתיר את הכתבה. השתמשו ב־* כדי להתאים לכל טקסט בתוך פסקה."
 
 #, python-format
 msgid "Remove the folder %(folder)s"
@@ -7460,6 +7475,9 @@ msgstr "הצג כל כתבה בנפרד, ללא קיבוץ"
 
 msgid "Show from both friends and the public"
 msgstr "להציג גם מחברים וגם מהציבור"
+
+msgid "Show hidden text"
+msgstr "הצגת הטקסט המוסתר"
 
 msgid "Show highlighter when selecting text"
 msgstr "הצגת סימון בעת בחירת טקסט"
@@ -10047,6 +10065,9 @@ msgstr "לדוגמה, %(example)s"
 msgid "e.g., %(first)s or %(second)s"
 msgstr "למשל, %(first)s או %(second)s"
 
+msgid "e.g., The post * appeared first on *"
+msgstr "לדוגמה, הפוסט * הופיע לראשונה ב-*"
+
 msgid "edit"
 msgstr "עריכה"
 
@@ -10245,6 +10266,12 @@ msgstr[1] "✓ %(count)s מתוך %(total)s תמונות מתאימות למסו
 
 msgid "✓ Found in story"
 msgstr "✓ נמצא בכתבה"
+
+#, python-format
+msgid "✓ Hides %(count)s passage in this story"
+msgid_plural "✓ Hides %(count)s passages in this story"
+msgstr[0] "✓ מסתיר %(count)s קטע בכתבה הזו"
+msgstr[1] "✓ מסתיר %(count)s קטעים בכתבה הזו"
 
 msgid "✓ Image matches this classifier"
 msgstr "✓ התמונה תואמת למסווג הזה"

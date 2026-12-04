@@ -286,6 +286,8 @@ mọi người kết nối để trò chuyện về thế giới.</string>
     <string name="story_show_changes">Hiển thị thay đổi của bài viết</string>
     <string name="story_hide_changes">Ẩn các thay đổi của bài viết</string>
     <string name="story_changes_loading">Đang tải thay đổi bài viết …</string>
+    <string name="story_show_hidden_text">Hiện văn bản đã ẩn</string>
+    <string name="story_hide_hidden_text">Ẩn lại văn bản</string>
     <string name="story_saved_timestamp">Đã lưu %s</string>
     <string name="your_feeds_search_hint">Tìm kiếm trong các nguồn cấp của bạn</string>
     <string name="feed_list_clear_search">Xóa tìm kiếm</string>
@@ -765,6 +767,7 @@ mọi người kết nối để trò chuyện về thế giới.</string>
     <string name="trainer_section_story_text">Nội dung bài viết</string>
     <string name="trainer_section_texts">Văn bản và cụm từ</string>
     <string name="trainer_section_story_url">URL bài viết</string>
+    <string name="trainer_section_hide_text">Ẩn văn bản</string>
     <string name="trainer_section_urls">URL</string>
     <string name="trainer_section_publisher">Mọi nội dung từ nhà xuất bản này</string>
     <string name="trainer_choose_title_words">Chọn một hoặc nhiều từ trong tiêu đề:</string>
@@ -779,6 +782,8 @@ mọi người kết nối để trò chuyện về thế giới.</string>
     <string name="trainer_label_author_regex">Biểu thức chính quy của tác giả</string>
     <string name="trainer_label_text_regex">Biểu thức chính quy của văn bản</string>
     <string name="trainer_label_url_regex">Biểu thức chính quy của URL</string>
+    <string name="trainer_label_hide_text">Ẩn văn bản</string>
+    <string name="trainer_label_hide_text_regex">Ẩn văn bản bằng biểu thức chính quy</string>
     <string name="trainer_exact_phrase">Cụm từ chính xác</string>
     <string name="trainer_regex">Regex</string>
     <string name="trainer_title_phrase_hint">Nhập cụm từ trong tiêu đề...</string>
@@ -795,6 +800,14 @@ mọi người kết nối để trò chuyện về thế giới.</string>
     <string name="trainer_regex_invalid_pattern">Mẫu không hợp lệ</string>
     <string name="trainer_regex_requires_pro">Biểu thức chính quy yêu cầu gói Premium Pro</string>
     <string name="trainer_scope_no_folder">Trang web này không nằm trong thư mục nào</string>
+    <string name="trainer_hide_text_explainer">Xóa văn bản lặp lại khỏi nội dung bài viết mà không ẩn bài viết. Dùng * để khớp với bất kỳ văn bản nào trong một đoạn văn.</string>
+    <string name="trainer_hide_text_hint">ví dụ: Bài đăng * xuất hiện đầu tiên trên *</string>
+    <string name="trainer_hide_text_wildcard_only">Thêm văn bản khác ngoài *</string>
+    <string name="trainer_hide_text_no_match">Không tìm thấy trong bài viết</string>
+    <string name="trainer_hide_text_regex_pro_note">Mẫu biểu thức chính quy chỉ áp dụng với Premium Pro</string>
+    <plurals name="trainer_hide_text_matches">
+        <item quantity="other">✓ Ẩn %d đoạn trong bài viết này</item>
+    </plurals>
     <string name="trainer_regex_help">Trợ giúp về biểu thức chính quy</string>
     <string name="trainer_regex_help_title">Mẫu regex</string>
     <string name="trainer_regex_help_footer">Mặc định, mọi mẫu đều không phân biệt chữ hoa chữ thường</string>

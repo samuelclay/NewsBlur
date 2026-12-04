@@ -126,6 +126,7 @@
 "Add it directly to your selected folder." = "Voeg deze rechtstreeks toe aan de geselecteerde map.";
 "Add keyword section" = "Trefwoordsectie toevoegen";
 "Add site" = "Site toevoegen";
+"Add some text besides *" = "Voeg naast * nog wat tekst toe";
 "Add this site" = "Deze site toevoegen";
 "Add to Up Next" = "Toevoegen aan Hierna afspelen";
 "Add to folder" = "Toevoegen aan map";
@@ -379,6 +380,7 @@
 "Enter a web page URL..." = "Voer de URL van een webpagina in...";
 "Enter any web page URL and NewsBlur will use AI to analyze the page structure, find stories, and create a custom RSS feed that you can subscribe to." = "Voer de URL van een webpagina in. NewsBlur gebruikt AI om de paginastructuur te analyseren, artikelen te vinden en een aangepaste RSS-feed te maken waarop je je kunt abonneren.";
 "Enter author phrase..." = "Voer een auteursfrase in...";
+"Enter text above" = "Voer hierboven tekst in";
 "Enter text phrase..." = "Voer een tekst in...";
 "Enter the name of the new folder." = "Voer de naam van de nieuwe map in.";
 "Enter title phrase..." = "Voer een titelfrase in...";
@@ -498,11 +500,14 @@
 "Hide Changes" = "Wijzigingen verbergen";
 "Hide Sidebar" = "Zijbalk verbergen";
 "Hide Story Titles" = "Artikeltitels verbergen";
+"Hide Text" = "Tekst verbergen";
 "Hide [training level]" = "Verbergen";
 "Hide beats any number of likes:" = "‘Verbergen’ wint van elk aantal ‘Vind ik leuk’-beoordelingen:";
 "Hide hidden stories" = "Verborgen artikelen verbergen";
 "Hide status bar" = "Statusbalk verbergen";
+"Hide text again" = "Tekst opnieuw verbergen";
 "Hide toolbars when reading" = "Werkbalken verbergen tijdens het lezen";
+"Hides %@ passages in this story" = "Verbergt %@ passages in dit artikel";
 "Hides the music settings" = "Verbergt de muziekvoorkeuren";
 "Highlight the paragraph being read" = "Markeer de alinea die wordt voorgelezen";
 "How credits work" = "Zo werken credits";
@@ -541,6 +546,7 @@
 "Insta-fetch stories" = "Artikelen direct ophalen";
 "Instead of following system dark/light mode, automatically switch themes based on your screen brightness level. Useful for switching themes based on ambient lighting." = "Schakel thema's automatisch op basis van de helderheid van je scherm, in plaats van de donkere of lichte systeemmodus te volgen. Handig om thema's aan te passen aan het omgevingslicht.";
 "Interactions" = "Interacties";
+"Invalid regex" = "Ongeldige regex";
 "Invalid: %@" = "Ongeldig: %@";
 "Invoice" = "Factuur";
 "Judging" = "Beoordelen";
@@ -766,6 +772,7 @@
 "No voices match these filters" = "Geen stemmen komen overeen met deze filters";
 "None" = "Geen";
 "Normal" = "Normaal";
+"Not found in story" = "Niet gevonden in artikel";
 "Not included in bundle" = "Niet inbegrepen in bundel";
 "Not the stories you wanted?" = "Niet de artikelen die je zocht?";
 "Notifications" = "Meldingen";
@@ -909,6 +916,8 @@
 "Refresh site" = "Site vernieuwen";
 "Regex" = "Regex";
 "Regex Patterns" = "Regex-patronen";
+"Regex patterns only apply with Premium Pro" = "Regexpatronen werken alleen met Premium Pro";
+"Regex requires %@" = "Regex vereist %@";
 "Registering..." = "Registreren...";
 "Related" = "Gerelateerd";
 "Related Sites" = "Gerelateerde sites";
@@ -919,6 +928,7 @@
 "Remove This List" = "Deze lijst verwijderen";
 "Remove from Up Next" = "Verwijderen uit Hierna afspelen";
 "Remove from history" = "Verwijderen uit geschiedenis";
+"Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "Verwijder herhaalde tekst uit artikelteksten zonder het artikel te verbergen. Gebruik * om tekst binnen een alinea te matchen.";
 "Removed from Up Next" = "Verwijderd uit Hierna afspelen";
 "Rename" = "Hernoemen";
 "Rename \"%@\"" = "Hernoem \"%@\"";
@@ -934,6 +944,7 @@
 "Reply" = "Reageren";
 "Reply to %@" = "Reageren op %@";
 "Replying" = "Reageren";
+"Requires %@" = "Vereist %@";
 "Reset" = "Herstellen";
 "Resets %@" = "Wordt opnieuw ingesteld over %@";
 "Resets on %@" = "Wordt gereset op %@";
@@ -1047,6 +1058,7 @@
 "Show feed list" = "Feedlijst weergeven";
 "Show feeds after being read" = "Feeds na het lezen weergeven";
 "Show hidden stories" = "Verborgen artikelen weergeven";
+"Show hidden text" = "Verborgen tekst weergeven";
 "Show new stories as they arrive" = "Nieuwe artikelen meteen tonen";
 "Show original story" = "Origineel artikel tonen";
 "Show original text" = "Originele tekst weergeven";
@@ -1394,6 +1406,7 @@
 "e.g. %@" = "bijv. %@";
 "e.g., \"AI and machine learning\" or \"local politics\"" = "bijv. “AI en machine learning” of “lokale politiek”";
 "e.g., \"food photography\" or \"charts and graphs\"" = "bijv. ‘voedselfotografie’ of ‘grafieken en diagrammen’";
+"e.g., The post * appeared first on *" = "bijv. Het bericht * verscheen oorspronkelijk op *";
 "like" = "leuk";
 "no content" = "geen inhoud";
 "no date" = "geen datum";

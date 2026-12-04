@@ -126,6 +126,7 @@
 "Add it directly to your selected folder." = "Doğrudan seçili klasörünüze ekleyin.";
 "Add keyword section" = "Anahtar kelime bölümü ekle";
 "Add site" = "Site ekle";
+"Add some text besides *" = "* dışında biraz metin ekleyin";
 "Add this site" = "Bu siteyi ekle";
 "Add to Up Next" = "Sıraya ekle";
 "Add to folder" = "Klasöre ekle";
@@ -379,6 +380,7 @@
 "Enter a web page URL..." = "Bir web sayfası URL'si girin...";
 "Enter any web page URL and NewsBlur will use AI to analyze the page structure, find stories, and create a custom RSS feed that you can subscribe to." = "Herhangi bir web sayfasının URL'sini girin; NewsBlur sayfa yapısını yapay zekâyla analiz eder, haberleri bulur ve abone olabileceğiniz özel bir RSS akışı oluşturur.";
 "Enter author phrase..." = "Yazar ifadesini girin...";
+"Enter text above" = "Yukarıya metin girin";
 "Enter text phrase..." = "Metin ifadesi girin...";
 "Enter the name of the new folder." = "Yeni klasörün adını girin.";
 "Enter title phrase..." = "Başlık ifadesi girin...";
@@ -498,11 +500,14 @@
 "Hide Changes" = "Değişiklikleri gizle";
 "Hide Sidebar" = "Kenar çubuğunu gizle";
 "Hide Story Titles" = "Haber başlıklarını gizle";
+"Hide Text" = "Metni Gizle";
 "Hide [training level]" = "Gizle";
 "Hide beats any number of likes:" = "“Gizle”, istediğiniz sayıda beğeninin önüne geçer:";
 "Hide hidden stories" = "Gizli haberleri gizle";
 "Hide status bar" = "Durum çubuğunu gizle";
+"Hide text again" = "Metni yeniden gizle";
 "Hide toolbars when reading" = "Okurken araç çubuklarını gizle";
+"Hides %@ passages in this story" = "Bu haberdeki %@ bölümü gizler";
 "Hides the music settings" = "Müzik ayarlarını gizler";
 "Highlight the paragraph being read" = "Okunan paragrafı vurgula";
 "How credits work" = "Krediler nasıl çalışır";
@@ -541,6 +546,7 @@
 "Insta-fetch stories" = "Haberleri anında getir";
 "Instead of following system dark/light mode, automatically switch themes based on your screen brightness level. Useful for switching themes based on ambient lighting." = "Sisteminizin koyu/açık modunu izlemek yerine temaları ekran parlaklığına göre otomatik değiştirin. Ortam ışığına göre tema değiştirmek için kullanışlıdır.";
 "Interactions" = "Etkileşimler";
+"Invalid regex" = "Geçersiz düzenli ifade";
 "Invalid: %@" = "Geçersiz: %@";
 "Invoice" = "Fatura";
 "Judging" = "Değerlendiriliyor";
@@ -766,6 +772,7 @@
 "No voices match these filters" = "Bu filtrelere uyan ses yok";
 "None" = "Hiçbiri";
 "Normal" = "Normal";
+"Not found in story" = "Haberde bulunamadı";
 "Not included in bundle" = "Pakete dahil değil";
 "Not the stories you wanted?" = "Aradığınız haberler bunlar değil mi?";
 "Notifications" = "Bildirimler";
@@ -909,6 +916,8 @@
 "Refresh site" = "Siteyi yenile";
 "Regex" = "Düzenli ifade";
 "Regex Patterns" = "Regex kalıpları";
+"Regex patterns only apply with Premium Pro" = "Düzenli ifadeler yalnızca Premium Pro ile geçerlidir";
+"Regex requires %@" = "Düzenli ifade için %@ gerekli";
 "Registering..." = "Kayıt oluşturuluyor...";
 "Related" = "İlgili";
 "Related Sites" = "İlgili Siteler";
@@ -919,6 +928,7 @@
 "Remove This List" = "Bu Listeyi Kaldır";
 "Remove from Up Next" = "Sıradan çıkar";
 "Remove from history" = "Geçmişten kaldır";
+"Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "Haberi gizlemeden haber metinlerindeki tekrarlanan metni kaldırın. Bir paragraftaki herhangi bir metni eşleştirmek için * kullanın.";
 "Removed from Up Next" = "Sıradan çıkarıldı";
 "Rename" = "Yeniden adlandır";
 "Rename \"%@\"" = "\"%@\" adını değiştir";
@@ -934,6 +944,7 @@
 "Reply" = "Yanıtla";
 "Reply to %@" = "%@ kullanıcısına yanıt ver";
 "Replying" = "Yanıtlanıyor";
+"Requires %@" = "%@ gerekir";
 "Reset" = "Sıfırla";
 "Resets %@" = "%@ sıfırlanıyor";
 "Resets on %@" = "Sıfırlanma tarihi: %@";
@@ -1047,6 +1058,7 @@
 "Show feed list" = "Akış listesini göster";
 "Show feeds after being read" = "Okunduktan sonra akışları göster";
 "Show hidden stories" = "Gizli haberleri göster";
+"Show hidden text" = "Gizli metni göster";
 "Show new stories as they arrive" = "Yeni haberleri geldikçe göster";
 "Show original story" = "Orijinal haberi göster";
 "Show original text" = "Orijinal metni göster";
@@ -1394,6 +1406,7 @@
 "e.g. %@" = "ör. %@";
 "e.g., \"AI and machine learning\" or \"local politics\"" = "örn. \"Yapay zekâ ve makine öğrenimi\" veya \"yerel siyaset\"";
 "e.g., \"food photography\" or \"charts and graphs\"" = "ör. \"yemek fotoğrafçılığı\" veya \"grafikler ve çizelgeler\"";
+"e.g., The post * appeared first on *" = "ör. The post * appeared first on *";
 "like" = "beğeniyorsunuz";
 "no content" = "içerik yok";
 "no date" = "tarih yok";

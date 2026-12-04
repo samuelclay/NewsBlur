@@ -126,6 +126,7 @@
 "Add it directly to your selected folder." = "أضِفه مباشرةً إلى المجلد المحدد.";
 "Add keyword section" = "إضافة قسم للكلمات المفتاحية";
 "Add site" = "إضافة موقع";
+"Add some text besides *" = "أضف نصًا إلى جانب *";
 "Add this site" = "أضف هذا الموقع";
 "Add to Up Next" = "إضافة إلى التالي";
 "Add to folder" = "إضافة إلى مجلد";
@@ -379,6 +380,7 @@
 "Enter a web page URL..." = "أدخل عنوان URL لصفحة ويب...";
 "Enter any web page URL and NewsBlur will use AI to analyze the page structure, find stories, and create a custom RSS feed that you can subscribe to." = "أدخل عنوان URL لأي صفحة ويب، وسيستخدم NewsBlur الذكاء الاصطناعي لتحليل بنية الصفحة والعثور على القصص وإنشاء خلاصة RSS مخصصة يمكنك الاشتراك فيها.";
 "Enter author phrase..." = "أدخل عبارة المؤلف...";
+"Enter text above" = "أدخل النص أعلاه";
 "Enter text phrase..." = "أدخل عبارة نصية...";
 "Enter the name of the new folder." = "أدخل اسم المجلد الجديد.";
 "Enter title phrase..." = "أدخل عبارة العنوان...";
@@ -498,11 +500,14 @@
 "Hide Changes" = "إخفاء التغييرات";
 "Hide Sidebar" = "إخفاء الشريط الجانبي";
 "Hide Story Titles" = "إخفاء عناوين القصص";
+"Hide Text" = "إخفاء النص";
 "Hide [training level]" = "إخفاء";
 "Hide beats any number of likes:" = "«إخفاء» يتفوّق على أي عدد من الإعجابات:";
 "Hide hidden stories" = "إخفاء القصص المخفية";
 "Hide status bar" = "إخفاء شريط الحالة";
+"Hide text again" = "إخفاء النص مجددًا";
 "Hide toolbars when reading" = "إخفاء أشرطة الأدوات أثناء القراءة";
+"Hides %@ passages in this story" = "يخفي %@ مقاطع في هذه القصة";
 "Hides the music settings" = "إخفاء إعدادات الموسيقى";
 "Highlight the paragraph being read" = "تمييز الفقرة التي تقرؤها";
 "How credits work" = "كيف يعمل الرصيد";
@@ -541,6 +546,7 @@
 "Insta-fetch stories" = "جلب القصص فورًا";
 "Instead of following system dark/light mode, automatically switch themes based on your screen brightness level. Useful for switching themes based on ambient lighting." = "بدلًا من اتباع الوضع الداكن أو الفاتح للنظام، بدّل السمات تلقائيًا حسب مستوى سطوع الشاشة. مفيد لتغيير السمات وفق الإضاءة المحيطة.";
 "Interactions" = "التفاعلات";
+"Invalid regex" = "تعبير نمطي غير صالح";
 "Invalid: %@" = "غير صالح: %@";
 "Invoice" = "فاتورة";
 "Judging" = "التقييم";
@@ -766,6 +772,7 @@
 "No voices match these filters" = "لا توجد أصوات تطابق عوامل التصفية هذه";
 "None" = "لا شيء";
 "Normal" = "عادي";
+"Not found in story" = "غير موجود في القصة";
 "Not included in bundle" = "غير مشمول في الحزمة";
 "Not the stories you wanted?" = "ليست هذه القصص التي أردتها؟";
 "Notifications" = "الإشعارات";
@@ -909,6 +916,8 @@
 "Refresh site" = "تحديث الموقع";
 "Regex" = "تعبير نمطي";
 "Regex Patterns" = "أنماط التعبيرات النمطية";
+"Regex patterns only apply with Premium Pro" = "لا تنطبق أنماط التعبيرات النمطية إلا مع Premium Pro";
+"Regex requires %@" = "يتطلب التعبير النمطي %@";
 "Registering..." = "جارٍ التسجيل...";
 "Related" = "ذات صلة";
 "Related Sites" = "مواقع ذات صلة";
@@ -919,6 +928,7 @@
 "Remove This List" = "إزالة هذه القائمة";
 "Remove from Up Next" = "إزالة من التالي";
 "Remove from history" = "إزالة من السجل";
+"Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "أزل النص المتكرر من متن القصة من دون إخفاء القصة. استخدم * لمطابقة أي نص داخل فقرة.";
 "Removed from Up Next" = "أُزيلت من التالي";
 "Rename" = "إعادة التسمية";
 "Rename \"%@\"" = "إعادة تسمية \"%@\"";
@@ -934,6 +944,7 @@
 "Reply" = "رد";
 "Reply to %@" = "الرد على %@";
 "Replying" = "جارٍ الرد";
+"Requires %@" = "يتطلب %@";
 "Reset" = "إعادة تعيين";
 "Resets %@" = "يُعاد الضبط في %@";
 "Resets on %@" = "يُعاد التعيين في %@";
@@ -1047,6 +1058,7 @@
 "Show feed list" = "إظهار قائمة الخلاصات";
 "Show feeds after being read" = "إظهار الخلاصات بعد قراءتها";
 "Show hidden stories" = "إظهار القصص المخفية";
+"Show hidden text" = "إظهار النص المخفي";
 "Show new stories as they arrive" = "أظهر القصص الجديدة فور وصولها";
 "Show original story" = "عرض القصة الأصلية";
 "Show original text" = "إظهار النص الأصلي";
@@ -1394,6 +1406,7 @@
 "e.g. %@" = "مثلًا: %@";
 "e.g., \"AI and machine learning\" or \"local politics\"" = "مثال: «الذكاء الاصطناعي والتعلّم الآلي» أو «السياسة المحلية»";
 "e.g., \"food photography\" or \"charts and graphs\"" = "مثل «تصوير الطعام» أو «المخططات والرسوم البيانية»";
+"e.g., The post * appeared first on *" = "مثال: ظهر المنشور * أولًا على *";
 "like" = "يعجبك";
 "no content" = "لا يوجد محتوى";
 "no date" = "بلا تاريخ";

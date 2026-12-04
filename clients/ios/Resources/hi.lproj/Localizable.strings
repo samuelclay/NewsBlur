@@ -126,6 +126,7 @@
 "Add it directly to your selected folder." = "इसे सीधे अपने चुने हुए फ़ोल्डर में जोड़ें।";
 "Add keyword section" = "कीवर्ड अनुभाग जोड़ें";
 "Add site" = "साइट जोड़ें";
+"Add some text besides *" = "* के अलावा कुछ टेक्स्ट जोड़ें";
 "Add this site" = "यह साइट जोड़ें";
 "Add to Up Next" = "अगला सुनें सूची में जोड़ें";
 "Add to folder" = "फ़ोल्डर में जोड़ें";
@@ -379,6 +380,7 @@
 "Enter a web page URL..." = "वेब पेज का URL दर्ज करें...";
 "Enter any web page URL and NewsBlur will use AI to analyze the page structure, find stories, and create a custom RSS feed that you can subscribe to." = "किसी भी वेब पेज का URL डालें। NewsBlur AI से पेज की संरचना का विश्लेषण करेगा, लेख ढूँढेगा और एक कस्टम RSS फ़ीड बनाएगा, जिसकी आप सदस्यता ले सकते हैं।";
 "Enter author phrase..." = "लेखक का वाक्यांश दर्ज करें...";
+"Enter text above" = "ऊपर पाठ दर्ज करें";
 "Enter text phrase..." = "पाठ का वाक्यांश दर्ज करें...";
 "Enter the name of the new folder." = "नए फ़ोल्डर का नाम दर्ज करें।";
 "Enter title phrase..." = "शीर्षक का वाक्यांश दर्ज करें...";
@@ -498,11 +500,14 @@
 "Hide Changes" = "बदलाव छिपाएँ";
 "Hide Sidebar" = "साइडबार छिपाएँ";
 "Hide Story Titles" = "लेख के शीर्षक छिपाएँ";
+"Hide Text" = "टेक्स्ट छिपाएँ";
 "Hide [training level]" = "छिपाएँ";
 "Hide beats any number of likes:" = "“छिपाएँ” कितनी भी पसंद पर भारी पड़ता है:";
 "Hide hidden stories" = "छिपे हुए लेख छिपाएँ";
 "Hide status bar" = "स्टेटस बार छिपाएँ";
+"Hide text again" = "टेक्स्ट फिर से छिपाएँ";
 "Hide toolbars when reading" = "पढ़ते समय टूलबार छिपाएँ";
+"Hides %@ passages in this story" = "इस लेख में %@ अंश छिपाता है";
 "Hides the music settings" = "संगीत सेटिंग्स छिपाता है";
 "Highlight the paragraph being read" = "पढ़े जा रहे अनुच्छेद को हाइलाइट करें";
 "How credits work" = "क्रेडिट कैसे काम करते हैं";
@@ -541,6 +546,7 @@
 "Insta-fetch stories" = "लेख तुरंत प्राप्त करें";
 "Instead of following system dark/light mode, automatically switch themes based on your screen brightness level. Useful for switching themes based on ambient lighting." = "सिस्टम के डार्क/लाइट मोड का अनुसरण करने के बजाय, स्क्रीन की चमक के आधार पर थीम अपने-आप बदलें। आसपास की रोशनी के अनुसार थीम बदलने में उपयोगी।";
 "Interactions" = "इंटरैक्शन";
+"Invalid regex" = "अमान्य रेगेक्स";
 "Invalid: %@" = "अमान्य: %@";
 "Invoice" = "चालान";
 "Judging" = "मूल्यांकन";
@@ -766,6 +772,7 @@
 "No voices match these filters" = "इन फ़िल्टरों से मेल खाने वाली कोई आवाज़ नहीं है";
 "None" = "कोई नहीं";
 "Normal" = "सामान्य";
+"Not found in story" = "लेख में नहीं मिला";
 "Not included in bundle" = "बंडल में शामिल नहीं";
 "Not the stories you wanted?" = "क्या ये वे लेख नहीं हैं जो आप चाहते थे?";
 "Notifications" = "सूचनाएँ";
@@ -909,6 +916,8 @@
 "Refresh site" = "साइट रीफ़्रेश करें";
 "Regex" = "रेगेक्स";
 "Regex Patterns" = "रेगेक्स पैटर्न";
+"Regex patterns only apply with Premium Pro" = "रेगेक्स पैटर्न केवल Premium Pro के साथ लागू होते हैं";
+"Regex requires %@" = "रेगेक्स के लिए %@ आवश्यक है";
 "Registering..." = "पंजीकरण हो रहा है...";
 "Related" = "संबंधित";
 "Related Sites" = "संबंधित साइटें";
@@ -919,6 +928,7 @@
 "Remove This List" = "यह सूची हटाएँ";
 "Remove from Up Next" = "अगला सुनें सूची से हटाएँ";
 "Remove from history" = "इतिहास से हटाएँ";
+"Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "लेख के मुख्य भागों से दोहराया गया टेक्स्ट हटाएँ, बिना लेख को छिपाए। किसी पैराग्राफ़ में कोई भी टेक्स्ट मिलाने के लिए * का उपयोग करें।";
 "Removed from Up Next" = "अगला सुनें सूची से हटाया गया";
 "Rename" = "नाम बदलें";
 "Rename \"%@\"" = "\"%@\" का नाम बदलें";
@@ -934,6 +944,7 @@
 "Reply" = "जवाब दें";
 "Reply to %@" = "%@ को जवाब दें";
 "Replying" = "जवाब दिया जा रहा है";
+"Requires %@" = "%@ आवश्यक है";
 "Reset" = "रीसेट करें";
 "Resets %@" = "%@ पर रीसेट होता है";
 "Resets on %@" = "%@ को रीसेट होगा";
@@ -1047,6 +1058,7 @@
 "Show feed list" = "फ़ीड सूची दिखाएँ";
 "Show feeds after being read" = "पढ़ने के बाद फ़ीड दिखाएँ";
 "Show hidden stories" = "छिपे हुए लेख दिखाएँ";
+"Show hidden text" = "छिपा हुआ पाठ दिखाएँ";
 "Show new stories as they arrive" = "नए लेख आते ही दिखाएँ";
 "Show original story" = "मूल लेख दिखाएँ";
 "Show original text" = "मूल टेक्स्ट दिखाएँ";
@@ -1394,6 +1406,7 @@
 "e.g. %@" = "जैसे %@";
 "e.g., \"AI and machine learning\" or \"local politics\"" = "उदाहरण के लिए, “AI और मशीन लर्निंग” या “स्थानीय राजनीति”";
 "e.g., \"food photography\" or \"charts and graphs\"" = "जैसे, “खाने की फ़ोटोग्राफ़ी” या “चार्ट और ग्राफ़”";
+"e.g., The post * appeared first on *" = "उदाहरण: The post * appeared first on *";
 "like" = "पसंद";
 "no content" = "कोई सामग्री नहीं";
 "no date" = "कोई तारीख नहीं";

@@ -1391,6 +1391,9 @@ msgstr "添加网站"
 msgid "Add site/folder"
 msgstr "添加网站/文件夹"
 
+msgid "Add some text besides *"
+msgstr "除 * 之外，请添加一些文本"
+
 msgid "Add story list"
 msgstr "添加文章列表"
 
@@ -4053,6 +4056,9 @@ msgstr "隐藏"
 msgid "Hide "
 msgstr "隐藏 "
 
+msgid "Hide Text"
+msgstr "隐藏文本"
+
 msgid "Hide all sharing, comments, and blurblog features"
 msgstr "隐藏所有分享、评论和 Blurblog 功能"
 
@@ -4076,6 +4082,9 @@ msgstr "隐藏你已订阅的网站"
 
 msgid "Hide story changes"
 msgstr "隐藏文章变更"
+
+msgid "Hide text again"
+msgstr "再次隐藏文本"
 
 msgid "Hide them"
 msgstr "隐藏它们"
@@ -6466,6 +6475,9 @@ msgstr "重新生成简报"
 msgid "Regex"
 msgstr "正则表达式"
 
+msgid "Regex patterns only apply with Premium Pro"
+msgstr "正则表达式模式仅适用于高级专业版"
+
 #, python-format
 msgid "Regex requires %(tier_link)s"
 msgstr "正则表达式需要 %(tier_link)s"
@@ -6513,6 +6525,9 @@ msgstr "从接下来播放中移除"
 
 msgid "Remove from history"
 msgstr "从历史记录中移除"
+
+msgid "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph."
+msgstr "移除文章正文中的重复文本，但不隐藏文章。使用 * 匹配段落中的任意文本。"
 
 #, python-format
 msgid "Remove the folder %(folder)s"
@@ -7223,6 +7238,9 @@ msgstr "逐篇显示文章，不进行分组"
 
 msgid "Show from both friends and the public"
 msgstr "同时显示好友和公开内容"
+
+msgid "Show hidden text"
+msgstr "显示隐藏的文本"
 
 msgid "Show highlighter when selecting text"
 msgstr "选择文本时显示荧光笔"
@@ -9745,6 +9763,9 @@ msgstr "例如：%(example)s"
 msgid "e.g., %(first)s or %(second)s"
 msgstr "例如：%(first)s 或 %(second)s"
 
+msgid "e.g., The post * appeared first on *"
+msgstr "例如：The post * appeared first on *"
+
 msgid "edit"
 msgstr "编辑"
 
@@ -9941,6 +9962,11 @@ msgstr[0] "✓ %(count)s / %(total)s 张图片与此分类器匹配"
 
 msgid "✓ Found in story"
 msgstr "✓ 在文章中找到"
+
+#, python-format
+msgid "✓ Hides %(count)s passage in this story"
+msgid_plural "✓ Hides %(count)s passages in this story"
+msgstr[0] "✓ 隐藏本文中的 %(count)s 处文本"
 
 msgid "✓ Image matches this classifier"
 msgstr "✓ 图像符合此分类器"

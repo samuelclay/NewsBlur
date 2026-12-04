@@ -1399,6 +1399,9 @@ msgstr "Site ekle"
 msgid "Add site/folder"
 msgstr "Site/klasör ekle"
 
+msgid "Add some text besides *"
+msgstr "* dışında bir metin ekleyin"
+
 msgid "Add story list"
 msgstr "Haber listesi ekle"
 
@@ -4127,6 +4130,9 @@ msgstr "Gizle"
 msgid "Hide "
 msgstr "Gizle "
 
+msgid "Hide Text"
+msgstr "Metni Gizle"
+
 msgid "Hide all sharing, comments, and blurblog features"
 msgstr "Tüm paylaşım, yorum ve blurblog özelliklerini gizle"
 
@@ -4150,6 +4156,9 @@ msgstr "Zaten abone olduğunuz siteleri gizle"
 
 msgid "Hide story changes"
 msgstr "Haber değişikliklerini gizle"
+
+msgid "Hide text again"
+msgstr "Metni tekrar gizle"
 
 msgid "Hide them"
 msgstr "Onları gizle"
@@ -6584,6 +6593,9 @@ msgstr "Özeti yeniden oluştur"
 msgid "Regex"
 msgstr "Regex"
 
+msgid "Regex patterns only apply with Premium Pro"
+msgstr "Düzenli ifade kalıpları yalnızca Premium Pro'da kullanılabilir"
+
 #, python-format
 msgid "Regex requires %(tier_link)s"
 msgstr "Regex için %(tier_link)s gerekir"
@@ -6631,6 +6643,11 @@ msgstr "Sıradan çıkar"
 
 msgid "Remove from history"
 msgstr "Geçmişten kaldır"
+
+msgid "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph."
+msgstr ""
+"Haberi gizlemeden haber metinlerindeki tekrarlanan metni kaldırın. Bir paragraftaki herhangi bir metni "
+"eşleştirmek için * kullanın."
 
 #, python-format
 msgid "Remove the folder %(folder)s"
@@ -7357,6 +7374,9 @@ msgstr "Gruplandırmadan her haberi ayrı ayrı göster"
 
 msgid "Show from both friends and the public"
 msgstr "Hem arkadaşlardan hem herkesten gelenleri göster"
+
+msgid "Show hidden text"
+msgstr "Gizli metni göster"
 
 msgid "Show highlighter when selecting text"
 msgstr "Metin seçerken vurgulayıcıyı göster"
@@ -9948,6 +9968,9 @@ msgstr "ör. %(example)s"
 msgid "e.g., %(first)s or %(second)s"
 msgstr "örn. %(first)s veya %(second)s"
 
+msgid "e.g., The post * appeared first on *"
+msgstr "ör. The post * appeared first on *"
+
 msgid "edit"
 msgstr "düzenle"
 
@@ -10144,6 +10167,11 @@ msgstr[0] "✓ %(count)s / %(total)s görsel bu sınıflandırıcıyla eşleşiy
 
 msgid "✓ Found in story"
 msgstr "✓ Haberde bulundu"
+
+#, python-format
+msgid "✓ Hides %(count)s passage in this story"
+msgid_plural "✓ Hides %(count)s passages in this story"
+msgstr[0] "✓ Bu haberdeki %(count)s bölümü gizler"
 
 msgid "✓ Image matches this classifier"
 msgstr "✓ Görsel bu sınıflandırıcıyla eşleşiyor"

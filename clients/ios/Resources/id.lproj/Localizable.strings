@@ -126,6 +126,7 @@
 "Add it directly to your selected folder." = "Tambahkan langsung ke folder yang Anda pilih.";
 "Add keyword section" = "Tambahkan bagian kata kunci";
 "Add site" = "Tambahkan situs";
+"Add some text besides *" = "Tambahkan teks selain *";
 "Add this site" = "Tambahkan situs ini";
 "Add to Up Next" = "Tambahkan ke Berikutnya";
 "Add to folder" = "Tambahkan ke folder";
@@ -379,6 +380,7 @@
 "Enter a web page URL..." = "Masukkan URL halaman web...";
 "Enter any web page URL and NewsBlur will use AI to analyze the page structure, find stories, and create a custom RSS feed that you can subscribe to." = "Masukkan URL halaman web apa pun dan NewsBlur akan menggunakan AI untuk menganalisis struktur halaman, menemukan artikel, dan membuat feed RSS khusus yang dapat Anda langgani.";
 "Enter author phrase..." = "Masukkan frasa penulis...";
+"Enter text above" = "Masukkan teks di atas";
 "Enter text phrase..." = "Masukkan frasa teks...";
 "Enter the name of the new folder." = "Masukkan nama folder baru.";
 "Enter title phrase..." = "Masukkan frasa judul...";
@@ -498,11 +500,14 @@
 "Hide Changes" = "Sembunyikan Perubahan";
 "Hide Sidebar" = "Sembunyikan Sidebar";
 "Hide Story Titles" = "Sembunyikan Judul Artikel";
+"Hide Text" = "Sembunyikan Teks";
 "Hide [training level]" = "Sembunyikan";
 "Hide beats any number of likes:" = "Sembunyikan mengalahkan berapa pun jumlah Suka:";
 "Hide hidden stories" = "Sembunyikan artikel tersembunyi";
 "Hide status bar" = "Sembunyikan bilah status";
+"Hide text again" = "Sembunyikan teks lagi";
 "Hide toolbars when reading" = "Sembunyikan bilah alat saat membaca";
+"Hides %@ passages in this story" = "Menyembunyikan %@ bagian dalam artikel ini";
 "Hides the music settings" = "Menyembunyikan pengaturan musik";
 "Highlight the paragraph being read" = "Sorot paragraf yang sedang dibacakan";
 "How credits work" = "Cara kerja kredit";
@@ -541,6 +546,7 @@
 "Insta-fetch stories" = "Ambil artikel seketika";
 "Instead of following system dark/light mode, automatically switch themes based on your screen brightness level. Useful for switching themes based on ambient lighting." = "Alih-alih mengikuti mode gelap/terang sistem, tema akan berganti otomatis berdasarkan tingkat kecerahan layar Anda. Berguna untuk menyesuaikan tema dengan pencahayaan sekitar.";
 "Interactions" = "Interaksi";
+"Invalid regex" = "Regex tidak valid";
 "Invalid: %@" = "Tidak valid: %@";
 "Invoice" = "Faktur";
 "Judging" = "Menilai";
@@ -766,6 +772,7 @@
 "No voices match these filters" = "Tidak ada suara yang cocok dengan filter ini";
 "None" = "Tidak ada";
 "Normal" = "Normal";
+"Not found in story" = "Tidak ditemukan dalam artikel";
 "Not included in bundle" = "Tidak disertakan dalam bundel";
 "Not the stories you wanted?" = "Artikel yang Anda inginkan tidak muncul?";
 "Notifications" = "Notifikasi";
@@ -909,6 +916,8 @@
 "Refresh site" = "Muat ulang situs";
 "Regex" = "Regex";
 "Regex Patterns" = "Pola Regex";
+"Regex patterns only apply with Premium Pro" = "Pola regex hanya berlaku dengan Premium Pro";
+"Regex requires %@" = "Regex memerlukan %@";
 "Registering..." = "Mendaftar...";
 "Related" = "Terkait";
 "Related Sites" = "Situs Terkait";
@@ -919,6 +928,7 @@
 "Remove This List" = "Hapus Daftar Ini";
 "Remove from Up Next" = "Hapus dari Berikutnya";
 "Remove from history" = "Hapus dari riwayat";
+"Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "Hapus teks berulang dari isi artikel tanpa menyembunyikan artikel. Gunakan * untuk mencocokkan teks apa pun dalam paragraf.";
 "Removed from Up Next" = "Dihapus dari Berikutnya";
 "Rename" = "Ganti nama";
 "Rename \"%@\"" = "Ganti nama \"%@\"";
@@ -934,6 +944,7 @@
 "Reply" = "Balas";
 "Reply to %@" = "Balas kepada %@";
 "Replying" = "Membalas";
+"Requires %@" = "Memerlukan %@";
 "Reset" = "Atur ulang";
 "Resets %@" = "Direset %@";
 "Resets on %@" = "Direset pada %@";
@@ -1047,6 +1058,7 @@
 "Show feed list" = "Tampilkan daftar feed";
 "Show feeds after being read" = "Tampilkan feed setelah dibaca";
 "Show hidden stories" = "Tampilkan artikel tersembunyi";
+"Show hidden text" = "Tampilkan teks tersembunyi";
 "Show new stories as they arrive" = "Tampilkan artikel baru saat tersedia";
 "Show original story" = "Tampilkan artikel asli";
 "Show original text" = "Tampilkan teks asli";
@@ -1394,6 +1406,7 @@
 "e.g. %@" = "misalnya %@";
 "e.g., \"AI and machine learning\" or \"local politics\"" = "misalnya, \"AI dan pembelajaran mesin\" atau \"politik lokal\"";
 "e.g., \"food photography\" or \"charts and graphs\"" = "misalnya, \"fotografi makanan\" atau \"diagram dan grafik\"";
+"e.g., The post * appeared first on *" = "misalnya, Postingan * pertama kali muncul di *";
 "like" = "suka";
 "no content" = "tanpa konten";
 "no date" = "tanpa tanggal";

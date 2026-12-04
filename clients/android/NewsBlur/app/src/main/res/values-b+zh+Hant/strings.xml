@@ -286,6 +286,8 @@
     <string name="story_show_changes">顯示文章變更</string>
     <string name="story_hide_changes">隱藏文章變更</string>
     <string name="story_changes_loading">正在載入文章變更…</string>
+    <string name="story_show_hidden_text">顯示隱藏文字</string>
+    <string name="story_hide_hidden_text">再次隱藏文字</string>
     <string name="story_saved_timestamp">已儲存 %s</string>
     <string name="your_feeds_search_hint">搜尋你的訂閱來源</string>
     <string name="feed_list_clear_search">清除搜尋</string>
@@ -765,6 +767,7 @@
     <string name="trainer_section_story_text">文章文字</string>
     <string name="trainer_section_texts">文字與詞組</string>
     <string name="trainer_section_story_url">文章網址</string>
+    <string name="trainer_section_hide_text">隱藏文字</string>
     <string name="trainer_section_urls">網址</string>
     <string name="trainer_section_publisher">此發布者的所有內容</string>
     <string name="trainer_choose_title_words">從標題中選擇一個或多個字詞：</string>
@@ -779,6 +782,8 @@
     <string name="trainer_label_author_regex">作者正規表示式</string>
     <string name="trainer_label_text_regex">文字正規表示式</string>
     <string name="trainer_label_url_regex">網址正規表示式</string>
+    <string name="trainer_label_hide_text">隱藏文字</string>
+    <string name="trainer_label_hide_text_regex">隱藏文字正規表示式</string>
     <string name="trainer_exact_phrase">完全符合的詞組</string>
     <string name="trainer_regex">正規表示式</string>
     <string name="trainer_title_phrase_hint">輸入標題詞組…</string>
@@ -795,6 +800,14 @@
     <string name="trainer_regex_invalid_pattern">無效的模式</string>
     <string name="trainer_regex_requires_pro">正規表示式需使用 Premium Pro</string>
     <string name="trainer_scope_no_folder">這個網站不在任何資料夾中</string>
+    <string name="trainer_hide_text_explainer">從文章內文移除重複文字，但不隱藏文章。使用 * 比對段落中的任意文字。</string>
+    <string name="trainer_hide_text_hint">例如：The post * appeared first on *</string>
+    <string name="trainer_hide_text_wildcard_only">除了 * 之外，請加入一些文字</string>
+    <string name="trainer_hide_text_no_match">在文章中找不到</string>
+    <string name="trainer_hide_text_regex_pro_note">Regex 模式僅適用於 Premium Pro</string>
+    <plurals name="trainer_hide_text_matches">
+        <item quantity="other">✓ 隱藏這篇文章中的 %d 段文字</item>
+    </plurals>
     <string name="trainer_regex_help">正規表示式說明</string>
     <string name="trainer_regex_help_title">正規表示式模式</string>
     <string name="trainer_regex_help_footer">所有模式預設不區分大小寫。</string>

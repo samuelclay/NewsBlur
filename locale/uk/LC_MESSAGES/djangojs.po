@@ -1628,6 +1628,9 @@ msgstr "Додати сайт"
 msgid "Add site/folder"
 msgstr "Додати сайт/папку"
 
+msgid "Add some text besides *"
+msgstr "Додайте текст, крім *"
+
 msgid "Add story list"
 msgstr "Додати список статей"
 
@@ -4401,6 +4404,9 @@ msgstr "Приховати"
 msgid "Hide "
 msgstr "Приховати "
 
+msgid "Hide Text"
+msgstr "Приховати текст"
+
 msgid "Hide all sharing, comments, and blurblog features"
 msgstr "Приховати всі функції поширення, коментарів і Blurblog"
 
@@ -4424,6 +4430,9 @@ msgstr "Приховувати сайти, на які ви вже підпис�
 
 msgid "Hide story changes"
 msgstr "Приховати зміни в статті"
+
+msgid "Hide text again"
+msgstr "Знову приховати текст"
 
 msgid "Hide them"
 msgstr "Приховати їх"
@@ -6914,6 +6923,9 @@ msgstr "Створити огляд знову"
 msgid "Regex"
 msgstr "Регулярний вираз"
 
+msgid "Regex patterns only apply with Premium Pro"
+msgstr "Регулярні вирази працюють лише з Premium Pro"
+
 #, python-format
 msgid "Regex requires %(tier_link)s"
 msgstr "Для регулярних виразів потрібен %(tier_link)s"
@@ -6961,6 +6973,11 @@ msgstr "Видалити з черги «Далі»"
 
 msgid "Remove from history"
 msgstr "Видалити з історії"
+
+msgid "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph."
+msgstr ""
+"Видаляйте повторюваний текст із тіл статей, не приховуючи самі статті. Використовуйте *, щоб зіставити "
+"будь-який текст у межах абзацу."
 
 #, python-format
 msgid "Remove the folder %(folder)s"
@@ -7701,6 +7718,9 @@ msgstr "Показувати кожну статтю окремо, без гру
 
 msgid "Show from both friends and the public"
 msgstr "Показувати коментарі і від друзів, і від усіх"
+
+msgid "Show hidden text"
+msgstr "Показати прихований текст"
 
 msgid "Show highlighter when selecting text"
 msgstr "Показувати підсвічування під час виділення тексту"
@@ -10376,6 +10396,9 @@ msgstr "наприклад, %(example)s"
 msgid "e.g., %(first)s or %(second)s"
 msgstr "наприклад, %(first)s або %(second)s"
 
+msgid "e.g., The post * appeared first on *"
+msgstr "наприклад, «Публікацію * вперше розміщено на *»"
+
 msgid "edit"
 msgstr "редагувати"
 
@@ -10576,6 +10599,13 @@ msgstr[2] "✓ %(count)s із %(total)s зображень відповідаю�
 
 msgid "✓ Found in story"
 msgstr "✓ Знайдено в статті"
+
+#, python-format
+msgid "✓ Hides %(count)s passage in this story"
+msgid_plural "✓ Hides %(count)s passages in this story"
+msgstr[0] "✓ Приховує %(count)s фрагмент у цій статті"
+msgstr[1] "✓ Приховує %(count)s фрагменти в цій статті"
+msgstr[2] "✓ Приховує %(count)s фрагментів у цій статті"
 
 msgid "✓ Image matches this classifier"
 msgstr "✓ Зображення відповідає цьому класифікатору"

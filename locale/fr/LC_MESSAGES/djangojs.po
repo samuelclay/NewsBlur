@@ -1516,6 +1516,9 @@ msgstr "Ajouter un site"
 msgid "Add site/folder"
 msgstr "Ajouter un site/dossier"
 
+msgid "Add some text besides *"
+msgstr "Ajoutez du texte autre que *"
+
 msgid "Add story list"
 msgstr "Ajouter une liste d’articles"
 
@@ -4285,6 +4288,9 @@ msgstr "Masquer"
 msgid "Hide "
 msgstr "Masquer "
 
+msgid "Hide Text"
+msgstr "Masquer le texte"
+
 msgid "Hide all sharing, comments, and blurblog features"
 msgstr "Masquer toutes les fonctionnalités de partage, de commentaires et de Blurblog"
 
@@ -4308,6 +4314,9 @@ msgstr "Masquer les sites auxquels vous êtes déjà abonné"
 
 msgid "Hide story changes"
 msgstr "Masquer les modifications de l’article"
+
+msgid "Hide text again"
+msgstr "Masquer à nouveau le texte"
 
 msgid "Hide them"
 msgstr "Les masquer"
@@ -6787,6 +6796,9 @@ msgstr "Générer à nouveau le briefing"
 msgid "Regex"
 msgstr "Expression régulière"
 
+msgid "Regex patterns only apply with Premium Pro"
+msgstr "Les expressions régulières ne s’appliquent qu’avec Premium Pro"
+
 #, python-format
 msgid "Regex requires %(tier_link)s"
 msgstr "L’expression régulière nécessite %(tier_link)s"
@@ -6834,6 +6846,11 @@ msgstr "Retirer de la file d’attente"
 
 msgid "Remove from history"
 msgstr "Supprimer de l’historique"
+
+msgid "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph."
+msgstr ""
+"Supprimez le texte répété du corps des articles sans masquer l’article. Utilisez * pour correspondre à "
+"n’importe quel texte dans un paragraphe."
 
 #, python-format
 msgid "Remove the folder %(folder)s"
@@ -7573,6 +7590,9 @@ msgstr "Afficher chaque article séparément, sans regroupement"
 
 msgid "Show from both friends and the public"
 msgstr "Afficher les commentaires des amis et du public"
+
+msgid "Show hidden text"
+msgstr "Afficher le texte masqué"
 
 msgid "Show highlighter when selecting text"
 msgstr "Afficher le surligneur lors de la sélection de texte"
@@ -10255,6 +10275,9 @@ msgstr "p. ex. %(example)s"
 msgid "e.g., %(first)s or %(second)s"
 msgstr "p. ex. %(first)s ou %(second)s"
 
+msgid "e.g., The post * appeared first on *"
+msgstr "par exemple : Le billet * a d’abord été publié sur *"
+
 msgid "edit"
 msgstr "modifier"
 
@@ -10453,6 +10476,12 @@ msgstr[1] "✓ %(count)s images sur %(total)s correspondent à ce classificateur
 
 msgid "✓ Found in story"
 msgstr "✓ Trouvé dans l’article"
+
+#, python-format
+msgid "✓ Hides %(count)s passage in this story"
+msgid_plural "✓ Hides %(count)s passages in this story"
+msgstr[0] "✓ Masque %(count)s passage dans cet article"
+msgstr[1] "✓ Masque %(count)s passages dans cet article"
 
 msgid "✓ Image matches this classifier"
 msgstr "✓ L’image correspond à ce classificateur"

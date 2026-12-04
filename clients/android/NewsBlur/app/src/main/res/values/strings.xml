@@ -270,6 +270,9 @@ people together to talk about the world.</string>
     <string name="story_show_changes">Show Story Changes</string>
     <string name="story_hide_changes">Hide Story Changes</string>
     <string name="story_changes_loading">Story Changes Loading …</string>
+    <!-- ReadingItemFragment.kt: the story header link that brings back text the reader's Hide Text patterns removed, and puts it away again. -->
+    <string name="story_show_hidden_text">Show hidden text</string>
+    <string name="story_hide_hidden_text">Hide text again</string>
     <string name="story_saved_timestamp">Saved %s</string>
     <string name="your_feeds_search_hint">Search your feeds</string>
     <string name="feed_list_clear_search">Clear search</string>
@@ -866,6 +869,7 @@ people together to talk about the world.</string>
     <string name="trainer_section_story_text">Story Text</string>
     <string name="trainer_section_texts">Text &amp; Phrases</string>
     <string name="trainer_section_story_url">Story URL</string>
+    <string name="trainer_section_hide_text">Hide Text</string>
     <string name="trainer_section_urls">URLs</string>
     <string name="trainer_section_publisher">Everything by This Publisher</string>
     <string name="trainer_choose_title_words">Choose one or more words from the title:</string>
@@ -881,6 +885,8 @@ people together to talk about the world.</string>
     <string name="trainer_label_author_regex">Author Regex</string>
     <string name="trainer_label_text_regex">Text Regex</string>
     <string name="trainer_label_url_regex">URL Regex</string>
+    <string name="trainer_label_hide_text">Hide Text</string>
+    <string name="trainer_label_hide_text_regex">Hide Text Regex</string>
     <!-- TrainerPhraseInput.kt: the phrase box under each trainer section, from TrainerRegexInput.swift. -->
     <string name="trainer_exact_phrase">Exact phrase</string>
     <string name="trainer_regex">Regex</string>
@@ -901,6 +907,17 @@ people together to talk about the world.</string>
     <string name="trainer_regex_invalid_pattern">Invalid pattern</string>
     <string name="trainer_regex_requires_pro">Regex requires Premium Pro</string>
     <string name="trainer_scope_no_folder">This site isn\'t in a folder</string>
+    <!-- TrainerHiddenTextSection.kt: the trainer's Hide Text section, which removes matching text from story bodies (apps/analyzer/hidden_text.py). -->
+    <string name="trainer_hide_text_explainer">Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph.</string>
+    <string name="trainer_hide_text_hint">e.g., The post * appeared first on *</string>
+    <string name="trainer_hide_text_wildcard_only">Add some text besides *</string>
+    <string name="trainer_hide_text_no_match">Not found in story</string>
+    <!-- TrainerHiddenTextSection.kt: under the preview when an account without Premium Pro types a regex, which saves but the server doesn't apply. -->
+    <string name="trainer_hide_text_regex_pro_note">Regex patterns only apply with Premium Pro</string>
+    <plurals name="trainer_hide_text_matches">
+        <item quantity="one">✓ Hides %d passage in this story</item>
+        <item quantity="other">✓ Hides %d passages in this story</item>
+    </plurals>
     <!-- TrainerPhraseInput.kt: the regex help, from TrainerRegexInput.swift regexHelpContent. -->
     <string name="trainer_regex_help">Regex help</string>
     <string name="trainer_regex_help_title">Regex Patterns</string>

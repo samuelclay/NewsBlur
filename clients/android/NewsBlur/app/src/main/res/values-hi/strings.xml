@@ -286,6 +286,8 @@
     <string name="story_show_changes">लेख में बदलाव दिखाएँ</string>
     <string name="story_hide_changes">लेख में बदलाव छिपाएँ</string>
     <string name="story_changes_loading">लेख में बदलाव लोड हो रहे हैं…</string>
+    <string name="story_show_hidden_text">छिपा हुआ टेक्स्ट दिखाएँ</string>
+    <string name="story_hide_hidden_text">पाठ फिर से छिपाएँ</string>
     <string name="story_saved_timestamp">%s को सहेजा गया</string>
     <string name="your_feeds_search_hint">अपने फ़ीड खोजें</string>
     <string name="feed_list_clear_search">खोज साफ़ करें</string>
@@ -775,6 +777,7 @@
     <string name="trainer_section_story_text">लेख का पाठ</string>
     <string name="trainer_section_texts">पाठ और वाक्यांश</string>
     <string name="trainer_section_story_url">लेख का URL</string>
+    <string name="trainer_section_hide_text">टेक्स्ट छिपाएँ</string>
     <string name="trainer_section_urls">URL</string>
     <string name="trainer_section_publisher">इस प्रकाशक की सभी सामग्री</string>
     <string name="trainer_choose_title_words">शीर्षक में से एक या अधिक शब्द चुनें:</string>
@@ -789,6 +792,8 @@
     <string name="trainer_label_author_regex">लेखक का रेगेक्स</string>
     <string name="trainer_label_text_regex">पाठ रेगेक्स</string>
     <string name="trainer_label_url_regex">URL रेगेक्स</string>
+    <string name="trainer_label_hide_text">टेक्स्ट छिपाएँ</string>
+    <string name="trainer_label_hide_text_regex">टेक्स्ट छिपाने का रेगेक्स</string>
     <string name="trainer_exact_phrase">सटीक वाक्यांश</string>
     <string name="trainer_regex">रेगेक्स</string>
     <string name="trainer_title_phrase_hint">शीर्षक का वाक्यांश दर्ज करें...</string>
@@ -805,6 +810,15 @@
     <string name="trainer_regex_invalid_pattern">अमान्य पैटर्न</string>
     <string name="trainer_regex_requires_pro">रेगेक्स के लिए Premium Pro आवश्यक है</string>
     <string name="trainer_scope_no_folder">यह साइट किसी फ़ोल्डर में नहीं है</string>
+    <string name="trainer_hide_text_explainer">लेख के मुख्य भागों से दोहराया गया पाठ हटाएँ, बिना लेख को छिपाए। किसी पैराग्राफ़ में मौजूद कोई भी पाठ मिलाने के लिए * का उपयोग करें।</string>
+    <string name="trainer_hide_text_hint">उदाहरण: पोस्ट * सबसे पहले * पर प्रकाशित हुई</string>
+    <string name="trainer_hide_text_wildcard_only">* के अलावा कुछ टेक्स्ट जोड़ें</string>
+    <string name="trainer_hide_text_no_match">लेख में नहीं मिला</string>
+    <string name="trainer_hide_text_regex_pro_note">रेगेक्स पैटर्न केवल Premium Pro के साथ लागू होते हैं</string>
+    <plurals name="trainer_hide_text_matches">
+        <item quantity="one">✓ इस लेख में %d अंश छिपाता है</item>
+        <item quantity="other">✓ इस लेख में %d अंश छिपाता है</item>
+    </plurals>
     <string name="trainer_regex_help">रेगेक्स सहायता</string>
     <string name="trainer_regex_help_title">रेगेक्स पैटर्न</string>
     <string name="trainer_regex_help_footer">डिफ़ॉल्ट रूप से सभी पैटर्न में बड़े-छोटे अक्षरों का भेद नहीं किया जाता।</string>

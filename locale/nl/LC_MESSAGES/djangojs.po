@@ -1510,6 +1510,9 @@ msgstr "Site toevoegen"
 msgid "Add site/folder"
 msgstr "Site/map toevoegen"
 
+msgid "Add some text besides *"
+msgstr "Voeg tekst toe naast *"
+
 msgid "Add story list"
 msgstr "Artikellijst toevoegen"
 
@@ -4255,6 +4258,9 @@ msgstr "Verbergen"
 msgid "Hide "
 msgstr "Verbergen "
 
+msgid "Hide Text"
+msgstr "Tekst verbergen"
+
 msgid "Hide all sharing, comments, and blurblog features"
 msgstr "Alle functies voor delen, reacties en Blurblog verbergen"
 
@@ -4278,6 +4284,9 @@ msgstr "Sites verbergen waarop je al geabonneerd bent"
 
 msgid "Hide story changes"
 msgstr "Wijzigingen in artikelen verbergen"
+
+msgid "Hide text again"
+msgstr "Tekst opnieuw verbergen"
 
 msgid "Hide them"
 msgstr "Verbergen"
@@ -6743,6 +6752,9 @@ msgstr "Briefing opnieuw genereren"
 msgid "Regex"
 msgstr "Regex"
 
+msgid "Regex patterns only apply with Premium Pro"
+msgstr "Regexpatronen werken alleen met Premium Pro"
+
 #, python-format
 msgid "Regex requires %(tier_link)s"
 msgstr "Regex vereist %(tier_link)s"
@@ -6790,6 +6802,11 @@ msgstr "Verwijderen uit Hierna afspelen"
 
 msgid "Remove from history"
 msgstr "Uit geschiedenis verwijderen"
+
+msgid "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph."
+msgstr ""
+"Verwijder herhaalde tekst uit artikelteksten zonder het artikel te verbergen. Gebruik * om tekst binnen een"
+" alinea te matchen."
 
 #, python-format
 msgid "Remove the folder %(folder)s"
@@ -7521,6 +7538,9 @@ msgstr "Toon elk artikel afzonderlijk, zonder groepering"
 
 msgid "Show from both friends and the public"
 msgstr "Reacties van zowel vrienden als het publiek tonen"
+
+msgid "Show hidden text"
+msgstr "Verborgen tekst weergeven"
 
 msgid "Show highlighter when selecting text"
 msgstr "Markeerstift tonen bij tekstselectie"
@@ -10163,6 +10183,9 @@ msgstr "bijv. %(example)s"
 msgid "e.g., %(first)s or %(second)s"
 msgstr "bijv. %(first)s of %(second)s"
 
+msgid "e.g., The post * appeared first on *"
+msgstr "bijv. Het bericht * verscheen oorspronkelijk op *"
+
 msgid "edit"
 msgstr "bewerken"
 
@@ -10361,6 +10384,12 @@ msgstr[1] "✓ %(count)s van de %(total)s afbeeldingen komen overeen met deze cl
 
 msgid "✓ Found in story"
 msgstr "✓ Gevonden in artikel"
+
+#, python-format
+msgid "✓ Hides %(count)s passage in this story"
+msgid_plural "✓ Hides %(count)s passages in this story"
+msgstr[0] "✓ Verbergt %(count)s passage in dit artikel"
+msgstr[1] "✓ Verbergt %(count)s passages in dit artikel"
 
 msgid "✓ Image matches this classifier"
 msgstr "✓ De afbeelding komt overeen met deze classifier"

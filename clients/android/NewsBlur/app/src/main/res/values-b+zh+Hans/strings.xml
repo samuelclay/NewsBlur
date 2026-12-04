@@ -286,6 +286,8 @@
     <string name="story_show_changes">显示文章变更</string>
     <string name="story_hide_changes">隐藏文章变更</string>
     <string name="story_changes_loading">正在加载文章变更…</string>
+    <string name="story_show_hidden_text">显示隐藏文本</string>
+    <string name="story_hide_hidden_text">再次隐藏文本</string>
     <string name="story_saved_timestamp">保存于 %s</string>
     <string name="your_feeds_search_hint">搜索订阅源</string>
     <string name="feed_list_clear_search">清除搜索</string>
@@ -765,6 +767,7 @@
     <string name="trainer_section_story_text">文章正文</string>
     <string name="trainer_section_texts">文本和短语</string>
     <string name="trainer_section_story_url">文章网址</string>
+    <string name="trainer_section_hide_text">隐藏文本</string>
     <string name="trainer_section_urls">网址</string>
     <string name="trainer_section_publisher">此发布者的所有文章</string>
     <string name="trainer_choose_title_words">从标题中选择一个或多个词语：</string>
@@ -779,6 +782,8 @@
     <string name="trainer_label_author_regex">作者正则表达式</string>
     <string name="trainer_label_text_regex">文本正则表达式</string>
     <string name="trainer_label_url_regex">网址正则表达式</string>
+    <string name="trainer_label_hide_text">隐藏文本</string>
+    <string name="trainer_label_hide_text_regex">隐藏文本正则表达式</string>
     <string name="trainer_exact_phrase">精确短语</string>
     <string name="trainer_regex">正则表达式</string>
     <string name="trainer_title_phrase_hint">输入标题短语…</string>
@@ -795,6 +800,14 @@
     <string name="trainer_regex_invalid_pattern">无效模式</string>
     <string name="trainer_regex_requires_pro">正则表达式需要专业版</string>
     <string name="trainer_scope_no_folder">此网站未归入文件夹</string>
+    <string name="trainer_hide_text_explainer">从文章正文中移除重复文本，但不隐藏文章。使用 * 匹配段落中的任意文本。</string>
+    <string name="trainer_hide_text_hint">例如：文章 * 最初发布于 *</string>
+    <string name="trainer_hide_text_wildcard_only">除了 * 之外，请添加一些文本</string>
+    <string name="trainer_hide_text_no_match">文章中未找到</string>
+    <string name="trainer_hide_text_regex_pro_note">正则表达式模式仅适用于高级专业版</string>
+    <plurals name="trainer_hide_text_matches">
+        <item quantity="other">✓ 在这篇文章中隐藏了 %d 段文本</item>
+    </plurals>
     <string name="trainer_regex_help">正则表达式帮助</string>
     <string name="trainer_regex_help_title">正则表达式模式</string>
     <string name="trainer_regex_help_footer">默认情况下，所有模式都不区分大小写</string>

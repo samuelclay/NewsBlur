@@ -1959,6 +1959,9 @@ msgstr "إضافة موقع"
 msgid "Add site/folder"
 msgstr "إضافة موقع/مجلد"
 
+msgid "Add some text besides *"
+msgstr "أضف نصًا إلى جانب *"
+
 msgid "Add story list"
 msgstr "إضافة قائمة قصص"
 
@@ -4783,6 +4786,9 @@ msgstr "إخفاء"
 msgid "Hide "
 msgstr "إخفاء "
 
+msgid "Hide Text"
+msgstr "إخفاء النص"
+
 msgid "Hide all sharing, comments, and blurblog features"
 msgstr "إخفاء جميع ميزات المشاركة والتعليقات وBlurblog"
 
@@ -4806,6 +4812,9 @@ msgstr "إخفاء المواقع التي اشتركت فيها بالفعل"
 
 msgid "Hide story changes"
 msgstr "إخفاء تغييرات القصص"
+
+msgid "Hide text again"
+msgstr "إخفاء النص مجددًا"
 
 msgid "Hide them"
 msgstr "إخفاؤها"
@@ -7355,6 +7364,9 @@ msgstr "إعادة إنشاء الموجز"
 msgid "Regex"
 msgstr "تعبير نمطي"
 
+msgid "Regex patterns only apply with Premium Pro"
+msgstr "لا تعمل أنماط التعبير النمطي إلا مع Premium Pro"
+
 #, python-format
 msgid "Regex requires %(tier_link)s"
 msgstr "يتطلب التعبير النمطي %(tier_link)s"
@@ -7402,6 +7414,9 @@ msgstr "إزالة من التالي"
 
 msgid "Remove from history"
 msgstr "إزالة من السجل"
+
+msgid "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph."
+msgstr "أزل النص المتكرر من متن القصص دون إخفاء القصة. استخدم * لمطابقة أي نص داخل فقرة."
 
 #, python-format
 msgid "Remove the folder %(folder)s"
@@ -8153,6 +8168,9 @@ msgstr "اعرض كل قصة على حدة من دون تجميع"
 
 msgid "Show from both friends and the public"
 msgstr "اعرض منشورات الأصدقاء والعامة"
+
+msgid "Show hidden text"
+msgstr "إظهار النص المخفي"
 
 msgid "Show highlighter when selecting text"
 msgstr "إظهار أداة التمييز عند تحديد النص"
@@ -10936,6 +10954,9 @@ msgstr "مثال: %(example)s"
 msgid "e.g., %(first)s or %(second)s"
 msgstr "مثلاً، %(first)s أو %(second)s"
 
+msgid "e.g., The post * appeared first on *"
+msgstr "مثال: ظهر المنشور * أولًا على *"
+
 msgid "edit"
 msgstr "تعديل"
 
@@ -11142,6 +11163,16 @@ msgstr[5] "✓ تطابق الصور %(count)s من أصل %(total)s مع هذا
 
 msgid "✓ Found in story"
 msgstr "✓ عُثر عليه في القصة"
+
+#, python-format
+msgid "✓ Hides %(count)s passage in this story"
+msgid_plural "✓ Hides %(count)s passages in this story"
+msgstr[0] "✓ يخفي %(count)s من المقاطع في هذه القصة"
+msgstr[1] "✓ يخفي %(count)s من المقاطع في هذه القصة"
+msgstr[2] "✓ يخفي %(count)s من المقاطع في هذه القصة"
+msgstr[3] "✓ يخفي %(count)s من المقاطع في هذه القصة"
+msgstr[4] "✓ يخفي %(count)s من المقاطع في هذه القصة"
+msgstr[5] "✓ يخفي %(count)s من المقاطع في هذه القصة"
 
 msgid "✓ Image matches this classifier"
 msgstr "✓ الصورة تطابق هذا المصنّف"

@@ -23,6 +23,7 @@ from django.shortcuts import get_object_or_404, render
 from django.utils.translation import gettext
 from django.views.decorators.http import condition
 
+from apps.analyzer.hidden_text import HiddenTextFilters
 from apps.analyzer.models import get_classifiers_for_user
 from apps.discover.views import IGNORE_AUTOCOMPLETE, TRENDING_CATEGORIES
 from apps.push.models import PushSubscription
@@ -649,16 +650,33 @@ def original_text(request):
         return {"code": -1, "message": gettext("Story not found."), "original_text": None, "failed": True}
 
     original_text = story.fetch_original_text(force=force, request=request, debug=debug)
+    # A cached copy comes back from zlib as bytes (MStory.fetch_original_text), and the
+    # Hide Text patterns below match on str. Bytes that aren't UTF-8 are dropped, as the JSON
+    # encoder (utils/json_functions.py) did before.
+    if isinstance(original_text, bytes):
+        original_text = original_text.decode("utf-8", "ignore")
+    failed = not original_text or len(original_text) < 100
 
-    return {
+    # Hide Text patterns (apps/analyzer/hidden_text.py). show_hidden_text marks the text
+    # instead, for the clients' "Show hidden text" link.
+    original_text, has_hidden_text = HiddenTextFilters.for_user(request.user).apply_to_html(
+        original_text,
+        story.story_feed_id,
+        show_hidden_text=is_true(GET_POST.get("show_hidden_text", False)),
+    )
+
+    data = {
         "feed_id": story.story_feed_id,
         "story_hash": story.story_hash,
         "story_id": story.story_guid,
         "image_urls": story.image_urls,
         "secure_image_urls": Feed.secure_image_urls(story.image_urls),
         "original_text": original_text,
-        "failed": not original_text or len(original_text) < 100,
+        "failed": failed,
     }
+    if has_hidden_text:
+        data["has_hidden_text"] = True
+    return data
 
 
 @required_params("story_hash", method="GET")
@@ -689,7 +707,13 @@ def story_changes(request):
         logging.user(request, "~FYFetching ~FGoriginal~FY story page: ~FRstory not found")
         return {"code": -1, "message": gettext("Story not found."), "original_page": None, "failed": True}
 
-    return {"story": Feed.format_story(story, show_changes=show_changes)}
+    formatted_story = Feed.format_story(story, show_changes=show_changes)
+    # Hide Text patterns (apps/analyzer/hidden_text.py) stay applied while story changes
+    # are shown, unless the client asks to see the hidden text too.
+    HiddenTextFilters.for_user(request.user).apply_to_stories(
+        [formatted_story], show_hidden_text=is_true(request.GET.get("show_hidden_text", False))
+    )
+    return {"story": formatted_story}
 
 
 @ajax_login_required

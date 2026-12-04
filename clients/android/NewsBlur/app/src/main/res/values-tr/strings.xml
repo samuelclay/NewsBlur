@@ -286,6 +286,8 @@ bir araya getiren kişisel haber okuyucusu.</string>
     <string name="story_show_changes">Haber Değişikliklerini Göster</string>
     <string name="story_hide_changes">Haber Değişikliklerini Gizle</string>
     <string name="story_changes_loading">Haber değişiklikleri yükleniyor…</string>
+    <string name="story_show_hidden_text">Gizli metni göster</string>
+    <string name="story_hide_hidden_text">Metni tekrar gizle</string>
     <string name="story_saved_timestamp">%s kaydedildi</string>
     <string name="your_feeds_search_hint">Akışlarınızda arayın</string>
     <string name="feed_list_clear_search">Aramayı temizle</string>
@@ -775,6 +777,7 @@ bir araya getiren kişisel haber okuyucusu.</string>
     <string name="trainer_section_story_text">Haber Metni</string>
     <string name="trainer_section_texts">Metin ve İfadeler</string>
     <string name="trainer_section_story_url">Haber URL\'si</string>
+    <string name="trainer_section_hide_text">Metni Gizle</string>
     <string name="trainer_section_urls">URL\'ler</string>
     <string name="trainer_section_publisher">Bu Yayıncıdaki Her Şey</string>
     <string name="trainer_choose_title_words">Başlıktan bir veya daha fazla kelime seçin:</string>
@@ -789,6 +792,8 @@ bir araya getiren kişisel haber okuyucusu.</string>
     <string name="trainer_label_author_regex">Yazar Regex\'i</string>
     <string name="trainer_label_text_regex">Metin Regex\'i</string>
     <string name="trainer_label_url_regex">URL Regex\'i</string>
+    <string name="trainer_label_hide_text">Metni Gizle</string>
+    <string name="trainer_label_hide_text_regex">Gizlenecek Metin Regex\'i</string>
     <string name="trainer_exact_phrase">Tam ifade</string>
     <string name="trainer_regex">Düzenli ifade</string>
     <string name="trainer_title_phrase_hint">Başlık ifadesini girin...</string>
@@ -805,6 +810,15 @@ bir araya getiren kişisel haber okuyucusu.</string>
     <string name="trainer_regex_invalid_pattern">Geçersiz desen</string>
     <string name="trainer_regex_requires_pro">Regex için Premium Pro gerekir</string>
     <string name="trainer_scope_no_folder">Bu site bir klasörde değil</string>
+    <string name="trainer_hide_text_explainer">Haberi gizlemeden, haber metinlerindeki yinelenen metni kaldırın. Bir paragraf içindeki herhangi bir metinle eşleşmesi için * kullanın.</string>
+    <string name="trainer_hide_text_hint">ör. * gönderisi ilk olarak * üzerinde yayımlandı</string>
+    <string name="trainer_hide_text_wildcard_only">* dışında biraz metin ekleyin</string>
+    <string name="trainer_hide_text_no_match">Haberde bulunamadı</string>
+    <string name="trainer_hide_text_regex_pro_note">Düzenli ifade kalıpları yalnızca Premium Pro\'da kullanılabilir</string>
+    <plurals name="trainer_hide_text_matches">
+        <item quantity="one">✓ Bu haberdeki %d bölümü gizler</item>
+        <item quantity="other">✓ Bu haberdeki %d bölümü gizler</item>
+    </plurals>
     <string name="trainer_regex_help">Regex yardımı</string>
     <string name="trainer_regex_help_title">Düzenli İfade Desenleri</string>
     <string name="trainer_regex_help_footer">Tüm desenlerde varsayılan olarak büyük/küçük harf duyarlılığı yoktur</string>

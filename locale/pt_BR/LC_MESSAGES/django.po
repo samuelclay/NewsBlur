@@ -25,6 +25,10 @@ msgid " - Folder: Top Level"
 msgstr " - Pasta: nível superior"
 
 #, python-format
+msgid "\"%(pattern)s\" can't be used to hide text."
+msgstr "Não é possível usar \"%(pattern)s\" para ocultar texto."
+
+#, python-format
 msgid ""
 "\"%(value)s\" is already trained for all sites or in another folder. Change the scope on that classifier "
 "instead."
@@ -2880,6 +2884,9 @@ msgstr "Olá, sou uma das vozes que podem ler seus artigos para você no NewsBlu
 
 msgid "Hide"
 msgstr "Ocultar"
+
+msgid "Hide Text requires Premium Archive"
+msgstr "Ocultar texto requer o Premium Archive"
 
 msgid "Hide the stories you don't like and highlight the stories you do"
 msgstr "Oculte os artigos de que você não gosta e destaque os de que gosta"

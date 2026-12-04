@@ -325,6 +325,11 @@ import SwiftUI
         return string(for: "story_content")
     }
 
+    /// The server took text out of story_content for the reader's Hide Text patterns (apps/analyzer/hidden_text.py).
+    var hasHiddenText: Bool {
+        return dictionary["has_hidden_text"] as? Bool ?? false
+    }
+
     var permalink: String {
         return string(for: "story_permalink")
     }

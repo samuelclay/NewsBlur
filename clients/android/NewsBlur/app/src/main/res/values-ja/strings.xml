@@ -286,6 +286,8 @@
     <string name="story_show_changes">記事の変更を表示</string>
     <string name="story_hide_changes">記事の変更を非表示</string>
     <string name="story_changes_loading">記事の変更を読み込み中…</string>
+    <string name="story_show_hidden_text">非表示のテキストを表示</string>
+    <string name="story_hide_hidden_text">テキストを再び非表示にする</string>
     <string name="story_saved_timestamp">%sに保存</string>
     <string name="your_feeds_search_hint">フィードを検索</string>
     <string name="feed_list_clear_search">検索をクリア</string>
@@ -765,6 +767,7 @@
     <string name="trainer_section_story_text">記事本文</string>
     <string name="trainer_section_texts">本文とフレーズ</string>
     <string name="trainer_section_story_url">記事のURL</string>
+    <string name="trainer_section_hide_text">テキストを非表示</string>
     <string name="trainer_section_urls">URL</string>
     <string name="trainer_section_publisher">この発行元のすべての記事</string>
     <string name="trainer_choose_title_words">タイトルから1つ以上の単語を選択：</string>
@@ -779,6 +782,8 @@
     <string name="trainer_label_author_regex">著者の正規表現</string>
     <string name="trainer_label_text_regex">本文の正規表現</string>
     <string name="trainer_label_url_regex">URLの正規表現</string>
+    <string name="trainer_label_hide_text">テキストを非表示</string>
+    <string name="trainer_label_hide_text_regex">非表示にするテキストの正規表現</string>
     <string name="trainer_exact_phrase">完全一致のフレーズ</string>
     <string name="trainer_regex">正規表現</string>
     <string name="trainer_title_phrase_hint">タイトルのフレーズを入力…</string>
@@ -795,6 +800,14 @@
     <string name="trainer_regex_invalid_pattern">無効なパターン</string>
     <string name="trainer_regex_requires_pro">正規表現にはプレミアム Pro が必要です</string>
     <string name="trainer_scope_no_folder">このサイトはフォルダーにありません</string>
+    <string name="trainer_hide_text_explainer">記事を非表示にせず、本文から繰り返し表示されるテキストを削除します。段落内の任意のテキストに一致させるには * を使います。</string>
+    <string name="trainer_hide_text_hint">例：投稿は*に最初に掲載されました</string>
+    <string name="trainer_hide_text_wildcard_only">*以外のテキストも追加してください</string>
+    <string name="trainer_hide_text_no_match">記事内に見つかりません</string>
+    <string name="trainer_hide_text_regex_pro_note">正規表現パターンはプレミアム Proでのみ適用されます</string>
+    <plurals name="trainer_hide_text_matches">
+        <item quantity="other">✓ この記事の%dか所を非表示</item>
+    </plurals>
     <string name="trainer_regex_help">正規表現のヘルプ</string>
     <string name="trainer_regex_help_title">正規表現パターン</string>
     <string name="trainer_regex_help_footer">すべてのパターンはデフォルトで大文字と小文字を区別しません</string>

@@ -1851,6 +1851,17 @@ body.NB-dark .NB-modal select,
     box-shadow: 1px 1px 1px #1f1f21;
 }
 
+/* darkmode.css: An "on" Hide Text pill (reader_classifier.js make_classifier) is lighter
+   here so it stands apart from the dark theme's off pills. */
+.NB-dark .NB-classifiers .NB-classifier.NB-classifier-hidden_text.NB-classifier-like,
+.NB-dark .NB-classifiers .NB-classifier.NB-classifier-hidden_text.NB-classifier-like.NB-classifier-hover-like {
+    background-color: #777C70;
+}
+
+.NB-dark .NB-classifier-hidden-text-pro-note {
+    color: #E09A3E;
+}
+
 .NB-dark .NB-classifiers .NB-classifier label b {
     color: rgba(255, 255, 255, 0.4);
 }
@@ -2732,6 +2743,12 @@ background-color: #5d8392;
 /* Strikethrough/removed text background color (red) */
 .NB-dark .NB-feed-story-content del {
     background-color: #920000;
+}
+
+/* darkmode.css: Revealed Hide Text passages use a softer red than story changes so links
+   inside them stay readable (story_detail_view.js toggle_hidden_text). */
+.NB-dark .NB-feed-story-content del.NB-hidden-text {
+    background-color: #5c2b2b;
 }
 
 /* Inserted text background color (greed) */
@@ -4338,7 +4355,8 @@ a.mention, a.mention-group {
 /* Unified text/title/url input - dark mode */
 .NB-dark .NB-classifier-text-input,
 .NB-dark .NB-classifier-title-input,
-.NB-dark .NB-classifier-url-input {
+.NB-dark .NB-classifier-url-input,
+.NB-dark .NB-classifier-hidden_text-input {
     background: #2a2c2e;
     border-color: #4a4c4e;
     color: #e0e0e0;
@@ -4346,7 +4364,8 @@ a.mention, a.mention-group {
 
 .NB-dark .NB-classifier-text-input:focus,
 .NB-dark .NB-classifier-title-input:focus,
-.NB-dark .NB-classifier-url-input:focus {
+.NB-dark .NB-classifier-url-input:focus,
+.NB-dark .NB-classifier-hidden_text-input:focus {
     border-color: #4A90D9;
 }
 

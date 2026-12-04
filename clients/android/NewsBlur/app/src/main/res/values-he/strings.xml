@@ -286,6 +286,8 @@
     <string name="story_show_changes">הצגת שינויים בכתבה</string>
     <string name="story_hide_changes">הסתרת שינויים בכתבה</string>
     <string name="story_changes_loading">טוען שינויים בכתבה …</string>
+    <string name="story_show_hidden_text">הצגת טקסט מוסתר</string>
+    <string name="story_hide_hidden_text">הסתרת הטקסט שוב</string>
     <string name="story_saved_timestamp">נשמר %s</string>
     <string name="your_feeds_search_hint">חיפוש בפידים שלך</string>
     <string name="feed_list_clear_search">ניקוי החיפוש</string>
@@ -785,6 +787,7 @@
     <string name="trainer_section_story_text">טקסט הכתבה</string>
     <string name="trainer_section_texts">טקסט וביטויים</string>
     <string name="trainer_section_story_url">כתובת ה־URL של הכתבה</string>
+    <string name="trainer_section_hide_text">הסתרת טקסט</string>
     <string name="trainer_section_urls">כתובות URL</string>
     <string name="trainer_section_publisher">הכול מאת המפרסם הזה</string>
     <string name="trainer_choose_title_words">בחרו מילה אחת או יותר מהכותרת:</string>
@@ -799,6 +802,8 @@
     <string name="trainer_label_author_regex">ביטוי רגולרי של מחבר</string>
     <string name="trainer_label_text_regex">ביטוי רגולרי של טקסט</string>
     <string name="trainer_label_url_regex">ביטוי רגולרי של כתובת URL</string>
+    <string name="trainer_label_hide_text">הסתרת טקסט</string>
+    <string name="trainer_label_hide_text_regex">ביטוי רגולרי להסתרת טקסט</string>
     <string name="trainer_exact_phrase">ביטוי מדויק</string>
     <string name="trainer_regex">Regex</string>
     <string name="trainer_title_phrase_hint">הקלדת ביטוי מהכותרת...</string>
@@ -815,6 +820,16 @@
     <string name="trainer_regex_invalid_pattern">תבנית לא תקינה</string>
     <string name="trainer_regex_requires_pro">שימוש בביטוי רגולרי דורש Premium Pro</string>
     <string name="trainer_scope_no_folder">האתר הזה לא נמצא בתיקייה</string>
+    <string name="trainer_hide_text_explainer">הסרת טקסט חוזר מגוף הכתבה בלי להסתיר את הכתבה. השתמשו ב-* כדי להתאים כל טקסט בתוך פסקה.</string>
+    <string name="trainer_hide_text_hint">לדוגמה: הפוסט * הופיע לראשונה ב־*</string>
+    <string name="trainer_hide_text_wildcard_only">יש להוסיף טקסט כלשהו מלבד *</string>
+    <string name="trainer_hide_text_no_match">לא נמצא בכתבה</string>
+    <string name="trainer_hide_text_regex_pro_note">דפוסי ביטוי רגולרי חלים רק עם Premium Pro</string>
+    <plurals name="trainer_hide_text_matches">
+        <item quantity="one">✓ הסתרת קטע %d בכתבה הזו</item>
+        <item quantity="other">✓ מסתיר %d קטעים בכתבה הזו</item>
+        <item quantity="two">✓ הסתרת קטעים %d בכתבה הזו</item>
+    </plurals>
     <string name="trainer_regex_help">עזרה בביטויים רגולריים</string>
     <string name="trainer_regex_help_title">תבניות Regex</string>
     <string name="trainer_regex_help_footer">כברירת מחדל, כל התבניות אינן תלויות באותיות רישיות</string>

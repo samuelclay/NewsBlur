@@ -6902,25 +6902,28 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     }];
 }
 
-- (void)fetchTextForStory:(NSString *)storyHash inFeed:(NSString *)feedId checkCache:(BOOL)checkCache withCallback:(void(^)(NSString *))callback {
-    if (checkCache) {
-        [self privateGetCachedTextForStory:storyHash inFeed:feedId withCallback:^(NSString *text) {
+// NewsBlurAppDelegate.m answers with the article text and whether the reader's Hide Text patterns took text out of
+// it (apps/rss_feeds/views.py original_text). showHiddenText asks for that text marked instead, which is never cached.
+- (void)fetchTextForStory:(NSString *)storyHash inFeed:(NSString *)feedId checkCache:(BOOL)checkCache showHiddenText:(BOOL)showHiddenText withCallback:(void(^)(NSString *text, BOOL hasHiddenText))callback {
+    if (checkCache && !showHiddenText) {
+        [self privateGetCachedTextForStory:storyHash inFeed:feedId withCallback:^(NSString *text, BOOL hasHiddenText) {
             if (text != nil) {
                 if (callback) {
-                    callback(text);
+                    callback(text, hasHiddenText);
                 }
             } else {
-                [self privateFetchTextForStory:storyHash inFeed:feedId withCallback:callback];
+                [self privateFetchTextForStory:storyHash inFeed:feedId showHiddenText:showHiddenText withCallback:callback];
             }
         }];
     } else {
-        [self privateFetchTextForStory:storyHash inFeed:feedId withCallback:callback];
+        [self privateFetchTextForStory:storyHash inFeed:feedId showHiddenText:showHiddenText withCallback:callback];
     }
 }
 
-- (void)privateGetCachedTextForStory:(NSString *)storyHash inFeed:(NSString *)feedId withCallback:(void(^)(NSString *))callback {
+- (void)privateGetCachedTextForStory:(NSString *)storyHash inFeed:(NSString *)feedId withCallback:(void(^)(NSString *text, BOOL hasHiddenText))callback {
     [self.database inDatabase:^(FMDatabase *db) {
         NSString *text = nil;
+        BOOL hasHiddenText = NO;
         FMResultSet *cursor = [db executeQuery:@"SELECT * FROM cached_text "
                                "WHERE story_hash = ? AND story_feed_id = ? LIMIT 1",
                                storyHash, feedId];
@@ -6934,6 +6937,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
                                                              dataUsingEncoding:NSUTF8StringEncoding]
                                          options:0 error:nil];
                 text = results[@"text"];
+                hasHiddenText = [results[@"has_hidden_text"] boolValue];
                 
                 if (text) {
                     NSLog(@"Found cached text: %@ bytes", @(text.length));
@@ -6945,16 +6949,17 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
         [cursor close];
         
         if (callback) {
-            callback(text);
+            callback(text, hasHiddenText);
         }
     }];
 }
 
-- (void)privateFetchTextForStory:(NSString *)storyHash inFeed:(NSString *)feedId withCallback:(void(^)(NSString *))callback {
+- (void)privateFetchTextForStory:(NSString *)storyHash inFeed:(NSString *)feedId showHiddenText:(BOOL)showHiddenText withCallback:(void(^)(NSString *text, BOOL hasHiddenText))callback {
     NSString *urlString = [NSString stringWithFormat:@"%@/rss_feeds/original_text", self.url];
     NSMutableDictionary *params = [NSMutableDictionary dictionary];
     [params setObject:storyHash forKey:@"story_id"];
     [params setObject:feedId forKey:@"feed_id"];
+    [params setObject:showHiddenText ? @"true" : @"false" forKey:@"show_hidden_text"];
     
     [self POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
         NSString *text = [responseObject objectForKey:@"original_text"];
@@ -6964,11 +6969,11 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
         }
         
         if (callback) {
-            callback(text);
+            callback(text, [[responseObject objectForKey:@"has_hidden_text"] boolValue]);
         }
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
         if (callback) {
-            callback(nil);
+            callback(nil, NO);
         }
     }];
 }

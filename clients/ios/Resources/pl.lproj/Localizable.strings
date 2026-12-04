@@ -126,6 +126,7 @@
 "Add it directly to your selected folder." = "Dodaj bezpośrednio do wybranego folderu.";
 "Add keyword section" = "Dodaj sekcję słów kluczowych";
 "Add site" = "Dodaj witrynę";
+"Add some text besides *" = "Dodaj tekst oprócz *";
 "Add this site" = "Dodaj tę witrynę";
 "Add to Up Next" = "Dodaj do kolejki „Następne”";
 "Add to folder" = "Dodaj do folderu";
@@ -379,6 +380,7 @@
 "Enter a web page URL..." = "Wpisz adres URL strony internetowej...";
 "Enter any web page URL and NewsBlur will use AI to analyze the page structure, find stories, and create a custom RSS feed that you can subscribe to." = "Wpisz adres URL dowolnej strony internetowej, a NewsBlur użyje AI do analizy jej struktury, znajdzie artykuły i utworzy niestandardowy kanał RSS, który możesz subskrybować.";
 "Enter author phrase..." = "Wpisz frazę autora...";
+"Enter text above" = "Wpisz tekst powyżej";
 "Enter text phrase..." = "Wpisz frazę...";
 "Enter the name of the new folder." = "Wpisz nazwę nowego folderu.";
 "Enter title phrase..." = "Wpisz frazę z tytułu...";
@@ -498,11 +500,14 @@
 "Hide Changes" = "Ukryj zmiany";
 "Hide Sidebar" = "Ukryj panel boczny";
 "Hide Story Titles" = "Ukryj tytuły artykułów";
+"Hide Text" = "Ukryj tekst";
 "Hide [training level]" = "Ukryj";
 "Hide beats any number of likes:" = "„Ukryj” wygrywa z dowolną liczbą polubień:";
 "Hide hidden stories" = "Ukryj ukryte artykuły";
 "Hide status bar" = "Ukryj pasek stanu";
+"Hide text again" = "Ponownie ukryj tekst";
 "Hide toolbars when reading" = "Ukrywaj paski narzędzi podczas czytania";
+"Hides %@ passages in this story" = "Ukrywa %@ fragmenty w tym artykule";
 "Hides the music settings" = "Ukrywa ustawienia muzyki";
 "Highlight the paragraph being read" = "Podświetl czytany akapit";
 "How credits work" = "Jak działają kredyty";
@@ -541,6 +546,7 @@
 "Insta-fetch stories" = "Natychmiastowe pobieranie artykułów";
 "Instead of following system dark/light mode, automatically switch themes based on your screen brightness level. Useful for switching themes based on ambient lighting." = "Zamiast korzystać z systemowego trybu jasnego lub ciemnego, automatycznie zmieniaj motywy w zależności od jasności ekranu. Przydatne do dostosowania motywu do oświetlenia otoczenia.";
 "Interactions" = "Interakcje";
+"Invalid regex" = "Nieprawidłowe wyrażenie regularne";
 "Invalid: %@" = "Nieprawidłowe: %@";
 "Invoice" = "Faktura";
 "Judging" = "Ocenianie";
@@ -766,6 +772,7 @@
 "No voices match these filters" = "Żaden głos nie pasuje do tych filtrów";
 "None" = "Brak";
 "Normal" = "Normalny";
+"Not found in story" = "Nie znaleziono w artykule";
 "Not included in bundle" = "Nie uwzględniono w zestawie";
 "Not the stories you wanted?" = "To nie te artykuły, których szukasz?";
 "Notifications" = "Powiadomienia";
@@ -909,6 +916,8 @@
 "Refresh site" = "Odśwież witrynę";
 "Regex" = "Wyrażenie regularne";
 "Regex Patterns" = "Wzorce regex";
+"Regex patterns only apply with Premium Pro" = "Wzorce wyrażeń regularnych są dostępne tylko w Premium Pro";
+"Regex requires %@" = "Wyrażenie regularne wymaga %@";
 "Registering..." = "Rejestrowanie...";
 "Related" = "Powiązane";
 "Related Sites" = "Powiązane witryny";
@@ -919,6 +928,7 @@
 "Remove This List" = "Usuń tę listę";
 "Remove from Up Next" = "Usuń z kolejki „Następne”";
 "Remove from history" = "Usuń z historii";
+"Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "Usuń powtarzający się tekst z treści artykułów, nie ukrywając artykułu. Użyj *, aby dopasować dowolny tekst w akapicie.";
 "Removed from Up Next" = "Usunięto z kolejki „Następne”";
 "Rename" = "Zmień nazwę";
 "Rename \"%@\"" = "Zmień nazwę „%@”";
@@ -934,6 +944,7 @@
 "Reply" = "Odpowiedz";
 "Reply to %@" = "Odpowiedz użytkownikowi %@";
 "Replying" = "Odpowiadanie";
+"Requires %@" = "Wymaga %@";
 "Reset" = "Resetuj";
 "Resets %@" = "Resetuje się %@";
 "Resets on %@" = "Odnowienie: %@";
@@ -1047,6 +1058,7 @@
 "Show feed list" = "Pokaż listę kanałów";
 "Show feeds after being read" = "Pokazuj kanały po przeczytaniu";
 "Show hidden stories" = "Pokaż ukryte artykuły";
+"Show hidden text" = "Pokaż ukryty tekst";
 "Show new stories as they arrive" = "Wyświetlaj nowe artykuły od razu po ich pojawieniu się";
 "Show original story" = "Pokaż oryginalny artykuł";
 "Show original text" = "Pokaż oryginalny tekst";
@@ -1394,6 +1406,7 @@
 "e.g. %@" = "np. %@";
 "e.g., \"AI and machine learning\" or \"local politics\"" = "np. „AI i uczenie maszynowe” lub „polityka lokalna”";
 "e.g., \"food photography\" or \"charts and graphs\"" = "np. „fotografia kulinarna” lub „wykresy i diagramy”";
+"e.g., The post * appeared first on *" = "np. Wpis * po raz pierwszy pojawił się w *";
 "like" = "lubisz";
 "no content" = "brak treści";
 "no date" = "brak daty";

@@ -126,6 +126,7 @@
 "Add it directly to your selected folder." = "直接添加到所选文件夹。";
 "Add keyword section" = "添加关键词分区";
 "Add site" = "添加网站";
+"Add some text besides *" = "除 * 之外，请添加一些文本";
 "Add this site" = "添加此网站";
 "Add to Up Next" = "添加到接下来播放";
 "Add to folder" = "添加到文件夹";
@@ -379,6 +380,7 @@
 "Enter a web page URL..." = "输入网页 URL…";
 "Enter any web page URL and NewsBlur will use AI to analyze the page structure, find stories, and create a custom RSS feed that you can subscribe to." = "输入任意网页 URL，NewsBlur 就会使用 AI 分析页面结构、查找文章，并创建可供你订阅的自定义 RSS 订阅源。";
 "Enter author phrase..." = "输入作者短语…";
+"Enter text above" = "在上方输入文本";
 "Enter text phrase..." = "输入文本短语…";
 "Enter the name of the new folder." = "输入新文件夹的名称。";
 "Enter title phrase..." = "输入标题短语…";
@@ -498,11 +500,14 @@
 "Hide Changes" = "隐藏更改";
 "Hide Sidebar" = "隐藏侧边栏";
 "Hide Story Titles" = "隐藏文章标题";
+"Hide Text" = "隐藏文本";
 "Hide [training level]" = "隐藏";
 "Hide beats any number of likes:" = "“隐藏”胜过任意数量的“喜欢”：";
 "Hide hidden stories" = "隐藏已隐藏的文章";
 "Hide status bar" = "隐藏状态栏";
+"Hide text again" = "再次隐藏文本";
 "Hide toolbars when reading" = "阅读时隐藏工具栏";
+"Hides %@ passages in this story" = "会隐藏这篇文章中的 %@ 个段落";
 "Hides the music settings" = "隐藏音乐设置";
 "Highlight the paragraph being read" = "高亮显示正在朗读的段落";
 "How credits work" = "点数的使用方式";
@@ -541,6 +546,7 @@
 "Insta-fetch stories" = "即时抓取文章";
 "Instead of following system dark/light mode, automatically switch themes based on your screen brightness level. Useful for switching themes based on ambient lighting." = "不跟随系统的深色/浅色模式，而是根据屏幕亮度自动切换主题。适合根据环境光线切换主题。";
 "Interactions" = "互动";
+"Invalid regex" = "正则表达式无效";
 "Invalid: %@" = "无效：%@";
 "Invoice" = "发票";
 "Judging" = "正在判断";
@@ -766,6 +772,7 @@
 "No voices match these filters" = "没有语音符合这些筛选条件";
 "None" = "无";
 "Normal" = "普通";
+"Not found in story" = "文章中未找到";
 "Not included in bundle" = "未加入合集";
 "Not the stories you wanted?" = "这些不是你想看的文章？";
 "Notifications" = "通知";
@@ -909,6 +916,8 @@
 "Refresh site" = "刷新网站";
 "Regex" = "正则表达式";
 "Regex Patterns" = "正则表达式模式";
+"Regex patterns only apply with Premium Pro" = "正则表达式模式仅限高级专业版使用";
+"Regex requires %@" = "正则表达式需要 %@";
 "Registering..." = "正在注册…";
 "Related" = "相关内容";
 "Related Sites" = "相关网站";
@@ -919,6 +928,7 @@
 "Remove This List" = "移除此列表";
 "Remove from Up Next" = "从接下来播放中移除";
 "Remove from history" = "从历史记录中移除";
+"Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "移除文章正文中的重复文本，但不隐藏文章。使用 * 匹配段落中的任意文本。";
 "Removed from Up Next" = "已从接下来播放中移除";
 "Rename" = "重命名";
 "Rename \"%@\"" = "重命名“%@”";
@@ -934,6 +944,7 @@
 "Reply" = "回复";
 "Reply to %@" = "回复 %@";
 "Replying" = "回复中";
+"Requires %@" = "需要 %@";
 "Reset" = "重置";
 "Resets %@" = "重置于 %@";
 "Resets on %@" = "将于 %@ 重置";
@@ -1047,6 +1058,7 @@
 "Show feed list" = "显示订阅源列表";
 "Show feeds after being read" = "显示已读完的订阅源";
 "Show hidden stories" = "显示已隐藏的文章";
+"Show hidden text" = "显示隐藏的文本";
 "Show new stories as they arrive" = "新文章到达时显示";
 "Show original story" = "显示原文";
 "Show original text" = "显示原文";
@@ -1394,6 +1406,7 @@
 "e.g. %@" = "例如 %@";
 "e.g., \"AI and machine learning\" or \"local politics\"" = "例如：“AI 和机器学习”或“本地政治”";
 "e.g., \"food photography\" or \"charts and graphs\"" = "例如：“美食摄影”或“图表”";
+"e.g., The post * appeared first on *" = "例如：The post * appeared first on *";
 "like" = "喜欢";
 "no content" = "无内容";
 "no date" = "无日期";

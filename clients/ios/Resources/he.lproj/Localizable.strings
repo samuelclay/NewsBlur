@@ -126,6 +126,7 @@
 "Add it directly to your selected folder." = "הוסיפו אותו ישירות לתיקייה שבחרתם.";
 "Add keyword section" = "הוסף מקטע מילות מפתח";
 "Add site" = "הוסף אתר";
+"Add some text besides *" = "הוספת טקסט כלשהו לצד *";
 "Add this site" = "הוספת האתר הזה";
 "Add to Up Next" = "הוספה לתור הבא";
 "Add to folder" = "הוספה לתיקייה";
@@ -379,6 +380,7 @@
 "Enter a web page URL..." = "הזינו כתובת URL של דף אינטרנט...";
 "Enter any web page URL and NewsBlur will use AI to analyze the page structure, find stories, and create a custom RSS feed that you can subscribe to." = "הזינו כתובת URL של כל דף אינטרנט, ו-NewsBlur תשתמש בבינה מלאכותית כדי לנתח את מבנה הדף, למצוא כתבות וליצור פיד RSS מותאם אישית שאפשר להירשם אליו.";
 "Enter author phrase..." = "הזן ביטוי של מחבר...";
+"Enter text above" = "מזינים טקסט למעלה";
 "Enter text phrase..." = "הקלדת ביטוי טקסט...";
 "Enter the name of the new folder." = "יש להזין את שם התיקייה החדשה.";
 "Enter title phrase..." = "הזנת ביטוי בכותרת...";
@@ -498,11 +500,14 @@
 "Hide Changes" = "הסתרת שינויים";
 "Hide Sidebar" = "הסתרת סרגל הצד";
 "Hide Story Titles" = "הסתרת כותרות כתבות";
+"Hide Text" = "הסתרת טקסט";
 "Hide [training level]" = "הסתרה";
 "Hide beats any number of likes:" = "״הסתרה״ גוברת על כל מספר של ״אהבתי״:";
 "Hide hidden stories" = "הסתר כתבות מוסתרות";
 "Hide status bar" = "הסתרת שורת המצב";
+"Hide text again" = "הסתרת הטקסט שוב";
 "Hide toolbars when reading" = "הסתרת סרגלי כלים בזמן הקריאה";
+"Hides %@ passages in this story" = "מסתיר %@ קטעים בכתבה הזו";
 "Hides the music settings" = "הסתרת הגדרות המוזיקה";
 "Highlight the paragraph being read" = "הדגשת הפסקה שמוקראת";
 "How credits work" = "איך הקרדיטים עובדים";
@@ -541,6 +546,7 @@
 "Insta-fetch stories" = "טעינה מיידית של כתבות";
 "Instead of following system dark/light mode, automatically switch themes based on your screen brightness level. Useful for switching themes based on ambient lighting." = "במקום להשתמש בערכת הנושא הכהה או הבהירה של המערכת, מעבר אוטומטי בין ערכות נושא בהתאם לרמת הבהירות של המסך. שימושי להתאמת ערכת הנושא לתאורת הסביבה.";
 "Interactions" = "אינטראקציות";
+"Invalid regex" = "ביטוי רגולרי לא תקין";
 "Invalid: %@" = "לא תקין: %@";
 "Invoice" = "חשבונית";
 "Judging" = "שופטים";
@@ -766,6 +772,7 @@
 "No voices match these filters" = "אין קולות שתואמים למסננים האלה";
 "None" = "ללא";
 "Normal" = "רגיל";
+"Not found in story" = "לא נמצא בכתבה";
 "Not included in bundle" = "לא נכלל בחבילה";
 "Not the stories you wanted?" = "לא הכתבות שחיפשת?";
 "Notifications" = "התראות";
@@ -909,6 +916,8 @@
 "Refresh site" = "רענן אתר";
 "Regex" = "ביטוי רגולרי";
 "Regex Patterns" = "תבניות Regex";
+"Regex patterns only apply with Premium Pro" = "תבניות Regex חלות רק עם Premium Pro";
+"Regex requires %@" = "ביטוי רגולרי מחייב את %@";
 "Registering..." = "מתבצעת הרשמה...";
 "Related" = "קשורים";
 "Related Sites" = "אתרים קשורים";
@@ -919,6 +928,7 @@
 "Remove This List" = "הסרת הרשימה הזו";
 "Remove from Up Next" = "הסרה מהתור הבא";
 "Remove from history" = "הסרה מההיסטוריה";
+"Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "הסרת טקסט חוזר מגוף הכתבות בלי להסתיר את הכתבה. השתמשו ב־* כדי להתאים לכל טקסט בתוך פסקה.";
 "Removed from Up Next" = "הוסר מהתור הבא";
 "Rename" = "שינוי שם";
 "Rename \"%@\"" = "שינוי השם של \"%@\"";
@@ -934,6 +944,7 @@
 "Reply" = "השב";
 "Reply to %@" = "תגובה אל %@";
 "Replying" = "משיב";
+"Requires %@" = "נדרשת %@";
 "Reset" = "איפוס";
 "Resets %@" = "מתאפס ב־%@";
 "Resets on %@" = "מתאפס ב־%@";
@@ -1047,6 +1058,7 @@
 "Show feed list" = "הצג את רשימת הפידים";
 "Show feeds after being read" = "הצגת פידים לאחר קריאתם";
 "Show hidden stories" = "הצגת כתבות מוסתרות";
+"Show hidden text" = "הצגת הטקסט המוסתר";
 "Show new stories as they arrive" = "הצגת כתבות חדשות כשהן מגיעות";
 "Show original story" = "הצגת הכתבה המקורית";
 "Show original text" = "הצג את הטקסט המקורי";
@@ -1394,6 +1406,7 @@
 "e.g. %@" = "לדוגמה %@";
 "e.g., \"AI and machine learning\" or \"local politics\"" = "למשל, ״בינה מלאכותית ולמידת מכונה״ או ״פוליטיקה מקומית״";
 "e.g., \"food photography\" or \"charts and graphs\"" = "לדוגמה, ״צילום אוכל״ או ״תרשימים וגרפים״";
+"e.g., The post * appeared first on *" = "לדוגמה: הפוסט * הופיע לראשונה ב־*";
 "like" = "אהבת";
 "no content" = "אין תוכן";
 "no date" = "ללא תאריך";

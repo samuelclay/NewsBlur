@@ -126,6 +126,7 @@
 "Add it directly to your selected folder." = "선택한 폴더에 바로 추가하세요.";
 "Add keyword section" = "키워드 섹션 추가";
 "Add site" = "사이트 추가";
+"Add some text besides *" = "* 외에 다른 텍스트를 입력하세요";
 "Add this site" = "이 사이트 추가";
 "Add to Up Next" = "다음 재생 목록에 추가";
 "Add to folder" = "폴더에 추가";
@@ -379,6 +380,7 @@
 "Enter a web page URL..." = "웹페이지 URL 입력...";
 "Enter any web page URL and NewsBlur will use AI to analyze the page structure, find stories, and create a custom RSS feed that you can subscribe to." = "웹페이지 URL을 입력하면 NewsBlur가 AI로 페이지 구조를 분석하고 스토리를 찾아 구독할 수 있는 맞춤 RSS 피드를 만들어 드립니다.";
 "Enter author phrase..." = "작성자 문구 입력...";
+"Enter text above" = "위에 텍스트를 입력하세요";
 "Enter text phrase..." = "텍스트 문구 입력...";
 "Enter the name of the new folder." = "새 폴더의 이름을 입력하세요.";
 "Enter title phrase..." = "제목 문구 입력...";
@@ -498,11 +500,14 @@
 "Hide Changes" = "변경 사항 숨기기";
 "Hide Sidebar" = "사이드바 숨기기";
 "Hide Story Titles" = "스토리 제목 숨기기";
+"Hide Text" = "텍스트 숨기기";
 "Hide [training level]" = "숨기기";
 "Hide beats any number of likes:" = "숨기기는 좋아요가 아무리 많아도 우선합니다:";
 "Hide hidden stories" = "숨긴 스토리 숨기기";
 "Hide status bar" = "상태 표시줄 숨기기";
+"Hide text again" = "텍스트 다시 숨기기";
 "Hide toolbars when reading" = "읽는 동안 도구 모음 숨기기";
+"Hides %@ passages in this story" = "이 스토리에서 %@개의 구절을 숨깁니다";
 "Hides the music settings" = "음악 설정 숨기기";
 "Highlight the paragraph being read" = "읽는 단락 강조 표시";
 "How credits work" = "크레딧 사용 방식";
@@ -541,6 +546,7 @@
 "Insta-fetch stories" = "스토리 즉시 가져오기";
 "Instead of following system dark/light mode, automatically switch themes based on your screen brightness level. Useful for switching themes based on ambient lighting." = "시스템의 다크/라이트 모드를 따르는 대신, 화면 밝기에 따라 테마를 자동으로 전환합니다. 주변 조명에 맞춰 테마를 전환할 때 유용합니다.";
 "Interactions" = "상호작용";
+"Invalid regex" = "잘못된 정규식입니다";
 "Invalid: %@" = "유효하지 않음: %@";
 "Invoice" = "청구서";
 "Judging" = "판별 중";
@@ -766,6 +772,7 @@
 "No voices match these filters" = "이 필터와 일치하는 음성이 없습니다";
 "None" = "없음";
 "Normal" = "보통";
+"Not found in story" = "스토리에서 찾을 수 없습니다";
 "Not included in bundle" = "번들에 포함되지 않음";
 "Not the stories you wanted?" = "원하던 스토리가 아닌가요?";
 "Notifications" = "알림";
@@ -909,6 +916,8 @@
 "Refresh site" = "사이트 새로고침";
 "Regex" = "정규식";
 "Regex Patterns" = "정규식 패턴";
+"Regex patterns only apply with Premium Pro" = "정규식 패턴은 프리미엄 프로에서만 사용할 수 있습니다";
+"Regex requires %@" = "정규식에 %@이(가) 필요합니다";
 "Registering..." = "등록 중...";
 "Related" = "관련 항목";
 "Related Sites" = "관련 사이트";
@@ -919,6 +928,7 @@
 "Remove This List" = "이 목록 삭제";
 "Remove from Up Next" = "다음 재생 목록에서 삭제";
 "Remove from history" = "기록에서 삭제";
+"Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph." = "스토리를 숨기지 않고 본문에서 반복되는 텍스트를 제거합니다. 문단 안의 모든 텍스트와 일치시키려면 *를 사용하세요.";
 "Removed from Up Next" = "다음 재생 목록에서 삭제됨";
 "Rename" = "이름 변경";
 "Rename \"%@\"" = "\"%@\" 이름 변경";
@@ -934,6 +944,7 @@
 "Reply" = "답글";
 "Reply to %@" = "%@에게 답글";
 "Replying" = "답글 게시 중";
+"Requires %@" = "%@ 필요";
 "Reset" = "초기화";
 "Resets %@" = "%@ 초기화";
 "Resets on %@" = "%@에 초기화됩니다";
@@ -1047,6 +1058,7 @@
 "Show feed list" = "피드 목록 표시";
 "Show feeds after being read" = "읽은 후에도 피드 표시";
 "Show hidden stories" = "숨긴 스토리 표시";
+"Show hidden text" = "숨겨진 텍스트 표시";
 "Show new stories as they arrive" = "새 스토리가 도착하는 대로 표시";
 "Show original story" = "원문 보기";
 "Show original text" = "원문 표시";
@@ -1394,6 +1406,7 @@
 "e.g. %@" = "예: %@";
 "e.g., \"AI and machine learning\" or \"local politics\"" = "예: “AI 및 머신 러닝” 또는 “지역 정치”";
 "e.g., \"food photography\" or \"charts and graphs\"" = "예: “음식 사진” 또는 “차트와 그래프”";
+"e.g., The post * appeared first on *" = "예: 게시물 *이(가) 처음 게시된 곳은 *입니다";
 "like" = "좋아요";
 "no content" = "콘텐츠 없음";
 "no date" = "날짜 없음";

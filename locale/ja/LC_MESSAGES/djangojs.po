@@ -1391,6 +1391,9 @@ msgstr "サイトを追加"
 msgid "Add site/folder"
 msgstr "サイト／フォルダーを追加"
 
+msgid "Add some text besides *"
+msgstr "* 以外のテキストを入力してください"
+
 msgid "Add story list"
 msgstr "記事一覧を追加"
 
@@ -4053,6 +4056,9 @@ msgstr "非表示"
 msgid "Hide "
 msgstr "非表示 "
 
+msgid "Hide Text"
+msgstr "テキストを非表示"
+
 msgid "Hide all sharing, comments, and blurblog features"
 msgstr "共有、コメント、Blurblog機能をすべて非表示にする"
 
@@ -4076,6 +4082,9 @@ msgstr "登録済みのサイトを非表示にする"
 
 msgid "Hide story changes"
 msgstr "記事の変更を非表示"
+
+msgid "Hide text again"
+msgstr "テキストを再び非表示にする"
 
 msgid "Hide them"
 msgstr "非表示にする"
@@ -6466,6 +6475,9 @@ msgstr "ブリーフィングを再生成"
 msgid "Regex"
 msgstr "正規表現"
 
+msgid "Regex patterns only apply with Premium Pro"
+msgstr "正規表現パターンはプレミアム Proでのみ適用されます"
+
 #, python-format
 msgid "Regex requires %(tier_link)s"
 msgstr "正規表現には%(tier_link)sが必要です"
@@ -6513,6 +6525,9 @@ msgstr "次に再生から削除"
 
 msgid "Remove from history"
 msgstr "履歴から削除"
+
+msgid "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph."
+msgstr "記事本文から繰り返しのテキストを削除します。記事は非表示になりません。段落内の任意のテキストに一致させるには * を使用します。"
 
 #, python-format
 msgid "Remove the folder %(folder)s"
@@ -7223,6 +7238,9 @@ msgstr "グループ化せず、記事を1件ずつ表示"
 
 msgid "Show from both friends and the public"
 msgstr "友達と一般公開の両方から表示"
+
+msgid "Show hidden text"
+msgstr "非表示のテキストを表示"
 
 msgid "Show highlighter when selecting text"
 msgstr "テキスト選択時にハイライトを表示"
@@ -9747,6 +9765,9 @@ msgstr "例：%(example)s"
 msgid "e.g., %(first)s or %(second)s"
 msgstr "例：%(first)sまたは%(second)s"
 
+msgid "e.g., The post * appeared first on *"
+msgstr "例：投稿 * は最初に * に掲載されました"
+
 msgid "edit"
 msgstr "編集"
 
@@ -9943,6 +9964,11 @@ msgstr[0] "✓ %(count)s / %(total)s 件の画像がこの分類器に一致"
 
 msgid "✓ Found in story"
 msgstr "✓ 記事内で見つかりました"
+
+#, python-format
+msgid "✓ Hides %(count)s passage in this story"
+msgid_plural "✓ Hides %(count)s passages in this story"
+msgstr[0] "✓ この記事の%(count)sか所を非表示"
 
 msgid "✓ Image matches this classifier"
 msgstr "✓ 画像はこの分類器に一致します"
