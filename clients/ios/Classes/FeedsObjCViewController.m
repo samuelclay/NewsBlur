@@ -141,6 +141,10 @@ static BOOL NBBoolPreferenceValue(id value) {
 
 @property (atomic) NSUInteger feedListAccountGeneration;
 @property (atomic) NSUInteger feedListRequestGeneration;
+// FeedsObjCViewController.m: which /reader/feeds request the profile being applied answers, so story button
+// choices made after it was sent are not undone by it (Listen/ListenPreferences.swift). Zero when the profile
+// did not come from a request.
+@property (nonatomic) NSInteger feedListProfileRequestSerial;
 @property (nonatomic) BOOL loadingFeedList;
 @property (nonatomic) BOOL networkReturnedDuringFeedListRequest;
 @property (nonatomic) BOOL feedListFailedWithoutNetwork;
@@ -1407,6 +1411,7 @@ static BOOL NBBoolPreferenceValue(id value) {
 -(void)fetchFeedList:(BOOL)showLoader {
     NSUInteger accountGeneration = self.feedListAccountGeneration;
     NSUInteger requestGeneration = ++self.feedListRequestGeneration;
+    NSInteger profileRequestSerial = [ListenStoryBridge profileRequestStarted];
     self.loadingFeedList = YES;
     self.networkReturnedDuringFeedListRequest = NO;
     NSString *urlFeedList;
@@ -1431,6 +1436,7 @@ static BOOL NBBoolPreferenceValue(id value) {
         if (accountGeneration != self.feedListAccountGeneration || requestGeneration != self.feedListRequestGeneration) return;
         self.loadingFeedList = NO;
         self.feedListFailedWithoutNetwork = NO;
+        self.feedListProfileRequestSerial = profileRequestSerial;
         [self finishLoadingFeedList:responseObject];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
         NSHTTPURLResponse *httpResponse = (NSHTTPURLResponse *)task.response;
@@ -1642,7 +1648,12 @@ static BOOL NBBoolPreferenceValue(id value) {
     appDelegate.dictUserProfile = [results objectForKey:@"user_profile"];
     [self syncStoryClusteringDefaultsFromUserProfile:appDelegate.dictUserProfile];
     // Listen/ListenPreferences.swift adopts the synced Listen and story button preferences.
-    [ListenStoryBridge syncFromUserProfile:appDelegate.dictUserProfile];
+    if (self.feedListProfileRequestSerial > 0) {
+        [ListenStoryBridge syncFromUserProfile:appDelegate.dictUserProfile requestSerial:self.feedListProfileRequestSerial];
+        self.feedListProfileRequestSerial = 0;
+    } else {
+        [ListenStoryBridge syncFromUserProfile:appDelegate.dictUserProfile];
+    }
     appDelegate.dictSocialServices = [results objectForKey:@"social_services"];
     appDelegate.userActivitiesArray = [results objectForKey:@"activities"];
     

@@ -21,6 +21,7 @@ final class Test_ListenPreferences: XCTestCase {
             }
         }
         defaults.set(true, forKey: "listen_migrated_show_ask_ai")
+        ListenPreferences.resetActionWrites()
     }
 
     override func tearDown() {
@@ -133,6 +134,58 @@ final class Test_ListenPreferences: XCTestCase {
         XCTAssertTrue(ListenPreferences.isActionOn("story_share_copyurl"))
         XCTAssertFalse(ListenPreferences.isActionOn("story_share_print"))
         while let complete = server.requests.popLast() { complete() }
+    }
+
+    // ListenPreferencesTests.swift: a slow /reader/feeds answer can arrive long after the save has landed. If
+    // its request started before that, it read the account before the choice and must not undo it; the answer to
+    // a request started afterwards is the account's word and is applied.
+    @MainActor func test_feedsAnswerAskedBeforeASaveLandedCannotUndoItHoweverLateItArrives() throws {
+        let app = try XCTUnwrap(NewsBlurAppDelegate.shared())
+        let oldManager = app.networkManager
+        let oldProfile = app.dictUserProfile
+        let server = DelayedPreferenceServer()
+        app.networkManager = server
+        defer {
+            app.networkManager = oldManager
+            app.dictUserProfile = oldProfile
+        }
+        UserDefaults.standard.removeObject(forKey: "story_share_copyurl")
+
+        let slowRequest = ListenPreferences.profileRequestStarted()
+        ListenPreferences.setAction("story_share_copyurl", on: true)
+        while let complete = server.requests.popLast() { complete() }
+        ListenPreferences.syncFromUserProfile(profile(speed: "1"), requestSerial: slowRequest)
+        XCTAssertTrue(ListenPreferences.isActionOn("story_share_copyurl"))
+
+        let laterRequest = ListenPreferences.profileRequestStarted()
+        ListenPreferences.syncFromUserProfile(profile(speed: "1"), requestSerial: laterRequest)
+        XCTAssertFalse(ListenPreferences.isActionOn("story_share_copyurl"),
+                       "An answer asked for after the save is the account's own word.")
+    }
+
+    // ListenPreferencesTests.swift: one account turns a sharing service on and, before the save lands, the reader
+    // logs into another account that has it off. Neither the save still in flight nor its late completion may
+    // keep the first account's button on.
+    @MainActor func test_anotherAccountsProfileIsNotHeldBackByThePreviousAccountsSave() throws {
+        let app = try XCTUnwrap(NewsBlurAppDelegate.shared())
+        let oldManager = app.networkManager
+        let oldProfile = app.dictUserProfile
+        let server = DelayedPreferenceServer()
+        app.networkManager = server
+        defer {
+            app.networkManager = oldManager
+            app.dictUserProfile = oldProfile
+        }
+        UserDefaults.standard.removeObject(forKey: "story_share_copyurl")
+        ListenPreferences.setAction("story_share_copyurl", on: true)
+
+        // ListenStoryBridge.swift stopForAccountChange does this on logout.
+        ListenPreferences.resetActionWrites()
+        let newAccountRequest = ListenPreferences.profileRequestStarted()
+        while let complete = server.requests.popLast() { complete() }
+        ListenPreferences.syncFromUserProfile(profile(speed: "1"), requestSerial: newAccountRequest)
+
+        XCTAssertFalse(ListenPreferences.isActionOn("story_share_copyurl"))
     }
 
     // ListenPreferencesTests.swift: a link or frame in a story's content can ask for a sharing service by name
