@@ -94,6 +94,22 @@ class Test_ReaderAppearance {
         values["fl_folders"] = "quiet"
 
         assertEquals("regular", appearance.value("fl_folders"))
+        assertEquals("gray", appearance.value("fl_fcolor"))
+
+        // Changing only the capitalization replaces the stored "quiet", and the color it stood for stays.
+        appearance.set("fl_folders", "caps")
+        assertEquals("caps", appearance.value("fl_folders"))
+        assertEquals("gray", appearance.value("fl_fcolor"))
+        assertEquals("regular", appearance.value("fl_fweight"))
+    }
+
+    @Test
+    fun test_a_folder_color_chosen_over_the_old_quiet_style_wins() {
+        values["fl_folders"] = "quiet"
+        appearance.set("fl_fcolor", "black")
+        appearance.set("fl_folders", "caps")
+
+        assertEquals("black", appearance.value("fl_fcolor"))
     }
 
     @Test
@@ -119,7 +135,21 @@ class Test_ReaderAppearance {
         assertEquals("bold", appearance.value("st_title"))
         assertEquals("xl", appearance.value("st_size"))
 
+        // Changing only the weight replaces the stored "larger", and the size it stood for stays.
+        appearance.set("st_title", "medium")
+        assertEquals("medium", appearance.value("st_title"))
+        assertEquals("xl", appearance.value("st_size"))
+
         appearance.set("st_size", "s")
+        assertEquals("s", appearance.value("st_size"))
+    }
+
+    @Test
+    fun test_a_title_size_chosen_before_the_weight_changes_is_not_replaced() {
+        values["st_title"] = "larger"
+        appearance.set("st_size", "s")
+        appearance.set("st_title", "regular")
+
         assertEquals("s", appearance.value("st_size"))
     }
 

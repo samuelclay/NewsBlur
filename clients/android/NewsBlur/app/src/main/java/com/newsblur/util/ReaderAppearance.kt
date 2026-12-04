@@ -110,6 +110,9 @@ class ReaderAppearance(
             "st_pcolor" -> LEGACY_PREVIEW_COLORS[prefs.getString("st_preview", null)]
             "st_psize" -> if (prefs.getString("st_preview", null) == "small") "s" else null
             "st_size" -> if (prefs.getString("st_title", null) == "larger") "xl" else null
+            // This app drew a "quiet" folder name in its regular weight at about two thirds strength, which is
+            // the Gray color now. The web drew its own in a medium weight, so it reads the same value as a weight.
+            "fl_fcolor" -> if (prefs.getString("fl_folders", null) == "quiet") "gray" else null
             "sd_tsize" -> LEGACY_STORY_TITLES[prefs.getString("sd_title", null)]?.first
             "sd_tweight" -> LEGACY_STORY_TITLES[prefs.getString("sd_title", null)]?.second
             else -> null
@@ -154,7 +157,17 @@ class ReaderAppearance(
             }
             TITLE_SIZE -> prefs.edit { putFloat(STORY_LIST_TEXT_SIZE_PREF, sizeFor(newValue)) }
             TITLE_SPACING -> prefs.edit { putString(STORY_LIST_SPACING_PREF, spacingName(newValue)) }
-            else -> prefs.edit { putString(key, newValue) }
+            else ->
+                prefs.edit {
+                    // An old choice that also stood for a second setting keeps that second meaning when it is
+                    // replaced: a Larger title stays extra large, and a quiet folder name stays gray.
+                    LEGACY_COMPANIONS[key]?.let { (old, companion, value) ->
+                        if (prefs.getString(key, null) == old && prefs.getString(companion, null).isNullOrEmpty()) {
+                            putString(companion, value)
+                        }
+                    }
+                    putString(key, newValue)
+                }
         }
     }
 
@@ -429,6 +442,13 @@ class ReaderAppearance(
         private val sizeOptions = ListTextSize.entries.map { ReaderAppearanceOption(it.name.lowercase(), label = it.name) }
 
         private val LEGACY_TITLE_WEIGHTS = mapOf("quiet" to "semibold", "larger" to "bold")
+
+        /** A setting's old value, the other setting it also decided, and what it decided there (legacyValue). */
+        private val LEGACY_COMPANIONS =
+            mapOf(
+                "st_title" to Triple("larger", "st_size", "xl"),
+                "fl_folders" to Triple("quiet", "fl_fcolor", "gray"),
+            )
 
         private val LEGACY_PREVIEW_COLORS = mapOf("light" to "lighter", "dark" to "dark")
 

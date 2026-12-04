@@ -134,6 +134,17 @@ class ReaderAppearance: NSObject {
         return defaultValues[key] ?? ""
     }
 
+    /// A choice made before its setting was split holds two settings in one stored value: an old "larger" title
+    /// is both bold and extra large, an old "quiet" folder style is both its casing and its weight. Before the
+    /// part that kept the key is overwritten, the other part is stored under its own key, so changing the
+    /// title's weight does not also shrink it.
+    private static func pinLegacy(before key: String) {
+        let splits = ["st_title": ("larger", "st_size"), "fl_folders": ("quiet", "fl_fweight")]
+        guard let (old, other) = splits[key], defaults.string(forKey: key) == old,
+              (defaults.string(forKey: other) ?? "").isEmpty, let kept = legacyValue(other) else { return }
+        defaults.set(kept, forKey: other)
+    }
+
     /// What a choice made before its setting was split or renamed reads as now. Only asked when the new key has
     /// no stored value, so a reader's later choice always wins.
     private static func legacyValue(_ key: String) -> String? {
@@ -173,6 +184,7 @@ class ReaderAppearance: NSObject {
     @objc(setChoice:forKey:)
     static func set(_ newValue: String, for key: String) {
         pinInherited(for: key)
+        pinLegacy(before: key)
         defaults.set(newValue, forKey: key)
         NotificationCenter.default.post(name: didChangeNotification, object: key)
         shareWithWidget()

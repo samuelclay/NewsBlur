@@ -371,6 +371,7 @@ NEWSBLUR.Appearance = {
             return;
         }
         this.pin_inherited(pref);
+        this.pin_carried_over(pref);
         NEWSBLUR.assets.preference(pref, value);
         NEWSBLUR.reader.apply_story_styling(!!setting.reset);
     },
@@ -662,6 +663,19 @@ NEWSBLUR.Appearance = {
                 NEWSBLUR.assets.preference(setting.pref, NEWSBLUR.Preferences[pref]);
             }
         });
+    },
+
+    // appearance_popover.js: a choice saved before its setting was split in two is read from the old
+    // value (see value above). Before that old value is written over, what it stood for in the
+    // other setting is written down, so changing a title's weight never changes its size.
+    pin_carried_over: function (pref) {
+        var prefs = NEWSBLUR.Preferences;
+        if (pref == 'st_title' && prefs.st_title == 'larger' && !prefs.st_size) {
+            NEWSBLUR.assets.preference('st_size', 'xl');
+        }
+        if (pref == 'fl_folders' && prefs.fl_folders == 'quiet' && !prefs.fl_fweight) {
+            NEWSBLUR.assets.preference('fl_fweight', 'medium');
+        }
     },
 
     initialize: function () {
