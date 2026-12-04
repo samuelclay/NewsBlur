@@ -1,10 +1,10 @@
-"""Sorting text the way the web's Reorganize with AI review sorts it.
+"""Sorting text the way a browser's Intl.Collator sorts it.
 
-reader_organizer_ai.js orders sites, folders and suggestions with
-Intl.Collator(locale, {sensitivity: "base", numeric: true}), which is ICU's root collation: case and
-accents don't count, a run of digits counts as its number, and spaces come first, then punctuation
-and symbols in ICU's own order, then numbers, then letters. apps/reorganize/review.py sorts with
-collation_key() so every app lists things in the order the web does.
+The Reorganize with AI review orders sites, folders and suggestions as
+Intl.Collator(locale, {sensitivity: "base", numeric: true}) does, which is ICU's root collation: case
+and accents don't count, a run of digits counts as its number, and spaces come first, then
+punctuation and symbols in ICU's own order, then numbers, then letters. apps/reorganize/review.py
+sorts with collation_key(), and the web and the apps list things in the order it sends.
 """
 
 import unicodedata

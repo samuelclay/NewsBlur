@@ -615,7 +615,7 @@ enum ReorganizeWords {
     /// A skipped change in words (skipped_title), from the names the server gives.
     static func skippedTitle(_ item: ReorganizeSkippedItem) -> String {
         // A null folder name is the top level and "" a folder the proposal doesn't know
-        // (proposal_folder_name in reader_organizer_ai.js).
+        // (proposal_folder_name in apps/reorganize/review.py).
         func folder(_ key: String) -> String {
             guard let name = item.names[key] ?? nil else { return topLevel() }
             return name.isEmpty ? NBLocalization.text("a folder") : name

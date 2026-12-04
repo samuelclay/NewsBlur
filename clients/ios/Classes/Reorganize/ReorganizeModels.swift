@@ -121,7 +121,7 @@ struct ReorganizeLimits: Equatable {
 }
 
 /// The reader's folder locks. The dialog only sets "skip" locks, so a "keep" lock saved by an earlier
-/// version reads as locked and is saved back as "skip" (read_locks in reader_organizer_ai.js).
+/// version reads as locked and is saved back as "skip" (read_locks in apps/reorganize/review.py).
 struct ReorganizeLocks: Equatable {
     var skip: [[String]]
 
@@ -134,7 +134,7 @@ struct ReorganizeLocks: Equatable {
     }
 
     /// The locks with the folder at `path` locked or unlocked. Locking a folder also drops the locks
-    /// inside it, since its own lock now covers them (locks_with in reader_organizer_ai.js).
+    /// inside it, since its own lock now covers them (lock_paths_with in reader_organizer_ai.js).
     func with(_ path: [String], locked: Bool) -> ReorganizeLocks {
         var kept = skip.filter { lockedPath in
             if locked {

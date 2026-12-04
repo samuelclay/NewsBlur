@@ -216,7 +216,7 @@ struct ReorganizeOverlay: Equatable {
         case .toggleAdd(let id): toggle("add:\(id)")
         case .toggleIcon(let id): toggle("icon:\(id)")
         case .bulk(let folderId, let section, _, _): busy.insert("bulk:\(folderId):\(section)")
-        // The Final preview's icon ✗ turns the same icon down as the card's (decide_preview_change).
+        // The Final preview's icon ✗ turns the same icon down as the card's (preview_change in apps/reorganize/intents.py).
         case .previewChange(let kind, let id): toggle(kind == "icon" ? "icon:\(id)" : "preview:\(kind):\(id)")
         case .level(let value): values["level"] = value
         }
