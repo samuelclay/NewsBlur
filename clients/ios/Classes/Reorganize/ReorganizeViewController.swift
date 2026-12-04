@@ -219,7 +219,7 @@ final class ReorganizePrompt: NSObject {
     @objc static func considerShowing(results: [AnyHashable: Any]?, appDelegate: NewsBlurAppDelegate?) {
         guard !shownThisLaunch, let results, let appDelegate,
               (results["organize_prompt_due"] as? NSNumber)?.boolValue == true else { return }
-        let siteCount = (results["feeds"] as? [AnyHashable: Any])?.count ?? 0
+        let siteCount = siteCount(in: results)
         // Shown once the feed list has settled, and only when nothing else is in front of it.
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
             guard !shownThisLaunch, let presenter = appDelegate.splitViewController,
@@ -227,6 +227,22 @@ final class ReorganizePrompt: NSObject {
             shownThisLaunch = true
             present(from: presenter, siteCount: siteCount, appDelegate: appDelegate)
         }
+    }
+
+    /// Every site the reader follows, muted ones included, as the web's get_feed_count counts them
+    /// (reader_growth_prompts.js), since a proposal covers muted sites too. The flat feed list keeps
+    /// muted sites apart in "inactive_feeds" (FeedsObjCViewController.m asks for include_inactive), whose
+    /// stand-in without that flag is a string rather than a site. Only whether the prompt is due leaves
+    /// muted sites out, and organize_prompt_due already says that.
+    nonisolated static func siteCount(in results: [AnyHashable: Any]) -> Int {
+        var siteIds = Set<String>()
+        for key in ["feeds", "inactive_feeds"] {
+            guard let feeds = results[key] as? [AnyHashable: Any] else { continue }
+            for (feedId, feed) in feeds where feed is [AnyHashable: Any] {
+                siteIds.insert("\(feedId)")
+            }
+        }
+        return siteIds.count
     }
 
     private static func present(from presenter: UIViewController, siteCount: Int, appDelegate: NewsBlurAppDelegate) {

@@ -366,3 +366,17 @@ final class Test_ReorganizeLayout: XCTestCase {
         XCTAssertFalse(ReorganizeLayout.isRegular(width: 507, isPhone: false), "iPad in a half-width split")
     }
 }
+
+final class Test_ReorganizePrompt: XCTestCase {
+    // Rule: the growth prompt's "your N sites" counts every site the reader follows, muted ones included, as
+    // the web and Android do, since a proposal covers muted sites too. Counting only the flat feed list's
+    // "feeds" leaves out the muted sites it keeps in "inactive_feeds".
+    func test_promptCountsMutedSitesToo() {
+        let results: [AnyHashable: Any] = [
+            "feeds": ["1": ["id": 1, "active": true], "2": ["id": 2, "active": true]],
+            "inactive_feeds": ["3": ["id": 3, "active": false]],
+            "organize_prompt_due": true,
+        ]
+        XCTAssertEqual(ReorganizePrompt.siteCount(in: results), 3)
+    }
+}
