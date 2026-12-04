@@ -174,7 +174,6 @@
 "All Topics" = "Все темы";
 "All done" = "Готово";
 "All feeds fetched every 5-15 minutes" = "Все ленты обновляются каждые 5–15 минут";
-"All gray" = "Всё серое";
 "All patterns are case-insensitive by default" = "По умолчанию все шаблоны не учитывают регистр";
 "All stories" = "Все статьи";
 "Alphabetical" = "По алфавиту";
@@ -194,6 +193,7 @@
 "Arctic Cyan" = "Арктический циан";
 "Are you sure you wish to delete %@?" = "Вы уверены, что хотите удалить %@?";
 "Are you sure you wish to mute %@?" = "Вы уверены, что хотите отключить %@?";
+"As written" = "Как в оригинале";
 "Ask" = "Спросить";
 "Ask AI" = "Спросить ИИ";
 "Ask AI questions about stories" = "Задавайте ИИ вопросы о статьях";
@@ -275,6 +275,7 @@
 "Cluster matches" = "Совпадения в группах";
 "Cluster related stories" = "Группировать похожие статьи";
 "Collapsed" = "Свёрнуто";
+"Color" = "Цвет";
 "Column layout" = "Расположение колонок";
 "Columns" = "Колонки";
 "Comfortable" = "Комфортный";
@@ -328,7 +329,6 @@
 "Dark" = "Тёмная";
 "Dark appearance" = "Тёмный режим";
 "Dark theme below, light theme above" = "Тёмная тема внизу, светлая — вверху";
-"Darker" = "Темнее";
 "Dashboard" = "Панель управления";
 "Date" = "Дата";
 "Date · Author" = "Дата · автор";
@@ -516,8 +516,8 @@
 "Grid Columns" = "Количество столбцов сетки";
 "Grid Height" = "Высота сетки";
 "Hairline" = "Тонкая линия";
+"Headline" = "Заголовок";
 "Headlines" = "Заголовки";
-"Heavy" = "Жирный";
 "Hidden" = "Скрытые";
 "Hide Changes" = "Скрыть изменения";
 "Hide Sidebar" = "Скрыть боковую панель";
@@ -851,6 +851,7 @@
 "Opening site…" = "Открытие сайта…";
 "Opens Now Playing" = "Открывает экран «Сейчас играет»";
 "Options" = "Параметры";
+"Order" = "Порядок";
 "Ordered" = "Упорядоченные";
 "Organize Sites" = "Упорядочить сайты";
 "Outlined" = "Контурный";
@@ -875,6 +876,7 @@
 "Pitch stays natural at every speed." = "Тембр остаётся естественным на любой скорости.";
 "Place the story list controls above or below the stories" = "Разместить панель управления списком статей над статьями или под ними";
 "Placement" = "Расположение";
+"Plain" = "Обычный";
 "Play" = "Воспроизвести";
 "Play Last" = "Воспроизвести последним";
 "Play Next" = "Воспроизвести следующим";
@@ -1142,7 +1144,7 @@
 "Small [text size]" = "Мелкий";
 "Small left" = "Маленькие слева";
 "Small right" = "Мелкий справа";
-"Smaller" = "Меньше";
+"Soft" = "Мягкий";
 "Some feed icons couldn’t load." = "Не удалось загрузить некоторые значки лент.";
 "Something went wrong while searching." = "Во время поиска произошла ошибка.";
 "Sources" = "Источники";
@@ -1195,7 +1197,6 @@
 "Story Titles Style" = "Стиль заголовков статей";
 "Story count" = "Количество статей";
 "Story detail" = "Подробности статьи";
-"Story header" = "Заголовок статьи";
 "Story height" = "Высота статьи";
 "Story image" = "Изображение статьи";
 "Story is always hidden" = "Статья всегда скрыта";

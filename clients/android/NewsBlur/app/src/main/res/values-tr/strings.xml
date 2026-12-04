@@ -131,6 +131,15 @@
     <string name="reader_style_ghost">Hayalet</string>
     <string name="reader_style_full">Tam</string>
     <string name="reader_style_names">Adlar</string>
+    <string name="reader_style_color">Renk</string>
+    <string name="reader_style_light">Açık</string>
+    <string name="reader_style_dark">Koyu</string>
+    <string name="reader_style_black">Siyah</string>
+    <string name="reader_style_preset_headline">Başlık</string>
+    <string name="reader_style_preset_soft">Yumuşak</string>
+    <string name="reader_style_plain">Sade</string>
+    <string name="reader_style_as_written">Yazıldığı gibi</string>
+    <string name="reader_style_order">Sıralama</string>
     <string name="story_title_mark_story_read">Haberi okundu olarak işaretle…</string>
     <string name="story_title_list_font_size">Akış ve haber başlığı yazı tipi boyutu</string>
     <string name="listen_voice_rotation">Ses döngüsü</string>

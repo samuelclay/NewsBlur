@@ -131,6 +131,15 @@
     <string name="reader_style_ghost">רפאים</string>
     <string name="reader_style_full">מלא</string>
     <string name="reader_style_names">שמות</string>
+    <string name="reader_style_color">צבע</string>
+    <string name="reader_style_light">בהיר</string>
+    <string name="reader_style_dark">כהה</string>
+    <string name="reader_style_black">שחור</string>
+    <string name="reader_style_preset_headline">כותרת</string>
+    <string name="reader_style_preset_soft">רך</string>
+    <string name="reader_style_plain">פשוט</string>
+    <string name="reader_style_as_written">כפי שנכתב</string>
+    <string name="reader_style_order">סדר</string>
     <string name="story_title_mark_story_read">סמן כתבה כנקראה…</string>
     <string name="story_title_list_font_size">גודל הגופן של שמות הפידים והכתבות</string>
     <string name="listen_voice_rotation">סבב קולות</string>

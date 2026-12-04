@@ -174,7 +174,6 @@
 "All Topics" = "Todos os tópicos";
 "All done" = "Tudo pronto";
 "All feeds fetched every 5-15 minutes" = "Todos os feeds são buscados a cada 5 a 15 minutos";
-"All gray" = "Tudo em cinza";
 "All patterns are case-insensitive by default" = "Por padrão, todos os padrões não diferenciam maiúsculas de minúsculas";
 "All stories" = "Todos os artigos";
 "Alphabetical" = "Ordem alfabética";
@@ -194,6 +193,7 @@
 "Arctic Cyan" = "Ciano Ártico";
 "Are you sure you wish to delete %@?" = "Tem certeza de que deseja excluir %@?";
 "Are you sure you wish to mute %@?" = "Tem certeza de que deseja silenciar %@?";
+"As written" = "Como escrito";
 "Ask" = "Perguntar";
 "Ask AI" = "Perguntar à IA";
 "Ask AI questions about stories" = "Faça perguntas à IA sobre os artigos";
@@ -275,6 +275,7 @@
 "Cluster matches" = "Correspondências do agrupamento";
 "Cluster related stories" = "Agrupar artigos relacionados";
 "Collapsed" = "Recolhido";
+"Color" = "Cor";
 "Column layout" = "Layout das colunas";
 "Columns" = "Colunas";
 "Comfortable" = "Confortável";
@@ -328,7 +329,6 @@
 "Dark" = "Escuro";
 "Dark appearance" = "Aparência escura";
 "Dark theme below, light theme above" = "Tema escuro abaixo, tema claro acima";
-"Darker" = "Mais escuro";
 "Dashboard" = "Painel";
 "Date" = "Data";
 "Date · Author" = "Data · Autor";
@@ -516,8 +516,8 @@
 "Grid Columns" = "Colunas da grade";
 "Grid Height" = "Altura da grade";
 "Hairline" = "Fio fino";
+"Headline" = "Manchete";
 "Headlines" = "Manchetes";
-"Heavy" = "Pesado";
 "Hidden" = "Oculto";
 "Hide Changes" = "Ocultar alterações";
 "Hide Sidebar" = "Ocultar barra lateral";
@@ -851,6 +851,7 @@
 "Opening site…" = "Abrindo site…";
 "Opens Now Playing" = "Abre “Reproduzindo agora”";
 "Options" = "Opções";
+"Order" = "Ordem";
 "Ordered" = "Ordem";
 "Organize Sites" = "Organizar sites";
 "Outlined" = "Contornado";
@@ -875,6 +876,7 @@
 "Pitch stays natural at every speed." = "A entonação permanece natural em qualquer velocidade.";
 "Place the story list controls above or below the stories" = "Posicione os controles da lista de artigos acima ou abaixo dos artigos";
 "Placement" = "Posicionamento";
+"Plain" = "Simples";
 "Play" = "Reproduzir";
 "Play Last" = "Reproduzir último";
 "Play Next" = "Reproduzir próximo";
@@ -1142,7 +1144,7 @@
 "Small [text size]" = "Pequeno";
 "Small left" = "Pequeno à esquerda";
 "Small right" = "Pequeno à direita";
-"Smaller" = "Menor";
+"Soft" = "Suave";
 "Some feed icons couldn’t load." = "Não foi possível carregar alguns ícones de feeds.";
 "Something went wrong while searching." = "Ocorreu um erro durante a busca.";
 "Sources" = "Fontes";
@@ -1195,7 +1197,6 @@
 "Story Titles Style" = "Estilo dos títulos dos artigos";
 "Story count" = "Número de artigos";
 "Story detail" = "Detalhes do artigo";
-"Story header" = "Cabeçalho do artigo";
 "Story height" = "Altura do artigo";
 "Story image" = "Imagem do artigo";
 "Story is always hidden" = "O artigo fica sempre oculto";

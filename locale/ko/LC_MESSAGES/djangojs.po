@@ -1511,9 +1511,6 @@ msgstr "완료!"
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "모든 피드를 5~15분마다 가져옵니다"
 
-msgid "All gray"
-msgstr "모두 회색"
-
 msgid "All moves"
 msgstr "모든 이동"
 
@@ -1749,6 +1746,9 @@ msgstr "화살표"
 msgid "As a reminder, use the intelligence slider to select a filter:"
 msgstr "필터를 선택하려면 인텔리전스 슬라이더를 사용하세요."
 
+msgid "As written"
+msgstr "원문 그대로"
+
 msgid "Ask"
 msgstr "질문하기"
 
@@ -1952,6 +1952,9 @@ msgstr "자전거 여행과 장거리 라이딩 여행기"
 
 msgid "Bio"
 msgstr "소개"
+
+msgid "Black"
+msgstr "검정"
 
 #, python-format
 msgid "Block %(value_1)s?"
@@ -2739,9 +2742,6 @@ msgstr "어두운 화면"
 
 msgid "Dark mode and reading customization"
 msgstr "다크 모드 및 읽기 설정"
-
-msgid "Darker"
-msgstr "더 어둡게"
 
 msgid "Dashboard"
 msgstr "대시보드"
@@ -4117,6 +4117,9 @@ msgstr "NewsBlur 전역에서 엄선한 공유 콘텐츠"
 msgid "Hang tight, indexing..."
 msgstr "잠시만 기다려 주세요. 색인 생성 중..."
 
+msgid "Headline"
+msgstr "헤드라인"
+
 msgid "Headlines"
 msgstr "헤드라인"
 
@@ -4130,9 +4133,6 @@ msgstr[0] "처음 %(count)s초 동안 음성으로 들을 수 있습니다. 프�
 
 msgid "Hearts"
 msgstr "하트"
-
-msgid "Heavy"
-msgstr "두껍게"
 
 msgid "Here's what happens next:"
 msgstr "다음 단계는 다음과 같습니다:"
@@ -5966,6 +5966,9 @@ msgstr "옵션 4:"
 msgid "Options"
 msgstr "옵션"
 
+msgid "Order"
+msgstr "순서"
+
 msgid "Organize Sites"
 msgstr "사이트 정리"
 
@@ -6105,6 +6108,9 @@ msgstr "배치"
 
 msgid "Places"
 msgstr "장소"
+
+msgid "Plain"
+msgstr "일반"
 
 #, python-format
 msgid "Plan: %(tier)s. %(count)s stories previewed today."
@@ -7591,9 +7597,6 @@ msgstr "작게, 왼쪽"
 msgid "Small, right"
 msgstr "작게, 오른쪽"
 
-msgid "Smaller"
-msgstr "더 작게"
-
 msgid "So much time and so little to do. Strike that! Reverse it."
 msgstr "시간은 너무 많고 할 일은 너무 적군. 아니, 반대로!"
 
@@ -7605,6 +7608,9 @@ msgstr "소셜 연결"
 
 msgid "Social features"
 msgstr "소셜 기능"
+
+msgid "Soft"
+msgstr "부드럽게"
 
 msgctxt "how many new sites to suggest for each folder: a middling number"
 msgid "Some"
@@ -7962,9 +7968,6 @@ msgstr "스토리 클러스터링"
 
 msgid "Story content preview"
 msgstr "스토리 콘텐츠 미리보기"
-
-msgid "Story header"
-msgstr "스토리 헤더"
 
 msgid "Story height"
 msgstr "스토리 높이"

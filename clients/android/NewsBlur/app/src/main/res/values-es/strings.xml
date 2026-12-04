@@ -131,6 +131,15 @@
     <string name="reader_style_ghost">Fantasma</string>
     <string name="reader_style_full">Completo</string>
     <string name="reader_style_names">Nombres</string>
+    <string name="reader_style_color">Color</string>
+    <string name="reader_style_light">Claro</string>
+    <string name="reader_style_dark">Oscuro</string>
+    <string name="reader_style_black">Negro</string>
+    <string name="reader_style_preset_headline">Titular</string>
+    <string name="reader_style_preset_soft">Suave</string>
+    <string name="reader_style_plain">Sencillo</string>
+    <string name="reader_style_as_written">Tal como está escrito</string>
+    <string name="reader_style_order">Orden</string>
     <string name="story_title_mark_story_read">Marcar artículo como leído…</string>
     <string name="story_title_list_font_size">Tamaño de fuente de los títulos de feeds y artículos</string>
     <string name="listen_voice_rotation">Rotación de voces</string>

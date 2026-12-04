@@ -131,6 +131,15 @@
     <string name="reader_style_ghost">Прозорий</string>
     <string name="reader_style_full">Повний</string>
     <string name="reader_style_names">Імена</string>
+    <string name="reader_style_color">Колір</string>
+    <string name="reader_style_light">Світлий</string>
+    <string name="reader_style_dark">Темний</string>
+    <string name="reader_style_black">Чорний</string>
+    <string name="reader_style_preset_headline">Заголовок</string>
+    <string name="reader_style_preset_soft">М’який</string>
+    <string name="reader_style_plain">Звичайний</string>
+    <string name="reader_style_as_written">Як написано</string>
+    <string name="reader_style_order">Порядок</string>
     <string name="story_title_mark_story_read">Позначити статтю прочитаною…</string>
     <string name="story_title_list_font_size">Розмір шрифту стрічки та заголовків статей</string>
     <string name="listen_voice_rotation">Чергування голосів</string>

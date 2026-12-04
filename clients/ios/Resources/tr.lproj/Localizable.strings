@@ -174,7 +174,6 @@
 "All Topics" = "Tüm Konular";
 "All done" = "Tamamlandı";
 "All feeds fetched every 5-15 minutes" = "Tüm akışlar 5-15 dakikada bir alınır";
-"All gray" = "Tümü gri";
 "All patterns are case-insensitive by default" = "Tüm desenler varsayılan olarak büyük/küçük harfe duyarsızdır";
 "All stories" = "Tüm haberler";
 "Alphabetical" = "Alfabetik";
@@ -194,6 +193,7 @@
 "Arctic Cyan" = "Arktik Camgöbeği";
 "Are you sure you wish to delete %@?" = "%@ öğesini silmek istediğinizden emin misiniz?";
 "Are you sure you wish to mute %@?" = "%@ öğesini sessize almak istediğinizden emin misiniz?";
+"As written" = "Yazıldığı gibi";
 "Ask" = "Sor";
 "Ask AI" = "Yapay zekâya sor";
 "Ask AI questions about stories" = "Haberler hakkında yapay zekâya soru sorun";
@@ -275,6 +275,7 @@
 "Cluster matches" = "Küme eşleşmeleri";
 "Cluster related stories" = "İlgili haberleri kümelendir";
 "Collapsed" = "Daraltıldı";
+"Color" = "Renk";
 "Column layout" = "Sütun düzeni";
 "Columns" = "Sütunlar";
 "Comfortable" = "Rahat";
@@ -328,7 +329,6 @@
 "Dark" = "Koyu";
 "Dark appearance" = "Koyu görünüm";
 "Dark theme below, light theme above" = "Koyu tema altta, açık tema üstte";
-"Darker" = "Daha koyu";
 "Dashboard" = "Kontrol paneli";
 "Date" = "Tarih";
 "Date · Author" = "Tarih · Yazar";
@@ -516,8 +516,8 @@
 "Grid Columns" = "Izgara Sütunları";
 "Grid Height" = "Izgara yüksekliği";
 "Hairline" = "İnce çizgi";
+"Headline" = "Başlık";
 "Headlines" = "Başlıklar";
-"Heavy" = "Kalın";
 "Hidden" = "Gizli";
 "Hide Changes" = "Değişiklikleri gizle";
 "Hide Sidebar" = "Kenar çubuğunu gizle";
@@ -851,6 +851,7 @@
 "Opening site…" = "Site açılıyor…";
 "Opens Now Playing" = "Şu An Çalıyor ekranını açar";
 "Options" = "Seçenekler";
+"Order" = "Sıralama";
 "Ordered" = "Sıralı";
 "Organize Sites" = "Siteleri düzenle";
 "Outlined" = "Çerçeveli";
@@ -875,6 +876,7 @@
 "Pitch stays natural at every speed." = "Her hızda ses perdesi doğal kalır.";
 "Place the story list controls above or below the stories" = "Haber listesi denetimlerini haberlerin üstüne veya altına yerleştir";
 "Placement" = "Konum";
+"Plain" = "Sade";
 "Play" = "Oynat";
 "Play Last" = "Sonuncuyu oynat";
 "Play Next" = "Sonrakini oynat";
@@ -1142,7 +1144,7 @@
 "Small [text size]" = "Küçük";
 "Small left" = "Küçük, sol";
 "Small right" = "Sağ küçük";
-"Smaller" = "Daha küçük";
+"Soft" = "Yumuşak";
 "Some feed icons couldn’t load." = "Bazı akış simgeleri yüklenemedi.";
 "Something went wrong while searching." = "Arama sırasında bir sorun oluştu.";
 "Sources" = "Kaynaklar";
@@ -1195,7 +1197,6 @@
 "Story Titles Style" = "Haber Başlığı Stili";
 "Story count" = "Haber sayısı";
 "Story detail" = "Haber ayrıntısı";
-"Story header" = "Haber başlığı";
 "Story height" = "Haber yüksekliği";
 "Story image" = "Haber görseli";
 "Story is always hidden" = "Haber her zaman gizli";

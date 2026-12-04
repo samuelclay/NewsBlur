@@ -174,7 +174,6 @@
 "All Topics" = "כל הנושאים";
 "All done" = "הכול הושלם";
 "All feeds fetched every 5-15 minutes" = "כל הפידים נבדקים כל 5–15 דקות";
-"All gray" = "הכול באפור";
 "All patterns are case-insensitive by default" = "כל התבניות אינן תלויות ברישיות כברירת מחדל";
 "All stories" = "כל הכתבות";
 "Alphabetical" = "לפי סדר אלפביתי";
@@ -194,6 +193,7 @@
 "Arctic Cyan" = "ציאן ארקטי";
 "Are you sure you wish to delete %@?" = "למחוק את %@?";
 "Are you sure you wish to mute %@?" = "בטוח שברצונך להשתיק את %@?";
+"As written" = "כפי שנכתב";
 "Ask" = "שאל";
 "Ask AI" = "שאלו את הבינה המלאכותית";
 "Ask AI questions about stories" = "שאלו את הבינה המלאכותית על כתבות";
@@ -275,6 +275,7 @@
 "Cluster matches" = "התאמות באשכול";
 "Cluster related stories" = "קיבוץ כתבות קשורות";
 "Collapsed" = "מכווץ";
+"Color" = "צבע";
 "Column layout" = "פריסת עמודות";
 "Columns" = "עמודות";
 "Comfortable" = "נוח";
@@ -328,7 +329,6 @@
 "Dark" = "כהה";
 "Dark appearance" = "מראה כהה";
 "Dark theme below, light theme above" = "ערכת נושא כהה למטה, בהירה למעלה";
-"Darker" = "כהה יותר";
 "Dashboard" = "לוח בקרה";
 "Date" = "תאריך";
 "Date · Author" = "תאריך · מחבר";
@@ -516,8 +516,8 @@
 "Grid Columns" = "עמודות רשת";
 "Grid Height" = "גובה הרשת";
 "Hairline" = "קו דק";
+"Headline" = "כותרת";
 "Headlines" = "כותרות";
-"Heavy" = "כבד";
 "Hidden" = "מוסתר";
 "Hide Changes" = "הסתרת שינויים";
 "Hide Sidebar" = "הסתרת סרגל הצד";
@@ -851,6 +851,7 @@
 "Opening site…" = "האתר נפתח…";
 "Opens Now Playing" = "פותח את ״מתנגן כעת״";
 "Options" = "אפשרויות";
+"Order" = "סדר";
 "Ordered" = "ממוינות";
 "Organize Sites" = "ארגון אתרים";
 "Outlined" = "מתאר בלבד";
@@ -875,6 +876,7 @@
 "Pitch stays natural at every speed." = "גובה הצליל נשאר טבעי בכל מהירות.";
 "Place the story list controls above or below the stories" = "הצג את הפקדים של רשימת הכתבות מעל הכתבות או מתחתיהן";
 "Placement" = "מיקום";
+"Plain" = "פשוט";
 "Play" = "הפעלה";
 "Play Last" = "הפעל בסוף התור";
 "Play Next" = "הפעל כבא בתור";
@@ -1142,7 +1144,7 @@
 "Small [text size]" = "קטן";
 "Small left" = "קטן משמאל";
 "Small right" = "קטן מימין";
-"Smaller" = "קטן יותר";
+"Soft" = "רך";
 "Some feed icons couldn’t load." = "חלק מסמלי הפידים לא נטענו.";
 "Something went wrong while searching." = "משהו השתבש במהלך החיפוש.";
 "Sources" = "מקורות";
@@ -1195,7 +1197,6 @@
 "Story Titles Style" = "סגנון כותרות הכתבות";
 "Story count" = "מספר הכתבות";
 "Story detail" = "פרטי הכתבה";
-"Story header" = "כותרת הכתבה";
 "Story height" = "גובה הכתבה";
 "Story image" = "תמונת הכתבה";
 "Story is always hidden" = "הכתבה תמיד מוסתרת";

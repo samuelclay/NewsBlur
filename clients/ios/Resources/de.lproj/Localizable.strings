@@ -174,7 +174,6 @@
 "All Topics" = "Alle Themen";
 "All done" = "Fertig";
 "All feeds fetched every 5-15 minutes" = "Alle Feeds werden alle 5–15 Minuten abgerufen";
-"All gray" = "Alles grau";
 "All patterns are case-insensitive by default" = "Alle Muster unterscheiden standardmäßig nicht zwischen Groß- und Kleinschreibung";
 "All stories" = "Alle Artikel";
 "Alphabetical" = "Alphabetisch";
@@ -194,6 +193,7 @@
 "Arctic Cyan" = "Arktisches Cyan";
 "Are you sure you wish to delete %@?" = "Möchtest du %@ wirklich löschen?";
 "Are you sure you wish to mute %@?" = "Möchtest du %@ wirklich stummschalten?";
+"As written" = "Wie geschrieben";
 "Ask" = "Fragen";
 "Ask AI" = "KI fragen";
 "Ask AI questions about stories" = "Stelle der KI Fragen zu Artikeln";
@@ -275,6 +275,7 @@
 "Cluster matches" = "Cluster-Treffer";
 "Cluster related stories" = "Verwandte Artikel gruppieren";
 "Collapsed" = "Eingeklappt";
+"Color" = "Farbe";
 "Column layout" = "Spaltenlayout";
 "Columns" = "Spalten";
 "Comfortable" = "Komfortabel";
@@ -328,7 +329,6 @@
 "Dark" = "Dunkel";
 "Dark appearance" = "Dunkles Erscheinungsbild";
 "Dark theme below, light theme above" = "Dunkles Design unten, helles Design oben";
-"Darker" = "Dunkler";
 "Dashboard" = "Dashboard";
 "Date" = "Datum";
 "Date · Author" = "Datum · Autor";
@@ -516,8 +516,8 @@
 "Grid Columns" = "Rasterspalten";
 "Grid Height" = "Rasterhöhe";
 "Hairline" = "Haarlinie";
+"Headline" = "Überschrift";
 "Headlines" = "Schlagzeilen";
-"Heavy" = "Fett";
 "Hidden" = "Ausgeblendet";
 "Hide Changes" = "Änderungen ausblenden";
 "Hide Sidebar" = "Seitenleiste ausblenden";
@@ -851,6 +851,7 @@
 "Opening site…" = "Website wird geöffnet…";
 "Opens Now Playing" = "Öffnet „Jetzt läuft“";
 "Options" = "Optionen";
+"Order" = "Reihenfolge";
 "Ordered" = "Sortiert";
 "Organize Sites" = "Websites organisieren";
 "Outlined" = "Umrandet";
@@ -875,6 +876,7 @@
 "Pitch stays natural at every speed." = "Die Tonhöhe bleibt bei jeder Geschwindigkeit natürlich.";
 "Place the story list controls above or below the stories" = "Steuerelemente der Artikelliste oberhalb oder unterhalb der Artikel platzieren";
 "Placement" = "Platzierung";
+"Plain" = "Einfach";
 "Play" = "Abspielen";
 "Play Last" = "Zuletzt abspielen";
 "Play Next" = "Als Nächstes abspielen";
@@ -1142,7 +1144,7 @@
 "Small [text size]" = "Klein";
 "Small left" = "Klein links";
 "Small right" = "Klein rechts";
-"Smaller" = "Kleiner";
+"Soft" = "Sanft";
 "Some feed icons couldn’t load." = "Einige Feed-Symbole konnten nicht geladen werden.";
 "Something went wrong while searching." = "Bei der Suche ist etwas schiefgelaufen.";
 "Sources" = "Quellen";
@@ -1195,7 +1197,6 @@
 "Story Titles Style" = "Stil der Artikeltitel";
 "Story count" = "Artikelanzahl";
 "Story detail" = "Artikeldetails";
-"Story header" = "Artikelkopf";
 "Story height" = "Artikelhöhe";
 "Story image" = "Artikelbild";
 "Story is always hidden" = "Artikel wird immer ausgeblendet";

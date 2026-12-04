@@ -174,7 +174,6 @@
 "All Topics" = "Semua Topik";
 "All done" = "Selesai";
 "All feeds fetched every 5-15 minutes" = "Semua feed diperbarui setiap 5–15 menit";
-"All gray" = "Semua abu-abu";
 "All patterns are case-insensitive by default" = "Semua pola tidak peka huruf besar-kecil secara default";
 "All stories" = "Semua artikel";
 "Alphabetical" = "Urut alfabetis";
@@ -194,6 +193,7 @@
 "Arctic Cyan" = "Sian Arktik";
 "Are you sure you wish to delete %@?" = "Yakin ingin menghapus %@?";
 "Are you sure you wish to mute %@?" = "Yakin ingin membisukan %@?";
+"As written" = "Sesuai aslinya";
 "Ask" = "Tanya";
 "Ask AI" = "Tanya AI";
 "Ask AI questions about stories" = "Ajukan pertanyaan tentang artikel kepada AI";
@@ -275,6 +275,7 @@
 "Cluster matches" = "Kecocokan klaster";
 "Cluster related stories" = "Kelompokkan artikel terkait";
 "Collapsed" = "Diciutkan";
+"Color" = "Warna";
 "Column layout" = "Tata letak kolom";
 "Columns" = "Kolom";
 "Comfortable" = "Nyaman";
@@ -328,7 +329,6 @@
 "Dark" = "Gelap";
 "Dark appearance" = "Tampilan gelap";
 "Dark theme below, light theme above" = "Tema gelap di bawah, tema terang di atas";
-"Darker" = "Lebih gelap";
 "Dashboard" = "Dasbor";
 "Date" = "Tanggal";
 "Date · Author" = "Tanggal · Penulis";
@@ -516,8 +516,8 @@
 "Grid Columns" = "Kolom kisi";
 "Grid Height" = "Tinggi Kisi";
 "Hairline" = "Garis tipis";
+"Headline" = "Judul";
 "Headlines" = "Judul berita";
-"Heavy" = "Tebal";
 "Hidden" = "Tersembunyi";
 "Hide Changes" = "Sembunyikan Perubahan";
 "Hide Sidebar" = "Sembunyikan Sidebar";
@@ -851,6 +851,7 @@
 "Opening site…" = "Membuka situs…";
 "Opens Now Playing" = "Membuka Sedang Diputar";
 "Options" = "Opsi";
+"Order" = "Urutan";
 "Ordered" = "Diurutkan";
 "Organize Sites" = "Atur Situs";
 "Outlined" = "Bergaris tepi";
@@ -875,6 +876,7 @@
 "Pitch stays natural at every speed." = "Nada suara tetap alami pada setiap kecepatan.";
 "Place the story list controls above or below the stories" = "Letakkan kontrol daftar artikel di atas atau di bawah artikel";
 "Placement" = "Penempatan";
+"Plain" = "Polos";
 "Play" = "Putar";
 "Play Last" = "Putar Terakhir";
 "Play Next" = "Putar Berikutnya";
@@ -1142,7 +1144,7 @@
 "Small [text size]" = "Kecil";
 "Small left" = "Kecil di kiri";
 "Small right" = "Kanan kecil";
-"Smaller" = "Lebih kecil";
+"Soft" = "Lembut";
 "Some feed icons couldn’t load." = "Beberapa ikon feed tidak dapat dimuat.";
 "Something went wrong while searching." = "Terjadi kesalahan saat mencari.";
 "Sources" = "Sumber";
@@ -1195,7 +1197,6 @@
 "Story Titles Style" = "Gaya Judul Artikel";
 "Story count" = "Jumlah artikel";
 "Story detail" = "Detail artikel";
-"Story header" = "Header artikel";
 "Story height" = "Tinggi artikel";
 "Story image" = "Gambar artikel";
 "Story is always hidden" = "Artikel selalu disembunyikan";

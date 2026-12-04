@@ -131,6 +131,15 @@
     <string name="reader_style_ghost">घोस्ट</string>
     <string name="reader_style_full">पूरा</string>
     <string name="reader_style_names">नाम</string>
+    <string name="reader_style_color">रंग</string>
+    <string name="reader_style_light">हल्का</string>
+    <string name="reader_style_dark">गहरा</string>
+    <string name="reader_style_black">काला</string>
+    <string name="reader_style_preset_headline">शीर्षक</string>
+    <string name="reader_style_preset_soft">नरम</string>
+    <string name="reader_style_plain">सादा</string>
+    <string name="reader_style_as_written">जैसा लिखा है</string>
+    <string name="reader_style_order">क्रम</string>
     <string name="story_title_mark_story_read">लेख को पढ़ा हुआ चिह्नित करें…</string>
     <string name="story_title_list_font_size">फ़ीड और लेख के शीर्षक का फ़ॉन्ट आकार</string>
     <string name="listen_voice_rotation">आवाज़ों का क्रम</string>

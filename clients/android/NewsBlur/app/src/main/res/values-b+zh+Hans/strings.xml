@@ -131,6 +131,15 @@
     <string name="reader_style_ghost">幽灵</string>
     <string name="reader_style_full">完整</string>
     <string name="reader_style_names">名称</string>
+    <string name="reader_style_color">颜色</string>
+    <string name="reader_style_light">浅色</string>
+    <string name="reader_style_dark">深色</string>
+    <string name="reader_style_black">黑色</string>
+    <string name="reader_style_preset_headline">标题</string>
+    <string name="reader_style_preset_soft">柔和</string>
+    <string name="reader_style_plain">纯文本</string>
+    <string name="reader_style_as_written">按原样</string>
+    <string name="reader_style_order">顺序</string>
     <string name="story_title_mark_story_read">将文章标记为已读…</string>
     <string name="story_title_list_font_size">订阅源和文章标题字体大小</string>
     <string name="listen_voice_rotation">语音轮换</string>

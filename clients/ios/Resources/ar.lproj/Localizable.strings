@@ -174,7 +174,6 @@
 "All Topics" = "كل الموضوعات";
 "All done" = "اكتمل كل شيء";
 "All feeds fetched every 5-15 minutes" = "يتم جلب جميع الخلاصات كل 5 إلى 15 دقيقة";
-"All gray" = "كلها باللون الرمادي";
 "All patterns are case-insensitive by default" = "جميع الأنماط غير حساسة لحالة الأحرف افتراضيًا";
 "All stories" = "كل القصص";
 "Alphabetical" = "أبجديًا";
@@ -194,6 +193,7 @@
 "Arctic Cyan" = "سماوي قطبي";
 "Are you sure you wish to delete %@?" = "هل أنت متأكد من رغبتك في حذف %@؟";
 "Are you sure you wish to mute %@?" = "هل أنت متأكد من أنك تريد كتم %@؟";
+"As written" = "كما هو مكتوب";
 "Ask" = "اسأل";
 "Ask AI" = "اسأل الذكاء الاصطناعي";
 "Ask AI questions about stories" = "اطرح أسئلة على الذكاء الاصطناعي حول القصص";
@@ -275,6 +275,7 @@
 "Cluster matches" = "تطابقات المجموعة";
 "Cluster related stories" = "تجميع القصص المرتبطة";
 "Collapsed" = "مطوي";
+"Color" = "اللون";
 "Column layout" = "تخطيط الأعمدة";
 "Columns" = "الأعمدة";
 "Comfortable" = "مريح";
@@ -328,7 +329,6 @@
 "Dark" = "داكن";
 "Dark appearance" = "المظهر الداكن";
 "Dark theme below, light theme above" = "المظهر الداكن أدناه، والفاتح أعلاه";
-"Darker" = "أغمق";
 "Dashboard" = "لوحة التحكم";
 "Date" = "التاريخ";
 "Date · Author" = "التاريخ · الكاتب";
@@ -516,8 +516,8 @@
 "Grid Columns" = "أعمدة الشبكة";
 "Grid Height" = "ارتفاع الشبكة";
 "Hairline" = "خط رفيع";
+"Headline" = "العنوان الرئيسي";
 "Headlines" = "العناوين";
-"Heavy" = "عريض";
 "Hidden" = "مخفي";
 "Hide Changes" = "إخفاء التغييرات";
 "Hide Sidebar" = "إخفاء الشريط الجانبي";
@@ -851,6 +851,7 @@
 "Opening site…" = "جارٍ فتح الموقع…";
 "Opens Now Playing" = "يفتح شاشة «قيد التشغيل»";
 "Options" = "الخيارات";
+"Order" = "الترتيب";
 "Ordered" = "مرتّب";
 "Organize Sites" = "تنظيم المواقع";
 "Outlined" = "محدد بإطار";
@@ -875,6 +876,7 @@
 "Pitch stays natural at every speed." = "تظل طبقة الصوت طبيعية مهما كانت السرعة.";
 "Place the story list controls above or below the stories" = "ضع عناصر التحكم بقائمة القصص أعلى القصص أو أسفلها";
 "Placement" = "الموضع";
+"Plain" = "بسيط";
 "Play" = "تشغيل";
 "Play Last" = "تشغيل الأخير";
 "Play Next" = "تشغيل التالي";
@@ -1142,7 +1144,7 @@
 "Small [text size]" = "صغير";
 "Small left" = "صغير إلى اليسار";
 "Small right" = "صغير يمينًا";
-"Smaller" = "أصغر";
+"Soft" = "ناعم";
 "Some feed icons couldn’t load." = "تعذّر تحميل بعض أيقونات الخلاصات.";
 "Something went wrong while searching." = "حدث خطأ أثناء البحث.";
 "Sources" = "المصادر";
@@ -1195,7 +1197,6 @@
 "Story Titles Style" = "نمط عناوين القصص";
 "Story count" = "عدد القصص";
 "Story detail" = "تفاصيل القصة";
-"Story header" = "رأس القصة";
 "Story height" = "ارتفاع القصة";
 "Story image" = "صورة القصة";
 "Story is always hidden" = "تُخفى القصة دائمًا";

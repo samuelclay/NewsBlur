@@ -1523,9 +1523,6 @@ msgstr "Hepsi tamam!"
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "Tüm akışlar her 5-15 dakikada bir alınır"
 
-msgid "All gray"
-msgstr "Tümü gri"
-
 msgid "All moves"
 msgstr "Tüm taşımalar"
 
@@ -1771,6 +1768,9 @@ msgstr "Oklar"
 msgid "As a reminder, use the intelligence slider to select a filter:"
 msgstr "Hatırlatma: Bir filtre seçmek için zeka kaydırıcısını kullanın:"
 
+msgid "As written"
+msgstr "Yazıldığı gibi"
+
 msgid "Ask"
 msgstr "Sor"
 
@@ -1976,6 +1976,9 @@ msgstr "Bisiklet turları ve uzun mesafeli bisiklet gezisi yazıları"
 
 msgid "Bio"
 msgstr "Hakkında"
+
+msgid "Black"
+msgstr "Siyah"
 
 #, python-format
 msgid "Block %(value_1)s?"
@@ -2781,9 +2784,6 @@ msgstr "Koyu görünüm"
 
 msgid "Dark mode and reading customization"
 msgstr "Koyu mod ve okuma ayarları"
-
-msgid "Darker"
-msgstr "Daha koyu"
 
 msgid "Dashboard"
 msgstr "Kontrol Paneli"
@@ -4185,6 +4185,9 @@ msgstr "NewsBlur genelinden özenle seçilmiş paylaşımlar"
 msgid "Hang tight, indexing..."
 msgstr "Biraz bekleyin, dizine ekleniyor..."
 
+msgid "Headline"
+msgstr "Başlık"
+
 msgid "Headlines"
 msgstr "Başlıklar"
 
@@ -4198,9 +4201,6 @@ msgstr[0] "İlk %(count)s saniyeyi sesli dinleyin. Premium Archive haberlerin ta
 
 msgid "Hearts"
 msgstr "Kalpler"
-
-msgid "Heavy"
-msgstr "Kalın"
 
 msgid "Here's what happens next:"
 msgstr "Bundan sonra olacaklar:"
@@ -6060,6 +6060,9 @@ msgstr "Seçenek 4:"
 msgid "Options"
 msgstr "Seçenekler"
 
+msgid "Order"
+msgstr "Sıralama"
+
 msgid "Organize Sites"
 msgstr "Siteleri Düzenle"
 
@@ -6205,6 +6208,9 @@ msgstr "Yerleşim"
 
 msgid "Places"
 msgstr "Yerler"
+
+msgid "Plain"
+msgstr "Sade"
 
 #, python-format
 msgid "Plan: %(tier)s. %(count)s stories previewed today."
@@ -7717,9 +7723,6 @@ msgstr "Küçük, solda"
 msgid "Small, right"
 msgstr "Küçük, sağda"
 
-msgid "Smaller"
-msgstr "Daha küçük"
-
 msgid "So much time and so little to do. Strike that! Reverse it."
 msgstr "Bu kadar çok zaman, yapılacak bu kadar az şey. Yok, öyle değil! Tersini söyleyecektim."
 
@@ -7731,6 +7734,9 @@ msgstr "Sosyal Bağlantılar"
 
 msgid "Social features"
 msgstr "Sosyal özellikler"
+
+msgid "Soft"
+msgstr "Yumuşak"
 
 msgctxt "how many new sites to suggest for each folder: a middling number"
 msgid "Some"
@@ -8090,9 +8096,6 @@ msgstr "Haber kümeleme"
 
 msgid "Story content preview"
 msgstr "Haber içeriği önizlemesi"
-
-msgid "Story header"
-msgstr "Haber başlığı"
 
 msgid "Story height"
 msgstr "Haber yüksekliği"

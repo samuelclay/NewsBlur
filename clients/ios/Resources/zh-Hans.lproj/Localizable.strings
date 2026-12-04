@@ -174,7 +174,6 @@
 "All Topics" = "所有主题";
 "All done" = "全部完成";
 "All feeds fetched every 5-15 minutes" = "所有订阅源每 5–15 分钟抓取一次";
-"All gray" = "全部设为灰色";
 "All patterns are case-insensitive by default" = "所有模式默认不区分大小写";
 "All stories" = "所有文章";
 "Alphabetical" = "按字母顺序";
@@ -194,6 +193,7 @@
 "Arctic Cyan" = "北极青";
 "Are you sure you wish to delete %@?" = "确定要删除 %@ 吗？";
 "Are you sure you wish to mute %@?" = "确定要屏蔽 %@ 吗？";
+"As written" = "按原样";
 "Ask" = "询问";
 "Ask AI" = "询问 AI";
 "Ask AI questions about stories" = "向 AI 提问文章相关问题";
@@ -275,6 +275,7 @@
 "Cluster matches" = "聚类匹配";
 "Cluster related stories" = "将相关文章归类";
 "Collapsed" = "已折叠";
+"Color" = "颜色";
 "Column layout" = "分列布局";
 "Columns" = "列";
 "Comfortable" = "舒适";
@@ -328,7 +329,6 @@
 "Dark" = "深色";
 "Dark appearance" = "深色外观";
 "Dark theme below, light theme above" = "下方为深色主题，上方为浅色主题";
-"Darker" = "更深";
 "Dashboard" = "控制面板";
 "Date" = "日期";
 "Date · Author" = "日期 · 作者";
@@ -516,8 +516,8 @@
 "Grid Columns" = "网格列数";
 "Grid Height" = "网格高度";
 "Hairline" = "极细线";
+"Headline" = "标题";
 "Headlines" = "标题";
-"Heavy" = "粗体";
 "Hidden" = "隐藏";
 "Hide Changes" = "隐藏更改";
 "Hide Sidebar" = "隐藏侧边栏";
@@ -851,6 +851,7 @@
 "Opening site…" = "正在打开网站…";
 "Opens Now Playing" = "打开“正在播放”";
 "Options" = "选项";
+"Order" = "顺序";
 "Ordered" = "排序";
 "Organize Sites" = "整理网站";
 "Outlined" = "描边";
@@ -875,6 +876,7 @@
 "Pitch stays natural at every speed." = "任何速度下，音调都保持自然。";
 "Place the story list controls above or below the stories" = "将文章列表控件放在文章上方或下方";
 "Placement" = "位置";
+"Plain" = "纯文本";
 "Play" = "播放";
 "Play Last" = "播放最后一首";
 "Play Next" = "播放下一首";
@@ -1142,7 +1144,7 @@
 "Small [text size]" = "小";
 "Small left" = "左侧小号";
 "Small right" = "右侧小";
-"Smaller" = "更小";
+"Soft" = "柔和";
 "Some feed icons couldn’t load." = "部分订阅源图标无法加载。";
 "Something went wrong while searching." = "搜索时出了点问题。";
 "Sources" = "来源";
@@ -1195,7 +1197,6 @@
 "Story Titles Style" = "文章标题样式";
 "Story count" = "文章数量";
 "Story detail" = "文章详情";
-"Story header" = "文章标题";
 "Story height" = "文章高度";
 "Story image" = "文章图片";
 "Story is always hidden" = "文章始终隐藏";

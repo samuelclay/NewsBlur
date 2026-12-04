@@ -1633,9 +1633,6 @@ msgstr "सब हो गया!"
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "सभी फ़ीड हर 5–15 मिनट में फ़ेच किए जाते हैं"
 
-msgid "All gray"
-msgstr "सब कुछ धूसर"
-
 msgid "All moves"
 msgstr "सभी स्थानांतरण"
 
@@ -1890,6 +1887,9 @@ msgstr "तीर"
 msgid "As a reminder, use the intelligence slider to select a filter:"
 msgstr "याद दिलाने के लिए, फ़िल्टर चुनने हेतु इंटेलिजेंस स्लाइडर का उपयोग करें:"
 
+msgid "As written"
+msgstr "जैसा लिखा है"
+
 msgid "Ask"
 msgstr "पूछें"
 
@@ -2099,6 +2099,9 @@ msgstr "साइकिल यात्रा और लंबी दूरी �
 
 msgid "Bio"
 msgstr "परिचय"
+
+msgid "Black"
+msgstr "काला"
 
 #, python-format
 msgid "Block %(value_1)s?"
@@ -2900,9 +2903,6 @@ msgstr "डार्क रूप"
 
 msgid "Dark mode and reading customization"
 msgstr "डार्क मोड और पढ़ने के विकल्प"
-
-msgid "Darker"
-msgstr "गहरा"
 
 msgid "Dashboard"
 msgstr "डैशबोर्ड"
@@ -4303,6 +4303,9 @@ msgstr "NewsBlur भर से चुनकर साझा की गई पो
 msgid "Hang tight, indexing..."
 msgstr "थोड़ा इंतज़ार करें, अनुक्रमण हो रहा है..."
 
+msgid "Headline"
+msgstr "शीर्षक"
+
 msgid "Headlines"
 msgstr "मुख्य समाचार"
 
@@ -4317,9 +4320,6 @@ msgstr[1] "पहले %(count)s सेकंड सुनें। Premium Arc
 
 msgid "Hearts"
 msgstr "दिल"
-
-msgid "Heavy"
-msgstr "मोटा"
 
 msgid "Here's what happens next:"
 msgstr "आगे यह होगा:"
@@ -6199,6 +6199,9 @@ msgstr "विकल्प 4:"
 msgid "Options"
 msgstr "विकल्प"
 
+msgid "Order"
+msgstr "क्रम"
+
 msgid "Organize Sites"
 msgstr "साइटें व्यवस्थित करें"
 
@@ -6342,6 +6345,9 @@ msgstr "स्थान"
 
 msgid "Places"
 msgstr "स्थान"
+
+msgid "Plain"
+msgstr "सादा"
 
 #, python-format
 msgid "Plan: %(tier)s. %(count)s stories previewed today."
@@ -7857,9 +7863,6 @@ msgstr "छोटा, बाईं ओर"
 msgid "Small, right"
 msgstr "छोटा, दाईं ओर"
 
-msgid "Smaller"
-msgstr "छोटा"
-
 msgid "So much time and so little to do. Strike that! Reverse it."
 msgstr "करने को इतना कम और समय इतना ज़्यादा। नहीं, रुको! इसका उलटा कहो।"
 
@@ -7871,6 +7874,9 @@ msgstr "सोशल कनेक्शन"
 
 msgid "Social features"
 msgstr "सोशल सुविधाएँ"
+
+msgid "Soft"
+msgstr "नरम"
 
 msgctxt "how many new sites to suggest for each folder: a middling number"
 msgid "Some"
@@ -8234,9 +8240,6 @@ msgstr "लेख क्लस्टरिंग"
 
 msgid "Story content preview"
 msgstr "लेख सामग्री का पूर्वावलोकन"
-
-msgid "Story header"
-msgstr "लेख का शीर्षलेख"
 
 msgid "Story height"
 msgstr "लेख की ऊँचाई"

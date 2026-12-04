@@ -174,7 +174,6 @@
 "All Topics" = "すべてのトピック";
 "All done" = "完了";
 "All feeds fetched every 5-15 minutes" = "すべてのフィードを5～15分ごとに取得";
-"All gray" = "すべてグレー";
 "All patterns are case-insensitive by default" = "すべてのパターンでは、デフォルトで大文字と小文字を区別しません";
 "All stories" = "すべての記事";
 "Alphabetical" = "アルファベット順";
@@ -194,6 +193,7 @@
 "Arctic Cyan" = "アークティックシアン";
 "Are you sure you wish to delete %@?" = "%@を削除してもよろしいですか？";
 "Are you sure you wish to mute %@?" = "%@をミュートしてもよろしいですか？";
+"As written" = "原文どおり";
 "Ask" = "質問";
 "Ask AI" = "AIに質問";
 "Ask AI questions about stories" = "記事についてAIに質問する";
@@ -275,6 +275,7 @@
 "Cluster matches" = "クラスターの一致";
 "Cluster related stories" = "関連記事をまとめる";
 "Collapsed" = "折りたたみ";
+"Color" = "色";
 "Column layout" = "列のレイアウト";
 "Columns" = "列";
 "Comfortable" = "ゆったり";
@@ -328,7 +329,6 @@
 "Dark" = "ダーク";
 "Dark appearance" = "ダーク表示";
 "Dark theme below, light theme above" = "下がダークテーマ、上がライトテーマ";
-"Darker" = "濃く";
 "Dashboard" = "ダッシュボード";
 "Date" = "日付";
 "Date · Author" = "日付・著者";
@@ -516,8 +516,8 @@
 "Grid Columns" = "グリッドの列数";
 "Grid Height" = "グリッドの高さ";
 "Hairline" = "極細";
+"Headline" = "見出し";
 "Headlines" = "見出し";
-"Heavy" = "太い";
 "Hidden" = "非表示";
 "Hide Changes" = "変更を非表示";
 "Hide Sidebar" = "サイドバーを隠す";
@@ -851,6 +851,7 @@
 "Opening site…" = "サイトを開いています…";
 "Opens Now Playing" = "再生中を開く";
 "Options" = "オプション";
+"Order" = "順序";
 "Ordered" = "並び順";
 "Organize Sites" = "サイトを整理";
 "Outlined" = "輪郭線";
@@ -875,6 +876,7 @@
 "Pitch stays natural at every speed." = "どの速度でも自然な高さの声で再生されます。";
 "Place the story list controls above or below the stories" = "記事リストの操作ボタンを記事の上または下に配置";
 "Placement" = "配置";
+"Plain" = "シンプル";
 "Play" = "再生";
 "Play Last" = "最後を再生";
 "Play Next" = "次を再生";
@@ -1142,7 +1144,7 @@
 "Small [text size]" = "小";
 "Small left" = "左側に小さく";
 "Small right" = "小さく右寄せ";
-"Smaller" = "小さく";
+"Soft" = "ソフト";
 "Some feed icons couldn’t load." = "一部のフィードアイコンを読み込めませんでした。";
 "Something went wrong while searching." = "検索中に問題が発生しました。";
 "Sources" = "ソース";
@@ -1195,7 +1197,6 @@
 "Story Titles Style" = "記事タイトルのスタイル";
 "Story count" = "記事数";
 "Story detail" = "記事の詳細";
-"Story header" = "記事ヘッダー";
 "Story height" = "記事の高さ";
 "Story image" = "記事の画像";
 "Story is always hidden" = "記事は常に非表示";

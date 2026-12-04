@@ -1643,9 +1643,6 @@ msgstr "Selesai!"
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "Semua feed diambil setiap 5–15 menit"
 
-msgid "All gray"
-msgstr "Semua abu-abu"
-
 msgid "All moves"
 msgstr "Semua pemindahan"
 
@@ -1900,6 +1897,9 @@ msgstr "Panah"
 msgid "As a reminder, use the intelligence slider to select a filter:"
 msgstr "Sebagai pengingat, gunakan penggeser kecerdasan untuk memilih filter:"
 
+msgid "As written"
+msgstr "Sesuai aslinya"
+
 msgid "Ask"
 msgstr "Tanya"
 
@@ -2107,6 +2107,9 @@ msgstr "Catatan perjalanan bersepeda jarak jauh dan tur sepeda"
 
 msgid "Bio"
 msgstr "Bio"
+
+msgid "Black"
+msgstr "Hitam"
 
 #, python-format
 msgid "Block %(value_1)s?"
@@ -2911,9 +2914,6 @@ msgstr "Tampilan gelap"
 
 msgid "Dark mode and reading customization"
 msgstr "Mode gelap dan penyesuaian tampilan baca"
-
-msgid "Darker"
-msgstr "Lebih gelap"
 
 msgid "Dashboard"
 msgstr "Dasbor"
@@ -4320,6 +4320,9 @@ msgstr "Pilihan artikel yang dibagikan dari seluruh NewsBlur"
 msgid "Hang tight, indexing..."
 msgstr "Mohon tunggu, sedang mengindeks..."
 
+msgid "Headline"
+msgstr "Judul"
+
 msgid "Headlines"
 msgstr "Judul berita"
 
@@ -4334,9 +4337,6 @@ msgstr[1] "Dengarkan bagian pertama selama %(count)s detik dibacakan. Premium Ar
 
 msgid "Hearts"
 msgstr "Hati"
-
-msgid "Heavy"
-msgstr "Tebal"
 
 msgid "Here's what happens next:"
 msgstr "Berikut yang akan terjadi selanjutnya:"
@@ -6222,6 +6222,9 @@ msgstr "Opsi 4:"
 msgid "Options"
 msgstr "Opsi"
 
+msgid "Order"
+msgstr "Urutan"
+
 msgid "Organize Sites"
 msgstr "Atur Situs"
 
@@ -6363,6 +6366,9 @@ msgstr "Penempatan"
 
 msgid "Places"
 msgstr "Tempat"
+
+msgid "Plain"
+msgstr "Polos"
 
 #, python-format
 msgid "Plan: %(tier)s. %(count)s stories previewed today."
@@ -7886,9 +7892,6 @@ msgstr "Kecil, kiri"
 msgid "Small, right"
 msgstr "Kecil, kanan"
 
-msgid "Smaller"
-msgstr "Lebih kecil"
-
 msgid "So much time and so little to do. Strike that! Reverse it."
 msgstr "Begitu banyak waktu dan begitu sedikit yang bisa dilakukan. Ralat! Dibalik saja."
 
@@ -7900,6 +7903,9 @@ msgstr "Koneksi Sosial"
 
 msgid "Social features"
 msgstr "Fitur sosial"
+
+msgid "Soft"
+msgstr "Lembut"
 
 msgctxt "how many new sites to suggest for each folder: a middling number"
 msgid "Some"
@@ -8263,9 +8269,6 @@ msgstr "Pengelompokan artikel"
 
 msgid "Story content preview"
 msgstr "Pratinjau konten artikel"
-
-msgid "Story header"
-msgstr "Header artikel"
 
 msgid "Story height"
 msgstr "Tinggi artikel"

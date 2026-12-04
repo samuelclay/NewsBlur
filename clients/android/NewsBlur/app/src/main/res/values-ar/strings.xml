@@ -131,6 +131,15 @@
     <string name="reader_style_ghost">شبح</string>
     <string name="reader_style_full">كامل</string>
     <string name="reader_style_names">الأسماء</string>
+    <string name="reader_style_color">اللون</string>
+    <string name="reader_style_light">فاتح</string>
+    <string name="reader_style_dark">داكن</string>
+    <string name="reader_style_black">أسود</string>
+    <string name="reader_style_preset_headline">العنوان الرئيسي</string>
+    <string name="reader_style_preset_soft">ناعم</string>
+    <string name="reader_style_plain">بسيط</string>
+    <string name="reader_style_as_written">كما هو مكتوب</string>
+    <string name="reader_style_order">الترتيب</string>
     <string name="story_title_mark_story_read">وضع علامة مقروء على القصة…</string>
     <string name="story_title_list_font_size">حجم خط الخلاصات وعناوين القصص</string>
     <string name="listen_voice_rotation">تناوب الأصوات</string>

@@ -174,7 +174,6 @@
 "All Topics" = "Alle onderwerpen";
 "All done" = "Helemaal klaar";
 "All feeds fetched every 5-15 minutes" = "Alle feeds worden elke 5-15 minuten opgehaald";
-"All gray" = "Alles grijs";
 "All patterns are case-insensitive by default" = "Alle patronen zijn standaard niet hoofdlettergevoelig";
 "All stories" = "Alle artikelen";
 "Alphabetical" = "Alfabetisch";
@@ -194,6 +193,7 @@
 "Arctic Cyan" = "Arctisch cyaan";
 "Are you sure you wish to delete %@?" = "Weet je zeker dat je %@ wilt verwijderen?";
 "Are you sure you wish to mute %@?" = "Weet je zeker dat je %@ wilt dempen?";
+"As written" = "Zoals geschreven";
 "Ask" = "Vragen";
 "Ask AI" = "AI vragen";
 "Ask AI questions about stories" = "Stel AI vragen over artikelen";
@@ -275,6 +275,7 @@
 "Cluster matches" = "Overeenkomsten groeperen";
 "Cluster related stories" = "Verwante artikelen groeperen";
 "Collapsed" = "Ingeklapt";
+"Color" = "Kleur";
 "Column layout" = "Kolomindeling";
 "Columns" = "Kolommen";
 "Comfortable" = "Comfortabel";
@@ -328,7 +329,6 @@
 "Dark" = "Donker";
 "Dark appearance" = "Donkere weergave";
 "Dark theme below, light theme above" = "Donker thema hieronder, licht thema hierboven";
-"Darker" = "Donkerder";
 "Dashboard" = "Dashboard";
 "Date" = "Datum";
 "Date · Author" = "Datum · auteur";
@@ -516,8 +516,8 @@
 "Grid Columns" = "Rasterkolommen";
 "Grid Height" = "Rasterhoogte";
 "Hairline" = "Haarlijn";
+"Headline" = "Kop";
 "Headlines" = "Koppen";
-"Heavy" = "Vet";
 "Hidden" = "Verborgen";
 "Hide Changes" = "Wijzigingen verbergen";
 "Hide Sidebar" = "Zijbalk verbergen";
@@ -851,6 +851,7 @@
 "Opening site…" = "Site openen…";
 "Opens Now Playing" = "Opent ‘Wordt nu afgespeeld’";
 "Options" = "Opties";
+"Order" = "Volgorde";
 "Ordered" = "Volgorde";
 "Organize Sites" = "Sites organiseren";
 "Outlined" = "Omlijnd";
@@ -875,6 +876,7 @@
 "Pitch stays natural at every speed." = "De toonhoogte blijft bij elke snelheid natuurlijk.";
 "Place the story list controls above or below the stories" = "Plaats de bedieningselementen voor de artikellijst boven of onder de artikelen";
 "Placement" = "Plaatsing";
+"Plain" = "Eenvoudig";
 "Play" = "Afspelen";
 "Play Last" = "Als laatste afspelen";
 "Play Next" = "Hierna afspelen";
@@ -1142,7 +1144,7 @@
 "Small [text size]" = "Klein";
 "Small left" = "Klein links";
 "Small right" = "Klein rechts";
-"Smaller" = "Kleiner";
+"Soft" = "Zacht";
 "Some feed icons couldn’t load." = "Sommige feedpictogrammen konden niet worden geladen.";
 "Something went wrong while searching." = "Er is iets misgegaan tijdens het zoeken.";
 "Sources" = "Bronnen";
@@ -1195,7 +1197,6 @@
 "Story Titles Style" = "Stijl van artikeltitels";
 "Story count" = "Aantal artikelen";
 "Story detail" = "Artikeldetails";
-"Story header" = "Artikelkop";
 "Story height" = "Artikelhoogte";
 "Story image" = "Artikelafbeelding";
 "Story is always hidden" = "Artikel is altijd verborgen";

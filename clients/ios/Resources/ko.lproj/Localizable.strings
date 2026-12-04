@@ -174,7 +174,6 @@
 "All Topics" = "모든 주제";
 "All done" = "모두 완료";
 "All feeds fetched every 5-15 minutes" = "모든 피드를 5~15분마다 가져옵니다";
-"All gray" = "모두 회색";
 "All patterns are case-insensitive by default" = "모든 패턴은 기본적으로 대소문자를 구분하지 않습니다";
 "All stories" = "모든 스토리";
 "Alphabetical" = "알파벳순";
@@ -194,6 +193,7 @@
 "Arctic Cyan" = "북극 시안";
 "Are you sure you wish to delete %@?" = "정말 %@을(를) 삭제하시겠습니까?";
 "Are you sure you wish to mute %@?" = "%@을(를) 음소거하시겠습니까?";
+"As written" = "원문 그대로";
 "Ask" = "질문하기";
 "Ask AI" = "AI에게 질문";
 "Ask AI questions about stories" = "스토리에 대해 AI에게 질문하기";
@@ -275,6 +275,7 @@
 "Cluster matches" = "클러스터 일치";
 "Cluster related stories" = "관련 스토리 묶기";
 "Collapsed" = "접힘";
+"Color" = "색상";
 "Column layout" = "열 레이아웃";
 "Columns" = "열";
 "Comfortable" = "편안함";
@@ -328,7 +329,6 @@
 "Dark" = "다크";
 "Dark appearance" = "어두운 화면";
 "Dark theme below, light theme above" = "아래는 어두운 테마, 위는 밝은 테마";
-"Darker" = "더 어둡게";
 "Dashboard" = "대시보드";
 "Date" = "날짜";
 "Date · Author" = "날짜 · 작성자";
@@ -516,8 +516,8 @@
 "Grid Columns" = "그리드 열";
 "Grid Height" = "그리드 높이";
 "Hairline" = "매우 얇게";
+"Headline" = "헤드라인";
 "Headlines" = "헤드라인";
-"Heavy" = "굵게";
 "Hidden" = "숨김";
 "Hide Changes" = "변경 사항 숨기기";
 "Hide Sidebar" = "사이드바 숨기기";
@@ -851,6 +851,7 @@
 "Opening site…" = "사이트 여는 중…";
 "Opens Now Playing" = "‘현재 재생 중’ 열기";
 "Options" = "옵션";
+"Order" = "순서";
 "Ordered" = "정렬됨";
 "Organize Sites" = "사이트 정리";
 "Outlined" = "윤곽선";
@@ -875,6 +876,7 @@
 "Pitch stays natural at every speed." = "모든 속도에서 음높이가 자연스럽게 유지됩니다.";
 "Place the story list controls above or below the stories" = "스토리 목록 컨트롤을 스토리 위나 아래에 배치";
 "Placement" = "배치";
+"Plain" = "일반";
 "Play" = "재생";
 "Play Last" = "마지막 재생";
 "Play Next" = "다음 재생";
@@ -1142,7 +1144,7 @@
 "Small [text size]" = "작게";
 "Small left" = "작은 아이콘 왼쪽";
 "Small right" = "오른쪽 작게";
-"Smaller" = "더 작게";
+"Soft" = "부드럽게";
 "Some feed icons couldn’t load." = "일부 피드 아이콘을 불러오지 못했습니다.";
 "Something went wrong while searching." = "검색 중 문제가 발생했습니다.";
 "Sources" = "출처";
@@ -1195,7 +1197,6 @@
 "Story Titles Style" = "스토리 제목 스타일";
 "Story count" = "스토리 수";
 "Story detail" = "스토리 세부 정보";
-"Story header" = "스토리 헤더";
 "Story height" = "스토리 높이";
 "Story image" = "스토리 이미지";
 "Story is always hidden" = "스토리는 항상 숨김 처리됩니다";

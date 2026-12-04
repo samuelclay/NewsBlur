@@ -174,7 +174,6 @@
 "All Topics" = "หัวข้อทั้งหมด";
 "All done" = "เสร็จเรียบร้อย";
 "All feeds fetched every 5-15 minutes" = "ดึงข้อมูลทุกฟีดทุก 5–15 นาที";
-"All gray" = "สีเทาทั้งหมด";
 "All patterns are case-insensitive by default" = "รูปแบบทั้งหมดไม่แยกตัวพิมพ์ใหญ่และตัวพิมพ์เล็กโดยค่าเริ่มต้น";
 "All stories" = "บทความทั้งหมด";
 "Alphabetical" = "ตามตัวอักษร";
@@ -194,6 +193,7 @@
 "Arctic Cyan" = "สีฟ้าไซแอนอาร์กติก";
 "Are you sure you wish to delete %@?" = "แน่ใจหรือไม่ว่าต้องการลบ %@?";
 "Are you sure you wish to mute %@?" = "คุณแน่ใจหรือไม่ว่าต้องการปิดเสียง %@?";
+"As written" = "ตามที่เขียน";
 "Ask" = "ถาม";
 "Ask AI" = "ถาม AI";
 "Ask AI questions about stories" = "ถาม AI เกี่ยวกับบทความ";
@@ -275,6 +275,7 @@
 "Cluster matches" = "การจับคู่กลุ่ม";
 "Cluster related stories" = "จัดกลุ่มบทความที่เกี่ยวข้อง";
 "Collapsed" = "ยุบแล้ว";
+"Color" = "สี";
 "Column layout" = "เค้าโครงคอลัมน์";
 "Columns" = "คอลัมน์";
 "Comfortable" = "สบายตา";
@@ -328,7 +329,6 @@
 "Dark" = "มืด";
 "Dark appearance" = "รูปลักษณ์มืด";
 "Dark theme below, light theme above" = "ธีมมืดด้านล่าง ธีมสว่างด้านบน";
-"Darker" = "เข้มขึ้น";
 "Dashboard" = "แดชบอร์ด";
 "Date" = "วันที่";
 "Date · Author" = "วันที่ · ผู้เขียน";
@@ -516,8 +516,8 @@
 "Grid Columns" = "คอลัมน์ตาราง";
 "Grid Height" = "ความสูงของตาราง";
 "Hairline" = "เส้นบาง";
+"Headline" = "พาดหัว";
 "Headlines" = "พาดหัวข่าว";
-"Heavy" = "หนา";
 "Hidden" = "ซ่อนอยู่";
 "Hide Changes" = "ซ่อนการเปลี่ยนแปลง";
 "Hide Sidebar" = "ซ่อนแถบด้านข้าง";
@@ -851,6 +851,7 @@
 "Opening site…" = "กำลังเปิดเว็บไซต์…";
 "Opens Now Playing" = "เปิดหน้ากำลังเล่น";
 "Options" = "ตัวเลือก";
+"Order" = "ลำดับ";
 "Ordered" = "เรียงลำดับแล้ว";
 "Organize Sites" = "จัดระเบียบเว็บไซต์";
 "Outlined" = "เส้นขอบ";
@@ -875,6 +876,7 @@
 "Pitch stays natural at every speed." = "ระดับเสียงยังคงเป็นธรรมชาติในทุกความเร็ว";
 "Place the story list controls above or below the stories" = "วางตัวควบคุมรายการบทความไว้เหนือหรือใต้บทความ";
 "Placement" = "ตำแหน่ง";
+"Plain" = "เรียบง่าย";
 "Play" = "เล่น";
 "Play Last" = "เล่นต่อท้าย";
 "Play Next" = "เล่นถัดไป";
@@ -1142,7 +1144,7 @@
 "Small [text size]" = "เล็ก";
 "Small left" = "เล็ก ชิดซ้าย";
 "Small right" = "ขนาดเล็กด้านขวา";
-"Smaller" = "เล็กลง";
+"Soft" = "นุ่มนวล";
 "Some feed icons couldn’t load." = "โหลดไอคอนฟีดบางรายการไม่สำเร็จ";
 "Something went wrong while searching." = "เกิดข้อผิดพลาดระหว่างค้นหา";
 "Sources" = "แหล่งที่มา";
@@ -1195,7 +1197,6 @@
 "Story Titles Style" = "รูปแบบชื่อบทความ";
 "Story count" = "จำนวนบทความ";
 "Story detail" = "รายละเอียดบทความ";
-"Story header" = "ส่วนหัวบทความ";
 "Story height" = "ความสูงของบทความ";
 "Story image" = "รูปภาพของบทความ";
 "Story is always hidden" = "บทความจะถูกซ่อนเสมอ";

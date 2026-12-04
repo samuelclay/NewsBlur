@@ -131,6 +131,15 @@
     <string name="reader_style_ghost">Призрачный</string>
     <string name="reader_style_full">Полный</string>
     <string name="reader_style_names">Имена</string>
+    <string name="reader_style_color">Цвет</string>
+    <string name="reader_style_light">Светлый</string>
+    <string name="reader_style_dark">Тёмный</string>
+    <string name="reader_style_black">Чёрный</string>
+    <string name="reader_style_preset_headline">Заголовок</string>
+    <string name="reader_style_preset_soft">Мягкий</string>
+    <string name="reader_style_plain">Обычный</string>
+    <string name="reader_style_as_written">Как в оригинале</string>
+    <string name="reader_style_order">Порядок</string>
     <string name="story_title_mark_story_read">Отметить статью как прочитанную…</string>
     <string name="story_title_list_font_size">Размер шрифта названий лент и статей</string>
     <string name="listen_voice_rotation">Чередование голосов</string>

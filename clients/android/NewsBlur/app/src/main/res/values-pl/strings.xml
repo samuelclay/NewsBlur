@@ -131,6 +131,15 @@
     <string name="reader_style_ghost">Duch</string>
     <string name="reader_style_full">Pełny</string>
     <string name="reader_style_names">Nazwy</string>
+    <string name="reader_style_color">Kolor</string>
+    <string name="reader_style_light">Jasny</string>
+    <string name="reader_style_dark">Ciemny</string>
+    <string name="reader_style_black">Czarny</string>
+    <string name="reader_style_preset_headline">Nagłówek</string>
+    <string name="reader_style_preset_soft">Delikatny</string>
+    <string name="reader_style_plain">Prosty</string>
+    <string name="reader_style_as_written">Tak jak w oryginale</string>
+    <string name="reader_style_order">Kolejność</string>
     <string name="story_title_mark_story_read">Oznacz artykuł jako przeczytany…</string>
     <string name="story_title_list_font_size">Rozmiar czcionki tytułów kanałów i artykułów</string>
     <string name="listen_voice_rotation">Rotacja głosów</string>

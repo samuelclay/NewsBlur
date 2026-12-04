@@ -131,6 +131,15 @@
     <string name="reader_style_ghost">โปร่ง</string>
     <string name="reader_style_full">เต็ม</string>
     <string name="reader_style_names">ชื่อ</string>
+    <string name="reader_style_color">สี</string>
+    <string name="reader_style_light">สว่าง</string>
+    <string name="reader_style_dark">มืด</string>
+    <string name="reader_style_black">สีดำ</string>
+    <string name="reader_style_preset_headline">พาดหัว</string>
+    <string name="reader_style_preset_soft">นุ่มนวล</string>
+    <string name="reader_style_plain">เรียบง่าย</string>
+    <string name="reader_style_as_written">ตามที่เขียน</string>
+    <string name="reader_style_order">ลำดับ</string>
     <string name="story_title_mark_story_read">ทำเครื่องหมายบทความว่าอ่านแล้ว…</string>
     <string name="story_title_list_font_size">ขนาดตัวอักษรของฟีดและชื่อเรื่อง</string>
     <string name="listen_voice_rotation">สลับเสียงอ่าน</string>

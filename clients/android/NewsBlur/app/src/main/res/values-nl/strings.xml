@@ -131,6 +131,15 @@
     <string name="reader_style_ghost">Spook</string>
     <string name="reader_style_full">Volledig</string>
     <string name="reader_style_names">Namen</string>
+    <string name="reader_style_color">Kleur</string>
+    <string name="reader_style_light">Licht</string>
+    <string name="reader_style_dark">Donker</string>
+    <string name="reader_style_black">Zwart</string>
+    <string name="reader_style_preset_headline">Kop</string>
+    <string name="reader_style_preset_soft">Zacht</string>
+    <string name="reader_style_plain">Eenvoudig</string>
+    <string name="reader_style_as_written">Zoals geschreven</string>
+    <string name="reader_style_order">Volgorde</string>
     <string name="story_title_mark_story_read">Artikel als gelezen markeren…</string>
     <string name="story_title_list_font_size">Lettergrootte van feed- en artikeltitels</string>
     <string name="listen_voice_rotation">Stemrotatie</string>

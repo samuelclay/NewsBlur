@@ -131,6 +131,15 @@
     <string name="reader_style_ghost">Fantôme</string>
     <string name="reader_style_full">Complet</string>
     <string name="reader_style_names">Noms</string>
+    <string name="reader_style_color">Couleur</string>
+    <string name="reader_style_light">Clair</string>
+    <string name="reader_style_dark">Sombre</string>
+    <string name="reader_style_black">Noir</string>
+    <string name="reader_style_preset_headline">Titre</string>
+    <string name="reader_style_preset_soft">Doux</string>
+    <string name="reader_style_plain">Simple</string>
+    <string name="reader_style_as_written">Tel quel</string>
+    <string name="reader_style_order">Ordre</string>
     <string name="story_title_mark_story_read">Marquer l’article comme lu…</string>
     <string name="story_title_list_font_size">Taille de police des titres des flux et des articles</string>
     <string name="listen_voice_rotation">Rotation des voix</string>

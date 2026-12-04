@@ -1631,9 +1631,6 @@ msgstr "הכול הושלם!"
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "כל הפידים מתעדכנים כל 5–15 דקות"
 
-msgid "All gray"
-msgstr "הכול באפור"
-
 msgid "All moves"
 msgstr "כל ההעברות"
 
@@ -1886,6 +1883,9 @@ msgstr "חצים"
 msgid "As a reminder, use the intelligence slider to select a filter:"
 msgstr "כתזכורת, השתמשו במחוון האינטליגנציה כדי לבחור מסנן:"
 
+msgid "As written"
+msgstr "כפי שנכתב"
+
 msgid "Ask"
 msgstr "שאל"
 
@@ -2091,6 +2091,9 @@ msgstr "יומני מסעות רכיבה על אופניים למרחקים אר
 
 msgid "Bio"
 msgstr "ביוגרפיה"
+
+msgid "Black"
+msgstr "שחור"
 
 #, python-format
 msgid "Block %(value_1)s?"
@@ -2890,9 +2893,6 @@ msgstr "מראה כהה"
 
 msgid "Dark mode and reading customization"
 msgstr "מצב כהה והתאמה אישית של הקריאה"
-
-msgid "Darker"
-msgstr "כהה יותר"
 
 msgid "Dashboard"
 msgstr "לוח בקרה"
@@ -4281,6 +4281,9 @@ msgstr "שיתופים שנבחרו בקפידה מכל רחבי NewsBlur"
 msgid "Hang tight, indexing..."
 msgstr "רק רגע, מתבצע אינדוקס..."
 
+msgid "Headline"
+msgstr "כותרת"
+
 msgid "Headlines"
 msgstr "כותרות"
 
@@ -4295,9 +4298,6 @@ msgstr[1] "האזינו לכתבה מוקראת במשך %(count)s השניות 
 
 msgid "Hearts"
 msgstr "לבבות"
-
-msgid "Heavy"
-msgstr "עבה"
 
 msgid "Here's what happens next:"
 msgstr "כך זה ימשיך:"
@@ -6171,6 +6171,9 @@ msgstr "אפשרות 4:"
 msgid "Options"
 msgstr "אפשרויות"
 
+msgid "Order"
+msgstr "סדר"
+
 msgid "Organize Sites"
 msgstr "ארגון אתרים"
 
@@ -6314,6 +6317,9 @@ msgstr "מיקום"
 
 msgid "Places"
 msgstr "מקומות"
+
+msgid "Plain"
+msgstr "פשוט"
 
 #, python-format
 msgid "Plan: %(tier)s. %(count)s stories previewed today."
@@ -7821,9 +7827,6 @@ msgstr "קטן, משמאל"
 msgid "Small, right"
 msgstr "קטן, מימין"
 
-msgid "Smaller"
-msgstr "קטן יותר"
-
 msgid "So much time and so little to do. Strike that! Reverse it."
 msgstr "כל כך הרבה זמן וכל כך מעט מה לעשות. רגע, להפך!"
 
@@ -7835,6 +7838,9 @@ msgstr "חיבורים חברתיים"
 
 msgid "Social features"
 msgstr "תכונות חברתיות"
+
+msgid "Soft"
+msgstr "רך"
 
 msgctxt "how many new sites to suggest for each folder: a middling number"
 msgid "Some"
@@ -8198,9 +8204,6 @@ msgstr "קיבוץ כתבות"
 
 msgid "Story content preview"
 msgstr "תצוגה מקדימה של תוכן הכתבה"
-
-msgid "Story header"
-msgstr "כותרת הכתבה"
 
 msgid "Story height"
 msgstr "גובה הכתבה"

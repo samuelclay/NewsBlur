@@ -174,7 +174,6 @@
 "All Topics" = "Tous les sujets";
 "All done" = "Tout est prêt";
 "All feeds fetched every 5-15 minutes" = "Tous les flux sont actualisés toutes les 5 à 15 minutes";
-"All gray" = "Tout en gris";
 "All patterns are case-insensitive by default" = "Tous les motifs ne tiennent pas compte de la casse par défaut";
 "All stories" = "Tous les articles";
 "Alphabetical" = "Alphabétique";
@@ -194,6 +193,7 @@
 "Arctic Cyan" = "Cyan arctique";
 "Are you sure you wish to delete %@?" = "Voulez-vous vraiment supprimer %@ ?";
 "Are you sure you wish to mute %@?" = "Voulez-vous vraiment mettre %@ en sourdine ?";
+"As written" = "Tel quel";
 "Ask" = "Demander";
 "Ask AI" = "Demander à l’IA";
 "Ask AI questions about stories" = "Posez des questions à l’IA sur les articles";
@@ -275,6 +275,7 @@
 "Cluster matches" = "Correspondances des groupes";
 "Cluster related stories" = "Regrouper les articles similaires";
 "Collapsed" = "Réduit";
+"Color" = "Couleur";
 "Column layout" = "Disposition des colonnes";
 "Columns" = "Colonnes";
 "Comfortable" = "Confortable";
@@ -328,7 +329,6 @@
 "Dark" = "Sombre";
 "Dark appearance" = "Apparence sombre";
 "Dark theme below, light theme above" = "Thème sombre en bas, thème clair en haut";
-"Darker" = "Plus foncé";
 "Dashboard" = "Tableau de bord";
 "Date" = "Date";
 "Date · Author" = "Date · Auteur";
@@ -516,8 +516,8 @@
 "Grid Columns" = "Colonnes de la grille";
 "Grid Height" = "Hauteur de la grille";
 "Hairline" = "Trait fin";
+"Headline" = "Titre";
 "Headlines" = "Titres";
-"Heavy" = "Gras";
 "Hidden" = "Masqué";
 "Hide Changes" = "Masquer les modifications";
 "Hide Sidebar" = "Masquer la barre latérale";
@@ -851,6 +851,7 @@
 "Opening site…" = "Ouverture du site…";
 "Opens Now Playing" = "Ouvre « En cours de lecture »";
 "Options" = "Options";
+"Order" = "Ordre";
 "Ordered" = "Trié";
 "Organize Sites" = "Organiser les sites";
 "Outlined" = "Contour";
@@ -875,6 +876,7 @@
 "Pitch stays natural at every speed." = "La hauteur reste naturelle à toutes les vitesses.";
 "Place the story list controls above or below the stories" = "Placer les commandes de la liste des articles au-dessus ou en dessous des articles";
 "Placement" = "Position";
+"Plain" = "Simple";
 "Play" = "Lire";
 "Play Last" = "Lire le dernier";
 "Play Next" = "Lire le suivant";
@@ -1142,7 +1144,7 @@
 "Small [text size]" = "Petit";
 "Small left" = "Petit à gauche";
 "Small right" = "Petite marge droite";
-"Smaller" = "Plus petit";
+"Soft" = "Doux";
 "Some feed icons couldn’t load." = "Certaines icônes de flux n’ont pas pu être chargées.";
 "Something went wrong while searching." = "Une erreur s’est produite pendant la recherche.";
 "Sources" = "Sources";
@@ -1195,7 +1197,6 @@
 "Story Titles Style" = "Style des titres d’articles";
 "Story count" = "Nombre d’articles";
 "Story detail" = "Détail de l’article";
-"Story header" = "En-tête de l’article";
 "Story height" = "Hauteur de l’article";
 "Story image" = "Image de l’article";
 "Story is always hidden" = "L’article est toujours masqué";

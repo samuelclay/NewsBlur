@@ -1517,9 +1517,6 @@ msgstr "เสร็จเรียบร้อย!"
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "ดึงข้อมูลฟีดทั้งหมดทุก 5-15 นาที"
 
-msgid "All gray"
-msgstr "สีเทาทั้งหมด"
-
 msgid "All moves"
 msgstr "การย้ายทั้งหมด"
 
@@ -1765,6 +1762,9 @@ msgstr "ลูกศร"
 msgid "As a reminder, use the intelligence slider to select a filter:"
 msgstr "โปรดใช้แถบเลื่อนระดับการคัดกรองเพื่อเลือกตัวกรอง:"
 
+msgid "As written"
+msgstr "ตามที่เขียน"
+
 msgid "Ask"
 msgstr "ถาม"
 
@@ -1968,6 +1968,9 @@ msgstr "บันทึกการเดินทางท่องเที่
 
 msgid "Bio"
 msgstr "ประวัติส่วนตัว"
+
+msgid "Black"
+msgstr "สีดำ"
 
 #, python-format
 msgid "Block %(value_1)s?"
@@ -2765,9 +2768,6 @@ msgstr "รูปลักษณ์มืด"
 
 msgid "Dark mode and reading customization"
 msgstr "โหมดมืดและการปรับแต่งการอ่าน"
-
-msgid "Darker"
-msgstr "เข้มขึ้น"
 
 msgid "Dashboard"
 msgstr "แดชบอร์ด"
@@ -4151,6 +4151,9 @@ msgstr "บทความที่แชร์ซึ่งคัดสรรม
 msgid "Hang tight, indexing..."
 msgstr "รอสักครู่ กำลังจัดทำดัชนี..."
 
+msgid "Headline"
+msgstr "พาดหัว"
+
 msgid "Headlines"
 msgstr "พาดหัวข่าว"
 
@@ -4164,9 +4167,6 @@ msgstr[0] "ฟังเสียงอ่าน %(count)s วินาทีแ�
 
 msgid "Hearts"
 msgstr "หัวใจ"
-
-msgid "Heavy"
-msgstr "หนา"
 
 msgid "Here's what happens next:"
 msgstr "ขั้นตอนต่อไปมีดังนี้:"
@@ -6012,6 +6012,9 @@ msgstr "ตัวเลือก 4:"
 msgid "Options"
 msgstr "ตัวเลือก"
 
+msgid "Order"
+msgstr "ลำดับ"
+
 msgid "Organize Sites"
 msgstr "จัดระเบียบเว็บไซต์"
 
@@ -6153,6 +6156,9 @@ msgstr "ตำแหน่ง"
 
 msgid "Places"
 msgstr "สถานที่"
+
+msgid "Plain"
+msgstr "เรียบง่าย"
 
 #, python-format
 msgid "Plan: %(tier)s. %(count)s stories previewed today."
@@ -7651,9 +7657,6 @@ msgstr "เล็ก อยู่ด้านซ้าย"
 msgid "Small, right"
 msgstr "เล็ก, ขวา"
 
-msgid "Smaller"
-msgstr "เล็กลง"
-
 msgid "So much time and so little to do. Strike that! Reverse it."
 msgstr "มีเวลามากมายแต่ไม่รู้จะทำอะไร เอ๊ะ ไม่ใช่สิ กลับกันต่างหาก"
 
@@ -7665,6 +7668,9 @@ msgstr "การเชื่อมต่อทางสังคม"
 
 msgid "Social features"
 msgstr "ฟีเจอร์โซเชียล"
+
+msgid "Soft"
+msgstr "นุ่มนวล"
 
 msgctxt "how many new sites to suggest for each folder: a middling number"
 msgid "Some"
@@ -8022,9 +8028,6 @@ msgstr "การจัดกลุ่มบทความ"
 
 msgid "Story content preview"
 msgstr "ตัวอย่างเนื้อหาบทความ"
-
-msgid "Story header"
-msgstr "ส่วนหัวบทความ"
 
 msgid "Story height"
 msgstr "ความสูงของบทความ"

@@ -1653,9 +1653,6 @@ msgstr "Fertig!"
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "Alle Feeds werden alle 5–15 Minuten abgerufen"
 
-msgid "All gray"
-msgstr "Alles grau"
-
 msgid "All moves"
 msgstr "Alle Verschiebungen"
 
@@ -1912,6 +1909,9 @@ msgstr "Pfeile"
 msgid "As a reminder, use the intelligence slider to select a filter:"
 msgstr "Zur Erinnerung: Wähle mit dem Intelligenzregler einen Filter aus:"
 
+msgid "As written"
+msgstr "Wie geschrieben"
+
 msgid "Ask"
 msgstr "Fragen"
 
@@ -2121,6 +2121,9 @@ msgstr "Berichte über Radreisen und Langstreckentouren"
 
 msgid "Bio"
 msgstr "Biografie"
+
+msgid "Black"
+msgstr "Schwarz"
 
 #, python-format
 msgid "Block %(value_1)s?"
@@ -2933,9 +2936,6 @@ msgstr "Dunkles Erscheinungsbild"
 
 msgid "Dark mode and reading customization"
 msgstr "Dunkelmodus und individuelle Leseeinstellungen"
-
-msgid "Darker"
-msgstr "Dunkler"
 
 msgid "Dashboard"
 msgstr "Dashboard"
@@ -4343,6 +4343,9 @@ msgstr "Handverlesene Empfehlungen aus ganz NewsBlur"
 msgid "Hang tight, indexing..."
 msgstr "Bitte warten, Indexierung läuft …"
 
+msgid "Headline"
+msgstr "Überschrift"
+
 msgid "Headlines"
 msgstr "Schlagzeilen"
 
@@ -4359,9 +4362,6 @@ msgstr[1] ""
 
 msgid "Hearts"
 msgstr "Herzen"
-
-msgid "Heavy"
-msgstr "Stark"
 
 msgid "Here's what happens next:"
 msgstr "Und so geht es weiter:"
@@ -6260,6 +6260,9 @@ msgstr "Option 4:"
 msgid "Options"
 msgstr "Optionen"
 
+msgid "Order"
+msgstr "Reihenfolge"
+
 msgid "Organize Sites"
 msgstr "Websites organisieren"
 
@@ -6403,6 +6406,9 @@ msgstr "Platzierung"
 
 msgid "Places"
 msgstr "Orte"
+
+msgid "Plain"
+msgstr "Einfach"
 
 #, python-format
 msgid "Plan: %(tier)s. %(count)s stories previewed today."
@@ -7932,9 +7938,6 @@ msgstr "Klein, links"
 msgid "Small, right"
 msgstr "Klein, rechts"
 
-msgid "Smaller"
-msgstr "Kleiner"
-
 msgid "So much time and so little to do. Strike that! Reverse it."
 msgstr "So viel Zeit und so wenig zu tun. Halt! Andersherum."
 
@@ -7946,6 +7949,9 @@ msgstr "Soziale Kontakte"
 
 msgid "Social features"
 msgstr "Soziale Funktionen"
+
+msgid "Soft"
+msgstr "Sanft"
 
 msgctxt "how many new sites to suggest for each folder: a middling number"
 msgid "Some"
@@ -8311,9 +8317,6 @@ msgstr "Artikelgruppierung"
 
 msgid "Story content preview"
 msgstr "Vorschau des Artikelinhalts"
-
-msgid "Story header"
-msgstr "Artikelkopf"
 
 msgid "Story height"
 msgstr "Artikelhöhe"

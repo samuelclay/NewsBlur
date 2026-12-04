@@ -1511,9 +1511,6 @@ msgstr "完了しました！"
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "すべてのフィードを5～15分ごとに取得"
 
-msgid "All gray"
-msgstr "すべてグレー"
-
 msgid "All moves"
 msgstr "すべての移動"
 
@@ -1749,6 +1746,9 @@ msgstr "矢印"
 msgid "As a reminder, use the intelligence slider to select a filter:"
 msgstr "念のため、インテリジェンススライダーでフィルターを選択してください："
 
+msgid "As written"
+msgstr "原文どおり"
+
 msgid "Ask"
 msgstr "質問する"
 
@@ -1952,6 +1952,9 @@ msgstr "自転車ツーリングや長距離サイクリングの旅行記"
 
 msgid "Bio"
 msgstr "自己紹介"
+
+msgid "Black"
+msgstr "黒"
 
 #, python-format
 msgid "Block %(value_1)s?"
@@ -2735,9 +2738,6 @@ msgstr "ダーク表示"
 
 msgid "Dark mode and reading customization"
 msgstr "ダークモードと表示設定"
-
-msgid "Darker"
-msgstr "暗くする"
 
 msgid "Dashboard"
 msgstr "ダッシュボード"
@@ -4111,6 +4111,9 @@ msgstr "NewsBlurから厳選した共有記事"
 msgid "Hang tight, indexing..."
 msgstr "そのままお待ちください。インデックス作成中..."
 
+msgid "Headline"
+msgstr "見出し"
+
 msgid "Headlines"
 msgstr "見出し"
 
@@ -4124,9 +4127,6 @@ msgstr[0] "最初の %(count)s 秒を読み上げます。プレミアムアー�
 
 msgid "Hearts"
 msgstr "ハート"
-
-msgid "Heavy"
-msgstr "太く"
 
 msgid "Here's what happens next:"
 msgstr "これからの流れ："
@@ -5958,6 +5958,9 @@ msgstr "オプション4："
 msgid "Options"
 msgstr "オプション"
 
+msgid "Order"
+msgstr "順序"
+
 msgid "Organize Sites"
 msgstr "サイトを整理"
 
@@ -6097,6 +6100,9 @@ msgstr "配置"
 
 msgid "Places"
 msgstr "場所"
+
+msgid "Plain"
+msgstr "シンプル"
 
 #, python-format
 msgid "Plan: %(tier)s. %(count)s stories previewed today."
@@ -7583,9 +7589,6 @@ msgstr "小さく、左"
 msgid "Small, right"
 msgstr "小、右"
 
-msgid "Smaller"
-msgstr "小さく"
-
 msgid "So much time and so little to do. Strike that! Reverse it."
 msgstr "時間はたっぷり、やることはほんの少し。いや、取り消し！逆だ。"
 
@@ -7597,6 +7600,9 @@ msgstr "ソーシャル接続"
 
 msgid "Social features"
 msgstr "ソーシャル機能"
+
+msgid "Soft"
+msgstr "ソフト"
 
 msgctxt "how many new sites to suggest for each folder: a middling number"
 msgid "Some"
@@ -7954,9 +7960,6 @@ msgstr "記事のグループ化"
 
 msgid "Story content preview"
 msgstr "記事本文のプレビュー"
-
-msgid "Story header"
-msgstr "記事ヘッダー"
 
 msgid "Story height"
 msgstr "記事の高さ"

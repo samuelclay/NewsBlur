@@ -174,7 +174,6 @@
 "All Topics" = "Усі теми";
 "All done" = "Готово";
 "All feeds fetched every 5-15 minutes" = "Усі стрічки оновлюються кожні 5–15 хвилин";
-"All gray" = "Усе сіре";
 "All patterns are case-insensitive by default" = "За замовчуванням усі шаблони не чутливі до регістру";
 "All stories" = "Усі статті";
 "Alphabetical" = "За абеткою";
@@ -194,6 +193,7 @@
 "Arctic Cyan" = "Арктичний блакитний";
 "Are you sure you wish to delete %@?" = "Ви справді хочете видалити %@?";
 "Are you sure you wish to mute %@?" = "Ви справді хочете вимкнути %@?";
+"As written" = "Як написано";
 "Ask" = "Запитати";
 "Ask AI" = "Запитати ШІ";
 "Ask AI questions about stories" = "Ставте ШІ запитання про статті";
@@ -275,6 +275,7 @@
 "Cluster matches" = "Збіги в групах";
 "Cluster related stories" = "Групувати пов’язані статті";
 "Collapsed" = "Згорнуто";
+"Color" = "Колір";
 "Column layout" = "Розташування колонок";
 "Columns" = "Колонки";
 "Comfortable" = "Зручний";
@@ -328,7 +329,6 @@
 "Dark" = "Темна";
 "Dark appearance" = "Темний режим";
 "Dark theme below, light theme above" = "Темна тема внизу, світла — вгорі";
-"Darker" = "Темніший";
 "Dashboard" = "Панель керування";
 "Date" = "Дата";
 "Date · Author" = "Дата · автор";
@@ -516,8 +516,8 @@
 "Grid Columns" = "Стовпці сітки";
 "Grid Height" = "Висота сітки";
 "Hairline" = "Найтонша лінія";
+"Headline" = "Заголовок";
 "Headlines" = "Заголовки";
-"Heavy" = "Жирний";
 "Hidden" = "Приховано";
 "Hide Changes" = "Приховати зміни";
 "Hide Sidebar" = "Сховати бічну панель";
@@ -851,6 +851,7 @@
 "Opening site…" = "Відкриваємо сайт…";
 "Opens Now Playing" = "Відкриває екран «Зараз відтворюється»";
 "Options" = "Параметри";
+"Order" = "Порядок";
 "Ordered" = "Упорядковано";
 "Organize Sites" = "Упорядкувати сайти";
 "Outlined" = "Контурний";
@@ -875,6 +876,7 @@
 "Pitch stays natural at every speed." = "Висота тону залишається природною на будь-якій швидкості.";
 "Place the story list controls above or below the stories" = "Розмістити елементи керування списком статей над статтями або під ними";
 "Placement" = "Розташування";
+"Plain" = "Звичайний";
 "Play" = "Відтворити";
 "Play Last" = "Відтворити останнє";
 "Play Next" = "Відтворити наступне";
@@ -1142,7 +1144,7 @@
 "Small [text size]" = "Малий";
 "Small left" = "Малий ліворуч";
 "Small right" = "Малий праворуч";
-"Smaller" = "Менший";
+"Soft" = "М’який";
 "Some feed icons couldn’t load." = "Не вдалося завантажити деякі значки стрічок.";
 "Something went wrong while searching." = "Під час пошуку сталася помилка.";
 "Sources" = "Джерела";
@@ -1195,7 +1197,6 @@
 "Story Titles Style" = "Стиль заголовків статей";
 "Story count" = "Кількість статей";
 "Story detail" = "Деталі статті";
-"Story header" = "Заголовок статті";
 "Story height" = "Висота статті";
 "Story image" = "Зображення статті";
 "Story is always hidden" = "Стаття завжди прихована";

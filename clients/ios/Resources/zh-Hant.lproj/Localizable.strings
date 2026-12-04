@@ -174,7 +174,6 @@
 "All Topics" = "所有主題";
 "All done" = "全部完成";
 "All feeds fetched every 5-15 minutes" = "所有訂閱來源每 5–15 分鐘擷取一次";
-"All gray" = "全部灰階";
 "All patterns are case-insensitive by default" = "所有模式預設皆不區分大小寫";
 "All stories" = "所有文章";
 "Alphabetical" = "按字母排序";
@@ -194,6 +193,7 @@
 "Arctic Cyan" = "北極青藍";
 "Are you sure you wish to delete %@?" = "確定要刪除 %@ 嗎？";
 "Are you sure you wish to mute %@?" = "確定要將 %@ 靜音嗎？";
+"As written" = "照原樣";
 "Ask" = "詢問";
 "Ask AI" = "詢問 AI";
 "Ask AI questions about stories" = "向 AI 詢問文章相關問題";
@@ -275,6 +275,7 @@
 "Cluster matches" = "分群比對";
 "Cluster related stories" = "將相關文章分群";
 "Collapsed" = "已收合";
+"Color" = "顏色";
 "Column layout" = "分欄版面配置";
 "Columns" = "欄";
 "Comfortable" = "舒適";
@@ -328,7 +329,6 @@
 "Dark" = "深色";
 "Dark appearance" = "深色外觀";
 "Dark theme below, light theme above" = "亮度低於此值用深色主題，高於則用淺色主題";
-"Darker" = "較深";
 "Dashboard" = "儀表板";
 "Date" = "日期";
 "Date · Author" = "日期 · 作者";
@@ -516,8 +516,8 @@
 "Grid Columns" = "格狀欄數";
 "Grid Height" = "格狀檢視高度";
 "Hairline" = "極細";
+"Headline" = "標題";
 "Headlines" = "標題";
-"Heavy" = "粗體";
 "Hidden" = "已隱藏";
 "Hide Changes" = "隱藏變更";
 "Hide Sidebar" = "隱藏側邊欄";
@@ -851,6 +851,7 @@
 "Opening site…" = "正在開啟網站⋯";
 "Opens Now Playing" = "開啟「現正播放」";
 "Options" = "選項";
+"Order" = "順序";
 "Ordered" = "已排序";
 "Organize Sites" = "整理網站";
 "Outlined" = "外框";
@@ -875,6 +876,7 @@
 "Pitch stays natural at every speed." = "任何播放速度下，音高都自然不變。";
 "Place the story list controls above or below the stories" = "將文章清單控制項放在文章上方或下方";
 "Placement" = "位置";
+"Plain" = "純文字";
 "Play" = "播放";
 "Play Last" = "播放最後一首";
 "Play Next" = "播放下一首";
@@ -1142,7 +1144,7 @@
 "Small [text size]" = "小";
 "Small left" = "左側小型";
 "Small right" = "右側小型";
-"Smaller" = "較小";
+"Soft" = "柔和";
 "Some feed icons couldn’t load." = "部分訂閱來源圖示無法載入。";
 "Something went wrong while searching." = "搜尋時發生錯誤。";
 "Sources" = "來源";
@@ -1195,7 +1197,6 @@
 "Story Titles Style" = "文章標題樣式";
 "Story count" = "文章數量";
 "Story detail" = "文章詳細資料";
-"Story header" = "文章標題";
 "Story height" = "文章高度";
 "Story image" = "文章圖片";
 "Story is always hidden" = "文章一律隱藏";

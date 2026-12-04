@@ -1511,9 +1511,6 @@ msgstr "全部完成！"
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "每 5 至 15 分鐘擷取所有訂閱來源"
 
-msgid "All gray"
-msgstr "全部灰階"
-
 msgid "All moves"
 msgstr "所有移動"
 
@@ -1749,6 +1746,9 @@ msgstr "箭頭"
 msgid "As a reminder, use the intelligence slider to select a filter:"
 msgstr "提醒你，請使用智慧程度滑桿選擇篩選條件："
 
+msgid "As written"
+msgstr "照原樣"
+
 msgid "Ask"
 msgstr "詢問"
 
@@ -1952,6 +1952,9 @@ msgstr "單車旅行與長途騎乘遊記"
 
 msgid "Bio"
 msgstr "個人簡介"
+
+msgid "Black"
+msgstr "黑色"
 
 #, python-format
 msgid "Block %(value_1)s?"
@@ -2735,9 +2738,6 @@ msgstr "深色外觀"
 
 msgid "Dark mode and reading customization"
 msgstr "深色模式與閱讀自訂設定"
-
-msgid "Darker"
-msgstr "較深"
 
 msgid "Dashboard"
 msgstr "儀表板"
@@ -4111,6 +4111,9 @@ msgstr "來自 NewsBlur 各地的精選分享"
 msgid "Hang tight, indexing..."
 msgstr "請稍候，正在建立索引…"
 
+msgid "Headline"
+msgstr "標題"
+
 msgid "Headlines"
 msgstr "標題"
 
@@ -4124,9 +4127,6 @@ msgstr[0] "每月可聆聽前 %(count)s 秒的朗讀內容。Premium Archive 可
 
 msgid "Hearts"
 msgstr "愛心"
-
-msgid "Heavy"
-msgstr "粗"
 
 msgid "Here's what happens next:"
 msgstr "接下來會發生以下情況："
@@ -5958,6 +5958,9 @@ msgstr "選項 4："
 msgid "Options"
 msgstr "選項"
 
+msgid "Order"
+msgstr "順序"
+
 msgid "Organize Sites"
 msgstr "整理網站"
 
@@ -6097,6 +6100,9 @@ msgstr "位置"
 
 msgid "Places"
 msgstr "地點"
+
+msgid "Plain"
+msgstr "純文字"
 
 #, python-format
 msgid "Plan: %(tier)s. %(count)s stories previewed today."
@@ -7583,9 +7589,6 @@ msgstr "小，靠左"
 msgid "Small, right"
 msgstr "小型，右側"
 
-msgid "Smaller"
-msgstr "較小"
-
 msgid "So much time and so little to do. Strike that! Reverse it."
 msgstr "時間多得很，事情卻少得可憐。等等！說反了。"
 
@@ -7597,6 +7600,9 @@ msgstr "社群連結"
 
 msgid "Social features"
 msgstr "社交功能"
+
+msgid "Soft"
+msgstr "柔和"
 
 msgctxt "how many new sites to suggest for each folder: a middling number"
 msgid "Some"
@@ -7954,9 +7960,6 @@ msgstr "文章分群"
 
 msgid "Story content preview"
 msgstr "文章內容預覽"
-
-msgid "Story header"
-msgstr "文章標題"
 
 msgid "Story height"
 msgstr "文章高度"

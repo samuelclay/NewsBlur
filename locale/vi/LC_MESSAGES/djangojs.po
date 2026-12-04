@@ -1521,9 +1521,6 @@ msgstr "Hoàn tất!"
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "Tất cả nguồn cấp được tải lại sau mỗi 5–15 phút"
 
-msgid "All gray"
-msgstr "Tất cả màu xám"
-
 msgid "All moves"
 msgstr "Mọi lần di chuyển"
 
@@ -1769,6 +1766,9 @@ msgstr "Mũi tên"
 msgid "As a reminder, use the intelligence slider to select a filter:"
 msgstr "Xin nhắc lại, hãy dùng thanh trượt mức độ thông minh để chọn bộ lọc:"
 
+msgid "As written"
+msgstr "Giữ nguyên văn bản"
+
 msgid "Ask"
 msgstr "Hỏi"
 
@@ -1972,6 +1972,9 @@ msgstr "Nhật ký các chuyến du lịch bằng xe đạp và hành trình đ�
 
 msgid "Bio"
 msgstr "Tiểu sử"
+
+msgid "Black"
+msgstr "Đen"
 
 #, python-format
 msgid "Block %(value_1)s?"
@@ -2774,9 +2777,6 @@ msgstr "Giao diện tối"
 
 msgid "Dark mode and reading customization"
 msgstr "Chế độ tối và tùy chỉnh cách đọc"
-
-msgid "Darker"
-msgstr "Đậm hơn"
 
 msgid "Dashboard"
 msgstr "Bảng điều khiển"
@@ -4168,6 +4168,9 @@ msgstr "Các mục chia sẻ được tuyển chọn từ khắp NewsBlur"
 msgid "Hang tight, indexing..."
 msgstr "Vui lòng chờ, đang lập chỉ mục..."
 
+msgid "Headline"
+msgstr "Tiêu đề"
+
 msgid "Headlines"
 msgstr "Tiêu đề tin"
 
@@ -4181,9 +4184,6 @@ msgstr[0] "Nghe đọc thành tiếng %(count)s giây đầu tiên. Premium Arch
 
 msgid "Hearts"
 msgstr "Tim"
-
-msgid "Heavy"
-msgstr "Đậm"
 
 msgid "Here's what happens next:"
 msgstr "Tiếp theo sẽ diễn ra như sau:"
@@ -6045,6 +6045,9 @@ msgstr "Lựa chọn 4:"
 msgid "Options"
 msgstr "Tùy chọn"
 
+msgid "Order"
+msgstr "Thứ tự"
+
 msgid "Organize Sites"
 msgstr "Sắp xếp các trang"
 
@@ -6188,6 +6191,9 @@ msgstr "Vị trí"
 
 msgid "Places"
 msgstr "Địa điểm"
+
+msgid "Plain"
+msgstr "Đơn giản"
 
 #, python-format
 msgid "Plan: %(tier)s. %(count)s stories previewed today."
@@ -7692,9 +7698,6 @@ msgstr "Nhỏ, bên trái"
 msgid "Small, right"
 msgstr "Nhỏ, bên phải"
 
-msgid "Smaller"
-msgstr "Nhỏ hơn"
-
 msgid "So much time and so little to do. Strike that! Reverse it."
 msgstr "Thời gian thì nhiều mà việc làm chẳng có bao nhiêu. Khoan đã! Đảo ngược lại đi."
 
@@ -7706,6 +7709,9 @@ msgstr "Kết nối mạng xã hội"
 
 msgid "Social features"
 msgstr "Tính năng mạng xã hội"
+
+msgid "Soft"
+msgstr "Mềm"
 
 msgctxt "how many new sites to suggest for each folder: a middling number"
 msgid "Some"
@@ -8065,9 +8071,6 @@ msgstr "Nhóm bài viết"
 
 msgid "Story content preview"
 msgstr "Xem trước nội dung bài viết"
-
-msgid "Story header"
-msgstr "Đầu bài viết"
 
 msgid "Story height"
 msgstr "Chiều cao bài viết"

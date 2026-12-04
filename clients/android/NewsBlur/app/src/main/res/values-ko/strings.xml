@@ -131,6 +131,15 @@
     <string name="reader_style_ghost">고스트</string>
     <string name="reader_style_full">전체</string>
     <string name="reader_style_names">이름</string>
+    <string name="reader_style_color">색상</string>
+    <string name="reader_style_light">밝게</string>
+    <string name="reader_style_dark">어둡게</string>
+    <string name="reader_style_black">검정</string>
+    <string name="reader_style_preset_headline">헤드라인</string>
+    <string name="reader_style_preset_soft">부드럽게</string>
+    <string name="reader_style_plain">일반</string>
+    <string name="reader_style_as_written">원문 그대로</string>
+    <string name="reader_style_order">순서</string>
     <string name="story_title_mark_story_read">스토리 읽음으로 표시…</string>
     <string name="story_title_list_font_size">피드 및 스토리 제목 글꼴 크기</string>
     <string name="listen_voice_rotation">음성 순환</string>

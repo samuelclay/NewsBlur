@@ -1643,9 +1643,6 @@ msgstr "C’est terminé !"
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "Tous les flux sont actualisés toutes les 5 à 15 minutes"
 
-msgid "All gray"
-msgstr "Tout en gris"
-
 msgid "All moves"
 msgstr "Tous les déplacements"
 
@@ -1904,6 +1901,9 @@ msgstr "Flèches"
 msgid "As a reminder, use the intelligence slider to select a filter:"
 msgstr "Pour rappel, utilisez le curseur d’intelligence pour sélectionner un filtre :"
 
+msgid "As written"
+msgstr "Tel quel"
+
 msgid "Ask"
 msgstr "Demander"
 
@@ -2113,6 +2113,9 @@ msgstr "Récits de voyages à vélo et de randonnées cyclistes au long cours"
 
 msgid "Bio"
 msgstr "Biographie"
+
+msgid "Black"
+msgstr "Noir"
 
 #, python-format
 msgid "Block %(value_1)s?"
@@ -2926,9 +2929,6 @@ msgstr "Apparence sombre"
 
 msgid "Dark mode and reading customization"
 msgstr "Mode sombre et personnalisation de la lecture"
-
-msgid "Darker"
-msgstr "Plus sombre"
 
 msgid "Dashboard"
 msgstr "Tableau de bord"
@@ -4342,6 +4342,9 @@ msgstr "Sélection de partages de NewsBlur"
 msgid "Hang tight, indexing..."
 msgstr "Patientez, indexation en cours…"
 
+msgid "Headline"
+msgstr "Titre"
+
 msgid "Headlines"
 msgstr "Titres"
 
@@ -4356,9 +4359,6 @@ msgstr[1] "Écoutez les %(count)s premières secondes lues à voix haute. Premiu
 
 msgid "Hearts"
 msgstr "Cœurs"
-
-msgid "Heavy"
-msgstr "Épais"
 
 msgid "Here's what happens next:"
 msgstr "Voici la suite :"
@@ -6250,6 +6250,9 @@ msgstr "Option 4 :"
 msgid "Options"
 msgstr "Options"
 
+msgid "Order"
+msgstr "Ordre"
+
 msgid "Organize Sites"
 msgstr "Organiser les sites"
 
@@ -6397,6 +6400,9 @@ msgstr "Placement"
 
 msgid "Places"
 msgstr "Lieux"
+
+msgid "Plain"
+msgstr "Simple"
 
 #, python-format
 msgid "Plan: %(tier)s. %(count)s stories previewed today."
@@ -7934,9 +7940,6 @@ msgstr "Petit, à gauche"
 msgid "Small, right"
 msgstr "Petit, à droite"
 
-msgid "Smaller"
-msgstr "Plus petit"
-
 msgid "So much time and so little to do. Strike that! Reverse it."
 msgstr "Tant de temps et si peu à faire. Enfin, non ! C’est tout le contraire."
 
@@ -7948,6 +7951,9 @@ msgstr "Connexions sociales"
 
 msgid "Social features"
 msgstr "Fonctionnalités sociales"
+
+msgid "Soft"
+msgstr "Doux"
 
 msgctxt "how many new sites to suggest for each folder: a middling number"
 msgid "Some"
@@ -8315,9 +8321,6 @@ msgstr "Regroupement des articles"
 
 msgid "Story content preview"
 msgstr "Aperçu du contenu de l’article"
-
-msgid "Story header"
-msgstr "En-tête de l’article"
 
 msgid "Story height"
 msgstr "Hauteur de l’article"

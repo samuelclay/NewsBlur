@@ -1637,9 +1637,6 @@ msgstr "Helemaal klaar!"
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "Alle feeds worden elke 5-15 minuten opgehaald"
 
-msgid "All gray"
-msgstr "Alles grijs"
-
 msgid "All moves"
 msgstr "Alle verplaatsingen"
 
@@ -1894,6 +1891,9 @@ msgstr "Pijlen"
 msgid "As a reminder, use the intelligence slider to select a filter:"
 msgstr "Gebruik ter herinnering de intelligentieschuifregelaar om een filter te kiezen:"
 
+msgid "As written"
+msgstr "Zoals geschreven"
+
 msgid "Ask"
 msgstr "Vragen"
 
@@ -2101,6 +2101,9 @@ msgstr "Verslagen van fietstochten en langeafstandstochten"
 
 msgid "Bio"
 msgstr "Biografie"
+
+msgid "Black"
+msgstr "Zwart"
 
 #, python-format
 msgid "Block %(value_1)s?"
@@ -2909,9 +2912,6 @@ msgstr "Donkere weergave"
 
 msgid "Dark mode and reading customization"
 msgstr "Donkere modus en leesweergave aanpassen"
-
-msgid "Darker"
-msgstr "Donkerder"
 
 msgid "Dashboard"
 msgstr "Dashboard"
@@ -4308,6 +4308,9 @@ msgstr "Met zorg geselecteerde gedeelde artikelen uit heel NewsBlur"
 msgid "Hang tight, indexing..."
 msgstr "Even geduld, bezig met indexeren..."
 
+msgid "Headline"
+msgstr "Kop"
+
 msgid "Headlines"
 msgstr "Koppen"
 
@@ -4326,9 +4329,6 @@ msgstr[1] ""
 
 msgid "Hearts"
 msgstr "Hartjes"
-
-msgid "Heavy"
-msgstr "Zwaar"
 
 msgid "Here's what happens next:"
 msgstr "Dit gebeurt er nu:"
@@ -6212,6 +6212,9 @@ msgstr "Optie 4:"
 msgid "Options"
 msgstr "Opties"
 
+msgid "Order"
+msgstr "Volgorde"
+
 msgid "Organize Sites"
 msgstr "Sites organiseren"
 
@@ -6355,6 +6358,9 @@ msgstr "Plaatsing"
 
 msgid "Places"
 msgstr "Plaatsen"
+
+msgid "Plain"
+msgstr "Eenvoudig"
 
 #, python-format
 msgid "Plan: %(tier)s. %(count)s stories previewed today."
@@ -7882,9 +7888,6 @@ msgstr "Klein, links"
 msgid "Small, right"
 msgstr "Klein, rechts"
 
-msgid "Smaller"
-msgstr "Kleiner"
-
 msgid "So much time and so little to do. Strike that! Reverse it."
 msgstr "Zoveel tijd en zo weinig te doen. Nee, wacht! Andersom!"
 
@@ -7896,6 +7899,9 @@ msgstr "Sociale connecties"
 
 msgid "Social features"
 msgstr "Sociale functies"
+
+msgid "Soft"
+msgstr "Zacht"
 
 msgctxt "how many new sites to suggest for each folder: a middling number"
 msgid "Some"
@@ -8261,9 +8267,6 @@ msgstr "Artikelen groeperen"
 
 msgid "Story content preview"
 msgstr "Voorbeeld van artikelinhoud"
-
-msgid "Story header"
-msgstr "Artikelkop"
 
 msgid "Story height"
 msgstr "Artikelhoogte"

@@ -174,7 +174,6 @@
 "All Topics" = "All Topics";
 "All done" = "All done";
 "All feeds fetched every 5-15 minutes" = "All feeds fetched every 5-15 minutes";
-"All gray" = "All gray";
 "All patterns are case-insensitive by default" = "All patterns are case-insensitive by default";
 "All stories" = "All stories";
 "Alphabetical" = "Alphabetical";
@@ -194,6 +193,7 @@
 "Arctic Cyan" = "Arctic Cyan";
 "Are you sure you wish to delete %@?" = "Are you sure you wish to delete %@?";
 "Are you sure you wish to mute %@?" = "Are you sure you wish to mute %@?";
+"As written" = "As written";
 "Ask" = "Ask";
 "Ask AI" = "Ask AI";
 "Ask AI questions about stories" = "Ask AI questions about stories";
@@ -275,6 +275,7 @@
 "Cluster matches" = "Cluster matches";
 "Cluster related stories" = "Cluster related stories";
 "Collapsed" = "Collapsed";
+"Color" = "Color";
 "Column layout" = "Column layout";
 "Columns" = "Columns";
 "Comfortable" = "Comfortable";
@@ -328,7 +329,6 @@
 "Dark" = "Dark";
 "Dark appearance" = "Dark appearance";
 "Dark theme below, light theme above" = "Dark theme below, light theme above";
-"Darker" = "Darker";
 "Dashboard" = "Dashboard";
 "Date" = "Date";
 "Date · Author" = "Date · Author";
@@ -516,8 +516,8 @@
 "Grid Columns" = "Grid Columns";
 "Grid Height" = "Grid Height";
 "Hairline" = "Hairline";
+"Headline" = "Headline";
 "Headlines" = "Headlines";
-"Heavy" = "Heavy";
 "Hidden" = "Hidden";
 "Hide Changes" = "Hide Changes";
 "Hide Sidebar" = "Hide Sidebar";
@@ -851,6 +851,7 @@
 "Opening site…" = "Opening site…";
 "Opens Now Playing" = "Opens Now Playing";
 "Options" = "Options";
+"Order" = "Order";
 "Ordered" = "Ordered";
 "Organize Sites" = "Organize Sites";
 "Outlined" = "Outlined";
@@ -875,6 +876,7 @@
 "Pitch stays natural at every speed." = "Pitch stays natural at every speed.";
 "Place the story list controls above or below the stories" = "Place the story list controls above or below the stories";
 "Placement" = "Placement";
+"Plain" = "Plain";
 "Play" = "Play";
 "Play Last" = "Play Last";
 "Play Next" = "Play Next";
@@ -1142,7 +1144,7 @@
 "Small [text size]" = "Small";
 "Small left" = "Small left";
 "Small right" = "Small right";
-"Smaller" = "Smaller";
+"Soft" = "Soft";
 "Some feed icons couldn’t load." = "Some feed icons couldn’t load.";
 "Something went wrong while searching." = "Something went wrong while searching.";
 "Sources" = "Sources";
@@ -1195,7 +1197,6 @@
 "Story Titles Style" = "Story Titles Style";
 "Story count" = "Story count";
 "Story detail" = "Story detail";
-"Story header" = "Story header";
 "Story height" = "Story height";
 "Story image" = "Story image";
 "Story is always hidden" = "Story is always hidden";

@@ -174,7 +174,6 @@
 "All Topics" = "Tất cả chủ đề";
 "All done" = "Hoàn tất";
 "All feeds fetched every 5-15 minutes" = "Tất cả nguồn cấp dữ liệu được tải mỗi 5–15 phút";
-"All gray" = "Tất cả màu xám";
 "All patterns are case-insensitive by default" = "Theo mặc định, mọi mẫu đều không phân biệt chữ hoa chữ thường";
 "All stories" = "Tất cả bài viết";
 "Alphabetical" = "Theo thứ tự bảng chữ cái";
@@ -194,6 +193,7 @@
 "Arctic Cyan" = "Xanh lục lam Bắc Cực";
 "Are you sure you wish to delete %@?" = "Bạn có chắc chắn muốn xóa %@ không?";
 "Are you sure you wish to mute %@?" = "Bạn có chắc muốn tắt tiếng %@ không?";
+"As written" = "Giữ nguyên văn bản";
 "Ask" = "Hỏi";
 "Ask AI" = "Hỏi AI";
 "Ask AI questions about stories" = "Đặt câu hỏi cho AI về các bài viết";
@@ -275,6 +275,7 @@
 "Cluster matches" = "Các kết quả khớp trong cụm";
 "Cluster related stories" = "Nhóm các bài viết liên quan";
 "Collapsed" = "Đã thu gọn";
+"Color" = "Màu sắc";
 "Column layout" = "Bố cục cột";
 "Columns" = "Cột";
 "Comfortable" = "Thoải mái";
@@ -328,7 +329,6 @@
 "Dark" = "Tối";
 "Dark appearance" = "Giao diện tối";
 "Dark theme below, light theme above" = "Giao diện tối ở dưới, giao diện sáng ở trên";
-"Darker" = "Tối hơn";
 "Dashboard" = "Bảng điều khiển";
 "Date" = "Ngày";
 "Date · Author" = "Ngày · Tác giả";
@@ -516,8 +516,8 @@
 "Grid Columns" = "Số cột lưới";
 "Grid Height" = "Chiều cao lưới";
 "Hairline" = "Nét mảnh";
+"Headline" = "Tiêu đề";
 "Headlines" = "Tiêu đề";
-"Heavy" = "Đậm";
 "Hidden" = "Đã ẩn";
 "Hide Changes" = "Ẩn thay đổi";
 "Hide Sidebar" = "Ẩn thanh bên";
@@ -851,6 +851,7 @@
 "Opening site…" = "Đang mở trang web…";
 "Opens Now Playing" = "Mở mục Đang phát";
 "Options" = "Tùy chọn";
+"Order" = "Thứ tự";
 "Ordered" = "Thứ tự";
 "Organize Sites" = "Sắp xếp trang web";
 "Outlined" = "Viền ngoài";
@@ -875,6 +876,7 @@
 "Pitch stays natural at every speed." = "Cao độ giọng nói vẫn tự nhiên ở mọi tốc độ.";
 "Place the story list controls above or below the stories" = "Đặt các nút điều khiển danh sách bài viết ở phía trên hoặc phía dưới các bài viết";
 "Placement" = "Vị trí";
+"Plain" = "Đơn giản";
 "Play" = "Phát";
 "Play Last" = "Phát cuối cùng";
 "Play Next" = "Phát tiếp theo";
@@ -1142,7 +1144,7 @@
 "Small [text size]" = "Nhỏ";
 "Small left" = "Nhỏ, bên trái";
 "Small right" = "Nhỏ bên phải";
-"Smaller" = "Nhỏ hơn";
+"Soft" = "Mềm";
 "Some feed icons couldn’t load." = "Không thể tải một số biểu tượng nguồn cấp.";
 "Something went wrong while searching." = "Đã xảy ra lỗi khi tìm kiếm.";
 "Sources" = "Nguồn";
@@ -1195,7 +1197,6 @@
 "Story Titles Style" = "Kiểu tiêu đề bài viết";
 "Story count" = "Số lượng bài viết";
 "Story detail" = "Chi tiết bài viết";
-"Story header" = "Tiêu đề bài viết";
 "Story height" = "Chiều cao bài viết";
 "Story image" = "Ảnh bài viết";
 "Story is always hidden" = "Bài viết luôn bị ẩn";

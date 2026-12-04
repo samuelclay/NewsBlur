@@ -2096,9 +2096,6 @@ msgstr "اكتمل كل شيء!"
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "يتم جلب جميع الخلاصات كل 5-15 دقيقة"
 
-msgid "All gray"
-msgstr "كلها باللون الرمادي"
-
 msgid "All moves"
 msgstr "كل عمليات النقل"
 
@@ -2385,6 +2382,9 @@ msgstr "الأسهم"
 msgid "As a reminder, use the intelligence slider to select a filter:"
 msgstr "تذكير: استخدم شريط الذكاء لاختيار عامل التصفية:"
 
+msgid "As written"
+msgstr "كما هو مكتوب"
+
 msgid "Ask"
 msgstr "اسأل"
 
@@ -2598,6 +2598,9 @@ msgstr "تقارير عن جولات بالدراجات ورحلات طويلة 
 
 msgid "Bio"
 msgstr "نبذة"
+
+msgid "Black"
+msgstr "أسود"
 
 #, python-format
 msgid "Block %(value_1)s?"
@@ -3413,9 +3416,6 @@ msgstr "المظهر الداكن"
 
 msgid "Dark mode and reading customization"
 msgstr "الوضع الداكن وتخصيص القراءة"
-
-msgid "Darker"
-msgstr "أغمق"
 
 msgid "Dashboard"
 msgstr "لوحة التحكم"
@@ -4836,6 +4836,9 @@ msgstr "مشاركات مختارة بعناية من مختلف أنحاء News
 msgid "Hang tight, indexing..."
 msgstr "انتظر قليلًا، جارٍ الفهرسة..."
 
+msgid "Headline"
+msgstr "العنوان الرئيسي"
+
 msgid "Headlines"
 msgstr "العناوين"
 
@@ -4854,9 +4857,6 @@ msgstr[5] "استمع إلى أول %(count)s ثانية بصوت مسموع. ي
 
 msgid "Hearts"
 msgstr "القلوب"
-
-msgid "Heavy"
-msgstr "سميك"
 
 msgid "Here's what happens next:"
 msgstr "إليك ما سيحدث بعد ذلك:"
@@ -6814,6 +6814,9 @@ msgstr "الخيار 4:"
 msgid "Options"
 msgstr "الخيارات"
 
+msgid "Order"
+msgstr "الترتيب"
+
 msgid "Organize Sites"
 msgstr "تنظيم المواقع"
 
@@ -6955,6 +6958,9 @@ msgstr "الموضع"
 
 msgid "Places"
 msgstr "الأماكن"
+
+msgid "Plain"
+msgstr "بسيط"
 
 #, python-format
 msgid "Plan: %(tier)s. %(count)s stories previewed today."
@@ -8518,9 +8524,6 @@ msgstr "صغير، إلى اليسار"
 msgid "Small, right"
 msgstr "صغير، إلى اليمين"
 
-msgid "Smaller"
-msgstr "أصغر"
-
 msgid "So much time and so little to do. Strike that! Reverse it."
 msgstr "كل هذا الوقت ولا شيء نفعله. بل على العكس! اعكسها."
 
@@ -8532,6 +8535,9 @@ msgstr "الاتصالات الاجتماعية"
 
 msgid "Social features"
 msgstr "الميزات الاجتماعية"
+
+msgid "Soft"
+msgstr "ناعم"
 
 msgctxt "how many new sites to suggest for each folder: a middling number"
 msgid "Some"
@@ -8919,9 +8925,6 @@ msgstr "تجميع القصص"
 
 msgid "Story content preview"
 msgstr "معاينة محتوى القصة"
-
-msgid "Story header"
-msgstr "رأس القصة"
 
 msgid "Story height"
 msgstr "ارتفاع القصة"

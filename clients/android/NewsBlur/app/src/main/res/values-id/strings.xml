@@ -131,6 +131,15 @@
     <string name="reader_style_ghost">Hantu</string>
     <string name="reader_style_full">Penuh</string>
     <string name="reader_style_names">Nama</string>
+    <string name="reader_style_color">Warna</string>
+    <string name="reader_style_light">Terang</string>
+    <string name="reader_style_dark">Gelap</string>
+    <string name="reader_style_black">Hitam</string>
+    <string name="reader_style_preset_headline">Judul</string>
+    <string name="reader_style_preset_soft">Lembut</string>
+    <string name="reader_style_plain">Polos</string>
+    <string name="reader_style_as_written">Sesuai aslinya</string>
+    <string name="reader_style_order">Urutan</string>
     <string name="story_title_mark_story_read">Tandai artikel telah dibaca…</string>
     <string name="story_title_list_font_size">Ukuran font judul feed dan artikel</string>
     <string name="listen_voice_rotation">Rotasi suara</string>
