@@ -1,0 +1,276 @@
+//
+//  ReorganizeViewController.swift
+//  NewsBlur
+//
+//  Created by Claude on 2026-12-03.
+//  Copyright © 2026 NewsBlur. All rights reserved.
+//
+
+import SwiftUI
+import UIKit
+
+/// ReorganizeViewController.swift is Organize Sites: one screen with a "Reorganize with AI | Manually
+/// Organize" switch in its title, opened by NewsBlurAppDelegate.m showOrganizeSites. Reorganize with AI is
+/// ReorganizeView.swift; Manually Organize is the FeedChooserViewController.m organize mode the app had
+/// before, handed in by the app delegate and shown as the other tab with its own bar buttons.
+@objc(ReorganizeViewController)
+final class ReorganizeViewController: BaseViewController {
+    /// FeedChooserViewController.m in its organize operation.
+    @objc var manualViewController: UIViewController?
+    @objc var startsOnManual = false
+
+    private let viewModel = ReorganizeViewModel()
+    private var hostingController: UIHostingController<ReorganizeRootView>?
+    private var tabControl: UISegmentedControl?
+    private var showingAI = true
+    private var startedAI = false
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        if appDelegate == nil { appDelegate = NewsBlurAppDelegate.shared() }
+        view.backgroundColor = UIColor(ReorganizeColors.canvas)
+
+        viewModel.onFoldersChanged = { [weak self] in
+            self?.appDelegate?.reloadFeedsView(false)
+        }
+
+        let control = UISegmentedControl(items: [ReorganizeWords.tabTitle(ai: true), ReorganizeWords.tabTitle(ai: false)])
+        control.addTarget(self, action: #selector(tabChanged(_:)), for: .valueChanged)
+        control.selectedSegmentIndex = startsOnManual ? 1 : 0
+        control.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        navigationItem.titleView = control
+        tabControl = control
+
+        show(ai: !startsOnManual)
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        ThemeManager.shared.update(navigationController)
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        if isBeingDismissed || navigationController?.isBeingDismissed == true {
+            viewModel.close()
+        }
+    }
+
+    @objc private func tabChanged(_ control: UISegmentedControl) {
+        show(ai: control.selectedSegmentIndex == 0)
+    }
+
+    private func show(ai: Bool) {
+        showingAI = ai
+        let current = ai ? aiController() : manualViewController
+        for child in children where child !== current {
+            child.willMove(toParent: nil)
+            child.view.removeFromSuperview()
+            child.removeFromParent()
+        }
+        if let current, current.parent !== self {
+            addChild(current)
+            current.view.translatesAutoresizingMaskIntoConstraints = false
+            view.addSubview(current.view)
+            NSLayoutConstraint.activate([
+                current.view.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+                current.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+                current.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+                current.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            ])
+            current.didMove(toParent: self)
+        }
+        if ai {
+            navigationItem.leftBarButtonItems = nil
+            navigationItem.rightBarButtonItems = [UIBarButtonItem(barButtonSystemItem: .done, target: self, action: #selector(close))]
+            if !startedAI {
+                startedAI = true
+                viewModel.start()
+            }
+        } else if let manual = manualViewController {
+            // FeedChooserViewController.m keeps enabling its Move and Delete items as rows are picked,
+            // so the same items show here.
+            navigationItem.leftBarButtonItems = manual.navigationItem.leftBarButtonItems
+            navigationItem.rightBarButtonItems = manual.navigationItem.rightBarButtonItems
+        }
+    }
+
+    private func aiController() -> UIViewController {
+        if let hostingController { return hostingController }
+        let root = ReorganizeRootView(
+            viewModel: viewModel,
+            onShowLocks: { [weak self] in self?.showLocks() },
+            onUpgrade: { [weak self] in self?.upgrade() },
+            onDone: { [weak self] in self?.close() }
+        )
+        let host = UIHostingController(rootView: root)
+        host.view.backgroundColor = .clear
+        hostingController = host
+        return host
+    }
+
+    private func showLocks() {
+        let screen = UIHostingController(rootView: ReorganizeLocksScreen(viewModel: viewModel))
+        screen.title = NBLocalization.text("Locked folders")
+        navigationController?.pushViewController(screen, animated: true)
+    }
+
+    private func upgrade() {
+        // NewsBlurAppDelegate.m showPremiumDialogScrollTo dismisses this sheet before presenting Premium.
+        appDelegate?.showPremiumDialogForArchive()
+    }
+
+    @objc private func close() {
+        viewModel.close()
+        dismiss(animated: true)
+    }
+
+    override func updateTheme() {
+        super.updateTheme()
+        guard isViewLoaded else { return }
+        view.backgroundColor = UIColor(ReorganizeColors.canvas)
+        ThemeManager.shared.update(navigationController)
+    }
+}
+
+/// ReorganizeViewController.swift's hosted root, which measures its width to pick the layout.
+struct ReorganizeRootView: View {
+    @ObservedObject var viewModel: ReorganizeViewModel
+    let onShowLocks: () -> Void
+    let onUpgrade: () -> Void
+    let onDone: () -> Void
+
+    var body: some View {
+        GeometryReader { geometry in
+            ReorganizeView(viewModel: viewModel,
+                           regular: ReorganizeLayout.isRegular(width: geometry.size.width,
+                                                               isPhone: UIDevice.current.userInterfaceIdiom == .phone),
+                           onShowLocks: onShowLocks, onUpgrade: onUpgrade, onDone: onDone)
+        }
+    }
+}
+
+/// Which layout a sheet gets: side by side once it is as wide as an iPad's, stacked on a phone (even held
+/// sideways, where the sheet is wide but too short for a sidebar) and in a narrow iPad or Mac window.
+enum ReorganizeLayout {
+    static let regularMinimumWidth: CGFloat = 700
+
+    static func isRegular(width: CGFloat, isPhone: Bool) -> Bool {
+        !isPhone && width >= regularMinimumWidth
+    }
+}
+
+// MARK: - Growth prompt
+
+/// ReorganizeViewController.swift's invitation into Reorganize with AI, shown at most once a launch after
+/// the feed list loads with organize_prompt_due (apps/reader/views.py load_feeds), as the web's
+/// reader_growth_prompts.js show_organize_prompt does. The server decides when it is due.
+@MainActor @objc(ReorganizePrompt)
+final class ReorganizePrompt: NSObject {
+    private static var shownThisLaunch = false
+
+    /// Called by FeedsObjCViewController.m with each feed list loaded from the network.
+    @objc static func considerShowing(results: [AnyHashable: Any]?, appDelegate: NewsBlurAppDelegate?) {
+        guard !shownThisLaunch, let results, let appDelegate,
+              (results["organize_prompt_due"] as? NSNumber)?.boolValue == true else { return }
+        let siteCount = (results["feeds"] as? [AnyHashable: Any])?.count ?? 0
+        // Shown once the feed list has settled, and only when nothing else is in front of it.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            guard !shownThisLaunch, let presenter = appDelegate.splitViewController,
+                  presenter.presentedViewController == nil else { return }
+            shownThisLaunch = true
+            present(from: presenter, siteCount: siteCount, appDelegate: appDelegate)
+        }
+    }
+
+    private static func present(from presenter: UIViewController, siteCount: Int, appDelegate: NewsBlurAppDelegate) {
+        var chose = false
+        let controller = ReorganizePromptController(siteCount: siteCount)
+        controller.onSee = { [weak controller] in
+            chose = true
+            ReorganizeViewModel.recordPromptEvent("clicked")
+            controller?.dismiss(animated: true) {
+                appDelegate.showOrganizeSites()
+            }
+        }
+        controller.onLater = { [weak controller] in
+            chose = true
+            ReorganizeViewModel.recordPromptEvent("dismissed")
+            controller?.dismiss(animated: true)
+        }
+        controller.onSwipedAway = {
+            if !chose { ReorganizeViewModel.recordPromptEvent("dismissed") }
+        }
+        presenter.present(controller, animated: true)
+        ReorganizeViewModel.recordPromptEvent("shown")
+    }
+}
+
+final class ReorganizePromptController: UIHostingController<ReorganizePromptView>, UIAdaptivePresentationControllerDelegate {
+    var onSee: (() -> Void)?
+    var onLater: (() -> Void)?
+    var onSwipedAway: (() -> Void)?
+
+    init(siteCount: Int) {
+        super.init(rootView: ReorganizePromptView(siteCount: siteCount, onSee: {}, onLater: {}))
+        rootView = ReorganizePromptView(siteCount: siteCount,
+                                        onSee: { [weak self] in self?.onSee?() },
+                                        onLater: { [weak self] in self?.onLater?() })
+        modalPresentationStyle = .pageSheet
+        if let sheet = sheetPresentationController {
+            sheet.detents = [.custom(identifier: .init("organize-prompt")) { _ in 340 }]
+            sheet.prefersGrabberVisible = true
+            sheet.preferredCornerRadius = 16
+        }
+        presentationController?.delegate = self
+    }
+
+    @MainActor required dynamic init?(coder aDecoder: NSCoder) {
+        fatalError("ReorganizePromptController.swift is made in code")
+    }
+
+    func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+        onSwipedAway?()
+    }
+}
+
+struct ReorganizePromptView: View {
+    let siteCount: Int
+    let onSee: () -> Void
+    let onLater: () -> Void
+    @StateObject private var themeObserver = AskAIThemeObserver()
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Image("feed-menu-organize")
+                .resizable()
+                .renderingMode(.template)
+                .scaledToFit()
+                .frame(width: 34, height: 34)
+                .foregroundColor(ReorganizeColors.greenSolid)
+                .padding(14)
+                .background(Circle().fill(ReorganizeColors.greenWash))
+                .accessibilityHidden(true)
+            Text(NBLocalization.text("Let NewsBlur organize your sites"))
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundColor(ReorganizeColors.textStrong)
+                .multilineTextAlignment(.center)
+            Text(ReorganizeWords.promptBody(siteCount))
+                .font(.system(size: 15))
+                .foregroundColor(ReorganizeColors.textMuted)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: 8) {
+                ReorganizeButton(title: NBLocalization.text("See a proposal"), action: onSee)
+                ReorganizeButton(title: NBLocalization.text("Maybe later"), kind: .grey, action: onLater)
+            }
+        }
+        .padding(.horizontal, 24)
+        .padding(.top, 24)
+        .padding(.bottom, 12)
+        .frame(maxWidth: 480)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(ReorganizeColors.surface.ignoresSafeArea())
+        .id(themeObserver.themeVersion)
+    }
+}
