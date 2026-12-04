@@ -1858,6 +1858,9 @@
                             "  </div>", unread ? @"" : @"NB-button-active",
                             label(unread ? [NBLocalization text:@"Mark Read"] : [NBLocalization text:@"Mark Unread"])]];
     }
+    // StoryDetailObjCViewController.m: Email and the sharing services a reader turned on come first, then
+    // Train, Save, Share, Ask AI and Listen, the web's order (StoryActions.swift).
+    [buttons addObjectsFromArray:[StoryActions enabledButtonsHTML]];
     if (showTrain) {
         [buttons addObject:[NSString stringWithFormat:@
                             "  <div class='NB-share-button NB-train-button NB-button'>"
@@ -1866,17 +1869,6 @@
                             "      <span class=\"NB-icon\"></span>"
                             "    </div></a>"
                             "  </div>", label([NBLocalization text:@"Train"])]];
-    }
-    if (showShare) {
-        [buttons addObject:[NSString stringWithFormat:@
-                            "  <div class='NB-share-button NB-share-share-button NB-button %@'>"
-                            "    <a href=\"http://ios.newsblur.com/share\"><div>"
-                            "      <span class=\"NB-sideoption-text\">%@</span>"
-                            "      <span class=\"NB-icon\"></span>"
-                            "    </div></a>"
-                            "  </div>",
-                            isShared ? @"NB-button-active" : @"",
-                            isShared ? label([NBLocalization text:@"Shared"]) : label([NBLocalization text:@"Share"])]];
     }
     if (showSave) {
         [buttons addObject:[NSString stringWithFormat:@
@@ -1888,6 +1880,17 @@
                             "  </div>",
                             isSaved ? @"NB-button-active" : @"",
                             isSaved ? label([NBLocalization text:@"Saved"]) : label([NBLocalization text:@"Save"])]];
+    }
+    if (showShare) {
+        [buttons addObject:[NSString stringWithFormat:@
+                            "  <div class='NB-share-button NB-share-share-button NB-button %@'>"
+                            "    <a href=\"http://ios.newsblur.com/share\"><div>"
+                            "      <span class=\"NB-sideoption-text\">%@</span>"
+                            "      <span class=\"NB-icon\"></span>"
+                            "    </div></a>"
+                            "  </div>",
+                            isShared ? @"NB-button-active" : @"",
+                            isShared ? label([NBLocalization text:@"Shared"]) : label([NBLocalization text:@"Share"])]];
     }
     if (showAskAI) {
         [buttons addObject:[NSString stringWithFormat:@
@@ -1906,14 +1909,16 @@
         return @"";
     }
 
-    // storyDetailView.css wraps longer rows after three buttons on a portrait iPhone.
+    // storyDetailView.css wraps longer rows after three buttons on a portrait iPhone, and rows of eight or
+    // more buttons on the wider layouts.
     NSString *sideOptions = [NSString stringWithFormat:@
-                             "<div class='NB-sideoptions%@'>"
+                             "<div class='NB-sideoptions%@%@'>"
                              "<div class='NB-share-header'></div>"
                              "<div class='NB-share-wrapper'><div class='NB-share-inner-wrapper'>"
                              "%@"
                              "</div></div></div>",
                              buttons.count >= 5 ? @" NB-sideoptions-wrap" : @"",
+                             buttons.count >= 8 ? @" NB-sideoptions-many" : @"",
                              [buttons componentsJoinedByString:@""]];
 
     return sideOptions;
@@ -2920,6 +2925,24 @@
             return;
         } else if ([action isEqualToString:@"share"]) {
             [self openShareDialog];
+            decisionHandler(WKNavigationActionPolicyCancel);
+            return;
+        } else if ([action isEqualToString:@"email"] || [action isEqualToString:@"send-to"]) {
+            // StoryDetailObjCViewController.m: Email and the sharing services (StoryActions.swift). storyDetailView.js
+            // sends the tapped button's frame, so a sheet or popover can point at it.
+            BOOL isService = [action isEqualToString:@"send-to"];
+            NSUInteger first = isService ? 3 : 2;
+            CGRect buttonRect = CGRectMake(CGRectGetMidX(self.webView.bounds), CGRectGetMidY(self.webView.bounds), 1, 1);
+            if (urlComponents.count > first + 3) {
+                buttonRect = CGRectMake([urlComponents[first] doubleValue], [urlComponents[first + 1] doubleValue],
+                                        [urlComponents[first + 2] doubleValue], [urlComponents[first + 3] doubleValue]);
+            }
+            if (isService && urlComponents.count > 2) {
+                [StoryActions sendStory:self.activeStory toService:urlComponents[2] webView:self.webView sourceRect:buttonRect];
+            } else if (!isService) {
+                [StoryActions emailStory:self.activeStory from:appDelegate.storyPagesViewController ?: self
+                                 webView:self.webView sourceRect:buttonRect];
+            }
             decisionHandler(WKNavigationActionPolicyCancel);
             return;
         } else if ([action isEqualToString:@"ask-ai"] && [urlComponents count] > 5) {

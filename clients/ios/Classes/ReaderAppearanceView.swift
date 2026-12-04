@@ -49,6 +49,7 @@ final class ReaderAppearanceModel: ObservableObject {
     @Published var area: ReaderAppearanceArea
     @Published private(set) var revision = 0
     private var observer: NSObjectProtocol?
+    private var accountObserver: NSObjectProtocol?
 
     init(area: ReaderAppearanceArea) {
         self.area = area
@@ -56,11 +57,20 @@ final class ReaderAppearanceModel: ObservableObject {
                                                           object: nil, queue: .main) { [weak self] _ in
             self?.revision += 1
         }
+        // ReaderAppearanceView.swift: the story's Buttons and Sharing chips are account preferences
+        // (Listen/ListenPreferences.swift), which also change when another device's choices arrive.
+        accountObserver = NotificationCenter.default.addObserver(forName: ListenPreferences.didChange,
+                                                                 object: nil, queue: .main) { [weak self] _ in
+            self?.revision += 1
+        }
     }
 
     deinit {
         if let observer {
             NotificationCenter.default.removeObserver(observer)
+        }
+        if let accountObserver {
+            NotificationCenter.default.removeObserver(accountObserver)
         }
     }
 }
@@ -128,12 +138,25 @@ private struct AppearanceSettingRow: View {
                     .font(.system(size: 15, weight: .medium))
                     .foregroundColor(AppearanceColors.text)
                     .padding(.horizontal, 16)
-                AppearanceChipRow {
-                    ForEach(setting.options) { option in
-                        AppearanceChip(title: option.title, isSelected: ReaderAppearance.value(setting.key) == option.value) {
-                            ReaderAppearance.set(option.value, for: setting.key)
+                if setting.isAccountToggles {
+                    // ReaderAppearanceView.swift: every chip is its own on and off switch, kept with the account.
+                    AppearanceChipRow {
+                        ForEach(setting.options) { option in
+                            let isOn = ListenPreferences.isActionOn(option.value)
+                            AppearanceChip(title: option.title, isSelected: isOn) {
+                                ListenPreferences.setAction(option.value, on: !isOn)
+                            }
+                            .accessibilityIdentifier("appearance-\(setting.key)-\(option.value)")
                         }
-                        .accessibilityIdentifier("appearance-\(setting.key)-\(option.value)")
+                    }
+                } else {
+                    AppearanceChipRow {
+                        ForEach(setting.options) { option in
+                            AppearanceChip(title: option.title, isSelected: ReaderAppearance.value(setting.key) == option.value) {
+                                ReaderAppearance.set(option.value, for: setting.key)
+                            }
+                            .accessibilityIdentifier("appearance-\(setting.key)-\(option.value)")
+                        }
                     }
                 }
             }

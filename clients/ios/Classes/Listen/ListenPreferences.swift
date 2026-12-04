@@ -87,6 +87,7 @@ struct ListenDeliverySettings: Equatable {
     /// The story buttons in reading order, with the NSUserDefaults key each uses. Ask AI keeps its original
     /// show_ask_ai key, which FontSettingsViewController.m and RowActionMenus.swift already read.
     static let storyButtons: [(name: String, localKey: String)] = [
+        ("email", "show_sideoption_email"),
         ("train", "show_sideoption_train"),
         ("share", "show_sideoption_share"),
         ("save", "show_sideoption_save"),
@@ -128,9 +129,26 @@ struct ListenDeliverySettings: Equatable {
         storyButtons.contains { $0.localKey == key }
     }
 
+    /// Whether a story action is on, by its NSUserDefaults key: a story button (on until turned off) or one of
+    /// the sharing services of StoryActions.swift (off until turned on), as the web's defaults have them.
+    static func isActionOn(_ key: String) -> Bool {
+        if StoryActions.servicePreferenceKeys.contains(key) {
+            return defaults.bool(forKey: key)
+        }
+        return defaults.object(forKey: key) == nil || defaults.bool(forKey: key)
+    }
+
+    /// Turns a story action on or off from the Style screen (ReaderAppearanceView.swift), saves it to the
+    /// account and redraws the buttons under the loaded stories.
+    static func setAction(_ key: String, on: Bool) {
+        guard isStoryButtonKey(key) || StoryActions.servicePreferenceKeys.contains(key) else { return }
+        save([key: on], completion: nil)
+        ListenStoryBridge.refreshStoryButtons()
+    }
+
     /// Whether NSUserDefaults key is one of the synced Listen or story button preferences.
     static func isSyncedKey(_ key: String) -> Bool {
-        listenKeys.contains(key) || isStoryButtonKey(key)
+        listenKeys.contains(key) || isStoryButtonKey(key) || StoryActions.servicePreferenceKeys.contains(key)
     }
 
     // MARK: - Listen values
@@ -322,6 +340,17 @@ struct ListenDeliverySettings: Equatable {
             }
             if let value = ListenJSON.bool(preferences[serverKey]), store(value, forKey: button.localKey) {
                 changed.append(button.localKey)
+            }
+        }
+
+        // ListenPreferences.swift: a sharing service the account never turned on is off, so one left on by a
+        // previous account is cleared.
+        for key in StoryActions.servicePreferenceKeys {
+            if let value = ListenJSON.bool(preferences[key]) {
+                if store(value, forKey: key) { changed.append(key) }
+            } else if defaults.object(forKey: key) != nil {
+                defaults.removeObject(forKey: key)
+                changed.append(key)
             }
         }
 

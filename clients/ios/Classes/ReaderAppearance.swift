@@ -40,6 +40,10 @@ struct ReaderAppearanceSetting: Identifiable {
     let title: String
     let options: [ReaderAppearanceOption]
     var isToggle = false
+    /// A row of on and off chips, one per option, where each option's value is the key of an account
+    /// preference shared with the web (Listen/ListenPreferences.swift) and not a style choice. No preset
+    /// names them, so they never make a preset read as Custom.
+    var isAccountToggles = false
     /// Only offered in this story layout (ReaderAppearance.layoutFilter), such as the List style.
     var layout: String?
     var id: String { key }
@@ -94,7 +98,7 @@ class ReaderAppearance: NSObject {
         "sd_msize": "m", "sd_mcolor": "light", "sd_mweight": "regular",
         "sd_tags": "pill", "sd_tagsat": "line", "sd_gsize": "m", "sd_gcolor": "gray", "sd_gweight": "regular",
         "sd_actions": "soft", "sd_actionsize": "small",
-        "sd_actionrest": "ghost", "sd_labels": "on", "sd_lede": "off",
+        "sd_actionrest": "faded", "sd_labels": "on", "sd_lede": "off",
         feedSpacingKey: "comfortable",
     ]
 
@@ -494,7 +498,7 @@ class ReaderAppearance: NSObject {
             // on the same row. Size stays the reader's own.
             return [
                 ReaderAppearancePreset(name: "standard", title: NBLocalization.text("Standard"),
-                                       values: [previewTextKey: "medium", previewImageKey: "small_right",
+                                       values: ["st_psize": "s", previewTextKey: "medium", previewImageKey: "small_right",
                                                 titleSpacingKey: "comfortable"]),
                 // Headline: capital byline over a large black title, a big image.
                 ReaderAppearancePreset(name: "headline", title: NBLocalization.text("Headline"),
@@ -750,6 +754,19 @@ class ReaderAppearance: NSObject {
                         option("ghost", NBLocalization.text("Ghost")), option("faded", NBLocalization.text("Faded")), option("full", NBLocalization.text("Full")),
                     ]),
                     toggle("sd_labels", NBLocalization.text("Names")),
+                    // Which buttons a story has, saved to the account and shared with the web. The app has no
+                    // related stories for a story, so the web's Related button is not offered here.
+                    ReaderAppearanceSetting(key: "story_buttons", title: NBLocalization.text("Buttons"), options: [
+                        option("show_sideoption_email", NBLocalization.text("Email")),
+                        option("show_sideoption_save", NBLocalization.text("Save")),
+                        option("show_sideoption_train", NBLocalization.text("Train")),
+                        option("show_sideoption_share", NBLocalization.text("Share")),
+                        option("show_ask_ai", NBLocalization.text("Ask AI")),
+                        option("show_sideoption_listen", NBLocalization.text("Listen")),
+                    ], isAccountToggles: true),
+                    ReaderAppearanceSetting(key: "story_sharing", title: NBLocalization.text("Sharing"),
+                                            options: StoryActions.services.map { option($0.preferenceKey, $0.title) },
+                                            isAccountToggles: true),
                 ]),
             ]
         }
