@@ -391,6 +391,7 @@ people together to talk about the world.</string>
     <string name="menu_shortcuts">Shortcuts…</string>
     <string name="main_menu_preferences">Preferences</string>
     <string name="main_menu_mute_sites">Mute Sites</string>
+    <string name="main_menu_organize_sites">Organize Sites</string>
     <string name="main_menu_widget_sites">Widget Sites</string>
     <string name="main_menu_notifications">Notifications</string>
     <string name="main_menu_interactions">Interactions</string>
@@ -1908,4 +1909,8 @@ people together to talk about the world.</string>
         <item quantity="one">%d new story</item>
         <item quantity="other">%d new stories</item>
     </plurals>
+    <!-- OrganizeSitesScreen.kt: Organize Sites, with the web dialog's two tabs (reader_organizer.js). -->
+    <string name="organize_sites_title">Organize sites</string>
+    <string name="organize_tab_ai">Reorganize with AI</string>
+    <string name="organize_tab_manual">Manually Organize</string>
 </resources>

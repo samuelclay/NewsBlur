@@ -14,6 +14,7 @@ import com.newsblur.activity.ContactActivity
 import com.newsblur.activity.ImportExportActivity
 import com.newsblur.activity.Main
 import com.newsblur.activity.MuteConfig
+import com.newsblur.activity.OrganizeSitesActivity
 import com.newsblur.activity.NotificationsActivity
 import com.newsblur.activity.Profile
 import com.newsblur.activity.Settings
@@ -106,6 +107,15 @@ class MainFeedListMenuPopup(
                     ) {
                         popupWindow.dismiss()
                         activity.startActivity(Intent(activity, MuteConfig::class.java))
+                    },
+                )
+                add(
+                    MainMenuRow(
+                        title = activity.getString(R.string.main_menu_organize_sites),
+                        iconRes = R.drawable.nb_menu_organize,
+                    ) {
+                        popupWindow.dismiss()
+                        activity.startActivity(OrganizeSitesActivity.intent(activity))
                     },
                 )
                 if (WidgetUtils.hasActiveAppWidgets(activity)) {
