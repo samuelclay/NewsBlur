@@ -141,7 +141,10 @@
             collapsed: collapsed || {},
             chains: {},
             loaded: {},
-            marked: {}
+            marked: {},
+            // relevance_order.js: stories placed in a collapsed group above where the paging that reaches the group has
+            // got to, which opening the group asks for by hash ({story hash: tier}, keep_places and open_group).
+            kept: {}
         };
     }
 
@@ -411,7 +414,7 @@
     //   snapshot, which answers that same place, and put there;
     //   none: not loaded, and the new place is below it: paging reaches it;
     //   collapsed: its new group is collapsed: only the counts change, and a loaded copy takes its new group, out of
-    //   view.
+    //   view. One not loaded that the group's opening would miss (opening_misses) is kept for it (kept, keep_places).
     // The server places no story at or above the story the reader is on (apps/relevance/moves.py press_moves), and
     // each one is placed as it says.
     function move_places(state, moved, is_loaded) {
@@ -421,27 +424,81 @@
             if (!entry || !entry.story_hash || typeof entry.rank != 'number') continue;
             var loaded = !!is_loaded(entry.story_hash);
             var place;
+            var kept = false;
             if (state.collapsed && state.collapsed[entry.tier]) {
                 place = 'collapsed';
+                kept = !loaded && opening_misses(state, entry.tier, entry.rank);
             } else {
                 // relevance_order.js: the cursor's own story was loaded, so a place at its rank is among the loaded.
                 var edge = paging_edge(state, entry.tier);
                 var above = edge === null || entry.rank >= edge;
                 place = loaded ? (above ? 'move' : 'leave') : (above ? 'fetch' : 'none');
             }
-            places.push({ story_hash: entry.story_hash, tier: entry.tier, rank: entry.rank, loaded: loaded, place: place });
+            places.push({ story_hash: entry.story_hash, tier: entry.tier, rank: entry.rank, loaded: loaded, place: place, kept: kept });
         }
         return places;
+    }
+
+    // relevance_order.js: whether a story at rank in a collapsed group would stay out of the list when the group
+    // opens, because the paging that reaches the group has already gone past rank: the group's own chain when it has
+    // one (paging_edge), or the list's while the list's cursor is still inside the group. A group with no chain that
+    // the list has paged past opens from its top, and one the list hasn't reached is paged with the rest (open_group),
+    // so either brings every story in it. A story at the rank of the cursor's own story counts as passed, as in
+    // move_places.
+    function opening_misses(state, tier, rank) {
+        var chained = !!(state.chains && state.chains[tier]);
+        var edge = paging_edge(state, tier);
+        if (!chained && (edge === null || tier_of(edge) != tier)) return false;
+        return edge === null || rank >= edge;
+    }
+
+    // relevance_order.js: notes each story a press or an arrival placed (move_places, arrival_places) that its
+    // collapsed group's opening would miss, by hash with its group, and lets go of one placed anywhere else since,
+    // which its new place brings.
+    function keep_places(state, places) {
+        if (!state.kept) state.kept = {};
+        for (var i = 0; i < (places || []).length; i++) {
+            var place = places[i];
+            if (!place.story_hash) continue;
+            if (place.kept) {
+                state.kept[place.story_hash] = place.tier;
+            } else {
+                delete state.kept[place.story_hash];
+            }
+        }
+    }
+
+    // relevance_order.js: opening a collapsed group again (reader.js open_relevance_group). A group the list hasn't
+    // paged past is paged with the rest, now that relevance_tiers names it; one it paged past with no chain of its
+    // own starts one from its top ("from_top", group_params), which brings every story in it. The stories kept for
+    // the group are let go either way, and asked for by hash with the snapshot ("fetch") only when the group isn't
+    // read from its top: each sits above where its paging has got to, which only moves down, so no page brings it,
+    // and the answer puts it at its rank once (stories.js insert_by_rank leaves out a story the list holds).
+    function open_group(state, tier) {
+        delete state.collapsed[tier];
+        var edge = loaded_edge(state);
+        var passed = edge === null || tier_of(edge) < tier;
+        var from_top = passed && !state.chains[tier];
+        if (from_top) state.chains[tier] = { cursor: null, done: false, loading: false };
+        var fetch = [];
+        for (var hash in state.kept || {}) {
+            if (!state.kept.hasOwnProperty(hash) || state.kept[hash] != tier) continue;
+            if (!from_top) fetch.push(hash);
+            delete state.kept[hash];
+        }
+        return { from_top: from_top, fetch: fetch };
     }
 
     // relevance_order.js: a press's answer, or its Undo's, carries the snapshot's totals after it (relevance_counts,
     // relevance_hidden), which hold every story it moved in its new group. A loaded story it moved counts from then on
     // in that group, so a read of it since still lowers the right count once; a row that left the list leaves its
-    // count to the totals until a page brings it again. places are move_places' answer.
+    // count to the totals until a page brings it again. A story moved into a collapsed group that its opening would
+    // miss is kept for it (keep_places). places are move_places' answer.
     function take_moves(state, answer, places) {
         if (!answer) return;
         if (answer.relevance_counts) state.counts = answer.relevance_counts;
         if ('relevance_hidden' in answer) state.hidden = answer.relevance_hidden || 0;
+        keep_places(state, places);
         for (var i = 0; i < (places || []).length; i++) {
             var place = places[i];
             var at = state.loaded[place.story_hash];
@@ -618,7 +675,8 @@
     // relevance_order.js: where each new story fetched by hash with the snapshot goes. The server puts it at the top
     // of its group. When that is above where the list's paging has reached, it joins the list there once; otherwise
     // paging reaches it. A story of a collapsed group only counts there ("collapsed"), as a story a press moves into
-    // one does (move_places): the answer's counts hold it, and it is neither offered nor put in the list. A story the
+    // one does (move_places): the answer's counts hold it, and it is neither offered nor put in the list, and when the
+    // group's opening would miss it (opening_misses) it is kept for that opening (kept, keep_places). A story the
     // list holds already, or one without a group (not of this list), goes nowhere.
     function arrival_places(state, arrivals, held) {
         var edge = loaded_edge(state);
@@ -626,15 +684,18 @@
         for (var i = 0; i < arrivals.length; i++) {
             var arrival = arrivals[i];
             var rank = attr(arrival, 'relevance_rank');
+            var tier = attr(arrival, 'relevance_tier');
             var place = 'none';
+            var kept = false;
             if (typeof rank == 'number' && !(held && held[attr(arrival, 'story_hash')])) {
-                if (state.collapsed && state.collapsed[attr(arrival, 'relevance_tier')]) {
+                if (state.collapsed && state.collapsed[tier]) {
                     place = 'collapsed';
+                    kept = opening_misses(state, tier, rank);
                 } else {
                     place = edge === null || rank > edge ? 'insert' : 'page';
                 }
             }
-            places.push({ story: arrival, place: place });
+            places.push({ story: arrival, story_hash: attr(arrival, 'story_hash'), tier: tier, place: place, kept: kept });
         }
         return places;
     }
@@ -825,6 +886,8 @@
         loaded_edge: loaded_edge,
         move_places: move_places,
         take_moves: take_moves,
+        keep_places: keep_places,
+        open_group: open_group,
         end_lines: end_lines,
         intro: intro,
         heard_ranked: heard_ranked,

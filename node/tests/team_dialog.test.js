@@ -53,15 +53,15 @@ const owner_team = () => ({
         currency: 'usd', provider: 'stripe', comped: false,
         month: '2027-10', month_start: 1822348800, month_end: 1825027200,
         billed_since: 1821441600, span_start: 1822348800, paid_through: 1825027200,
-        last_payment: { payment_id: 34627, date: 1822352400, cents: 3100 },
+        last_payment: { payment_id: 34627, date: 1822352400, cents: 5100 },
         pending_plan: null,
         rates: {
             version: 1, currency: 'usd',
-            team: { base_cents: 2900, teammate_cents: 600, message: 'It\'s $29 a month, plus $6 for each other teammate who reads a story that month.' },
-            team_enterprise: { base_cents: 4900, teammate_cents: 900, message: 'It\'s $49 a month, plus $9 for each other teammate who reads a story that month.' },
+            team: { base_cents: 4900, teammate_cents: 600, message: 'It\'s $49 a month, plus $6 for each other teammate who reads a story that month.' },
+            team_enterprise: { base_cents: 7900, teammate_cents: 900, message: 'It\'s $79 a month, plus $9 for each other teammate who reads a story that month.' },
         },
-        base_cents: 2900, teammate_cents: 600,
-        most_a_month_cents: 5300, most_a_month_message: 'At its maximum size of 5 people, the team costs at most $53 a month.',
+        base_cents: 4900, teammate_cents: 600,
+        most_a_month_cents: 7300, most_a_month_message: 'At its maximum size of 5 people, the team costs at most $73 a month.',
         active_teammates: [
             { user_id: 168, username: 'ana', first_read_date: 1822694400, cents: 600 },
             { user_id: 169, username: 'ben', first_read_date: 1823299200, cents: 425 },
@@ -81,7 +81,7 @@ const owner_team = () => ({
 function dialog_with(loaded, team) {
     const sent = [];
     const dialog = Object.assign(Object.create(loaded.rules.prototype), {
-        team: team, busy: {}, errors: {}, drafts: {}, activity: {}, transfer_agreed: false,
+        team: team, busy: {}, errors: {}, drafts: {}, activity: {},
         render() {},
         set_status() {},
         model: {
@@ -327,10 +327,10 @@ test('the size control shows the server\'s sentence at the team\'s size and the 
     const team = owner_team();
     const most = typed => plain(rules.seat_limit_most(team, typed, 'en'));
 
-    assert.deepEqual(most('5'), { size: 5, cents: 5300, message: 'At its maximum size of 5 people, the team costs at most $53 a month.' });
+    assert.deepEqual(most('5'), { size: 5, cents: 7300, message: 'At its maximum size of 5 people, the team costs at most $73 a month.' });
     // apps/team/client_billing.py owner_billing: base + (size - 1) x teammate, at this month's rates.
-    assert.deepEqual(most('7'), { size: 7, cents: 6500, message: 'At a maximum size of 7 people, the team costs at most $65 a month.' });
-    assert.deepEqual(most('1'), { size: 1, cents: 2900, message: 'At a maximum size of 1 person, the team costs at most $29 a month.' });
+    assert.deepEqual(most('7'), { size: 7, cents: 8500, message: 'At a maximum size of 7 people, the team costs at most $85 a month.' });
+    assert.deepEqual(most('1'), { size: 1, cents: 4900, message: 'At a maximum size of 1 person, the team costs at most $49 a month.' });
     for (const typed of ['', '0', '2.5', 'many']) assert.equal(most(typed), null, typed);
     const comp = Object.assign(owner_team(), { billing: Object.assign(owner_team().billing, { comped: true, base_cents: 0, teammate_cents: 0, most_a_month_cents: 0, most_a_month_message: null }) });
     assert.equal(rules.seat_limit_most(comp, '7', 'en'), null);
@@ -404,9 +404,9 @@ test('a refused team purchase is told in the server\'s own words, whatever the r
     assert.equal(rules.purchase_notice(null, { reason: 'on_team', message: 'You can only be on one team at a time.' }), null);
 });
 
-test('a paid take over goes to the checkout with the request\'s rate version and size once the rates are agreed to, a comp is accepted in the dialog, and a missing price is no comp', () => {
+test('a paid take over\'s Accept and pay goes to the checkout at once with the request\'s rate version and size, agreeing to its rates as it is pressed, a comp is accepted in the dialog, and a missing price is no comp', () => {
     const transfer = { plan: 'team', pending_owner: 'ana', is_pending_owner: true, expire_date: '2027-10-20 12:00:00', currency: 'usd',
-        base_cents: 3500, teammate_cents: 700, rate_version: 2, seat_limit: 5, message: 'It\'s $35 a month, plus $7 for each other teammate who reads a story that month. The team keeps its maximum size of 5 people.' };
+        base_cents: 5500, teammate_cents: 700, rate_version: 2, seat_limit: 5, message: 'It\'s $55 a month, plus $7 for each other teammate who reads a story that month. The team keeps its maximum size of 5 people.' };
     const take_over = (fields, globals) => {
         const loaded = team_rules();
         Object.assign(loaded.context.NEWSBLUR.Globals, globals);
@@ -414,10 +414,10 @@ test('a paid take over goes to the checkout with the request\'s rate version and
         return Object.assign(made, { posted: loaded.posted });
     };
 
+    // PREMIUM_TEAM.md, Decided on 2026-12-03: pressing the button is the agreement, so the first press of a paid
+    // take over outside the half hour goes to the checkout with the plan agreed to, the rate version the request
+    // showed and the team's size.
     const paid = take_over({});
-    paid.dialog.accept_transfer();
-    assert.deepEqual([paid.posted, paid.sent], [[], []]);
-    paid.dialog.transfer_agreed = true;
     paid.dialog.accept_transfer();
     assert.deepEqual(plain(paid.posted), [{
         url: '/profile/switch_stripe_subscription',
@@ -428,7 +428,6 @@ test('a paid take over goes to the checkout with the request\'s rate version and
     // In the half hour before a 1st nothing goes to Stripe (templates/base.html team_month_turning).
     const now = Date.now() / 1000;
     const turning = take_over({}, { team_month_turning: { from: now - 60, until: now + 600, message: 'Try again after 7:00pm.' } });
-    turning.dialog.transfer_agreed = true;
     turning.dialog.accept_transfer();
     assert.deepEqual(turning.posted, []);
 

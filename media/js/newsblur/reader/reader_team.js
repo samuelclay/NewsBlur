@@ -25,8 +25,6 @@ NEWSBLUR.ReaderTeam = function (options) {
     this.invite_role = 'member';
     this.activity = { entries: [], page: 0, has_more: false, loading: false, error: null, stale: true };
     this.notice = NEWSBLUR.ReaderTeam.purchase_notice(this.options.team_purchase, NEWSBLUR.Globals.team_purchase_refusal);
-    // reader_team.js: the take over's agreement to the rates, ticked in the request (make_transfer_request).
-    this.transfer_agreed = false;
     // reader_team.js: the Folders tab. listing is the team's folders as the server last sent them
     // (apps/team/folders.py team_folder_listing), folder_view the folder whose settings are open in the tab and
     // where they were opened from, and pending what a control shows while its change is out.
@@ -1093,9 +1091,10 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     },
 
     // reader_team.js: the teammate the owner asked to take the team over sees the request first, with what taking it
-    // over costs in the server's words (team.transfer.message, apps/team/client_billing.py transfer_terms), the most
-    // a month can cost at the size the team keeps, and the rates to agree to. A paid team's Accept goes to the
-    // checkout with the transfer's rate version and size (accept_transfer); a comp is accepted here.
+    // over costs in the server's words (team.transfer.message, apps/team/client_billing.py transfer_terms), and the
+    // most a month can cost at the size the team keeps. A paid team's Accept and pay goes to the checkout with the
+    // transfer's rate version and size (accept_transfer), and pressing it is the agreement to the rates, which the
+    // line under it states; a comp is accepted here, with nothing to agree to.
     make_transfer_request: function () {
         var transfer = this.team.transfer;
         if (!transfer || !transfer.is_pending_owner) return null;
@@ -1117,13 +1116,11 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                 'At its maximum size of %(count)s people, the team costs at most %(amount)s a month.', transfer.seat_limit), {
                 count: transfer.seat_limit, amount: this.format_money(cents, transfer.currency)
             }, true);
-            agreement = $.make('label', { className: 'NB-team-agree' }, [
-                $.make('input', { type: 'checkbox', className: 'NB-team-transfer-agree', 'data-focus': 'transfer_agree', checked: this.transfer_agreed, disabled: !!this.busy.transfer }),
-                $.make('span', interpolate(gettext('I agree to pay %(base)s a month, plus %(teammate)s for each other teammate who reads a story that month.'), {
+            agreement = $.make('div', { className: 'NB-team-agree-line NB-team-muted', id: 'NB-team-transfer-agree-line' },
+                interpolate(gettext('By accepting you agree to pay %(base)s a month, plus %(teammate)s for each other teammate who reads a story that month.'), {
                     base: this.format_money(transfer.base_cents, transfer.currency),
                     teammate: this.format_money(transfer.teammate_cents, transfer.currency)
-                }, true))
-            ]);
+                }, true));
         }
         var text = free ?
             gettext('%(owner)s stays on as a manager. This request runs out on %(date)s.') :
@@ -1134,13 +1131,13 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             transfer.message && $.make('div', { className: 'NB-team-notice-text' }).text(transfer.message),
             most && $.make('div', { className: 'NB-team-notice-text' }).text(most),
             $.make('div', { className: 'NB-team-notice-text' }, this.make_sentence(text, values, ['owner'])),
-            agreement,
             $.make('div', { className: 'NB-team-notice-buttons' }, [
                 this.make_button('NB-team-transfer-accept', free ? gettext('Accept') : gettext('Accept and pay'), {
-                    color: 'green', disabled: this.busy.transfer || (!free && ((agreement && !this.transfer_agreed) || !!turning))
-                }),
+                    color: 'green', disabled: this.busy.transfer || (!free && !!turning)
+                }).attr('aria-describedby', agreement ? 'NB-team-transfer-agree-line' : null),
                 this.make_button('NB-team-transfer-decline', gettext('Decline'), { disabled: this.busy.transfer })
             ]),
+            agreement,
             turning && $.make('div', { className: 'NB-team-notice-text NB-team-turning', role: 'status' }).text(turning.message),
             this.make_error('transfer')
         ]));
@@ -4507,9 +4504,9 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     },
 
     // reader_team.js: a comp is taken over here (apps/team/views.py accept_transfer). A paid team is taken over by
-    // buying its plan, so Accept goes to the checkout with the rate version and the size the request gives
-    // (apps/team/client_billing.py transfer_terms), once the rates are agreed to and outside the half hour before a
-    // 1st. A refusal from either comes back in the server's words.
+    // buying its plan, so Accept and pay goes to the checkout with the rate version and the size the request gives
+    // (apps/team/client_billing.py transfer_terms), outside the half hour before a 1st. Pressing it is the agreement
+    // to the rates the request states. A refusal from either comes back in the server's words.
     accept_transfer: function () {
         var transfer = this.team && this.team.transfer;
         if (!transfer || this.busy.transfer) return;
@@ -4518,8 +4515,6 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             return;
         }
         if (NEWSBLUR.team_plans.month_turning(NEWSBLUR.Globals.team_month_turning, Date.now() / 1000)) return;
-        var priced = _.isNumber(transfer.base_cents) && _.isNumber(transfer.teammate_cents);
-        if (priced && !this.transfer_agreed) return;
         var request = NEWSBLUR.team_plans.checkout_request(transfer.plan, transfer.rate_version, transfer.seat_limit);
         this.busy.transfer = true;
         this.render();
@@ -4681,11 +4676,6 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             this.switch_to_tab('billing');
             var $input = $('.NB-team-seat-limit-input', this.$modal);
             if ($input.length) $input.focus().select();
-        });
-        this.$modal.on('change', '.NB-team-transfer-agree', function () {
-            self.transfer_agreed = this.checked;
-            self.focus_after_render = 'transfer_agree';
-            self.render();
         });
         this.$modal.on('input', '.NB-team-seat-limit-input', function () {
             self.update_seat_limit_control();

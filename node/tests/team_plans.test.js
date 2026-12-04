@@ -30,8 +30,8 @@ function load() {
 // apps/team/client_billing.py offered_rates_canonical), as the contract's example gives them.
 const team_rates = {
     version: 1, currency: 'usd',
-    team: { base_cents: 2900, teammate_cents: 600, message: 'It\'s $29 a month, plus $6 for each other teammate who reads a story that month.' },
-    team_enterprise: { base_cents: 4900, teammate_cents: 900, message: 'It\'s $49 a month, plus $9 for each other teammate who reads a story that month.' },
+    team: { base_cents: 4900, teammate_cents: 600, message: 'It\'s $49 a month, plus $6 for each other teammate who reads a story that month.' },
+    team_enterprise: { base_cents: 7900, teammate_cents: 900, message: 'It\'s $79 a month, plus $9 for each other teammate who reads a story that month.' },
 };
 const signed_in = { is_authenticated: true, team_rates: team_rates };
 
@@ -49,16 +49,16 @@ const accounts = {
     maya: { ...signed_in, is_premium: true, is_pro: true, team_plan: 'team', team_role: 'owner', team_billing_provider: 'comp' },
     devon: { ...signed_in, is_premium: true, is_pro: true, team_plan: 'team', team_role: 'manager' },
     priya: { ...signed_in, is_premium: true, is_pro: true, team_plan: 'team', team_role: 'member' },
-    asked_to_take_over: { ...signed_in, is_premium: true, is_pro: true, team_plan: 'team', team_role: 'member', team_is_pending_owner: true, team_transfer_base_cents: 2900, team_transfer_teammate_cents: 600, team_transfer_seat_limit: 10 },
+    asked_to_take_over: { ...signed_in, is_premium: true, is_pro: true, team_plan: 'team', team_role: 'member', team_is_pending_owner: true, team_transfer_base_cents: 4900, team_transfer_teammate_cents: 600, team_transfer_seat_limit: 10 },
     asked_to_take_over_comp: { ...signed_in, is_premium: true, is_pro: true, team_plan: 'team', team_role: 'manager', team_is_pending_owner: true, team_transfer_base_cents: 0, team_transfer_teammate_cents: 0, team_transfer_seat_limit: 10 },
 };
 
 // team_plans.test.js: what a card's button posts. A switch posts straight away; buying opens the start step, which
-// posts once a size is typed and the rates are agreed to (team_plans.js start_step).
+// posts once a size is typed, and pressing its button agrees to the rates (team_plans.js start_step).
 const NOON = Date.UTC(2026, 11, 15, 12) / 1000;
 function posts(plans, plan, view) {
     const card = plans.card(plan, view);
-    if (card.action && card.action.kind == 'checkout') return plans.start_step(plan, view, { size: '4', agreed: true }, NOON).request;
+    if (card.action && card.action.kind == 'checkout') return plans.start_step(plan, view, { size: '4' }, NOON).request;
     return plans.action_request(card.action);
 }
 const checkout = (plan, size, version) => ({
@@ -218,44 +218,47 @@ test('the team cards show the rates the server sells now, and the checkout agree
     // apps/team/rates.py: newer rates offered, version 2, which every account's page now carries.
     const newer = {
         version: 2, currency: 'usd',
-        team: { base_cents: 3500, teammate_cents: 700, message: 'It\'s $35 a month, plus $7 for each other teammate who reads a story that month.' },
-        team_enterprise: { base_cents: 5550, teammate_cents: 1125, message: 'It\'s $55.50 a month, plus $11.25 for each other teammate who reads a story that month.' },
+        team: { base_cents: 5500, teammate_cents: 700, message: 'It\'s $55 a month, plus $7 for each other teammate who reads a story that month.' },
+        team_enterprise: { base_cents: 8950, teammate_cents: 1125, message: 'It\'s $89.50 a month, plus $11.25 for each other teammate who reads a story that month.' },
     };
     const view = plans.viewer(Object.assign({}, accounts.casey, { team_rates: newer }));
 
-    assert.deepEqual(plain(plans.card_rates('team', view, 'en')), { base: '$35', teammate: '$7' });
-    assert.deepEqual(plain(plans.card_rates('team_enterprise', view, 'en')), { base: '$55.50', teammate: '$11.25' });
+    assert.deepEqual(plain(plans.card_rates('team', view, 'en')), { base: '$55', teammate: '$7' });
+    assert.deepEqual(plain(plans.card_rates('team_enterprise', view, 'en')), { base: '$89.50', teammate: '$11.25' });
     // No team plan has a ceiling on its size (PREMIUM_TEAM.md, Decided on 2026-12-02), and the checkout posts the
     // plan agreed to at the version shown (apps/team/stripe_billing.py team_checkout refuses any other).
-    assert.deepEqual(plain(plans.start_step('team_enterprise', view, { size: '25', agreed: true }, NOON).request),
+    assert.deepEqual(plain(plans.start_step('team_enterprise', view, { size: '25' }, NOON).request),
         checkout('team_enterprise', 25, 2));
     // A page with no rates (signed out) shows no price and can't start a checkout.
     const no_rates = plans.viewer({ is_authenticated: false });
     assert.equal(plans.card_rates('team', no_rates, 'en'), null);
-    assert.equal(plans.start_step('team', no_rates, { size: '3', agreed: true }, NOON).ready, false);
+    assert.equal(plans.start_step('team', no_rates, { size: '3' }, NOON).ready, false);
 });
 
-test('the buy button stays off until a whole number of at least 1 is typed and the rates are agreed to, and through the half hour before a 1st', () => {
+test('the buy button is on once a whole number of at least 1 is typed, and pressing it agrees to the rates shown at that size, but never in the half hour before a 1st', () => {
     const { plans } = load();
     // templates/base.html team_month_turning: the half hour before 00:00 UTC on January 1.
     const until = Date.UTC(2027, 0, 1) / 1000;
     const turning = { from: until - 1860, until: until, message: 'Every team\'s month turns over at midnight UTC on the 1st, so no team plan can be bought in the half hour before it. Try again after 4:00pm.' };
     const view = plans.viewer(Object.assign({}, accounts.casey, { team_month_turning: turning }));
-    const step = (size, agreed, now) => plans.start_step('team', view, { size: size, agreed: agreed }, now || NOON);
+    const step = (size, now) => plans.start_step('team', view, { size: size }, now || NOON);
 
     for (const size of ['', '   ', '0', '-2', '2.5', '1e1', 'ten', null, undefined]) {
-        const empty = step(size, true);
+        const empty = step(size);
         assert.deepEqual([empty.ready, empty.size, empty.request], [false, null, null], String(size));
     }
-    assert.equal(step('4', false).ready, false);
-    assert.equal(step(' 1 ', true).ready, true);
-    assert.equal(step('4', true).ready, true);
+    assert.equal(step(' 1 ').ready, true);
+    // PREMIUM_TEAM.md, Decided on 2026-12-03: pressing the button is the agreement, so a size alone turns it on, and
+    // the press posts the plan agreed to, the rate version the line under it showed and the size typed
+    // (apps/team/stripe_billing.py team_checkout).
+    const typed = step('4');
+    assert.deepEqual([typed.ready, plain(typed.request)], [true, checkout('team', 4)]);
 
     // In the half hour, the button is off and says what the server says, and back on at the time it gives.
-    const during = step('4', true, until - 60);
+    const during = step('4', until - 60);
     assert.deepEqual([during.ready, during.request, during.turning.message], [false, null, turning.message]);
-    assert.equal(step('4', true, until - 1861).ready, true);
-    assert.equal(step('4', true, until).ready, true);
+    assert.equal(step('4', until - 1861).ready, true);
+    assert.equal(step('4', until).ready, true);
 });
 
 test('the most a team can cost in a month is its base plus the teammate rate for everyone else its size has room for', () => {
@@ -263,10 +266,10 @@ test('the most a team can cost in a month is its base plus the teammate rate for
     const view = plans.viewer(accounts.casey);
     const most = (plan, size) => plans.start_step(plan, view, { size: size }, NOON).most_cents;
 
-    // apps/team/client_billing.py owner_billing: "At its maximum size of 5 people, the team costs at most $53 a month."
-    assert.equal(most('team', '5'), 5300);
-    assert.equal(most('team', '1'), 2900);
-    assert.equal(most('team_enterprise', '12'), 4900 + 11 * 900);
+    // apps/team/client_billing.py owner_billing: "At its maximum size of 5 people, the team costs at most $73 a month."
+    assert.equal(most('team', '5'), 7300);
+    assert.equal(most('team', '1'), 4900);
+    assert.equal(most('team_enterprise', '12'), 7900 + 11 * 900);
     assert.equal(most('team', ''), null);
 });
 
@@ -274,10 +277,10 @@ test('taking a team over is at what the server says it costs, at the team\'s own
     const { plans } = load();
     // apps/team/client_billing.py transfer_terms: the plan's base and teammate rate sold now, and the size the
     // checkout must confirm.
-    const asked = Object.assign({}, accounts.asked_to_take_over, { team_transfer_base_cents: 3500, team_transfer_teammate_cents: 700, team_transfer_seat_limit: 12 });
+    const asked = Object.assign({}, accounts.asked_to_take_over, { team_transfer_base_cents: 5500, team_transfer_teammate_cents: 700, team_transfer_seat_limit: 12 });
     const view = plans.viewer(asked);
-    const step = plans.start_step('team', view, { size: '3', agreed: true }, NOON);
-    assert.deepEqual([step.size, step.most_cents, step.terms.base_cents, step.terms.teammate_cents], [12, 3500 + 11 * 700, 3500, 700]);
+    const step = plans.start_step('team', view, { size: '3' }, NOON);
+    assert.deepEqual([step.size, step.most_cents, step.terms.base_cents, step.terms.teammate_cents], [12, 5500 + 11 * 700, 5500, 700]);
     assert.deepEqual(plain(step.request), checkout('team', 12));
 
     // A page that names no price for the hand over is not a comp: the buyer goes to the checkout, which the server
@@ -290,11 +293,11 @@ test('taking a team over is at what the server says it costs, at the team\'s own
 });
 
 // team_plans.test.js: the dialog's own handling, on an object made from its prototype with the drawing replaced.
-// typed is what the start step's fields hold: the size typed and whether the agreement is ticked.
+// typed is what the start step's size field holds.
 function dialog_for(name, extra) {
     const loaded = load();
     loaded.context.NEWSBLUR.Globals = accounts[name];
-    const typed = { size: '', agreed: false };
+    const typed = { size: '' };
     const node = fields => Object.assign({
         length: 1, 0: { focus() {} }, first() { return this; }, last() { return this; }, focus() {},
         text() { return this; }, prop() { return this; }, toggleClass() { return this; },
@@ -302,7 +305,6 @@ function dialog_for(name, extra) {
     const step = {
         find: selector => {
             if (selector == '.NB-premium-team-size-input') return node({ val: () => typed.size });
-            if (selector == '.NB-premium-team-agree-input') return node({ is: () => typed.agreed });
             return node({ find: () => node({}) });
         },
     };
@@ -327,30 +329,28 @@ function dialog_for(name, extra) {
 // team on January 1, 2028.
 const newer_rates = {
     version: 2, currency: 'usd', max_seat_limit: 2147483647,
-    team: { base_cents: 3500, teammate_cents: 700, message: 'It\'s $35 a month, plus $7 for each other teammate who reads a story that month.' },
-    team_enterprise: { base_cents: 5900, teammate_cents: 1100, message: 'It\'s $59 a month, plus $11 for each other teammate who reads a story that month.' },
+    team: { base_cents: 5500, teammate_cents: 700, message: 'It\'s $55 a month, plus $7 for each other teammate who reads a story that month.' },
+    team_enterprise: { base_cents: 8900, teammate_cents: 1100, message: 'It\'s $89 a month, plus $11 for each other teammate who reads a story that month.' },
 };
 const billing_in_notice = {
     currency: 'usd', provider: 'stripe', comped: false, month: '2027-12',
-    rates: team_rates, offered_rates: newer_rates, base_cents: 2900, teammate_cents: 600,
+    rates: team_rates, offered_rates: newer_rates, base_cents: 4900, teammate_cents: 600,
     next_rates: Object.assign({}, newer_rates, {
-        from_month: Date.UTC(2028, 0, 1) / 1000, month: '2028-01', base_cents: 3500, teammate_cents: 700,
-        message: 'From January 1, 2028, your team\'s plan costs $35 a month, plus $7 for each other teammate who reads a story that month.',
+        from_month: Date.UTC(2028, 0, 1) / 1000, month: '2028-01', base_cents: 5500, teammate_cents: 700,
+        message: 'From January 1, 2028, your team\'s plan costs $55 a month, plus $7 for each other teammate who reads a story that month.',
     }),
 };
 
-test('Start a team opens the step before Stripe, which posts once a size is typed and the rates agreed to, and a switch Stripe would make at once is asked about in place first', () => {
+test('Start a team opens the step before Stripe, whose button posts once a size is typed, agreeing to the rates as it is pressed, and a switch Stripe would make at once is asked about in place first', () => {
     const start = dialog_for('casey');
     const button = { prop() { return this; }, addClass() { return this; }, text() { return this; } };
     start.dialog.take_team_action(start.plans.card('team_enterprise', start.dialog.team_view), button);
     assert.deepEqual(start.posted, []);
     assert.deepEqual(start.dialog.renders, [['card', 'team_enterprise', null, 'team_enterprise']]);
-    // Nothing goes to Stripe without a size and the agreement.
-    start.dialog.send_team_checkout(button);
-    start.typed.size = '6';
+    // Nothing goes to Stripe without a size; with one, the press posts the plan, the rates agreed to and the size.
     start.dialog.send_team_checkout(button);
     assert.deepEqual(start.posted, []);
-    start.typed.agreed = true;
+    start.typed.size = '6';
     start.dialog.send_team_checkout(button);
     assert.deepEqual(plain(start.posted), [checkout('team_enterprise', 6)]);
     // Cancel, or Esc, puts the card back.
@@ -387,9 +387,9 @@ test('the owner of a team is shown, asked and switched at the team\'s rates in f
     const casey = plans.viewer(Object.assign({}, accounts.casey, { team_rates: newer_rates }));
 
     // apps/team/stripe_billing.py switch_team_plan charges the new plan at the team's rates in force this month.
-    assert.deepEqual(plain(plans.card_rates('team_enterprise', owner, 'en', billing_in_notice)), { base: '$49', teammate: '$9' });
+    assert.deepEqual(plain(plans.card_rates('team_enterprise', owner, 'en', billing_in_notice)), { base: '$79', teammate: '$9' });
     assert.deepEqual(plain(plans.switch_terms('team_enterprise', billing_in_notice, 'en')), {
-        version: 1, base: '$49', teammate: '$9', next: { date: 'January 1, 2028', base: '$59', teammate: '$11' },
+        version: 1, base: '$79', teammate: '$9', next: { date: 'January 1, 2028', base: '$89', teammate: '$11' },
     });
     // Until the team's billing is read, the owner's cards show no price and no switch is offered.
     assert.equal(plans.card_rates('team_enterprise', owner, 'en', null), null);
@@ -397,7 +397,7 @@ test('the owner of a team is shown, asked and switched at the team\'s rates in f
     // With no newer rates told of, nothing is said about them.
     assert.equal(plans.switch_terms('team', Object.assign({}, billing_in_notice, { next_rates: null }), 'en').next, null);
     // Someone on no team is sold the rates sold now.
-    assert.deepEqual(plain(plans.card_rates('team_enterprise', casey, 'en', billing_in_notice)), { base: '$59', teammate: '$11' });
+    assert.deepEqual(plain(plans.card_rates('team_enterprise', casey, 'en', billing_in_notice)), { base: '$89', teammate: '$11' });
 
     // The dialog asks about the switch only once the team's rates are read (reader_premium_upgrade.js
     // load_team_billing), and then at those rates.
@@ -451,7 +451,7 @@ test('a switch between the team plans posts the version of the rates it showed, 
     const in_force_now = Object.assign({}, billing_in_notice, { rates: newer_rates, next_rates: null });
     answers[1]({ code: 1, team: { role: 'owner', billing: in_force_now } });
     assert.deepEqual([again.dialog.team_confirm, again.posted], ['team_enterprise', []]);
-    assert.equal(again.plans.switch_terms('team_enterprise', again.dialog.team_billing, 'en').base, '$59');
+    assert.equal(again.plans.switch_terms('team_enterprise', again.dialog.team_billing, 'en').base, '$89');
     again.dialog.take_team_action(switch_up, button);
     assert.deepEqual(plain(again.posted), switched(2));
 });
@@ -460,7 +460,7 @@ test('the start step takes a maximum size up to the largest the server takes and
     const { plans, dialog } = dialog_for('casey');
     // apps/team/client_billing.py offered_rates_canonical: team_rates.max_seat_limit.
     const view = plans.viewer(Object.assign({}, accounts.casey, { team_rates: newer_rates }));
-    const step = size => plans.start_step('team', view, { size: size, agreed: true }, NOON);
+    const step = size => plans.start_step('team', view, { size: size }, NOON);
 
     const largest = step('2147483647');
     assert.deepEqual([largest.ready, largest.too_large, largest.request.data.seat_limit], [true, false, 2147483647]);
@@ -471,7 +471,7 @@ test('the start step takes a maximum size up to the largest the server takes and
     }
     // A page that sends no largest size leaves the top to the server.
     const unbounded = plans.viewer(Object.assign({}, accounts.casey, { team_rates: team_rates }));
-    assert.equal(plans.start_step('team', unbounded, { size: '2147483648', agreed: true }, NOON).ready, true);
+    assert.equal(plans.start_step('team', unbounded, { size: '2147483648' }, NOON).ready, true);
 });
 
 test('someone PayPal bills buys and changes a plan of their own through PayPal, as before', () => {

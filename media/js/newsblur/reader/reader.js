@@ -4583,9 +4583,10 @@
             if (fetching.length) this.fetch_relevance_moves(state, fetching);
         },
 
-        // reader.js: stories a press moved to a place in the open list that paging has passed, asked for by hash with
-        // the list's snapshot, which answers the place the press gave them (common/relevance_order.js arrival_params),
-        // and put there, with the same short light. Paging never brings them again.
+        // reader.js: stories a press moved to a place in the open list that paging has passed, or that reached a
+        // collapsed group above where its paging had got to as it opens (open_relevance_group), asked for by hash with
+        // the list's snapshot, which answers the place the snapshot gave them (common/relevance_order.js
+        // arrival_params), and put there, with the same short light. Paging never brings them again.
         fetch_relevance_moves: function (state, story_hashes) {
             var params = _.extend({ h: story_hashes, include_hidden: true }, NEWSBLUR.relevance_order.arrival_params(state));
             this.model.make_request('/reader/river_stories', params, _.bind(function (data) {
@@ -4795,18 +4796,16 @@
         },
 
         // reader.js: the person opens a collapsed group again (views/relevance_groups_view.js). A group the list
-        // hasn't paged to yet is paged with the rest, now that relevance_tiers names it; one the list paged past is
-        // asked for on its own, from its top, with the list's snapshot, and follows its own cursor from there.
+        // hasn't paged past is paged with the rest, now that relevance_tiers names it; one the list paged past is
+        // asked for on its own, from its top, with the list's snapshot, and follows its own cursor from there. New
+        // stories and a press's moves that reached the group while it was collapsed, above where its paging had got
+        // to, are asked for by hash and put at their places (common/relevance_order.js open_group).
         open_relevance_group: function (tier) {
             var state = this.relevance_state();
             if (!state) return;
-            delete state.collapsed[tier];
-            var edge = NEWSBLUR.relevance_order.loaded_edge(state);
-            var passed = edge === null || NEWSBLUR.relevance_order.tier_of(edge) < tier;
-            if (passed && !state.chains[tier]) {
-                state.chains[tier] = { cursor: null, done: false, loading: false };
-                this.load_relevance_group_page(tier);
-            }
+            var opened = NEWSBLUR.relevance_order.open_group(state, tier);
+            if (opened.from_top) this.load_relevance_group_page(tier);
+            if (opened.fetch.length) this.fetch_relevance_moves(state, opened.fetch);
         },
 
         // reader.js: the next page of a group opened again after the list paged past it. Its stories join the list at
@@ -9604,8 +9603,11 @@
             if (list.relevance && NEWSBLUR.relevance_order.take_arrivals(list.relevance, data)) {
                 // reader.js: the answer's counts hold the new stories, and only those above where the list's paging
                 // has reached wait for the pill; paging brings the rest, and one of a collapsed group only counts
-                // there (common/relevance_order.js arrival_places).
-                arrivals = _.pluck(_.filter(NEWSBLUR.relevance_order.arrival_places(list.relevance, arrivals || []), function (entry) {
+                // there, kept for the group's opening when its paging has passed it (common/relevance_order.js
+                // arrival_places, keep_places).
+                var places = NEWSBLUR.relevance_order.arrival_places(list.relevance, arrivals || []);
+                NEWSBLUR.relevance_order.keep_places(list.relevance, places);
+                arrivals = _.pluck(_.filter(places, function (entry) {
                     return entry.place == 'insert';
                 }), 'story');
                 if (NEWSBLUR.app.story_titles) NEWSBLUR.app.story_titles.draw_relevance();

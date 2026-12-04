@@ -262,7 +262,7 @@
         return Number(count).toLocaleString((language || 'en') + '-u-nu-latn');
     }
 
-    // Cents as money in the reader's language, with Latin digits as the page writes every number: "$29", "$4.25".
+    // Cents as money in the reader's language, with Latin digits as the page writes every number: "$49", "$4.25".
     function format_money(cents, currency, language) {
         var whole = cents % 100 === 0;
         return (cents / 100).toLocaleString((language || 'en') + '-u-nu-latn', {
@@ -366,11 +366,12 @@
         return terms;
     }
 
-    // The start step as the buyer has filled it in. input is {size, agreed}: the size typed and whether they agreed
-    // to the rates. Returns the size (the team's own, taking one over), whether what was typed is above the largest
-    // size the server takes (too_large, with that largest as max), the most a month can cost at the size, the half
-    // hour before a 1st when it falls now (Unix seconds), whether the buy button is on, and the checkout it posts.
-    // The button is on for a whole number from 1 to max with the rates agreed to, and never in that half hour.
+    // The start step as the buyer has filled it in. input is {size}: the size typed. Returns the size (the team's
+    // own, taking one over), whether what was typed is above the largest size the server takes (too_large, with that
+    // largest as max), the most a month can cost at the size, the half hour before a 1st when it falls now (Unix
+    // seconds), whether the buy button is on, and the checkout it posts. The button is on for a whole number from 1
+    // to max, and never in that half hour. Pressing it is the agreement to the rates, which the line under it states
+    // (reader_premium_upgrade.js make_team_start), so the checkout carries the plan and rate version agreed to.
     function start_step(plan, view, input, now) {
         input = input || {};
         var terms = start_terms(plan, view);
@@ -378,7 +379,7 @@
         var check = terms && terms.take_over ? { size: terms.fixed_size, too_large: false } : check_size(input.size, max);
         var size = check.size;
         var turning = month_turning(view.team_month_turning, now);
-        var ready = !!(terms && size && input.agreed && !turning);
+        var ready = !!(terms && size && !turning);
         return {
             terms: terms,
             size: size,

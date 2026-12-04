@@ -1140,6 +1140,88 @@ test('a Less press takes a loaded story it moved below the cursor out of the lis
     assert.deepEqual([page.count(-1), page.count(0), page.toast().text], [2, 6, 'Got it. 3 similar stories moved down.']);
 });
 
+// relevance_order.test.js: a new story announced for the open list, fetched by hash with its snapshot, and answered
+// as apps/relevance/order.py _arrive places it, with the list's counts after it.
+function arrive(page, story_hash, rank_value, counts) {
+    const reader = page.reader;
+    const before = page.by_hash().length;
+    reader.handle_realtime_new_story(story_hash, Math.floor(Date.now() / 1000) - 100);
+    reader.fetch_realtime_new_stories();
+    const request = page.by_hash()[before];
+    page.answer(request, { code: 1, relevance_snapshot: 'b6339ee6eb', relevance_counts: counts, relevance_hidden: 0,
+        stories: [placed(story_hash, rules.tier_of(rank_value), 1796000400, { relevance_rank: rank_value })] });
+    return request;
+}
+
+test('a group collapsed with the list\'s paging inside it shows, once opened, the new story and the story a press moved there above the cursor, each once at its place, and paging on brings neither again', () => {
+    // Port and Shipping paged as far as 109:b2 in Neutral, and the reader collapses Neutral.
+    const page = press_page(PRESS_LIST(), { cursor: rank(0, 1796000200) + ':109:b2', relevance_counts: PRESS_COUNTS });
+    const reader = page.reader;
+    const pill = { count: 0, show(count) { this.count = count; }, hide() { this.count = 0; } };
+    page.NEWSBLUR.app.new_stories_indicator = pill;
+    reader.clear_realtime_new_stories();
+    page.state().collapsed[0] = true;
+
+    // A new story arrives at Neutral's top, above the cursor, and only counts there.
+    arrive(page, '627:n1', rank(0, 1796000400), { 2: 2, 1: 0, 0: 7, '-1': 1, '-2': 0 });
+    assert.deepEqual([Object.keys(reader.realtime_new_stories.buffered).length, pill.count, page.count(0)], [0, 0, 7]);
+    // A Less press moves a story the list hasn't loaded into Neutral, also above the cursor, and it only counts too.
+    reader.press_relevance('627:a1', -1);
+    page.answer(page.presses()[0], { code: 1, value: -1, moved_count: 1,
+        moved: [{ story_hash: '109:m1', tier: 0, rank: rank(0, 1796000250) }],
+        relevance_counts: { 2: 2, 1: 0, 0: 8, '-1': 1, '-2': 0 }, relevance_hidden: 0 });
+    assert.deepEqual([page.by_hash().length, page.count(0), hashes(page.assets.stories.models)],
+        [1, 8, ['627:a1', '627:a2', '109:b1', '109:b2']]);
+
+    // Opening Neutral asks for both by hash with the snapshot, and nothing from Neutral's top: the list's own paging
+    // is still inside it.
+    reader.open_relevance_group(0);
+    assert.equal(page.river_pages().filter(request => request.data.relevance_tiers == '0').length, 0);
+    const opened = page.by_hash()[1];
+    assert.deepEqual(plain([opened.data.h.slice().sort(), opened.data.relevance_snapshot]), [['109:m1', '627:n1'], 'b6339ee6eb']);
+    page.answer(opened, { code: 1, relevance_counts: { 2: 2, 1: 0, 0: 8, '-1': 1, '-2': 0 }, relevance_hidden: 0, stories: [
+        placed('627:n1', 0, 1796000400), placed('109:m1', 0, 1796000250)] });
+    assert.deepEqual(hashes(page.assets.stories.visible()), ['627:a1', '627:a2', '627:n1', '109:b1', '109:m1', '109:b2']);
+    assert.equal(page.count(0), 8);
+
+    // Paging on starts from the cursor, below both, and nothing more is asked by hash.
+    page.load_page(2);
+    const next = page.river_pages().filter(request => !request.data.h && request.data.page == 2)[0];
+    assert.deepEqual(plain([next.data.relevance_cursor, 'relevance_tiers' in next.data]), [rank(0, 1796000200) + ':109:b2', false]);
+    page.answer(next, page_answer([placed('109:b3', 0, 1796000100)], null));
+    assert.deepEqual([hashes(page.assets.stories.models), page.by_hash().length],
+        [['627:a1', '627:a2', '627:n1', '109:b1', '109:m1', '109:b2', '109:b3'], 2]);
+});
+
+test('a collapsed group the list paged past after a new story reached it opens from its top, which brings the story, with nothing asked by hash, and once paging on its own a later one above its own cursor is asked for by hash', () => {
+    const page = press_page(PRESS_LIST(), { cursor: rank(0, 1796000200) + ':109:b2', relevance_counts: PRESS_COUNTS });
+    const reader = page.reader;
+    reader.clear_realtime_new_stories();
+    page.state().collapsed[0] = true;
+    arrive(page, '627:n1', rank(0, 1796000400), { 2: 2, 1: 0, 0: 7, '-1': 1, '-2': 0 });
+
+    // The list pages on past Neutral, which paging skips while it is collapsed.
+    page.load_page(2);
+    const next = page.river_pages().filter(request => !request.data.h && request.data.page == 2)[0];
+    assert.equal(next.data.relevance_tiers, '2,1,-1,-2');
+    page.answer(next, page_answer([placed('109:d1', -1, 1796000500)], rank(-1, 1796000500) + ':109:d1'));
+
+    // Opening Neutral reads it from its top, which brings the new story at its place, each loaded story once.
+    reader.open_relevance_group(0);
+    const group_pages = () => page.river_pages().filter(request => request.data.relevance_tiers == '0');
+    assert.deepEqual([group_pages().length, 'relevance_cursor' in group_pages()[0].data, page.by_hash().length], [1, false, 1]);
+    page.answer(group_pages()[0], page_answer([placed('627:n1', 0, 1796000400), placed('109:b1', 0, 1796000300),
+        placed('109:b2', 0, 1796000200)], rank(0, 1796000200) + ':109:b2'));
+    assert.deepEqual(hashes(page.assets.stories.models), ['627:a1', '627:a2', '627:n1', '109:b1', '109:b2', '109:d1']);
+
+    // Collapsed again while Neutral pages on its own, a new story at its top is above its own cursor: opening it
+    // asks for that story by hash, and Neutral keeps its own paging rather than starting from its top again.
+    page.state().collapsed[0] = true;
+    arrive(page, '627:n2', rank(0, 1796000450), { 2: 2, 1: 0, 0: 8, '-1': 1, '-2': 0 });
+    reader.open_relevance_group(0);
+    assert.deepEqual(plain([group_pages().length, page.by_hash().map(request => request.data.h)]), [1, [['627:n1'], ['627:n2'], ['627:n2']]]);
+});
+
 test('Undo places the stories from its own answer, and one the server could no longer honour leaves them where they are and still says the press was undone', () => {
     const page = press_page(PRESS_LIST(), { cursor: rank(0, 1796000200) + ':109:b2', relevance_counts: PRESS_COUNTS });
     page.reader.press_relevance('627:a1', 1);

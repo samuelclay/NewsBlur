@@ -26966,7 +26966,8 @@ h5.NB-classifier-section-header {
 }
 
 .NB-premium-team-size-hint,
-.NB-premium-team-billing-note {
+.NB-premium-team-billing-note,
+.NB-premium-team-agree-line {
     margin-top: 6px;
     color: #6b7280;
     font-size: 11px;
@@ -26982,20 +26983,6 @@ h5.NB-classifier-section-header {
     color: var(--nb-team-accent-text);
     font-weight: 600;
     text-wrap: pretty;
-}
-
-.NB-premium-team-agree {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    margin-top: 12px;
-    cursor: pointer;
-    text-wrap: pretty;
-}
-
-.NB-premium-team-agree input {
-    flex: 0 0 auto;
-    margin: 2px 0 0;
 }
 
 .NB-premium-team-start-buttons {
@@ -27223,7 +27210,8 @@ h5.NB-classifier-section-header {
 }
 
 .NB-sepia .NB-premium-team-size-hint,
-.NB-sepia .NB-premium-team-billing-note {
+.NB-sepia .NB-premium-team-billing-note,
+.NB-sepia .NB-premium-team-agree-line {
     color: var(--nb-sepia-500);
 }
 
@@ -27239,7 +27227,8 @@ h5.NB-classifier-section-header {
 }
 
 .NB-dark .NB-premium-team-size-hint,
-.NB-dark .NB-premium-team-billing-note {
+.NB-dark .NB-premium-team-billing-note,
+.NB-dark .NB-premium-team-agree-line {
     color: var(--nb-dark-muted, #9ca3af);
 }
 
@@ -29732,21 +29721,13 @@ h5.NB-classifier-section-header {
     background-color: rgba(143, 189, 232, 0.12);
 }
 
-/* reader.css: the rates the teammate taking a team over agrees to, in the request (reader_team.js
- * make_transfer_request). */
-.NB-team-agree {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    margin-top: 10px;
-    font-weight: bold;
-    cursor: pointer;
+/* reader.css: the rates the teammate taking a team over agrees to by pressing Accept and pay, under it in the
+ * request (reader_team.js make_transfer_request), quiet like the dialog's other muted text (.NB-team-muted). */
+.NB-team-agree-line {
+    margin-top: 8px;
+    font-size: 12px;
+    line-height: 17px;
     text-wrap: pretty;
-}
-
-.NB-team-agree input {
-    flex: 0 0 auto;
-    margin: 3px 0 0;
 }
 
 .NB-team-notice-text + .NB-team-notice-text {

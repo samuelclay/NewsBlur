@@ -32,8 +32,8 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
     runner: function () {
         this.listen_hours = this.initial_listen_hours();
         // reader_premium_upgrade.js: the "For teams" row (common/team_plans.js). team_confirm is the card whose
-        // switch is being asked about in place, and team_start the start step open on a card, with what the buyer
-        // has typed and whether they agreed to the rates, kept through a redraw.
+        // switch is being asked about in place, and team_start the start step open on a card, with the size the
+        // buyer has typed, kept through a redraw.
         this.team_view = NEWSBLUR.team_plans.viewer(NEWSBLUR.Globals);
         this.team_confirm = null;
         this.team_start = null;
@@ -719,10 +719,10 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
     },
 
     // reader_premium_upgrade.js: the step before Stripe, in place on the card (common/team_plans.js start_step). The
-    // buyer chooses the team's maximum size, which starts empty, sees the most a month can cost at it as they type,
-    // and agrees to the rates. Taking a team over shows the team's size, which stays. The button stays off until a
-    // whole number from 1 to the largest size the server takes is typed and the rates are agreed to, and in the half
-    // hour before a 1st.
+    // buyer chooses the team's maximum size, which starts empty, and sees the most a month can cost at it as they
+    // type. Taking a team over shows the team's size, which stays. The button stays off until a whole number from 1
+    // to the largest size the server takes is typed, and in the half hour before a 1st. Pressing it is the agreement
+    // to the rates, which the line under it states.
     make_team_start: function (state) {
         var plan = state.plan;
         var step = NEWSBLUR.team_plans.start_step(plan, this.team_view, this.team_start, this.team_now());
@@ -731,6 +731,7 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
         var language = this.team_language();
         var money = function (cents) { return NEWSBLUR.team_plans.format_money(cents, terms.currency, language); };
         var size_id = 'NB-premium-team-size-' + plan;
+        var agree_id = 'NB-premium-team-agree-' + plan;
         var size_control = terms.take_over ?
             $.make('div', { className: 'NB-premium-team-size-fixed' },
                 interpolate(ngettext('%(count)s person', '%(count)s people', terms.fixed_size), { count: terms.fixed_size }, true)) :
@@ -762,12 +763,6 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
                 className: 'NB-premium-team-most' + (step.too_large ? ' NB-premium-team-too-large' : ''),
                 'aria-live': 'polite'
             }).text(this.team_most_text(step)),
-            $.make('label', { className: 'NB-premium-team-agree' }, [
-                $.make('input', { type: 'checkbox', className: 'NB-premium-team-agree-input', checked: !!this.team_start.agreed }),
-                $.make('span', interpolate(gettext('I agree to pay %(base)s a month, plus %(teammate)s for each other teammate who reads a story that month.'), {
-                    base: money(terms.base_cents), teammate: money(terms.teammate_cents)
-                }, true))
-            ]),
             $.make('div', { className: 'NB-premium-team-billing-note' },
                 gettext('You pay for the rest of this month now. After that, each month\'s base is charged on the 1st, along with the teammates who read a story the month before.')),
             $.make('div', { className: 'NB-premium-team-start-buttons' }, [
@@ -775,10 +770,16 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
                     type: 'button',
                     className: 'NB-premium-team-checkout NB-modal-submit-button NB-modal-submit-green',
                     'data-plan': plan,
+                    'aria-describedby': agree_id,
                     disabled: !step.ready
                 }, gettext('Continue to payment')),
                 $.make('button', { type: 'button', className: 'NB-premium-team-start-cancel NB-modal-submit-button NB-modal-submit-grey' }, gettext('Cancel'))
             ]),
+            // reader_premium_upgrade.js: pressing Continue to payment is the agreement to the rates, said under it.
+            $.make('div', { className: 'NB-premium-team-agree-line', id: agree_id },
+                interpolate(gettext('By continuing you agree to pay %(base)s a month, plus %(teammate)s for each other teammate who reads a story that month.'), {
+                    base: money(terms.base_cents), teammate: money(terms.teammate_cents)
+                }, true)),
             step.turning && $.make('div', { className: 'NB-premium-team-note NB-premium-team-turning', role: 'status' }).text(step.turning.message)
         ]));
     },
@@ -809,27 +810,27 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
         }, true);
     },
 
-    // reader_premium_upgrade.js: opens the start step on a card, with nothing typed and nothing agreed to, and puts
-    // back a step or a question open on the other card.
+    // reader_premium_upgrade.js: opens the start step on a card, with nothing typed, and puts back a step or a
+    // question open on the other card. The cursor goes to the size field, or taking a team over, whose size is
+    // fixed, to the step's first button that is on.
     open_team_start: function (plan) {
         var others = _.compact([this.team_start && this.team_start.plan, this.team_confirm]);
         this.team_confirm = null;
-        this.team_start = { plan: plan, size: '', agreed: false };
+        this.team_start = { plan: plan, size: '' };
         _.each(_.uniq(others.concat([plan])), this.render_team_card, this);
         var $step = this.$modal.find('.NB-premium-tier-team[data-plan="' + plan + '"] .NB-premium-team-start-step');
-        var $first = $step.find('.NB-premium-team-size-input, .NB-premium-team-agree-input').first();
+        var $first = $step.find('.NB-premium-team-size-input, .NB-premium-team-checkout:enabled, .NB-premium-team-start-cancel').first();
         if ($first.length) $first[0].focus({ preventScroll: true });
     },
 
-    // reader_premium_upgrade.js: what the buyer typed or agreed to, read back as they go, so the most a month can
-    // cost and the button follow without drawing the step again (which would take the cursor out of the field).
+    // reader_premium_upgrade.js: the size the buyer typed, read back as they go, so the most a month can cost and
+    // the button follow without drawing the step again (which would take the cursor out of the field).
     update_team_start: function () {
         if (!this.team_start) return;
         var plan = this.team_start.plan;
         var $step = this.$modal.find('.NB-premium-tier-team[data-plan="' + plan + '"] .NB-premium-team-start-step');
         var $size = $step.find('.NB-premium-team-size-input');
         if ($size.length) this.team_start.size = $size.val();
-        this.team_start.agreed = $step.find('.NB-premium-team-agree-input').is(':checked');
         var step = NEWSBLUR.team_plans.start_step(plan, this.team_view, this.team_start, this.team_now());
         $step.find('.NB-premium-team-most').text(this.team_most_text(step)).toggleClass('NB-premium-team-too-large', !!step.too_large);
         $step.find('.NB-premium-team-checkout').prop('disabled', !step.ready);
@@ -1008,7 +1009,7 @@ _.extend(NEWSBLUR.ReaderPremiumUpgrade.prototype, {
         on('.NB-premium-team-confirm-no', function () { this.cancel_team_confirm(); });
         on('.NB-premium-team-checkout', function ($button) { this.send_team_checkout($button); });
         on('.NB-premium-team-start-cancel', function () { this.cancel_team_start(); });
-        this.$modal.on('input change', '.NB-premium-team-size-input, .NB-premium-team-agree-input', function () {
+        this.$modal.on('input change', '.NB-premium-team-size-input', function () {
             self.update_team_start();
         });
         // reader_premium_upgrade.js: Enter in the size field goes on to payment once the step is ready.
