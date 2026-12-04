@@ -12,41 +12,61 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
 
     /* ---- Title: only weight, size and tracking; the typeface is the reader's own. ---- */
 
-    body.NB-st-title-regular & {
-        --st-title-weight: 400;
-    }
+    /* ---- Title, byline and preview: each has a size, a color and a weight (appearance_popover.js
+     * text_controls). The defaults (story_titles.css) have no rule here. ---- */
 
-    body.NB-st-title-medium & {
-        --st-title-weight: 500;
-    }
+    /* The five colors, lightest to darkest, mixed from the row's own so they hold in every theme. */
+    --st-tone-lighter: color-mix(in srgb, var(--st-meta) 82%, transparent);
+    --st-tone-light: var(--st-meta);
+    --st-tone-gray: var(--st-body);
+    --st-tone-dark: color-mix(in srgb, var(--st-ink) 72%, var(--st-meta));
+    --st-tone-black: var(--st-ink);
 
-    body.NB-st-title-bold & {
-        --st-title-weight: 700;
-    }
+    body.NB-st-title-regular & { --st-title-weight: 400; }
+    body.NB-st-title-medium & { --st-title-weight: 500; }
+    body.NB-st-title-bold & { --st-title-weight: 700; }
 
     /* Semibold and M are the row's own weight and scale (story_titles.css). */
-    body.NB-st-size-xs & {
-        --st-title-scale: 0.85;
-    }
+    body.NB-st-size-xs & { --st-title-scale: 0.85; }
+    body.NB-st-size-s & { --st-title-scale: 0.9; }
+    body.NB-st-size-l & { --st-title-scale: 1; }
+    body.NB-st-size-xl & { --st-title-scale: 1.1; --st-title-tracking: -0.012em; }
 
-    body.NB-st-size-s & {
-        --st-title-scale: 0.9;
-    }
+    body.NB-st-color-lighter &:not(.read) { --st-ink-now: var(--st-tone-lighter); }
+    body.NB-st-color-light &:not(.read) { --st-ink-now: var(--st-tone-light); }
+    body.NB-st-color-gray &:not(.read) { --st-ink-now: var(--st-tone-gray); }
+    body.NB-st-color-dark &:not(.read) { --st-ink-now: var(--st-tone-dark); }
 
-    body.NB-st-size-l & {
-        --st-title-scale: 1;
-    }
+    body.NB-st-msize-xs & { --st-meta-scale: 0.82; }
+    body.NB-st-msize-s & { --st-meta-scale: 0.91; }
+    body.NB-st-msize-l & { --st-meta-scale: 1.1; }
+    body.NB-st-msize-xl & { --st-meta-scale: 1.22; }
+    body.NB-st-mcolor-lighter &:not(.read) { --st-meta-now: var(--st-tone-lighter); }
+    body.NB-st-mcolor-gray &:not(.read) { --st-meta-now: var(--st-tone-gray); }
+    body.NB-st-mcolor-dark &:not(.read) { --st-meta-now: var(--st-tone-dark); }
+    body.NB-st-mcolor-black &:not(.read) { --st-meta-now: var(--st-tone-black); }
+    body.NB-st-mweight-medium & { --st-meta-weight: 500; }
+    body.NB-st-mweight-semibold & { --st-meta-weight: 600; }
+    body.NB-st-mweight-bold & { --st-meta-weight: 700; }
 
-    body.NB-st-size-xl & {
-        --st-title-scale: 1.1;
-        --st-title-tracking: -0.012em;
-    }
+    body.NB-st-psize-xs & { --st-preview-scale: 0.82; }
+    body.NB-st-psize-s & { --st-preview-scale: 0.91; }
+    body.NB-st-psize-l & { --st-preview-scale: 1.1; }
+    body.NB-st-psize-xl & { --st-preview-scale: 1.22; }
+    body.NB-st-pcolor-lighter &:not(.read) { --st-body-now: var(--st-tone-lighter); }
+    body.NB-st-pcolor-light &:not(.read) { --st-body-now: var(--st-tone-light); }
+    body.NB-st-pcolor-dark &:not(.read) { --st-body-now: var(--st-tone-dark); }
+    body.NB-st-pcolor-black &:not(.read) { --st-body-now: var(--st-tone-black); }
+    body.NB-st-pweight-medium & { --st-preview-weight: 500; }
+    body.NB-st-pweight-semibold & { --st-preview-weight: 600; }
+    body.NB-st-pweight-bold & { --st-preview-weight: 700; }
 
     /* ---- How the byline reads ---- */
 
+    /* Plain: the site name reads like the rest of the byline, in its color and weight. */
     body.NB-st-meta-quiet & .NB-story-feed {
         color: var(--st-meta-now);
-        font-weight: 500;
+        font-weight: var(--st-meta-weight);
     }
 
     body.NB-st-meta-caps & .NB-story-feed .feed_title {
@@ -72,22 +92,6 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
         content: none;
     }
 
-    /* ---- Preview ---- */
-
-    body.NB-st-preview-light & {
-        /* Lighter than the byline in every theme, so the title carries the row. */
-        --st-body: color-mix(in srgb, var(--st-meta) 82%, transparent);
-    }
-
-    body.NB-st-preview-dark & {
-        /* Mixed from the row's own colors, so it is darker than the preview in every theme. */
-        --st-body: color-mix(in srgb, var(--st-ink) 72%, var(--st-meta));
-    }
-
-    body.NB-st-preview-small & {
-        --st-preview-size: 0.83;
-        --st-preview-leading: 1.4;
-    }
 
     /* ---- Site color ---- */
 
@@ -240,7 +244,7 @@ body.NB-st-place-above :is(#story_titles, .NB-story-titles) .NB-story-title:not(
     /* The unread mark stays beside the title, under the byline. */
     & .NB-storytitles-sentiment,
     & .NB-story-manage-icon {
-        margin-top: calc(var(--st-meta-size) * 1.5em + 4px + var(--st-meta-drop)) !important;
+        margin-top: calc(var(--st-meta-size) * var(--st-meta-scale) * 1.5em + 4px + var(--st-meta-drop)) !important;
     }
 }
 

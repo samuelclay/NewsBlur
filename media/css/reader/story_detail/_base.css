@@ -22,8 +22,6 @@ body .NB-feed-story {
     --sd-fill-hover: #e6e3db;
     --sd-action-ink: #33322e;
     --sd-action-rest: #a3a19a;
-    --sd-title-size: 1.72em;
-    --sd-title-leading: 1.2;
 
     /* The header keeps its own color and its place. Where the title and the story sit across
      * the pane is still the reader's Story position setting (left, center, right or full width;

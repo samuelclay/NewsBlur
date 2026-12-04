@@ -58,6 +58,8 @@ NEWSBLUR.Appearance = {
             'bar-inset': this.shapes([[2.4, 3.5, 2.2, 9, 1.1]].concat(rows)),
             'bar-hair': this.shapes([[2.6, 1.5, 1, 13, 0]].concat(rows)),
             'bar-none': this.shapes([[1.6, 6.2, 3.4, 3.4, 1]].concat(rows)),
+            color: this.svg('<circle cx="5" cy="8" r="3.4" opacity=".3"/><circle cx="11" cy="8" r="3.4"/>'),
+            weight: this.svg('<text x="1" y="12.5" font-size="12" font-weight="300" font-family="Helvetica, Arial, sans-serif">A</text><text x="8" y="12.5" font-size="12" font-weight="900" font-family="Helvetica, Arial, sans-serif">A</text>'),
             read: this.svg('<path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'),
             'read-fade': this.shapes([[2, 4, 12, 2.6, 1], [2, 9.4, 12, 2.6, 1, .22]]),
             'read-soft': this.shapes([[2, 4, 12, 2.6, 1], [2, 9.4, 12, 2.6, 1, .5]]),
@@ -129,6 +131,16 @@ NEWSBLUR.Appearance = {
     areas: function () {
         if (this._areas) return this._areas;
         var sizes = [['xs', 'XS'], ['s', 'S'], ['m', 'M'], ['l', 'L'], ['xl', 'XL']];
+        // Every piece of text has the same three choices: how large, how dark and how heavy.
+        var tones = [['lighter', gettext('Lighter')], ['light', gettext('Light')], ['gray', gettext('Gray')], ['dark', gettext('Dark')], ['black', gettext('Black')]];
+        var weights = [['regular', gettext('Regular')], ['medium', gettext('Medium')], ['semibold', gettext('Semibold')], ['bold', gettext('Bold')]];
+        var text_controls = function (keys, defs) {
+            return [
+                { key: keys[0], def: defs[0], label: gettext('Size'), icon: 'size', options: sizes },
+                { key: keys[1], def: defs[1], label: gettext('Color'), icon: 'color', options: tones },
+                { key: keys[2], def: defs[2], label: gettext('Weight'), icon: 'weight', options: weights }
+            ];
+        };
         var feed_font = { pref: 'feed_font', label: gettext('Font'), icon: 'font', options: [['whitney', 'Whitney'], ['lucida', 'Lucida'], ['gotham', 'Gotham']] };
         var feed_size = { pref: 'feed_size', label: gettext('Size'), icon: 'size', options: sizes };
         var density = { pref: 'density', label: gettext('Spacing'), icon: 'density', options: [['compact', gettext('Compact'), 'density-compact'], ['comfortable', gettext('Comfortable'), 'density-comfortable']] };
@@ -143,17 +155,20 @@ NEWSBLUR.Appearance = {
                 presets: [
                     { name: 'standard', label: gettext('Standard'), set: {} },
                     { name: 'rounded', label: gettext('Rounded'), set: { fl_counts: 'round' } },
-                    { name: 'quiet', label: gettext('Minimal'), set: { fl_counts: 'plain', fl_folders: 'quiet' } }
+                    { name: 'quiet', label: gettext('Minimal'), set: { fl_counts: 'plain', fl_fweight: 'medium' } }
                 ],
                 groups: [
                     { title: gettext('Sites'), controls: [
-                        { key: 'counts', def: 'square', label: gettext('Unread counts'), icon: 'counts', options: [['square', gettext('Square'), 'counts-square'], ['round', gettext('Round'), 'counts-round'], ['plain', gettext('Number'), 'counts-plain'], ['hidden', gettext('Hidden'), 'counts-hidden']] },
-                        { key: 'lines', def: 'one', label: gettext('Site names'), icon: 'title', options: [['one', gettext('One line'), 'lines-0'], ['two', gettext('Two lines'), 'lines-1']] },
+                        { key: 'lines', def: 'one', label: gettext('Site names'), icon: 'title', options: [['one', gettext('One line'), 'lines-0'], ['two', gettext('Two lines'), 'lines-1']] }
+                    ].concat(text_controls(['ssize', 'scolor', 'sweight'], ['m', 'dark', 'bold']), [
                         { label: gettext('Show'), icon: 'show', toggles: [{ key: 'favicons', def: 'on', label: gettext('Site icons'), icon: 'favicon' }] }
-                    ] },
+                    ]) },
                     { title: gettext('Folders'), controls: [
-                        { key: 'folders', def: 'regular', label: gettext('Folder names'), icon: 'folder', options: [['regular', gettext('Bold')], ['quiet', gettext('Medium')], ['caps', gettext('Capitals')]] }
-                    ] },
+                        { key: 'folders', def: 'regular', label: gettext('Folder names'), icon: 'folder', options: [['regular', gettext('As written')], ['caps', gettext('Capitals')]] }
+                    ].concat(text_controls(['fsize', 'fcolor', 'fweight'], ['m', 'gray', 'bold'])) },
+                    { title: gettext('Unread counts'), controls: [
+                        { key: 'counts', def: 'square', label: gettext('Shape'), icon: 'counts', options: [['square', gettext('Square'), 'counts-square'], ['round', gettext('Round'), 'counts-round'], ['plain', gettext('Number'), 'counts-plain'], ['hidden', gettext('Hidden'), 'counts-hidden']] }
+                    ].concat(text_controls(['csize', 'ccolor', 'cweight'], ['m', 'black', 'bold'])) },
                     { title: gettext('Text'), controls: [feed_font, feed_size, density] }
                 ]
             },
@@ -161,38 +176,40 @@ NEWSBLUR.Appearance = {
                 label: gettext('Story titles'),
                 prefix: 'st',
                 presets: [
-                    // Four rows that look nothing alike. Each names the older settings too, so moving
-                    // between presets always lands on the same row. Spacing stays the reader's own.
-                    // Standard: semibold title, gray preview, byline last, tall image, inset bar.
-                    { name: 'standard', label: gettext('Standard'), set: { show_content_preview: 'medium', image_preview: 'small-right', list_style: 'stacked' } },
-                    // Bold: a headline row. Capital byline over a larger title, dark preview, big image.
-                    { name: 'bold', label: gettext('Bold'), set: { st_title: 'bold', st_size: 'xl', st_place: 'above', st_meta: 'caps', st_preview: 'dark', st_bar: 'bar', show_content_preview: 'large', image_preview: 'large-right', list_style: 'stacked' } },
-                    // Compact: two tight lines. Title, then site with the time at the right, a thumbnail.
-                    { name: 'compact', label: gettext('Compact'), set: { st_size: 'l', st_place: 'between', st_meta: 'time', st_preview: 'small', st_image: 'square', st_author: 'off', show_content_preview: 'small', image_preview: 'small-left', list_style: 'stacked' } },
-                    // Minimal: a ledger. One line per story in List, no preview or image, and unread
-                    // is bold while read is regular, so nothing has to fade.
-                    { name: 'minimal', label: gettext('Minimal'), set: { st_title: 'bold', st_size: 'l', st_meta: 'quiet', st_bar: 'hair', st_read: 'weight', st_author: 'off', show_content_preview: 'title', image_preview: 'none', list_style: 'single' } }
+                    // Seven rows, each with one idea about how large, dark and heavy its title is beside its byline
+                    // and preview. Each names the older settings too (preview length, image, list style and
+                    // spacing), so moving between presets always lands on the same row.
+                    { name: 'standard', label: gettext('Standard'), set: { show_content_preview: 'medium', image_preview: 'small-right', list_style: 'stacked', story_title_density: 'comfortable' } },
+                    // Headline: capital byline over a large black title, a big image.
+                    { name: 'headline', label: gettext('Headline'), set: { st_title: 'bold', st_size: 'xl', st_place: 'above', st_meta: 'caps', st_psize: 'l', st_pcolor: 'dark', st_bar: 'bar', show_content_preview: 'large', image_preview: 'large-right', list_style: 'stacked', story_title_density: 'comfortable' } },
+                    // Magazine: a bold title beside a large image, with a long dark preview to read.
+                    { name: 'magazine', label: gettext('Magazine'), set: { st_title: 'bold', st_size: 'l', st_pcolor: 'dark', show_content_preview: 'large', image_preview: 'large-left', list_style: 'stacked', story_title_density: 'comfortable' } },
+                    // Large: everything a size up, for reading at a distance.
+                    { name: 'large', label: gettext('Large'), set: { st_size: 'xl', st_psize: 'l', show_content_preview: 'medium', image_preview: 'small-right', list_style: 'stacked', story_title_density: 'comfortable' } },
+                    // Soft: nothing shouts. A medium gray title over a pale byline and preview, no site color.
+                    { name: 'soft', label: gettext('Soft'), set: { st_title: 'medium', st_color: 'gray', st_pcolor: 'lighter', st_mcolor: 'lighter', st_meta: 'quiet', st_bar: 'none', show_content_preview: 'medium', image_preview: 'small-right', list_style: 'stacked', story_title_density: 'comfortable' } },
+                    // Compact: small text, one line of preview, a small square image and tight spacing.
+                    { name: 'compact', label: gettext('Compact'), set: { st_size: 's', st_psize: 's', st_pcolor: 'light', st_msize: 'xs', st_place: 'between', st_meta: 'time', st_image: 'square', st_author: 'off', show_content_preview: 'small', image_preview: 'small-left', list_style: 'stacked', story_title_density: 'compact' } },
+                    // Minimal: a ledger. One line per story in List, no preview or image, and unread is bold
+                    // while read is regular, so nothing has to fade.
+                    { name: 'minimal', label: gettext('Minimal'), set: { st_title: 'bold', st_meta: 'quiet', st_bar: 'hair', st_read: 'weight', st_author: 'off', show_content_preview: 'title', image_preview: 'none', list_style: 'single', story_title_density: 'compact' } }
                 ],
                 groups: [
-                    { title: gettext('Title'), controls: [
-                        { key: 'title', def: 'semibold', label: gettext('Weight'), icon: 'title', options: [['regular', gettext('Regular')], ['medium', gettext('Medium')], ['semibold', gettext('Semibold')], ['bold', gettext('Bold')]] },
-                        // The title's size beside the rest of the row; the Text group's Size scales the whole row.
-                        { key: 'size', def: 'm', label: gettext('Size'), icon: 'size', options: sizes }
-                    ] },
+                    // The title's own size beside the rest of the row; the Text group's Size scales the whole row.
+                    { title: gettext('Title'), controls: text_controls(['size', 'color', 'title'], ['m', 'black', 'semibold']) },
                     { title: gettext('Byline'), controls: [
                         { key: 'place', def: 'below', label: gettext('Position'), icon: 'place', options: [['below', gettext('Below preview'), 'place-below'], ['between', gettext('Under title'), 'place-between'], ['above', gettext('Above title'), 'place-above']] },
-                        { key: 'meta', def: 'site', label: gettext('Style'), icon: 'byline', options: [['site', gettext('Site in bold')], ['quiet', gettext('All gray')], ['time', gettext('Time on right')], ['caps', gettext('Capitals')]] },
+                        { key: 'meta', def: 'site', label: gettext('Style'), icon: 'byline', options: [['site', gettext('Site in bold')], ['quiet', gettext('Plain')], ['time', gettext('Time on right')], ['caps', gettext('Capitals')]] },
                         { label: gettext('Show'), icon: 'show', toggles: [
                             { key: 'site', def: 'on', label: gettext('Site'), icon: 'favicon' },
                             { key: 'author', def: 'on', label: gettext('Author'), icon: 'author' },
                             { key: 'time', def: 'on', label: gettext('Time'), icon: 'clock' },
                             { key: 'dot', def: 'on', label: gettext('Unread mark'), icon: 'dot' }
                         ] }
-                    ] },
+                    ].concat(text_controls(['msize', 'mcolor', 'mweight'], ['m', 'light', 'regular'])) },
                     { title: gettext('Preview'), controls: [
-                        { pref: 'show_content_preview', reset: true, label: gettext('Length'), icon: 'preview', options: [['title', gettext('None'), 'lines-0'], ['small', gettext('Short'), 'lines-1'], ['medium', gettext('Medium'), 'lines-2'], ['large', gettext('Long'), 'lines-3']] },
-                        { key: 'preview', def: 'gray', label: gettext('Text'), icon: 'preview', options: [['light', gettext('Lighter')], ['gray', gettext('Gray')], ['dark', gettext('Darker')], ['small', gettext('Smaller')]] }
-                    ] },
+                        { pref: 'show_content_preview', reset: true, label: gettext('Length'), icon: 'preview', options: [['title', gettext('None'), 'lines-0'], ['small', gettext('Short'), 'lines-1'], ['medium', gettext('Medium'), 'lines-2'], ['large', gettext('Long'), 'lines-3']] }
+                    ].concat(text_controls(['psize', 'pcolor', 'pweight'], ['m', 'gray', 'regular'])) },
                     { title: gettext('Image'), controls: [
                         { pref: 'image_preview', reset: true, label: gettext('Placement'), icon: 'image', options: [['none', gettext('None'), 'image-none'], ['small-left', '', 'image-small-left'], ['large-left', '', 'image-large-left'], ['large-right', '', 'image-large-right'], ['small-right', '', 'image-small-right']] },
                         { key: 'image', def: 'tall', label: gettext('Shape'), icon: 'image', options: [['tall', gettext('Story height'), 'image-tall'], ['square', gettext('Square'), 'image-square'], ['wide', gettext('Landscape'), 'image-wide']] }
@@ -211,9 +228,9 @@ NEWSBLUR.Appearance = {
                 prefix: 'sd',
                 presets: [
                     { name: 'standard', label: gettext('Standard'), set: {} },
-                    { name: 'bold', label: gettext('Bold'), set: { sd_title: 'bold', sd_meta: 'author', sd_tags: 'hash', sd_actionsize: 'regular', sd_actionrest: 'full' } },
-                    { name: 'magazine', label: gettext('Magazine'), set: { sd_title: 'heavy', sd_meta: 'caps', sd_tags: 'caps', sd_lede: 'on', sd_actions: 'pill', sd_actionsize: 'regular', sd_actionrest: 'faded' } },
-                    { name: 'minimal', label: gettext('Minimal'), set: { sd_title: 'medium', sd_showtags: 'off', sd_actions: 'pill', sd_labels: 'off' } }
+                    { name: 'bold', label: gettext('Bold'), set: { sd_tsize: 'l', sd_tweight: 'bold', sd_meta: 'author', sd_tags: 'hash', sd_actionsize: 'regular', sd_actionrest: 'full' } },
+                    { name: 'magazine', label: gettext('Magazine'), set: { sd_tsize: 'xl', sd_tweight: 'bold', sd_meta: 'caps', sd_tags: 'caps', sd_lede: 'on', sd_actions: 'pill', sd_actionsize: 'regular', sd_actionrest: 'faded' } },
+                    { name: 'minimal', label: gettext('Minimal'), set: { sd_tsize: 'l', sd_tweight: 'medium', sd_showtags: 'off', sd_actions: 'pill', sd_labels: 'off' } }
                 ],
                 note: this.premium_note(),
                 groups: [
@@ -224,20 +241,20 @@ NEWSBLUR.Appearance = {
                         { pref: 'story_position', update: 'update_story_position', label: gettext('Position'), icon: 'position', options: [['stretch', gettext('Full width'), 'position-stretch'], ['left', gettext('Left'), 'position-left'], ['center', gettext('Center'), 'position-center'], ['right', gettext('Right'), 'position-right']] },
                         { label: gettext('First paragraph'), icon: 'lede', toggles: [{ key: 'lede', def: 'off', label: gettext('Larger lede'), icon: 'lede' }] }
                     ] },
-                    { title: gettext('Story header'), controls: [
-                        { key: 'title', def: 'quiet', label: gettext('Title'), icon: 'title', options: [['quiet', gettext('Small')], ['medium', gettext('Medium')], ['large', gettext('Large')], ['bold', gettext('Bold')], ['heavy', gettext('Heavy')]] },
-                        { key: 'meta', def: 'inline', label: gettext('Byline'), icon: 'byline', options: [['inline', gettext('Date · Author')], ['author', gettext('Author · Date')], ['stacked', gettext('Stacked')], ['caps', gettext('Capitals')]] },
+                    { title: gettext('Title'), controls: text_controls(['tsize', 'tcolor', 'tweight'], ['m', 'black', 'semibold']) },
+                    { title: gettext('Byline'), controls: [
+                        { key: 'meta', def: 'inline', label: gettext('Order'), icon: 'byline', options: [['inline', gettext('Date · Author')], ['author', gettext('Author · Date')], ['stacked', gettext('Stacked')], ['caps', gettext('Capitals')]] },
                         { label: gettext('Show'), icon: 'show', toggles: [
                             { key: 'date', def: 'on', label: gettext('Date'), icon: 'clock' },
                             { key: 'author', def: 'on', label: gettext('Author'), icon: 'author' },
                             { key: 'showtags', def: 'on', label: gettext('Tags'), icon: 'tags' }
                         ] }
-                    ] },
+                    ].concat(text_controls(['msize', 'mcolor', 'mweight'], ['m', 'light', 'regular'])) },
                     { title: gettext('Tags'), controls: [
                         { key: 'tags', def: 'pill', label: gettext('Style'), icon: 'tags', options: [['pill', gettext('Filled')], ['outline', gettext('Outlined')], ['hash', gettext('#tags')], ['caps', gettext('Capitals')], ['link', gettext('Links')]] },
                         { key: 'tagsat', def: 'line', label: gettext('Position'), icon: 'tagsat', options: [['line', gettext('Own line'), 'tagsat-line'], ['inline', gettext('After byline'), 'tagsat-inline']] },
                         { key: 'related', def: 'hover', label: gettext('Matching stories'), icon: 'search', options: [['hover', gettext('On hover'), 'search'], ['always', gettext('Always'), 'search'], ['arrow', gettext('Arrow'), 'arrow']] }
-                    ] },
+                    ].concat(text_controls(['gsize', 'gcolor', 'gweight'], ['m', 'gray', 'regular'])) },
                     { title: gettext('Actions'), controls: [
                         { key: 'actions', def: 'soft', label: gettext('Shape'), icon: 'actions', options: [['soft', gettext('Filled')], ['round', gettext('Round')], ['pill', gettext('Outlined')], ['ios', gettext('Bordered')]] },
                         { key: 'actionsize', def: 'small', label: gettext('Size'), icon: 'size', options: [['small', gettext('Small')], ['regular', gettext('Regular')]] },
@@ -283,6 +300,10 @@ NEWSBLUR.Appearance = {
         if (setting.inherit && !value) value = NEWSBLUR.Preferences[setting.inherit];
         // Weight and size were one choice before they were two: Larger was the bold one.
         if (setting.pref == 'st_title' && value == 'larger') return 'bold';
+        // The preview's one Text choice became its color and size.
+        var old_preview = NEWSBLUR.Preferences.st_preview;
+        if (!value && setting.pref == 'st_pcolor' && _.contains(['light', 'dark'], old_preview)) return old_preview == 'light' ? 'lighter' : 'dark';
+        if (!value && setting.pref == 'st_psize' && old_preview == 'small') return 's';
         if (setting.own && !_.contains(setting.values, value)) return setting.def;
         // Accounts older than the preview lengths hold true, which draws as Medium.
         if (setting.pref == 'show_content_preview' && (value === true || value === 1)) return 'medium';

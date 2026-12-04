@@ -6,47 +6,14 @@
  * The typeface is the reader's own (Preferences, reader.css .NB-theme-whitney and the rest), so a
  * title choice is only size, weight, leading and tracking. */
 
-body.NB-sd-title-bold .NB-feed-story {
-    --sd-title-size: 1.72em;
-    --sd-title-leading: 1.2;
-
-    & .NB-feed-story-title {
-        font-weight: 700 !important;
-        letter-spacing: -0.012em;
-    }
-}
-
-body.NB-sd-title-heavy .NB-feed-story {
-    --sd-title-size: 2.3em;
-    --sd-title-leading: 1.06;
-
-    & .NB-feed-story-title {
-        font-weight: 800 !important;
-        letter-spacing: -0.03em;
-    }
-}
-
-body.NB-sd-title-medium .NB-feed-story {
-    --sd-title-size: 2em;
-    --sd-title-leading: 1.14;
-
-    & .NB-feed-story-title {
-        font-weight: 500 !important;
-        letter-spacing: -0.02em;
-    }
-}
-
-body.NB-sd-title-large .NB-feed-story {
-    --sd-title-size: 2em;
-    --sd-title-leading: 1.14;
-
-    & .NB-feed-story-title {
-        font-weight: 600 !important;
-        letter-spacing: -0.018em;
-    }
-}
-
-body.NB-sd-title-quiet .NB-feed-story {
+/* The story's title, byline and tags each have a size, a color and a weight (appearance_popover.js
+ * text_controls). The five colors run lightest to darkest, mixed from the story's own. */
+body .NB-feed-story {
+    --sd-tone-lighter: color-mix(in srgb, var(--sd-meta) 70%, transparent);
+    --sd-tone-light: var(--sd-meta);
+    --sd-tone-gray: color-mix(in srgb, var(--sd-ink) 45%, var(--sd-meta));
+    --sd-tone-dark: color-mix(in srgb, var(--sd-ink) 78%, var(--sd-meta));
+    --sd-tone-black: var(--sd-ink);
     --sd-title-size: 1.45em;
     --sd-title-leading: 1.25;
 
@@ -55,7 +22,33 @@ body.NB-sd-title-quiet .NB-feed-story {
     }
 }
 
+body.NB-sd-tsize-xs .NB-feed-story { --sd-title-size: 1.15em; --sd-title-leading: 1.3; }
+body.NB-sd-tsize-s .NB-feed-story { --sd-title-size: 1.3em; --sd-title-leading: 1.28; }
+body.NB-sd-tsize-l .NB-feed-story { --sd-title-size: 1.72em; --sd-title-leading: 1.2; }
+body.NB-sd-tsize-xl .NB-feed-story { --sd-title-size: 2.1em; --sd-title-leading: 1.12; }
+body.NB-sd-tsize-l .NB-feed-story .NB-feed-story-title { letter-spacing: -0.012em; }
+body.NB-sd-tsize-xl .NB-feed-story .NB-feed-story-title { letter-spacing: -0.022em; }
+body.NB-sd-tcolor-lighter .NB-feed-story .NB-feed-story-title { color: var(--sd-tone-lighter) !important; }
+body.NB-sd-tcolor-light .NB-feed-story .NB-feed-story-title { color: var(--sd-tone-light) !important; }
+body.NB-sd-tcolor-gray .NB-feed-story .NB-feed-story-title { color: var(--sd-tone-gray) !important; }
+body.NB-sd-tcolor-dark .NB-feed-story .NB-feed-story-title { color: var(--sd-tone-dark) !important; }
+body.NB-sd-tweight-regular .NB-feed-story .NB-feed-story-title { font-weight: 400 !important; }
+body.NB-sd-tweight-medium .NB-feed-story .NB-feed-story-title { font-weight: 500 !important; }
+body.NB-sd-tweight-bold .NB-feed-story .NB-feed-story-title { font-weight: 700 !important; }
+
 /* ---- Byline ---- */
+
+body.NB-sd-msize-xs .NB-feed-story .NB-feed-story-date-line { zoom: 0.82; }
+body.NB-sd-msize-s .NB-feed-story .NB-feed-story-date-line { zoom: 0.91; }
+body.NB-sd-msize-l .NB-feed-story .NB-feed-story-date-line { zoom: 1.1; }
+body.NB-sd-msize-xl .NB-feed-story .NB-feed-story-date-line { zoom: 1.22; }
+body.NB-sd-mcolor-lighter .NB-feed-story :is(.NB-feed-story-date-line, .NB-feed-story-date, .NB-feed-story-author) { color: var(--sd-tone-lighter) !important; }
+body.NB-sd-mcolor-gray .NB-feed-story :is(.NB-feed-story-date-line, .NB-feed-story-date, .NB-feed-story-author) { color: var(--sd-tone-gray) !important; }
+body.NB-sd-mcolor-dark .NB-feed-story :is(.NB-feed-story-date-line, .NB-feed-story-date, .NB-feed-story-author) { color: var(--sd-tone-dark) !important; }
+body.NB-sd-mcolor-black .NB-feed-story :is(.NB-feed-story-date-line, .NB-feed-story-date, .NB-feed-story-author) { color: var(--sd-tone-black) !important; }
+body.NB-sd-mweight-medium .NB-feed-story :is(.NB-feed-story-date-line, .NB-feed-story-date, .NB-feed-story-author) { font-weight: 500; }
+body.NB-sd-mweight-semibold .NB-feed-story :is(.NB-feed-story-date-line, .NB-feed-story-date, .NB-feed-story-author) { font-weight: 600; }
+body.NB-sd-mweight-bold .NB-feed-story :is(.NB-feed-story-date-line, .NB-feed-story-date, .NB-feed-story-author) { font-weight: 700; }
 
 body.NB-sd-meta-author .NB-feed-story,
 body.NB-sd-meta-stacked .NB-feed-story {
@@ -171,6 +164,19 @@ body .NB-feed-story .NB-feed-story-tag {
     letter-spacing: 0;
     text-transform: none;
 }
+
+/* The tags' own size, color and weight. A liked or disliked tag keeps its color. */
+body.NB-sd-gsize-xs .NB-feed-story .NB-feed-story-tag { zoom: 0.82; }
+body.NB-sd-gsize-s .NB-feed-story .NB-feed-story-tag { zoom: 0.91; }
+body.NB-sd-gsize-l .NB-feed-story .NB-feed-story-tag { zoom: 1.1; }
+body.NB-sd-gsize-xl .NB-feed-story .NB-feed-story-tag { zoom: 1.22; }
+body.NB-sd-gcolor-lighter .NB-feed-story { --sd-tag-plain-ink: var(--sd-tone-lighter); }
+body.NB-sd-gcolor-light .NB-feed-story { --sd-tag-plain-ink: var(--sd-tone-light); }
+body.NB-sd-gcolor-dark .NB-feed-story { --sd-tag-plain-ink: var(--sd-tone-dark); }
+body.NB-sd-gcolor-black .NB-feed-story { --sd-tag-plain-ink: var(--sd-tone-black); }
+body.NB-sd-gweight-medium .NB-feed-story .NB-feed-story-tag { font-weight: 500; }
+body.NB-sd-gweight-semibold .NB-feed-story .NB-feed-story-tag { font-weight: 600; }
+body.NB-sd-gweight-bold .NB-feed-story .NB-feed-story-tag { font-weight: 700; }
 
 /* A liked or disliked tag keeps its color in every style. */
 body .NB-feed-story .NB-feed-story-tag.NB-score-1 {

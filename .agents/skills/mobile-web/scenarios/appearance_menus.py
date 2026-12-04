@@ -199,7 +199,7 @@ def run(ctx):
             "[data-pref=st_bar][data-value=none]",
             "[data-pref=st_author]",
             "[data-pref=story_title_density][data-value=comfortable]",
-            "[data-preset=bold]",
+            "[data-preset=headline]",
         ):
             if "preset" in selector:
                 shot(ctx, "custom-titles" + suffix)
@@ -219,7 +219,7 @@ def run(ctx):
         ctx.page.keyboard.press("Enter")
         ctx.wait(400)
         ctx.check("Enter chooses the focused option", ctx.evaluate("$('body').hasClass('NB-st-bar-none')"))
-        ctx.page.locator(".NB-appearance-popover [data-preset=bold]").first.focus()
+        ctx.page.locator(".NB-appearance-popover [data-preset=headline]").first.focus()
         ctx.page.keyboard.press("Space")
         ctx.wait(400)
         ctx.check("Space chooses the focused preset", ctx.evaluate("$('body').hasClass('NB-st-bar-bar')"))

@@ -41,6 +41,10 @@
     --st-preview-lines: 3;
     --st-preview-gap: 3px;
     --st-meta-size: 0.79;
+    --st-meta-scale: 1;
+    --st-meta-weight: 400;
+    --st-preview-scale: 1;
+    --st-preview-weight: 400;
     --st-meta-gap: 5px;
     --st-pad-y: 12px;
     --st-pad-left: 8px;
@@ -122,7 +126,7 @@
         width: auto !important;
         height: auto !important;
         overflow: hidden;
-        font-size: calc(var(--st-meta-size) * 1em) !important;
+        font-size: calc(var(--st-meta-size) * var(--st-meta-scale) * 1em) !important;
         line-height: 1.5 !important;
         font-weight: 700;
         color: var(--st-meta-now);
@@ -179,9 +183,9 @@
         grid-area: author;
         display: block !important;
         min-width: 0;
-        font-size: calc(var(--st-meta-size) * 1em) !important;
+        font-size: calc(var(--st-meta-size) * var(--st-meta-scale) * 1em) !important;
         line-height: 1.5 !important;
-        font-weight: 400 !important;
+        font-weight: var(--st-meta-weight) !important;
         color: var(--st-meta-now) !important;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -204,9 +208,9 @@
         margin: var(--st-preview-gap) 0 0 0 !important;
         padding: 0 !important;
         font-family: var(--st-preview-font);
-        font-size: calc(var(--st-preview-size) * 1em) !important;
+        font-size: calc(var(--st-preview-size) * var(--st-preview-scale) * 1em) !important;
         line-height: var(--st-preview-leading) !important;
-        font-weight: 400;
+        font-weight: var(--st-preview-weight);
         color: var(--st-body-now) !important;
         overflow: hidden;
         text-wrap: pretty;
@@ -219,9 +223,9 @@
         width: auto !important;
         margin: 0 !important;
         padding: 0 !important;
-        font-size: calc(var(--st-meta-size) * 1em) !important;
+        font-size: calc(var(--st-meta-size) * var(--st-meta-scale) * 1em) !important;
         line-height: 1.5 !important;
-        font-weight: 400;
+        font-weight: var(--st-meta-weight);
         color: var(--st-meta-now) !important;
         white-space: nowrap;
         text-align: left;
@@ -474,6 +478,8 @@ body.NB-density-compact :is(#story_titles, .NB-story-titles) .NB-story-title:not
 body.NB-content-preview-small :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
     &.NB-story-title-split { --st-preview-lines: 2; }
     &.NB-story-title-list { --st-preview-lines: 1; }
+    /* With compact spacing a short preview is a single line, so a compact row stays compact. */
+    body.NB-density-compact &.NB-story-title-split { --st-preview-lines: 1; }
     &.NB-story-title-magazine { --st-preview-lines: 2; }
 }
 
