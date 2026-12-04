@@ -937,6 +937,11 @@ import XCTest
         return found
     }
 
+    /// Whether a view the test keeps in its own window has drawn an element with this accessibility identifier.
+    static func draws(_ root: UIView, identifier: String) -> Bool {
+        read(root).contains { $0.identifier == identifier }
+    }
+
     private static func read(_ root: NSObject) -> [Element] {
         var found: [Element] = []
         var seen: Set<ObjectIdentifier> = []

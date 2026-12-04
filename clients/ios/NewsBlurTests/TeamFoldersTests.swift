@@ -1,3 +1,4 @@
+import SwiftUI
 import UIKit
 import XCTest
 
@@ -558,6 +559,97 @@ import XCTest
         XCTAssertEqual(draft.icon, TeamFolderIcon(type: "preset", data: "folder-open", color: "#e53935", set: "lucide"))
     }
 
+    /// Rule: a photo something newer replaced is never made into an icon. A preset picked while the photo is still
+    /// being read stops its load, so the data that arrives afterwards starts no conversion, and the preset stays.
+    func test_aPhotoLoadStoppedBeforeItsDataArrivesStartsNoConversion() {
+        let conversions = PhotoConversions()
+        let model = TeamFolderIconChooserModel(current: nil, makeIcon: { conversions.make($0) })
+        let photo = PhotoRead()
+        let load = model.pickPhoto { await photo.data() }
+        wait(for: [photo.asked], timeout: SimulatorTestTiming.realWorkTimeout)
+
+        model.pickPreset("landmark", set: "lucide")
+        photo.arrive(Data([1, 2, 3]))
+        waitForEnd(of: load)
+
+        XCTAssertEqual(conversions.made, [], "The stopped photo is never made into an icon")
+        XCTAssertEqual(model.draft.icon?.data, "landmark", "and the preset picked stays")
+        XCTAssertNil(model.draft.image)
+    }
+
+    /// Rule: one photo load at most is out. A second photo picked while the first is still being read stops the first,
+    /// so only the second is made into an icon, and it is what Save sends.
+    func test_aSecondPhotoPickedWhileTheFirstLoadsIsTheOnlyOneMadeIntoAnIcon() {
+        let conversions = PhotoConversions()
+        let model = TeamFolderIconChooserModel(current: nil, makeIcon: { conversions.make($0) })
+        let first = PhotoRead()
+        let second = PhotoRead()
+        let firstLoad = model.pickPhoto { await first.data() }
+        wait(for: [first.asked], timeout: SimulatorTestTiming.realWorkTimeout)
+        let secondLoad = model.pickPhoto { await second.data() }
+        wait(for: [second.asked], timeout: SimulatorTestTiming.realWorkTimeout)
+
+        first.arrive(Data([1]))
+        second.arrive(Data([2]))
+        waitForEnd(of: firstLoad)
+        waitForEnd(of: secondLoad)
+
+        XCTAssertEqual(conversions.made, [Data([2])], "Only the second photo is made into an icon")
+        XCTAssertEqual(model.choiceToSave(), .image(PhotoConversions.icon(Data([2]))))
+    }
+
+    /// Rule: closing the chooser stops a photo still loading. Cancel and Save close it, and so does the sheet swiped
+    /// away, which this test does by taking the chooser off the screen.
+    func test_closingTheChooserStopsAPhotoStillLoading() throws {
+        let conversions = PhotoConversions()
+        let model = TeamFolderIconChooserModel(current: nil, makeIcon: { conversions.make($0) })
+        let chooser = TeamFolderIconChooser(folderTitle: "City Hall", isRoot: false, current: nil, model: model,
+                                            close: {}, save: { _ in })
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previousWindow = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 430, height: 900)
+        let host = UIHostingController(rootView: chooser)
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer {
+            window.isHidden = true
+            previousWindow?.makeKeyAndVisible()
+        }
+        XCTAssertTrue(runUntil { host.view.layoutIfNeeded(); return TeamDrawn.draws(host.view, identifier: "team-icon-preview") },
+                      "The chooser is on the screen")
+
+        let photo = PhotoRead()
+        let load = model.pickPhoto { await photo.data() }
+        wait(for: [photo.asked], timeout: SimulatorTestTiming.realWorkTimeout)
+        window.rootViewController = nil
+        XCTAssertTrue(runUntil { load.isCancelled }, "Closing the chooser stops the photo's load")
+
+        photo.arrive(Data([1, 2, 3]))
+        waitForEnd(of: load)
+        XCTAssertEqual(conversions.made, [], "and the photo is never made into an icon")
+    }
+
+    /// Waits for a photo's load to end, stopped or not.
+    private func waitForEnd(of load: Task<Void, Never>) {
+        let ended = expectation(description: "the photo's load ended")
+        Task {
+            await load.value
+            ended.fulfill()
+        }
+        wait(for: [ended], timeout: SimulatorTestTiming.realWorkTimeout)
+    }
+
+    /// Runs the main run loop until the condition holds, for work the test doesn't schedule itself (SwiftUI drawing and
+    /// its appearance callbacks).
+    private func runUntil(_ condition: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(SimulatorTestTiming.realWorkTimeout)
+        while !condition() && Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        }
+        return condition()
+    }
+
     /// Rule: a connection that can't send files sends nothing for an image and answers that nothing came, so the
     /// folder's icon stays as it was. The test doubles here send no files.
     func test_aConnectionThatCantSendFilesSendsNothing_andTheIconStays() throws {
@@ -730,5 +822,49 @@ import XCTest
         let fromMenu = loadedFolders("member", viewerId: 25, requests: menus, folderId: 10)
         XCTAssertEqual(fromMenu.folders.opened, TeamOpenFolder(folderId: 10, fromCoverage: false),
                        "Team folder settings in a menu, and the banner's Folder settings, open that folder")
+    }
+}
+
+/// TeamFoldersTests.swift: a photo's data that arrives when the test says so, as a slow read from the photo library
+/// would (TeamFolderIconChooserModel.pickPhoto).
+@MainActor private final class PhotoRead {
+    let asked = XCTestExpectation(description: "the photo is being read")
+    private var waiting: CheckedContinuation<Data?, Never>?
+    private var arrived: Data??
+
+    func data() async -> Data? {
+        asked.fulfill()
+        if let arrived {
+            return arrived
+        }
+        return await withCheckedContinuation { waiting = $0 }
+    }
+
+    func arrive(_ data: Data?) {
+        arrived = .some(data)
+        waiting?.resume(returning: data)
+        waiting = nil
+    }
+}
+
+/// TeamFoldersTests.swift: the conversion of a photo into the icon's PNG, which records each photo it is handed. It
+/// runs off the main actor, so the record is kept under a lock.
+private final class PhotoConversions: @unchecked Sendable {
+    private let lock = NSLock()
+    private var inputs: [Data] = []
+
+    var made: [Data] {
+        lock.lock()
+        defer { lock.unlock() }
+        return inputs
+    }
+
+    static func icon(_ data: Data) -> Data { Data([0x89, 0x50]) + data }
+
+    func make(_ data: Data) -> Data? {
+        lock.lock()
+        inputs.append(data)
+        lock.unlock()
+        return Self.icon(data)
     }
 }

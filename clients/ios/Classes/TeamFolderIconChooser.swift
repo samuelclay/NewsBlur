@@ -37,9 +37,11 @@ enum TeamFolderIconChoice: Equatable {
 }
 
 /// TeamFolderIconChooser.swift: the choice being made in the chooser, kept apart from drawing so
-/// NewsBlurTests/TeamFoldersTests.swift can check it. Every pick is a new choice. A photo from the library is read and
-/// made small off the main actor, and what it gives is used only while it is still the newest choice, so a photo that
-/// loads late never replaces an icon picked after it.
+/// NewsBlurTests/TeamFoldersTests.swift can check it. Every pick is a new choice. The draft is the folder's own icon
+/// until something is picked, then an icon picked (preset, emoji or color), a photo loading (its choice number taken,
+/// the icon before it still showing), or a photo applied (its PNG, which Save sends). The photo's load itself is kept by
+/// TeamFolderIconChooserModel, which stops it for any newer choice; what a load gives is still used only while it is the
+/// newest choice, as the last guard.
 struct TeamFolderIconDraft: Equatable {
     /// What a photo's load came to.
     enum PhotoOutcome: Equatable {
@@ -95,6 +97,81 @@ struct TeamFolderIconDraft: Equatable {
         choice += 1
         self.icon = icon
         image = nil
+    }
+}
+
+/// TeamFolderIconChooser.swift: the chooser while it is open: the draft, the error a photo can bring, and the one photo
+/// load at most that is out. A newer pick of any kind, Cancel, Save and the chooser closing all stop that load, so a
+/// photo something newer replaced is never made into an icon, and the photos picked one after another are never read
+/// side by side. NewsBlurTests/TeamFoldersTests.swift hands in its own reading and its own conversion.
+@MainActor final class TeamFolderIconChooserModel: ObservableObject {
+    @Published private(set) var draft: TeamFolderIconDraft
+    @Published private(set) var photoError: String?
+    /// The photo load that is out, if one is. Each new one stops the one before, so there is never more than this one.
+    private var photoLoad: Task<Void, Never>?
+    /// Makes a photo's data into the icon's PNG, off the main actor (TeamFolderIconPalette.iconImage).
+    private let makeIcon: @Sendable (Data) -> Data?
+
+    init(current: TeamFolderIcon?, makeIcon: @escaping @Sendable (Data) -> Data? = { TeamFolderIconPalette.iconImage($0) }) {
+        draft = TeamFolderIconDraft(current: current)
+        self.makeIcon = makeIcon
+    }
+
+    func pickColor(_ color: String) {
+        stopPhoto()
+        draft.pickColor(color)
+    }
+
+    func pickPreset(_ name: String, set: String) {
+        stopPhoto()
+        draft.pickPreset(name, set: set)
+    }
+
+    func pickEmoji(_ emoji: String) {
+        stopPhoto()
+        draft.pickEmoji(emoji)
+    }
+
+    /// A photo was picked, and read reads its data (PhotosPickerItem.loadTransferable in the chooser). The load before
+    /// it stops. A load stopped while it reads drops the data it gets and makes nothing of it; a conversion already
+    /// under way finishes off the main actor and is dropped, with nothing the person sees waiting for it. The task is
+    /// returned so a test can wait for it to end.
+    @discardableResult
+    func pickPhoto(_ read: @escaping @MainActor () async -> Data?) -> Task<Void, Never> {
+        stopPhoto()
+        photoError = nil
+        let choice = draft.startPhoto()
+        let makeIcon = makeIcon
+        let load = Task { @MainActor [weak self] in
+            let data = await read()
+            guard !Task.isCancelled else { return }
+            var png: Data?
+            if let data {
+                png = await Task.detached(priority: .userInitiated) { makeIcon(data) }.value
+            }
+            guard !Task.isCancelled, let self else { return }
+            self.photoLoad = nil
+            if self.draft.finishPhoto(png, choice: choice) == .unreadable {
+                self.photoError = NBLocalization.text("That image couldn't be read. Choose another one.")
+            }
+        }
+        photoLoad = load
+        return load
+    }
+
+    /// What Save sends, which also stops a photo still loading: the choice Save sends is the one already made.
+    func choiceToSave() -> TeamFolderIconChoice {
+        stopPhoto()
+        if let image = draft.image {
+            return .image(image)
+        }
+        return .icon(draft.icon)
+    }
+
+    /// Stops the photo load that is out, if one is: for a newer pick, Cancel, Save and the chooser closing.
+    func stopPhoto() {
+        photoLoad?.cancel()
+        photoLoad = nil
     }
 }
 
@@ -226,20 +303,22 @@ struct TeamFolderIconChooser: View {
     let close: () -> Void
     let save: (TeamFolderIconChoice) -> Void
 
-    @State private var draft: TeamFolderIconDraft
+    @StateObject private var model: TeamFolderIconChooserModel
     @State private var filter = ""
     @State private var photo: PhotosPickerItem?
-    @State private var photoError: String?
 
-    init(folderTitle: String, isRoot: Bool, current: TeamFolderIcon?, close: @escaping () -> Void,
-         save: @escaping (TeamFolderIconChoice) -> Void) {
+    /// model is handed in only by NewsBlurTests/TeamFoldersTests.swift; the chooser otherwise makes its own.
+    init(folderTitle: String, isRoot: Bool, current: TeamFolderIcon?, model: TeamFolderIconChooserModel? = nil,
+         close: @escaping () -> Void, save: @escaping (TeamFolderIconChoice) -> Void) {
         self.folderTitle = folderTitle
         self.isRoot = isRoot
         self.current = current
         self.close = close
         self.save = save
-        _draft = State(initialValue: TeamFolderIconDraft(current: current))
+        _model = StateObject(wrappedValue: model ?? TeamFolderIconChooserModel(current: current))
     }
+
+    private var draft: TeamFolderIconDraft { model.draft }
 
     private var base: TeamFolderIcon? { draft.base }
 
@@ -274,23 +353,23 @@ struct TeamFolderIconChooser: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(NBLocalization.text("Cancel"), action: close).foregroundColor(TeamSheetLook.accent)
+                    Button(NBLocalization.text("Cancel")) {
+                        model.stopPhoto()
+                        close()
+                    }
+                    .foregroundColor(TeamSheetLook.accent)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(NBLocalization.text("Save")) {
-                        if let image = draft.image {
-                            save(.image(image))
-                        } else {
-                            save(.icon(draft.icon))
-                        }
-                    }
-                    .disabled(!draft.changed)
-                    .accessibilityIdentifier("team-icon-save")
+                    Button(NBLocalization.text("Save")) { save(model.choiceToSave()) }
+                        .disabled(!draft.changed)
+                        .accessibilityIdentifier("team-icon-save")
                 }
             }
         }
         .preferredColorScheme(ThemeManager.shared.isDarkTheme ? .dark : .light)
         .onChange(of: photo) { _, item in load(item) }
+        // TeamFolderIconChooser.swift: the sheet swiped away closes the chooser too, and stops a photo still loading.
+        .onDisappear { model.stopPhoto() }
     }
 
     private var preview: some View {
@@ -331,7 +410,7 @@ struct TeamFolderIconChooser: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("team-icon-upload")
-            TeamErrorText(text: photoError)
+            TeamErrorText(text: model.photoError)
         }
     }
 
@@ -340,7 +419,7 @@ struct TeamFolderIconChooser: View {
             ForEach(TeamFolderIconPalette.colors, id: \.self) { color in
                 let picked = base?.color == color
                 Button {
-                    draft.pickColor(color)
+                    model.pickColor(color)
                 } label: {
                     Circle()
                         .fill(Color(CustomIconRenderer.colorFromHex(color) ?? .gray))
@@ -368,7 +447,7 @@ struct TeamFolderIconChooser: View {
                         ForEach(category.1, id: \.self) { name in
                             let picked = base?.type == "preset" && base?.data == name && (base?.set ?? "lucide") == set
                             Button {
-                                draft.pickPreset(name, set: set)
+                                model.pickPreset(name, set: set)
                             } label: {
                                 Group {
                                     if let template = TeamFolderLook.presetTemplate(name, set: set) {
@@ -405,7 +484,7 @@ struct TeamFolderIconChooser: View {
                         ForEach(category.1, id: \.emoji) { entry in
                             let picked = base?.type == "emoji" && base?.data == entry.emoji
                             Button {
-                                draft.pickEmoji(entry.emoji)
+                                model.pickEmoji(entry.emoji)
                             } label: {
                                 Text(verbatim: entry.emoji)
                                     .font(.system(size: 24))
@@ -439,19 +518,10 @@ struct TeamFolderIconChooser: View {
             .padding(.top, 4)
     }
 
-    /// TeamFolderIconChooser.swift reads the image picked and makes it the icon's size off the main actor, so only the
-    /// small PNG comes back to it, then shows it in the preview, unless a newer choice was made while it loaded; Save
-    /// sends it.
+    /// TeamFolderIconChooser.swift hands the image picked to the model, which reads it, makes it the icon's size off the
+    /// main actor and shows it in the preview, unless something newer stopped it first (TeamFolderIconChooserModel).
     private func load(_ item: PhotosPickerItem?) {
         guard let item else { return }
-        photoError = nil
-        let choice = draft.startPhoto()
-        Task { @MainActor in
-            let data = try? await item.loadTransferable(type: Data.self)
-            let png = await Task.detached(priority: .userInitiated) { data.flatMap(TeamFolderIconPalette.iconImage) }.value
-            if draft.finishPhoto(png, choice: choice) == .unreadable {
-                photoError = NBLocalization.text("That image couldn't be read. Choose another one.")
-            }
-        }
+        model.pickPhoto { try? await item.loadTransferable(type: Data.self) }
     }
 }
