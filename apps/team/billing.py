@@ -421,34 +421,36 @@ def retry_hand_over_refunds():
                     TeamHandOverRefund.STATUS_SETTLING,
                     "a try at it stopped part way through, so Stripe needs a look for what went back",
                 )
-        elif record.handed_over_date + HAND_OVER_REFUND_TRIED_FOR <= now:
-            _leave_hand_over_refund_to_staff(
-                record,
-                TeamHandOverRefund.STATUS_WAITING,
-                "Stripe failed each of %s tries over a day, the last with %s" % (record.tries, record.error),
-            )
         else:
+            # billing.py: one a day old or more goes to staff from the claim itself (_try_hand_over_refund).
             _try_hand_over_refund(record)
 
 
 def _try_hand_over_refund(record):
     """One try at what a hand over gives back (settle_former_owners_plan). Only the run that claims the record, by
     moving it from waiting to settling in one conditional update, asks Stripe for anything, so two runs never both
-    give it back: the hourly retry overlapping itself, or a retry overlapping the first try. A Stripe error before
-    anything went back puts the record back to wait, quietly, for the next hour. Any other error, after which the old
-    owner may be owed money nobody knows of, leaves it to staff at once. Otherwise it is settled: staff are told of
-    what didn't go back, and the old owner is emailed what did, once, by this run alone."""
+    give it back: the hourly retry overlapping itself, or a retry overlapping the first try. The claim holds the day's
+    limit too, so no try starts a day or more after the hand over, whoever asks: the hourly retry, or a settle task
+    delivered late or delivered again. A record still waiting past it goes to staff once instead
+    (_leave_late_hand_over_refund_to_staff). A Stripe error before anything went back puts the record back to wait,
+    quietly, for the next hour. Any other error, after which the old owner may be owed money nobody knows of, leaves
+    it to staff at once. Otherwise it is settled: staff are told of what didn't go back, and the old owner is emailed
+    what did, once, by this run alone."""
     # billing.py: apps/team/stripe_billing.py imports this module.
     from apps.team.stripe_billing import refund_unused_month
 
+    now = months.as_datetime(months.now_unix())
     claimed = TeamHandOverRefund.objects.filter(
-        pk=record.pk, status=TeamHandOverRefund.STATUS_WAITING
+        pk=record.pk,
+        status=TeamHandOverRefund.STATUS_WAITING,
+        handed_over_date__gt=now - HAND_OVER_REFUND_TRIED_FOR,
     ).update(
         status=TeamHandOverRefund.STATUS_SETTLING,
-        claimed_date=months.as_datetime(months.now_unix()),
+        claimed_date=now,
         tries=F("tries") + 1,
     )
     if not claimed:
+        _leave_late_hand_over_refund_to_staff(record, now)
         return
     record = TeamHandOverRefund.objects.select_related("user", "team__owner").get(pk=record.pk)
     handed_over = record.handed_over_date
@@ -489,6 +491,27 @@ def _try_hand_over_refund(record):
         refund=result.refunded if result and result.refunded else None,
         credit=result.credited if result and result.credited else None,
     )
+
+
+def _leave_late_hand_over_refund_to_staff(record, now):
+    """A hand over's refund still waiting a day or more after the hand over, which no try may claim
+    (_try_hand_over_refund), is left to staff once, with Stripe's last answer when a try was made."""
+    late = (
+        TeamHandOverRefund.objects.select_related("user", "team__owner")
+        .filter(
+            pk=record.pk,
+            status=TeamHandOverRefund.STATUS_WAITING,
+            handed_over_date__lte=now - HAND_OVER_REFUND_TRIED_FOR,
+        )
+        .first()
+    )
+    if not late:
+        return
+    if late.tries:
+        problem = "Stripe failed each of %s tries over a day, the last with %s" % (late.tries, late.error)
+    else:
+        problem = "no try at it started within a day of the hand over"
+    _leave_hand_over_refund_to_staff(late, TeamHandOverRefund.STATUS_WAITING, problem)
 
 
 def _leave_hand_over_refund_to_staff(record, status, problem):

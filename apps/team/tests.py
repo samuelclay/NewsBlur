@@ -3226,8 +3226,9 @@ class FakeStripeBilling:
         # to it made by hand, as a hand over's credit is.
         self.balances = {}
         self.balance_transactions = []
-        # tests.py: (charge id, cents) of every refund Stripe made.
+        # tests.py: (charge id, cents) of every refund Stripe made, and each refund as Stripe lists it.
         self.refunds = []
+        self.refund_objects = []
         self.prices = {}
         # tests.py: every invoice item Stripe made, each made once however often a request with its key came.
         self.items = []
@@ -3281,6 +3282,7 @@ class FakeStripeBilling:
         )
         self.checkout = test.patch(stripe.checkout.Session, "create", side_effect=self._create_session)
         test.patch(stripe.Refund, "create", side_effect=self.refund)
+        test.patch(stripe.Refund, "list", side_effect=self._list_refunds)
         test.patch(stripe.Customer, "create_balance_transaction", side_effect=self._credit_balance)
 
     def now(self):
@@ -4036,21 +4038,42 @@ class FakeStripeBilling:
         subscription["status"] = "past_due" if invoice_status == "open" else "active"
         self.invoice(subscription, invoice_status, self.amount(plan))
 
-    def refund(self, charge, amount=None):
+    def refund(self, charge, amount=None, metadata=None, idempotency_key=None):
         """stripe.Refund.create: amount cents of the charge, or all it has left, added to what was refunded of it
-        before. Stripe refuses more than the charge has left."""
-        charge = self.charge(charge)
-        left = charge.amount - charge.amount_refunded
-        amount = left if amount is None else amount
-        if amount <= 0 or amount > left:
-            raise stripe.error.InvalidRequestError(
-                "Refund amount (%s) is greater than unrefunded amount on charge (%s)" % (amount, left),
-                "amount",
+        before, made once for an idempotency key. Stripe refuses more than the charge has left."""
+
+        def make():
+            found = self.charge(charge)
+            left = found.amount - found.amount_refunded
+            cents = left if amount is None else amount
+            if cents <= 0 or cents > left:
+                raise stripe.error.InvalidRequestError(
+                    "Refund amount (%s) is greater than unrefunded amount on charge (%s)" % (cents, left),
+                    "amount",
+                )
+            found["amount_refunded"] += cents
+            found["refunded"] = found.amount_refunded >= found.amount
+            self.refunds.append((found.id, cents))
+            refund = stripe.Refund.construct_from(
+                {
+                    "id": "re_%s" % len(self.refunds),
+                    "object": "refund",
+                    "charge": found.id,
+                    "amount": cents,
+                    "metadata": dict(metadata or {}),
+                },
+                "sk_test",
             )
-        charge["amount_refunded"] += amount
-        charge["refunded"] = charge.amount_refunded >= charge.amount
-        self.refunds.append((charge.id, amount))
-        return MagicMock(id="re_%s" % len(self.refunds))
+            self.refund_objects.append(refund)
+            return refund
+
+        params = {"charge": charge, "amount": amount, "metadata": metadata}
+        return self._idempotent(idempotency_key, "refund", params, make)
+
+    def _list_refunds(self, charge=None, limit=None):
+        """stripe.Refund.list: the refunds of a charge, newest first."""
+        found = [refund for refund in self.refund_objects[::-1] if refund.charge == charge]
+        return MagicMock(data=found, auto_paging_iter=lambda: iter(found))
 
     def _credit_balance(self, customer, idempotency_key=None, **params):
         """stripe.Customer.create_balance_transaction: amount cents added to the customer's balance, below zero for a

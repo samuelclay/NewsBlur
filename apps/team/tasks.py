@@ -275,6 +275,12 @@ def TeamProGrants():
 
     retry_hand_over_refunds()
 
+    # tasks.py: a team subscription whose charge staff refunded the unused share of is stopped from renewing again,
+    # until Stripe confirms it won't (apps/team/stripe_billing.py). It imports this module.
+    from apps.team.stripe_billing import stop_share_refund_renewals
+
+    stop_share_refund_renewals()
+
     # tasks.py: once a newer rate version is offered, each team's owner is emailed about it once, and the team's base
     # moves to its price in the month before it starts for them (apps/team/rate_changes.py). It imports this module.
     from apps.team.rate_changes import move_teams_to_offered_rates

@@ -16,8 +16,14 @@ from django.urls import reverse
 
 from apps.profile.models import PaymentHistory, Profile
 from apps.profile.tasks import EmailStaffNotification
-from apps.team import months, payments
-from apps.team.models import Team, TeamBillingMonth, TeamCharge, TeamOwnPlanCredit
+from apps.team import months, payments, stripe_billing
+from apps.team.models import (
+    Team,
+    TeamBillingMonth,
+    TeamCharge,
+    TeamOwnPlanCredit,
+    TeamShareRefund,
+)
 from apps.team.month_bill import SPAN_METADATA
 from apps.team.test_month_bill import MonthBillMixin
 from apps.team.tests import TeamStripeMixin
@@ -540,6 +546,195 @@ class Test_TeamPayments(MonthBillMixin, TestCase):
         html, _, _ = self.receipt(owner, self.charge_row(renewal))
         self.assertIn("This payment has been refunded.", html)
         self.assertNotIn("of this payment of", html)
+
+    def assert_share_refund_finished(self, owner, subscription, team, renewal, share, month=10):
+        """apps/team/test_payments.py: the unused share of the renewal, share cents, came back once, the team ended with
+        the month it cut short, month, waived, the rows and the receipt say so, and the subscription won't renew.
+        """
+        self.assertEqual(self.stripe.refunds, [(renewal.id, share)])
+        self.assertEqual(self.owned_team(owner).status, Team.STATUS_INACTIVE)
+        self.assertEqual(self.span(team, self.at(month, 1)).status, TeamBillingMonth.STATUS_WAIVED)
+        self.assertTrue(self.charge_row(renewal).refunded)
+        self.assertEqual(self.refund_rows(owner), [-round(share / 100)])
+        html, _, _ = self.receipt(owner, self.charge_row(renewal))
+        self.assertIn(
+            "$%.2f of this payment of $%.2f has been refunded." % (share / 100, renewal.amount / 100), html
+        )
+        self.assertTrue(subscription.cancel_at_period_end)
+
+    def test_a_staff_refund_whose_renewal_stop_stripe_fails_stands_and_the_next_hour_stops_the_renewal(self):
+        owner, subscription, team, renewal = self.renewal_with_teammates("deskowner")
+        self.pin_clock(self.at(10, 11))
+        with patch.object(
+            stripe.Subscription, "modify", side_effect=stripe.error.APIConnectionError("Timeout")
+        ):
+            answer = self.staff_refund(owner)
+
+        # The refund stands and the team has ended, while the subscription still renews.
+        share = int(renewal.amount * 21 / 31)
+        self.assertEqual((answer["code"], answer["refunded"]), (1, share / 100))
+        self.assertEqual(self.owned_team(owner).status, Team.STATUS_INACTIVE)
+        self.assertFalse(subscription.cancel_at_period_end)
+
+        # The next hour stops it, and nothing more is refunded.
+        self.backstop(self.at(10, 11, 1))
+        self.assert_share_refund_finished(owner, subscription, team, renewal, share)
+
+    def stopped_before_stripe_was_asked(self, owner):
+        """apps/team/test_payments.py: staff refund the owner's latest payment on October 11, and the request never
+        reaches Stripe. Nothing is refunded and the team runs on."""
+        self.pin_clock(self.at(10, 11))
+        with patch.object(stripe.Refund, "create", side_effect=stripe.error.APIConnectionError("Timeout")):
+            with self.assertRaises(stripe.error.APIConnectionError):
+                self.staff_refund(owner)
+        self.assertEqual((self.stripe.refunds, self.owned_team(owner).status), ([], Team.STATUS_ACTIVE))
+
+    def test_a_staff_refund_stopped_before_stripe_was_asked_is_finished_within_the_day_for_its_first_amount(
+        self,
+    ):
+        owner, subscription, team, renewal = self.renewal_with_teammates("deskowner")
+        self.stopped_before_stripe_was_asked(owner)
+
+        # Two hours on, when a little less of October is left, staff press again.
+        self.pin_clock(self.at(10, 11, 2))
+        answer = self.staff_refund(owner)
+
+        # The 21 of October's 31 days the first press decided come back, once.
+        share = int(renewal.amount * 21 / 31)
+        self.assertEqual((answer["code"], answer["refunded"]), (1, share / 100))
+        self.assert_share_refund_finished(owner, subscription, team, renewal, share)
+
+    def test_a_staff_refund_stopped_before_stripe_was_asked_is_decided_afresh_by_a_press_a_day_on(self):
+        owner, subscription, team, renewal = self.renewal_with_teammates("deskowner")
+        self.stopped_before_stripe_was_asked(owner)
+
+        # Two days on, the team having run for them, staff press again.
+        self.pin_clock(self.at(10, 13))
+        answer = self.staff_refund(owner)
+
+        # The 19 of October's 31 days left at this press come back, once.
+        share = int(renewal.amount * 19 / 31)
+        self.assertEqual((answer["code"], answer["refunded"]), (1, share / 100))
+        self.assert_share_refund_finished(owner, subscription, team, renewal, share)
+
+    def test_a_staff_refund_stopped_after_stripe_refunded_is_finished_by_the_next_press_without_a_second_refund(
+        self,
+    ):
+        owner, subscription, team, renewal = self.renewal_with_teammates("deskowner")
+        self.pin_clock(self.at(10, 11))
+        # Stripe refunds the share, but its answer never arrives.
+        refund = stripe.Refund.create
+
+        def made_but_lost(**params):
+            refund(**params)
+            raise stripe.error.APIConnectionError("Timeout")
+
+        with patch.object(stripe.Refund, "create", side_effect=made_but_lost):
+            with self.assertRaises(stripe.error.APIConnectionError):
+                self.staff_refund(owner)
+        share = int(renewal.amount * 21 / 31)
+        self.assertEqual(
+            (renewal.amount_refunded, self.owned_team(owner).status), (share, Team.STATUS_ACTIVE)
+        )
+
+        # A day and an hour on, once Stripe has let go of the request's key, staff press again.
+        self.pin_clock(self.at(10, 12, 1))
+        answer = self.staff_refund(owner)
+
+        self.assertEqual((answer["code"], answer["refunded"]), (1, share / 100))
+        self.assert_share_refund_finished(owner, subscription, team, renewal, share)
+
+    def test_a_staff_refund_stopped_before_the_renewal_was_stopped_is_finished_by_the_next_press(self):
+        owner, subscription, team, renewal = self.renewal_with_teammates("deskowner")
+        self.pin_clock(self.at(10, 11))
+        # The worker restarts once the refund and the end of the team have committed.
+        with patch.object(
+            stripe_billing, "_stop_share_refund_renewal", side_effect=RuntimeError("The worker restarted")
+        ):
+            with self.assertRaises(RuntimeError):
+                self.staff_refund(owner)
+        share = int(renewal.amount * 21 / 31)
+        self.assertEqual(self.owned_team(owner).status, Team.STATUS_INACTIVE)
+        self.assertFalse(subscription.cancel_at_period_end)
+
+        # Staff press again: nothing more is refunded, and the renewal stops.
+        self.pin_clock(self.at(10, 11, 0, 10))
+        answer = self.staff_refund(owner)
+
+        self.assertEqual((answer["code"], answer["refunded"]), (1, 0))
+        self.assert_share_refund_finished(owner, subscription, team, renewal, share)
+
+    def november_renews(self, subscription):
+        """apps/team/test_payments.py: November renews the team, which no refund ended. Returns November's charge."""
+        november = self.renews(subscription, self.at(11, 1))
+        self.run_bills(self.at(11, 1, 0, 5))
+        self.charge_draft(subscription, november, self.at(11, 1, 1))
+        return self.stripe.latest_charge(subscription)
+
+    def test_a_staff_refund_stopped_before_stripe_was_asked_and_a_renewal_is_decided_afresh_for_the_newer_charge(
+        self,
+    ):
+        owner, subscription, team, october = self.renewal_with_teammates("deskowner")
+        self.stopped_before_stripe_was_asked(owner)
+        november = self.november_renews(subscription)
+
+        self.pin_clock(self.at(11, 2))
+        answer = self.staff_refund(owner)
+
+        # The 29 of November's 30 days left come back from November's charge, once, and the team ends. October's
+        # charge, whose month the team used, is left alone, and no refund of it waits.
+        share = int(november.amount * 29 / 30)
+        self.assertEqual((answer["code"], answer["refunded"]), (1, share / 100))
+        self.assert_share_refund_finished(owner, subscription, team, november, share, month=11)
+        self.assertEqual(october.amount_refunded, 0)
+        self.assertFalse(self.charge_row(october).refunded)
+        self.assertFalse(TeamShareRefund.objects.filter(status=TeamShareRefund.STATUS_ASKED).exists())
+
+    def test_a_staff_refund_stripe_made_before_a_renewal_is_finished_by_the_next_press_for_its_own_charge(
+        self,
+    ):
+        owner, subscription, team, october = self.renewal_with_teammates("deskowner")
+        self.pin_clock(self.at(10, 11))
+        # Stripe refunds October's share, but its answer never arrives.
+        refund = stripe.Refund.create
+
+        def made_but_lost(**params):
+            refund(**params)
+            raise stripe.error.APIConnectionError("Timeout")
+
+        with patch.object(stripe.Refund, "create", side_effect=made_but_lost):
+            with self.assertRaises(stripe.error.APIConnectionError):
+                self.staff_refund(owner)
+        november = self.november_renews(subscription)
+
+        self.pin_clock(self.at(11, 2))
+        answer = self.staff_refund(owner)
+
+        # The press finishes October's rows for the refund Stripe made on October 11, refunds nothing more, and leaves
+        # November's charge, whose month the team keeps. The subscription won't renew after it.
+        share = int(october.amount * 21 / 31)
+        self.assertEqual((answer["code"], answer["refunded"]), (1, share / 100))
+        self.assertEqual(self.stripe.refunds, [(october.id, share)])
+        self.assertEqual(november.amount_refunded, 0)
+        self.assertTrue(self.charge_row(october).refunded)
+        self.assertEqual(self.owned_team(owner).status, Team.STATUS_ACTIVE)
+        self.assertTrue(subscription.cancel_at_period_end)
+
+    def test_a_staff_refund_of_a_plan_of_the_owners_own_leaves_an_unfinished_team_refund_alone(self):
+        owner, subscription, team, october = self.renewal_with_teammates("deskowner")
+        self.stopped_before_stripe_was_asked(owner)
+        # Within the day, the owner buys Premium Archive of their own, and staff refund that payment, the latest.
+        self.pin_clock(self.at(10, 11, 2))
+        archive = self.stripe.subscribe(owner, "archive")
+        self.stripe_event("invoice.paid", self.stripe.invoice_event(archive))
+        archive_charge = self.stripe.latest_charge(archive)
+
+        self.staff_refund(owner)
+
+        # Only the Archive payment comes back, and the team runs on.
+        self.assertEqual([charge_id for charge_id, _ in self.stripe.refunds], [archive_charge.id])
+        self.assertEqual(october.amount_refunded, 0)
+        self.assertEqual(self.owned_team(owner).status, Team.STATUS_ACTIVE)
 
     def test_a_hand_over_whose_refund_stripe_refuses_in_part_tells_staff_what_went_back_and_what_didnt(self):
         self.settle_hand_overs()

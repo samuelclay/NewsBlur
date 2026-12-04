@@ -916,6 +916,26 @@ class Test_TeamLastMonth(MonthBillMixin, TestCase):
         self.assertIn("won't renew", old_owner_email.body)
         self.assertNotIn("refunded", old_owner_email.body)
 
+    def test_a_settle_task_delivered_again_a_day_after_the_hand_over_asks_stripe_nothing_and_staff_hear_once(
+        self,
+    ):
+        self.settle_hand_overs()
+        owner, subscription, renewal = self.renewal_with_its_base_on_the_second_page()
+        with self.lines_refused():
+            self.handed_over(owner, self.at(11, 15), self.at(11, 20))
+        [settle] = SettleHandOver.delay.call_args_list
+
+        # The settle task is delivered again half an hour past a day from the hand over, before the hourly run, and
+        # Stripe would give every page now.
+        self.pin_clock(self.at(11, 21, 0, 30))
+        SettleHandOver.apply(kwargs=settle.kwargs).get()
+        self.backstop(self.at(11, 21, 1))
+
+        # Nothing is asked of Stripe, and staff hear of it once, with Stripe's answer to the one try.
+        self.assertEqual((self.stripe.refunds, self.stripe.balance_transactions), ([], []))
+        self.assertEqual(self.staff_events(), ["team_handover_not_refunded"])
+        self.assertIn("APIConnectionError", self.staff_notice("team_handover_not_refunded"))
+
     def test_a_hand_over_refund_is_made_once_when_tries_of_it_overlap(self):
         self.settle_hand_overs()
         owner, subscription, renewal = self.renewal_with_its_base_on_the_second_page()

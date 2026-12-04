@@ -2107,6 +2107,58 @@ class TeamHandOverRefund(models.Model):
         )
 
 
+class TeamShareRefund(models.Model):
+    """A staff refund of the unused share of a team's latest charge (apps/team/stripe_billing.py refund_unused_share),
+    one for each charge. The amount is decided once and committed here before Stripe is asked, and Stripe is asked for
+    that amount with a key named for this record, so a press interrupted anywhere is finished by the next press, never
+    refunded twice: with the refund Stripe made for the record, or else with the first press's amount for a day from
+    created_date, as long as Stripe keeps the key. A record a day old that Stripe never refunded is dropped, and the
+    press decides afresh (apps/team/stripe_billing.py SHARE_REFUND_KEPT_FOR). Once the refund and the end of the team
+    have committed, the team's own subscription, the one that made the charge, stops renewing, which every staff press
+    on the charge and the hourly TeamProGrants try until Stripe confirms it (stop_share_refund_renewals)."""
+
+    STATUS_ASKED = "asked"
+    STATUS_REFUNDED = "refunded"
+    STATUS_CHOICES = (
+        (STATUS_ASKED, "Decided, Stripe asked or about to be"),
+        (STATUS_REFUNDED, "Refunded and the team ended"),
+    )
+
+    team = models.ForeignKey(Team, related_name="+", on_delete=models.CASCADE)
+    # models.py: the team's owner, whose charge it was.
+    user = models.ForeignKey(User, related_name="+", on_delete=models.CASCADE)
+    charge_id = models.CharField(max_length=100, unique=True)
+    # models.py: the team's own subscription, which made the charge, and the only one this stops.
+    subscription_id = models.CharField(max_length=100)
+    # models.py: the cents the first press decided to refund, and what Stripe had refunded of the charge before it.
+    cents = models.IntegerField()
+    refunded_before = models.IntegerField(default=0)
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default=STATUS_ASKED)
+    refund_id = models.CharField(max_length=100, null=True, blank=True)
+    refunded_date = models.DateTimeField(null=True, blank=True)
+    # models.py: when Stripe confirmed the subscription won't renew; None until it has.
+    renewal_stopped_date = models.DateTimeField(null=True, blank=True)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+
+    class Meta:
+        indexes = [
+            # models.py: the hourly TeamProGrants looks only for the few refunded whose renewal isn't confirmed off.
+            models.Index(
+                fields=["created_date"],
+                condition=Q(status="refunded", renewal_stopped_date__isnull=True),
+                name="team_share_refund_renewing",
+            ),
+        ]
+
+    def __str__(self):
+        return "Refund of %s cents of charge %s of team %s (%s)" % (
+            self.cents,
+            self.charge_id,
+            self.team_id,
+            self.status,
+        )
+
+
 def profile_photos(user_ids):
     """The profile photo each of these accounts chose, by user id, for the teammates in the team dialog. An account
     that never chose one is left out, so the dialog draws its own placeholder rather than the default photo.
