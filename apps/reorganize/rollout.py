@@ -110,6 +110,10 @@ PROMPT_PREFERENCE = "growth_prompt_organize_shown"
 # reader_growth_prompts.js).
 MIN_FEEDS_FOR_PROMPT = 20
 
+# How many times record_prompt_seen() reads and writes the preferences again when another request
+# wrote them in between. The prompt is only shown again if every attempt loses a race.
+PREFERENCE_WRITE_ATTEMPTS = 5
+
 
 def prompt_due(user, feed_count=None):
     """Whether the iOS and Android apps should show the prompt, as the web's organize_prompt_due()
@@ -138,19 +142,36 @@ def active_count(feeds):
 def record_prompt_seen(user):
     """Save PROMPT_PREFERENCE, unless it is saved already, once the prompt is on screen in an app or
     the reader opens Reorganize with AI on any client, which makes the prompt moot."""
+    from apps.profile.models import Profile
+
     profile = user.profile
-    preferences = _preferences(user)
-    if preferences.get(PROMPT_PREFERENCE):
+    if _preferences(user).get(PROMPT_PREFERENCE):
         return
     now = usage.clock().replace(tzinfo=datetime.timezone.utc)
-    preferences[PROMPT_PREFERENCE] = str(int(now.timestamp() * 1000))
-    profile.preferences = json.encode(preferences)
-    profile.save(update_fields=["preferences"])
+    seen = str(int(now.timestamp() * 1000))
+    # rollout.py adds its one key to the preferences as stored, and writes them only if nothing else
+    # wrote them since they were read, so a setting the reader saves meanwhile (/profile/set_preference
+    # writes the whole field too) is kept rather than replaced by an older copy.
+    for _ in range(PREFERENCE_WRITE_ATTEMPTS):
+        stored = Profile.objects.filter(pk=profile.pk).values_list("preferences", flat=True).first()
+        preferences = _decode_preferences(stored)
+        if not preferences.get(PROMPT_PREFERENCE):
+            preferences[PROMPT_PREFERENCE] = seen
+            if not Profile.objects.filter(pk=profile.pk, preferences=stored).update(
+                preferences=json.encode(preferences)
+            ):
+                continue
+        profile.preferences = json.encode(preferences)
+        return
 
 
 def _preferences(user):
+    return _decode_preferences(user.profile.preferences)
+
+
+def _decode_preferences(encoded):
     try:
-        preferences = json.decode(user.profile.preferences or "{}")
+        preferences = json.decode(encoded or "{}")
     except ValueError:
         return {}
     return preferences if isinstance(preferences, dict) else {}
