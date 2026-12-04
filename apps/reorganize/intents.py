@@ -52,14 +52,22 @@ INTENT_FIELDS = {
 }
 OPTIONAL_FIELDS = {"bulk": ("filter", "section")}
 
+# The most intents one request may carry. A client sends only the taps queued while its previous save
+# was answering (pending_actions in reader_organizer_ai.js, ReorganizeViewModel.swift and
+# ReorganizeViewModel.kt), a handful at most, and an intent that changes a choice can work out the
+# whole review again, so a longer list is refused rather than holding a web worker.
+MAX_ACTIONS = 200
+
 
 def parse_actions(actions):
-    """The intents in `actions`, a decoded JSON list, or None when it isn't a list of intents each
-    with the fields INTENT_FIELDS gives it."""
-    if not isinstance(actions, list):
+    """The intents in `actions`, a decoded JSON list, or None when it isn't a list of at most
+    MAX_ACTIONS intents each with the fields INTENT_FIELDS gives it."""
+    if not isinstance(actions, list) or len(actions) > MAX_ACTIONS:
         return None
     for action in actions:
-        if not isinstance(action, dict) or action.get("do") not in INTENT_FIELDS:
+        if not isinstance(action, dict) or not isinstance(action.get("do"), str):
+            return None
+        if action["do"] not in INTENT_FIELDS:
             return None
         optional = OPTIONAL_FIELDS.get(action["do"], ())
         for field, allowed in INTENT_FIELDS[action["do"]].items():

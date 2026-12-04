@@ -22,7 +22,7 @@ from pymongo.errors import ServerSelectionTimeoutError
 from apps.monitor.models import MLLMCost
 from apps.profile.models import Profile
 from apps.reader.models import MFolderIcon, UserSubscription, UserSubscriptionFolders
-from apps.reorganize import apply, generate, rollout, sites, tasks, usage
+from apps.reorganize import apply, generate, intents, rollout, sites, tasks, usage
 from apps.reorganize.models import (
     FAILED,
     MReorganizeLocks,
@@ -563,6 +563,8 @@ class Test_Decisions(ViewsTestCase):
             '[{"do": "fly"}]',
             '[{"do": "toggle_move"}]',
             '[{"do": "route", "id": "m1", "value": "sideways"}]',
+            '[{"do": ["toggle_move"], "id": "m1"}]',
+            json.dumps([{"do": "toggle_move", "id": gadgets_move}] * (intents.MAX_ACTIONS + 1)),
         ):
             refused = self.post("decisions", proposal_id=proposal["id"], actions=malformed)
             self.assertEqual((refused["code"], refused["reason"]), (-1, "invalid_decisions"), malformed)
@@ -602,6 +604,43 @@ class Test_Decisions(ViewsTestCase):
         )
 
         self.assertEqual(kept_by_hand(self.status()["proposal"]), ("keep", False))
+
+    def test_two_requests_keeping_different_dead_sites_by_hand_both_keep_theirs(self):
+        # Field Notes and Laptop News have never had a story and their feeds are years old, so the
+        # proposal finds both dead.
+        Feed.objects.filter(pk__in=[self.notes, self.laptops]).update(
+            creation=datetime.date(2020, 1, 1), last_story_date=datetime.datetime.utcnow()
+        )
+        self.post("propose", level="reorganize", find_dead="true")
+        self.run_queued()
+        proposal = self.status()["proposal"]
+        first, second = proposal["review"]["dead"]
+        save = MReorganizeProposal.change_decisions
+        racing = [True]
+
+        def keep_by_hand(dead):
+            return self.post(
+                "decisions",
+                proposal_id=proposal["id"],
+                actions=json.dumps([{"do": "dead", "id": dead["id"], "value": "keep"}]),
+            )
+
+        def another_request_keeps_the_other_site_first(*args, **kwargs):
+            if racing:
+                racing.clear()
+                keep_by_hand(second)
+            return save(*args, **kwargs)
+
+        with patch.object(
+            MReorganizeProposal, "change_decisions", side_effect=another_request_keeps_the_other_site_first
+        ):
+            answer = keep_by_hand(first)
+
+        for summary in (answer, self.status()["proposal"]):
+            kept = {
+                entry["id"]: (entry["action"], entry["kept_by_hand"]) for entry in summary["review"]["dead"]
+            }
+            self.assertEqual(kept, {first["id"]: ("keep", True), second["id"]: ("keep", True)})
 
     def test_decisions_are_refused_while_the_proposal_is_working(self):
         started = self.post("propose", level="reorganize")["proposal"]
@@ -2536,6 +2575,19 @@ class Test_OrganizePrompt(TestCase):
             self.assertEqual(
                 [self.prompt_due(reader) for reader in (self.archive, self.free)], [False, False]
             )
+
+    def test_marking_the_prompt_seen_keeps_a_setting_the_reader_saved_meanwhile(self):
+        reader = User.objects.get(pk=self.free.pk)
+        self.assertNotIn(rollout.PROMPT_PREFERENCE, json.loads(reader.profile.preferences or "{}"))
+        # Another request, /profile/set_preference, saves a setting after this one read the profile.
+        Profile.objects.filter(user=reader).update(preferences=json.dumps({"timezone": "Europe/Paris"}))
+
+        with self.on(self.DAY):
+            rollout.record_prompt_seen(reader)
+
+        stored = json.loads(Profile.objects.get(user=reader).preferences)
+        self.assertEqual(stored["timezone"], "Europe/Paris")
+        self.assertIn(rollout.PROMPT_PREFERENCE, stored)
 
     def test_an_unknown_event_or_a_signed_out_request_counts_nothing(self):
         with self.on(self.DAY):
