@@ -208,7 +208,7 @@ def run(ctx):
             ctx.wait(400)
         ctx.check(
             "clicking a preset applies it",
-            ctx.evaluate("$('body').hasClass('NB-st-title-larger') && $('body').hasClass('NB-st-bar-bar')"),
+            ctx.evaluate("$('body').hasClass('NB-st-title-bold') && $('body').hasClass('NB-st-size-xl') && $('body').hasClass('NB-st-bar-bar')"),
         )
         # A page closed mid-preset must not come back half changed, so the preset is one save.
         ctx.check("a preset is saved in one request", len(saves) == 1, f"{len(saves)} requests")

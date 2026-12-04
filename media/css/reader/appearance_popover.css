@@ -250,11 +250,6 @@
     white-space: nowrap;
 }
 
-.NB-feedbar .NB-appearance-trigger:hover {
-    color: rgba(0, 0, 0, 0.8);
-    border-color: rgba(0, 0, 0, 0.25);
-}
-
 .NB-appearance-trigger .NB-appearance-icon {
     width: 12px;
     height: 12px;
@@ -293,7 +288,10 @@
     font-weight: bold;
 }
 
-.NB-feedbar .NB-appearance-trigger:hover {
+/* Hovered, or holding its menu open, it darkens exactly as the options pill beside it does
+ * (reader.css .NB-feedbar .NB-feedbar-options.NB-active). */
+.NB-feedbar .NB-appearance-trigger:hover,
+.NB-feedbar .NB-appearance-trigger.NB-active {
     background-color: rgba(0, 0, 0, 0.1);
 }
 
@@ -307,11 +305,13 @@
     background-color: #353535;
 }
 
-.NB-dark .NB-feedbar .NB-appearance-trigger:hover {
+.NB-dark .NB-feedbar .NB-appearance-trigger:hover,
+.NB-dark .NB-feedbar .NB-appearance-trigger.NB-active {
     background-color: #606466;
 }
 
-.NB-dark.NB-gray .NB-feedbar .NB-appearance-trigger:hover {
+.NB-dark.NB-gray .NB-feedbar .NB-appearance-trigger:hover,
+.NB-dark.NB-gray .NB-feedbar .NB-appearance-trigger.NB-active {
     background-color: #636363;
 }
 

@@ -141,10 +141,23 @@ body.NB-sd-tagsat-inline .NB-feed-story {
 
 /* ---- Tags ---- */
 
+/* The three colors a tag can take: plain, liked and disliked. Each theme names its own below. */
+body .NB-feed-story {
+    --sd-tag-plain-ink: #6f6e68;
+    --sd-tag-plain-fill: #e9e8e2;
+    --sd-tag-plain-line: #d6d4cb;
+    --sd-tag-like-ink: #2f7d2a;
+    --sd-tag-like-fill: #dcefd6;
+    --sd-tag-like-line: #a9d3a1;
+    --sd-tag-dislike-ink: #a31d1f;
+    --sd-tag-dislike-fill: #f4dcdb;
+    --sd-tag-dislike-line: #e0aaa8;
+}
+
 body .NB-feed-story .NB-feed-story-tag {
-    --sd-tag-ink: #6f6e68;
-    --sd-tag-fill: #e9e8e2;
-    --sd-tag-line: #d6d4cb;
+    --sd-tag-ink: var(--sd-tag-plain-ink);
+    --sd-tag-fill: var(--sd-tag-plain-fill);
+    --sd-tag-line: var(--sd-tag-plain-line);
     margin: 0;
     padding: 0;
     border: 0;
@@ -161,15 +174,59 @@ body .NB-feed-story .NB-feed-story-tag {
 
 /* A liked or disliked tag keeps its color in every style. */
 body .NB-feed-story .NB-feed-story-tag.NB-score-1 {
-    --sd-tag-ink: #2f7d2a;
-    --sd-tag-fill: #dcefd6;
-    --sd-tag-line: #a9d3a1;
+    --sd-tag-ink: var(--sd-tag-like-ink);
+    --sd-tag-fill: var(--sd-tag-like-fill);
+    --sd-tag-line: var(--sd-tag-like-line);
 }
 
-body .NB-feed-story .NB-feed-story-tag.NB-score--1 {
-    --sd-tag-ink: #a31d1f;
-    --sd-tag-fill: #f4dcdb;
-    --sd-tag-line: #e0aaa8;
+body .NB-feed-story .NB-feed-story-tag:is(.NB-score--1, .NB-score--2) {
+    --sd-tag-ink: var(--sd-tag-dislike-ink);
+    --sd-tag-fill: var(--sd-tag-dislike-fill);
+    --sd-tag-line: var(--sd-tag-dislike-line);
+}
+
+/* Hovering a tag shows what a click turns it into: plain to liked, liked to disliked, disliked
+ * back to plain. reader.css, darkmode.css and sepiamode.css still color a hovered tag white on a
+ * solid fill for the older tags, which these tags' own fills sat under, so the three properties
+ * are held here. */
+body .NB-feed-story .NB-feed-story-tag:hover {
+    --sd-tag-ink: var(--sd-tag-like-ink);
+    --sd-tag-fill: var(--sd-tag-like-fill);
+    --sd-tag-line: var(--sd-tag-like-line);
+    color: var(--sd-tag-ink) !important;
+    background-color: var(--sd-tag-back, transparent) !important;
+    text-shadow: none !important;
+}
+
+body .NB-feed-story .NB-feed-story-tag.NB-score-1:hover {
+    --sd-tag-ink: var(--sd-tag-dislike-ink);
+    --sd-tag-fill: var(--sd-tag-dislike-fill);
+    --sd-tag-line: var(--sd-tag-dislike-line);
+}
+
+body .NB-feed-story .NB-feed-story-tag:is(.NB-score--1, .NB-score--2):hover {
+    --sd-tag-ink: var(--sd-tag-plain-ink);
+    --sd-tag-fill: var(--sd-tag-plain-fill);
+    --sd-tag-line: var(--sd-tag-plain-line);
+}
+
+/* Just clicked: it keeps the color it turned until the pointer leaves. */
+body .NB-feed-story .NB-feed-story-tag.NB-score-now-0:hover {
+    --sd-tag-ink: var(--sd-tag-plain-ink);
+    --sd-tag-fill: var(--sd-tag-plain-fill);
+    --sd-tag-line: var(--sd-tag-plain-line);
+}
+
+body .NB-feed-story .NB-feed-story-tag.NB-score-now-1.NB-score-1:hover {
+    --sd-tag-ink: var(--sd-tag-like-ink);
+    --sd-tag-fill: var(--sd-tag-like-fill);
+    --sd-tag-line: var(--sd-tag-like-line);
+}
+
+body .NB-feed-story .NB-feed-story-tag.NB-score-now--1.NB-score--1:hover {
+    --sd-tag-ink: var(--sd-tag-dislike-ink);
+    --sd-tag-fill: var(--sd-tag-dislike-fill);
+    --sd-tag-line: var(--sd-tag-dislike-line);
 }
 
 body.NB-sd-tags-outline .NB-feed-story .NB-feed-story-tag {
@@ -181,7 +238,8 @@ body.NB-sd-tags-outline .NB-feed-story .NB-feed-story-tag {
 body.NB-sd-tags-pill .NB-feed-story .NB-feed-story-tag {
     padding: 2px 9px;
     border-radius: 6px;
-    background: var(--sd-tag-fill);
+    --sd-tag-back: var(--sd-tag-fill);
+    background: var(--sd-tag-back);
 }
 
 body.NB-sd-tags-hash .NB-feed-story {
@@ -211,20 +269,13 @@ body.NB-sd-tags-caps .NB-feed-story {
 body.NB-sd-tags-link .NB-feed-story {
     --sd-tag-gap: 4px 12px;
 
+    --sd-tag-plain-ink: #8a6508;
+
     & .NB-feed-story-tag {
-        --sd-tag-ink: #8a6508;
         font-size: 13px;
         text-decoration: underline;
-        text-decoration-color: rgba(138, 101, 8, 0.35);
+        text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
         text-underline-offset: 3px;
-    }
-
-    & .NB-feed-story-tag.NB-score-1 {
-        --sd-tag-ink: #2f7d2a;
-    }
-
-    & .NB-feed-story-tag.NB-score--1 {
-        --sd-tag-ink: #a31d1f;
     }
 }
 
@@ -301,35 +352,18 @@ body.NB-sd-showtags-off .NB-feed-story .NB-feed-story-tags {
     display: none !important;
 }
 
-.NB-dark .NB-feed-story .NB-feed-story-tag {
-    --sd-tag-ink: #a5a39c;
-    --sd-tag-fill: #33322f;
-    --sd-tag-line: #4a4945;
-}
-
-.NB-dark .NB-feed-story .NB-feed-story-tag.NB-score-1 {
-    --sd-tag-ink: #7fc777;
-    --sd-tag-fill: #24391f;
-    --sd-tag-line: #3d6a36;
-}
-
-.NB-dark .NB-feed-story .NB-feed-story-tag.NB-score--1 {
-    --sd-tag-ink: #e58886;
-    --sd-tag-fill: #432220;
-    --sd-tag-line: #7a3a38;
+.NB-dark .NB-feed-story {
+    --sd-tag-plain-ink: #a5a39c;
+    --sd-tag-plain-fill: #33322f;
+    --sd-tag-plain-line: #4a4945;
+    --sd-tag-like-ink: #7fc777;
+    --sd-tag-like-fill: #24391f;
+    --sd-tag-like-line: #3d6a36;
+    --sd-tag-dislike-ink: #e58886;
+    --sd-tag-dislike-fill: #432220;
+    --sd-tag-dislike-line: #7a3a38;
 }
 
 .NB-dark.NB-sd-tags-link .NB-feed-story {
-    & .NB-feed-story-tag {
-        --sd-tag-ink: #d9b24a;
-        text-decoration-color: rgba(217, 178, 74, 0.4);
-    }
-
-    & .NB-feed-story-tag.NB-score-1 {
-        --sd-tag-ink: #7fc777;
-    }
-
-    & .NB-feed-story-tag.NB-score--1 {
-        --sd-tag-ink: #e58886;
-    }
+    --sd-tag-plain-ink: #d9b24a;
 }

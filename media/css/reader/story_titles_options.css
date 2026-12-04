@@ -12,24 +12,33 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
 
     /* ---- Title: only weight, size and tracking; the typeface is the reader's own. ---- */
 
-    body.NB-st-title-bold & {
-        --st-title-scale: 1;
-        --st-title-weight: 700;
-    }
-
-    body.NB-st-title-semibold & {
-        --st-title-scale: 1;
-        --st-title-weight: 600;
+    body.NB-st-title-regular & {
+        --st-title-weight: 400;
     }
 
     body.NB-st-title-medium & {
-        --st-title-scale: 1;
         --st-title-weight: 500;
     }
 
-    body.NB-st-title-larger & {
-        --st-title-scale: 1.1;
+    body.NB-st-title-bold & {
         --st-title-weight: 700;
+    }
+
+    /* Semibold and M are the row's own weight and scale (story_titles.css). */
+    body.NB-st-size-xs & {
+        --st-title-scale: 0.85;
+    }
+
+    body.NB-st-size-s & {
+        --st-title-scale: 0.9;
+    }
+
+    body.NB-st-size-l & {
+        --st-title-scale: 1;
+    }
+
+    body.NB-st-size-xl & {
+        --st-title-scale: 1.1;
         --st-title-tracking: -0.012em;
     }
 
@@ -64,6 +73,11 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
     }
 
     /* ---- Preview ---- */
+
+    body.NB-st-preview-light & {
+        /* Lighter than the byline in every theme, so the title carries the row. */
+        --st-body: color-mix(in srgb, var(--st-meta) 82%, transparent);
+    }
 
     body.NB-st-preview-dark & {
         /* Mixed from the row's own colors, so it is darker than the preview in every theme. */

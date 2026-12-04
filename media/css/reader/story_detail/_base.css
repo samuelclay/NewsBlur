@@ -124,8 +124,8 @@ body .NB-feed-story {
     --sd-action-rest: #a99d8a;
 }
 
-.NB-sepia .NB-feed-story .NB-feed-story-tag {
-    --sd-tag-ink: #7a6d5a;
-    --sd-tag-fill: #e9dfca;
-    --sd-tag-line: #d5c9b1;
+.NB-sepia .NB-feed-story {
+    --sd-tag-plain-ink: #7a6d5a;
+    --sd-tag-plain-fill: #e9dfca;
+    --sd-tag-plain-line: #d5c9b1;
 }
