@@ -214,7 +214,7 @@ class ReorganizeViewModel
                     val answer = api.status(wantsPreview)
                     mutable.update { it.copy(loading = false) }
                     if (answer is ReorganizeAnswer.Done) {
-                        update(answer.json)
+                        update(answer.status)
                     } else if (!state.value.loaded) {
                         mutable.update { it.copy(loadFailed = true) }
                     } else {
@@ -224,8 +224,7 @@ class ReorganizeViewModel
         }
 
         /** Takes the answer of status, locks, propose, revise, apply or undo, using whatever it carries. */
-        private fun update(json: JsonObject) {
-            val status = ReorganizeStatus.parse(json)
+        private fun update(status: ReorganizeStatus) {
             mutable.update { current ->
                 var next = current.copy(loaded = true, loadFailed = false)
                 if (status.limits != null) next = next.copy(limits = status.limits)
@@ -357,7 +356,7 @@ class ReorganizeViewModel
                 val answer = api.propose(state.value.form)
                 mutable.update { it.copy(proposing = false) }
                 when (answer) {
-                    is ReorganizeAnswer.Done -> update(answer.json)
+                    is ReorganizeAnswer.Done -> update(answer.status)
                     is ReorganizeAnswer.Refused -> {
                         ReorganizeLimits.parse(answer.json.objectOrNull("limits"))?.let { limits -> mutable.update { it.copy(limits = limits) } }
                         if (answer.reason == "already_running") {
@@ -543,7 +542,7 @@ class ReorganizeViewModel
             when (answer) {
                 is ReorganizeAnswer.Done -> {
                     if (queue.answered()) {
-                        val review = answer.json.objectOrNull("review")?.let(Review::parse)
+                        val review = answer.review
                         mutable.update { it.copy(review = review ?: it.review, overlay = queue.overlay, reviewError = null) }
                     }
                 }
@@ -552,7 +551,7 @@ class ReorganizeViewModel
                     saveFailures += 1
                     val reason = answer.reason
                     val code = if (reason in SHOWN_DECISION_REFUSALS) reason else "decisions_failed"
-                    val review = answer.json.objectOrNull("review")?.let(Review::parse)
+                    val review = answer.review
                     mutable.update { it.copy(review = review ?: it.review, overlay = queue.overlay, reviewError = code) }
                     if (review == null) load(quiet = true)
                 }
@@ -571,8 +570,8 @@ class ReorganizeViewModel
             val answer = api.saveLocks(skip, proposalId, wantsPreview)
             when (answer) {
                 is ReorganizeAnswer.Done -> {
-                    val setup = ReorganizeSetup.parse(answer.json.objectOrNull("setup"))
-                    val review = answer.json.objectOrNull("review")?.let(Review::parse)
+                    val setup = answer.status.setup
+                    val review = answer.review
                     if (queue.answered()) {
                         mutable.update {
                             it.copy(
@@ -642,7 +641,7 @@ class ReorganizeViewModel
                 val answer = api.revise(proposal.id, request)
                 mutable.update { it.copy(revising = false) }
                 when (answer) {
-                    is ReorganizeAnswer.Done -> update(answer.json)
+                    is ReorganizeAnswer.Done -> update(answer.status)
                     is ReorganizeAnswer.Refused -> {
                         ReorganizeLimits.parse(answer.json.objectOrNull("limits"))?.let { limits -> mutable.update { it.copy(limits = limits) } }
                         if (answer.reason == "already_running") {
@@ -681,7 +680,7 @@ class ReorganizeViewModel
                 when (answer) {
                     is ReorganizeAnswer.Done -> {
                         events.trySend(ReorganizeEvent.FoldersChanged)
-                        update(answer.json)
+                        update(answer.status)
                     }
                     is ReorganizeAnswer.Refused -> {
                         val reason = answer.reason
@@ -713,7 +712,7 @@ class ReorganizeViewModel
                 mutable.update { it.copy(notice = ReorganizeNotice(failure, done = false)) }
                 return
             }
-            val proposal = ReorganizeProposal.parse(answer.json.objectOrNull("proposal"))
+            val proposal = answer.status.proposal
             val same = proposal?.id == proposalId
             var code: String? = failure
             var notice: ReorganizeNotice? = null
@@ -723,7 +722,7 @@ class ReorganizeViewModel
                 code = null
             }
             if (code != null) notice = ReorganizeNotice(code, done = false)
-            update(answer.json)
+            update(answer.status)
             mutable.update { it.copy(notice = notice) }
         }
 
@@ -753,7 +752,7 @@ class ReorganizeViewModel
                     is ReorganizeAnswer.Done -> {
                         events.trySend(ReorganizeEvent.FoldersChanged)
                         mutable.update { it.copy(undoing = false) }
-                        update(answer.json)
+                        update(answer.status)
                         mutable.update { it.copy(notice = ReorganizeNotice(null, done = true)) }
                     }
                     is ReorganizeAnswer.Refused -> {

@@ -96,22 +96,26 @@ class ReorganizeApi
         ): ReorganizeAnswer {
             val values = ValueMultimap().apply { params.forEach { (key, value) -> put(key, value) } }
             val url = APIConstants.buildUrl(path)
-            // ReorganizeApi.kt: NetworkClient reads the answer on the calling thread, so every request leaves the main one.
-            val response =
-                try {
-                    withContext(Dispatchers.IO) {
+            // ReorganizeApi.kt: NetworkClient reads the answer on the calling thread, so every request leaves the main one,
+            // and the answer is parsed there too: a big account's review is megabytes and takes a while to read.
+            return try {
+                withContext(Dispatchers.IO) {
+                    val response =
                         when {
                             !post -> client.get(url, values)
                             once -> client.postWithoutRetry(url, values, APPLY_TIMEOUT_SECONDS)
                             else -> client.post(url, values)
                         }
-                    }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    return ReorganizeAnswer.Failed
+                    answer(response.responseBody)
                 }
-            val body = response.responseBody
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                ReorganizeAnswer.Failed
+            }
+        }
+
+        private fun answer(body: String?): ReorganizeAnswer {
             if (body.isNullOrBlank()) return ReorganizeAnswer.Failed
             val json = runCatching { JsonParser.parseString(body).asJsonObject }.getOrNull() ?: return ReorganizeAnswer.Failed
             val code = json.get("code")?.takeIf { it.isJsonPrimitive }?.asInt
@@ -134,17 +138,26 @@ class ReorganizeApi
     }
 
 sealed interface ReorganizeAnswer {
+    // ReorganizeApi.kt: an answer is read into its status and review where it is made, off the main thread.
     data class Done(
         val json: JsonObject,
-    ) : ReorganizeAnswer
+    ) : ReorganizeAnswer {
+        val status: ReorganizeStatus = ReorganizeStatus.parse(json)
+        val review: Review? = reviewIn(json)
+    }
 
     data class Refused(
         val reason: String?,
         val json: JsonObject,
-    ) : ReorganizeAnswer
+    ) : ReorganizeAnswer {
+        val review: Review? = reviewIn(json)
+    }
 
     data object Failed : ReorganizeAnswer
 }
+
+/** The review a decisions or locks answer carries at its top level. */
+private fun reviewIn(json: JsonObject): Review? = json.get("review")?.takeIf { it.isJsonObject }?.asJsonObject?.let(Review::parse)
 
 /** The setup form, sent as POST /reorganize/propose's fields. `maxFolderSites` 0 is no limit. */
 data class ProposeForm(
