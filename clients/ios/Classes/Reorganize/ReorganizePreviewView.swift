@@ -15,8 +15,19 @@ struct ReorganizePreviewView: View {
     @State private var toggled: Set<String> = []
 
     var body: some View {
+        if viewModel.previewPending {
+            // ReorganizeViewModel.swift loadPreviewIfMissing fetches it on the switch to this view.
+            ProgressView()
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 40)
+        } else {
+            folders
+        }
+    }
+
+    private var folders: some View {
         let preview = viewModel.review?.preview
-        VStack(alignment: .leading, spacing: 0) {
+        return VStack(alignment: .leading, spacing: 0) {
             ForEach(preview?.folders ?? []) { node in
                 ReorganizePreviewNodeView(viewModel: viewModel, node: node, depth: 0, toggled: $toggled)
             }

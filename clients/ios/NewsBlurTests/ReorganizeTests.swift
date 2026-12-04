@@ -59,6 +59,13 @@ enum ReorganizeFixtures {
                 "outline": [], "preview": ["folders": [], "foot": [:]], "chooser": [], "can_apply": true]
     }
 
+    /// The same review as a request without `preview=1` gets it (apps/reorganize/views.py _wants_preview).
+    static func reviewWithoutPreview(m1: Bool, m2: Bool) -> [String: Any] {
+        var review = review(m1: m1, m2: m2)
+        review.removeValue(forKey: "preview")
+        return review
+    }
+
     static func setup(own: [[String]], unlocked: [[String]]) -> [String: Any] {
         let rows = (own.map { ($0, "own") } + unlocked.map { ($0, nil as String?) }).map { path, lock -> [String: Any] in
             ["path": path, "name": path.last ?? "", "depth": path.count - 1, "sites": 5, "lock": lock ?? NSNull()]
@@ -185,6 +192,33 @@ final class Test_ReorganizeDecisionQueue: XCTestCase {
         viewModel.decide(.toggleMove(id: "m1"))
         transport.answer(transport.sent("/reorganize/decisions")[0], ["code": -1, "reason": "replaced"])
         XCTAssertEqual(viewModel.reviewError, "replaced")
+    }
+
+    // Rule: the server sends the Final preview only to requests with preview=1, so switching to it
+    // fetches it once, and every save made while it shows asks for it again. A save without it answers
+    // a review with no preview, and the Final preview would empty out under the reader's tap.
+    func test_finalPreviewIsAskedForOnlyWhileItShows() {
+        viewModel.loadStatus()
+        transport.answer(transport.sent("/reorganize/status")[1],
+                         ReorganizeFixtures.status(review: ReorganizeFixtures.reviewWithoutPreview(m1: false, m2: false)))
+        viewModel.decide(.toggleMove(id: "m1"))
+        let folderSave = transport.sent("/reorganize/decisions")[0]
+        XCTAssertNil(folderSave.parameters["preview"], "By folder doesn't pay for the preview")
+        transport.answer(folderSave, ReorganizeFixtures.saved(ReorganizeFixtures.reviewWithoutPreview(m1: true, m2: false)))
+
+        viewModel.setReviewView("preview")
+        let fetch = transport.sent("/reorganize/status?preview=1")
+        XCTAssertEqual(fetch.count, 1, "the switch fetches the preview the review in hand lacks")
+        XCTAssertTrue(viewModel.previewPending)
+        transport.answer(fetch[0], ReorganizeFixtures.status(review: ReorganizeFixtures.review(m1: true, m2: false)))
+        XCTAssertFalse(viewModel.previewPending)
+
+        viewModel.decide(.toggleMove(id: "m2"))
+        let previewSave = transport.sent("/reorganize/decisions")[1]
+        XCTAssertEqual(previewSave.parameters["preview"], "1")
+        transport.answer(previewSave, ReorganizeFixtures.saved(ReorganizeFixtures.review(m1: true, m2: true)))
+        XCTAssertFalse(viewModel.previewPending)
+        XCTAssertEqual(transport.sent("/reorganize/status?preview=1").count, 1, "an answer with the preview needs no fetch")
     }
 
     // Rule: Apply waits for every decision still being saved, so it applies the reader's latest choices.

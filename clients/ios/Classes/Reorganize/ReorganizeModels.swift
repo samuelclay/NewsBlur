@@ -661,7 +661,6 @@ struct ReorganizeCard: Equatable, Identifiable {
     var suggested: [String]
     var leaving: [String]
     var leavingMode: String
-    var bulk: ReorganizeBulk
     var bulkByFilter: [String: ReorganizeBulk]
     var lockTool: String?
     var locked: Bool
@@ -683,7 +682,6 @@ struct ReorganizeCard: Equatable, Identifiable {
         suggested = fields.strings("suggested")
         leaving = fields.strings("leaving")
         leavingMode = fields.string("leaving_mode") ?? "leaving"
-        bulk = ReorganizeBulk(bulk: fields.object("bulk"), counts: fields.object("bulk_counts"))
         var byFilter: [String: ReorganizeBulk] = [:]
         for (filter, value) in fields.object("bulk_by_filter")?.raw ?? [:] {
             let entry = ReorganizeFields(value)
@@ -694,9 +692,10 @@ struct ReorganizeCard: Equatable, Identifiable {
         locked = fields.bool("locked")
     }
 
-    /// The bulk links a filter shows: the card's own under "all", else the ones for that filter.
+    /// The bulk links a filter shows, from `bulk_by_filter`, which has an entry for every filter
+    /// ("all" included).
     func bulk(for filter: String) -> ReorganizeBulk {
-        bulkByFilter[filter] ?? (filter == "all" ? bulk : ReorganizeBulk(bulk: nil, counts: nil))
+        bulkByFilter[filter] ?? ReorganizeBulk(bulk: nil, counts: nil)
     }
 }
 
@@ -874,6 +873,9 @@ struct ReorganizeReview: Equatable {
     var suggest: ReorganizeSuggest
     var outline: [ReorganizeOutlineRow]
     var preview: ReorganizePreview
+    /// Whether the answer carried the Final preview, which the server sends only to a request with
+    /// `preview=1` (apps/reorganize/views.py _wants_preview).
+    var previewLoaded: Bool
     var chooser: [ReorganizeChooserOption]
     var canApply: Bool
 
@@ -907,6 +909,7 @@ struct ReorganizeReview: Equatable {
         suggest = ReorganizeSuggest(fields.object("suggest") ?? ReorganizeFields(nil))
         outline = fields.objects("outline").map(ReorganizeOutlineRow.init)
         preview = ReorganizePreview(fields.object("preview") ?? ReorganizeFields(nil))
+        previewLoaded = fields.object("preview") != nil
         chooser = fields.objects("chooser").map(ReorganizeChooserOption.init)
         canApply = fields.bool("can_apply")
 

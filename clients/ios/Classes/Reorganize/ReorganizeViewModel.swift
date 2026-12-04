@@ -216,7 +216,12 @@ final class ReorganizeViewModel: ObservableObject {
     @Published private(set) var locks = ReorganizeLocks()
     @Published private(set) var setup: ReorganizeSetup?
     @Published private(set) var proposal: ReorganizeSummary?
-    @Published private(set) var review: ReorganizeReview?
+    @Published private(set) var review: ReorganizeReview? {
+        didSet {
+            if review?.previewLoaded == true { previewTried = false }
+            loadPreviewIfMissing()
+        }
+    }
     @Published private(set) var overlay = ReorganizeOverlay()
     @Published private(set) var progress: ReorganizeProgress?
 
@@ -346,7 +351,7 @@ final class ReorganizeViewModel: ObservableObject {
     func loadStatus(quiet: Bool = false) {
         guard !closed else { return }
         statusLoading = true
-        transport.get("/reorganize/status") { [weak self] fields in
+        transport.get(statusPath) { [weak self] fields in
             guard let self, !self.closed else { return }
             self.statusLoading = false
             guard let fields, fields.int("code") == 1 else {
@@ -594,7 +599,7 @@ final class ReorganizeViewModel: ObservableObject {
         lockSaveQueued = false
         var parameters = ["keep": "[]", "skip": Self.json(locks.skip)]
         if let proposal, proposal.status == "ready" { parameters["proposal_id"] = proposal.id }
-        transport.post("/reorganize/locks", parameters: parameters) { [weak self] fields in
+        transport.post("/reorganize/locks", parameters: withPreview(parameters)) { [weak self] fields in
             guard let self, !self.closed else { return }
             self.lockSaveInFlight = false
             if self.lockSaveQueued {
@@ -639,10 +644,10 @@ final class ReorganizeViewModel: ObservableObject {
         let batch = pendingIntents
         pendingIntents = []
         savingDecisions = true
-        transport.post("/reorganize/decisions", parameters: [
+        transport.post("/reorganize/decisions", parameters: withPreview([
             "proposal_id": proposalId,
             "actions": ReorganizeIntent.actions(batch),
-        ]) { [weak self] fields in
+        ])) { [weak self] fields in
             guard let self, !self.closed else { return }
             self.savingDecisions = false
             guard proposalId == self.decisionsFor else { return }
@@ -703,7 +708,46 @@ final class ReorganizeViewModel: ObservableObject {
     func setReviewView(_ view: String) {
         reviewView = view
         if view != "preview" && reviewFilter == "both" { reviewFilter = "all" }
+        previewTried = false
+        loadPreviewIfMissing()
     }
+
+    // MARK: - Final preview
+
+    /// Requests ask for the Final preview only while it shows: it names every site the reader follows,
+    /// the largest part of the review after the moves (apps/reorganize/views.py _wants_preview).
+    private var wantsPreview: Bool { effectiveReviewView == "preview" }
+
+    private var statusPath: String { wantsPreview ? "/reorganize/status?preview=1" : "/reorganize/status" }
+
+    private func withPreview(_ parameters: [String: String]) -> [String: String] {
+        var parameters = parameters
+        if wantsPreview { parameters["preview"] = "1" }
+        return parameters
+    }
+
+    private var previewLoading = false
+    /// Set once a request for the preview was answered or failed, so an answer without one isn't asked
+    /// again until the reader switches views, and the spinner gives way.
+    @Published private var previewTried = false
+
+    /// Fetches the Final preview when it shows and the review in hand was worked out without it, as
+    /// one from before the switch to Final preview was.
+    private func loadPreviewIfMissing() {
+        guard wantsPreview, let review, !review.previewLoaded, !previewLoading, !previewTried, !closed else { return }
+        previewLoading = true
+        transport.get(statusPath) { [weak self] fields in
+            guard let self, !self.closed else { return }
+            self.previewLoading = false
+            self.previewTried = true
+            guard let fields, fields.int("code") == 1 else { return }
+            self.update(fields)
+        }
+    }
+
+    /// The Final preview is on its way: the review in hand has none and the request for it hasn't
+    /// been answered yet.
+    var previewPending: Bool { (review.map { !$0.previewLoaded } ?? false) && !previewTried }
 
     func setReviewFilter(_ filter: String) {
         guard effectiveReviewView != "preview" else { return }
@@ -906,7 +950,7 @@ final class ReorganizeViewModel: ObservableObject {
     /// After a refusal or a failed request, shows the proposal as the server has it now, with `code`
     /// explained above it, unless the request went through after all.
     private func showServerState(proposalId: String, code: String) {
-        transport.get("/reorganize/status") { [weak self] fields in
+        transport.get(statusPath) { [weak self] fields in
             guard let self, !self.closed else { return }
             guard let fields, fields.int("code") == 1 else {
                 self.notice = ReorganizeNotice(text: ReorganizeWords.errorMessage(code), isError: true)
