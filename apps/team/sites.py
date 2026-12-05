@@ -263,17 +263,7 @@ def add_team_site(member, team_folder, feed):
             return "site_limit"
         team_folder = team_folder or TeamFolder.root_of(team)
         TeamFeed.objects.create(team=team, team_folder_id=team_folder.pk, feed=feed, added_by=seat.user)
-        subscription, created = UserSubscription.objects.get_or_create(
-            user_id=team.owner_id, feed=feed, defaults={"active": True, "needs_unread_recalc": True}
-        )
-        started = created or not subscription.active
-        if not subscription.active:
-            subscription.active = True
-            subscription.mute_expires_at = None
-            subscription.needs_unread_recalc = True
-            subscription.save()
-            # sites.py: the site is back for the team, so nobody has it muted (apps/team/site_settings.py).
-            TeamSiteMute.objects.filter(team_id=team.pk, feed=feed).delete()
+        [(_, created, started)] = follow_team_sites(team, [feed])
         Team.bump_folders_version(team.pk)
         path, viewers = folder_viewers(team, team_folder.pk)
         TeamActivity.log(
@@ -293,29 +283,61 @@ def add_team_site(member, team_folder, feed):
     return None
 
 
+def follow_team_sites(team, feeds):
+    """The team's owner follows these sites as the team, in the transaction that puts them in the team's folders,
+    under the team row lock, once the team has room for them (TeamSites): each owner subscription is made, or
+    unmuted when it was muted, with no mute end and its unread counts to work out again, and the site's TeamSiteMute
+    goes. A subscription that was already active is left as it is. Returns [(feed, whether its subscription was made,
+    whether it started: made or unmuted)] in the order of feeds, for set_up_team_sites once the change commits. Each
+    site is asked about on its own, with the queries add_team_site makes for its one."""
+    followed = []
+    for feed in feeds:
+        subscription, created = UserSubscription.objects.get_or_create(
+            user_id=team.owner_id, feed=feed, defaults={"active": True, "needs_unread_recalc": True}
+        )
+        started = created or not subscription.active
+        if not subscription.active:
+            subscription.active = True
+            subscription.mute_expires_at = None
+            subscription.needs_unread_recalc = True
+            subscription.save()
+            # sites.py: the site is back for the team, so nobody has it muted (apps/team/site_settings.py).
+            TeamSiteMute.objects.filter(team_id=team.pk, feed=feed).delete()
+        followed.append((feed, created, started))
+    return followed
+
+
 def _site_added(feed, subscription_created, subscription_started, allow_skip_resync, usernames):
     """After the commit of a site joining a team folder: everyone who sees the folder is told to reload first, since
     the site is the team's whatever the slow work after it does. Then the rest of UserSubscription.add_subscription,
-    for the owner's subscription to a new team site: fetched if stale, counted as trending, set up for premium
-    subscribers, recounted and its archive fetched. The owner's folders and profile activity are what a team site
-    skips. An owner who already followed the site has had all of it done. Its stories are indexed for the searches of
-    the teammates who see it as the team's other sites are (apps/team/search_indexing.py)."""
+    for the owner's subscription to a new team site (set_up_team_sites). An owner who already followed the site has
+    had all of it done."""
     publish_reload(usernames)
-    if not subscription_started:
-        return
-    if feed.last_update < datetime.datetime.utcnow() - datetime.timedelta(days=1):
-        # sites.py: Feed.update returns no feed when the fetch leaves none it can name, so the site is read again by
-        # its id, which follows a merge to the feed that took it over (Feed.get_by_id). A feed that is gone has
-        # nothing left to set up.
-        feed = feed.update(verbose=True) or Feed.get_by_id(feed.pk)
-        if not feed:
-            return
-    if subscription_created:
-        RTrendingSubscription.add_subscription(feed_id=feed.pk)
-    feed.setup_feed_for_premium_subscribers(allow_skip_resync=allow_skip_resync)
-    feed.count_subscribers()
-    if feed.archive_count:
-        feed.schedule_fetch_archive_feed()
+    if subscription_started:
+        set_up_team_sites([(feed, subscription_created, allow_skip_resync)])
+
+
+def set_up_team_sites(started):
+    """After the commit of a change that started the owner's subscriptions to team sites (follow_team_sites), each of
+    started (feed, whether its subscription was made, allow_skip_resync as UserSubscription.add_subscription decides
+    it), in order: the rest of UserSubscription.add_subscription for each, fetched if stale, counted as trending, set
+    up for premium subscribers, recounted and its archive fetched. The owner's folders and profile activity are what a
+    team site skips. Telling the team to reload is the caller's, once for the whole change. Its stories are indexed for
+    the searches of the teammates who see it as the team's other sites are (apps/team/search_indexing.py)."""
+    for feed, subscription_created, allow_skip_resync in started:
+        if feed.last_update < datetime.datetime.utcnow() - datetime.timedelta(days=1):
+            # sites.py: Feed.update returns no feed when the fetch leaves none it can name, so the site is read again
+            # by its id, which follows a merge to the feed that took it over (Feed.get_by_id). A feed that is gone
+            # has nothing left to set up.
+            feed = feed.update(verbose=True) or Feed.get_by_id(feed.pk)
+            if not feed:
+                continue
+        if subscription_created:
+            RTrendingSubscription.add_subscription(feed_id=feed.pk)
+        feed.setup_feed_for_premium_subscribers(allow_skip_resync=allow_skip_resync)
+        feed.count_subscribers()
+        if feed.archive_count:
+            feed.schedule_fetch_archive_feed()
 
 
 def remove_team_site(member, team_folder, feed):

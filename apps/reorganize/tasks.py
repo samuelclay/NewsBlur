@@ -366,13 +366,15 @@ def _team_scope(user, proposal_doc):
 
 def _revised(proposal_doc):
     """The proposal `proposal_doc` revises, or None for a first proposal. A team's revision revises
-    the team's proposal, whichever owner or manager started that one."""
+    the team's proposal, whichever owner or manager started that one, and a person's revision only a
+    proposal of their own, never a team's they started, whoever queued it: None otherwise, so the task
+    fails it NOT_FOUND before any model call."""
     if not proposal_doc.revises:
         return None
     if proposal_doc.team_id is not None:
         owner = {"team_id": proposal_doc.team_id}
     else:
-        owner = {"user_id": proposal_doc.user_id}
+        owner = {"user_id": proposal_doc.user_id, "team_id": None}
     return (
         MReorganizeProposal.objects(id=proposal_doc.revises, **owner)
         .read_preference(ReadPreference.PRIMARY)

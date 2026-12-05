@@ -676,12 +676,23 @@ def team_folder_path_changed(team, old_path, new_path):
     Team.bump_folders_version(team.pk)
     viewers = seat_viewers(team, *audiences)
     reload_on_commit(viewers.values())
+    record_path_moves(team, viewers, [(old_path, new_path)])
+
+
+def record_path_moves(team, user_ids, path_changes):
+    """Move what each of these accounts, each holding a seat, keeps under a team folder's place along with the
+    folder, for each of path_changes, a folder's (old_path, new_path) below the team's top level folder in the order
+    the changes were made. Call it in the change's transaction, under the team row lock. Every move goes in one
+    TeamPathMove, change by change, so each account's moves are applied in the order made (move_paths_on_commit); each
+    path is under the title the account's feed list gives the team's top level folder. One query, besides the row.
+    Raising folders_version and telling anyone to reload are the caller's."""
     root_titles = _root_titles(team, team.name)
     move_paths_on_commit(
         team,
         [
-            (user_id, [root_titles[user_id]] + old_path, [root_titles[user_id]] + new_path)
-            for user_id in viewers
+            (user_id, [root_titles[user_id]] + list(old_path), [root_titles[user_id]] + list(new_path))
+            for old_path, new_path in path_changes
+            for user_id in user_ids
         ],
     )
 

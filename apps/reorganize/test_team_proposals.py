@@ -694,6 +694,37 @@ class Test_TeamProposalTask(TeamProposalMixin, TestCase):
         self.assertEqual(self.model.calls, [])
         self.assertEqual([self.status(user)["limits"]["remaining"] for user in people], remaining)
 
+    def test_a_persons_revision_never_revises_a_teams_proposal_and_ends_before_any_model_call(self):
+        """A person's revision revises only a proposal of their own (apps/reorganize/tasks.py _revised), whoever
+        queued it. One whose document names the team's proposal, even one its starter made, ends not_found before any
+        model call and counts against nothing, and the team's proposal stays ready with the choices saved on it.
+        """
+        proposal = self.team_proposal_on(self.owner)
+        self.assertEqual(self.choose(self.marta, proposal, o1=False)["code"], 1)
+        chosen = MReorganizeProposal.objects.get(id=proposal.id).decisions
+        now = usage.clock()
+        revision = MReorganizeProposal.objects.create(
+            user_id=self.owner.pk,
+            level="reorganize",
+            revises=proposal.id,
+            revisions=1,
+            revision_request="Put the harbor with the city.",
+            created_date=now,
+            updated_date=now,
+        )
+
+        GenerateReorganizeProposal.apply(kwargs={"proposal_id": str(revision.id)}, throw=True)
+
+        revision.reload()
+        proposal.reload()
+        self.assertEqual((revision.status, revision.error), (FAILED, NOT_FOUND))
+        self.assertEqual(self.model.calls, [])
+        self.assertTrue(chosen)
+        self.assertEqual((proposal.status, proposal.decisions), (READY, chosen))
+        # apps/reorganize/test_team_proposals.py: with room for one revision a day, the owner still has it.
+        with patch.object(usage, "DAILY_REVISIONS", 1):
+            self.assertEqual(usage.can_start(self.owner, revision=True), {"allowed": True})
+
     def test_a_teams_folders_and_the_askers_seat_are_read_at_one_moment_under_the_team_row_lock(self):
         """A team's scope, its folders with their audiences and read modes and the sites in them, is read with the
         asker's seat in one transaction holding the team's row lock, which every change to the team's folders and

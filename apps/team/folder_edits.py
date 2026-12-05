@@ -489,11 +489,8 @@ def set_folder_icon(member, folder_id, icon):
         folder, reason = _folder_or_root(team, folder_id, reach)
         if reason:
             return reason
-        if all(getattr(folder, field) == value for field, value in values.items()):
+        if not put_folder_icon(folder, values):
             return None
-        for field, value in values.items():
-            setattr(folder, field, value)
-        folder.save(update_fields=[*TeamFolder.ICON_FIELDS, "updated_date"])
         Team.bump_folders_version(team.pk)
         tree = TeamFolderTree(team)
         TeamActivity.log(
@@ -506,3 +503,16 @@ def set_folder_icon(member, folder_id, icon):
         )
         reload_on_commit(seat_viewers(team, tree.effective_audience(folder.pk)).values())
     return None
+
+
+def put_folder_icon(folder, values):
+    """Give one of the team's folders these icon fields, {field: value} for each of TeamFolder.ICON_FIELDS, all None
+    for no icon, in the change's transaction under the team row lock. Only the icon fields are saved, and only when
+    one of them differs. Returns whether they were. Raising folders_version, the Activity entry and telling anyone to
+    reload are the caller's."""
+    if all(getattr(folder, field) == value for field, value in values.items()):
+        return False
+    for field, value in values.items():
+        setattr(folder, field, value)
+    folder.save(update_fields=[*TeamFolder.ICON_FIELDS, "updated_date"])
+    return True

@@ -1432,6 +1432,46 @@ class TeamReadUndo(models.Model):
         return "%s of %s sites on %s by %s" % (self.kind, len(self.changes), self.team_id, self.actor_id)
 
 
+class TeamReorganization(models.Model):
+    """The record of a Reorganize with AI proposal applied to the team's folders: what the team's folders were and
+    what the apply changed, so it can be undone for KEEP_DAYS after created_date, until expire_date.
+
+    before holds the team's covered folders as they were, every site placed in them included, so at the team's site
+    limit it is a few hundred KB, and changes can run long too. Anything that lists rows reads only the columns it
+    shows (values(), or defer("before", "changes")), and only an undo loads a row whole."""
+
+    # models.py: the same 7 days a bulk mark keeps its undo (TeamReadUndo.KEEP_DAYS), not the 30 a person's own
+    # proposal keeps (apps/reorganize/apply.py UNDO_DAYS).
+    KEEP_DAYS = 7
+
+    team = models.ForeignKey(Team, related_name="+", on_delete=models.CASCADE)
+    # models.py: who applied it. A teammate who leaves stays named; a deleted account leaves None.
+    actor = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    # models.py: the applied MReorganizeProposal's id (apps/reorganize/models.py), a Mongo ObjectId as 24 hex digits.
+    proposal_id = models.CharField(max_length=24)
+    # models.py: the team's owner at the apply, the account whose subscriptions it changed. A deleted account leaves
+    # None, which matches no team's owner.
+    owner = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    created_date = models.DateTimeField(default=datetime.datetime.now)
+    expire_date = models.DateTimeField(db_index=True)
+    undone_date = models.DateTimeField(null=True, blank=True)
+    undone_by = models.ForeignKey(User, related_name="+", null=True, blank=True, on_delete=models.SET_NULL)
+    # models.py: the covered tree read under the team row lock before the apply's first write: "covered" (the ids of
+    # the covered folders, each before the folders inside it), "folders" (each covered folder's columns and people
+    # rows, those of people who have left included), "placements" (every TeamFeed row in a covered folder, in id order)
+    # and "sites" (the owner's subscription, TeamSiteMute and own folder placing of each site the run mutes,
+    # unsubscribes or adds).
+    before = models.JSONField(default=dict, blank=True)
+    # models.py: what the run did and the values it left, in apply order, a list for each kind of change
+    # ("folders_created", "folders_changed", "placements_moved", "muted", "added", "assignees_moved" and the rest).
+    changes = models.JSONField(default=dict, blank=True)
+    # models.py: what the undo put back, replaced and left, None until it is undone.
+    outcome = models.JSONField(null=True, blank=True)
+
+    def __str__(self):
+        return "Reorganization %s of team %s by %s" % (self.pk, self.team_id, self.actor_id)
+
+
 class TeamSiteMute(models.Model):
     """Who muted a team site for the team, and when (apps/team/site_settings.py). The mute itself is the team owner's
     subscription to the site, which holds every team site; this row names who made it, for the feed list and the
