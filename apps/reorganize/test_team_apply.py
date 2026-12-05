@@ -75,6 +75,7 @@ from apps.reorganize.test_apply import add, dead_site, icon_entry, move, op
 from apps.reorganize.test_team_proposals import SECONDS, SEVEN_DAYS, TeamProposalMixin
 from apps.rss_feeds.models import Feed
 from apps.team import reorganize, sites
+from apps.team import tasks as team_tasks
 from apps.team.models import (
     Team,
     TeamActivity,
@@ -940,6 +941,57 @@ class Test_TeamApplyWorkLeft(TeamApplyMixin, TestCase):
 
         once = ([{"feed_ids": [self.stale.pk]}], [{"reorganization_id": record.pk}])
         self.assertEqual(queued, [once, once])
+        record.refresh_from_db()
+        self.assertIsNone(record.pending_work)
+
+    def test_a_setup_that_ends_partway_leaves_the_sites_after_it_on_the_record_for_the_hourly_task(self):
+        class WorkerGone(BaseException):
+            """apps/reorganize/test_team_apply.py: the worker ends here, so nothing after it runs."""
+
+        brisk, gale = self.site("brisk"), self.site("gale")
+        proposal = self.proposal_ready(
+            adds=[
+                add("a1", self.fresh.pk, ["City Hall"]),
+                add("a2", brisk.pk, ["City Hall"]),
+                add("a3", gale.pk, ["City Hall"]),
+            ]
+        )
+        self.patch(SetUpTeamSites, "delay")
+        self.assertEqual(self.apply(self.owner, proposal)["code"], 1)
+        record = TeamReorganization.objects.get(team=self.team)
+        first, *after = [entry[0] for entry in record.pending_work["set_up"]]
+        self.assertEqual(sorted([first, *after]), sorted([self.fresh.pk, brisk.pk, gale.pk]))
+        set_up = []
+
+        def set_up_one(started, fetch_now=True):
+            set_up.append([feed.pk for feed, _, _ in started])
+
+        def worker_ends_after_one(started, fetch_now=True):
+            set_up_one(started)
+            raise WorkerGone
+
+        with patch.object(team_tasks, "set_up_team_sites", side_effect=worker_ends_after_one):
+            with self.assertRaises(WorkerGone):
+                SetUpTeamSites.apply(kwargs={"reorganization_id": record.pk}).get()
+        record.refresh_from_db()
+        left = [entry[0] for entry in (record.pending_work or {}).get("set_up") or []]
+        self.assertEqual((set_up, left), ([[first]], after))
+
+        TeamReorganization.objects.filter(pk=record.pk).update(
+            pending_work=dict(
+                record.pending_work,
+                since=(datetime.datetime.now() - reorganize.WORK_LEFT_AFTER * 2).isoformat(),
+            )
+        )
+        setups = []
+        self.patch(SetUpTeamSites, "delay", side_effect=lambda **kwargs: setups.append(kwargs))
+        TeamProGrants()
+        with patch.object(team_tasks, "set_up_team_sites", side_effect=set_up_one):
+            for kwargs in setups:
+                SetUpTeamSites.apply(kwargs=kwargs).get()
+
+        self.assertEqual(setups, [{"reorganization_id": record.pk}])
+        self.assertEqual(set_up, [[first], [after[0]], [after[1]]])
         record.refresh_from_db()
         self.assertIsNone(record.pending_work)
 

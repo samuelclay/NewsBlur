@@ -1205,10 +1205,12 @@ class _TeamUndo(_TeamChange):
         """Step 3: each site whose placements the run changed, an unsubscribed and an added site's included, gets
         exactly its placements in `before` back, over a teammate's later move, copy or removal: a row the run moved
         goes back in place, a row the run deleted is made again with its id, and every other row of the site in a
-        covered folder is deleted. Left as it is: a site in a folder that is not covered now, or that would go into
-        one (not_covered), one whose folder before is gone (folder_gone), and one the team stopped following since
-        whose following the run did not change (left_team). A folder made again gets back its placements of the sites
-        the team still follows. The writes go site by site (_place)."""
+        covered folder is deleted. Left as it is: a site that is not there any more, deleted or merged into another
+        feed since, and one the team stopped following since whose following the run did not change (left_team); a
+        site in a folder that is not covered now, or that would go into one (not_covered); and one whose folder before
+        is gone (folder_gone). A folder made again gets back its placements of the sites the team still follows,
+        except a site in a folder that is not covered now, which stays only where it is (not_covered). The writes go
+        site by site (_place)."""
         rows = list(TeamFeed.objects.filter(team_id=self.team.pk).order_by("pk"))
         now_by_feed = defaultdict(list)
         for row in rows:
@@ -1229,10 +1231,13 @@ class _TeamUndo(_TeamChange):
             | set(self.unsubscribed)
             | {entry["feed_id"] for entry in changes.get("added", [])}
         )
+        # reorganize.py: a feed deleted since is gone, and so is one merged into another since, whose row the merge
+        # deleted (apps/rss_feeds/models.py merge_feeds), so neither gets a row it would name.
+        present = set(Feed.objects.filter(pk__in=run_sites).values_list("pk", flat=True))
         sites = []
         for feed_id in run_sites:
             now_rows, targets = now_by_feed[feed_id], before_by_feed[feed_id]
-            reason = self._placements_refusal(feed_id, now_rows, targets)
+            reason = self._placements_refusal(feed_id, now_rows, targets, present)
             if reason:
                 self._left("site", feed_id, reason)
                 continue
@@ -1244,18 +1249,29 @@ class _TeamUndo(_TeamChange):
         followed_after = self.followed_before_undo | {
             feed_id for feed_id in self.unsubscribed if not self._is_left("site", feed_id)
         }
-        folders_back = [
-            placement
-            for placement in self.before.get("placements", [])
-            if placement["team_folder_id"] in self.made_again
-            and placement["feed_id"] not in run_sites
-            and placement["feed_id"] in followed_after
-        ]
+        folders_back = []
+        for placement in self.before.get("placements", []):
+            feed_id = placement["feed_id"]
+            if (
+                placement["team_folder_id"] not in self.made_again
+                or feed_id in run_sites
+                or feed_id not in followed_after
+            ):
+                continue
+            if feed_id in self.scope.pinned:
+                # reorganize.py: limit 1: a site a teammate put in a folder that is not covered since stays only there,
+                # so nobody outside that folder's audience is shown it in a folder made again.
+                self._left("site", feed_id, NOT_COVERED)
+                continue
+            folders_back.append(placement)
         self._place(sites, folders_back)
 
-    def _placements_refusal(self, feed_id, now_rows, targets):
-        """Why a site's placements stay as they are, or None to put them back."""
-        if any(row.team_folder_id in self.left_out for row in now_rows):
+    def _placements_refusal(self, feed_id, now_rows, targets, present):
+        """Why a site's placements stay as they are, or None to put them back. `present` holds the run's sites that
+        are still there."""
+        if feed_id not in present:
+            return LEFT_TEAM
+        if feed_id in self.scope.pinned:
             return NOT_COVERED
         if any(target["team_folder_id"] in self.left_out for target in targets):
             return NOT_COVERED
@@ -1347,29 +1363,35 @@ class _TeamUndo(_TeamChange):
 
     def _sites_back(self):
         """Step 5: mutes, unsubscribes and adds back, in the run's order, a site becoming active again only while the
-        team has room, counted as they go (TeamSites, where the subscriptions this step ends for the run's adds have
-        freed their places), the rest muted and left as site_limit."""
+        team has room, counted as they go (TeamSites), the rest muted and left as site_limit. The room counts as freed
+        only the places this step frees: the subscriptions to the run's adds that end or go back to muted
+        (_frees_place). A site in a folder that is not covered now keeps its mute as it is (not_covered)."""
         owner_id = self.team.owner_id
         self.team_sites_after = set(
             TeamFeed.objects.filter(team_id=self.team.pk).values_list("feed_id", flat=True).distinct()
         )
         added = self.changes.get("added", [])
-        ending = [
+        own_feed_ids = _own_folder_feed_ids(owner_id)
+        freeing = [
             entry["feed_id"]
             for entry in added
             if not self._is_left("site", entry["feed_id"])
-            and (self.before_sites.get(entry["feed_id"]) or {}).get("subscription") is None
+            and self._frees_place(entry["feed_id"], own_feed_ids)
         ]
         coming_back = [entry["feed_id"] for entry in self.changes.get("muted", [])] + list(self.unsubscribed)
         self.room = TeamSites(self.team.pk).room_for(
             coming_back,
             without_ids=UserSubscription.objects.filter(
-                user_id=owner_id, feed_id__in=ending, active=True
+                user_id=owner_id, feed_id__in=freeing, active=True
             ).values_list("pk", flat=True),
         )
         for entry in self.changes.get("muted", []):
             feed_id = entry["feed_id"]
             if self._is_left("site", feed_id):
+                continue
+            if feed_id in self.scope.pinned:
+                # reorganize.py: limit 1, for a site the run only muted, which step 3 never looked at.
+                self._left("site", feed_id, NOT_COVERED)
                 continue
             if feed_id not in self.team_sites_after:
                 self._left("site", feed_id, LEFT_TEAM)
@@ -1391,6 +1413,16 @@ class _TeamUndo(_TeamChange):
             if self._is_left("site", feed_id):
                 continue
             self._end_added(feed_id)
+
+    def _frees_place(self, feed_id, own_feed_ids):
+        """Whether undoing the run's add of a site leaves the owner's subscription to it ended or muted (_end_added),
+        which frees its place in the team's room when it is active now. One the run made ends unless a team folder
+        still holds the site after step 3 or the owner's own folders, `own_feed_ids`, file it (end_unplaced_sites);
+        one the owner had before goes back to muted when it was."""
+        before = (self.before_sites.get(feed_id) or {}).get("subscription")
+        if before is None:
+            return feed_id not in self.team_sites_after and feed_id not in own_feed_ids
+        return not before.get("active")
 
     def _subscription_back(self, feed_id, subscription, replaced=False):
         """A site's mute as `before` has it: the owner's subscription's `active` and `mute_expires_at` and its
@@ -1454,11 +1486,16 @@ class _TeamUndo(_TeamChange):
 
     def _end_added(self, feed_id):
         """A site the run added, whose placements step 3 took out: its subscription ends once no team folder holds it,
-        unless the owner's own folders file it (end_unplaced_sites). One that existed before the run gets back its
-        `active` and `mute_expires_at` and its TeamSiteMute row instead."""
+        unless the owner's own folders file it (end_unplaced_sites). One the run unmuted gets back its `active` and
+        `mute_expires_at` and its TeamSiteMute row instead. One that was active before the run is left as it is now:
+        the run did not change it, so a mute a teammate set since stays, and no site becomes active outside the room
+        step 5 counts."""
         site = self.before_sites.get(feed_id) or {}
         if site.get("subscription") is None:
             self.ended_feed_ids += end_unplaced_sites(self.team, [feed_id])
+            self._put_back("site", feed_id)
+            return
+        if site["subscription"].get("active"):
             self._put_back("site", feed_id)
             return
         subscription = UserSubscription.objects.filter(user_id=self.team.owner_id, feed_id=feed_id).first()
@@ -1713,11 +1750,12 @@ def queue_left_work(reorganization_id):
 
     The recounts go in batches (apps/team/sites.py sites_left) and are taken off the record once queued: counting a
     site again only writes the counts it has, so a batch queued twice does no harm. The setup goes in one task
-    (apps/team/tasks.py SetUpTeamSites) that takes it off the record itself when it runs (take_left_set_up), so a setup
-    queued twice, by the change and by the hourly task, runs once: a site is counted as trending, set up for premium
-    subscribers and fetched once. It is all done under the record's row lock, which nothing else is taken under, so
-    two callers queue it in turn. A broker that refuses raises, the transaction rolls back and the work stays on the
-    record for the team's hourly task (finish_left_reorganization_work)."""
+    (apps/team/tasks.py SetUpTeamSites) that takes it off the record itself as it runs, one site at a time
+    (take_left_set_up), so a setup queued twice, by the change and by the hourly task, sets each site up once: a site
+    is counted as trending, set up for premium subscribers and fetched once. It is all done under the record's row
+    lock, which nothing else is taken under, so two callers queue it in turn. A broker that refuses raises, the
+    transaction rolls back and the work stays on the record for the team's hourly task
+    (finish_left_reorganization_work)."""
     # reorganize.py: the team's tasks are imported where they are queued, as apps/team/sites.py sites_left imports them.
     from apps.team.tasks import SetUpTeamSites
 
@@ -1740,29 +1778,37 @@ def queue_left_work(reorganization_id):
 
 
 def take_left_set_up(reorganization_id):
-    """The setup a team's apply or undo left on its record, taken off it under the record's row lock, so it is done
-    once however many tasks were queued for it: [(feed, whether its subscription was made, allow_skip_resync)] for
-    apps/team/sites.py set_up_team_sites, each site read by its id, which follows a merge to the feed that took it
-    over, and one gone since skipped. [] once it has been taken."""
-    with transaction.atomic():
-        record = (
-            TeamReorganization.objects.select_for_update()
-            .filter(pk=reorganization_id)
-            .only("pk", "pending_work")
-            .first()
-        )
-        work = dict(record.pending_work or {}) if record else {}
-        set_up = work.pop("set_up", None)
-        if not set_up:
-            return []
-        record.pending_work = work if work.get("recount") else None
-        record.save(update_fields=["pending_work"])
-    started = []
-    for feed_id, subscription_created, allow_skip_resync in set_up:
+    """The next site whose setup a team's apply or undo left on its record, taken off it under the record's row lock
+    just before it is set up, so each site is set up once however many tasks were queued for the record: (feed, whether
+    its subscription was made, allow_skip_resync) for apps/team/sites.py set_up_team_sites, the site read by its id,
+    which follows a merge to the feed that took it over. A site gone since is taken off and skipped. None once no
+    site is left.
+
+    reorganize.py: the sites after the one taken stay on the record, so a worker that ends, or a site whose setup
+    raises, leaves them for the hourly task (finish_left_reorganization_work). Only the site in hand then may be left
+    without its setup, and it is never set up twice, so never counted as trending twice."""
+    while True:
+        with transaction.atomic():
+            record = (
+                TeamReorganization.objects.select_for_update()
+                .filter(pk=reorganization_id)
+                .only("pk", "pending_work")
+                .first()
+            )
+            work = dict(record.pending_work or {}) if record else {}
+            set_up = list(work.get("set_up") or [])
+            if not set_up:
+                return None
+            feed_id, subscription_created, allow_skip_resync = set_up.pop(0)
+            if set_up:
+                work["set_up"] = set_up
+            else:
+                del work["set_up"]
+            record.pending_work = work if work.get("set_up") or work.get("recount") else None
+            record.save(update_fields=["pending_work"])
         feed = Feed.get_by_id(feed_id)
         if feed:
-            started.append((feed, subscription_created, allow_skip_resync))
-    return started
+            return feed, subscription_created, allow_skip_resync
 
 
 def finish_left_reorganization_work(now=None):

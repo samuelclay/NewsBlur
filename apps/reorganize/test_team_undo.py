@@ -53,6 +53,7 @@ import contextlib
 import datetime
 from unittest.mock import patch
 
+from django.contrib.auth.models import User
 from django.db import DatabaseError, connection
 from django.test import TestCase, TransactionTestCase
 from django.test.utils import CaptureQueriesContext
@@ -64,7 +65,9 @@ from apps.reorganize.models import APPLIED, APPLYING, UNDONE, MReorganizeProposa
 from apps.reorganize.plan import SITE_LIMIT, WOULD_CYCLE
 from apps.reorganize.test_apply import add, dead_site, icon_entry, move, op
 from apps.reorganize.test_team_apply import TeamApplyMixin
+from apps.rss_feeds.models import Feed, MFetchHistory, merge_feeds
 from apps.team import reorganize, sites
+from apps.team.folders import visible_team_site_ids
 from apps.team.models import (
     Team,
     TeamActivity,
@@ -352,6 +355,122 @@ class Test_TeamUndo(TeamUndoMixin, TestCase):
         )
         self.assertEqual(TeamFolder.objects.get(pk=metro.pk).title, "Transit")
         self.assertEqual(self.rows_of(self.city), city_rows)
+
+    def test_a_folder_made_again_leaves_a_site_a_teammate_moved_into_a_chosen_audience_only_where_it_is(self):
+        alpha = self.site("alpha")
+        metro = self.team_folder("Metro", feeds=[alpha])
+        private = self.team_folder("Private", audience=[self.marta])
+        _, record = self.applied(ops=[op("o1", "rename", ["Metro"], name="Transit")])
+        # apps/reorganize/test_team_undo.py: since, marta moves alpha into Private, which only she sees of the
+        # teammates, and deletes Transit, empty now.
+        moved = self.edit(
+            self.marta, "move_site", feed_id=alpha.pk, from_folder_id=metro.pk, to_folder_id=private.pk
+        )
+        self.assertEqual(moved["code"], 1, moved)
+        self.assertEqual(self.edit(self.marta, "delete", folder_id=metro.pk)["code"], 1)
+        alpha_rows = self.rows_of(alpha)
+
+        undone = self.undo(self.owner, record)
+
+        self.assertEqual(self.counts(undone), (1, 1, 1))
+        self.assertEqual(self.left_items(undone), {("site", alpha.pk): reorganize.NOT_COVERED})
+        self.assertEqual(self.folder_row(metro.pk)["title"], "Metro")
+        self.assertEqual(self.rows_of(alpha), alpha_rows)
+        self.assertEqual([folder_id for _, folder_id in alpha_rows], [private.pk])
+        self.assertNotIn(alpha.pk, visible_team_site_ids(User.objects.get(pk=self.rosa.pk)))
+
+    def test_a_site_the_run_only_muted_that_a_teammate_moved_into_a_chosen_audience_stays_muted(self):
+        quiet = self.site("quiet")
+        self.add_sites(self.root, quiet)
+        private = self.team_folder("Private", audience=[self.marta])
+        _, record = self.applied(dead=[dead_site("d1", quiet.pk, "mute")])
+        mute = TeamSiteMute.objects.filter(team=self.team, feed=quiet).values("muted_by_id", "muted_date")[0]
+        moved = self.edit(
+            self.marta, "move_site", feed_id=quiet.pk, from_folder_id=self.root.pk, to_folder_id=private.pk
+        )
+        self.assertEqual(moved["code"], 1, moved)
+
+        undone = self.undo(self.owner, record)
+
+        self.assertEqual(self.left_items(undone), {("site", quiet.pk): reorganize.NOT_COVERED})
+        self.assertEqual(self.owner_subscription(quiet)["active"], False)
+        self.assertEqual(
+            TeamSiteMute.objects.filter(team=self.team, feed=quiet).values("muted_by_id", "muted_date")[0],
+            mute,
+        )
+
+    def test_a_site_the_run_unsubscribed_that_was_deleted_or_merged_since_is_left_and_the_rest_goes_back(
+        self,
+    ):
+        # apps/reorganize/test_team_undo.py: the analytics database the merge clears fetch history from isn't a test
+        # one.
+        self.patch(MFetchHistory, "delete_for_feed", return_value=0)
+        gone, merged, survivor = self.site("gone"), self.site("merged"), self.site("survivor")
+        self.add_sites(self.city_hall, gone, merged)
+        self.add_sites(self.root, survivor)
+        _, record = self.applied(
+            ops=[op("o1", "rename", ["City Hall"], name="Civic")],
+            dead=[dead_site("d1", gone.pk, "unsubscribe"), dead_site("d2", merged.pk, "unsubscribe")],
+        )
+        Feed.objects.filter(pk=gone.pk).delete()
+        merge_feeds(survivor.pk, merged.pk, force=True)
+        survivor_rows = self.rows_of(survivor)
+
+        undone = self.undo(self.owner, record)
+
+        self.assertEqual(self.counts(undone), (1, 0, 2))
+        self.assertEqual(
+            self.left_items(undone),
+            {("site", gone.pk): reorganize.LEFT_TEAM, ("site", merged.pk): reorganize.LEFT_TEAM},
+        )
+        self.assertEqual(TeamFolder.objects.get(pk=self.city_hall.pk).title, "City Hall")
+        self.assertFalse(TeamFeed.objects.filter(feed_id__in=[gone.pk, merged.pk]).exists())
+        self.assertEqual(self.rows_of(survivor), survivor_rows)
+        # apps/reorganize/test_team_undo.py: every row names a feed that is there, which the commit at the end of a
+        # real request checks and Django's TestCase never makes.
+        connection.check_constraints()
+
+    def test_a_site_the_run_added_that_the_owner_filed_as_their_own_frees_no_place_for_a_mute_to_come_back(
+        self,
+    ):
+        quiet, fresh = self.site("quiet"), self.site("fresh")
+        self.add_sites(self.root, quiet)
+        _, record = self.applied(
+            dead=[dead_site("d1", quiet.pk, "mute")], adds=[add("a1", fresh.pk, ["City Hall"])]
+        )
+        # apps/reorganize/test_team_undo.py: since, the owner files fresh in a folder of their own, and the team is at
+        # its limit.
+        self.own_folders(self.owner, [{"Desk": [self.weather.pk, fresh.pk]}])
+        limit = self.team_sites_count()
+        self.patch(sites, "site_limit", return_value=limit)
+
+        undone = self.undo(self.owner, record)
+
+        self.assertEqual(self.left_items(undone), {("site", quiet.pk): SITE_LIMIT})
+        self.assertEqual(
+            (self.owner_subscription(quiet)["active"], self.owner_subscription(fresh)["active"]),
+            (False, True),
+        )
+        self.assertEqual(self.rows_of(fresh), [])
+        self.assertEqual(self.team_sites_count(), limit)
+
+    def test_a_site_the_owner_followed_before_the_run_added_it_keeps_a_mute_a_teammate_set_since(self):
+        owned = self.site("owned")
+        self.own_folders(self.owner, [{"Desk": [self.weather.pk, owned.pk]}])
+        _, record = self.applied(adds=[add("a1", owned.pk, ["City Hall"])])
+        muted = self.reader_post(self.marta, "set_feed_mute", feed_id=owned.pk, mute="true")
+        self.assertEqual(muted["code"], 1, muted)
+        mute = TeamSiteMute.objects.filter(team=self.team, feed=owned).values("muted_by_id", "muted_date")[0]
+
+        undone = self.undo(self.owner, record)
+
+        self.assertEqual(self.counts(undone), (1, 0, 0))
+        self.assertEqual(self.rows_of(owned), [])
+        self.assertEqual(self.owner_subscription(owned)["active"], False)
+        self.assertEqual(
+            TeamSiteMute.objects.filter(team=self.team, feed=owned).values("muted_by_id", "muted_date")[0],
+            mute,
+        )
 
     def test_a_site_the_team_left_stays_unfollowed_and_a_folder_the_run_made_stays_only_for_what_a_teammate_put_in_it(
         self,

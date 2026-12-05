@@ -409,17 +409,23 @@ def RecountTeamSites(feed_ids):
 
 # tasks.py: queued once a Reorganize with AI apply of the team's folders, or its undo, commits with sites whose owner
 # subscription started, and again by the hourly TeamProGrants while that setup is still left on its record
-# (apps/team/reorganize.py queue_left_work), so the change's request waits on no fetch and no setup. It takes the setup
-# off the record (take_left_set_up), so of two queued for one record only the first sets anything up: counting a site
-# as trending twice would count it twice, which is also why a failure is not retried, as MaintainFeedSubscriptions
-# (apps/reader/tasks.py) isn't. Each stale site is queued for its fetch rather than fetched here.
+# (apps/team/reorganize.py queue_left_work), so the change's request waits on no fetch and no setup. It takes the
+# sites off the record one at a time, each just before it is set up (take_left_set_up), so two queued for one record
+# set each site up once between them, and a worker that ends leaves the sites after the one in hand on the record for
+# the hourly task: counting a site as trending twice would count it twice, which is also why a failure is not
+# retried, as MaintainFeedSubscriptions (apps/reader/tasks.py) isn't. Each stale site is queued for its fetch rather
+# than fetched here.
 @app.task(name="team-set-up-sites")
 def SetUpTeamSites(reorganization_id):
     # tasks.py: imported here, since apps/team/reorganize.py brings in all of apps/reorganize, which no other team
     # task needs.
     from apps.team.reorganize import take_left_set_up
 
-    set_up_team_sites(take_left_set_up(reorganization_id), fetch_now=False)
+    while True:
+        started = take_left_set_up(reorganization_id)
+        if started is None:
+            return
+        set_up_team_sites([started], fetch_now=False)
 
 
 # tasks.py: queued once a change that adds sites to the team, or lets someone see more of them, commits
