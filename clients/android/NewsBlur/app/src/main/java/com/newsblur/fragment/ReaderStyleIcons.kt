@@ -68,6 +68,7 @@ object ReaderStyleIcons {
             "st_bar" to R.drawable.ic_reader_style_bar,
             "st_read" to R.drawable.ic_reader_style_read,
             ReaderAppearance.TITLE_SPACING to R.drawable.ic_reader_style_density_comfortable,
+            "sd_header" to R.drawable.ic_reader_style_title,
             "sd_meta" to R.drawable.ic_reader_style_byline,
             "sd_tags" to R.drawable.ic_reader_style_tags,
             "sd_actions" to R.drawable.ic_reader_style_actions,

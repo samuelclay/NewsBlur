@@ -56,11 +56,22 @@ data class ReaderAppearanceGroup(
     val settings: List<ReaderAppearanceSetting>,
 )
 
-/** A named set of choices. Settings a preset does not name go back to their defaults. */
+/**
+ * A named set of choices. Settings a preset does not name go back to their defaults. [family] is the labelled
+ * row of the Style screen the preset sits in, for an area that groups its presets ([ReaderAppearance.presetFamilies]).
+ */
 data class ReaderAppearancePreset(
     val name: String,
     @StringRes val title: Int,
     val values: Map<String, String>,
+    val family: String? = null,
+)
+
+/** One labelled row of presets on the Style screen. [label] is used where the name is not translated. */
+data class ReaderAppearancePresetFamily(
+    val name: String,
+    @StringRes val title: Int = 0,
+    val label: String? = null,
 )
 
 /**
@@ -288,7 +299,7 @@ class ReaderAppearance(
                 "st_title" to "semibold", "st_size" to "m", "st_place" to "below", "st_meta" to "site", "st_site" to "on",
                 "st_author" to "on", "st_time" to "on", "st_dot" to "on",
                 "st_image" to "tall", "st_bar" to "inset", "st_read" to "fade",
-                "sd_meta" to "inline", "sd_date" to "on", "sd_author" to "on",
+                "sd_header" to "standard", "sd_meta" to "inline", "sd_date" to "on", "sd_author" to "on",
                 "sd_showtags" to "on", "sd_tags" to "pill", "sd_tagsat" to "line", "sd_actions" to "soft",
                 "sd_actionsize" to "small", "sd_actionrest" to "faded", "sd_labels" to "on", "sd_lede" to "off",
                 // Every piece of text has a size, a color and a weight. Each default is the one that draws the
@@ -397,35 +408,70 @@ class ReaderAppearance(
                             ),
                         ),
                     )
+                // The Story presets come in families. Standard, Bold, Magazine and Minimal keep the Standard
+                // header; every other preset is one header layout with the text choices that suit it.
                 ReaderAppearanceArea.DETAIL ->
                     listOf(
-                        ReaderAppearancePreset("standard", R.string.reader_style_preset_standard, emptyMap()),
-                        ReaderAppearancePreset(
-                            "bold",
-                            R.string.reader_style_bold,
-                            mapOf(
-                                "sd_tsize" to "l", "sd_tweight" to "bold", "sd_meta" to "author", "sd_tags" to "hash",
-                                "sd_actionsize" to "regular", "sd_actionrest" to "full",
+                        ReaderAppearancePreset("standard", R.string.reader_style_preset_standard, emptyMap(), family = "newsblur"),
+                    ) + headerPresets +
+                        listOf(
+                            ReaderAppearancePreset(
+                                "bold",
+                                R.string.reader_style_bold,
+                                mapOf(
+                                    "sd_tsize" to "l", "sd_tweight" to "bold", "sd_meta" to "author", "sd_tags" to "hash",
+                                    "sd_actionsize" to "regular", "sd_actionrest" to "full",
+                                ),
+                                family = "newsblur",
                             ),
-                        ),
-                        ReaderAppearancePreset(
-                            "magazine",
-                            R.string.reader_style_preset_magazine,
-                            mapOf(
-                                "sd_tsize" to "xl", "sd_tweight" to "bold", "sd_meta" to "caps", "sd_tags" to "caps", "sd_lede" to "on",
-                                "sd_actions" to "pill", "sd_actionsize" to "regular", "sd_actionrest" to "faded",
+                            ReaderAppearancePreset(
+                                "magazine",
+                                R.string.reader_style_preset_magazine,
+                                mapOf(
+                                    "sd_tsize" to "xl", "sd_tweight" to "bold", "sd_meta" to "caps", "sd_tags" to "caps", "sd_lede" to "on",
+                                    "sd_actions" to "pill", "sd_actionsize" to "regular", "sd_actionrest" to "faded",
+                                ),
+                                family = "newsblur",
                             ),
-                        ),
-                        ReaderAppearancePreset(
-                            "minimal",
-                            R.string.reader_style_preset_minimal,
-                            mapOf(
-                                "sd_tsize" to "l", "sd_tweight" to "medium", "sd_showtags" to "off", "sd_actions" to "pill",
-                                "sd_labels" to "off",
+                            ReaderAppearancePreset(
+                                "minimal",
+                                R.string.reader_style_preset_minimal,
+                                mapOf(
+                                    "sd_tsize" to "l", "sd_tweight" to "medium", "sd_showtags" to "off", "sd_actions" to "pill",
+                                    "sd_labels" to "off",
+                                ),
+                                family = "newsblur",
                             ),
-                        ),
-                    )
+                        )
             }
+
+        /**
+         * The labelled rows an area's presets are drawn in, or none when they share one row. The Story presets
+         * come in five: the reader's own look, plain reading layouts, ones borrowed from print, ones led by the
+         * site's color, and ones led by the story's image (the web's story_preset_groups).
+         */
+        fun presetFamilies(area: ReaderAppearanceArea): List<ReaderAppearancePresetFamily> =
+            if (area == ReaderAppearanceArea.DETAIL) {
+                listOf(
+                    // The reader's own name is the same in every language.
+                    ReaderAppearancePresetFamily("newsblur", label = "NewsBlur"),
+                    ReaderAppearancePresetFamily("plain", R.string.reader_style_plain),
+                    ReaderAppearancePresetFamily("print", R.string.reader_style_family_print),
+                    ReaderAppearancePresetFamily("color", R.string.reader_style_site_color),
+                    ReaderAppearancePresetFamily("picture", R.string.reader_style_family_picture),
+                )
+            } else {
+                emptyList()
+            }
+
+        /**
+         * One family's presets in the order its row shows them. The presets that keep the Standard header lead,
+         * so the NewsBlur row reads Standard, Bold, Magazine, Minimal and then Band.
+         */
+        fun presets(
+            area: ReaderAppearanceArea,
+            family: String,
+        ): List<ReaderAppearancePreset> = presets(area).filter { it.family == family }.sortedBy { if ("sd_header" in it.values) 1 else 0 }
 
         /** The keys a preset of this area decides: the area's own settings, plus the older ones its presets name. */
         fun presetKeys(area: ReaderAppearanceArea): List<String> {
@@ -451,6 +497,85 @@ class ReaderAppearance(
 
         // The size abbreviations stay language-neutral, like clothing sizes.
         private val sizeOptions = ListTextSize.entries.map { ReaderAppearanceOption(it.name.lowercase(), label = it.name) }
+
+        /**
+         * How an open story's header is built (fragment/ReadingStoryHeader.kt, the web's
+         * css/reader/story_detail/headers.css): where the site lives, what the header sits on, how the byline is
+         * laid out, and whether the lead image and the reading time take part. The names are the web's.
+         */
+        private val headerOptions =
+            listOf(
+                option("standard", R.string.reader_style_preset_standard),
+                option("reader", R.string.reader_style_header_reader),
+                option("emblem", R.string.reader_style_header_emblem),
+                option("front", R.string.reader_style_header_front),
+                option("cover", R.string.reader_style_header_cover),
+                option("tinted", R.string.reader_style_header_tinted),
+                option("poster", R.string.reader_style_header_poster),
+                option("gazette", R.string.reader_style_header_gazette),
+                option("ledger", R.string.reader_style_header_ledger),
+                option("margin", R.string.reader_style_header_margin),
+                option("section", R.string.reader_style_header_section),
+                option("card", R.string.reader_style_header_card),
+                option("terminal", R.string.reader_style_header_terminal),
+                option("spine", R.string.reader_style_header_spine),
+                option("byline", R.string.reader_style_header_byline),
+                option("dateline", R.string.reader_style_header_dateline),
+                option("quiet", R.string.reader_style_header_quiet),
+                option("band", R.string.reader_style_header_band),
+                option("longform", R.string.reader_style_header_longform),
+                option("night", R.string.reader_style_header_night),
+            )
+
+        /** The text choices each header layout's preset sets beside the layout itself (the web's header_text). */
+        private val HEADER_TEXT =
+            mapOf(
+                "reader" to mapOf("sd_tsize" to "xl", "sd_tweight" to "bold", "sd_meta" to "author", "sd_tags" to "hash"),
+                "emblem" to mapOf("sd_tsize" to "xl", "sd_tweight" to "bold", "sd_meta" to "author", "sd_tags" to "outline"),
+                "front" to mapOf("sd_tsize" to "xl", "sd_tweight" to "bold", "sd_meta" to "caps", "sd_tags" to "caps"),
+                "cover" to mapOf("sd_tsize" to "l", "sd_tweight" to "bold", "sd_meta" to "author"),
+                "tinted" to mapOf("sd_tsize" to "l", "sd_tags" to "outline"),
+                "poster" to mapOf("sd_tsize" to "l", "sd_tweight" to "bold", "sd_meta" to "author"),
+                "gazette" to mapOf("sd_tsize" to "xl", "sd_tweight" to "bold", "sd_meta" to "caps", "sd_tags" to "caps"),
+                "ledger" to mapOf("sd_tsize" to "s", "sd_msize" to "s", "sd_tags" to "hash", "sd_tagsat" to "inline"),
+                "margin" to mapOf("sd_tsize" to "l", "sd_tweight" to "bold", "sd_msize" to "s", "sd_tags" to "caps"),
+                "section" to mapOf("sd_tsize" to "l", "sd_tweight" to "bold", "sd_tags" to "link"),
+                "card" to emptyMap(),
+                "terminal" to mapOf("sd_tweight" to "medium", "sd_msize" to "s", "sd_tags" to "hash"),
+                "spine" to mapOf("sd_tsize" to "l", "sd_tweight" to "bold", "sd_tags" to "outline"),
+                "byline" to mapOf("sd_tsize" to "l", "sd_tweight" to "bold", "sd_tags" to "outline"),
+                "dateline" to mapOf("sd_tsize" to "l", "sd_tweight" to "bold", "sd_tags" to "hash"),
+                "quiet" to
+                    mapOf(
+                        "sd_tsize" to "xl", "sd_tweight" to "regular", "sd_tcolor" to "dark", "sd_msize" to "s",
+                        "sd_mcolor" to "lighter", "sd_showtags" to "off",
+                    ),
+                "band" to mapOf("sd_tsize" to "l", "sd_meta" to "author"),
+                "longform" to mapOf("sd_tsize" to "xl", "sd_tweight" to "bold", "sd_meta" to "author", "sd_tags" to "caps"),
+                "night" to mapOf("sd_tsize" to "l", "sd_tweight" to "bold", "sd_meta" to "author", "sd_tags" to "outline"),
+            )
+
+        /** The family each header layout's preset is listed under (the web's header_groups). */
+        private val HEADER_FAMILIES =
+            mapOf(
+                "band" to "newsblur",
+                "reader" to "plain", "emblem" to "plain", "byline" to "plain", "ledger" to "plain", "quiet" to "plain",
+                "terminal" to "plain",
+                "front" to "print", "gazette" to "print", "section" to "print", "margin" to "print", "dateline" to "print",
+                "tinted" to "color", "poster" to "color", "spine" to "color", "night" to "color",
+                "cover" to "picture", "card" to "picture", "longform" to "picture",
+            )
+
+        /** One preset for every header layout but Standard, under the layout's own name. */
+        private val headerPresets =
+            headerOptions.drop(1).map { header ->
+                ReaderAppearancePreset(
+                    header.value,
+                    header.title,
+                    mapOf("sd_header" to header.value) + HEADER_TEXT.getValue(header.value),
+                    family = HEADER_FAMILIES.getValue(header.value),
+                )
+            }
 
         private val LEGACY_TITLE_WEIGHTS = mapOf("quiet" to "semibold", "larger" to "bold")
 
@@ -661,6 +786,10 @@ class ReaderAppearance(
                     )
                 ReaderAppearanceArea.DETAIL ->
                     listOf(
+                        ReaderAppearanceGroup(
+                            R.string.reader_style_group_header,
+                            listOf(ReaderAppearanceSetting("sd_header", R.string.reader_style_layout, headerOptions)),
+                        ),
                         ReaderAppearanceGroup(
                             R.string.reader_style_group_story_text,
                             listOf(toggle("sd_lede", R.string.reader_style_larger_first_paragraph)),

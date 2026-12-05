@@ -5,6 +5,7 @@ import com.newsblur.util.ListTextSize
 import com.newsblur.util.ReaderAppearance
 import com.newsblur.util.ReaderAppearanceArea
 import com.newsblur.util.SpacingStyle
+import com.newsblur.util.StoryHeaderLayout
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
@@ -77,6 +78,52 @@ class Test_ReaderAppearance {
         ReaderAppearanceArea.entries.forEach { area ->
             assertEquals("standard", appearance.currentPreset(area)?.name)
         }
+    }
+
+    @Test
+    fun test_every_preset_of_an_area_with_families_is_listed_in_one_of_them() {
+        // The Style screen draws a grouped area family by family, so a preset outside every family is never drawn.
+        ReaderAppearanceArea.entries.forEach { area ->
+            val families = ReaderAppearance.presetFamilies(area)
+            if (families.isEmpty()) return@forEach
+            val listed = families.flatMap { ReaderAppearance.presets(area, it.name) }.map { it.name }
+            assertEquals(ReaderAppearance.presets(area).map { it.name }.sorted(), listed.sorted())
+        }
+    }
+
+    @Test
+    fun test_the_newsblur_family_leads_with_the_presets_that_keep_the_standard_header() {
+        val row = ReaderAppearance.presets(ReaderAppearanceArea.DETAIL, "newsblur").map { it.name }
+
+        assertEquals(listOf("standard", "bold", "magazine", "minimal", "band"), row)
+    }
+
+    @Test
+    fun test_every_header_layout_a_reader_can_choose_is_one_the_story_can_draw() {
+        // A choice with no layout behind it would light up on the Style screen and draw the Standard header.
+        val setting = ReaderAppearance.groups(ReaderAppearanceArea.DETAIL).flatMap { it.settings }.first { it.key == "sd_header" }
+
+        setting.options.forEach { option ->
+            assertEquals(option.value, StoryHeaderLayout.of(option.value).value)
+        }
+        assertEquals(StoryHeaderLayout.entries.size, setting.options.size)
+    }
+
+    @Test
+    fun test_a_header_layout_this_build_does_not_know_draws_as_standard() {
+        values["sd_header"] = "broadsheet"
+
+        assertEquals(StoryHeaderLayout.STANDARD, StoryHeaderLayout.of(appearance.value("sd_header")))
+    }
+
+    @Test
+    fun test_a_header_preset_changes_the_layout_and_standard_takes_it_back() {
+        appearance.applyPreset("cover", ReaderAppearanceArea.DETAIL)
+        assertEquals("cover", appearance.value("sd_header"))
+        assertEquals(true, "NB-sd-header-cover" in appearance.storyBodyClasses().split(" "))
+
+        appearance.applyPreset("bold", ReaderAppearanceArea.DETAIL)
+        assertEquals("standard", appearance.value("sd_header"))
     }
 
     @Test
