@@ -312,7 +312,13 @@ class AppMenuHelper: NSObject {
                              image: UIImage(systemName: "slider.horizontal.3"),
                              action: #selector(BaseViewController.showReaderStyle(_:)),
                              input: "y", modifierFlags: [.command, .alternate]),
-                // AppMenuHelper.swift: preview, image, text size and spacing are on the Style screen only.
+                // AppMenuHelper.swift: preview, image, text size and spacing are on the Style screen only. The
+                // text size shortcuts (Command-Option-5 to 9) stay registered as hidden commands.
+                UIMenu(title: "", options: .displayInline, children: zip(["5", "6", "7", "8", "9"], ["xs", "small", "medium", "large", "xl"]).map { input, size in
+                    UIKeyCommand(title: "", action: #selector(BaseViewController.chooseFontSize(_:)),
+                                 input: input, modifierFlags: [.command, .alternate],
+                                 propertyList: size, attributes: .hidden)
+                }),
                 UIMenu(title: NBLocalization.text("Theme"), image: UIImage(systemName: "paintpalette"), children: [
                     UICommand(title: NBLocalization.text("Auto"),
                               image: UIImage(systemName: "wand.and.stars"),
