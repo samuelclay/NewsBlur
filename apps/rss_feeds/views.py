@@ -18,6 +18,8 @@ import requests
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
+from django.db import transaction
+from django.db.models import ProtectedError
 from django.http import Http404, HttpResponse, HttpResponseForbidden, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render
 from django.utils.translation import gettext
@@ -31,6 +33,11 @@ from apps.rss_feeds.models import Feed, MFeedIcon, MFetchHistory, MStory, merge_
 from apps.search.models import MUserSearch
 from apps.statistics.rdiscover_usage import RDiscoverUsage
 from apps.statistics.rtrending_subscriptions import RTrendingSubscription
+from apps.team.accounts import forget_site_accounts, site_accounts
+from apps.team.folder_edits import folder_failure
+from apps.team.folder_requests import MANAGED_BY_TEAM
+from apps.team.models import TeamFeed
+from apps.team.site_settings import switch_team_site
 from utils import feedfinder_forman as feedfinder
 from utils import json_functions as json
 from utils import log as logging
@@ -324,6 +331,11 @@ def exception_retry(request):
     if not feed:
         raise Http404
 
+    accounts = site_accounts(user)
+    refusal = _team_site_refusal(accounts, original_feed)
+    if refusal:
+        return refusal
+
     feed.schedule_feed_fetch_immediately()
     changed = False
     if feed.has_page_exception:
@@ -352,6 +364,16 @@ def exception_retry(request):
     feed = feed.update(force=True, compute_scores=False, verbose=True)
     feed = Feed.get_by_id(feed.pk)
 
+    if accounts.is_team_site(original_feed.pk):
+        accounts, usersub, refusal = _team_site_after_fix(accounts, user, original_feed, feed)
+        if refusal:
+            return refusal
+        if not usersub:
+            return {"code": -1}
+        usersub.calculate_feed_scores(silent=False, force=usersub.user_id != user.pk)
+        feeds = {feed.pk: usersub.canonical(full=True), feed_id: usersub.canonical(full=True)}
+        return {"code": 1, "feeds": feeds}
+
     try:
         usersub = UserSubscription.objects.get(user=user, feed=feed)
     except UserSubscription.DoesNotExist:
@@ -365,6 +387,82 @@ def exception_retry(request):
 
     feeds = {feed.pk: usersub and usersub.canonical(full=True), feed_id: usersub.canonical(full=True)}
     return {"code": 1, "feeds": feeds}
+
+
+def _team_site_refusal(accounts, feed):
+    """An exception fix can move a site onto another feed, and for a team site that changes which feed the whole team
+    follows, so only someone who may change the team's folders may make one (apps/team/models.py
+    TeamMember.can_edit_folders, asked of the seat and the team read with it; apps/team/site_settings.py
+    switch_team_site). The response refusing anyone else, or None."""
+    if accounts.is_team_site(feed.pk) and not accounts.seat.can_edit_folders():
+        return {"code": -1, "message": str(MANAGED_BY_TEAM)}
+    return None
+
+
+def _fixed_site_classifiers(accounts, usersub):
+    """The training sent with the site an exception fix left: a team site's the team's, read on the owner's account
+    the way its stories are scored (apps/team/accounts.py classifier_contexts)."""
+    if accounts.is_team_site(usersub.feed_id):
+        site = usersub.feed_id
+        return (
+            accounts.classifier_contexts([site], [site], feed_id=site)
+            .for_feed(site)
+            .classifiers_for_feed(site)
+        )
+    return get_classifiers_for_user(usersub.user, feed_id=usersub.feed_id)
+
+
+def _team_site_after_fix(accounts, user, original_feed, feed, created_feed_id=None):
+    """(accounts, subscription, refusal) once an exception fix by someone who may change the team's folders left the
+    team site original_feed following feed: the team owner's subscription, moved onto feed with its read state and
+    training when the fix moved the site, and the team's folders with it (apps/team/site_settings.py switch_team_site),
+    or as it is when the fix left the site where it was. When a merge during the fix has moved them already, the subscription
+    is the one feed has now, as for any account. created_feed_id is the id of the feed this fix made for its new
+    address or link (find_or_create_feed_for_branch), or None.
+
+    The fixer can lose the site while it is fetched, so their seat and the site's place on the team are read again
+    under the team row lock before anything of the owner's is answered, whether or not the fix moved the site, and
+    the accounts are read afresh. refusal is the response refusing the fix, with nothing of the team's moved and the
+    feed the fix made removed again while nobody follows it (_remove_unfollowed_feed): a feed that has to stay in its
+    follower's own folders is refused with that reason's message, and a fixer who may no longer change the team's
+    folders, or whose team no longer holds the site in a folder they reach (apps/team/folders.py FolderReach), as
+    anyone who may not is refused (_team_site_refusal).
+    """
+    reason = switch_team_site(accounts, original_feed, feed, created_feed_id)
+    if reason:
+        _remove_unfollowed_feed(created_feed_id)
+        if reason == "not_allowed":
+            return accounts, None, {"code": -1, "message": str(MANAGED_BY_TEAM)}
+        return accounts, None, folder_failure(reason)
+    forget_site_accounts(user)
+    accounts = site_accounts(user)
+    return accounts, accounts.subscription(feed), None
+
+
+def _remove_unfollowed_feed(feed_id):
+    """Remove the feed with this id, made by a fix that was then refused, while nobody follows it and no team holds
+    it, as an unfollowed feed is removed (apps/rss_feeds/management/commands/count_subscribers.py). A feed id of None
+    removes nothing.
+
+    Subscriptions and team sites go with the feed they point to when it is deleted, so the feed's row is locked before
+    either is looked for and stays locked until the delete commits. A follow committed first is seen and keeps the
+    feed. One made meanwhile commits only after the delete, since its foreign key check waits on that lock, and then
+    fails for want of the feed, so no follow is ever deleted with it."""
+    if not feed_id:
+        return
+    try:
+        with transaction.atomic():
+            feed = Feed.objects.select_for_update().filter(pk=feed_id).first()
+            if not feed:
+                return
+            if UserSubscription.objects.filter(feed_id=feed_id).exists():
+                return
+            if TeamFeed.objects.filter(feed_id=feed_id).exists():
+                return
+            feed.delete()
+    except ProtectedError:
+        # views.py: Feed.branch_from_feed is PROTECT, so a feed something was branched from meanwhile stays.
+        logging.info(" ---> Kept refused fix's feed %s, which has branched feeds" % feed_id)
 
 
 def find_or_create_feed_for_branch(original_feed, feed_address, feed_link):
@@ -403,11 +501,17 @@ def exception_change_feed_address(request):
     feed_address = request.POST["feed_address"]
     timezone = request.user.profile.timezone
     code = -1
+    created_feed_id = None
 
     try:
         validate_public_url(feed_address)
     except UnsafeUrlError:
         return {"code": -1, "message": BLOCKED_PRIVATE_URL_MESSAGE}
+
+    accounts = site_accounts(request.user)
+    refusal = _team_site_refusal(accounts, original_feed)
+    if refusal:
+        return refusal
 
     if False and (feed.has_page_exception or feed.has_feed_exception):
         # Fix broken feed
@@ -439,6 +543,9 @@ def exception_change_feed_address(request):
         feed, created_branch, left_in_place = find_or_create_feed_for_branch(
             original_feed, feed_address, feed.feed_link
         )
+        # views.py: the feed this request made for the address, the one a team site may move onto though it is
+        # a branch (apps/team/site_settings.py switch_team_site).
+        created_feed_id = feed.pk if created_branch else None
         code = -1 if left_in_place else 1
         # Only a feed made here for this reader becomes a branch. A feed that already holds the
         # address has readers of its own: re-parenting it under this one hid it from search and
@@ -454,26 +561,33 @@ def exception_change_feed_address(request):
 
     feed = feed.update()
     feed = Feed.get_by_id(feed.pk)
-    try:
-        usersub = UserSubscription.objects.get(user=request.user, feed=feed)
-    except UserSubscription.DoesNotExist:
-        usersubs = UserSubscription.objects.filter(user=request.user, feed=original_feed)
-        if usersubs:
-            usersub = usersubs[0]
-            usersub.switch_feed(feed, original_feed)
-        else:
-            fetch_history = MFetchHistory.feed(feed_id, timezone=timezone)
-            return {
-                "code": -1,
-                "feed_fetch_history": fetch_history["feed_fetch_history"],
-                "page_fetch_history": fetch_history["page_fetch_history"],
-                "push_history": fetch_history["push_history"],
-            }
+    if accounts.is_team_site(original_feed.pk):
+        accounts, usersub, refusal = _team_site_after_fix(
+            accounts, request.user, original_feed, feed, created_feed_id
+        )
+        if refusal:
+            return refusal
+    else:
+        try:
+            usersub = UserSubscription.objects.get(user=request.user, feed=feed)
+        except UserSubscription.DoesNotExist:
+            usersubs = UserSubscription.objects.filter(user=request.user, feed=original_feed)
+            usersub = usersubs[0] if usersubs else None
+            if usersub:
+                usersub.switch_feed(feed, original_feed)
+    if not usersub:
+        fetch_history = MFetchHistory.feed(feed_id, timezone=timezone)
+        return {
+            "code": -1,
+            "feed_fetch_history": fetch_history["feed_fetch_history"],
+            "page_fetch_history": fetch_history["page_fetch_history"],
+            "push_history": fetch_history["push_history"],
+        }
 
-    usersub.calculate_feed_scores(silent=False)
+    usersub.calculate_feed_scores(silent=False, force=usersub.user_id != request.user.pk)
 
     feed.update_all_statistics()
-    classifiers = get_classifiers_for_user(usersub.user, feed_id=usersub.feed_id)
+    classifiers = _fixed_site_classifiers(accounts, usersub)
 
     feeds = {
         original_feed.pk: usersub and usersub.canonical(full=True, classifiers=classifiers),
@@ -505,11 +619,17 @@ def exception_change_feed_link(request):
     feed_link = request.POST["feed_link"]
     timezone = request.user.profile.timezone
     code = -1
+    created_feed_id = None
 
     try:
         validate_public_url(feed_link)
     except UnsafeUrlError:
         return {"code": -1, "message": BLOCKED_PRIVATE_URL_MESSAGE}
+
+    accounts = site_accounts(request.user)
+    refusal = _team_site_refusal(accounts, original_feed)
+    if refusal:
+        return refusal
 
     if False and (feed.has_page_exception or feed.has_feed_exception):
         # Fix broken feed
@@ -538,6 +658,8 @@ def exception_change_feed_link(request):
         feed, created_branch, left_in_place = find_or_create_feed_for_branch(
             original_feed, feed.feed_address, feed_link
         )
+        # views.py: as in exception_change_feed_address, the feed this request made for the link.
+        created_feed_id = feed.pk if created_branch else None
         code = -1 if left_in_place else 1
         # As in exception_change_feed_address: an existing feed at this link is never
         # re-parented or locked, only switched to (forum #13860). apps/rss_feeds/views.py
@@ -552,26 +674,33 @@ def exception_change_feed_link(request):
     feed = feed.update()
     feed = Feed.get_by_id(feed.pk)
 
-    try:
-        usersub = UserSubscription.objects.get(user=request.user, feed=feed)
-    except UserSubscription.DoesNotExist:
-        usersubs = UserSubscription.objects.filter(user=request.user, feed=original_feed)
-        if usersubs:
-            usersub = usersubs[0]
-            usersub.switch_feed(feed, original_feed)
-        else:
-            fetch_history = MFetchHistory.feed(feed_id, timezone=timezone)
-            return {
-                "code": -1,
-                "feed_fetch_history": fetch_history["feed_fetch_history"],
-                "page_fetch_history": fetch_history["page_fetch_history"],
-                "push_history": fetch_history["push_history"],
-            }
+    if accounts.is_team_site(original_feed.pk):
+        accounts, usersub, refusal = _team_site_after_fix(
+            accounts, request.user, original_feed, feed, created_feed_id
+        )
+        if refusal:
+            return refusal
+    else:
+        try:
+            usersub = UserSubscription.objects.get(user=request.user, feed=feed)
+        except UserSubscription.DoesNotExist:
+            usersubs = UserSubscription.objects.filter(user=request.user, feed=original_feed)
+            usersub = usersubs[0] if usersubs else None
+            if usersub:
+                usersub.switch_feed(feed, original_feed)
+    if not usersub:
+        fetch_history = MFetchHistory.feed(feed_id, timezone=timezone)
+        return {
+            "code": -1,
+            "feed_fetch_history": fetch_history["feed_fetch_history"],
+            "page_fetch_history": fetch_history["page_fetch_history"],
+            "push_history": fetch_history["push_history"],
+        }
 
-    usersub.calculate_feed_scores(silent=False)
+    usersub.calculate_feed_scores(silent=False, force=usersub.user_id != request.user.pk)
 
     feed.update_all_statistics()
-    classifiers = get_classifiers_for_user(usersub.user, feed_id=usersub.feed_id)
+    classifiers = _fixed_site_classifiers(accounts, usersub)
 
     if feed and feed.has_feed_exception:
         code = -1

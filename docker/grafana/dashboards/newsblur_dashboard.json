@@ -737,6 +737,15 @@
      "expr": "users{category=\"pro\"}",
      "legendFormat": "Pro Users",
      "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "users{category=\"team_seats\"}",
+     "legendFormat": "Team Seats",
+     "refId": "B"
     }
    ],
    "title": "Premium Pro Users",
@@ -24027,11 +24036,776 @@
   },
   {
    "collapsed": false,
+   "datasource": {
+    "type": "datasource",
+    "uid": "grafana"
+   },
    "gridPos": {
     "h": 1,
     "w": 24,
     "x": 0,
     "y": 917
+   },
+   "id": 429,
+   "panels": [],
+   "targets": [
+    {
+     "datasource": {
+      "type": "datasource",
+      "uid": "grafana"
+     },
+     "refId": "A"
+    }
+   ],
+   "title": "Relevance",
+   "type": "row"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Each story served with its group on a page of a list in relevance order or as a new arrival in one (apps/relevance/metrics.py). Groups: 2 Highly relevant down to -2 Not at all relevant.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "bars",
+      "fillOpacity": 60,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "group": "A",
+       "mode": "normal"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 0,
+    "y": 918
+   },
+   "id": 430,
+   "interval": "1d",
+   "options": {
+    "legend": {
+     "calcs": [
+      "sum"
+     ],
+     "displayMode": "table",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": false,
+     "expr": "sum by (group) (increase(newsblur_relevance_stories_total{event=\"shown\"}[1d]))",
+     "interval": "1d",
+     "legendFormat": "Group {{group}}",
+     "refId": "A"
+    }
+   ],
+   "title": "Stories shown in relevance lists per day, by group",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Stories opened for 3 seconds or more out of a list in relevance order opened in the last hour, once each per list, in the group that list gave them.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "bars",
+      "fillOpacity": 60,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "group": "A",
+       "mode": "normal"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 8,
+    "y": 918
+   },
+   "id": 431,
+   "interval": "1d",
+   "options": {
+    "legend": {
+     "calcs": [
+      "sum"
+     ],
+     "displayMode": "table",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": false,
+     "expr": "sum by (group) (increase(newsblur_relevance_stories_total{event=\"opened\"}[1d]))",
+     "interval": "1d",
+     "legendFormat": "Group {{group}}",
+     "refId": "A"
+    }
+   ],
+   "title": "Stories opened from relevance lists per day, by group",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Stories read for 30 seconds or more out of a list in relevance order opened in the last hour, once each per list.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "bars",
+      "fillOpacity": 60,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "group": "A",
+       "mode": "normal"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 16,
+    "y": 918
+   },
+   "id": 432,
+   "interval": "1d",
+   "options": {
+    "legend": {
+     "calcs": [
+      "sum"
+     ],
+     "displayMode": "table",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": false,
+     "expr": "sum by (group) (increase(newsblur_relevance_stories_total{event=\"read_long\"}[1d]))",
+     "interval": "1d",
+     "legendFormat": "Group {{group}}",
+     "refId": "A"
+    }
+   ],
+   "title": "Stories read 30 seconds or more from relevance lists per day, by group",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Of the stories each group showed in a day, the share opened. A higher top group and a lower bottom one mean the groups separate what readers want.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "percentunit"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 0,
+    "y": 926
+   },
+   "id": 433,
+   "interval": "1d",
+   "options": {
+    "legend": {
+     "calcs": [
+      "mean",
+      "last"
+     ],
+     "displayMode": "table",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": false,
+     "expr": "sum by (group) (increase(newsblur_relevance_stories_total{event=\"opened\"}[1d])) / sum by (group) (increase(newsblur_relevance_stories_total{event=\"shown\"}[1d]))",
+     "interval": "1d",
+     "legendFormat": "Group {{group}}",
+     "refId": "A"
+    }
+   ],
+   "title": "Opened per story shown, by group",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Of the stories each group showed in a day, the share read for 30 seconds or more.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "percentunit"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 8,
+    "y": 926
+   },
+   "id": 434,
+   "interval": "1d",
+   "options": {
+    "legend": {
+     "calcs": [
+      "mean",
+      "last"
+     ],
+     "displayMode": "table",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": false,
+     "expr": "sum by (group) (increase(newsblur_relevance_stories_total{event=\"read_long\"}[1d])) / sum by (group) (increase(newsblur_relevance_stories_total{event=\"shown\"}[1d]))",
+     "interval": "1d",
+     "legendFormat": "Group {{group}}",
+     "refId": "A"
+    }
+   ],
+   "title": "Read 30 seconds or more per story shown, by group",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Presses of More like this and Less like this, presses cleared, Undo, Why opened and Reset (apps/relevance/views.py).",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "bars",
+      "fillOpacity": 60,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "group": "A",
+       "mode": "normal"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 16,
+    "y": 926
+   },
+   "id": 435,
+   "interval": "1d",
+   "options": {
+    "legend": {
+     "calcs": [
+      "sum"
+     ],
+     "displayMode": "table",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": false,
+     "expr": "sum by (action) (increase(newsblur_relevance_actions_total[1d]))",
+     "interval": "1d",
+     "legendFormat": "{{action}}",
+     "refId": "A"
+    }
+   ],
+   "title": "More, Less, Undo, Why and Reset per day",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "First pages of lists opened by Premium Archive and up accounts, in relevance order or in date order (Newest or Oldest). Searches, saved stories and filter views are left out.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "bars",
+      "fillOpacity": 60,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "group": "A",
+       "mode": "normal"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 934
+   },
+   "id": 436,
+   "interval": "1d",
+   "options": {
+    "legend": {
+     "calcs": [
+      "sum"
+     ],
+     "displayMode": "table",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": false,
+     "expr": "sum by (order) (increase(newsblur_relevance_lists_opened_total[1d]))",
+     "interval": "1d",
+     "legendFormat": "{{order}}",
+     "refId": "A"
+    }
+   ],
+   "title": "Lists opened by accounts with relevance per day, by order",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Of the lists accounts with relevance opened in a day, the share opened in relevance order.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "percentunit"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 934
+   },
+   "id": 437,
+   "interval": "1d",
+   "options": {
+    "legend": {
+     "calcs": [
+      "mean",
+      "last"
+     ],
+     "displayMode": "table",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": false,
+     "expr": "sum(increase(newsblur_relevance_lists_opened_total{order=\"relevance\"}[1d])) / sum(increase(newsblur_relevance_lists_opened_total[1d]))",
+     "interval": "1d",
+     "legendFormat": "Relevance",
+     "refId": "A"
+    }
+   ],
+   "title": "Share of lists opened in relevance order",
+   "type": "timeseries"
+  },
+  {
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 942
    },
    "id": 427,
    "panels": [],
@@ -24105,7 +24879,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 918
+    "y": 943
    },
    "id": 428,
    "options": {
@@ -24229,7 +25003,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 918
+    "y": 943
    },
    "id": 408,
    "options": {
@@ -24370,7 +25144,7 @@
     "h": 8,
     "w": 8,
     "x": 0,
-    "y": 926
+    "y": 951
    },
    "id": 409,
    "options": {
@@ -24527,7 +25301,7 @@
     "h": 8,
     "w": 8,
     "x": 8,
-    "y": 926
+    "y": 951
    },
    "id": 410,
    "options": {
@@ -24651,7 +25425,7 @@
     "h": 8,
     "w": 8,
     "x": 16,
-    "y": 926
+    "y": 951
    },
    "id": 411,
    "options": {
@@ -24764,7 +25538,7 @@
     "h": 8,
     "w": 6,
     "x": 0,
-    "y": 934
+    "y": 959
    },
    "id": 412,
    "options": {
@@ -24855,7 +25629,7 @@
     "h": 8,
     "w": 6,
     "x": 12,
-    "y": 934
+    "y": 959
    },
    "id": 413,
    "options": {
@@ -24960,7 +25734,7 @@
     "h": 8,
     "w": 6,
     "x": 18,
-    "y": 934
+    "y": 959
    },
    "id": 414,
    "options": {
@@ -25066,7 +25840,7 @@
     "h": 8,
     "w": 4,
     "x": 0,
-    "y": 942
+    "y": 967
    },
    "id": 415,
    "options": {
@@ -25156,7 +25930,7 @@
     "h": 8,
     "w": 5,
     "x": 4,
-    "y": 942
+    "y": 967
    },
    "id": 416,
    "options": {
@@ -25281,7 +26055,7 @@
     "h": 8,
     "w": 5,
     "x": 9,
-    "y": 942
+    "y": 967
    },
    "id": 417,
    "options": {
@@ -25382,7 +26156,7 @@
     "h": 8,
     "w": 5,
     "x": 14,
-    "y": 942
+    "y": 967
    },
    "id": 418,
    "options": {
@@ -25523,7 +26297,7 @@
     "h": 9,
     "w": 12,
     "x": 0,
-    "y": 950
+    "y": 975
    },
    "id": 419,
    "options": {
@@ -25625,7 +26399,7 @@
     "h": 9,
     "w": 12,
     "x": 12,
-    "y": 950
+    "y": 975
    },
    "id": 420,
    "options": {
@@ -25754,7 +26528,7 @@
     "h": 8,
     "w": 5,
     "x": 19,
-    "y": 942
+    "y": 967
    },
    "id": 421,
    "options": {
@@ -25896,7 +26670,7 @@
     "h": 8,
     "w": 6,
     "x": 0,
-    "y": 959
+    "y": 984
    },
    "id": 422,
    "options": {
@@ -25987,7 +26761,7 @@
     "h": 8,
     "w": 6,
     "x": 6,
-    "y": 959
+    "y": 984
    },
    "id": 423,
    "options": {
@@ -26089,7 +26863,7 @@
     "h": 8,
     "w": 6,
     "x": 12,
-    "y": 959
+    "y": 984
    },
    "id": 424,
    "options": {
@@ -26168,7 +26942,7 @@
     "h": 8,
     "w": 6,
     "x": 18,
-    "y": 959
+    "y": 984
    },
    "id": 425,
    "options": {
@@ -26309,7 +27083,7 @@
     "h": 8,
     "w": 6,
     "x": 6,
-    "y": 934
+    "y": 959
    },
    "id": 426,
    "options": {

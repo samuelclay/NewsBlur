@@ -57,10 +57,13 @@ typedef NS_ENUM(NSUInteger, FeedDetailVisibleRowType)
     FeedDetailVisibleRowTypeStory = 0,
     FeedDetailVisibleRowTypeCluster,
     // NewStoriesPill.swift: the inline "N new stories" row at the top of the list while stories wait.
-    FeedDetailVisibleRowTypeNewStories
+    FeedDetailVisibleRowTypeNewStories,
+    FeedDetailVisibleRowTypeRelevanceGroup,
+    FeedDetailVisibleRowTypeRelevanceIntro
 };
 
 static NSString * const FeedDetailVisibleRowTypeKey = @"type";
+static NSString * const FeedDetailVisibleRowRelevanceTierKey = @"relevance_tier";
 static NSString * const FeedDetailVisibleRowStoryLocationKey = @"story_location";
 static NSString * const FeedDetailVisibleRowClusterStoryKey = @"cluster_story";
 static const NSInteger NBTryFeedTitleFallbackPageCount = 5;
@@ -795,14 +798,44 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 
 - (NSArray<NSDictionary *> *)buildVisibleStoryRowsFromLocation:(NSInteger)startLocation {
     NSInteger storyCount = storiesCollection.storyLocationsCount;
+    BOOL hasNewStoriesRow = [self isKindOfClass:[FeedDetailViewController class]] &&
+        [(FeedDetailViewController *)self newStoriesRowCount] > 0;
+    BOOL newStoriesRowAtBottom = hasNewStoriesRow && [(FeedDetailViewController *)self newStoriesRowAtBottom];
+    // FeedDetailObjCViewController.m draws a list in relevance order in its groups, each under its header row
+    // (RelevanceOrder.swift), and a collapsed group's header with no story shown, so the last group collapsed can be
+    // opened again; every other list builds its rows as before.
+    if (startLocation == 0 && [RelevanceList.shared groupsCollection:storiesCollection]) {
+        NSMutableArray<NSDictionary *> *rows = [NSMutableArray array];
+        // FeedDetailObjCViewController.m: while new stories wait, the inline "N new stories" row leads the list, above
+        // the first run card, as on the web (new_stories_indicator_view.js place_row), and its tap places them in their
+        // groups as the pill's does.
+        if (hasNewStoriesRow && !newStoriesRowAtBottom) {
+            [rows addObject:@{ FeedDetailVisibleRowTypeKey: @(FeedDetailVisibleRowTypeNewStories) }];
+        }
+        // FeedDetailObjCViewController.m: the first run card and the out of date line sit above the first group, right
+        // after the team's banner in the table's header (RelevanceViews.swift).
+        if ([RelevanceList.shared hasIntroForCollection:storiesCollection]) {
+            [rows addObject:@{ FeedDetailVisibleRowTypeKey: @(FeedDetailVisibleRowTypeRelevanceIntro) }];
+        }
+        for (NSDictionary *planned in [RelevanceList.shared rowPlanForCollection:storiesCollection]) {
+            if (planned[@"tier"]) {
+                [rows addObject:@{ FeedDetailVisibleRowTypeKey: @(FeedDetailVisibleRowTypeRelevanceGroup),
+                                   FeedDetailVisibleRowRelevanceTierKey: planned[@"tier"] }];
+            } else {
+                [rows addObject:@{ FeedDetailVisibleRowTypeKey: @(FeedDetailVisibleRowTypeStory),
+                                   FeedDetailVisibleRowStoryLocationKey: planned[@"location"] }];
+            }
+        }
+        if (newStoriesRowAtBottom) {
+            [rows addObject:@{ FeedDetailVisibleRowTypeKey: @(FeedDetailVisibleRowTypeNewStories) }];
+        }
+        return rows;
+    }
     if (startLocation < 0 || startLocation >= storyCount) {
         return @[];
     }
 
     NSMutableArray<NSDictionary *> *rows = [NSMutableArray arrayWithCapacity:(NSUInteger)(storyCount - startLocation)];
-    BOOL hasNewStoriesRow = [self isKindOfClass:[FeedDetailViewController class]] &&
-        [(FeedDetailViewController *)self newStoriesRowCount] > 0;
-    BOOL newStoriesRowAtBottom = hasNewStoriesRow && [(FeedDetailViewController *)self newStoriesRowAtBottom];
     if (startLocation == 0 && hasNewStoriesRow && !newStoriesRowAtBottom) {
         [rows addObject:@{ FeedDetailVisibleRowTypeKey: @(FeedDetailVisibleRowTypeNewStories) }];
     }
@@ -944,6 +977,9 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 }
 
 - (BOOL)appendStoryTableFromLocation:(NSInteger)previousStoryCount {
+    // FeedDetailObjCViewController.m: a page of a list in relevance order can add to a group above the end, so the
+    // rows are built again (RelevanceOrder.swift).
+    if ([RelevanceList.shared groupsCollection:storiesCollection]) return NO;
     if (!self.isLegacyTable || self.isDashboard || storiesCollection.isDailyBriefing || self.isFadingTable ||
         !self.messageView.hidden || self.pageFinished || previousStoryCount == 0 ||
         self.renderedStoryLocationIds.count != previousStoryCount ||
@@ -1023,10 +1059,18 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 
 - (NSInteger)storyLocationForScrollingAtIndexPath:(NSIndexPath *)indexPath {
     NSDictionary *rowDescriptor = [self storyRowDescriptorForIndexPath:indexPath];
-    // FeedDetailObjCViewController.m: the inline new stories row belongs to no story. At the top of the list it comes
-    // before the first story; at the end, after the last.
+    // FeedDetailObjCViewController.m: a relevance group's header belongs to the story below it, so scrolling to it marks
+    // read only the stories above it, never the groups below (RelevanceOrder.swift).
+    // FeedDetailObjCViewController.m: the inline new stories row and the first run card belong to no story. Each comes
+    // before the story below it, as the first rows of a list in relevance order, where the card can sit under the new
+    // stories row; at the end, after the last.
     if (rowDescriptor && !rowDescriptor[FeedDetailVisibleRowStoryLocationKey]) {
-        return indexPath.row == 0 ? 0 : storiesCollection.storyLocationsCount;
+        NSArray<NSDictionary *> *rowDescriptors = [self storyRowDescriptors];
+        for (NSInteger row = indexPath.row + 1; row < (NSInteger)rowDescriptors.count; row++) {
+            NSNumber *location = rowDescriptors[(NSUInteger)row][FeedDetailVisibleRowStoryLocationKey];
+            if (location) return location.integerValue;
+        }
+        return storiesCollection.storyLocationsCount;
     }
     NSNumber *targetLocation = [FeedRowScrollReadDecision targetStoryLocationWithRowStoryLocation:rowDescriptor[FeedDetailVisibleRowStoryLocationKey]
                                                                                  isDailyBriefing:storiesCollection.isDailyBriefing
@@ -2118,7 +2162,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     [self reload];
     
     if (self.isLegacyTable) {
-        [storyTitlesTable scrollRectToVisible:CGRectMake(0, CGRectGetHeight(self.storyTitlesTable.tableHeaderView.frame), 1, 1) animated:YES];
+        [storyTitlesTable scrollRectToVisible:CGRectMake(0, [self storyTitlesHiddenHeaderHeight], 1, 1) animated:YES];
     }
 }
 
@@ -2633,6 +2677,9 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     theFeedDetailURL = [NSString stringWithFormat:@"%@&order=%@",
                         theFeedDetailURL,
                         [storiesCollection activeOrder]];
+    // FeedDetailObjCViewController.m: a page of a list in relevance order names its snapshot and cursor, and nothing
+    // otherwise (RelevanceOrder.swift).
+    theFeedDetailURL = [theFeedDetailURL stringByAppendingString:[RelevanceList.shared requestParametersForPage:page collection:storiesCollection]];
     theFeedDetailURL = [NSString stringWithFormat:@"%@&read_filter=%@",
                         theFeedDetailURL,
                         [storiesCollection activeReadFilter]];
@@ -2702,6 +2749,9 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     theFeedDetailURL = [NSString stringWithFormat:@"%@&order=%@",
                         theFeedDetailURL,
                         [storiesCollection activeOrder]];
+    // FeedDetailObjCViewController.m: a page of a list in relevance order names its snapshot and cursor, and nothing
+    // otherwise (RelevanceOrder.swift).
+    theFeedDetailURL = [theFeedDetailURL stringByAppendingString:[RelevanceList.shared requestParametersForPage:page collection:storiesCollection]];
     theFeedDetailURL = [NSString stringWithFormat:@"%@&read_filter=%@",
                         theFeedDetailURL,
                         [storiesCollection activeReadFilter]];
@@ -3220,7 +3270,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         });
     }
     if (self.isLegacyTable && !storiesCollection.inSearch && storiesCollection.feedPage == 1 && !self.firstPageLoad.displayedSnapshot) {
-        [self.storyTitlesTable setContentOffset:CGPointMake(0, CGRectGetHeight(self.storyTitlesTable.tableHeaderView.frame))];
+        [self.storyTitlesTable setContentOffset:CGPointMake(0, [self storyTitlesHiddenHeaderHeight])];
     }
     
     if (!self.isOnline) {
@@ -3400,12 +3450,12 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         self.messageView.hidden = YES;
         [self reload];
         if (self.isLegacyTable) {
-            [storyTitlesTable scrollRectToVisible:CGRectMake(0, 0, CGRectGetHeight(self.storyTitlesTable.tableHeaderView.frame), 1) animated:YES];
+            [storyTitlesTable scrollRectToVisible:CGRectMake(0, 0, [self storyTitlesHiddenHeaderHeight], 1) animated:YES];
         }
     }
     
     if (self.isLegacyTable && !storiesCollection.inSearch && storiesCollection.feedPage == 1 && !self.firstPageLoad.displayedSnapshot) {
-        [self.storyTitlesTable setContentOffset:CGPointMake(0, CGRectGetHeight(self.storyTitlesTable.tableHeaderView.frame))];
+        [self.storyTitlesTable setContentOffset:CGPointMake(0, [self storyTitlesHiddenHeaderHeight])];
     }
     
     if (storiesCollection.feedPage == 1) {
@@ -3540,6 +3590,9 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         return;
     }
     [self absorbStoryPageFeedsAndClassifiers:results feedId:receivedFeedId];
+    // FeedDetailObjCViewController.m keeps a relevance page's snapshot, cursor and counts, by the page its request
+    // was sent for (RelevanceOrder.swift).
+    BOOL relevancePage = [RelevanceList.shared takeAnswer:results page:feedPage collection:storiesCollection];
 
     NSArray *newStories = [results objectForKey:@"stories"];
     NSMutableArray *confirmedNewStories = [[NSMutableArray alloc] init];
@@ -3610,9 +3663,18 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 #endif
     
     [self updateStoryTitlesHeaderPillState];
-    
+
+    // FeedDetailObjCViewController.m: a relevance page can bring no story with more to come, so the next is asked for
+    // at once a few times, then when the reader scrolls; the server's cursor alone ends the list (RelevanceOrder.swift).
+    if (relevancePage && [RelevanceList.shared followsEmptyPageBringing:confirmedNewStories.count]) {
+        self.pageFetching = NO;
+        [self fetchNextPage:nil];
+        return;
+    }
+
     self.pageFinished = NO;
     [self renderStories:confirmedNewStories];
+    if (relevancePage) self.pageFinished = RelevanceList.shared.listEnded;
 
     if (self.dashboardIndex >= 0) {
         self.pageFinished = YES;
@@ -3923,11 +3985,12 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
             NSUserDefaults *preferences = [NSUserDefaults standardUserDefaults];
             NSString *feedOpening = [preferences stringForKey:@"feed_opening"];
             BOOL usesOverlay = appDelegate.splitViewController.splitBehavior == UISplitViewControllerSplitBehaviorOverlay;
-            
+
             if ([StoryInitialSelectionDecision shouldAutomaticallyOpenFirstStoryWithFeedOpeningPreference:feedOpening
                                                                                                    isPhone:self.isPhone && self.isPhoneOrCompact
                                                                                                isDashboard:self.isDashboard
-                                                                                                 usesOverlay:usesOverlay]) {
+                                                                                                 usesOverlay:usesOverlay
+                                                                                          inRelevanceOrder:[RelevanceList.shared groupsCollection:storiesCollection]]) {
                 appDelegate.activeStory = [[storiesCollection activeFeedStories] objectAtIndex:storyIndex];
                 [appDelegate loadStoryDetailView];
             }
@@ -4828,6 +4891,20 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
          cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     NSInteger storyCount = storiesCollection.storyLocationsCount;
     NSDictionary *rowDescriptor = self.isLegacyTable ? [self storyRowDescriptorForIndexPath:indexPath] : nil;
+    if (rowDescriptor && [rowDescriptor[FeedDetailVisibleRowTypeKey] integerValue] == FeedDetailVisibleRowTypeRelevanceGroup) {
+        RelevanceGroupHeaderCell *headerCell = [tableView dequeueReusableCellWithIdentifier:RelevanceGroupHeaderCell.reuseIdentifier];
+        if (!headerCell) headerCell = [[RelevanceGroupHeaderCell alloc] initWithStyle:UITableViewCellStyleDefault
+                                                                      reuseIdentifier:RelevanceGroupHeaderCell.reuseIdentifier];
+        [headerCell configureWithTier:[rowDescriptor[FeedDetailVisibleRowRelevanceTierKey] integerValue] controller:self];
+        return headerCell;
+    }
+    if (rowDescriptor && [rowDescriptor[FeedDetailVisibleRowTypeKey] integerValue] == FeedDetailVisibleRowTypeRelevanceIntro) {
+        RelevanceIntroCell *introCell = [tableView dequeueReusableCellWithIdentifier:RelevanceIntroCell.reuseIdentifier];
+        if (!introCell) introCell = [[RelevanceIntroCell alloc] initWithStyle:UITableViewCellStyleDefault
+                                                               reuseIdentifier:RelevanceIntroCell.reuseIdentifier];
+        [introCell configureWithController:self];
+        return introCell;
+    }
     if (rowDescriptor && [rowDescriptor[FeedDetailVisibleRowTypeKey] integerValue] == FeedDetailVisibleRowTypeNewStories) {
         NewStoriesRowCell *rowCell = [tableView dequeueReusableCellWithIdentifier:NewStoriesRowCell.reuseIdentifier];
         if (!rowCell) rowCell = [[NewStoriesRowCell alloc] initWithStyle:UITableViewCellStyleDefault
@@ -4902,7 +4979,14 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     cell.storyTimestamp = [[story objectForKey:@"story_timestamp"] integerValue];
     cell.isSaved = !isClusterRow && [[story objectForKey:@"starred"] boolValue];
     cell.isShared = !isClusterRow && [[story objectForKey:@"shared"] boolValue];
+    id relevanceVote = story[@"relevance_vote"];
+    cell.relevanceVote = !isClusterRow && [relevanceVote isKindOfClass:NSNumber.class] ? [relevanceVote integerValue] : 0;
     cell.storyHash = story[@"story_hash"];
+    // FeedDetailObjCViewController.m gives a team story its own site's pill, "Read by devon" or "3 of 5 read"
+    // (TeamReading.swift). Stories without team_reads, every story of an account on no team among them, get none.
+    cell.teamReadText = isClusterRow ? nil : [TeamStoryList pillTextForStory:story];
+    cell.teamReadIsReceipts = cell.teamReadText && [TeamStoryList pillIsReceiptsForStory:story];
+    cell.teamReadDetail = cell.teamReadText ? [TeamStoryList pillAccessibilityForStory:story] : nil;
     cell.clusterTier = isClusterRow ? [StoryClusterDisplayDecision normalizedClusterTierValue:story[@"cluster_tier"]] : nil;
     NSString *storyIdentifier = [story[@"story_hash"] isKindOfClass:[NSString class]] ? story[@"story_hash"] : [NSString stringWithFormat:@"%@", @(location)];
     cell.accessibilityIdentifier = [NSString stringWithFormat:@"story-row-%@", storyIdentifier];
@@ -5215,6 +5299,16 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         [(FeedDetailViewController *)self didTapNewStoriesRow];
         return;
     }
+    NSDictionary *groupRow = self.isLegacyTable ? [self storyRowDescriptorForIndexPath:indexPath] : nil;
+    if (groupRow && [groupRow[FeedDetailVisibleRowTypeKey] integerValue] == FeedDetailVisibleRowTypeRelevanceGroup) {
+        [tableView deselectRowAtIndexPath:indexPath animated:NO];
+        [RelevanceGroupActions toggleWithTier:[groupRow[FeedDetailVisibleRowRelevanceTierKey] integerValue] controller:self];
+        return;
+    }
+    if (groupRow && [groupRow[FeedDetailVisibleRowTypeKey] integerValue] == FeedDetailVisibleRowTypeRelevanceIntro) {
+        [tableView deselectRowAtIndexPath:indexPath animated:NO];
+        return;
+    }
     NSDictionary *clusterStory = [self clusterStoryForIndexPath:indexPath];
     if (clusterStory) {
         [tableView deselectRowAtIndexPath:indexPath animated:YES];
@@ -5482,6 +5576,14 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
     if (tableView == self.storyTitlesTable && self.isLegacyTable && [self isNewStoriesRowAtIndexPath:indexPath]) {
         return NewStoriesRowCell.height;
+    }
+    if (tableView == self.storyTitlesTable && self.isLegacyTable &&
+        [self storyRowDescriptorForIndexPath:indexPath][FeedDetailVisibleRowRelevanceTierKey]) {
+        return RelevanceGroupHeaderCell.height;
+    }
+    if (tableView == self.storyTitlesTable && self.isLegacyTable &&
+        [[self storyRowDescriptorForIndexPath:indexPath][FeedDetailVisibleRowTypeKey] integerValue] == FeedDetailVisibleRowTypeRelevanceIntro) {
+        return [RelevanceIntroCell heightForWidth:CGRectGetWidth(tableView.bounds) controller:self];
     }
     BOOL cacheRowHeight = tableView == self.storyTitlesTable && self.isLegacyTable &&
         !storiesCollection.isDailyBriefing && indexPath.section == 0 &&
@@ -6000,6 +6102,14 @@ finish_height_measurement:
     return fontDescriptor;
 }
 
+// FeedDetailObjCViewController.m scrolls the story table past a header it keeps out of sight. The team's banner
+// (TeamReading.swift) is meant to be read, so a list opens with it showing and it scrolls away with the stories.
+- (CGFloat)storyTitlesHiddenHeaderHeight {
+    UIView *header = self.storyTitlesTable.tableHeaderView;
+    if (!header || [header isKindOfClass:[TeamBannerView class]]) return 0;
+    return CGRectGetHeight(header.frame);
+}
+
 - (BOOL)isLegacyTable {
     return appDelegate.detailViewController.storyTitlesInLegacyTable;
 }
@@ -6135,10 +6245,21 @@ finish_height_measurement:
     }
     [self fetchNextPageForCurrentViewport];
     if (!self.isMarkReadOnScroll) return;
+    // FeedDetailObjCViewController.m: while a list in relevance order brings a new story placed in its group into view
+    // (NewStoriesPill.swift), the stories it passes stay unread; marking resumes from wherever the list stops.
+    if (self.holdsScrollMarkRead) {
+        self.scrollingMarkReadRow = NSNotFound;
+        return;
+    }
 
     UITableView *table = self.storyTitlesTable;
     // FeedDetailObjCViewController.m waits for native sections before computing the mark-read scroll cursor.
     if (table.numberOfSections == 0) return;
+    // FeedDetailObjCViewController.m: while the rows are being rebuilt (each page of a list in relevance order rebuilds
+    // them all), the row at the top describes no story yet and would read as the list's end, marking every story above
+    // it. Marking waits until the table shows the rows built for the stories.
+    NSArray<NSDictionary *> *rowDescriptors = [self storyRowDescriptors];
+    if (rowDescriptors && (!rowDescriptors.count || [table numberOfRowsInSection:0] != (NSInteger)rowDescriptors.count + 1)) return;
     CGFloat visibleTop = table.contentOffset.y + table.adjustedContentInset.top;
     CGPoint topPoint = CGPointMake(CGRectGetMidX(table.bounds), visibleTop);
     NSIndexPath *indexPath = [table indexPathForRowAtPoint:topPoint];
@@ -6461,6 +6582,18 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
 
 // FeedDetailObjCViewController.m: footerDays is the age chosen in the phone footer's mark read menu, or 0 for the story row menu.
 - (void)markFeedsReadFromTimestamp:(NSInteger)cutoffTimestamp andOlder:(BOOL)older footerDays:(NSInteger)footerDays {
+    // FeedDetailObjCViewController.m asks first when marking these stories reaches teammates (TeamMarkRead.swift).
+    NSArray *askedFeedIds = storiesCollection.isRiverView ?
+        ([appDelegate feedIdsForFolderTitle:storiesCollection.activeFolder] ?: @[]) :
+        (storiesCollection.activeFeed[@"id"] ? @[storiesCollection.activeFeed[@"id"]] : @[]);
+    BOOL asked = [TeamMarkRead askBeforeMarkingFeedIds:askedFeedIds wholeSites:NO confirmed:^{
+        [self markFeedsReadWithoutAskingFromTimestamp:cutoffTimestamp andOlder:older footerDays:footerDays];
+    }];
+    if (asked) return;
+    [self markFeedsReadWithoutAskingFromTimestamp:cutoffTimestamp andOlder:older footerDays:footerDays];
+}
+
+- (void)markFeedsReadWithoutAskingFromTimestamp:(NSInteger)cutoffTimestamp andOlder:(BOOL)older footerDays:(NSInteger)footerDays {
     BOOL queueOffline = footerDays > 0;
     NSString *account = [appDelegate.activeUsername copy] ?: @"";
     NSString *host = [appDelegate.url copy] ?: @"";
@@ -6518,11 +6651,17 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     // FeedDetailObjCViewController.m owns one progress view per request, including replies after navigation or account changes.
     MBProgressHUD *progressHUD = self.viewIfLoaded ? [MBProgressHUD showHUDAddedTo:self.viewIfLoaded animated:YES] : nil;
     progressHUD.removeFromSuperViewOnHide = YES;
+    NSString *teamTitle = [TeamMarkRead titleForFeedIds:storiesCollection.isRiverView ? @[storiesCollection.activeFolder ?: @""] : feedIds];
+    if (storiesCollection.isRiverView && !everything) {
+        teamTitle = [storiesCollection.activeFolder componentsSeparatedByString:@" ▸ "].lastObject;
+    }
     [appDelegate POST:urlString parameters:params success:^(NSURLSessionTask *task, id responseObject) {
         [progressHUD hide:NO];
         [[StoryFirstPageCache shared] invalidateSnapshotsForAccount:account host:host];
         if (![(self.appDelegate.activeUsername ?: @"") isEqualToString:account] ||
             ![(self.appDelegate.url ?: @"") isEqualToString:host]) return;
+        // FeedDetailObjCViewController.m offers Undo when marking these stories reached teammates (TeamMarkRead.swift).
+        [TeamMarkRead showNoticeAfterMark:responseObject scope:TeamMarkRead.scopeSome title:teamTitle];
         // FeedDetailObjCViewController.m leaves infrequent-feed filtering to the server; the reply does not identify the filtered feeds.
         if (!infrequent) [self.appDelegate markFeedReadInCache:feedIds cutoffTimestamp:cutoffTimestamp older:older];
         if (queueOffline) {
@@ -6576,13 +6715,18 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     NSArray *feedIds = storiesCollection.isRiverView ? [self.appDelegate feedIdsForFolderTitle:storiesCollection.activeFolder] : @[storiesCollection.activeFeed[@"id"]];
     NSString *confirmPref = [[NSUserDefaults standardUserDefaults] stringForKey:@"default_confirm_read_filter"];
     
-    if (showMenu == MarkReadShowMenuNever) {
-        [self.appDelegate.feedsViewController markFeedsRead:feedIds cutoffDays:0];
-        pop();
-        return;
-    } else if (showMenu == MarkReadShowMenuBasedOnPref && ([confirmPref isEqualToString:@"never"] || ([confirmPref isEqualToString:@"folders"] && !storiesCollection.isRiverView))) {
-        [self.appDelegate.feedsViewController markFeedsRead:feedIds cutoffDays:0];
-        pop();
+    if (showMenu == MarkReadShowMenuNever ||
+        (showMenu == MarkReadShowMenuBasedOnPref && ([confirmPref isEqualToString:@"never"] || ([confirmPref isEqualToString:@"folders"] && !storiesCollection.isRiverView)))) {
+        // FeedDetailObjCViewController.m asks first when the mark reaches teammates, and only then moves on
+        // (TeamMarkRead.swift). Any other mark is sent and moves on at once, as it always has.
+        BOOL asked = [TeamMarkRead askBeforeMarkingFeedIds:feedIds wholeSites:YES confirmed:^{
+            [self.appDelegate.feedsViewController markFeedsReadWithoutAsking:feedIds cutoffDays:0];
+            pop();
+        }];
+        if (!asked) {
+            [self.appDelegate.feedsViewController markFeedsRead:feedIds cutoffDays:0];
+            pop();
+        }
         return;
     }
     
@@ -6828,6 +6972,27 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     BOOL dashboard = self.isDashboard;
 
     if (!dashboard) {
+        if ([RelevanceList offersRelevance:appDelegate.storiesCollection]) {
+            // FeedDetailObjCViewController.m offers Relevance beside Newest first and Oldest on a list of the
+            // person's own sites; without the plan it explains it and offers Premium Archive (RelevanceViews.swift).
+            [viewController addSegmentedControlWithTitles:[RelevanceOrderChoice segmentTitles]
+                                              selectIndex:[RelevanceOrderChoice selectedIndex:appDelegate.storiesCollection.activeOrder]
+                                   selectionShouldDismiss:YES handler:^(NSUInteger selectedIndex) {
+                if ([RelevanceOrderChoice chooseIndex:selectedIndex collection:self.appDelegate.storiesCollection]) {
+                    [self reloadStories];
+                    [self updateStoryTitlesHeaderPillState];
+                }
+            }];
+            // FeedDetailObjCViewController.m: beside Relevance, while the list shows it, the way to what relevance has
+            // learned, as the web's order line links it (RelevanceLearnedView.swift).
+            if ([RelevanceLearnedPresenter offeredForCollection:appDelegate.storiesCollection]) {
+                [viewController addTitle:[NBLocalization text:@"What relevance has learned"]
+                               iconImage:[[UIImage systemImageNamed:@"lightbulb"] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate]
+                             destructive:NO selectionShouldDismiss:YES handler:^{
+                    [RelevanceLearnedPresenter showFromMenu];
+                }];
+            }
+        } else {
         [viewController addSegmentedControlWithTitles:@[@"Newest first", @"Oldest"] selectIndex:[appDelegate.storiesCollection.activeOrder isEqualToString:@"newest"] ? 0 : 1 selectionShouldDismiss:YES handler:^(NSUInteger selectedIndex) {
             if (selectedIndex == 0) {
                 [userPreferences setObject:@"newest" forKey:[self.appDelegate.storiesCollection orderKey]];
@@ -6838,6 +7003,7 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
             [self reloadStories];
             [self updateStoryTitlesHeaderPillState];
         }];
+        }
 
         BOOL infrequent = appDelegate.storiesCollection.isInfrequent || appDelegate.storiesCollection.isTrending;
         BOOL river = [self isRiver];
@@ -7212,6 +7378,15 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     __weak MenuViewController *weakViewController = viewController;
     viewController.title = manageText;
     
+    // FeedDetailObjCViewController.m gives a team folder or team site the team's own items, the ones its feed list
+    // menu has (TeamMenuActions.swift). A folder or site of the person's own keeps the items below.
+    NSString *teamFeedId = appDelegate.storiesCollection.isRiverView ? nil :
+        [NSString stringWithFormat:@"%@", [storiesCollection.activeFeed objectForKey:@"id"]];
+    if ([TeamMenuActions addManageItemsTo:viewController feedId:teamFeedId folder:storiesCollection.activeFolder]) {
+        [menuNavigationController showViewController:viewController sender:self];
+        return;
+    }
+    
     if (!everything || !appDelegate.storiesCollection.isRiverView) {
         NSString *deleteText = appDelegate.storiesCollection.isRiverView ?
                                [NBLocalization text:@"Delete this entire folder"] :
@@ -7498,6 +7673,11 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
         NSString *iconName = @"menu_icn_move.png";
         
         if (![title hasPrefix:@"river_"] && ![title hasSuffix:@"_stories"] && ![title hasPrefix:@"saved_"]) {
+            // FeedDetailObjCViewController.m: the team's folders are changed through the team's menus, so a folder
+            // or site of the person's own moves only between their own folders.
+            if ([TeamFeedList.shared isTeamFolder:folder]) {
+                continue;
+            }
             if ([title isEqualToString:@"everything"]) {
                 title = [NBLocalization text:@"Top Level"];
                 iconName = @"menu_icn_all.png";
@@ -7817,7 +7997,7 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     [self reload];
     
     if (self.isLegacyTable) {
-        [storyTitlesTable scrollRectToVisible:CGRectMake(0, CGRectGetHeight(self.storyTitlesTable.tableHeaderView.frame), 1, 1) animated:YES];
+        [storyTitlesTable scrollRectToVisible:CGRectMake(0, [self storyTitlesHiddenHeaderHeight], 1, 1) animated:YES];
     }
 }
 

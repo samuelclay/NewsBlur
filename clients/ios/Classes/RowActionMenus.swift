@@ -7,11 +7,19 @@ import UIKit
     let title: String
     let symbol: String
     var destructive = false
+    /// A second line under the title, as a team menu's items have (TeamMenuActions.swift).
+    var subtitle: String? = nil
+    /// A line that says something about the menu and does nothing, as a team site's note does.
+    var disabled = false
     let perform: () -> Void
 
     var native: UIAction {
-        UIAction(title: title, image: UIImage(systemName: symbol), identifier: .init(id),
-                 attributes: destructive ? .destructive : []) { _ in perform() }
+        var attributes: UIMenuElement.Attributes = destructive ? .destructive : []
+        if disabled { attributes.insert(.disabled) }
+        let action = UIAction(title: title, image: UIImage(systemName: symbol), identifier: .init(id),
+                              attributes: attributes) { _ in perform() }
+        action.subtitle = subtitle
+        return action
     }
 }
 
@@ -148,7 +156,24 @@ import UIKit
                 app.openAskAIDialog(dictionary)
             })
         }
-        return [reading, saving, sharing, tools].filter { !$0.isEmpty }
+        // RowActionMenus.swift: More like this and Less like this for an account with relevance, on a list of its own
+        // sites (RelevancePress.swift).
+        var relevance: [RowMenuAction] = []
+        if !dashboard && !controller.isDashboard && RelevancePressBridge.listGetsPresses(collection, app: app), dictionary["story_hash"] is String {
+            relevance = RelevancePressBridge.buttons(for: dictionary).map { button in
+                var item = action(button.value > 0 ? "relevance-more" : "relevance-less", button.label,
+                                  button.value > 0 ? "arrow.up.circle" : "arrow.down.circle") {
+                    RelevancePressBridge.press(dictionary, value: button.value)
+                }
+                item.subtitle = button.subtitle
+                return item
+            }
+            // RowActionMenus.swift: "Why it's here" after More and Less, for the same stories (RelevanceWhy.swift).
+            relevance.append(action("relevance-why", NBLocalization.text("Why it's here"), "questionmark.circle") {
+                RelevanceWhyPresenter.show(dictionary)
+            })
+        }
+        return [reading, relevance, saving, sharing, tools].filter { !$0.isEmpty }
     }
 
     static func share(_ items: [Any], from controller: UIViewController, source: UIView) {
@@ -161,7 +186,10 @@ import UIKit
 
 extension FeedsViewController: UIContextMenuInteractionDelegate {
     func feedActions(feedID: String?, folder: String, source: UIView) -> [[RowMenuAction]] {
+        // RowActionMenus.swift gives a team folder or team site the team's own menu (TeamMenuActions.swift).
         let app = appDelegate!
+        let team = TeamMenuContext(app: app, feeds: self)
+        if let groups = TeamMenuActions.rowGroups(feedID: feedID, folder: folder, source: source, in: team) { return groups }
         let feed = feedID.flatMap { app.getFeed($0) }
         let title = feed?["feed_title"] as? String ?? app.extractFolderName(folder) ?? folder
         let regularFolder = RowActionMenus.isUserFolder(folder)
@@ -220,7 +248,8 @@ extension FeedsViewController: UIContextMenuInteractionDelegate {
                                          parameters: ["folder_to_delete": title, "in_folder": parent, "feed_id": feedIDs])
             }]
         }
-        return [reading, tools, organize, deletion].filter { !$0.isEmpty }
+        return TeamMenuActions.addingMoveToTeam([reading, tools, organize, deletion].filter { !$0.isEmpty },
+                                                feedID: feedID, folder: folder, source: source, in: team)
     }
 
     private func submitMenuAction(_ path: String, parameters: [String: Any]) {

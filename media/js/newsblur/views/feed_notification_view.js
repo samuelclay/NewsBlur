@@ -36,7 +36,7 @@ NEWSBLUR.Views.FeedNotificationView = Backbone.View.extend({
             </div>\
             <% if (!popover) { %>\
                 <%= $.favicon_html(feed, { image_class: "NB-feed-icon", emoji_class: "NB-feed-icon NB-feed-emoji", colored_class: "NB-feed-icon NB-feed-icon-colored" }) %>\
-                <div class="NB-feed-title"><%= feed.get("feed_title") %></div>\
+                <div class="NB-feed-title"><%- NEWSBLUR.text_utils.decode_entities(feed.get("feed_title")) %></div>\
                 <div class="NB-feed-frequency-icon"></div>\
                 <div class="NB-feed-frequency"><%= frequency %></div>\
             <% } %>\

@@ -154,6 +154,10 @@ class RLLMCosts:
         "story_classification",
         "vision_classification",
         "classifier_description",
+        # rllm_costs.py: Sort by relevance's AI matching and interest learning, apart from classifiers
+        # (apps/analyzer/ai_credits.py INCLUDED_ONLY_FEATURES).
+        "relevance_matching",
+        "relevance_interests",
         "transcription",
         "webfeed",
         "reorganize",

@@ -44,6 +44,8 @@ class NewStoriesPill(
     private val onStoriesAdded: (List<String>, Placement) -> Unit,
     // Past the cap on a newest-first list: the list now holds only these, its newest stories.
     private val onReplacedWithNewest: (List<String>) -> Unit,
+    // A list in relevance order: these joined their groups at their places (RealtimeUpdates.kt placeNewStoriesForTap).
+    private val onStoriesPlaced: (List<String>) -> Unit,
     // ItemSetFragment.java shows an "N new stories" row at the list's edge while this hides; 0 removes it.
     private val onInlineRowChanged: (Int, Placement) -> Unit,
 ) {
@@ -267,6 +269,18 @@ class NewStoriesPill(
         // NewStoriesPill.kt's fetch can outlast this list (a tablet switches feeds in place, a reload restarts it);
         // the stories only go into the session they were tapped for.
         val session = realtimeUpdates.readingSession()
+        if (realtimeUpdates.placesByRank(fs)) {
+            // NewStoriesPill.kt: in relevance order each story joins its group at its place; past the cap the list
+            // opens afresh instead, which sorts every waiting story in.
+            fragment.viewLifecycleOwner.lifecycleScope.launch {
+                val placed = withContext(Dispatchers.IO) { realtimeUpdates.placeNewStoriesForTap(fs, session) }
+                when {
+                    placed == null -> (fragment.activity as? com.newsblur.activity.ItemsList)?.restartReadingSession()
+                    placed.isNotEmpty() -> onStoriesPlaced(placed)
+                }
+            }
+            return
+        }
         fragment.viewLifecycleOwner.lifecycleScope.launch {
             when (val result = withContext(Dispatchers.IO) { realtimeUpdates.takeNewStoriesForTap(fs) }) {
                 RealtimeUpdates.TapResult.None -> Unit

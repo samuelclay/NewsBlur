@@ -496,7 +496,9 @@ class AiClassifierSections(
         binding.aiCreditsState.isVisible = notice != null
         binding.aiCreditsAction.isVisible = notice?.action != null && notice.actionLabel != null
         if (notice == null) return
-        binding.aiCreditsState.text = notice.message
+        // AiClassifierSections.kt: where the owner has a usage billing button, a teammate reads who manages it instead.
+        binding.aiCreditsState.text =
+            if (AiCreditsStatus.trainerSaysTeamOwner(credits)) "${notice.message} ${creditsText.teamOwnerManages()}" else notice.message
         binding.aiCreditsState.setTextColor(
             when (notice.style) {
                 AiCreditsNoticeStyle.WARNING -> colors.warningText

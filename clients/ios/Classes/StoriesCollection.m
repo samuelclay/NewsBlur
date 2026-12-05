@@ -19,7 +19,6 @@
 @property (nonatomic, strong) NSMutableDictionary *recentlyReadHashes;
 
 - (BOOL)isClusterMarkReadEnabledForStory:(NSDictionary *)story;
-- (NSDictionary *)activeFeedStoryWithHash:(NSString *)storyHash;
 - (void)markStoryRead:(NSString *)storyId feedId:(id)feedId fallbackStory:(NSDictionary *)fallbackStory;
 - (void)markStoryUnread:(NSString *)storyId feedId:(id)feedId fallbackStory:(NSDictionary *)fallbackStory;
 
@@ -164,11 +163,16 @@
     self.activeFeedStoryLocations = [NSMutableArray array];
     self.activeFeedStoryLocationIds = [NSMutableArray array];
     
+    // StoriesCollection.m: a list in relevance order hides nothing by training, since a story training hides sits in
+    // Not at all relevant, and keeps a collapsed group's stories out of the list (RelevanceOrder.swift).
+    BOOL grouped = [RelevanceList.shared groupsCollection:self];
     for (int i=0; i < self.storyCount; i++) {
         NSDictionary *story = [self.activeFeedStories objectAtIndex:i];
         NSInteger score = [NewsBlurAppDelegate computeStoryScore:[story objectForKey:@"intelligence"]];
         BOOL want = NO;
-        if (self.showHiddenStories) {
+        if (grouped) {
+            want = ![RelevanceList.shared hidesStory:story];
+        } else if (self.showHiddenStories) {
             want = YES;
         } else if (self.appDelegate.isSavedStoriesIntelligenceMode) {
             want = [story[@"starred"] boolValue];
@@ -283,13 +287,17 @@
     NSString *orderPrefDefault = [userPreferences stringForKey:@"default_order"];
     NSString *orderPref = [userPreferences stringForKey:[self orderKey]];
     
+    NSString *saved;
     if (orderPref) {
-        return orderPref;
+        saved = orderPref;
     } else if (!self.isDashboardOrFromDashboardStory && orderPrefDefault) {
-        return orderPrefDefault;
+        saved = orderPrefDefault;
     } else {
-        return @"newest";
+        saved = @"newest";
     }
+    // StoriesCollection.m serves a saved Relevance only to an account with the plan, on a list of its own sites
+    // (RelevanceOrder.swift); every other order is returned as saved.
+    return [RelevanceList activeOrderForSaved:saved collection:self];
 }
 
 - (NSString *)activeReadFilter {
@@ -578,6 +586,8 @@
         return;
     }
     self.recentlyReadHashes[hash] = [NSString stringWithFormat:@"IN PROGRESS - %@", title];
+    [self addOwnTeamReadToStoryWithHash:hash];
+    [TeamStoryList noteLocalReadChange:hash];
     
     NSString *urlString = [NSString stringWithFormat:@"%@/reader/mark_story_hashes_as_read",
                            self.appDelegate.url];
@@ -605,6 +615,21 @@
     }];
 }
 
+// StoriesCollection.m lists the reader among a team story's readers as soon as they read it here, as the web does
+// (TeamReading.swift). Only a read made on this device is sent from here; a read heard from a teammate or another
+// device names its reader through team:read.
+- (void)addOwnTeamReadToStoryWithHash:(NSString *)hash {
+    if (!TeamFeedList.shared.isOnTeam) return;
+    NSDictionary *loaded = [self activeFeedStoryWithHash:hash];
+    NSDictionary *withOwnRead = loaded ? [TeamStoryList storyAddingOwnRead:loaded] : nil;
+    if (withOwnRead) [self replaceStory:withOwnRead withId:hash];
+    NSDictionary *active = appDelegate.activeStory;
+    if ([[active objectForKey:@"story_hash"] isEqualToString:hash]) {
+        NSDictionary *activeWithOwnRead = [TeamStoryList storyAddingOwnRead:active];
+        if (activeWithOwnRead) appDelegate.activeStory = activeWithOwnRead;
+    }
+}
+
 - (void)finishMarkAsRead:(NSDictionary *)results {
 
 }
@@ -618,6 +643,9 @@
 
 - (void)syncStoryAsUnread:(NSDictionary *)story {
     NSString *hash = story[@"story_hash"];
+    // StoriesCollection.m: an open list following a teammate's bulk mark leaves a story changed here a moment ago as
+    // it is (TeamReading.swift).
+    [TeamStoryList noteLocalReadChange:hash];
     NSString *urlString = [NSString stringWithFormat:@"%@/reader/mark_story_as_unread",
                            self.appDelegate.url];
     NSMutableDictionary *params = [NSMutableDictionary dictionary];

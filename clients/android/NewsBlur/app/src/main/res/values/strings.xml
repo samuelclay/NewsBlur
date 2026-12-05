@@ -1620,6 +1620,8 @@ people together to talk about the world.</string>
     <string name="ai_credits_or_wait">or wait until %1$s</string>
     <string name="ai_credits_manage_billing">Manage billing</string>
     <string name="ai_credits_change_limit">Change limit</string>
+    <!-- AiCreditsText.kt: a teammate reads this on AiCreditsActivity.kt in place of every usage billing control, and in the trainer in place of its billing button. -->
+    <string name="ai_credits_team_owner_manages">Your team\'s owner manages usage billing for the team\'s credits.</string>
     <!-- AiClassifierSections.kt and SubscriptionActivity.kt: opens AiCreditsActivity.kt. -->
     <string name="ai_credits_open">See credits</string>
     <!-- AiCreditsActivity.kt: %1$s is the credits the plan includes, such as 10,000. The plural follows %1$s. -->
@@ -1904,8 +1906,1516 @@ people together to talk about the world.</string>
     <string name="describe_waiting_verdict">Waiting for a verdict…</string>
     <string name="add_site_describe_row">Find feeds about “%1$s”</string>
     <!-- NewStoriesPill.kt: stories that arrived for the open story list while it was on screen. -->
+    <!-- strings.xml: Premium Team, reading on a team (com.newsblur.team). The web's wording, media/js/newsblur/common/team_read_status.js. -->
+    <plurals name="team_member_count">
+        <item quantity="one">%d teammate</item>
+        <item quantity="other">%d teammates</item>
+    </plurals>
+    <string name="team_root_description">The team folders of %1$s.</string>
+    <string name="team_muted_by">Muted for the team by %1$s</string>
+    <string name="team_assigned_to">Assigned to %1$s</string>
+    <plurals name="team_private_copy_shared">
+        <item quantity="one">Also in the team folder %1$s. Reading, saving, training or muting it here counts for the whole team.</item>
+        <item quantity="other">Also in the team folders %1$s. Reading, saving, training or muting it here counts for the whole team.</item>
+    </plurals>
+    <plurals name="team_private_copy_receipts">
+        <item quantity="one">Also in the team folder %1$s. Saving, training or muting it here counts for the whole team, and your teammates see which stories you read.</item>
+        <item quantity="other">Also in the team folders %1$s. Saving, training or muting it here counts for the whole team, and your teammates see which stories you read.</item>
+    </plurals>
+    <plurals name="team_private_copy_personal">
+        <item quantity="one">Also in the team folder %1$s. Saving, training or muting it here counts for the whole team, and what you read stays your own.</item>
+        <item quantity="other">Also in the team folders %1$s. Saving, training or muting it here counts for the whole team, and what you read stays your own.</item>
+    </plurals>
+    <string name="team_mode_receipts">Read receipts. You each keep your own read status and see who has read each story.</string>
+    <plurals name="team_mode_receipts_except">
+        <item quantity="one">Read receipts. You each keep your own read status and see who has read each story, except on %d site that is also in a shared folder.</item>
+        <item quantity="other">Read receipts. You each keep your own read status and see who has read each story, except on %d sites that are also in shared folders.</item>
+    </plurals>
+    <string name="team_mode_personal">Personal read status. You each keep your own read status and nobody sees what you read.</string>
+    <plurals name="team_mode_personal_except">
+        <item quantity="one">Personal read status. You each keep your own read status and nobody sees what you read, except on %d site that is also in a shared or read receipts folder.</item>
+        <item quantity="other">Personal read status. You each keep your own read status and nobody sees what you read, except on %d sites that are also in shared or read receipts folders.</item>
+    </plurals>
+    <string name="team_reader_you">you</string>
+    <string name="team_reader_former">a former teammate</string>
+    <plurals name="team_former_teammates">
+        <item quantity="one">%d former teammate</item>
+        <item quantity="other">%d former teammates</item>
+    </plurals>
+    <string name="team_read_by_label">Read by</string>
+    <string name="team_read_by">Read by %1$s</string>
+    <plurals name="team_read_by_others">
+        <item quantity="one">Read by %1$s and %2$d other</item>
+        <item quantity="other">Read by %1$s and %2$d others</item>
+    </plurals>
+    <plurals name="team_receipts_count">
+        <item quantity="one">%1$d of %2$d read</item>
+        <item quantity="other">%1$d of %2$d read</item>
+    </plurals>
+    <string name="team_read_by_entry">%1$s, %2$s</string>
+    <string name="team_read_just_now">just now</string>
+    <plurals name="team_read_minutes_ago">
+        <item quantity="one">%d minute ago</item>
+        <item quantity="other">%d minutes ago</item>
+    </plurals>
+    <plurals name="team_read_hours_ago">
+        <item quantity="one">%d hour ago</item>
+        <item quantity="other">%d hours ago</item>
+    </plurals>
+    <plurals name="team_read_days_ago">
+        <item quantity="one">%d day ago</item>
+        <item quantity="other">%d days ago</item>
+    </plurals>
+    <string name="team_banner_top_folder">The team folders of %1$s.</string>
+    <string name="team_banner_folder">Team folder of %1$s.</string>
+    <string name="team_banner_site_in">Team site of %1$s, in %2$s.</string>
+    <string name="team_banner_site">Team site of %1$s.</string>
+    <string name="team_banner_assigned">Assigned to %1$s.</string>
+    <string name="team_banner_shared_alone">Reads, training and saved stories here are the team\'s. You\'re the only one reading here for now, and a teammate who gets it later sees what you\'ve read.</string>
+    <string name="team_banner_shared_two">Reads, training and saved stories here are the team\'s, so a story either of you reads is read for both of you.</string>
+    <plurals name="team_banner_shared_many">
+        <item quantity="one">Reads, training and saved stories here are the team\'s, so a story read by any of you is read for all %d of you.</item>
+        <item quantity="other">Reads, training and saved stories here are the team\'s, so a story read by any of you is read for all %d of you.</item>
+    </plurals>
+    <string name="team_banner_shared_by_site">Reads, training and saved stories here are the team\'s, so a story read here is read for every teammate its site is shared with.</string>
+    <string name="team_banner_receipts_alone">Training, saved stories and settings here are the team\'s. You keep your own read status here, and anyone who gets it later sees who has read each story.</string>
+    <string name="team_banner_receipts">Training, saved stories and settings here are the team\'s. You each keep your own read status here, and see who has read each story.</string>
+    <string name="team_banner_personal_alone">Training, saved stories and settings here are the team\'s. You keep your own read status here, and nobody sees what you read.</string>
+    <string name="team_banner_personal">Training, saved stories and settings here are the team\'s. You each keep your own read status here, and nobody sees what you read.</string>
+    <string name="team_banner_own_alone">Training, saved stories and settings here are the team\'s. You keep your own read status here.</string>
+    <string name="team_banner_own">Training, saved stories and settings here are the team\'s. You each keep your own read status here.</string>
+    <plurals name="team_banner_mixed">
+        <item quantity="one">Training, saved stories and settings here are the team\'s. Reads of %d site here are shared with the team, and you each keep your own read status for the rest.</item>
+        <item quantity="other">Training, saved stories and settings here are the team\'s. Reads of %d sites here are shared with the team, and you each keep your own read status for the rest.</item>
+    </plurals>
+    <string name="team_banner_mixed_folders">Training, saved stories and settings here are the team\'s. Reads are shared in some of its folders, and you each keep your own in others.</string>
+    <plurals name="team_mark_question_whole">
+        <item quantity="one">Mark %1$s read for you and the %2$d teammate who reads it? You can undo it for %3$d days.</item>
+        <item quantity="other">Mark %1$s read for you and the %2$d teammates who read it? You can undo it for %3$d days.</item>
+    </plurals>
+    <plurals name="team_mark_question_whole_mixed">
+        <item quantity="one">Mark %1$s read? Team sites in it are read for the %2$d teammate who reads them too, and you can undo that for %3$d days.</item>
+        <item quantity="other">Mark %1$s read? Team sites in it are read for the %2$d teammates who read them too, and you can undo that for %3$d days.</item>
+    </plurals>
+    <plurals name="team_mark_question_some">
+        <item quantity="one">Mark these stories read for you and the %1$d teammate who reads them? You can undo it for %2$d days.</item>
+        <item quantity="other">Mark these stories read for you and the %1$d teammates who read them? You can undo it for %2$d days.</item>
+    </plurals>
+    <plurals name="team_mark_question_some_mixed">
+        <item quantity="one">Mark these stories read? Team sites among them are read for the %1$d teammate who reads them too, and you can undo that for %2$d days.</item>
+        <item quantity="other">Mark these stories read? Team sites among them are read for the %1$d teammates who read them too, and you can undo that for %2$d days.</item>
+    </plurals>
+    <plurals name="team_marked_whole">
+        <item quantity="one">Marked %1$s read for you and %2$d teammate</item>
+        <item quantity="other">Marked %1$s read for you and %2$d teammates</item>
+    </plurals>
+    <plurals name="team_marked_some">
+        <item quantity="one">Marked stories in %1$s read for you and %2$d teammate</item>
+        <item quantity="other">Marked stories in %1$s read for you and %2$d teammates</item>
+    </plurals>
+    <plurals name="team_marked_everything">
+        <item quantity="one">Marked everything read for you and %d teammate</item>
+        <item quantity="other">Marked everything read for you and %d teammates</item>
+    </plurals>
+    <plurals name="team_marked_later">
+        <item quantity="one">Anyone on the team can undo it from the team\'s Activity tab for %d day.</item>
+        <item quantity="other">Anyone on the team can undo it from the team\'s Activity tab for %d days.</item>
+    </plurals>
+    <string name="team_undo">Undo</string>
+    <string name="team_undo_try_again">Try again</string>
+    <string name="team_undone">Undone. Those stories are unread again for everyone.</string>
+    <plurals name="team_undone_except">
+        <item quantity="one">Undone, except on %d site someone read again since.</item>
+        <item quantity="other">Undone, except on %d sites someone read again since.</item>
+    </plurals>
+    <string name="team_nothing_undone">Nothing was undone: someone read those sites again since.</string>
+    <string name="team_undo_refused">That couldn\'t be undone.</string>
+    <string name="team_undo_no_answer">That didn\'t go through. Check your connection and try again.</string>
+
+    <!-- strings.xml: Premium Team, the team's menus and Move to team (com.newsblur.team), the web's wording in
+         media/js/newsblur/reader/reader.js make_team_menu_item and reader/reader_move_to_team.js. -->
+    <string name="team_menu_mark_folder_read_team">Mark folder as read for the team</string>
+    <string name="team_menu_mark_read_team">Mark as read for the team</string>
+    <string name="team_menu_add_site">Add a site to this folder</string>
+    <string name="team_menu_add_folder">Create a new subfolder</string>
+    <string name="team_menu_folder_settings">Team folder settings</string>
+    <string name="team_menu_move_folder">Move to folder</string>
+    <string name="team_menu_rename_folder">Rename this folder</string>
+    <string name="team_menu_delete_folder">Delete this folder</string>
+    <string name="team_menu_managed">Managed by your team</string>
+    <string name="team_menu_managed_folders">The owner and managers change this team\'s folders</string>
+    <string name="team_menu_managed_sites">The owner and managers move and remove this team\'s sites</string>
+    <string name="team_menu_note">Training, muting and renaming act for the whole team</string>
+    <string name="team_menu_train_detail">What the team likes and dislikes</string>
+    <string name="team_menu_mute">Mute for the team</string>
+    <string name="team_menu_unmute">Un-mute for the team</string>
+    <string name="team_menu_rename_site">Rename for the team</string>
+    <string name="team_menu_between_team_folders">Between team folders</string>
+    <string name="team_menu_remove_from">Remove from %1$s</string>
+    <string name="team_menu_for_everyone">For everyone</string>
+    <string name="team_menu_move_to_team">Move to team</string>
+    <string name="team_menu_move_folder_to_team_detail">Make it a %1$s folder</string>
+    <string name="team_menu_move_site_to_team_detail">Put it in a team folder</string>
+    <string name="team_menu_really_delete">Really delete?</string>
+    <string name="team_menu_really_remove">Really remove?</string>
+    <string name="team_menu_folder_name">Folder name</string>
+    <string name="team_menu_site_address">Site address</string>
+    <string name="team_menu_save">Save</string>
+    <string name="team_menu_delete">Delete</string>
+    <string name="team_menu_remove">Remove</string>
+    <string name="team_menu_refused">That didn\'t work. Please try again.</string>
+    <string name="team_change_unanswered">No answer came back, so the team\'s folders were read again. Check whether the change is there before you try again.</string>
+    <string name="team_move_intro_folder">%1$s leaves your own feed list and becomes a team folder, with its sites. Everyone it is shared with gets it, and reading, saving, training and muting there are the team\'s.</string>
+    <string name="team_move_intro_site">%1$s leaves your own folders and goes into a team folder. Reading, saving, training and muting it are the team\'s from then on.</string>
+    <string name="team_move_into">Move it into</string>
+    <string name="team_move_new_folder">A new team folder</string>
+    <string name="team_move_new_folder_detail">Inside %1$s, with shared read status, for the whole team</string>
+    <string name="team_move_existing_folder">A team folder you already have</string>
+    <string name="team_move_its_sites">Its sites</string>
+    <string name="team_move_the_site">The site</string>
+    <string name="team_move_private_note">Newsletters and briefing feeds stay in your own feed list. They are never team sites.</string>
+    <string name="team_move_moves">Moves</string>
+    <string name="team_move_already_in">Already in %1$s</string>
+    <string name="team_move_already_in_team">Already in the team folder</string>
+    <string name="team_move_stays_private">Stays private</string>
+    <string name="team_move_also_leaves">Also leaves %1$s</string>
+    <string name="team_move_moving">Moving...</string>
     <plurals name="new_stories_pill">
         <item quantity="one">%d new story</item>
         <item quantity="other">%d new stories</item>
     </plurals>
+    <!-- strings.xml: the team dialog, the join screen and their entries (team/TeamDialogActivity.kt, team/TeamJoinActivity.kt). -->
+    <string name="main_menu_team">Team</string>
+    <string name="team_invite_link_entry">Have an invite link?</string>
+    <string name="team_invite_link_hint">Paste the invite link</string>
+    <string name="team_invite_link_paste">Paste</string>
+    <string name="team_invite_link_open">Open</string>
+    <string name="team_invite_link_not_invite">That isn\'t a team invite link. Copy the whole link from the invite and try again.</string>
+    <string name="team_dialog_title">Team</string>
+    <string name="team_tab_members">Members</string>
+    <string name="team_tab_folders">Folders</string>
+    <string name="team_tab_coverage">Coverage</string>
+    <string name="team_tab_activity">Activity</string>
+    <string name="team_tab_billing">Billing</string>
+    <string name="team_load_failed">The team didn\'t load. Check your connection and try again.</string>
+    <string name="team_try_again">Try again</string>
+    <string name="team_not_on_team">You\'re not on a team now.</string>
+    <string name="team_plan_premium">Premium</string>
+    <string name="team_plan_archive">Premium Archive</string>
+    <string name="team_plan_archive_extra">Premium Archive Extra</string>
+    <string name="team_plan_pro">Premium Pro</string>
+    <string name="team_plan_team">Premium Team</string>
+    <string name="team_plan_team_enterprise">Premium Team Enterprise</string>
+    <string name="team_role_owner">Owner</string>
+    <string name="team_role_manager">Manager</string>
+    <string name="team_role_member">Member</string>
+    <string name="team_group_team">Team</string>
+    <string name="team_name_label">Name</string>
+    <string name="team_name_save">Save name</string>
+    <string name="team_saving">Saving...</string>
+    <string name="team_saved">Saved</string>
+    <string name="team_name_prompt_title">Name your team</string>
+    <string name="team_name_prompt_text">Your team is named after you until you pick a name. Teammates and everyone you invite see it.</string>
+    <!-- TeamDialogActivity.kt and TeamBillingTab.kt: the team's maximum size, which its owner sets on the web (reader_team.js). -->
+    <string name="team_size_title">Team size</string>
+    <string name="team_size_full">Every place is taken</string>
+    <plurals name="team_size_open">
+        <item quantity="one">%1$d place is open</item>
+        <item quantity="other">%1$d places are open</item>
+    </plurals>
+    <plurals name="team_size_used">
+        <item quantity="one">%2$d of a maximum of %1$d person</item>
+        <item quantity="other">%2$d of a maximum of %1$d people</item>
+    </plurals>
+    <string name="team_size_maximum">Maximum team size</string>
+    <string name="team_size_maximum_hint">The most people who may be on the team, you included. Invites past it are refused until you raise it.</string>
+    <plurals name="team_size_people">
+        <item quantity="one">%1$d person</item>
+        <item quantity="other">%1$d people</item>
+    </plurals>
+    <plurals name="team_size_on_team_now">
+        <item quantity="one">%1$d person is on the team now.</item>
+        <item quantity="other">%1$d people are on the team now.</item>
+    </plurals>
+    <string name="team_contact_team_name">Team name</string>
+    <string name="team_group_teammates">Teammates</string>
+    <string name="team_you">You</string>
+    <string name="team_joined">Joined %1$s</string>
+    <string name="team_role_member_card">Reads with the team</string>
+    <string name="team_role_manager_card">Invites and removes members and sees the whole activity log</string>
+    <string name="team_remove">Remove</string>
+    <string name="team_remove_question">Remove %1$s from the team? Their account goes back to its own plan right away.</string>
+    <string name="team_cancel">Cancel</string>
+    <string name="team_working">Working...</string>
+    <string name="team_group_invite">Invite</string>
+    <string name="team_invite_label">Invite by email</string>
+    <string name="team_invite_hint_owner">Put commas or new lines between addresses. Invites last 14 days.</string>
+    <string name="team_invite_hint">Put commas or new lines between addresses. Everyone you invite joins as a member, and invites last 14 days.</string>
+    <string name="team_invite_placeholder">name@example.com</string>
+    <string name="team_invite_join_as">They join as</string>
+    <string name="team_invite_full_owner">The team is at its maximum size, so nobody can join until a place opens or you raise it.</string>
+    <string name="team_invite_full_manager">The team is at its maximum size, so nobody can join until a place opens or the owner raises it.</string>
+    <string name="team_invite_send">Send invites</string>
+    <string name="team_sending">Sending...</string>
+    <string name="team_invite_empty">Add at least one email address.</string>
+    <string name="team_invite_invalid">These don\'t look like addresses: %1$s</string>
+    <string name="team_invites_sent">Invites sent</string>
+    <string name="team_pending_label">Waiting to join</string>
+    <string name="team_invite_meta_manager">Manager, invited by %1$s, until %2$s</string>
+    <string name="team_invite_meta_member">Member, invited by %1$s, until %2$s</string>
+    <string name="team_invite_someone">someone</string>
+    <string name="team_invite_cancel">Cancel invite</string>
+    <string name="team_cancelling">Cancelling...</string>
+    <string name="team_join_link_label">Join link</string>
+    <string name="team_join_link_hint">Anyone with the link can join, until it\'s turned off.</string>
+    <string name="team_join_link_copy">Copy</string>
+    <string name="team_join_link_share">Share</string>
+    <string name="team_join_link_copied">Link copied</string>
+    <string name="team_join_link_new">Make a new link</string>
+    <string name="team_join_link_new_note">The link above stops working</string>
+    <string name="team_join_link_off">Turn the link off</string>
+    <string name="team_join_link_off_note">Nobody can join with it until you make a new one</string>
+    <string name="team_join_link_none">The team has no join link right now.</string>
+    <string name="team_join_link_make">Make a join link</string>
+    <string name="team_join_link_new_question">Make a new link? The link above stops working.</string>
+    <string name="team_join_link_off_question">Turn the link off? Nobody can join with it until you make a new one.</string>
+    <string name="team_group_hand_over">Hand over the team</string>
+    <string name="team_new_owner">New owner</string>
+    <string name="team_hand_over_ask">Ask them to take over</string>
+    <string name="team_asking">Asking...</string>
+    <string name="team_hand_over_question">Ask %1$s to take over %2$s?</string>
+    <string name="team_hand_over_invite_first">Invite a teammate first, then you can hand the team over to them.</string>
+    <string name="team_hand_over_waiting">Waiting for %1$s</string>
+    <string name="team_hand_over_until">They have until %1$s to take over the team.</string>
+    <string name="team_hand_over_cancel">Cancel the request</string>
+    <string name="team_hand_over_note_comp">The team stays comped, so they have nothing to pay, and you stay on as a manager.</string>
+    <string name="team_hand_over_note_stripe">They pay for the team from the day they take it over, and you stay on as a manager. The unused part of this month\'s base is refunded to you, and the teammates who read a story before then are charged to you.</string>
+    <string name="team_hand_over_note">They pay for the team\'s plan from then on, and you stay on as a manager.</string>
+    <string name="team_group_leave">Leave</string>
+    <string name="team_leave">Leave the team</string>
+    <string name="team_leave_hint">Your account goes back to its own plan right away. On the free plan, your sites are muted until you pick the 64 to keep.</string>
+    <string name="team_leave_question">Leave %1$s now?</string>
+    <string name="team_leave_button">Leave</string>
+    <string name="team_left">You left %1$s. Your account is back on its own plan.</string>
+    <string name="team_transfer_title">%1$s asked you to take over %2$s</string>
+    <string name="team_transfer_comped">%1$s stays on as a manager. This request runs out on %2$s.</string>
+    <string name="team_transfer_paid">From the day you pay, the team is yours, and %1$s stays on as a manager. This request runs out on %2$s.</string>
+    <plurals name="team_transfer_most">
+        <item quantity="one">At its maximum size of %1$d person, the team costs at most %2$s a month.</item>
+        <item quantity="other">At its maximum size of %1$d people, the team costs at most %2$s a month.</item>
+    </plurals>
+    <string name="team_transfer_accept">Accept</string>
+    <string name="team_transfer_decline">Decline</string>
+    <string name="team_owner_fallback">The owner</string>
+    <!-- TeamBillingTab.kt: the team dialog's Billing tab, in the web's words (reader_team.js make_billing_tab). -->
+    <string name="team_billing_plan">Plan</string>
+    <string name="team_billing_teammate">%1$s owns this team and pays for its plan.</string>
+    <string name="team_billing_teammate_ended">The team\'s plan has ended. When %1$s pays for it again, the team comes straight back.</string>
+    <string name="team_billing_comped">NewsBlur comps this team, so there\'s nothing to pay.</string>
+    <string name="team_billing_ended_on">Ended on %1$s</string>
+    <string name="team_billing_ended">Ended</string>
+    <string name="team_billing_bring_back">Bring it back</string>
+    <string name="team_billing_bring_back_hint">Paying for the plan again brings the team straight back, with everyone on it.</string>
+    <string name="team_billing_last_payment">Last payment</string>
+    <string name="team_billing_payment_on">%1$s on %2$s</string>
+    <string name="team_billing_invoice">Invoice</string>
+    <string name="team_billing_paid_through">Paid through</string>
+    <string name="team_billing_coming_up">Coming up</string>
+    <string name="team_billing_moves">Moves to %1$s on %2$s</string>
+    <string name="team_billing_moves_ends_team">The team ends that day, and everyone on it goes back to their own plan.</string>
+    <string name="team_billing_moves_keeps">The team keeps its current plan until then.</string>
+    <string name="team_billing_new_rates">New rates</string>
+    <string name="team_billing_from_month">From %1$s</string>
+    <string name="team_billing_rates_agreed">Rates agreed</string>
+    <string name="team_billing_agreed_on">%1$s agreed on %2$s</string>
+    <plurals name="team_billing_agreed_size">
+        <item quantity="one">For %2$s, at a maximum size of %1$d person</item>
+        <item quantity="other">For %2$s, at a maximum size of %1$d people</item>
+    </plurals>
+    <string name="team_billing_readers">Teammates who read</string>
+    <string name="team_billing_this_month">This month, so far</string>
+    <string name="team_billing_first_read">First read on %1$s</string>
+    <string name="team_billing_so_far">So far</string>
+    <string name="team_billing_before_rounding">%1$s before rounding down to whole dollars</string>
+    <string name="team_billing_last_month">Last month</string>
+    <string name="team_billing_billed_on">%1$s, billed on %2$s</string>
+    <string name="team_billing_being_billed">%1$s, being billed now</string>
+    <string name="team_billing_nothing_billed">Nothing billed</string>
+    <string name="team_billing_not_charged">Not charged</string>
+    <!-- TeamPlansSection.kt: the premium screen's "For teams" row, in the web's words (reader_premium_upgrade.js). -->
+    <string name="team_plans_title">For teams</string>
+    <string name="team_plans_subtitle">Your team\'s NewsBlur accounts on one bill, at a size you choose. Everyone keeps their own account with their own sites, every teammate gets Premium Pro, and a teammate who reads nothing in a month costs nothing that month.</string>
+    <string name="team_plans_teammate_rate">plus %1$s for each other teammate who reads a story that month</string>
+    <string name="team_plans_managed_on_web">Team plans are managed on the web</string>
+    <string name="team_plans_team_includes">Everything in Premium Pro, shared by the whole team, plus:</string>
+    <string name="team_plans_team_folders">Team folders that appear in every teammate\'s feed list</string>
+    <string name="team_plans_team_add_once">Add a site once and the whole team is following it</string>
+    <string name="team_plans_team_read_status">Shared read status, chosen folder by folder</string>
+    <string name="team_plans_team_who_read">See which teammates have read a story</string>
+    <string name="team_plans_team_assign">Assign teammates to folders so every folder has an owner</string>
+    <string name="team_plans_team_notifications">Managers set notifications for the whole team</string>
+    <string name="team_plans_team_check_notifications">Check that every teammate\'s notifications are working</string>
+    <string name="team_plans_team_send">Send stories to Slack, Microsoft Teams or a webhook</string>
+    <string name="team_plans_team_train">Train a folder once for everybody</string>
+    <string name="team_plans_team_sort">Sort team folders by relevance, one order taught by the whole team</string>
+    <string name="team_plans_team_bill">One bill, with invoices</string>
+    <string name="team_plans_enterprise_includes">Everything in Premium Team, plus:</string>
+    <string name="team_plans_enterprise_sso">Single sign-on with SAML or OIDC</string>
+    <string name="team_plans_enterprise_providers">Works with Okta, Microsoft Entra ID, Google Workspace and OneLogin</string>
+    <string name="team_plans_enterprise_scim">SCIM adds and removes teammates automatically</string>
+    <string name="team_plans_enterprise_domain">Verify your domain and coworkers join on signup</string>
+    <string name="team_plans_enterprise_require_sso">Require single sign-on for everyone on your domain</string>
+    <string name="team_plans_enterprise_apps">Single sign-on in the iOS and Android apps</string>
+    <string name="team_plans_enterprise_sign_out">Removing a teammate signs them out everywhere</string>
+    <string name="team_plans_enterprise_white_label">White label reports, digests and public pages with your own branding</string>
+    <string name="team_plans_enterprise_audit">Audit log export, IP allow list and session limits</string>
+    <string name="team_plans_enterprise_retention">Data retention and full export</string>
+    <string name="team_plans_take_over_note">From the day you pay, the team is yours, at %1$s a month plus %2$s for each other teammate who reads a story that month.</string>
+    <string name="team_plans_renew_note">Your team\'s plan has ended. Paying for it again brings your team straight back, with everyone on it.</string>
+    <string name="team_plans_renew_on_note">Your team comes straight back, with everyone on it, on %1$s.</string>
+    <string name="team_plans_take_over_comped">NewsBlur comps this team, so taking it over costs nothing.</string>
+    <string name="team_plans_accept_in_dialog">Accept in the team dialog</string>
+    <string name="team_plans_yours">Your team\'s plan</string>
+    <string name="team_plans_comped_yours">NewsBlur comps your team</string>
+    <string name="team_plans_paid_through">Paid through %1$s</string>
+    <string name="team_plans_moves_month_end">Moves to %1$s when this month ends</string>
+    <string name="team_plans_billing">Billing</string>
+    <string name="team_plans_web">Your team\'s plan is paid for on the web, so change it there.</string>
+    <string name="team_plans_comped">NewsBlur comps your team, so its plan is changed by NewsBlur.</string>
+    <string name="team_plans_teammate_detail">The team\'s owner manages it.</string>
+    <string name="team_plans_see_team">See your team</string>
+    <string name="team_plans_teammate_other">Only your team\'s owner can change its plan.</string>
+    <string name="team_plans_open_web">Open on the web</string>
+    <string name="team_plans_pro_included">Premium Pro comes with your team\'s %1$s plan</string>
+    <string name="team_plans_includes_above">Your team\'s %1$s plan includes everything above</string>
+    <string name="team_plans_cancel_own_play">The team covers Premium Pro, so you can cancel your Google Play subscription to NewsBlur. NewsBlur can\'t cancel it for you.</string>
+    <string name="team_plans_open_play_subscriptions">Open Google Play subscriptions</string>
+    <string name="team_ended_owner_date">The team\'s plan ended on %1$s, so everyone on it is back on their own plan. Paying for it again brings the team straight back.</string>
+    <string name="team_ended_owner">The team\'s plan has ended, so everyone on it is back on their own plan. Paying for it again brings the team straight back.</string>
+    <string name="team_ended_teammate">The team\'s plan has ended, so everyone on it is back on their own plan. When %1$s pays for it again, the team comes straight back.</string>
+    <string name="team_activity_empty_full">Nothing has happened on the team yet.</string>
+    <string name="team_activity_empty_member">Nobody has marked the team\'s sites read or unread all at once in the last 7 days.</string>
+    <string name="team_activity_member_intro">When a teammate marks the team\'s sites read or unread all at once, or a group of the team\'s stories read, it shows here for 7 days, and anyone on the team can undo it.</string>
+    <string name="team_activity_show_more">Show more</string>
+    <string name="team_loading">Loading...</string>
+    <string name="team_activity_undo_question_unread">Undo this? Those stories are read again for everyone.</string>
+    <string name="team_activity_undo_question_read">Undo this? Those stories are unread again for everyone, except any read since.</string>
+    <string name="team_activity_someone">Someone</string>
+    <string name="team_activity_a_site">a site</string>
+    <string name="team_activity_a_teammate">a teammate</string>
+    <string name="team_activity_top_folder">the team\'s top level folder</string>
+    <string name="team_activity_folder_created_inside">%1$s made the folder %2$s inside %3$s</string>
+    <string name="team_activity_folder_created">%1$s made the folder %2$s</string>
+    <string name="team_activity_folder_renamed">%1$s renamed the folder %2$s to %3$s</string>
+    <string name="team_activity_folder_moved_into">%1$s moved the folder %2$s into %3$s</string>
+    <string name="team_activity_folder_moved_top">%1$s moved the folder %2$s to the team\'s top level folder</string>
+    <string name="team_activity_folder_deleted">%1$s deleted the folder %2$s and everything in it</string>
+    <string name="team_activity_folder_shared_with">%1$s shared %2$s with %3$s</string>
+    <string name="team_activity_folder_shared_everyone">%1$s shared %2$s with the whole team</string>
+    <string name="team_activity_folder_assigned">%1$s assigned %3$s to %2$s</string>
+    <string name="team_activity_folder_unassigned">%1$s left %2$s with nobody assigned</string>
+    <string name="team_activity_folder_icon_removed">%1$s took the icon off %2$s</string>
+    <string name="team_activity_folder_icon_changed">%1$s changed the icon of %2$s</string>
+    <string name="team_activity_folder_mode_receipts">%1$s switched %2$s to read receipts</string>
+    <string name="team_activity_folder_mode_personal">%1$s switched %2$s to personal read status</string>
+    <string name="team_activity_folder_mode_shared">%1$s switched %2$s to shared read status</string>
+    <string name="team_activity_site_added">%1$s added %2$s to %3$s</string>
+    <string name="team_activity_site_removed">%1$s removed %2$s from %3$s</string>
+    <string name="team_activity_site_moved">%1$s moved %2$s from %3$s to %4$s</string>
+    <string name="team_activity_site_muted">%1$s muted %2$s for the team</string>
+    <string name="team_activity_site_unmuted">%1$s unmuted %2$s for the team</string>
+    <string name="team_activity_site_renamed_to">%1$s renamed %2$s to %3$s</string>
+    <string name="team_activity_site_renamed">%1$s renamed %2$s</string>
+    <string name="team_activity_moved_site_to_team">%1$s moved their site %2$s into %3$s</string>
+    <string name="team_activity_moved_folder_into">%1$s moved one of their folders into %2$s</string>
+    <string name="team_activity_moved_folder_to_team">%1$s moved their folder %2$s to the team</string>
+    <string name="team_activity_team_created">%1$s started the team as %2$s, on %3$s</string>
+    <string name="team_activity_team_renamed">%1$s renamed the team from %2$s to %3$s</string>
+    <string name="team_activity_invited_manager">%1$s invited %2$s as a manager</string>
+    <string name="team_activity_invited_member">%1$s invited %2$s as a member</string>
+    <string name="team_activity_invite_revoked">%1$s cancelled the invite to %2$s</string>
+    <string name="team_activity_join_link_replaced">%1$s made a new join link and turned off the old one</string>
+    <string name="team_activity_join_link_created">%1$s made a join link</string>
+    <string name="team_activity_join_link_revoked">%1$s turned off the join link</string>
+    <string name="team_activity_joined_link">%1$s joined with the join link</string>
+    <string name="team_activity_joined_email_manager">%1$s joined from an email invite, as a manager</string>
+    <string name="team_activity_joined_email">%1$s joined from an email invite</string>
+    <string name="team_activity_member_left">%1$s left the team</string>
+    <string name="team_activity_member_removed">%1$s removed %2$s</string>
+    <string name="team_activity_made_manager">%1$s made %2$s a manager</string>
+    <string name="team_activity_made_member">%1$s made %2$s a member</string>
+    <string name="team_activity_transfer_requested">%1$s asked %2$s to take over the team</string>
+    <string name="team_activity_transfer_cancelled_named">%1$s cancelled the request for %2$s to take over the team</string>
+    <string name="team_activity_transfer_cancelled">%1$s cancelled the request to take over the team</string>
+    <string name="team_activity_transfer_declined">%1$s declined to take over the team</string>
+    <string name="team_activity_transfer_expired_named">The request for %1$s to take over the team ran out</string>
+    <string name="team_activity_transfer_expired">The request to take over the team ran out</string>
+    <string name="team_activity_ownership_transferred">%1$s handed the team over to %2$s</string>
+    <string name="team_activity_size_raised_by">%1$s raised the team\'s maximum size to %2$s</string>
+    <string name="team_activity_size_lowered_by">%1$s lowered the team\'s maximum size to %2$s</string>
+    <string name="team_activity_size_raised">The team\'s maximum size was raised to %1$s</string>
+    <string name="team_activity_size_lowered">The team\'s maximum size was lowered to %1$s</string>
+    <string name="team_activity_plan_changed">The team was moved to %1$s by NewsBlur staff</string>
+    <string name="team_activity_comp_started">NewsBlur staff made the team\'s %1$s plan free</string>
+    <string name="team_activity_comp_ended">NewsBlur staff ended the team\'s free plan</string>
+    <string name="team_activity_team_deactivated">The team\'s plan ended, and everyone went back to their own plan</string>
+    <string name="team_activity_team_activated">The team\'s plan started again</string>
+    <string name="team_activity_marked_site_read">%1$s marked %2$s as read</string>
+    <string name="team_activity_marked_site_unread">%1$s marked recent stories in %2$s as unread</string>
+    <string name="team_activity_marked_stories_in_sites">%1$s marked %2$s in %3$s as read</string>
+    <string name="team_activity_marked_chosen_stories">%1$s marked chosen team stories as read</string>
+    <string name="team_activity_undid_site_unread">%1$s undid marking recent stories in %2$s as unread</string>
+    <string name="team_activity_undid_site_stories">%1$s undid marking stories in %2$s as read</string>
+    <string name="team_activity_undid_site_read">%1$s undid marking %2$s as read</string>
+    <string name="team_activity_undid_nothing">%1$s tried to undo a change to what was read, but every site had changed again since</string>
+    <string name="team_activity_coverage_changed">%1$s changed when Coverage calls out folders nobody has read</string>
+    <string name="team_activity_relevance_reset">%1$s reset what relevance had learned for the team</string>
+    <string name="team_activity_members_edit_on">%1$s let members edit the team\'s folders</string>
+    <string name="team_activity_members_edit_off">%1$s stopped members from editing the team\'s folders</string>
+    <string name="team_activity_changed">%1$s changed the team</string>
+    <string name="team_activity_changed_unnamed">The team was changed</string>
+    <string name="team_join_title">Join a team</string>
+    <string name="team_join_invited_by">%1$s invited you to join %2$s</string>
+    <string name="team_join_invited">You\'re invited to join %1$s</string>
+    <string name="team_join_as_manager">You\'d join as a manager.</string>
+    <string name="team_join_as_member">You\'d join as a member.</string>
+    <string name="team_join_other_email_title">This invite was sent to another email address</string>
+    <string name="team_join_other_email_text">You can still join with this account. Each email invite works once, so the person it was sent to would need a new one.</string>
+    <string name="team_join_means">What joining means</string>
+    <string name="team_join_pro_title">Premium Pro</string>
+    <string name="team_join_pro_text">Your seat comes with Premium Pro. The team shares one Premium Pro allowance: 10,000 sites and 10 hours of Listen a week between you.</string>
+    <string name="team_join_folders_title">Team folders</string>
+    <string name="team_join_folders_text">The team\'s folders appear at the top of your feed list, above your own.</string>
+    <string name="team_join_reading_title">Shared reading</string>
+    <string name="team_join_reading_text">Reading in team folders is shared. A story anyone reads there is read for everyone, and teammates can see who read it. A site that is in a team folder is shared wherever it sits in your feed list.</string>
+    <string name="team_join_yours">What stays yours</string>
+    <string name="team_join_own_sites_title">Your own sites</string>
+    <string name="team_join_own_sites_text">Your own sites, folders, training, saved stories and reading stay private. Nobody on the team sees them, and nothing is copied into or out of your account.</string>
+    <string name="team_join_leaving_title">Leaving</string>
+    <string name="team_join_leaving_text">You can leave whenever you like, and your account goes back to its own plan right away.</string>
+    <string name="team_join_plan">The plan you pay for</string>
+    <string name="team_join_your_plan">Your plan</string>
+    <string name="team_join_open_play">Open Google Play subscriptions</string>
+    <string name="team_join_open_app_store">Open App Store subscriptions</string>
+    <string name="team_join_button">Join %1$s</string>
+    <string name="team_join_joining">Joining...</string>
+    <string name="team_join_not_now">Not now</string>
+    <string name="team_join_joined">You joined %1$s</string>
+    <string name="team_join_joined_text">Taking you to the team\'s folders...</string>
+    <string name="team_join_the_team">the team</string>
+    <string name="team_join_open_team">Open your team</string>
+    <string name="team_join_close">Close</string>
+    <string name="team_join_failed_text">Check your connection and try again.</string>
+    <string name="team_join_accept_failed">That didn\'t go through. Check your connection and try again.</string>
+    <string name="team_join_not_found_title">This invite isn\'t valid</string>
+    <string name="team_join_not_found_text">Check that the whole link was copied, or ask the team for a new invite.</string>
+    <string name="team_join_expired_title">This invite has expired</string>
+    <string name="team_join_expired_text">Email invites last 14 days. Ask the team for a new one.</string>
+    <string name="team_join_revoked_title">This invite was cancelled</string>
+    <string name="team_join_revoked_text">A manager cancelled it, or made a new join link in its place. Ask the team for a new one.</string>
+    <string name="team_join_used_title">This invite was already used</string>
+    <string name="team_join_used_text">Each email invite works once, and someone has joined with this one. Ask the team for a new one.</string>
+    <string name="team_join_inactive_title">This team isn\'t taking teammates right now</string>
+    <string name="team_join_inactive_text">The team\'s plan has ended, so it can\'t take new teammates. Once its owner renews the plan, try this invite again.</string>
+    <string name="team_join_full_title">This team is full</string>
+    <string name="team_join_full_text">It is at its maximum size. Ask the team\'s owner to raise it.</string>
+    <string name="team_join_removed_title">You were removed from this team</string>
+    <string name="team_join_removed_text">Only a new email invite brings you back. Ask a manager on the team to send you one.</string>
+    <string name="team_join_failed_title">That didn\'t load</string>
+    <string name="team_join_already_title">You\'re already on %1$s</string>
+    <string name="team_join_already_owner">You own it, and its folders are at the top of your feed list.</string>
+    <string name="team_join_already_manager">You\'re a manager on it, and its folders are at the top of your feed list.</string>
+    <string name="team_join_already_member">You\'re a member of it, and its folders are at the top of your feed list.</string>
+    <string name="team_join_already_text">Its folders are at the top of your feed list.</string>
+    <string name="team_join_other_unnamed_title">You\'re on another team</string>
+    <string name="team_join_other_unnamed_text">You can only be on one team at a time. Leave your current team first, then open this invite again.</string>
+    <string name="team_join_own_title">You own %1$s</string>
+    <string name="team_join_own_text">Each account can be on one team. To join this one, hand %1$s to a teammate from its Members tab, leave it, then open this invite again.</string>
+    <string name="team_join_own_ended_title">You still own %1$s</string>
+    <string name="team_join_own_ended_text">Its plan has ended, but it is still your team, and each account can be on one team. To join this one, hand %1$s to a teammate from its Members tab, leave it, then open this invite again.</string>
+    <string name="team_join_other_title">You\'re on %1$s</string>
+    <string name="team_join_other_text">Each account can be on one team. To join this one, leave %1$s from its Members tab, then open this invite again.</string>
+    <string name="team_join_other_ended_title">You\'re still on %1$s</string>
+    <string name="team_join_other_ended_text">Its plan has ended, but your seat on it still counts, and each account can be on one team. To join this one, leave %1$s from its Members tab, then open this invite again.</string>
+    <plurals name="team_pending_count">
+        <item quantity="one">%1$d invite</item>
+        <item quantity="other">%1$d invites</item>
+    </plurals>
+    <plurals name="team_join_people">
+        <item quantity="one">%1$d person is on the team now.</item>
+        <item quantity="other">%1$d people are on the team now.</item>
+    </plurals>
+    <plurals name="team_activity_site_muted_days">
+        <item quantity="one">%1$s muted %2$s for the team for %3$s day</item>
+        <item quantity="other">%1$s muted %2$s for the team for %3$s days</item>
+    </plurals>
+    <plurals name="team_activity_marked_sites_read">
+        <item quantity="one">%1$s marked %2$s team site as read</item>
+        <item quantity="other">%1$s marked %2$s team sites as read</item>
+    </plurals>
+    <plurals name="team_activity_marked_sites_unread">
+        <item quantity="one">%1$s marked recent stories in %2$s team site as unread</item>
+        <item quantity="other">%1$s marked recent stories in %2$s team sites as unread</item>
+    </plurals>
+    <plurals name="team_activity_marked_stories_in_site">
+        <item quantity="one">%1$s marked %3$s story in %2$s as read</item>
+        <item quantity="other">%1$s marked %3$s stories in %2$s as read</item>
+    </plurals>
+    <plurals name="team_activity_story_count">
+        <item quantity="one">%1$d story</item>
+        <item quantity="other">%1$d stories</item>
+    </plurals>
+    <plurals name="team_activity_site_count">
+        <item quantity="one">%1$d team site</item>
+        <item quantity="other">%1$d team sites</item>
+    </plurals>
+    <plurals name="team_activity_undid_sites_unread">
+        <item quantity="one">%1$s undid marking recent stories in %2$s team site as unread</item>
+        <item quantity="other">%1$s undid marking recent stories in %2$s team sites as unread</item>
+    </plurals>
+    <plurals name="team_activity_undid_sites_stories">
+        <item quantity="one">%1$s undid marking stories in %2$s team site as read</item>
+        <item quantity="other">%1$s undid marking stories in %2$s team sites as read</item>
+    </plurals>
+    <plurals name="team_activity_undid_sites_read">
+        <item quantity="one">%1$s undid marking %2$s team site as read</item>
+        <item quantity="other">%1$s undid marking %2$s team sites as read</item>
+    </plurals>
+    <plurals name="team_activity_undid_member_unread">
+        <item quantity="one">%1$s undid marking recent stories unread, but the team site you see had changed again since, so it stayed as it was</item>
+        <item quantity="other">%1$s undid marking recent stories unread, but the %2$s team sites you see had changed again since, so they stayed as they were</item>
+    </plurals>
+    <plurals name="team_activity_undid_member_read">
+        <item quantity="one">%1$s undid a mark as read, but the team site you see was read again since, so it stayed read</item>
+        <item quantity="other">%1$s undid a mark as read, but the %2$s team sites you see were read again since, so they stayed read</item>
+    </plurals>
+    <plurals name="team_activity_coverage_days">
+        <item quantity="one">%1$s set Coverage to call out folders nobody has read in %2$s day</item>
+        <item quantity="other">%1$s set Coverage to call out folders nobody has read in %2$s days</item>
+    </plurals>
+    <string name="team_role_choice">%1$s\n%2$s</string>
+    <string name="team_undone_short">Undone</string>
+    <string name="team_banner_settings">Folder settings</string>
+
+    <!-- The join screen (team/TeamJoinActivity.kt) for an invite link made on another server than the one the app
+         uses. %1$s is that link's server, %2$s the app's, each a host name such as www.newsblur.com. -->
+    <string name="team_join_other_server_title">This invite is for another server</string>
+    <string name="team_join_other_server_text">This invite was made on %1$s, and this app uses %2$s, so it wasn\'t opened and nothing was sent. Open it on %1$s.</string>
+    <!-- The team dialog's join link (team/TeamDialogActivity.kt) after a new link was asked for and no answer came. -->
+    <string name="team_join_link_unsure">No answer came back, so this is the join link the team has now. Make a new one only if this isn\'t the link you want.</string>
+    <string name="team_join_link_unread">No answer came back, and the team couldn\'t be read again, so the link it has now isn\'t known. Read it again before you share a link or make another.</string>
+
+    <!-- The team dialog's Folders tab (team/TeamFoldersPane.kt), the web's reader_team.js. Placeholders written %1$s
+         take a name or a number the app fills in; usernames and folder and site titles are never translated. -->
+    <string name="team_folders_group_editing">Editing folders</string>
+    <string name="team_folders_who_edits">Who edits the team\'s folders</string>
+    <string name="team_folders_members_edit_everyone">Everyone on the team</string>
+    <string name="team_folders_members_edit_managers">The owner and managers</string>
+    <string name="team_folders_members_edit_everyone_tip">Members edit folders as managers do</string>
+    <string name="team_folders_members_edit_managers_tip">Members read the team\'s folders</string>
+    <string name="team_folders_members_edit_everyone_hint">Members make, rename, move and delete folders, add, move and remove their sites, choose who gets a folder and assign teammates, as managers do.</string>
+    <string name="team_folders_members_edit_managers_hint">Only the owner and managers change folders. Members read them, and can still collapse them, change how they view them and train on top of them.</string>
+    <string name="team_folders_members_edit_everyone_member">You make, rename, move and delete folders, add, move and remove their sites, choose who gets a folder and assign teammates, as managers do. The owner and managers choose this.</string>
+    <string name="team_folders_members_edit_managers_member">You read the team\'s folders. The owner and managers choose this.</string>
+    <string name="team_folders_group">Team folders</string>
+    <string name="team_folders_intro_editor">Everyone a folder is shared with sees it under %1$s, above their own folders. Its sites act as one account for the team. To bring in a folder you already follow, use Move to team on it in your feed list.</string>
+    <plurals name="team_folders_intro_reader">
+        <item quantity="one">%1$s looks after the team\'s folders. You can collapse them, change how you view them and train on top of them, and your own folders stay private.</item>
+        <item quantity="other">%1$s look after the team\'s folders. You can collapse them, change how you view them and train on top of them, and your own folders stay private.</item>
+    </plurals>
+    <string name="team_folders_new">New folder</string>
+    <string name="team_folders_make">Make folder</string>
+    <string name="team_folders_making">Making...</string>
+    <string name="team_folders_made">Folder made</string>
+    <string name="team_folders_give_name">Give the folder a name.</string>
+    <string name="team_folders_empty_title">No team folders yet</string>
+    <string name="team_folders_empty_editor">A team folder shows up in the feed list of everyone it is shared with, under %1$s and above their own folders. Its sites act as one account for the team: reads, saved stories, training and mutes are shared.</string>
+    <plurals name="team_folders_empty_reader">
+        <item quantity="one">Nobody has made a team folder yet. %1$s can make them, and they show up in your feed list above your own folders.</item>
+        <item quantity="other">Nobody has made a team folder yet. %1$s can make them, and they show up in your feed list above your own folders.</item>
+    </plurals>
+    <string name="team_folders_empty_alt">Or bring in a folder you already follow: open its menu in your feed list and choose Move to team.</string>
+    <string name="team_folders_top_level">Top level folder</string>
+    <string name="team_folders_gets_everyone">Everyone</string>
+    <string name="team_folders_nobody">No one</string>
+    <plurals name="team_folders_sites">
+        <item quantity="one">%d site</item>
+        <item quantity="other">%d sites</item>
+    </plurals>
+    <string name="team_folders_row_label">%1$s settings</string>
+    <string name="team_folders_inactive">This team\'s plan has ended, so its folders can\'t be changed until the team is paid for again.</string>
+    <string name="team_folders_gone_deleted">%1$s was deleted.</string>
+    <string name="team_folders_gone_deleted_unnamed">That folder was deleted.</string>
+    <string name="team_folders_gone_not_yours">%1$s is no longer one of your team folders.</string>
+    <string name="team_folders_gone_not_yours_unnamed">That folder is no longer one of your team folders.</string>
+
+    <!-- A team folder's settings in the team dialog (team/TeamFoldersPane.kt). -->
+    <string name="team_folder_back_label">Back to all team folders</string>
+    <string name="team_folder_back_to_coverage">Back to Coverage</string>
+    <string name="team_folder_in">Team folder in %1$s</string>
+    <string name="team_folder_top_level_where">The team\'s top level folder</string>
+    <string name="team_folder_managed_title">Managed by your team.</string>
+    <plurals name="team_folder_managed_text">
+        <item quantity="one">%1$s looks after this folder and can change it. You can still collapse it, change how you view it and train on top of it.</item>
+        <item quantity="other">%1$s look after this folder and can change it. You can still collapse it, change how you view it and train on top of it.</item>
+    </plurals>
+    <string name="team_folder_group_folder">Folder</string>
+    <string name="team_folder_top_level_text">It takes the team\'s name, %1$s, and holds every team folder, so it isn\'t renamed, moved, deleted or shared with only some teammates. It takes an icon, sites and people assigned to it like any team folder.</string>
+    <string name="team_folder_name">Name</string>
+    <string name="team_folder_name_hint">It changes for everyone.</string>
+    <string name="team_folder_inside">Inside %1$s</string>
+    <string name="team_folder_icon">Icon</string>
+    <string name="team_folder_icon_hint">Everyone who gets the folder sees it in their feed list.</string>
+    <string name="team_folder_icon_own">Its own icon</string>
+    <string name="team_folder_icon_team">The team icon</string>
+    <string name="team_folder_icon_plain">The plain folder icon</string>
+    <!-- TeamFoldersPane.kt and TeamFolderIconChooser.kt: changing a team folder's icon for the whole team. -->
+    <string name="team_folder_icon_change">Change icon</string>
+    <string name="team_folder_icon_clear">Use the plain icon</string>
+    <string name="team_folder_icon_upload">Upload Custom Image</string>
+    <string name="team_folder_icon_upload_hint">An image from your photos, made into a small square icon.</string>
+    <string name="team_folder_icon_unreadable">That image couldn\'t be read. Choose another one.</string>
+    <string name="team_folder_icon_color">Color</string>
+    <string name="team_folder_icon_filter">Filter icons…</string>
+    <string name="team_folder_icon_outline">Outline Icons</string>
+    <string name="team_folder_icon_filled">Filled Icons</string>
+    <string name="team_folder_icon_emoji">Emoji</string>
+    <string name="team_folder_icon_no_match">No icons match \"%1$s\"</string>
+    <!-- TeamFolderIcons.kt: the icon chooser's categories, as the web's icon picker names them. -->
+    <string name="team_icon_category_files">Files</string>
+    <string name="team_icon_category_places">Places</string>
+    <string name="team_icon_category_favorites">Favorites</string>
+    <string name="team_icon_category_reading">Reading</string>
+    <string name="team_icon_category_audio">Audio</string>
+    <string name="team_icon_category_visual">Visual</string>
+    <string name="team_icon_category_games">Games</string>
+    <string name="team_icon_category_sports">Sports</string>
+    <string name="team_icon_category_travel">Travel</string>
+    <string name="team_icon_category_tech">Tech</string>
+    <string name="team_icon_category_nature">Nature</string>
+    <string name="team_icon_category_animals">Animals</string>
+    <string name="team_icon_category_food">Food</string>
+    <string name="team_icon_category_shopping">Shopping</string>
+    <string name="team_icon_category_home">Home</string>
+    <string name="team_icon_category_health">Health</string>
+    <string name="team_icon_category_fashion">Fashion</string>
+    <string name="team_icon_category_tools">Tools</string>
+    <string name="team_icon_category_social">Social</string>
+    <string name="team_icon_category_status">Status</string>
+    <string name="team_icon_category_misc">Misc</string>
+    <string name="team_icon_category_people">People</string>
+    <string name="team_icon_category_messages">Messages</string>
+    <string name="team_icon_category_media">Media</string>
+    <string name="team_icon_category_markers">Markers</string>
+    <string name="team_icon_category_creative">Creative</string>
+    <string name="team_icon_category_finance">Finance</string>
+    <string name="team_icon_category_devices">Devices</string>
+    <string name="team_icon_category_security">Security</string>
+    <string name="team_icon_category_weather">Weather</string>
+    <string name="team_icon_category_science">Science</string>
+    <string name="team_icon_category_objects">Objects</string>
+    <string name="team_icon_category_arrows">Arrows</string>
+    <string name="team_icon_category_cursors">Cursors</string>
+    <string name="team_icon_category_stars">Stars</string>
+    <string name="team_icon_category_transport">Transport</string>
+    <string name="team_icon_category_hearts">Hearts</string>
+    <string name="team_icon_category_faces">Faces</string>
+    <string name="team_icon_category_gestures">Gestures</string>
+    <!-- TeamFoldersPane.kt: a team folder's Reading group, what is one for the whole team on its sites. -->
+    <string name="team_folder_reading">Reading</string>
+    <string name="team_folder_one_for_the_team">One for the team</string>
+    <string name="team_folder_one_for_the_team_hint">Whoever does these on a site in this folder does them for everyone.</string>
+    <string name="team_folder_one_reads">Reads</string>
+    <string name="team_folder_one_saved">Saved stories</string>
+    <string name="team_folder_one_training">Training</string>
+    <string name="team_folder_one_mutes">Mutes</string>
+    <string name="team_folder_one_notifications">Notifications</string>
+    <string name="team_folder_one_site_names">Site names</string>
+    <string name="team_folder_one_view_settings">View settings</string>
+    <string name="team_folder_one_example_muted">%1$s muted %2$s, so it is muted for all of you.</string>
+    <string name="team_folder_one_example_reads">A story anyone reads here is read for all of you, and a site anyone renames is renamed for all of you.</string>
+    <string name="team_folder_one_example_saves">A story anyone saves here is saved for all of you, and a site anyone renames is renamed for all of you.</string>
+    <string name="team_folder_parent">Inside</string>
+    <string name="team_folder_parent_hint">Where it sits among the team\'s folders.</string>
+    <string name="team_folder_moving">Moving...</string>
+    <string name="team_folder_new_inside">New folder inside %1$s</string>
+    <string name="team_folder_group_gets">Who gets it</string>
+    <string name="team_folder_gets_everyone_team">Everyone on the team</string>
+    <string name="team_folder_gets_root_hint">The top level folder goes to the whole team, and to everyone who joins later.</string>
+    <string name="team_folder_gets_hint">Teammates who get it see it in their feed list. Nobody else does. The owner sees every folder.</string>
+    <string name="team_folder_gets_whole">The whole team</string>
+    <string name="team_folder_gets_whole_tip">Everyone on the team, and everyone who joins later</string>
+    <string name="team_folder_gets_chosen">Chosen teammates</string>
+    <string name="team_folder_gets_chosen_tip">Only the teammates picked here</string>
+    <string name="team_folder_gets_narrowed">It is inside %1$s, so only teammates who get %1$s can get it.</string>
+    <string name="team_folder_chip_not_in">Not in %1$s</string>
+    <string name="team_folder_audience_leaves_you_assigned">You won\'t get %1$s any more, and your assignment to it ends. Only the owner or a manager can give it back to you.</string>
+    <string name="team_folder_audience_leaves_you">You won\'t get %1$s any more, and only the owner or a manager can give it back to you.</string>
+    <string name="team_folder_audience_ends_one">%1$s is assigned to %2$s and wouldn\'t get it any more, so that assignment ends.</string>
+    <string name="team_folder_audience_ends_one_inside">%1$s is assigned to %2$s, inside this folder, and wouldn\'t get it any more, so that assignment ends.</string>
+    <plurals name="team_folder_audience_ends_many">
+        <item quantity="one">%1$s assignment ends, because %2$s wouldn\'t get a folder they are assigned to any more.</item>
+        <item quantity="other">%1$s assignments end, because %2$s wouldn\'t get folders they are assigned to any more.</item>
+    </plurals>
+    <string name="team_folder_save_anyway">Save anyway</string>
+    <string name="team_folder_group_read">Read status</string>
+    <string name="team_read_mode_shared">Shared</string>
+    <string name="team_read_mode_receipts">Read receipts</string>
+    <string name="team_read_mode_personal">Personal</string>
+    <string name="team_read_mode_shared_meaning">Everyone who gets it shares one read status: a story read by anyone is read for everyone, and shows who read it first.</string>
+    <string name="team_read_mode_receipts_meaning">Everyone who gets it keeps their own read status, and every story shows who has read it.</string>
+    <string name="team_read_mode_personal_meaning">Everyone who gets it keeps their own read status, and nobody sees what anyone reads.</string>
+    <string name="team_read_mode_shared_tip">A story read by anyone is read for everyone</string>
+    <string name="team_read_mode_receipts_tip">Everyone reads on their own and sees who has read each story</string>
+    <string name="team_read_mode_personal_tip">Everyone reads on their own, and nobody sees what anyone reads</string>
+    <string name="team_folder_switch">Switch</string>
+    <string name="team_folder_switching">Switching...</string>
+    <plurals name="team_read_mode_ask_receipts_to_shared">
+        <item quantity="one">Switch %1$s back to shared read status? What the one person who gets it has read becomes the team\'s read status.</item>
+        <item quantity="other">Switch %1$s back to shared read status? Any story one of the %2$s teammates who get it has read becomes read for all of them.</item>
+    </plurals>
+    <plurals name="team_read_mode_ask_personal_to_shared">
+        <item quantity="one">Switch %1$s back to shared read status? What the one person who gets it has read becomes the team\'s read status, with nobody named as its reader.</item>
+        <item quantity="other">Switch %1$s back to shared read status? Any story one of the %2$s teammates who get it has read becomes read for all of them, with nobody named as its reader.</item>
+    </plurals>
+    <plurals name="team_read_mode_ask_shared_to_receipts">
+        <item quantity="one">Switch %1$s to read receipts? The one person who gets it starts from the team\'s read status and reads on their own from then on, and sees who has read each story.</item>
+        <item quantity="other">Switch %1$s to read receipts? The %2$s teammates who get it each start from the team\'s read status and read on their own from then on, and see who has read each story.</item>
+    </plurals>
+    <plurals name="team_read_mode_ask_shared_to_personal">
+        <item quantity="one">Switch %1$s to personal read status? The one person who gets it starts from the team\'s read status and reads on their own from then on, and nobody sees what they read.</item>
+        <item quantity="other">Switch %1$s to personal read status? The %2$s teammates who get it each start from the team\'s read status and read on their own from then on, and nobody sees what anyone reads.</item>
+    </plurals>
+    <plurals name="team_read_mode_ask_receipts_to_personal">
+        <item quantity="one">Switch %1$s to personal read status? The one person who gets it keeps their read status as it is. Only what is shown changes: nobody sees who has read each story any more.</item>
+        <item quantity="other">Switch %1$s to personal read status? The %2$s teammates who get it keep their read status as it is. Only what is shown changes: nobody sees who has read each story any more.</item>
+    </plurals>
+    <plurals name="team_read_mode_ask_personal_to_receipts">
+        <item quantity="one">Switch %1$s to read receipts? The one person who gets it keeps their read status as it is. Only what is shown changes: from now on everyone sees who has read each story.</item>
+        <item quantity="other">Switch %1$s to read receipts? The %2$s teammates who get it keep their read status as it is. Only what is shown changes: from now on everyone sees who has read each story.</item>
+    </plurals>
+    <string name="team_folder_more_shared_everyone">%1$s is also in %2$s, so everyone who gets this folder reads it with shared read status.</string>
+    <plurals name="team_folder_more_shared_some">
+        <item quantity="one">%1$s is also in %2$s, so the %3$s person who gets both reads it with shared read status.</item>
+        <item quantity="other">%1$s is also in %2$s, so the %3$s teammates who get both read it with shared read status.</item>
+    </plurals>
+    <string name="team_folder_more_receipts_everyone">%1$s is also in %2$s, so everyone who gets this folder reads it with read receipts.</string>
+    <plurals name="team_folder_more_receipts_some">
+        <item quantity="one">%1$s is also in %2$s, so the %3$s person who gets both reads it with read receipts.</item>
+        <item quantity="other">%1$s is also in %2$s, so the %3$s teammates who get both read it with read receipts.</item>
+    </plurals>
+    <string name="team_folder_group_assigned">Assigned</string>
+    <string name="team_folder_assigned_to">Assigned to</string>
+    <string name="team_folder_assigned_hint">Who keeps up with this folder. Their faces show on it in the feed list, and Coverage shows how it is going.</string>
+    <string name="team_folder_assigned_nobody">No one is assigned yet</string>
+    <string name="team_folder_group_sites">Sites</string>
+    <plurals name="team_folder_sites_hint_editor">
+        <item quantity="one">%d site. A site added here is followed for everyone who gets the folder.</item>
+        <item quantity="other">%d sites. A site added here is followed for everyone who gets the folder.</item>
+    </plurals>
+    <string name="team_folder_sites_empty_editor">No sites yet. Add the first one below.</string>
+    <string name="team_folder_sites_empty">No sites yet.</string>
+    <string name="team_folder_site_add">Add site</string>
+    <string name="team_folder_site_adding">Adding...</string>
+    <string name="team_folder_site_add_hint">Site address, or a name to search for</string>
+    <string name="team_folder_site_add_empty">Type a site\'s address, or a name to search for.</string>
+    <string name="team_folder_site_added">Site added</string>
+    <string name="team_folder_site_removed">Site removed</string>
+    <string name="team_folder_site_moved">Site moved</string>
+    <string name="team_folder_site_muted">Muted for the team</string>
+    <string name="team_folder_site_also_in">Also in %1$s</string>
+    <plurals name="team_folder_site_per_week">
+        <item quantity="one">%1$s a week</item>
+        <item quantity="other">%1$s a week</item>
+    </plurals>
+    <plurals name="team_folder_site_per_month">
+        <item quantity="one">%1$s a month</item>
+        <item quantity="other">%1$s a month</item>
+    </plurals>
+    <string name="team_folder_site_move">Move</string>
+    <string name="team_folder_site_move_label">Move %1$s to another team folder</string>
+    <string name="team_folder_site_move_to">Move %1$s to</string>
+    <string name="team_folder_site_remove_label">Remove %1$s from %2$s for everyone</string>
+    <string name="team_folder_site_remove_question">Remove %1$s from %2$s for everyone?</string>
+    <string name="team_folder_site_stays">It stays in %1$s.</string>
+    <string name="team_folder_site_leaves">It leaves the team\'s feed list. Anyone who also follows it in their own folders keeps it there.</string>
+    <string name="team_folder_group_delete">Delete</string>
+    <string name="team_folder_delete_row">Delete this folder</string>
+    <string name="team_folder_delete_hint">It leaves the feed list of everyone who gets it.</string>
+    <string name="team_folder_delete_button">Delete folder</string>
+    <string name="team_folder_delete_question">Delete %1$s for everyone?</string>
+    <plurals name="team_folder_delete_inside">
+        <item quantity="one">It leaves everyone\'s feed list, and so does the folder inside it.</item>
+        <item quantity="other">It leaves everyone\'s feed list, and so do the %1$s folders inside it.</item>
+    </plurals>
+    <string name="team_folder_delete_leaves">It leaves everyone\'s feed list.</string>
+    <plurals name="team_folder_delete_sites_go">
+        <item quantity="one">%1$s site goes with it.</item>
+        <item quantity="other">%1$s sites go with it.</item>
+    </plurals>
+    <string name="team_folder_delete_site_stays">%1$s stays in %2$s, where it is too.</string>
+    <plurals name="team_folder_delete_sites_stay">
+        <item quantity="one">%1$s site stays, since another team folder has it too.</item>
+        <item quantity="other">%1$s sites stay, since other team folders have them too.</item>
+    </plurals>
+    <string name="team_folder_delete_own_copies">Anyone who also follows one of these sites in their own folders keeps it there.</string>
+    <string name="team_folder_deleted">Folder deleted</string>
+
+    <!-- The team dialog's Coverage tab (team/TeamCoverageViews.kt), the web's reader_team.js and common/team_coverage.js. -->
+    <string name="team_coverage_grid">Grid</string>
+    <string name="team_coverage_by_folder">By folder</string>
+    <string name="team_coverage_by_person">By person</string>
+    <plurals name="team_coverage_only_editors">
+        <item quantity="one">Only %1$s changes who is assigned.</item>
+        <item quantity="other">Only %1$s change who is assigned.</item>
+    </plurals>
+    <string name="team_coverage_as_of">As of %1$s</string>
+    <plurals name="team_coverage_callout_title">
+        <item quantity="one">%1$s folder needs someone</item>
+        <item quantity="other">%1$s folders need someone</item>
+    </plurals>
+    <plurals name="team_coverage_need_nobody_unread">
+        <item quantity="one">%1$s has no one assigned, and nobody has read it in %2$s day.</item>
+        <item quantity="other">%1$s has no one assigned, and nobody has read it in %2$s days.</item>
+    </plurals>
+    <string name="team_coverage_need_nobody_never">%1$s has no one assigned, and nobody has read it yet.</string>
+    <string name="team_coverage_need_nobody">%1$s has no one assigned.</string>
+    <plurals name="team_coverage_need_behind">
+        <item quantity="one">%1$s hasn\'t read %2$s in %3$s day.</item>
+        <item quantity="other">%1$s hasn\'t read %2$s in %3$s days.</item>
+    </plurals>
+    <string name="team_coverage_need_behind_never">%1$s hasn\'t read %2$s yet.</string>
+    <plurals name="team_coverage_need_unread">
+        <item quantity="one">Nobody has read %1$s in %2$s day.</item>
+        <item quantity="other">Nobody has read %1$s in %2$s days.</item>
+    </plurals>
+    <string name="team_coverage_need_unread_never">Nobody has read %1$s yet.</string>
+    <plurals name="team_coverage_need_assigned">
+        <item quantity="one">%1$s is assigned.</item>
+        <item quantity="other">%1$s are assigned.</item>
+    </plurals>
+    <string name="team_coverage_assign_someone">Assign someone</string>
+    <string name="team_coverage_change_assigned">Change who is assigned</string>
+    <plurals name="team_coverage_all_clear">
+        <item quantity="one">Every folder has someone assigned, and none has gone unread for %1$s day.</item>
+        <item quantity="other">Every folder has someone assigned, and none has gone unread for %1$s days.</item>
+    </plurals>
+    <string name="team_coverage_empty_text">Coverage shows who keeps up with each team folder, how much is still to read and who read it last, once the team has some.</string>
+    <string name="team_coverage_to_folders">Go to Folders</string>
+    <string name="team_coverage_opens_settings">Opens its settings.</string>
+    <string name="team_coverage_no_one_assigned">No one assigned</string>
+    <string name="team_coverage_assign">Assign</string>
+    <string name="team_coverage_assign_folder_label">Assign teammates to %1$s</string>
+    <string name="team_coverage_assign_to">Assign to %1$s</string>
+    <string name="team_coverage_assign_person_label">Assign %1$s to folders</string>
+    <string name="team_coverage_assign_person_to">Assign %1$s to</string>
+    <string name="team_coverage_done">Done</string>
+    <string name="team_coverage_refusal">%1$s: %2$s</string>
+    <plurals name="team_coverage_unread">
+        <item quantity="one">%1$s unread</item>
+        <item quantity="other">%1$s unread</item>
+    </plurals>
+    <string name="team_coverage_last_read_by">Last read by %1$s, %2$s</string>
+    <string name="team_coverage_their_last_read">Last read %1$s</string>
+    <string name="team_coverage_not_read_yet">Not read yet</string>
+    <string name="team_coverage_not_shown">Not shown</string>
+    <string name="team_coverage_not_yet">Not yet</string>
+    <string name="team_coverage_personal_line">Reading here is each teammate\'s own and isn\'t shown.</string>
+    <string name="team_coverage_caught_up">Caught up</string>
+    <plurals name="team_coverage_hidden_still">
+        <item quantity="one">%d hidden story still unread</item>
+        <item quantity="other">%d hidden stories still unread</item>
+    </plurals>
+    <string name="team_coverage_counted_last_visit">counted on their last visit</string>
+    <plurals name="team_coverage_caught_up_count">
+        <item quantity="one">%1$d of %2$d caught up</item>
+        <item quantity="other">%1$d of %2$d caught up</item>
+    </plurals>
+    <string name="team_coverage_not_assigned">Not assigned to any folder</string>
+    <plurals name="team_coverage_folder_days">
+        <item quantity="one">%1$s, %2$d day</item>
+        <item quantity="other">%1$s, %2$d days</item>
+    </plurals>
+    <string name="team_coverage_grid_title">Who covers what</string>
+    <plurals name="team_coverage_folder_count">
+        <item quantity="one">%d folder</item>
+        <item quantity="other">%d folders</item>
+    </plurals>
+    <string name="team_coverage_still_to_read">Still to read</string>
+    <string name="team_coverage_last_read">Last read</string>
+    <string name="team_coverage_by_assignee">By assignee</string>
+    <string name="team_coverage_cell_assigned">%1$s is assigned to %2$s</string>
+    <string name="team_coverage_cell_assign">Assign %1$s to %2$s</string>
+    <string name="team_coverage_cell_unassign">Unassign %1$s from %2$s</string>
+    <string name="team_coverage_cell_none">%1$s doesn\'t get %2$s</string>
+    <plurals name="team_coverage_ago_minutes">
+        <item quantity="one">%d min</item>
+        <item quantity="other">%d min</item>
+    </plurals>
+    <plurals name="team_coverage_ago_hours">
+        <item quantity="one">%d hour</item>
+        <item quantity="other">%d hours</item>
+    </plurals>
+    <plurals name="team_coverage_ago_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <string name="team_coverage_legend_team">%1$s: one unread count for the team, the same for everyone.</string>
+    <string name="team_coverage_legend_each">%1$s: each assignee\'s own unread count, and when they last read.</string>
+    <string name="team_coverage_legend_personal">%1$s: reading is each teammate\'s own and isn\'t shown, only who is assigned.</string>
+    <string name="team_coverage_legend_assigned">%1$s: only who is assigned.</string>
+    <string name="team_coverage_legend_pending">A count in italics is from that teammate\'s last visit, so newer stories may not be in it yet.</string>
+    <string name="team_coverage_group_calling">Calling out</string>
+    <string name="team_coverage_call_out">Call out a folder</string>
+    <string name="team_coverage_call_out_hint">When it has stories waiting and nobody has read it for this long. A folder holding sites with nobody assigned is called out too.</string>
+    <plurals name="team_coverage_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="team_coverage_after_days">
+        <item quantity="one">After %1$s day</item>
+        <item quantity="other">After %1$s days</item>
+    </plurals>
+    <string name="team_coverage_set_by">Set by %1$s</string>
+    <!-- relevance/RelevanceRules.kt, RelevanceViews.kt, RelevancePress.kt: Sort by relevance, in the web's words (common/relevance_order.js, relevance_press.js). -->
+    <string name="relevance_order">Relevance</string>
+    <string name="relevance_order_archive">Relevance (Archive)</string>
+    <string name="relevance_offer_text">Relevance sorts this list into five groups, from highly relevant to not at all, learning from what you read, save and train.</string>
+    <string name="relevance_get_archive">Get Premium Archive</string>
+    <string name="relevance_highly">Highly relevant</string>
+    <string name="relevance_likely">Likely relevant</string>
+    <string name="relevance_neutral">Neutral</string>
+    <string name="relevance_less_relevant">Less relevant</string>
+    <string name="relevance_not_at_all">Not at all relevant</string>
+    <plurals name="relevance_group_unread">
+        <item quantity="one">%d unread</item>
+        <item quantity="other">%d unread</item>
+    </plurals>
+    <plurals name="relevance_hidden">
+        <item quantity="one">%d hidden by training</item>
+        <item quantity="other">%d hidden by training</item>
+    </plurals>
+    <string name="relevance_mark_group_read">Mark as read</string>
+    <string name="relevance_collapse_group">Collapse %1$s</string>
+    <string name="relevance_show_group">Show %1$s</string>
+    <plurals name="relevance_group_mark_team">
+        <item quantity="one">Mark the %1$d unread story in %2$s read? Team stories among them are read for the teammates who read them too.</item>
+        <item quantity="other">Mark the %1$d unread stories in %2$s read? Team stories among them are read for the teammates who read them too.</item>
+    </plurals>
+    <string name="relevance_more">More like this</string>
+    <string name="relevance_less">Less like this</string>
+    <string name="relevance_more_team">More like this for the team</string>
+    <string name="relevance_less_team">Less like this for the team</string>
+    <string name="relevance_clear_more">Clear More like this</string>
+    <string name="relevance_clear_less">Clear Less like this</string>
+    <string name="relevance_clear_more_team">Clear More like this for the team</string>
+    <string name="relevance_clear_less_team">Clear Less like this for the team</string>
+    <string name="relevance_chosen">Chosen. Choose it again to clear</string>
+    <string name="relevance_you_chose_team">You chose it for the team. Choose it again to clear</string>
+    <string name="relevance_teammate_chose_team">%1$s chose it for the team. Choose it again to clear</string>
+    <string name="relevance_got_more">Got it. We\'ll show more like this.</string>
+    <string name="relevance_got_less">Got it. We\'ll show less like this.</string>
+    <plurals name="relevance_moved_up">
+        <item quantity="one">Got it. %d similar story moved up.</item>
+        <item quantity="other">Got it. %d similar stories moved up.</item>
+    </plurals>
+    <plurals name="relevance_moved_down">
+        <item quantity="one">Got it. %d similar story moved down.</item>
+        <item quantity="other">Got it. %d similar stories moved down.</item>
+    </plurals>
+    <string name="relevance_cleared_more">Cleared More like this.</string>
+    <string name="relevance_cleared_less">Cleared Less like this.</string>
+    <plurals name="relevance_cleared_moved">
+        <item quantity="one">Cleared. %d story went back to its group.</item>
+        <item quantity="other">Cleared. %d stories went back to their groups.</item>
+    </plurals>
+    <string name="relevance_undone">Undone.</string>
+    <string name="relevance_undo">Undo</string>
+    <string name="relevance_not_saved">Couldn\'t save. Try again.</string>
+    <string name="relevance_retry">Retry</string>
+    <string name="relevance_end_refused">This order is out of date.</string>
+    <string name="relevance_refresh">Refresh</string>
+    <plurals name="relevance_end_collapsed_group">
+        <item quantity="one">%1$s unread in a collapsed group</item>
+        <item quantity="other">%1$s unread in a collapsed group</item>
+    </plurals>
+    <plurals name="relevance_end_collapsed_groups">
+        <item quantity="one">%1$s unread in collapsed groups</item>
+        <item quantity="other">%1$s unread in collapsed groups</item>
+    </plurals>
+    <string name="relevance_show">Show</string>
+    <string name="relevance_end_older">Older unread stories are in Newest first.</string>
+    <string name="relevance_archive_feature">Sort any folder by relevance, with More like this and Less like this</string>
+
+    <!-- relevance/RelevanceWhy.kt, RelevanceWhySheet.kt: "Why it's here", in the web's words (common/relevance_why.js, views/relevance_why_popover.js). -->
+    <string name="relevance_why_menu">Why it\'s here</string>
+    <string name="relevance_why_taste">Ranked by your taste</string>
+    <string name="relevance_why_taste_team">Ranked by your team\'s taste</string>
+    <string name="relevance_learned_title">What relevance has learned</string>
+    <string name="relevance_learned_title_team">What the team\'s relevance has learned</string>
+    <string name="relevance_why_press_you">You said %1$s on this story.</string>
+    <string name="relevance_why_press_former">A former teammate said %1$s on this story.</string>
+    <string name="relevance_why_press_teammate">%1$s said %2$s on this story.</string>
+    <string name="relevance_why_title_phrase">the title phrase %1$s</string>
+    <string name="relevance_why_title_pattern">the title pattern %1$s</string>
+    <string name="relevance_why_author">the author %1$s</string>
+    <string name="relevance_why_author_pattern">the author pattern %1$s</string>
+    <string name="relevance_why_tag">the tag %1$s</string>
+    <string name="relevance_why_text_phrase">the text phrase %1$s</string>
+    <string name="relevance_why_text_pattern">the text pattern %1$s</string>
+    <string name="relevance_why_url">the address %1$s</string>
+    <string name="relevance_why_url_pattern">the address pattern %1$s</string>
+    <string name="relevance_why_ai_filter">the AI filter %1$s</string>
+    <string name="relevance_why_rule">the rule %1$s</string>
+    <string name="relevance_why_team_folder_likes">The team\'s training on a folder likes this story.</string>
+    <string name="relevance_why_team_folder_hides">The team\'s training on a folder hides this story.</string>
+    <string name="relevance_why_team_folder_dislikes">The team\'s training on a folder dislikes this story.</string>
+    <string name="relevance_why_this_story">this story</string>
+    <string name="relevance_why_team_training_likes">The team\'s training likes %1$s.</string>
+    <string name="relevance_why_team_training_hides">The team\'s training hides %1$s.</string>
+    <string name="relevance_why_team_training_dislikes">The team\'s training dislikes %1$s.</string>
+    <string name="relevance_why_training_likes">Your training likes %1$s.</string>
+    <string name="relevance_why_training_hides">Your training hides %1$s.</string>
+    <string name="relevance_why_training_dislikes">Your training dislikes %1$s.</string>
+    <string name="relevance_why_press_decides">The press decides where this story sits, over this training.</string>
+    <string name="relevance_why_hidden_here">Stories your training would hide sit here instead, so you can still see them.</string>
+    <string name="relevance_why_hidden_here_team">Stories the team\'s training would hide sit here instead, so you can still see them.</string>
+    <string name="relevance_you_said_more">You said More like this</string>
+    <string name="relevance_you_said_less">You said Less like this</string>
+    <string name="relevance_former_said_more">A former teammate said More like this</string>
+    <string name="relevance_former_said_less">A former teammate said Less like this</string>
+    <string name="relevance_teammate_said_more">%1$s said More like this</string>
+    <string name="relevance_teammate_said_less">%1$s said Less like this</string>
+    <string name="relevance_tag_saved">Saved</string>
+    <string name="relevance_tag_shared">Shared</string>
+    <string name="relevance_tag_read">Read</string>
+    <string name="relevance_tag_opened">Opened</string>
+    <string name="relevance_tag_trained">Trained</string>
+    <plurals name="relevance_why_similar_you_more">
+        <item quantity="one">Similar to a story you said More like this on:</item>
+        <item quantity="other">Similar to stories you said More like this on:</item>
+    </plurals>
+    <plurals name="relevance_why_similar_you_less">
+        <item quantity="one">Similar to a story you said Less like this on:</item>
+        <item quantity="other">Similar to stories you said Less like this on:</item>
+    </plurals>
+    <plurals name="relevance_why_similar_former_more">
+        <item quantity="one">A former teammate said More like this on a similar story:</item>
+        <item quantity="other">A former teammate said More like this on similar stories:</item>
+    </plurals>
+    <plurals name="relevance_why_similar_former_less">
+        <item quantity="one">A former teammate said Less like this on a similar story:</item>
+        <item quantity="other">A former teammate said Less like this on similar stories:</item>
+    </plurals>
+    <plurals name="relevance_why_similar_teammate_more">
+        <item quantity="one">%1$s said More like this on a similar story:</item>
+        <item quantity="other">%1$s said More like this on similar stories:</item>
+    </plurals>
+    <plurals name="relevance_why_similar_teammate_less">
+        <item quantity="one">%1$s said Less like this on a similar story:</item>
+        <item quantity="other">%1$s said Less like this on similar stories:</item>
+    </plurals>
+    <plurals name="relevance_why_similar_saved">
+        <item quantity="one">Similar to a story you saved:</item>
+        <item quantity="other">Similar to stories you saved:</item>
+    </plurals>
+    <plurals name="relevance_why_similar_saved_team">
+        <item quantity="one">Similar to a story the team saved:</item>
+        <item quantity="other">Similar to stories the team saved:</item>
+    </plurals>
+    <plurals name="relevance_why_similar_shared">
+        <item quantity="one">Similar to a story you shared:</item>
+        <item quantity="other">Similar to stories you shared:</item>
+    </plurals>
+    <plurals name="relevance_why_similar_shared_team">
+        <item quantity="one">Similar to a story the team shared:</item>
+        <item quantity="other">Similar to stories the team shared:</item>
+    </plurals>
+    <plurals name="relevance_why_similar_read">
+        <item quantity="one">Similar to a story you read:</item>
+        <item quantity="other">Similar to stories you read:</item>
+    </plurals>
+    <plurals name="relevance_why_similar_read_team">
+        <item quantity="one">Similar to a story the team read:</item>
+        <item quantity="other">Similar to stories the team read:</item>
+    </plurals>
+    <plurals name="relevance_why_similar_opened">
+        <item quantity="one">Similar to a story you opened:</item>
+        <item quantity="other">Similar to stories you opened:</item>
+    </plurals>
+    <plurals name="relevance_why_similar_opened_team">
+        <item quantity="one">Similar to a story the team opened:</item>
+        <item quantity="other">Similar to stories the team opened:</item>
+    </plurals>
+    <plurals name="relevance_why_similar_trained_likes">
+        <item quantity="one">Similar to a story your training likes:</item>
+        <item quantity="other">Similar to stories your training likes:</item>
+    </plurals>
+    <plurals name="relevance_why_similar_trained_likes_team">
+        <item quantity="one">Similar to a story the team\'s training likes:</item>
+        <item quantity="other">Similar to stories the team\'s training likes:</item>
+    </plurals>
+    <plurals name="relevance_why_similar_trained_dislikes">
+        <item quantity="one">Similar to a story your training dislikes:</item>
+        <item quantity="other">Similar to stories your training dislikes:</item>
+    </plurals>
+    <plurals name="relevance_why_similar_trained_dislikes_team">
+        <item quantity="one">Similar to a story the team\'s training dislikes:</item>
+        <item quantity="other">Similar to stories the team\'s training dislikes:</item>
+    </plurals>
+    <string name="relevance_why_similar_more">Similar to what you want more of.</string>
+    <string name="relevance_why_similar_more_team">Similar to what the team wants more of.</string>
+    <string name="relevance_why_similar_less">Similar to what you want less of.</string>
+    <string name="relevance_why_similar_less_team">Similar to what the team wants less of.</string>
+    <string name="relevance_why_similar_stories_more">Similar to stories you want more of:</string>
+    <string name="relevance_why_similar_stories_more_team">Similar to stories the team wants more of:</string>
+    <string name="relevance_why_similar_stories_less">Similar to stories you want less of:</string>
+    <string name="relevance_why_similar_stories_less_team">Similar to stories the team wants less of:</string>
+    <string name="relevance_why_moved_up">Moved up because of a press on a similar story.</string>
+    <string name="relevance_why_moved_down">Moved down because of a press on a similar story.</string>
+    <string name="relevance_why_moved_up_team">Moved up because a press on a similar story taught your team.</string>
+    <string name="relevance_why_moved_down_team">Moved down because a press on a similar story taught your team.</string>
+    <plurals name="relevance_why_moved_up_you">
+        <item quantity="one">Moved up because you pressed More like this on a similar story:</item>
+        <item quantity="other">Moved up because you pressed More like this on similar stories:</item>
+    </plurals>
+    <plurals name="relevance_why_moved_down_you">
+        <item quantity="one">Moved down because you pressed Less like this on a similar story:</item>
+        <item quantity="other">Moved down because you pressed Less like this on similar stories:</item>
+    </plurals>
+    <plurals name="relevance_why_moved_up_former">
+        <item quantity="one">Moved up because a former teammate pressed More like this on a similar story:</item>
+        <item quantity="other">Moved up because a former teammate pressed More like this on similar stories:</item>
+    </plurals>
+    <plurals name="relevance_why_moved_down_former">
+        <item quantity="one">Moved down because a former teammate pressed Less like this on a similar story:</item>
+        <item quantity="other">Moved down because a former teammate pressed Less like this on similar stories:</item>
+    </plurals>
+    <plurals name="relevance_why_moved_up_teammate">
+        <item quantity="one">Moved up because %1$s pressed More like this on a similar story:</item>
+        <item quantity="other">Moved up because %1$s pressed More like this on similar stories:</item>
+    </plurals>
+    <plurals name="relevance_why_moved_down_teammate">
+        <item quantity="one">Moved down because %1$s pressed Less like this on a similar story:</item>
+        <item quantity="other">Moved down because %1$s pressed Less like this on similar stories:</item>
+    </plurals>
+    <string name="relevance_why_moved_up_mixed">Moved up because of presses on similar stories:</string>
+    <string name="relevance_why_moved_down_mixed">Moved down because of presses on similar stories:</string>
+    <string name="relevance_fact_read_share">Read %1$s of its stories</string>
+    <plurals name="relevance_fact_read_count">
+        <item quantity="one">Read %1$s of its %2$s story</item>
+        <item quantity="other">Read %1$s of its %2$s stories</item>
+    </plurals>
+    <plurals name="relevance_fact_long_reads">
+        <item quantity="one">Read %1$s for a while</item>
+        <item quantity="other">Read %1$s for a while</item>
+    </plurals>
+    <plurals name="relevance_fact_saves">
+        <item quantity="one">Saved %1$s story</item>
+        <item quantity="other">Saved %1$s stories</item>
+    </plurals>
+    <plurals name="relevance_fact_shares">
+        <item quantity="one">Shared %1$s story</item>
+        <item quantity="other">Shared %1$s stories</item>
+    </plurals>
+    <string name="relevance_fact_trained_like">Site trained as a like</string>
+    <string name="relevance_fact_trained_dislike">Site trained as a dislike</string>
+    <string name="relevance_why_this_site">this site</string>
+    <string name="relevance_why_site_most">You read most stories from %1$s.</string>
+    <string name="relevance_why_site_most_team">The team reads most stories from %1$s.</string>
+    <string name="relevance_why_site_few">You read few stories from %1$s.</string>
+    <string name="relevance_why_site_few_team">The team reads few stories from %1$s.</string>
+    <string name="relevance_why_site_up">Your habits rank %1$s up.</string>
+    <string name="relevance_why_site_up_team">The team\'s habits rank %1$s up.</string>
+    <string name="relevance_why_site_down">Your habits rank %1$s down.</string>
+    <string name="relevance_why_site_down_team">The team\'s habits rank %1$s down.</string>
+    <string name="relevance_why_interest_hidden_more">It matches one of your interests.</string>
+    <string name="relevance_why_interest_hidden_less">It matches something you want less of.</string>
+    <string name="relevance_why_interest_hidden_more_team">It matches an interest the team learned on a folder.</string>
+    <string name="relevance_why_interest_hidden_less_team">It matches something the team wants less of, learned on a folder.</string>
+    <string name="relevance_why_interest_more">It matches your interest in %1$s.</string>
+    <string name="relevance_why_interest_less">It matches %1$s, which you want less of.</string>
+    <string name="relevance_why_interest_more_team">It matches the team\'s interest in %1$s.</string>
+    <string name="relevance_why_interest_less_team">It matches %1$s, which the team wants less of.</string>
+    <string name="relevance_why_edit_interests">Edit your interests</string>
+    <string name="relevance_why_edit_interests_team">Edit the team\'s interests</string>
+    <string name="relevance_why_unasked">AI matching hasn\'t checked this story against your interests yet, so it may still move.</string>
+    <string name="relevance_why_unasked_team">AI matching hasn\'t checked this story against the team\'s interests yet, so it may still move.</string>
+    <string name="relevance_why_waiting">This story isn\'t ready to compare with what relevance learned yet.</string>
+    <string name="relevance_why_nothing_learned">Nothing to go on yet. Press More like this or Less like this on a few stories and they\'ll start to sort.</string>
+    <string name="relevance_why_nothing_learned_team">Nothing to go on yet. Press More like this or Less like this on a few team stories and they\'ll start to sort.</string>
+    <string name="relevance_why_no_embedding">This story can\'t be compared with what relevance learned, and its site has no reading habits yet.</string>
+    <string name="relevance_why_no_habits">Relevance hasn\'t learned enough from your reading to compare stories, and this site has no reading habits yet.</string>
+    <string name="relevance_why_no_habits_team">Relevance hasn\'t learned enough from the team\'s reading to compare stories, and this site has no reading habits yet.</string>
+    <string name="relevance_why_no_interest_match">It matches none of your interests, and nothing else is strong enough to move it.</string>
+    <string name="relevance_why_no_interest_match_team">It matches none of the team\'s interests, and nothing else is strong enough to move it.</string>
+    <string name="relevance_why_nothing_other">Nothing points either way strongly enough to move it.</string>
+    <string name="relevance_not_allowed">Relevance comes with Premium Archive.</string>
+    <string name="relevance_why_invalid">That story wasn\'t understood.</string>
+    <string name="relevance_why_not_readable">That story isn\'t on a site you read.</string>
+    <string name="relevance_why_not_found">That story is no longer available.</string>
+    <string name="relevance_why_unknown">Why this story is here couldn\'t be worked out.</string>
+    <string name="relevance_why_no_answer">Couldn\'t load why this story is here.</string>
+    <string name="relevance_edit_training">Edit training</string>
+    <string name="relevance_no_longer_in_feeds">No longer in your feeds</string>
+    <string name="relevance_untitled_story">Untitled story</string>
+    <string name="relevance_close">Close</string>
+
+    <!-- relevance/RelevanceLearned.kt, RelevanceLearnedActivity.kt: "What relevance has learned", in the web's words (common/relevance_learned.js, reader/reader_relevance.js). -->
+    <string name="relevance_tab_interests">Interests</string>
+    <string name="relevance_tab_votes">More and less</string>
+    <string name="relevance_tab_taught">What you taught</string>
+    <string name="relevance_tab_sites">Sites</string>
+    <string name="relevance_whose">Whose relevance</string>
+    <string name="relevance_yours">Yours</string>
+    <string name="relevance_scope_note">Ranks your own folders, and only you teach it.</string>
+    <string name="relevance_scope_note_team">Ranks the team\'s folders, one order for the whole team. Anyone on the team teaches it.</string>
+    <string name="relevance_list_failed">This list didn\'t load. Check your connection and try again.</string>
+    <string name="relevance_list_restarted">The list changed while it was open, so it starts again from the newest.</string>
+    <string name="relevance_try_again">Try again</string>
+    <string name="relevance_show_more">Show more</string>
+    <string name="relevance_pressed_by_you">Pressed by you</string>
+    <string name="relevance_pressed_by_former">Pressed by a former teammate</string>
+    <string name="relevance_pressed_by">Pressed by %1$s</string>
+    <plurals name="relevance_read_seconds">
+        <item quantity="one">Read for %1$s second</item>
+        <item quantity="other">Read for %1$s seconds</item>
+    </plurals>
+    <plurals name="relevance_opened_seconds">
+        <item quantity="one">Opened for %1$s second</item>
+        <item quantity="other">Opened for %1$s seconds</item>
+    </plurals>
+    <plurals name="relevance_read_minutes">
+        <item quantity="one">Read for %1$s minute</item>
+        <item quantity="other">Read for %1$s minutes</item>
+    </plurals>
+    <plurals name="relevance_opened_minutes">
+        <item quantity="one">Opened for %1$s minute</item>
+        <item quantity="other">Opened for %1$s minutes</item>
+    </plurals>
+    <plurals name="relevance_all_presses">
+        <item quantity="one">All %1$s in More and less</item>
+        <item quantity="other">All %1$s in More and less</item>
+    </plurals>
+    <string name="relevance_all_presses_link">See them all in More and less</string>
+    <plurals name="relevance_learned_read">
+        <item quantity="one">%1$s story you read</item>
+        <item quantity="other">%1$s stories you read</item>
+    </plurals>
+    <plurals name="relevance_learned_read_team">
+        <item quantity="one">%1$s story the team read</item>
+        <item quantity="other">%1$s stories the team read</item>
+    </plurals>
+    <plurals name="relevance_learned_saves">
+        <item quantity="one">%1$s save or share</item>
+        <item quantity="other">%1$s saves and shares</item>
+    </plurals>
+    <plurals name="relevance_learned_presses">
+        <item quantity="one">%1$s press</item>
+        <item quantity="other">%1$s presses</item>
+    </plurals>
+    <string name="relevance_learned_from">Learned from %1$s, %2$s, and %3$s.</string>
+    <string name="relevance_today_at">Today at %1$s</string>
+    <string name="relevance_yesterday_at">Yesterday at %1$s</string>
+    <string name="relevance_this_week">This week</string>
+    <string name="relevance_earlier">Earlier</string>
+    <string name="relevance_empty_sites">No site ranks up or down yet. Relevance works this out from what you read, save and share on each site, and from training a site.</string>
+    <string name="relevance_empty_sites_team">No team site ranks up or down yet. Relevance works this out from what the team reads, saves and shares on each site, and from training a site.</string>
+    <string name="relevance_empty_votes">Press More like this or Less like this on any story in your own folders, from its row, its menu or the open story, and it shows here.</string>
+    <string name="relevance_empty_votes_team">Nobody has pressed More like this or Less like this on a team story yet. Press either on a story in a team folder and it shows here, with who pressed it.</string>
+    <string name="relevance_empty_taught">Nothing yet. Open, save or share stories in your own folders, or press More like this or Less like this, and it shows here.</string>
+    <string name="relevance_empty_taught_team">You haven\'t taught the team\'s relevance anything yet. Open, save or share stories in team folders, or press More like this or Less like this on them, and it shows here.</string>
+    <string name="relevance_sites_note">Read only. Relevance works these out from the last 30 days of your reading. To change a site for good, train it.</string>
+    <string name="relevance_sites_note_team">Read only. Relevance works these out from the last 30 days of the team\'s reading, as the team\'s totals. To change a site for good, train it.</string>
+    <string name="relevance_taught_note">Everything you taught relevance on your own folders. Remove anything and it stops counting. A save or share you remove here stays saved or shared.</string>
+    <string name="relevance_taught_note_team">Teammates see your presses by name. Your reading counts only in the team\'s total, and nobody sees it as yours. A save or share you remove here stays saved or shared.</string>
+    <string name="relevance_added_by_you">Added by you</string>
+    <string name="relevance_added_by_former">Added by a former teammate</string>
+    <string name="relevance_added_by">Added by %1$s</string>
+    <string name="relevance_changed_by_you">Changed by you</string>
+    <string name="relevance_changed_by_former">Changed by a former teammate</string>
+    <string name="relevance_changed_by">Changed by %1$s</string>
+    <string name="relevance_learned_from_yours">Learned from your presses</string>
+    <string name="relevance_learned_from_team">Learned from the team\'s presses</string>
+    <string name="relevance_interest_removed_note">Removed, so it doesn\'t count. Restore it to count it again.</string>
+    <string name="relevance_interest_paused_note">Paused, so it doesn\'t count until it\'s resumed.</string>
+    <string name="relevance_interest_not_counting_note">It doesn\'t count until it has a description.</string>
+    <string name="relevance_strength_little">A little</string>
+    <string name="relevance_strength_some">Some</string>
+    <string name="relevance_strength_lot">A lot</string>
+    <string name="relevance_hide_stories">Hide stories</string>
+    <plurals name="relevance_show_stories">
+        <item quantity="one">Show %1$s story</item>
+        <item quantity="other">Show %1$s stories</item>
+    </plurals>
+    <string name="relevance_hide_removed">Hide removed interests</string>
+    <plurals name="relevance_show_removed">
+        <item quantity="one">Show %1$s removed interest</item>
+        <item quantity="other">Show %1$s removed interests</item>
+    </plurals>
+    <string name="relevance_interests_note">Relevance learns your interests from your More like this and Less like this presses, and AI matching checks new stories against each description. Change any of them and your change stays when relevance learns again.</string>
+    <string name="relevance_interests_note_team">Relevance learns the team\'s interests from everyone\'s presses on team folders, and AI matching checks new stories against each description. Anyone on the team can change them, and a change stays when relevance learns again.</string>
+    <string name="relevance_interests_none_unavailable">No interests yet. Relevance isn\'t learning interests from presses right now, but you can add one in your own words.</string>
+    <string name="relevance_interests_none_unavailable_team">No interests yet. Relevance isn\'t learning the team\'s interests from presses right now, but anyone on the team can add one in their own words.</string>
+    <string name="relevance_interests_none_soon">No interests yet. Relevance learns yours from your latest presses within a day.</string>
+    <string name="relevance_interests_none_soon_team">No interests yet. Relevance learns the team\'s from its latest presses within a day.</string>
+    <plurals name="relevance_interests_none_after">
+        <item quantity="one">No interests yet. After %1$s press of More like this or Less like this, relevance learns what your presses have in common.</item>
+        <item quantity="other">No interests yet. After %1$s presses of More like this or Less like this, relevance learns what your presses have in common.</item>
+    </plurals>
+    <plurals name="relevance_interests_none_after_team">
+        <item quantity="one">No interests yet. After %1$s press of More like this or Less like this on team stories, relevance learns what the team\'s presses have in common.</item>
+        <item quantity="other">No interests yet. After %1$s presses of More like this or Less like this on team stories, relevance learns what the team\'s presses have in common.</item>
+    </plurals>
+    <plurals name="relevance_interests_made">
+        <item quantity="one">You\'ve made %1$s so far.</item>
+        <item quantity="other">You\'ve made %1$s so far.</item>
+    </plurals>
+    <plurals name="relevance_interests_made_since">
+        <item quantity="one">You\'ve made %1$s since it last learned.</item>
+        <item quantity="other">You\'ve made %1$s since it last learned.</item>
+    </plurals>
+    <plurals name="relevance_interests_made_team">
+        <item quantity="one">The team has made %1$s so far.</item>
+        <item quantity="other">The team has made %1$s so far.</item>
+    </plurals>
+    <plurals name="relevance_interests_made_since_team">
+        <item quantity="one">The team has made %1$s since it last learned.</item>
+        <item quantity="other">The team has made %1$s since it last learned.</item>
+    </plurals>
+    <string name="relevance_add_hint">Once it is added, it is rewritten in neutral words for AI matching, and you can edit it.</string>
+    <string name="relevance_add_hint_plain">AI matching checks new stories against what you write.</string>
+    <string name="relevance_added">Added.</string>
+    <string name="relevance_added_rewritten">Added. Its description above is what you wrote, in neutral words for AI matching. Edit it if it reads wrong.</string>
+    <string name="relevance_saved_rewritten">Saved. Its description above is what you wrote, in neutral words for AI matching. Edit it if it reads wrong.</string>
+    <string name="relevance_invalid_scope">Choose your own relevance or your team\'s.</string>
+    <string name="relevance_interest_invalid">Give the interest a description of up to 200 characters, More or Less, and a strength from 1 to 3.</string>
+    <string name="relevance_interest_not_found">That interest is no longer there.</string>
+    <string name="relevance_interests_changed">These interests changed while you were editing. Your edit is still here, so save it again to apply it.</string>
+    <string name="relevance_interests_too_many">That\'s as many interests as relevance keeps. Remove one to add another.</string>
+    <string name="relevance_no_team">You aren\'t on a team.</string>
+    <string name="relevance_interest_not_saved">That change couldn\'t be saved.</string>
+    <string name="relevance_save_again">Save again</string>
+    <string name="relevance_interest_no_answer">Couldn\'t save. Check your connection and try again.</string>
+    <string name="relevance_resting_month">AI matching is paused for the rest of the month, and no new interests are learned. Stories are still ranked from your reading and training.</string>
+    <string name="relevance_resting_month_team">AI matching is paused for the rest of the month, and no new interests are learned. Stories are still ranked from the team\'s reading and training.</string>
+    <string name="relevance_resting_until">AI matching is paused until %1$s, and no new interests are learned until then. Stories are still ranked from your reading and training.</string>
+    <string name="relevance_resting_until_team">AI matching is paused until %1$s, and no new interests are learned until then. Stories are still ranked from the team\'s reading and training.</string>
+    <string name="relevance_credits_title">Credits used this month</string>
+    <string name="relevance_credits_team_note">Everyone on the team uses the team\'s credits, so these count all of the team\'s relevance.</string>
+    <string name="relevance_credits_matching">Matching stories with interests</string>
+    <string name="relevance_credits_interests">Learning and rewriting interests</string>
+    <plurals name="relevance_credits_amount">
+        <item quantity="one">%1$s credit</item>
+        <item quantity="other">%1$s credits</item>
+    </plurals>
+    <string name="relevance_header_failed">What relevance has learned didn\'t load. Check your connection and try again.</string>
+    <string name="relevance_learned_training">Learned from your training so far.</string>
+    <string name="relevance_learned_training_team">Learned from the team\'s training so far.</string>
+    <plurals name="relevance_team_totals">
+        <item quantity="one">Totals for all %1$s of you, on team folders only. Nobody\'s private reading is counted.</item>
+        <item quantity="other">Totals for all %1$s of you, on team folders only. Nobody\'s private reading is counted.</item>
+    </plurals>
+    <string name="relevance_team_totals_you">Totals for you, on team folders only. Nobody\'s private reading is counted.</string>
+    <plurals name="relevance_compare_with">
+        <item quantity="one">%1$s story to compare with</item>
+        <item quantity="other">%1$s stories to compare with</item>
+    </plurals>
+    <plurals name="relevance_sites_by_habit">
+        <item quantity="one">%1$s site ranked by habit</item>
+        <item quantity="other">%1$s sites ranked by habit</item>
+    </plurals>
+    <string name="relevance_nothing_title">Nothing to go on yet</string>
+    <string name="relevance_nothing_text">Every story is Neutral for now. Press More like this or Less like this on a few stories and they\'ll start to sort.</string>
+    <string name="relevance_nothing_text_team">Every story in team folders is Neutral for now. Press More like this or Less like this on a few team stories and they\'ll start to sort.</string>
+    <string name="relevance_reset_on">Reset on %1$s</string>
+    <string name="relevance_status_rebuilding">Learning from the latest presses and reading. This takes a minute or two.</string>
+    <string name="relevance_status_failed">The last update didn\'t finish. Relevance keeps ranking with what it learned before and tries again later.</string>
+    <string name="relevance_reset_prompt">Type \"%1$s\" to confirm</string>
+    <string name="relevance_reset_mistyped">Type \"%1$s\" to reset relevance.</string>
+    <plurals name="relevance_reset_forgets">
+        <item quantity="one">It forgets your %1$s press and what it learned from your reading, saves and shares.</item>
+        <item quantity="other">It forgets your %1$s presses and what it learned from your reading, saves and shares.</item>
+    </plurals>
+    <string name="relevance_reset_forgets_plain">It forgets your presses and what it learned from your reading, saves and shares.</string>
+    <plurals name="relevance_reset_forgets_team">
+        <item quantity="one">It forgets the team\'s presses, %1$s of them in folders you see, and what it learned from the team\'s reading, saves and shares.</item>
+        <item quantity="other">It forgets the team\'s presses, %1$s of them in folders you see, and what it learned from the team\'s reading, saves and shares.</item>
+    </plurals>
+    <string name="relevance_reset_forgets_team_plain">It forgets the team\'s presses and what it learned from the team\'s reading, saves and shares.</string>
+    <string name="relevance_reset_question">Reset your relevance?</string>
+    <string name="relevance_reset_question_team">Reset relevance for everyone on %1$s?</string>
+    <string name="relevance_reset_interests">Your interests go too, those you added among them.</string>
+    <string name="relevance_reset_interests_team">The team\'s interests go too, those added by hand among them.</string>
+    <string name="relevance_reset_keeps">Your training, saved and shared stories, and what you have read stay as they are.</string>
+    <string name="relevance_reset_keeps_team">Training, saved and shared stories, and what everyone has read stay as they are.</string>
+    <string name="relevance_reset_activity">The team\'s Activity will show that you reset it.</string>
+    <string name="relevance_reset_done">Your relevance was reset. It learns again from what you do from now on.</string>
+    <string name="relevance_reset_done_team">The team\'s relevance was reset. It learns again from what anyone on the team does from now on.</string>
+    <string name="relevance_reset_no_answer">Couldn\'t reset. Try again.</string>
+    <string name="relevance_reset_link">Reset relevance</string>
+    <string name="relevance_reset_link_team">Reset the team\'s relevance</string>
+    <string name="relevance_reset_footer_note">Resetting forgets presses and what relevance learned, never training.</string>
+    <string name="relevance_resetting">Resetting...</string>
+    <string name="relevance_reset">Reset</string>
+    <string name="relevance_interests_group">Your interests</string>
+    <string name="relevance_interests_group_team">The team\'s interests</string>
+    <string name="relevance_direction_more">More</string>
+    <string name="relevance_direction_less">Less</string>
+    <string name="relevance_more_or_less">More or Less</string>
+    <string name="relevance_strength">Strength</string>
+    <string name="relevance_paused_tag">Paused</string>
+    <string name="relevance_not_counting_tag">Not counting</string>
+    <string name="relevance_edit">Edit</string>
+    <string name="relevance_pause">Pause</string>
+    <string name="relevance_resume">Resume</string>
+    <string name="relevance_remove">Remove</string>
+    <string name="relevance_restore">Restore</string>
+    <string name="relevance_against">Against this interest</string>
+    <string name="relevance_label">Label</string>
+    <string name="relevance_description">Description</string>
+    <string name="relevance_save">Save</string>
+    <string name="relevance_saving">Saving...</string>
+    <string name="relevance_cancel">Cancel</string>
+    <string name="relevance_add_title">Add an interest in your own words</string>
+    <string name="relevance_add_placeholder">For example: city council meetings</string>
+    <string name="relevance_add">Add</string>
+    <string name="relevance_adding">Adding...</string>
+    <string name="relevance_removed_group">Removed</string>
+    <string name="relevance_clear">Clear</string>
+    <string name="relevance_cleared">Cleared</string>
+    <string name="relevance_no_presses">No presses yet.</string>
+    <string name="relevance_presses_group">Presses</string>
+    <string name="relevance_presses_group_team">Your presses</string>
+    <string name="relevance_saves_group">Saves and shares</string>
+    <string name="relevance_saves_group_team">Your saves and shares on team folders</string>
+    <string name="relevance_opened_group">Stories you opened</string>
+    <string name="relevance_opened_group_team">Stories you opened on team folders</string>
+    <string name="relevance_removed_text">Removed. It no longer teaches relevance.</string>
+    <string name="relevance_ranked_up">Ranked up</string>
+    <string name="relevance_ranked_down">Ranked down</string>
+    <string name="relevance_ranks_up">Ranks its stories up</string>
+    <string name="relevance_ranks_down">Ranks its stories down</string>
+    <string name="relevance_train_site">Train this site</string>
+    <string name="relevance_order_note">Most relevant first, and newest first inside each group.</string>
+
+    <!-- relevance/RelevanceViews.kt: the first run card and the ranking line over a list in relevance order (common/relevance_order.js intro). -->
+    <string name="relevance_intro_first">Relevance puts the stories you\'re most likely to want at the top. It learns from what you read, save, share and train, and from More like this and Less like this.</string>
+    <string name="relevance_intro_nothing">Nothing to go on yet, so every story is Neutral for now. Press More like this or Less like this on a few stories and they\'ll start to sort.</string>
+    <string name="relevance_intro_learned_link">What it has learned</string>
+    <string name="relevance_intro_how_link">How it learns</string>
+    <string name="relevance_intro_got_it">Got it</string>
+    <string name="relevance_intro_dismiss">Dismiss</string>
+    <plurals name="relevance_ranking">
+        <item quantity="one">Ranking %1$s more story. It\'ll sort when you open this again.</item>
+        <item quantity="other">Ranking %1$s more stories. They\'ll sort when you open this again.</item>
+    </plurals>
+    <plurals name="relevance_ranked">
+        <item quantity="one">%1$s more story is ranked.</item>
+        <item quantity="other">%1$s more stories are ranked.</item>
+    </plurals>
+    <string name="relevance_ranked_more">More stories are ranked.</string>
+    <string name="relevance_sort_again">Sort again</string>
+    <string name="relevance_nothing_line">Nothing to go on yet, so every story is Neutral for now.</string>
+    <string name="relevance_stale_line">New stories arrived after this order was made.</string>
 </resources>

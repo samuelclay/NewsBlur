@@ -39,6 +39,12 @@ class LastSeenMiddleware(object):
                 from apps.profile.tasks import CleanupUser
 
                 CleanupUser.delay(user_id=request.user.pk)
+                if request.user.profile.is_pro:
+                    # middleware.py: a teammate's visit counts as their team owner's (apps/team/tasks.py
+                    # TeamOwnerSeen). Everyone on a team carries Premium Pro, so other accounts queue nothing.
+                    from apps.team.tasks import TeamOwnerSeen
+
+                    TeamOwnerSeen.delay(user_id=request.user.pk)
             elif settings.DEBUG:
                 logging.user(
                     request,
@@ -60,6 +66,8 @@ class LastSeenMiddleware(object):
                 request.user.profile.last_read_language = language
                 activity_fields.append("last_read_language")
             # A concurrent receipt in apps/profile/views.py can change the tier during a feed request.
+            # middleware.py: and a team seat can change it too, so an open reader tab's polls write only these
+            # columns and never write back a profile a payment or a seat changed while the request ran.
             request.user.profile.save(update_fields=activity_fields)
 
         return response

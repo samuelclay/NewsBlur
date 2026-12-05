@@ -35,7 +35,10 @@ import com.newsblur.subscription.ArchiveListenHours
 import com.newsblur.subscription.SubscriptionManager
 import com.newsblur.subscription.SubscriptionManagerImpl
 import com.newsblur.subscription.SubscriptionsListener
+import com.newsblur.subscription.TeamPlansColors
+import com.newsblur.subscription.TeamPlansSection
 import com.newsblur.subscription.archiveCardPlan
+import com.newsblur.team.TeamDialogRules
 import com.newsblur.util.AiCreditsStatus
 import com.newsblur.util.AiCreditsText
 import com.newsblur.util.AppConstants
@@ -45,6 +48,7 @@ import com.newsblur.util.ImageLoader
 import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.UIUtils
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Currency
 import java.util.Locale
@@ -98,6 +102,8 @@ private sealed class TierUiState {
         val messageRes: Int,
         val showManage: Boolean,
         val manageProductId: String? = null,
+        // SubscriptionActivity.kt: words of their own in place of messageRes, such as the team plan that includes this one.
+        val messageText: String? = null,
     ) : TierUiState()
 
     data class Purchase(
@@ -119,6 +125,9 @@ class SubscriptionActivity : NbActivity() {
     private lateinit var bindingArchive: ViewSubscriptionTierBinding
     private lateinit var bindingPro: ViewSubscriptionTierBinding
     private lateinit var subscriptionManager: SubscriptionManager
+
+    // SubscriptionActivity.kt: the "For teams" row, which hears what Google Play says of the own plan.
+    private var teamPlans: TeamPlansSection? = null
     private lateinit var palette: SubscriptionPalette
 
     private var billingErrorMessage: String? = null
@@ -186,6 +195,7 @@ class SubscriptionActivity : NbActivity() {
                         quantity = AiCreditsStatus.ARCHIVE_CREDITS,
                     ),
                     SubscriptionFeature(R.string.archive_train_folder, R.drawable.ic_folder, R.color.premium_feature_mint),
+                    SubscriptionFeature(R.string.relevance_archive_feature, R.drawable.ic_arrow_up, R.color.premium_feature_indigo),
                     SubscriptionFeature(R.string.archive_train_globally, R.drawable.ic_world, R.color.premium_feature_indigo),
                     SubscriptionFeature(R.string.archive_daily_briefing, R.drawable.ic_briefing_cutout, R.color.premium_feature_orange),
                     SubscriptionFeature(R.string.archive_story_searchable_forever, R.drawable.ic_cabinet, R.color.premium_feature_purple),
@@ -269,6 +279,11 @@ class SubscriptionActivity : NbActivity() {
 
             override fun onBillingConnectionReady() {
                 subscriptionManager.syncSubscriptionState()
+                // SubscriptionActivity.kt: a read only, so the team row can tell a teammate their own plan still renews.
+                lifecycleScope.launch {
+                    val renews = subscriptionManager.activeSubscriptionRenews()
+                    teamPlans?.ownPlanRead(renews)
+                }
             }
 
             override fun onBillingConnectionError(message: String?) {
@@ -297,6 +312,30 @@ class SubscriptionActivity : NbActivity() {
         populateFeatureRows(bindingPro, proTier.features)
         renderSubscriptionTiers()
         setupBilling()
+        setupTeamPlans()
+    }
+
+    // SubscriptionActivity.kt: the "For teams" row (TeamPlansSection.kt): the team plans' rates and what this account
+    // has with them. Team plans are bought on the web only, so the row sells nothing.
+    private fun setupTeamPlans() {
+        binding.containerTeamPlans.isVisible = true
+        val section =
+            TeamPlansSection(
+                activity = this,
+                container = binding.containerTeamPlans,
+                colors =
+                    TeamPlansColors(
+                        cardBackground = palette.cardBackground,
+                        secondaryBackground = palette.secondaryBackground,
+                        primaryText = palette.primaryText,
+                        secondaryText = palette.secondaryText,
+                        border = palette.border,
+                    ),
+                prefsRepo = prefsRepo,
+                openPlaySubscriptions = { openSubscriptionManagement(null) },
+            )
+        teamPlans = section
+        section.render()
     }
 
     override fun onSaveInstanceState(outState: android.os.Bundle) {
@@ -535,9 +574,11 @@ class SubscriptionActivity : NbActivity() {
         tierBinding.containerPurchase.isVisible = false
         tierBinding.containerActivated.isVisible = true
         tierBinding.imgActiveIcon.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(this, config.gradientStartRes))
-        tierBinding.textActiveMessage.setText(uiState.messageRes)
-        tierBinding.textActiveRenewal.text = activeSubscriptionState.renewalMessage
-        tierBinding.textActiveRenewal.isVisible = !activeSubscriptionState.renewalMessage.isNullOrBlank()
+        tierBinding.textActiveMessage.text = uiState.messageText ?: getString(uiState.messageRes)
+        // SubscriptionActivity.kt: a plan a team includes has no renewal of its own to show.
+        val renewal = activeSubscriptionState.renewalMessage.takeIf { uiState.messageText == null }
+        tierBinding.textActiveRenewal.text = renewal
+        tierBinding.textActiveRenewal.isVisible = !renewal.isNullOrBlank()
         tierBinding.buttonManageSubscription.isVisible = uiState.showManage
         tierBinding.buttonManageSubscription.setOnClickListener(
             if (uiState.showManage) {
@@ -593,8 +634,22 @@ class SubscriptionActivity : NbActivity() {
         tierBinding.buttonManageSubscription.setOnClickListener(null)
     }
 
+    /**
+     * The plans of one's own for someone on a team, which carries Premium Pro: each says the team's plan includes it,
+     * with nothing to manage here (the web's team_plans.personal_card). Null for an account on no team.
+     */
+    private fun teamIncludes(pro: Boolean): TierUiState? {
+        val teamPlan = prefsRepo.getTeamPlanViewer().teamPlan ?: return null
+        val name = getString(TeamDialogRules.planName(teamPlan))
+        return TierUiState.Active(
+            messageRes = R.string.premium_pro_includes_above,
+            showManage = false,
+            messageText = getString(if (pro) R.string.team_plans_pro_included else R.string.team_plans_includes_above, name),
+        )
+    }
+
     private fun premiumUiState(): TierUiState =
-        when {
+        teamIncludes(pro = false) ?: when {
             activeSubscriptionState.isPro ->
                 TierUiState.Active(
                     messageRes = R.string.premium_pro_includes_above,
@@ -624,7 +679,7 @@ class SubscriptionActivity : NbActivity() {
         }
 
     private fun archiveUiState(plan: ArchiveCardPlan): TierUiState =
-        when (plan.status) {
+        teamIncludes(pro = false) ?: when (plan.status) {
             ArchiveCardStatus.OWNED ->
                 TierUiState.Active(
                     messageRes =
@@ -663,7 +718,7 @@ class SubscriptionActivity : NbActivity() {
         }
 
     private fun proUiState(): TierUiState =
-        when {
+        teamIncludes(pro = true) ?: when {
             activeSubscriptionState.isPro ->
                 TierUiState.Active(
                     messageRes = R.string.pro_subscription_active,

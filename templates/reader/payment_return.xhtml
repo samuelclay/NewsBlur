@@ -23,6 +23,10 @@
       {% trans "Switched to Premium Archive" %}
     {% elif switched and plan == "archive_extra" %}
       {% trans "Switched to Premium Archive Extra" %}
+    {% elif plan == "team_enterprise" %}
+      {% trans "Thank you for subscribing to NewsBlur Premium Team Enterprise" %}
+    {% elif plan == "team" %}
+      {% trans "Thank you for subscribing to NewsBlur Premium Team" %}
     {% elif plan == "pro" %}
       {% trans "Thank you for subscribing to NewsBlur Premium Pro" %}
     {% elif plan == "archive_extra" %}
@@ -35,13 +39,25 @@
   </h1>
 
   <div class="NB-payment-return-status" role="status" aria-live="polite">
-    <p class="NB-payment-return-working">{% trans "Hold tight while your account is being upgraded..." %}</p>
+    {% if team_plan %}
+      <p class="NB-payment-return-working">{% trans "Hold tight while your team is being set up..." %}</p>
+    {% else %}
+      <p class="NB-payment-return-working">{% trans "Hold tight while your account is being upgraded..." %}</p>
+    {% endif %}
     <p class="NB-payment-return-ready">
       <svg class="NB-payment-return-check" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4.5 10.5l3.6 3.6 7.4-8.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
-      {% trans "Your account is ready. Taking you to NewsBlur..." %}
+      {% if team_plan %}
+        {% trans "Your team is ready. Taking you to your team..." %}
+      {% else %}
+        {% trans "Your account is ready. Taking you to NewsBlur..." %}
+      {% endif %}
     </p>
     <div class="NB-payment-return-slow">
-      <p>{% trans "This is taking longer than usual. Your account will be upgraded as soon as your payment is confirmed." %}</p>
+      {% if team_plan %}
+        <p>{% trans "This is taking longer than usual. Your team will be set up as soon as your payment is confirmed." %}</p>
+      {% else %}
+        <p>{% trans "This is taking longer than usual. Your account will be upgraded as soon as your payment is confirmed." %}</p>
+      {% endif %}
       <a class="NB-payment-return-continue" href="{% url "index" %}">{% trans "Continue to NewsBlur" %}</a>
     </div>
   </div>

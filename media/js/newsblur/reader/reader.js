@@ -208,12 +208,15 @@
                 }
             }, this));
 
-            NEWSBLUR.assets.feeds.bind('loaded_from_server', function () {
+            NEWSBLUR.assets.feeds.bind('loaded_from_server', _.bind(function () {
                 if (NEWSBLUR.app.media_player && !NEWSBLUR.app.media_player.state_restored) {
                     NEWSBLUR.app.media_player.restore_state();
                     NEWSBLUR.app.media_player.setup_beforeunload();
                 }
-            });
+                // reader.js: a feed list the server sent again can hold sites the socket isn't listening to yet, such
+                // as a team site a manager just added, so it listens to the sites listed now.
+                this.send_socket_active_feeds();
+            }, this));
             // reader.js: a cached feed list whose refresh failed brings no playback state, so the
             // player asks for its own and restores from that, or with nothing if that fails too.
             NEWSBLUR.assets.feeds.bind('refresh_failed', function () {
@@ -1365,8 +1368,11 @@
             var self = this;
 
             this.$s.$feed_list.sortable({
-                items: '.feed,li.folder',
-                connectWith: 'ul.folder,.feed.NB-empty',
+                // reader.js: the team's rows are arranged through the team's own folder changes (its menus and the
+                // team dialog), never by a drag, so none of them starts one and the team's band takes no drop
+                // (views/folder_view.js render_team_folder).
+                items: '.feed:not(.NB-team-root .feed),li.folder:not(.NB-team-folder)',
+                connectWith: 'ul.folder,.feed.NB-empty:not(.NB-team-root .feed)',
                 placeholder: 'NB-feeds-list-highlight',
                 axis: 'y',
                 distance: 4,
@@ -1428,7 +1434,8 @@
                             folders.push(feed_id);
                         }
                     } else if ($item.hasClass('folder')) {
-                        var folder_title = $item.find('.folder_title_text').eq(0).text();
+                        // reader.js: the title's own span, without the teammate count the team's folder adds.
+                        var folder_title = $item.find('.folder_title_text').eq(0).children('span').eq(0).text();
                         var child_folders = {};
                         child_folders[folder_title] = combine_folders($item.children('ul.folder').eq(0));
                         folders.push(child_folders);
@@ -1438,7 +1445,10 @@
                 return folders;
             };
 
-            var combined_folders = combine_folders(this.$s.$feed_list);
+            // reader.js: the order saved is the person's own, never with the team's folder in it
+            // (common/team_feed_list.js saved_order).
+            var combined_folders = NEWSBLUR.team_feed_list.saved_order(combine_folders(this.$s.$feed_list),
+                this.model.team_folders);
             // NEWSBLUR.log(['Save new folder/feed order', {'combined': combined_folders}]);
             this.model.save_feed_order(combined_folders);
         },
@@ -1709,6 +1719,13 @@
 
             // reader.js: paging starts over, so the page still loading for the last feed or folder is thrown out.
             NEWSBLUR.assets.cancel_story_pages();
+            // reader.js: the last list's relevance order (common/assetmodel.js take_relevance_answer) goes with it.
+            if (NEWSBLUR.assets.stories.relevance || NEWSBLUR.assets.stories.served_order ||
+                NEWSBLUR.assets.stories.relevance_asked) {
+                NEWSBLUR.assets.stories.relevance = null;
+                NEWSBLUR.assets.stories.served_order = null;
+                NEWSBLUR.assets.stories.relevance_asked = null;
+            }
             $.extend(this.counts, {
                 'page': 1,
                 'find_next_unread_on_page_of_feed_stories_load': 0,
@@ -3231,10 +3248,19 @@
             var visible_only = this.model.view_setting(this.active_feed, 'read_filter') == 'unread';
             if (NEWSBLUR.reader.flags.search) visible_only = false;
             if (NEWSBLUR.reader.flags.feed_list_showing_starred) visible_only = false;
+            var relevance_order = NEWSBLUR.relevance_order &&
+                NEWSBLUR.relevance_order.asks_relevance(this.model.view_setting(this.active_feed, 'order'), NEWSBLUR.Globals);
             var feeds;
             // Guard against active_folder not having expected methods (e.g., in Add Site view)
             if (!this.active_folder || typeof this.active_folder.feed_ids_in_folder !== 'function') {
                 feeds = [];
+            } else if (relevance_order) {
+                // reader.js: a list in relevance order names every site of the folder, those with nothing unread
+                // included, on every page and new stories request: its snapshot is bound to them, and a site with
+                // nothing unread when it opened takes its new stories only if it is among them
+                // (apps/relevance/order.py). All Site Stories names none, which the server takes as every site the
+                // person reads.
+                feeds = this.active_feed == 'river:' ? [] : this.active_folder.feed_ids_in_folder();
             } else if (visible_only) {
                 feeds = _.pluck(this.active_folder.feeds_with_unreads(), 'id');
                 if (!feeds.length) {
@@ -3251,7 +3277,9 @@
             }
             NEWSBLUR.app.taskbar_info.hide_stories_error();
             // NEWSBLUR.app.taskbar_info.show_stories_progress_bar(feeds.length);
-            if (options.dashboard_transfer) {
+            // reader.js: a dashboard module's stories come from its own snapshot, so a list in relevance order opens
+            // from its first page instead of from them.
+            if (options.dashboard_transfer && !relevance_order) {
                 NEWSBLUR.assets.stories.reset(options.dashboard_transfer.map(function (story) {
                     return story.toJSON();
                 }));
@@ -3883,10 +3911,13 @@
             }
         },
 
-        should_confirm_mark_read: function (type) {
+        should_confirm_mark_read: function (type, feed_ids) {
             // views/mobile_layout_view.js mark_list_read: a choice from the phone's mark read
             // menu is already confirmed.
             if (this.flags['mark_read_confirmed']) return false;
+            // reader.js: a mark that reaches teammates asks its own question in mark_feeds_as_read
+            // (team_mark_read_question), whatever this preference says, so it is asked once.
+            if (feed_ids && this.team_mark_read_question(feed_ids)) return false;
             var pref = NEWSBLUR.assets.preference('mark_read_river_confirm');
             // Backward compat with old boolean values
             if (pref === true) pref = 'folders_only';
@@ -3923,6 +3954,17 @@
             }
 
             if (!$container || !$container.length) {
+                // reader.js: a mark that reaches teammates is never sent unasked. With no feed bar to ask in, as
+                // from the feed list's menu, it asks beside the row it was started from
+                // (views/team_mark_read_popover.js).
+                if (options.team) {
+                    NEWSBLUR.TeamMarkReadPopover.create({
+                        anchor: options.anchor || this.$s.$feed_list,
+                        message: message,
+                        on_confirm: callback
+                    });
+                    return;
+                }
                 callback();
                 return;
             }
@@ -3933,8 +3975,11 @@
             var $buttons = $container.children();
             $buttons.hide();
 
-            var $confirm = $.make('div', { className: 'NB-feedbar-mark-feed-read-confirm' }, [
-                $.make('span', { className: 'NB-confirm-text' }, message),
+            var $confirm = $.make('div', { className: 'NB-feedbar-mark-feed-read-confirm' + (options.team ? ' NB-team-markread-confirm' : '') }, [
+                $.make('span', { className: 'NB-confirm-text' }, options.team ? [
+                    $.make('span', { className: 'NB-team-icon NB-team-icon-team', 'aria-hidden': 'true' }),
+                    $.make('span').text(message)
+                ] : message),
                 $.make('span', { className: 'NB-confirm-yes', role: 'button' }, [
                     gettext('Yes'),
                     $.make('span', { className: 'NB-confirm-shortcut' }, '\u21A9')
@@ -3947,6 +3992,8 @@
 
             $container.append($confirm);
             $confirm.css('display', 'flex');
+            // reader.js: the team's question is longer, so the feed bar's other controls step aside while it asks.
+            if (options.team) $container.closest('.NB-story-titles-header').addClass('NB-team-markread-asking');
 
             this._mark_read_confirm_active = true;
 
@@ -3955,6 +4002,7 @@
                 $(document).off('keydown.mark_read_confirm');
                 $confirm.remove();
                 $buttons.show();
+                $('.NB-story-titles-header').removeClass('NB-team-markread-asking');
                 self._mark_read_confirm_active = false;
             };
 
@@ -3991,6 +4039,7 @@
                     $confirm.siblings().show();
                     $confirm.remove();
                 }
+                $('.NB-story-titles-header').removeClass('NB-team-markread-asking');
                 this._mark_read_confirm_active = false;
             }
         },
@@ -4003,9 +4052,11 @@
 
             var is_folder = this.flags.river_view && !this.flags.social_view;
             var type = is_folder ? 'folder' : 'feed';
+            var feed_ids = !is_folder ? [this.active_feed] :
+                (this.active_folder && this.active_folder.feed_ids_in_folder ? this.active_folder.feed_ids_in_folder() : []);
+            var $container = $('.NB-feedbar-mark-feed-read-container:visible').first();
 
-            if (this.should_confirm_mark_read(type)) {
-                var $container = $('.NB-feedbar-mark-feed-read-container:visible').first();
+            if (this.should_confirm_mark_read(type, feed_ids)) {
                 this.show_mark_read_confirm($container, function () {
                     if (is_folder) {
                         self.mark_folder_as_read();
@@ -4014,29 +4065,40 @@
                     }
                 });
             } else if (is_folder) {
-                this.mark_folder_as_read();
+                this.mark_folder_as_read(null, null, null, { $container: $container });
             } else {
-                this.mark_feed_as_read();
+                this.mark_feed_as_read(null, null, null, { $container: $container });
             }
         },
 
-        mark_feed_as_read: function (feed_id, days_back, direction) {
+        // reader.js: ask_options are where a mark that reaches teammates asks first (mark_feeds_as_read): $container
+        // is the feed bar's mark read controls it was started from, anchor the feed list row when it was started from
+        // the feed list, and on_sent runs once the mark is sent, after the question when there is one.
+        mark_feed_as_read: function (feed_id, days_back, direction, ask_options) {
             feed_id = feed_id || this.active_feed;
+            ask_options = ask_options || {};
+            var feed = this.model.get_feed(feed_id);
 
-            this.mark_feeds_as_read([feed_id], days_back, direction);
-
-            if (!direction && NEWSBLUR.assets.preference('markread_nextfeed') == 'nextfeed' &&
-                NEWSBLUR.reader.active_feed == feed_id) {
-                this.show_next_feed(1);
-            }
+            this.mark_feeds_as_read([feed_id], days_back, direction, _.extend({}, ask_options, {
+                title: ask_options.title || (feed && NEWSBLUR.text_utils.decode_entities(feed.get('feed_title'))),
+                on_sent: _.bind(function () {
+                    if (ask_options.on_sent) ask_options.on_sent();
+                    if (!direction && NEWSBLUR.assets.preference('markread_nextfeed') == 'nextfeed' &&
+                        NEWSBLUR.reader.active_feed == feed_id) {
+                        this.show_next_feed(1);
+                    }
+                }, this)
+            }));
         },
 
-        mark_folder_as_read: function (folder, days_back, direction) {
+        mark_folder_as_read: function (folder, days_back, direction, ask_options) {
             var self = this;
             var folder = folder || this.active_folder;
             var feeds = folder.feed_ids_in_folder({ unreads_only: true });
+            ask_options = ask_options || {};
 
-            if (direction) {
+            // reader.js: a mark that reaches teammates asks its own question, so this one is left to it.
+            if (direction && !this.team_mark_read_question(feeds)) {
                 var order = NEWSBLUR.assets.view_setting(this.active_feed, 'order');
                 if ((direction == "newer" && order == "oldest") || (direction == "older" && order == "newest")) {
                     var unread_counts = folder.unread_counts && folder.unread_counts() || folder.folders.unread_counts();
@@ -4051,24 +4113,25 @@
                 }
             }
 
-            this.mark_feeds_as_read(feeds, days_back, direction);
-
-            if (!direction && NEWSBLUR.assets.preference('markread_nextfeed') == 'nextfeed' &&
-                NEWSBLUR.reader.active_folder == folder) {
-                this.show_next_feed(1);
-            }
+            this.mark_feeds_as_read(feeds, days_back, direction, _.extend({}, ask_options, {
+                title: ask_options.title || folder.get('folder_title') || this.feed_title(),
+                on_sent: _.bind(function () {
+                    if (ask_options.on_sent) ask_options.on_sent();
+                    if (!direction && NEWSBLUR.assets.preference('markread_nextfeed') == 'nextfeed' &&
+                        NEWSBLUR.reader.active_folder == folder) {
+                        this.show_next_feed(1);
+                    }
+                }, this)
+            }));
         },
 
-        mark_feeds_as_read: function (feeds, days_back, direction) {
+        mark_feeds_as_read: function (feeds, days_back, direction, ask_options) {
+            ask_options = ask_options || {};
             var options = {};
             var order = NEWSBLUR.assets.view_setting(this.active_feed, 'order');
             var stories_not_visible = true;
             var cutoff_timestamp = parseInt(NEWSBLUR.utils.days_back_to_timestamp(days_back) || 0, 10);
-            if (!days_back && this.model.stories.length &&
-                _.contains(feeds, this.model.stories.first().get('story_feed_id')) &&
-                order == 'newest') {
-                cutoff_timestamp = this.model.stories.first().get('story_timestamp');
-            }
+            if (!days_back) cutoff_timestamp = this.open_list_cutoff(feeds) || cutoff_timestamp;
 
             if ((order == 'newest' && direction == 'newer') || (order == 'oldest' && direction == 'older')) {
                 var stories = this.model.stories.select(function (story) {
@@ -4080,14 +4143,821 @@
 
             if (this.active_feed == 'river:infrequent') options.infrequent = NEWSBLUR.assets.preference('infrequent_stories_per_month');
 
-            this.model.mark_feed_as_read(feeds, cutoff_timestamp, direction, options,
-                _.bind(function () {
-                    if (feeds.length == 1) {
-                        this.feed_unread_count(feeds[0]);
-                    } else if (!this.socket || !this.socket || !this.socket.connected) {
-                        this.force_feeds_refresh(null, false, feeds);
-                    }
+            var question = this.team_mark_read_question(feeds, days_back || direction ? null : ask_options.title);
+            var send = _.bind(function () {
+                this.model.mark_feed_as_read(feeds, cutoff_timestamp, direction, options,
+                    _.bind(function (data) {
+                        if (feeds.length == 1) {
+                            this.feed_unread_count(feeds[0]);
+                        } else if (!this.socket || !this.socket || !this.socket.connected) {
+                            this.force_feeds_refresh(null, false, feeds);
+                        }
+                        if (question) {
+                            this.show_team_mark_notice(data, {
+                                kind: 'read',
+                                scope: days_back || direction ? 'some' : 'all',
+                                title: ask_options.title,
+                                reach: question.teammates
+                            });
+                        }
+                    }, this));
+                if (ask_options.on_sent) ask_options.on_sent();
+            }, this);
+
+            // reader.js: a mark that reaches teammates asks first, saying how many, even when the reader's own
+            // question is turned off, since it marks their stories too (common/team_read_status.js mark_question).
+            if (question) {
+                this.show_mark_read_confirm(ask_options.$container, send, {
+                    message: question.text,
+                    team: true,
+                    anchor: ask_options.anchor
+                });
+                return;
+            }
+            send();
+        },
+
+        // reader.js: what a mark of every story of these sites marks up to, from the open list: stories newer than
+        // what the list has shown arrived since and stay unread. Only when every site marked is one of the open
+        // list's own (open_list_sites): the list's own Mark as read, or a site or subfolder of it marked from the feed
+        // list. A mark of any other site from the feed list takes none, since the open list says nothing of what it
+        // showed there. In relevance order the newest story the list's snapshot holds (common/relevance_order.js
+        // take_newest), which no loaded page needs to hold, or, when the server never said, the newest story loaded,
+        // found by date since the list isn't newest first; Newest first its first story. 0 when the list holds no
+        // story: the mark then goes up to now, as one from the feed list does.
+        open_list_cutoff: function (feeds) {
+            var sites = this.open_list_sites();
+            if (!sites || !feeds || !feeds.length) return 0;
+            var listed = {};
+            _.each(sites, function (feed_id) { listed[String(feed_id)] = true; });
+            if (!_.all(feeds, function (feed_id) { return listed[String(feed_id)]; })) return 0;
+            var stories = this.model.stories;
+            if (stories.relevance) {
+                if (stories.relevance.newest) return stories.relevance.newest;
+                if (!stories.length) return 0;
+                var newest_loaded = stories.max(function (story) { return parseInt(story.get('story_timestamp'), 10); });
+                return parseInt(newest_loaded.get('story_timestamp'), 10);
+            }
+            var order = NEWSBLUR.assets.view_setting(this.active_feed, 'order');
+            if (order == 'newest' && stories.length) return stories.first().get('story_timestamp');
+            return 0;
+        },
+
+        // reader.js: the sites whose stories the open list holds, as its requests name them: a site's own, a folder's
+        // with its subfolders', and for All Site Stories and Infrequent every site in the feed list, which the server
+        // narrows to the infrequent ones by the same option a mark sends. Null when the open list is of something
+        // else (saved, read, shared or trending stories) or nothing is open.
+        open_list_sites: function () {
+            var feed_id = String(this.active_feed || '');
+            if (/^\d+$/.test(feed_id)) return [this.active_feed];
+            if (!_.string.startsWith(feed_id, 'river:') || _.contains(['river:global', 'river:blurblogs'], feed_id)) return null;
+            if (!this.active_folder || typeof this.active_folder.feed_ids_in_folder !== 'function') return null;
+            return this.active_folder.feed_ids_in_folder();
+        },
+
+        // ====================
+        // = Team read status =
+        // ====================
+
+        // reader.js: the open list's feed bar mark read controls, where its marks ask first.
+        feedbar_mark_read_container: function () {
+            return $('.NB-feedbar-mark-feed-read-container:visible').first();
+        },
+
+        // reader.js: what a bulk mark as read of these sites asks first, or null when it reaches no other teammate
+        // (common/team_read_status.js). An account on no team has no team_site_readers, so it is always null.
+        team_mark_read_question: function (feed_ids, title) {
+            if (!this.model.team_folders) return null;
+            return NEWSBLUR.team_read_status.mark_question(feed_ids, this.model.team_site_readers, NEWSBLUR.Globals.user_id, title);
+        },
+
+        // reader.js: the notice after a bulk mark that reached teammates, with Undo when the server kept an undo
+        // record. It stays until it is closed or a newer mark replaces it, through opening other sites, since Undo
+        // works for 7 days and a notice that went away on its own could take it before anyone saw it. The team's
+        // Activity tab, which everyone on the team has, keeps Undo after it closes.
+        show_team_mark_notice: function (response, context) {
+            var notice = NEWSBLUR.team_read_status.mark_notice(response, context);
+            if (!notice) return;
+            clearTimeout(this.team_mark_notice_timer);
+            this.team_mark_notice = notice;
+            this.draw_team_mark_notice();
+        },
+
+        dismiss_team_mark_notice: function () {
+            clearTimeout(this.team_mark_notice_timer);
+            this.team_mark_notice = null;
+            this.draw_team_mark_notice();
+        },
+
+        // reader.js: draws the notice where the feed bar's mark read controls are (views/story_titles_header_view.js
+        // and views/feed_title_view.js call this after every feed bar they draw), or along the bottom of a phone's
+        // screen, which has no feed bar.
+        draw_team_mark_notice: function () {
+            $('.NB-team-markread-notice').remove();
+            $('.NB-story-titles-header').removeClass('NB-team-markread-noticed');
+            var notice = this.team_mark_notice;
+            if (!notice) return;
+
+            var phone = !!(NEWSBLUR.app.mobile && NEWSBLUR.app.mobile.is_active());
+            var $header = $('.right-pane .NB-story-titles-header').first();
+            if (!phone && !$header.length) return;
+
+            var state = notice.result ? (notice.result.ok ? 'undone' : 'refused') : 'marked';
+            var icons = { marked: 'check', undone: 'undo', refused: 'x' };
+            var $pill = $.make('span', { className: 'NB-team-markread-done NB-team-markread-' + state }, _.compact([
+                $.make('span', { className: 'NB-team-icon NB-team-icon-' + icons[state], 'aria-hidden': 'true' }),
+                $.make('span', { className: 'NB-team-markread-text', dir: 'auto' }).text(notice.result ? notice.result.text : notice.text),
+                state == 'marked' && (notice.undo_id || notice.undo_relevance) && $.make('button', {
+                    type: 'button', className: 'NB-team-markread-undo', disabled: !!notice.undoing
+                }, [
+                    $.make('span', { className: 'NB-team-icon NB-team-icon-undo', 'aria-hidden': 'true' }),
+                    notice.undoing ? gettext('Undoing...') : gettext('Undo')
+                ]),
+                state == 'refused' && notice.result.retry && $.make('button', { type: 'button', className: 'NB-team-markread-undo' }, [
+                    $.make('span', { className: 'NB-team-icon NB-team-icon-undo', 'aria-hidden': 'true' }),
+                    gettext('Try again')
+                ]),
+                $.make('button', { type: 'button', className: 'NB-team-markread-dismiss', title: gettext('Close'), 'aria-label': gettext('Close') }, [
+                    $.make('span', { className: 'NB-team-icon NB-team-icon-close', 'aria-hidden': 'true' })
+                ])
+            ]));
+            var $later = state == 'marked' && notice.later && $.make('div', { className: 'NB-team-markread-later' }, _.compact([
+                $.make('span').text(notice.later),
+                notice.activity_link && $.make('button', { type: 'button', className: 'NB-team-markread-activity' }, gettext('Open Activity'))
+            ]));
+            var $notice = $.make('div', {
+                className: 'NB-team-markread-notice' + (phone ? ' NB-team-markread-toast' : ''),
+                role: 'status'
+            }, _.compact([$pill, $later]));
+
+            $notice.on('click', '.NB-team-markread-undo', _.bind(function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                this.undo_team_mark_read();
+            }, this));
+            $notice.on('click', '.NB-team-markread-dismiss', _.bind(function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                this.dismiss_team_mark_notice();
+            }, this));
+            $notice.on('click', '.NB-team-markread-activity', _.bind(function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                this.open_team_modal({ tab: 'activity' });
+            }, this));
+
+            if (phone) {
+                $('body').append($notice);
+                return;
+            }
+            // reader.js: in the feed bar's row of controls, in place of its mark read controls, which come back when
+            // the notice closes. A list without them, such as Saved Stories, has it at the row's end.
+            var $mark_read = $header.find('.NB-feedbar-mark-feed-read-container').first();
+            $header.addClass('NB-team-markread-noticed');
+            if ($mark_read.length) {
+                $mark_read.before($notice);
+            } else {
+                $header.children().first().prepend($notice);
+            }
+        },
+
+        // reader.js: Undo from the notice (apps/team/views.py undo_mark_read). Then the counts and the open list are
+        // read again, and the notice says what happened, or the server's reason it couldn't.
+        undo_team_mark_read: function () {
+            var notice = this.team_mark_notice;
+            // reader.js: a group of a list in relevance order marked read from its menu that the team kept no undo of
+            // is put back by marking the same stories unread (group_mark_notice).
+            if (notice && notice.undo_relevance && !notice.result) {
+                notice.undo_relevance();
+                notice.result = { ok: true, text: gettext('Undone. Those stories are unread again.') };
+                this.draw_team_mark_notice();
+                this.team_mark_notice_timer = _.delay(_.bind(function () {
+                    if (this.team_mark_notice === notice) this.dismiss_team_mark_notice();
+                }, this), 8000);
+                return;
+            }
+            var team = this.model.team_root();
+            if (!notice || !notice.undo_id || notice.undoing || !team) return;
+            notice.undoing = true;
+            notice.result = null;
+            this.draw_team_mark_notice();
+
+            var answered = _.bind(function (response) {
+                if (this.team_mark_notice !== notice) return;
+                notice.undoing = false;
+                notice.result = NEWSBLUR.team_read_status.undo_result(response, notice.kind);
+                this.draw_team_mark_notice();
+                if (notice.result.ok) {
+                    this.after_team_undo(response);
+                    // reader.js: the result needs no answer, so it goes once it has been read.
+                    this.team_mark_notice_timer = _.delay(_.bind(function () {
+                        if (this.team_mark_notice === notice) this.dismiss_team_mark_notice();
+                    }, this), 8000);
+                }
+            }, this);
+            // reader.js: a refusal comes as the server's answer and a request that failed in any way as null, which
+            // offers Undo again (assetmodel.js undo_team_mark_read, common/team_read_status.js undo_result).
+            this.model.undo_team_mark_read({ team_id: team.team_id, undo_id: notice.undo_id }, answered, answered);
+        },
+
+        // reader.js: the open list's sites, the ones its stories come from.
+        open_list_feed_ids: function () {
+            var feed_ids = !this.flags.river_view ? [this.active_feed] :
+                (this.active_folder && this.active_folder.feed_ids_in_folder ? this.active_folder.feed_ids_in_folder() : []);
+            return _.compact(_.map(feed_ids, function (feed_id) { return parseInt(feed_id, 10) || null; }));
+        },
+
+        // reader.js: a teammate read team stories, or this person did on another device (team:read, apps/team/reads.py
+        // reader_message, heard beside that read's story:read, which changes the read state). Each loaded copy of those
+        // stories lists the reader (common/team_read_status.js with_reader). Stories that aren't loaded are left
+        // alone. team:unread changes nothing: a story keeps who has read it.
+        heard_team_reader: function (message) {
+            var heard = NEWSBLUR.team_read_status.reader_message(message);
+            if (!heard) return;
+            var lists = [NEWSBLUR.assets.stories].concat(_.flatten(_.map(NEWSBLUR.app.dashboard_rivers || {}, function (side) {
+                return side.story_lists ? side.story_lists() : [];
+            })));
+            _.each(heard.story_hashes, function (story_hash) {
+                _.each(lists, function (stories) {
+                    stories.add_team_reader(story_hash, heard.user_id, heard.time);
+                });
+            });
+            this.team_coverage_heard();
+        },
+
+        // reader.js: a teammate's reads move Coverage's last reads, so an open team dialog showing Coverage reads it
+        // again (reader_team.js coverage_heard).
+        team_coverage_heard: function () {
+            if (NEWSBLUR.team_dialog && NEWSBLUR.team_dialog.coverage_heard) NEWSBLUR.team_dialog.coverage_heard();
+        },
+
+        // ==================================
+        // = More like this, Less like this =
+        // ==================================
+
+        // reader.js: More like this (1) or Less like this (-1) on a story of the open list, from its row's arrows
+        // (views/story_title_view.js), the open story's More and Less (views/story_detail_view.js), the row menu or the
+        // ] and [ keys (common/relevance_press.js). Pressing the other choice switches in one request, and pressing the
+        // current one clears it. Returns whether a press was made: an account without the plan, a list that doesn't
+        // get the arrows, or a story the open list doesn't hold makes none, and sends nothing. On a list open in
+        // relevance order the press names the list's snapshot and the story the reader is on (relevance_reader_place),
+        // and the server moves similar stories below it (place_relevance_moves).
+        press_relevance: function (story_hash, pressed) {
+            var rules = NEWSBLUR.relevance_press;
+            if (!rules || !rules.list_gets_arrows(NEWSBLUR.Globals, this)) return false;
+            var story = NEWSBLUR.assets.stories.get_by_story_hash(story_hash);
+            if (!story) return false;
+            var before = story.get('relevance_vote') || 0;
+            var press = { story_hash: story_hash, before: before, after: rules.next_value(before, pressed) };
+            var state = this.relevance_state();
+            if (state && state.snapshot) {
+                press.snapshot = state.snapshot;
+                press.after_story_hash = this.relevance_reader_place(story_hash);
+                press.list_state = state;
+            }
+            this.send_relevance_press(press);
+            return true;
+        },
+
+        // reader.js: the story the reader is on, for a press made in a list in relevance order: the open story or the
+        // pressed one, whichever comes later in the list. The server moves stories only below it, so neither the
+        // pressed row under the pointer nor the open story moves, and no moved story lands where the reader has
+        // already been, for mark read on scroll to mark unseen (apps/relevance/moves.py).
+        relevance_reader_place: function (story_hash) {
+            var stories = NEWSBLUR.assets.stories;
+            var pressed = stories.get_by_story_hash(story_hash);
+            var open = this.active_story && stories.get_by_story_hash(this.active_story.get('story_hash'));
+            if (!open || stories.indexOf(open) < stories.indexOf(pressed)) return story_hash;
+            return open.get('story_hash');
+        },
+
+        // reader.js: the open list and each dashboard river hold their own copy of a story, and every copy shows a
+        // press (stories.js set_relevance_vote).
+        relevance_story_lists: function () {
+            return [NEWSBLUR.assets.stories].concat(_.flatten(_.map(NEWSBLUR.app.dashboard_rivers || {}, function (side) {
+                return side.story_lists ? side.story_lists() : [];
+            })));
+        },
+
+        // reader.js: who made a team story's press shows beside it (common/relevance_press.js button): voted_by is the
+        // presser's username. A person's own site names no one.
+        show_relevance_vote: function (story_hash, value, voted_by) {
+            var on_team = this.model.is_team_site(parseInt(story_hash.split(':')[0], 10));
+            _.each(this.relevance_story_lists(), function (stories) {
+                stories.set_relevance_vote(story_hash, value, on_team ? voted_by || null : undefined);
+            });
+        },
+
+        // reader.js: a press, switch or clear on a team story heard live (relevance:vote, apps/relevance/moves.py
+        // announce_press), a teammate's or this person's from another tab or device: every loaded copy of the story
+        // shows it and who made it, and an open "What relevance has learned" shows it on its rows of the story
+        // (reader_relevance.js press_heard). The list doesn't move; its next opening ranks with the press.
+        // While a press of this person's own still waits here for its answer, that press is what every copy shows
+        // until it is answered. Their own message is that press or one made before it, and is let go. A teammate's is
+        // what the server holds now (relevance_press.js PressStore heard), which the copies go back to if the press
+        // waiting here fails; the dialog's rows say who made it.
+        heard_relevance_vote: function (message) {
+            var rules = NEWSBLUR.relevance_press;
+            var heard = rules && rules.has_plan(NEWSBLUR.Globals) ? rules.vote_message(message) : null;
+            if (!heard) return;
+            var store = this.relevance_press_store();
+            var waiting = store.entries[this.relevance_press_key(heard.story_hash)];
+            if (waiting) {
+                if (heard.user_id == NEWSBLUR.Globals.user_id) return;
+                // reader.js: held as the server holds a press it saved: a More or Less is the teammate's, made now, and
+                // a clear keeps who pressed before.
+                store.heard(waiting, rules.held_after_saved(waiting.confirmed, { after: heard.value }, heard, heard, new Date()));
+                this.relevance_press_drawn(waiting);
+                return;
+            }
+            this.show_relevance_vote(heard.story_hash, heard.value, heard.username);
+            var dialog = NEWSBLUR.relevance_dialog;
+            if (dialog && !dialog.closed && dialog.press_heard) {
+                dialog.press_heard(_.extend({ date: new Date().toISOString() }, heard));
+            }
+        },
+
+        // reader.js: the store of presses still being made, which the story rows and "What relevance has learned"
+        // (reader_relevance.js) share (common/relevance_press.js PressStore).
+        relevance_press_store: function () {
+            if (!this.relevance_press_entries) this.relevance_press_entries = new NEWSBLUR.relevance_press.PressStore();
+            return this.relevance_press_entries;
+        },
+
+        // reader.js: a story row's press is kept in the profile that ranks the story's site for the person: the team's
+        // for a team site, their own otherwise, as the dialog keys its presses (relevance_learned.js
+        // shows_on_loaded_story).
+        relevance_press_key: function (story_hash) {
+            var feed_id = parseInt(story_hash.split(':')[0], 10);
+            return (this.model.is_team_site(feed_id) ? 'team' : 'personal') + ':' + story_hash;
+        },
+
+        // reader.js: a press shows at once, and its request goes on the presses' own queue
+        // (assetmodel.js save_relevance_press). The answer to the last press of a story decides: a saved one says so in
+        // the toast, with Undo, and a refused or failed one puts the story back to what the server last confirmed,
+        // however many presses were made on it since, and says why. An answer to a press of a story pressed again
+        // since is left to that later press.
+        send_relevance_press: function (press) {
+            var rules = NEWSBLUR.relevance_press;
+            var store = this.relevance_press_store();
+            var story = NEWSBLUR.assets.stories.get_by_story_hash(press.story_hash);
+            var entry = store.send(this.relevance_press_key(press.story_hash), press, function () {
+                var held = { value: story ? story.get('relevance_vote') || 0 : press.before };
+                if (story && story.get('relevance_voted_by')) held.username = story.get('relevance_voted_by');
+                return held;
+            });
+            // reader.js: a press made here is this person's, a teammate's they switch or clear included.
+            this.show_relevance_vote(press.story_hash, press.after, NEWSBLUR.Globals.username);
+            this.relevance_press_drawn(entry);
+            NEWSBLUR.assets.save_relevance_press(rules.press_request(press), _.bind(function (answer) {
+                var viewer = { user_id: NEWSBLUR.Globals.user_id, username: NEWSBLUR.Globals.username };
+                var latest = store.saved(entry, press, rules.held_after_saved(entry.confirmed, press, answer, viewer, new Date()));
+                this.relevance_press_drawn(entry);
+                if (!latest) return;
+                // reader.js: every copy shows what the server holds now, this person's press, the copies loaded while
+                // it waited too.
+                this.show_relevance_vote(press.story_hash, entry.confirmed.value, entry.confirmed.username);
+                // reader.js: a press made in a list in relevance order moved similar stories in that list, and its
+                // Undo moved them back; an Undo the server could no longer honour (undone false) moved nothing.
+                if (press.list_state) this.place_relevance_moves(press.list_state, answer, press.story_hash);
+                var story = NEWSBLUR.assets.stories.get_by_story_hash(press.story_hash);
+                var hidden_by_training = !!story && story.score() < 0;
+                this.show_relevance_toast(rules.saved_toast(press, answer, hidden_by_training), {
+                    press: press, answer: answer
+                });
+            }, this), _.bind(function (response) {
+                var value = store.failed(entry, press);
+                if (value === null) return;
+                this.show_relevance_vote(press.story_hash, value, entry.confirmed.username);
+                this.relevance_press_drawn(entry);
+                this.show_relevance_toast(rules.failed_toast(response), { press: press });
+            }, this));
+        },
+
+        // reader.js: "What relevance has learned", when it is open over the list, shows a press made on a story's row
+        // on its own rows of the story too (reader_relevance.js press_shown).
+        relevance_press_drawn: function (entry) {
+            var dialog = NEWSBLUR.relevance_dialog;
+            if (dialog && !dialog.closed && dialog.press_shown) dialog.press_shown(entry);
+        },
+
+        // reader.js: Undo, from the toast after a press, sends the value the story had before it, and the stories it
+        // moved go back to where the Undo's answer places them (place_relevance_moves).
+        undo_relevance_press: function () {
+            var shown = this.relevance_toast;
+            if (!shown || !shown.press || shown.toast.action != 'undo') return;
+            this.send_relevance_press(NEWSBLUR.relevance_press.undo_press(shown.press, shown.answer));
+        },
+
+        // reader.js: the stories a press made on the open list in relevance order moved, or its Undo moved back
+        // (apps/relevance/moves.py), placed against where the list's paging has got to (common/relevance_order.js
+        // move_places). A loaded row above it goes to its new place, sliding there with a short light; one below it
+        // leaves, for the page that reaches its new place to bring it; a story paging has passed is asked for by hash
+        // and put in its place; and one moved into a collapsed group changes only the counts. The counts are the
+        // answer's (take_moves). The pressed story stays where it is, and nothing moves at or above the story the
+        // reader is on. A list opened again since takes nothing.
+        place_relevance_moves: function (state, answer, story_hash) {
+            var stories = NEWSBLUR.assets.stories;
+            if (stories.relevance !== state || !answer) return;
+            var order = NEWSBLUR.relevance_order;
+            var places = order.move_places(state, NEWSBLUR.relevance_press.moved_entries(answer, story_hash), function (hash) {
+                return !!stories.get_by_story_hash(hash);
+            });
+            order.take_moves(state, answer, places);
+            var placed = _.filter(places, function (place) { return place.place == 'move' || place.place == 'collapsed'; });
+            var lit = _.pluck(_.where(places, { place: 'move' }), 'story_hash');
+            var titles = NEWSBLUR.app.story_titles;
+            // reader.js: the rows' places before the move, for their slide (views/story_titles_view.js).
+            var before = titles && titles.relevance_row_places ? titles.relevance_row_places(placed) : null;
+            var moved = stories.move_by_rank(placed);
+            var left = stories.remove_moved(_.pluck(_.where(places, { place: 'leave' }), 'story_hash'));
+            if (titles && titles.move_relevance_rows) {
+                titles.move_relevance_rows(moved, left, before, lit);
+            } else if (titles) {
+                titles.draw_relevance();
+            }
+            // reader.js: the story pane's feed view holds the same stories in the same order (views/story_list_view.js).
+            var pane = NEWSBLUR.app.story_list;
+            if (pane && pane.move_relevance_stories) pane.move_relevance_stories(moved, left);
+            var fetching = _.where(places, { place: 'fetch' });
+            if (fetching.length) this.fetch_relevance_moves(state, fetching);
+        },
+
+        // reader.js: stories a press moved to a place in the open list that paging has passed, or that reached a
+        // collapsed group above where its paging had got to as it opens (open_relevance_group), asked for by hash with
+        // the list's snapshot, which answers the place the snapshot gave them (common/relevance_order.js
+        // arrival_params), and put there, with the same short light. Paging never brings them again. places are each
+        // {story_hash, tier}. Each story stays kept with its group until the answer comes (ask_kept, let_go); a
+        // request that fails, is refused or is abandoned leaves them kept, so their group's next opening asks for
+        // them again (unasked).
+        fetch_relevance_moves: function (state, places) {
+            var rules = NEWSBLUR.relevance_order;
+            var story_hashes = _.pluck(places, 'story_hash');
+            rules.ask_kept(state, places);
+            var unanswered = _.bind(function () {
+                if (this.model.stories.relevance === state) rules.unasked(state, story_hashes);
+            }, this);
+            var params = _.extend({ h: story_hashes, include_hidden: true }, rules.arrival_params(state));
+            this.model.make_request('/reader/river_stories', params, _.bind(function (data) {
+                var stories = this.model.stories;
+                if (stories.relevance !== state) return;
+                if (!rules.take_arrivals(state, data)) return unanswered();
+                rules.let_go(state, story_hashes);
+                if (data && data.user_profiles) this.model.add_user_profiles(data.user_profiles);
+                var placed = _.filter((data && data.stories) || [], function (attributes) {
+                    return _.contains(story_hashes, attributes.story_hash) && typeof attributes.relevance_rank == 'number';
+                });
+                var added = stories.insert_by_rank(this.model.note_relevance_stories(state, placed, stories));
+                var titles = NEWSBLUR.app.story_titles;
+                if (titles && titles.light_relevance_rows) titles.light_relevance_rows(added);
+                if (titles) titles.draw_relevance();
+            }, this), unanswered, { 'ajax_group': 'rapid', 'request_type': 'GET', 'on_abandon': unanswered });
+        },
+
+        // reader.js: Retry, from the toast after a press that failed, sends that press again from where the story is
+        // now.
+        retry_relevance_press: function () {
+            var shown = this.relevance_toast;
+            if (!shown || !shown.press || shown.toast.action != 'retry') return;
+            var story = NEWSBLUR.assets.stories.get_by_story_hash(shown.press.story_hash);
+            var before = story ? (story.get('relevance_vote') || 0) : shown.press.before;
+            this.send_relevance_press(_.extend({}, shown.press, { before: before }));
+        },
+
+        // reader.js: the toast after a press, at the bottom of the story list and centered on it, or above the bottom
+        // of the screen on a phone. It says what happened, with Undo, Retry or Edit training, for as long as the
+        // toast's own seconds say, and the next press's toast takes its place.
+        show_relevance_toast: function (toast, context) {
+            clearTimeout(this.relevance_toast_timer);
+            this.relevance_toast = _.extend({ toast: toast }, context);
+            this.draw_relevance_toast();
+            this.relevance_toast_timer = setTimeout(_.bind(this.hide_relevance_toast, this), toast.seconds * 1000);
+        },
+
+        hide_relevance_toast: function () {
+            clearTimeout(this.relevance_toast_timer);
+            this.relevance_toast = null;
+            var $toast = $('.NB-relevance-toast');
+            if (!$toast.length) return;
+            $toast.addClass('NB-relevance-toast-leave');
+            _.delay(function () { $toast.remove(); }, 180);
+        },
+
+        draw_relevance_toast: function () {
+            $('.NB-relevance-toast').remove();
+            var shown = this.relevance_toast;
+            if (!shown) return;
+            var toast = shown.toast;
+            var icons = { saved: 'check', undone: 'undo', failed: 'warning' };
+            var $toast = $.make('div', {
+                className: 'NB-relevance-toast NB-relevance-toast-enter NB-relevance-toast-' + toast.kind,
+                role: 'status',
+                'aria-live': 'polite'
+            }, _.compact([
+                $.make('span', { className: 'NB-relevance-icon NB-relevance-toast-icon NB-relevance-icon-' + icons[toast.kind], 'aria-hidden': 'true' }),
+                $.make('span', { className: 'NB-relevance-toast-text', dir: 'auto' }, _.compact([
+                    $.make('span').text(toast.text),
+                    toast.training && $.make('span', { className: 'NB-relevance-toast-rescue' }, [
+                        $.make('span').text(toast.training.text),
+                        ' ',
+                        $.make('button', { type: 'button', className: 'NB-relevance-toast-link' }).text(toast.training.link)
+                    ])
+                ])),
+                toast.action && $.make('button', { type: 'button', className: 'NB-relevance-toast-action' }).text(toast.action_title),
+                toast.action == 'undo' && $.make('span', { className: 'NB-relevance-toast-timer', 'aria-hidden': 'true' })
+            ]));
+
+            $toast.on('click', '.NB-relevance-toast-action', _.bind(function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                if (toast.action == 'undo') this.undo_relevance_press();
+                if (toast.action == 'retry') this.retry_relevance_press();
+            }, this));
+            $toast.on('click', '.NB-relevance-toast-link', _.bind(function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                var story = NEWSBLUR.assets.stories.get_by_story_hash(shown.press.story_hash);
+                this.hide_relevance_toast();
+                if (story) this.open_story_trainer(story.id, story.get('story_feed_id'));
+            }, this));
+
+            // reader.js: centered on the story list wherever it is on the page, which differs by layout, or on the
+            // screen on a phone, above its bottom (css/reader/reader.css). Set here on the left in either direction of
+            // text, as the toast's own centering transform is (utils/rtl_css.py mirrors left and right, not
+            // transforms).
+            var $titles = this.$s.$story_titles;
+            var phone = $('body').hasClass('NB-mobile');
+            var position = { left: window.innerWidth / 2, right: 'auto' };
+            if (!phone && $titles && $titles.is(':visible')) {
+                var bounds = $titles[0].getBoundingClientRect();
+                position = {
+                    left: bounds.left + bounds.width / 2,
+                    right: 'auto',
+                    bottom: Math.max(14, window.innerHeight - bounds.bottom + 14),
+                    maxWidth: Math.min(396, bounds.width - 24)
+                };
+            }
+            $('body').append($toast.css(position));
+        },
+
+        // reader.js: a story of a site was just read or unread on its own (story:read, story:unread), so the feed: of
+        // the same request is that story's, not a whole site marked at once (follow_team_bulk_change,
+        // common/team_read_status.js heard_story_message).
+        note_team_story_message: function (story_hash, unread) {
+            if (!NEWSBLUR.assets.team_folders) return;
+            this.team_site_messages = this.team_site_messages || {};
+            NEWSBLUR.team_read_status.heard_story_message(this.team_site_messages,
+                parseInt(story_hash.split(':')[0], 10), Date.now(), unread);
+        },
+
+        // reader.js: a team site in the open list was marked read, marked unread by days or put back by an undo, by a
+        // teammate or on another device (apps/team/reads.py tells every reader feed:, refresh: or reload:feeds, with
+        // no message per story). Its loaded stories take the read state the server has now, so the list follows the
+        // counts. options.feed_message says feed_ids is one site's feed:, which a single read sends too, so it is
+        // followed only when it isn't a single read's own (common/team_read_status.js feed_message_is_single_read).
+        // The server is asked in the open list's order, so its answer covers the stories the list has loaded, and a
+        // story past what a full answer covers keeps its state (followed_read_status). A story this client is marking
+        // unread is left to that request (heard_story_read_status), and any other story read or unread here in the
+        // last moments keeps what this client did, as its own mark may still be on its way. Sites of one's own are
+        // left as they are, so an account on no team asks nothing new.
+        follow_team_bulk_change: function (feed_ids, options) {
+            options = options || {};
+            var assets = NEWSBLUR.assets;
+            if (!assets.team_folders) return;
+            if (options.feed_message) {
+                this.team_site_messages = this.team_site_messages || {};
+                if (NEWSBLUR.team_read_status.feed_message_is_single_read(this.team_site_messages,
+                    parseInt(feed_ids[0], 10), Date.now())) return;
+            }
+            var changed = NEWSBLUR.team_read_status.bulk_change_sites(feed_ids, this.open_list_feed_ids(),
+                assets.team_sites);
+            if (!changed.length) return;
+            if (options.recount) _.each(changed, function (feed_id) { this.feed_unread_count(feed_id); }, this);
+            var order = assets.view_setting(this.active_feed, 'order') == 'oldest' ? 'oldest' : 'newest';
+            assets.fetch_unread_story_hashes(changed, order, _.bind(function (data) {
+                var by_site = (data && data.unread_feed_story_hashes) || {};
+                var answers = {};
+                _.each(changed, function (feed_id) {
+                    answers[feed_id] = NEWSBLUR.team_read_status.unread_answer(by_site[feed_id], order);
+                });
+                var answered = Date.now();
+                var reader = this;
+                assets.stories.each(function (story) {
+                    var answer = answers[parseInt(story.get('story_feed_id'), 10)];
+                    if (!answer) return;
+                    var story_hash = story.get('story_hash');
+                    // reader.js: a story this client is marking unread hears the answer whatever the moment since,
+                    // since its request decides what it shows and checks what the server said once it settles
+                    // (heard_story_read_status). The moment kept by the client's own change only covers what no
+                    // request of it tracks: a read on its way, or an unread just settled.
+                    var unread_on_its_way = !!assets.pending_unread_requests[story_hash];
+                    var read_status = NEWSBLUR.team_read_status.followed_read_status({
+                        story_hash: story_hash,
+                        story_timestamp: story.get('story_timestamp'),
+                        read_status: story.get('read_status'),
+                        local_read_change_at: unread_on_its_way ? null : story.local_read_change_at
+                    }, answer, answered);
+                    if (read_status !== null) story.set('read_status', reader.heard_story_read_status(story_hash, read_status));
+                });
+                // reader.js: in relevance order, stories a group's Mark as read marked before they loaded and the
+                // server lists unread again, after an Undo from the notice or the team's Activity tab, count in their
+                // group again (common/relevance_order.js unmark_unread).
+                var state = this.relevance_state();
+                if (state && NEWSBLUR.relevance_order.unmark_unread(state, answers) && NEWSBLUR.app.story_titles) {
+                    NEWSBLUR.app.story_titles.draw_relevance();
+                }
+            }, this));
+        },
+
+        // reader.js: after an undo, from the notice or the team's Activity tab, the sites put back are counted again,
+        // and an open list holding any of them shows its stories as they are now: the stories it has loaded take the
+        // server's read state where they are (follow_team_bulk_change), and a list holding none of them, opened after
+        // the mark, is read again once the sites are counted, since the server lists a site's unread stories only
+        // once its count is right.
+        after_team_undo: function (response) {
+            var restored = _.map((response && response.restored_feed_ids) || [], function (feed_id) {
+                return parseInt(feed_id, 10);
+            });
+            if (!restored.length) return;
+            var open = _.intersection(this.open_list_feed_ids(), restored).length > 0;
+            var loaded = this.model.stories.any(function (story) {
+                return _.contains(restored, parseInt(story.get('story_feed_id'), 10));
+            });
+            this.model.refresh_feeds(_.bind(function (data) {
+                this.post_feed_refresh(data);
+                if (open && !loaded) this.reload_feed();
+            }, this), false, restored);
+            if (open && loaded) this.follow_team_bulk_change(restored);
+        },
+
+        // ===================
+        // = Relevance order =
+        // ===================
+
+        // reader.js: the open list's relevance order (common/relevance_order.js), or null for a list in date order.
+        relevance_state: function () {
+            return NEWSBLUR.assets.stories.relevance || null;
+        },
+
+        // reader.js: Refresh and Sort again open the list afresh, which takes a new snapshot. The open list never
+        // reorders on its own.
+        reopen_relevance_list: function () {
+            this.reload_feed();
+        },
+
+        // reader.js: the person opens a collapsed group again (views/relevance_groups_view.js). A group the list
+        // hasn't paged past is paged with the rest, now that relevance_tiers names it; one the list paged past is
+        // asked for on its own, from its top, with the list's snapshot, and follows its own cursor from there. New
+        // stories and a press's moves that reached the group while it was collapsed, above where its paging had got
+        // to, are asked for by hash and put at their places (common/relevance_order.js open_group).
+        open_relevance_group: function (tier) {
+            var state = this.relevance_state();
+            if (!state) return;
+            var opened = NEWSBLUR.relevance_order.open_group(state, tier);
+            if (opened.from_top) this.load_relevance_group_page(tier);
+            if (opened.fetch.length) {
+                this.fetch_relevance_moves(state, _.map(opened.fetch, function (story_hash) {
+                    return { story_hash: story_hash, tier: tier };
+                }));
+            }
+        },
+
+        // reader.js: the next page of a group opened again after the list paged past it. Its stories join the list at
+        // their places (stories.js insert_by_rank).
+        load_relevance_group_page: function (tier) {
+            var state = this.relevance_state();
+            var chain = state && state.chains[tier];
+            if (!chain || chain.done || chain.loading || state.refused) return;
+            chain.loading = true;
+            var stories = NEWSBLUR.assets.stories;
+            this.model.fetch_relevance_group(state, tier, {}, _.bind(function (data) {
+                chain.loading = false;
+                if (stories.relevance !== state) return;
+                chain.cursor = data.relevance_cursor || null;
+                chain.done = !chain.cursor;
+                if (data.user_profiles) this.model.add_user_profiles(data.user_profiles);
+                stories.insert_by_rank(this.model.note_relevance_stories(state, data.stories || [], stories));
+                if (NEWSBLUR.app.story_titles) NEWSBLUR.app.story_titles.draw_relevance();
+            }, this), _.bind(function () {
+                chain.loading = false;
+                chain.done = true;
+                if (stories.relevance === state && NEWSBLUR.app.story_titles) NEWSBLUR.app.story_titles.draw_relevance();
+            }, this));
+        },
+
+        // reader.js: a group's menu marks the group read (common/relevance_order.js group_marks): its unread stories
+        // loaded in the list, and those of the list's snapshot paging hasn't reached, read from the snapshot through
+        // the group's own paging without their content. On a list with team sites it asks the team's question first,
+        // and its notice offers Undo (group_mark_notice).
+        mark_relevance_group_read: function (tier) {
+            var rules = NEWSBLUR.relevance_order;
+            var state = this.relevance_state();
+            if (!state) return;
+            var stories = NEWSBLUR.assets.stories;
+            var unread_loaded = stories.filter(function (story) {
+                return story.get('relevance_tier') == tier && !story.get('read_status');
+            }).length;
+            var to_fetch = rules.counts(state, stories.models).counts[tier] > unread_loaded;
+            var fetched = [];
+            var chain = { cursor: null };
+            var pages = 0;
+            var fetch_page = _.bind(function () {
+                var paging = _.extend({}, state, { chains: _.object([[tier, chain]]) });
+                this.model.fetch_relevance_group(paging, tier, { include_story_content: false, limit: 500 }, _.bind(function (data) {
+                    fetched = fetched.concat(data.stories || []);
+                    chain.cursor = data.relevance_cursor || null;
+                    pages += 1;
+                    if (chain.cursor && pages < 4) return fetch_page();
+                    this.mark_relevance_group_stories(state, tier, fetched);
+                }, this), _.bind(function () {
+                    this.mark_relevance_group_stories(state, tier, fetched);
                 }, this));
+            }, this);
+            if (to_fetch && state.snapshot) {
+                fetch_page();
+            } else {
+                this.mark_relevance_group_stories(state, tier, []);
+            }
+        },
+
+        mark_relevance_group_stories: function (state, tier, fetched) {
+            var rules = NEWSBLUR.relevance_order;
+            var stories = NEWSBLUR.assets.stories;
+            if (stories.relevance !== state) return;
+            var waiting = {};
+            var queued = this.realtime_new_stories || {};
+            _.each([queued.buffered, queued.overflow, queued.pending_at], function (hashes) {
+                _.each(_.keys(hashes || {}), function (hash) { waiting[hash] = true; });
+            });
+            var marks = rules.group_marks(tier, stories.models, fetched, waiting);
+            if (!marks.hashes.length) return;
+            var fetched_by_hash = _.object(_.map(fetched, function (story) { return [story.story_hash, story]; }));
+            var feed_ids = _.uniq(_.map(marks.hashes, function (hash) { return parseInt(hash, 10); }));
+            var question = this.team_mark_read_question(feed_ids);
+            var send = _.bind(function () {
+                this.set_relevance_group_read(state, marks, fetched_by_hash, 1);
+                this.model.mark_relevance_stories(marks.hashes, true, _.bind(function (data) {
+                    if (question) this.group_mark_notice(data, question, state, marks, fetched_by_hash);
+                }, this));
+            }, this);
+            if (question) {
+                this.show_mark_read_confirm(this.feedbar_mark_read_container(), send, {
+                    message: rules.group_mark_question(marks.hashes.length, rules.tier_label(tier), question.mixed,
+                        NEWSBLUR.team_read_status.UNDO_DAYS),
+                    team: true
+                });
+                return;
+            }
+            send();
+        },
+
+        // reader.js: the notice after a group's Mark as read on a list with team sites, once the server answers. When
+        // the team kept its undo of the mark (team_undo_id, apps/team/reads.py TeamBulkRead) it is the team's notice,
+        // as after a site's or a folder's mark: its Undo goes through the team (undo_team_mark_read) and stays in the
+        // team's Activity tab for 7 days. Otherwise (the mark held more team stories than one undo keeps, which the
+        // notice says, or no answer came) its Undo marks the same stories unread again while the notice is open.
+        group_mark_notice: function (data, question, state, marks, fetched_by_hash) {
+            if (data && data.team_undo_id) {
+                this.show_team_mark_notice(data, { kind: 'read_stories', stories: marks.hashes.length, reach: question.teammates });
+                return;
+            }
+            clearTimeout(this.team_mark_notice_timer);
+            this.team_mark_notice = {
+                undo_id: null,
+                kind: 'read',
+                text: NEWSBLUR.relevance_order.group_mark_notice(marks.hashes.length),
+                later: NEWSBLUR.team_read_status.undo_limit_text(data),
+                undo_relevance: _.bind(function () {
+                    this.set_relevance_group_read(state, marks, fetched_by_hash, 0);
+                    this.model.mark_relevance_stories(marks.hashes, false);
+                }, this)
+            };
+            this.draw_team_mark_notice();
+        },
+
+        // reader.js: the stories a group's menu marked, read (1) or unread again (0): loaded ones in the list, with
+        // their sites' counts, and the ones not loaded counted against their group and their sites.
+        set_relevance_group_read: function (state, marks, fetched_by_hash, read) {
+            var stories = NEWSBLUR.assets.stories;
+            var rules = NEWSBLUR.relevance_order;
+            if (read) rules.note_marked(state, marks.unloaded);
+            else rules.unmark(state, marks.unloaded);
+            _.each(marks.hashes, function (hash) {
+                var story = stories.get_by_story_hash(hash);
+                if (story) {
+                    if (!!story.get('read_status') == !!read) return;
+                    story.set('read_status', read);
+                    stories.update_read_count(story, read ? {} : { unread: true });
+                    return;
+                }
+                var attributes = fetched_by_hash[hash];
+                var feed = attributes && NEWSBLUR.assets.get_feed(attributes.story_feed_id);
+                if (!feed) return;
+                var score = NEWSBLUR.utils.compute_story_score(new NEWSBLUR.Models.Story(attributes));
+                var field = score > 0 ? 'ps' : score < 0 ? 'ng' : 'nt';
+                feed.set(field, Math.max((feed.get(field) || 0) + (read ? -1 : 1), 0), { instant: true });
+            });
+            if (NEWSBLUR.app.story_titles) NEWSBLUR.app.story_titles.draw_relevance();
         },
 
         open_story_trainer: function (story_id, feed_id, options) {
@@ -5093,6 +5963,22 @@
             NEWSBLUR.account = new NEWSBLUR.ReaderAccount(options);
         },
 
+        // reader.js: the team dialog (reader_team.js). options.team_purchase is why a team purchase was refused,
+        // options.tab the tab to open.
+        open_team_modal: function (options) {
+            NEWSBLUR.team_dialog = new NEWSBLUR.ReaderTeam(options);
+        },
+
+        // reader.js: "What relevance has learned" (reader_relevance.js), for an account with relevance
+        // (common/relevance_press.js has_plan). Without it nothing opens and nothing is asked, as the manage menus
+        // leave out what a plan doesn't include. options.tab (interests, votes, taught or sites) and options.scope
+        // (personal or team) choose where it opens. Returns whether it opened.
+        open_relevance_modal: function (options) {
+            if (!NEWSBLUR.relevance_press || !NEWSBLUR.relevance_press.has_plan(NEWSBLUR.Globals)) return false;
+            NEWSBLUR.relevance_dialog = new NEWSBLUR.ReaderRelevance(options);
+            return true;
+        },
+
         open_feedchooser_modal: function (options) {
             NEWSBLUR.feedchooser = new NEWSBLUR.ReaderFeedchooser(options);
         },
@@ -5406,6 +6292,14 @@
             var $manage_menu;
             // NEWSBLUR.log(["make_manage_menu", type, feed_id, story_id, inverse, $item]);
 
+            // reader.js: a teammate's team rows get the team's menus, and a manager's own rows gain Move to team
+            // (common/team_feed_list.js menu). On no team this is null and every menu is the reader's own.
+            var team_place = (type == 'feed' || type == 'folder') && this.team_menu_place(type, feed_id, $item);
+            var team_menu = team_place && NEWSBLUR.team_feed_list.menu(type, team_place);
+            if (team_menu && team_menu.items) {
+                return this.make_team_manage_menu(type, feed_id, $item, team_place, team_menu.items);
+            }
+
             if (type == 'site') {
                 var show_chooser = !NEWSBLUR.Globals.is_premium && NEWSBLUR.Globals.is_authenticated;
                 $manage_menu = $.make('ul', { className: 'NB-menu-manage' }, [
@@ -5424,6 +6318,13 @@
                         $.make('div', { className: 'NB-menu-manage-title' }, gettext('Intelligence Trainer')),
                         $.make('div', { className: 'NB-menu-manage-subtitle' }, gettext('Accurate filters are happy filters'))
                     ]),
+                    // reader.js: beside the trainer, since both are about what decides which stories come first.
+                    // templates/reader/manage_module.xhtml lists the same item for the dashboard.
+                    (NEWSBLUR.relevance_press && NEWSBLUR.relevance_press.has_plan(NEWSBLUR.Globals) && $.make('li', { className: 'NB-menu-item NB-menu-manage-relevance', role: "button" }, [
+                        $.make('div', { className: 'NB-menu-manage-image' }),
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Relevance')),
+                        $.make('div', { className: 'NB-menu-manage-subtitle' }, gettext('What relevance has learned'))
+                    ])),
                     (show_chooser && $.make('li', { className: 'NB-menu-item NB-menu-manage-feedchooser', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
                         $.make('div', { className: 'NB-menu-manage-title' }, NEWSBLUR.Globals.max_feed_limit ?
@@ -5488,6 +6389,10 @@
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-premium', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
                         $.make('div', { className: 'NB-menu-manage-title' }, gettext('Premium Subscription'))
+                    ]),
+                    $.make('li', { className: 'NB-menu-item NB-menu-manage-team', role: "button" }, [
+                        $.make('div', { className: 'NB-menu-manage-image' }),
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Team'))
                     ]),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-profile-editor', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
@@ -5778,6 +6683,16 @@
                         $.make('div', { className: 'NB-menu-manage-image' }),
                         $.make('div', { className: 'NB-menu-manage-title' }, gettext('Folder settings'))
                     ]),
+                    // reader.js: for an account on no team, the way to the team plans (common/team_plans.js
+                    // shows_callouts). An owner or manager has Move to team here instead.
+                    (NEWSBLUR.team_plans.shows_callouts(NEWSBLUR.team_plans.viewer(NEWSBLUR.Globals)) &&
+                        $.make('li', { className: 'NB-menu-item NB-menu-manage-team-callout NB-team-menu-team', role: "button" }, [
+                            $.make('div', { className: 'NB-menu-manage-image' }, [
+                                $.make('span', { className: 'NB-team-icon NB-team-icon-team', 'aria-hidden': 'true' })
+                            ]),
+                            $.make('div', { className: 'NB-menu-manage-title' }, gettext('Share this folder with a team')),
+                            $.make('div', { className: 'NB-menu-manage-subtitle' }, gettext('See Premium Team'))
+                        ])),
                     $.make('li', { className: 'NB-menu-separator' }),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-move NB-menu-manage-folder-move', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-move-save NB-menu-manage-folder-move-save NB-modal-submit-green NB-modal-submit-button' }, gettext('Save')),
@@ -5829,7 +6744,9 @@
                 var listen_preview_seconds = (listen_usage && listen_usage.preview_seconds) || 60;
                 var listen_queued = NEWSBLUR.app.media_player &&
                     NEWSBLUR.app.media_player.listen_queue_state(story.get('story_hash')) === 'queued';
-                var order = NEWSBLUR.assets.view_setting(this.active_feed, 'order');
+                // reader.js: Mark newer and Mark older act on dates, in a list in relevance order as in Newest first
+                // (common/relevance_order.js date_order).
+                var order = NEWSBLUR.relevance_order.date_order(NEWSBLUR.assets.view_setting(this.active_feed, 'order'));
                 var in_river = this.flags.river_view || this.flags.social_view;
                 var story_feed_muted = story_feed && !story_feed.get('active');
                 story.story_share_menu_view = new NEWSBLUR.Views.StoryShareView({
@@ -6005,7 +6922,7 @@
                         $.make('div', { className: 'NB-menu-manage-title' }, gettext('Train &amp; filter')),
                         $.make('div', { className: 'NB-menu-manage-subtitle' }, gettext('What you like and dislike'))
                     ])
-                ].concat(feed_submenu_items).concat([
+                ].concat(this.make_relevance_menu_items(story), this.make_relevance_why_item(story), feed_submenu_items).concat([
                     $.make('li', { className: 'NB-menu-separator' }),
                     (order == "newest" && $.make('li', { className: 'NB-menu-item NB-menu-manage-story-mark-read-newer NB-up', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
@@ -6027,7 +6944,408 @@
                 // this.update_share_button_label($('.NB-sideoption-share-comments', $manage_menu));
             }
 
+            if (team_menu && team_menu.extra) {
+                this.add_team_menu_items($manage_menu, type, feed_id, team_place, team_menu.extra);
+            }
+
             return $manage_menu;
+        },
+
+        // reader.js: More like this and Less like this in a story's menu, after Train, with their keys, the chosen one
+        // saying under it who chose it on a team story. They are how a
+        // phone, whose rows show no arrows to press, gets them (press_relevance). An account without the plan, or a list
+        // that doesn't get the arrows, gets nothing here (common/relevance_press.js row_gets_arrows).
+        make_relevance_menu_items: function (story) {
+            var rules = NEWSBLUR.relevance_press;
+            if (!rules || !rules.row_gets_arrows(NEWSBLUR.Globals, this, {}, story.get('story_hash'))) return [];
+            var on_team = this.model.is_team_site(story.get('story_feed_id'));
+            return _.map(rules.buttons(story.get('relevance_vote') || 0, on_team, story.get('relevance_voted_by'),
+                NEWSBLUR.Globals.username), function (button) {
+                return $.make('li', {
+                    className: 'NB-menu-item NB-menu-manage-story-relevance NB-menu-manage-story-relevance-' + button.kind +
+                        (button.pressed ? ' NB-active' : ''),
+                    role: 'button',
+                    'aria-pressed': button.pressed ? 'true' : 'false',
+                    'aria-label': button.tip,
+                    'data-value': button.value
+                }, _.compact([
+                    $.make('div', { className: 'NB-menu-manage-image' }, [
+                        $.make('span', { className: 'NB-relevance-icon NB-relevance-icon-' + button.kind, 'aria-hidden': 'true' })
+                    ]),
+                    $.make('div', { className: 'NB-menu-manage-title' }).text(button.title),
+                    $.make('span', { className: 'NB-relevance-menu-key', 'aria-hidden': 'true' }).text(button.key),
+                    button.subtitle && $.make('div', { className: 'NB-menu-manage-subtitle' }).text(button.subtitle)
+                ]));
+            });
+        },
+
+        // reader.js: "Why it's here" in a story's menu, its row's and the open story's alike, for an account with
+        // relevance on a story of a list that takes relevance, whatever order the list is in (common/relevance_why.js
+        // offers_why). In a list in relevance order it names the story's group. Nothing for anyone else.
+        make_relevance_why_item: function (story) {
+            var rules = NEWSBLUR.relevance_why;
+            if (!rules || !rules.offers_why(NEWSBLUR.Globals, this, story.get('story_hash'))) return [];
+            var tier = this.relevance_state() ? story.get('relevance_tier') : null;
+            return [$.make('li', { className: 'NB-menu-item NB-menu-manage-story-why', role: 'button' }, _.compact([
+                $.make('div', { className: 'NB-menu-manage-image' }, [
+                    $.make('span', { className: 'NB-relevance-icon NB-relevance-icon-why', 'aria-hidden': 'true' })
+                ]),
+                $.make('div', { className: 'NB-menu-manage-title' }, gettext("Why it's here")),
+                _.isNumber(tier) && $.make('div', { className: 'NB-menu-manage-subtitle' }).text(NEWSBLUR.relevance_order.tier_label(tier))
+            ]))];
+        },
+
+        // reader.js: the "Why it's here" popover for a story (views/relevance_why_popover.js), pointing at what its
+        // menu was opened from, the row or the open story. It asks the server once as it opens. Returns whether it
+        // opened: an account without relevance, or a story of a list that doesn't take it, opens and asks nothing.
+        open_relevance_why: function (story_id, $item) {
+            var rules = NEWSBLUR.relevance_why;
+            var story = this.model.get_story(story_id);
+            if (!rules || !story || !rules.offers_why(NEWSBLUR.Globals, this, story.get('story_hash'))) return false;
+            NEWSBLUR.RelevanceWhyPopover.create({ story: story, $item: $item });
+            return true;
+        },
+
+        // ======================
+        // = Manage menu - Team =
+        // ======================
+
+        // reader.js: where a feed list row sits for common/team_feed_list.js menu: the team's top level entry, the
+        // team folder the row is or is placed in, and for a site whether it is a team site. Empty on no team.
+        team_menu_place: function (type, feed_id, $item) {
+            var team = this.model.team_root();
+            if (!team) return null;
+            if (type == 'folder') {
+                var folder_view = $item && NEWSBLUR.assets.folders.get_view($item);
+                var folder_model = folder_view && folder_view.model;
+                if (!folder_model) return null;
+                return {
+                    team: team,
+                    folder: folder_model.team_folder(),
+                    folder_path: folder_model.folder_path(),
+                    folder_view: folder_view
+                };
+            }
+
+            var feed = this.model.get_feed(feed_id);
+            if (!feed || !feed.is_feed()) return null;
+            var feed_view = $item && feed.get_view($item);
+            var collection = feed_view && feed_view.options.folder;
+            // reader.js: opened from the story list's feed bar, the row is the team's placement when there is one.
+            if (!feed_view) {
+                collection = _.find(feed.folders, function (folder_collection) {
+                    var path = _.compact(folder_collection.parent_folder_names()).reverse();
+                    return !!this.model.team_folder_for_path(path);
+                }, this) || feed.folders[0];
+            }
+            var path = collection ? _.compact(collection.parent_folder_names()).reverse() : [];
+            var team_folder = this.model.team_folder_for_path(path);
+            return {
+                team: team,
+                folder: team_folder,
+                folder_path: path,
+                // reader.js: a team site in any read mode, wherever this row places it (assetmodel.js
+                // is_team_site), so a private placement of a site the team keeps in a personal folder gets the
+                // team's menu too. The team folder found above answers only for a row placed in one, which a feed
+                // list from before team_site_modes still needs for a personal folder's sites.
+                team_site: this.model.is_team_site(feed.id) || !!team_folder,
+                exception: !!(feed.get('has_exception') && feed.get('exception_type') == 'feed'),
+                feed_view: feed_view
+            };
+        },
+
+        make_team_manage_menu: function (type, feed_id, $item, place, items) {
+            var $manage_menu = $.make('ul', {
+                className: 'NB-menu-manage NB-team-manage-menu NB-menu-manage-' + (type == 'folder' ? 'folder' : 'feed')
+            }, [$.make('li', { className: 'NB-menu-separator-inverse' })].concat(
+                _.flatten(_.map(items, function (key) {
+                    return this.make_team_menu_item(key, type, feed_id, place);
+                }, this))
+            ));
+            if (type == 'folder') {
+                $manage_menu.data('folder_name', feed_id);
+                $manage_menu.data('$folder', $item);
+            } else {
+                $manage_menu.data('feed_id', feed_id);
+                $manage_menu.data('$feed', $item);
+                if (this.get_total_unread_count(feed_id) == 0) {
+                    $('.NB-menu-manage-feed-mark-read', $manage_menu).addClass('NB-disabled');
+                }
+            }
+            $manage_menu.data('team_place', place);
+            return $manage_menu;
+        },
+
+        // reader.js: Move to team in a manager's own folder and site menus, after Folder settings on a folder and
+        // before Change folders on a site.
+        add_team_menu_items: function ($manage_menu, type, feed_id, place, items) {
+            var $items = _.flatten(_.map(items, function (key) {
+                return this.make_team_menu_item(key, type, feed_id, place);
+            }, this));
+            var $anchor = type == 'folder' ?
+                $('.NB-menu-manage-folder-settings', $manage_menu) :
+                $('.NB-menu-manage-feed-move', $manage_menu);
+            if (type == 'folder') {
+                $anchor.after($items);
+            } else {
+                $anchor.before($items);
+            }
+            $manage_menu.data('team_place', place);
+        },
+
+        // reader.js: one item of a team menu, in the markup and class names of the reader's own items, so the
+        // reader's handlers and confirmations work on it. Some items come with the row their confirmation opens.
+        make_team_menu_item: function (key, type, feed_id, place) {
+            var item = function (class_name, title, subtitle, options) {
+                options = options || {};
+                return $.make('li', _.extend({
+                    className: 'NB-menu-item ' + class_name + (options.team_icon ? ' NB-team-menu-team' : ''),
+                    role: 'button'
+                }, options.attrs || {}), _.compact([
+                    options.save_class && $.make('div', {
+                        className: options.save_class + ' NB-modal-submit-green NB-modal-submit-button'
+                    }, gettext('Save')),
+                    $.make('div', { className: 'NB-menu-manage-image' }, options.team_icon ? [
+                        $.make('span', { className: 'NB-team-icon NB-team-icon-team', 'aria-hidden': 'true' })
+                    ] : []),
+                    $.make('div', { className: 'NB-menu-manage-title' }, title),
+                    subtitle && $.make('div', { className: 'NB-menu-manage-subtitle' }, subtitle)
+                ]));
+            };
+            var confirm = function (class_name, children) {
+                return $.make('li', { className: 'NB-menu-subitem NB-menu-manage-confirm ' + class_name + ' NB-modal-submit', role: 'button' }, [
+                    $.make('div', { className: 'NB-menu-manage-confirm-position' }, children)
+                ]);
+            };
+            var team = place.team;
+            var feed = type == 'feed' && this.model.get_feed(feed_id);
+            var shared = type == 'folder' ?
+                place.folder && place.folder.read_mode == 'shared' :
+                this.model.team_sites[feed_id] == 'shared';
+            var folder_title = place.folder && place.folder.path[place.folder.path.length - 1];
+
+            switch (key) {
+                case 'separator':
+                    return $.make('li', { className: 'NB-menu-separator' });
+                case 'mark_read':
+                    if (type == 'folder') {
+                        return item('NB-menu-manage-mark-read NB-menu-manage-folder-mark-read',
+                            shared ? gettext('Mark folder as read for the team') : gettext('Mark folder as read'));
+                    }
+                    return item('NB-menu-manage-mark-read NB-menu-manage-feed-mark-read',
+                        shared ? gettext('Mark as read for the team') : gettext('Mark as read'));
+                case 'team_add_site':
+                    return item('NB-menu-manage-folder-subscribe', gettext('Add a site to this folder'));
+                case 'team_add_folder':
+                    return item('NB-menu-manage-folder-subfolder', gettext('Create a new subfolder'));
+                case 'folder_settings':
+                    return item('NB-menu-manage-folder-settings', gettext('Folder settings'));
+                case 'team_settings':
+                    return item('NB-menu-manage-team-folder-settings', gettext('Team folder settings'), null, { team_icon: true });
+                case 'team_move':
+                    return [
+                        item('NB-menu-manage-move NB-menu-manage-folder-move', gettext('Move to folder'), null, {
+                            save_class: 'NB-menu-manage-move-save NB-menu-manage-folder-move-save'
+                        }),
+                        confirm('NB-menu-manage-folder-move-confirm', [$.make('div', { className: 'NB-change-folders' })])
+                    ];
+                case 'team_rename':
+                    return [
+                        item('NB-menu-manage-rename NB-menu-manage-folder-rename', gettext('Rename this folder')),
+                        confirm('NB-menu-manage-folder-rename-confirm', [
+                            $.make('div', { className: 'NB-menu-manage-rename-save NB-menu-manage-folder-rename-save NB-modal-submit-green NB-modal-submit-button' }, gettext('Save')),
+                            $.make('div', { className: 'NB-menu-manage-image' }),
+                            $.make('input', { name: 'new_title', className: 'NB-menu-manage-title NB-input', value: feed_id })
+                        ])
+                    ];
+                case 'team_delete':
+                    return [
+                        item('NB-menu-manage-delete NB-menu-manage-folder-delete', gettext('Delete this folder')),
+                        item('NB-menu-manage-delete-confirm NB-menu-manage-folder-delete-confirm', gettext('Really delete?'))
+                    ];
+                // reader.js: a member's menu while the team keeps its folders to the owner and managers
+                // (apps/team/models.py Team.members_may_edit_folders), which says who changes them.
+                case 'managed':
+                    return item('NB-team-menu-managed', gettext('Managed by your team'), type == 'folder' ?
+                        gettext('The owner and managers change this team\'s folders') :
+                        gettext('The owner and managers move and remove this team\'s sites'), { team_icon: true });
+                case 'exception':
+                    return item('NB-menu-manage-feed-exception', gettext('Fix this misbehaving site'));
+                case 'reload':
+                    return item('NB-menu-manage-feed-reload', gettext('Insta-fetch stories'));
+                case 'stats':
+                    return item('NB-menu-manage-feed-stats', gettext('Statistics'));
+                case 'site_settings':
+                    return item('NB-menu-manage-feed-settings', gettext('Site settings'));
+                case 'notifications':
+                    return item('NB-menu-manage-feed-notifications', gettext('Notifications'));
+                case 'team_note':
+                    return $.make('li', { className: 'NB-team-menu-note' }, [
+                        $.make('span', { className: 'NB-team-icon NB-team-icon-team', 'aria-hidden': 'true' }),
+                        $.make('span', gettext('Training, muting and renaming act for the whole team'))
+                    ]);
+                case 'train':
+                    return item('NB-menu-manage-feed-train', gettext('Train &amp; filter'), gettext('What the team likes and dislikes'));
+                case 'mute':
+                    if (!feed.get('active')) {
+                        var muted_by = feed.get('team_muted_by');
+                        return item('NB-menu-manage-unmute NB-menu-manage-feed-unmute', _.compact([
+                            gettext('Un-mute for the team'),
+                            feed.get('mute_expires_at') && $.make('span', { className: 'NB-mute-time-remaining' },
+                                ' · ' + NEWSBLUR.utils.mute_time_remaining(feed.get('mute_expires_at')))
+                        ]), muted_by && interpolate(gettext('Muted for the team by %(username)s'), { username: _.escape(muted_by.username) }, true));
+                    }
+                    return [
+                        item('NB-menu-manage-mute NB-menu-manage-feed-mute', gettext('Mute for the team'), null, {
+                            attrs: { 'data-title': gettext('Mute for the team') }
+                        }),
+                        confirm('NB-menu-manage-feed-mute-confirm', [
+                            $.make('div', { className: 'NB-mute-slider-container' }, [
+                                $.make('input', { type: 'range', className: 'NB-mute-slider', min: '0', max: '15', value: '6', step: '1' }),
+                                $.make('div', { className: 'NB-mute-buttons' }, [
+                                    $.make('div', { className: 'NB-modal-submit-button NB-modal-submit-green NB-mute-slider-save' }, NEWSBLUR.utils.format_mute_button_label(7)),
+                                    $.make('div', { className: 'NB-modal-submit-button NB-modal-submit-green NB-mute-forever-save' }, gettext('Mute indefinitely'))
+                                ])
+                            ])
+                        ])
+                    ];
+                case 'rename':
+                    return [
+                        item('NB-menu-manage-rename NB-menu-manage-feed-rename', gettext('Rename for the team'), null, {
+                            attrs: { 'data-title': gettext('Rename for the team') }
+                        }),
+                        confirm('NB-menu-manage-feed-rename-confirm', [
+                            $.make('div', { className: 'NB-menu-manage-rename-save NB-menu-manage-feed-rename-save NB-modal-submit-green NB-modal-submit-button' }, gettext('Save')),
+                            $.make('div', { className: 'NB-menu-manage-image' }),
+                            $.make('input', { name: 'new_title', className: 'NB-menu-manage-title NB-input', value: feed.get('feed_title') })
+                        ])
+                    ];
+                case 'change_folders':
+                case 'team_change_folders':
+                    return [
+                        item('NB-menu-manage-move NB-menu-manage-feed-move', gettext('Change folders'),
+                            key == 'team_change_folders' ? gettext('Between team folders') : null, {
+                                save_class: 'NB-menu-manage-move-save NB-menu-manage-feed-move-save'
+                            }),
+                        confirm('NB-menu-manage-feed-move-confirm', [$.make('div', { className: 'NB-change-folders' })])
+                    ];
+                case 'delete':
+                    return [
+                        item('NB-menu-manage-delete NB-menu-manage-feed-delete', gettext('Delete this site')),
+                        item('NB-menu-manage-delete-confirm NB-menu-manage-feed-delete-confirm', gettext('Really delete?'))
+                    ];
+                case 'team_remove':
+                    var remove_title = interpolate(gettext('Remove from %(folder)s'), { folder: _.escape(folder_title) }, true);
+                    return [
+                        item('NB-menu-manage-delete NB-menu-manage-feed-delete', remove_title, gettext('For everyone'), {
+                            attrs: { 'data-title': remove_title }
+                        }),
+                        item('NB-menu-manage-delete-confirm NB-menu-manage-feed-delete-confirm', gettext('Really remove?'))
+                    ];
+                case 'move_to_team':
+                    return item('NB-team-menu-move', gettext('Move to team'), type == 'folder' ?
+                        interpolate(gettext('Make it a %(team)s folder'), { team: _.escape(team.team_name) }, true) :
+                        gettext('Put it in a team folder'), { team_icon: true });
+            }
+            return [];
+        },
+
+        // reader.js: a refusal from the team endpoints, in the menu that asked, which stays open until Esc or a
+        // click outside closes it.
+        show_team_menu_error: function (message) {
+            var $container = $('.NB-menu-manage-container');
+            var $menu = $('.NB-menu-manage', $container);
+            $('.NB-team-menu-error', $menu).remove();
+            var $error = $.make('li', { className: 'NB-team-menu-error', role: 'alert' }, [
+                $.make('span', { dir: 'auto' }).text(message || gettext('That didn\'t work. Please try again.'))
+            ]);
+            if ($container.hasClass('NB-inverse')) {
+                $menu.append($error);
+            } else {
+                $menu.children('.NB-menu-separator-inverse').first().after($error);
+            }
+            this.flags['showing_confirm_input_on_manage_menu'] = true;
+        },
+
+        // reader.js: one change to the team's folders from a feed list menu (assetmodel.js team_folder_action).
+        // The feed list reads the team's folders again once it is made; a refusal stays in the menu. A folder or site
+        // the server no longer finds for this person was deleted or stopped going to them a moment ago
+        // (apps/team/folders.py FolderReach), so the feed list reads the team's folders again then too, and the menu
+        // says the server's own calm words.
+        team_menu_action: function (action, data, success, failure) {
+            var self = this;
+            this.flags['reloading_feeds'] = true;
+            this.model.team_folder_action(action, data, function (response) {
+                self.flags['reloading_feeds'] = false;
+                if (success) success(response);
+                NEWSBLUR.assets.load_feeds();
+            }, function (response) {
+                self.flags['reloading_feeds'] = false;
+                if (failure) failure(response);
+                self.show_team_menu_error(response && response.message);
+                if (response && response.reason == 'not_found') NEWSBLUR.assets.load_feeds();
+            });
+        },
+
+        // reader.js: the team's id for a team folder entry, left out for the team's top level folder, which the
+        // team endpoints take as their default (apps/team/views.py _folder_id).
+        team_folder_param: function (entry, name) {
+            var params = {};
+            if (entry && !entry.root && entry.id) params[name] = entry.id;
+            return params;
+        },
+
+        // reader.js: a team folder's settings live in the team dialog (reader_team.js), under its Folders tab.
+        open_team_folder_settings: function (folder_id) {
+            this.hide_manage_menu();
+            this.open_team_modal({ tab: 'folders', folder_id: folder_id });
+        },
+
+        // reader.js: after joining a team (reader_team_join.js), one line over the feed list says where the team's
+        // folders are, and the team's top level folder lights once. It stays until it is closed.
+        show_team_joined: function () {
+            var team = this.model.team_root();
+            var $root = $('.NB-feedlist .NB-team-root', this.$s.$feed_lists).first();
+            $('.NB-team-joined-notice').remove();
+            if (!team || !$root.length) return;
+            var $notice = $.make('div', { className: 'NB-team-joined-notice', role: 'status' }, [
+                $.make('span', { className: 'NB-team-icon NB-team-icon-team', 'aria-hidden': 'true' }),
+                $.make('span', { className: 'NB-team-joined-text' }, NEWSBLUR.utils.interpolate_nodes(
+                    gettext('You joined %(team)s. Its folders are at the top of your feed list.'),
+                    { team: $.make('b', { dir: 'auto' }).text(team.team_name || '')[0] })),
+                $.make('button', { type: 'button', className: 'NB-team-joined-dismiss', title: gettext('Close'), 'aria-label': gettext('Close') }, [
+                    $.make('span', { className: 'NB-team-icon NB-team-icon-close', 'aria-hidden': 'true' })
+                ])
+            ]);
+            $notice.on('click', '.NB-team-joined-dismiss', function (e) {
+                e.preventDefault();
+                $notice.remove();
+            });
+            $root.closest('.NB-feedlist').before($notice);
+            this.light_feed_list_row($root.children('.folder_title').first());
+        },
+
+        // reader.js: a feed list row brought into view and lit once (reader.css .NB-team-row-focus), where
+        // something the person just moved now is.
+        light_feed_list_row: function ($row) {
+            var $feed_lists = this.$s.$feed_lists;
+            if (!$feed_lists.isScrollVisible($row)) {
+                $feed_lists.scrollTop($row.position().top + $feed_lists.scrollTop() - $feed_lists.outerHeight() / 5);
+            }
+            $row.removeClass('NB-team-row-focus');
+            _.defer(function () {
+                $row.addClass('NB-team-row-focus');
+                _.delay(function () { $row.removeClass('NB-team-row-focus'); }, 2200);
+            });
+        },
+
+        // reader.js: the Move to team sheet (reader_move_to_team.js) for one of a manager's own folders or sites.
+        open_move_to_team_modal: function (type, feed_id, place) {
+            this.hide_manage_menu();
+            var options = type == 'folder' ?
+                { kind: 'folder', folder_path: place.folder_path } :
+                { kind: 'site', feed_id: feed_id };
+            NEWSBLUR.move_to_team = new NEWSBLUR.ReaderMoveToTeam(options);
         },
 
         show_manage_menu: function (type, $item, options) {
@@ -6500,7 +7818,8 @@
             var $confirm = $('.NB-menu-manage-feed-mute-confirm');
 
             $mute.removeClass('NB-menu-manage-feed-mute-cancel');
-            $('.NB-menu-manage-title', $mute).text(gettext('Mute this site'));
+            // reader.js: a team site's item says it mutes for the team (make_team_menu_item).
+            $('.NB-menu-manage-title', $mute).text($mute.attr('data-title') || gettext('Mute this site'));
             $confirm.slideUp(500);
         },
 
@@ -6526,7 +7845,8 @@
             var text = $delete.hasClass('NB-menu-manage-folder-delete') ?
                 gettext('Delete this folder') :
                 gettext('Delete this site');
-            $('.NB-menu-manage-title', $delete).text(text);
+            // reader.js: a team site's item removes it from its team folder (make_team_menu_item).
+            $('.NB-menu-manage-title', $delete).text($delete.attr('data-title') || text);
             $confirm.slideUp(500);
         },
 
@@ -6535,6 +7855,15 @@
             feed_id = feed_id || this.active_feed;
             var feed = this.model.get_feed(feed_id);
             var feed_view = feed.get_view($feed, true);
+            var team_place = $('.NB-menu-manage-container .NB-menu-manage').data('team_place');
+            if (team_place && team_place.folder) {
+                // reader.js: a team site leaves its team folder for everyone (apps/team/views.py remove_site).
+                return this.team_menu_action('remove_site', _.extend({ feed_id: feed_id },
+                    this.team_folder_param(team_place.folder, 'folder_id')), function () {
+                        self.hide_manage_menu('feed', $feed);
+                        if (feed_view) feed_view.delete_feed();
+                    });
+            }
             feed.delete_feed({ view: feed_view });
         },
 
@@ -6579,7 +7908,16 @@
             var self = this;
             var folder_view = NEWSBLUR.assets.folders.get_view($folder) ||
                 this.active_folder.folder_view;
+            var team_folder = folder_view.model.team_folder();
 
+            if (team_folder) {
+                // reader.js: a team folder goes for everyone, with the folders and sites inside it
+                // (apps/team/views.py delete_folder).
+                return this.team_menu_action('delete', { folder_id: team_folder.id }, function () {
+                    self.hide_manage_menu('folder', $folder);
+                    folder_view.delete_folder();
+                });
+            }
             folder_view.model.delete_folder();
         },
 
@@ -6592,7 +7930,20 @@
             var $confirm = $('.NB-menu-manage-feed-move-confirm,.NB-menu-manage-folder-move-confirm');
             var $save = $('.NB-menu-manage-move-save');
 
-            if (_.isNumber(feed_id)) {
+            var team_place = $('.NB-menu-manage-container .NB-menu-manage').data('team_place');
+            if (team_place && team_place.folder) {
+                // reader.js: a team folder or team site moves only between team folders, so the picker holds the
+                // team's folders alone, each named by its path (apps/team/views.py move, move_site).
+                var placed_in = _.isNumber(feed_id) ? team_place.folder_path : team_place.folder_path.slice(0, -1);
+                this.folder_picker = {
+                    feed_id: _.isNumber(feed_id) ? feed_id : null,
+                    team: true,
+                    multiple: false,
+                    original: [JSON.stringify(placed_in)],
+                    selected: [JSON.stringify(placed_in)],
+                    moving_folder_path: _.isNumber(feed_id) ? null : team_place.folder_path
+                };
+            } else if (_.isNumber(feed_id)) {
                 var feed = this.model.get_feed(feed_id);
                 var in_folders = feed.in_folders();
                 this.folder_picker = {
@@ -6662,7 +8013,7 @@
         folder_picker_tree: function (items) {
             var self = this;
             var tree = [];
-            items.each(function (item) {
+            _.each(items.models || items, function (item) {
                 if (item.is_folder()) {
                     tree.push({
                         title: item.get('folder_title'),
@@ -6675,11 +8026,21 @@
 
         folder_picker_rows: function () {
             var picker = this.folder_picker;
-            var rows = NEWSBLUR.folder_picker_utils.build_rows(this.folder_picker_tree(NEWSBLUR.assets.get_folders()), {
+            var folders = NEWSBLUR.assets.get_folders();
+            if (picker.team) {
+                // reader.js: the team's top level folder and the folders under it, and none of the person's own.
+                var team_root_title = this.model.team_root_title();
+                folders = folders.filter(function (item) {
+                    return item.is_folder() && item.get('folder_title') == team_root_title;
+                });
+            }
+            var rows = NEWSBLUR.folder_picker_utils.build_rows(this.folder_picker_tree(folders), {
                 selected: picker.selected,
                 moving_folder_path: picker.moving_folder_path,
+                path_values: picker.team,
                 top_level_title: gettext('Top Level')
             });
+            if (picker.team) rows = _.reject(rows, function (row) { return row.depth == 0; });
             return NEWSBLUR.folder_picker_utils.filter_rows(rows, picker.query);
         },
 
@@ -6700,8 +8061,9 @@
             }, [
                 $.make('div', { className: 'NB-folder-option-check' }),
                 $.make('div', { className: 'NB-folder-option-icon' }, [row.depth > 0 && $.favicon_el('river:' + row.title)]),
-                $.make('div', { className: 'NB-folder-option-title', dir: 'auto' }, row.title),
-                (picker.feed_id && $.make('div', { className: 'NB-icon-add' }))
+                // reader.js: a folder's title is text, never markup; a team folder's is chosen by a manager.
+                $.make('div', { className: 'NB-folder-option-title', dir: 'auto' }).text(row.title),
+                (picker.feed_id && !picker.team && $.make('div', { className: 'NB-icon-add' }))
             ]).data('folder', row.value).data('depth', row.depth);
         },
 
@@ -6942,6 +8304,24 @@
             var in_folders = this.folder_picker.selected;
             var feed_view = feed.get_view($feed);
 
+            if (this.folder_picker.team) {
+                var team_place = $('.NB-menu-manage-container .NB-menu-manage').data('team_place');
+                var to_folder = this.model.team_folder_for_path(JSON.parse(in_folders[0]));
+                if (!to_folder || this.folder_picker.moving) return;
+                this.folder_picker.moving = true;
+                // reader.js: a team site moves from the team folder this row places it in to the one picked
+                // (apps/team/views.py move_site).
+                return this.team_menu_action('move_site', _.extend({ feed_id: feed_id },
+                    this.team_folder_param(team_place.folder, 'from_folder_id'),
+                    this.team_folder_param(to_folder, 'to_folder_id')), function () {
+                        self.folder_picker.moving = false;
+                        self.hide_confirm_move_menu_item(true);
+                        _.delay(function () { self.hide_manage_menu('feed', $feed); }, 500);
+                    }, function () {
+                        self.folder_picker.moving = false;
+                    });
+            }
+
             var moved = feed.move_to_folders(in_folders, { view: feed_view });
             this.hide_confirm_move_menu_item(moved);
             if (moved) {
@@ -6965,6 +8345,21 @@
             if (NEWSBLUR.folder_picker_utils.inside_moving_folder(picker.moving_folder_path, to_folder_path)) return;
             if (picker.moving) return;
             var self = this;
+            var team_folder = folder_view.model.team_folder();
+            if (picker.team && team_folder) {
+                var parent = this.model.team_folder_for_path(to_folder_path);
+                if (!parent) return;
+                picker.moving = true;
+                // reader.js: a team folder moves under another team folder for everyone (apps/team/views.py move).
+                return this.team_menu_action('move', _.extend({ folder_id: team_folder.id },
+                    this.team_folder_param(parent, 'parent_id')), function () {
+                        picker.moving = false;
+                        self.hide_confirm_move_menu_item(true);
+                        _.delay(function () { self.hide_manage_menu('folder', $folder); }, 500);
+                    }, function () {
+                        picker.moving = false;
+                    });
+            }
             picker.moving = folder_view.model.move_to_folder(to_folder_path, {
                 success: function () {
                     picker.moving = false;
@@ -7021,7 +8416,14 @@
             console.log(["Muting feed", feed_id, "mute:", mute, "duration:", mute_duration_days]);
 
             NEWSBLUR.reader.flags['reloading_feeds'] = true;
-            this.model.set_feed_mute(feed_id, mute, mute_duration_days, _.bind(function () {
+            var team_menu = !!$('.NB-menu-manage-container .NB-menu-manage').data('team_place');
+            this.model.set_feed_mute(feed_id, mute, mute_duration_days, _.bind(function (data) {
+                // reader.js: a team site the team has no room to un-mute says so in its menu
+                // (apps/team/site_settings.py unmute_team_site).
+                if (team_menu && data && data.code < 0) {
+                    NEWSBLUR.reader.flags['reloading_feeds'] = false;
+                    return this.show_team_menu_error(data.message);
+                }
                 this.flags['has_saved'] = true;
                 NEWSBLUR.reader.flags['reloading_feeds'] = false;
                 NEWSBLUR.reader.hide_feed_chooser_button();
@@ -7070,9 +8472,9 @@
             var $confirm = $('.NB-menu-manage-feed-rename-confirm,.NB-menu-manage-folder-rename-confirm');
 
             $rename.removeClass('NB-menu-manage-feed-rename-cancel');
-            var text = $rename.hasClass('NB-menu-manage-folder-rename') ?
+            var text = $rename.attr('data-title') || ($rename.hasClass('NB-menu-manage-folder-rename') ?
                 gettext('Rename this folder') :
-                gettext('Rename this site');
+                gettext('Rename this site'));
             if (renamed) {
                 text = gettext('Renamed');
                 $rename.addClass('NB-active');
@@ -7098,7 +8500,16 @@
             var new_folder_name = $('.NB-menu-manage-folder-rename-confirm .NB-menu-manage-title').val();
             var folder_view = NEWSBLUR.assets.folders.get_view($folder) ||
                 this.active_folder.folder_view;
+            var team_folder = folder_view.model.team_folder();
 
+            if (team_folder) {
+                if (!new_folder_name.length) return;
+                // reader.js: a team folder is renamed for everyone, and the refusal of a title taken beside it or
+                // with " - " in it stays in the menu (apps/team/views.py rename_folder).
+                return this.team_menu_action('rename', { folder_id: team_folder.id, title: new_folder_name }, function () {
+                    self.hide_confirm_rename_menu_item(true);
+                });
+            }
             if (new_folder_name.length > 0) folder_view.model.rename(new_folder_name);
             this.hide_confirm_rename_menu_item(true);
         },
@@ -7410,6 +8821,9 @@
             // intelligence indicator still flips on each row so the user
             // can tell what they trained, but the stories don't vanish.
             if (this.flags['classifier_filter']) return -2;
+            // reader.js: a list in relevance order hides nothing by training; training puts each story in a group
+            // (common/relevance_order.js).
+            if (NEWSBLUR.assets && NEWSBLUR.assets.stories && NEWSBLUR.assets.stories.relevance) return -2;
             if (this.flags['feed_list_showing_starred']) return -1;
             if (this.flags['unread_threshold_temporarily'] && !ignore_temp) {
                 var score_name = this.flags['unread_threshold_temporarily'];
@@ -7828,20 +9242,35 @@
                         !_.contains(active_feed_ids, feed_id)) {
                         NEWSBLUR.log(['Real-time user update for feed', username, feed_id]);
                         this.feed_unread_count(feed_id);
+                        this.follow_team_bulk_change([feed_id], { feed_message: true });
+                    } else {
+                        // reader.js: the open list's own counts follow its story messages, except after a whole
+                        // team site was marked or put back (follow_team_bulk_change), which recounts it.
+                        this.follow_team_bulk_change([feed_id], { recount: true, feed_message: true });
                     }
                 } else if (story_read_update) {
                     var story_hash = story_read_update[2];
                     var read_status = story_read_update[1] === 'read' ? 1 : 0;
-                    var pending = NEWSBLUR.assets.pending_unread_requests[story_hash];
-                    if (pending) {
-                        if (pending.confirmed_read != null && pending.confirmed_read !== read_status) {
-                            pending.ambiguous = true;
-                        }
-                        pending.confirmed_read = read_status;
-                        pending.dirty = true;
-                        if (!pending.passive) read_status = 0;
+                    this.note_team_story_message(story_hash, !read_status);
+                    read_status = this.heard_story_read_status(story_hash, read_status);
+                    // reader.js: the open list's copy first, which moves the open site's count when the story
+                    // changes there (stories.js mark_read_pubsub, mark_unread_pubsub), then every other copy.
+                    if (read_status) {
+                        NEWSBLUR.assets.stories.mark_read_pubsub(story_hash);
+                    } else {
+                        NEWSBLUR.assets.stories.mark_unread_pubsub(story_hash);
                     }
                     this.apply_story_read_status(story_hash, read_status);
+                } else if (_.string.startsWith(message, 'team:read:')) {
+                    this.heard_team_reader(message);
+                } else if (_.string.startsWith(message, 'relevance:vote:')) {
+                    this.heard_relevance_vote(message);
+                } else if (_.string.startsWith(message, 'relevance:ranked:')) {
+                    // reader.js: the background ranked the stories the open list's snapshot left in Neutral. The list
+                    // offers Sort again rather than reordering itself (common/relevance_order.js heard_ranked).
+                    if (NEWSBLUR.relevance_order.heard_ranked(this.relevance_state(), message) && NEWSBLUR.app.story_titles) {
+                        NEWSBLUR.app.story_titles.draw_relevance();
+                    }
                 } else if (_.string.startsWith(message, 'story:invalidate:')) {
                     this.recheck_committed_story_reads(message.slice('story:invalidate:'.length).split(','));
                 } else if (_.string.startsWith(message, 'story:starred') ||
@@ -7873,7 +9302,10 @@
                 } else if (_.string.startsWith(message, "refresh:")) {
                     var feeds = message.replace('refresh:', '').split(",");
                     this.force_feeds_refresh(null, false, feeds);
+                    this.follow_team_bulk_change(feeds);
+                    this.team_coverage_heard();
                 } else if (_.string.startsWith(message, "reload:")) {
+                    this.follow_team_bulk_change(null);
                     if (!NEWSBLUR.reader.flags['reloading_feeds']) {
                         console.log(["Reloading feeds due to server reload", NEWSBLUR.reader.flags['reloading_feeds']]);
                         if (NEWSBLUR.reader.flags['waiting_for_mark_unread']) {
@@ -7884,6 +9316,13 @@
                         } else {
                             NEWSBLUR.assets.load_feeds();
                         }
+                    }
+                    // reader.js: an open team dialog's Folders tab follows a change a teammate made to the
+                    // team's folders (reader_team.js folders_changed). It hears it while the feed list holds its
+                    // own reload too: the dialog's own change holds it (reader_team.js hold_feed_list), and the
+                    // dialog then reads the folders again once that change is in.
+                    if (NEWSBLUR.team_dialog && NEWSBLUR.team_dialog.folders_changed) {
+                        NEWSBLUR.team_dialog.folders_changed();
                     }
                 } else if (_.string.startsWith(message, 'briefing:')) {
                     try {
@@ -7950,13 +9389,29 @@
 
             var order = this.model.view_setting(this.active_feed, 'order');
             var read_filter = this.model.view_setting(this.active_feed, 'read_filter');
-            return {
-                key: [this.active_feed, order, read_filter].join('|'),
+            var key = [this.active_feed, order, read_filter].join('|');
+            var list = {
+                key: key,
+                // reader.js: the key without the snapshot, which new stories waiting for the first page's snapshot
+                // were kept under (settle_waiting_new_stories).
+                base_key: key,
                 feed_ids: active_feed_ids,
                 oldest_first: order == 'oldest',
                 unread_only: read_filter == 'unread',
                 loaded_last_page: !!this.model.stories.no_more_stories
             };
+            // reader.js: a list asking for relevance order waits for its first page's snapshot, fetches its new
+            // stories with it, which places each at the top of its group (common/relevance_order.js arrival_places),
+            // and counts them for a tap that opens it afresh when that page gave none (arrival_step).
+            var stories = this.model.stories;
+            if (stories.relevance_asked) {
+                list.arrivals = NEWSBLUR.relevance_order.arrival_step(stories.relevance_asked, stories.relevance);
+                if (list.arrivals == 'place') {
+                    list.relevance = stories.relevance;
+                    list.key += '|' + list.relevance.snapshot;
+                }
+            }
+            return list;
         },
 
         clear_realtime_new_stories: function (key) {
@@ -7971,6 +9426,9 @@
                 // Announced stories that don't belong among the REALTIME_NEW_STORY_CAP the tap shows, counted but
                 // not fetched: story hash to story timestamp, so they can be ranked against the fetched ones.
                 overflow: {},
+                // reader.js: stories announced while a list's first page in relevance order is out, neither fetched
+                // nor counted until it answers (settle_waiting_new_stories): story hash to story timestamp.
+                waiting: {},
                 // reader.js: counted stories being fetched to fill a place a fetched one left, still counted.
                 refilling: {},
                 // Reads and unreads on other devices of announced stories not yet fetched: river_stories?h= answers
@@ -7996,10 +9454,12 @@
 
             var state = this.realtime_new_stories;
             if (this.model.stories.get_by_story_hash(story_hash) || _.has(state.pending_at, story_hash) ||
-                state.buffered[story_hash] || state.overflow[story_hash]) return;
+                state.buffered[story_hash] || state.overflow[story_hash] || _.has(state.waiting, story_hash)) return;
             timestamp = parseInt(timestamp, 10);
             if (timestamp > Date.now() / 1000 + this.constants.REALTIME_NEW_STORY_FUTURE_TOLERANCE) return;
-            if (list.oldest_first) {
+            if (list.arrivals) {
+                // reader.js: the server says where a new story goes in a list in relevance order, not its date.
+            } else if (list.oldest_first) {
                 // Until the last page loads, pagination brings the story in at the right place.
                 if (!list.loaded_last_page) return;
             } else {
@@ -8010,6 +9470,18 @@
                 if (oldest && oldest !== Infinity && timestamp < parseInt(oldest.get('story_timestamp'), 10)) return;
             }
             if (state.read_elsewhere[story_hash] && list.unread_only) return;
+            // reader.js: a list in relevance order without a snapshot can't place a new story. While its first page is
+            // out the story waits for that page's snapshot, unseen and with nothing running meanwhile; when that page
+            // gave none, the pill counts it, as it counts stories past its cap, and its tap opens the list afresh
+            // (common/relevance_order.js arrival_step).
+            if (list.arrivals == 'wait') {
+                state.waiting[story_hash] = timestamp;
+                return;
+            }
+            if (list.arrivals == 'count') {
+                state.overflow[story_hash] = timestamp;
+                return this.show_realtime_new_stories_pill();
+            }
             // reader.js: the page keeps the REALTIME_NEW_STORY_CAP stories the pill's tap shows loaded, so a list
             // left open for hours doesn't fetch every story its feeds publish and the tap still shows at once. A story
             // that belongs among them is fetched now; one that doesn't is only counted.
@@ -8103,13 +9575,26 @@
             if (!state.pending.length) return;
             var hashes = state.pending.splice(0, this.constants.REALTIME_NEW_STORY_MAX_HASHES);
             var generation = state.generation;
-            // reader.js: the rapid group never aborts a page of the list that is still loading.
-            this.model.make_request('/reader/river_stories', { h: hashes, include_hidden: true }, _.bind(function (data) {
+            var params = { h: hashes, include_hidden: true };
+            if (list.relevance) _.extend(params, NEWSBLUR.relevance_order.arrival_params(list.relevance));
+            // reader.js: the rapid group never aborts a page of the list that is still loading. In relevance order the
+            // request names the list's sites and its snapshot, which can be many sites in a large folder, so it goes as
+            // a POST with every parameter in its body (/reader/river_stories reads either); any other list asks with
+            // a GET.
+            this.model.make_request('/reader/river_stories', params, _.bind(function (data) {
                 if (generation != this.realtime_new_stories.generation) return;
                 this.buffer_realtime_new_stories(data, hashes);
-            }, this), _.bind(function () {
-                // reader.js: stories that failed to load stay counted, for the tap to fetch.
+            }, this), _.bind(function (data) {
                 if (generation != this.realtime_new_stories.generation) return;
+                // reader.js: a snapshot that expired still answers its new stories, without places, so the list offers
+                // a refresh that sorts them in (views/relevance_groups_view.js).
+                if (list.relevance && NEWSBLUR.relevance_order.refusal(data)) {
+                    list.relevance.stale = true;
+                    _.each(hashes, function (story_hash) { delete this.realtime_new_stories.pending_at[story_hash]; }, this);
+                    if (NEWSBLUR.app.story_titles) NEWSBLUR.app.story_titles.draw_relevance();
+                    return this.show_realtime_new_stories_pill();
+                }
+                // reader.js: stories that failed to load stay counted, for the tap to fetch.
                 var failed = this.realtime_new_stories;
                 _.each(hashes, function (story_hash) {
                     if (_.has(failed.pending_at, story_hash)) failed.overflow[story_hash] = failed.pending_at[story_hash];
@@ -8117,7 +9602,7 @@
                     delete failed.refilling[story_hash];
                 });
                 this.show_realtime_new_stories_pill();
-            }, this), { 'ajax_group': 'rapid', 'request_type': 'GET' });
+            }, this), { 'ajax_group': 'rapid', 'request_type': list.relevance ? 'POST' : 'GET' });
         },
 
         buffer_realtime_new_stories: function (data, requested) {
@@ -8128,7 +9613,20 @@
                 delete state.pending_at[story_hash];
                 delete state.refilling[story_hash];
             });
-            _.each(data && data.stories, function (attributes) {
+            var arrivals = data && data.stories;
+            if (list.relevance && NEWSBLUR.relevance_order.take_arrivals(list.relevance, data)) {
+                // reader.js: the answer's counts hold the new stories, and only those above where the list's paging
+                // has reached wait for the pill; paging brings the rest, and one of a collapsed group only counts
+                // there, kept for the group's opening when its paging has passed it (common/relevance_order.js
+                // arrival_places, keep_places).
+                var places = NEWSBLUR.relevance_order.arrival_places(list.relevance, arrivals || []);
+                NEWSBLUR.relevance_order.keep_places(list.relevance, places);
+                arrivals = _.pluck(_.filter(places, function (entry) {
+                    return entry.place == 'insert';
+                }), 'story');
+                if (NEWSBLUR.app.story_titles) NEWSBLUR.app.story_titles.draw_relevance();
+            }
+            _.each(arrivals, function (attributes) {
                 var story_hash = attributes.story_hash;
                 if (!list.feed_ids[String(attributes.story_feed_id)]) return;
                 if (this.model.stories.get_by_story_hash(story_hash) || state.buffered[story_hash]) return;
@@ -8147,7 +9645,8 @@
         // but never stories the reader's classifiers hide, even while hidden stories are shown. The iOS and Android
         // pills leave hidden stories out the same way.
         realtime_offered_new_stories: function () {
-            var score = Math.max(this.get_unread_view_score(), 0);
+            // reader.js: a list in relevance order hides nothing by training, so it is offered every new story.
+            var score = NEWSBLUR.assets.stories.relevance ? -2 : Math.max(this.get_unread_view_score(), 0);
             return _.filter(_.values(this.realtime_new_stories.buffered), function (attributes) {
                 return new NEWSBLUR.Models.Story(attributes).score() >= score;
             });
@@ -8168,6 +9667,28 @@
             if (!list || list.key != state.key) return indicator.hide();
             indicator.show(this.realtime_visible_new_story_count() + _.size(state.overflow) + _.size(state.refilling),
                 list.oldest_first);
+        },
+
+        // reader.js: the open list's first page in relevance order answered or failed (common/assetmodel.js
+        // settle_waiting_new_stories). The new stories announced while it was out are announced again to the list as
+        // it is now, in the order they came: with a snapshot they are fetched with it and placed, a story the first
+        // page brought is let go, and without a snapshot the pill counts them (common/relevance_order.js
+        // arrival_step). Reads elsewhere heard while they waited go with them.
+        settle_waiting_new_stories: function () {
+            var state = this.realtime_new_stories;
+            if (!state || _.isEmpty(state.waiting)) return;
+            var waiting = state.waiting;
+            state.waiting = {};
+            var list = this.realtime_new_story_list();
+            if (!list || list.base_key != state.key) return;
+            if (list.key != state.key) {
+                var read_elsewhere = state.read_elsewhere;
+                this.clear_realtime_new_stories(list.key);
+                this.realtime_new_stories.read_elsewhere = read_elsewhere;
+            }
+            _.each(_.sortBy(_.pairs(waiting), function (entry) { return entry[1]; }), function (entry) {
+                this.handle_realtime_new_story(entry[0], entry[1]);
+            }, this);
         },
 
         queued_story_read_context: function () {
@@ -8236,6 +9757,26 @@
                     if (feed && (statuses.feed != null || statuses.single_feed != null)) feed.force_update_counts();
                 }, _.keys(contexts));
             });
+        },
+
+        // reader.js: the read state to show for a story the server says is read_status now: in a story:read or
+        // story:unread, which a teammate's read or unread of a team story sends as one's own other devices do, or in
+        // the unread stories a list following a teammate's change of a whole team site asks for
+        // (follow_team_bulk_change). While this client's own unread of the story is still on its way
+        // (assetmodel.js mark_story_as_unread), that request decides: what the server said is kept as the state it
+        // checks once it settles, and the story stays unread until then. Notices that name a reader (team:read,
+        // team:unread) say nothing of read state and never come here.
+        heard_story_read_status: function (story_hash, read_status) {
+            var pending = NEWSBLUR.assets.pending_unread_requests[story_hash];
+            if (pending) {
+                if (pending.confirmed_read != null && pending.confirmed_read !== read_status) {
+                    pending.ambiguous = true;
+                }
+                pending.confirmed_read = read_status;
+                pending.dirty = true;
+                if (!pending.passive) read_status = 0;
+            }
+            return read_status;
         },
 
         apply_story_read_status: function (story_hash, read_status, options) {
@@ -8463,6 +10004,13 @@
                 function (story_hash) { return parseInt(story_hash.split(':')[0], 10); }));
             this.clear_realtime_new_stories(list && list.key);
             if (!list || list.key != state.key) return;
+            // reader.js: a list in relevance order without a snapshot places nothing itself: its tap opens it afresh,
+            // which sorts in every story the pill counted.
+            if (list.arrivals == 'count') {
+                if (overflowing || stories.length) this.reopen_relevance_list();
+                return;
+            }
+            if (list.relevance) return this.insert_relevance_new_stories(list, state, stories);
             if (overflowing) {
                 return this.show_newest_realtime_new_stories(list, state, announced_feed_ids,
                     this.realtime_new_stories.generation);
@@ -8498,6 +10046,38 @@
             // reader.js: an oldest-first list gains its new stories at its end, which is brought into view.
             var first = added[0];
             if (list.oldest_first && first.story_title_view) {
+                var container_top = $story_titles[0].getBoundingClientRect().top;
+                var target = $story_titles.scrollTop() + first.story_title_view.el.getBoundingClientRect().top -
+                    container_top - 40;
+                $story_titles.stop().animate({ scrollTop: Math.max(0, target) },
+                    this.$s.$body.hasClass('NB-reduce-motion') ? 0 : 250);
+            }
+        },
+
+        // reader.js: the pill was clicked on a list in relevance order. Each new story joins the list once, at the top
+        // of its group (stories.js insert_by_rank), and nothing listed moves. The first of them is brought into view.
+        // Stories counted past the pill's cap stay counted, for the next tap.
+        insert_relevance_new_stories: function (list, state, stories) {
+            var next = this.realtime_new_stories;
+            _.extend(next.overflow, state.overflow, state.pending_at);
+            next.user_profiles = next.user_profiles.concat(state.user_profiles);
+            var offered = stories.slice(0, this.constants.REALTIME_NEW_STORY_CAP);
+            _.each(stories.slice(this.constants.REALTIME_NEW_STORY_CAP), function (attributes) {
+                next.buffered[attributes.story_hash] = attributes;
+            });
+            var known_profiles = this.model.user_profiles;
+            known_profiles.add(_.reject(state.user_profiles, function (profile) {
+                return known_profiles.get(profile.id);
+            }));
+            this.hold_mark_read_for_new_stories();
+            this.hold_story_scroll_for_new_stories();
+            var collection = this.model.stories;
+            var added = collection.insert_by_rank(this.model.note_relevance_stories(list.relevance, offered, collection));
+            if (NEWSBLUR.app.story_titles) NEWSBLUR.app.story_titles.draw_relevance();
+            this.show_realtime_new_stories_pill();
+            var first = _.min(added, function (story) { return collection.indexOf(story); });
+            if (first && first.story_title_view) {
+                var $story_titles = this.$s.$story_titles;
                 var container_top = $story_titles[0].getBoundingClientRect().top;
                 var target = $story_titles.scrollTop() + first.story_title_view.el.getBoundingClientRect().top -
                     container_top - 40;
@@ -9888,6 +11468,16 @@
                     self.open_story_trainer(story_id, feed_id);
                 }
             });
+            $.targetIs(e, { tagSelector: '.NB-menu-manage-story-relevance' }, function ($t, $p) {
+                e.preventDefault();
+                var story = NEWSBLUR.assets.get_story($t.closest('.NB-menu-manage').data('story_id'));
+                if (story) self.press_relevance(story.get('story_hash'), parseInt($t.attr('data-value'), 10));
+            });
+            $.targetIs(e, { tagSelector: '.NB-menu-manage-story-why' }, function ($t, $p) {
+                e.preventDefault();
+                var $menu = $t.closest('.NB-menu-manage');
+                self.open_relevance_why($menu.data('story_id'), $menu.data('$story'));
+            });
             $.targetIs(e, { tagSelector: '.NB-menu-manage-feed-recommend' }, function ($t, $p) {
                 e.preventDefault();
                 var feed_id = $t.parents('.NB-menu-manage').data('feed_id');
@@ -9900,10 +11490,11 @@
                     var story = NEWSBLUR.assets.get_story(story_id);
                     var timestamp = story.get('story_timestamp');
 
+                    var ask_options = { $container: self.feedbar_mark_read_container() };
                     if (self.flags.river_view && !self.flags.social_view) {
-                        self.mark_folder_as_read(self.active_folder, timestamp, 'newer');
+                        self.mark_folder_as_read(self.active_folder, timestamp, 'newer', ask_options);
                     } else {
-                        self.mark_feed_as_read(self.active_feed, timestamp, 'newer');
+                        self.mark_feed_as_read(self.active_feed, timestamp, 'newer', ask_options);
                     }
                 }
             });
@@ -9914,10 +11505,11 @@
                     var story = NEWSBLUR.assets.get_story(story_id);
                     var timestamp = story.get('story_timestamp');
 
+                    var ask_options = { $container: self.feedbar_mark_read_container() };
                     if (self.flags.river_view && !self.flags.social_view) {
-                        self.mark_folder_as_read(self.active_folder, timestamp, 'older');
+                        self.mark_folder_as_read(self.active_folder, timestamp, 'older', ask_options);
                     } else {
-                        self.mark_feed_as_read(self.active_feed, timestamp, 'older');
+                        self.mark_feed_as_read(self.active_feed, timestamp, 'older', ask_options);
                     }
                 }
             });
@@ -9926,6 +11518,14 @@
                 if (!$t.hasClass('NB-disabled')) {
                     $.modal.close(function () {
                         self.open_trainer_modal();
+                    });
+                }
+            });
+            $.targetIs(e, { tagSelector: '.NB-menu-manage-relevance' }, function ($t, $p) {
+                e.preventDefault();
+                if (!$t.hasClass('NB-disabled')) {
+                    $.modal.close(function () {
+                        self.open_relevance_modal();
                     });
                 }
             });
@@ -9977,11 +11577,13 @@
                 if (!$t.hasClass('NB-disabled')) {
                     var folder_title = $t.parents('.NB-menu-manage').data('folder_name');
                     var $folder = $t.parents('.NB-menu-manage').data('$folder');
+                    var team_place = $t.parents('.NB-menu-manage').data('team_place');
+                    var settings_options = { folder_title: folder_title, $folder: $folder };
+                    // reader.js: on a team, the menu knows whether this row is a team folder, even one named like a
+                    // folder of the person's own (reader_feed_exception.js team_folder).
+                    if (team_place) settings_options.team_folder = team_place.folder || null;
 
-                    self.open_feed_exception_modal(folder_title, {
-                        folder_title: folder_title,
-                        $folder: $folder
-                    });
+                    self.open_feed_exception_modal(folder_title, settings_options);
                 }
             });
             $.targetIs(e, { tagSelector: '.NB-menu-manage-feed-reload' }, function ($t, $p) {
@@ -10161,29 +11763,53 @@
                 e.preventDefault();
                 e.stopPropagation();
             });
+            // reader.js: a mark from the feed list that reaches teammates asks beside the row it came from.
             $.targetIs(e, { tagSelector: '.NB-menu-manage-feed-mark-read' }, function ($t, $p) {
                 e.preventDefault();
-                var feed_id = $t.parents('.NB-menu-manage').data('feed_id');
-                self.mark_feed_as_read(feed_id);
+                var $menu = $t.parents('.NB-menu-manage');
+                var feed_id = $menu.data('feed_id');
+                self.mark_feed_as_read(feed_id, null, null, { anchor: $menu.data('$feed') });
             });
             $.targetIs(e, { tagSelector: '.NB-menu-manage-folder-mark-read' }, function ($t, $p) {
                 e.preventDefault();
                 var $folder = $t.parents('.NB-menu-manage').data('$folder');
                 var folder_view = NEWSBLUR.assets.folders.get_view($folder) ||
                     self.active_folder.folder_view;
-                self.mark_folder_as_read(folder_view.model);
+                self.mark_folder_as_read(folder_view.model, null, null, { anchor: $folder });
             });
             $.targetIs(e, { tagSelector: '.NB-menu-manage-folder-subscribe' }, function ($t, $p) {
                 e.preventDefault();
                 var folder_name = $t.parents('.NB-menu-manage').data('folder_name');
                 var $folder = $t.parents('.NB-menu-manage').data('$folder');
-                self.open_add_feed_modal({ folder_title: folder_name });
+                var team_place = $t.parents('.NB-menu-manage').data('team_place');
+                self.open_add_feed_modal({ folder_title: folder_name, team_folder: team_place && team_place.folder });
             });
             $.targetIs(e, { tagSelector: '.NB-menu-manage-folder-subfolder' }, function ($t, $p) {
                 e.preventDefault();
                 var folder_name = $t.parents('.NB-menu-manage').data('folder_name');
                 var $folder = $t.parents('.NB-menu-manage').data('$folder');
-                self.open_add_feed_modal({ folder_title: folder_name, init_folder: true });
+                var team_place = $t.parents('.NB-menu-manage').data('team_place');
+                self.open_add_feed_modal({
+                    folder_title: folder_name,
+                    init_folder: true,
+                    team_folder: team_place && team_place.folder
+                });
+            });
+            $.targetIs(e, { tagSelector: '.NB-menu-manage-team-folder-settings, .NB-team-menu-managed' }, function ($t, $p) {
+                e.preventDefault();
+                var team_place = $t.parents('.NB-menu-manage').data('team_place');
+                self.open_team_folder_settings(team_place && team_place.folder && team_place.folder.id);
+            });
+            $.targetIs(e, { tagSelector: '.NB-team-menu-move' }, function ($t, $p) {
+                e.preventDefault();
+                var $menu = $t.parents('.NB-menu-manage');
+                var type = $menu.hasClass('NB-menu-manage-folder') ? 'folder' : 'feed';
+                self.open_move_to_team_modal(type, $menu.data('feed_id'), $menu.data('team_place'));
+            });
+            $.targetIs(e, { tagSelector: '.NB-menu-manage-team-callout' }, function ($t, $p) {
+                e.preventDefault();
+                self.hide_manage_menu();
+                self.open_premium_upgrade_modal({ plan: 'teams' });
             });
             $.targetIs(e, { tagSelector: '.NB-menu-manage-story-open' }, function ($t, $p) {
                 e.preventDefault();
@@ -10320,6 +11946,14 @@
                 if (!$t.hasClass('NB-disabled')) {
                     $.modal.close(function () {
                         self.open_preferences_modal();
+                    });
+                }
+            });
+            $.targetIs(e, { tagSelector: '.NB-menu-manage-team' }, function ($t, $p) {
+                e.preventDefault();
+                if (!$t.hasClass('NB-disabled')) {
+                    $.modal.close(function () {
+                        self.open_team_modal();
                     });
                 }
             });
@@ -11015,10 +12649,11 @@
                 var order = NEWSBLUR.assets.view_setting(self.active_feed, 'order');
                 if (order == 'oldest') direction = 'older';
 
+                var ask_options = { $container: self.feedbar_mark_read_container() };
                 if (self.flags.river_view && !self.flags.social_view) {
-                    self.mark_folder_as_read(self.active_folder, timestamp, direction);
+                    self.mark_folder_as_read(self.active_folder, timestamp, direction, ask_options);
                 } else {
-                    self.mark_feed_as_read(self.active_feed, timestamp, direction);
+                    self.mark_feed_as_read(self.active_feed, timestamp, direction, ask_options);
                 }
             });
             $document.bind('keydown', 'shift+b', function (e) {
@@ -11030,10 +12665,11 @@
                 var order = NEWSBLUR.assets.view_setting(self.active_feed, 'order');
                 if (order == 'oldest') direction = 'newer';
 
+                var ask_options = { $container: self.feedbar_mark_read_container() };
                 if (self.flags.river_view && !self.flags.social_view) {
-                    self.mark_folder_as_read(self.active_folder, timestamp, direction);
+                    self.mark_folder_as_read(self.active_folder, timestamp, direction, ask_options);
                 } else {
-                    self.mark_feed_as_read(self.active_feed, timestamp, direction);
+                    self.mark_feed_as_read(self.active_feed, timestamp, direction, ask_options);
                 }
             });
             $document.bind('keydown', 'm', function (e) {
@@ -11056,6 +12692,15 @@
                     var story = NEWSBLUR.assets.get_story(story_id);
                     story.toggle_starred();
                 }
+            });
+            // reader.js: ] says More like this and [ says Less like this about the selected story (press_relevance),
+            // which does nothing at all for an account without the plan. The hotkeys leave keys typed in a field alone
+            // (jquery.hotkeys.js).
+            $document.bind('keypress', ']', function (e) {
+                if (self.active_story && self.press_relevance(self.active_story.get('story_hash'), 1)) e.preventDefault();
+            });
+            $document.bind('keypress', '[', function (e) {
+                if (self.active_story && self.press_relevance(self.active_story.get('story_hash'), -1)) e.preventDefault();
             });
             $document.bind('keypress', '+', function (e) {
                 e.preventDefault();
@@ -11089,6 +12734,14 @@
                     }
                 });
                 if (recording_cancelled) return;
+
+                // reader.js: Esc closes the top thing first: the feed bar's mark read question answers it
+                // itself (show_mark_read_confirm), and the notice after a team mark as read closes.
+                if (self._mark_read_confirm_active) return;
+                if (self.team_mark_notice && !_.keys($.modal.impl.d).length && !NEWSBLUR.ReaderPopover.is_open()) {
+                    self.dismiss_team_mark_notice();
+                    return;
+                }
 
                 if (!_.keys($.modal.impl.d).length &&
                     !NEWSBLUR.ReaderPopover.is_open() &&

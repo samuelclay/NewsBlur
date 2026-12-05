@@ -12,6 +12,10 @@ the icons it gave that are still as it gave them, puts the tree and those settin
 what the apply muted. Sites the apply unsubscribed from stay unsubscribed. Both mark for recounting
 the subscriptions whose sites changed folders.
 
+Neither touches the person's team (apps/reorganize/teams.py): no team folder is in the stored tree,
+the team sites the person files in folders of their own stay where they are, and someone on an active
+team adds and unmutes sites only as far as the room their team shares allows, as add_feed_ids() does.
+
 Both hold the user's UserSubscriptionFolders row lock for the whole change. The proposal and most
 folder settings live in MongoDB, outside the Postgres transaction, so the undo snapshot is saved
 with the claim, and the folder settings MongoDB will move are added to it before any moves. If the
@@ -70,6 +74,7 @@ from apps.reorganize.plan import (
     FolderTree,
     apply_plan,
     restore_folders,
+    team_names,
 )
 from apps.reorganize.state import (
     PATH_SEPARATOR,
@@ -78,7 +83,9 @@ from apps.reorganize.state import (
     revert_folder_state,
     write_folder_state,
 )
+from apps.reorganize.teams import restorable_sites, with_team
 from apps.rss_feeds.models import DuplicateFeed, Feed
+from apps.team.sites import TeamSites, owned_team_site
 from utils import json_functions as json
 from utils import log as logging
 
@@ -106,6 +113,10 @@ ALREADY_APPLIED = "already_applied"  # the proposal was applied before, and mayb
 NOT_APPLIED = "not_applied"  # there is nothing to undo
 EXPIRED = "expired"  # the apply started more than UNDO_DAYS ago
 SUPERSEDED = "superseded"  # a later proposal has been applied since
+# apply.py: a team's proposal (apps/reorganize/team_proposals.py). This apply and undo change only the asker's own
+# stored tree and subscriptions, so they refuse one before reading or locking anything, and the run that would make
+# one fails with it too (apps/reorganize/tasks.py).
+TEAM_PROPOSAL = "team_proposal"
 
 
 def apply_proposal(user, proposal_doc):
@@ -115,6 +126,9 @@ def apply_proposal(user, proposal_doc):
         return {"code": refusal}
 
     with transaction.atomic():
+        # apply.py: for someone on an active team, the team's row comes first, as every change to the sites the team
+        # shares takes it (apps/team/sites.py TeamSites.lock_for), and add_feed_ids() takes it too.
+        team_sites = TeamSites.lock_for(user)
         # The user's row before the folder row, the order add_feed_ids() in
         # apps/reader/subscription_batch.py takes them in. Subscribing to an added site needs the
         # user's row, so taking the folder row first could leave an apply and an add of sites by
@@ -130,18 +144,22 @@ def apply_proposal(user, proposal_doc):
             # refuses one after it.
             proposal_doc.reload()
             folders_before = json.decode(stored_before) or []
-            locks = MReorganizeLocks.for_user(user.pk)
+            # apply.py: with what the apply leaves alone of the person's team as it is now, a folder that became a
+            # team folder since the proposal was made included (apps/reorganize/teams.py).
+            locks = with_team(user, MReorganizeLocks.for_user(user.pk), folders_before)
             # Only the suggested sites the reader's level offers are applied, or counted against the
             # plan's site limit.
             proposal = proposal_doc.in_play()
             plan = apply_plan(folders_before, proposal, proposal_doc.decisions, locks)
-            refused = _refused_adds(user, plan)
+            refused = _refused_adds(user, plan, team_sites)
             if refused:
                 # Adds come after every other change in the plan, so leaving some out changes
                 # nothing else it does, only which new folders end up empty.
                 plan = apply_plan(folders_before, proposal, proposal_doc.decisions, locks, refused=refused)
 
-            carried = plan_folder_state(user, plan.path_changes, folders_before, plan.folders)
+            carried = plan_folder_state(
+                user, plan.path_changes, folders_before, plan.folders, team_names(locks)
+            )
             # A MongoDB write outlasts a Postgres rollback, so the moves are recorded before any is made.
             _record_undo(proposal_doc, carried=mongo_records(carried))
 
@@ -168,10 +186,10 @@ def apply_proposal(user, proposal_doc):
                 # reader saved, even one exactly like it, though one saved just as the process ends
                 # may stay after an undo.
                 _record_undo(proposal_doc, icons=[])
-                _add_icons(user, _icons_to_add(user, proposal, plan), added_icons, proposal_doc)
+                _add_icons(user, _icons_to_add(user, proposal, plan, locks), added_icons, proposal_doc)
                 _recount_sites_whose_cutoff_changed(user, folders_before, plan.folders, settings_before)
                 muted_feed_ids = _mute(user, plan.mute_feed_ids)
-                unsubscribed_feed_ids = _unsubscribe(user, plan.unsubscribe_feed_ids)
+                unsubscribed_feed_ids = _unsubscribe(user, plan.unsubscribe_feed_ids, plan.team_sites)
                 _recount_subscribers_on_commit(user, unsubscribed_feed_ids)
                 added_subscription_ids = _subscribe(user, plan.added)
             # The profile's moves, the mutes and the new subscriptions are kept in Postgres, so they
@@ -228,6 +246,9 @@ def undo_proposal(user, proposal_doc):
         return {"code": refusal}
 
     with transaction.atomic():
+        # apply.py: the team's row first for someone on an active team, as in apply_proposal(), since unmuting makes
+        # sites active again in the room the team shares.
+        team_sites = TeamSites.lock_for(user)
         user_folders = UserSubscriptionFolders.objects.select_for_update().get(user=user)
         # Checked again under the lock, which an apply of a later proposal also holds.
         proposal_doc.reload()
@@ -250,8 +271,10 @@ def undo_proposal(user, proposal_doc):
                 # subscription of their own, and stays.
                 unsubscribed = _unsubscribe_added(user, proposal_doc.undo.get("added_subscription_ids") or [])
                 _recount_subscribers_on_commit(user, unsubscribed)
-                subscribed_feed_ids = UserSubscription.objects.filter(user=user).values_list(
-                    "feed_id", flat=True
+                # apply.py: the person's own sites, and the team sites they still file in folders of their own
+                # (apps/reorganize/teams.py restorable_sites).
+                subscribed_feed_ids = restorable_sites(
+                    user, folders_before, with_team(user, {}, folders_before)
                 )
                 folders = restore_folders(
                     json.decode(proposal_doc.undo["folders"]) or [],
@@ -266,7 +289,7 @@ def undo_proposal(user, proposal_doc):
                 _remove_added_icons(user, proposal_doc.undo.get("icons") or [], removed_icons)
                 revert_folder_state(user, carried, reverted)
                 _recount_sites_whose_cutoff_changed(user, folders_before, folders, settings_before)
-                _unmute(user, proposal_doc.undo.get("muted_feed_ids", []))
+                _unmute(user, proposal_doc.undo.get("muted_feed_ids", []), team_sites)
         except Exception:
             # Postgres rolls back to the reorganized tree, so the folder settings MongoDB put back
             # follow it again, with the icons taken away, and the proposal stays applied for the undo
@@ -280,6 +303,8 @@ def undo_proposal(user, proposal_doc):
 
 
 def _apply_refusal(user, proposal_doc):
+    if proposal_doc.team_id is not None:
+        return TEAM_PROPOSAL
     if proposal_doc.user_id != user.pk:
         return NOT_FOUND
     if not (user.profile.is_archive or user.profile.is_pro):
@@ -293,6 +318,8 @@ def _apply_refusal(user, proposal_doc):
 
 def undo_refusal(user, proposal_doc):
     """Why `proposal_doc` cannot be undone now, or None if it can."""
+    if proposal_doc.team_id is not None:
+        return TEAM_PROPOSAL
     if proposal_doc.user_id != user.pk:
         return NOT_FOUND
     if proposal_doc.status not in (APPLYING, APPLIED):
@@ -419,15 +446,16 @@ def _folder_titles(folders):
     }
 
 
-def _icons_to_add(user, proposal, plan):
+def _icons_to_add(user, proposal, plan, locks=None):
     """The icons this apply gives folders, as {"folder_title", "icon_data", "icon_color", "icon_set"}:
     one for each of plan.icons (apps/reorganize/plan.py) whose entry in `proposal` still names an
     icon the picker offers (icons.is_allowed()), for a folder that needs one now (icons.needs_icon()),
-    under the folder's own name, as the web saves a folder's icon. Reads the user's folder icons as
-    they are once the folder settings have moved."""
+    under the folder's own name, as the web saves a folder's icon. A name one of the person's team
+    folders has (plan.team_names() of `locks`) is shared with it, so no icon is given under it. Reads
+    the user's folder icons as they are once the folder settings have moved."""
     entries = {entry.get("id"): entry for entry in proposal.get("icons") or [] if isinstance(entry, dict)}
     titles = icons.icon_titles(user.pk)
-    shared = icons.shared_names(plan.folders)
+    shared = icons.shared_names(plan.folders, team_names(locks))
     adding = []
     for icon_id, path in plan.icons:
         entry = entries.get(icon_id)
@@ -529,10 +557,22 @@ def _mute(user, feed_ids):
     return [feed_id for _, feed_id in muting]
 
 
-def _unmute(user, feed_ids):
+def _unmute(user, feed_ids, team_sites=None):
     """Unmute the subscriptions among `feed_ids` that are still muted, as set_feed_mute in
-    apps/reader/views.py does."""
-    for subscription in UserSubscription.objects.filter(user=user, feed_id__in=list(feed_ids), active=False):
+    apps/reader/views.py does. A subscription held for a team since (apps/team/sites.py
+    owned_team_site), such as one whose site was moved to the team, keeps the team's mute. For
+    someone on an active team, `team_sites` (TeamSites) unmutes only as many as the room the team
+    shares holds, in the order the apply muted them."""
+    muted = {
+        subscription.feed_id: subscription
+        for subscription in UserSubscription.objects.filter(
+            user=user, feed_id__in=list(feed_ids), active=False
+        ).exclude(owned_team_site(user.pk))
+    }
+    unmuting = [feed_id for feed_id in dict.fromkeys(feed_ids) if feed_id in muted]
+    if team_sites is not None:
+        unmuting = team_sites.fitting(unmuting)
+    for subscription in (muted[feed_id] for feed_id in unmuting):
         subscription.active = True
         subscription.mute_expires_at = None
         subscription.save(update_fields=["active", "mute_expires_at"])
@@ -541,18 +581,19 @@ def _unmute(user, feed_ids):
             transaction.on_commit(lambda feed=feed: _recount_without_raising(user, feed))
 
 
-def _unsubscribe(user, feed_ids):
+def _unsubscribe(user, feed_ids, team_site_ids=frozenset()):
     """Delete the subscription behind each of `feed_ids`, which the new tree no longer lists, and
     return the feed ids of the subscriptions deleted.
 
     Each is found as UserSubscriptionFolders.delete_feed in apps/reader/models.py finds it: by the
-    feed id, or else through the feed a merged duplicate's id now points to. The caller has their
-    subscribers recounted (_recount_subscribers_on_commit), as delete_feed in apps/reader/views.py
-    recounts them.
+    feed id, or else through the feed a merged duplicate's id now points to. A subscription to one
+    of `team_site_ids`, the team sites the plan leaves alone, stays (_subscription_to). The caller
+    has their subscribers recounted (_recount_subscribers_on_commit), as delete_feed in
+    apps/reader/views.py recounts them.
     """
     unsubscribed = []
     for feed_id in feed_ids:
-        subscription = _subscription_to(user, feed_id)
+        subscription = _subscription_to(user, feed_id, team_site_ids)
         if subscription is None:
             continue
         subscription.delete()
@@ -560,13 +601,15 @@ def _unsubscribe(user, feed_ids):
     return unsubscribed
 
 
-def _refused_adds(user, plan):
+def _refused_adds(user, plan, team_sites=None):
     """{add id: reason} for each site `plan` adds that this apply cannot subscribe the user to.
 
     The checks are add_feed_ids()'s in apps/reader/subscription_batch.py, made in the plan's order: a
     site the user follows already, one that no longer exists or that subscribing would refuse, and
     then each one past the plan's site limit. The limit counts the active sites the user will have
-    once this apply has muted and unsubscribed from what it plans to."""
+    once this apply has muted and unsubscribed from what it plans to. For someone on an active team,
+    `team_sites` (TeamSites), the limit is the room the team shares, counted the same way, where a
+    site a teammate follows already takes none."""
     if not plan.added:
         return {}
     feed_ids = [feed_id for _, feed_id, _ in plan.added]
@@ -574,8 +617,12 @@ def _refused_adds(user, plan):
     subscribed_ids = set(
         UserSubscription.objects.filter(user=user, feed_id__in=feed_ids).values_list("feed_id", flat=True)
     )
-    active_count = _active_sites_after(user, plan)
-    limit = user.profile.add_feed_limit
+    team_room = active_count = limit = None
+    if team_sites is not None:
+        team_room = team_sites.room_for(feed_ids, without_ids=_leaving_subscriptions(user, plan))
+    else:
+        active_count = _active_sites_after(user, plan)
+        limit = user.profile.add_feed_limit
 
     refused = {}
     for entry_id, feed_id, _ in plan.added:
@@ -583,6 +630,9 @@ def _refused_adds(user, plan):
             refused[entry_id] = ALREADY_SUBSCRIBED
         elif feed_id not in available:
             refused[entry_id] = UNAVAILABLE
+        elif team_room is not None:
+            if not team_room.admits(feed_id):
+                refused[entry_id] = SITE_LIMIT
         elif at_site_limit(None, True, active_count, limit):
             refused[entry_id] = SITE_LIMIT
         else:
@@ -612,16 +662,24 @@ def available_feeds(user, feed_ids):
 def _active_sites_after(user, plan):
     """How many active sites the user will have once `plan`'s mutes and unsubscribes are made, each
     found as _mute() and _unsubscribe() find it."""
+    leaving = _leaving_subscriptions(user, plan)
+    return UserSubscription.objects.filter(user=user, active=True).exclude(pk__in=leaving).count()
+
+
+def _leaving_subscriptions(user, plan):
+    """The ids of the user's active subscriptions `plan`'s mutes and unsubscribes take away, each
+    found as _mute() and _unsubscribe() find it, so a team site the plan leaves alone is not one of
+    them."""
     leaving = set(
         UserSubscription.objects.filter(user=user, feed_id__in=plan.mute_feed_ids, active=True).values_list(
             "pk", flat=True
         )
     )
     for feed_id in plan.unsubscribe_feed_ids:
-        subscription = _subscription_to(user, feed_id)
+        subscription = _subscription_to(user, feed_id, plan.team_sites)
         if subscription is not None and subscription.active:
             leaving.add(subscription.pk)
-    return UserSubscription.objects.filter(user=user, active=True).exclude(pk__in=leaving).count()
+    return leaving
 
 
 def _subscribe(user, added):
@@ -651,22 +709,30 @@ def _subscribe(user, added):
 def _unsubscribe_added(user, subscription_ids):
     """Delete those of the user's subscriptions whose ids are `subscription_ids`, the ones an apply
     made, and return their feed ids. A subscription the user deleted and made again since has a new
-    id, so it stays."""
+    id, so it stays, and so does one held for a team since (apps/team/sites.py owned_team_site), as
+    one whose site was moved to the team is."""
     feed_ids = []
-    for subscription in UserSubscription.objects.filter(user=user, pk__in=list(subscription_ids)):
+    for subscription in UserSubscription.objects.filter(user=user, pk__in=list(subscription_ids)).exclude(
+        owned_team_site(user.pk)
+    ):
         subscription.delete()
         feed_ids.append(subscription.feed_id)
     return feed_ids
 
 
-def _subscription_to(user, feed_id):
+def _subscription_to(user, feed_id, team_site_ids=frozenset()):
     """The user's subscription to `feed_id`, or else to the feed a merged duplicate's id now points
-    to, as UserSubscriptionFolders.delete_feed in apps/reader/models.py finds it, or None."""
+    to, as UserSubscriptionFolders.delete_feed in apps/reader/models.py finds it, or None. None too
+    for a subscription to one of `team_site_ids`, the team sites a plan leaves alone
+    (apps/reorganize/plan.py ApplyResult.team_sites), which a site's id reaches once its feed has
+    been merged into a team site's."""
     subscription = UserSubscription.objects.filter(user=user, feed_id=feed_id).first()
     if subscription is None:
         duplicate = DuplicateFeed.objects.filter(duplicate_feed_id=str(feed_id)).first()
         if duplicate is not None:
             subscription = UserSubscription.objects.filter(user=user, feed_id=duplicate.feed_id).first()
+    if subscription is not None and subscription.feed_id in team_site_ids:
+        return None
     return subscription
 
 

@@ -78,6 +78,11 @@
         <item name="feedListSearchBackground">@drawable/shape_rounded_corners_6dp_white</item>
         <item name="feedListSearchTextColor">@color/gray20</item>
         <item name="feedListSearchHintColor">@color/feed_list_search_hint</item>
+        <item name="teamAccentColor">@color/team_accent_light</item>
+        <item name="teamAccentTextColor">@color/team_accent_text_light</item>
+        <item name="teamBandColor">@color/team_band_light</item>
+        <item name="teamPillBackgroundColor">@color/team_pill_light</item>
+        <item name="teamBannerBackgroundColor">@color/team_banner_light</item>
     </style>
 
     <style name="NewsBlurSepiaTheme" parent="Theme.MaterialComponents.Light.NoActionBar">
@@ -158,6 +163,11 @@
         <item name="feedListSearchBackground">@drawable/shape_rounded_corners_6dp_sepia</item>
         <item name="feedListSearchTextColor">@color/gray20</item>
         <item name="feedListSearchHintColor">@color/button_text_sepia</item>
+        <item name="teamAccentColor">@color/team_accent_sepia</item>
+        <item name="teamAccentTextColor">@color/team_accent_text_sepia</item>
+        <item name="teamBandColor">@color/team_band_sepia</item>
+        <item name="teamPillBackgroundColor">@color/team_pill_sepia</item>
+        <item name="teamBannerBackgroundColor">@color/team_banner_sepia</item>
     </style>
 
     <style name="NewsBlurDarkTheme" parent="Theme.MaterialComponents.NoActionBar">
@@ -238,6 +248,11 @@
         <item name="feedListSearchBackground">@drawable/shape_rounded_corners_6dp_feed_list_search_dark</item>
         <item name="feedListSearchTextColor">@color/story_title_text_dark</item>
         <item name="feedListSearchHintColor">@color/feed_list_search_hint</item>
+        <item name="teamAccentColor">@color/team_accent_dark</item>
+        <item name="teamAccentTextColor">@color/team_accent_text_dark</item>
+        <item name="teamBandColor">@color/team_band_dark</item>
+        <item name="teamPillBackgroundColor">@color/team_pill_dark</item>
+        <item name="teamBannerBackgroundColor">@color/team_banner_dark</item>
     </style>
 
     <style name="NewsBlurBlackTheme" parent="Theme.MaterialComponents.NoActionBar" >
@@ -318,6 +333,11 @@
         <item name="feedListSearchBackground">@drawable/shape_rounded_corners_6dp_feed_list_search_black</item>
         <item name="feedListSearchTextColor">@color/story_title_text_dark</item>
         <item name="feedListSearchHintColor">@color/feed_list_search_hint</item>
+        <item name="teamAccentColor">@color/team_accent_black</item>
+        <item name="teamAccentTextColor">@color/team_accent_text_black</item>
+        <item name="teamBandColor">@color/team_band_black</item>
+        <item name="teamPillBackgroundColor">@color/team_pill_black</item>
+        <item name="teamBannerBackgroundColor">@color/team_banner_black</item>
     </style>
 
     <style name="NewsBlurTheme.Translucent" parent="NewsBlurTheme">

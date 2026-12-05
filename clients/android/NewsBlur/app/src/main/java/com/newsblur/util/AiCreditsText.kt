@@ -134,6 +134,9 @@ class AiCreditsText(
     fun planSummary(credits: AiCredits): String =
         resources.getQuantityString(R.plurals.ai_credits_plan_includes, credits.included, planCredits(credits.included))
 
+    /** On a team, in place of every usage billing control a teammate may not use (AiCredits.isManagedByTeamOwner). */
+    fun teamOwnerManages(): String = context.getString(R.string.ai_credits_team_owner_manages)
+
     fun billingOn(credits: AiCredits): String =
         if (credits.included > 0) {
             resources.getQuantityString(

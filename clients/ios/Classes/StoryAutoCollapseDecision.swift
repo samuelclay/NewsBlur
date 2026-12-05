@@ -604,13 +604,21 @@ public enum DailyBriefingSectionLayoutDecision {
 }
 
 @objcMembers public final class StoryInitialSelectionDecision: NSObject {
+    /// StoryAutoCollapseDecision.swift: whether a list that just opened opens its first story by itself. On the iPad a
+    /// list in relevance order never does, so opening it marks nothing read (inRelevanceOrder is a list drawn in its
+    /// groups, RelevanceOrder.swift); any other list opens its first story as before.
     public class func shouldAutomaticallyOpenFirstStory(
         feedOpeningPreference: String?,
         isPhone: Bool,
         isDashboard: Bool,
-        usesOverlay: Bool
+        usesOverlay: Bool,
+        inRelevanceOrder: Bool
     ) -> Bool {
         guard !isDashboard else {
+            return false
+        }
+
+        if inRelevanceOrder && !isPhone {
             return false
         }
 

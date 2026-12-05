@@ -617,6 +617,59 @@ import UIKit
         XCTAssertEqual(app.storiesCollection.activeFeed["id"] as? String, "100")
     }
 
+    func test_teamRowsGetTheTeamsMenu_ownRowsGainMoveToTeamForEditors_andAMemberWhoMayNotEditGetsManagedBy() throws {
+        let (app, controller) = feedFixture()
+        app.dictFeeds = ["42": ["id": "42", "feed_title": "Target site"], "84": ["id": "84", "feed_title": "MakeUseOf"],
+                         "103": ["id": "103", "feed_title": "Slate Magazine"]]
+        app.dictFolders = ["Tech": [42, 103], "Harbor Dispatch": [84], "Harbor Dispatch \u{25B8} City Hall": [84]]
+        app.dictSubfolders = ["Harbor Dispatch": [84]]
+        func team(canEdit: Bool) -> [AnyHashable: Any] {
+            ["user_id": 24,
+             "team_folders": [
+                "Harbor Dispatch": ["id": 1, "path": ["Harbor Dispatch"], "root": true, "team_id": 1,
+                                    "team_name": "Harbor Dispatch", "can_edit": canEdit],
+                "Harbor Dispatch - City Hall": ["id": 2, "path": ["Harbor Dispatch", "City Hall"], "can_edit": canEdit],
+                "Harbor Dispatch - Schools": ["id": 7, "path": ["Harbor Dispatch", "Schools"], "read_mode": "personal",
+                                              "can_edit": canEdit],
+             ],
+             "team_sites": ["84": "shared"], "team_site_modes": ["84": "shared", "103": "personal"]]
+        }
+        defer { TeamFeedList.shared.update(fromFeedList: nil) }
+        let ids = { (feedID: String?, folder: String) in
+            controller.feedActions(feedID: feedID, folder: folder, source: UIView()).map { $0.map(\.id) }
+        }
+
+        TeamFeedList.shared.update(fromFeedList: team(canEdit: true))
+        XCTAssertEqual(ids(nil, "Harbor Dispatch \u{25B8} City Hall"), [
+            ["team-mark_read", "team-team_add_site", "team-team_add_folder"], ["team-folder_settings", "team-team_settings"],
+            ["team-team_move", "team-team_rename", "team-team_delete"]])
+        XCTAssertEqual(ids("84", "Harbor Dispatch \u{25B8} City Hall").last, ["team-team_change_folders", "team-team_remove"])
+        // RowActionMenuTests.swift: Slate Magazine, which the team keeps in a personal folder, from devon's own Tech
+        // folder: the team's site menu with his own Change folders and Delete.
+        XCTAssertEqual(ids("103", "Tech").last, ["team-change_folders", "team-delete"])
+        XCTAssertEqual(ids(nil, "Tech"), [["mark-read"], ["rename", "team-move_to_team"], ["delete"]])
+        XCTAssertEqual(ids("42", "Tech"), [["mark-read", "refresh"], ["statistics", "notifications", "train", "related"],
+                                           ["rename", "mute", "team-move_to_team"], ["delete"]])
+
+        // RowActionMenuTests.swift: muting a team site goes through the reader's own endpoint, which mutes it for the
+        // team, for the site pressed.
+        let mute = try XCTUnwrap(controller.feedActions(feedID: "84", folder: "Harbor Dispatch \u{25B8} City Hall",
+                                                        source: UIView()).joined().first { $0.id == "team-mute" })
+        XCTAssertEqual(mute.title, "Mute for the team")
+        mute.perform()
+        XCTAssertTrue(app.lastURL?.hasSuffix("/reader/set_feed_mute") == true)
+        XCTAssertEqual(app.lastParameters as? [String: String], ["feed_id": "84", "mute": "true"])
+
+        TeamFeedList.shared.update(fromFeedList: team(canEdit: false))
+        XCTAssertEqual(ids(nil, "Harbor Dispatch \u{25B8} City Hall"),
+                       [["team-mark_read"], ["team-folder_settings"], ["team-managed"]])
+        XCTAssertEqual(ids(nil, "Tech"), [["mark-read"], ["rename"], ["delete"]])
+
+        TeamFeedList.shared.update(fromFeedList: nil)
+        XCTAssertEqual(ids("42", "Tech"), [["mark-read", "refresh"], ["statistics", "notifications", "train", "related"],
+                                           ["rename", "mute"], ["delete"]])
+    }
+
     func test_foldersAcceptNumericFeedIDsAndSpecialRowsCannotBeDeleted() {
         let (_, controller) = feedFixture()
         let folder = controller.feedActions(feedID: nil, folder: "Tech", source: UIView())
@@ -746,6 +799,9 @@ import UIKit
 
     private func feedFixture() -> (RowMenuTestApp, FeedsViewController) {
         let app = RowMenuTestApp()
+        // RowActionMenuTests.swift: the fixture's account is on no team. The hosting app may have read the cached feed
+        // list of an account last used on this simulator, whose team keys TeamFeedList.swift keeps app wide.
+        TeamFeedList.shared.update(fromFeedList: nil)
         app.dictFeeds = ["42": ["id": "42", "feed_title": "Target site"]]
         app.dictFolders = ["Tech": [42, 43]]
         app.dictInactiveFeeds = [:]

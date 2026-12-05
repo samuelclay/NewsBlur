@@ -108,6 +108,8 @@ class AppMenuHelper: NSObject {
                 UICommand(title: NBLocalization.text("Premium"),
                           image: UIImage(systemName: "crown"),
                           action: #selector(BaseViewController.showPremium(_:))),
+                // AppMenuHelper.swift: Team on a team, or "Have an invite link?" on none (TeamDialogView.swift).
+                TeamDialogPresenter.menuBarElement(),
             ]),
             
             UIMenu(title: "", options: .displayInline, children: [

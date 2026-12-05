@@ -88,8 +88,11 @@ class MCategory(mongo.Document):
             print(" ---> Reloaded category: %s" % category)
 
     @classmethod
-    def subscribe(cls, user_id, category_title):
+    def subscribe(cls, user_id, category_title, folder_title=None):
+        """Follow every site in the category, in a top level folder titled folder_title, the category's own title
+        unless the caller gives another (apps/categories/views.py)."""
         category = cls.objects.get(title=category_title)
+        folder_title = folder_title or category.title
 
         # Categories can still name feeds that have since been deleted from postgres,
         # and subscribing to one violates the usersubscription feed_id foreign key.
@@ -116,10 +119,10 @@ class MCategory(mongo.Document):
             user_id=user_id, defaults={"folders": "[]"}
         )
 
-        usf.add_folder("", category.title)
+        usf.add_folder("", folder_title)
         folders = json.decode(usf.folders)
         for feed in feeds:
-            folders = add_object_to_folder(feed.pk, category.title, folders)
+            folders = add_object_to_folder(feed.pk, folder_title, folders)
         usf.folders = json.encode(folders)
         usf.save()
 

@@ -20,7 +20,10 @@ from appstoreserverlibrary.signed_data_verifier import (
 from django.conf import settings
 from requests import RequestException
 
-from apps.profile.apple_subscriptions import apply_verified_apple_transaction
+from apps.profile.apple_subscriptions import (
+    apply_apple_purchase,
+    apply_verified_apple_transaction,
+)
 
 APPLE_BUNDLE_ID = "com.newsblur.NewsBlur"
 APPLE_APP_ID = 463981119
@@ -95,6 +98,28 @@ def verify_apple_notification(signed_payload):
     if retryable:
         raise retryable
     raise VerificationException(VerificationStatus.VERIFICATION_FAILURE)
+
+
+def verify_apple_transaction(signed_transaction):
+    """A transaction the app posted, verified as Apple's for this app in either real environment, as
+    verify_apple_notification verifies a notification."""
+    retryable = None
+    for environment in (Environment.PRODUCTION, Environment.SANDBOX):
+        try:
+            return apple_verifier(environment).verify_and_decode_signed_transaction(signed_transaction)
+        except VerificationException as exc:
+            if exc.status == VerificationStatus.RETRYABLE_VERIFICATION_FAILURE:
+                retryable = exc
+    if retryable:
+        raise retryable
+    raise VerificationException(VerificationStatus.VERIFICATION_FAILURE)
+
+
+def process_apple_purchase(user, signed_transaction):
+    """A purchase the app posted with the transaction StoreKit signed (apps/profile/views.py save_ios_receipt). Returns
+    None once the account's plan follows it, or why it doesn't (apply_apple_purchase)."""
+    transaction = verify_apple_transaction(signed_transaction)
+    return apply_apple_purchase(user, attrs.asdict(transaction))
 
 
 def process_apple_notification(signed_payload):

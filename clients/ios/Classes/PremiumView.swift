@@ -218,6 +218,9 @@ struct PremiumView: View {
         PremiumFeature(title: NBLocalization.text("10,000 credits a month for natural language classifiers"), icon: "pencil.line", iconColor: .purple),
         PremiumFeature(title: NBLocalization.text("Apply training across a folder"), icon: "folder.fill", iconColor: .mint),
         PremiumFeature(title: NBLocalization.text("Apply training globally"), icon: "globe", iconColor: .indigo),
+        // PremiumView.swift: Sort by relevance comes with Premium Archive (RelevanceOrder.swift), in the web's words
+        // (reader_premium_upgrade.js make_relevance_feature).
+        PremiumFeature(title: NBLocalization.text("Sort any folder by relevance, with More like this and Less like this"), icon: "chart.bar.fill", iconColor: .gray),
         PremiumFeature(title: NBLocalization.text("Daily briefing with your top stories and keywords"), icon: "briefing", iconColor: .orange, isCustomImage: true),
         PremiumFeature(title: NBLocalization.text("Every story from every site is archived and searchable forever"), icon: "archivebox.fill", iconColor: .purple),
         PremiumFeature(title: NBLocalization.text("Cluster duplicate stories across all your feeds"), icon: "circle.grid.2x2.fill", iconColor: .green),
@@ -280,6 +283,9 @@ struct PremiumView: View {
                         // Pro Section
                         proSection
                             .id("proSection")
+
+                        // Team plans (TeamPlansView.swift)
+                        teamSection
 
                         // Footer links
                         footerSection
@@ -411,6 +417,18 @@ struct PremiumView: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: 16))
         .shadow(color: Color.black.opacity(0.08), radius: 8, x: 0, y: 2)
+    }
+
+    // MARK: - Team Section
+
+    /// PremiumView.swift: the "For teams" row after the plans of one's own, in this screen's colors (TeamPlansView.swift).
+    private var teamSection: some View {
+        TeamPlansSection(viewer: viewModel.teamViewer,
+                         palette: TeamPlansPalette(card: PremiumColors.cardBackground, secondary: PremiumColors.secondaryBackground,
+                                                   text: PremiumColors.textPrimary, detail: PremiumColors.textSecondary,
+                                                   border: PremiumColors.border, green: PremiumColors.newsblurGreen),
+                         ownSubscription: viewModel.ownStoreSubscription,
+                         storefrontAllowsLinkOut: viewModel.teamStorefrontAllowsLinkOut)
     }
 
     // MARK: - Section Header
@@ -570,7 +588,10 @@ struct PremiumView: View {
 
     private var premiumStatusSection: some View {
         Group {
-            if viewModel.isPremium {
+            if let line = TeamPlanRules.personalLine("premium", viewer: viewModel.teamViewer) {
+                subscribedView(message: line, gradientColors: [PremiumColors.premiumGold, PremiumColors.premiumGoldLight],
+                               showManage: false, showsExpiration: false)
+            } else if viewModel.isPremium {
                 let message: String = {
                     if viewModel.isPremiumPro {
                         return NBLocalization.text("Your premium pro subscription includes everything above")
@@ -601,6 +622,16 @@ struct PremiumView: View {
     private var archiveStatusSection: some View {
         let gradient = [PremiumColors.archivePurple, PremiumColors.archivePurpleLight]
         return Group {
+            if let line = TeamPlanRules.personalLine("archive", viewer: viewModel.teamViewer) {
+                subscribedView(message: line, gradientColors: gradient, showManage: false, showsExpiration: false)
+            } else {
+                archivePlanStatus(gradient)
+            }
+        }
+    }
+
+    @ViewBuilder private func archivePlanStatus(_ gradient: [Color]) -> some View {
+        Group {
             switch viewModel.archiveCard.status {
             case .included(by: .pro):
                 subscribedView(
@@ -637,7 +668,10 @@ struct PremiumView: View {
 
     private var proStatusSection: some View {
         Group {
-            if viewModel.isPremiumPro {
+            if let line = TeamPlanRules.personalLine("pro", viewer: viewModel.teamViewer) {
+                subscribedView(message: line, gradientColors: [PremiumColors.proOrange, PremiumColors.proOrangeLight],
+                               showManage: false, showsExpiration: false)
+            } else if viewModel.isPremiumPro {
                 subscribedView(
                     message: NBLocalization.text("Your premium pro subscription is active"),
                     gradientColors: [PremiumColors.proOrange, PremiumColors.proOrangeLight],
@@ -669,7 +703,7 @@ struct PremiumView: View {
 
     // MARK: - Subscribed View
 
-    private func subscribedView(message: String, gradientColors: [Color], showManage: Bool) -> some View {
+    private func subscribedView(message: String, gradientColors: [Color], showManage: Bool, showsExpiration: Bool = true) -> some View {
         VStack(spacing: 16) {
             HStack(spacing: 12) {
                 Image(systemName: "checkmark.seal.fill")
@@ -703,7 +737,7 @@ struct PremiumView: View {
                 }
             }
 
-            if viewModel.premiumExpireDate != nil {
+            if showsExpiration, viewModel.premiumExpireDate != nil {
                 Text(expirationText)
                     .font(.system(size: 13))
                     .foregroundColor(PremiumColors.textSecondary)
@@ -909,6 +943,15 @@ class PremiumViewModel: ObservableObject {
     @Published var premiumExpireDate: Date?
     /// The plan picked on the Premium Archive card's Listen toggle, or nil to show the account's own plan.
     @Published var chosenArchivePlan: ArchiveListenPlan?
+    /// The account's team, as the feed list's profile says (TeamBilling.swift), for the team row and the cards above it.
+    @Published var teamViewer = TeamPlanViewer()
+    /// The plan of its own this Apple Account pays for in the App Store, for the team row's notes.
+    @Published var ownStoreSubscription: TeamOwnStoreSubscription?
+    /// Whether this device's App Store storefront allows the team row's link to the web's team plans, asked once as
+    /// the screen opens (TeamPlansView.swift); nil until it answers. Each opening of the premium screen makes a new
+    /// model (PremiumViewController.m configureScrollToArchive), so each opening asks again.
+    @Published var teamStorefrontAllowsLinkOut: Bool?
+    private var teamStorefrontAsked = false
 
     var archiveCard: PremiumArchiveCard {
         PremiumArchiveCard(isPremium: isPremium, isArchive: isPremiumArchive, isArchiveExtra: isPremiumArchiveExtra,
@@ -934,6 +977,7 @@ class PremiumViewModel: ObservableObject {
         if appDelegate.premiumExpire != 0 {
             premiumExpireDate = Date(timeIntervalSince1970: TimeInterval(appDelegate.premiumExpire))
         }
+        teamViewer = TeamPlanViewer(profile: appDelegate.dictUserProfile)
 
         premiumProduct = appDelegate.premiumManager.premiumProduct
         archiveProduct = appDelegate.premiumManager.premiumArchiveProduct
@@ -943,6 +987,17 @@ class PremiumViewModel: ObservableObject {
 
     func loadProducts() {
         appDelegate?.premiumManager.loadProducts()
+        // PremiumView.swift asks the App Store how the plan of one's own it bills stands, for the team row's notes
+        // (TeamPlansView.swift). It reads, and buys nothing.
+        MainActor.assumeIsolated {
+            TeamOwnStoreCheck.ask { [weak self] subscription in self?.ownStoreSubscription = subscription }
+            // PremiumView.swift: the storefront is asked once for the screen's life, so a screen already open never
+            // gains or loses the team row's button.
+            if !teamStorefrontAsked {
+                teamStorefrontAsked = true
+                TeamStorefrontQuestion.ask(TeamStorefrontReader.app) { [weak self] allowed in self?.teamStorefrontAllowsLinkOut = allowed }
+            }
+        }
     }
 
     func purchase(_ product: SKProduct) {

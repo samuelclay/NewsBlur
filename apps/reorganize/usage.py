@@ -30,9 +30,16 @@ from pymongo import ReadPreference
 
 from apps.profile.models import Profile
 from apps.reader.models import UserSubscription
-from apps.reorganize.apply import NOT_FOUND
+from apps.reorganize.apply import NOT_FOUND, TEAM_PROPOSAL
 from apps.reorganize.generate import NO_API_KEY, NOTHING_TO_ORGANIZE
 from apps.reorganize.models import FAILED, WORKING, MReorganizeProposal
+from apps.reorganize.team_scope import (
+    NOT_ALLOWED,
+    TEAM_INACTIVE,
+    TEAM_MOVING,
+    team_seat,
+)
+from apps.team.sites import TeamSites
 
 MONTHLY_RUNS = 1
 DAILY_RUNS = 10
@@ -53,15 +60,30 @@ MONTHLY_LIMIT = "monthly_limit"  # an account without Premium Archive has had th
 DAILY_CAP = "daily_cap"  # the account has made DAILY_RUNS runs in the last 24 hours
 DAILY_REVISION_CAP = "daily_revisions"  # the account has made DAILY_REVISIONS revisions in the last 24 hours
 
-# The error a stale run is failed with.
+# The error a stale run is failed with (fail_stale_runs).
 STALLED = "stalled"
+# usage.py: the error a stale team's run is failed with when no task began it (fail_stale_runs).
+NOT_STARTED = "not_started"
 # The error _start() in apps/reorganize/tasks.py fails a run with when the broker would not queue it.
 NOT_QUEUED = "not_queued"
 
 # The errors of runs that failed before anything asked the model: the ones generate_proposal() and
 # revise_proposal() in apps/reorganize/generate.py fail with before their first call, a run never
-# queued, and a revision whose proposal was gone when its task began (apps/reorganize/tasks.py).
-UNCOUNTED_ERRORS = (NO_API_KEY, NOTHING_TO_ORGANIZE, NOT_QUEUED, NOT_FOUND)
+# queued, a team's run no task began, a revision whose proposal was gone when its task began, and a
+# team's run whose task found the team lapsed or being handed over, or its asker no longer the team's
+# owner or a manager (apps/reorganize/tasks.py _team_scope). TEAM_PROPOSAL is what the task failed
+# every team run with before it made team proposals, so such a run stays uncounted.
+UNCOUNTED_ERRORS = (
+    NO_API_KEY,
+    NOTHING_TO_ORGANIZE,
+    NOT_QUEUED,
+    NOT_STARTED,
+    NOT_FOUND,
+    NOT_ALLOWED,
+    TEAM_INACTIVE,
+    TEAM_MOVING,
+    TEAM_PROPOSAL,
+)
 
 # The windows limits() reports.
 MONTH = "month"  # a calendar month in the user's time zone
@@ -83,7 +105,7 @@ def can_start(user, revision=False):
     carries "limit", DAILY_REVISIONS, which the dialog's sentence names.
     """
     now = clock()
-    _fail_stale_runs(user.pk, now)
+    fail_stale_runs(now, user_id=user.pk)
     if _is_running(user.pk):
         return {"allowed": False, "code": ALREADY_RUNNING, "next_date": None}
     if revision:
@@ -108,25 +130,42 @@ def limits(user):
 
     Returns {"can_apply": whether the user may apply a proposal, "period": MONTH or ROLLING_DAY,
     "limit": runs allowed in it, "remaining": runs left in it, "next_date", "running": whether a run
-    is working, "sites_left": how many more active sites the user's plan has room for, which caps the
-    suggested sites an apply adds, or None for no limit}. The period is ROLLING_DAY with Premium
-    Archive or Pro, and MONTH without unless the 24 hours are used up and the month is not. For
-    MONTH, next_date is when the month resets. For ROLLING_DAY it is when the next run counted now
-    stops counting, or None if no run counts.
+    is working, "sites_left": how many more active sites the user's plan, or on a team the team, has
+    room for now, or None for no limit (sites_left), "team_name": the name of the user's active
+    team, whatever their role, or None on no team}. The period is ROLLING_DAY with Premium Archive
+    or Pro, and MONTH without unless the 24 hours are used up and the month is not. For MONTH,
+    next_date is when the month resets. For ROLLING_DAY it is when the next run counted now stops
+    counting, or None if no run counts.
+
+    team_name and sites_left share one seat lookup, which already holds the team (team_seat), so
+    team_name costs no query of its own, and the lookup costs nothing at all without Premium Pro.
     """
     now = clock()
-    _fail_stale_runs(user.pk, now)
+    fail_stale_runs(now, user_id=user.pk)
+    seat = team_seat(user)
     return {
         "can_apply": _has_archive(user),
         **_window(user, now),
         "running": _is_running(user.pk),
         "sites_left": sites_left(user),
+        "team_name": seat.team.name if seat is not None else None,
     }
 
 
 def sites_left(user):
-    """How many more active sites `user`'s plan has room for, or None when it has no limit. The
-    limit is the one add_feed_ids() in apps/reader/subscription_batch.py enforces."""
+    """How many more active sites `user` has room for now, or None when there is no limit. For
+    someone on an active team, whatever their role and for a personal run or a team run, it is the
+    room the team shares: the team's limit less the distinct active sites of everyone holding a seat
+    (apps/team/sites.py TeamSites), never below 0. It is one number about the whole team, and no
+    answer says which sites a teammate follows, so a review on a team can only estimate what an
+    apply will add from it and the reader's own choices. The apply counts exactly, under the team's
+    lock: a suggested site a teammate follows takes no room and a muted one a teammate still follows
+    frees none (apps/reorganize/apply.py _refused_adds), and its result names each suggested site it
+    left out. Otherwise it is the plan's limit, the one add_feed_ids() in
+    apps/reader/subscription_batch.py enforces, less the person's active sites."""
+    seat = team_seat(user)
+    if seat is not None:
+        return max(0, TeamSites(seat.team_id).room_for([]).room)
     limit = user.profile.add_feed_limit
     if not limit:
         return None
@@ -214,10 +253,28 @@ def _is_running(user_id):
     return working.read_preference(ReadPreference.PRIMARY).only("id").first() is not None
 
 
-def _fail_stale_runs(user_id, now):
-    MReorganizeProposal.objects(user_id=user_id, status=WORKING, created_date__lt=now - STALE_AFTER).update(
-        set__status=FAILED, set__error=STALLED, set__updated_date=now
-    )
+def fail_stale_runs(now, **owner):
+    """Fail the runs of `owner` left working past STALE_AFTER, and return the ids of those it failed: user_id= for
+    every run a person asked for, a team's included, as can_start() and limits() ask, or team_id= for a team's, as
+    apps/reorganize/team_proposals.py settle() asks. Every stale run is failed here, whichever asks first.
+
+    A team's run that no task began (MReorganizeProposal.began_date unset), such as one taken by a task that cannot
+    run a team's, is failed with NOT_STARTED, which counts against nothing. Every other run is failed with STALLED,
+    which counts: a team's run whose task began and then stopped, and a person's own run, begun or not. A run is
+    failed only while it is still working, so one a task finishes meanwhile keeps its outcome, and a team's run is
+    failed as never begun only while no task has begun it."""
+    stale = MReorganizeProposal.objects(status=WORKING, created_date__lt=now - STALE_AFTER, **owner)
+    failed = []
+    for run in stale.read_preference(ReadPreference.PRIMARY).only("id", "team_id", "began_date"):
+        if run.team_id is not None and run.began_date is None:
+            error, still = NOT_STARTED, {"began_date": None}
+        else:
+            error, still = STALLED, {}
+        if MReorganizeProposal.objects(id=run.id, status=WORKING, **still).update_one(
+            set__status=FAILED, set__error=error, set__updated_date=now
+        ):
+            failed.append(run.id)
+    return failed
 
 
 def _calendar_month(user, now):

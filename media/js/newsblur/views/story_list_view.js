@@ -156,6 +156,37 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
         this.end_loading();
     },
 
+    // story_list_view.js: after a press in relevance order (reader.js place_relevance_moves), the stories it moved
+    // take their new places among the stories drawn here, in the list's order, as their rows do in the story titles
+    // (story_titles_view.js move_relevance_rows), and the stories that left the list go, torn down as clear() tears
+    // down every story, so nothing holds or calls them after. Nothing moves above the story the reader is on, so the
+    // pane doesn't jump; the stories' places are measured again for the feed view's scrolling.
+    move_relevance_stories: function (moved, left) {
+        if (!this.stories) return;
+        var gone = _.filter(this.stories, function (view) { return _.contains(left, view.model); });
+        _.invoke(gone, 'destroy');
+        this.stories = _.difference(this.stories, gone);
+        var collection = this.collection;
+        var placing = _.sortBy(_.filter(this.stories, function (view) {
+            return _.contains(moved, view.model) && view.el.parentNode === this.el;
+        }, this), function (view) { return -collection.indexOf(view.model); });
+        _.each(placing, function (view) {
+            // story_list_view.js: before the next story whose view is in this list, as add places inserted stories.
+            var next_el = null;
+            for (var i = collection.indexOf(view.model) + 1; i < collection.length && !next_el; i++) {
+                var next_view = collection.at(i).story_view;
+                if (next_view && next_view !== view && next_view.el.parentNode === this.el) next_el = next_view.el;
+            }
+            if (next_el) {
+                this.el.insertBefore(view.el, next_el);
+            } else {
+                this.$el.append(view.el);
+            }
+        }, this);
+        this.stories = _.sortBy(this.stories, function (view) { return collection.indexOf(view.model); });
+        if (gone.length || placing.length) this.reset_story_positions();
+    },
+
     depart: function () {
         // story_list_view.js: reader.js reset_feed fades the open stories out before it scrolls this pane
         // to the top and empties it. Layout switches call clear() without fading.

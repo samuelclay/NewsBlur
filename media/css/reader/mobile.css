@@ -559,6 +559,12 @@ body.NB-mobile .NB-mobile-icon-layout-grid {
     mask-image: url('/media/img/icons/nouns/layout-grid.svg');
 }
 
+/* mobile.css: the Cancel row of a phone confirmation (views/mobile_confirm_popover.js). */
+body.NB-mobile .NB-mobile-icon-close {
+    -webkit-mask-image: url('/media/img/icons/nouns/close.svg');
+    mask-image: url('/media/img/icons/nouns/close.svg');
+}
+
 /* mobile.css: the story list's layout menu (views/mobile_layout_popover.js), a bottom sheet. */
 body.NB-mobile .NB-mobile-layout-menu {
     padding: 4px 0 calc(8px + var(--nb-mobile-safe-bottom));
@@ -2178,6 +2184,23 @@ body.NB-mobile #simplemodal-container .NB-modal .NB-modal-tabs {
 body.NB-mobile #simplemodal-container .NB-modal .NB-modal-tabs .NB-modal-tab {
     flex: none;
     float: none !important;
+}
+
+/* mobile.css: a strip holding tabs out of view fades at that end (common/settings_dialog.js
+   mark_more_tabs), so the tabs past the edge read as there to scroll to. */
+body.NB-mobile #simplemodal-container .NB-modal .NB-modal-tabs.NB-more-end {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+}
+
+body.NB-mobile #simplemodal-container .NB-modal .NB-modal-tabs.NB-more-start {
+    -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent);
+    mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent);
+}
+
+body.NB-mobile #simplemodal-container .NB-modal .NB-modal-tabs.NB-more-start.NB-more-end {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
 }
 
 /* mobile.css: classifier and settings headers give their navigation a full row. */

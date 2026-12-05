@@ -174,6 +174,8 @@ class Test_PaymentReturn(TestCase):
             ("/profile/paypal_archive_return?plan=archive_extra", "archive_extra"),
             ("/profile/paypal_archive_return?plan=pro", "archive"),
             ("/profile/paypal_pro_return", "pro"),
+            ("/profile/stripe_return?plan=team", "team"),
+            ("/profile/paypal_return?plan=team_enterprise", "team_enterprise"),
         ]
 
         for address, plan in expected:

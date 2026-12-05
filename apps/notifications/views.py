@@ -12,6 +12,8 @@ from apps.notifications.models import (
     MUserNotificationTokens,
 )
 from apps.rss_feeds.models import Feed
+from apps.team.accounts import site_accounts
+from apps.team.notifications import announce_setting, feed_notifications
 from utils import json_functions as json
 from utils import log as logging
 from utils.user_functions import ajax_login_required, get_user
@@ -22,7 +24,8 @@ from utils.view_functions import required_params
 @json.json_view
 def notifications_by_feed(request):
     user = get_user(request)
-    notifications_by_feed = MUserFeedNotification.feeds_for_user(user.pk)
+    # views.py: a team site's setting is the team's (apps/team/notifications.py).
+    notifications_by_feed = feed_notifications(site_accounts(user))
 
     return notifications_by_feed
 
@@ -36,12 +39,16 @@ def set_notifications_for_feed(request):
         "notification_types[]"
     )
     notification_filter = request.POST.get("notification_filter")
+    # views.py: a team site's setting is the team's, kept on the team owner's account and changed by anyone who
+    # sees the site (apps/team/notifications.py).
+    accounts = site_accounts(user)
+    holder_id = accounts.state_user_id(feed_id)
 
     try:
-        notification = MUserFeedNotification.objects.get(user_id=user.pk, feed_id=feed_id)
+        notification = MUserFeedNotification.objects.get(user_id=holder_id, feed_id=feed_id)
     except MUserFeedNotification.DoesNotExist:
         params = {
-            "user_id": user.pk,
+            "user_id": holder_id,
             "feed_id": feed_id,
         }
         notification = MUserFeedNotification.objects.create(**params)
@@ -65,8 +72,10 @@ def set_notifications_for_feed(request):
     r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
     if web_was_off and notification.is_web:
         r.publish(user.username, "notification:setup:%s" % feed_id)
+    if accounts.is_team_site(feed_id):
+        announce_setting(accounts, feed_id)
 
-    notifications_by_feed = MUserFeedNotification.feeds_for_user(user.pk)
+    notifications_by_feed = feed_notifications(accounts)
 
     return {"notifications_by_feed": notifications_by_feed}
 

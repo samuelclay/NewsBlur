@@ -11,7 +11,7 @@ import java.util.Set;
 public class BlurDatabase extends SQLiteOpenHelper {
 
 	public final static String DB_NAME = "blur.db";
-	static final int VERSION = 13;
+	static final int VERSION = 16;
 
 	public BlurDatabase(Context context) {
 		this(context, DB_NAME);
@@ -24,6 +24,9 @@ public class BlurDatabase extends SQLiteOpenHelper {
 	@Override
 	public void onCreate(SQLiteDatabase db) {
 		createTables(db);
+		// BlurDatabase.java: not in createTables, which an upgrade's repair also runs while an older session table may
+		// still lack the rank column; that upgrade makes the index once the column is there (version 16).
+		db.execSQL(DatabaseConstants.READING_SESSION_INDEX_SQL);
 	}
 
 	private static void createTables(SQLiteDatabase db) {
@@ -158,6 +161,44 @@ public class BlurDatabase extends SQLiteOpenHelper {
                         DatabaseConstants.FEED_STORIES_LAST_MONTH + " INTEGER");
             }
         }
+        if (previousVersion < 14 && nextVersion >= 14 && existing.contains(DatabaseConstants.STORY_TABLE) &&
+                !hasColumn(db, DatabaseConstants.STORY_TABLE, DatabaseConstants.STORY_TEAM_READS)) {
+            // Story.java keeps who on the team read a team story (team_reads) so story rows and the reading view can
+            // say it offline. Cached stories keep their rows with no readers until the next sync fills them in. A
+            // table a repair above already made at the latest schema has the column.
+            db.execSQL("ALTER TABLE " + DatabaseConstants.STORY_TABLE + " ADD COLUMN " +
+                    DatabaseConstants.STORY_TEAM_READS + " TEXT");
+        }
+        if (previousVersion < 15 && nextVersion >= 15 && existing.contains(DatabaseConstants.READING_SESSION_TABLE) &&
+                !hasColumn(db, DatabaseConstants.READING_SESSION_TABLE, DatabaseConstants.READING_SESSION_RELEVANCE_RANK)) {
+            // BlurDatabase.java: a list in relevance order keeps each story's rank with the session, which orders it
+            // (DatabaseConstants.java getStorySortOrder). The session is rebuilt with each list, so nothing is filled in.
+            db.execSQL("ALTER TABLE " + DatabaseConstants.READING_SESSION_TABLE + " ADD COLUMN " +
+                    DatabaseConstants.READING_SESSION_RELEVANCE_RANK + " INTEGER");
+        }
+        if (previousVersion < 16 && nextVersion >= 16 && hasTable(db, DatabaseConstants.READING_SESSION_TABLE)) {
+            // BlurDatabase.java: the session's index on hash and rank, which the relevance order reads per story, on the
+            // table as it is now: one that was there, or one the repair above made. The column is there by now: added
+            // above, or made with the table.
+            db.execSQL(DatabaseConstants.READING_SESSION_INDEX_SQL);
+        }
+    }
+
+    private static boolean hasTable(SQLiteDatabase db, String table) {
+        try (Cursor rows = db.query("sqlite_master", new String[]{"name"}, "type = 'table' AND name = ?",
+                new String[]{table}, null, null, null)) {
+            return rows.moveToNext();
+        }
+    }
+
+    private static boolean hasColumn(SQLiteDatabase db, String table, String column) {
+        try (Cursor columns = db.query("pragma_table_info('" + table + "')", new String[]{"name"}, null,
+                null, null, null, null)) {
+            while (columns.moveToNext()) {
+                if (column.equals(columns.getString(0))) return true;
+            }
+        }
+        return false;
     }
 
     @Override

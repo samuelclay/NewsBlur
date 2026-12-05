@@ -118,6 +118,15 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp" />
 
+            <!-- activity_subscription.xml: the "For teams" row (TeamPlansSection.kt), drawn in the Play build only. -->
+            <LinearLayout
+                android:id="@+id/container_team_plans"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="32dp"
+                android:orientation="vertical"
+                android:visibility="gone" />
+
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/text_no_subscriptions"
                 android:layout_width="match_parent"

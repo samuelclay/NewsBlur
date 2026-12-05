@@ -66,6 +66,15 @@ sealed interface ReadingAction : Serializable {
         val newerThan: Long? = null,
         override val time: Long = System.currentTimeMillis(),
         override val tried: Int = 0,
+        // ReadingAction.kt: what a mark that asked the team first marked, for the notice after it (TeamMarkNotices.kt):
+        // the site's or folder's title, or null for some of its stories, and TeamReadStatus.Scope's name. Null on
+        // every other mark, which shows no notice.
+        val teamTitle: String? = null,
+        val teamScope: String? = null,
+        // ReadingAction.kt: the team and the account (user id) the mark was asked for, so its notice keeps to them when
+        // the mark reaches the server in a later run of the app or after an account change (TeamMarkNotices.kt).
+        val teamId: Long? = null,
+        val teamUserId: String? = null,
     ) : ReadingAction
 
     data class ShareStory(

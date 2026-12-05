@@ -129,7 +129,8 @@ _.extend(NEWSBLUR.ReaderNotifications.prototype, {
                         this.make_feed_notifications()
                     ])
                 ])
-            ])
+            ]),
+            this.make_team_callout()
         ]);
     },
 
@@ -311,6 +312,24 @@ _.extend(NEWSBLUR.ReaderNotifications.prototype, {
                 NEWSBLUR.reader.open_premium_upgrade_modal({ highlight_feature: 'notifications' });
             });
         });
+        $.targetIs(e, { tagSelector: '.NB-notifications-team-plans' }, function ($t, $p) {
+            e.preventDefault();
+
+            self.close(function () {
+                NEWSBLUR.reader.open_premium_upgrade_modal({ plan: 'teams' });
+            });
+        });
+    },
+
+    // reader_notifications.js: for an account on no team, the way to the team plans (common/team_plans.js
+    // shows_callouts). Team notification rules come later, so nobody on a team gets it yet.
+    make_team_callout: function () {
+        if (!NEWSBLUR.team_plans.shows_callouts(NEWSBLUR.team_plans.viewer(NEWSBLUR.Globals))) return null;
+        return $.make('div', { className: 'NB-notifications-team-callout' }, [
+            $.make('span', { className: 'NB-team-icon NB-team-icon-team', 'aria-hidden': 'true' }),
+            $.make('span', { className: 'NB-notifications-team-text' }, gettext('Set these up for your whole team')),
+            $.make('a', { href: '#', className: 'NB-notifications-team-plans' }, gettext('See Premium Team'))
+        ]);
     },
 
     animate_saved: function () {

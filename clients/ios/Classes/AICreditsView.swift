@@ -151,7 +151,8 @@ import SwiftUI
     }
 
     func fetchHistory() {
-        guard credits?.isUsageBilling == true else {
+        // AICreditsView.swift: a teammate's credits are the team owner's, whose invoices are the owner's own.
+        guard credits?.isUsageBilling == true, credits?.isManagedByTeamOwner != true else {
             historyState = .notSetUp
             return
         }
@@ -182,7 +183,7 @@ import SwiftUI
     /// The limit is only edited here while UsageBillingFeature.swift lets the app manage usage billing; otherwise
     /// AICreditsView.swift shows it as text.
     var canEditLimit: Bool {
-        UsageBillingFeature.isEnabled && credits?.isUsageBilling == true
+        UsageBillingFeature.isEnabled && credits?.isUsageBilling == true && credits?.isManagedByTeamOwner != true
     }
 
     func editLimit(_ text: String) {
@@ -282,7 +283,7 @@ import SwiftUI
     /// while UsageBillingFeature.swift holds billing out of the release, on a server that counts no credits, or for a
     /// plan without credits, which AICreditsView.swift points at upgrading instead.
     var stripeAction: UsageBillingStripeAction? {
-        guard UsageBillingFeature.isEnabled, let credits, !credits.isUnlimited else { return nil }
+        guard UsageBillingFeature.isEnabled, let credits, !credits.isUnlimited, !credits.isManagedByTeamOwner else { return nil }
         if credits.isUsageBilling { return .manage }
         guard credits.isBillingAvailable, credits.status != .free else { return nil }
         return .setup
@@ -346,18 +347,19 @@ import SwiftUI
 
     /// Turning usage billing off is a Stripe action like the others, so it waits on UsageBillingFeature.swift too.
     var canTurnOffBilling: Bool {
-        UsageBillingFeature.isEnabled && credits?.isUsageBilling == true
+        UsageBillingFeature.isEnabled && credits?.isUsageBilling == true && credits?.isManagedByTeamOwner != true
     }
 
     func turnOffUsageBilling() {
         guard canTurnOffBilling, !isTurningOff else { return }
         isTurningOff = true
         stripeMessage = nil
-        api.cancelUsageBilling { [weak self] json in
+        api.cancelUsageBilling { [weak self] json, refusal in
             guard let self else { return }
             self.isTurningOff = false
             guard let json, let fresh = AICredits(json: json) else {
-                self.stripeMessage = Message(text: NBLocalization.text("Couldn't turn off usage billing. Please try again."), isError: true)
+                self.stripeMessage = Message(text: refusal ?? NBLocalization.text("Couldn't turn off usage billing. Please try again."),
+                                             isError: true)
                 return
             }
             self.activationChecksRemaining = 0
@@ -531,13 +533,17 @@ struct AICreditsView: View {
     /// so with UsageBillingFeature.swift off nothing here points anywhere to pay.
     var showsBillingCard: Bool {
         guard let credits = model.credits, !credits.isUnlimited else { return false }
-        return credits.isUsageBilling || model.stripeAction == .setup
+        return credits.isManagedByTeamOwner || credits.isUsageBilling || model.stripeAction == .setup
     }
 
     func billingCard(_ credits: AICredits) -> some View {
         card(title: NBLocalization.text("Usage billing")) {
             VStack(alignment: .leading, spacing: 14) {
-                if credits.isUsageBilling {
+                if credits.isManagedByTeamOwner {
+                    // AICreditsView.swift: one line in place of every billing control, as the web's credits tab has.
+                    bodyText(AICredits.teamOwnerText)
+                        .accessibilityIdentifier("usage-billing-team-owner")
+                } else if credits.isUsageBilling {
                     billingOnContent(credits)
                 } else {
                     VStack(alignment: .leading, spacing: 8) {

@@ -7,17 +7,32 @@ code}, which the dialog turns into a sentence in the reader's language, so no re
 English text. Proposals go out as summary(), which leaves out the model's raw answer and the undo
 snapshot. An id that names no proposal of the signed-in user's, or no proposal at all, is refused
 with apply.NOT_FOUND.
+
+A request with `scope` "team" acts on the team's folders and the team's one proposal, which its
+owner and managers share (apps/reorganize/team_proposals.py), and anyone else is refused with
+team_scope.NOT_ALLOWED. A team's proposal named by its id is found through the asker's seat, never
+through who started it (_asked_proposal).
 """
 
 import datetime
 
 from bson import ObjectId
+from django.contrib.auth.models import User
 from django.views.decorators.http import require_http_methods
 from kombu.exceptions import OperationalError
 from pymongo import ReadPreference
 
 from apps.reader.models import UserSubscriptionFolders
-from apps.reorganize import apply, decisions, rollout, sites, tasks, usage
+from apps.reorganize import (
+    apply,
+    decisions,
+    rollout,
+    sites,
+    tasks,
+    team_proposals,
+    team_scope,
+    usage,
+)
 from apps.reorganize.models import (
     APPLIED,
     APPLYING,
@@ -31,6 +46,7 @@ from apps.reorganize.models import (
     MReorganizeLocks,
     MReorganizePromptDay,
     MReorganizeProposal,
+    MReorganizeTeamLocks,
 )
 from apps.reorganize.plan import FolderTree, is_feed_id
 from apps.rss_feeds.models import FeedData
@@ -53,8 +69,12 @@ APPLIED_STATUSES = (APPLYING, APPLIED, UNDONE)
 @require_http_methods(["GET"])
 @json.json_view
 def status(request):
-    """Everything the dialog needs to open: the limits, the locks, and the current proposal."""
+    """Everything the dialog needs to open: the limits, the locks, and the current proposal, with
+    "team_run", the team the user may reorganize as its owner or a manager, or None. With `scope`
+    "team", the team's instead (_team_status)."""
     user = request.user
+    if request.GET.get("scope") == team_scope.TEAM_SCOPE:
+        return _team_status(user)
     # Read first, since usage.limits() fails a run left working too long and current() should show it so.
     limits = _limits(user)
     current = MReorganizeProposal.current(user.pk)
@@ -63,7 +83,62 @@ def status(request):
         "limits": limits,
         "locks": MReorganizeLocks.for_user(user.pk),
         "proposal": summary(user, current) if current else None,
+        "team_run": team_proposals.team_run(user),
     }
+
+
+def _team_status(user):
+    """What the dialog needs to open on the team's folders, for their owner or a manager: the user's
+    limits; "tree", the team's folders as [{"path", "feed_ids", "left_out"}] in the order and shape
+    the web's collect_tree() builds a person's (media/js/newsblur/reader/reader_organizer_ai.js), with
+    left_out None for a folder a run covers, else why it does not (apps/reorganize/team_scope.py);
+    "pinned_feed_ids", the sites in a folder a run does not cover, which no plan changes anywhere;
+    "locks", the team's own; and "proposal", the team's one proposal. "superseded_undo" is None,
+    since apps/reorganize/apply.py applies no team proposal (TEAM_PROPOSAL), so no reorganization of
+    the team's folders can be undone for an apply to supersede. The team's folders and the user's
+    seat are read at one moment (team_scope.read_team), and while a hand over moves the team's sites
+    the status still shows them."""
+    seat = team_scope.team_run_seat(user)
+    if seat is None:
+        return {"code": -1, "reason": team_scope.NOT_ALLOWED}
+    limits = _limits(user)
+    team_proposals.settle(seat.team_id, user)
+    moment = team_scope.read_team(seat.team_id, user)
+    if moment.seat is None:
+        return {"code": -1, "reason": team_scope.NOT_ALLOWED}
+    scope = moment.scope
+    current = MReorganizeProposal.current_for_team(seat.team_id)
+    return {
+        "code": 1,
+        "scope": team_scope.TEAM_SCOPE,
+        "team_run": team_proposals.team_run(user),
+        "limits": limits,
+        "tree": _team_tree(scope),
+        "pinned_feed_ids": sorted(scope.pinned),
+        "locks": MReorganizeTeamLocks.for_team(seat.team_id),
+        "proposal": summary(user, current) if current else None,
+        "superseded_undo": None,
+    }
+
+
+def _team_tree(scope):
+    """The team's folders in `scope` as [{"path", "feed_ids", "left_out"}], the top level folder
+    first, each folder before the folders inside it."""
+    tree = []
+
+    def walk(items, path):
+        folder_id = scope.folder_ids.get(tuple(path))
+        row = {"path": path, "feed_ids": [], "left_out": scope.left_out.get(folder_id)}
+        tree.append(row)
+        for item in items:
+            if isinstance(item, dict):
+                for title, inner in item.items():
+                    walk(inner, path + [title])
+            else:
+                row["feed_ids"].append(item)
+
+    walk(scope.folders, [])
+    return tree
 
 
 @ajax_login_required
@@ -74,12 +149,22 @@ def save_locks(request):
 
     A path that names no folder the user has is dropped. Anything else that is not a list of
     folder names refuses the whole request.
+
+    With `scope` "team" the locks are the team's (_save_team_locks), which only its owner and
+    managers save, and anyone else is refused with team_scope.NOT_ALLOWED.
     """
     user = request.user
+    seat = None
+    if request.POST.get("scope") == team_scope.TEAM_SCOPE:
+        seat = team_scope.team_run_seat(user)
+        if seat is None:
+            return {"code": -1, "reason": team_scope.NOT_ALLOWED}
     keep = _lock_paths(request.POST.get("keep"))
     skip = _lock_paths(request.POST.get("skip"))
     if keep is None or skip is None:
         return {"code": -1, "reason": INVALID_LOCKS}
+    if seat is not None:
+        return _save_team_locks(request, seat, keep, skip)
 
     paths = list(FolderTree.from_list(_stored_folders(user)).folder_keys().values())
     MReorganizeLocks.save_locks(
@@ -96,25 +181,54 @@ def save_locks(request):
     return {"code": 1, "locks": locks}
 
 
+def _save_team_locks(request, seat, keep, skip):
+    """Replace the locks of the team `seat` holds a seat on as its owner or a manager, shared by all of them. A path
+    that names no folder a team run covers (apps/reorganize/team_scope.py) is dropped, since every other folder is
+    left alone by a run whatever its lock. The folders and the user's seat are read at one moment
+    (team_scope.read_team)."""
+    moment = team_scope.read_team(seat.team_id, request.user)
+    if moment.seat is None:
+        return {"code": -1, "reason": team_scope.NOT_ALLOWED}
+    paths = moment.scope.covered_paths()
+    MReorganizeTeamLocks.save_locks(
+        seat.team_id,
+        keep=[path for path in keep if path in paths],
+        skip=[path for path in skip if path in paths],
+    )
+    locks = MReorganizeTeamLocks.for_team(seat.team_id)
+    logging.user(
+        request,
+        "~FBReorganize: locked ~SB%s~SN kept and ~SB%s~SN skipped team folders"
+        % (len(locks["keep"]), len(locks["skip"])),
+    )
+    return {"code": 1, "locks": locks}
+
+
 @ajax_login_required
 @require_http_methods(["POST"])
 @json.json_view
 def propose(request):
     """Start a proposal at `level`, finding dead sites when `find_dead`, suggesting new sites when
     `find_sites`, `site_amount` of them a folder, splitting folders that would hold more than
-    `max_folder_sites` sites (0 for no limit), with the user's `instructions`."""
+    `max_folder_sites` sites (0 for no limit), with the user's `instructions`.
+
+    With `scope` "team" it is a proposal of the team's folders, which sets aside the team's ready
+    proposal only when `set_aside` is its id (apps/reorganize/team_proposals.py)."""
     user = request.user
+    run = dict(
+        level=request.POST.get("level"),
+        find_dead=is_true(request.POST.get("find_dead")),
+        instructions=request.POST.get("instructions", ""),
+        language=_interface_language(request),
+        find_sites=is_true(request.POST.get("find_sites")),
+        site_amount=request.POST.get("site_amount"),
+        max_folder_sites=request.POST.get("max_folder_sites"),
+    )
     try:
-        started = tasks.start_proposal(
-            user,
-            request.POST.get("level"),
-            is_true(request.POST.get("find_dead")),
-            request.POST.get("instructions", ""),
-            _interface_language(request),
-            find_sites=is_true(request.POST.get("find_sites")),
-            site_amount=request.POST.get("site_amount"),
-            max_folder_sites=request.POST.get("max_folder_sites"),
-        )
+        if request.POST.get("scope") == team_scope.TEAM_SCOPE:
+            started = team_proposals.start_team_proposal(user, request.POST.get("set_aside"), **run)
+        else:
+            started = tasks.start_proposal(user, **run)
     except OperationalError:
         return {"code": -1, "reason": tasks.RUN_FAILED, "limits": _limits(user)}
     return _started_response(user, started)
@@ -128,10 +242,16 @@ def save_decisions(request):
     save `site_amount`, the reader's level of suggested sites, when it is sent. A request with only
     the level may leave `decisions` out. The reader's choices about suggested sites are kept for
     every one, offered at that level or not, so one turned down stays turned down when the level
-    drops and comes back up."""
-    proposal_doc = _users_proposal(request)
-    if proposal_doc is None:
-        return {"code": -1, "reason": apply.NOT_FOUND}
+    drops and comes back up.
+
+    The answer carries "decisions_version", which every saved choice or level raises. On a team's
+    proposal it also records who saved, and the team's other owners and managers are told
+    (apps/reorganize/team_proposals.py CHANGED). Choices on a team's proposal can be saved while a
+    hand over moves the team, as they change nothing of it."""
+    user = request.user
+    proposal_doc, seat, refusal = _asked_proposal(request)
+    if refusal:
+        return {"code": -1, "reason": refusal}
     site_amount = request.POST.get("site_amount")
     if site_amount is not None and site_amount not in SITE_AMOUNTS:
         return {"code": -1, "reason": tasks.UNKNOWN_SITE_AMOUNT}
@@ -142,30 +262,44 @@ def save_decisions(request):
         changes = None
     if not isinstance(changes, dict):
         return {"code": -1, "reason": INVALID_DECISIONS}
-    refusal = tasks.ready_refusal(proposal_doc)
+    refusal = team_proposals.settled_refusal(seat, proposal_doc, user) if seat is not None else None
+    refusal = refusal or tasks.ready_refusal(proposal_doc)
     if refusal:
         return {"code": -1, "reason": refusal}
 
     before = decisions.merge_decisions(proposal_doc.decisions, {}, proposal_doc.proposal)
     after = decisions.merge_decisions(proposal_doc.decisions, changes, proposal_doc.proposal)
-    if not MReorganizeProposal.change_decisions(proposal_doc.id, before, after, site_amount):
+    decided_by = user.pk if seat is not None else None
+    if not MReorganizeProposal.change_decisions(proposal_doc.id, before, after, site_amount, decided_by):
         proposal_doc.reload()
         return {"code": -1, "reason": tasks.ready_refusal(proposal_doc) or apply.NOT_READY}
     proposal_doc.reload()
-    return {"code": 1, "decisions": _decisions(proposal_doc)}
+    if seat is not None:
+        team_proposals.tell_others(seat.team_id, proposal_doc.id, user, by=user)
+    return {
+        "code": 1,
+        "decisions": _decisions(proposal_doc),
+        "decisions_version": proposal_doc.decisions_version,
+    }
 
 
 @ajax_login_required
 @require_http_methods(["POST"])
 @json.json_view
 def revise(request):
-    """Start a revision of a ready proposal as `request`, the user's own words, asks."""
+    """Start a revision of a ready proposal as `request`, the user's own words, asks. Any owner or
+    manager of a team may revise the team's proposal (apps/reorganize/team_proposals.py)."""
     user = request.user
-    proposal_doc = _users_proposal(request)
-    if proposal_doc is None:
-        return {"code": -1, "reason": apply.NOT_FOUND}
+    proposal_doc, seat, refusal = _asked_proposal(request)
+    if refusal:
+        return {"code": -1, "reason": refusal}
     try:
-        started = tasks.start_revision(user, proposal_doc, request.POST.get("request", ""))
+        if seat is not None:
+            started = team_proposals.start_team_revision(
+                user, seat, proposal_doc, request.POST.get("request", "")
+            )
+        else:
+            started = tasks.start_revision(user, proposal_doc, request.POST.get("request", ""))
     except OperationalError:
         return {"code": -1, "reason": tasks.RUN_FAILED, "limits": _limits(user)}
     return _started_response(user, started)
@@ -175,11 +309,15 @@ def revise(request):
 @require_http_methods(["POST"])
 @json.json_view
 def apply_proposal(request):
-    """Apply a ready proposal with its stored decisions."""
+    """Apply a ready proposal with its stored decisions. A team's proposal that is still ready is
+    refused by apps/reorganize/apply.py, which applies only a person's own (TEAM_PROPOSAL)."""
     user = request.user
-    proposal_doc = _users_proposal(request)
-    if proposal_doc is None:
-        return {"code": -1, "reason": apply.NOT_FOUND}
+    proposal_doc, seat, refusal = _asked_proposal(request)
+    if refusal:
+        return {"code": -1, "reason": refusal}
+    refusal = team_proposals.settled_refusal(seat, proposal_doc, user) if seat is not None else None
+    if refusal:
+        return {"code": -1, "reason": refusal, "limits": _limits(user)}
     if proposal_doc.status == REPLACED:
         return {"code": -1, "reason": REPLACED}
 
@@ -200,11 +338,12 @@ def apply_proposal(request):
 @require_http_methods(["POST"])
 @json.json_view
 def undo_proposal(request):
-    """Put back what an applied proposal changed."""
+    """Put back what an applied proposal changed. A team's proposal is refused by
+    apps/reorganize/apply.py, which undoes only a person's own (TEAM_PROPOSAL)."""
     user = request.user
-    proposal_doc = _users_proposal(request)
-    if proposal_doc is None:
-        return {"code": -1, "reason": apply.NOT_FOUND}
+    proposal_doc, _, refusal = _asked_proposal(request)
+    if refusal:
+        return {"code": -1, "reason": refusal}
 
     undone = apply.undo_proposal(user, proposal_doc)
     if undone["code"] != apply.UNDONE_CODE:
@@ -234,7 +373,12 @@ def summary(user, proposal_doc):
     client already has every subscription by feed id, except for the suggested sites the reader
     does not follow yet, which "suggested_feeds" describes. "failed_revision" is the proposal's
     latest revision that failed (_failed_revision), so the dialog can say why however it learns of
-    the failure."""
+    the failure. On a team the room for suggested sites is only the limits' sites_left, one number
+    about the whole team (usage.sites_left), and nothing here counts it site by site. An applied
+    proposal's result names each suggested site the apply left out for want of room.
+
+    A team's proposal also says who made it, revised it, decided on it last and applied it
+    (_team_fields), by username, whether they are still on the team or not."""
     can_undo = proposal_doc.status in (APPLYING, APPLIED) and apply.undo_refusal(user, proposal_doc) is None
     data = {
         "id": str(proposal_doc.id),
@@ -265,15 +409,52 @@ def summary(user, proposal_doc):
         data["applied_date"] = _iso(proposal_doc.applied_date)
         if can_undo:
             data["undo_until"] = _iso(proposal_doc.applied_date + datetime.timedelta(days=apply.UNDO_DAYS))
+    if proposal_doc.team_id is not None:
+        data.update(_team_fields(proposal_doc))
     return data
+
+
+def _team_fields(proposal_doc):
+    """What a team's proposal adds to its summary: scope and team_id; made_by, {user_id, username}
+    of its starter; revised_by and revised_date, who asked for a revision and when, None for a first
+    proposal; decided_by, who saved a choice on it last; decisions_version; applied_by; and
+    reorganization_id. Each person is named in one query, or None for an account deleted since."""
+    revised = proposal_doc.revises is not None
+    user_ids = {
+        proposal_doc.started_by,
+        proposal_doc.user_id if revised else None,
+        proposal_doc.decided_by,
+        proposal_doc.applied_by,
+    } - {None}
+    names = dict(User.objects.filter(pk__in=user_ids).values_list("pk", "username")) if user_ids else {}
+
+    def named(user_id):
+        return {"user_id": user_id, "username": names[user_id]} if user_id in names else None
+
+    return {
+        "scope": team_scope.TEAM_SCOPE,
+        "team_id": proposal_doc.team_id,
+        "made_by": named(proposal_doc.started_by),
+        "revised_by": named(proposal_doc.user_id) if revised else None,
+        "revised_date": _iso(proposal_doc.created_date) if revised else None,
+        "decided_by": named(proposal_doc.decided_by),
+        "decisions_version": proposal_doc.decisions_version or 0,
+        "applied_by": named(proposal_doc.applied_by),
+        "reorganization_id": proposal_doc.reorganization_id,
+    }
 
 
 def _failed_revision(proposal_doc):
     """{"id", "error", "request", "finished_date"} for the newest revision of `proposal_doc` that
     failed, or None. A revision that succeeds replaces the proposal it revises, so the proposal the
-    dialog shows is only ever named by revisions that failed or are still working."""
+    dialog shows is only ever named by revisions that failed or are still working. A team's
+    proposal may be revised by any of its owner and managers, so its revisions are the team's."""
+    if proposal_doc.team_id is not None:
+        owner = {"team_id": proposal_doc.team_id}
+    else:
+        owner = {"user_id": proposal_doc.user_id}
     failed = (
-        MReorganizeProposal.objects(user_id=proposal_doc.user_id, revises=proposal_doc.id, status=FAILED)
+        MReorganizeProposal.objects(revises=proposal_doc.id, status=FAILED, **owner)
         .read_preference(ReadPreference.PRIMARY)
         .order_by("-created_date", "-id")
         .first()
@@ -329,28 +510,46 @@ def _started_response(user, started):
     """The response to a start. A refusal carries next_date, when its limit next lets one start or
     None, since limits shows that date only for first proposals and a revision has its own ceiling
     (usage.DAILY_REVISIONS). It carries "limit" too, the size of that ceiling for a "daily_revisions"
-    refusal, so the dialog keeps no copy of it, and None for any other refusal."""
+    refusal, so the dialog keeps no copy of it, and None for any other refusal. A team's run refused
+    while one works also carries "running_by", and one refused while a ready proposal waits carries
+    that "proposal" (apps/reorganize/team_proposals.py)."""
     if started["code"] != tasks.STARTED:
-        return {
+        refusal = {
             "code": -1,
             "reason": started["code"],
             "next_date": _iso(started.get("next_date")),
             "limit": started.get("limit"),
             "limits": _limits(user),
         }
+        if "running_by" in started:
+            refusal["running_by"] = started["running_by"]
+        if "waiting" in started:
+            refusal["proposal"] = summary(user, started["waiting"])
+        return refusal
     return {"code": 1, "proposal": summary(user, started["proposal"]), "limits": _limits(user)}
 
 
-def _users_proposal(request):
-    """The signed-in user's proposal named by `proposal_id`, or None."""
+def _asked_proposal(request):
+    """(the proposal named by `proposal_id`, the seat through which the signed-in user may act on it,
+    None) for a team's proposal, (the proposal, None, None) for the user's own, or (None, None, a
+    refusal). A team's proposal is found through the user's seat, read on this request, whoever
+    started it, and refused team_scope.NOT_ALLOWED to a member of its team and apply.NOT_FOUND to
+    anyone else (apps/reorganize/team_proposals.py seat_for). Anyone else's own proposal, or none at
+    all, is apply.NOT_FOUND."""
     proposal_id = request.POST.get("proposal_id") or ""
     if not ObjectId.is_valid(proposal_id):
-        return None
-    return (
-        MReorganizeProposal.objects(id=proposal_id, user_id=request.user.pk)
-        .read_preference(ReadPreference.PRIMARY)
-        .first()
-    )
+        return None, None, apply.NOT_FOUND
+    proposal_doc = MReorganizeProposal.objects(id=proposal_id).read_preference(ReadPreference.PRIMARY).first()
+    if proposal_doc is None:
+        return None, None, apply.NOT_FOUND
+    if proposal_doc.team_id is None:
+        if proposal_doc.user_id != request.user.pk:
+            return None, None, apply.NOT_FOUND
+        return proposal_doc, None, None
+    seat, refusal = team_proposals.seat_for(request.user, proposal_doc)
+    if refusal:
+        return None, None, refusal
+    return proposal_doc, seat, None
 
 
 def _decisions(proposal_doc):

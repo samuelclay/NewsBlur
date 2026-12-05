@@ -23,12 +23,15 @@ import com.newsblur.network.domain.AiCredits
 object UsageBillingFeature {
     const val ENABLED = false
 
-    /** The usage billing button on the AI credits screen, or NONE for no button. */
+    /**
+     * The usage billing button on the AI credits screen, or NONE for no button. A teammate gets none: on a team the
+     * team owner manages usage billing (AiCredits.isManagedByTeamOwner), and the screen says so in its place.
+     */
     @JvmStatic
     fun action(
         credits: AiCredits?,
         enabled: Boolean = ENABLED,
-    ): UsageBillingAction = if (enabled) UsageBilling.action(credits) else UsageBillingAction.NONE
+    ): UsageBillingAction = if (enabled && credits?.isManagedByTeamOwner != true) UsageBilling.action(credits) else UsageBillingAction.NONE
 
     /** Whether AiCreditsActivity.kt may open Stripe Checkout or the billing portal. */
     @JvmStatic
@@ -54,11 +57,30 @@ object UsageBillingFeature {
 
     /**
      * Whether the AI credits screen has a usage billing section: to offer it while purchases are
-     * on, and to show a reader who already has it what it's charging either way.
+     * on, to show a reader who already has it what it's charging either way, and to tell a
+     * teammate, wherever usage billing is offered, that the team's owner manages it.
      */
     @JvmStatic
     fun showsBillingSection(
         credits: AiCredits?,
         enabled: Boolean = ENABLED,
-    ): Boolean = credits != null && !credits.isUnlimited && (credits.isUsageBilling || action(credits, enabled) != UsageBillingAction.NONE)
+    ): Boolean =
+        credits != null &&
+            !credits.isUnlimited &&
+            (
+                credits.isUsageBilling ||
+                    (credits.isManagedByTeamOwner && credits.isBillingAvailable) ||
+                    (enabled && UsageBilling.action(credits) != UsageBillingAction.NONE)
+            )
+
+    /**
+     * Whether the usage billing section is the team owner's line, "Your team's owner manages usage billing for the
+     * team's credits.", in place of every control, where the section shows at all.
+     */
+    @JvmStatic
+    fun managedByTeamOwner(credits: AiCredits?): Boolean = credits?.isManagedByTeamOwner == true
+
+    /** Whether the AI credits screen lists usage billing invoices: a teammate's charges are the team owner's own. */
+    @JvmStatic
+    fun showsInvoices(credits: AiCredits?): Boolean = credits?.isUsageBilling == true && !credits.isManagedByTeamOwner
 }

@@ -498,10 +498,13 @@ class PreferencesViewModel: ObservableObject {
                         title: NBLocalization.text("Story order"),
                         icon: "arrow.up.arrow.down",
                         iconColor: .blue,
+                        // PreferencesView.swift offers Relevance as the default order with the plan (RelevanceOrder.swift).
                         type: .multiValue(
                             key: "default_order",
-                            titles: [NBLocalization.text("Newest first"), NBLocalization.text("Oldest first")],
-                            values: ["newest", "oldest"],
+                            titles: RelevanceList.hasPlan ?
+                                [NBLocalization.text("Newest first"), NBLocalization.text("Oldest first"), NBLocalization.text("Relevance")] :
+                                [NBLocalization.text("Newest first"), NBLocalization.text("Oldest first")],
+                            values: RelevanceList.hasPlan ? ["newest", "oldest", "relevance"] : ["newest", "oldest"],
                             defaultValue: "newest"
                         )
                     ),

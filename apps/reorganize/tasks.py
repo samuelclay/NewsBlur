@@ -15,7 +15,20 @@ Progress is saved on the proposal for clients that poll, and each event is publi
 channel as "reorganize:" + JSON, which node/reorganize.coffee relays to the web client. The events
 are start, progress (step, done, total), ready and error (code), and each carries the run's
 request_id and proposal_id. The ready event leaves the proposal out, since it can be large; the
-client fetches it.
+client fetches it. A team's run (apps/reorganize/team_proposals.py) publishes each event on the
+channel of everyone holding the team's owner or manager seat when it is sent, and on no member's.
+
+A team's run is queued with the team's id as well as the proposal's, an argument only a task that
+knows teams takes, and reorganizes the team's folders as they are when its task begins: the task reads the
+team, the asker's seat and the team's folders at one moment (apps/reorganize/team_scope.py
+read_team, under the team's row lock, released before any model call) and fails the run before any model call, counted
+against nothing (usage.UNCOUNTED_ERRORS), with TEAM_INACTIVE when it has lapsed, TEAM_MOVING while a
+hand over moves its sites, NOT_ALLOWED when its asker is no longer its owner or a manager, or
+NOTHING_TO_ORGANIZE when no folder of it is covered any more. Otherwise generate_proposal() or
+revise_proposal() works on its TeamRunScope with the team's own locks saved on the proposal. None of
+this is asked again once the first model call is made: the run then finishes, as its calls are paid
+for and it changes nothing. Only an apply changes the team's folders, and apps/reorganize/apply.py
+applies no team proposal (TEAM_PROPOSAL).
 
 RecountSubscribers recounts the subscribers of the sites an apply or undo unsubscribed a user from,
 outside the request that made the change.
@@ -35,9 +48,14 @@ from pymongo import ReadPreference, ReturnDocument
 from apps.reorganize import usage
 from apps.reorganize.apply import ALREADY_APPLIED, NOT_FOUND, NOT_READY
 from apps.reorganize.decisions import carry_decisions
-from apps.reorganize.generate import INSTRUCTIONS_LIMIT
+from apps.reorganize.generate import INSTRUCTIONS_LIMIT, NOTHING_TO_ORGANIZE
 from apps.reorganize.generate import READY as GENERATED
-from apps.reorganize.generate import generate_proposal, revise_proposal
+from apps.reorganize.generate import (
+    generate_proposal,
+    revise_proposal,
+    same_team_folders,
+    same_team_keys,
+)
 from apps.reorganize.models import (
     DEFAULT_FOLDER_SIZE,
     DEFAULT_SITE_AMOUNT,
@@ -51,6 +69,7 @@ from apps.reorganize.models import (
     MReorganizeLocks,
     MReorganizeProposal,
 )
+from apps.reorganize.team_scope import manager_usernames, read_team, team_run_seat
 from apps.rss_feeds.models import Feed
 from newsblur_web.celeryapp import app
 from utils import log as logging
@@ -91,30 +110,43 @@ def start_proposal(
     usage.can_start(), "next_date"}. A run that cannot be queued is failed with usage.NOT_QUEUED, and
     the error raised.
     """
-    if level not in LEVELS:
-        return {"code": UNKNOWN_LEVEL}
-    site_amount = site_amount or DEFAULT_SITE_AMOUNT
-    if site_amount not in SITE_AMOUNTS:
-        return {"code": UNKNOWN_SITE_AMOUNT}
-    max_folder_sites = _folder_size(max_folder_sites)
-    if max_folder_sites is None:
-        return {"code": UNKNOWN_FOLDER_SIZE}
+    fields, refusal = run_settings(
+        level, find_dead, instructions, language, find_sites, site_amount, max_folder_sites
+    )
+    if refusal:
+        return {"code": refusal}
     verdict = usage.can_start(user)
     if not verdict["allowed"]:
         return {"code": verdict["code"], "next_date": verdict["next_date"]}
-    return _start(
-        user,
-        level=level,
-        find_dead=bool(find_dead),
-        find_sites=bool(find_sites),
-        site_amount=site_amount,
-        max_folder_sites=max_folder_sites,
-        instructions=(instructions or "").strip()[:INSTRUCTIONS_LIMIT],
-        language=language or "en",
-    )
+    return _start(user, **fields)
 
 
-def start_revision(user, proposal_doc, request):
+def run_settings(level, find_dead, instructions, language, find_sites, site_amount, max_folder_sites):
+    """(the fields a first proposal's run is saved with, None), or (None, UNKNOWN_LEVEL,
+    UNKNOWN_SITE_AMOUNT or UNKNOWN_FOLDER_SIZE) for settings the dialog does not offer, as
+    start_proposal() takes them. A team's first run (apps/reorganize/team_proposals.py) is checked
+    the same way."""
+    if level not in LEVELS:
+        return None, UNKNOWN_LEVEL
+    site_amount = site_amount or DEFAULT_SITE_AMOUNT
+    if site_amount not in SITE_AMOUNTS:
+        return None, UNKNOWN_SITE_AMOUNT
+    max_folder_sites = _folder_size(max_folder_sites)
+    if max_folder_sites is None:
+        return None, UNKNOWN_FOLDER_SIZE
+    fields = {
+        "level": level,
+        "find_dead": bool(find_dead),
+        "find_sites": bool(find_sites),
+        "site_amount": site_amount,
+        "max_folder_sites": max_folder_sites,
+        "instructions": (instructions or "").strip()[:INSTRUCTIONS_LIMIT],
+        "language": language or "en",
+    }
+    return fields, None
+
+
+def start_revision(user, proposal_doc, request, locks=None):
     """Start revising `proposal_doc`, a ready proposal of `user`'s, as the user's `request` asks.
 
     The revision is a new working proposal with the same level, dead site search, new site search,
@@ -125,6 +157,11 @@ def start_revision(user, proposal_doc, request):
     usage.ALREADY_RUNNING, "next_date": None}, or {"code": usage.DAILY_REVISION_CAP, "next_date":
     when the oldest revision counted stops counting, "limit": usage.DAILY_REVISIONS}. A revision that
     cannot be queued is failed, and the error raised.
+
+    A team's proposal may be revised by its owner or any manager, whoever started it
+    (_revision_refusal), and its revision is the team's too: it keeps the proposal's team_id and
+    started_by, holds `locks`, the team's as apps/reorganize/team_proposals.py reads them, and counts
+    against `user`, who asked for it.
     """
     request = (request or "").strip()[:INSTRUCTIONS_LIMIT]
     refusal = _revision_refusal(user, proposal_doc, request)
@@ -133,8 +170,13 @@ def start_revision(user, proposal_doc, request):
     verdict = usage.can_start(user, revision=True)
     if not verdict["allowed"]:
         return {key: value for key, value in verdict.items() if key != "allowed"}
+    team = {}
+    if proposal_doc.team_id is not None:
+        team = {"team_id": proposal_doc.team_id, "started_by": proposal_doc.started_by}
     return _start(
         user,
+        locks=locks,
+        **team,
         level=proposal_doc.level,
         find_dead=proposal_doc.find_dead,
         find_sites=bool(proposal_doc.find_sites),
@@ -174,7 +216,12 @@ def ready_refusal(proposal_doc):
 
 
 def _revision_refusal(user, proposal_doc, request):
-    if proposal_doc.user_id != user.pk:
+    if proposal_doc.team_id is not None:
+        # tasks.py: a team's proposal is found by the asker's seat, read on this request, never by who started it.
+        seat = team_run_seat(user)
+        if seat is None or seat.team_id != proposal_doc.team_id:
+            return NOT_FOUND
+    elif proposal_doc.user_id != user.pk:
         return NOT_FOUND
     refusal = ready_refusal(proposal_doc)
     if refusal:
@@ -184,14 +231,15 @@ def _revision_refusal(user, proposal_doc, request):
     return None
 
 
-def _start(user, **fields):
-    """Save a working proposal with `fields` and queue its run, unless another run is working."""
+def _start(user, locks=None, **fields):
+    """Save a working proposal with `fields` and queue its run, unless another run is working. It
+    holds `locks`, or else the user's own as they are now."""
     now = usage.clock()
     proposal_doc = MReorganizeProposal(
         user_id=user.pk,
         request_id=uuid.uuid4().hex,
         status=WORKING,
-        locks=MReorganizeLocks.for_user(user.pk),
+        locks=locks if locks is not None else MReorganizeLocks.for_user(user.pk),
         created_date=now,
         updated_date=now,
         **fields,
@@ -199,14 +247,17 @@ def _start(user, **fields):
     try:
         proposal_doc.save()
     except NotUniqueError:
-        # The index of working proposals in apps/reorganize/models.py already holds one of this user's.
+        # The index of working proposals in apps/reorganize/models.py already holds one of this user's,
+        # or for a team's run one of the team's.
         return {"code": usage.ALREADY_RUNNING, "next_date": None}
 
+    queued = {"proposal_id": str(proposal_doc.id)}
+    # tasks.py: a team's run also names its team, which only a task that knows teams takes
+    # (GenerateReorganizeProposal).
+    if proposal_doc.team_id is not None:
+        queued["team_id"] = proposal_doc.team_id
     try:
-        GenerateReorganizeProposal.apply_async(
-            kwargs={"proposal_id": str(proposal_doc.id)},
-            queue=settings.REORGANIZE_QUEUE,
-        )
+        GenerateReorganizeProposal.apply_async(kwargs=queued, queue=settings.REORGANIZE_QUEUE)
     except OperationalError:
         _Run(user, proposal_doc).fail(usage.NOT_QUEUED)
         raise
@@ -216,8 +267,15 @@ def _start(user, **fields):
 
 
 @app.task(name="generate-reorganize-proposal", time_limit=TIME_LIMIT, soft_time_limit=SOFT_TIME_LIMIT)
-def GenerateReorganizeProposal(proposal_id):
-    """Make the proposal for a working MReorganizeProposal and store the outcome on it."""
+def GenerateReorganizeProposal(proposal_id, team_id=None):
+    """Make the proposal for a working MReorganizeProposal and store the outcome on it.
+
+    `team_id` is the team's id for a team's run and None for a person's own, as _start() queues
+    them. A task that does not take it fails on the call itself, before it reads anything, so a
+    team's run is only ever run by this one, which records on it that it began (_began) before
+    anything else. A team's run no task began is failed once stale as NOT_STARTED, counted
+    against nothing (usage.fail_stale_runs). A run whose document says otherwise than `team_id`
+    is failed with NOT_FOUND before anything else is read, counted against nothing."""
     deadline = time.monotonic() + ANSWER_BUDGET
     proposal_doc = (
         MReorganizeProposal.objects(id=proposal_id, status=WORKING)
@@ -227,15 +285,31 @@ def GenerateReorganizeProposal(proposal_id):
     if proposal_doc is None:
         # apps/reorganize/usage.py failed it as stale before the task reached it.
         return
+    if proposal_doc.team_id is not None and not _began(proposal_doc):
+        # tasks.py: apps/reorganize/usage.py failed it as stale since the read above.
+        return
 
-    user = User.objects.get(pk=proposal_doc.user_id)
-    revised = _revised(proposal_doc)
+    if proposal_doc.team_id is None:
+        user = User.objects.get(pk=proposal_doc.user_id)
+    else:
+        # tasks.py: an asker whose account is gone is no longer the team's owner or a manager (_team_scope).
+        user = User.objects.filter(pk=proposal_doc.user_id).first()
     run = _Run(user, proposal_doc)
+    if proposal_doc.team_id != team_id:
+        run.fail(NOT_FOUND)
+        return
+    revised = _revised(proposal_doc)
     run.publish("start")
     if proposal_doc.revises and revised is None:
         run.fail(NOT_FOUND)
         return
     try:
+        scope = None
+        if proposal_doc.team_id is not None:
+            scope, refusal = _team_scope(user, proposal_doc)
+            if refusal:
+                run.fail(refusal)
+                return
         if revised is not None:
             outcome = revise_proposal(
                 user,
@@ -252,6 +326,7 @@ def GenerateReorganizeProposal(proposal_id):
                 deadline=deadline,
                 # start_revision() copied it from the proposal revised, as the dialog reads it.
                 find_sites=bool(proposal_doc.find_sites),
+                scope=scope,
             )
         else:
             outcome = generate_proposal(
@@ -265,9 +340,10 @@ def GenerateReorganizeProposal(proposal_id):
                 deadline=deadline,
                 find_sites=bool(proposal_doc.find_sites),
                 max_folder_sites=proposal_doc.folder_size(),
+                scope=scope,
             )
         if outcome["code"] == GENERATED:
-            run.ready(outcome, revised)
+            run.ready(outcome, revised, scope)
         else:
             run.fail(outcome["code"], outcome.get("stats"))
     except Exception:
@@ -284,19 +360,69 @@ def RecountSubscribers(feed_ids):
         feed.count_subscribers()
 
 
+def _began(proposal_doc):
+    """Record on a team's run that its task began, the task's first write on it, saved only while the run is still
+    working, and return whether it was. A stale team's run without it is one no task began, which
+    usage.fail_stale_runs() fails as NOT_STARTED, counted against nothing, rather than STALLED. A person's own run
+    records nothing, and is failed STALLED when stale whether or not a task began it."""
+    return bool(
+        MReorganizeProposal.objects(id=proposal_doc.id, status=WORKING).update_one(
+            set__began_date=usage.clock()
+        )
+    )
+
+
+def _team_scope(user, proposal_doc):
+    """(the TeamRunScope a team's run works on, None), or (None, why the run ends before any model
+    call): TEAM_INACTIVE or TEAM_MOVING, NOT_ALLOWED when `user`, who asked for the run, is no longer
+    the team's owner or a manager or their account is gone, or NOTHING_TO_ORGANIZE when the team has
+    no folder a run covers any more. The team, the seat and the scope are read at one moment, under
+    the team's row lock, which is released before this returns (team_scope.read_team)."""
+    moment = read_team(proposal_doc.team_id, user)
+    if moment.refusal:
+        return None, moment.refusal
+    if moment.scope.nothing_to_organize:
+        return None, NOTHING_TO_ORGANIZE
+    return moment.scope, None
+
+
 def _revised(proposal_doc):
-    """The proposal `proposal_doc` revises, or None for a first proposal."""
+    """The proposal `proposal_doc` revises, or None for a first proposal. A team's revision revises
+    the team's proposal, whichever owner or manager started that one, and a person's revision only a
+    proposal of their own, never a team's they started, whoever queued it: None otherwise, so the task
+    fails it NOT_FOUND before any model call."""
     if not proposal_doc.revises:
         return None
+    if proposal_doc.team_id is not None:
+        owner = {"team_id": proposal_doc.team_id}
+    else:
+        owner = {"user_id": proposal_doc.user_id, "team_id": None}
     return (
-        MReorganizeProposal.objects(id=proposal_doc.revises, user_id=proposal_doc.user_id)
+        MReorganizeProposal.objects(id=proposal_doc.revises, **owner)
         .read_preference(ReadPreference.PRIMARY)
         .first()
     )
 
 
+def publish(usernames, payload, user):
+    """Publish one event, "reorganize:" + `payload` as JSON, on the channel of each of `usernames`. A
+    publish that fails is logged under `user`, and the caller goes on."""
+    message = EVENT_PREFIX + json.dumps(payload, ensure_ascii=False)
+    try:
+        connection = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
+        for username in usernames:
+            connection.publish(username, message)
+    except redis.RedisError as error:
+        logging.user(
+            user,
+            "~FBReorganize: ~FRcould not publish ~SB%s~SN: %s" % (payload["type"], type(error).__name__),
+        )
+
+
 class _Run:
-    """Saves one run's progress and outcome on its proposal and publishes them on the user's channel.
+    """Saves one run's progress and outcome on its proposal and publishes them on the user's channel,
+    or for a team's run on the channel of each owner and manager of the team as the seats are when
+    the event is sent.
 
     Each save applies only while the proposal is still working, so a run that usage.py failed as
     stale stays failed and publishes nothing more.
@@ -310,11 +436,14 @@ class _Run:
         self._save(set__progress={"step": step, "done": done, "total": total})
         self.publish("progress", step=step, done=done, total=total)
 
-    def ready(self, outcome, revised=None):
+    def ready(self, outcome, revised=None, scope=None):
         """Store a finished proposal. For a revision, the proposal it revises is replaced first, and a
         revision whose proposal stopped being ready while it worked fails instead. A revision takes the
         decisions and the level of suggested sites that proposal held the moment it was replaced
-        (_replace), so none the server accepted is lost.
+        (_replace), so none the server accepted is lost. A team's revision also takes who saved a
+        choice last, when, and the decisions_version, so whoever asked for it, any owner or manager,
+        the team's proposal goes on saying who decided. Its decisions follow a folder only while it is
+        still the same TeamFolder at the same path in `scope`, the TeamRunScope the revision worked on.
 
         Once the proposal is replaced, anything that keeps the revision from being stored, a save that
         finds the run no longer working or anything that raises, makes the proposal ready again
@@ -330,11 +459,21 @@ class _Run:
             self.fail(ready_refusal(revised) or ALREADY_APPLIED, outcome["stats"])
             return
         try:
-            decisions = carry_decisions(
-                replaced.get("proposal") or {}, replaced.get("decisions") or {}, outcome["proposal"]
-            )
+            earlier = replaced.get("proposal") or {}
+            if scope is not None:
+                # tasks.py: a team's decision follows only a folder that is still the same TeamFolder at the same
+                # path (apps/reorganize/generate.py same_team_folders), never another folder at that path now.
+                earlier = same_team_folders(earlier, same_team_keys(earlier, revised.answer, scope))
+            decisions = carry_decisions(earlier, replaced.get("decisions") or {}, outcome["proposal"])
             levels = {"set__site_amount": replaced["site_amount"]} if replaced.get("site_amount") else {}
-            saved = self._save(**self._ready_fields(outcome, set__decisions=decisions, **levels))
+            decided = {}
+            if self.proposal_doc.team_id is not None:
+                decided = {
+                    "set__decided_by": replaced.get("decided_by"),
+                    "set__decided_date": replaced.get("decided_date"),
+                    "set__decisions_version": replaced.get("decisions_version") or 0,
+                }
+            saved = self._save(**self._ready_fields(outcome, set__decisions=decisions, **levels, **decided))
         except Exception:
             _restore(revised)
             raise
@@ -365,22 +504,20 @@ class _Run:
             self.publish("error", code=code)
 
     def publish(self, event_type, **fields):
-        """Publish one event. A publish that fails is logged, and the run goes on."""
+        """Publish one event. A publish that fails is logged, and the run goes on. A team's run reads
+        the team's owner and manager seats for each event, so a seat that ended or became a member's
+        during the run is told nothing more."""
         payload = {
             "type": event_type,
             "request_id": self.proposal_doc.request_id,
             "proposal_id": str(self.proposal_doc.id),
             **fields,
         }
-        try:
-            redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL).publish(
-                self.user.username, EVENT_PREFIX + json.dumps(payload, ensure_ascii=False)
-            )
-        except redis.RedisError as error:
-            logging.user(
-                self.user,
-                "~FBReorganize: ~FRcould not publish ~SB%s~SN: %s" % (event_type, type(error).__name__),
-            )
+        if self.proposal_doc.team_id is None:
+            usernames = [self.user.username]
+        else:
+            usernames = manager_usernames(self.proposal_doc.team_id)
+        publish(usernames, payload, self.user)
 
     def _save(self, **updates):
         """Save `updates` on the proposal if it is still working. Returns whether it was."""
@@ -392,7 +529,8 @@ class _Run:
 
 def _replace(proposal_doc):
     """Mark a ready proposal replaced by its revision, and return its stored proposal, decisions and
-    level as they were the moment before, or None if it is no longer ready.
+    level as they were the moment before, with who saved a choice on it last, when, and its
+    decisions_version, or None if it is no longer ready.
 
     It is one atomic step, so the revision takes every decision and level the server accepted before
     it, and none can be saved to the proposal after it (MReorganizeProposal.change_decisions() in
@@ -400,7 +538,14 @@ def _replace(proposal_doc):
     return MReorganizeProposal._get_collection().find_one_and_update(
         {"_id": proposal_doc.id, "status": READY},
         {"$set": {"status": REPLACED, "updated_date": usage.clock()}},
-        projection={"proposal": True, "decisions": True, "site_amount": True},
+        projection={
+            "proposal": True,
+            "decisions": True,
+            "site_amount": True,
+            "decided_by": True,
+            "decided_date": True,
+            "decisions_version": True,
+        },
         return_document=ReturnDocument.BEFORE,
     )
 

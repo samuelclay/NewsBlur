@@ -545,7 +545,7 @@ class Test_Reader(TransactionTestCase):
         folders.folders = json.encode([{"Reading": [1]}, {"Archive": []}])
         folders.save()
 
-        def fail_classifier_write(*args):
+        def fail_classifier_write(*args, **kwargs):
             # A second move uses the same row lock in views.py. NOWAIT makes the overlap deterministic.
             with closing(connection.get_new_connection(connection.get_connection_params())) as competing:
                 with competing.cursor() as cursor, self.assertRaises(LockNotAvailable):
@@ -555,7 +555,7 @@ class Test_Reader(TransactionTestCase):
                     )
             raise OperationFailure("classifier store is unavailable")
 
-        with patch("apps.reader.views._update_classifiers_for_folder_path_change", fail_classifier_write):
+        with patch("apps.reader.views.move_folder_path", fail_classifier_write):
             response = self.client.post(
                 reverse("move-folder-to-folder"),
                 {"folder_name": "Reading", "to_folder": "Archive"},

@@ -180,6 +180,9 @@ public class Main extends NbActivity implements StateChangedListener, SwipeRefre
             finish();
         }
         visibleMainRef = new WeakReference<>(this);
+        // Main.java: an invite to a team opened while signed out opens now that an account's feed list shows
+        // (team/TeamJoinActivity.kt).
+        com.newsblur.team.TeamJoinActivity.openWaiting(this, prefsRepo);
 
         String forceShowFeedId = getIntent().getStringExtra(EXTRA_FORCE_SHOW_FEED_ID);
         if (forceShowFeedId != null) {

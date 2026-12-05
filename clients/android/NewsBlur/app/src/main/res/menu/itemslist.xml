@@ -22,6 +22,8 @@
                     android:title="@string/newest" />
                 <item android:id="@+id/menu_story_order_oldest"
                     android:title="@string/oldest" />
+                <item android:id="@+id/menu_story_order_relevance"
+                    android:title="@string/relevance_order" />
             </group>
         </menu>
     </item>

@@ -2182,6 +2182,11 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             colored_class: 'NB-organizer-ai-folder-icon NB-folder-icon-colored'
         });
 
+        // The team's top level folder is always locked, and the team folders inside it with it
+        // (is_team_path), so it has no toggle.
+        var team_lock = !parent_lock && this.is_team_path(folder.path) ? 'skip' : null;
+        lock = lock || team_lock;
+
         var $row = $.make('div', {
             className: 'NB-organizer-ai-folder' + (lock ? ' NB-organizer-ai-folder-' + lock : ''),
             'data-index': index
@@ -2189,10 +2194,10 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             $.make('span', { className: 'NB-organizer-ai-folder-icon-wrap' }, [$icon]),
             $.make('span', { className: 'NB-organizer-ai-folder-title', dir: 'auto' }).text(folder.title),
             $.make('span', { className: 'NB-organizer-ai-folder-count' }).text(Inflector.commas(folder.site_count)),
-            parent_lock
+            parent_lock || team_lock
                 ? $.make('span', { className: 'NB-organizer-ai-locked-with-parent' }, [
                     $.make('span', { className: 'NB-organizer-ai-lock-icon' }),
-                    gettext('Locked with parent')
+                    team_lock ? gettext('Team folders are organized by your team') : gettext('Locked with parent')
                 ])
                 : this.make_lock_toggle(!!own_lock)
         ]);
@@ -2234,9 +2239,11 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     },
 
     // The reader's folders, alphabetical, each followed by the folders nested in it:
-    // [{title, path, depth, site_count}], where path lists folder names from the top.
+    // [{title, path, depth, site_count}], where path lists folder names from the top. A folder of the
+    // reader's own counts the sites the AI is sent (count_sites), so a team site filed in it doesn't count.
     collect_folders: function () {
         var rows = [];
+        var self = this;
         var lang = document.documentElement.lang || undefined;
         var walk = function (collection, path) {
             var folders = collection.folders().sort(function (a, b) {
@@ -2244,11 +2251,14 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             });
             _.each(folders, function (folder) {
                 var folder_path = path.concat([folder.get('folder_title')]);
+                var is_team = self.is_team_path(folder_path);
                 rows.push({
                     title: folder.get('folder_title'),
                     path: folder_path,
                     depth: path.length,
-                    site_count: folder.folders.select(function (item) { return item.is_feed(); }).length
+                    site_count: folder.folders.select(function (item) {
+                        return item.is_feed() && (is_team || !self.model.is_team_site(item.feed.id));
+                    }).length
                 });
                 walk(folder.folders, folder_path);
             });
@@ -2258,14 +2268,14 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     },
 
     // Sites the AI is sent, counted as apps/reorganize/derive.py does: every site with a place
-    // outside the folders left out.
+    // outside the folders left out, and no team site (apps/reorganize/teams.py).
     count_sites: function () {
         var counted = {};
         var self = this;
         var walk = function (collection, path) {
             collection.each(function (item) {
                 if (item.is_feed()) {
-                    if (self.lock_for(path) != 'skip') counted[item.feed.id] = true;
+                    if (self.lock_for(path) != 'skip' && !self.model.is_team_site(item.feed.id)) counted[item.feed.id] = true;
                 } else if (item.is_folder()) {
                     walk(item.folders, path.concat([item.get('folder_title')]));
                 }
@@ -2279,10 +2289,19 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // folder inside it. The dialog holds only "skip" locks (read_locks).
     lock_for: function (path) {
         if (!path.length) return null;
+        if (this.is_team_path(path)) return 'skip';
         var covers = function (locked_path) {
             return locked_path.length <= path.length && _.isEqual(path.slice(0, locked_path.length), locked_path);
         };
         return _.any(this.locks.skip, covers) ? 'skip' : null;
+    },
+
+    // Whether the folder at `path` is the team's top level folder or one inside it. The server keeps
+    // team folders out of the reader's own folders, so the AI never sees, counts or changes one
+    // (apps/reorganize/teams.py), and the dialog shows each as locked.
+    is_team_path: function (path) {
+        var root_title = this.model.team_root_title();
+        return !!root_title && path.length > 0 && path[0] === root_title;
     },
 
     own_lock: function (path) {
@@ -2625,8 +2644,10 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     },
 
     // The reader's folders as NEWSBLUR.ReaderOrganizerAI.Rules reads them, from the client's own
-    // folders, so a site the client no longer has is left out.
+    // folders, so a site the client no longer has is left out. The team's folders are left out too,
+    // as the stored tree the server applies to never holds them (apps/reorganize/teams.py).
     collect_tree: function () {
+        var self = this;
         var tree = [{ path: [], feed_ids: [] }];
         var by_path = { '[]': tree[0] };
         var walk = function (collection, path) {
@@ -2635,6 +2656,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                     by_path[JSON.stringify(path)].feed_ids.push(item.feed.id);
                 } else if (item.is_folder()) {
                     var child_path = path.concat([item.get('folder_title')]);
+                    if (self.is_team_path(child_path)) return;
                     var key = JSON.stringify(child_path);
                     if (!_.has(by_path, key)) {
                         by_path[key] = { path: child_path, feed_ids: [] };
@@ -3909,9 +3931,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // The Suggested sites module, after Dead sites and built like one of its groups (make_dead_groups):
     // its icon with how many suggestions are in play as its words, a segmented control for the level
     // (None, A few, Some, Many, the setup screen's words and titles) named by the module's heading and
-    // that count, and, when the reader's plan can't take every site set to be added, how many it has
-    // room for. Each segment is a button pressed or not, as on the setup screen. fill_suggest_module
-    // writes it.
+    // that count, and, when the reader's plan, or the room their team shares, can't take every site set
+    // to be added, how much room there is (suggest_room_sentence). Each segment is a button pressed or
+    // not, as on the setup screen. fill_suggest_module writes it.
     make_suggest_module: function () {
         var control = this.review.suggest_control = { signature: null, buttons: {} };
         _.each(NEWSBLUR.ReaderOrganizerAI.SUGGEST_LEVELS, _.bind(function (level) {
@@ -4500,7 +4522,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             counts: counts,
             pressed: this.suggest_level,
             room: room,
-            adding: tally.added
+            adding: tally.added,
+            team: this.team_name()
         };
         var signature = JSON.stringify(view);
         if (signature == control.signature) return;
@@ -4526,11 +4549,15 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         control.$room.text(room_text).toggleClass('NB-hidden', !room_text);
     },
 
-    // How many more sites the reader's plan has room for once this apply has run, or null for no
-    // limit: the room the limits say there is now (sites_left in apps/reorganize/usage.py), and one
-    // more for each site that is still active and that the apply mutes or unsubscribes from, which
-    // is how apps/reorganize/apply.py counts it. Null too for a reader who can't apply: the plan
-    // that lets them apply has a limit of its own, so their current one is beside the point.
+    // How many more sites there is room for once this apply has run, or null for no limit: the room
+    // the limits say there is now (sites_left in apps/reorganize/usage.py), and one more for each
+    // site that is still active and that the apply mutes or unsubscribes from, which is how
+    // apps/reorganize/apply.py counts it for a reader on no team. On a team, sites_left is the room
+    // the team shares, and this is an estimate: the page knows only the reader's own sites, while
+    // the apply also lets a suggested site a teammate follows take no place, and a muted site a
+    // teammate still follows free none (suggest_room_sentence). Null too for a reader who can't
+    // apply: the plan that lets them apply has a limit of its own, so their current one is beside
+    // the point.
     suggest_room: function () {
         var room = this.limits && this.limits.can_apply ? this.limits.sites_left : null;
         if (!_.isNumber(room)) return null;
@@ -4544,9 +4571,29 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         return room;
     },
 
-    // One plain line when the reader's plan can't take every site set to be added, or ''.
+    // The name of the reader's active team, whatever their role, from the limits
+    // (apps/reorganize/usage.py), or null on no team.
+    team_name: function () {
+        var name = this.limits && this.limits.team_name;
+        return _.isString(name) && name ? name : null;
+    },
+
+    // One plain line when the room can't take every site set to be added, or ''. A reader on no team
+    // is told how many will be left out, which suggest_room counts exactly. On a team the room is
+    // shared and the page knows only the reader's own sites, so the line names the team's room and
+    // says what may happen, never what will; the apply's result says which sites it added
+    // (skipped_add_lines).
     suggest_room_sentence: function (room, adding) {
         if (room === null || adding <= room) return '';
+        var team = this.team_name();
+        if (team) {
+            if (!room) {
+                return interpolate(gettext('%(team)s has no room for more sites, so suggested sites may not be added.'), { team: team }, true);
+            }
+            return interpolate(ngettext('%(team)s has room for %(count)s more site.', '%(team)s has room for %(count)s more sites.', room),
+                { team: team, count: Inflector.commas(room) }, true) + ' ' +
+                gettext('Some suggested sites may be left out.');
+        }
         if (!room) return gettext("Your plan has no room for more sites, so these won't be added.");
         return interpolate(ngettext('Your plan has room for %(count)s more site.', 'Your plan has room for %(count)s more sites.', room),
             { count: Inflector.commas(room) }, true) + ' ' +
@@ -6109,7 +6156,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     },
 
     // What an apply does or did, one sentence for each kind of change, leaving out the kinds with
-    // nothing in them. Each line is [kind, count, its message from ngettext].
+    // nothing in them. Each line is [kind, count, its message from ngettext], and, for a message with
+    // other placeholders than its count, the text for each of them.
     make_summary: function (lines, nothing_text) {
         var shown = _.filter(lines, function (line) { return line[1] > 0; });
         if (!shown.length) return $.make('p', { className: 'NB-organizer-ai-center-text' }, nothing_text);
@@ -6117,7 +6165,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             var $count = $.make('b', { className: 'NB-organizer-ai-summary-count' }).text(Inflector.commas(line[1]));
             return $.make('li', { className: 'NB-organizer-ai-summary-line NB-organizer-ai-summary-' + line[0] }, [
                 $.make('span', { className: 'NB-organizer-ai-summary-mark' }),
-                $.make('span', { className: 'NB-organizer-ai-summary-text' }, NEWSBLUR.utils.interpolate_nodes(line[2], { count: $count }))
+                $.make('span', { className: 'NB-organizer-ai-summary-text' },
+                    NEWSBLUR.utils.interpolate_nodes(line[2], _.extend({}, line[3], { count: $count })))
             ]);
         }));
     },
@@ -6315,14 +6364,24 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // The suggested sites an apply couldn't add, one summary line for each reason with how many, so a
     // reader whose plan ran out of room reads that once instead of a line for every site. They follow
     // the result's lines in the same list (make_applied_screen). split_skipped sends only the
-    // reasons in COUNTED_ADD_SKIPS here.
+    // reasons in COUNTED_ADD_SKIPS here. On a team, the room that ran out is the one the team shares,
+    // and its line names the team. The line reports what the apply did, so unlike the review's
+    // estimate (suggest_room_sentence) it is exact.
     skipped_add_lines: function (skipped) {
         var counts = _.countBy(skipped, 'reason');
         _.each(NEWSBLUR.ReaderOrganizerAI.COUNTED_ADD_SKIPS, function (reason) { counts[reason] = counts[reason] || 0; });
+        var team = this.team_name();
+        var site_limit_line = ['skipped', counts.site_limit, ngettext(
+            "%(count)s suggested site wasn't added because your plan has no room for more sites.",
+            "%(count)s suggested sites weren't added because your plan has no room for more sites.", counts.site_limit)];
+        if (team) {
+            site_limit_line = ['skipped', counts.site_limit, ngettext(
+                "%(count)s suggested site wasn't added because %(team)s has no room for more sites.",
+                "%(count)s suggested sites weren't added because %(team)s has no room for more sites.", counts.site_limit),
+                { team: team }];
+        }
         return [
-            ['skipped', counts.site_limit, ngettext(
-                "%(count)s suggested site wasn't added because your plan has no room for more sites.",
-                "%(count)s suggested sites weren't added because your plan has no room for more sites.", counts.site_limit)],
+            site_limit_line,
             ['skipped', counts.already_subscribed, ngettext(
                 "%(count)s suggested site wasn't added because you already follow it.",
                 "%(count)s suggested sites weren't added because you already follow them.", counts.already_subscribed)],

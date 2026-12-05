@@ -6,6 +6,7 @@ from collections import defaultdict
 
 import redis
 from django.conf import settings
+from django.contrib.auth.models import User
 from django.utils.encoding import smart_str
 
 from apps.analyzer.models import (
@@ -21,8 +22,9 @@ from apps.briefing.models import (
     DEFAULT_SECTIONS,
     GLOBAL_SECTION_KEYS,
 )
-from apps.reader.models import UserSubscription
+from apps.reader.folders import resolve_folders
 from apps.rss_feeds.models import MStory
+from apps.team.accounts import site_accounts
 from utils import log as logging
 
 CLASSIFIER_WEIGHTS = {
@@ -45,6 +47,7 @@ def select_briefing_stories(
     active_sections=None,
     exclude_hashes=None,
     section_order=None,
+    user=None,
 ):
     """
     Select the most important stories for a user's briefing and categorize them
@@ -69,10 +72,18 @@ def select_briefing_stories(
         read_filter: "unread" (all unread) or "focus" (trained-positive feeds only)
         include_read: If False, filter to unread stories only (with fallback)
 
+    Team sites (scoring.py): the team sites the person sees are candidates like their own, read on the team owner's
+    account (apps/team/accounts.py site_accounts), so a story the team has read is read, each site is titled with
+    the team's name for it, and its stories are scored with the team's training, never anyone's global training.
+    user is the User of user_id, as the briefing task has it; without it the account is read here.
+
     Returns list of dicts with keys:
         story_hash, score, is_read, category, content_word_count, classifier_matches
     """
-    user_subs = UserSubscription.objects.filter(user_id=user_id, active=True).select_related("feed")
+    if user is None:
+        user = User.objects.get(pk=user_id)
+    accounts = site_accounts(user)
+    user_subs = accounts.subscriptions(active=True, select_feed=True)
     if not user_subs:
         return []
 
@@ -86,6 +97,18 @@ def select_briefing_stories(
         positive_feed_ids = set(
             cf.feed_id for cf in MClassifierFeed.objects(user_id=user_id) if cf.feed_id and cf.score > 0
         )
+        if accounts.through_owner:
+            # scoring.py: the team's liking of a team site is the team owner's, and the person's own of it rests.
+            positive_feed_ids = {
+                feed_id for feed_id in positive_feed_ids if not accounts.is_team_site(feed_id)
+            }
+            positive_feed_ids.update(
+                cf.feed_id
+                for cf in MClassifierFeed.objects(
+                    user_id=accounts.owner_id, feed_id__in=sorted(accounts.team_feed_ids)
+                )
+                if cf.score > 0
+            )
         if positive_feed_ids:
             feed_ids = [fid for fid in feed_ids if fid in positive_feed_ids]
             logging.debug(
@@ -94,11 +117,10 @@ def select_briefing_stories(
 
     if story_sources and story_sources.startswith("folder:"):
         folder_name = story_sources[len("folder:") :]
-        try:
-            from apps.reader.models import UserSubscriptionFolders
-
-            usf = UserSubscriptionFolders.objects.get(user_id=user_id)
-            flat_folders = usf.flatten_folders()
+        # scoring.py: the person's folders and the team's they see, the team looked up once with their sites.
+        resolved_folders = resolve_folders(user)
+        if resolved_folders.personal or resolved_folders.team:
+            flat_folders = resolved_folders.flatten_folders()
             # scoring.py: Collect feeds from the folder AND all subfolders.
             # flatten_folders() keys use "Parent - Child" format for nested folders.
             # The frontend sends only the leaf folder name (e.g. "Child"), so we
@@ -119,7 +141,7 @@ def select_briefing_stories(
                 " ---> Briefing scoring: folder '%s' mode, %s feeds (from %s total)"
                 % (folder_name, len(feed_ids), len(user_subs))
             )
-        except UserSubscriptionFolders.DoesNotExist:
+        else:
             logging.debug(
                 " ---> Briefing scoring: no UserSubscriptionFolders for user %s, using all feeds" % user_id
             )
@@ -164,10 +186,10 @@ def select_briefing_stories(
         % (len(candidate_hashes), len(feed_ids), user_id)
     )
 
-    read_stories_key = "RS:%s" % user_id
     pipe_read = r.pipeline()
     for h in candidate_hashes:
-        pipe_read.sismember(read_stories_key, h)
+        # scoring.py: a team site's story with the team's read state (apps/team/accounts.py read_user_id).
+        pipe_read.sismember("RS:%s" % accounts.read_user_id(h), h)
     read_results = pipe_read.execute()
     read_status_map = {h: bool(is_read) for h, is_read in zip(candidate_hashes, read_results)}
 
@@ -179,7 +201,12 @@ def select_briefing_stories(
 
     max_trending_time = max(trending_time_map.values()) if trending_time_map else 1
     max_trending_count = max(trending_count_map.values()) if trending_count_map else 1
-    max_feed_opens = max(feed_opens_map.values()) if feed_opens_map else 1
+    # scoring.py: a team site's opens are every teammate's, counted on the team owner's subscription, so a team site is
+    # weighed against the team's other sites and a site of the person's own against their own sites.
+    max_feed_opens = {}
+    for feed_id, opens in feed_opens_map.items():
+        on_team = accounts.is_team_site(feed_id)
+        max_feed_opens[on_team] = max(max_feed_opens.get(on_team, 0), opens)
 
     # scoring.py: Bucket classifiers by (scope, feed_id) once so the per-story
     # scoring loop only walks classifiers that apply to that story's feed.
@@ -191,6 +218,7 @@ def select_briefing_stories(
     classifier_authors = ScopedClassifiers(list(MClassifierAuthor.objects(user_id=user_id)))
     classifier_tags = ScopedClassifiers(list(MClassifierTag.objects(user_id=user_id)))
     classifier_titles = ScopedClassifiers(list(MClassifierTitle.objects(user_id=user_id)))
+    team_classifiers = _team_classifiers(accounts, user_subs, set(feed_id_for_hash.values()))
 
     feed_title_map = {}
     for sub in user_subs:
@@ -227,8 +255,9 @@ def select_briefing_stories(
         # User affinity score (20%): based on feed_opens
         user_affinity = 0.0
         opens = feed_opens_map.get(feed_id, 0)
-        if max_feed_opens > 0:
-            user_affinity = (opens / max_feed_opens) * 0.2
+        most_opens = max_feed_opens.get(accounts.is_team_site(feed_id), 0)
+        if most_opens > 0:
+            user_affinity = (opens / most_opens) * 0.2
 
         # Recency score (10%): newer stories score higher
         recency_score = 0.0
@@ -249,20 +278,30 @@ def select_briefing_stories(
                 "story_tags": story.story_tags or [],
                 "story_title": story.story_title or "",
             }
+            # scoring.py: a team site's story is scored with the team's training alone.
+            if team_classifiers and accounts.is_team_site(story.story_feed_id):
+                scoring_titles, scoring_authors, scoring_tags, scoring_feeds = team_classifiers
+            else:
+                scoring_titles, scoring_authors, scoring_tags, scoring_feeds = (
+                    classifier_titles,
+                    classifier_authors,
+                    classifier_tags,
+                    classifier_feeds,
+                )
             raw_score = compute_story_score(
                 story_dict,
-                classifier_titles,
-                classifier_authors,
-                classifier_tags,
-                classifier_feeds,
+                scoring_titles,
+                scoring_authors,
+                scoring_tags,
+                scoring_feeds,
             )
             if raw_score > 0:
                 classifier_matches = _get_classifier_matches(
                     story,
-                    classifier_feeds,
-                    classifier_authors,
-                    classifier_tags,
-                    classifier_titles,
+                    scoring_feeds,
+                    scoring_authors,
+                    scoring_tags,
+                    scoring_titles,
                     feed_title_map,
                 )
                 if classifier_matches:
@@ -497,6 +536,7 @@ def select_global_section_stories(
     exclude_hashes=None,
     stories_per_section=3,
     section_order=None,
+    user=None,
 ):
     """
     Select stories for the global briefing sections — the site-wide curated rivers
@@ -508,6 +548,10 @@ def select_global_section_stories(
     unread stories, deduped against exclude_hashes (previous briefings and this
     briefing's personal picks) and against the other global sections, with
     dedupe priority following the user's section order.
+
+    A story of a team site the person sees is read as the team has read it (apps/team/accounts.py read_user_id);
+    user is the User of user_id, as the briefing task has it, and without it every story is read with the person's
+    own read state.
 
     Returns a list of dicts shaped like select_briefing_stories results:
         story_hash, score, is_read, category, content_word_count, classifier_matches
@@ -529,6 +573,7 @@ def select_global_section_stories(
     ordered_keys = [k for k in order if k in GLOBAL_SECTION_KEYS]
     ordered_keys += [k for k in GLOBAL_SECTION_KEYS if k not in ordered_keys]
 
+    read_user_id = site_accounts(user).read_user_id if user is not None else None
     seen_hashes = set(exclude_hashes or [])
     selected = []
     for section_key in ordered_keys:
@@ -547,6 +592,7 @@ def select_global_section_stories(
                 order="newest",
                 read_filter="unread",
                 user_id=user_id,
+                read_user_id=read_user_id,
             )
         except redis.RedisError as e:
             logging.debug(" ---> Briefing scoring: global section %s fetch failed: %s" % (section_key, e))
@@ -598,6 +644,24 @@ def select_global_section_stories(
     )
 
     return results
+
+
+def _team_classifiers(accounts, user_subs, candidate_feed_ids):
+    """(titles, authors, tags, feeds) of the team's training, for scoring the stories of the team sites among the
+    candidates: the training on the team owner's account of those sites and of the team folders that hold them, never
+    the owner's global training or own folders (apps/analyzer/models.py ClassifierContext). None when no candidate is
+    on a team site, which is always so for an account on no team."""
+    team_sites = [feed_id for feed_id in candidate_feed_ids if accounts.is_team_site(feed_id)]
+    if not team_sites:
+        return None
+    trained = [sub.feed_id for sub in user_subs if sub.is_trained and accounts.is_team_site(sub.feed_id)]
+    team = accounts.classifier_contexts(trained, team_sites).team
+    return (
+        ScopedClassifiers(team.titles, folder_feed_ids=team.folder_feed_ids),
+        ScopedClassifiers(team.authors, folder_feed_ids=team.folder_feed_ids),
+        ScopedClassifiers(team.tags, folder_feed_ids=team.folder_feed_ids),
+        team.feeds,
+    )
 
 
 def _find_clustered_stories(candidates, stories_by_hash, user_feed_ids=None):

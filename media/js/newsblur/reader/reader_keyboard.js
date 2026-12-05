@@ -319,6 +319,23 @@ _.extend(NEWSBLUR.ReaderKeyboard.prototype, {
             ])
           ])
         ]),
+        // reader_keyboard.js: ] and [ press More like this and Less like this (reader.js press_relevance), for an
+        // account with relevance only (common/relevance_press.js has_plan).
+        (NEWSBLUR.relevance_press && NEWSBLUR.relevance_press.has_plan(NEWSBLUR.Globals) &&
+          $.make('div', { className: 'NB-keyboard-group' }, [
+            $.make('div', { className: 'NB-keyboard-shortcut' }, [
+              $.make('div', { className: 'NB-keyboard-shortcut-explanation' }, gettext('More like this')),
+              $.make('div', { className: 'NB-keyboard-shortcut-key' }, [
+                ']'
+              ])
+            ]),
+            $.make('div', { className: 'NB-keyboard-shortcut' }, [
+              $.make('div', { className: 'NB-keyboard-shortcut-explanation' }, gettext('Less like this')),
+              $.make('div', { className: 'NB-keyboard-shortcut-key' }, [
+                '['
+              ])
+            ])
+          ])),
         $.make('div', { className: 'NB-keyboard-group' }, [
           $.make('div', { className: 'NB-keyboard-shortcut' }, [
             $.make('div', { className: 'NB-keyboard-shortcut-explanation' }, gettext('Open in background tab')),

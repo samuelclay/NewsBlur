@@ -51,6 +51,7 @@ from apps.analyzer.models import (
     MClassifierTitle,
     compute_story_score,
 )
+from apps.reader.folders import resolve_folders
 from apps.reader.models import UserSubscription
 
 # from django.utils.html import strip_tags
@@ -272,7 +273,11 @@ class MUserFeedNotification(mongo.Document):
 
     @classmethod
     def feeds_for_user(cls, user_id):
-        notifications = cls.objects.filter(user_id=user_id)
+        return cls.settings_by_feed(cls.objects.filter(user_id=user_id))
+
+    @classmethod
+    def settings_by_feed(cls, notifications):
+        """{feed id: {"notification_types", "notification_filter"}} of these settings, as the feed list gives them."""
         notifications_by_feed = {}
 
         for feed in notifications:
@@ -334,6 +339,9 @@ class MUserFeedNotification(mongo.Document):
 
     @classmethod
     def push_feed_notifications(cls, feed_id, new_stories, force=False):
+        # models.py: apps/team/notifications.py imports this module.
+        from apps.team.notifications import team_deliveries, team_recipients
+
         feed = Feed.get_by_id(feed_id)
         notifications = MUserFeedNotification.users_for_feed(feed.pk)
         logging.debug(
@@ -354,7 +362,19 @@ class MUserFeedNotification(mongo.Document):
             except User.DoesNotExist:
                 continue
             months_ago = datetime.datetime.now() - datetime.timedelta(days=90)
-            if user.profile.last_seen_on < months_ago:
+            # models.py: a team site's setting is the team's, kept on the team owner's account, and reaches everyone
+            # who sees the site, each with their own checks; a teammate's own setting for it rests
+            # (apps/team/notifications.py).
+            recipients = team_recipients(user, feed.pk)
+            if recipients is not None:
+                recipients = [
+                    reader
+                    for reader in recipients
+                    if reader.profile.last_seen_on and reader.profile.last_seen_on >= months_ago
+                ]
+                if not recipients:
+                    continue
+            elif user.profile.last_seen_on < months_ago:
                 logging.user(user, f"~FBSkipping notifications, last seen: ~SB{user.profile.last_seen_on}")
                 continue
             last_notification_date = user_feed_notification.last_notification_date
@@ -370,6 +390,9 @@ class MUserFeedNotification(mongo.Document):
                 if settings.DEBUG:
                     logging.debug("Has no usersubs")
                 continue
+            deliveries = [(user_feed_notification, usersub)]
+            if recipients is not None:
+                deliveries = team_deliveries(user_feed_notification, usersub, recipients)
 
             for story in stories:
                 if sent_count >= 3:
@@ -390,9 +413,12 @@ class MUserFeedNotification(mongo.Document):
 
                 story["story_content"] = html.unescape(story["story_content"])
 
-                sent = user_feed_notification.push_story_notification(
-                    story, classifiers, usersub, force=force
-                )
+                sent = False
+                for delivery, delivery_usersub in deliveries:
+                    sent = (
+                        delivery.push_story_notification(story, classifiers, delivery_usersub, force=force)
+                        or sent
+                    )
                 if sent:
                     sent_count += 1
                     total_sent_count += 1
@@ -1117,8 +1143,6 @@ class MUserClassifierNotification(mongo.Document):
     @classmethod
     def push_classifier_notifications(cls, feed_id, new_stories, force=False):
         """Process classifier notifications for new stories in a feed."""
-        from apps.reader.models import UserSubscriptionFolders
-
         feed = Feed.get_by_id(feed_id)
         if not feed:
             return 0, 0
@@ -1181,15 +1205,13 @@ class MUserClassifierNotification(mongo.Document):
             if user.profile.last_seen_on < months_ago:
                 continue
 
-            # Resolve folder scope
+            # Resolve folder scope, the team's folders included (apps/reader/folders.py)
             folder_feed_ids = None
-            has_folder_scope = any(n.scope == "folder" for n in user_notifs)
-            if has_folder_scope:
-                try:
-                    usf = UserSubscriptionFolders.objects.get(user_id=user_id)
-                    folder_feed_ids = usf.flatten_folders()
-                except UserSubscriptionFolders.DoesNotExist:
-                    pass
+            folder_names = {n.folder_name for n in user_notifs if n.scope == "folder"}
+            if folder_names:
+                resolved_folders = resolve_folders(user, folder_paths=folder_names)
+                if resolved_folders.personal or resolved_folders.team:
+                    folder_feed_ids = resolved_folders.flatten_folders()
 
             # Get usersub for notification formatting
             try:

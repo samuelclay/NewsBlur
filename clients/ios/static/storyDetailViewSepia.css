@@ -351,3 +351,14 @@ span.NB-listen-run.NB-listen-highlight {
 #NB-story .NB-media-card-actions a:active {
     background-color: rgba(0, 0, 0, .14);
 }
+
+/* storyDetailViewSepia.css: the team's "Read by" line in the Warm theme (storyDetailView.css .NB-team-read-by). */
+.NB-team-read-by {
+    color: #5C4A3D;
+}
+.NB-team-read-by-label {
+    color: #345C94;
+}
+.NB-team-read-by-time {
+    color: #8B7B6B;
+}

@@ -118,9 +118,16 @@ public class DatabaseConstants {
     public static final String STORY_CLUSTER_STORIES = "cluster_stories";
     // JSON list of PromptClassifierMatch.kt entries, added in BlurDatabase.java version 12.
     public static final String STORY_PROMPT_CLASSIFIERS = "prompt_classifiers";
+    // JSON list of [user id, Unix time] pairs, who on the team read a team story and when (the story API's team_reads,
+    // apps/team/reads.py), or null for a story that isn't a team story for this reader. Added in BlurDatabase.java
+    // version 14.
+    public static final String STORY_TEAM_READS = "team_reads";
 
     public static final String READING_SESSION_TABLE = "reading_session";
     public static final String READING_SESSION_STORY_HASH = "session_story_hash";
+    // DatabaseConstants.java: a story's place in a list served in relevance order (its relevance_rank), which orders
+    // the session (relevance/RelevanceRules.kt). Null in Newest first and Oldest.
+    public static final String READING_SESSION_RELEVANCE_RANK = "session_relevance_rank";
 
     public static final String STORY_TEXT_TABLE = "storytext";
     public static final String STORY_TEXT_STORY_HASH = "story_hash";
@@ -298,12 +305,19 @@ public class DatabaseConstants {
         STORY_THUMBNAIL_URL + TEXT + ", " +
         STORY_HAS_MODIFICATIONS + INTEGER + ", " +
         STORY_CLUSTER_STORIES + TEXT + ", " +
-        STORY_PROMPT_CLASSIFIERS + TEXT +
+        STORY_PROMPT_CLASSIFIERS + TEXT + ", " +
+        STORY_TEAM_READS + TEXT +
         ")";
 
     static final String READING_SESSION_SQL = CREATE_TABLE + READING_SESSION_TABLE + " (" +
-        READING_SESSION_STORY_HASH + TEXT +
+        READING_SESSION_STORY_HASH + TEXT + ", " +
+        READING_SESSION_RELEVANCE_RANK + INTEGER +
         ")";
+
+    // DatabaseConstants.java: the relevance order reads each story's rank from the session by its hash
+    // (getStorySortOrder), and every list reads the session's hashes; this index answers both without a scan.
+    static final String READING_SESSION_INDEX_SQL = "CREATE INDEX IF NOT EXISTS reading_session_story_rank ON " +
+        READING_SESSION_TABLE + " (" + READING_SESSION_STORY_HASH + ", " + READING_SESSION_RELEVANCE_RANK + ")";
 
     static final String STORY_TEXT_SQL = CREATE_TABLE + STORY_TEXT_TABLE + " (" +
         STORY_TEXT_STORY_HASH + TEXT + ", " +
@@ -381,7 +395,7 @@ public class DatabaseConstants {
         STORY_INTELLIGENCE_TITLE, STORY_PERMALINK, STORY_READ, STORY_STARRED, STORY_STARRED_DATE, STORY_TAGS, STORY_HIGHLIGHTS, STORY_USER_TAGS, STORY_TITLE,
         STORY_SOCIAL_USER_ID, STORY_SOURCE_USER_ID, STORY_SHARED_USER_IDS, STORY_FRIEND_USER_IDS, STORY_HASH,
         STORY_LAST_READ_DATE, STORY_THUMBNAIL_URL, STORY_HAS_MODIFICATIONS, STORY_CLUSTER_STORIES,
-        STORY_PROMPT_CLASSIFIERS,
+        STORY_PROMPT_CLASSIFIERS, STORY_TEAM_READS,
 	};
 
     private static final String STORY_COLUMNS = 
@@ -512,6 +526,12 @@ public class DatabaseConstants {
     public static String getStorySortOrder(StoryOrder storyOrder) {
         // it is not uncommon for a feed to have multiple stories with exactly the same timestamp. we
         // arbitrarily pick a second sort column so sortation is stable.
+        if (storyOrder == StoryOrder.RELEVANCE) {
+            // DatabaseConstants.java: the server's order, higher rank first; a story without one goes after, newest first.
+            return "(SELECT MAX(" + READING_SESSION_RELEVANCE_RANK + ") FROM " + READING_SESSION_TABLE +
+                    " WHERE " + READING_SESSION_STORY_HASH + " = " + STORY_TABLE + "." + STORY_HASH + ") DESC, " +
+                    STORY_TIMESTAMP + " DESC, " + STORY_HASH + " DESC";
+        }
         if (storyOrder == StoryOrder.NEWEST) {
             return STORY_TIMESTAMP + " DESC, " + STORY_HASH + " DESC";
         } else {
@@ -521,7 +541,7 @@ public class DatabaseConstants {
 
     public static String getSavedStoriesSortOrder(StoryOrder storyOrder) {
         // "newest" in this context means "most recently saved"
-        if (storyOrder == StoryOrder.NEWEST) {
+        if (storyOrder != StoryOrder.OLDEST) {
             return STORY_STARRED_DATE + " DESC";
         } else {
             return STORY_STARRED_DATE + " ASC";
@@ -550,4 +570,6 @@ public class DatabaseConstants {
     }
 
     public static final String SYNC_METADATA_KEY_SESSION_FEED_SET = "session_feed_set";
+    // DatabaseConstants.java: the feed list's team keys as TeamState.kt keeps them (TeamStateStore.kt).
+    public static final String SYNC_METADATA_KEY_TEAM_STATE = "team_state";
 }

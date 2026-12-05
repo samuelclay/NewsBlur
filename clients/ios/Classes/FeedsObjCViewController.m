@@ -1355,6 +1355,8 @@ static BOOL NBBoolPreferenceValue(id value) {
 
 - (void)resetForAccountChange {
     [appDelegate resetFeedSubscriptionForAccountChange];
+    [TeamFeedList.shared reset];
+    [TeamMarkRead removeNotice];
     self.feedListAccountGeneration++;
     self.feedListRequestGeneration++;
     self.loadingFeedList = NO;
@@ -1635,7 +1637,11 @@ static BOOL NBBoolPreferenceValue(id value) {
     
     NSMutableDictionary *sortedFolders = [[NSMutableDictionary alloc] init];
     NSArray *sortedArray;
-    
+
+    // FeedsObjCViewController.m keeps the team keys of this answer, network or cached, and drops them when it has none
+    // (TeamFeedList.swift).
+    [TeamFeedList.shared updateFromFeedList:results];
+
     // Set up dictSocialProfile and userActivitiesArray
     appDelegate.dictUnreadCounts = [NSMutableDictionary dictionary];
     appDelegate.dictSocialProfile = [results objectForKey:@"social_profile"];
@@ -1704,8 +1710,17 @@ static BOOL NBBoolPreferenceValue(id value) {
     [appDelegate populateDictUnreadCounts];
     [appDelegate populateDictTextFeeds];
 
-    // Store custom folder and feed icons
-    appDelegate.dictFolderIcons = [results objectForKey:@"folder_icons"];
+    // Store custom folder and feed icons. FeedsObjCViewController.m keys a nested folder's icon by the name the feed
+    // list gives the folder too ("A ▸ B", fixFolderNames), since the server keys it by its flat name ("A - B"), so a
+    // nested folder, and every team folder, draws its icon.
+    NSDictionary *serverFolderIcons = [results[@"folder_icons"] isKindOfClass:[NSDictionary class]] ? results[@"folder_icons"] : @{};
+    NSMutableDictionary *folderIcons = [serverFolderIcons mutableCopy];
+    for (NSString *flatName in serverFolderIcons) {
+        if (![flatName containsString:@" - "]) continue;
+        NSString *tidyName = [[flatName componentsSeparatedByString:@" - "] componentsJoinedByString:@" ▸ "];
+        if (!folderIcons[tidyName]) folderIcons[tidyName] = serverFolderIcons[flatName];
+    }
+    appDelegate.dictFolderIcons = folderIcons;
     appDelegate.dictFeedIcons = [results objectForKey:@"feed_icons"];
 
     NSString *sortOrder = [userPreferences stringForKey:@"feed_list_sort_order"];
@@ -1776,6 +1791,8 @@ static BOOL NBBoolPreferenceValue(id value) {
 
     NSArray<NSString *> *orderedFolders = [DailyBriefingFolderPlacementDecision orderedFoldersFromFolderNames:appDelegate.dictFoldersArray
                                                                                                      isEnabled:appDelegate.briefingEnabled];
+    // FeedsObjCViewController.m pins the team's folders above the person's own, right after All Site Stories.
+    orderedFolders = [TeamFeedList.shared orderedFolderNames:orderedFolders];
     appDelegate.dictFoldersArray = [orderedFolders mutableCopy];
     
     // Add Widget Site Stories folder to bottom
@@ -2087,6 +2104,9 @@ static BOOL NBBoolPreferenceValue(id value) {
     
     [viewController startNewSection];
 
+    // FeedsObjCViewController.m lists Team on a team, or "Have an invite link?" on none (TeamDialogView.swift).
+    [TeamDialogPresenter addSettingsMenuItemsTo:viewController];
+
     if (appDelegate.isPremium && appDelegate.isPremiumArchiveExtra) {
         [viewController addFeedListTitle:[NBLocalization text:@"Premium Archive Extra"] iconName:@"feed-menu-subscription" selectionShouldDismiss:YES handler:^{
             [self.appDelegate showPremiumDialog];
@@ -2110,6 +2130,15 @@ static BOOL NBBoolPreferenceValue(id value) {
     if ([AICreditsViewController showsMenuItemWithUserProfile:self.appDelegate.dictUserProfile]) {
         [viewController addFeedListTitle:[NBLocalization text:@"Credits"] iconName:@"icons8-prompt-100" selectionShouldDismiss:YES handler:^{
             [self.appDelegate showAICreditsDialogStartingSetup:NO];
+        }];
+    }
+
+    // FeedsObjCViewController.m lists what relevance has learned for an account with relevance (RelevanceLearnedView.swift).
+    if (RelevanceLearnedPresenter.offered) {
+        [viewController addTitle:[NBLocalization text:@"What relevance has learned"]
+                       iconImage:[[UIImage systemImageNamed:@"lightbulb"] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate]
+                     destructive:NO selectionShouldDismiss:YES handler:^{
+            [RelevanceLearnedPresenter showFromMenu];
         }];
     }
 
@@ -2903,7 +2932,14 @@ static BOOL NBBoolPreferenceValue(id value) {
     
     cell.indentationLevel = isTopLevel ? 0 : folderComponents.count;
     cell.indentationWidth = 28;
-    
+
+    // FeedsObjCViewController.m draws the team's tree on the team's band, the team badge on a private copy of a team
+    // site, and who muted a team site for the team (TeamFeedList.swift). On no team all three stay off.
+    TeamFeedList *team = TeamFeedList.shared;
+    cell.inTeamBand = !isSocial && !isSaved && [team isTeamFolder:folderName];
+    cell.isTeamPrivateCopy = !isSocial && !isSaved && !cell.inTeamBand && searchQuery == nil && [team isTeamSite:feedIdStr];
+    cell.teamMutedText = (!isSocial && !isSaved && isInactive) ? [team mutedTextForFeed:feed] : nil;
+
     [cell setupGestures];
     
     if (searchQuery != nil) {
@@ -2917,6 +2953,10 @@ static BOOL NBBoolPreferenceValue(id value) {
     
     [self updateUnreadCountsForCell:cell feedID:feedIdStr];
     cell.accessibilityIdentifier = [NSString stringWithFormat:@"feed-row-%@", feedIdStr];
+    cell.accessibilityHint = [(FeedsViewController *)self teamAccessibilityHintForFeed:feedIdStr
+                                                                          inFolder:folderName
+                                                                       privateCopy:cell.isTeamPrivateCopy
+                                                                         mutedText:cell.teamMutedText];
     
     [cell setNeedsDisplay];
     
@@ -3084,8 +3124,15 @@ static BOOL NBBoolPreferenceValue(id value) {
     UIFont *font = [UIFont fontWithName:@"WhitneySSm-Medium" size:fontDescriptor.pointSize];
     NSString *spacing = [[NSUserDefaults standardUserDefaults] objectForKey:@"feed_list_spacing"];
     NSInteger offset = [spacing isEqualToString:@"compact"] ? 6 : 0;
-    
-    return height + (font.pointSize * 2) - offset;
+
+    // FeedsObjCViewController.m makes room for FeedTableCell.m's second line on a site a teammate muted for the team.
+    CGFloat teamNoteHeight = 0;
+    if (appDelegate.dictInactiveFeeds[feedIdStr] != nil &&
+        [TeamFeedList.shared mutedTextForFeed:appDelegate.dictFeeds[feedIdStr]] != nil) {
+        teamNoteHeight = ceil(MAX(9.0, font.pointSize * 0.85) * 1.3);
+    }
+
+    return height + (font.pointSize * 2) - offset + teamNoteHeight;
 }
 
 - (void)resetRowHeights {
@@ -3991,10 +4038,23 @@ heightForHeaderInSection:(NSInteger)section {
 }
 
 - (void)markFeedsRead:(NSArray *)feedIds cutoffDays:(NSInteger)days {
+    // FeedsObjCViewController.m asks first when the mark reaches teammates, whatever the confirmation preference
+    // says, and marks once they agree (TeamMarkRead.swift). Any other mark is sent as it always was.
+    BOOL asked = [TeamMarkRead askBeforeMarkingFeedIds:feedIds wholeSites:days == 0 confirmed:^{
+        [self markFeedsReadWithoutAsking:feedIds cutoffDays:days];
+        [self reloadFeedTitlesTable];
+        [self refreshHeaderCounts];
+    }];
+    if (asked) return;
+    [self markFeedsReadWithoutAsking:feedIds cutoffDays:days];
+}
+
+- (void)markFeedsReadWithoutAsking:(NSArray *)feedIds cutoffDays:(NSInteger)days {
     if (feedIds.count == 1 && ([feedIds.firstObject isEqual:@"dashboard"] || [feedIds.firstObject isEqual:@"everything"] || [feedIds.firstObject isEqual:@"infrequent"])) {
         [self markEverythingReadWithDays:days infrequent:[feedIds.firstObject isEqual:@"infrequent"]];
         return;
     }
+    NSString *teamTitle = [TeamMarkRead titleForFeedIds:feedIds];
     
     NSString *account = [appDelegate.activeUsername copy] ?: @"";
     NSString *host = [appDelegate.url copy] ?: @"";
@@ -4015,6 +4075,8 @@ heightForHeaderInSection:(NSInteger)section {
         if (![(self.appDelegate.activeUsername ?: @"") isEqualToString:account] ||
             ![(self.appDelegate.url ?: @"") isEqualToString:host]) return;
         [self finishMarkAllAsRead:params];
+        // FeedsObjCViewController.m offers Undo when the mark reached teammates (TeamMarkRead.swift).
+        [TeamMarkRead showNoticeAfterMark:responseObject scope:(days ? TeamMarkRead.scopeSome : TeamMarkRead.scopeAll) title:teamTitle];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
         if (![(self.appDelegate.activeUsername ?: @"") isEqualToString:account] ||
             ![(self.appDelegate.url ?: @"") isEqualToString:host]) return;
@@ -4037,6 +4099,8 @@ heightForHeaderInSection:(NSInteger)section {
 }
 
 - (void)markEverythingReadWithDays:(NSInteger)days infrequent:(BOOL)infrequent {
+    BOOL infrequentList = infrequent || [appDelegate.storiesCollection.activeFolder isEqualToString:@"infrequent"];
+    NSString *teamTitle = [TeamMarkRead titleForFeedIds:@[infrequentList ? @"infrequent" : @"everything"]];
     NSString *account = [appDelegate.activeUsername copy] ?: @"";
     NSString *host = [appDelegate.url copy] ?: @"";
     NSArray *feedIds = [appDelegate allFeedIds];
@@ -4059,6 +4123,10 @@ heightForHeaderInSection:(NSInteger)section {
         if (![(self.appDelegate.activeUsername ?: @"") isEqualToString:account] ||
             ![(self.appDelegate.url ?: @"") isEqualToString:host]) return;
         [self finishMarkAllAsRead:params];
+        // FeedsObjCViewController.m offers Undo when the mark reached teammates (TeamMarkRead.swift).
+        [TeamMarkRead showNoticeAfterMark:responseObject
+                                    scope:(days || infrequentList ? TeamMarkRead.scopeSome : TeamMarkRead.scopeEverything)
+                                    title:teamTitle];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
         if (![(self.appDelegate.activeUsername ?: @"") isEqualToString:account] ||
             ![(self.appDelegate.url ?: @"") isEqualToString:host]) return;
@@ -4077,6 +4145,16 @@ heightForHeaderInSection:(NSInteger)section {
 }
 
 - (void)markVisibleStoriesRead {
+    // FeedsObjCViewController.m: marking the visible stories read marks them read for teammates on shared team sites,
+    // so it asks first when it reaches them (TeamMarkRead.swift), and nothing changes until they agree.
+    BOOL asked = [TeamMarkRead askBeforeMarkingStoriesOfFeedIds:[TeamMarkRead visibleUnreadFeedIds] confirmed:^{
+        [self markVisibleStoriesReadWithoutAsking];
+    }];
+    if (asked) return;
+    [self markVisibleStoriesReadWithoutAsking];
+}
+
+- (void)markVisibleStoriesReadWithoutAsking {
     NSDictionary *feedsStories = [appDelegate markVisibleStoriesRead];
     NSString *urlString = [NSString stringWithFormat:@"%@/reader/mark_feed_stories_as_read",
                            self.appDelegate.url];

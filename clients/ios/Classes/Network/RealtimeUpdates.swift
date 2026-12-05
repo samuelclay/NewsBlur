@@ -25,6 +25,14 @@ enum RealtimeUserMessage: Equatable {
     case interactionNew
     /// `reload:feeds` or `reload:<feed_id>`: subscriptions or folders changed on another device.
     case reloadFeeds
+    /// `team:read:<user_id>:<unix time>:<story hashes>` and `team:unread:...`: who on the team read team stories
+    /// (apps/team/reads.py reader_message), heard beside the read's own story:read (TeamReadStatus.swift).
+    case teamReader(message: String)
+    /// `relevance:vote:<story hash>:<value>:<user id>:<username>`: a press on a team story, a teammate's or this
+    /// person's from another device (apps/relevance/moves.py announce_press, RelevancePress.swift).
+    case relevanceVote(message: String)
+    /// `relevance:ranked:<snapshot>`: the stories of a list in relevance order are ranked now (RelevanceOrder.swift).
+    case relevanceRanked(message: String)
     case ignored
 
     init(_ message: String) {
@@ -55,6 +63,12 @@ enum RealtimeUserMessage: Equatable {
             self = .interactionNew
         } else if message.hasPrefix("reload:") {
             self = .reloadFeeds
+        } else if message.hasPrefix("team:read:") || message.hasPrefix("team:unread:") {
+            self = .teamReader(message: message)
+        } else if message.hasPrefix("relevance:vote:") {
+            self = .relevanceVote(message: message)
+        } else if message.hasPrefix("relevance:ranked:") {
+            self = .relevanceRanked(message: message)
         } else {
             self = .ignored
         }
@@ -148,6 +162,10 @@ struct RealtimeStoryList: Equatable {
     /// The oldest-first list has loaded its last page, so a new story belongs at its end rather than in a page
     /// that hasn't loaded yet.
     let loadedLastPage: Bool
+    /// A list in relevance order: its snapshot, which places each new story in its group (RelevanceOrder.swift), and
+    /// the sites its pages name. nil for any other order.
+    var relevanceSnapshot: String? = nil
+    var relevanceFeeds: [String] = []
 }
 
 /// Decides which stories that arrived over the socket join the open list.
@@ -174,6 +192,8 @@ enum RealtimeNewStories {
                             knownHashes: Set<String>, listedTimestamps: [TimeInterval], now: Date) -> Bool {
         guard list.feedIds.contains(feedId), !knownHashes.contains(storyHash),
               timestamp <= now.timeIntervalSince1970 + futureTolerance else { return false }
+        // The server says where a new story goes in a list in relevance order, not its date.
+        if list.relevanceSnapshot != nil { return true }
         if list.oldestFirst {
             // Until the last page loads, pagination brings the story in at the right place.
             return list.loadedLastPage
@@ -221,10 +241,31 @@ enum RealtimeNewStories {
     /// classifiers hide (score below 0), even in a list showing every story or hidden ones; in Focus it needs a
     /// Focus score. Hidden stories still appear when the list loads.
     static func isOffered(_ story: [String: Any], list: RealtimeStoryList) -> Bool {
+        // A list in relevance order hides nothing by training, so it is offered every new story (reader.js
+        // realtime_offered_new_stories).
+        if list.relevanceSnapshot != nil { return true }
         let intelligence = story["intelligence"] as? [AnyHashable: Any] ?? [:]
         let score = NewsBlurAppDelegate.computeStoryScore(intelligence)
         guard score >= 0 else { return false }
         return boolValue(story["sticky"]) || score >= max(list.intelligence, 0)
+    }
+
+    /// What a fetch of announced stories asks /reader/river_stories for: the hashes, hidden stories included, and in a
+    /// list in relevance order also its snapshot and sites (RelevanceOrder.swift arrivalParameters).
+    static func fetchParameters(hashes: [String], list: RealtimeStoryList) -> [String: Any] {
+        var parameters: [String: Any] = ["h": hashes, "include_hidden": "true"]
+        if let snapshot = list.relevanceSnapshot {
+            parameters.merge(RelevanceRules.arrivalParameters(snapshot: snapshot, feeds: list.relevanceFeeds)) { kept, _ in kept }
+        }
+        return parameters
+    }
+
+    /// How that fetch is sent. In relevance order it names every site of a folder's pages, which can be hundreds, so
+    /// it goes as a POST with its parameters in the body, which /reader/river_stories reads the same as a query
+    /// (apps/reader/views.py load_river_stories__redis), as Android and the web send it. Any other list's fetch stays
+    /// a GET.
+    static func fetchIsPost(list: RealtimeStoryList) -> Bool {
+        list.relevanceSnapshot != nil
     }
 
     static func feedId(of story: [String: Any]) -> String {
@@ -688,19 +729,29 @@ struct RealtimeNewStoryBuffer {
         Self.log("user:update \(message)")
         switch RealtimeUserMessage(message) {
         case .storyRead(let hash):
+            noteTeamStoryMessage(hash, unread: false)
             applyRemoteReadState(storyHash: hash, read: true)
         case .storyUnread(let hash):
+            noteTeamStoryMessage(hash, unread: true)
             applyRemoteReadState(storyHash: hash, read: false)
         case .feedCounts(let feedIds):
             // Like the web, the open list's feeds are left to story:read and story:unread, which keeps our own
             // reads' echoes from racing the reads still on their way to the server.
             let openFeeds = openStoryList()?.feedIds ?? []
             countRefreshQueue.enqueue(feedIds.filter { !openFeeds.contains($0) }, delay: Self.userUpdateDebounce)
+            // A team site of the open list marked or put back as a whole by a teammate is followed instead: its count
+            // and its loaded stories take the team's state.
+            if TeamFeedList.shared.isOnTeam {
+                let now = Date()
+                let wholeSites = feedIds.filter { !teamSiteMessages.feedIsSingleRead(feedId: $0, now: now) }
+                followTeamBulkChange(wholeSites)
+            }
         case .socialCounts(let feedId):
             guard appDelegate?.storiesCollection.activeFeedIdStr != feedId else { return }
             countRefreshQueue.enqueue([feedId], delay: Self.userUpdateDebounce)
         case .refreshCounts(let feedIds):
             countRefreshQueue.enqueue(feedIds, delay: Self.userUpdateDebounce)
+            followTeamBulkChange(feedIds)
         case .starred(let hash):
             applyRemoteSavedState(storyHash: hash, saved: true)
             scheduleStarredCountsRefresh()
@@ -711,6 +762,13 @@ struct RealtimeNewStoryBuffer {
             refreshInteractionsIfVisible()
         case .reloadFeeds:
             scheduleFeedListReload()
+            followTeamBulkChange(nil)
+        case .teamReader(let message):
+            TeamStoryList.heardReaderMessage(message)
+        case .relevanceVote(let message):
+            RelevancePressBridge.heard(message)
+        case .relevanceRanked(let message):
+            if RelevanceList.hasPlan { RelevanceList.shared.heardRanked(message) }
         case .ignored:
             break
         }
@@ -728,6 +786,96 @@ struct RealtimeNewStoryBuffer {
     private static func subscriberCount(feedId: String, appDelegate: NewsBlurAppDelegate?) -> Int {
         guard let feed = appDelegate?.dictFeeds?[feedId] as? [AnyHashable: Any] else { return 0 }
         return (feed["num_subscribers"] as? NSNumber)?.intValue ?? 0
+    }
+
+    // MARK: - A teammate's bulk mark
+
+    /// Single reads and whole-site changes of team sites, told apart by their messages (TeamReadStatus.swift).
+    private var teamSiteMessages = TeamSiteMessages()
+    /// Which unread answers the open list still takes (TeamReadStatus.swift TeamBulkFollow).
+    private var teamFollow = TeamBulkFollow()
+
+    private func noteTeamStoryMessage(_ storyHash: String, unread: Bool) {
+        guard TeamFeedList.shared.isOnTeam, let feedId = storyHash.split(separator: ":").first.map(String.init) else { return }
+        let now = Date()
+        teamSiteMessages.heardStory(feedId: feedId, unread: unread, now: now)
+        teamFollow.heardStory(storyHash, at: now)
+    }
+
+    /// A teammate marked team sites of the open list read, unread by days, or undid such a mark, which tells this
+    /// device feed:, refresh: or reload:feeds and no message per story (apps/team/reads.py publish_sites_changed). The
+    /// loaded stories of those sites take the team's state from /reader/unread_story_hashes, and their counts are
+    /// asked again. Sites of one's own are never followed, so an account on no team asks nothing new. nil follows
+    /// every team site of the open list.
+    private func followTeamBulkChange(_ feedIds: [String]?) {
+        let team = TeamFeedList.shared
+        guard team.isOnTeam, let appDelegate, let host = appDelegate.url, let collection = appDelegate.storiesCollection,
+              !collection.isSavedView, !collection.isReadView, !collection.isSocialView, !collection.isSocialRiverView,
+              let openFeeds = Self.feedIds(of: collection, appDelegate: appDelegate) else { return }
+        let sites = TeamReadStatus.bulkChangeSites(feedIds, openFeedIds: openFeeds.sorted(), teamSites: team.teamSites)
+        guard !sites.isEmpty else { return }
+        countRefreshQueue.enqueue(sites, delay: Self.userUpdateDebounce)
+        Self.log("following a team change to \(sites.joined(separator: ","))")
+        askTeamUnread(sites, host: host, oldestFirst: collection.activeOrder == "oldest", askAgain: true)
+    }
+
+    /// Asks for these sites' unread stories. Only an answer still the newest asked for a site is taken for it; a site
+    /// the answer leaves out is asked about once more on its own set, where the server lists it, and one still left
+    /// out keeps its loaded stories as they are.
+    private func askTeamUnread(_ sites: [String], host: String, oldestFirst: Bool, askAgain: Bool) {
+        guard let appDelegate else { return }
+        let account = username
+        let token = teamFollow.begin(sites)
+        let started = Date()
+        appDelegate.get("\(host)/reader/unread_story_hashes",
+                        parameters: ["feed_id": sites, "include_timestamps": "true", "order": oldestFirst ? "oldest" : "newest"],
+                        success: { [weak self] _, response in
+            MainActor.assumeIsolated {
+                guard let self, self.username == account,
+                      let byFeed = (response as? [String: Any])?["unread_feed_story_hashes"] as? [String: Any] else { return }
+                let answer = TeamBulkFollow.split(sites: self.teamFollow.current(sites, token: token), byFeed: byFeed)
+                self.applyTeamBulkChange(answered: answer.answered, since: started, oldestFirst: oldestFirst)
+                if askAgain && !answer.missing.isEmpty {
+                    self.askTeamUnread(answer.missing, host: host, oldestFirst: oldestFirst, askAgain: false)
+                }
+            }
+        }, failure: { _, _ in
+            // A failed follow leaves the loaded stories as they are; the counts are asked again regardless.
+        })
+    }
+
+    /// The loaded stories of the answered sites take the team's state, as one batch with one redraw. A story changed
+    /// on this device a moment ago, or by its own message since the request went out, keeps its state.
+    private func applyTeamBulkChange(answered: [String: [Any]], since started: Date, oldestFirst: Bool) {
+        guard let appDelegate, let collection = appDelegate.storiesCollection, !answered.isEmpty else { return }
+        var answers: [String: TeamUnreadAnswer] = [:]
+        for (site, stories) in answered {
+            answers[site] = TeamReadStatus.unreadAnswer(stories, oldestFirst: oldestFirst)
+        }
+        let now = Date()
+        var changes: [(storyHash: String, read: Bool)] = []
+        var stories: [String: [AnyHashable: Any]] = [:]
+        for item in collection.activeFeedStories ?? [] {
+            guard let story = item as? [AnyHashable: Any], let hash = story["story_hash"] as? String,
+                  let feedId = TeamReadStatus.feedKey(story["story_feed_id"]), let answer = answers[feedId],
+                  !teamFollow.storyChanged(hash, since: started) else { continue }
+            let timestamp = TeamReadStatus.intValue(story["story_timestamp"]) ?? 0
+            if let read = TeamReadStatus.followedReadStatus(storyHash: hash, timestamp: timestamp,
+                                                            isRead: !collection.isStoryUnread(story),
+                                                            changedLocallyAt: TeamStoryList.localReadChange(hash),
+                                                            answer: answer, now: now) {
+                changes.append((hash, read))
+                stories[hash] = story
+            }
+        }
+        TeamBulkFollow.applyBatch(changes, apply: { hash, read in
+            self.updateBufferedReadState(storyHash: hash, read: read)
+            guard let story = stories[hash] else { return false }
+            return self.setLoadedReadState(story, read: read, collection: collection)
+        }, redraw: {
+            appDelegate.feedDetailViewController.reload()
+            appDelegate.storyPagesViewController.refreshHeaders()
+        })
     }
 
     // MARK: - Unread counts
@@ -754,12 +902,7 @@ struct RealtimeNewStoryBuffer {
         updateBufferedReadState(storyHash: storyHash, read: read)
 
         if let story = loadedStory(hash: storyHash, appDelegate: appDelegate) {
-            guard collection.isStoryUnread(story) == read else { return }
-            if read {
-                collection.markStoryRead(story)
-            } else {
-                collection.markStoryUnread(story)
-            }
+            guard setLoadedReadState(story, read: read, collection: collection) else { return }
             appDelegate.feedDetailViewController.reload()
             appDelegate.storyPagesViewController.refreshHeaders()
             return
@@ -788,6 +931,17 @@ struct RealtimeNewStoryBuffer {
                 database?.executeUpdate("DELETE FROM unread_hashes WHERE story_hash = ?", withArgumentsIn: [storyHash])
             }
         }
+    }
+
+    /// Sets a loaded story's read state, saying whether it changed.
+    private func setLoadedReadState(_ story: [AnyHashable: Any], read: Bool, collection: StoriesCollection) -> Bool {
+        guard collection.isStoryUnread(story) == read else { return false }
+        if read {
+            collection.markStoryRead(story)
+        } else {
+            collection.markStoryUnread(story)
+        }
+        return true
     }
 
     private func loadedStory(hash: String, appDelegate: NewsBlurAppDelegate) -> [AnyHashable: Any]? {
@@ -879,13 +1033,31 @@ struct RealtimeNewStoryBuffer {
         let order = collection.activeOrder ?? "newest"
         let readFilter = collection.activeReadFilter ?? "unread"
         let feedKey = collection.isRiverView ? "folder:\(collection.activeFolder ?? "")" : "feed:\(collection.activeFeedIdStr ?? "")"
-        return RealtimeStoryList(key: "\(feedKey)|\(order)|\(readFilter)|\(appDelegate.selectedIntelligence)|\(collection.showHiddenStories)",
+        var key = "\(feedKey)|\(order)|\(readFilter)|\(appDelegate.selectedIntelligence)|\(collection.showHiddenStories)"
+        // RealtimeUpdates.swift: a list in relevance order fetches its new stories with its snapshot, naming the sites its
+        // pages name (FeedDetailObjCViewController.m riverRequestURLForPage:), and a new snapshot is a new list.
+        let snapshot = RelevanceList.shared.snapshot(collection)
+        if let snapshot { key += "|\(snapshot)" }
+        let relevanceFeeds = snapshot != nil && collection.isRiverView ?
+            (collection.activeFolderFeeds ?? []).prefix(800).map { "\($0)" } : []
+        return RealtimeStoryList(key: key,
                                  feedIds: feedIds,
                                  oldestFirst: order == "oldest",
                                  unreadOnly: readFilter == "unread",
                                  intelligence: appDelegate.selectedIntelligence,
                                  showHiddenStories: collection.showHiddenStories,
-                                 loadedLastPage: feedDetail.pageFinished)
+                                 loadedLastPage: feedDetail.pageFinished,
+                                 relevanceSnapshot: snapshot,
+                                 relevanceFeeds: relevanceFeeds)
+    }
+
+    /// The sites Infrequent Site Stories holds, and marks read (apps/rss_feeds/models.py low_volume_feeds): those
+    /// publishing at most threshold stories a month.
+    static func infrequentFeedIds(_ feedIds: Set<String>, feeds: [AnyHashable: Any]?, threshold: Int) -> Set<String> {
+        feedIds.filter { feedId in
+            guard let feed = feeds?[feedId] as? [AnyHashable: Any] else { return false }
+            return (feed["average_stories_per_month"] as? NSNumber)?.intValue ?? 0 <= threshold
+        }
     }
 
     /// Every feed whose stories the list loads. A river's `activeFolderFeeds` only holds the feeds that had unread
@@ -899,11 +1071,8 @@ struct RealtimeNewStoryBuffer {
         case "everything":
             return activeFeeds
         case "infrequent":
-            let threshold = UserDefaults.standard.integer(forKey: "infrequent_stories_per_month")
-            return activeFeeds.filter { feedId in
-                guard let feed = appDelegate.dictFeeds?[feedId] as? [AnyHashable: Any] else { return false }
-                return (feed["average_stories_per_month"] as? NSNumber)?.intValue ?? 0 <= threshold
-            }
+            return infrequentFeedIds(activeFeeds, feeds: appDelegate.dictFeeds as? [AnyHashable: Any],
+                                     threshold: UserDefaults.standard.integer(forKey: "infrequent_stories_per_month"))
         case let folder?:
             guard let members = appDelegate.dictFolders?[folder] as? [Any] else { return nil }
             return Set(members.map { "\($0)" }).intersection(activeFeeds)
@@ -975,21 +1144,30 @@ struct RealtimeNewStoryBuffer {
         // apps/reader/views.py load_river_stories__redis reads at most 100 hashes.
         let hashes = newStories.takePending(limit: StoryScoreRefresher.batchSize)
         let generation = newStoryFetchGeneration
-        let parameters: [String: Any] = ["h": hashes, "include_hidden": "true"]
-        appDelegate.get("\(host)/reader/river_stories", parameters: parameters, success: { [weak self] _, response in
+        let parameters = RealtimeNewStories.fetchParameters(hashes: hashes, list: list)
+        let url = "\(host)/reader/river_stories"
+        let success: (URLSessionDataTask?, Any?) -> Void = { [weak self] _, response in
             MainActor.assumeIsolated {
                 guard let self, generation == self.newStoryFetchGeneration,
                       let results = response as? [String: Any] else { return }
                 self.bufferFetchedStories(results, requested: hashes)
             }
-        }, failure: { [weak self] _, _ in
-            // A failed fetch leaves these stories counted; a tap past the cap fetches them again.
+        }
+        // A failed fetch leaves these stories counted; a tap past the cap fetches them again. In relevance order a tap
+        // places what is fetched and takes the counted stories back into the next batch, sent the same way, so those
+        // it places above where paging has reached join the list on the tap after it.
+        let failure: (URLSessionDataTask?, Error?) -> Void = { [weak self] _, _ in
             MainActor.assumeIsolated {
                 guard let self, generation == self.newStoryFetchGeneration else { return }
                 self.newStories.fetchFailed(hashes)
                 if let list = self.openStoryList(), list.key == self.newStoryListKey { self.showNewStoriesPill(list: list) }
             }
-        })
+        }
+        if RealtimeNewStories.fetchIsPost(list: list) {
+            appDelegate.post(url, parameters: parameters, success: success, failure: failure)
+        } else {
+            appDelegate.get(url, parameters: parameters, success: success, failure: failure)
+        }
     }
 
     private func bufferFetchedStories(_ results: [String: Any], requested: [String]) {
@@ -998,7 +1176,19 @@ struct RealtimeNewStoryBuffer {
             return
         }
         let listedHashes = Set((collection.activeFeedStories ?? []).compactMap { ($0 as? [String: Any])?["story_hash"] as? String })
-        let kept = newStories.addFetched(results["stories"] as? [[String: Any]] ?? [],
+        var fetched = results["stories"] as? [[String: Any]] ?? []
+        if let snapshot = list.relevanceSnapshot {
+            // RealtimeUpdates.swift: in relevance order the answer's counts hold the new stories, and only those ranked
+            // above where the list's paging has reached wait for the pill; paging brings the rest. A refusal for an out of
+            // date order places none and says so above the list (RelevanceOrder.swift takeArrivals).
+            var answer = results
+            #if targetEnvironment(simulator)
+            answer = RelevanceFixtureRequests.arrivalAnswer(answer)
+            #endif
+            fetched = RelevanceList.shared.takeArrivals(answer, snapshot: snapshot, held: listedHashes) ?? []
+            appDelegate?.feedDetailViewController?.reload()
+        }
+        let kept = newStories.addFetched(fetched,
                                          userProfiles: results["user_profiles"] as? [Any] ?? [], list: list,
                                          listedHashes: listedHashes, requested: requested)
         Self.log("fetched \((results["stories"] as? [Any])?.count ?? 0) new stories, \(kept) belong in the list")
@@ -1037,6 +1227,10 @@ struct RealtimeNewStoryBuffer {
               let feedDetail = appDelegate.feedDetailViewController, let list = openStoryList(),
               list.key == newStoryListKey, !newStories.isEmpty else {
             clearNewStories()
+            return
+        }
+        if list.relevanceSnapshot != nil {
+            insertPlaced(list: list, into: feedDetail)
             return
         }
         guard newStories.needsNewestPage(list: list) else {
@@ -1084,6 +1278,33 @@ struct RealtimeNewStoryBuffer {
         })
     }
 
+    /// RealtimeUpdates.swift: the pill was tapped on a list in relevance order. Each fetched new story, all ranked above
+    /// where the list's paging had reached, joins the list once at the top of its group (RelevanceOrder.swift
+    /// insertArrivals), nothing listed moves, and the first of them is brought into view; the list never opens afresh.
+    /// Stories only counted stay counted for the next tap, the next of them fetched with the snapshot
+    /// (reader.js insert_relevance_new_stories).
+    private func insertPlaced(list: RealtimeStoryList, into feedDetail: FeedDetailViewController) {
+        let stories = newStories.stories
+        let profiles = newStories.userProfiles
+        newStories.remove(Set(stories.compactMap { $0["story_hash"] as? String }))
+        fetchRefilledStories()
+        showNewStoriesPill(list: list)
+        guard !stories.isEmpty else { return }
+        var openStoryHash: String?
+        feedDetail.presentNewStories(atBottom: false, inPlace: true, insert: { [weak self] in
+            guard let self, let appDelegate = self.appDelegate, let collection = appDelegate.storiesCollection,
+                  self.openStoryList()?.key == list.key else { return nil }
+            openStoryHash = appDelegate.storyPagesViewController?.currentPage?.activeStoryId
+            let added = RelevanceList.shared.insertArrivals(stories, collection: collection)
+            guard !added.isEmpty else { return nil }
+            if !profiles.isEmpty { collection.addFeedUserProfiles(profiles) }
+            return added.map { ($0, Int(collection.location(ofStoryId: $0))) }.filter { $0.1 >= 0 }
+                .sorted { $0.1 < $1.1 }.map(\.0)
+        }, reload: { [weak self] in
+            self?.redrawAfterInsert(openStoryHash: openStoryHash)
+        })
+    }
+
     /// Pins stories at the top of a newest-first list, or the end of an oldest-first one, sliding them in.
     private func insertPinned(_ stories: [[String: Any]], profiles: [Any], list: RealtimeStoryList,
                               into feedDetail: FeedDetailViewController) {
@@ -1094,6 +1315,9 @@ struct RealtimeNewStoryBuffer {
             guard let self, let appDelegate = self.appDelegate, let collection = appDelegate.storiesCollection,
                   self.openStoryList()?.key == list.key else { return nil }
             openStoryHash = appDelegate.storyPagesViewController?.currentPage?.activeStoryId
+            // RealtimeUpdates.swift: a list in relevance order never reorders on its own; its new stories are placed in
+            // their groups when it opens again (RelevanceOrder.swift).
+            guard !RelevanceList.shared.groups(collection) else { return nil }
             guard collection.insertRealtimeStories(stories) > 0 else { return nil }
             if !profiles.isEmpty { collection.addFeedUserProfiles(profiles) }
             let locations = stories.compactMap { story -> (String, Int)? in
@@ -1103,15 +1327,20 @@ struct RealtimeNewStoryBuffer {
             }
             return locations.sorted { $0.1 < $1.1 }.map(\.0)
         }, reload: { [weak self] in
-            guard let appDelegate = self?.appDelegate, let collection = appDelegate.storiesCollection,
-                  let feedDetail = appDelegate.feedDetailViewController else { return }
-            feedDetail.reloadImmediately()
-            if let openStoryHash {
-                let location = collection.location(ofStoryId: openStoryHash)
-                if location >= 0 { appDelegate.storyPagesViewController.preserveCurrentPage(atLocation: location) }
-            }
-            appDelegate.storyPagesViewController.setNextPreviousButtons()
+            self?.redrawAfterInsert(openStoryHash: openStoryHash)
         })
+    }
+
+    /// Redraws the list after new stories joined it, keeping the story open in the story pages where it is.
+    private func redrawAfterInsert(openStoryHash: String?) {
+        guard let appDelegate, let collection = appDelegate.storiesCollection,
+              let feedDetail = appDelegate.feedDetailViewController else { return }
+        feedDetail.reloadImmediately()
+        if let openStoryHash {
+            let location = collection.location(ofStoryId: openStoryHash)
+            if location >= 0 { appDelegate.storyPagesViewController.preserveCurrentPage(atLocation: location) }
+        }
+        appDelegate.storyPagesViewController.setNextPreviousButtons()
     }
 
     /// Stories held for the pill, fetched, waiting to be fetched or only counted.
