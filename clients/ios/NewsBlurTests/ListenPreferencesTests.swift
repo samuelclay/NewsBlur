@@ -157,6 +157,11 @@ final class Test_ListenPreferences: XCTestCase {
         ListenPreferences.syncFromUserProfile(profile(speed: "1"), requestSerial: slowRequest)
         XCTAssertTrue(ListenPreferences.isActionOn("story_share_copyurl"))
 
+        // FeedsObjCViewController.m reloads the last feed list from disk when the network drops. That copy has
+        // no request and can be older than the save.
+        ListenPreferences.syncFromUserProfile(profile(speed: "1"))
+        XCTAssertTrue(ListenPreferences.isActionOn("story_share_copyurl"), "A profile read from disk must not undo a saved choice.")
+
         let laterRequest = ListenPreferences.profileRequestStarted()
         ListenPreferences.syncFromUserProfile(profile(speed: "1"), requestSerial: laterRequest)
         XCTAssertFalse(ListenPreferences.isActionOn("story_share_copyurl"),

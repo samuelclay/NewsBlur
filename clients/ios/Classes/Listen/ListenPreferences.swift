@@ -175,11 +175,14 @@ struct ListenDeliverySettings: Equatable {
         return profileRequestSerial
     }
 
-    /// Whether a profile answer must leave a story action key alone: its save is still in flight, or the answer
-    /// is to a request that started before the save landed.
-    private static func holdsAction(_ key: String, againstRequest serial: Int) -> Bool {
+    /// Whether a profile must leave a story action key alone: its save is still in flight, or the profile is the
+    /// answer to a request that started before the save landed. A profile with no request (the last feed list
+    /// read back from disk when the network drops) can be older than any save, so it never replaces a key
+    /// chosen on this device since the account was opened.
+    private static func holdsAction(_ key: String, againstRequest serial: Int?) -> Bool {
         if actionWrites[key] != nil { return true }
         guard let settled = actionSettledAt[key] else { return false }
+        guard let serial else { return true }
         return serial <= settled
     }
 
@@ -332,8 +335,9 @@ struct ListenDeliverySettings: Equatable {
 
     /// Adopts the server's values from user_profile.preferences after /reader/feeds (FeedsObjCViewController.m).
     /// `requestSerial` is what profileRequestStarted returned when the profile was asked for. A profile that was
-    /// not asked for that way (one read from disk at launch) is only kept off keys with a save in flight.
-    static func syncFromUserProfile(_ userProfile: [AnyHashable: Any]?, requestSerial: Int = Int.max) {
+    /// not asked for that way (one read from disk at launch or when the network drops) is kept off every key
+    /// chosen on this device since the account was opened (holdsAction).
+    static func syncFromUserProfile(_ userProfile: [AnyHashable: Any]?, requestSerial: Int? = nil) {
         guard let userProfile, let preferences = ListenJSON.objectFromString(userProfile["preferences"]) else { return }
         var changed: [String] = []
 
