@@ -396,7 +396,7 @@ test('the team\'s applied screen offers Undo only while the server says it can b
     tab.proposal.undo_until = '2026-12-12T20:57:35Z';
     tab.fill_applied_actions();
     assert.equal(undo_buttons().length, 1);
-    assert.match(tab.$applied_actions.text(), /You can undo this until December 12, 2026 at 12:57/);
+    assert.match(tab.$applied_actions.text(), /You or any manager can undo this until December 12, 2026 at 12:57/);
 });
 
 test('a manager made a member while the tab is open hears why at their next request and goes to their own folders', () => {
@@ -464,37 +464,81 @@ test('the team\'s undone screen says who undid it and when and what came of it f
     assert.equal(ran_out, "Reorganization undoneThe team's folders and sites it changed are back to how they were before it.Reorganize againDone");
 });
 
-test('on Team folders four sentences say the team\'s, and a person\'s own run keeps its own', () => {
+test('on Team folders fourteen sentences say the team\'s, and a person\'s own run keeps its own', () => {
     const { tab } = team_review(team_proposal());
     // reorganize_team.test.js: the line under the folder size slider measures the page, which this stand in can't.
     tab.fill_folder_size = () => {};
     // reorganize_team.test.js: a review with nothing in it, for the sidebar's heading.
     Object.assign(tab.review, { moves: [], ops: [], dead: [], adds: [], icons: [] });
+    // reorganize_team.test.js: each sentence read through the method that writes it, with the proposal on screen
+    // swapped in for the few that read its state, and put back.
+    const with_proposal = (fields, read) => {
+        const shown = tab.proposal;
+        tab.proposal = Object.assign({}, shown, fields);
+        try { return read(); } finally { tab.proposal = shown; }
+    };
     const texts = () => {
+        const setup = tab.make_setup_screen();
+        tab.show_first_load();
         tab.folder_rows = [{ title: 'Port', path: ['Port'], depth: 0, site_count: 3 }];
         return {
+            first_load: tab.$screen.text(),
+            sends: find_all(setup, node => /^Sends the names/.test(node.own_text)).map(node => node.own_text),
+            nothing_sent: tab.propose_refusal(0),
             none_over: tab.folder_size_context(50, 3).text,
             largest: tab.folder_size_context(0, 3).text,
-            tidy: find_all(tab.make_setup_screen(), node => /File sites into/.test(node.own_text)).map(node => node.own_text),
+            tidy: find_all(setup, node => /File sites into/.test(node.own_text)).map(node => node.own_text),
+            making: with_proposal({ status: 'working', revises: 'p0', find_sites: false }, () => tab.progress_steps(4)[1].label),
             decisions: find_all(tab.make_review_sidebar(), node => /decisions$/.test(node.own_text)).map(node => node.own_text),
+            turned_down: [tab.op_blocked_sentence({}, 'folder_rejected'), tab.add_blocked_sentence({ reason: null })],
+            other_choices: tab.op_blocked_sentence({}, 'feed_not_in_folder'),
+            chosen: tab.chosen_label(),
             added: tab.result_lines({ added: 3 }).filter(line => line[0] == 'add').map(line => line[2]),
+            undo_until: with_proposal({ status: 'applied', can_undo: true, undo_until: '2026-12-12T20:57:35Z' }, () => {
+                tab.screen = 'applied';
+                tab.$applied_actions = element('div');
+                tab.fill_applied_actions();
+                return find_all(tab.$applied_actions, node => /undo this until/.test(node.own_text)).map(node => node.own_text);
+            }),
+            locks: [tab.error_message('locks_failed'), tab.error_message('invalid_locks')],
+            declined: tab.error_message('model_declined'),
         };
     };
     assert.deepEqual(plain(texts()), {
+        first_load: "Checking the team's folder locks and latest proposal...",
+        sends: ["Sends the names, addresses and recent headlines of 3 sites to the AI model. Nothing changes until it's approved."],
+        nothing_sent: 'Every team site is in a folder that is locked or left out. Unlock a folder so the AI has sites to look at.',
         none_over: "None of the team's folders is over 50 now.",
         largest: "The team's largest folder is Port (3).",
         tidy: ['File sites into the folders the team already has.'],
+        making: 'Making the change',
         decisions: ["The team's decisions"],
+        turned_down: ['It needs a new folder that was turned down.', 'It needs a new folder that was turned down.'],
+        other_choices: "This change doesn't fit with the other choices.",
+        chosen: 'Chosen instead',
         added: ['The team started following %(count)s new sites'],
+        undo_until: ['You or any manager can undo this until December 12, 2026 at 12:57 PM.'],
+        locks: ["The team's locked folders couldn't be saved. Please try again.", "The team's locked folders couldn't be saved. Please try again."],
+        declined: "The AI couldn't finish a proposal for the team's sites. Please try again.",
     });
 
     tab.scope = 'personal';
     tab.proposal = { id: 'own', status: 'ready', decisions: {}, proposal: team_proposal().proposal };
     assert.deepEqual(plain(texts()), {
+        first_load: 'Checking your folder locks and latest proposal...',
+        sends: ['Sends the names, addresses and recent headlines of 1 site to the AI model. Nothing changes until you approve it.'],
+        nothing_sent: 'Every site is in a folder you left out. Open a folder so the AI has sites to look at.',
         none_over: 'None of your folders is over 50 now.',
         largest: 'Your largest folder is Port (3).',
         tidy: ['File sites into the folders you already have.'],
+        making: 'Making your change',
         decisions: ['Your decisions'],
+        turned_down: ['It needs a new folder you rejected.', 'It needs a new folder you rejected.'],
+        other_choices: "This change doesn't fit with your other choices.",
+        chosen: 'Your choice',
         added: ['Subscribed to %(count)s new sites'],
+        undo_until: ['You can undo this until December 12, 2026 at 12:57 PM.'],
+        locks: ["Your locked folders couldn't be saved. Please try again.", "Your locked folders couldn't be saved. Please try again."],
+        declined: "The AI couldn't finish a proposal for your sites. Please try again.",
     });
 });

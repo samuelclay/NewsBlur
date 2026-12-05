@@ -1508,8 +1508,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             role: 'status'
         }, [
             $.make('div', { className: 'NB-organizer-ai-loading-ring', 'aria-hidden': 'true' }),
-            $.make('p', { className: 'NB-organizer-ai-center-text NB-organizer-ai-first-load-text' },
-                gettext('Checking your folder locks and latest proposal...'))
+            $.make('p', { className: 'NB-organizer-ai-center-text NB-organizer-ai-first-load-text' }, this.scope == 'team'
+                ? gettext("Checking the team's folder locks and latest proposal...")
+                : gettext('Checking your folder locks and latest proposal...'))
         ]));
         this.hold_height();
         this.organizer.resize();
@@ -2353,7 +2354,11 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         if (refusal) {
             notes.push($.make('p', { className: 'NB-organizer-ai-note NB-organizer-ai-note-limit' }).text(refusal));
         } else {
-            notes.push($.make('p', { className: 'NB-organizer-ai-note' }).text(interpolate(ngettext(
+            // On the team's run any owner or manager may apply it.
+            notes.push($.make('p', { className: 'NB-organizer-ai-note' }).text(interpolate(this.scope == 'team' ? ngettext(
+                "Sends the names, addresses and recent headlines of %(count)s site to the AI model. Nothing changes until it's approved.",
+                "Sends the names, addresses and recent headlines of %(count)s sites to the AI model. Nothing changes until it's approved.",
+                site_count) : ngettext(
                 "Sends the names, addresses and recent headlines of %(count)s site to the AI model. Nothing changes until you approve it.",
                 "Sends the names, addresses and recent headlines of %(count)s sites to the AI model. Nothing changes until you approve it.",
                 site_count), { count: Inflector.commas(site_count) }, true)));
@@ -2420,7 +2425,11 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                     "You've made %(count)s proposals in the last day.",
                     limits.limit), { count: Inflector.commas(limits.limit) }, true);
         }
-        if (!site_count) return gettext('Every site is in a folder you left out. Open a folder so the AI has sites to look at.');
+        if (!site_count) {
+            return this.scope == 'team'
+                ? gettext('Every team site is in a folder that is locked or left out. Unlock a folder so the AI has sites to look at.')
+                : gettext('Every site is in a folder you left out. Open a folder so the AI has sites to look at.');
+        }
         return null;
     },
 
@@ -2990,7 +2999,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         var icons_label = gettext('Choosing folder icons');
         if (proposal.revises) {
             var revision_total = total || this.revision_steps();
-            steps.push({ label: gettext('Making your change'), finished_at: 2 });
+            // On the team's run the reviser may be a teammate.
+            steps.push({ label: this.is_team_proposal() ? gettext('Making the change') : gettext('Making your change'), finished_at: 2 });
             if (proposal.find_sites) {
                 steps.push({ label: gettext('Finding sites to add'), finished_at: revision_total - picking - 2 });
                 steps.push({ label: gettext('Choosing sites for each folder'), finished_at: revision_total - 2 });
@@ -4683,7 +4693,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             fate: row.$fate ? this.dead_fate(move.feed.id) : null
         };
         // A folder the reader picked is said on both of the move's rows, unless a copy's pill says more.
-        var chosen_pill = redirected && ['chosen', pgettext('a mark on a site the reader sent to a folder of their own choosing instead of the one the AI proposed', 'Your choice')];
+        var chosen_pill = redirected && ['chosen', this.chosen_label()];
 
         // A row has only its ✗, which toggles: everything starts approved, so an approved move needs
         // no button to say so. A turned-down one has no pill: its pressed ✗ says so, and reader.css
@@ -4925,6 +4935,14 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         return '';
     },
 
+    // The pill on a move sent to a folder chosen instead of the one the AI proposed. On the team's run
+    // a teammate may have chosen it.
+    chosen_label: function () {
+        return this.is_team_proposal()
+            ? pgettext('a mark on a site sent to a folder someone on the team chose instead of the one the AI proposed', 'Chosen instead')
+            : pgettext('a mark on a site the reader sent to a folder of their own choosing instead of the one the AI proposed', 'Your choice');
+    },
+
     // Why an approved folder change will not happen with the reader's other choices.
     op_blocked_sentence: function (entry, reason, folder) {
         if (reason == 'not_empty') {
@@ -4935,9 +4953,13 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         }
         if (reason == 'empty') return gettext("Nothing goes into this folder, so it won't be made.");
         if (reason == 'name_taken') return gettext('Another folder there already has this name.');
-        if (reason == 'folder_rejected') return gettext('It needs a new folder you rejected.');
+        // On the team's run the choices are everyone's.
+        var is_team = this.is_team_proposal();
+        if (reason == 'folder_rejected') {
+            return is_team ? gettext('It needs a new folder that was turned down.') : gettext('It needs a new folder you rejected.');
+        }
         if (!reason) return '';
-        return gettext("This change doesn't fit with your other choices.");
+        return is_team ? gettext("This change doesn't fit with the other choices.") : gettext("This change doesn't fit with your other choices.");
     },
 
     // Writes a dead site row and returns whether it is shown. Every dead site starts with its
@@ -5006,7 +5028,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // Why a suggested site can't be added: its new folder was turned down (no reason of its own), or
     // the reason plan.py gives, in the words the applied screen uses for it (skip_reason).
     add_blocked_sentence: function (state) {
-        if (!state.reason) return gettext('It needs a new folder you rejected.');
+        if (!state.reason) {
+            return this.is_team_proposal() ? gettext('It needs a new folder that was turned down.') : gettext('It needs a new folder you rejected.');
+        }
         return this.skip_reason(state.reason);
     },
 
@@ -7289,7 +7313,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         }
         var undo_until = proposal.can_undo && proposal.undo_until && this.format_date(proposal.undo_until, true);
         var note = proposal.can_undo
-            ? undo_until && interpolate(gettext('You can undo this until %(date)s.'), { date: undo_until }, true)
+            ? undo_until && interpolate(this.is_team_proposal()
+                ? gettext('You or any manager can undo this until %(date)s.')
+                : gettext('You can undo this until %(date)s.'), { date: undo_until }, true)
             : gettext('This reorganization can no longer be undone.');
         // The team's apply still under way has no undo yet, and nothing to say about one.
         if (this.is_team_proposal() && proposal.status == 'applying') note = null;
@@ -7626,7 +7652,10 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             _.extend(messages, {
                 'superseded': gettext("A later reorganization of the team's folders was applied, so this one can no longer be undone."),
                 'nothing_to_organize': gettext("There was nothing for the AI to organize. Every team folder is locked or left out, or holds no sites."),
-                'already_running': gettext('A proposal for the team is already being made.')
+                'already_running': gettext('A proposal for the team is already being made.'),
+                'invalid_locks': gettext("The team's locked folders couldn't be saved. Please try again."),
+                'locks_failed': gettext("The team's locked folders couldn't be saved. Please try again."),
+                'model_declined': gettext("The AI couldn't finish a proposal for the team's sites. Please try again.")
             });
         }
         return messages[code] || gettext('Something went wrong. Please try again.');

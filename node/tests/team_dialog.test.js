@@ -520,6 +520,7 @@ function element(tag, attributes, children) {
         node.own = String(value);
         return node;
     };
+    node.attr = () => node;
     node[0] = node;
     const add = items => [].concat(items).flat(Infinity).forEach(item => { if (item || item === 0) node.kids.push(item); });
     if (typeof attributes == 'string') node.own = attributes;
@@ -590,6 +591,11 @@ test('Undo of the team\'s reorganization sends the entry\'s reorganization_id, t
     const { dialog, sent } = dialog_with(loaded, { id: 939500, name: 'Harbor Dispatch', role: 'manager', status: 'active', members: [] });
     const reads = [];
     dialog.load_activity = page => reads.push(page);
+
+    // Its Undo says until when, and that any manager can undo it, not the viewer alone.
+    // (format_moment names the year only outside the current one.)
+    assert.match(dialog.make_reorganize_undo(reorganized(), 'reorganize:1143').text(),
+        /^UndoYou or any manager can undo this until Dec 12, (2026, )?12:57 PM\.$/);
 
     dialog.undo_reorganize(1143);
     assert.equal(sent[0].action, 'undo_reorganize');

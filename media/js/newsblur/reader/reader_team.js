@@ -4139,7 +4139,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             this.make_button('NB-team-undo NB-team-reorganize-undo', gettext('Undo'), { disabled: this.busy[undo_key] })
                 .attr('data-reorganization-id', reorganization_id),
             until && $.make('div', { className: 'NB-team-activity-undo-until' })
-                .text(interpolate(gettext('You can undo this until %(date)s.'), { date: this.format_moment(until) }, true))
+                .text(interpolate(gettext('You or any manager can undo this until %(date)s.'), { date: this.format_moment(until) }, true))
         ]));
     },
 
