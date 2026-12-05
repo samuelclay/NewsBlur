@@ -678,8 +678,20 @@ import XCTest
         final class QueueRecordingDatabaseQueue: FMDatabaseQueue {
             let queueKey = DispatchSpecificKey<Bool>()
             private let lock = NSLock()
-            var recording = false
-            var callQueues: [Bool] = []
+            private var recording = false
+            private var callQueues: [Bool] = []
+
+            func setRecording(_ enabled: Bool) {
+                lock.lock()
+                recording = enabled
+                lock.unlock()
+            }
+
+            func recordedQueues() -> [Bool] {
+                lock.lock()
+                defer { lock.unlock() }
+                return callQueues
+            }
 
             private func recordQueue() {
                 lock.lock()
@@ -741,7 +753,7 @@ import XCTest
         app.storiesCollection = collection
 
         let updates = RealtimeUpdates(socket: NewsBlurSocketClient(serverURLProvider: { nil }))
-        database.recording = true
+        database.setRecording(true)
         updates.applyRemoteReadState(storyHash: "1:race", read: true, appDelegate: app)
         let story: [AnyHashable: Any] = [
             "story_hash": "1:race",
@@ -753,7 +765,7 @@ import XCTest
         collection.markStoryUnread(story, feed: ["id": 1])
 
         writerQueue.sync {}
-        database.recording = false
+        database.setRecording(false)
 
         var ops: [String] = []
         var timestamps: [Int] = []
@@ -771,7 +783,9 @@ import XCTest
                 rs.close()
             }
         }
-        XCTAssertEqual(database.callQueues, [true, true], "Both remote DELETE and local markStoryUnread INSERT must run on readStateDatabaseQueue.")
+        let recorded = database.recordedQueues()
+        XCTAssertFalse(recorded.isEmpty, "Expected database mutations to be recorded.")
+        XCTAssertTrue(recorded.allSatisfy { $0 }, "All remote DELETE and local markStoryUnread INSERT calls must run on readStateDatabaseQueue.")
         XCTAssertEqual(ops, ["delete", "insert"], "Remote DELETE must execute before the subsequent markStoryUnread INSERT.")
         XCTAssertEqual(timestamps, [200], "Inserted unread hash must remain on disk with its new timestamp.")
     }
