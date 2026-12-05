@@ -52,6 +52,7 @@ object StoryUtil {
         interfaceRtl: Boolean = false,
         mediaLabels: Map<String, String> = emptyMap(),
         bodyClasses: String = "",
+        leadImage: String? = null,
     ): String =
         withContext(Dispatchers.Default) {
             val sb = StringBuilder(8 * 1024)
@@ -90,7 +91,13 @@ object StoryUtil {
             // StoryUtil.kt styles storyMedia.js's audio card the same way.
             sb.append("<style>").append(ListenPalette.mediaCardCss(highlightTheme)).append("</style>")
             // StoryUtil.kt names the Story style choices on the body (NB-sd-lede-on) for reading.css.
-            sb.append("</head><body class=\"").append(bodyClasses).append("\"><div class=\"NB-story\" dir=\"auto\">")
+            sb.append("</head><body class=\"").append(bodyClasses).append("\"")
+            // StoryUtil.kt names the story's lead image, so storyDetailView.js can mark the story's own copy of
+            // it and reading.css can leave that copy out while the header draws the image (ReadingStoryHeader.kt).
+            if (!leadImage.isNullOrEmpty()) {
+                sb.append(" data-nb-lead=\"").append(leadImage.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;")).append("\"")
+            }
+            sb.append("><div class=\"NB-story\" dir=\"auto\">")
             sb.append(storyHtml)
             sb.append("<script src=\"mark.min.js\"></script>")
             if (enableHighlights) {

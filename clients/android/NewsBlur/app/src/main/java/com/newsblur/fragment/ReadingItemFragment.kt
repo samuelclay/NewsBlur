@@ -100,6 +100,9 @@ import com.newsblur.util.StoryClusterNavigationDecision
 import com.newsblur.util.StoryClusterNavigationTarget
 import com.newsblur.util.StoryClusterThemeStyle
 import com.newsblur.util.StorySplitView
+import com.newsblur.util.StoryHeaderFacts
+import com.newsblur.util.StoryHeaderLayout
+import com.newsblur.util.StoryHeaderLead
 import com.newsblur.util.StoryUtil
 import com.newsblur.util.StoryUtils
 import com.newsblur.util.ReaderAppearance
@@ -212,6 +215,9 @@ class ReadingItemFragment :
     /** The story HTML, as provided by the 'content' element of the stories API.  */
     private var storyContent: String? = null
 
+    /** The site's own color, or null when it has none (ReadingStoryHeader.kt). */
+    private var siteColor: Int? = null
+
     /** The text-mode story HTML, as retrieved via the secondary original text API.  */
     private var originalText: String? = null
     private var sourceUserId: String? = null
@@ -279,6 +285,15 @@ class ReadingItemFragment :
         feedIconUrl = requireArguments().getString("faviconUrl")
         feedTitle = requireArguments().getString("feedTitle")
         feedColor = requireArguments().getString("feedColor")
+        // The site's own color for the header layouts, before the site bar swaps a missing one for gray.
+        siteColor =
+            feedColor?.takeIf { it.isNotEmpty() && it != "null" }?.let {
+                try {
+                    Color.parseColor("#$it")
+                } catch (_: IllegalArgumentException) {
+                    null
+                }
+            }
         feedFade = requireArguments().getString("feedFade")
         feedBorder = requireArguments().getString("feedBorder")
         faviconText = requireArguments().getString("faviconText")
@@ -417,8 +432,84 @@ class ReadingItemFragment :
         updateStoryButtons()
         updateSaveButton()
         updateShareButton()
-        val classes = org.json.JSONObject.quote(readerAppearance.storyBodyClasses())
+        applyStoryBodyClasses()
+    }
+
+    // ReadingItemFragment.kt: the story header in the layout chosen in Style, built for the views of this page.
+    private var storyHeader: ReadingStoryHeader? = null
+
+    /** The site's address without its scheme, for the Terminal header. Read from the database once the page opens. */
+    private var siteDomain = ""
+
+    private fun storyHeader(): ReadingStoryHeader =
+        storyHeader ?: ReadingStoryHeader(binding, readerAppearance, prefsRepo.getResolvedTheme(requireContext()), clusterThumbnailLoader).also {
+            // The story's page shows its own copy of the lead image again if the header could not draw it.
+            it.onLeadChanged = ::applyStoryBodyClasses
+            storyHeader = it
+        }
+
+    /** The story's lead image: its first image, which a header layout may draw itself (util/StoryHeaderLayout.kt). */
+    private fun leadImage(): String? = StoryHeaderFacts.leadImage(story?.thumbnailUrl)
+
+    /**
+     * The classes on the story page's body: one for each Style choice, and one more while the header draws the
+     * lead image, so reading.css leaves the story's own copy of it out.
+     */
+    private fun storyBodyClasses(): String {
+        val choices = readerAppearance.storyBodyClasses()
+        val drawsLead = storyHeader?.drawsLead(leadImage()) ?: (StoryHeaderLayout.of(readerAppearance.value("sd_header")).lead != StoryHeaderLead.NONE && leadImage() != null)
+        return if (drawsLead) "$choices ${StoryHeaderLayout.LEAD_DRAWN_CLASS}" else choices
+    }
+
+    private fun applyStoryBodyClasses() {
+        val classes = org.json.JSONObject.quote(storyBodyClasses())
         readingWebview?.evaluateJavascript("document.body.className = $classes;", null)
+    }
+
+    /** Lays the header out again once something only it shows has arrived: the story's text or its site's address. */
+    private fun refreshStoryHeader() {
+        if (view == null || story == null || nativeHeaderStoryHash == null) return
+        applyStoryHeader()
+    }
+
+    private fun applyStoryHeader() {
+        val story = story ?: return
+        val barColors =
+            try {
+                intArrayOf(Color.parseColor("#$feedColor"), Color.parseColor("#$feedFade"))
+            } catch (_: IllegalArgumentException) {
+                intArrayOf(Color.parseColor("#303030"), Color.parseColor("#505050"))
+            }
+        storyHeader().apply(
+            ReadingStoryHeader.Story(
+                siteTitle = feedTitle,
+                siteColor = siteColor,
+                siteDomain = siteDomain,
+                loadSiteIcon = ::loadSiteIcon,
+                isSiteBarNamed = displayFeedDetails,
+                barColors = barColors,
+                barText = binding.readingFeedTitle.currentTextColor,
+                timestamp = story.timestamp,
+                longDate = StoryUtils.formatLongDate(requireContext(), story.timestamp),
+                author = story.authors?.takeIf { it.isNotEmpty() },
+                isAuthorTrained =
+                    classifier?.authors?.get(story.authors) in listOf(Classifier.LIKE, Classifier.DISLIKE, Classifier.SUPER_DISLIKE),
+                firstTag = story.tags?.firstOrNull(),
+                readingMinutes = storyContent?.let(StoryHeaderFacts::readingMinutes),
+                leadImage = leadImage(),
+            ),
+        )
+    }
+
+    /** The site's icon, or the one the reader chose for it, in the site bar or wherever a header layout draws it. */
+    private fun loadSiteIcon(target: ImageView) {
+        val customFeedIcon: CustomIcon? = story?.feedId?.let { BlurDatabaseHelper.getFeedIcon(it) }
+        val iconBitmap = customFeedIcon?.let { CustomIconRenderer.renderIcon(requireContext(), it, UIUtils.dp2px(requireContext(), 17)) }
+        if (iconBitmap != null) {
+            target.setImageBitmap(iconBitmap)
+        } else {
+            iconLoader.displayImage(feedIconUrl, target)
+        }
     }
 
     /** Shape, size and names for the action buttons, after anything that sets a button's text. */
@@ -508,6 +599,7 @@ class ReadingItemFragment :
         nativeHeaderStoryHash = null
         lastClusterSnapshot = null
         lastSocialSnapshot = null
+        storyHeader = null
 
         val readingActivity = requireActivity() as Reading
         fs = readingActivity.fs
@@ -563,6 +655,14 @@ class ReadingItemFragment :
         // Read once here so the story's page, built off the main thread, never creates it there.
         readerAppearance.storyBodyClasses()
         ReaderAppearance.addListener(appearanceListener)
+        // ReadingItemFragment.kt: the Terminal header names the site by its address, which only the feed's row has.
+        story?.feedId?.let { feedId ->
+            viewLifecycleOwner.lifecycleScope.launch {
+                val feed = withContext(Dispatchers.IO) { feedUtils.getFeed(feedId) }
+                siteDomain = StoryHeaderFacts.siteDomain(feed?.feedLink?.takeIf { it.isNotEmpty() } ?: feed?.address)
+                if (siteDomain.isNotEmpty() && readerAppearance.value("sd_header") == StoryHeaderLayout.TERMINAL.value) refreshStoryHeader()
+            }
+        }
         clearBottomInsetListener = view.applyReaderFooterInsetTo(readingItemActionsBinding.readerTraversalFooter)
         view.doOnPreDraw {
             story?.storyHash?.let { (activity as? Reading)?.onReaderPageNativeReady(it) }
@@ -662,6 +762,8 @@ class ReadingItemFragment :
 
             is ReadingItemViewModel.StoryContent -> {
                 storyContent = readingPayload.content
+                // The header's reading time is counted from the story's text.
+                refreshStoryHeader()
             }
 
             is ReadingItemViewModel.StoryOriginalText -> {
@@ -1482,19 +1584,7 @@ class ReadingItemFragment :
             binding.readingFeedTitle.visibility = View.GONE
             binding.readingFeedIcon.visibility = View.GONE
         } else {
-            // Check for custom feed icon
-            val customFeedIcon: CustomIcon? = story?.feedId?.let { BlurDatabaseHelper.getFeedIcon(it) }
-            if (customFeedIcon != null) {
-                val iconSize = UIUtils.dp2px(requireContext(), 17)
-                val iconBitmap = CustomIconRenderer.renderIcon(requireContext(), customFeedIcon, iconSize)
-                if (iconBitmap != null) {
-                    binding.readingFeedIcon.setImageBitmap(iconBitmap)
-                } else {
-                    iconLoader.displayImage(feedIconUrl, binding.readingFeedIcon)
-                }
-            } else {
-                iconLoader.displayImage(feedIconUrl, binding.readingFeedIcon)
-            }
+            loadSiteIcon(binding.readingFeedIcon)
             binding.readingFeedTitle.text = feedTitle
         }
 
@@ -1550,7 +1640,10 @@ class ReadingItemFragment :
             if (shownTags.isEmpty() && story!!.promptClassifiers.isNullOrEmpty()) View.GONE else View.VISIBLE
         for (tag in shownTags) {
             val isTrainedTag = classifier?.tags?.containsKey(tag) == true
-            val v = layoutInflater.inflate(if (isTrainedTag) R.layout.chip_view else storyStyle?.tagLayout ?: R.layout.chip_view, null)
+            // ReadingItemFragment.kt: a header layout on an image, a dark ground or the site's color tints its tags.
+            val tagTint = if (isTrainedTag) null else storyHeader().tagTint(siteColor)
+            val tagLayout = if (tagTint != null) R.layout.chip_view_bare else storyStyle?.tagLayout ?: R.layout.chip_view
+            val v = layoutInflater.inflate(if (isTrainedTag) R.layout.chip_view else tagLayout, null)
 
             val chip: Chip = v.findViewById(R.id.chip)
             chip.text = tag
@@ -1577,7 +1670,7 @@ class ReadingItemFragment :
                 }
             }
 
-            storyStyle?.styleTag(chip, tag, isTrainedTag, binding.readingItemTitle, binding.readingItemDate)
+            storyStyle?.styleTag(chip, tag, isTrainedTag, binding.readingItemTitle, binding.readingItemDate, tagTint)
 
             // tapping tags in saved stories doesn't bring up training
             if (!(fs!!.isAllSaved || fs!!.singleSavedTag != null)) {
@@ -1599,8 +1692,7 @@ class ReadingItemFragment :
         setupUserTags()
 
         if (!TextUtils.isEmpty(story!!.authors)) {
-            // ReadingItemFragment.kt isolates the author so the bullet stays beside the date in either direction.
-            binding.readingItemAuthors.text = "•   " + BidiText.isolate(story!!.authors)
+            // ReadingItemFragment.kt: ReadingStoryHeader.kt writes the author's name; the trainer's mark is set here.
             binding.readingItemAuthors.compoundDrawablePadding = UIUtils.dp2px(requireContext(), 4)
             val authorScore = if (classifier != null) classifier!!.authors[story!!.authors] else null
             when (authorScore) {
@@ -1635,18 +1727,9 @@ class ReadingItemFragment :
         title = UIUtils.colourTitleFromClassifier(title, classifier)
         binding.readingItemTitle.text = UIUtils.fromHtml(title)
 
-        storyStyle?.let { style ->
-            style.styleTitle(binding.readingItemTitle, binding.readingItemDate, story!!.read)
-            style.styleByline(
-                binding.readingItemTitle,
-                binding.readingItemDate,
-                binding.readingItemAuthors,
-                StoryUtils.formatLongDate(requireContext(), story!!.timestamp),
-                story!!.authors?.takeIf { it.isNotEmpty() }?.let { BidiText.isolate(it) },
-                isAuthorTrained =
-                    classifier?.authors?.get(story!!.authors) in listOf(Classifier.LIKE, Classifier.DISLIKE, Classifier.SUPER_DISLIKE),
-            )
-        }
+        storyStyle?.styleTitle(binding.readingItemTitle, binding.readingItemDate, story!!.read)
+        // ReadingItemFragment.kt: the header's layout, and its byline, after the title and tags it arranges.
+        applyStoryHeader()
     }
 
     private fun setupUserTags() {
@@ -2188,6 +2271,9 @@ class ReadingItemFragment :
                 textRegexClassifiers = classifier?.textRegex?.toMap().orEmpty(),
                 interfaceRtl = resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL,
             )
+        // ReadingItemFragment.kt reads the header's state here, on the main thread, for the page built off it.
+        val bodyClasses = storyBodyClasses()
+        val leadImage = leadImage()
         documentRenderer.submit(
             scope = viewLifecycleOwner.lifecycleScope,
             request = request,
@@ -2211,7 +2297,8 @@ class ReadingItemFragment :
                                 classifier = bodyClassifier,
                                 interfaceRtl = request.interfaceRtl,
                                 mediaLabels = mediaLabels,
-                                bodyClasses = readerAppearance.storyBodyClasses(),
+                                bodyClasses = bodyClasses,
+                                leadImage = leadImage,
                             ),
                     )
                 }
