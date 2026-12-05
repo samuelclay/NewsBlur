@@ -164,6 +164,13 @@ Decided on 2026-12-03:
 - [x] A bulk "mark visible stories read" in the iOS app counts as reading, like the stories it marks
 - [x] The join screen keeps its own words for an invite that cannot be used
 
+Decided on 2026-12-05:
+
+- [x] Undoing a team reorganization puts back only what the run changed, over what teammates did to those same things since. What the run did not change stays as teammates left it
+- [x] A reorganization applied before a hand over can no longer be undone once the team has a new owner
+- [x] Once the team's newest reorganization is undone, the one before it can be undone again while it is within its 7 days and the team has the same owner
+- [x] In Reorganize with AI the choice between "My folders" and "Team folders" is a switch that stays above every screen, and on Team folders the sentences speak of the team's folders
+
 Still open. Each has a recommendation further down under "Open decisions":
 
 None.
