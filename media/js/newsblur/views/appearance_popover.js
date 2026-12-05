@@ -84,8 +84,6 @@ NEWSBLUR.Appearance = {
             counts: this.shapes([[3, 4, 10, 8, 2.4]]),
             'counts-square': this.shapes([[3, 4, 10, 8, 2]]),
             'counts-round': this.shapes([[2.5, 4, 11, 8, 4]]),
-            'counts-plain': this.svg('<text x="2.5" y="12" font-size="9.5" font-weight="700" font-family="Helvetica, Arial, sans-serif">12</text>'),
-            'counts-hidden': this.svg('<rect x="3" y="4" width="10" height="8" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 1.6"/>'),
             favicon: this.svg('<rect x="3" y="3" width="10" height="10" rx="2.5" ' + line + '/><circle cx="8" cy="8" r="2"/>'),
             folder: this.svg('<path d="M2 4.5c0-.6.4-1 1-1h3l1.5 1.5H13c.6 0 1 .4 1 1V12c0 .6-.4 1-1 1H3c-.6 0-1-.4-1-1z"/>'),
             dot: this.svg('<circle cx="8" cy="8" r="3.2"/>'),
@@ -169,7 +167,7 @@ NEWSBLUR.Appearance = {
                         { key: 'folders', def: 'regular', label: gettext('Folder names'), icon: 'folder', options: [['regular', gettext('As written')], ['caps', gettext('Capitals')]] }
                     ].concat(text_controls(['fsize', 'fcolor', 'fweight'], ['m', 'gray', 'bold'])) },
                     { title: gettext('Unread counts'), controls: [
-                        { key: 'counts', def: 'square', label: gettext('Shape'), icon: 'counts', options: [['square', gettext('Square'), 'counts-square'], ['round', gettext('Round'), 'counts-round'], ['plain', gettext('Number'), 'counts-plain'], ['hidden', gettext('Hidden'), 'counts-hidden']] }
+                        { key: 'counts', def: 'square', label: gettext('Shape'), icon: 'counts', options: [['square', gettext('Square'), 'counts-square'], ['round', gettext('Round'), 'counts-round'], ['plain', gettext('Number')], ['hidden', gettext('Hidden')]] }
                     ].concat(text_controls(['csize', 'ccolor', 'cweight'], ['m', 'black', 'bold'])) },
                     { title: gettext('Text'), controls: [feed_font, feed_size, density] }
                 ]
@@ -237,7 +235,7 @@ NEWSBLUR.Appearance = {
                 note: this.premium_note(),
                 groups: [
                     { title: gettext('Story text'), controls: [
-                        { pref: 'story_styling', update: 'update_font_family', label: gettext('Font'), icon: 'font', options: [['sans-serif', 'Helvetica'], ['serif', 'Palatino'], ['gotham', 'Gotham Narrow', null, true], ['sentinel', 'Sentinel', null, true], ['whitney', 'Whitney', null, true], ['chronicle', 'Chronicle', null, true]] },
+                        { pref: 'story_styling', update: 'update_font_family', label: gettext('Font'), icon: 'font', wraps: true, options: [['sans-serif', 'Helvetica'], ['serif', 'Palatino'], ['gotham', 'Gotham Narrow', null, true], ['sentinel', 'Sentinel', null, true], ['whitney', 'Whitney', null, true], ['chronicle', 'Chronicle', null, true]] },
                         { pref: 'story_size', update: 'update_story_font_size', label: gettext('Size'), icon: 'size', options: sizes },
                         { pref: 'story_line_spacing', update: 'update_line_spacing', label: gettext('Line spacing'), icon: 'leading', options: [['xs', '', 'leading-xs', false, gettext('Extra small')], ['s', '', 'leading-s', false, gettext('Small')], ['m', '', 'leading-m', false, gettext('Medium')], ['l', '', 'leading-l', false, gettext('Large')], ['xl', '', 'leading-xl', false, gettext('Extra large')]] },
                         { pref: 'story_position', update: 'update_story_position', label: gettext('Position'), icon: 'position', options: [['stretch', gettext('Full width'), 'position-stretch'], ['left', gettext('Left'), 'position-left'], ['center', gettext('Center'), 'position-center'], ['right', gettext('Right'), 'position-right']] },
@@ -427,6 +425,9 @@ NEWSBLUR.Appearance = {
             $option.attr({ 'data-pref': pref, 'data-value': value, 'tabindex': 0, 'aria-label': label });
             if (icon) $option.append($(self.icon(icon)));
             if (label) $option.append($.make('span', label));
+            // A size is written at its own size, XS smallest to XL largest (appearance_popover.css
+            // .NB-appearance-size-*).
+            if (/^(XS|S|M|L|XL|XXL)$/.test(label || '')) $option.addClass('NB-appearance-size NB-appearance-size-' + label.toLowerCase());
             return $option;
         };
         var row = function (label, icon, $options) {
@@ -442,6 +443,9 @@ NEWSBLUR.Appearance = {
             })));
         // "Custom" sits beside the word Preset, so it never pushes the presets onto a second line.
         $presets.find('.NB-appearance-label').append($.make('span', { className: 'NB-appearance-custom' }, gettext('Custom')));
+        // The presets are the longest row by far and nothing else shares their rule, so they wrap onto a
+        // second line instead of setting the menu's width (appearance_popover.css .NB-appearance-measure).
+        $presets.addClass('NB-appearance-control-wraps');
         $root.append($presets);
         _.each(area.groups, function (group) {
             var $group = $.make('div', { className: 'NB-appearance-group' + (group.layout ? ' NB-appearance-group-layout-' + group.layout : '') }, [
@@ -451,7 +455,10 @@ NEWSBLUR.Appearance = {
                 var $options = $.make('div', { className: 'NB-appearance-options' });
                 if (control.switches) {
                     _.each(control.switches, function (item) {
-                        $options.append(option(item.pref, 'toggle', item.label, null, 'NB-appearance-toggle NB-appearance-switch'));
+                        var $switch = option(item.pref, 'toggle', item.label, null, 'NB-appearance-toggle NB-appearance-switch');
+                        // The picture its story button has (appearance_popover.css .NB-appearance-switch-icon).
+                        $switch.prepend($.make('span', { className: 'NB-appearance-switch-icon NB-appearance-switch-icon-' + item.pref }));
+                        $options.append($switch);
                     });
                 } else if (control.toggles) {
                     _.each(control.toggles, function (toggle) {
@@ -470,8 +477,9 @@ NEWSBLUR.Appearance = {
                 }
                 var $row = row(control.label, control.icon, $options);
                 if (control.pref) $row.addClass('NB-appearance-control-' + control.pref);
-                // A row of many on and off chips wraps inside the menu instead of setting its width.
-                if (control.switches) $row.addClass('NB-appearance-control-wraps');
+                // A row of many chips (the on and off chips, the story's six fonts) wraps inside the menu
+                // instead of setting its width.
+                if (control.switches || control.wraps) $row.addClass('NB-appearance-control-wraps');
                 $group.append($row);
             });
             $root.append($group);
@@ -574,6 +582,14 @@ NEWSBLUR.Appearance = {
     // its finished contents before it is shown, so it holds in every language. Capped to the window.
     fit_width: function ($el) {
         var $measure = $.make('div', { className: 'NB-appearance-measure' }).append($el).appendTo('body');
+        // One column of names for the whole menu, as wide as its longest name, so every row's choices
+        // start at the same place (appearance_popover.css .NB-appearance-label).
+        $measure.addClass('NB-appearance-measure-names');
+        var label_width = _.max($el.find('.NB-appearance-label').map(function () {
+            return Math.ceil(this.getBoundingClientRect().width);
+        }).get());
+        if (label_width > 0) $el.css('--ap-label-width', (label_width + 10) + 'px');
+        $measure.removeClass('NB-appearance-measure-names');
         // Room for a scrollbar when the menu is taller than the window allows.
         var width = Math.ceil($el.outerWidth()) + 18;
         $el.detach();

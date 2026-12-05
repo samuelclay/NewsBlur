@@ -128,7 +128,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    width: 122px;
+    width: var(--ap-label-width, 122px);
     min-height: 26px;
     font-weight: 600;
     color: var(--ap-ink);
@@ -333,6 +333,225 @@
     opacity: 0.75;
 }
 
+/* views/appearance_popover.js: a size is written at its own size, so the row reads smallest to largest,
+ * and every chip stays as tall as its neighbors. */
+.NB-appearance-size {
+    justify-content: center;
+    min-width: 30px;
+    font-weight: 600;
+}
+
+.NB-appearance-size-xs {
+    font-size: 9px;
+}
+
+.NB-appearance-size-s {
+    font-size: 11px;
+}
+
+.NB-appearance-size-m {
+    font-size: 13px;
+}
+
+.NB-appearance-size-l {
+    font-size: 15px;
+}
+
+.NB-appearance-size-xl {
+    font-size: 17px;
+}
+
+.NB-appearance-size-xxl {
+    font-size: 19px;
+}
+
+/* Each font's name is set in that font: the story's (reader.css .NB-font-family-*) and the feed list's. */
+.NB-appearance-option[data-pref="story_styling"][data-value="sans-serif"] {
+    font-family: Helvetica, Arial, sans-serif;
+}
+
+.NB-appearance-option[data-pref="story_styling"][data-value="serif"] {
+    font-family: Palatino, Georgia, serif;
+}
+
+.NB-appearance-option[data-pref="story_styling"][data-value="gotham"],
+.NB-appearance-option[data-pref="feed_font"][data-value="gotham"] {
+    font-family: 'Gotham Narrow A', 'Gotham Narrow B', sans-serif;
+}
+
+.NB-appearance-option[data-pref="story_styling"][data-value="sentinel"] {
+    font-family: 'Sentinel A', 'Sentinel B', serif;
+}
+
+.NB-appearance-option[data-pref="story_styling"][data-value="whitney"],
+.NB-appearance-option[data-pref="feed_font"][data-value="whitney"] {
+    font-family: 'Whitney SSm A', 'Whitney SSm B', sans-serif;
+}
+
+.NB-appearance-option[data-pref="story_styling"][data-value="chronicle"] {
+    font-family: 'Chronicle Display A', 'Chronicle Display B', serif;
+}
+
+.NB-appearance-option[data-pref="feed_font"][data-value="lucida"] {
+    font-family: 'Lucida Grande', 'Lucida Sans Unicode', sans-serif;
+}
+
+/* views/appearance_popover.js: each Buttons and Sharing chip carries the picture its story button has
+ * (reader.css .NB-sideoption-icon and .NB-sideoption-thirdparty-*), so it is clear which button it turns on. */
+.NB-appearance-switch-icon {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    background: transparent no-repeat center center;
+    background-size: contain;
+    border-radius: 3px;
+}
+
+/* The story buttons' own pictures are gray line drawings, so on a chip that is on they turn white. */
+.NB-appearance-option.NB-active .NB-appearance-switch-icon[class*="show_sideoption_"] {
+    filter: brightness(0) invert(1);
+}
+
+.NB-appearance-switch-icon-show_sideoption_email {
+    background-image: url('/media/embed/icons/nouns/email.svg');
+}
+
+.NB-appearance-switch-icon-show_sideoption_save {
+    background-image: url('/media/embed/icons/nouns/saved-stories.svg');
+}
+
+.NB-appearance-switch-icon-show_sideoption_train {
+    background-image: url('/media/embed/icons/nouns/train.svg');
+}
+
+.NB-appearance-switch-icon-show_sideoption_share {
+    background-image: url('/media/embed/icons/nouns/share.svg');
+}
+
+.NB-appearance-switch-icon-show_sideoption_related {
+    background-image: url('/media/embed/icons/nouns/direction.svg');
+}
+
+.NB-appearance-switch-icon-show_sideoption_ask_ai {
+    background-image: url('/media/embed/icons/nouns/prompt.svg');
+}
+
+.NB-appearance-switch-icon-show_sideoption_listen {
+    background-image: url('/media/embed/icons/nouns/listen.svg');
+}
+
+.NB-appearance-switch-icon-story_share_copyurl {
+    background-image: url('/media/embed/reader/copyurl.png');
+}
+
+.NB-appearance-switch-icon-story_share_copytext {
+    background-image: url('/media/embed/reader/copytext.png');
+}
+
+.NB-appearance-switch-icon-story_share_print {
+    background-image: url('/media/embed/reader/print.png');
+}
+
+.NB-appearance-switch-icon-story_share_facebook {
+    background-image: url('/media/embed/reader/facebook.png');
+}
+
+.NB-appearance-switch-icon-story_share_twitter {
+    background-image: url('/media/embed/reader/twitter.png');
+}
+
+.NB-appearance-switch-icon-story_share_reddit {
+    background-image: url('/media/embed/reader/reddit.png');
+}
+
+.NB-appearance-switch-icon-story_share_readitlater {
+    background-image: url('/media/embed/reader/pocket.png');
+}
+
+.NB-appearance-switch-icon-story_share_tumblr {
+    background-image: url('/media/embed/reader/tumblr.png');
+}
+
+.NB-appearance-switch-icon-story_share_delicious {
+    background-image: url('/media/embed/reader/delicious.png');
+}
+
+.NB-appearance-switch-icon-story_share_blogger {
+    background-image: url('/media/embed/reader/blogger.png');
+}
+
+.NB-appearance-switch-icon-story_share_pinboard {
+    background-image: url('/media/embed/reader/pinboard.png');
+}
+
+.NB-appearance-switch-icon-story_share_raindrop {
+    background-image: url('/media/embed/reader/raindrop.svg');
+}
+
+.NB-appearance-switch-icon-story_share_whatsapp {
+    background-image: url('/media/embed/reader/whatsapp.png');
+}
+
+.NB-appearance-switch-icon-story_share_bluesky {
+    background-image: url('/media/embed/reader/bluesky.svg');
+}
+
+.NB-appearance-switch-icon-story_share_mastodon {
+    background-image: url('/media/embed/welcome/mastodon_logo.svg');
+}
+
+.NB-appearance-switch-icon-story_share_pinterest {
+    background-image: url('/media/embed/reader/pinterest.png');
+}
+
+.NB-appearance-switch-icon-story_share_buffer {
+    background-image: url('/media/embed/reader/buffer.png');
+}
+
+.NB-appearance-switch-icon-story_share_diigo {
+    background-image: url('/media/embed/reader/diigo.png');
+}
+
+.NB-appearance-switch-icon-story_share_evernote {
+    background-image: url('/media/embed/reader/evernote.png');
+}
+
+.NB-appearance-switch-icon-story_share_instapaper {
+    background-image: url('/media/embed/reader/instapaper.png');
+}
+
+.NB-appearance-switch-icon-story_share_livejournal {
+    background-image: url('/media/embed/reader/livejournal.png');
+}
+
+.NB-appearance-switch-icon-story_share_flipboard {
+    background-image: url('/media/embed/reader/flipboard.jpg');
+}
+
+.NB-appearance-switch-icon-story_share_lineme {
+    background-image: url('/media/embed/reader/lineme.png');
+}
+
+.NB-appearance-switch-icon-story_share_hackernews {
+    background-image: url('/media/embed/reader/hackernews.png');
+}
+
+.NB-appearance-switch-icon-story_share_telegram {
+    background-image: url('/media/embed/reader/telegram.png');
+}
+
+.NB-appearance-switch-icon-story_share_linkedin {
+    background-image: url('/media/embed/reader/linkedin.jpg');
+}
+
+.NB-appearance-switch-icon-story_share_readwise {
+    background-image: url('/media/embed/reader/readwise.png');
+}
+
+.NB-appearance-switch-icon-story_share_wallabag {
+    background-image: url('/media/embed/reader/wallabag.svg');
+}
+
 /* views/appearance_popover.js fit_width: a menu is laid out here, unseen and as wide as its widest
  * row wants to be, to find the width at which nothing wraps. */
 .NB-appearance-measure {
@@ -348,9 +567,20 @@
     max-height: none;
 }
 
-/* A row meant to wrap (the story's Buttons and Sharing chips) takes no part in that measuring. */
-.NB-appearance-measure .NB-appearance-control-wraps {
+/* A row meant to wrap (the presets, the story's fonts, Buttons and Sharing chips) takes no part in that
+ * measuring, apart from its name, which still counts toward the column of names. */
+.NB-appearance-measure .NB-appearance-control-wraps .NB-appearance-options {
     display: none;
+}
+
+.NB-appearance-measure-names .NB-appearance-label {
+    width: auto;
+}
+
+/* The word Custom beside Preset is counted even while a preset is in use, so choosing a setting later
+ * never widens the column. */
+.NB-appearance-measure-names .NB-appearance-custom {
+    display: inline;
 }
 
 .NB-appearance-label {
