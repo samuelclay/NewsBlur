@@ -6,6 +6,9 @@ import XCTest
 final class Test_ReaderAppearance: XCTestCase {
     private let keys = ["st_title", "st_size", "fl_folders", "fl_fweight"]
     private var saved: [String: Any] = [:]
+    // ReaderAppearance.set also copies the Story titles choices to the app group for the widget (shareWithWidget).
+    private let group = UserDefaults(suiteName: "group.com.newsblur.NewsBlur-Group")
+    private var savedWidgetStyle: Any?
 
     override func setUp() {
         super.setUp()
@@ -15,6 +18,7 @@ final class Test_ReaderAppearance: XCTestCase {
             if let value = defaults.object(forKey: key) { saved[key] = value }
             defaults.removeObject(forKey: key)
         }
+        savedWidgetStyle = group?.object(forKey: "widget:story_style")
     }
 
     override func tearDown() {
@@ -22,6 +26,7 @@ final class Test_ReaderAppearance: XCTestCase {
         for key in keys {
             if let value = saved[key] { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
         }
+        if let savedWidgetStyle { group?.set(savedWidgetStyle, forKey: "widget:story_style") } else { group?.removeObject(forKey: "widget:story_style") }
         super.tearDown()
     }
 
