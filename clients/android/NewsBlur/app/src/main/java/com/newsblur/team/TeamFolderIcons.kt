@@ -4,6 +4,11 @@ import android.media.ExifInterface
 import androidx.annotation.StringRes
 import com.newsblur.R
 import com.newsblur.domain.CustomIcon
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.util.Base64
@@ -193,56 +198,42 @@ class TeamIconPixels(
  * TeamFolderIcons.kt: the choice being made in the icon chooser (TeamFolderIconChooser.kt), kept apart from drawing so
  * Test_TeamFolders.kt can check it. Every pick is a new choice. The draft is the folder's own icon until something is
  * picked, then an icon picked (preset, emoji or color), a photo loading (its choice number taken, the icon before it
- * still showing), or a photo applied (its PNG, which Save sends). What a photo's load gives is used only while it is
- * still the newest choice. A chooser made again after the team dialog was (TeamFoldersPane.kt saveIconChooser) starts
- * from the picks the one before had made.
+ * still showing), or a photo applied (its PNG, which Save sends, and the copy it is kept as, TeamIconPhotoCopies). What
+ * a photo's load gives is used only while it is still the newest choice. A chooser made again after the team dialog
+ * was (TeamFoldersPane.kt saveIconChooser) starts from the icon the one before had picked (picked), or from the copy of
+ * its photo (kept), which TeamIconChooserPhotos reads back.
  */
 class TeamFolderIconDraft(
     val current: TeamFolderIcon?,
-    picked: Picked? = null,
+    picked: TeamFolderIcon? = null,
+    kept: String? = null,
 ) {
     enum class PhotoOutcome { APPLIED, UNREADABLE, STALE }
 
-    /** The picks a chooser made again brings back: the icon picked, or the photo applied. */
-    sealed interface Picked {
-        data class Icon(
-            val icon: TeamFolderIcon,
-        ) : Picked
-
-        class Photo(
-            val png: ByteArray,
-        ) : Picked
-    }
-
-    var icon: TeamFolderIcon? = current
+    var icon: TeamFolderIcon? = picked ?: current
         private set
 
     /** The PNG of the photo picked, which Save sends. */
     var image: ByteArray? = null
         private set
 
+    /**
+     * The copy the photo picked is kept as, whole on disk: the photo applied's, or, for a chooser made again, the copy
+     * of its photo still to be read back (image null until it is). Null when the pick is no photo, or its copy could
+     * not be written.
+     */
+    var copy: String? = kept
+        private set
+
     private var choice = 0
 
-    init {
-        when (picked) {
-            is Picked.Icon -> icon = picked.icon
-            is Picked.Photo -> {
-                image = picked.png
-                icon = TeamFolderIconRules.upload(picked.png)
-            }
-            null -> Unit
-        }
-    }
-
     /**
-     * What a chooser made again needs to show these picks: the icon picked, as it is, so a color picked over an emoji
-     * still goes to the next preset, or the photo applied, whatever its size (TeamIconChooserReturns keeps its PNG out
-     * of the dialog's saved state). Null when nothing was picked.
+     * The icon a chooser made again needs to show these picks, as it is, so a color picked over an emoji still goes to
+     * the next preset. Null when nothing was picked, or the pick is a photo (copy names it).
      */
-    fun picked(): Picked? {
-        image?.let { return Picked.Photo(it) }
-        val icon = icon ?: return null
-        return if (icon != current) Picked.Icon(icon) else null
+    fun picked(): TeamFolderIcon? {
+        if (image != null || copy != null) return null
+        return icon?.takeIf { it != current }
     }
 
     /**
@@ -269,16 +260,29 @@ class TeamFolderIconDraft(
         return choice
     }
 
-    /** What a photo's load gave, the icon's PNG or null, used only while its choice is still the newest one. */
+    /** What a photo's load gave, the icon's PNG or null, and the copy it was kept as, used only while its choice is still the newest one. */
     fun finishPhoto(
         png: ByteArray?,
         choice: Int,
+        copy: String? = null,
     ): PhotoOutcome {
         if (choice != this.choice) return PhotoOutcome.STALE
         if (png == null) return PhotoOutcome.UNREADABLE
         image = png
         icon = TeamFolderIconRules.upload(png)
+        this.copy = copy
         return PhotoOutcome.APPLIED
+    }
+
+    /** The copy a chooser made again came back with, read back: its photo applied, while that copy is still the pick. */
+    fun keptRead(png: ByteArray) {
+        image = png
+        icon = TeamFolderIconRules.upload(png)
+    }
+
+    /** The copy a chooser made again came back with could not be read back: the pick goes back to the icon before it. */
+    fun keptLost() {
+        copy = null
     }
 
     /** What Save sends: the photo picked, or the icon chosen as the server keeps it. */
@@ -288,9 +292,9 @@ class TeamFolderIconDraft(
         choice += 1
         icon = picked
         image = null
+        copy = null
     }
 }
-
 /** One category of preset icons, by their names in the icon set. */
 data class TeamIconCategory(
     @StringRes val label: Int,
@@ -752,113 +756,74 @@ object TeamFolderIconPalette {
 
 /**
  * TeamFolderIcons.kt: an icon chooser that was open when the team dialog was destroyed to be made again (a rotation, a
- * theme change, the system taking it back while the photo picker was in front): the team and folder it was for, where
- * the folder's settings were opened from (TeamFoldersPane.From), the picks made in it, and whether the photo picker
- * was out for it.
+ * theme change, the system taking it back while the photo picker was in front), as the dialog's saved state holds it,
+ * names and a Uri only: the team and folder it was for, where the folder's settings were opened from
+ * (TeamFoldersPane.From), the icon picked in it, the copy of the photo picked (keptPhoto, TeamIconPhotoCopies), a photo
+ * to read for it (photo: one still being read, one whose copy could not be written, or one the picker gave while no
+ * chooser was open), and whether the photo picker was out for it.
  */
-data class TeamIconChooserReturn(
+data class TeamIconChooserReturn<P : Any>(
     val teamId: Long,
     val folderId: Long?,
     val from: String,
-    val picked: TeamFolderIconDraft.Picked?,
+    val icon: TeamFolderIcon?,
+    val keptPhoto: String?,
+    val photo: P?,
     val photoOut: Boolean,
 )
 
 /**
  * TeamFolderIcons.kt: brings an icon chooser back in the team dialog made again (TeamFoldersPane.kt) with the photo
- * picked for it, whatever its size and whether or not it had finished being read. The dialog's saved state holds only
- * what is small (Saved): the photo on the chooser's draft is kept as a copy in the app's own cache (TeamIconPhotoCopies)
- * under a name the saved state holds, and a photo still being read goes as its Uri, to be read again for the chooser
- * that comes back. The picker's answer reaches the new dialog before its folders have been read, so a photo is held
- * until they are. The chooser comes back only for the same team and a folder still listed whose icon the person may
- * still change; otherwise nothing opens, the photo goes, and nothing is sent. P is the photo, a Uri in the app.
+ * picked for it, whatever its size and whether or not it had finished being read. It works on names alone and touches
+ * no file: the copy its return names is the one the chooser wrote when the photo was read (TeamIconChooserPhotos), and
+ * the dialog made again, once or twice, goes on naming that same copy. The picker's answer reaches the new dialog
+ * before its folders have been read, so a photo is held until they are. The chooser comes back only for the same team
+ * and a folder still listed whose icon the person may still change; otherwise nothing opens, the photo goes, its copy
+ * is forgotten (forget, which TeamIconPhotoCopies does off the main thread), and nothing is sent. P is the photo, a Uri
+ * in the app.
  */
 class TeamIconChooserReturns<P : Any>(
-    private val copies: TeamIconPhotoCopies,
+    private val forget: (String) -> Unit,
 ) {
-    /**
-     * What the dialog's saved state holds for a chooser to come back, no photo's bytes among it: the icon picked, the
-     * name of the kept copy of the photo on its draft (keptPhoto), and a photo to read for it (photo), one that was
-     * being read or one the picker gave while no chooser was open. photoLost is a kept copy already found gone.
-     */
-    data class Saved<P : Any>(
-        val teamId: Long,
-        val folderId: Long?,
-        val from: String,
-        val icon: TeamFolderIcon?,
-        val keptPhoto: String?,
-        val photoLost: Boolean,
-        val photo: P?,
-        val photoOut: Boolean,
-    )
-
-    /**
-     * What the chooser coming back is given: its folder, its picks, a photo to read, whether the picker is still out,
-     * and whether the photo on its draft could not be found again, which it says.
-     */
+    /** What the chooser coming back is given: its folder, its icon or the copy of its photo, a photo to read, and whether the picker is still out. */
     class Reopen<P : Any>(
         val folder: TeamListedFolder,
         val from: String,
-        val picked: TeamFolderIconDraft.Picked?,
+        val icon: TeamFolderIcon?,
+        val keptPhoto: String?,
         val photo: P?,
         val photoStillOut: Boolean,
-        val photoLost: Boolean,
     )
 
-    private var waiting: TeamIconChooserReturn? = null
-    private var photo: P? = null
-    private var lost = false
+    private var waiting: TeamIconChooserReturn<P>? = null
+
+    // TeamFolderIcons.kt: the copy the dialog's last saved state named.
+    private var savedCopy: String? = null
 
     /**
-     * What the dialog keeps in its saved state (onSaveInstanceState): the chooser showing (open) and the photo it is
-     * still reading, or, with none showing, the chooser still to come back and the photo held for it, as a dialog made
-     * anew once more before its folders were read keeps them. A photo on the draft is written as this dialog's copy,
-     * and with none the copy an earlier save wrote goes. Null when there is no chooser to bring back.
+     * What the dialog keeps in its saved state (onSaveInstanceState): the chooser showing (open), or, with none
+     * showing, the chooser still to come back, as a dialog made anew once more before its folders were read keeps it.
+     * Null when there is no chooser to bring back.
      */
-    fun save(
-        open: TeamIconChooserReturn?,
-        reading: P? = null,
-    ): Saved<P>? {
-        val keeping = open ?: waiting
-        val png = (keeping?.picked as? TeamFolderIconDraft.Picked.Photo)?.png
-        if (png == null) copies.drop()
-        if (keeping == null) return null
-        return Saved(
-            teamId = keeping.teamId,
-            folderId = keeping.folderId,
-            from = keeping.from,
-            icon = (keeping.picked as? TeamFolderIconDraft.Picked.Icon)?.icon,
-            keptPhoto = png?.let { copies.keep(it) },
-            photoLost = open == null && lost,
-            photo = if (open != null) reading else photo,
-            photoOut = keeping.photoOut,
-        )
+    fun save(open: TeamIconChooserReturn<P>?): TeamIconChooserReturn<P>? = (open ?: waiting).also { savedCopy = it?.keptPhoto }
+
+    /**
+     * The dialog is destroyed to be made again with its chooser open (TeamDialogActivity.onDestroy), which keeps the
+     * copy its saved state names. A copy the chooser came to hold after that state was saved (its photo's write
+     * finished in between) is named by nothing the dialog made again reads, so it is forgotten; the saved state
+     * carries that photo to be read again.
+     */
+    fun goingAway(kept: String?) {
+        if (kept != null && kept != savedCopy) forget(kept)
     }
 
-    /**
-     * The chooser to bring back, from the dialog's saved state (onCreate), null when none was open. Its kept copy is
-     * read and removed, and every other copy goes with it, so whatever an earlier run left, killed with a chooser open,
-     * is cleared the next time a team dialog is made. A copy found gone brings the chooser back without that photo.
-     */
-    fun restore(saved: Saved<P>?) {
-        val png = copies.take(saved?.keptPhoto)
-        waiting =
-            saved?.let {
-                val picked =
-                    png?.let { kept -> TeamFolderIconDraft.Picked.Photo(kept) }
-                        ?: it.icon?.let { icon -> TeamFolderIconDraft.Picked.Icon(icon) }
-                TeamIconChooserReturn(it.teamId, it.folderId, it.from, picked, it.photoOut)
-            }
-        photo = saved?.photo
-        lost = saved != null && (saved.photoLost || (saved.keptPhoto != null && png == null))
+    /** The chooser to bring back, from the dialog's saved state (onCreate), null when none was open. */
+    fun restore(saved: TeamIconChooserReturn<P>?) {
+        waiting = saved
     }
 
-    /**
-     * The dialog resumed, or is finishing: this dialog's kept copy goes. The system drops a dialog's saved state once
-     * it resumes, and one that goes on saves again before it can be destroyed, so the copy that state named is no
-     * longer wanted; the person's Cancel and Save, made in a resumed dialog, leave none behind.
-     */
-    fun dropCopy() = copies.drop()
+    /** The copy the chooser still to come back names, which the dialog's sweep leaves (TeamIconPhotoCopies.sweep). */
+    val named: String? get() = waiting?.keptPhoto
 
     /**
      * The photo picker answered with no chooser open to take it: the photo is held for the chooser coming back when the
@@ -867,71 +832,199 @@ class TeamIconChooserReturns<P : Any>(
      */
     fun photoReturned(picked: P?): Boolean {
         val waiting = waiting?.takeIf { it.photoOut } ?: return false
-        this.waiting = waiting.copy(photoOut = false)
-        if (picked != null) photo = picked
+        this.waiting = waiting.copy(photoOut = false, photo = picked ?: waiting.photo)
         return true
     }
 
-    /** The team's folders were read: the chooser to open again, once, or null. */
+    /** The team's folders were read: the chooser to open again, once, or null, its copy then forgotten. */
     fun foldersRead(
         teamId: Long,
         teamStatus: String?,
         listing: TeamFolderListing,
     ): Reopen<P>? {
         val waiting = waiting ?: return null
-        val held = photo
-        val lost = lost
         this.waiting = null
-        photo = null
-        this.lost = false
-        if (waiting.teamId != teamId) return null
-        val folder = TeamFolderRules.listedFolder(listing, waiting.folderId) ?: return null
-        if (!TeamFolderRules.controls(listing, folder, teamStatus).icon) return null
-        return Reopen(folder, waiting.from, waiting.picked, held, waiting.photoOut, lost)
+        val folder = TeamFolderRules.listedFolder(listing, waiting.folderId)?.takeIf { waiting.teamId == teamId }
+        if (folder == null || !TeamFolderRules.controls(listing, folder, teamStatus).icon) {
+            waiting.keptPhoto?.let(forget)
+            return null
+        }
+        return Reopen(folder, waiting.from, waiting.icon, waiting.keptPhoto, waiting.photo, waiting.photoOut)
+    }
+
+    /** The dialog finishes with a chooser still to come back: its copy is forgotten. */
+    fun finishing() {
+        waiting?.keptPhoto?.let(forget)
+        waiting = null
     }
 }
 
 /**
- * TeamFolderIcons.kt: the PNG of the photo on an icon chooser's draft, kept for the team dialog made again in a folder
- * of the app's own cache (dir), which no other app reads and backups leave out, since a photo of up to 256 by 256 is
- * too big for the dialog's saved state. Each dialog writes under a name of its own, which its saved state holds, so a
- * copy reaches only the dialog made again from that state. A copy lasts no longer than the saved state naming it: the
- * dialog made again takes it, the dialog going on or finishing drops it, and every dialog made clears whatever else the
- * folder holds (TeamIconChooserReturns).
+ * TeamFolderIcons.kt: the photo side of an icon chooser (TeamFolderIconChooser.kt), kept apart from drawing so
+ * Test_TeamFolders.kt can check it. A photo picked is read (decode, which the chooser runs on Dispatchers.IO) and
+ * written as a copy (TeamIconPhotoCopies.keep, off the main thread too) before the draft takes it, so whenever the
+ * draft holds a photo its copy is already whole on disk and the team dialog's saved state only names it (kept). Until
+ * then, and when its copy could not be written, the saved state carries the photo itself to be read again (reading).
+ * The copy lasts as long as its photo is the pick: another photo applied, an icon, emoji or color picked, and the
+ * chooser closing for good each forget it, and a chooser made again reads it back (keptBack), never writing it again.
+ */
+class TeamIconChooserPhotos<P : Any>(
+    val draft: TeamFolderIconDraft,
+    private val copies: TeamIconPhotoCopies,
+    private val decode: suspend (P) -> ByteArray?,
+) {
+    // TeamFolderIcons.kt: the photo being read and written, and an applied photo whose copy could not be written.
+    private var loading: P? = null
+    private var unkept: P? = null
+    private var closed = false
+
+    /** The photo the saved state carries to be read again: one still being read or written, or one with no copy. */
+    val reading: P? get() = loading ?: unkept
+
+    /** The copy the saved state names, whole on disk: the photo applied's, or one still to be read back. */
+    val kept: String? get() = draft.copy
+
+    /**
+     * A photo picked: read, written as a copy, then applied with it, unless a newer pick came first. It runs in the
+     * chooser's photo load, which a newer pick and closing cancel; a copy written for a load given up is forgotten,
+     * never named (TeamIconPhotoCopies.keep).
+     */
+    suspend fun read(photo: P): TeamFolderIconDraft.PhotoOutcome {
+        val choice = draft.startPhoto()
+        loading = photo
+        val png = decode(photo)
+        val copy = png?.let { copies.keep(it) }
+        val before = draft.copy
+        val outcome = if (closed) TeamFolderIconDraft.PhotoOutcome.STALE else draft.finishPhoto(png, choice, copy)
+        when (outcome) {
+            TeamFolderIconDraft.PhotoOutcome.APPLIED -> {
+                loading = null
+                unkept = if (copy == null) photo else null
+                before?.let { copies.forget(it) }
+            }
+            TeamFolderIconDraft.PhotoOutcome.UNREADABLE -> loading = null
+            TeamFolderIconDraft.PhotoOutcome.STALE -> copy?.let { copies.forget(it) }
+        }
+        return outcome
+    }
+
+    /**
+     * A chooser made again with the copy of its photo reads it back, off the main thread, once, and applies it while it
+     * is still the pick. A copy gone or unreadable is forgotten and the pick goes back to the icon before it; false
+     * then, for the chooser to say the image couldn't be read, unless a newer photo is still being read to take its
+     * place, which says for itself whether it could be.
+     */
+    suspend fun keptBack(): Boolean {
+        val copy = draft.copy?.takeIf { draft.image == null } ?: return true
+        val png = copies.read(copy)
+        if (closed || draft.copy != copy) return true
+        if (png == null) {
+            draft.keptLost()
+            copies.forget(copy)
+            return loading != null
+        }
+        draft.keptRead(png)
+        return true
+    }
+
+    fun pickColor(color: String) = picked { draft.pickColor(color) }
+
+    fun pickPreset(
+        name: String,
+        set: String,
+    ) = picked { draft.pickPreset(name, set) }
+
+    fun pickEmoji(emoji: String) = picked { draft.pickEmoji(emoji) }
+
+    /** The chooser closed for good (Cancel, Save, back, the folder gone or no longer the person's, the dialog finishing): its copy is forgotten. */
+    fun closed() {
+        if (closed) return
+        closed = true
+        draft.copy?.let { copies.forget(it) }
+    }
+
+    // TeamFolderIcons.kt: an icon, emoji or color picked: a photo that was the pick goes, with its copy.
+    private inline fun picked(pick: () -> Unit) {
+        val before = draft.copy
+        pick()
+        loading = null
+        unkept = null
+        before?.let { copies.forget(it) }
+    }
+}
+
+/**
+ * TeamFolderIcons.kt: the copies of icon choosers' photos, in a folder of the app's own cache (dir), which no other
+ * app reads and backups leave out, since a photo of up to 256 by 256 is too big for a dialog's saved state. Every file
+ * operation runs on io, never on the thread that asks: keep and read are suspended until it is done, forget and sweep
+ * are handed to scope, which outlives the dialog. Each copy has a name of its own, so a copy reaches only the chooser
+ * whose state names it, and a dialog removes a copy it does not name only once it is clearly abandoned: last written
+ * more than ABANDONED_AFTER_MS ago, by an app killed with a chooser open and never brought back.
  */
 class TeamIconPhotoCopies(
     private val dir: File,
+    private val scope: CoroutineScope,
+    private val io: CoroutineDispatcher,
 ) {
-    private val own = "icon-${UUID.randomUUID()}.png"
-
-    /** Writes png as this dialog's copy and gives its name; a copy that can't be written is removed, so the name finds nothing. */
-    fun keep(png: ByteArray): String {
-        val file = File(dir, own)
+    /**
+     * png written as a new copy; its name once the copy is whole, or null when it could not be written (a file cut
+     * short is removed). A copy whose writer was given up (its coroutine cancelled) is forgotten, never named.
+     */
+    suspend fun keep(png: ByteArray): String? {
+        val name = "icon-${UUID.randomUUID()}.png"
         try {
-            dir.mkdirs()
-            file.writeBytes(png)
-        } catch (_: IOException) {
-            file.delete()
-        }
-        return own
-    }
-
-    /** The copy named, read and removed, with every other copy in the folder; null when it is gone or can't be read. */
-    fun take(name: String?): ByteArray? {
-        val png =
-            name?.takeIf { File(it).name == it }?.let {
+            return withContext(io) {
+                val file = File(dir, name)
                 try {
-                    File(dir, it).readBytes()
+                    dir.mkdirs()
+                    file.writeBytes(png)
+                    name
                 } catch (_: IOException) {
+                    file.delete()
                     null
                 }
             }
-        dir.listFiles()?.forEach { it.delete() }
-        return png
+        } catch (givenUp: CancellationException) {
+            forget(name)
+            throw givenUp
+        }
     }
 
-    /** This dialog's copy goes. */
-    fun drop() {
-        File(dir, own).delete()
+    /** The copy named, read; null when it is gone or can't be read. */
+    suspend fun read(name: String): ByteArray? =
+        withContext(io) {
+            try {
+                ours(name)?.readBytes()
+            } catch (_: IOException) {
+                null
+            }
+        }
+
+    /** The copy named is removed. */
+    fun forget(name: String) {
+        scope.launch(io) { ours(name)?.delete() }
+    }
+
+    /**
+     * Every copy in the folder that the dialog being made does not name (named) and that was last written more than
+     * ABANDONED_AFTER_MS before now is removed; another dialog's copy, younger than that, is left alone.
+     */
+    fun sweep(
+        named: Set<String>,
+        now: Long = System.currentTimeMillis(),
+    ) {
+        scope.launch(io) {
+            dir.listFiles()?.forEach { file ->
+                if (file.name !in named && now - file.lastModified() > ABANDONED_AFTER_MS) file.delete()
+            }
+        }
+    }
+
+    // TeamFolderIcons.kt: only a name this class gives is ever read or removed.
+    private fun ours(name: String): File? = File(dir, name).takeIf { COPY_NAME.matches(name) }
+
+    companion object {
+        const val ABANDONED_AFTER_MS = 24L * 60 * 60 * 1000
+        private val COPY_NAME = Regex("icon-[0-9a-f-]+\\.png")
     }
 }

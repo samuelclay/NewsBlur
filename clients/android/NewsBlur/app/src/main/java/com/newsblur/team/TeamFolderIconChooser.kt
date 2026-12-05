@@ -50,26 +50,39 @@ import java.io.IOException
  * (TeamRequests.folderIcon), never into the person's own folder icons; closing it leaves the folder as it was.
  *
  * It is a full screen dialog over the team dialog, drawn in the dialog's theme colors (TeamSheetViews.kt). The choice
- * being made is TeamFolderIconDraft (TeamFolderIcons.kt); a photo is read off the main thread, one at a time, and a
- * newer pick of any kind, Save and closing all stop the one being read. folderId is the folder it is for, null for the
- * top level folder while it has none; picked are the picks of the chooser before it, when the team dialog was made
- * again (TeamFoldersPane.kt reopenIconChooser).
+ * being made is TeamFolderIconDraft (TeamFolderIcons.kt), and its photos TeamIconChooserPhotos: a photo is read and
+ * written as a copy (copies) off the main thread, one at a time, and a newer pick of any kind, Save and closing all
+ * stop the one being read. folderId is the folder it is for, null for the top level folder while it has none; picked
+ * and kept are the icon picked in the chooser before it, or the copy of its photo, when the team dialog was made again
+ * (TeamFoldersPane.kt reopenIconChooser).
  */
 class TeamFolderIconChooser(
     private val activity: TeamDialogActivity,
+    copies: TeamIconPhotoCopies,
     val folderId: Long?,
     private val folderTitle: String,
     private val root: Boolean,
     current: TeamFolderIcon?,
-    picked: TeamFolderIconDraft.Picked?,
+    picked: TeamFolderIcon?,
+    kept: String?,
     private val onSave: (TeamFolderIconChoice) -> Unit,
 ) {
     private val views = activity.views
     private val colors = views.colors
-    private val draft = TeamFolderIconDraft(current, picked)
+    private val resolver = activity.contentResolver
+    private val photos =
+        TeamIconChooserPhotos<Uri>(TeamFolderIconDraft(current, picked, kept), copies) { uri ->
+            withContext(Dispatchers.IO) { iconImage(resolver, uri) }
+        }
+    private val draft get() = photos.draft
     private var filter = ""
     private var photoError: String? = null
     private var photoLoad: Job? = null
+    private var keptLoad: Job? = null
+
+    // TeamFolderIconChooser.kt: set when the chooser is dismissed only because the team dialog is being made again, so
+    // its photo's copy stays for the dialog that comes back.
+    private var keepingCopy = false
     private val dialog = Dialog(activity, android.R.style.Theme_DeviceDefault_NoActionBar)
     private val previewBox = FrameLayout(activity)
     private lateinit var saveButton: MaterialButton
@@ -88,7 +101,13 @@ class TeamFolderIconChooser(
 
     fun show() {
         dialog.setContentView(content())
-        dialog.setOnDismissListener { stopPhoto() }
+        // TeamFolderIconChooser.kt: every way the chooser closes (Cancel, Save, back, the team dialog's own closing)
+        // stops the photo being read, and all but the dialog being made again forget its photo's copy.
+        dialog.setOnDismissListener {
+            stopPhoto()
+            keptLoad?.cancel()
+            if (!keepingCopy) photos.closed()
+        }
         dialog.window?.let { window ->
             window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
             window.setBackgroundDrawable(ColorDrawable(colors.screenBackground))
@@ -105,28 +124,53 @@ class TeamFolderIconChooser(
         }
         refresh()
         dialog.show()
+        if (draft.copy != null) readKeptPhoto()
     }
 
-    fun dismiss() {
+    /**
+     * Closes the chooser. forGood is false only when the team dialog is destroyed to be made again
+     * (TeamDialogActivity.onDestroy), which keeps the copy of its photo for the chooser that comes back.
+     */
+    fun dismiss(forGood: Boolean = true) {
+        keepingCopy = !forGood
         stopPhoto()
-        if (dialog.isShowing) dialog.dismiss()
+        keptLoad?.cancel()
+        if (dialog.isShowing) {
+            dialog.dismiss()
+        } else if (forGood) {
+            photos.closed()
+        }
     }
 
     val isShowing: Boolean get() = dialog.isShowing
 
-    /** The picks made so far, which a chooser made again starts from (TeamFolderIconDraft.picked). */
-    fun picked(): TeamFolderIconDraft.Picked? = draft.picked()
+    /** The icon picked so far, which a chooser made again starts from (TeamFolderIconDraft.picked). */
+    fun picked(): TeamFolderIcon? = draft.picked()
 
-    /** The photo picked and still being read, which a chooser made again reads for itself (TeamFoldersPane.saveIconChooser). */
-    var reading: Uri? = null
-        private set
+    /** The copy of the photo picked, whole on disk, which the team dialog's saved state names (TeamIconChooserPhotos.kept). */
+    val kept: String? get() = photos.kept
+
+    /** A photo picked whose copy is not whole yet, which a chooser made again reads for itself (TeamIconChooserPhotos.reading). */
+    val reading: Uri? get() = photos.reading
+
+    // TeamFolderIconChooser.kt: the copy of the photo of the chooser before this one, read back off the main thread.
+    // The chooser shows the folder's own icon, Save off, until it is read, then the photo with Save on; a copy gone
+    // or unreadable says the image couldn't be read, unless a newer photo is on its way (TeamIconChooserPhotos.keptBack).
+    private fun readKeptPhoto() {
+        keptLoad =
+            activity.lifecycleScope.launch {
+                if (!photos.keptBack()) photoError = string(R.string.team_folder_icon_unreadable)
+                keptLoad = null
+                refresh()
+            }
+    }
 
     // ===== Picks =====
 
     private fun pickColor(color: String) {
         stopPhoto()
         photoError = null
-        draft.pickColor(color)
+        photos.pickColor(color)
         refresh()
     }
 
@@ -136,32 +180,31 @@ class TeamFolderIconChooser(
     ) {
         stopPhoto()
         photoError = null
-        draft.pickPreset(name, set)
+        photos.pickPreset(name, set)
         refresh()
     }
 
     private fun pickEmoji(emoji: String) {
         stopPhoto()
         photoError = null
-        draft.pickEmoji(emoji)
+        photos.pickEmoji(emoji)
         refresh()
     }
 
-    /** The photo picker's answer (TeamDialogActivity.pickIconPhoto): the image is read and made the icon's size. */
+    /**
+     * The photo picker's answer (TeamDialogActivity.pickIconPhoto): the image is read, made the icon's size and written
+     * as a copy, all off the main thread, then shown (TeamIconChooserPhotos.read).
+     */
     fun photoPicked(uri: Uri?) {
         if (uri == null || !dialog.isShowing) return
         stopPhoto()
         photoError = null
-        val choice = draft.startPhoto()
-        val resolver = activity.contentResolver
-        reading = uri
         photoLoad =
             activity.lifecycleScope.launch {
-                val png = withContext(Dispatchers.IO) { iconImage(resolver, uri) }
+                val outcome = photos.read(uri)
                 if (!isActive) return@launch
                 photoLoad = null
-                reading = null
-                if (draft.finishPhoto(png, choice) == TeamFolderIconDraft.PhotoOutcome.UNREADABLE) {
+                if (outcome == TeamFolderIconDraft.PhotoOutcome.UNREADABLE) {
                     photoError = string(R.string.team_folder_icon_unreadable)
                 }
                 refresh()
@@ -169,16 +212,9 @@ class TeamFolderIconChooser(
         refresh()
     }
 
-    /** The photo on the draft before the team dialog was made again could not be found again (TeamIconChooserReturns). */
-    fun photoLost() {
-        photoError = string(R.string.team_folder_icon_unreadable)
-        refresh()
-    }
-
     private fun stopPhoto() {
         photoLoad?.cancel()
         photoLoad = null
-        reading = null
     }
 
     private fun save() {
