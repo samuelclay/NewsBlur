@@ -29,7 +29,9 @@ task that cannot run a team's, and as stalled, counted, when its task began and 
 Applying: the owner or any manager applies the team's proposal to the team's folders (apps/team/reorganize.py), with
 the decisions_version their screen shows (DECISIONS_CHANGED). One an apply left applying, its process ended or its
 work after the commit failed, is applied or made ready again by the next request that reads the team's proposals,
-by whether the team keeps a record of it (settle).
+by whether the team keeps a record of it (settle). The owner or any manager undoes it from the team's record of it
+(apps/team/reorganize.py undo_team_reorganization), and an applied proposal whose record was undone moves to undone,
+by the undo or, when its process ended first, by the next request that reads the team's proposals.
 
 Events: a run's own events go to every owner and manager seat (apps/reorganize/tasks.py _Run), and CHANGED,
 {proposal_id, by}, to each of them but whoever's request it was, after a choice is saved, a revision starts, a ready
@@ -43,6 +45,7 @@ import datetime
 
 from django.contrib.auth.models import User
 from django.db import transaction
+from mongoengine.queryset.visitor import Q
 from pymongo import ReadPreference
 
 from apps.reorganize import tasks, usage
@@ -55,6 +58,7 @@ from apps.reorganize.models import (
     PROPOSAL_EXPIRED,
     READY,
     REPLACED,
+    UNDONE,
     WORKING,
     MReorganizeProposal,
     MReorganizeTeamLocks,
@@ -137,40 +141,76 @@ def _settle_applying(team_id, user):
     commit or roll back. Then the team's record of the apply says which it did: with one (TeamReorganization), the
     proposal is applied, its result and record id kept on it before the commit; without one, the changes rolled back
     and the proposal is ready again with its choices. The team's other owners and managers are told either way
-    (CHANGED). One more query of the proposals when none is applying, which is nearly always."""
-    applying = MReorganizeProposal.objects(team_id=team_id, status=APPLYING).read_preference(
-        ReadPreference.PRIMARY
-    )
-    for proposal_id in applying.scalar("id"):
-        with transaction.atomic():
-            Team.objects.select_for_update().filter(pk=team_id).first()
-            reorganization_id = (
-                TeamReorganization.objects.filter(team_id=team_id, proposal_id=str(proposal_id))
-                .values_list("pk", flat=True)
-                .first()
-            )
-        if reorganization_id is not None:
-            settled = MReorganizeProposal.objects(id=proposal_id, status=APPLYING).update_one(
-                set__status=APPLIED,
-                set__reorganization_id=reorganization_id,
+    (CHANGED).
+
+    An applied proposal whose record an undo marked undone (apps/team/reorganize.py undo_team_reorganization), whose
+    process ended before it moved the proposal on, is moved to undone the same way, and so is one left applying whose
+    record was undone since. Only proposals applied within the days a record is kept are asked about. One query of the
+    proposals, and one of the records only in the days after an apply."""
+    cutoff = datetime.datetime.now() - datetime.timedelta(days=TeamReorganization.KEEP_DAYS + 1)
+    unsettled = MReorganizeProposal.objects(
+        Q(status=APPLYING) | Q(status=APPLIED, applied_date__gte=cutoff), team_id=team_id
+    ).read_preference(ReadPreference.PRIMARY)
+    applied = {}
+    fields = ("id", "status", "reorganization_id", "apply_claim")
+    for proposal_id, status, reorganization_id, claim in unsettled.scalar(*fields):
+        if status == APPLIED:
+            if reorganization_id is not None:
+                applied[reorganization_id] = proposal_id
+            continue
+        if _settle_claim(team_id, proposal_id, claim):
+            tell_others(team_id, proposal_id, user, by=None)
+    if not applied:
+        return
+    for reorganization_id, undone_date in TeamReorganization.objects.filter(
+        team_id=team_id, pk__in=list(applied), undone_date__isnull=False
+    ).values_list("pk", "undone_date"):
+        # team_proposals.py: by the record the undo marked, which only that apply's proposal names.
+        if MReorganizeProposal.objects(
+            id=applied[reorganization_id], status=APPLIED, reorganization_id=reorganization_id
+        ).update_one(
+            set__status=UNDONE, set__undone_date=undone_date, set__updated_date=datetime.datetime.now()
+        ):
+            tell_others(team_id, applied[reorganization_id], user, by=None)
+
+
+def _settle_claim(team_id, proposal_id, claim):
+    """Settle one apply's claim of the team's proposal, `claim` as this reader found it applying
+    (MReorganizeProposal.apply_claim), under the team row lock from the record's lookup to the proposal's change: the
+    lock waits for an apply under way to commit or roll back, and no new claim can be made while it is held. The
+    change names `claim`, so a claim made after this reader looked, by a manager applying again once another reader
+    settled this one, is never touched. Returns whether it changed the proposal."""
+    with transaction.atomic():
+        Team.objects.select_for_update().filter(pk=team_id).first()
+        record = (
+            TeamReorganization.objects.filter(team_id=team_id, proposal_id=str(proposal_id))
+            .values_list("pk", "undone_date")
+            .first()
+        )
+        if record is None:
+            return bool(release_team_apply(proposal_id, claim))
+        return bool(
+            MReorganizeProposal.objects(id=proposal_id, status=APPLYING, apply_claim=claim).update_one(
+                set__status=UNDONE if record[1] else APPLIED,
+                set__reorganization_id=record[0],
                 set__updated_date=datetime.datetime.now(),
             )
-        else:
-            settled = release_team_apply(proposal_id)
-        if settled:
-            tell_others(team_id, proposal_id, user, by=None)
+        )
 
 
-def release_team_apply(proposal_id):
-    """Make a team's proposal an apply claimed (apps/team/reorganize.py) ready again, with its choices, as it was
-    before the claim. Returns whether it was still applying."""
-    return MReorganizeProposal.objects(id=proposal_id, status=APPLYING).update_one(
+def release_team_apply(proposal_id, claim):
+    """Make a team's proposal that the apply marked `claim` claimed (apps/team/reorganize.py) ready again, with its
+    choices, as it was before the claim. A proposal another apply has claimed since is left alone. Returns whether it
+    was still applying under that claim. A claim made before claims were marked has no mark, which None names.
+    """
+    return MReorganizeProposal.objects(id=proposal_id, status=APPLYING, apply_claim=claim).update_one(
         set__status=READY,
         set__updated_date=datetime.datetime.now(),
         unset__applied_by=True,
         unset__applied_date=True,
         unset__result=True,
         unset__reorganization_id=True,
+        unset__apply_claim=True,
     )
 
 

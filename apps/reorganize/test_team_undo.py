@@ -1,0 +1,817 @@
+"""Reorganize with AI for a team: the team's undo (apps/team/reorganize.py undo_team_reorganization), through
+POST /team/undo_reorganize, of a run applied through POST /reorganize/apply, with teammates' changes in between made
+through the team's own endpoints.
+
+Ways this can fail, listed before the code, numbered as the team reorganization design numbers them:
+- 2: an undo changes the owner's own folders, the owner's own placing of a team site, or a teammate's own
+  subscription to a team site;
+- 30: an undo leaves a folder the run renamed or moved where a teammate put it since, or leaves what teammates keep
+  under its path behind;
+- 31: an undo leaves a site the run moved, copied or took a copy of where a teammate put it since, keeps a teammate's
+  later copy of it in another covered folder, or shows a folder's sites out of their order;
+- 32: an undo does not make again a folder the run changed that a teammate deleted since, or makes it again without
+  its id, read mode, assignees (those of people who left included), icon, the folders inside it, or their sites the
+  team still follows;
+- 33: an undo loses a merged or removed folder's columns, people rows or path keyed state;
+- 34: an undo changes an item the run did not change: a folder a teammate made, renamed, moved or deleted, a site they
+  added or moved, a mute or name they set;
+- 35: an undo changes anything in a folder that is not covered now, puts a site into or takes one out of such a
+  folder, or changes a site that sits in one now;
+- 36: an undo follows again a site the team stopped following since whose following the run did not change;
+- 37: an undo deletes a folder the run made that a teammate has put a site in since, or keeps one holding only what
+  the run put there;
+- 38: an undo gives a folder a title a sibling has, fails on a swap, or names a folder whose old title is taken
+  anything but its old title with the first free number;
+- 39: an undo of a mute or unsubscribe makes a site active past the team's room, leaves one muted while there is
+  room, or loses its TeamSiteMute row;
+- 40: an undo of an unsubscribe loses the site's name, read dates, auto mark read days, training or other settings;
+- 41: an undo of an add ends a subscription the owner had before the run, leaves it unmuted when it was muted, or
+  leaves the site in a folder a teammate copied it to since;
+- 42: an undo leaves the run's assignees on the folder a merge went into, or removes a teammate's later assignment of
+  someone else;
+- 43: two people press Undo at once and a change is put back twice, or two entries are logged;
+- 44: an undo is accepted after 7 days, for an older reorganization while a newer one stands, from a member, during
+  or after a hand over, or of a record undone already or of another team;
+- 45: the undo's answer or Activity entry miscounts what was put back, replaced or left, or a member lists the entry;
+- 46: an undo that fails partway leaves some items put back, a path move recorded, or the record marked undone;
+- the proposal of a record undone stays applied, the team's other managers are not told, or a process that ends
+  after the undo commits leaves it applied for good."""
+
+import datetime
+from unittest.mock import patch
+
+from django.db import DatabaseError
+from django.test import TestCase, TransactionTestCase
+
+from apps.analyzer.models import MClassifierTitle
+from apps.reader.models import MFolderAutoMarkRead, UserSubscription
+from apps.reorganize.models import APPLIED, UNDONE, MReorganizeProposal
+from apps.reorganize.plan import SITE_LIMIT, WOULD_CYCLE
+from apps.reorganize.test_apply import add, dead_site, icon_entry, move, op
+from apps.reorganize.test_team_apply import TeamApplyMixin
+from apps.team import reorganize, sites
+from apps.team.models import (
+    Team,
+    TeamActivity,
+    TeamFeed,
+    TeamFolder,
+    TeamFolderMember,
+    TeamPathMove,
+    TeamReorganization,
+    TeamSiteMute,
+)
+from utils import json_functions as json
+
+# apps/reorganize/test_team_undo.py: a block of its own in apps/reorganize/test_team_runs.py's range, whose documents
+# TeamRunMixin deletes.
+UNDO_IDS = (("auth_user", 939800), ("feeds", 993009800), ("team_team", 939800))
+
+
+class TeamUndoMixin(TeamApplyMixin):
+    """apps/reorganize/test_team_undo.py: Harbor Dispatch as apps/reorganize/test_team_apply.py makes it: owner and
+    marta its managers, rosa and tomas its members, City Hall (city) and harbor in its top level folder, and the
+    owner's own Desk (weather)."""
+
+    first_ids = UNDO_IDS
+
+    def applied(self, applier=None, **sections):
+        """A proposal of these sections made on the team's folders as they are now and applied, and the record."""
+        proposal = self.proposal_ready(**sections)
+        applied = self.apply(applier or self.owner, proposal)
+        self.assertEqual(applied["code"], 1, applied)
+        return proposal, TeamReorganization.objects.get(pk=applied["proposal"]["reorganization_id"])
+
+    def undo(self, user, record):
+        return self.post(user, "undo_reorganize", team_id=self.team.pk, reorganization_id=record.pk)
+
+    def counts(self, undone):
+        self.assertEqual(undone["code"], 1, undone)
+        return undone["put_back"], undone["replaced"], undone["left"]
+
+    def left_items(self, undone):
+        return {
+            (item["kind"], item.get("folder_id") or item.get("feed_id")): item["reason"]
+            for item in undone["left_items"]
+        }
+
+    def rows_of(self, feed):
+        """(TeamFeed id, folder id) of each of the site's placements, in id order."""
+        return list(TeamFeed.objects.filter(feed=feed).order_by("pk").values_list("pk", "team_folder_id"))
+
+    def owner_subscription(self, feed):
+        return (
+            UserSubscription.objects.filter(user=self.owner, feed=feed)
+            .values("active", "mute_expires_at", "user_title")
+            .first()
+        )
+
+    def folder_row(self, folder_id):
+        return (
+            TeamFolder.objects.filter(pk=folder_id)
+            .values("parent_id", "title", "read_mode", "audience", *TeamFolder.ICON_FIELDS)
+            .first()
+        )
+
+    def assigned(self, folder_id):
+        return set(
+            TeamFolderMember.objects.filter(
+                team_folder_id=folder_id, kind=TeamFolderMember.KIND_ASSIGNED
+            ).values_list("user_id", flat=True)
+        )
+
+    def left_teammate(self, name="gone"):
+        """Someone who joins the team, to be assigned to folders, and leaves it again with leave_team()."""
+        user = self.reader(name)
+        self.join(user)
+        return user
+
+
+class Test_TeamUndo(TeamUndoMixin, TestCase):
+    def test_folders_the_run_renamed_or_moved_go_back_over_a_teammates_later_change_and_take_their_state(
+        self,
+    ):
+        alpha = self.site("alpha")
+        metro = self.team_folder("Metro")
+        notes = self.team_folder("Notes", parent=metro, feeds=[alpha])
+        MFolderAutoMarkRead.save_folder_setting(self.rosa.pk, "Harbor Dispatch - City Hall", 3)
+        before = self.team_tree()
+        proposal, record = self.applied(
+            applier=self.marta,
+            ops=[
+                op("o1", "rename", ["City Hall"], name="Civic"),
+                op("o2", "nest", ["Metro", "Notes"], parent=["City Hall"]),
+            ],
+        )
+        # apps/reorganize/test_team_undo.py: since, marta renames Civic again and moves Notes to the top level.
+        self.assertEqual(
+            self.edit(self.marta, "rename", folder_id=self.city_hall.pk, title="Town")["code"], 1
+        )
+        self.assertEqual(self.edit(self.marta, "move", folder_id=notes.pk)["code"], 1)
+        self.assertEqual(self.auto_mark_read(self.rosa), {"Harbor Dispatch - Town": 3})
+        self.heard()
+
+        undone = self.undo(self.owner, record)
+
+        self.assertEqual(self.counts(undone), (2, 2, 0))
+        self.assertEqual(self.team_tree(), before)
+        self.assertEqual(self.auto_mark_read(self.rosa), {"Harbor Dispatch - City Hall": 3})
+        record.refresh_from_db()
+        self.assertEqual((record.undone_by, record.outcome["put_back"]), (self.owner, 2))
+        self.assertIsNotNone(record.undone_date)
+        self.assertEqual(self.stored(proposal).status, UNDONE)
+        self.assertEqual(self.heard(), [("marta", "changed", str(proposal.id), "owner")])
+
+    def test_a_folder_the_run_changed_that_a_teammate_deleted_since_comes_back_whole_with_its_id(self):
+        alpha, beta = self.site("alpha"), self.site("beta")
+        gone = self.left_teammate()
+        metro = self.team_folder("Metro", feeds=[alpha], assigned=[self.rosa, gone])
+        notes = self.team_folder("Notes", parent=metro, feeds=[beta])
+        # apps/reorganize/test_team_undo.py: alpha is also in City Hall, so the team still follows it once Metro is
+        # deleted, and beta only in Notes, so it leaves the team with it.
+        self.add_sites(self.city_hall, alpha)
+        TeamFolder.objects.filter(pk=metro.pk).update(
+            icon_type="preset", icon_data="train", icon_color="#1e88e5", icon_set="lucide"
+        )
+        Team.bump_folders_version(self.team.pk)
+        self.leave(gone)
+        metro_before = self.folder_row(metro.pk)
+        _, record = self.applied(ops=[op("o1", "rename", ["Metro"], name="Transit")])
+        self.assertEqual(self.edit(self.marta, "delete", folder_id=metro.pk)["code"], 1)
+
+        undone = self.undo(self.owner, record)
+
+        self.assertEqual(self.counts(undone), (1, 1, 0))
+        self.assertEqual(self.folder_row(metro.pk), metro_before)
+        self.assertEqual(self.assigned(metro.pk), {self.rosa.pk, gone.pk})
+        self.assertEqual(self.folder_row(notes.pk)["parent_id"], metro.pk)
+        self.assertEqual(
+            self.team_tree(),
+            [self.harbor.pk, {"City Hall": [self.city.pk, alpha.pk]}, {"Metro": [alpha.pk, {"Notes": []}]}],
+        )
+
+    def test_a_merged_and_a_removed_folder_come_back_with_their_columns_people_and_state_and_the_merge_assignees_go(
+        self,
+    ):
+        alpha = self.site("alpha")
+        gone = self.left_teammate()
+        metro = self.team_folder("Metro", feeds=[alpha], assigned=[self.rosa, gone])
+        since = datetime.datetime(2026, 11, 2, 9, 30)
+        TeamFolder.objects.filter(pk=metro.pk).update(read_mode_since=since)
+        old = self.team_folder("Old")
+        self.leave(gone)
+        MFolderAutoMarkRead.save_folder_setting(self.rosa.pk, "Harbor Dispatch - Metro", 4)
+        before = self.team_tree()
+        alpha_rows = self.rows_of(alpha)
+        _, record = self.applied(
+            ops=[op("o1", "merge", ["Metro"], into=["City Hall"]), op("o2", "remove", ["Old"])],
+            moves=[move("m1", alpha.pk, ["Metro"], ["City Hall"])],
+        )
+        self.assertEqual(self.assigned(self.city_hall.pk), {self.rosa.pk, gone.pk})
+        # apps/reorganize/test_team_undo.py: since, marta assigns tomas to City Hall as well.
+        assigned = self.edit(
+            self.marta, "assignees", folder_id=self.city_hall.pk, user_ids=[self.rosa.pk, self.tomas.pk]
+        )
+        self.assertEqual(assigned["code"], 1, assigned)
+
+        undone = self.undo(self.owner, record)
+
+        self.assertEqual(undone["left"], 0, undone)
+        self.assertEqual(self.team_tree(), before)
+        self.assertEqual(self.rows_of(alpha), alpha_rows)
+        self.assertEqual(TeamFolder.objects.get(pk=metro.pk).read_mode_since, since)
+        self.assertTrue(TeamFolder.objects.filter(pk=old.pk, title="Old").exists())
+        self.assertEqual(self.assigned(metro.pk), {self.rosa.pk, gone.pk})
+        self.assertEqual(self.assigned(self.city_hall.pk), {self.tomas.pk})
+        self.assertEqual(self.auto_mark_read(self.rosa), {"Harbor Dispatch - Metro": 4})
+
+    def test_sites_the_run_moved_copied_or_took_a_copy_of_get_exactly_their_rows_back(self):
+        metro = self.team_folder("Metro")
+        before = self.team_tree()
+        harbor_rows, city_rows = self.rows_of(self.harbor), self.rows_of(self.city)
+        _, record = self.applied(
+            new_folders={"n1": {"name": "Wire", "parent": []}},
+            ops=[op("o1", "create", "n1")],
+            moves=[move("m1", self.harbor.pk, [], "n1"), move("m2", self.city.pk, ["City Hall"], ["Metro"])],
+            decisions={"moves": {"m2": {"arrive": True, "leave": False}}},
+        )
+        wire = TeamFolder.objects.get(team=self.team, title="Wire")
+        # apps/reorganize/test_team_undo.py: since, marta moves harbor on to Metro and copies city to the top level.
+        moved = self.edit(
+            self.marta, "move_site", from_folder_id=wire.pk, to_folder_id=metro.pk, feed_id=self.harbor.pk
+        )
+        self.assertEqual(moved["code"], 1, moved)
+        self.assertEqual(self.edit(self.marta, "add_site", feed_id=self.city.pk)["code"], 1)
+
+        undone = self.undo(self.owner, record)
+
+        self.assertEqual(self.counts(undone), (3, 2, 0))
+        self.assertEqual(self.team_tree(), before)
+        self.assertEqual((self.rows_of(self.harbor), self.rows_of(self.city)), (harbor_rows, city_rows))
+        self.assertFalse(TeamFolder.objects.filter(pk=wire.pk).exists())
+
+    def test_what_teammates_changed_that_the_run_did_not_stays_as_they_left_it(self):
+        quiet, gamma, courts = self.site("quiet"), self.site("gamma"), self.site("courts")
+        self.add_sites(self.root, quiet)
+        ledger = self.team_folder("Ledger", feeds=[gamma])
+        old = self.team_folder("Old")
+        _, record = self.applied(ops=[op("o1", "rename", ["City Hall"], name="Civic")])
+        for change, data in (
+            ("create", dict(title="Courts")),
+            ("rename", dict(folder_id=ledger.pk, title="Books")),
+            ("delete", dict(folder_id=old.pk)),
+            ("move_site", dict(to_folder_id=ledger.pk, feed_id=self.harbor.pk)),
+        ):
+            self.assertEqual(self.edit(self.marta, change, **data)["code"], 1, change)
+        courts_folder = TeamFolder.objects.get(team=self.team, title="Courts")
+        self.assertEqual(
+            self.edit(self.marta, "add_site", folder_id=courts_folder.pk, feed_id=courts.pk)["code"], 1
+        )
+        for path, data in (
+            ("set_feed_mute", dict(feed_id=quiet.pk, mute="true")),
+            ("rename_feed", dict(feed_id=gamma.pk, feed_title="Gazette")),
+        ):
+            self.assertEqual(self.reader_post(self.marta, path, **data)["code"], 1, path)
+
+        def everything_but_city_hall():
+            folders = list(
+                TeamFolder.objects.filter(team=self.team)
+                .exclude(pk=self.city_hall.pk)
+                .order_by("pk")
+                .values("pk", "parent_id", "title")
+            )
+            placements = list(
+                TeamFeed.objects.filter(team=self.team).order_by("pk").values_list("pk", "team_folder_id")
+            )
+            subscriptions = list(
+                UserSubscription.objects.filter(user=self.owner)
+                .order_by("feed_id")
+                .values_list("feed_id", "active", "user_title")
+            )
+            mutes = list(TeamSiteMute.objects.filter(team=self.team).values_list("feed_id", "muted_by_id"))
+            return folders, placements, subscriptions, mutes
+
+        before = everything_but_city_hall()
+
+        undone = self.undo(self.owner, record)
+
+        self.assertEqual(self.counts(undone), (1, 0, 0))
+        self.assertEqual(TeamFolder.objects.get(pk=self.city_hall.pk).title, "City Hall")
+        self.assertEqual(everything_but_city_hall(), before)
+
+    def test_nothing_in_a_folder_that_is_not_covered_now_changes_and_the_undo_says_so(self):
+        metro = self.team_folder("Metro")
+        _, record = self.applied(
+            ops=[op("o1", "rename", ["Metro"], name="Transit")],
+            moves=[move("m1", self.city.pk, ["City Hall"], ["Metro"])],
+        )
+        # apps/reorganize/test_team_undo.py: since, Transit is shared with marta alone.
+        shared = self.edit(
+            self.owner, "audience", folder_id=metro.pk, audience="chosen", user_ids=[self.marta.pk]
+        )
+        self.assertEqual(shared["code"], 1, shared)
+        city_rows = self.rows_of(self.city)
+
+        undone = self.undo(self.owner, record)
+
+        self.assertEqual(self.counts(undone), (0, 0, 2))
+        self.assertEqual(
+            self.left_items(undone),
+            {("folder", metro.pk): reorganize.NOT_COVERED, ("site", self.city.pk): reorganize.NOT_COVERED},
+        )
+        self.assertEqual(TeamFolder.objects.get(pk=metro.pk).title, "Transit")
+        self.assertEqual(self.rows_of(self.city), city_rows)
+
+    def test_a_site_the_team_left_stays_unfollowed_and_a_folder_the_run_made_stays_only_for_what_a_teammate_put_in_it(
+        self,
+    ):
+        courts = self.site("courts")
+        _, record = self.applied(
+            new_folders={"n1": {"name": "Wire", "parent": []}, "n2": {"name": "Civic", "parent": []}},
+            ops=[op("o1", "create", "n1"), op("o2", "create", "n2")],
+            moves=[move("m1", self.harbor.pk, [], "n1"), move("m2", self.city.pk, ["City Hall"], "n2")],
+        )
+        wire = TeamFolder.objects.get(team=self.team, title="Wire")
+        civic = TeamFolder.objects.get(team=self.team, title="Civic")
+        # apps/reorganize/test_team_undo.py: since, marta takes harbor out of the team and puts courts in Wire.
+        self.assertEqual(
+            self.edit(self.marta, "remove_site", folder_id=wire.pk, feed_id=self.harbor.pk)["code"], 1
+        )
+        self.assertEqual(self.edit(self.marta, "add_site", folder_id=wire.pk, feed_id=courts.pk)["code"], 1)
+
+        undone = self.undo(self.owner, record)
+
+        self.assertEqual(
+            self.left_items(undone),
+            {
+                ("folder", wire.pk): reorganize.KEPT_FOR_TEAMMATES,
+                ("site", self.harbor.pk): reorganize.LEFT_TEAM,
+            },
+        )
+        self.assertEqual(self.counts(undone), (2, 0, 2))
+        self.assertEqual(self.team_tree(), [{"City Hall": [self.city.pk]}, {"Wire": [courts.pk]}])
+        self.assertFalse(TeamFolder.objects.filter(pk=civic.pk).exists())
+        self.assertIsNone(self.owner_subscription(self.harbor))
+
+    def test_a_folder_whose_old_title_a_teammates_folder_holds_now_comes_back_with_the_first_free_number(
+        self,
+    ):
+        _, record = self.applied(ops=[op("o1", "rename", ["City Hall"], name="Civic")])
+        for title in ("City Hall", "City Hall (2)"):
+            self.assertEqual(self.edit(self.marta, "create", title=title)["code"], 1)
+
+        undone = self.undo(self.owner, record)
+
+        self.assertEqual(undone["renamed"], [{"folder_id": self.city_hall.pk, "title": "City Hall (3)"}])
+        self.assertEqual(self.counts(undone), (1, 0, 0))
+        self.assertEqual(TeamFolder.objects.get(pk=self.city_hall.pk).title, "City Hall (3)")
+
+    def test_two_folders_the_run_made_trade_titles_trade_them_back_with_what_teammates_keep_under_them(self):
+        art, biz = self.site("art"), self.site("biz")
+        self.team_folder("Arts", feeds=[art])
+        self.team_folder("Business", feeds=[biz])
+        for title, days in (("Arts", 1), ("Business", 2)):
+            MFolderAutoMarkRead.save_folder_setting(self.rosa.pk, "Harbor Dispatch - %s" % title, days)
+        before = self.team_tree()
+        _, record = self.applied(
+            ops=[
+                op("o1", "rename", ["Arts"], name="Interim"),
+                op("o2", "rename", ["Business"], name="Arts"),
+                op("o3", "rename", ["Arts"], name="Business"),
+            ]
+        )
+        self.assertEqual(
+            self.auto_mark_read(self.rosa), {"Harbor Dispatch - Business": 1, "Harbor Dispatch - Arts": 2}
+        )
+
+        undone = self.undo(self.owner, record)
+
+        self.assertEqual((self.counts(undone), undone["renamed"]), ((2, 0, 0), []))
+        self.assertEqual(self.team_tree(), before)
+        self.assertEqual(
+            self.auto_mark_read(self.rosa), {"Harbor Dispatch - Arts": 1, "Harbor Dispatch - Business": 2}
+        )
+        self.assertEqual(TeamPathMove.objects.filter(team=self.team).count(), 0)
+
+    def test_mutes_and_an_unsubscribe_come_back_within_the_teams_room_with_their_mute_rows(self):
+        quiet, loud, hush = self.site("quiet"), self.site("loud"), self.site("hush")
+        self.add_sites(self.root, quiet, loud, hush)
+        self.assertEqual(
+            self.reader_post(self.marta, "set_feed_mute", feed_id=hush.pk, mute="true")["code"], 1
+        )
+        hush_mute = TeamSiteMute.objects.filter(team=self.team, feed=hush).values(
+            "muted_by_id", "muted_date"
+        )[0]
+        _, record = self.applied(
+            dead=[
+                dead_site("d1", quiet.pk, "mute"),
+                dead_site("d2", loud.pk, "mute"),
+                dead_site("d3", hush.pk, "unsubscribe"),
+            ]
+        )
+        self.assertIsNone(self.owner_subscription(hush))
+        # apps/reorganize/test_team_undo.py: the team has room for one more active site now.
+        self.patch(sites, "site_limit", return_value=self.team_sites_count() + 1)
+
+        undone = self.undo(self.owner, record)
+
+        self.assertEqual(self.left_items(undone), {("site", loud.pk): SITE_LIMIT})
+        self.assertEqual(
+            [self.owner_subscription(feed)["active"] for feed in (quiet, loud, hush)], [True, False, False]
+        )
+        self.assertFalse(TeamSiteMute.objects.filter(team=self.team, feed=quiet).exists())
+        self.assertEqual(
+            TeamSiteMute.objects.filter(team=self.team, feed=hush).values("muted_by_id", "muted_date")[0],
+            hush_mute,
+        )
+        self.assertEqual(self.team_feed_ids(self.root), [self.harbor.pk, quiet.pk, loud.pk, hush.pk])
+
+    def test_a_site_the_run_unsubscribed_comes_back_with_its_name_dates_settings_and_training(self):
+        stale = self.site("stale")
+        self.add_sites(self.city_hall, stale)
+        UserSubscription.objects.filter(user=self.owner, feed=stale).update(
+            user_title="Old News",
+            last_read_date=datetime.datetime(2026, 11, 1, 8, 0),
+            mark_read_date=datetime.datetime(2026, 11, 1, 8, 0),
+            oldest_unread_story_date=datetime.datetime(2026, 10, 30, 7, 0),
+            auto_mark_read_days=5,
+            feed_opens=7,
+            is_trained=True,
+        )
+        MClassifierTitle.objects.create(
+            user_id=self.owner.pk, feed_id=stale.pk, social_user_id=0, title="harbor", score=1
+        )
+        kept = [
+            "user_title",
+            "active",
+            "last_read_date",
+            "mark_read_date",
+            "oldest_unread_story_date",
+            "auto_mark_read_days",
+            "feed_opens",
+            "is_trained",
+        ]
+        subscription_before = UserSubscription.objects.filter(user=self.owner, feed=stale).values(*kept)[0]
+        stale_rows = self.rows_of(stale)
+        _, record = self.applied(dead=[dead_site("d1", stale.pk, "unsubscribe")])
+        self.assertIsNone(self.owner_subscription(stale))
+
+        undone = self.undo(self.owner, record)
+
+        self.assertEqual(self.counts(undone), (1, 0, 0))
+        self.assertEqual(
+            UserSubscription.objects.filter(user=self.owner, feed=stale).values(*kept)[0], subscription_before
+        )
+        self.assertEqual(self.rows_of(stale), stale_rows)
+        self.assertTrue(MClassifierTitle.objects(user_id=self.owner.pk, feed_id=stale.pk).count())
+
+    def test_an_added_site_leaves_every_team_folder_and_a_subscription_the_owner_had_goes_back_to_muted(self):
+        fresh, owned = self.site("fresh"), self.site("owned")
+        self.own_folders(self.owner, [{"Desk": [self.weather.pk, owned.pk]}])
+        UserSubscription.objects.filter(user=self.owner, feed=owned).update(active=False)
+        owner_folders = self.own_folders_of(self.owner)
+        _, record = self.applied(
+            adds=[add("a1", fresh.pk, ["City Hall"]), add("a2", owned.pk, ["City Hall"])]
+        )
+        self.assertEqual(self.owner_subscription(owned)["active"], True)
+        # apps/reorganize/test_team_undo.py: since, marta copies fresh to the top level.
+        self.assertEqual(self.edit(self.marta, "add_site", feed_id=fresh.pk)["code"], 1)
+
+        undone = self.undo(self.owner, record)
+
+        self.assertEqual(self.counts(undone), (2, 1, 0))
+        self.assertEqual((self.rows_of(fresh), self.rows_of(owned)), ([], []))
+        self.assertIsNone(self.owner_subscription(fresh))
+        self.assertEqual(self.owner_subscription(owned)["active"], False)
+        self.assertEqual(self.own_folders_of(self.owner), owner_folders)
+
+    def test_an_undo_changes_nothing_of_the_owners_own_folders_or_a_teammates_own_subscription(self):
+        stale = self.site("stale")
+        self.add_sites(self.city_hall, stale)
+        self.own_folders(self.owner, [{"Desk": [self.weather.pk, self.harbor.pk, stale.pk]}])
+        self.own_folders(self.rosa, [{"Mine": [self.harbor.pk]}])
+        # apps/reorganize/test_team_undo.py: rosa muted her own copy of harbor, which the team's mute is not.
+        UserSubscription.objects.filter(user=self.rosa, feed=self.harbor).update(active=False)
+        own_before = {
+            user.username: (self.own_folders_of(user), self.subscribed(user)) for user in (self.rosa,)
+        }
+        owner_folders = self.own_folders_of(self.owner)
+        before = self.team_tree()
+        _, record = self.applied(
+            moves=[move("m1", self.harbor.pk, [], ["City Hall"])],
+            dead=[dead_site("d1", stale.pk, "unsubscribe"), dead_site("d2", self.harbor.pk, "mute")],
+        )
+        self.assertEqual(self.owner_subscription(stale)["active"], True)
+
+        undone = self.undo(self.owner, record)
+
+        self.assertEqual(self.counts(undone), (2, 0, 0))
+        self.assertEqual(self.team_tree(), before)
+        self.assertEqual(self.own_folders_of(self.owner), owner_folders)
+        self.assertEqual({"rosa": (self.own_folders_of(self.rosa), self.subscribed(self.rosa))}, own_before)
+        self.assertEqual(
+            (self.owner_subscription(stale)["active"], self.owner_subscription(self.harbor)["active"]),
+            (True, True),
+        )
+
+    def test_a_folder_whose_folder_before_is_inside_it_now_stays_and_the_rest_of_the_undo_goes_on(self):
+        alpha, beta = self.site("alpha"), self.site("beta")
+        region = self.team_folder("Region")
+        metro = self.team_folder("Metro", parent=region, feeds=[alpha])
+        area = self.team_folder("Area")
+        line = self.team_folder("Line", parent=area, feeds=[beta])
+        _, record = self.applied(
+            ops=[
+                op("o1", "nest", ["Region", "Metro"], parent=[]),
+                op("o2", "nest", ["Area", "Line"], parent=[]),
+                op("o3", "rename", ["Area"], name="Zone"),
+                op("o4", "rename", ["City Hall"], name="Civic"),
+            ]
+        )
+        # apps/reorganize/test_team_undo.py: since, marta moves Region into Metro and Zone into Line, each folder into
+        # the one the run took out of it. Region is not the run's, so Metro can't go back into it; Zone is, and once it
+        # is back at the top level as Area, Line goes back into it.
+        self.assertEqual(self.edit(self.marta, "move", folder_id=region.pk, parent_id=metro.pk)["code"], 1)
+        self.assertEqual(self.edit(self.marta, "move", folder_id=area.pk, parent_id=line.pk)["code"], 1)
+
+        undone = self.undo(self.owner, record)
+
+        self.assertEqual(self.left_items(undone), {("folder", metro.pk): WOULD_CYCLE})
+        self.assertEqual(self.counts(undone), (3, 1, 1))
+        self.assertEqual(
+            self.team_tree(),
+            [
+                self.harbor.pk,
+                {"Area": [{"Line": [beta.pk]}]},
+                {"City Hall": [self.city.pk]},
+                {"Metro": [alpha.pk, {"Region": []}]},
+            ],
+        )
+
+    def test_a_sites_rows_go_back_whatever_order_they_are_in_and_wherever_a_teammate_left_them(self):
+        early_metro, early_arts, traded = (
+            self.site("early-metro"),
+            self.site("early-arts"),
+            self.site("traded"),
+        )
+        arts, metro = self.team_folder("Arts"), self.team_folder("Metro")
+        # apps/reorganize/test_team_undo.py: one site's row in Metro is older than its row in Arts, another's is newer,
+        # and a third is in both.
+        for folder, feed in (
+            (metro, early_metro),
+            (arts, early_metro),
+            (arts, early_arts),
+            (metro, early_arts),
+        ):
+            self.add_sites(folder, feed)
+        self.add_sites(arts, traded)
+        self.add_sites(metro, traded)
+        before = self.team_tree()
+        rows_before = {feed.pk: self.rows_of(feed) for feed in (early_metro, early_arts, traded)}
+        _, record = self.applied(
+            new_folders={"n1": {"name": "Wire", "parent": []}},
+            ops=[op("o1", "create", "n1")],
+            moves=[
+                dict(move("m1", early_metro.pk, ["Metro"], ["Arts"]), removes_copy=True),
+                dict(move("m2", early_arts.pk, ["Metro"], ["Arts"]), removes_copy=True),
+                move("m3", traded.pk, ["Arts"], "n1"),
+            ],
+            decisions={"moves": {"m3": {"arrive": True, "leave": False}}},
+        )
+        # apps/reorganize/test_team_undo.py: since, marta moves the first two sites' rows from Arts to Metro, where the
+        # run took their copies away, and makes the third site's two rows trade folders through a folder of hers.
+        self.assertEqual(self.edit(self.marta, "create", title="Spare")["code"], 1)
+        spare = TeamFolder.objects.get(team=self.team, title="Spare")
+        for feed, from_folder, to_folder in (
+            (early_metro, arts, metro),
+            (early_arts, arts, metro),
+            (traded, arts, spare),
+            (traded, metro, arts),
+            (traded, spare, metro),
+        ):
+            moved = self.edit(
+                self.marta,
+                "move_site",
+                from_folder_id=from_folder.pk,
+                to_folder_id=to_folder.pk,
+                feed_id=feed.pk,
+            )
+            self.assertEqual(moved["code"], 1, moved)
+        traded_rows = dict(self.rows_of(traded))
+        (arts_row, _), (metro_row, _) = rows_before[traded.pk]
+        self.assertEqual((traded_rows[arts_row], traded_rows[metro_row]), (metro.pk, arts.pk))
+
+        undone = self.undo(self.owner, record)
+
+        self.assertEqual(self.counts(undone), (4, 3, 0))
+        self.assertEqual(
+            {feed.pk: self.rows_of(feed) for feed in (early_metro, early_arts, traded)}, rows_before
+        )
+        self.assertEqual(self.team_tree(), before + [{"Spare": []}])
+
+    def test_a_site_whose_folder_is_gone_stays_an_icon_goes_back_and_a_site_a_teammate_added_back_returns_to_its_place(
+        self,
+    ):
+        gamma, stale = self.site("gamma"), self.site("stale")
+        metro = self.team_folder("Metro", feeds=[stale])
+        ledger = self.team_folder("Ledger", feeds=[gamma])
+        inner = self.team_folder("Inner", parent=ledger)
+        stale_rows = self.rows_of(stale)
+        _, record = self.applied(
+            ops=[op("o1", "merge", ["Ledger", "Inner"], into=["City Hall"])],
+            moves=[move("m1", self.city.pk, ["City Hall"], ["Metro"])],
+            dead=[dead_site("d1", stale.pk, "unsubscribe")],
+            icons=[icon_entry("i1", ["Metro"])],
+        )
+        # apps/reorganize/test_team_undo.py: since, a teammate deletes City Hall, which the run emptied but did not
+        # change, gives Metro another icon, reads Ledger with read receipts, and adds stale, which she follows on her
+        # own, back at the top level.
+        self.follow(self.marta, stale)
+        for change, data in (
+            ("delete", dict(folder_id=self.city_hall.pk)),
+            ("icon", dict(folder_id=metro.pk, icon_type="preset", icon_data="star", icon_color="#e53935")),
+            ("read_mode", dict(folder_id=ledger.pk, read_mode="receipts")),
+            ("add_site", dict(feed_id=stale.pk)),
+        ):
+            changed = self.edit(self.marta, change, **data)
+            self.assertEqual(changed["code"], 1, (change, changed))
+        stale_subscription = self.owner_subscription(stale)
+
+        undone = self.undo(self.owner, record)
+
+        self.assertEqual(
+            self.left_items(undone),
+            {("site", self.city.pk): reorganize.FOLDER_GONE, ("folder", inner.pk): reorganize.NOT_COVERED},
+        )
+        self.assertEqual(self.counts(undone), (2, 2, 2))
+        self.assertEqual(
+            self.team_tree(), [self.harbor.pk, {"Ledger": [gamma.pk]}, {"Metro": [self.city.pk, stale.pk]}]
+        )
+        self.assertEqual(self.rows_of(stale), stale_rows)
+        self.assertEqual(self.owner_subscription(stale), stale_subscription)
+        metro_icon = self.folder_row(metro.pk)
+        self.assertIsNone(TeamFolder.icon_json(*(metro_icon[field] for field in TeamFolder.ICON_FIELDS)))
+        self.assertFalse(TeamFolder.objects.filter(pk=inner.pk).exists())
+
+    def test_an_undo_after_a_hand_over_is_refused_whoever_asks(self):
+        _, record = self.applied(ops=[op("o1", "rename", ["City Hall"], name="Civic")])
+        asked = self.post(self.owner, "transfer_ownership", team_id=self.team.pk, user_id=self.marta.pk)
+        self.assertEqual(asked["code"], 1, asked)
+        accepted = self.post(self.marta, "accept_transfer", team_id=self.team.pk)
+        self.assertEqual(accepted["code"], 1, accepted)
+        self.assertEqual(Team.objects.get(pk=self.team.pk).owner_id, self.marta.pk)
+
+        refused = [self.undo(user, record)["reason"] for user in (self.marta, self.owner)]
+
+        self.assertEqual(refused, [reorganize.HANDED_OVER, reorganize.HANDED_OVER])
+        self.assertEqual(TeamFolder.objects.get(pk=self.city_hall.pk).title, "Civic")
+
+    def test_an_undo_is_refused_to_a_member_and_for_a_record_gone_undone_expired_superseded_or_handed_over(
+        self,
+    ):
+        _, first = self.applied(ops=[op("o1", "rename", ["City Hall"], name="Civic")])
+        _, second = self.applied(ops=[op("o1", "rename", ["Civic"], name="Town")])
+        state = self.folder_state()
+
+        refused = {
+            "member": self.undo(self.rosa, second)["reason"],
+            "older": self.undo(self.owner, first)["reason"],
+            "unknown": self.post(
+                self.owner, "undo_reorganize", team_id=self.team.pk, reorganization_id=second.pk + 1000
+            )["reason"],
+        }
+        TeamReorganization.objects.filter(pk=second.pk).update(
+            expire_date=datetime.datetime.now() - datetime.timedelta(seconds=1)
+        )
+        refused["expired"] = self.undo(self.owner, second)["reason"]
+        TeamReorganization.objects.filter(pk=second.pk).update(
+            expire_date=datetime.datetime.now() + datetime.timedelta(days=1)
+        )
+        Team.objects.filter(pk=self.team.pk).update(state_user_id=self.tomas.pk)
+        refused["moving"] = self.undo(self.owner, second)["reason"]
+        Team.objects.filter(pk=self.team.pk).update(state_user_id=None)
+        TeamReorganization.objects.filter(pk=second.pk).update(owner=self.marta)
+        refused["handed over"] = self.undo(self.owner, second)["reason"]
+        TeamReorganization.objects.filter(pk=second.pk).update(owner=self.owner)
+
+        self.assertEqual(
+            refused,
+            {
+                "member": "not_allowed",
+                "older": reorganize.SUPERSEDED,
+                "unknown": reorganize.UNDO_NOT_FOUND,
+                "expired": reorganize.UNDO_EXPIRED,
+                "moving": "team_moving",
+                "handed over": reorganize.HANDED_OVER,
+            },
+        )
+        self.assertEqual(self.folder_state(), state)
+        self.assertEqual(self.counts(self.undo(self.marta, second)), (1, 0, 0))
+        self.assertEqual(self.undo(self.owner, second)["reason"], reorganize.ALREADY_UNDONE)
+        self.assertEqual(TeamFolder.objects.get(pk=self.city_hall.pk).title, "Civic")
+
+    def test_the_undos_answer_and_entry_count_what_was_put_back_replaced_and_left_and_no_member_lists_it(
+        self,
+    ):
+        metro, ledger = self.team_folder("Metro"), self.team_folder("Ledger")
+        _, record = self.applied(
+            applier=self.marta,
+            ops=[
+                op("o1", "rename", ["City Hall"], name="Civic"),
+                op("o2", "rename", ["Metro"], name="Transit"),
+                op("o3", "rename", ["Ledger"], name="Books"),
+            ],
+        )
+        # apps/reorganize/test_team_undo.py: since, a teammate renamed Transit again, and Books is read with read
+        # receipts.
+        self.assertEqual(self.edit(self.owner, "rename", folder_id=metro.pk, title="Lines")["code"], 1)
+        self.assertEqual(
+            self.edit(self.owner, "read_mode", folder_id=ledger.pk, read_mode="receipts")["code"], 1
+        )
+
+        undone = self.undo(self.owner, record)
+
+        self.assertEqual(self.counts(undone), (2, 1, 1))
+        self.assertEqual(self.left_items(undone), {("folder", ledger.pk): reorganize.NOT_COVERED})
+        [entry] = TeamActivity.objects.filter(team=self.team, action=reorganize.UNDO_ACTION)
+        self.assertEqual(
+            (entry.actor, entry.details),
+            (
+                self.owner,
+                {
+                    "reorganization_id": record.pk,
+                    "applied_by": self.marta.pk,
+                    "put_back": 2,
+                    "replaced": 1,
+                    "left": 1,
+                },
+            ),
+        )
+        listed = {
+            user.username: [
+                item["action"] for item in self.get(user, "activity", team_id=self.team.pk)["activities"]
+            ]
+            for user in (self.marta, self.rosa)
+        }
+        self.assertIn(reorganize.UNDO_ACTION, listed["marta"])
+        self.assertNotIn(reorganize.UNDO_ACTION, listed["rosa"])
+
+    def test_an_undo_that_fails_partway_changes_nothing_and_can_be_tried_again(self):
+        quiet = self.site("quiet")
+        self.add_sites(self.root, quiet)
+        _, record = self.applied(
+            ops=[op("o1", "rename", ["City Hall"], name="Civic")], dead=[dead_site("d1", quiet.pk, "mute")]
+        )
+        state = self.folder_state()
+        self.heard()
+
+        # apps/reorganize/test_team_undo.py: the database refuses the mute's undo, after City Hall's name went back
+        # and its path move was recorded.
+        with patch.object(UserSubscription, "save", side_effect=DatabaseError("connection lost")):
+            with self.assertRaises(DatabaseError):
+                self.undo(self.owner, record)
+
+        self.assertEqual(self.folder_state(), state)
+        self.assertFalse(TeamPathMove.objects.filter(team=self.team).exists())
+        record.refresh_from_db()
+        self.assertEqual((record.undone_date, record.outcome), (None, None))
+        self.assertEqual((self.reloads(), self.heard()), ([], []))
+
+        self.assertEqual(self.counts(self.undo(self.owner, record)), (2, 0, 0))
+        self.assertEqual(TeamFolder.objects.get(pk=self.city_hall.pk).title, "City Hall")
+
+    def test_a_proposal_whose_undo_ended_with_its_process_after_the_commit_is_undone_by_the_next_read(self):
+        class ProcessGone(BaseException):
+            """apps/reorganize/test_team_undo.py: the process ends here, so nothing after it runs."""
+
+        proposal, record = self.applied(ops=[op("o1", "rename", ["City Hall"], name="Civic")])
+        with patch.object(reorganize._TeamUndo, "finish", side_effect=ProcessGone):
+            with self.assertRaises(ProcessGone):
+                self.undo(self.owner, record)
+        self.assertEqual(self.stored(proposal).status, APPLIED)
+
+        shown = self.team_status(self.marta)["proposal"]
+
+        self.assertEqual(shown["status"], UNDONE)
+        self.assertEqual(TeamFolder.objects.get(pk=self.city_hall.pk).title, "City Hall")
+
+
+class Test_TeamUndoAtOnce(TeamUndoMixin, TransactionTestCase):
+    def test_two_people_pressing_undo_at_once_undo_it_once(self):
+        _, record = self.applied(ops=[op("o1", "rename", ["City Hall"], name="Civic")])
+        clients = {user.username: self.client_for(user) for user in (self.owner, self.marta)}
+
+        def undo_by(username):
+            return lambda: json.decode(
+                clients[username]
+                .post("/team/undo_reorganize", {"team_id": self.team.pk, "reorganization_id": record.pk})
+                .content
+            )
+
+        first, second = self.while_held(self.team.lock, undo_by("marta"), undo_by("owner"))
+
+        self.assertEqual((first["code"], second["reason"]), (1, reorganize.ALREADY_UNDONE))
+        self.assertEqual(
+            TeamActivity.objects.filter(team=self.team, action=reorganize.UNDO_ACTION).count(), 1
+        )
+        self.assertEqual(TeamFolder.objects.get(pk=self.city_hall.pk).title, "City Hall")
+        self.assertEqual(TeamReorganization.objects.get(pk=record.pk).undone_by, self.owner)

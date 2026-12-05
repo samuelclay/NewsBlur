@@ -35,9 +35,10 @@ owner's own files them, and made or unmuted for an added site. Path keyed state 
 
 import datetime
 import uuid
-from collections import defaultdict
+from collections import defaultdict, namedtuple
 
 import redis
+from django.contrib.auth.models import User
 from django.db import transaction
 from kombu.exceptions import OperationalError
 from mongoengine.queryset.visitor import Q
@@ -51,7 +52,12 @@ from apps.reader.subscription_batch import (
 )
 from apps.reorganize import icons as folder_icons
 from apps.reorganize import usage
-from apps.reorganize.apply import ALREADY_APPLIED, APPLIED_CODE, _turned_down
+from apps.reorganize.apply import (
+    ALREADY_APPLIED,
+    APPLIED_CODE,
+    UNDONE_CODE,
+    _turned_down,
+)
 from apps.reorganize.generate import (
     NOTHING_TO_ORGANIZE,
     same_team_folders,
@@ -63,6 +69,7 @@ from apps.reorganize.models import (
     FAILED,
     PROPOSAL_EXPIRED,
     READY,
+    UNDONE,
     MReorganizeProposal,
     MReorganizeTeamLocks,
 )
@@ -73,6 +80,7 @@ from apps.reorganize.plan import (
     SECTIONS,
     SITE_LIMIT,
     UNAVAILABLE,
+    WOULD_CYCLE,
     PlanError,
     apply_plan,
 )
@@ -96,6 +104,7 @@ from apps.team.models import (
     TeamReorganization,
     TeamSiteMute,
 )
+from apps.team.read_rows import settle_read_rows_on_commit
 from apps.team.search_indexing import index_search_on_commit
 from apps.team.site_settings import mute_for_team
 from apps.team.sites import (
@@ -105,7 +114,6 @@ from apps.team.sites import (
     follow_team_sites,
     lock_folder_change,
     personal_site_reason,
-    set_up_team_sites_later,
     sites_left,
 )
 from utils import log as logging
@@ -113,6 +121,31 @@ from utils import log as logging
 # reorganize.py: the Activity entry of an apply, which only the team's owner and managers list (apps/team/views.py
 # activity lists a member only the team's bulk marks).
 ACTION = "folders_reorganized"
+# reorganize.py: the Activity entry of an undo, which only the team's owner and managers list, as the apply's.
+UNDO_ACTION = "folders_reorganization_undone"
+# reorganize.py: the refusals of an undo (undo_team_reorganization), besides lock_folder_change's not_allowed,
+# team_inactive and team_moving: no such record of this team, one undone already, one past its days
+# (TeamReorganization.KEEP_DAYS), one applied while the team had another owner than it has now, and one that is not the
+# team's newest reorganization still standing.
+UNDO_NOT_FOUND = "undo_not_found"
+ALREADY_UNDONE = "already_undone"
+UNDO_EXPIRED = "undo_expired"
+HANDED_OVER = "handed_over"
+SUPERSEDED = "superseded"
+# reorganize.py: why an undo leaves a folder or site the run changed as it is: it or the folder it would go into is not
+# covered now, the team stopped following the site since, its folder before is gone, the team has no room to make it
+# active (plan.SITE_LIMIT), a teammate put a site or folder in a folder the run made, or the folder it was in is
+# inside it now (plan.WOULD_CYCLE, the reason the plan gives a move that would put a folder inside itself).
+NOT_COVERED = "not_covered"
+LEFT_TEAM = "left_team"
+FOLDER_GONE = "folder_gone"
+KEPT_FOR_TEAMMATES = "kept_for_teammates"
+# reorganize.py: how long the work an apply or undo left for after its commit may still be on its record before the
+# team's hourly task queues it again (finish_left_reorganization_work), as apps/team/folders.py PATH_MOVES_LEFT_AFTER
+# waits for a path move.
+WORK_LEFT_AFTER = datetime.timedelta(minutes=10)
+# reorganize.py: the dates among SUBSCRIPTION_FIELDS, kept in `before` as ISO text.
+MOMENT_FIELDS = ("mute_expires_at", "last_read_date", "mark_read_date", "oldest_unread_story_date")
 # reorganize.py: the title a folder holds for a moment inside the apply's transaction, when two folders trade titles
 # or a ring of them does, so no step takes a title another still holds (_TeamApply._change_folders).
 PLACEHOLDER_TITLE = "reorganizing %s"
@@ -177,11 +210,12 @@ def apply_team_proposal(seat, proposal_doc, decisions_version):
                 return {"code": refusal}
             run.change()
     except Exception:
-        # reorganize.py: rolled back, so nothing of the run is left but the claim. One that committed before a
-        # callback after it raised stays applying with its result and record id, which settle() in
-        # apps/reorganize/team_proposals.py finds applied.
+        # reorganize.py: rolled back, so nothing of the run is left but the claim, which this apply ends by its own
+        # mark: a settle may have ended it since the lock went and another manager claimed the proposal again, and
+        # that claim is left alone. One that committed before a callback after it raised stays applying with its
+        # result and record id, which settle() in apps/reorganize/team_proposals.py finds applied.
         if run.claimed and not run.committed:
-            release_team_apply(proposal_doc.id)
+            release_team_apply(proposal_doc.id, run.claim)
         raise
     return run.finish()
 
@@ -195,12 +229,13 @@ def _sent_version(value):
     return version if version >= 0 else None
 
 
-def _claim(proposal_doc, user, sent_version):
-    """Claim the team's ready proposal for this apply, READY to APPLYING with applied_by, in one update that also
-    needs its decisions_version to be `sent_version` (a proposal nobody decided on yet has none, which is 0) and the
-    proposal to be within EXPIRES_AFTER of being made or last revised. Returns None once claimed, or why not:
-    DECISIONS_CHANGED for a ready proposal whose choices changed since, PROPOSAL_EXPIRED for one past its days, and
-    ALREADY_APPLIED for any other."""
+def _claim(proposal_doc, user, sent_version, claim):
+    """Claim the team's ready proposal for this apply, READY to APPLYING with applied_by and `claim`, the apply's own
+    mark (MReorganizeProposal.apply_claim), which every later change of the proposal for this apply names, in one
+    update that also needs its decisions_version to be `sent_version` (a proposal nobody decided on yet has none,
+    which is 0) and the proposal to be within EXPIRES_AFTER of being made or last revised. Made under the team row
+    lock. Returns None once claimed, or why not: DECISIONS_CHANGED for a ready proposal whose choices changed since,
+    PROPOSAL_EXPIRED for one past its days, and ALREADY_APPLIED for any other."""
     version = Q(decisions_version=sent_version)
     if sent_version == 0:
         version = version | Q(decisions_version__exists=False)
@@ -216,6 +251,7 @@ def _claim(proposal_doc, user, sent_version):
         set__applied_by=user.pk,
         set__applied_date=now,
         set__updated_date=now,
+        set__apply_claim=claim,
     )
     if claimed:
         return None
@@ -229,7 +265,30 @@ def _claim(proposal_doc, user, sent_version):
     return DECISIONS_CHANGED
 
 
-class _TeamApply:
+class _TeamChange:
+    """What a team's apply and its undo share once their change commits, in the order the change registers them."""
+
+    def _committed(self, usernames):
+        """The change committed: everyone holding a seat is told to reload once, as every covered folder is
+        everyone's."""
+        self.committed = True
+        try:
+            publish_reload(usernames)
+        except redis.RedisError as error:
+            logging.user(self.user, "~FBReorganize: ~FRcould not tell the team to reload: %s" % error)
+
+    def _work_left(self, reorganization_id):
+        """The work the change left on its record (queue_left_work) queued, a broker that refuses it logged rather
+        than raised, so the change still finishes, and the hourly task queues it again."""
+        try:
+            queue_left_work(reorganization_id)
+        except OperationalError as error:
+            logging.user(
+                self.user, "~FBReorganize: ~FRcould not queue the team's recounts and setup: %s" % error
+            )
+
+
+class _TeamApply(_TeamChange):
     """One apply of a team's proposal, in the order apply_team_proposal() runs it: begin(), change(), finish()."""
 
     def __init__(self, proposal_doc):
@@ -252,7 +311,8 @@ class _TeamApply:
         if not seat.is_manager:
             return NOT_ALLOWED
         self.team, self.seat, self.user = team, seat, seat.user
-        refusal = _claim(self.proposal_doc, self.user, sent_version)
+        self.claim = uuid.uuid4().hex
+        refusal = _claim(self.proposal_doc, self.user, sent_version, self.claim)
         if refusal:
             return refusal
         self.claimed = True
@@ -261,7 +321,7 @@ class _TeamApply:
         self.proposal_doc.reload()
         refusal = self._read()
         if refusal:
-            release_team_apply(self.proposal_doc.id)
+            release_team_apply(self.proposal_doc.id, self.claim)
             self.claimed = False
         return refusal
 
@@ -416,9 +476,8 @@ class _TeamApply:
         self._mute()
         ended_feed_ids = self._unsubscribe()
         started = self._follow_added()
-        transaction.on_commit(lambda: self._sites_changed(ended_feed_ids, started))
         self._give_icons()
-        self._record()
+        self._record(ended_feed_ids, started)
 
     def _make_folders(self):
         """Row 1: each new folder, parents first, under its parent's id, made by the applier, shared with everyone
@@ -446,44 +505,24 @@ class _TeamApply:
         step moves what every seat keeps under the folder's path to its path after the step, all in one TeamPathMove
         for the run, in step order (apps/team/folders.py record_path_moves)."""
         leaving = self._leaving_folder_ids()
-        self.state = {}
+        state = {}
         for folder_id, path in self.scope.paths.items():
             if path:
-                self.state[folder_id] = [self.scope.folder_ids[tuple(path[:-1])], path[-1]]
+                state[folder_id] = [self.scope.folder_ids[tuple(path[:-1])], path[-1]]
         for created in self.changes["folders_created"]:
-            self.state[created["id"]] = [created["parent_id"], created["title"]]
+            state[created["id"]] = [created["parent_id"], created["title"]]
+        self.places = _FolderPlaces(state, leaving)
         wanted = {}
         for folder_id, path in self.final_paths.items():
             target = [self._final_id(path[:-1]), _title(path[-1])]
-            if self.state[folder_id] != target:
+            if state[folder_id] != target:
                 wanted[folder_id] = target
         pending = sorted(wanted, key=lambda folder_id: (len(self.final_paths[folder_id]), folder_id))
-        path_moves = []
-        tries = 0
-        while pending:
-            tries += 1
-            if tries > 4 * len(wanted) + 10:
-                raise PlanError("The team's folder changes found no order to be made in")
-            ready = next(
-                (
-                    folder_id
-                    for folder_id in pending
-                    if not self._holders(wanted[folder_id], folder_id, leaving)
-                    and not self._inside(folder_id, wanted[folder_id][0])
-                ),
-                None,
-            )
-            if ready is not None:
-                path_moves.append(self._step(ready, wanted[ready]))
-                pending.remove(ready)
-                continue
-            freeing = self._in_ring(pending, wanted, leaving)
-            path_moves.append(
-                self._step(freeing, [self.state[freeing][0], PLACEHOLDER_TITLE % uuid.uuid4().hex])
-            )
+        steps = self.places.move(wanted, pending)
+        self.changes["folders_changed"].extend(step.change for step in steps)
         self._check_titles(leaving)
-        if path_moves:
-            record_path_moves(self.team, self.seat_user_ids, path_moves)
+        if steps:
+            record_path_moves(self.team, self.seat_user_ids, [step.paths for step in steps])
 
     def _leaving_folder_ids(self):
         """The folders the plan merges away or removes, which row 4 deletes once their sites and folders are out."""
@@ -491,64 +530,8 @@ class _TeamApply:
             self.scope.folder_ids[tuple(path)] for path in self.plan.removed
         }
 
-    def _holders(self, target, folder_id, leaving):
-        """The folders other than folder_id, and other than those row 4 deletes, holding target's title in target's
-        parent now."""
-        parent_id, title = target
-        return sorted(
-            other_id
-            for other_id, (other_parent_id, other_title) in self.state.items()
-            if other_parent_id == parent_id
-            and other_title.lower() == title.lower()
-            and other_id != folder_id
-            and other_id not in leaving
-        )
-
-    def _inside(self, folder_id, parent_id):
-        """Whether parent_id is folder_id or a folder inside it now."""
-        seen = set()
-        while parent_id in self.state and parent_id not in seen:
-            if parent_id == folder_id:
-                return True
-            seen.add(parent_id)
-            parent_id = self.state[parent_id][0]
-        return parent_id == folder_id
-
-    def _in_ring(self, pending, wanted, leaving):
-        """A folder holding the title another step waits for, in a ring of steps each waiting for the next's title,
-        found from the first step left. A holder with no step of its own would keep a title the plan gives another
-        folder, which is a fault."""
-        chain = [pending[0]]
-        while True:
-            holders = self._holders(wanted[chain[-1]], chain[-1], leaving)
-            if not holders:
-                return chain[-1]
-            holder = holders[0]
-            if holder in chain:
-                return holder
-            if holder not in wanted:
-                raise PlanError("Team folder %s would share a title with %s" % (chain[-1], holder))
-            chain.append(holder)
-
-    def _step(self, folder_id, target):
-        """Give one folder its parent and title `target`, and return (its path before, its path after)."""
-        path_before = self._path_of(folder_id)
-        before = {"parent_id": self.state[folder_id][0], "title": self.state[folder_id][1]}
-        self.state[folder_id] = list(target)
-        TeamFolder.objects.filter(pk=folder_id).update(
-            parent_id=target[0], title=target[1], updated_date=datetime.datetime.now()
-        )
-        self.changes["folders_changed"].append(
-            {"id": folder_id, "before": before, "after": {"parent_id": target[0], "title": target[1]}}
-        )
-        return path_before, self._path_of(folder_id)
-
     def _path_of(self, folder_id):
-        titles = []
-        while folder_id in self.state:
-            titles.insert(0, self.state[folder_id][1])
-            folder_id = self.state[folder_id][0]
-        return titles
+        return self.places.path_of(folder_id)
 
     def _check_titles(self, leaving):
         """Every folder that stays at its place in the plan, and none the run made or changed sharing its title in its
@@ -561,7 +544,7 @@ class _TeamApply:
             change["id"] for kind in ("folders_created", "folders_changed") for change in self.changes[kind]
         }
         for folder_id in touched - leaving:
-            if self._holders(self.state[folder_id], folder_id, leaving):
+            if self.places.holders(self.places.state[folder_id], folder_id):
                 raise PlanError("Team folder %s would share its title in its folder" % folder_id)
 
     def _place_sites(self):
@@ -749,7 +732,8 @@ class _TeamApply:
     def _follow_added(self):
         """Row 7: the owner follows each added site as the team, whose placement row 3 made: the subscription made, or
         unmuted with its TeamSiteMute gone, as add_team_site does (follow_team_sites). Returns, for each whose
-        subscription started, (feed, whether it was made, allow_skip_resync), for set_up_team_sites_later."""
+        subscription started, (feed, whether it was made, allow_skip_resync), for the setup the record keeps for after
+        the commit (queue_left_work)."""
         feeds = [self.add_feeds[feed_id] for _, feed_id, _ in self.plan.added]
         started = []
         for (_, feed_id, to_path), (feed, created, began) in zip(
@@ -794,10 +778,12 @@ class _TeamApply:
             if put_folder_icon(folder, icon):
                 self.changes["icons"].append({"folder_id": folder.pk, "icon": icon})
 
-    def _record(self):
-        """Row 9: folders_version raised once, the record with `before` and `changes`, one Activity entry, the team's
-        sites indexed for search once the change commits, and the result and record kept on the proposal while it is
-        still applying, so a process that ends after the commit leaves it for settle() to find applied."""
+    def _record(self, ended_feed_ids, started):
+        """Row 9: folders_version raised once, the record with `before`, `changes` and the work left for after the
+        commit (the recounts of `ended_feed_ids` and the setup of `started`, queued once it commits and again by the
+        hourly task while any is left, queue_left_work), one Activity entry, the team's sites indexed for search once
+        the change commits, and the result and record kept on the proposal while this apply's claim holds it, so a
+        process that ends after the commit leaves it for settle() to find applied."""
         Team.bump_folders_version(self.team.pk)
         now = datetime.datetime.now()
         self.record = TeamReorganization.objects.create(
@@ -809,7 +795,10 @@ class _TeamApply:
             expire_date=now + datetime.timedelta(days=TeamReorganization.KEEP_DAYS),
             before=self.before,
             changes=self.changes,
+            pending_work=_left_work(None, ended_feed_ids, started, now),
         )
+        record_id = self.record.pk
+        transaction.on_commit(lambda: self._work_left(record_id))
         plan = self.plan
         counts = {
             "moved": len(plan.moved),
@@ -841,9 +830,9 @@ class _TeamApply:
             **counts,
         )
         index_search_on_commit(self.team.pk)
-        MReorganizeProposal.objects(id=self.proposal_doc.id, status=APPLYING).update_one(
-            set__result=self.result, set__reorganization_id=self.record.pk
-        )
+        MReorganizeProposal.objects(
+            id=self.proposal_doc.id, status=APPLYING, apply_claim=self.claim
+        ).update_one(set__result=self.result, set__reorganization_id=self.record.pk)
 
     def _skipped(self):
         """The plan's skipped items, an item the engine skipped as INVALID for naming a folder key whose folder is
@@ -869,32 +858,12 @@ class _TeamApply:
             raise PlanError("No team folder at %s" % (list(path),))
         return folder_id
 
-    # After the commit
-
-    def _committed(self, usernames):
-        """The change committed: everyone holding a seat is told to reload once, as every covered folder is
-        everyone's."""
-        self.committed = True
-        try:
-            publish_reload(usernames)
-        except redis.RedisError as error:
-            logging.user(self.user, "~FBReorganize: ~FRcould not tell the team to reload: %s" % error)
-
-    def _sites_changed(self, ended_feed_ids, started):
-        """The sites whose subscription ended recounted, and those whose subscription started set up, each in tasks,
-        a broker that refuses either logged rather than raised, so the proposal still moves on to applied."""
-        try:
-            sites_left(ended_feed_ids, [])
-        except OperationalError as error:
-            logging.user(self.user, "~FBReorganize: ~FRcould not queue the team's recounts: %s" % error)
-        try:
-            set_up_team_sites_later(started)
-        except OperationalError as error:
-            logging.user(self.user, "~FBReorganize: ~FRcould not queue the team's new sites: %s" % error)
-
     def finish(self):
-        """The proposal moved on to applied, the team's other owners and managers told, and the answer."""
-        MReorganizeProposal.objects(id=self.proposal_doc.id, status=APPLYING).update_one(
+        """The proposal moved on to applied, by this apply's own claim, the team's other owners and managers told, and
+        the answer."""
+        MReorganizeProposal.objects(
+            id=self.proposal_doc.id, status=APPLYING, apply_claim=self.claim
+        ).update_one(
             set__status=APPLIED,
             set__result=self.result,
             set__reorganization_id=self.record.pk,
@@ -903,6 +872,888 @@ class _TeamApply:
         self.proposal_doc.reload()
         tell_others(self.team.pk, self.proposal_doc.id, self.user, by=self.user)
         return {"code": APPLIED_CODE, "result": self.result, "folders": resolve_folders(self.user).tree}
+
+
+def undo_team_reorganization(seat, reorganization_id):
+    """Undo the team's reorganization `reorganization_id` (TeamReorganization) as the holder of `seat`, read on this
+    request: every item the run changed goes back to its value in the record's `before`, over whatever a teammate did
+    to that same item since, and every item the run did not change stays as teammates left it, within the limits of
+    the team reorganization design (section 4).
+
+    Returns {"code": UNDONE_CODE, "outcome": {"put_back", "replaced", "left", "left_items", "renamed"}}, or {"code": a
+    refusal}: NOT_ALLOWED, TEAM_INACTIVE or TEAM_MOVING (lock_folder_change), UNDO_NOT_FOUND, ALREADY_UNDONE,
+    UNDO_EXPIRED, HANDED_OVER or SUPERSEDED. A refusal changes nothing. Only a fault raises, and it rolls every write
+    back, so the record can be undone again."""
+    run = _TeamUndo()
+    with transaction.atomic():
+        refusal = run.begin(seat, reorganization_id)
+        if refusal:
+            return {"code": refusal}
+        run.change()
+    return run.finish()
+
+
+class _TeamUndo(_TeamChange):
+    """One undo of a team's reorganization, in the order undo_team_reorganization() runs it: begin(), change(),
+    finish().
+
+    What it counts is each folder and each site the run changed, once: put back when every change the run made to it
+    is back as it was before the run, replaced when it was put back over a value a teammate set since (one that
+    differed both from what the run left and from what was there before), and left, with the first reason found,
+    when some change of the run's to it is not put back."""
+
+    def __init__(self):
+        self.committed = False
+        self.things = {}
+        self.renamed = []
+        self.followed_again = []
+        self.ended_feed_ids = []
+
+    def begin(self, seat, reorganization_id):
+        """Lock the team row, read the seat again under it, then the record, then the team's folders as they are now.
+        Returns a refusal, or None to go on."""
+        team, seat, refusal = lock_folder_change(seat)
+        if refusal:
+            return refusal
+        if not seat.is_manager:
+            return NOT_ALLOWED
+        record = TeamReorganization.objects.filter(pk=reorganization_id, team_id=team.pk).first()
+        if record is None:
+            return UNDO_NOT_FOUND
+        if record.undone_date is not None:
+            return ALREADY_UNDONE
+        if record.expire_date <= datetime.datetime.now():
+            return UNDO_EXPIRED
+        if record.owner_id is None or record.owner_id != team.owner_id:
+            return HANDED_OVER
+        newest = (
+            TeamReorganization.objects.filter(team_id=team.pk, undone_date__isnull=True)
+            .order_by("-created_date", "-pk")
+            .values_list("pk", flat=True)
+            .first()
+        )
+        if newest != record.pk:
+            return SUPERSEDED
+        self.team, self.seat, self.user = team, seat, seat.user
+        moment = read_team(team.pk, self.user)
+        if moment.refusal:
+            return moment.refusal
+        self.record, self.scope = record, moment.scope
+        return None
+
+    # Counting
+
+    def _put_back(self, kind, thing_id, replaced=False):
+        thing = self.things.setdefault((kind, thing_id), {"left": None, "replaced": False})
+        thing["replaced"] = thing["replaced"] or replaced
+
+    def _left(self, kind, thing_id, reason):
+        thing = self.things.setdefault((kind, thing_id), {"left": None, "replaced": False})
+        thing["left"] = thing["left"] or reason
+
+    def _is_left(self, kind, thing_id):
+        return bool(self.things.get((kind, thing_id), {}).get("left"))
+
+    # The changes, steps 1 to 8 of the design's "Order, one transaction"
+
+    def change(self):
+        """Every change of the undo to the team's tables, steps 1 to 8 in order, each folder and site the record names
+        found by its id, never by where it is."""
+        record = self.record
+        self.before, self.changes = record.before or {}, record.changes or {}
+        self.before_folders = {folder["id"]: folder for folder in self.before.get("folders", [])}
+        self.before_sites = {site["feed_id"]: site for site in self.before.get("sites", [])}
+        self.left_out = set(self.scope.left_out)
+        self.now = {
+            row["id"]: row
+            for row in TeamFolder.objects.filter(team_id=self.team.pk).values("id", "parent_id", "title")
+        }
+        seats = team_seats(self.team)
+        self.seat_user_ids = [user_id for user_id, _, _ in seats]
+        usernames = [username for _, username, _ in seats]
+        # reorganize.py: the first callback once the undo commits, as in the apply.
+        transaction.on_commit(lambda: self._committed(usernames))
+        self._make_folders_again()
+        self._places_back()
+        self._placements_back()
+        self._assignees_back()
+        self._sites_back()
+        self._icons_back()
+        self._delete_made_folders()
+        self._record()
+
+    def _exists(self, folder_id):
+        """Whether the folder is there once step 1 has made folders again."""
+        return folder_id in self.now or folder_id in self.made_again
+
+    def _make_folders_again(self):
+        """Step 1: each folder `before` has that is gone now and that the run merged away or removed, or whose place
+        the run changed, and each folder `before` has inside one of those that is gone too, parents first, with its
+        id, its columns and its people rows, those of people who have left included. One whose parent is not covered
+        now, or is gone and not made again, is left (not_covered, folder_gone). Each is made under a placeholder
+        title, and step 2 gives it its title."""
+        changed_ids = {change["id"] for change in self.changes.get("folders_changed", [])}
+        deleted_ids = {deleted["id"] for deleted in self.changes.get("folders_deleted", [])}
+        self.made_again = {}
+        user_ids = {
+            person["user_id"]
+            for folder in self.before_folders.values()
+            for person in folder.get("people", [])
+        } | {folder.get("created_by_id") for folder in self.before_folders.values()}
+        existing_users = set(User.objects.filter(pk__in=user_ids - {None}).values_list("pk", flat=True))
+        for folder_id in self.before.get("covered", []):
+            folder = self.before_folders.get(folder_id)
+            if folder is None or folder["parent_id"] is None or folder_id in self.now:
+                continue
+            parent_id = folder["parent_id"]
+            run_changed = folder_id in changed_ids or folder_id in deleted_ids
+            if not run_changed and parent_id not in self.made_again:
+                continue
+            if parent_id not in self.now and parent_id not in self.made_again:
+                self._left("folder", folder_id, FOLDER_GONE)
+                continue
+            if parent_id in self.left_out:
+                self._left("folder", folder_id, NOT_COVERED)
+                continue
+            # reorganize.py: a TeamFolder id is never given twice, so one taken can only be a fault of the database;
+            # the folder is then left, and the rest goes on.
+            if TeamFolder.objects.filter(pk=folder_id).exists():
+                self._left("folder", folder_id, FOLDER_GONE)
+                continue
+            placeholder = PLACEHOLDER_TITLE % uuid.uuid4().hex
+            TeamFolder.objects.create(
+                pk=folder_id,
+                team=self.team,
+                parent_id=parent_id,
+                title=placeholder,
+                read_mode=folder["read_mode"],
+                read_mode_since=_moment(folder["read_mode_since"]),
+                audience=folder["audience"],
+                created_by_id=folder.get("created_by_id")
+                if folder.get("created_by_id") in existing_users
+                else None,
+                created_date=_moment(folder["created_date"]),
+                **{field: folder[field] for field in TeamFolder.ICON_FIELDS},
+            )
+            TeamFolderMember.objects.bulk_create(
+                [
+                    TeamFolderMember(
+                        team_folder_id=folder_id,
+                        user_id=person["user_id"],
+                        kind=person["kind"],
+                        created_date=_moment(person["created_date"]),
+                    )
+                    for person in folder.get("people", [])
+                    if person["user_id"] in existing_users
+                ]
+            )
+            self.made_again[folder_id] = [parent_id, placeholder]
+            if run_changed:
+                # reorganize.py: a folder the run merged away or removed is put back as the run left it gone; one a
+                # teammate deleted since was replaced.
+                self._put_back("folder", folder_id, replaced=folder_id not in deleted_ids)
+
+    def _places_back(self):
+        """Step 2: each folder made again, and each folder whose place the run changed that is still there and
+        covered, goes to its parent and title before the run, over a teammate's later rename or move, newest change
+        first among folders as deep, a title freed before it is taken and a swap through a placeholder
+        (_FolderPlaces, which the apply's row 2 uses too). A title a folder the run did not change holds now takes the
+        first free number in brackets, and is listed in `renamed`. All the steps go in one TeamPathMove for every seat
+        (apps/team/folders.py record_path_moves)."""
+        state = {
+            folder_id: [row["parent_id"], row["title"]]
+            for folder_id, row in self.now.items()
+            if row["parent_id"] is not None
+        }
+        for folder_id, place in self.made_again.items():
+            state[folder_id] = list(place)
+        self.places = _FolderPlaces(state)
+        newest, run_left = {}, {}
+        for index, change in enumerate(self.changes.get("folders_changed", [])):
+            newest[change["id"]] = index
+            run_left[change["id"]] = [change["after"]["parent_id"], change["after"]["title"]]
+        wanted = {
+            folder_id: [place[0], self.before_folders[folder_id]["title"]]
+            for folder_id, place in self.made_again.items()
+        }
+        for folder_id in newest:
+            if folder_id in self.made_again or folder_id not in self.now:
+                continue
+            if folder_id in self.left_out:
+                self._left("folder", folder_id, NOT_COVERED)
+                continue
+            parent_id = self.before_folders[folder_id]["parent_id"]
+            if not self._exists(parent_id):
+                self._left("folder", folder_id, FOLDER_GONE)
+                continue
+            if parent_id in self.left_out:
+                self._left("folder", folder_id, NOT_COVERED)
+                continue
+            target = [parent_id, self.before_folders[folder_id]["title"]]
+            replaced = state[folder_id] != run_left[folder_id] and state[folder_id] != target
+            self._put_back("folder", folder_id, replaced)
+            if state[folder_id] != target:
+                wanted[folder_id] = target
+        self._leave_folders_going_inside_themselves(wanted)
+        depth = {folder_id: self._before_depth(folder_id) for folder_id in wanted}
+        pending = sorted(
+            wanted, key=lambda folder_id: (depth[folder_id], -newest.get(folder_id, -1), folder_id)
+        )
+        self._number_titles(wanted, pending)
+        steps = self.places.move(wanted, pending)
+        if steps:
+            record_path_moves(self.team, self.seat_user_ids, [step.paths for step in steps])
+
+    def _leave_folders_going_inside_themselves(self, wanted):
+        """A folder whose folder before the run would be inside it once the undo has put every other folder back, as
+        when a teammate moved that folder into it since, stays where it is, left as would_cycle, and the rest of the
+        undo goes on. It is worked out on the places the undo leaves, one folder at a time, since a folder above that
+        the undo also moves back may take itself out of the way, and leaving one folder where it is changes where the
+        others end. A folder made again is never one: it goes under the folder it was in, which is not inside it.
+        """
+        while True:
+            places = dict(self.places.state)
+            places.update(wanted)
+            looping = next(
+                (
+                    folder_id
+                    for folder_id in sorted(wanted)
+                    if folder_id not in self.made_again and _within(places, wanted[folder_id][0], folder_id)
+                ),
+                None,
+            )
+            if looping is None:
+                return
+            del wanted[looping]
+            self._left("folder", looping, WOULD_CYCLE)
+
+    def _before_depth(self, folder_id):
+        depth = 0
+        while folder_id in self.before_folders and self.before_folders[folder_id]["parent_id"] is not None:
+            depth += 1
+            folder_id = self.before_folders[folder_id]["parent_id"]
+        return depth
+
+    def _number_titles(self, wanted, pending):
+        """Limit 4: a folder whose old title a folder the undo does not move holds in that parent now, without regard
+        to case, takes its old title with the first free number in brackets, "Design (2)"."""
+        taken = defaultdict(set)
+        for folder_id, (parent_id, title) in self.places.state.items():
+            if folder_id not in wanted:
+                taken[parent_id].add(title.lower())
+        for folder_id in pending:
+            parent_id, title = wanted[folder_id]
+            if title.lower() in taken[parent_id]:
+                number = 2
+                while _numbered(title, number).lower() in taken[parent_id]:
+                    number += 1
+                title = _numbered(title, number)
+                wanted[folder_id] = [parent_id, title]
+                self.renamed.append({"folder_id": folder_id, "title": title})
+            taken[parent_id].add(title.lower())
+
+    def _placements_back(self):
+        """Step 3: each site whose placements the run changed, an unsubscribed and an added site's included, gets
+        exactly its placements in `before` back, over a teammate's later move, copy or removal: a row the run moved
+        goes back in place, a row the run deleted is made again with its id, and every other row of the site in a
+        covered folder is deleted. Left as it is: a site in a folder that is not covered now, or that would go into
+        one (not_covered), one whose folder before is gone (folder_gone), and one the team stopped following since
+        whose following the run did not change (left_team). A folder made again gets back its placements of the sites
+        the team still follows. The writes go site by site (_place)."""
+        rows = list(TeamFeed.objects.filter(team_id=self.team.pk).order_by("pk"))
+        now_by_feed = defaultdict(list)
+        for row in rows:
+            now_by_feed[row.feed_id].append(row)
+        self.followed_before_undo = set(now_by_feed)
+        before_by_feed = defaultdict(list)
+        for placement in self.before.get("placements", []):
+            before_by_feed[placement["feed_id"]].append(placement)
+        run_left = self._run_left_placements()
+        changes = self.changes
+        self.unsubscribed = {entry["feed_id"]: entry for entry in changes.get("unsubscribed", [])}
+        run_sites = sorted(
+            {
+                entry["feed_id"]
+                for kind in ("placements_moved", "placements_added", "placements_deleted")
+                for entry in changes.get(kind, [])
+            }
+            | set(self.unsubscribed)
+            | {entry["feed_id"] for entry in changes.get("added", [])}
+        )
+        sites = []
+        for feed_id in run_sites:
+            now_rows, targets = now_by_feed[feed_id], before_by_feed[feed_id]
+            reason = self._placements_refusal(feed_id, now_rows, targets)
+            if reason:
+                self._left("site", feed_id, reason)
+                continue
+            replaced = {(row.pk, row.team_folder_id) for row in now_rows} != run_left[feed_id] and {
+                (row.pk, row.team_folder_id) for row in now_rows
+            } != {(target["id"], target["team_folder_id"]) for target in targets}
+            self._put_back("site", feed_id, replaced)
+            sites.append((now_rows, targets))
+        followed_after = self.followed_before_undo | {
+            feed_id for feed_id in self.unsubscribed if not self._is_left("site", feed_id)
+        }
+        folders_back = [
+            placement
+            for placement in self.before.get("placements", [])
+            if placement["team_folder_id"] in self.made_again
+            and placement["feed_id"] not in run_sites
+            and placement["feed_id"] in followed_after
+        ]
+        self._place(sites, folders_back)
+
+    def _placements_refusal(self, feed_id, now_rows, targets):
+        """Why a site's placements stay as they are, or None to put them back."""
+        if any(row.team_folder_id in self.left_out for row in now_rows):
+            return NOT_COVERED
+        if any(target["team_folder_id"] in self.left_out for target in targets):
+            return NOT_COVERED
+        if any(not self._exists(target["team_folder_id"]) for target in targets):
+            return FOLDER_GONE
+        if not now_rows and feed_id not in self.unsubscribed:
+            return LEFT_TEAM
+        return None
+
+    def _run_left_placements(self):
+        """{feed id: {(TeamFeed id, folder id)}} as the run left each site's placements, from `before` and the run's
+        placement changes."""
+        placements = {placement["id"]: placement for placement in self.before.get("placements", [])}
+        left = {
+            row_id: (placement["feed_id"], placement["team_folder_id"])
+            for row_id, placement in placements.items()
+        }
+        for moved in self.changes.get("placements_moved", []):
+            left[moved["id"]] = (moved["feed_id"], moved["to_folder_id"])
+        for added in self.changes.get("placements_added", []):
+            left[added["id"]] = (added["feed_id"], added["folder_id"])
+        for deleted in self.changes.get("placements_deleted", []):
+            left.pop(deleted["id"], None)
+        by_feed = defaultdict(set)
+        for row_id, (feed_id, folder_id) in left.items():
+            by_feed[feed_id].add((row_id, folder_id))
+        return by_feed
+
+    def _place(self, sites, folders_back):
+        """Write step 3, one site of `sites`, (its rows now, its placements in `before`), at a time.
+
+        Every row of the site that is not already where `before` has it is taken out first, a departure and a row
+        going back to another folder alike, and then each placement of `before` not in place is made with its row's
+        id, who added it and when. So no placement ever meets another row of its site in its folder (TeamFeed's
+        unique_together), whatever order the rows are in and wherever a teammate left them, two rows that traded
+        folders included. Nothing holds a TeamFeed row by its id, no foreign key names one, so a row taken out and made
+        again with its id and fields is the row it was; and inside the undo's one transaction nobody sees the site in
+        fewer folders for a moment. Then `folders_back`, the placements of the folders made again for the sites the
+        team still follows, each in a folder that was empty."""
+        added_by = {placement["added_by_id"] for _, targets in sites for placement in targets} | {
+            placement["added_by_id"] for placement in folders_back
+        }
+        existing_users = set(User.objects.filter(pk__in=added_by - {None}).values_list("pk", flat=True))
+        for now_rows, targets in sites:
+            in_place = {(placement["id"], placement["team_folder_id"]) for placement in targets}
+            staying = set()
+            for row in now_rows:
+                if (row.pk, row.team_folder_id) in in_place:
+                    staying.add(row.pk)
+                else:
+                    row.delete()
+            for placement in targets:
+                if placement["id"] not in staying:
+                    self._make_placement(placement, existing_users)
+        for placement in folders_back:
+            self._make_placement(placement, existing_users)
+
+    def _make_placement(self, placement, existing_users):
+        """A placement of `before` made again with its row's id, who added it and when."""
+        fields = dict(
+            team=self.team,
+            team_folder_id=placement["team_folder_id"],
+            feed_id=placement["feed_id"],
+            added_by_id=placement["added_by_id"] if placement["added_by_id"] in existing_users else None,
+            created_date=_moment(placement["created_date"]),
+        )
+        # reorganize.py: a TeamFeed id is never given twice, but a row can move to another site's feed when its site
+        # is merged into another (TeamFeed.switch_feed), so a row made again whose id another site's row holds is made
+        # with a new id.
+        if not TeamFeed.objects.filter(pk=placement["id"]).exists():
+            fields["pk"] = placement["id"]
+        TeamFeed.objects.create(**fields)
+
+    def _assignees_back(self):
+        """Step 4: the assignment rows a merge gave the folder it merged into are removed, over a teammate's later
+        change to those same people's assignment there. Someone else a teammate assigned there since stays."""
+        for moved in self.changes.get("assignees_moved", []):
+            folder_id = moved["to_folder_id"]
+            if not self._exists(folder_id):
+                self._put_back("folder", folder_id)
+                continue
+            if folder_id in self.left_out:
+                self._left("folder", folder_id, NOT_COVERED)
+                continue
+            removed, _ = TeamFolderMember.objects.filter(
+                team_folder_id=folder_id, kind=TeamFolderMember.KIND_ASSIGNED, user_id__in=moved["user_ids"]
+            ).delete()
+            self._put_back("folder", folder_id, replaced=removed < len(moved["user_ids"]))
+
+    def _sites_back(self):
+        """Step 5: mutes, unsubscribes and adds back, in the run's order, a site becoming active again only while the
+        team has room, counted as they go (TeamSites, where the subscriptions this step ends for the run's adds have
+        freed their places), the rest muted and left as site_limit."""
+        owner_id = self.team.owner_id
+        self.team_sites_after = set(
+            TeamFeed.objects.filter(team_id=self.team.pk).values_list("feed_id", flat=True).distinct()
+        )
+        added = self.changes.get("added", [])
+        ending = [
+            entry["feed_id"]
+            for entry in added
+            if not self._is_left("site", entry["feed_id"])
+            and (self.before_sites.get(entry["feed_id"]) or {}).get("subscription") is None
+        ]
+        coming_back = [entry["feed_id"] for entry in self.changes.get("muted", [])] + list(self.unsubscribed)
+        self.room = TeamSites(self.team.pk).room_for(
+            coming_back,
+            without_ids=UserSubscription.objects.filter(
+                user_id=owner_id, feed_id__in=ending, active=True
+            ).values_list("pk", flat=True),
+        )
+        for entry in self.changes.get("muted", []):
+            feed_id = entry["feed_id"]
+            if self._is_left("site", feed_id):
+                continue
+            if feed_id not in self.team_sites_after:
+                self._left("site", feed_id, LEFT_TEAM)
+                continue
+            subscription = UserSubscription.objects.filter(user_id=owner_id, feed_id=feed_id).first()
+            if subscription is None:
+                # reorganize.py: a team site always has its owner's subscription, so a site without one is one the team
+                # no longer follows, however its rows were left.
+                self._left("site", feed_id, LEFT_TEAM)
+                continue
+            replaced = bool(subscription.active or subscription.mute_expires_at)
+            self._subscription_back(feed_id, subscription, replaced)
+        for feed_id in self.unsubscribed:
+            if self._is_left("site", feed_id):
+                continue
+            self._follow_again(feed_id)
+        for entry in added:
+            feed_id = entry["feed_id"]
+            if self._is_left("site", feed_id):
+                continue
+            self._end_added(feed_id)
+
+    def _subscription_back(self, feed_id, subscription, replaced=False):
+        """A site's mute as `before` has it: the owner's subscription's `active` and `mute_expires_at` and its
+        TeamSiteMute row, active only while the team has room, else left muted (site_limit)."""
+        site = self.before_sites.get(feed_id) or {}
+        before = site.get("subscription") or {}
+        active = bool(before.get("active"))
+        if active and not self.room.admits(feed_id):
+            self._left("site", feed_id, SITE_LIMIT)
+            return
+        subscription.active = active
+        subscription.mute_expires_at = _moment(before.get("mute_expires_at"))
+        subscription.save(update_fields=["active", "mute_expires_at"])
+        self._mute_row_back(feed_id, site.get("mute"))
+        self._put_back("site", feed_id, replaced)
+
+    def _mute_row_back(self, feed_id, mute):
+        if mute is None:
+            TeamSiteMute.objects.filter(team_id=self.team.pk, feed_id=feed_id).delete()
+            return
+        muted_by = User.objects.filter(pk=mute["muted_by_id"]).first()
+        TeamSiteMute.objects.update_or_create(
+            team_id=self.team.pk,
+            feed_id=feed_id,
+            defaults={"muted_by": muted_by, "muted_date": _moment(mute["muted_date"])},
+        )
+
+    def _follow_again(self, feed_id):
+        """A site the run unsubscribed, followed again with its placements back from step 3. One a teammate added back
+        since is followed already, and only its mute goes back. Otherwise the owner's own subscription, which the
+        owner's folders kept, is taken back for the team, or the subscription is made again from `before`, its name,
+        read dates and settings with it, and set up off the request once the undo commits."""
+        owner_id = self.team.owner_id
+        subscription = UserSubscription.objects.filter(user_id=owner_id, feed_id=feed_id).first()
+        if feed_id in self.followed_before_undo and subscription is not None:
+            self._subscription_back(feed_id, subscription, replaced=True)
+            return
+        if subscription is not None:
+            subscription.needs_unread_recalc = True
+            subscription.save(update_fields=["needs_unread_recalc"])
+            self._subscription_back(feed_id, subscription)
+            return
+        before = (self.before_sites.get(feed_id) or {}).get("subscription") or {}
+        feed = Feed.objects.filter(pk=feed_id).first()
+        if feed is None:
+            self._left("site", feed_id, LEFT_TEAM)
+            return
+        subscription = UserSubscription.objects.create(
+            user_id=owner_id,
+            feed=feed,
+            active=False,
+            needs_unread_recalc=True,
+            **{
+                field: _moment(before[field]) if field in MOMENT_FIELDS else before[field]
+                for field in SUBSCRIPTION_FIELDS
+                if field in before and field not in ("active", "mute_expires_at")
+            },
+        )
+        self.followed_again.append((feed, True, feed.active_premium_subscribers != 0))
+        self._subscription_back(feed_id, subscription)
+
+    def _end_added(self, feed_id):
+        """A site the run added, whose placements step 3 took out: its subscription ends once no team folder holds it,
+        unless the owner's own folders file it (end_unplaced_sites). One that existed before the run gets back its
+        `active` and `mute_expires_at` and its TeamSiteMute row instead."""
+        site = self.before_sites.get(feed_id) or {}
+        if site.get("subscription") is None:
+            self.ended_feed_ids += end_unplaced_sites(self.team, [feed_id])
+            self._put_back("site", feed_id)
+            return
+        subscription = UserSubscription.objects.filter(user_id=self.team.owner_id, feed_id=feed_id).first()
+        if subscription is not None:
+            subscription.active = bool(site["subscription"].get("active"))
+            subscription.mute_expires_at = _moment(site["subscription"].get("mute_expires_at"))
+            subscription.save(update_fields=["active", "mute_expires_at"])
+        self._mute_row_back(feed_id, site.get("mute"))
+        self._put_back("site", feed_id)
+
+    def _icons_back(self):
+        """Step 6: each icon the run gave a folder goes back to the icon the folder had before the run, none, over an
+        icon a teammate chose since. A folder the run made has none before."""
+        for given in self.changes.get("icons", []):
+            folder_id = given["folder_id"]
+            if not self._exists(folder_id):
+                if folder_id not in self.made_folder_ids():
+                    self._left("folder", folder_id, FOLDER_GONE)
+                continue
+            if folder_id in self.left_out:
+                self._left("folder", folder_id, NOT_COVERED)
+                continue
+            before = self.before_folders.get(folder_id) or {}
+            icon = {field: before.get(field) for field in TeamFolder.ICON_FIELDS}
+            folder = TeamFolder.objects.get(pk=folder_id)
+            now = {field: getattr(folder, field) for field in TeamFolder.ICON_FIELDS}
+            put_folder_icon(folder, icon)
+            self._put_back("folder", folder_id, replaced=now != given["icon"] and now != icon)
+
+    def made_folder_ids(self):
+        return [created["id"] for created in self.changes.get("folders_created", [])]
+
+    def _delete_made_folders(self):
+        """Step 7: each folder the run made is deleted once the run's sites have gone back, deepest first, with
+        whatever a teammate set on it since (a name or place, an icon, assignees). One that holds a site or a folder
+        then, which only a teammate put there, stays with what they put there (kept_for_teammates)."""
+        created = {entry["id"]: entry for entry in self.changes.get("folders_created", [])}
+        for folder_id in created:
+            if folder_id not in self.now:
+                self._put_back("folder", folder_id, replaced=True)
+        remaining = [folder_id for folder_id in created if folder_id in self.now]
+        for folder_id in sorted(remaining, key=lambda made_id: (-len(self.places.path_of(made_id)), made_id)):
+            if folder_id in self.left_out:
+                self._left("folder", folder_id, NOT_COVERED)
+                continue
+            if (
+                TeamFeed.objects.filter(team_folder_id=folder_id).exists()
+                or TeamFolder.objects.filter(parent_id=folder_id).exists()
+            ):
+                self._left("folder", folder_id, KEPT_FOR_TEAMMATES)
+                continue
+            made = created[folder_id]
+            replaced = self.places.state.get(folder_id) != [made["parent_id"], made["title"]]
+            TeamFolder.objects.filter(pk=folder_id, team_id=self.team.pk).delete()
+            self._put_back("folder", folder_id, replaced)
+
+    def _record(self):
+        """Step 8: folders_version raised once, the work left for after the commit (the recounts of the sites whose
+        subscription ended and the setup of those followed again) kept on the record and queued once the undo commits
+        (queue_left_work), the team's sites indexed for search and its teammates' own read states settled once it
+        commits, one Activity entry, and the record marked undone with its outcome."""
+        Team.bump_folders_version(self.team.pk)
+        now = datetime.datetime.now()
+        # reorganize.py: the apply's own work left on the record is read again under the record's row lock, after the
+        # team row, the order queue_left_work and take_left_set_up never cross, so none they take is put back.
+        pending = (
+            TeamReorganization.objects.select_for_update()
+            .filter(pk=self.record.pk)
+            .values_list("pending_work", flat=True)
+            .first()
+        )
+        self.record.pending_work = _left_work(pending, self.ended_feed_ids, self.followed_again, now)
+        record_id = self.record.pk
+        transaction.on_commit(lambda: self._work_left(record_id))
+        index_search_on_commit(self.team.pk)
+        settle_read_rows_on_commit(self.team)
+        left_items = [
+            {
+                "kind": kind,
+                ("folder_id" if kind == "folder" else "feed_id"): thing_id,
+                "reason": thing["left"],
+            }
+            for (kind, thing_id), thing in sorted(self.things.items())
+            if thing["left"]
+        ]
+        put_back = [thing for thing in self.things.values() if not thing["left"]]
+        self.outcome = {
+            "put_back": len(put_back),
+            "replaced": sum(1 for thing in put_back if thing["replaced"]),
+            "left": len(left_items),
+            "left_items": left_items,
+            "renamed": self.renamed,
+        }
+        counts = {count: self.outcome[count] for count in ("put_back", "replaced", "left")}
+        TeamActivity.log(
+            self.team,
+            self.user,
+            UNDO_ACTION,
+            reorganization_id=self.record.pk,
+            applied_by=self.record.actor_id,
+            **counts,
+        )
+        self.record.undone_date = now
+        self.record.undone_by = self.user
+        self.record.outcome = self.outcome
+        self.record.save(update_fields=["undone_date", "undone_by", "outcome", "pending_work"])
+
+    def finish(self):
+        """The record's proposal moved on to undone while it is still the applied one, the team's other owners and
+        managers told, and the answer."""
+        now = datetime.datetime.now()
+        MReorganizeProposal.objects(
+            id=self.record.proposal_id,
+            team_id=self.team.pk,
+            reorganization_id=self.record.pk,
+            status__in=[APPLYING, APPLIED],
+        ).update_one(set__status=UNDONE, set__undone_date=now, set__updated_date=now)
+        tell_others(self.team.pk, self.record.proposal_id, self.user, by=self.user)
+        return {"code": UNDONE_CODE, "outcome": self.outcome}
+
+
+class _FolderStep(namedtuple("_FolderStep", ("change", "paths"))):
+    """One folder given a parent and title: change is {"id", "before", "after"}, each {"parent_id", "title"}, as the
+    record keeps it, and paths (its path before, its path after) below the team's top level folder, as
+    apps/team/folders.py record_path_moves takes them."""
+
+
+class _FolderPlaces:
+    """The places of a team's folders below its top level folder, `state` {folder id: [parent id, title]}, as a change
+    of many of them leaves them step by step: the apply's row 2 and the undo's step 2. Each step writes its folder's
+    row. `leaving` holds folders the change deletes later, which hold no title for the others meanwhile."""
+
+    def __init__(self, state, leaving=()):
+        self.state = state
+        self.leaving = set(leaving)
+
+    def move(self, wanted, pending):
+        """Take each folder of `wanted`, {folder id: [parent id, title]}, to its place, trying them in the order of
+        `pending`, and return the steps taken (_FolderStep), in order.
+
+        A step is taken only once no other folder that stays holds its title in its parent, without regard to case,
+        never into a folder inside the one it moves, and never into a folder still waiting for its own place, so a
+        path a step records is one the folders above it end with. When every step left waits on another's title, one
+        folder in that ring holds a placeholder title for a moment (PLACEHOLDER_TITLE), as two folders trading titles
+        do. A ring found holding a folder with no step of its own, or steps that find no order, are a fault.
+        """
+        pending = list(pending)
+        steps = []
+        tries = 0
+        while pending:
+            tries += 1
+            if tries > 4 * len(wanted) + 10:
+                raise PlanError("The team's folder changes found no order to be made in")
+            ready = next(
+                (
+                    folder_id
+                    for folder_id in pending
+                    if not self.holders(wanted[folder_id], folder_id)
+                    and not self.inside(folder_id, wanted[folder_id][0])
+                    and wanted[folder_id][0] not in pending
+                ),
+                None,
+            )
+            if ready is not None:
+                steps.append(self.step(ready, wanted[ready]))
+                pending.remove(ready)
+                continue
+            freeing = self._in_ring(pending, wanted)
+            steps.append(self.step(freeing, [self.state[freeing][0], PLACEHOLDER_TITLE % uuid.uuid4().hex]))
+        return steps
+
+    def holders(self, target, folder_id):
+        """The folders other than folder_id, and other than those leaving, holding target's title in target's parent
+        now."""
+        parent_id, title = target
+        return sorted(
+            other_id
+            for other_id, (other_parent_id, other_title) in self.state.items()
+            if other_parent_id == parent_id
+            and other_title.lower() == title.lower()
+            and other_id != folder_id
+            and other_id not in self.leaving
+        )
+
+    def inside(self, folder_id, parent_id):
+        """Whether parent_id is folder_id or a folder inside it now."""
+        seen = set()
+        while parent_id in self.state and parent_id not in seen:
+            if parent_id == folder_id:
+                return True
+            seen.add(parent_id)
+            parent_id = self.state[parent_id][0]
+        return parent_id == folder_id
+
+    def _in_ring(self, pending, wanted):
+        """A folder holding the title another step waits for, in a ring of steps each waiting for the next's title,
+        found from the first step left. A holder with no step of its own would keep a title the change gives another
+        folder, which is a fault."""
+        chain = [pending[0]]
+        while True:
+            holders = self.holders(wanted[chain[-1]], chain[-1])
+            if not holders:
+                return chain[-1]
+            holder = holders[0]
+            if holder in chain:
+                return holder
+            if holder not in wanted:
+                raise PlanError("Team folder %s would share a title with %s" % (chain[-1], holder))
+            chain.append(holder)
+
+    def step(self, folder_id, target):
+        """Give one folder its parent and title `target`, writing its row."""
+        path_before = self.path_of(folder_id)
+        before = {"parent_id": self.state[folder_id][0], "title": self.state[folder_id][1]}
+        self.state[folder_id] = list(target)
+        TeamFolder.objects.filter(pk=folder_id).update(
+            parent_id=target[0], title=target[1], updated_date=datetime.datetime.now()
+        )
+        change = {"id": folder_id, "before": before, "after": {"parent_id": target[0], "title": target[1]}}
+        return _FolderStep(change, (path_before, self.path_of(folder_id)))
+
+    def path_of(self, folder_id):
+        titles = []
+        while folder_id in self.state:
+            titles.insert(0, self.state[folder_id][1])
+            folder_id = self.state[folder_id][0]
+        return titles
+
+
+def _left_work(pending, ended_feed_ids, started, now):
+    """`pending`, the work a record holds so far or None, with the recounts of `ended_feed_ids` and the setup of
+    `started`, each (feed, whether its subscription was made, allow_skip_resync), added and left at `now`; None when
+    there is none (TeamReorganization.pending_work)."""
+    pending = dict(pending or {})
+    recount = list(dict.fromkeys(list(pending.get("recount") or []) + list(ended_feed_ids)))
+    set_up = list(pending.get("set_up") or []) + [
+        [feed.pk, subscription_created, allow_skip_resync]
+        for feed, subscription_created, allow_skip_resync in started
+    ]
+    if not recount and not set_up:
+        return None
+    work = {"since": now.isoformat()}
+    if recount:
+        work["recount"] = recount
+    if set_up:
+        work["set_up"] = set_up
+    return work
+
+
+def queue_left_work(reorganization_id):
+    """Queue the work a team's apply or undo left on its record (TeamReorganization.pending_work) for after its commit.
+
+    The recounts go in batches (apps/team/sites.py sites_left) and are taken off the record once queued: counting a
+    site again only writes the counts it has, so a batch queued twice does no harm. The setup goes in one task
+    (apps/team/tasks.py SetUpTeamSites) that takes it off the record itself when it runs (take_left_set_up), so a setup
+    queued twice, by the change and by the hourly task, runs once: a site is counted as trending, set up for premium
+    subscribers and fetched once. It is all done under the record's row lock, which nothing else is taken under, so
+    two callers queue it in turn. A broker that refuses raises, the transaction rolls back and the work stays on the
+    record for the team's hourly task (finish_left_reorganization_work)."""
+    # reorganize.py: the team's tasks are imported where they are queued, as apps/team/sites.py sites_left imports them.
+    from apps.team.tasks import SetUpTeamSites
+
+    with transaction.atomic():
+        record = (
+            TeamReorganization.objects.select_for_update()
+            .filter(pk=reorganization_id)
+            .only("pk", "pending_work")
+            .first()
+        )
+        work = dict(record.pending_work or {}) if record else {}
+        if not work:
+            return
+        if work.get("recount"):
+            sites_left(work.pop("recount"), [])
+        if work.get("set_up"):
+            SetUpTeamSites.delay(reorganization_id=reorganization_id)
+        record.pending_work = work if work.get("set_up") else None
+        record.save(update_fields=["pending_work"])
+
+
+def take_left_set_up(reorganization_id):
+    """The setup a team's apply or undo left on its record, taken off it under the record's row lock, so it is done
+    once however many tasks were queued for it: [(feed, whether its subscription was made, allow_skip_resync)] for
+    apps/team/sites.py set_up_team_sites, each site read by its id, which follows a merge to the feed that took it
+    over, and one gone since skipped. [] once it has been taken."""
+    with transaction.atomic():
+        record = (
+            TeamReorganization.objects.select_for_update()
+            .filter(pk=reorganization_id)
+            .only("pk", "pending_work")
+            .first()
+        )
+        work = dict(record.pending_work or {}) if record else {}
+        set_up = work.pop("set_up", None)
+        if not set_up:
+            return []
+        record.pending_work = work if work.get("recount") else None
+        record.save(update_fields=["pending_work"])
+    started = []
+    for feed_id, subscription_created, allow_skip_resync in set_up:
+        feed = Feed.get_by_id(feed_id)
+        if feed:
+            started.append((feed, subscription_created, allow_skip_resync))
+    return started
+
+
+def finish_left_reorganization_work(now=None):
+    """Queue again the work still left on a team reorganization record WORK_LEFT_AFTER after it was left: a broker
+    refused it, the process ended between the commit and the queue, or the setup's task was lost. The team's hourly
+    task calls it (apps/team/tasks.py TeamProGrants). A broker that refuses one is logged, and the next hour tries it
+    again."""
+    cutoff = (now or datetime.datetime.now()) - WORK_LEFT_AFTER
+    left = TeamReorganization.objects.filter(pending_work__isnull=False).values_list("pk", "pending_work")
+    for reorganization_id, work in list(left):
+        if not work or _moment(work.get("since")) > cutoff:
+            continue
+        try:
+            queue_left_work(reorganization_id)
+        except OperationalError as error:
+            logging.debug(
+                " ---> Couldn't queue reorganization %s's work again: %s" % (reorganization_id, error)
+            )
+
+
+def _within(places, folder_id, ancestor_id):
+    """Whether folder_id is ancestor_id or a folder inside it, in `places` {folder id: [parent id, title]}."""
+    seen = set()
+    while folder_id in places and folder_id not in seen:
+        if folder_id == ancestor_id:
+            return True
+        seen.add(folder_id)
+        folder_id = places[folder_id][0]
+    return folder_id == ancestor_id
+
+
+def _moment(value):
+    """A date `before` keeps as ISO text (_jsonable), or None."""
+    return datetime.datetime.fromisoformat(value) if value else None
+
+
+def _numbered(title, number):
+    """`title` with `number` in brackets after it, cut short so it stays a title a team folder can have."""
+    suffix = " (%d)" % number
+    return title[: TeamFolder.TITLE_MAX_LENGTH - len(suffix)] + suffix
 
 
 def _title(name):

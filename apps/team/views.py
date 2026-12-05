@@ -58,6 +58,7 @@ from apps.team.reads import (
     sites_seen_by,
     undo_bulk_read,
 )
+from apps.team.reorganize import UNDONE_CODE, undo_team_reorganization
 from apps.team.sites import (
     add_team_site,
     move_team_site,
@@ -118,6 +119,14 @@ FAILURE_MESSAGES = {
     "undo_not_found": gettext_lazy("That change wasn't found."),
     "already_undone": gettext_lazy("That change was already undone."),
     "undo_expired": gettext_lazy("That change is more than 7 days old, so it can't be undone."),
+    # views.py: what someone undoing a reorganization of the team's folders is told (undo_reorganize), besides the
+    # three above and the folder changes' own refusals (apps/team/folder_edits.py).
+    "superseded": gettext_lazy(
+        "The team's folders were reorganized again since, so only the newest reorganization can be undone."
+    ),
+    "handed_over": gettext_lazy(
+        "The team has changed owners since this reorganization, so it can't be undone."
+    ),
     # views.py: what the owner or a manager setting when Coverage calls out a folder is told (coverage_stale_days).
     "invalid_stale_days": gettext_lazy("Choose a number of days from 1 to 90."),
 }
@@ -617,6 +626,29 @@ def undo_mark_read(request):
         restored = [feed_id for feed_id in restored if feed_id not in hidden]
         left = [feed_id for feed_id in left if feed_id not in hidden]
     return {"code": 1, "restored_feed_ids": restored, "unchanged_feed_ids": left}
+
+
+@required_params(team_id=int, reorganization_id=int)
+@ajax_login_required
+@json.json_view
+def undo_reorganize(request):
+    """Undo a Reorganize with AI apply of the team's folders (apps/team/reorganize.py undo_team_reorganization), for
+    the team's owner or any manager, whoever applied it, within 7 days, while it is the team's newest reorganization
+    still standing and the team has the owner it had then. Answers {code: 1, put_back, replaced, left, left_items:
+    [{kind: "folder" or "site", folder_id or feed_id, reason}], renamed: [{folder_id, title}]}, or a refusal with its
+    reason and message."""
+    user = get_user(request)
+    membership = _membership(user, request.POST["team_id"])
+    if not membership:
+        return _failure("not_found")
+    undone = undo_team_reorganization(membership, request.POST["reorganization_id"])
+    if undone["code"] != UNDONE_CODE:
+        reason = undone["code"]
+        if reason in ("not_allowed", "team_inactive", "team_moving"):
+            # views.py: the refusals of any change to the team's folders, told as the folder changes tell them.
+            return folder_failure(reason)
+        return _failure(reason)
+    return {"code": 1, **undone["outcome"]}
 
 
 # ============

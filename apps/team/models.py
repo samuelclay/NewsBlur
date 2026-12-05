@@ -1467,6 +1467,11 @@ class TeamReorganization(models.Model):
     changes = models.JSONField(default=dict, blank=True)
     # models.py: what the undo put back, replaced and left, None until it is undone.
     outcome = models.JSONField(null=True, blank=True)
+    # models.py: the work the apply, or its undo, left for after its commit and that is not done yet, written in the
+    # same transaction as its changes: {"since": when it was left, as ISO text, "recount": [the feed ids whose owner
+    # subscription ended], "set_up": [[feed id, whether its subscription was made, allow_skip_resync] for each whose
+    # subscription started]}, or None once nothing is left (apps/team/reorganize.py queue_left_work).
+    pending_work = models.JSONField(null=True, blank=True)
 
     def __str__(self):
         return "Reorganization %s of team %s by %s" % (self.pk, self.team_id, self.actor_id)

@@ -328,7 +328,8 @@ def set_up_team_sites(started, fetch_now=True):
     A stale site is fetched here, as add_team_site's one site is, unless fetch_now is false, when it is put at the
     front of the fetch queue instead (Feed.schedule_feed_fetch_immediately), once it is set up and counted, so the
     schedule the setup writes doesn't push it back and the queue takes it for a site with readers. That is how a change
-    that starts many is set up off the request (set_up_team_sites_later)."""
+    that starts many is set up off the request, in a task (apps/team/tasks.py SetUpTeamSites), as a person's own apply
+    leaves its new subscriptions to MaintainFeedSubscriptions (apps/reader/tasks.py)."""
     for feed, subscription_created, allow_skip_resync in started:
         stale = feed.last_update < datetime.datetime.utcnow() - datetime.timedelta(days=1)
         if stale and fetch_now:
@@ -346,24 +347,6 @@ def set_up_team_sites(started, fetch_now=True):
             feed.schedule_feed_fetch_immediately()
         if feed.archive_count:
             feed.schedule_fetch_archive_feed()
-
-
-def set_up_team_sites_later(started):
-    """After the commit of a change that started the owner's subscriptions to many team sites, as a Reorganize with AI
-    apply of the team's folders does (apps/team/reorganize.py): set_up_team_sites in a task (apps/team/tasks.py
-    SetUpTeamSites), each stale site queued for its fetch rather than fetched, so the change's request waits on no
-    fetch and no setup, as a person's own apply leaves its new subscriptions to MaintainFeedSubscriptions
-    (apps/reader/tasks.py). started is set_up_team_sites's, each feed given by its id."""
-    # sites.py: apps/team/tasks.py imports apps/team/grants.py, which imports this module.
-    from apps.team.tasks import SetUpTeamSites
-
-    if started:
-        SetUpTeamSites.delay(
-            started=[
-                [feed.pk, subscription_created, allow_skip_resync]
-                for feed, subscription_created, allow_skip_resync in started
-            ]
-        )
 
 
 def remove_team_site(member, team_folder, feed):

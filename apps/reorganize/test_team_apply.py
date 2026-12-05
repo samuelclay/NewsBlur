@@ -33,7 +33,11 @@ Ways this can fail, listed before the code, numbered as the team reorganization 
 - a suggested site the team can't add (written for one account, refused by id, or past the team's room counted
   with what the run mutes) is added;
 - an apply that adds stale sites fetches them in its request;
-- a process that ends after the claim, before or after the commit, leaves the proposal applying for good.
+- a process that ends after the claim, before or after the commit, leaves the proposal applying for good;
+- a reader settling an abandoned claim, or an apply releasing its own after a fault, ends a claim a manager made since,
+  so an apply that commits leaves its proposal ready;
+- the recounts and setup an apply leaves for after its commit are lost when a broker refuses them or the process ends
+  first, or are done twice when queued again.
 
 Each test drives the endpoints, as apps/reorganize/test_team_proposals.py does, with what a request queues for after
 its commit run once it answers, as a real commit runs it (apps/team/tests.py post)."""
@@ -43,9 +47,10 @@ from unittest.mock import patch
 
 from django.db import DatabaseError, connection
 from django.test import TestCase, TransactionTestCase
+from kombu.exceptions import OperationalError
 
 from apps.reader.models import MFolderAutoMarkRead, MFolderIcon, UserSubscription
-from apps.reorganize import usage
+from apps.reorganize import team_proposals, usage
 from apps.reorganize.apply import ALREADY_APPLIED
 from apps.reorganize.models import (
     APPLIED,
@@ -81,7 +86,12 @@ from apps.team.models import (
     TeamReorganization,
     TeamSiteMute,
 )
-from apps.team.tasks import MoveTeamFolderPaths, SetUpTeamSites
+from apps.team.tasks import (
+    MoveTeamFolderPaths,
+    RecountTeamSites,
+    SetUpTeamSites,
+    TeamProGrants,
+)
 from utils import json_functions as json
 
 # apps/reorganize/test_team_apply.py: a block of its own in apps/reorganize/test_team_runs.py's range, whose documents
@@ -716,17 +726,21 @@ class Test_TeamApply(TeamApplyMixin, TestCase):
             [owner_subscriptions.get(feed.pk) for feed in (brisk, gale, lonely, letter, extra, quiet)],
             [True, True, None, None, None, False],
         )
-        # apps/reorganize/test_team_apply.py: the request fetched nothing, and queued one task to set both sites up.
+        # apps/reorganize/test_team_apply.py: the request fetched nothing, and queued one task to set both sites up,
+        # which its record keeps until the task takes them.
         self.assertEqual(fetched, [])
         [setup] = set_up.call_args_list
+        record = TeamReorganization.objects.get(pk=setup.kwargs["reorganization_id"])
         self.assertEqual(
-            [(feed_id, made) for feed_id, made, _ in setup.kwargs["started"]],
+            [(feed_id, made) for feed_id, made, _ in record.pending_work["set_up"]],
             [(brisk.pk, True), (gale.pk, True)],
         )
 
         SetUpTeamSites.apply(kwargs=setup.kwargs).get()
 
         self.assertEqual((fetched, queued_fetches), ([], [brisk.pk, gale.pk]))
+        record.refresh_from_db()
+        self.assertIsNone(record.pending_work)
 
     def test_a_teammate_marking_a_story_of_a_site_the_team_left_marks_nothing_on_the_owners_account(self):
         stale = self.site("stale")
@@ -788,6 +802,145 @@ class Test_TeamApply(TeamApplyMixin, TestCase):
             (APPLIED, record.pk, 1),
         )
         self.assertEqual(self.team_tree(), [self.harbor.pk, {"Civic": [self.city.pk]}])
+
+
+class Test_TeamApplyClaims(TeamApplyMixin, TestCase):
+    def test_a_late_settle_of_an_abandoned_claim_leaves_a_newer_claim_alone_and_its_apply_ends_applied(self):
+        proposal = self.proposal_ready(ops=[op("o1", "rename", ["City Hall"], name="Civic")])
+        # apps/reorganize/test_team_apply.py: a process that ended after claiming the proposal left this claim, and a
+        # reader settles it: ready again.
+        MReorganizeProposal.objects(id=proposal.id).update(set__status=APPLYING, set__apply_claim="abandoned")
+        self.assertEqual(self.team_status(self.marta)["proposal"]["status"], READY)
+        bump = Team.bump_folders_version
+
+        def late_settle(team_id):
+            # apps/reorganize/test_team_apply.py: another reader, which found the same claim before the first ended
+            # it, settles it while the owner's apply of the proposal writes.
+            team_proposals._settle_claim(self.team.pk, proposal.id, "abandoned")
+            return bump(team_id)
+
+        with patch.object(Team, "bump_folders_version", side_effect=late_settle):
+            applied = self.apply(self.owner, proposal)
+
+        self.assertEqual(applied["code"], 1, applied)
+        stored = self.stored(proposal)
+        self.assertEqual(
+            (stored.status, stored.reorganization_id),
+            (APPLIED, TeamReorganization.objects.get(team=self.team).pk),
+        )
+
+    def test_a_late_release_by_an_apply_that_faulted_leaves_a_newer_claim_alone(self):
+        quiet = self.site("quiet")
+        self.add_sites(self.root, quiet)
+        proposal = self.proposal_ready(
+            ops=[op("o1", "rename", ["City Hall"], name="Civic")], dead=[dead_site("d1", quiet.pk, "mute")]
+        )
+        mute, release = reorganize.mute_for_team, reorganize.release_team_apply
+        faults = [DatabaseError("connection lost")]
+        newer = []
+
+        def mute_once(*args, **kwargs):
+            if faults:
+                raise faults.pop()
+            return mute(*args, **kwargs)
+
+        def late_release(proposal_id, claim):
+            # apps/reorganize/test_team_apply.py: before the owner's apply, rolled back, ends its claim, a reader
+            # settles the claim away and marta applies the proposal again, and the owner's release lands while her
+            # apply writes.
+            self.team_status(self.owner)
+            bump = Team.bump_folders_version
+
+            def release_then_bump(team_id):
+                release(proposal_id, claim)
+                return bump(team_id)
+
+            with patch.object(Team, "bump_folders_version", side_effect=release_then_bump):
+                newer.append(self.apply(self.marta, proposal))
+            return release(proposal_id, claim)
+
+        with patch.object(reorganize, "mute_for_team", side_effect=mute_once):
+            with patch.object(reorganize, "release_team_apply", side_effect=late_release):
+                with self.assertRaises(DatabaseError):
+                    self.apply(self.owner, proposal)
+
+        self.assertEqual(newer[0]["code"], 1, newer)
+        stored = self.stored(proposal)
+        self.assertEqual((stored.status, stored.applied_by), (APPLIED, self.marta.pk))
+        self.assertEqual(TeamFolder.objects.get(pk=self.city_hall.pk).title, "Civic")
+
+
+class Test_TeamApplyWorkLeft(TeamApplyMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.stale, self.fresh = self.site("stale"), self.site("fresh")
+        self.add_sites(self.city_hall, self.stale)
+        self.proposal = self.proposal_ready(
+            dead=[dead_site("d1", self.stale.pk, "unsubscribe")],
+            adds=[add("a1", self.fresh.pk, ["City Hall"])],
+        )
+
+    def hourly_runs_twice(self, record):
+        """The work `record` left, as old as the hourly task looks for, then the hourly task run, the setup task it
+        queued run, and the hourly task run again: [(the recounts it queued, the setups it queued)] after each run.
+        """
+        TeamReorganization.objects.filter(pk=record.pk).update(
+            pending_work=dict(
+                record.pending_work,
+                since=(datetime.datetime.now() - reorganize.WORK_LEFT_AFTER * 2).isoformat(),
+            )
+        )
+        recounts, setups = [], []
+        self.patch(RecountTeamSites, "delay", side_effect=lambda **kwargs: recounts.append(kwargs))
+        self.patch(SetUpTeamSites, "delay", side_effect=lambda **kwargs: setups.append(kwargs))
+        queued = []
+        TeamProGrants()
+        queued.append((list(recounts), list(setups)))
+        for kwargs in setups:
+            SetUpTeamSites.apply(kwargs=kwargs).get()
+        TeamProGrants()
+        queued.append((list(recounts), list(setups)))
+        return queued
+
+    def test_work_a_broker_refused_after_the_commit_is_queued_again_by_the_hourly_task_once(self):
+        refused = OperationalError("broker unreachable")
+        with patch.object(RecountTeamSites, "delay", side_effect=refused):
+            with patch.object(SetUpTeamSites, "delay", side_effect=refused):
+                applied = self.apply(self.owner, self.proposal)
+
+        self.assertEqual(applied["code"], 1, applied)
+        self.assertEqual(self.stored(self.proposal).status, APPLIED)
+        record = TeamReorganization.objects.get(team=self.team)
+        self.assertEqual(
+            (record.pending_work["recount"], [entry[0] for entry in record.pending_work["set_up"]]),
+            ([self.stale.pk], [self.fresh.pk]),
+        )
+
+        queued = self.hourly_runs_twice(record)
+
+        once = ([{"feed_ids": [self.stale.pk]}], [{"reorganization_id": record.pk}])
+        self.assertEqual(queued, [once, once])
+        record.refresh_from_db()
+        self.assertIsNone(record.pending_work)
+
+    def test_work_a_process_that_ended_after_the_commit_left_is_queued_by_the_hourly_task(self):
+        class ProcessGone(BaseException):
+            """apps/reorganize/test_team_apply.py: the process ends here, so nothing after it runs."""
+
+        with patch.object(reorganize, "queue_left_work", side_effect=ProcessGone):
+            with self.assertRaises(ProcessGone):
+                self.apply(self.owner, self.proposal)
+        record = TeamReorganization.objects.get(team=self.team)
+        self.assertEqual(
+            (record.pending_work or {}).get("recount"), [self.stale.pk], "the record keeps the work left"
+        )
+
+        queued = self.hourly_runs_twice(record)
+
+        once = ([{"feed_ids": [self.stale.pk]}], [{"reorganization_id": record.pk}])
+        self.assertEqual(queued, [once, once])
+        record.refresh_from_db()
+        self.assertIsNone(record.pending_work)
 
 
 class Test_TeamApplyFoldersLeavingTogether(TeamApplyMixin, TestCase):

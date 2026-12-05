@@ -256,6 +256,13 @@ def TeamProGrants():
     # task (apps/team/read_rows.py).
     finish_left_read_rows(now)
 
+    # tasks.py: the recounts and setup a Reorganize with AI apply or undo of the team's folders left for after its
+    # commit, still on its record some minutes after, which a broker refused or a process that ended never queued
+    # (apps/team/reorganize.py), imported here as SetUpTeamSites imports it.
+    from apps.team.reorganize import finish_left_reorganization_work
+
+    finish_left_reorganization_work(now)
+
     # tasks.py: a span of a team's billing still open a while after it ended, whose renewal draft was charged without
     # its teammates, is billed on an invoice of its own (apps/team/month_bill.py). It imports this module.
     from apps.team.month_bill import bill_spans_left_open, tell_staff_of_failed_spans
@@ -393,20 +400,19 @@ def RecountTeamSites(feed_ids):
         feed.count_subscribers()
 
 
-# tasks.py: queued once a change that started the owner's subscriptions to many team sites commits, as a Reorganize
-# with AI apply of the team's folders does (apps/team/sites.py set_up_team_sites_later), so its request waits on no
-# fetch and no setup. started holds [feed_id, whether its subscription was made, allow_skip_resync] for each site. A
-# site is read by its id, which follows a merge to the feed that took it over, and one gone since is skipped. Counting
-# a site as trending twice would count it twice, so a failure is not retried, as MaintainFeedSubscriptions
-# (apps/reader/tasks.py) isn't; each stale site is queued for its fetch rather than fetched here.
+# tasks.py: queued once a Reorganize with AI apply of the team's folders, or its undo, commits with sites whose owner
+# subscription started, and again by the hourly TeamProGrants while that setup is still left on its record
+# (apps/team/reorganize.py queue_left_work), so the change's request waits on no fetch and no setup. It takes the setup
+# off the record (take_left_set_up), so of two queued for one record only the first sets anything up: counting a site
+# as trending twice would count it twice, which is also why a failure is not retried, as MaintainFeedSubscriptions
+# (apps/reader/tasks.py) isn't. Each stale site is queued for its fetch rather than fetched here.
 @app.task(name="team-set-up-sites")
-def SetUpTeamSites(started):
-    feeds = []
-    for feed_id, subscription_created, allow_skip_resync in started:
-        feed = Feed.get_by_id(feed_id)
-        if feed:
-            feeds.append((feed, subscription_created, allow_skip_resync))
-    set_up_team_sites(feeds, fetch_now=False)
+def SetUpTeamSites(reorganization_id):
+    # tasks.py: imported here, since apps/team/reorganize.py brings in all of apps/reorganize, which no other team
+    # task needs.
+    from apps.team.reorganize import take_left_set_up
+
+    set_up_team_sites(take_left_set_up(reorganization_id), fetch_now=False)
 
 
 # tasks.py: queued once a change that adds sites to the team, or lets someone see more of them, commits

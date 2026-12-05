@@ -24,6 +24,7 @@ urlpatterns = [
     url(r"^accept_transfer/?$", views.accept_transfer, name="team-accept-transfer"),
     url(r"^activity/?$", views.activity, name="team-activity"),
     url(r"^undo_mark_read/?$", views.undo_mark_read, name="team-undo-mark-read"),
+    url(r"^undo_reorganize/?$", views.undo_reorganize, name="team-undo-reorganize"),
     url(r"^coverage/?$", views.coverage, name="team-coverage"),
     url(r"^coverage/stale_days/?$", views.coverage_stale_days, name="team-coverage-stale-days"),
     url(r"^folders/?$", views.folders, name="team-folders"),
