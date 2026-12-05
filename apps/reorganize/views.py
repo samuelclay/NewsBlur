@@ -50,6 +50,7 @@ from apps.reorganize.models import (
 )
 from apps.reorganize.plan import FolderTree, is_feed_id
 from apps.rss_feeds.models import FeedData
+from apps.team.models import TeamReorganization
 from utils import json_functions as json
 from utils import log as logging
 from utils.languages import normalize_language
@@ -94,7 +95,7 @@ def _team_status(user):
     left_out None for a folder a run covers, else why it does not (apps/reorganize/team_scope.py);
     "pinned_feed_ids", the sites in a folder a run does not cover, which no plan changes anywhere;
     "locks", the team's own; and "proposal", the team's one proposal. "superseded_undo" is None,
-    since apps/reorganize/apply.py applies no team proposal (TEAM_PROPOSAL), so no reorganization of
+    since apps/reorganize/apply.py undoes no team proposal (TEAM_PROPOSAL), so no reorganization of
     the team's folders can be undone for an apply to supersede. The team's folders and the user's
     seat are read at one moment (team_scope.read_team), and while a hand over moves the team's sites
     the status still shows them."""
@@ -309,8 +310,10 @@ def revise(request):
 @require_http_methods(["POST"])
 @json.json_view
 def apply_proposal(request):
-    """Apply a ready proposal with its stored decisions. A team's proposal that is still ready is
-    refused by apps/reorganize/apply.py, which applies only a person's own (TEAM_PROPOSAL)."""
+    """Apply a ready proposal with its stored decisions. A team's proposal is applied to the team's
+    folders by its owner or any manager (apps/team/reorganize.py), with `decisions_version`, the one
+    the dialog shows: one the proposal's choices changed since is refused
+    team_proposals.DECISIONS_CHANGED, with the proposal as it is now for the dialog to draw again."""
     user = request.user
     proposal_doc, seat, refusal = _asked_proposal(request)
     if refusal:
@@ -321,9 +324,15 @@ def apply_proposal(request):
     if proposal_doc.status == REPLACED:
         return {"code": -1, "reason": REPLACED}
 
-    applied = apply.apply_proposal(user, proposal_doc)
+    applied = apply.apply_proposal(
+        user, proposal_doc, seat=seat, decisions_version=request.POST.get("decisions_version")
+    )
     if applied["code"] != apply.APPLIED_CODE:
-        return {"code": -1, "reason": applied["code"], "limits": _limits(user)}
+        refused = {"code": -1, "reason": applied["code"], "limits": _limits(user)}
+        if applied["code"] == team_proposals.DECISIONS_CHANGED:
+            proposal_doc.reload()
+            refused["proposal"] = summary(user, proposal_doc)
+        return refused
     proposal_doc.reload()
     logging.user(request, "~FBReorganize: applied a ~SB%s~SN proposal" % proposal_doc.level)
     return {
@@ -417,8 +426,10 @@ def summary(user, proposal_doc):
 def _team_fields(proposal_doc):
     """What a team's proposal adds to its summary: scope and team_id; made_by, {user_id, username}
     of its starter; revised_by and revised_date, who asked for a revision and when, None for a first
-    proposal; decided_by, who saved a choice on it last; decisions_version; applied_by; and
-    reorganization_id. Each person is named in one query, or None for an account deleted since."""
+    proposal; decided_by, who saved a choice on it last; decisions_version; applied_by;
+    reorganization_id; and undo_until, when the team's record of its apply runs out
+    (TeamReorganization.expire_date in apps/team/models.py), read in one query of its own, or None
+    before it is applied. Each person is named in one query, or None for an account deleted since."""
     revised = proposal_doc.revises is not None
     user_ids = {
         proposal_doc.started_by,
@@ -441,7 +452,19 @@ def _team_fields(proposal_doc):
         "decisions_version": proposal_doc.decisions_version or 0,
         "applied_by": named(proposal_doc.applied_by),
         "reorganization_id": proposal_doc.reorganization_id,
+        "undo_until": _iso(_record_runs_out(proposal_doc)),
     }
+
+
+def _record_runs_out(proposal_doc):
+    """When the team's record of `proposal_doc`'s apply runs out, or None without one."""
+    if proposal_doc.reorganization_id is None:
+        return None
+    return (
+        TeamReorganization.objects.filter(pk=proposal_doc.reorganization_id, team_id=proposal_doc.team_id)
+        .values_list("expire_date", flat=True)
+        .first()
+    )
 
 
 def _failed_revision(proposal_doc):

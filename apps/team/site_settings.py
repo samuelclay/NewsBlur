@@ -28,14 +28,7 @@ def mute_team_site(accounts, subscription, actor, mute_expires_at=None, days=Non
     the same moment end in one order, with who made the last."""
     with transaction.atomic():
         Team.objects.select_for_update().filter(pk=accounts.team_id).first()
-        subscription.active = False
-        subscription.mute_expires_at = mute_expires_at
-        subscription.save(update_fields=["active", "mute_expires_at"])
-        TeamSiteMute.objects.update_or_create(
-            team_id=accounts.team_id,
-            feed_id=subscription.feed_id,
-            defaults={"muted_by": actor, "muted_date": datetime.datetime.now()},
-        )
+        mute_for_team(accounts.team_id, subscription, actor, mute_expires_at)
         details = {"feed_id": subscription.feed_id, "feed_title": _site_title(subscription)}
         if days:
             details["days"] = days
@@ -44,6 +37,22 @@ def mute_team_site(accounts, subscription, actor, mute_expires_at=None, days=Non
         # (apps/team/read_rows.py).
         accounts.dirty_read_rows([subscription.feed_id])
     accounts.announce_state([subscription.feed_id], "reload:feeds")
+
+
+def mute_for_team(team_id, subscription, actor, mute_expires_at=None):
+    """The write of a team site's mute: subscription, the team owner's, made inactive until mute_expires_at or for
+    good, and who muted it kept (TeamSiteMute), in a transaction that holds the team row lock. The Activity entry,
+    teammates' read states and telling anyone are the caller's: mute_team_site does all three for one site, and a
+    Reorganize with AI apply of the team's folders (apps/team/reorganize.py) writes one entry for its whole run.
+    """
+    subscription.active = False
+    subscription.mute_expires_at = mute_expires_at
+    subscription.save(update_fields=["active", "mute_expires_at"])
+    TeamSiteMute.objects.update_or_create(
+        team_id=team_id,
+        feed_id=subscription.feed_id,
+        defaults={"muted_by": actor, "muted_date": datetime.datetime.now()},
+    )
 
 
 def unmute_team_site(accounts, subscription, actor):

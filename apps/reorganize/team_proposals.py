@@ -26,6 +26,11 @@ new run starts, which needs no set_aside for it. A run left working past usage.S
 it, so neither blocks the team: as not_started, counted against nothing, when no task began it, such as one taken by a
 task that cannot run a team's, and as stalled, counted, when its task began and stopped (usage.fail_stale_runs).
 
+Applying: the owner or any manager applies the team's proposal to the team's folders (apps/team/reorganize.py), with
+the decisions_version their screen shows (DECISIONS_CHANGED). One an apply left applying, its process ended or its
+work after the commit failed, is applied or made ready again by the next request that reads the team's proposals,
+by whether the team keeps a record of it (settle).
+
 Events: a run's own events go to every owner and manager seat (apps/reorganize/tasks.py _Run), and CHANGED,
 {proposal_id, by}, to each of them but whoever's request it was, after a choice is saved, a revision starts, a ready
 proposal is set aside or it expires, or any request fails the team's run as stale, the starter's own reads of their
@@ -37,12 +42,15 @@ folders or sites.
 import datetime
 
 from django.contrib.auth.models import User
+from django.db import transaction
 from pymongo import ReadPreference
 
 from apps.reorganize import tasks, usage
 from apps.reorganize.apply import NOT_FOUND
 from apps.reorganize.generate import NOTHING_TO_ORGANIZE
 from apps.reorganize.models import (
+    APPLIED,
+    APPLYING,
     FAILED,
     PROPOSAL_EXPIRED,
     READY,
@@ -58,6 +66,7 @@ from apps.reorganize.team_scope import (
     team_run_seat,
     team_seat,
 )
+from apps.team.models import Team, TeamReorganization
 
 EXPIRES_AFTER = datetime.timedelta(days=7)
 
@@ -66,6 +75,13 @@ EXPIRES_AFTER = datetime.timedelta(days=7)
 PROPOSAL_WAITING = "proposal_waiting"  # a ready proposal waits, and the request did not name it in set_aside
 # models.PROPOSAL_EXPIRED, imported above, is the error a ready proposal is failed with once it expires, and the
 # refusal of a request that finds it so. It is a code of its own, apart from apply.EXPIRED, an undo asked for too late.
+# team_proposals.py: the refusals of a team's apply (apps/team/reorganize.py), besides those above. An apply sends the
+# decisions_version its screen shows, and one the proposal's choices changed since is refused DECISIONS_CHANGED, with
+# the proposal as it is now, for the dialog to draw again. A proposal kept without the ids of its folders
+# (apps/reorganize/generate.py _folder_ids), made before they were kept, is refused PROPOSAL_OUTDATED, since no apply
+# can tell which of the team's folders it means: a new run makes one that can be applied.
+DECISIONS_CHANGED = "decisions_changed"
+PROPOSAL_OUTDATED = "proposal_outdated"
 
 # The event that tells the team's other owners and managers to load the team's proposal again.
 CHANGED = "changed"
@@ -97,7 +113,9 @@ def settle(team_id, user):
     every stale run (NOT_STARTED when no task began it, STALLED when one did), and expire each of its ready proposals
     made or last revised more than EXPIRES_AFTER ago. The team's other owners and managers hear of each (CHANGED):
     of an expiry from here, and of a stale run from fail_stale_runs(), which tells them whichever request fails it.
-    `user` is whoever's request reads them, who learns of it from their own answer."""
+    `user` is whoever's request reads them, who learns of it from their own answer.
+
+    A proposal an apply left applying is settled too (_settle_applying)."""
     now = usage.clock()
     usage.fail_stale_runs(now, user, team_id=team_id)
     expiring = MReorganizeProposal.objects(
@@ -109,6 +127,51 @@ def settle(team_id, user):
         )
         if expired:
             tell_others(team_id, proposal_id, user, by=None)
+    _settle_applying(team_id, user)
+
+
+def _settle_applying(team_id, user):
+    """Settle each of the team's proposals left applying by an apply that did not finish: one whose process ended
+    after claiming it (apps/team/reorganize.py), or whose work after the commit raised. An apply holds the team row
+    lock from before its claim to its commit, so the lock is taken here first, which waits for an apply under way to
+    commit or roll back. Then the team's record of the apply says which it did: with one (TeamReorganization), the
+    proposal is applied, its result and record id kept on it before the commit; without one, the changes rolled back
+    and the proposal is ready again with its choices. The team's other owners and managers are told either way
+    (CHANGED). One more query of the proposals when none is applying, which is nearly always."""
+    applying = MReorganizeProposal.objects(team_id=team_id, status=APPLYING).read_preference(
+        ReadPreference.PRIMARY
+    )
+    for proposal_id in applying.scalar("id"):
+        with transaction.atomic():
+            Team.objects.select_for_update().filter(pk=team_id).first()
+            reorganization_id = (
+                TeamReorganization.objects.filter(team_id=team_id, proposal_id=str(proposal_id))
+                .values_list("pk", flat=True)
+                .first()
+            )
+        if reorganization_id is not None:
+            settled = MReorganizeProposal.objects(id=proposal_id, status=APPLYING).update_one(
+                set__status=APPLIED,
+                set__reorganization_id=reorganization_id,
+                set__updated_date=datetime.datetime.now(),
+            )
+        else:
+            settled = release_team_apply(proposal_id)
+        if settled:
+            tell_others(team_id, proposal_id, user, by=None)
+
+
+def release_team_apply(proposal_id):
+    """Make a team's proposal an apply claimed (apps/team/reorganize.py) ready again, with its choices, as it was
+    before the claim. Returns whether it was still applying."""
+    return MReorganizeProposal.objects(id=proposal_id, status=APPLYING).update_one(
+        set__status=READY,
+        set__updated_date=datetime.datetime.now(),
+        unset__applied_by=True,
+        unset__applied_date=True,
+        unset__result=True,
+        unset__reorganization_id=True,
+    )
 
 
 def settled_refusal(seat, proposal_doc, user):

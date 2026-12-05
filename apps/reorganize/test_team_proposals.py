@@ -73,7 +73,11 @@ from apps.reorganize.models import (
 )
 from apps.reorganize.plan import FolderTree
 from apps.reorganize.tasks import GenerateReorganizeProposal
-from apps.reorganize.team_proposals import PROPOSAL_EXPIRED, PROPOSAL_WAITING
+from apps.reorganize.team_proposals import (
+    DECISIONS_CHANGED,
+    PROPOSAL_EXPIRED,
+    PROPOSAL_WAITING,
+)
 from apps.reorganize.team_scope import (
     LEFT_OUT_AUDIENCE,
     LEFT_OUT_READ_MODE,
@@ -201,6 +205,9 @@ class Test_TeamProposalBounds(TeamProposalMixin, TestCase):
         self.assertEqual((waiting["reason"], waiting["proposal"]["id"]), (PROPOSAL_WAITING, made["id"]))
 
         own_folders, folder_state = self.own_folders_of(self.owner), self.folder_state()
+        # apps/reorganize/test_team_proposals.py: an apply sent as a person's own dialog sends it, without the
+        # decisions_version marta's choice raised, goes to the team's apply, which refuses it before anything changes
+        # (apps/reorganize/test_team_apply.py applies team proposals).
         refused_apply = self.reorganize(self.owner, "apply", proposal_id=made["id"])["reason"]
         ready = MReorganizeProposal.objects.get(id=made["id"])
         self.assertEqual(ready.status, READY)
@@ -218,7 +225,7 @@ class Test_TeamProposalBounds(TeamProposalMixin, TestCase):
 
         refused_undo = self.reorganize(self.owner, "undo", proposal_id=str(applied.id))["reason"]
 
-        self.assertEqual((refused_apply, refused_undo), (TEAM_PROPOSAL, TEAM_PROPOSAL))
+        self.assertEqual((refused_apply, refused_undo), (DECISIONS_CHANGED, TEAM_PROPOSAL))
         applied.reload()
         self.assertEqual(applied.status, APPLIED)
         self.assertEqual(self.own_folders_of(self.owner), own_folders)

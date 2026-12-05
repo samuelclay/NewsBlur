@@ -254,9 +254,10 @@ def _is_running(user_id):
 
 
 def fail_stale_runs(now, asker, **owner):
-    """Fail the runs of `owner` left working past STALE_AFTER, and return the ids of those it failed: user_id= for
-    every run a person asked for, a team's included, as can_start() and limits() ask, or team_id= for a team's, as
-    apps/reorganize/team_proposals.py settle() asks. Every stale run is failed here, whichever asks first.
+    """Fail the runs of `owner` left working past STALE_AFTER: user_id= for every run a person asked for, a team's
+    included, as can_start() and limits() ask, or team_id= for a team's, as apps/reorganize/team_proposals.py
+    settle() asks. Every stale run is failed here, whichever asks first, and nothing is returned: what a caller
+    learns of a failed run it reads from the run, and the team is told from here.
 
     A team's run that no task began (MReorganizeProposal.began_date unset), such as one taken by a task that cannot
     run a team's, is failed with NOT_STARTED, which counts against nothing. Every other run is failed with STALLED,
@@ -270,22 +271,20 @@ def fail_stale_runs(now, asker, **owner):
     `asker`, the User whose request it is, hears CHANGED naming nobody (apps/reorganize/team_proposals.py
     tell_others). A person's own run is told to nobody."""
     stale = MReorganizeProposal.objects(status=WORKING, created_date__lt=now - STALE_AFTER, **owner)
-    failed = []
     for run in stale.read_preference(ReadPreference.PRIMARY).only("id", "team_id", "began_date"):
         if run.team_id is not None and run.began_date is None:
             error, still = NOT_STARTED, {"began_date": None}
         else:
             error, still = STALLED, {}
-        if MReorganizeProposal.objects(id=run.id, status=WORKING, **still).update_one(
+        failed = MReorganizeProposal.objects(id=run.id, status=WORKING, **still).update_one(
             set__status=FAILED, set__error=error, set__updated_date=now
-        ):
-            failed.append(run.id)
-            if run.team_id is not None:
-                # usage.py: imported here, since apps/reorganize/team_proposals.py imports this module.
-                from apps.reorganize.team_proposals import tell_others
+        )
+        if failed and run.team_id is not None:
+            # usage.py: imported here, since apps/reorganize/team_proposals.py imports this module. Told only by the
+            # request whose update failed the run, so a run is told once however many requests read it at once.
+            from apps.reorganize.team_proposals import tell_others
 
-                tell_others(run.team_id, run.id, asker, by=None)
-    return failed
+            tell_others(run.team_id, run.id, asker, by=None)
 
 
 def _calendar_month(user, now):

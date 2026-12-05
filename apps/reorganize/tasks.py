@@ -27,8 +27,8 @@ hand over moves its sites, NOT_ALLOWED when its asker is no longer its owner or 
 NOTHING_TO_ORGANIZE when no folder of it is covered any more. Otherwise generate_proposal() or
 revise_proposal() works on its TeamRunScope with the team's own locks saved on the proposal. None of
 this is asked again once the first model call is made: the run then finishes, as its calls are paid
-for and it changes nothing. Only an apply changes the team's folders, and apps/reorganize/apply.py
-applies no team proposal (TEAM_PROPOSAL).
+for and it changes nothing. Only an apply changes the team's folders (apps/team/reorganize.py),
+which asks all of it again under the team row lock.
 
 RecountSubscribers recounts the subscribers of the sites an apply or undo unsubscribed a user from,
 outside the request that made the change.

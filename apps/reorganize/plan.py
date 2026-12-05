@@ -75,7 +75,11 @@ class ApplyResult:
     a site the apply unsubscribes as dead. `redirected` counts those of them made into a folder the
     reader chose instead of the proposal's.
     `path_changes` lists {"old", "new"} for every existing folder whose path ended up different,
-    `merged` lists {"old", "into"} and `removed` lists old paths. `added` holds (add id, feed_id,
+    `merged` lists {"old", "into", "into_key"} and `removed` lists old paths, each in the order the
+    plan made them, which is not one a folder inside another comes first in. A merge's "into" is the
+    path of the folder it went into, as the new tree has it or as that folder was when it left in
+    turn, and "into_key" names that folder whatever became of it, keyed as `final_paths` keys it,
+    or "root". `added` holds (add id, feed_id,
     to_path) for each site added, in proposal order. `skipped` lists {"id", "reason"}.
     `final_paths` maps the key of every folder the new tree has to its path there: "eN" as
     FolderTree.folder_keys() names the folder in the tree before, "nN" for a folder the proposal
@@ -805,6 +809,7 @@ class _Applier:
 
     def result(self):
         unsubscribed = set(self.unsubscribe)
+        keys = self._keys()
         return ApplyResult(
             folders=self.tree.to_list(),
             moved=[
@@ -828,7 +833,10 @@ class _Applier:
                 for folder, old_path in self.original_paths.items()
                 if self.attached(folder) and folder.path() != old_path
             ],
-            merged=[{"old": old_path, "into": self._final_path(into)} for old_path, into in self.merged],
+            merged=[
+                {"old": old_path, "into": self._final_path(into), "into_key": keys[into]}
+                for old_path, into in self.merged
+            ],
             removed=list(self.removed),
             mute_feed_ids=list(self.mute),
             unsubscribe_feed_ids=list(self.unsubscribe),
@@ -844,6 +852,16 @@ class _Applier:
 
     def attached(self, folder):
         return folder.top() is self.tree.root
+
+    def _keys(self):
+        """{folder: its key} for every folder this plan has had, the top level, each in the tree before and each
+        the proposal created, whether the new tree has it or not, keyed as ApplyResult.final_paths keys them.
+        """
+        keys = {self.tree.root: ROOT_KEY}
+        # plan.py: original_paths follows the tree's document order, which FolderTree.folder_keys() numbers.
+        keys.update({folder: "e%d" % index for index, folder in enumerate(self.original_paths)})
+        keys.update({folder: key for key, folder in self.created_folders})
+        return keys
 
     def _final_paths(self):
         """{folder key: path} for every folder left in the tree, keyed as ApplyResult describes."""

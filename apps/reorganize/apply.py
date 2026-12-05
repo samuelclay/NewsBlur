@@ -115,12 +115,22 @@ EXPIRED = "expired"  # the apply started more than UNDO_DAYS ago
 SUPERSEDED = "superseded"  # a later proposal has been applied since
 # apply.py: a team's proposal (apps/reorganize/team_proposals.py). This apply and undo change only the asker's own
 # stored tree and subscriptions, so they refuse one before reading or locking anything, and the run that would make
-# one fails with it too (apps/reorganize/tasks.py).
+# one fails with it too (apps/reorganize/tasks.py). apply_proposal() hands one asked for through the asker's seat on
+# its team to the team's apply instead (apps/team/reorganize.py).
 TEAM_PROPOSAL = "team_proposal"
 
 
-def apply_proposal(user, proposal_doc):
-    """Apply `proposal_doc` with its stored decisions. Returns {"code", "result", "folders"}."""
+def apply_proposal(user, proposal_doc, seat=None, decisions_version=None):
+    """Apply `proposal_doc` with its stored decisions. Returns {"code", "result", "folders"}.
+
+    A team's proposal is applied to the team's folders instead (apps/team/reorganize.py apply_team_proposal), through
+    `seat`, the user's seat on its team as their request read it (apps/reorganize/team_proposals.py seat_for), with
+    the `decisions_version` the request sent. Without a seat it is refused TEAM_PROPOSAL."""
+    if proposal_doc.team_id is not None and seat is not None:
+        # apply.py: imported here, since apps/team/reorganize.py imports this module.
+        from apps.team.reorganize import apply_team_proposal
+
+        return apply_team_proposal(seat, proposal_doc, decisions_version)
     refusal = _apply_refusal(user, proposal_doc)
     if refusal:
         return {"code": refusal}

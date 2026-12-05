@@ -32,6 +32,7 @@ from apps.team.move_to_team import finish_left_moves, finish_team_move
 from apps.team.read_rows import finish_left_read_rows, settle_read_rows
 from apps.team.renewals import stop_renewals_made_before
 from apps.team.search_indexing import index_team_sites
+from apps.team.sites import set_up_team_sites
 from apps.team.state_move import finish_left_state_moves, run_state_move
 from newsblur_web.celeryapp import app
 from utils import log as logging
@@ -390,6 +391,22 @@ def FinishTeamPathMoves():
 def RecountTeamSites(feed_ids):
     for feed in Feed.objects.filter(pk__in=feed_ids):
         feed.count_subscribers()
+
+
+# tasks.py: queued once a change that started the owner's subscriptions to many team sites commits, as a Reorganize
+# with AI apply of the team's folders does (apps/team/sites.py set_up_team_sites_later), so its request waits on no
+# fetch and no setup. started holds [feed_id, whether its subscription was made, allow_skip_resync] for each site. A
+# site is read by its id, which follows a merge to the feed that took it over, and one gone since is skipped. Counting
+# a site as trending twice would count it twice, so a failure is not retried, as MaintainFeedSubscriptions
+# (apps/reader/tasks.py) isn't; each stale site is queued for its fetch rather than fetched here.
+@app.task(name="team-set-up-sites")
+def SetUpTeamSites(started):
+    feeds = []
+    for feed_id, subscription_created, allow_skip_resync in started:
+        feed = Feed.get_by_id(feed_id)
+        if feed:
+            feeds.append((feed, subscription_created, allow_skip_resync))
+    set_up_team_sites(feeds, fetch_now=False)
 
 
 # tasks.py: queued once a change that adds sites to the team, or lets someone see more of them, commits
