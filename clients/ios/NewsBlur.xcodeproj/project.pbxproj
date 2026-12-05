@@ -1149,6 +1149,7 @@
 		452F7CC253F066DDE7A3E212 /* ReaderPerformance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23E966198BD700C25CF4103B /* ReaderPerformance.swift */; };
 		460E62F59D39774A840EB951 /* PreferencesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F9C85C1E2B069B65F539DFF /* PreferencesView.swift */; };
 		3CE9123B6BCD31657718EC5A /* ReaderAppearanceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 868A0BFE0CB0E08CB61DE663 /* ReaderAppearanceView.swift */; };
+		A7C1E5F12D9B4A6100F1C0DE /* ReaderAppearanceIcons.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C1E5F02D9B4A6100F1C0DE /* ReaderAppearanceIcons.swift */; };
 		5A7C0AC710000000000000A1 /* StoryActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7C0AC710000000000000A0 /* StoryActions.swift */; };
 		74F3E01AB602EE941A789E46 /* ReaderAppearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 438993B6EB2E1F6834657705 /* ReaderAppearance.swift */; };
 		472CECB842DB678DF71E4CA1 /* PodcastsTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 442DEAA52956C3DD8ACA141C /* PodcastsTabView.swift */; };
@@ -1698,6 +1699,7 @@
 		KBSH0RTC9D39774A840EB900 /* KeyboardShortcutsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = KBSH0RTC1E2B069B65F53900 /* KeyboardShortcutsView.swift */; };
 		PREF5V1EW5W1FT000000001 /* PreferencesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F9C85C1E2B069B65F539DFF /* PreferencesView.swift */; };
 		527A2EF11B2CCA51C979F01F /* ReaderAppearanceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 868A0BFE0CB0E08CB61DE663 /* ReaderAppearanceView.swift */; };
+		A7C1E5F22D9B4A6100F1C0DE /* ReaderAppearanceIcons.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C1E5F02D9B4A6100F1C0DE /* ReaderAppearanceIcons.swift */; };
 		5A7C0AC710000000000000A2 /* StoryActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7C0AC710000000000000A0 /* StoryActions.swift */; };
 		16FF5C3A178D0EABABC3C95C /* ReaderAppearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 438993B6EB2E1F6834657705 /* ReaderAppearance.swift */; };
 		PREM1EW5W1FT000000000002 /* PremiumView.swift in Sources */ = {isa = PBXBuildFile; fileRef = PREM1EW5W1FT000000000001 /* PremiumView.swift */; };
@@ -2363,6 +2365,7 @@
 		8D1107310486CEB800E47090 /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = Info.plist; plistStructureDefinitionIdentifier = "com.apple.xcode.plist.structure-definition.iphone.info-plist"; sourceTree = "<group>"; };
 		8F9C85C1E2B069B65F539DFF /* PreferencesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreferencesView.swift; sourceTree = "<group>"; };
 		868A0BFE0CB0E08CB61DE663 /* ReaderAppearanceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderAppearanceView.swift; sourceTree = "<group>"; };
+		A7C1E5F02D9B4A6100F1C0DE /* ReaderAppearanceIcons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderAppearanceIcons.swift; sourceTree = "<group>"; };
 		5A7C0AC710000000000000A0 /* StoryActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryActions.swift; sourceTree = "<group>"; };
 		438993B6EB2E1F6834657705 /* ReaderAppearance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderAppearance.swift; sourceTree = "<group>"; };
 		9EE21BE0E29B19B59DCEB5BF /* ReadTimeTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadTimeTracker.swift; sourceTree = "<group>"; };
@@ -3596,6 +3599,7 @@
 				170E3CCC24F8A3A2009CE819 /* FeedsViewController.swift */,
 				8F9C85C1E2B069B65F539DFF /* PreferencesView.swift */,
 				868A0BFE0CB0E08CB61DE663 /* ReaderAppearanceView.swift */,
+				A7C1E5F02D9B4A6100F1C0DE /* ReaderAppearanceIcons.swift */,
 				5A7C0AC710000000000000A0 /* StoryActions.swift */,
 				438993B6EB2E1F6834657705 /* ReaderAppearance.swift */,
 				BE80B5113F732D924A110755 /* NBLocalization.swift */,
@@ -6199,6 +6203,7 @@
 				175792622930605500490924 /* FeedsViewController.swift in Sources */,
 				460E62F59D39774A840EB951 /* PreferencesView.swift in Sources */,
 				3CE9123B6BCD31657718EC5A /* ReaderAppearanceView.swift in Sources */,
+				A7C1E5F12D9B4A6100F1C0DE /* ReaderAppearanceIcons.swift in Sources */,
 				5A7C0AC710000000000000A1 /* StoryActions.swift in Sources */,
 				74F3E01AB602EE941A789E46 /* ReaderAppearance.swift in Sources */,
 				6D8EE15FBF6090AC87124C7B /* NBLocalization.swift in Sources */,
@@ -6614,6 +6619,7 @@
 				PREM1EW5W1FT000000000003 /* PremiumView.swift in Sources */,
 				PREF5V1EW5W1FT000000001 /* PreferencesView.swift in Sources */,
 				527A2EF11B2CCA51C979F01F /* ReaderAppearanceView.swift in Sources */,
+				A7C1E5F22D9B4A6100F1C0DE /* ReaderAppearanceIcons.swift in Sources */,
 				5A7C0AC710000000000000A2 /* StoryActions.swift in Sources */,
 				16FF5C3A178D0EABABC3C95C /* ReaderAppearance.swift in Sources */,
 				B12AE3800164B6D90CAB9988 /* NBLocalization.swift in Sources */,
