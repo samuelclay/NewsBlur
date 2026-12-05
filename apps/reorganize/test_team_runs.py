@@ -1,5 +1,6 @@
 """Reorganize with AI for a team: what a team run covers (apps/reorganize/team_scope.py), the team's locks
-(POST /reorganize/locks with scope=team) and the room the team shares (apps/reorganize/usage.py sites_left and room).
+(POST /reorganize/locks with scope=team) and the room the team shares (apps/reorganize/usage.py sites_left), which no
+answer counts site by site.
 
 Ways this can fail, listed before the code:
 - a team run shows the model, or a plan on its scope moves, mutes, unsubscribes from or nests into, a folder shared
@@ -11,15 +12,19 @@ Ways this can fail, listed before the code:
 - a team lock names a folder a run does not cover, the owner and managers keep separate sets, or a team lock and a
   person's own locks reach each other;
 - a lock saved for the team does not reach the run's plan;
-- the room the review is told differs from what the apply refuses: a suggested site a teammate follows, a dead site a
-  teammate still follows that frees nothing;
-- an account on no team pays a query more for any of it on the paths a personal run takes.
+- an answer that carries a proposal says which sites a teammate follows in folders of their own, a suggested site or
+  one of the reader's dead sites among them, by naming, counting or leaving them out;
+- the room a reader on a team is shown is not the room the apply starts from, or the apply lets a suggested site a
+  teammate follows take room or a muted one a teammate still follows free some;
+- someone on an active team, whatever their role, is not shown its name (apps/reorganize/test_teams.py), or an
+  account on no team is shown one, or pays a query more for any of it on the paths a personal run takes.
 
 Team folders are made and changed through the team's own functions and endpoints (apps/team/test_folders.py), the
 reorganize endpoints are called as the Organize sites dialog calls them, and what a run would do is read from the
 engine a run feeds the scope to (apps/reorganize/derive.py model_view, apps/reorganize/sites.py gather_sites,
 apps/reorganize/plan.py apply_plan)."""
 
+import re
 from unittest.mock import patch
 
 from django.db import connection
@@ -30,6 +35,7 @@ from apps.monitor.models import MLLMCost
 from apps.profile.models import Profile
 from apps.reorganize.derive import model_view
 from apps.reorganize.models import (
+    WORKING,
     MReorganizeLocks,
     MReorganizeProposal,
     MReorganizeTeamLocks,
@@ -46,6 +52,45 @@ from utils import json_functions as json
 FIRST_USER_ID = 939000
 LAST_USER_ID = 940000
 TEAM_RUN_IDS = (("auth_user", FIRST_USER_ID), ("feeds", 993009000), ("team_team", FIRST_USER_ID))
+OBJECT_ID = re.compile(r"^[0-9a-f]{24}$")
+
+
+def alike(value, key=None):
+    """`value`, a decoded answer, with every proposal id, request id and date in it made alike, since each run of a
+    test's steps makes proposals of its own."""
+    if isinstance(value, dict):
+        return {item_key: alike(item, item_key) for item_key, item in value.items()}
+    if isinstance(value, list):
+        return [alike(item) for item in value]
+    if isinstance(value, str) and OBJECT_ID.match(value):
+        return "<id>"
+    if (
+        value is not None
+        and key is not None
+        and (key.endswith("_date") or key in ("undo_until", "request_id"))
+    ):
+        return "<made>"
+    return value
+
+
+def places_naming(value, feed_ids, path=()):
+    """The paths in `value`, a decoded answer, at which one of `feed_ids` is a value or a key."""
+    if isinstance(value, dict):
+        places = []
+        for key, item in value.items():
+            if str(key) in {str(feed_id) for feed_id in feed_ids}:
+                places.append(path + (key,))
+            places += places_naming(item, feed_ids, path + (key,))
+        return places
+    if isinstance(value, list):
+        return [
+            place
+            for index, item in enumerate(value)
+            for place in places_naming(item, feed_ids, path + (index,))
+        ]
+    if isinstance(value, int) and not isinstance(value, bool) and value in feed_ids:
+        return [path]
+    return []
 
 
 class TeamRunMixin(ReorganizeTeamMixin):
@@ -273,53 +318,103 @@ class Test_TeamRunLocks(TeamRunMixin, TestCase):
         self.assertEqual(MReorganizeTeamLocks.objects(team_id=self.team.pk).count(), 1)
 
 
-class Test_TeamRunRoom(TeamRunMixin, TestCase):
-    def left_out_by_review(self, status):
-        """{add id: SITE_LIMIT} for each suggested site of the proposal `status` shows that the review says won't fit,
-        counted as section 5 of the design has the web count it from the limits and the proposal's room: the room
-        left, one place more for each approved mute or unsubscribe of a site in frees, and one place taken by each
-        approved add, in the proposal's order, of a site not in followed."""
-        proposal, room = status["proposal"], status["proposal"]["room"]
-        places = status["limits"]["sites_left"]
-        places += sum(
-            1
-            for entry in proposal["proposal"]["dead"]
-            if entry["suggest"] in ("mute", "unsubscribe") and entry["feed_id"] in room["frees"]
-        )
-        left_out = {}
-        for entry in proposal["proposal"]["adds"]:
-            if entry["feed_id"] in room["followed"]:
-                continue
-            if places > 0:
-                places -= 1
-            else:
-                left_out[entry["id"]] = SITE_LIMIT
-        return left_out
+class Test_TeamRunAnswers(TeamRunMixin, TestCase):
+    def answers(self, reader, folders, dead, adds):
+        """{step: answer} for every answer to `reader` that carries a proposal summary, on proposals holding these
+        entries made on these folders of the reader's own, in the order the Organize sites dialog asks: status on a
+        ready proposal, its apply, status, its undo, status, a new run started, and a revision started of a second
+        ready proposal. Each answer has its proposal ids and dates made alike (alike) and its sites_left taken out
+        into {step: sites_left}, returned beside it. The folders are set first and the runs started are dropped
+        after, so the steps can run again from the same place, an undo leaving unsubscribed what the apply
+        unsubscribed from (apps/reorganize/apply.py)."""
+        self.own_folders(reader, folders)
+        proposal_id = self.proposal_on(reader, dead=dead, adds=adds)
+        answers = {"ready": self.status(reader)}
+        answers["apply"] = self.reorganize(reader, "apply", proposal_id=proposal_id)
+        answers["applied"] = self.status(reader)
+        answers["undo"] = self.reorganize(reader, "undo", proposal_id=proposal_id)
+        answers["undone"] = self.status(reader)
+        answers["propose"] = self.reorganize(reader, "propose", level="reorganize")
+        MReorganizeProposal.objects(user_id=reader.pk, status=WORKING).delete()
+        second_id = self.proposal_on(reader, dead=dead, adds=adds)
+        answers["revise"] = self.reorganize(reader, "revise", proposal_id=second_id, request="Fewer folders.")
+        self.queued.clear()
+        self.delete_reorganize_documents()
 
-    def test_the_room_a_review_counts_from_a_proposal_is_the_room_its_apply_finds(self):
-        nieman, gazette, shared_quiet, own_quiet, first, second = (
-            self.site(name) for name in ("nieman", "gazette", "shared-quiet", "own-quiet", "first", "second")
+        sites_left = {}
+        for step, answer in answers.items():
+            self.assertEqual(answer["code"], 1, (step, answer))
+            if "limits" in answer:
+                sites_left[step] = answer["limits"].pop("sites_left")
+        return alike(answers), sites_left
+
+    def test_an_answer_never_says_which_sites_a_teammate_follows_on_their_own(self):
+        kept, gazette, own_quiet = (self.site(name) for name in ("kept", "gazette", "own-quiet"))
+        folders = [{"Reading": [kept.pk, own_quiet.pk]}]
+        # apps/reorganize/test_team_runs.py: gazette is suggested to rosa and own-quiet is one of her dead sites.
+        dead, adds = [dead_site("d1", own_quiet.pk, "unsubscribe")], [add("a1", gazette.pk, "e0")]
+
+        alone, alone_sites_left = self.answers(self.rosa, folders, dead, adds)
+        # apps/reorganize/test_team_runs.py: marta follows both in a folder of her own, which the team cannot see.
+        self.own_folders(self.marta, [{"Inbox": [gazette.pk, own_quiet.pk]}])
+        followed, followed_sites_left = self.answers(self.rosa, folders, dead, adds)
+
+        # apps/reorganize/test_team_runs.py: the one number about the whole team counts gazette, new to the team.
+        self.assertEqual(followed_sites_left["ready"], alone_sites_left["ready"] - 1)
+        self.assertEqual(followed, alone)
+        # apps/reorganize/test_team_runs.py: the proposal's own entries name both, as does the description of a
+        # suggested site, an apply's result and the reader's own folders after an apply or undo; nothing else does.
+        own_entries = (
+            ("proposal", "proposal"),
+            ("proposal", "suggested_feeds"),
+            ("proposal", "result"),
+            ("folders",),
         )
-        self.own_folders(self.rosa, [{"Reading": [nieman.pk, shared_quiet.pk, own_quiet.pk]}])
+        self.assertEqual(
+            [
+                (step,) + place
+                for step, answer in followed.items()
+                for place in places_naming(answer, {gazette.pk, own_quiet.pk})
+                if not any(place[: len(entries)] == entries for entries in own_entries)
+            ],
+            [],
+        )
+
+
+class Test_TeamRunRoom(TeamRunMixin, TestCase):
+    def test_a_reader_on_a_team_is_shown_the_room_the_apply_starts_from_and_the_apply_counts_teammates_sites(
+        self,
+    ):
+        nieman, gazette, shared_quiet, own_quiet, first, second, third = (
+            self.site(name)
+            for name in ("nieman", "gazette", "shared-quiet", "own-quiet", "first", "second", "third")
+        )
+        self.own_folders(self.rosa, [{"Reading": [nieman.pk, shared_quiet.pk, own_quiet.pk]}, {"Later": []}])
         self.own_folders(self.marta, [{"Desk": [gazette.pk, shared_quiet.pk]}])
+        # apps/reorganize/test_team_runs.py: third goes to Later, since a folder is offered three suggested sites at
+        # the level a proposal starts at (apps/reorganize/models.py SITES_PER_FOLDER).
         proposal_id = self.proposal_on(
             self.rosa,
             dead=[dead_site("d1", shared_quiet.pk, "mute"), dead_site("d2", own_quiet.pk, "unsubscribe")],
-            adds=[add("a1", gazette.pk, "e0"), add("a2", first.pk, "e0"), add("a3", second.pk, "e0")],
+            adds=[
+                add("a1", gazette.pk, "e0"),
+                add("a2", first.pk, "e0"),
+                add("a3", second.pk, "e0"),
+                add("a4", third.pk, "e1"),
+            ],
         )
 
-        # apps/reorganize/test_team_runs.py: the team follows as many sites as it may.
-        with patch.object(Profile, "PRO_FEED_LIMIT", self.team_sites_count()):
-            status = self.status(self.rosa)
+        # apps/reorganize/test_team_runs.py: room for one site more than the team follows now.
+        with patch.object(Profile, "PRO_FEED_LIMIT", self.team_sites_count() + 1):
+            shown = self.status(self.rosa)["limits"]["sites_left"]
             response = self.reorganize(self.rosa, "apply", proposal_id=proposal_id)
 
-        # apps/reorganize/test_team_runs.py: marta still follows shared-quiet, so muting rosa's frees no place, and
-        # follows gazette, so adding it takes none.
-        self.assertEqual(status["limits"]["sites_left"], 0)
-        self.assertEqual(status["proposal"]["room"], {"frees": [own_quiet.pk], "followed": [gazette.pk]})
+        # apps/reorganize/test_team_runs.py: that one place, and one more freed by leaving own-quiet, which only rosa
+        # followed. Muting shared-quiet, which marta still follows, frees none, and gazette, which marta follows, takes
+        # none, so first and second fit and third is left out.
+        self.assertEqual(shown, 1)
         self.assertEqual(response["code"], 1, response)
-        self.assertEqual(self.skips(response), self.left_out_by_review(status))
-        self.assertEqual(self.skips(response), {"a3": SITE_LIMIT})
+        self.assertEqual(self.skips(response), {"a4": SITE_LIMIT})
 
 
 class Test_TeamRunCost(TeamRunMixin, TestCase):
@@ -327,13 +422,17 @@ class Test_TeamRunCost(TeamRunMixin, TestCase):
         """Measured on the commit before team runs (7ecbf20a91), for an account with Premium Archive and one with
         Premium Pro on no team, each with a proposal that moves a site, mutes one and suggests one. Pro's apply runs
         one fewer than the 31 it ran then: its limits now take the seat lookup its apply made already
-        (apps/reorganize/team_scope.py team_seat)."""
+        (apps/reorganize/team_scope.py team_seat). The limits they are shown name no team."""
+        team_names = {}
 
         def counted(user, method, endpoint, **data):
             client = self.client_for(user)
             with CaptureQueriesContext(connection) as queries:
                 response = getattr(client, method)("/reorganize/%s" % endpoint, data)
             self.assertEqual(response.status_code, 200)
+            answer = json.decode(response.content)
+            if "limits" in answer:
+                team_names[(user.username, endpoint)] = answer["limits"]["team_name"]
             return len(queries.captured_queries)
 
         counts = {}
@@ -357,3 +456,11 @@ class Test_TeamRunCost(TeamRunMixin, TestCase):
         archive = {"status": 6, "apply": 28, "undo": 20, "propose": 3}
         pro = {"status": 7, "apply": 31, "undo": 22, "propose": 4}
         self.assertEqual(counts, {"archive": archive, "pro": dict(pro, apply=30)})
+        self.assertEqual(
+            team_names,
+            {
+                (username, endpoint): None
+                for username in ("cost-archive", "cost-pro")
+                for endpoint in ("status", "apply", "propose")
+            },
+        )

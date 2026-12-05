@@ -413,17 +413,14 @@ class Test_ReorganizeTeammates(ReorganizeTeamMixin, TestCase):
 
         # apps/reorganize/test_teams.py: no room for a site the team does not follow yet.
         with patch.object(Profile, "PRO_FEED_LIMIT", self.team_sites_count()):
-            shown = [
-                self.status(user)["limits"]["sites_left"] for user in (self.owner, self.marta, self.rosa)
-            ]
-            room = self.status(self.rosa)["proposal"]["room"]
+            shown = [self.status(user)["limits"] for user in (self.owner, self.marta, self.rosa)]
             response = self.reorganize(self.rosa, "apply", proposal_id=proposal_id)
 
-        # apps/reorganize/test_teams.py: everyone on the team is shown the room the team shares, the review of rosa's
-        # proposal is told that gazette, which marta follows, takes none of it (apps/reorganize/usage.py room), and the
-        # apply's result names what it left out.
-        self.assertEqual(shown, [0] * 3)
-        self.assertEqual(room, {"frees": [], "followed": [self.gazette.pk]})
+        # apps/reorganize/test_teams.py: everyone on the team, whatever their role, is shown the room the team shares
+        # and the team's name, and the apply's result names what it left out.
+        self.assertEqual(
+            [(limits["sites_left"], limits["team_name"]) for limits in shown], [(0, "Harbor Dispatch")] * 3
+        )
         self.assertEqual(response["code"], 1, response)
         self.assertEqual(self.skips(response), {"a2": SITE_LIMIT})
         self.assertEqual(self.own_folders_of(self.rosa), [{"Reading": [self.nieman.pk, self.gazette.pk]}])

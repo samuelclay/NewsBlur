@@ -118,8 +118,9 @@ def _own_reason(tree, folder_id):
 def team_seat(user):
     """The User's seat on an active team, or None. Nothing for an account without Premium Pro, which everyone on an
     active team holds (apps/team/grants.py), and otherwise one indexed query, which the User keeps for the rest of its
-    request (apps/team/folders.py seat_of), so the limits and the proposal summary of one request share it with a
-    personal run's reading of the team (apps/reorganize/teams.py with_team)."""
+    request (apps/team/folders.py seat_of), so the limits of one request, their sites_left and team_name, share it
+    with a personal run's reading of the team (apps/reorganize/teams.py with_team). The seat holds its team.
+    """
     if not user.profile.is_pro:
         return None
     return seat_of(user)

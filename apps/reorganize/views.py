@@ -264,8 +264,9 @@ def summary(user, proposal_doc):
     client already has every subscription by feed id, except for the suggested sites the reader
     does not follow yet, which "suggested_feeds" describes. "failed_revision" is the proposal's
     latest revision that failed (_failed_revision), so the dialog can say why however it learns of
-    the failure. "room" is what the proposal's choices do to the room the team shares (usage.room),
-    for someone on an active team, beside the limits' sites_left, and None for everyone else."""
+    the failure. On a team the room for suggested sites is only the limits' sites_left, one number
+    about the whole team (usage.sites_left), and nothing here counts it site by site. An applied
+    proposal's result names each suggested site the apply left out for want of room."""
     can_undo = proposal_doc.status in (APPLYING, APPLIED) and apply.undo_refusal(user, proposal_doc) is None
     data = {
         "id": str(proposal_doc.id),
@@ -291,24 +292,12 @@ def summary(user, proposal_doc):
         data["proposal"] = proposal_doc.proposal
         data["decisions"] = _decisions(proposal_doc)
         data["suggested_feeds"] = suggested_feeds(user, proposal_doc.proposal)
-        data["room"] = _room(user, proposal_doc)
     if proposal_doc.status in APPLIED_STATUSES:
         data["result"] = proposal_doc.result or None
         data["applied_date"] = _iso(proposal_doc.applied_date)
         if can_undo:
             data["undo_until"] = _iso(proposal_doc.applied_date + datetime.timedelta(days=apply.UNDO_DAYS))
     return data
-
-
-def _room(user, proposal_doc):
-    """usage.room() for a personal proposal of someone on an active team, whose choices change their own
-    subscriptions, or None on no team. The seat is the one the request looked up already
-    (team_scope.team_seat), for its limits or for an apply's or an undo's reading of the team
-    (apps/reorganize/teams.py with_team), so an account on no team pays nothing for it."""
-    seat = team_scope.team_seat(user)
-    if seat is None:
-        return None
-    return usage.room(seat.team_id, user.pk, proposal_doc.proposal)
 
 
 def _failed_revision(proposal_doc):

@@ -22,7 +22,6 @@ apart from first proposals.
 """
 
 import datetime
-from collections import defaultdict
 
 import pytz
 from django.db import models
@@ -34,9 +33,7 @@ from apps.reader.models import UserSubscription
 from apps.reorganize.apply import NOT_FOUND
 from apps.reorganize.generate import NO_API_KEY, NOTHING_TO_ORGANIZE
 from apps.reorganize.models import FAILED, WORKING, MReorganizeProposal
-from apps.reorganize.plan import is_feed_id
 from apps.reorganize.team_scope import team_seat
-from apps.team.models import TeamMember
 from apps.team.sites import TeamSites
 
 MONTHLY_RUNS = 1
@@ -114,28 +111,37 @@ def limits(user):
     Returns {"can_apply": whether the user may apply a proposal, "period": MONTH or ROLLING_DAY,
     "limit": runs allowed in it, "remaining": runs left in it, "next_date", "running": whether a run
     is working, "sites_left": how many more active sites the user's plan, or on a team the team, has
-    room for, which caps the suggested sites an apply adds, or None for no limit (sites_left)}. The
-    period is ROLLING_DAY with Premium Archive or Pro, and MONTH without unless the 24 hours are used up and
-    the month is not. For MONTH, next_date is when the month resets. For ROLLING_DAY it is when the
-    next run counted now stops counting, or None if no run counts.
+    room for now, or None for no limit (sites_left), "team_name": the name of the user's active
+    team, whatever their role, or None on no team}. The period is ROLLING_DAY with Premium Archive
+    or Pro, and MONTH without unless the 24 hours are used up and the month is not. For MONTH,
+    next_date is when the month resets. For ROLLING_DAY it is when the next run counted now stops
+    counting, or None if no run counts.
+
+    team_name and sites_left share one seat lookup, which already holds the team (team_seat), so
+    team_name costs no query of its own, and the lookup costs nothing at all without Premium Pro.
     """
     now = clock()
     _fail_stale_runs(user.pk, now)
+    seat = team_seat(user)
     return {
         "can_apply": _has_archive(user),
         **_window(user, now),
         "running": _is_running(user.pk),
         "sites_left": sites_left(user),
+        "team_name": seat.team.name if seat is not None else None,
     }
 
 
 def sites_left(user):
-    """How many more active sites `user` has room for, or None when there is no limit. For someone
-    on an active team, whatever their role and for a personal run or a team run, it is the room the
-    team shares: the team's limit less the distinct active sites of everyone holding a seat
-    (apps/team/sites.py TeamSites), never below 0. A suggested site a teammate follows takes none of
-    it and a muted one a teammate still follows frees none, which room() tells the review of each
-    proposal. Otherwise it is the plan's limit, the one add_feed_ids() in
+    """How many more active sites `user` has room for now, or None when there is no limit. For
+    someone on an active team, whatever their role and for a personal run or a team run, it is the
+    room the team shares: the team's limit less the distinct active sites of everyone holding a seat
+    (apps/team/sites.py TeamSites), never below 0. It is one number about the whole team, and no
+    answer says which sites a teammate follows, so a review on a team can only estimate what an
+    apply will add from it and the reader's own choices. The apply counts exactly, under the team's
+    lock: a suggested site a teammate follows takes no room and a muted one a teammate still follows
+    frees none (apps/reorganize/apply.py _refused_adds), and its result names each suggested site it
+    left out. Otherwise it is the plan's limit, the one add_feed_ids() in
     apps/reader/subscription_batch.py enforces, less the person's active sites."""
     seat = team_seat(user)
     if seat is not None:
@@ -144,40 +150,6 @@ def sites_left(user):
     if not limit:
         return None
     return max(0, limit - UserSubscription.objects.filter(user=user, active=True).count())
-
-
-def room(team_id, account_id, proposal):
-    """What `proposal`'s choices do to the room its team shares, so the review counts it as an apply
-    does (apps/reorganize/apply.py _refused_adds, apps/team/sites.py TeamSites.room_for), from
-    sites_left(): {"frees": the feed ids of its dead sites whose mute or unsubscribe frees a place,
-    since the subscription the choice changes, account_id's, is active and nobody else holding a seat
-    follows the site actively, "followed": the feed ids of its suggested sites someone holding a seat
-    follows actively already, which take no place}. account_id is the account whose subscriptions
-    the proposal changes, the person's own for a personal run. One query, and none for a proposal
-    with no dead or suggested site."""
-    proposal = proposal if isinstance(proposal, dict) else {}
-    dead_ids, add_ids = _entry_feed_ids(proposal.get("dead")), _entry_feed_ids(proposal.get("adds"))
-    if not dead_ids and not add_ids:
-        return {"frees": [], "followed": []}
-    seats = TeamMember.objects.filter(team_id=team_id, status=TeamMember.STATUS_ACTIVE).values("user_id")
-    followers = defaultdict(set)
-    for user_id, feed_id in UserSubscription.objects.filter(
-        user_id__in=seats, feed_id__in=sorted(dead_ids | add_ids), active=True
-    ).values_list("user_id", "feed_id"):
-        followers[feed_id].add(user_id)
-    return {
-        "frees": sorted(feed_id for feed_id in dead_ids if followers[feed_id] == {account_id}),
-        "followed": sorted(feed_id for feed_id in add_ids if followers[feed_id]),
-    }
-
-
-def _entry_feed_ids(entries):
-    """The feed ids a proposal section's entries name."""
-    return {
-        entry.get("feed_id")
-        for entry in entries or []
-        if isinstance(entry, dict) and is_feed_id(entry.get("feed_id"))
-    }
 
 
 def _window(user, now):
