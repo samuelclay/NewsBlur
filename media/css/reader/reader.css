@@ -18914,9 +18914,6 @@ h5.NB-classifier-section-header {
 }
 
 /* Hide style controls when opened from modal title */
-.NB-menu-manage-container.NB-menu-manage-hide-style-controls .NB-menu-manage-font,
-.NB-menu-manage-container.NB-menu-manage-hide-style-controls .NB-menu-manage-size,
-.NB-menu-manage-container.NB-menu-manage-hide-style-controls .NB-menu-manage-density,
 .NB-menu-manage-container.NB-menu-manage-hide-style-controls .NB-menu-manage-theme {
     display: none;
 }
@@ -19698,16 +19695,10 @@ h5.NB-classifier-section-header {
     filter: hue-rotate(130deg) saturate(10);
 }
 
-.NB-menu-manage .NB-menu-item.NB-menu-manage-size,
-.NB-menu-manage .NB-menu-item.NB-menu-manage-theme,
-.NB-menu-manage .NB-menu-item.NB-menu-manage-density,
-.NB-menu-manage .NB-menu-item.NB-menu-manage-font {
+.NB-menu-manage .NB-menu-item.NB-menu-manage-theme {
     padding: 2px 0;
 }
 
-.NB-menu-manage .NB-menu-manage-density .segmented-control,
-.NB-menu-manage .NB-menu-manage-font .segmented-control,
-.NB-menu-manage .NB-menu-manage-size .segmented-control,
 .NB-menu-manage .NB-menu-manage-theme .segmented-control {
     margin: 0 6px 0 36px;
     max-width: 300px;
@@ -19754,61 +19745,6 @@ h5.NB-classifier-section-header {
 
 .NB-theme-swatch-dark {
     background-color: #1C1C1E;
-}
-
-.NB-menu-manage .NB-menu-manage-font .NB-menu-manage-image {
-    background: transparent url("/media/embed/icons/nouns/font.svg") no-repeat center center;
-    background-size: 18px;
-    filter: hue-rotate(226deg) saturate(10.5);
-}
-
-.NB-menu-manage .NB-menu-manage-font .segmented-control li {
-    padding: 4px 8px;
-}
-
-.NB-menu-manage .NB-menu-manage-size .NB-menu-manage-image {
-    background: transparent url("/media/embed/icons/nouns/font-size.svg") no-repeat center center;
-    background-size: 18px;
-    filter: hue-rotate(40deg) saturate(10.5);
-}
-
-.NB-menu-manage .NB-menu-manage-size .segmented-control li {
-    font-weight: bold;
-}
-
-.NB-menu-manage .NB-menu-manage-size .segmented-control li.NB-options-feed-size-xs {
-    font-size: 9px;
-    padding: 7px 12px 6px;
-}
-
-.NB-menu-manage .NB-menu-manage-size .segmented-control li.NB-options-feed-size-s {
-    font-size: 10px;
-    padding: 6px 12px 5px;
-}
-
-.NB-menu-manage .NB-menu-manage-size .segmented-control li.NB-options-feed-size-m {
-    font-size: 12px;
-    padding: 5px 12px 4px;
-}
-
-.NB-menu-manage .NB-menu-manage-size .segmented-control li.NB-options-feed-size-l {
-    font-size: 13px;
-    padding: 4px 12px;
-}
-
-.NB-menu-manage .NB-menu-manage-size .segmented-control li.NB-options-feed-size-xl {
-    font-size: 15px;
-    padding: 3px 12px 2px;
-}
-
-.NB-menu-manage .NB-menu-manage-density .NB-menu-manage-image {
-    background: transparent url("/media/embed/icons/nouns/square-space.svg") no-repeat center center;
-    background-size: 18px;
-    filter: hue-rotate(126deg) saturate(10.5);
-}
-
-.NB-menu-manage .NB-menu-manage-density .segmented-control li.NB-density-option {
-    padding: 4px 8px;
 }
 
 .NB-menu-manage .NB-menu-manage-account .NB-menu-manage-image {
