@@ -30,6 +30,14 @@ Last, an icon call picks an icon for each folder the proposal leaves the reader 
 the proposal's "icons", and a revision keeps the icons of the earlier proposal for the folders it still
 leaves without one, and asks only about the rest. Like the suggest calls, it can only cost icons.
 
+A run on a team's folders (apps/reorganize/team_scope.py TeamRunScope, passed as `scope`) works the
+same way on the content of the team's top level folder: its sites are described from the account
+holding the team's sites, its folders show the icons kept on their TeamFolder rows, its suggested
+sites are checked as sites for a team folder (apps/reorganize/suggest.py), its folder names are those
+a team folder may have (plan.team_title_limit()), and its cost records carry the team's id. Nothing of
+anyone's own folders or subscriptions is read for it, the asker's included, except where suggest.py
+checks the asker may put a site in a team folder.
+
 Every outcome is a return value: {"code": READY, ...} or {"code": one of the failure codes below}.
 """
 
@@ -74,6 +82,7 @@ from apps.reorganize.plan import (
     is_feed_id,
     lock_for,
     team_sites,
+    team_title_limit,
 )
 from apps.reorganize.sites import TOP_LEVEL, dead_sites, folder_label, gather_sites
 from apps.reorganize.teams import with_team
@@ -179,6 +188,7 @@ def generate_proposal(
     clock=time.monotonic,
     find_sites=False,
     max_folder_sites=DEFAULT_FOLDER_SIZE,
+    scope=None,
 ):
     """Ask the model to reorganize `user`'s sites and folders at `level` and return its proposal.
 
@@ -203,17 +213,18 @@ def generate_proposal(
     where the targets and assignments are what build_proposal() was given and "folders" maps each
     folder key they could name to its path, or {"code": NO_API_KEY | NOTHING_TO_ORGANIZE |
     MODEL_DECLINED | MODEL_FAILED}.
+
+    With `scope`, a TeamRunScope (apps/reorganize/team_scope.py), the run reorganizes that team's
+    folders for `user`, its owner or a manager, and `locks` are the team's own (_run_input()).
     """
     if not AnthropicProvider().is_configured():
         return {"code": NO_API_KEY}
     tidy = level == "tidy"
     instructions = (instructions or "").strip()[:INSTRUCTIONS_LIMIT]
 
-    folders = _stored_folders(user)
-    # generate.py: what the run leaves alone of the person's team, read as the run starts (apps/reorganize/teams.py).
-    locks = with_team(user, locks, folders)
+    folders, locks, holder_id = _run_input(user, locks, scope)
     view = model_view(folders, locks)
-    sites = gather_sites(user.pk, view)
+    sites = gather_sites(holder_id, view)
     files_sites = not tidy or bool(view["folders"])
     if not sites or not (files_sites or find_dead):
         return {"code": NOTHING_TO_ORGANIZE}
@@ -227,6 +238,7 @@ def generate_proposal(
         total=3 + (0 if tidy else 1) + len(batches) + (1 + SUGGEST_CALLS if find_sites else 0),
         deadline=deadline,
         clock=clock,
+        team_id=scope.team_id if scope is not None else None,
     )
     run.report(SITES_STEP)
 
@@ -256,7 +268,7 @@ def generate_proposal(
         if failure:
             return {"code": failure}
         targets = pin_newsletters(targets, view)
-        destinations = _target_destinations(targets, view)
+        destinations = _target_destinations(targets, view, team_title_limit(locks))
 
     assignments, failures = [], []
     folder_names = _folder_names([(destination["id"], destination["path"]) for destination in destinations])
@@ -283,11 +295,19 @@ def generate_proposal(
 
     dead = dead_sites(sites) if find_dead else []
     proposal = build_proposal(folders, locks, targets, assignments, dead, allow_folder_changes=not tidy)
-    icon_ask = _icon_ask(user, folders, locks, proposal, sites)
+    icon_ask = _icon_ask(user, folders, locks, proposal, sites, scope=scope)
     suggested, icon_result = {}, None
     if find_sites:
         proposal, suggested, icon_result = _suggest_sites(
-            run, user, folders, locks, proposal, instructions, language, icon_request=icon_ask["request"]
+            run,
+            user,
+            folders,
+            locks,
+            proposal,
+            instructions,
+            language,
+            icon_request=icon_ask["request"],
+            scope=scope,
         )
     elif icon_ask["request"] is not None:
         [icon_result] = run.call_all([icon_ask["request"]], ICON_STEP)
@@ -333,6 +353,7 @@ def revise_proposal(
     deadline=None,
     clock=time.monotonic,
     find_sites=False,
+    scope=None,
 ):
     """Make the change the reader's `request` asks for to a ready proposal and return the revision.
 
@@ -375,6 +396,9 @@ def revise_proposal(
     leave the reader with the same folders holding the same sites as the earlier proposal at that
     level (_does_the_same), with the same stats a revision that changed something has but those of
     the suggestions it never looked for.
+
+    With `scope`, a TeamRunScope, it revises a proposal of that team's folders, as
+    generate_proposal() makes one, whoever made the proposal it revises.
     """
     if not AnthropicProvider().is_configured():
         return {"code": NO_API_KEY}
@@ -383,11 +407,9 @@ def revise_proposal(
     instructions = (instructions or "").strip()[:INSTRUCTIONS_LIMIT]
     earlier_proposal = earlier_proposal if isinstance(earlier_proposal, dict) else {}
 
-    folders = _stored_folders(user)
-    # generate.py: what the revision leaves alone of the person's team, read as it starts (apps/reorganize/teams.py).
-    locks = with_team(user, locks, folders)
+    folders, locks, holder_id = _run_input(user, locks, scope)
     view = model_view(folders, locks)
-    sites = gather_sites(user.pk, view, describe=False)
+    sites = gather_sites(holder_id, view, describe=False)
     if not sites:
         return {"code": NOTHING_TO_ORGANIZE}
     run = _Run(
@@ -397,11 +419,12 @@ def revise_proposal(
         total=len(REVISE_STEPS) + (1 + SUGGEST_CALLS if find_sites else 0),
         deadline=deadline,
         clock=clock,
+        team_id=scope.team_id if scope is not None else None,
     )
     run.report(SITES_STEP)
 
     earlier_targets = [] if tidy else _earlier_targets(earlier_answer, view)
-    design = None if tidy else _design_lines(earlier_targets, view)
+    design = None if tidy else _design_lines(earlier_targets, view, team_title_limit(locks))
     [result] = run.call_all(
         [
             (
@@ -435,7 +458,7 @@ def revise_proposal(
             {"id": folder["key"], "path": folder_label(folder["path"])} for folder in view["folders"]
         ]
     else:
-        destinations = _target_destinations(targets, view)
+        destinations = _target_destinations(targets, view, team_title_limit(locks))
     folder_names = _folder_names([(destination["id"], destination["path"]) for destination in destinations])
     site_ids = {site.feed_id for site in sites}
     changes = {}
@@ -485,7 +508,7 @@ def revise_proposal(
     if find_sites or earlier_proposal.get("adds") or earlier_proposal.get("icons"):
         folder_now = _folders_now(earlier_proposal, proposal, folders, locks, earlier_targets, targets)
         proposal = _carried_adds(earlier_proposal, proposal, folders, locks, folder_now)
-        proposal = _without_unaskable_suggestions(user, folders, locks, proposal)
+        proposal = _without_unaskable_suggestions(user, folders, locks, proposal, scope)
     if _does_the_same(
         folders, locks, adds_in_play(earlier_proposal, site_amount), adds_in_play(proposal, site_amount)
     ):
@@ -493,7 +516,9 @@ def revise_proposal(
         # and the reports that would have said so are made with the last one.
         run.report(PROPOSAL_STEP, run.total - run.done)
         return {"code": UNCHANGED, "stats": {"sites": len(sites), **run.spent()}}
-    icon_ask = _icon_ask(user, folders, locks, proposal, sites, _carried_icons(earlier_proposal, folder_now))
+    icon_ask = _icon_ask(
+        user, folders, locks, proposal, sites, _carried_icons(earlier_proposal, folder_now), scope
+    )
     suggested, icon_result = {}, None
     if find_sites:
         created = _created_folders(earlier_proposal, proposal, folders, locks, folder_now)
@@ -507,6 +532,7 @@ def revise_proposal(
             language,
             asked=created,
             icon_request=icon_ask["request"],
+            scope=scope,
         )
     elif icon_ask["request"] is not None:
         [icon_result] = run.call_all([icon_ask["request"]], ICON_STEP)
@@ -618,10 +644,14 @@ def _still_dead(proposal, sites):
     return sorted(entries, key=lambda entry: order[entry["feed_id"]])
 
 
-def _design_lines(targets, view):
+def _design_lines(targets, view, title_limit=None):
     """The design as the revise call shows it: each target an assign call could file into, with its
-    id, name, parent and continues keys, and the path it will have."""
-    paths = {destination["id"]: destination["path"] for destination in _target_destinations(targets, view)}
+    id, name, parent and continues keys, and the path it will have, its names as
+    _target_destinations() takes them with `title_limit`."""
+    paths = {
+        destination["id"]: destination["path"]
+        for destination in _target_destinations(targets, view, title_limit)
+    }
     lines = []
     for entry in targets:
         if entry.get("id") in paths:
@@ -676,13 +706,13 @@ def _carried_adds(earlier_proposal, proposal, folders, locks, folder_now):
     return with_adds(proposal, folders, locks, picks)
 
 
-def _without_unaskable_suggestions(user, folders, locks, proposal):
+def _without_unaskable_suggestions(user, folders, locks, proposal, scope=None):
     """`proposal` without the suggested sites for each folder a proposal would not ask about: one
     inside Newsletters (_suggestable_folders), or one it leaves with too few active sites
-    (suggest.askable_folders(), the rule find_candidates() asks by). So a folder a revision empties,
-    or moves into Newsletters, loses the suggestions it carried. A read of the reader's subscriptions
-    that fails leaves the counting out, so it never fails a revision, and where each folder ends up
-    still decides."""
+    (suggest.askable_folders(), the rule find_candidates() asks by, for the team of `scope` when
+    there is one). So a folder a revision empties, or moves into Newsletters, loses the suggestions
+    it carried. A read of the reader's subscriptions that fails leaves the counting out, so it never
+    fails a revision, and where each folder ends up still decides."""
     if not proposal.get("adds"):
         return proposal
     after = final_folders(folders, proposal, locks)
@@ -692,7 +722,7 @@ def _without_unaskable_suggestions(user, folders, locks, proposal):
     # the queries after it working.
     try:
         # generate.py: a team site filed in a folder of the person's own neither counts nor is shown, as if muted.
-        askable = suggest.askable_folders(user, suggestable, after["muted"] | team_sites(locks))
+        askable = suggest.askable_folders(user, suggestable, after["muted"] | team_sites(locks), team=scope)
     except DatabaseError as error:
         logging.error(
             " ---> ~FRReorganize could not count a revision's active sites: %s" % type(error).__name__
@@ -821,7 +851,7 @@ def pin_newsletters(targets, view):
 
 
 def _suggest_sites(
-    run, user, folders, locks, proposal, instructions, language, asked=None, icon_request=None
+    run, user, folders, locks, proposal, instructions, language, asked=None, icon_request=None, scope=None
 ):
     """`proposal` with the new sites the model picked for its folders, up to SITES_FETCHED_PER_FOLDER
     each and best first, after the suggested sites it holds already, what to add to the stats, and
@@ -841,6 +871,9 @@ def _suggest_sites(
     are not looked for at all, since the reads of Elasticsearch, Redis and MongoDB that find them are
     not bound by the run's deadline. Every step is still reported, so progress reaches its total.
     "suggestions" in the stats counts every suggested site the proposal holds, carried ones too.
+
+    With `scope`, a TeamRunScope, the candidates are found for the team's folders as
+    suggest.find_candidates() finds them for a team.
     """
     count = SITES_FETCHED_PER_FOLDER
     looks = asked is None or bool(asked)
@@ -858,6 +891,7 @@ def _suggest_sites(
                 after["muted"] | team_sites(locks),
                 folder_limit=SUGGEST_CALLS * FOLDERS_PER_SUGGEST_CALL,
                 asked=asked,
+                team=scope,
             )
         # The run is outside any transaction (apps/reorganize/tasks.py), so a failed Postgres read
         # leaves the queries after it working.
@@ -941,19 +975,23 @@ def _picked_sites(entries, batch, count, picked_ids):
     return picks
 
 
-def _icon_ask(user, folders, locks, proposal, sites, earlier_icons=()):
+def _icon_ask(user, folders, locks, proposal, sites, earlier_icons=(), scope=None):
     """What choosing icons for `proposal` takes, as {"order": the keys of the folders that will
-    show no icon (icons.bare_folders()), in the new tree's order, "kept": {key: icon} from
-    `earlier_icons` (_carried_icons) for those of them it has one for, "asked": the keys of the rest,
-    "request": the call that asks about them, or None when there are none}.
+    show no icon (icons.bare_folders(), or for the team of `scope` icons.bare_team_folders()), in the
+    new tree's order, "kept": {key: icon} from `earlier_icons` (_carried_icons) for those of them it
+    has one for, "asked": the keys of the rest, "request": the call that asks about them, or None
+    when there are none}.
 
     A read of the user's folder icons that fails, or an icon picker that can't be read, leaves every
     folder without a new icon, logged, since choosing icons never fails a run."""
-    try:
-        bare = icons.bare_folders(user.pk, folders, proposal, locks)
-    except PyMongoError as error:
-        logging.error(" ---> ~FRReorganize could not read folder icons: %s" % type(error).__name__)
-        bare = []
+    if scope is not None:
+        bare = icons.bare_team_folders(folders, proposal, locks, scope.icon_paths)
+    else:
+        try:
+            bare = icons.bare_folders(user.pk, folders, proposal, locks)
+        except PyMongoError as error:
+            logging.error(" ---> ~FRReorganize could not read folder icons: %s" % type(error).__name__)
+            bare = []
     order = [folder["key"] for folder in bare]
     kept = {}
     for entry in earlier_icons:
@@ -1127,8 +1165,10 @@ class _Run:
     clock is only read there too.
     """
 
-    def __init__(self, user, model_call, progress, total, deadline=None, clock=time.monotonic):
+    def __init__(self, user, model_call, progress, total, deadline=None, clock=time.monotonic, team_id=None):
         self.user = user
+        # generate.py: the team whose folders a team's run reorganizes, which its cost records name, or None.
+        self.team_id = team_id
         self.model_call = model_call
         self.progress = progress
         self.total = total
@@ -1180,7 +1220,12 @@ class _Run:
                 output_tokens=output_tokens,
                 user_id=self.user.pk,
                 request_id=self.run_id,
-                metadata={"step": step, "effort": effort, "stop_reason": result.get("stop_reason")},
+                metadata={
+                    "step": step,
+                    "effort": effort,
+                    "stop_reason": result.get("stop_reason"),
+                    **({"team_id": self.team_id} if self.team_id is not None else {}),
+                },
             )
         # The answer is in, so the run goes on, and what goes missing is the run's cost record for this
         # call. The failure is logged here, where it happens: call_all() may have taken its last answer
@@ -1359,9 +1404,11 @@ def _files_into_a_folder(entry, batch_ids):
     return isinstance(entry, dict) and entry.get("feed_id") in batch_ids and entry.get("folder") != ROOT_KEY
 
 
-def _target_destinations(targets, view):
+def _target_destinations(targets, view, title_limit=None):
     """The folders an assign call may file into: each target with its path and the current folders
-    it carries on."""
+    it carries on. A target's name counts only when clean_folder_name() takes it with `title_limit`
+    (plan.team_title_limit()), as derive.build_proposal() takes it, so a target it would not make is
+    not offered."""
     paths = {folder["key"]: folder["path"] for folder in view["folders"]}
     by_id = {}
     for entry in targets:
@@ -1374,7 +1421,7 @@ def _target_destinations(targets, view):
 
     def name(entry):
         keys = continued(entry)
-        return clean_folder_name(entry.get("name")) or (paths[keys[0]][-1] if keys else None)
+        return clean_folder_name(entry.get("name"), title_limit) or (paths[keys[0]][-1] if keys else None)
 
     def path(target_id):
         names, seen = [], set()
@@ -1412,6 +1459,22 @@ def _even_sample(items, limit):
     if len(items) <= limit:
         return items
     return [items[index * len(items) // limit] for index in range(limit)]
+
+
+def _run_input(user, locks, scope):
+    """(the stored list a run reorganizes, the locks it works with, the account whose subscriptions
+    describe its sites).
+
+    For a person's own folders: their stored tree, `locks` with what the run leaves alone of their
+    team, and the person. For a team's, `scope` (apps/reorganize/team_scope.py TeamRunScope), read as
+    the run's task began: the content of the team's top level folder, `locks`, the team's own, with
+    every folder the run does not cover and the sites those hold, and the account holding the team's
+    sites. Nothing of anyone's own folders is read for a team's run."""
+    if scope is not None:
+        return scope.folders, scope.locks(locks), scope.holder_id
+    folders = _stored_folders(user)
+    # generate.py: what the run leaves alone of the person's team, read as the run starts (apps/reorganize/teams.py).
+    return folders, with_team(user, locks, folders), user.pk
 
 
 def _stored_folders(user):

@@ -40,7 +40,7 @@ from apps.reorganize.plan import (
 from apps.reorganize.tasks import GenerateReorganizeProposal
 from apps.reorganize.test_apply import add, dead_site, icon_entry, move, op
 from apps.reorganize.test_derive import assign, target
-from apps.reorganize.test_generate import FakeModel, answer, digests_in
+from apps.reorganize.test_generate import FakeModel, answer, design_in, digests_in
 from apps.rss_feeds.models import DuplicateFeed
 from apps.statistics.rllm_costs import RLLMCosts
 from apps.team.models import TeamMember
@@ -395,13 +395,54 @@ class Test_ReorganizeTeammates(ReorganizeTeamMixin, TestCase):
     def test_runs_are_counted_per_person(self):
         self.own_folders(self.marta, [{"Desk": [self.nieman.pk, self.gazette.pk]}])
         self.model.design = lambda: answer({"targets": [target("t1", "Desk", continues=["e0"])]})
+        # apps/reorganize/test_teams.py: a revision of the team's proposal files harbor in the folder it renames.
+        self.model.revise = lambda content: answer(
+            {"targets": design_in(content), "assignments": [assign(self.harbor.pk, "t1")]}
+        )
+        TeamMember.objects.filter(team=self.team, user=self.rosa).update(role=TeamMember.ROLE_MANAGER)
 
-        with patch.object(usage, "DAILY_RUNS", 1):
+        def team_run(user, endpoint="propose", **data):
+            started = self.reorganize(user, endpoint, scope="team", level="reorganize", **data)
+            self.run_queued()
+            return started
+
+        with patch.object(usage, "DAILY_RUNS", 1), patch.object(usage, "DAILY_REVISIONS", 1):
             self.propose_ready(self.owner)
             refused = self.reorganize(self.owner, "propose", level="reorganize")
             self.propose_ready(self.marta)
+            # apps/reorganize/test_teams.py: a team's first proposal counts in its asker's own pool, whoever else
+            # used theirs.
+            refused_team_runs = [team_run(user) for user in (self.owner, self.marta)]
+            rosas = team_run(self.rosa)
+            rosas_own = self.reorganize(self.rosa, "propose", level="reorganize")
+            # apps/reorganize/test_teams.py: and a revision of it in its reviser's, whoever started it.
+            owners_revision = team_run(
+                self.owner, "revise", proposal_id=rosas["proposal"]["id"], request="Harbor."
+            )
+            owners_second = team_run(
+                self.owner, "revise", proposal_id=owners_revision["proposal"]["id"], request="Harbor."
+            )
+            martas_revision = team_run(
+                self.marta, "revise", proposal_id=owners_revision["proposal"]["id"], request="Harbor."
+            )
 
         self.assertEqual((refused["code"], refused["reason"]), (-1, usage.DAILY_CAP))
+        self.assertEqual(
+            [(answer["code"], answer.get("reason")) for answer in refused_team_runs + [rosas_own]],
+            [(-1, usage.DAILY_CAP)] * 3,
+        )
+        self.assertEqual((owners_second["code"], owners_second.get("reason")), (-1, usage.DAILY_REVISION_CAP))
+        # apps/reorganize/test_teams.py: rosa's proposal was replaced by the owner's revision, which marta could then
+        # revise.
+        made = [
+            MReorganizeProposal.objects.get(id=answer["proposal"]["id"])
+            for answer in (rosas, owners_revision)
+        ]
+        self.assertEqual(
+            [(proposal.user_id, proposal.revises) for proposal in made],
+            [(self.rosa.pk, None), (self.owner.pk, made[0].id)],
+        )
+        self.assertEqual((made[0].status, martas_revision["code"]), ("replaced", 1))
 
     def test_at_the_shared_limit_a_teammate_is_shown_no_room_and_apply_adds_a_site_a_teammate_follows(self):
         self.own_folders(self.rosa, [{"Reading": [self.nieman.pk]}])

@@ -53,6 +53,7 @@ from apps.reorganize.models import (
     MReorganizeProposal,
 )
 from apps.reorganize.tasks import RUN_FAILED
+from apps.reorganize.team_scope import NOT_ALLOWED, TEAM_INACTIVE, TEAM_MOVING
 
 DAY = datetime.timedelta(hours=24)
 MONTH = datetime.timedelta(days=30)
@@ -65,8 +66,10 @@ STEPS = ("asked", "got", "applied", "undid")
 # Every error a failed run is stored with: generate_proposal()'s failures (apps/reorganize/generate.py),
 # a run that raised or could not be queued (apps/reorganize/tasks.py), one failed as stale
 # (apps/reorganize/usage.py), a revision whose proposal stopped being ready while it worked
-# (_Run.ready() in apps/reorganize/tasks.py), and one whose proposal was gone when it started. Any other
-# error counts as "other_error", so the outcome label keeps a fixed set of values.
+# (_Run.ready() in apps/reorganize/tasks.py), one whose proposal was gone when it started, and a team's
+# run whose task found its asker no longer the team's owner or a manager, the team lapsed, or a hand over
+# moving the team's sites (_team_scope() in apps/reorganize/tasks.py). Any other error counts as
+# "other_error", so the outcome label keeps a fixed set of values.
 ERRORS = (
     NO_API_KEY,
     NOTHING_TO_ORGANIZE,
@@ -79,6 +82,9 @@ ERRORS = (
     NOT_READY,
     ALREADY_APPLIED,
     NOT_FOUND,
+    NOT_ALLOWED,
+    TEAM_INACTIVE,
+    TEAM_MOVING,
 )
 # A run that made a proposal has the outcome "ready", even once it has been replaced or applied, or once
 # a team's proposal expired unapplied (EXPIRED in apps/reorganize/models.py). A revision whose answer

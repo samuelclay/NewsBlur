@@ -291,6 +291,14 @@ def team_root(locks):
     return root if isinstance(root, str) and root.strip() else None
 
 
+def team_title_limit(locks):
+    """The most characters a folder's name may have in the tree `locks` go with, for a team's own
+    folders (apps/reorganize/team_scope.py TeamRunScope.locks), whose names are also one line, or
+    None for a person's own folders, whose names have no such limit (clean_folder_name)."""
+    limit = _as_dict(_as_dict(locks).get("team")).get("title_limit")
+    return limit if isinstance(limit, int) and not isinstance(limit, bool) and limit > 0 else None
+
+
 def resolve_decisions(proposal, decisions, folders, locks):
     """What the user's decisions mean for each item, before checking it against the tree.
 
@@ -521,7 +529,7 @@ def sanitize_proposal(proposal, folders, locks):
     only for an open folder the run keeps, once per folder.
     """
     tree = FolderTree.from_list(folders)
-    clean = _normalized_proposal(proposal)
+    clean = _normalized_proposal(proposal, team_title_limit(locks))
     _point_matching_creates_at_existing_folders(clean, tree)
 
     while True:
@@ -553,8 +561,9 @@ def sanitize_proposal(proposal, folders, locks):
     return clean
 
 
-def _normalized_proposal(proposal):
-    """Well-formed entries only: string ids unique within a section, int feed ids, clean folder names."""
+def _normalized_proposal(proposal, title_limit=None):
+    """Well-formed entries only: string ids unique within a section, int feed ids, folder names
+    clean_folder_name() lets through with `title_limit` (team_title_limit())."""
     proposal = _as_dict(proposal)
 
     folders = {}
@@ -563,7 +572,7 @@ def _normalized_proposal(proposal):
         if _is_existing_key(key) and _valid_path(entry.get("path")):
             folders[key] = dict(entry, path=list(entry["path"]))
         elif _is_new_key(key):
-            name = clean_folder_name(entry.get("name"))
+            name = clean_folder_name(entry.get("name"), title_limit)
             if name is not None and isinstance(entry.get("parent"), str):
                 folders[key] = dict(entry, name=name)
 
@@ -573,7 +582,7 @@ def _normalized_proposal(proposal):
             continue
         entry = dict(entry)
         if entry["type"] == "rename":
-            entry["name"] = clean_folder_name(entry.get("name"))
+            entry["name"] = clean_folder_name(entry.get("name"), title_limit)
             if entry["name"] is None:
                 continue
         ops.append(entry)
@@ -750,6 +759,8 @@ class _Applier:
         # which no top level folder of the person's own may take (apps/reorganize/teams.py).
         self.team_sites = team_sites(locks)
         self.team_root = team_root(locks)
+        # plan.py: the longest name a team's own folder may have, or None for a person's own folders.
+        self.title_limit = team_title_limit(locks)
         self.original_paths = {folder: folder.path() for folder in self.tree._folders()}
         self.locked = {}  # locked folder -> (lock mode, original path, original contents)
         for folder, path in self.original_paths.items():
@@ -961,7 +972,7 @@ class _Applier:
 
     def _place_new_folder(self, key, visiting):
         entry = self.folder_entries[key]
-        name = clean_folder_name(entry.get("name"))
+        name = clean_folder_name(entry.get("name"), self.title_limit)
         if name is None:
             return None, INVALID
         parent_key = entry.get("parent")
@@ -1151,7 +1162,7 @@ class _Applier:
     def _apply_renames(self):
         for entry in self._ops("rename"):
             folder, reason = self._existing_node(entry.get("folder"))
-            name = clean_folder_name(entry.get("name"))
+            name = clean_folder_name(entry.get("name"), self.title_limit)
             if folder is None:
                 self._skip("ops", entry, reason)
             elif name is None:
@@ -1343,7 +1354,7 @@ def _recorded_path(folder_entries, key):
     return []
 
 
-def clean_folder_name(name):
+def clean_folder_name(name, title_limit=None):
     """The name with surrounding spaces removed, or None if it breaks the folder name limits.
 
     apps/reader/views.py add_folder and rename_folder refuse an empty name, and add_folder strips
@@ -1351,6 +1362,10 @@ def clean_folder_name(name):
     name also never holds " - ", which joins folder names into the paths that folder classifiers
     in apps/analyzer/models.py are stored under, is never "Top Level", the name the folder
     pickers give the top of the tree, and is never one of RESERVED_FOLDER_NAMES.
+
+    With `title_limit`, for a team's own folders (team_title_limit()), the name is also one line of
+    at most that many characters, as clean_folder_title in apps/team/folder_edits.py takes a team
+    folder's title.
     """
     if not isinstance(name, str):
         return None
@@ -1358,6 +1373,8 @@ def clean_folder_name(name):
     if not name or "river:" in name or " - " in name or name.lower() == "top level":
         return None
     if name in RESERVED_FOLDER_NAMES:
+        return None
+    if title_limit is not None and (len(name) > title_limit or len(name.splitlines()) > 1):
         return None
     return name
 

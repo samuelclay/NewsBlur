@@ -6,7 +6,9 @@ Who may: the owner or a manager holding a seat on the team, read on every reques
 team_run_seat). A team's proposal named by its id is refused team_scope.NOT_ALLOWED to someone holding a member's seat
 on that team, such as a manager made a member, and apply.NOT_FOUND to anyone else, as another person's proposal is.
 Starting or revising one is also refused while the team is not active (TEAM_INACTIVE) or a hand over is moving its
-sites to the new owner's account (TEAM_MOVING), read from the team's row again; choices can still be saved then.
+sites to the new owner's account (TEAM_MOVING), read from the team's row again (apps/reorganize/team_scope.py
+team_now); choices can still be saved then. The run asks again when its task begins, and so does whether its asker
+is still the team's owner or a manager (apps/reorganize/tasks.py).
 
 One at a time: a team has one run working, whichever owner or manager started it (the one_working_run_per_team index
 in apps/reorganize/models.py), and a person one run working, their own or a team's (one_working_run_per_user). A new
@@ -50,19 +52,15 @@ from apps.reorganize.team_scope import (
     NOT_ALLOWED,
     TeamRunScope,
     manager_usernames,
+    team_now,
     team_run_seat,
     team_seat,
 )
-from apps.team.models import Team
-from apps.team.sites import team_moving
 
 EXPIRES_AFTER = datetime.timedelta(days=7)
 
-# Refusals of a team's run, besides those a person's own run gets.
-TEAM_INACTIVE = "team_inactive"  # the team has lapsed or has no owner
-TEAM_MOVING = (
-    "team_moving"  # a hand over is moving the team's sites to the new owner's account (apps/team/sites.py)
-)
+# Refusals of a team's run, besides those a person's own run gets and apps/reorganize/team_scope.py's TEAM_INACTIVE
+# and TEAM_MOVING (team_now).
 PROPOSAL_WAITING = "proposal_waiting"  # a ready proposal waits, and the request did not name it in set_aside
 # models.EXPIRED, imported above, is the error a ready proposal is failed with once it expires, and the
 # refusal of a request that finds it so.
@@ -125,15 +123,17 @@ def start_team_proposal(user, set_aside, **run):
     tasks.run_settings() takes them, setting aside the team's ready proposal when `set_aside` is its id.
 
     Returns what tasks.start_proposal() returns, the proposal saved with the team's id, `user` as its starter and the
-    locks of the team's scope (apps/reorganize/team_scope.py TeamRunScope.locks), or one of its refusals, or {"code":
-    NOT_ALLOWED, TEAM_INACTIVE, TEAM_MOVING or NOTHING_TO_ORGANIZE}, {"code": usage.ALREADY_RUNNING, "running_by":
-    {user_id, username} of whoever asked for the team's working run, or None when it is the asker's own run that
-    works}, or {"code": PROPOSAL_WAITING, "waiting": the ready proposal}. None of them saves a run or counts one.
+    team's own locks as they are now (MReorganizeTeamLocks), or one of its refusals, or {"code": NOT_ALLOWED,
+    TEAM_INACTIVE, TEAM_MOVING or NOTHING_TO_ORGANIZE}, {"code": usage.ALREADY_RUNNING, "running_by": {user_id,
+    username} of whoever asked for the team's working run, or None when it is the asker's own run that works}, or
+    {"code": PROPOSAL_WAITING, "waiting": the ready proposal}. None of them saves a run or counts one. The run reads
+    the rest of its scope, the team's folders, what they leave out and the account holding the team's sites, when its
+    task begins (apps/reorganize/tasks.py), and asks all of these again then.
     """
     seat = team_run_seat(user)
     if seat is None:
         return {"code": NOT_ALLOWED}
-    team, refusal = _team_now(seat)
+    team, refusal = team_now(seat.team_id)
     if refusal:
         return {"code": refusal}
     fields, refusal = tasks.run_settings(**run)
@@ -159,7 +159,7 @@ def start_team_proposal(user, set_aside, **run):
     # before it sets anything aside.
     started = tasks._start(
         user,
-        locks=scope.locks(MReorganizeTeamLocks.for_team(team.pk)),
+        locks=MReorganizeTeamLocks.for_team(team.pk),
         team_id=team.pk,
         started_by=user.pk,
         **fields,
@@ -175,9 +175,11 @@ def start_team_revision(user, seat, proposal_doc, request):
     """Start a revision of `proposal_doc`, the team's proposal, for `user`, holding `seat` as the team's owner or a
     manager, whoever started it. Returns what tasks.start_revision() returns, or {"code": TEAM_INACTIVE,
     TEAM_MOVING, EXPIRED or NOTHING_TO_ORGANIZE}, and usage.ALREADY_RUNNING carries "running_by" as
-    start_team_proposal() gives it. Once it starts, the team's other owners and managers are told (CHANGED).
+    start_team_proposal() gives it. Once it starts, the team's other owners and managers are told (CHANGED). Like a
+    first proposal, the revision holds the team's own locks as they are now and reads the rest of its scope when its
+    task begins.
     """
-    team, refusal = _team_now(seat)
+    team, refusal = team_now(seat.team_id)
     if refusal is None:
         refusal = settled_refusal(seat, proposal_doc, user)
     if refusal:
@@ -185,9 +187,7 @@ def start_team_revision(user, seat, proposal_doc, request):
     scope = TeamRunScope(team)
     if scope.nothing_to_organize:
         return {"code": NOTHING_TO_ORGANIZE, "next_date": None}
-    started = tasks.start_revision(
-        user, proposal_doc, request, locks=scope.locks(MReorganizeTeamLocks.for_team(team.pk))
-    )
+    started = tasks.start_revision(user, proposal_doc, request, locks=MReorganizeTeamLocks.for_team(team.pk))
     if started["code"] == usage.ALREADY_RUNNING:
         return _running(team.pk)
     if started["code"] == tasks.STARTED:
@@ -208,17 +208,6 @@ def tell_others(team_id, proposal_id, actor, by):
 def person(user):
     """{"user_id", "username"} of a User, or None."""
     return {"user_id": user.pk, "username": user.username} if user is not None else None
-
-
-def _team_now(seat):
-    """(the team of `seat`, read from its row again, None), or (None, TEAM_INACTIVE or TEAM_MOVING) while it may not
-    start a run, as apps/team/sites.py lock_folder_change refuses a change to its folders."""
-    team = Team.objects.filter(pk=seat.team_id).first()
-    if team is None or team.status != Team.STATUS_ACTIVE or not team.owner_id:
-        return None, TEAM_INACTIVE
-    if team_moving(team):
-        return None, TEAM_MOVING
-    return team, None
 
 
 def _running(team_id):

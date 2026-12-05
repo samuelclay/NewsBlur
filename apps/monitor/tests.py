@@ -23,6 +23,7 @@ from apps.reorganize.models import (
     MReorganizePromptDay,
     MReorganizeProposal,
 )
+from apps.reorganize.team_scope import NOT_ALLOWED, TEAM_INACTIVE, TEAM_MOVING
 from apps.statistics.models import MStatistics
 from apps.statistics.rllm_costs import RLLMCosts
 from apps.statistics.rscrapingbee import RScrapingBee
@@ -586,6 +587,31 @@ class Test_ReorganizeMonitor(ReorganizeGauges, TestCase):
         self.assertEqual(by_kind("cost_cents", "revision", stat="per_run"), 0.2)
         self.assertEqual(by_kind("sites_per_run", "proposal", stat="average"), 25)
         self.assertEqual(by_kind("sites_per_run", "revision", stat="average"), 10)
+
+        # A team's run that its task ended before any model call, because its asker is no longer the
+        # team's owner or a manager, the team lapsed, or a hand over moves the team's sites
+        # (apps/reorganize/tasks.py _team_scope), has an outcome for each reason, none of them another error.
+        reasons = (NOT_ALLOWED, TEAM_INACTIVE, TEAM_MOVING)
+        for reason in reasons:
+            self.add_run(
+                self.pro,
+                level="reorganize",
+                status=FAILED,
+                error=reason,
+                team_id=939500,
+                created=ago(hours=2),
+                finished=ago(hours=2) + datetime.timedelta(seconds=1),
+            )
+
+        after = self.gauges()
+
+        self.assertEqual(
+            [self.value(after, metric="runs_by_outcome", outcome=reason) for reason in reasons], [1, 1, 1]
+        )
+        self.assertEqual(
+            self.value(after, metric="runs_by_outcome", outcome="other_error"),
+            self.value(gauges, metric="runs_by_outcome", outcome="other_error"),
+        )
 
     def test_a_revision_that_changed_nothing_has_an_outcome_of_its_own(self):
         before = self.gauges()

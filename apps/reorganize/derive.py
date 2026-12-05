@@ -28,6 +28,7 @@ from apps.reorganize.plan import (
     lock_for,
     sanitize_proposal,
     team_sites,
+    team_title_limit,
 )
 
 REASON_LIMIT = 200
@@ -197,7 +198,7 @@ class _Target:
 def _resolve_targets(targets, paths, locks):
     """The usable targets, in answer order, each with its claims, folder key, parent key and depth."""
     open_paths = {key: path for key, path in paths.items() if lock_for(path, locks) is None}
-    resolved = _usable_targets(targets, open_paths)
+    resolved = _usable_targets(targets, open_paths, team_title_limit(locks))
     parents = _parents_without_cycles(resolved)
     _set_depths(resolved, parents)
 
@@ -235,8 +236,9 @@ def _resolve_targets(targets, paths, locks):
     return resolved
 
 
-def _usable_targets(targets, open_paths):
-    """Targets with a string id seen for the first time and a usable name or an open continues key."""
+def _usable_targets(targets, open_paths, title_limit=None):
+    """Targets with a string id seen for the first time and a usable name, as clean_folder_name()
+    takes it with `title_limit` (plan.team_title_limit()), or an open continues key."""
     usable, seen_ids = [], set()
     for entry in _dict_entries(targets):
         target_id = entry.get("id")
@@ -247,7 +249,7 @@ def _usable_targets(targets, open_paths):
         for key in raw_continues if isinstance(raw_continues, list) else []:
             if isinstance(key, str) and key in open_paths and key not in continues:
                 continues.append(key)
-        name = clean_folder_name(entry.get("name"))
+        name = clean_folder_name(entry.get("name"), title_limit)
         if not continues and name is None:
             continue
         seen_ids.add(target_id)

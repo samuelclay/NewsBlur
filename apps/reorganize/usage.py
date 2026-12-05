@@ -33,7 +33,12 @@ from apps.reader.models import UserSubscription
 from apps.reorganize.apply import NOT_FOUND, TEAM_PROPOSAL
 from apps.reorganize.generate import NO_API_KEY, NOTHING_TO_ORGANIZE
 from apps.reorganize.models import FAILED, WORKING, MReorganizeProposal
-from apps.reorganize.team_scope import team_seat
+from apps.reorganize.team_scope import (
+    NOT_ALLOWED,
+    TEAM_INACTIVE,
+    TEAM_MOVING,
+    team_seat,
+)
 from apps.team.sites import TeamSites
 
 MONTHLY_RUNS = 1
@@ -62,9 +67,20 @@ NOT_QUEUED = "not_queued"
 
 # The errors of runs that failed before anything asked the model: the ones generate_proposal() and
 # revise_proposal() in apps/reorganize/generate.py fail with before their first call, a run never
-# queued, a revision whose proposal was gone when its task began, and a team's run, which the task
-# fails before any model call (apps/reorganize/tasks.py).
-UNCOUNTED_ERRORS = (NO_API_KEY, NOTHING_TO_ORGANIZE, NOT_QUEUED, NOT_FOUND, TEAM_PROPOSAL)
+# queued, a revision whose proposal was gone when its task began, and a team's run whose task found
+# the team lapsed or being handed over, or its asker no longer the team's owner or a manager
+# (apps/reorganize/tasks.py _team_scope). TEAM_PROPOSAL is what the task failed every team run with
+# before it made team proposals, so such a run stays uncounted.
+UNCOUNTED_ERRORS = (
+    NO_API_KEY,
+    NOTHING_TO_ORGANIZE,
+    NOT_QUEUED,
+    NOT_FOUND,
+    NOT_ALLOWED,
+    TEAM_INACTIVE,
+    TEAM_MOVING,
+    TEAM_PROPOSAL,
+)
 
 # The windows limits() reports.
 MONTH = "month"  # a calendar month in the user's time zone

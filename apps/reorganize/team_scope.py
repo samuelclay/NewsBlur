@@ -19,18 +19,26 @@ team:
   from or adds it.
 - folder_ids: the TeamFolder id of each path, built from the rows by id, through which a team apply and its undo
   change the team's folders.
+- feed_ids, every site in any of the team's folders, covered or not, which no site suggested for a team folder is
+  (apps/reorganize/suggest.py), and icon_paths, the folders that show an icon of their own (apps/reorganize/icons.py
+  bare_team_folders).
 
 A team that has no folder yet, or whose top level folder is not covered, has nothing to organize
 (nothing_to_organize).
 """
 
 from apps.team.folders import TeamFolderTree, seat_of
-from apps.team.models import TeamFolder, TeamMember
+from apps.team.models import Team, TeamFolder, TeamMember
+from apps.team.sites import team_moving
 
 # The `scope` a request names for the team's folders rather than the person's own.
 TEAM_SCOPE = "team"
 # The refusal of a team request by someone who is not the owner or a manager of an active team.
 NOT_ALLOWED = "not_allowed"
+# Why no run of a team's folders may start or begin its work, besides NOT_ALLOWED: the team has lapsed or has no
+# owner, or a hand over is moving the team's sites to the new owner's account (apps/team/sites.py team_moving).
+TEAM_INACTIVE = "team_inactive"
+TEAM_MOVING = "team_moving"
 # Why a folder is not covered, the reason of the top most folder that is not, which every folder inside it shares: it
 # or a folder above it is shared with chosen teammates, or else it or a folder above it is read with read receipts or
 # personally.
@@ -44,8 +52,10 @@ class TeamRunScope:
     `covered` lists the ids of the covered folders, the team's top level folder first and each folder before the
     folders inside it. `left_out` is {folder id: LEFT_OUT_AUDIENCE or LEFT_OUT_READ_MODE} for every folder that is not
     covered. `paths` is {folder id: its titles below the team's top level folder} and `folder_ids` the reverse, keyed
-    by tuple. `pinned` holds the sites in a folder that is not covered. `holder_id` is the account that holds the
-    team's sites (Team.state_holder_id), whose subscriptions describe them."""
+    by tuple. `pinned` holds the sites in a folder that is not covered, and `feed_ids` every site in any of the team's
+    folders. `holder_id` is the account that holds the team's sites (Team.state_holder_id), whose subscriptions
+    describe them. `icon_paths` holds the path of each folder whose TeamFolder row has an icon (TeamFolder.icon_json).
+    """
 
     def __init__(self, team):
         tree = TeamFolderTree(team)
@@ -81,6 +91,12 @@ class TeamRunScope:
         self.folders = content(tree.root_id, [], None) if tree.root_id is not None else []
         self.pinned = frozenset(pinned)
         self.folder_ids = {tuple(path): folder_id for folder_id, path in self.paths.items()}
+        self.feed_ids = frozenset(feed_id for feed_ids in feeds_of.values() for feed_id in feed_ids)
+        self.icon_paths = frozenset(
+            tuple(path)
+            for folder_id, path in self.paths.items()
+            if TeamFolder.icon_json(*(tree.folders[folder_id][field] for field in TeamFolder.ICON_FIELDS))
+        )
 
     @property
     def nothing_to_organize(self):
@@ -95,14 +111,21 @@ class TeamRunScope:
     def locks(self, team_locks=None):
         """The locks a run on this scope works with, as apps/reorganize/plan.py takes them: `team_locks`, the team's
         own as MReorganizeTeamLocks.for_team() gives them, every folder that is not covered under skip, and the
-        sites they hold pinned."""
+        sites they hold pinned. The "team" entry also holds the longest title a team folder may have
+        (plan.team_title_limit), so no plan names a folder one apps/team/folder_edits.py clean_folder_title
+        refuses."""
         team_locks = team_locks or {}
         skip = [list(path) for path in team_locks.get("skip") or []]
         skip += [path for path in self._left_out_paths if path not in skip]
         return {
             "keep": [list(path) for path in team_locks.get("keep") or []],
             "skip": skip,
-            "team": {"sites": sorted(self.pinned), "names": [], "root": None},
+            "team": {
+                "sites": sorted(self.pinned),
+                "names": [],
+                "root": None,
+                "title_limit": TeamFolder.TITLE_MAX_LENGTH,
+            },
         }
 
 
@@ -113,6 +136,19 @@ def _own_reason(tree, folder_id):
     if tree.folders[folder_id]["read_mode"] != TeamFolder.MODE_SHARED:
         return LEFT_OUT_READ_MODE
     return None
+
+
+def team_now(team_id):
+    """(the team, read from its row again, None), or (None, TEAM_INACTIVE or TEAM_MOVING) while no run of its folders
+    may start or begin its work, as apps/team/sites.py lock_folder_change refuses a change to its folders. A start
+    asks it (apps/reorganize/team_proposals.py), and the run asks it again when its task begins
+    (apps/reorganize/tasks.py)."""
+    team = Team.objects.filter(pk=team_id).first()
+    if team is None or team.status != Team.STATUS_ACTIVE or not team.owner_id:
+        return None, TEAM_INACTIVE
+    if team_moving(team):
+        return None, TEAM_MOVING
+    return team, None
 
 
 def team_seat(user):

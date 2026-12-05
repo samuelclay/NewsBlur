@@ -3,8 +3,9 @@
 A proposal's "icons" section (apps/reorganize/plan.py) gives a folder that would show no icon one of
 the icon picker's preset icons (media/js/newsblur/common/icon_picker.js): a Lucide outline icon
 ("lucide") or a Heroicons solid one ("heroicons-solid"), never an emoji, in a color from the
-picker's palette. apps/reorganize/generate.py asks the model for one for each of bare_folders(), and
-chosen_icons() keeps only what a reader could have picked by hand. apps/reorganize/apply.py gives a
+picker's palette. apps/reorganize/generate.py asks the model for one for each of bare_folders(), or
+for a run on a team's folders bare_team_folders(), and chosen_icons() keeps only what a reader could
+have picked by hand. apps/reorganize/apply.py gives a
 folder its approved icon under the folder's own name, as the web saves one, only while the folder
 still shows none.
 
@@ -159,6 +160,20 @@ def bare_folders(user_id, folders, proposal, locks):
     )
     shared = shared_names(after["tree"], team_names(locks))
     return [folder for folder in after["folders"] if needs_icon(folder["path"], titles, shared)]
+
+
+def bare_team_folders(folders, proposal, locks, icon_paths):
+    """bare_folders() for a run on a team's folders (apps/reorganize/team_scope.py), whose stored list
+    is `folders`: the open folders `proposal` leaves the team that show no icon, in the new tree's
+    order. A team folder shows the icon kept on its own TeamFolder row, which stays with the folder
+    through a rename or a move, so an existing folder needs one when its path now is not among
+    `icon_paths` (TeamRunScope.icon_paths), and every new folder does. A person's own folder icons
+    and the names folders share play no part. Reads nothing."""
+    after = final_folders(folders, proposal, locks)
+    shown = {
+        key for key, path in FolderTree.from_list(folders).folder_keys().items() if tuple(path) in icon_paths
+    }
+    return [folder for folder in after["folders"] if folder["key"] not in shown]
 
 
 def request(folders, sites):
