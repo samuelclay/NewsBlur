@@ -122,7 +122,7 @@ function page(viewer = MAYA) {
     const context = vm.createContext({
         NEWSBLUR, $, __clock: clock,
         Backbone: { Router: { extend: proto => proto }, Model: function (attributes) { this.get = key => attributes[key]; } },
-        document: { documentElement: { lang: 'en' } },
+        document: { documentElement: { lang: 'en' }, createTextNode: text => String(text) },
         window: { localStorage: { getItem: () => null, setItem() {} } },
         gettext: text => text,
         ngettext: (singular, plural, count) => (count == 1 ? singular : plural),
@@ -137,6 +137,7 @@ function page(viewer = MAYA) {
     vm.runInContext('Date.now = function () { return __clock.now; };', context);
     vm.runInContext(read('media/js/vendor/underscore-1.4.3.js'), context);
     vm.runInContext(read('media/js/newsblur/common/assetmodel.js'), context);
+    vm.runInContext(read('media/js/newsblur/common/team_reorganize.js'), context);
     vm.runInContext(read('media/js/newsblur/reader/reader_organizer_ai.js'), context);
 
     // reorganize_team.test.js: the asset model as the page has it, with one site of the reader's own in their folders.
@@ -162,7 +163,8 @@ function page(viewer = MAYA) {
         clock.timers = clock.timers.filter(timer => timer.at > clock.now);
         due.forEach(timer => timer.fn());
     };
-    return { tab, sent, tick, Rules: NEWSBLUR.ReaderOrganizerAI.Rules, ReaderOrganizerAI: NEWSBLUR.ReaderOrganizerAI };
+    return { tab, sent, tick, Rules: NEWSBLUR.ReaderOrganizerAI.Rules, ReaderOrganizerAI: NEWSBLUR.ReaderOrganizerAI,
+        shared: NEWSBLUR.team_reorganize, clock };
 }
 
 // reorganize_team.test.js: a status as GET /reorganize/status answers it (contract 1.1 and 1.2).
@@ -324,7 +326,8 @@ test('a new start on the team names a ready proposal to set aside only once the 
 });
 
 test('every refusal, run error, skipped item and item an undo left that the contract names has a sentence of its own', () => {
-    const { tab } = team_review(team_proposal());
+    const view = team_review(team_proposal());
+    const { tab } = view;
     // reorganize-team-web-contract.md section 4, every code a team request can be refused with.
     const refusals = ['not_allowed', 'not_found', 'team_inactive', 'team_moving', 'already_running', 'proposal_waiting',
         'nothing_to_organize', 'unknown_level', 'unknown_site_amount', 'unknown_folder_size', 'monthly_limit', 'daily_cap',
@@ -346,7 +349,7 @@ test('every refusal, run error, skipped item and item an undo left that the cont
         assert.notEqual(tab.skip_reason(reason), "This change couldn't be made.", reason);
     });
     ['not_covered', 'left_team', 'folder_gone', 'site_limit', 'kept_for_teammates', 'would_cycle'].forEach(reason => {
-        assert.equal(typeof tab.undo_left_sentence(reason, 2), 'string', reason);
+        assert.equal(typeof view.shared.undo_left_sentence(reason, 2), 'string', reason);
     });
 });
 
@@ -427,4 +430,71 @@ test('the confirm screen says the team\'s changes are everyone\'s, and whose reo
     ]);
     tab.team_status.superseded_undo = { applied_by: null, date: '2026-12-02T18:00:00Z' };
     assert.equal(tab.confirm_team_lines()[1], 'Once this is applied, the reorganization from December 2, 2026 can no longer be undone.');
+});
+
+test('the team\'s review says who made its proposal and when, and who revised it and when, with the first date left out for a proposal kept from before', () => {
+    const { tab, clock } = team_review(team_proposal());
+    // 3:30 PM on December 4 where the reader is (America/Los_Angeles).
+    clock.now = Date.UTC(2026, 11, 4, 23, 30);
+    const revised = { revises: 'p0', made_by: DEVON, revised_by: MAYA, made_date: '2026-12-03T17:00:00Z', revised_date: '2026-12-04T23:10:00Z' };
+    assert.equal(tab.made_by_sentence(team_proposal(revised)), 'Made by devon on December 3, 2026, revised by maya at 3:10 PM.');
+    assert.equal(tab.made_by_sentence(team_proposal(Object.assign({}, revised, { revised_date: '2026-12-03T20:00:00Z' }))),
+        'Made by devon on December 3, 2026, revised by maya on December 3, 2026.');
+    assert.equal(tab.made_by_sentence(team_proposal(Object.assign({}, revised, { made_date: null }))), 'Made by devon, revised by maya at 3:10 PM.');
+    assert.equal(tab.made_by_sentence(team_proposal({ made_date: '2026-12-03T17:00:00Z' })), 'Made by devon on December 3, 2026.');
+});
+
+test('the team\'s undone screen says who undid it and when and what came of it from the summary, whoever opens it, and only that it was undone once the summary no longer says', () => {
+    const outcome = { put_back: 12, replaced: 3, left: 1, left_items: [{ kind: 'site', feed_id: 7, reason: 'site_limit' }], renamed: [{ folder_id: 4, title: 'Design (2)' }] };
+    const undone = fields => team_proposal(Object.assign({ status: 'undone', can_undo: false }, fields));
+    const screen_text = (proposal, viewer) => {
+        const { tab } = team_review(proposal, viewer);
+        tab.proposal = proposal;
+        return tab.make_undone_screen().text();
+    };
+    const with_outcome = undone({ undone_by: DEVON, undone_date: '2026-12-04T18:00:00Z', undo_outcome: outcome });
+    for (const viewer of [MAYA, DEVON]) {
+        const text = screen_text(with_outcome, viewer);
+        assert.match(text, viewer === DEVON ? /You undid it on December 4, 2026 at 10:00 AM\./ : /devon undid it on December 4, 2026 at 10:00 AM\./);
+        assert.match(text, /12 folders and sites went back to how they were3 of them went back over changes teammates made since1 site stays muted, since the team has no room to make it active again/);
+        assert.match(text, /A folder came back as “Design \(2\)”, since its old name is taken now\./);
+    }
+    assert.match(screen_text(undone({ undone_by: null, undone_date: '2026-12-04T18:00:00Z', undo_outcome: null })), /Undone on December 4, 2026 at 10:00 AM\./);
+    const ran_out = screen_text(undone({ undone_by: null, undone_date: null, undo_outcome: null }));
+    assert.equal(ran_out, "Reorganization undoneThe team's folders and sites it changed are back to how they were before it.Reorganize againDone");
+});
+
+test('on Team folders four sentences say the team\'s, and a person\'s own run keeps its own', () => {
+    const { tab } = team_review(team_proposal());
+    // reorganize_team.test.js: the line under the folder size slider measures the page, which this stand in can't.
+    tab.fill_folder_size = () => {};
+    // reorganize_team.test.js: a review with nothing in it, for the sidebar's heading.
+    Object.assign(tab.review, { moves: [], ops: [], dead: [], adds: [], icons: [] });
+    const texts = () => {
+        tab.folder_rows = [{ title: 'Port', path: ['Port'], depth: 0, site_count: 3 }];
+        return {
+            none_over: tab.folder_size_context(50, 3).text,
+            largest: tab.folder_size_context(0, 3).text,
+            tidy: find_all(tab.make_setup_screen(), node => /File sites into/.test(node.own_text)).map(node => node.own_text),
+            decisions: find_all(tab.make_review_sidebar(), node => /decisions$/.test(node.own_text)).map(node => node.own_text),
+            added: tab.result_lines({ added: 3 }).filter(line => line[0] == 'add').map(line => line[2]),
+        };
+    };
+    assert.deepEqual(plain(texts()), {
+        none_over: "None of the team's folders is over 50 now.",
+        largest: "The team's largest folder is Port (3).",
+        tidy: ['File sites into the folders the team already has.'],
+        decisions: ["The team's decisions"],
+        added: ['The team started following %(count)s new sites'],
+    });
+
+    tab.scope = 'personal';
+    tab.proposal = { id: 'own', status: 'ready', decisions: {}, proposal: team_proposal().proposal };
+    assert.deepEqual(plain(texts()), {
+        none_over: 'None of your folders is over 50 now.',
+        largest: 'Your largest folder is Port (3).',
+        tidy: ['File sites into the folders you already have.'],
+        decisions: ['Your decisions'],
+        added: ['Subscribed to %(count)s new sites'],
+    });
 });

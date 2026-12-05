@@ -140,9 +140,6 @@ _.extend(NEWSBLUR.ReaderOrganizerAI, {
     TEAM_RUN_ERRORS: ['model_declined', 'model_failed', 'run_failed', 'stalled', 'no_api_key', 'nothing_to_organize',
         'proposal_expired', 'not_started', 'not_queued', 'not_found', 'not_allowed', 'team_inactive', 'team_moving'],
 
-    // The reasons a team undo leaves something as it is (left_items in apps/team/reorganize.py).
-    UNDO_LEFT_REASONS: ['not_covered', 'left_team', 'folder_gone', 'site_limit', 'kept_for_teammates', 'would_cycle'],
-
     // Milliseconds since the epoch of a date the server sends, read as UTC in both of its forms:
     // every /reorganize/ date is ISO with a zone ("2026-12-12T20:57:35Z"), and Activity's
     // (GET /team/activity) is naive UTC with a space and microseconds ("2026-12-12 20:57:35.129915"),
@@ -1954,7 +1951,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 $.make('div', { className: 'NB-organizer-sidebar-title' }, gettext('How much to change')),
                 $.make('div', { className: 'NB-organizer-sidebar-container NB-organizer-ai-levels-box' }, [
                     $.make('div', { className: 'NB-organizer-ai-levels', role: 'radiogroup', 'aria-label': gettext('How much to change') }, [
-                        this.make_level('tidy', gettext('Tidy'), gettext('File sites into the folders you already have.')),
+                        this.make_level('tidy', gettext('Tidy'), this.scope == 'team'
+                            ? gettext('File sites into the folders the team already has.')
+                            : gettext('File sites into the folders you already have.')),
                         this.make_level('reorganize', gettext('Reorganize'), gettext('Also add, rename, merge, nest and remove folders.')),
                         this.make_level('fresh', gettext('Start fresh'), gettext('Propose a new set of folders. Locked folders still stay.'))
                     ]),
@@ -2209,8 +2208,12 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         var head;
         if (!sites) {
             if (!open[0].site_count) return null;
-            var largest = pgettext('under the folder size slider when folders have no size limit; the folder is its name, then how many sites are in it',
-                'Your largest folder is %(folder)s.');
+            // On the team's run the folders are the team's.
+            var largest = this.scope == 'team'
+                ? pgettext('under the folder size slider when the team\'s folders have no size limit; the folder is its name, then how many sites are in it',
+                    "The team's largest folder is %(folder)s.")
+                : pgettext('under the folder size slider when folders have no size limit; the folder is its name, then how many sites are in it',
+                    'Your largest folder is %(folder)s.');
             var item = this.folder_size_item(open[0]);
             return {
                 head: interpolate(largest, { folder: item.text }, true),
@@ -2224,8 +2227,11 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         var over = _.filter(open, function (row) { return row.site_count > sites; });
         var size_text = Inflector.commas(sites);
         if (!over.length) {
-            head = interpolate(pgettext('under the folder size slider: no folder holds more sites than the size, a number of sites',
-                'None of your folders is over %(size)s now.'), { size: size_text }, true);
+            head = interpolate(this.scope == 'team'
+                ? pgettext('under the folder size slider: none of the team\'s folders holds more sites than the size, a number of sites',
+                    "None of the team's folders is over %(size)s now.")
+                : pgettext('under the folder size slider: no folder holds more sites than the size, a number of sites',
+                    'None of your folders is over %(size)s now.'), { size: size_text }, true);
             return { head: head, head_nodes: [document.createTextNode(head)], names: null, listed: 0, text: head };
         }
         head = interpolate(npgettext('under the folder size slider: how many folders hold more sites than the size, a number of sites, before their names',
@@ -4374,7 +4380,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
 
         return $.make('div', { className: 'NB-organizer-ai-review-side' }, [
             byline && $.make('p', { className: 'NB-organizer-ai-note NB-organizer-ai-review-byline' }).text(byline),
-            $.make('div', { className: 'NB-organizer-sidebar-title' }, gettext('Your decisions')),
+            $.make('div', { className: 'NB-organizer-sidebar-title' }, this.is_team_proposal() ? gettext("The team's decisions") : gettext('Your decisions')),
             this.$review_tally,
             $.make('div', { className: 'NB-organizer-sidebar-title NB-organizer-ai-filters-title', id: 'NB-organizer-ai-filters-title' }, gettext('Filter')),
             this.$review_filters = this.make_review_filters(),
@@ -4395,31 +4401,47 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     },
 
     // Who made the team's proposal and when, and who revised it and when: "Made by devon on
-    // December 3, 2026." The summary of a revision dates only the revision (revised_date), so its
-    // line dates that. A date today is a time. Someone who has left the team is still named; an
-    // account deleted since is left out.
+    // December 3, 2026, revised by maya at 3:10 PM." A date today is a time. The first proposal's
+    // date is made_date, kept through every revision; a revision stored before it was kept has none,
+    // and its line dates only the revision. Someone who has left the team is still named; an account
+    // deleted since is left out.
     made_by_sentence: function (proposal) {
         var made_by = _.isObject(proposal.made_by) && proposal.made_by.username;
         var revised_by = _.isObject(proposal.revised_by) && proposal.revised_by.username;
+        var made = proposal.made_date || (proposal.revises ? null : proposal.created_date);
+        var when = _.bind(function (date) {
+            return { today: this.is_today(date), time: this.format_time(date), date: this.format_date(date) };
+        }, this);
         if (proposal.revises && revised_by) {
-            var revised = proposal.revised_date || proposal.created_date;
-            var revised_today = this.is_today(revised);
+            var revised = when(proposal.revised_date || proposal.created_date);
+            if (made_by && made) {
+                var first = when(made);
+                var names = { name: made_by, reviser: revised_by, made_time: first.time, made_date: first.date,
+                    time: revised.time, date: revised.date };
+                if (first.today) {
+                    return interpolate(gettext('Made by %(name)s at %(made_time)s, revised by %(reviser)s at %(time)s.'), names, true);
+                }
+                return interpolate(revised.today
+                    ? gettext('Made by %(name)s on %(made_date)s, revised by %(reviser)s at %(time)s.')
+                    : gettext('Made by %(name)s on %(made_date)s, revised by %(reviser)s on %(date)s.'), names, true);
+            }
             if (made_by) {
-                return interpolate(revised_today
+                return interpolate(revised.today
                     ? gettext('Made by %(name)s, revised by %(reviser)s at %(time)s.')
                     : gettext('Made by %(name)s, revised by %(reviser)s on %(date)s.'),
-                    { name: made_by, reviser: revised_by, time: this.format_time(revised), date: this.format_date(revised) }, true);
+                    { name: made_by, reviser: revised_by, time: revised.time, date: revised.date }, true);
             }
-            return interpolate(revised_today
+            return interpolate(revised.today
                 ? gettext('Revised by %(reviser)s at %(time)s.')
                 : gettext('Revised by %(reviser)s on %(date)s.'),
-                { reviser: revised_by, time: this.format_time(revised), date: this.format_date(revised) }, true);
+                { reviser: revised_by, time: revised.time, date: revised.date }, true);
         }
-        if (!made_by || !proposal.created_date) return null;
-        return interpolate(this.is_today(proposal.created_date)
+        if (!made_by || !made) return null;
+        var made_when = when(made);
+        return interpolate(made_when.today
             ? gettext('Made by %(name)s at %(time)s.')
             : gettext('Made by %(name)s on %(date)s.'),
-            { name: made_by, time: this.format_time(proposal.created_date), date: this.format_date(proposal.created_date) }, true);
+            { name: made_by, time: made_when.time, date: made_when.date }, true);
     },
 
     // The Dead sites module: a row for each group with its icon, name, count and a segmented control
@@ -7049,7 +7071,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             ['folder', count('folders_removed'), ngettext('%(count)s empty folder removed', '%(count)s empty folders removed', count('folders_removed'))],
             ['mute', count('muted'), ngettext('%(count)s dead site muted', '%(count)s dead sites muted', count('muted'))],
             ['unsubscribe', count('unsubscribed'), ngettext('Unsubscribed from %(count)s dead site', 'Unsubscribed from %(count)s dead sites', count('unsubscribed'))],
-            ['add', count('added'), ngettext('Subscribed to %(count)s new site', 'Subscribed to %(count)s new sites', count('added'))],
+            ['add', count('added'), this.is_team_proposal()
+                ? ngettext('The team started following %(count)s new site', 'The team started following %(count)s new sites', count('added'))
+                : ngettext('Subscribed to %(count)s new site', 'Subscribed to %(count)s new sites', count('added'))],
             ['folder', count('icons'), ngettext('%(count)s folder got a new icon', '%(count)s folders got a new icon', count('icons'))]
         ];
     },
@@ -7339,13 +7363,13 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
 
     // The team's undo puts back what the run changed for everyone, over a teammate's later change too
     // (apps/team/reorganize.py).
+    // Its words are the team dialog's Activity's too (common/team_reorganize.js undo_question).
     make_team_undo_question: function () {
         var disabled = this.undoing ? 'disabled' : null;
+        var question = NEWSBLUR.team_reorganize.undo_question(this.team_name());
         return $.make('div', { className: 'NB-organizer-ai-question', role: 'group', 'aria-labelledby': 'NB-organizer-ai-undo-title' }, [
-            $.make('div', { className: 'NB-organizer-ai-question-title', id: 'NB-organizer-ai-undo-title' }).text(interpolate(
-                gettext('Undo this reorganization for everyone on %(team)s?'), { team: this.team_name() || '' }, true)),
-            $.make('p', { className: 'NB-organizer-ai-question-text NB-organizer-ai-question-plain' },
-                gettext('The folders and sites it changed go back to how they were before it, also where teammates changed them since.')),
+            $.make('div', { className: 'NB-organizer-ai-question-title', id: 'NB-organizer-ai-undo-title' }).text(question.title),
+            $.make('p', { className: 'NB-organizer-ai-question-text NB-organizer-ai-question-plain' }).text(question.text),
             $.make('div', { className: 'NB-organizer-ai-buttons' }, [
                 $.make('button', {
                     type: 'button',
@@ -7429,19 +7453,28 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // = Undone screen =
     // ================
 
-    // The team's undone proposal. Right after the reader's own undo, what it put back, how much of
-    // that went back over a teammate's later change, and what it left, each reason in a sentence of
-    // its own (UNDO_LEFT_REASONS), and the folders that came back under a numbered title.
+    // The team's undone proposal: who undid it and when, and what the undo put back, how much of that
+    // went back over a teammate's later change, and what it left, each reason in a sentence of its own,
+    // and the folders that came back under a numbered title, in the words the team dialog's Activity
+    // uses too (common/team_reorganize.js). The summary carries the outcome while the team keeps the
+    // reorganization's record (undo_outcome), so it reads the same whenever and by whomever it is
+    // opened; right after the reader's own undo, its answer gives the same. Once the record has run out
+    // the summary carries none of it, and the screen says only that it was undone.
     make_undone_screen: function () {
-        var outcome = this.undo_outcome && this.undo_outcome.proposal_id == this.proposal.id ? this.undo_outcome : null;
+        var proposal = this.proposal;
+        var answered = this.undo_outcome && this.undo_outcome.proposal_id == proposal.id ? this.undo_outcome : null;
+        var outcome = _.isObject(proposal.undo_outcome) ? proposal.undo_outcome : answered;
+        var by = this.undone_by_sentence(proposal);
+        var shared = NEWSBLUR.team_reorganize;
         var $screen = $.make('div', { className: 'NB-organizer-ai-center NB-organizer-ai-applied NB-organizer-ai-undone' }, [
             $.make('h3', { className: 'NB-organizer-ai-center-title' }, gettext('Reorganization undone')),
             $.make('p', { className: 'NB-organizer-ai-center-text' },
                 gettext("The team's folders and sites it changed are back to how they were before it.")),
-            outcome && this.make_summary(this.undo_lines(outcome), gettext('Nothing needed putting back.')),
-            outcome && _.map(outcome.renamed || [], _.bind(function (folder) {
+            by && $.make('p', { className: 'NB-organizer-ai-center-text NB-organizer-ai-undone-by' }).text(by),
+            outcome && this.make_summary(shared.undo_lines(outcome), gettext('Nothing needed putting back.')),
+            outcome && _.map(_.isArray(outcome.renamed) ? outcome.renamed : [], _.bind(function (folder) {
                 return $.make('p', { className: 'NB-organizer-ai-center-text NB-organizer-ai-undo-renamed' },
-                    this.sentence(gettext('A folder came back as “%(title)s”, since its old name is taken now.'), { title: folder.title || '' }));
+                    this.sentence(shared.renamed_sentence(), { title: (folder && folder.title) || '' }));
             }, this)),
             $.make('div', { className: 'NB-organizer-ai-buttons' }, [
                 $.make('button', {
@@ -7459,55 +7492,17 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         return $screen;
     },
 
-    // What the team's undo answered, as make_summary lines: how much went back, how much of that
-    // replaced a teammate's later change, and what was left, one line for each reason.
-    undo_lines: function (outcome) {
-        var count = function (value) { return _.isNumber(value) ? value : 0; };
-        var left = _.countBy(_.isArray(outcome.left_items) ? outcome.left_items : [], 'reason');
-        var lines = [
-            ['folder', count(outcome.put_back), ngettext(
-                '%(count)s folder or site went back to how it was',
-                '%(count)s folders and sites went back to how they were', count(outcome.put_back))],
-            ['skipped', count(outcome.replaced), ngettext(
-                '%(count)s of them went back over a change a teammate made since',
-                '%(count)s of them went back over changes teammates made since', count(outcome.replaced))]
-        ];
-        _.each(NEWSBLUR.ReaderOrganizerAI.UNDO_LEFT_REASONS, _.bind(function (reason) {
-            lines.push(['skipped', left[reason] || 0, this.undo_left_sentence(reason, left[reason] || 0)]);
-        }, this));
-        // A reason this dialog doesn't know still counts as left.
-        var known = _.reduce(NEWSBLUR.ReaderOrganizerAI.UNDO_LEFT_REASONS, function (sum, reason) { return sum + (left[reason] || 0); }, 0);
-        var other = Math.max(0, count(outcome.left) - known);
-        lines.push(['skipped', other, ngettext(
-            "%(count)s change couldn't be undone",
-            "%(count)s changes couldn't be undone", other)]);
-        return lines;
-    },
-
-    // Why a team undo left something as it is (left_items' reason), with how many, as a message whose
-    // %(count)s make_summary fills.
-    undo_left_sentence: function (reason, count) {
-        var sentences = {
-            'not_covered': ngettext(
-                '%(count)s stayed as it is, since its folder is shared with chosen teammates or read personally or with read receipts now',
-                '%(count)s stayed as they are, since their folders are shared with chosen teammates or read personally or with read receipts now', count),
-            'left_team': ngettext(
-                "%(count)s site wasn't put back, since the team stopped following it or it is gone",
-                "%(count)s sites weren't put back, since the team stopped following them or they are gone", count),
-            'folder_gone': ngettext(
-                "%(count)s wasn't put back, since the folder it was in is gone",
-                "%(count)s weren't put back, since the folders they were in are gone", count),
-            'site_limit': ngettext(
-                '%(count)s site stays muted, since the team has no room to make it active again',
-                '%(count)s sites stay muted, since the team has no room to make them active again', count),
-            'kept_for_teammates': ngettext(
-                '%(count)s folder the reorganization made stays, since it holds what a teammate put there',
-                '%(count)s folders the reorganization made stay, since they hold what teammates put there', count),
-            'would_cycle': ngettext(
-                "%(count)s folder stays where it is, since the folder it was in is inside it now",
-                "%(count)s folders stay where they are, since the folders they were in are inside them now", count)
-        };
-        return sentences[reason] || null;
+    // Who undid the team's proposal and when (undone_by and undone_date in its summary), or null once
+    // the summary no longer says. An account deleted since has no name.
+    undone_by_sentence: function (proposal) {
+        if (!proposal.undone_date) return null;
+        var date = this.format_date(proposal.undone_date, true);
+        var undone_by = proposal.undone_by;
+        if (this.is_me(undone_by)) return interpolate(gettext('You undid it on %(date)s.'), { date: date }, true);
+        if (_.isObject(undone_by) && undone_by.username) {
+            return interpolate(gettext('%(name)s undid it on %(date)s.'), { name: undone_by.username, date: date }, true);
+        }
+        return interpolate(gettext('Undone on %(date)s.'), { date: date }, true);
     },
 
     // ==========
@@ -7711,7 +7706,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // Whether a server date falls on today in the reader's time zone.
     is_today: function (iso_date) {
         var date = new Date(NEWSBLUR.ReaderOrganizerAI.parse_date(iso_date));
-        return date.toDateString() == new Date().toDateString();
+        return date.toDateString() == new Date(Date.now()).toDateString();
     },
 
     // ==========

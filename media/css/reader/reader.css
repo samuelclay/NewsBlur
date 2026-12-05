@@ -33568,6 +33568,52 @@ body.NB-dark {
     border-bottom: 1px solid var(--nb-team-line);
 }
 
+/* reader.css: Undo on the team's reorganization with AI stands over its last day (reader_team.js
+ * make_reorganize_undo). */
+.NB-modal-team .NB-team-activity-undo.NB-team-activity-undo-reorganize {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+    max-width: 180px;
+}
+
+.NB-modal-team .NB-team-activity-undo-until {
+    font-size: 11px;
+    line-height: 14px;
+    text-align: end;
+    color: var(--nb-team-muted);
+}
+
+/* reader.css: what an undo of the team's reorganization put back and left, above the entries
+ * (reader_team.js make_reorganize_outcome). */
+.NB-modal-team .NB-team-activity-outcome {
+    padding: 11px 18px;
+    border-bottom: 1px solid var(--nb-team-line);
+    font-size: 13px;
+    line-height: 19px;
+    background-color: var(--nb-team-tint);
+}
+
+.NB-modal-team .NB-team-activity-outcome-title {
+    font-weight: bold;
+}
+
+.NB-modal-team .NB-team-activity-outcome-lines {
+    margin: 4px 0 0;
+    padding-inline-start: 18px;
+}
+
+.NB-mobile .NB-modal-team .NB-team-activity-undo.NB-team-activity-undo-reorganize {
+    align-self: flex-start;
+    align-items: flex-start;
+    max-width: none;
+}
+
+.NB-mobile .NB-modal-team .NB-team-activity-undo-until {
+    text-align: start;
+}
+
 /* ======================================= */
 /* = More like this and Less like this   = */
 /* ======================================= */

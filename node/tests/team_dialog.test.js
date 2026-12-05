@@ -33,6 +33,7 @@ function team_rules(fields) {
     };
     vm.runInNewContext(read('media/js/vendor/underscore-1.4.3.js'), context);
     vm.runInNewContext(read('media/js/newsblur/common/team_plans.js'), context);
+    vm.runInNewContext(read('media/js/newsblur/common/team_reorganize.js'), context);
     vm.runInNewContext(read('media/js/newsblur/reader/reader_team.js'), context);
     return {
         rules: context.NEWSBLUR.ReaderTeam, Dialog: context.NEWSBLUR.ReaderTeam, interpolate: context.interpolate,
@@ -164,6 +165,15 @@ test('every action the server logs reads as its own sentence with every name fil
     const sources = team_sources();
     const actions = new Set(
         [...sources.matchAll(/(?:TeamActivity\.log|_end_transfer)\((?:[^()"]|\([^()]*\))*?"(\w+)"/g)].map(match => match[1]));
+    // apps/team/reorganize.py logs its two actions through constants (ACTION, UNDO_ACTION): a log call whose action,
+    // its third argument, is a name is read through that name's string in the team's sources, so an action added
+    // the same way later is seen too, and one whose value can't be read fails here.
+    const constants = new Map([...sources.matchAll(/^([A-Z][A-Z0-9_]*) = "(\w+)"$/gm)].map(match => [match[1], match[2]]));
+    for (const match of sources.matchAll(/TeamActivity\.log\(\s*[\w.]+,\s*[\w.]+,\s*([A-Z][A-Z0-9_]*)\s*,/g)) {
+        assert.ok(constants.has(match[1]), 'TeamActivity.log names ' + match[1] + ', whose action this test cannot read');
+        actions.add(constants.get(match[1]));
+    }
+    assert.ok(actions.has('folders_reorganized') && actions.has('folders_reorganization_undone'), 'found only ' + [...actions].join(', '));
     assert.ok(actions.size >= 20, 'found only ' + [...actions].join(', '));
 
     const details = {
@@ -177,6 +187,11 @@ test('every action the server logs reads as its own sentence with every name fil
         sites: 2, stories: 3, teammates: 3,
         // apps/team/models.py Team.set_members_edit_folders: whether members may now edit the team's folders.
         allowed: true,
+        // apps/team/reorganize.py: an apply's record and counts and who made its proposal, and an undo's outcome and
+        // whose apply it undid, each person as the owner and managers are given it (contract section 8).
+        reorganization_id: 1143, made_by: { user_id: 5, username: 'casey' }, applied_by: { user_id: 5, username: 'casey' },
+        moved: 14, copied: 1, folders_created: 1, folders_changed: 3, folders_merged: 1, folders_removed: 1, muted: 2,
+        unsubscribed: 1, added: 2, icons: 2, put_back: 12, replaced: 3, left: 2,
     };
     const fallback = rules.activity_message({ action: 'not_an_action', actor: 'maya', details: {} }).message;
     for (const action of actions) {
@@ -494,4 +509,106 @@ test('answers that come back out of order leave the newest change showing, and t
     assert.equal(reads.length, 2);
     reads[1]({ team: { id: 7, invites: [{ id: 2 }] } });
     assert.deepEqual(plain(dialog.team.invites), [{ id: 2 }]);
+});
+
+// team_dialog.test.js: a stand in for $.make, keeping each element's text and children, for the few tests that read
+// what the dialog draws.
+function element(tag, attributes, children) {
+    const node = { tag: tag, kids: [], own: '' };
+    node.text = value => {
+        if (value === undefined) return node.own + node.kids.map(kid => (typeof kid == 'string' ? kid : kid.text())).join('');
+        node.own = String(value);
+        return node;
+    };
+    node[0] = node;
+    const add = items => [].concat(items).flat(Infinity).forEach(item => { if (item || item === 0) node.kids.push(item); });
+    if (typeof attributes == 'string') node.own = attributes;
+    else if (Array.isArray(attributes)) add(attributes);
+    if (typeof children == 'string') node.own = children;
+    else if (Array.isArray(children)) add(children);
+    return node;
+}
+
+// team_dialog.test.js: an Activity entry of the team's reorganization with AI as the owner and managers are given it
+// (contract section 8, apps/team/reorganize.py ACTION and UNDO_ACTION).
+const reorganized = (fields, counts) => Object.assign({
+    id: 922964, action: 'folders_reorganized', actor: 'devon', actor_id: 2, date: '2026-12-05 20:57:35.131109',
+    details: Object.assign({ reorganization_id: 1143, proposal_id: 'p1', made_by: { user_id: 2, username: 'devon' },
+        moved: 0, copied: 0, folders_created: 0, folders_changed: 0, folders_merged: 0, folders_removed: 0, muted: 0,
+        unsubscribed: 0, added: 0, icons: 0 }, counts),
+    undoable: true, undo_until: '2026-12-12 20:57:35.129915',
+}, fields);
+
+test('an AI reorganization of the team\'s folders and its undo each read as a sentence of their own, naming who did it and whose it was', () => {
+    const { rules, interpolate } = team_rules();
+    const text = entry => {
+        const sentence = rules.activity_message(entry, [], 'owner');
+        return interpolate(sentence.message, sentence.values);
+    };
+    const counts = { moved: 14, folders_changed: 3, muted: 2 };
+    // Its counts that aren't 0, in the applied screen's order, from the applier's own proposal or another's.
+    assert.equal(text(reorganized({}, counts)), 'devon reorganized the team\'s folders with AI: 14 sites moved, 3 folders renamed or moved, 2 dead sites muted');
+    assert.equal(text(reorganized({}, Object.assign({ made_by: { user_id: 1, username: 'maya' } }, counts))),
+        'devon reorganized the team\'s folders with AI, from a proposal maya made: 14 sites moved, 3 folders renamed or moved, 2 dead sites muted');
+    // A proposal by an account deleted since, and an applier deleted since.
+    assert.equal(text(reorganized({}, Object.assign({ made_by: null }, counts))), 'devon reorganized the team\'s folders with AI: 14 sites moved, 3 folders renamed or moved, 2 dead sites muted');
+    assert.equal(text(reorganized({ actor: null, actor_id: null }, Object.assign({ added: 1, icons: 1 }))),
+        'Someone reorganized the team\'s folders with AI, from a proposal devon made: 1 new site followed, 1 new folder icon');
+    assert.equal(text(reorganized({}, {})), 'devon applied an AI reorganization of the team\'s folders, and nothing changed');
+
+    const undone = (applied_by, replaced, left) => ({
+        id: 922965, action: 'folders_reorganization_undone', actor: 'maya', actor_id: 1, date: '2026-12-05 21:10:00.000000',
+        details: { reorganization_id: 1143, applied_by: applied_by, put_back: 12, replaced: replaced, left: left },
+    });
+    assert.equal(text(undone({ user_id: 2, username: 'devon' }, 3, 2)),
+        'maya undid devon\'s AI reorganization of the team\'s folders. It replaced 3 changes teammates made since. 2 changes couldn\'t be put back.');
+    assert.equal(text(undone({ user_id: 1, username: 'maya' }, 1, 1)),
+        'maya undid the AI reorganization of the team\'s folders they had applied. It replaced 1 change a teammate made since. 1 change couldn\'t be put back.');
+    assert.equal(text(undone(null, 0, 0)), 'maya undid an AI reorganization of the team\'s folders.');
+});
+
+test('Undo of the team\'s reorganization is offered only on the entry the server says can be undone, only to its owner and managers, until a last day read as UTC', () => {
+    const { rules } = team_rules();
+    const owner = { role: 'owner', status: 'active' };
+    const manager = { role: 'manager', status: 'active' };
+    const member = { role: 'member', status: 'active' };
+    assert.equal(rules.reorganize_undo_offered(reorganized(), owner), true);
+    assert.equal(rules.reorganize_undo_offered(reorganized(), manager), true);
+    assert.equal(rules.reorganize_undo_offered(reorganized({ undoable: false, undo_until: null }), owner), false);
+    // A member is never given the entry (apps/team/views.py activity), and is never offered its Undo if one came.
+    assert.equal(rules.reorganize_undo_offered(reorganized(), member), false);
+    assert.equal(rules.reorganize_undo_offered({ action: 'folders_reorganization_undone', undoable: true, details: { reorganization_id: 1143 } }, owner), false);
+    assert.equal(rules.reorganize_undo_until(reorganized()).getTime(), Date.UTC(2026, 11, 12, 20, 57, 35, 129));
+});
+
+test('Undo of the team\'s reorganization sends the entry\'s reorganization_id, tells its answer in the Organize sites dialog\'s words, and shows a refusal\'s message', () => {
+    const loaded = team_rules();
+    loaded.context.$.make = element;
+    loaded.context.NEWSBLUR.utils = {
+        interpolate_nodes: (message, nodes) => [message.replace(/%\((\w+)\)s/g, (match, name) => (typeof nodes[name] == 'string' ? nodes[name] : nodes[name].text()))],
+    };
+    const { dialog, sent } = dialog_with(loaded, { id: 939500, name: 'Harbor Dispatch', role: 'manager', status: 'active', members: [] });
+    const reads = [];
+    dialog.load_activity = page => reads.push(page);
+
+    dialog.undo_reorganize(1143);
+    assert.equal(sent[0].action, 'undo_reorganize');
+    assert.deepEqual(plain(sent[0].params), { team_id: 939500, reorganization_id: 1143 });
+
+    const outcome = { put_back: 12, replaced: 3, left: 2, left_items: [{ kind: 'site', feed_id: 7, reason: 'left_team' },
+        { kind: 'folder', folder_id: 9, reason: 'kept_for_teammates' }], renamed: [{ folder_id: 4, title: 'Design (2)' }] };
+    sent[0].success(Object.assign({ code: 1 }, outcome));
+    assert.deepEqual(reads, [1]);
+    const shared = loaded.context.NEWSBLUR.team_reorganize;
+    const words = plain(shared.undo_lines(outcome)).filter(line => line[1] > 0).map(line => loaded.interpolate(line[2], { count: line[1] }));
+    assert.deepEqual(plain(dialog.make_reorganize_outcome(dialog.activity.reorganize_outcome).kids[1].kids.map(item => item.text())),
+        words.concat(['A folder came back as “Design (2)”, since its old name is taken now.']));
+    assert.deepEqual(words, ['12 folders and sites went back to how they were', '3 of them went back over changes teammates made since',
+        '1 site wasn\'t put back, since the team stopped following it or it is gone',
+        '1 folder the reorganization made stays, since it holds what a teammate put there']);
+
+    dialog.undo_reorganize(1142);
+    sent[1].success({ code: -1, reason: 'superseded', message: 'A later reorganization of the team\'s folders stands, so this one can\'t be undone.' });
+    assert.equal(dialog.errors['reorganize:1142'], 'A later reorganization of the team\'s folders stands, so this one can\'t be undone.');
+    assert.deepEqual(reads, [1, 1]);
 });

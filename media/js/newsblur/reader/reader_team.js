@@ -441,11 +441,75 @@ _.extend(NEWSBLUR.ReaderTeam, {
                     gettext('%(actor)s stopped members from editing the team\'s folders');
                 values = { actor: actor };
                 break;
+            // reader_team.js: an apply of the team's reorganization with AI (apps/team/reorganize.py ACTION), which
+            // only the owner and managers list: what it changed, from its counts that aren't 0, in the order the
+            // Organize sites dialog lists them (common/team_reorganize.js change_phrases), and whose proposal it was
+            // when someone other than the applier made it. made_by is null for an account deleted since.
+            case 'folders_reorganized':
+                var changes = NEWSBLUR.team_reorganize.change_phrases(details);
+                var maker = details.made_by && details.made_by.username;
+                var by_other = !!maker && details.made_by.user_id != entry.actor_id;
+                if (!changes.length) {
+                    message = by_other ?
+                        gettext('%(actor)s applied an AI reorganization of the team\'s folders that %(maker)s proposed, and nothing changed') :
+                        gettext('%(actor)s applied an AI reorganization of the team\'s folders, and nothing changed');
+                } else {
+                    message = by_other ?
+                        gettext('%(actor)s reorganized the team\'s folders with AI, from a proposal %(maker)s made: %(changes)s') :
+                        gettext('%(actor)s reorganized the team\'s folders with AI: %(changes)s');
+                }
+                values = { actor: actor, changes: NEWSBLUR.team_reorganize.list_changes(changes, document.documentElement.lang) };
+                if (by_other) values.maker = maker;
+                break;
+            // reader_team.js: an undo of the team's reorganization (apps/team/reorganize.py UNDO_ACTION): whose it was,
+            // the undoer's own or someone else's, or an account deleted since, and then, each in a sentence of its
+            // own, how many changes teammates made since it replaced and how many it couldn't put back.
+            case 'folders_reorganization_undone':
+                var applier = details.applied_by && details.applied_by.username;
+                var own = !!details.applied_by && details.applied_by.user_id == entry.actor_id;
+                var sentences = [own ?
+                    gettext('%(actor)s undid the AI reorganization of the team\'s folders they had applied.') :
+                    applier ?
+                        gettext('%(actor)s undid %(applier)s\'s AI reorganization of the team\'s folders.') :
+                        gettext('%(actor)s undid an AI reorganization of the team\'s folders.')];
+                values = { actor: actor };
+                if (applier && !own) values.applier = applier;
+                if (details.replaced > 0) {
+                    sentences.push(ngettext('It replaced %(replaced)s change a teammate made since.',
+                        'It replaced %(replaced)s changes teammates made since.', details.replaced));
+                    values.replaced = details.replaced;
+                }
+                if (details.left > 0) {
+                    sentences.push(ngettext('%(left)s change couldn\'t be put back.',
+                        '%(left)s changes couldn\'t be put back.', details.left));
+                    values.left = details.left;
+                }
+                message = sentences.join(' ');
+                break;
             default:
                 message = entry.actor ? gettext('%(actor)s changed the team') : gettext('The team was changed');
                 values = entry.actor ? { actor: actor } : {};
         }
         return { message: message, values: values };
+    },
+
+    // reader_team.js: an Activity entry of the team's reorganization with AI that names the record its Undo would
+    // undo (apps/team/reorganize.py ACTION, details.reorganization_id).
+    reorganize_undo_entry: function (entry) {
+        return !!(entry && entry.action == 'folders_reorganized' && entry.details && entry.details.reorganization_id);
+    },
+
+    // reader_team.js: whether that entry offers Undo: only while the server says it would go through (undoable, at
+    // most one entry on the team), and only to the owner and managers, the only ones it lists such an entry to.
+    reorganize_undo_offered: function (entry, team) {
+        return NEWSBLUR.ReaderTeam.reorganize_undo_entry(entry) && entry.undoable === true &&
+            !!team && NEWSBLUR.ReaderTeam.team_sections(team).full_activity;
+    },
+
+    // reader_team.js: the last day that entry can be undone, from its undo_until, an Activity date in the server's
+    // naive UTC form (parse_date), or null.
+    reorganize_undo_until: function (entry) {
+        return entry && entry.undo_until ? NEWSBLUR.ReaderTeam.parse_date(entry.undo_until) : null;
     },
 
     // reader_team.js: what the Activity tab asks before it undoes a bulk mark (make_activity_undo): a mark unread
@@ -3988,6 +4052,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                 ])));
             }
         }
+        if (activity.reorganize_outcome) rows.unshift(this.make_reorganize_outcome(activity.reorganize_outcome));
         if (!full) {
             rows.unshift($.make('div', { className: 'NB-team-list-intro NB-team-activity-intro' }, [
                 $.make('div', { className: 'NB-team-list-intro-text', dir: 'auto' },
@@ -4001,12 +4066,14 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         var sentence = NEWSBLUR.ReaderTeam.activity_message(entry, this.team.members, this.team.role);
         var date = NEWSBLUR.ReaderTeam.parse_date(entry.date);
         var undo_key = NEWSBLUR.team_read_status.undo_entry(entry) ? 'undo:' + entry.details.undo_id : null;
+        if (NEWSBLUR.ReaderTeam.reorganize_undo_entry(entry)) undo_key = 'reorganize:' + entry.details.reorganization_id;
         var $error = undo_key && this.confirming != undo_key && this.make_error(undo_key);
         var wraps = undo_key && (this.confirming == undo_key || $error);
         return $.make('div', { className: 'NB-team-activity-entry' + (wraps ? ' NB-team-activity-wraps' : '') }, _.compact([
             $.make('div', { className: 'NB-team-activity-text' },
                 this.make_sentence(sentence.message, sentence.values,
-                    ['actor', 'username', 'email', 'name', 'old_name', 'folder', 'old_folder', 'parent', 'site', 'title', 'usernames'])),
+                    ['actor', 'username', 'email', 'name', 'old_name', 'folder', 'old_folder', 'parent', 'site', 'title', 'usernames',
+                        'maker', 'applier'])),
             this.confirming != undo_key && this.make_activity_undo(entry, undo_key),
             $.make('time', { className: 'NB-team-activity-date', datetime: date ? date.toISOString() : '' }).text(this.format_moment(date)),
             this.confirming == undo_key && this.make_activity_undo(entry, undo_key),
@@ -4018,6 +4085,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
     // activity undoable) offers Undo, asked in place as the Members tab asks before removing a teammate. The server
     // decides who may undo it and says why not.
     make_activity_undo: function (entry, undo_key) {
+        if (NEWSBLUR.ReaderTeam.reorganize_undo_entry(entry)) return this.make_reorganize_undo(entry, undo_key);
         if (!NEWSBLUR.team_read_status.activity_offers_undo(entry)) return null;
         var undo_id = entry.details.undo_id;
         if (this.confirming == undo_key) {
@@ -4051,6 +4119,65 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                 this.load_activity(1);
             }
         });
+    },
+
+    // reader_team.js: Undo of the team's reorganization with AI, on the one entry the server says can be undone
+    // (reorganize_undo_offered), with its last day, asked first in the Organize sites dialog's words
+    // (common/team_reorganize.js undo_question).
+    make_reorganize_undo: function (entry, undo_key) {
+        if (!NEWSBLUR.ReaderTeam.reorganize_undo_offered(entry, this.team)) return null;
+        var reorganization_id = entry.details.reorganization_id;
+        if (this.confirming == undo_key) {
+            var question = NEWSBLUR.team_reorganize.undo_question(this.team.name);
+            return $.make('div', { className: 'NB-team-activity-undo NB-team-activity-undo-asking' }, [
+                this.make_confirm(question.title + ' ' + question.text, 'NB-team-reorganize-undo-confirm', gettext('Undo'), undo_key,
+                    { 'data-reorganization-id': reorganization_id })
+            ]);
+        }
+        var until = NEWSBLUR.ReaderTeam.reorganize_undo_until(entry);
+        return $.make('div', { className: 'NB-team-activity-undo NB-team-activity-undo-reorganize' }, _.compact([
+            this.make_button('NB-team-undo NB-team-reorganize-undo', gettext('Undo'), { disabled: this.busy[undo_key] })
+                .attr('data-reorganization-id', reorganization_id),
+            until && $.make('div', { className: 'NB-team-activity-undo-until' })
+                .text(interpolate(gettext('You can undo this until %(date)s.'), { date: this.format_moment(until) }, true))
+        ]));
+    },
+
+    // reader_team.js: Undo of the team's reorganization from the Activity tab (POST /team/undo_reorganize, named by
+    // the entry's reorganization_id). Its answer shows at the top of the tab, in the words the Organize sites dialog's
+    // undone screen uses. The log is read again either way, so Undo moves to the entry that can now be undone, if
+    // any; a refusal shows the server's message under the entry.
+    undo_reorganize: function (reorganization_id) {
+        var key = 'reorganize:' + reorganization_id;
+        this.activity.reorganize_outcome = null;
+        this.act(key, 'undo_reorganize', { reorganization_id: reorganization_id }, {
+            saved_message: gettext('Undone'),
+            success: function (response) {
+                this.confirming = null;
+                this.activity.reorganize_outcome = _.pick(response || {}, 'put_back', 'replaced', 'left', 'left_items', 'renamed');
+                this.load_activity(1);
+            },
+            failure: function () {
+                this.confirming = null;
+                this.load_activity(1);
+            }
+        });
+    },
+
+    // reader_team.js: what an undo of the team's reorganization answered: what went back, how much of that went back
+    // over a teammate's later change, what was left and why, and the folders that came back under a numbered title.
+    make_reorganize_outcome: function (outcome) {
+        var shared = NEWSBLUR.team_reorganize;
+        var lines = _.filter(shared.undo_lines(outcome), function (line) { return line[1] > 0 && line[2]; });
+        var renamed = _.isArray(outcome.renamed) ? outcome.renamed : [];
+        return $.make('div', { className: 'NB-team-activity-outcome', role: 'status' }, [
+            $.make('div', { className: 'NB-team-activity-outcome-title' }, gettext('Reorganization undone')),
+            $.make('ul', { className: 'NB-team-activity-outcome-lines' }, _.map(lines, function (line) {
+                return $.make('li').text(interpolate(line[2], { count: line[1] }, true));
+            }).concat(_.map(renamed, _.bind(function (folder) {
+                return $.make('li', this.make_sentence(shared.renamed_sentence(), { title: (folder && folder.title) || '' }, ['title']));
+            }, this))))
+        ]);
     },
 
     load_activity: function (page) {
@@ -4698,13 +4825,21 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             $button.prop('disabled', true).text(gettext('Opening Stripe...'));
             $.redirectPost('/profile/switch_stripe_subscription', { plan: 'change_stripe' });
         });
-        on('.NB-team-undo', function ($button) {
+        on('.NB-team-undo:not(.NB-team-reorganize-undo)', function ($button) {
             this.confirming = 'undo:' + $button.attr('data-undo-id');
             this.render();
             $('.NB-team-undo-confirm', this.$modal).focus();
         });
+        on('.NB-team-reorganize-undo', function ($button) {
+            this.confirming = 'reorganize:' + $button.attr('data-reorganization-id');
+            this.render();
+            $('.NB-team-reorganize-undo-confirm', this.$modal).focus();
+        });
         on('.NB-team-undo-confirm', function ($button) {
             this.undo_mark_read(parseInt($button.attr('data-undo-id'), 10));
+        });
+        on('.NB-team-reorganize-undo-confirm', function ($button) {
+            this.undo_reorganize(parseInt($button.attr('data-reorganization-id'), 10));
         });
         on('.NB-team-activity-next', function () { this.load_activity(this.activity.page + 1); });
         on('.NB-team-activity-retry', function () { this.load_activity(1); });
