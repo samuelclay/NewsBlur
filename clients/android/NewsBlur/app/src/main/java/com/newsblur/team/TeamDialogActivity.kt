@@ -161,10 +161,12 @@ class TeamDialogActivity : NbActivity() {
     }
 
     // TeamDialogActivity.kt: a dialog destroyed to be made again keeps the copy of its icon chooser's photo that its
-    // saved state names; one finishing lets it go (TeamIconChooserPhotos, TeamIconChooserReturns).
+    // saved state names; one finishing lets it go (TeamIconChooserPhotos, TeamIconChooserReturns). Either way it
+    // holds no copy any more, so one whose state is never used is swept once a day has passed (dialogDestroyed).
     override fun onDestroy() {
         pane.closeIconChooser(forGood = isFinishing)
         if (isFinishing) pane.dialogFinishing()
+        pane.dialogDestroyed()
         super.onDestroy()
     }
 

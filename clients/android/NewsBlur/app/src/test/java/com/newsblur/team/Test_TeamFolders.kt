@@ -54,15 +54,18 @@ class Test_TeamFolders {
     val temporaryFolder = TemporaryFolder()
 
     // Test_TeamFolders.kt: the cache folder choosers' photos are copied into (TeamIconPhotoCopies), its file work done
-    // at once in the test's thread, or held until the test lets it run (HeldWork); the folder's files by name; a team
-    // dialog's chooser returns over it; and a chooser's photos over the folder's own icon, each photo a test name
-    // read as the PNG pngs gives it, or as unreadable when pngs has none, its copies let go through release (a
-    // dialog's TeamIconChooserReturns.release, or forgotten at once when the test has no dialog).
+    // at once in the test's thread, or held until the test lets it run (HeldWork), and its held copies in a set of the
+    // test's own that every dialog of the test shares, as the process's one is (inCache), so none outlasts the test;
+    // the folder's files by name; a team dialog's chooser returns over it; and a chooser's photos over the folder's own
+    // icon, each photo a test name read as the PNG pngs gives it, or as unreadable when pngs has none, its copies let
+    // go through release (a dialog's TeamIconChooserReturns.release, or forgotten at once when the test has no dialog).
     private val copiesDir: File get() = File(temporaryFolder.root, "team_icon_photos")
+
+    private val held = mutableSetOf<String>()
 
     private val ownIcon = TeamFolderIcon("preset", "landmark", "#1e88e5", "lucide")
 
-    private fun copies(queue: CoroutineDispatcher = Dispatchers.Unconfined) = TeamIconPhotoCopies(copiesDir, queue)
+    private fun copies(queue: CoroutineDispatcher = Dispatchers.Unconfined) = TeamIconPhotoCopies(copiesDir, queue, held)
 
     private fun files(): List<String> = copiesDir.list()?.sorted().orEmpty()
 
@@ -762,7 +765,7 @@ class Test_TeamFolders {
         assertNull(back.reading)
         // Test_TeamFolders.kt: a copy that can't be written still lets the photo be saved, and the saved state carries
         // the photo itself to be read again.
-        val notAFolder = TeamIconPhotoCopies(temporaryFolder.newFile("not_a_folder"), Dispatchers.Unconfined)
+        val notAFolder = TeamIconPhotoCopies(temporaryFolder.newFile("not_a_folder"), Dispatchers.Unconfined, held)
         val unwritable = photos(mapOf("photo" to byteArrayOf(1, 2)), notAFolder)
         assertEquals(TeamFolderIconDraft.PhotoOutcome.APPLIED, runBlocking { unwritable.read("photo") })
         assertTrue(unwritable.draft.changed)
@@ -1156,8 +1159,19 @@ class Test_TeamFolders {
         val shown = photos(mapOf("a" to byteArrayOf(1))).also { runBlocking { it.read("a") } }
         val copy = requireNotNull(shown.kept)
         File(copiesDir, copy).setLastModified(twoDaysAgo)
-        copies().sweep()
+        val overCopies = copies()
+        val over = returns(overCopies)
+        over.restore(null)
+        overCopies.sweep()
         returns().save(TeamIconChooserReturn(1, 2, "LIST", null, copy, null, photoOut = false))
+        assertEquals(listOf(copy), files())
+        // Test_TeamFolders.kt: the dialog over it finishes and is destroyed, which ends its own holds and no other
+        // dialog's. The first, back on screen after two days stopped, still holds its copy, so a third dialog made over
+        // it, sweeping before the first saves again, leaves it.
+        over.finishing()
+        over.destroyed()
+        File(copiesDir, copy).setLastModified(twoDaysAgo)
+        copies().sweep()
         assertEquals(listOf(copy), files())
         // Test_TeamFolders.kt: the app started again, a dialog made from a state that names a copy written before it
         // was closed, two days old, and another dialog made over it before it saves: that copy stays too.
@@ -1169,6 +1183,122 @@ class Test_TeamFolders {
         returns().restore(TeamIconChooserReturn(1, 2, "LIST", null, restored, null, photoOut = false))
         copies().sweep()
         assertEquals(listOf(copy, restored).sorted(), files())
+    }
+
+    @Test
+    fun test_a_dialog_destroyed_to_be_made_again_holds_nothing_so_its_copy_waits_a_day_for_it_and_goes_if_it_never_comes() {
+        val hour = 60 * 60 * 1000L
+        val twoDaysAgo = System.currentTimeMillis() - 48 * hour
+
+        // Test_TeamFolders.kt: a dialog whose chooser shows a photo, its copy kept or read back, saves its state and is
+        // destroyed to be made again (TeamDialogActivity.onDestroy, not finishing); stoppedSince is when it saved, when
+        // it was stopped long before its destruction.
+        fun destroyedToBeMadeAgain(
+            returns: TeamIconChooserReturns<String>,
+            chooser: TeamIconChooserPhotos<String>,
+            stoppedSince: Long? = null,
+        ): TeamIconChooserReturn<String> {
+            val open = TeamIconChooserReturn(1, 2, "LIST", chooser.draft.picked(), chooser.kept, chooser.reading, photoOut = false)
+            val state = requireNotNull(returns.save(open))
+            stoppedSince?.let { File(copiesDir, requireNotNull(state.keptPhoto)).setLastModified(it) }
+            returns.goingAway(chooser.kept)
+            returns.destroyed()
+            return state
+        }
+
+        fun namedAt(state: TeamIconChooserReturn<String>) = File(copiesDir, requireNotNull(state.keptPhoto)).lastModified()
+
+        // Test_TeamFolders.kt: a dialog's chooser showing a photo it has just kept a copy of.
+        fun showing(
+            png: Byte,
+            copies: TeamIconPhotoCopies,
+            returns: TeamIconChooserReturns<String>,
+        ) = photos(mapOf("photo" to byteArrayOf(png)), copies, release = returns::release).also { runBlocking { it.read("photo") } }
+        // Test_TeamFolders.kt: a chooser with a photo kept two days ago, its dialog saving and destroyed to be made
+        // again, and the system dropping that state without ever making it again (its task discarded while the app
+        // lives): another dialog's sweep within the day of the save leaves the copy, one a day and more after removes it.
+        val leavingCopies = copies()
+        val leaving = returns(leavingCopies)
+        val kept = showing(1, leavingCopies, leaving)
+        File(copiesDir, requireNotNull(kept.kept)).setLastModified(twoDaysAgo)
+        val dropped = destroyedToBeMadeAgain(leaving, kept)
+        copies().sweep(namedAt(dropped) + 23 * hour)
+        assertEquals(listOf(kept.kept), files())
+        copies().sweep(namedAt(dropped) + 25 * hour)
+        assertEquals(listOf<String>(), files())
+        // Test_TeamFolders.kt: a dialog made again within the day gets its photo back and holds it again, so another
+        // dialog's sweep a day and more after the save leaves it while it lives.
+        val turningCopies = copies()
+        val turning = returns(turningCopies)
+        val shown = showing(2, turningCopies, turning)
+        val state = destroyedToBeMadeAgain(turning, shown)
+        val againCopies = copies()
+        val again = returns(againCopies)
+        again.restore(state)
+        againCopies.sweep()
+        val reopen = requireNotNull(again.foldersRead(1, "active", listing()))
+        val back = photos(copies = againCopies, kept = reopen.keptPhoto, release = again::release)
+        assertTrue(runBlocking { back.keptBack() })
+        assertArrayEquals(byteArrayOf(2), (back.draft.choiceToSave() as TeamFolderIconChoice.Image).png)
+        copies().sweep(namedAt(state) + 25 * hour)
+        assertEquals(listOf(state.keptPhoto), files())
+        // Test_TeamFolders.kt: that dialog too saves and is destroyed to be made again, never to be: the hold its
+        // restore began ends with it, and the copy goes a day and more after that save, not within it.
+        val droppedAgain = destroyedToBeMadeAgain(again, back)
+        copies().sweep(namedAt(droppedAgain) + 23 * hour)
+        assertEquals(listOf(state.keptPhoto), files())
+        copies().sweep(namedAt(droppedAgain) + 25 * hour)
+        assertEquals(listOf<String>(), files())
+        // Test_TeamFolders.kt: a dialog stopped two days ago keeps the state it saved then, and the system destroys it
+        // to be made again only now: the copy's day counts from its destruction, so a dialog made now leaves it.
+        val stoppedCopies = copies()
+        val stopped = returns(stoppedCopies)
+        val stoppedShown = showing(3, stoppedCopies, stopped)
+        val stoppedState = destroyedToBeMadeAgain(stopped, stoppedShown, stoppedSince = twoDaysAgo)
+        copies().sweep()
+        assertEquals(listOf(stoppedState.keptPhoto), files())
+    }
+
+    @Test
+    fun test_every_dialogs_copies_as_the_app_makes_them_share_the_processs_holds_and_copies_given_a_set_of_their_own_share_none() {
+        val twoDaysAgo = System.currentTimeMillis() - 48 * 60 * 60 * 1000L
+
+        fun twoDaysOld(name: String) {
+            copiesDir.mkdirs()
+            File(copiesDir, name).apply {
+                writeBytes(byteArrayOf(1))
+                setLastModified(twoDaysAgo)
+            }
+        }
+
+        fun queueDone() = runBlocking { withContext(TeamIconPhotoCopies.processQueue) {} }
+        // Test_TeamFolders.kt: two dialogs' copies, made as the app makes them. The first, made again from a state that
+        // names a copy two days old, holds it, and the second's sweep leaves it; once the first is destroyed, the
+        // second's next sweep removes it.
+        val holding = TeamIconPhotoCopies.inCache(temporaryFolder.root)
+        val other = TeamIconPhotoCopies.inCache(temporaryFolder.root)
+        try {
+            twoDaysOld("icon-0000000e.png")
+            holding.hold("icon-0000000e.png")
+            other.sweep()
+            queueDone()
+            assertEquals(listOf("icon-0000000e.png"), files())
+            holding.endHolds()
+            other.sweep()
+            queueDone()
+            assertEquals(listOf<String>(), files())
+            // Test_TeamFolders.kt: copies given a set of their own, as this test's are, see none of the process's
+            // holds: their sweep removes a copy only a dialog of the app holds.
+            twoDaysOld("icon-0000000f.png")
+            holding.hold("icon-0000000f.png")
+            queueDone()
+            copies().sweep()
+            assertEquals(listOf<String>(), files())
+        } finally {
+            // Test_TeamFolders.kt: the first dialog destroyed, so no name this test held stays in the process's set.
+            holding.endHolds()
+            queueDone()
+        }
     }
 }
 

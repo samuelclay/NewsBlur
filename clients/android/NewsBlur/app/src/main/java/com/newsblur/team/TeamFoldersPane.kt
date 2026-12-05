@@ -124,9 +124,9 @@ class TeamFoldersPane(
     private var iconChooser: TeamFolderIconChooser? = null
 
     // TeamFoldersPane.kt: the copies of icon choosers' photos in a folder of the app's cache, their file work on the
-    // process's one ordered queue that every team dialog shares (TeamIconPhotoCopies.inCache); and the chooser that
-    // was open when the dialog was made again, until the folders are read. Made on first use, from onCreate, once the
-    // dialog has its cache folder.
+    // process's one ordered queue and their holds in the process's one set, which every team dialog shares
+    // (TeamIconPhotoCopies.inCache); and the chooser that was open when the dialog was made again, until the folders
+    // are read. Made on first use, from onCreate, once the dialog has its cache folder.
     private val iconCopies by lazy { TeamIconPhotoCopies.inCache(activity.cacheDir) }
     private val iconReturns by lazy { TeamIconChooserReturns<Uri>(iconCopies) }
     private var feedListStale = false
@@ -1313,6 +1313,15 @@ class TeamFoldersPane(
      */
     fun dialogFinishing() {
         iconReturns.finishing()
+    }
+
+    /**
+     * The dialog is destroyed, finishing or to be made again (TeamDialogActivity.onDestroy): the copies it held are
+     * left to their time, the one its saved state names brought up to now for the dialog made again
+     * (TeamIconChooserReturns.destroyed).
+     */
+    fun dialogDestroyed() {
+        iconReturns.destroyed()
     }
 
     /**

@@ -15,7 +15,6 @@ import java.io.File
 import java.io.IOException
 import java.util.Base64
 import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
 /**
@@ -804,7 +803,9 @@ data class TeamIconChooserReturn<P : Any>(
  * A copy the dialog's last saved state names stays on disk while that state can still make the dialog again, even
  * once its chooser has let it go: the state is superseded when a newer one is saved (save), when the dialog resumes,
  * since Android drops an activity's saved state as it does (resumed), and when the dialog finishes (finishing). Only
- * then does a copy it alone kept go. Every file operation is TeamIconPhotoCopies', off the main thread.
+ * then does a copy it alone kept go. A dialog destroyed, finishing or not, holds nothing (destroyed): the copy its
+ * state names is kept for the dialog made again by its time alone. Every file operation is TeamIconPhotoCopies', off
+ * the main thread.
  */
 class TeamIconChooserReturns<P : Any>(
     private val copies: TeamIconPhotoCopies,
@@ -865,7 +866,8 @@ class TeamIconChooserReturns<P : Any>(
 
     /**
      * The chooser to bring back, from the dialog's saved state (onCreate), null when none was open. The copy it names
-     * is held, so no dialog's sweep removes it while this process has a use for it (TeamIconPhotoCopies.hold).
+     * is held, so no dialog's sweep removes it while this dialog has a use for it (TeamIconPhotoCopies.hold): until it
+     * is let go, or this dialog is destroyed (destroyed).
      */
     fun restore(saved: TeamIconChooserReturn<P>?) {
         waiting = saved
@@ -908,6 +910,19 @@ class TeamIconChooserReturns<P : Any>(
         stateSuperseded(null)
         waiting?.keptPhoto?.let { copies.forget(it) }
         waiting = null
+    }
+
+    /**
+     * The dialog is destroyed, finishing or to be made again (TeamDialogActivity.onDestroy, after goingAway or
+     * finishing): every hold its copies began ends (TeamIconPhotoCopies.endHolds), since no dialog alive has a use for
+     * them. The copy its last saved state names, for the dialog that state may make again, stays on disk by its time
+     * alone, brought up to now, since a dialog stopped long before kept the state it saved then: it is there for a day
+     * for the dialog made again, which holds it again (restore), and a state the system drops without making the
+     * dialog again leaves it to a sweep once the day has passed. A dialog finishing names none by then.
+     */
+    fun destroyed() {
+        savedCopy?.let { copies.touch(it) }
+        copies.endHolds()
     }
 
     // TeamFolderIcons.kt: the state saved before no longer counts; named is the copy the state replacing it names, null
@@ -1033,23 +1048,34 @@ class TeamIconChooserPhotos<P : Any>(
  * 260 KB, or a sweep of the folder's few files.
  *
  * Each copy has a name of its own, so a copy reaches only the chooser whose state names it. A sweep never removes a
- * copy this process still has a use for (held: each copy it wrote, and each one a dialog was made again from, until
- * it is forgotten), whatever order its dialogs were made and saved in. Of the rest, copies left by an app the system
- * closed, it removes those no saved state has named for ABANDONED_AFTER_MS: every saved state that names a copy
- * brings its time up to now (touch), so the day counts from the last time the app said it still wanted it.
+ * copy a dialog alive in this process still has a use for (held: each copy its chooser wrote, keep, and the one it
+ * was made again from, hold), whatever order its dialogs were made and saved in. A hold ends when its copy is
+ * forgotten or its dialog is destroyed (endHolds), finishing or to be made again. held is given to every instance
+ * the way the queue is: inCache gives every dialog's copies the process's one set, and each instance ends only the
+ * holds it began. Of the rest, it removes those no saved state has named for ABANDONED_AFTER_MS: every saved state
+ * that names a copy, and the dialog destroyed to be made again from it, bring its time up to now (touch), so the day
+ * counts from the last time the app said it still wanted it. A copy a dialog destroyed to be made again was holding
+ * is there for that day for the dialog made again, which holds it again; one whose state the system dropped without
+ * making the dialog again, as when it discards the dialog's task, is removed once the day has passed.
  *
- * What stays possible, as a choice: once the system has closed the app, a dialog brought back more than a day after
- * its state last named its copy, and only after another team dialog was made, finds the copy removed by that
- * dialog's sweep and comes back without the photo, saying the image couldn't be read. Which dialogs could still be
- * brought back is not tracked, since that would have to outlast the app being closed.
+ * What stays possible, as a choice: a dialog brought back more than a day after its copy's time was last brought up
+ * to now (its last save, when the system closed the app, or its destruction, when it was destroyed to be made again),
+ * and only after another team dialog was made, finds the copy removed by that dialog's sweep and comes back without
+ * the photo, saying the image couldn't be read. Which dialogs could still be brought back is not tracked, since that
+ * would have to outlast the app being closed.
  */
 class TeamIconPhotoCopies(
     private val dir: File,
     internal val queue: CoroutineDispatcher,
+    private val held: MutableSet<String>,
 ) {
-    // TeamFolderIcons.kt: forget, touch, hold and sweep are handed to the queue and not waited on. Nothing cancels this
-    // scope, so a removal asked as a dialog goes still runs.
+    // TeamFolderIcons.kt: forget, touch, hold, endHolds and sweep are handed to the queue and not waited on. Nothing
+    // cancels this scope, so a removal asked as a dialog goes still runs.
     private val handedOver = CoroutineScope(SupervisorJob() + queue)
+
+    // TeamFolderIcons.kt: the holds this instance began (keep, hold), its dialog's, which endHolds ends. Like held,
+    // only the queue's work reads or changes it.
+    private val holding = mutableSetOf<String>()
 
     /**
      * png written as a new copy; its name once the copy is whole, or null when it could not be written (a file cut
@@ -1064,6 +1090,7 @@ class TeamIconPhotoCopies(
                     dir.mkdirs()
                     file.writeBytes(png)
                     held += name
+                    holding += name
                     name
                 } catch (_: IOException) {
                     file.delete()
@@ -1086,10 +1113,11 @@ class TeamIconPhotoCopies(
             }
         }
 
-    /** The copy named is removed, and this process has no more use for it. */
+    /** The copy named is removed, and its dialog has no more use for it. */
     fun forget(name: String) {
         handedOver.launch {
             held -= name
+            holding -= name
             ours(name)?.delete()
         }
     }
@@ -1105,14 +1133,30 @@ class TeamIconPhotoCopies(
 
     /**
      * A dialog was made again from a state that names this copy (TeamIconChooserReturns.restore), which may have been
-     * written before the app was last closed: this process has a use for it until it is forgotten.
+     * written before the app was last closed: that dialog has a use for it until it is forgotten or the dialog is
+     * destroyed (endHolds).
      */
     fun hold(name: String) {
-        handedOver.launch { held += name }
+        handedOver.launch {
+            held += name
+            holding += name
+        }
     }
 
     /**
-     * Every copy in the folder this process has no use for (not held) and whose time (when it was written, or when a
+     * This instance's dialog is destroyed, finishing or to be made again (TeamIconChooserReturns.destroyed): every hold
+     * it began ends, and its copies are left to their time (sweep). Holds other dialogs began stay. Asked after every
+     * keep and hold of that dialog, so it runs after them on the queue.
+     */
+    fun endHolds() {
+        handedOver.launch {
+            held -= holding
+            holding.clear()
+        }
+    }
+
+    /**
+     * Every copy in the folder no dialog alive has a use for (not held) and whose time (when it was written, or when a
      * saved state last named it) is more than ABANDONED_AFTER_MS before now is removed.
      */
     fun sweep(now: Long = System.currentTimeMillis()) {
@@ -1138,11 +1182,15 @@ class TeamIconPhotoCopies(
         val processQueue: CoroutineDispatcher =
             Executors.newSingleThreadExecutor { work -> Thread(work, "team-icon-copies").apply { isDaemon = true } }.asCoroutineDispatcher()
 
-        // TeamFolderIcons.kt: the copies this process still has a use for, which no sweep removes. Only the queue's
-        // work changes it, so it changes in the order it was asked too.
-        private val held: MutableSet<String> = ConcurrentHashMap.newKeySet()
+        // TeamFolderIcons.kt: the copies a dialog alive in this process still has a use for, which no sweep removes,
+        // the one set every dialog's copies share. Only processQueue's work reads or changes it, one at a time and in
+        // the order it was asked.
+        private val processHeld: MutableSet<String> = mutableSetOf()
 
-        /** The copies as the app makes them for every team dialog: the folder in the app's cache, on processQueue. */
-        fun inCache(cacheDir: File) = TeamIconPhotoCopies(File(cacheDir, FOLDER), processQueue)
+        /**
+         * The copies as the app makes them for every team dialog: the folder in the app's cache, on processQueue, with
+         * the process's one set of held copies (processHeld).
+         */
+        fun inCache(cacheDir: File) = TeamIconPhotoCopies(File(cacheDir, FOLDER), processQueue, processHeld)
     }
 }
