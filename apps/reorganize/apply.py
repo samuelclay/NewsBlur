@@ -113,6 +113,10 @@ ALREADY_APPLIED = "already_applied"  # the proposal was applied before, and mayb
 NOT_APPLIED = "not_applied"  # there is nothing to undo
 EXPIRED = "expired"  # the apply started more than UNDO_DAYS ago
 SUPERSEDED = "superseded"  # a later proposal has been applied since
+# apply.py: a team's proposal (apps/reorganize/team_proposals.py). This apply and undo change only the asker's own
+# stored tree and subscriptions, so they refuse one before reading or locking anything, and the run that would make
+# one fails with it too (apps/reorganize/tasks.py).
+TEAM_PROPOSAL = "team_proposal"
 
 
 def apply_proposal(user, proposal_doc):
@@ -299,6 +303,8 @@ def undo_proposal(user, proposal_doc):
 
 
 def _apply_refusal(user, proposal_doc):
+    if proposal_doc.team_id is not None:
+        return TEAM_PROPOSAL
     if proposal_doc.user_id != user.pk:
         return NOT_FOUND
     if not (user.profile.is_archive or user.profile.is_pro):
@@ -312,6 +318,8 @@ def _apply_refusal(user, proposal_doc):
 
 def undo_refusal(user, proposal_doc):
     """Why `proposal_doc` cannot be undone now, or None if it can."""
+    if proposal_doc.team_id is not None:
+        return TEAM_PROPOSAL
     if proposal_doc.user_id != user.pk:
         return NOT_FOUND
     if proposal_doc.status not in (APPLYING, APPLIED):

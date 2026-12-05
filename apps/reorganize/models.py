@@ -23,6 +23,10 @@ APPLIED = "applied"
 UNDONE = "undone"
 REPLACED = "replaced"  # a revision of it became ready, so it can no longer be decided on or applied
 STATUSES = (WORKING, READY, FAILED, APPLYING, APPLIED, UNDONE, REPLACED)
+# models.py: the error a team's ready proposal is failed with once it expires (settle() in
+# apps/reorganize/team_proposals.py). Only expiry writes it, and only on a ready proposal, so unlike every
+# other failure its run made a proposal, and an expired revision is never a revision that failed.
+EXPIRED = "expired"
 
 LEVELS = ("tidy", "reorganize", "fresh")
 # How many of the new sites suggested for each folder the review offers, the reader's level: none,
@@ -59,6 +63,16 @@ class MReorganizeProposal(mongo.Document):
     A revision is a proposal made again from an earlier one at the user's request: `revises` is the
     earlier proposal's id, `revision_request` what the user asked to change, and `revisions` how
     many revisions lead back to the first proposal.
+
+    A team's proposal (apps/reorganize/team_proposals.py) reorganizes the team's folders, and its
+    owner and managers share it: `team_id` is set on it and on each of its revisions, and never on a
+    person's own. `user_id` stays whoever asked for this document, whose run it counts as: the
+    starter of a first proposal, the reviser of a revision. `started_by` is the starter of the first
+    proposal, copied into each revision. `decided_by` and `decided_date` say who saved a choice
+    last, and when, and `decisions_version` rises by one with every saved choice or level
+    (change_decisions), so an apply can tell the choices it was shown from later ones.
+    `set_aside_by` is the owner or manager whose new run set a ready proposal aside, `applied_by`
+    whoever applied it, and `reorganization_id` the team's record of that apply.
     """
 
     user_id = mongo.IntField(required=True)
@@ -88,11 +102,28 @@ class MReorganizeProposal(mongo.Document):
     undone_date = mongo.DateTimeField()
     result = mongo.DictField()
     undo = mongo.DictField()
+    team_id = mongo.IntField()
+    started_by = mongo.IntField()
+    decided_by = mongo.IntField()
+    decided_date = mongo.DateTimeField()
+    decisions_version = mongo.IntField(default=0)
+    set_aside_by = mongo.IntField()
+    applied_by = mongo.IntField()
+    reorganization_id = mongo.IntField()
 
     meta = {
         "collection": "reorganize_proposals",
         "indexes": [
             {"fields": ["user_id", "-created_date"]},
+            # models.py: a team's proposals, newest first (current_for_team, and settle() in
+            # apps/reorganize/team_proposals.py), and only those: a query that names a team_id can use it. It
+            # is partial, not sparse, because a sparse compound index still holds every document that has
+            # any of its fields, and every proposal has a created_date.
+            {
+                "fields": ["team_id", "-created_date"],
+                "name": "team_proposals_newest_first",
+                "partialFilterExpression": {"team_id": {"$exists": True}},
+            },
             # /monitor/reorganize (apps/monitor/views/newsblur_reorganize.py) reads every user's runs
             # started, applied or undone since a date.
             {"fields": ["created_date"]},
@@ -106,6 +137,14 @@ class MReorganizeProposal(mongo.Document):
                 "unique": True,
                 "partialFilterExpression": {"status": WORKING},
             },
+            # models.py: and a team one run working at a time, whichever owner or manager started it. Only
+            # documents that have a team_id are in it, so a person's own working runs never refuse each other.
+            {
+                "fields": ["team_id"],
+                "name": "one_working_run_per_team",
+                "unique": True,
+                "partialFilterExpression": {"status": WORKING, "team_id": {"$exists": True}},
+            },
         ],
         "allow_inheritance": False,
         "strict": False,
@@ -113,9 +152,10 @@ class MReorganizeProposal(mongo.Document):
 
     @classmethod
     def last_applied(cls, user_id):
-        """The user's proposal whose apply started last, of those applied or still applying."""
+        """The user's own proposal whose apply started last, of those applied or still applying. A
+        team's proposal is never one, whoever started or applied it."""
         return (
-            cls.objects(user_id=user_id, status__in=[APPLYING, APPLIED])
+            cls.objects(user_id=user_id, team_id=None, status__in=[APPLYING, APPLIED])
             .read_preference(ReadPreference.PRIMARY)
             .order_by("-applied_date")
             .first()
@@ -123,12 +163,24 @@ class MReorganizeProposal(mongo.Document):
 
     @classmethod
     def current(cls, user_id):
-        """The proposal the Organize sites dialog shows: the user's latest, leaving out proposals a
-        revision replaced and revisions that failed, since the proposal they revise is still current."""
+        """The proposal the Organize sites dialog shows: the user's own latest, leaving out proposals a
+        revision replaced and revisions that failed, since the proposal they revise is still current.
+        A team's proposal is never one, whoever started it (current_for_team)."""
         return (
-            cls.objects(
-                Q(status__ne=REPLACED) & (Q(revises__exists=False) | Q(status__ne=FAILED)), user_id=user_id
-            )
+            cls.objects(_current_rule(), user_id=user_id, team_id=None)
+            .read_preference(ReadPreference.PRIMARY)
+            .order_by("-created_date", "-id")
+            .first()
+        )
+
+    @classmethod
+    def current_for_team(cls, team_id):
+        """The team's one proposal, by the rule current() follows: its latest, leaving out proposals a
+        revision or a new run replaced and revisions that failed. A proposal that expired stays current,
+        a revision as much as a first proposal, so the team's status says it expired until a new run
+        starts; a revision that failed in its run is still left out."""
+        return (
+            cls.objects(_current_rule() | Q(status=FAILED, error=EXPIRED), team_id=team_id)
             .read_preference(ReadPreference.PRIMARY)
             .order_by("-created_date", "-id")
             .first()
@@ -143,31 +195,41 @@ class MReorganizeProposal(mongo.Document):
         return adds_in_play(self.proposal, self.site_amount)
 
     @classmethod
-    def change_decisions(cls, proposal_id, before, after, site_amount=None):
+    def change_decisions(cls, proposal_id, before, after, site_amount=None, decided_by=None):
         """Save the decisions `after` over `before`, and the reader's level of suggested sites
         `site_amount` (one of SITE_AMOUNTS) when it is given, on a ready proposal, in one update, so
         an apply or a revision claiming the proposal sees both or neither. Returns whether it was
         ready.
 
         Each choice is its own field in the update, so two requests that change different choices at
-        once both keep theirs.
+        once both keep theirs. The same update raises decisions_version by one, and records
+        `decided_by`, the user id of whoever saved, when it is given, as it is for a team's proposal.
         """
+        now = datetime.datetime.now()
         before_fields, after_fields = _decision_fields(before), _decision_fields(after)
         update = {
             "$set": {
-                "updated_date": datetime.datetime.now(),
+                "updated_date": now,
                 **({"site_amount": site_amount} if site_amount is not None else {}),
+                **({"decided_by": decided_by, "decided_date": now} if decided_by is not None else {}),
                 **{
                     name: value
                     for name, value in after_fields.items()
                     if name not in before_fields or before_fields[name] != value
                 },
-            }
+            },
+            "$inc": {"decisions_version": 1},
         }
         removed = {name: "" for name in before_fields if name not in after_fields}
         if removed:
             update["$unset"] = removed
         return cls.objects(id=proposal_id, status=READY).update_one(__raw__=update) == 1
+
+
+def _current_rule():
+    """models.py: the proposals current() and current_for_team() choose from: none a revision or a new run
+    replaced, and no revision that failed, since the proposal it revises is still current."""
+    return Q(status__ne=REPLACED) & (Q(revises__exists=False) | Q(status__ne=FAILED))
 
 
 def adds_in_play(proposal, site_amount):

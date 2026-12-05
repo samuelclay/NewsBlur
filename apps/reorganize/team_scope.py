@@ -25,7 +25,7 @@ A team that has no folder yet, or whose top level folder is not covered, has not
 """
 
 from apps.team.folders import TeamFolderTree, seat_of
-from apps.team.models import TeamFolder
+from apps.team.models import TeamFolder, TeamMember
 
 # The `scope` a request names for the team's folders rather than the person's own.
 TEAM_SCOPE = "team"
@@ -132,3 +132,17 @@ def team_run_seat(user):
     (Team.members_edit_folders): a member never runs, decides on, applies or undoes a team run."""
     seat = team_seat(user)
     return seat if seat is not None and seat.is_manager else None
+
+
+def manager_usernames(team_id):
+    """The usernames of everyone holding the team's owner or manager seat now, whose channels hear about the team's
+    proposal (apps/reorganize/team_proposals.py), in one query. A member's never do."""
+    return list(
+        TeamMember.objects.filter(
+            team_id=team_id,
+            status=TeamMember.STATUS_ACTIVE,
+            role__in=(TeamMember.ROLE_OWNER, TeamMember.ROLE_MANAGER),
+        )
+        .order_by("user_id")
+        .values_list("user__username", flat=True)
+    )
