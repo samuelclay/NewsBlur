@@ -48,6 +48,9 @@ object ReaderSheetPalette {
         val chip: Color = Color(0x12000000),
         val chipSelected: Color = Color(0xFF3F6FBF),
         val onChipSelected: Color = Color.White,
+        // ReaderSheetPalette.kt: blue text on the sheet itself, such as the Style sheet's Done. Lighter than
+        // the selected pill in dark themes, where the pill's blue is too dim to read as text.
+        val action: Color = Color(0xFF3F6FBF),
         val rule: Color = Color(0x1A000000),
     )
 
@@ -77,6 +80,7 @@ object ReaderSheetPalette {
                     inputBackground = Color(0xFF3A3A3A),
                     chip = Color(0x14FFFFFF),
                     chipSelected = Color(0xFF3F6FBF),
+                    action = Color(0xFF6E9FE6),
                     rule = Color(0x1FFFFFFF),
                 )
 
@@ -91,6 +95,7 @@ object ReaderSheetPalette {
                     inputBackground = Color(0xFF222222),
                     chip = Color(0x1FFFFFFF),
                     chipSelected = Color(0xFF3F6FBF),
+                    action = Color(0xFF6E9FE6),
                     rule = Color(0x29FFFFFF),
                 )
 
