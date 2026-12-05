@@ -743,11 +743,14 @@ struct RealtimeNewStoryBuffer {
         return memberIds
     }
 
-    /// Returns incoming feed IDs outside the currently open story list, building a folder's membership set
-    /// once per batch instead of scanning the folder array once per feed ID.
+    /// Returns incoming feed IDs outside the currently open story list. Single-feed messages use the direct
+    /// membership check without allocating a set; multi-feed batches build the folder membership set once.
     func feedIdsOutsideOpenList(_ feedIds: [String], appDelegate overrideAppDelegate: NewsBlurAppDelegate? = nil) -> [String] {
-        guard !feedIds.isEmpty,
-              let appDelegate = overrideAppDelegate ?? self.appDelegate,
+        guard !feedIds.isEmpty else { return feedIds }
+        if feedIds.count == 1 {
+            return openStoryListContains(feedId: feedIds[0], appDelegate: overrideAppDelegate) ? [] : feedIds
+        }
+        guard let appDelegate = overrideAppDelegate ?? self.appDelegate,
               let collection = appDelegate.storiesCollection,
               let feedDetail = appDelegate.feedDetailViewController,
               canReceiveRealtimeStoryListUpdates(appDelegate, collection: collection, feedDetail: feedDetail) else {
@@ -776,8 +779,9 @@ struct RealtimeNewStoryBuffer {
     }
 
     /// Checks whether a feed belongs to the currently open story list without enumerating all subscriptions.
-    private func openStoryListContains(feedId: String) -> Bool {
-        guard let appDelegate, let collection = appDelegate.storiesCollection,
+    private func openStoryListContains(feedId: String, appDelegate overrideAppDelegate: NewsBlurAppDelegate? = nil) -> Bool {
+        guard let appDelegate = overrideAppDelegate ?? self.appDelegate,
+              let collection = appDelegate.storiesCollection,
               let feedDetail = appDelegate.feedDetailViewController,
               canReceiveRealtimeStoryListUpdates(appDelegate, collection: collection, feedDetail: feedDetail) else {
             return false

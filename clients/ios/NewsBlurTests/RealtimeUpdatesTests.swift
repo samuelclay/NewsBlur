@@ -675,20 +675,58 @@ import XCTest
     }
 
     func test_remoteReadFollowedImmediatelyByUnreadKeepsHashInDatabase() throws {
+        final class QueueRecordingDatabaseQueue: FMDatabaseQueue {
+            let queueKey = DispatchSpecificKey<Bool>()
+            private let lock = NSLock()
+            var recording = false
+            var callQueues: [Bool] = []
+
+            private func recordQueue() {
+                lock.lock()
+                if recording {
+                    callQueues.append(DispatchQueue.getSpecific(key: queueKey) == true)
+                }
+                lock.unlock()
+            }
+
+            override func inDatabase(_ block: ((FMDatabase?) -> Void)!) {
+                recordQueue()
+                super.inDatabase(block)
+            }
+
+            override func inTransaction(_ block: ((FMDatabase?, UnsafeMutablePointer<ObjCBool>?) -> Void)!) {
+                recordQueue()
+                super.inTransaction(block)
+            }
+        }
+
         let dbURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("nb-realtime-order-\(UUID().uuidString).sqlite")
         defer { try? FileManager.default.removeItem(at: dbURL) }
-        let database = try XCTUnwrap(FMDatabaseQueue(path: dbURL.path))
+        let database = try XCTUnwrap(QueueRecordingDatabaseQueue(path: dbURL.path))
         defer { database.close() }
+
+        let writerQueue = try XCTUnwrap(StoriesCollection.readStateDatabaseQueue())
+        writerQueue.setSpecific(key: database.queueKey, value: true)
+        defer { writerQueue.setSpecific(key: database.queueKey, value: nil) }
 
         database.inDatabase { db in
             db?.executeUpdate("CREATE TABLE stories (story_hash TEXT PRIMARY KEY, story_json TEXT)", withArgumentsIn: [])
             db?.executeUpdate("CREATE TABLE unread_hashes (story_hash TEXT, story_feed_id TEXT, story_timestamp INTEGER)", withArgumentsIn: [])
             db?.executeUpdate("CREATE TABLE unread_counts (feed_id TEXT PRIMARY KEY, ps INTEGER, nt INTEGER, ng INTEGER)", withArgumentsIn: [])
+            db?.executeUpdate("CREATE TABLE audit (seq INTEGER PRIMARY KEY AUTOINCREMENT, op TEXT, ts INTEGER)", withArgumentsIn: [])
             db?.executeUpdate("INSERT INTO unread_hashes (story_hash, story_feed_id, story_timestamp) VALUES (?, ?, ?)",
                               withArgumentsIn: ["1:race", "1", 100])
             db?.executeUpdate("INSERT INTO unread_counts (feed_id, ps, nt, ng) VALUES (?, ?, ?, ?)",
                               withArgumentsIn: ["1", 0, 0, 0])
+            db?.executeUpdate("""
+                CREATE TRIGGER log_unread_delete AFTER DELETE ON unread_hashes
+                BEGIN INSERT INTO audit(op, ts) VALUES ('delete', OLD.story_timestamp); END
+                """, withArgumentsIn: [])
+            db?.executeUpdate("""
+                CREATE TRIGGER log_unread_insert AFTER INSERT ON unread_hashes
+                BEGIN INSERT INTO audit(op, ts) VALUES ('insert', NEW.story_timestamp); END
+                """, withArgumentsIn: [])
         }
 
         let app = NewsBlurAppDelegate()
@@ -703,37 +741,39 @@ import XCTest
         app.storiesCollection = collection
 
         let updates = RealtimeUpdates(socket: NewsBlurSocketClient(serverURLProvider: { nil }))
-        let holdStarted = expectation(description: "db busy")
-        let releaseHold = DispatchSemaphore(value: 0)
-        DispatchQueue.global(qos: .userInitiated).async {
-            database.inDatabase { _ in
-                holdStarted.fulfill()
-                _ = releaseHold.wait(timeout: .now() + 2)
-            }
-        }
-        wait(for: [holdStarted], timeout: 2)
-
+        database.recording = true
         updates.applyRemoteReadState(storyHash: "1:race", read: true, appDelegate: app)
         let story: [AnyHashable: Any] = [
             "story_hash": "1:race",
             "story_feed_id": 1,
-            "story_timestamp": 100,
+            "story_timestamp": 200,
             "read_status": 1,
             "intelligence": ["feed": 0, "title": 0, "tags": 0, "author": 0],
         ]
         collection.markStoryUnread(story, feed: ["id": 1])
-        releaseHold.signal()
 
-        StoriesCollection.readStateDatabaseQueue().sync {}
-        var remaining = 0
+        writerQueue.sync {}
+        database.recording = false
+
+        var ops: [String] = []
+        var timestamps: [Int] = []
         database.inDatabase { db in
-            if let rs = db?.executeQuery("SELECT COUNT(*) FROM unread_hashes WHERE story_hash = ?", withArgumentsIn: ["1:race"]),
-               rs.next() {
-                remaining = Int(rs.int(forColumnIndex: 0))
+            if let rs = db?.executeQuery("SELECT op FROM audit ORDER BY seq ASC", withArgumentsIn: []) {
+                while rs.next() {
+                    ops.append(rs.string(forColumnIndex: 0) ?? "")
+                }
+                rs.close()
+            }
+            if let rs = db?.executeQuery("SELECT story_timestamp FROM unread_hashes WHERE story_hash = ?", withArgumentsIn: ["1:race"]) {
+                while rs.next() {
+                    timestamps.append(Int(rs.int(forColumnIndex: 0)))
+                }
                 rs.close()
             }
         }
-        XCTAssertEqual(remaining, 1, "Queued remote DELETE must finish before a subsequent markStoryUnread INSERT.")
+        XCTAssertEqual(database.callQueues, [true, true], "Both remote DELETE and local markStoryUnread INSERT must run on readStateDatabaseQueue.")
+        XCTAssertEqual(ops, ["delete", "insert"], "Remote DELETE must execute before the subsequent markStoryUnread INSERT.")
+        XCTAssertEqual(timestamps, [200], "Inserted unread hash must remain on disk with its new timestamp.")
     }
 
     func test_feedIdsOutsideOpenListFiltersFolderBatchUsingActiveMembership() {
@@ -770,6 +810,9 @@ import XCTest
         app.stubFeedDetail = feedDetail
 
         let updates = RealtimeUpdates(socket: NewsBlurSocketClient(serverURLProvider: { nil }))
+        XCTAssertEqual(updates.feedIdsOutsideOpenList(["1"], appDelegate: app), [])
+        XCTAssertEqual(updates.feedIdsOutsideOpenList(["3"], appDelegate: app), ["3"])
+        XCTAssertEqual(updates.feedIdsOutsideOpenList(["9"], appDelegate: app), ["9"])
         XCTAssertEqual(
             updates.feedIdsOutsideOpenList(["1", "9", "2", "3", "social:5"], appDelegate: app),
             ["9", "3", "social:5"]
