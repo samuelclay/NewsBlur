@@ -1149,6 +1149,11 @@ Core:
 - [x] 3b. Buying a team plan from the web upgrade dialog: the "For teams" cards at the rates the server sells, and a start step with the maximum team size, the most a month can cost and the agreement to the rates, going on to a Stripe Checkout anchored to the 1st
 - [x] 3c. Billing by use (decided 2026-12-02): on the server, the base and the active teammates on one Stripe subscription renewing on the 1st, who was active each month, the maximum team size with no limit of 10, credits by active teammates and rate changes after a notice; on the web, the Billing tab with the rates, this month's active teammates, last month's bill and the most a month can cost; and on iOS, macOS and Android, a read only Billing tab, and "Team plans are managed on the web" in the premium screen with a link to the web
 - [ ] 3d. Reorganize with AI for a team (decided 2026-12-02): a team run for the owner and managers over the team's folders and sites, its listing and 7 day undo in Activity, and the team's room for sites shown before a run (server and web; the apps have no Reorganize screen)
+  - [x] Server: what a team run covers and the team's room, the team's one proposal, making and revising it, the apply for everyone, the 7 day undo, and what the dialog and Activity are told of both
+  - [ ] Web: the Reorganize dialog for a team (the choice beside "My folders", the review, the second manager's screens, confirm, applied and Undo)
+  - [ ] Web: the reorganization and its undo in the team dialog's Activity, with Undo
+  - [ ] iOS and macOS: the reorganization and its undo in Activity, with Undo
+  - [ ] Android: the reorganization and its undo in Activity, with Undo
 - [ ] 4. Shared dialog pieces from Preferences, the team dialog with Members and Billing tabs, the join screen, the upgrade dialog row and callouts (web, iOS, Android)
   - [x] Web: the shared dialog pieces, the team dialog with Members, Activity and Billing tabs, the staff Team section, Team in the settings menu and the dashboard list
   - [x] Web: the join screen, the upgrade dialog row with Stripe and PayPal, the contact form, callouts
