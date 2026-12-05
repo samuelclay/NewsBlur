@@ -48,6 +48,7 @@
 "%@ left this month" = "%@ over deze maand";
 "%@ left this week" = "Nog %@ over deze week";
 "%@ match" = "%@ overeenkomst";
+"%@ min read" = "%@ min leestijd";
 "%@ new stories" = "%@ nieuwe artikelen";
 "%@ opens" = "%@ keer geopend";
 "%@ or search" = "%@ of zoeken";
@@ -220,6 +221,7 @@
 "Back" = "Terug";
 "Back %@ seconds" = "%@ seconden terug";
 "Back to story titles" = "Terug naar de artikeltitels";
+"Band" = "Band";
 "Bar" = "Balk";
 "Based on your interests" = "Op basis van je interesses";
 "Below preview" = "Onder het voorbeeld";
@@ -239,6 +241,7 @@
 "Cancel" = "Annuleren";
 "Cannot reply to this story" = "Je kunt niet reageren op dit artikel";
 "Capitals" = "Hoofdletters";
+"Card" = "Kaart";
 "Change Story List" = "Artikellijst wijzigen";
 "Change limit" = "Limiet wijzigen";
 "Choose Icon" = "Pictogram kiezen";
@@ -310,6 +313,7 @@
 "Couldn't turn off usage billing. Please try again." = "Betalen op basis van gebruik uitschakelen is niet gelukt. Probeer het opnieuw.";
 "Couldn’t load the full image. You can try opening it in your browser." = "De volledige afbeelding kon niet worden geladen. Je kunt proberen deze in je browser te openen.";
 "Counting is difficult..." = "Tellen is lastig...";
+"Cover" = "Omslag";
 "Create OAuth applications" = "OAuth-applicaties maken";
 "Create a feed from any web page" = "Maak een feed van elke webpagina";
 "Create a new account instead" = "In plaats daarvan een nieuw account aanmaken";
@@ -337,6 +341,7 @@
 "Dashboard" = "Dashboard";
 "Date" = "Datum";
 "Date · Author" = "Datum · auteur";
+"Dateline" = "Datumregel";
 "Default browser" = "Standaardbrowser";
 "Delete" = "Verwijderen";
 "Delete %@ sites?" = "%@ sites verwijderen?";
@@ -393,6 +398,7 @@
 "Editorial" = "Redactioneel";
 "Email" = "E-mail";
 "Ember Orange" = "Gloeiend oranje";
+"Emblem" = "Embleem";
 "Enabled" = "Ingeschakeld";
 "Engineers writing about how large systems fail" = "Ingenieurs die schrijven over hoe grote systemen falen";
 "Enter URL phrase..." = "Voer een URL-frase in...";
@@ -422,7 +428,6 @@
 "Expressive [listen delivery]" = "Expressief";
 "Extra Large" = "Extra groot";
 "Extra Short [grid height]" = "Extra laag";
-"Extra Small" = "Extra klein";
 "Extra Tall" = "Extra hoog";
 "Extra small" = "Extra klein";
 "Faded" = "Vervaagd";
@@ -484,7 +489,6 @@
 "Following [in progress]" = "Volgen...";
 "Following [label under the number of people this profile follows]" = "Volgend";
 "Font" = "Lettertype";
-"Font Size" = "Tekengrootte";
 "Font..." = "Lettertype...";
 "Font…" = "Lettertype…";
 "Forgot Password?" = "Wachtwoord vergeten?";
@@ -496,11 +500,13 @@
 "Friday" = "vrijdag";
 "Friends" = "Vrienden";
 "From infrequent sites" = "Van weinig actieve sites";
+"Front Page" = "Voorpagina";
 "Full" = "Volledig";
 "Full Screen" = "Volledig scherm";
 "Full screen" = "Volledig scherm";
 "Full window" = "Volledig venster";
 "Full-screen" = "Volledig scherm";
+"Gazette" = "Krant";
 "Gender [voice filter]" = "Geslacht";
 "General" = "Algemeen";
 "Generate Daily Briefing" = "Dagelijkse briefing genereren";
@@ -521,6 +527,7 @@
 "Grid Columns" = "Rasterkolommen";
 "Grid Height" = "Rasterhoogte";
 "Hairline" = "Haarlijn";
+"Header" = "Kop";
 "Headline" = "Kop";
 "Headlines" = "Koppen";
 "Hidden" = "Verborgen";
@@ -540,7 +547,6 @@
 "Ignore system theme, use screen brightness instead" = "Negeer het systeemthema en gebruik de schermhelderheid";
 "Image" = "Afbeelding";
 "Image Classifier" = "Imageclassifier";
-"Image Preview" = "Voorbeeld van afbeelding";
 "Image actions" = "Afbeeldingsacties";
 "Images" = "Afbeeldingen";
 "Images from %@ days ago" = "Afbeeldingen van %@ dagen geleden";
@@ -599,6 +605,7 @@
 "Layout" = "Lay-out";
 "Leave blank to use NewsBlur, or enter the URL of your self-hosted installation. Takes effect next time the app is opened." = "Laat leeg om NewsBlur te gebruiken, of voer de URL van je zelf gehoste installatie in. Wordt van kracht wanneer de app de volgende keer wordt geopend.";
 "Leave this blank to use NewsBlur, or enter the URL of your self-hosted installation. It takes effect immediately for login and signup." = "Laat dit leeg om NewsBlur te gebruiken, of voer de URL van je zelfgehoste installatie in. De instelling wordt direct toegepast voor inloggen en aanmelden.";
+"Ledger" = "Grootboek";
 "Left" = "Links";
 "Length" = "Lengte";
 "Length & Style" = "Lengte en stijl";
@@ -649,6 +656,7 @@
 "Long press on story titles" = "Houd artikeltitels lang ingedrukt";
 "Long reads for later" = "Lange artikelen voor later";
 "Longer articles worth setting time aside for" = "Langere artikelen die het waard zijn om tijd voor vrij te maken";
+"Longform" = "Lang artikel";
 "Lower music while voice speaks" = "Muziek zachter zetten wanneer de stem spreekt";
 "Magazine" = "Tijdschrift";
 "Manage" = "Beheren";
@@ -659,6 +667,7 @@
 "Manage this site…" = "Deze site beheren…";
 "Manual scroll" = "Handmatig scrollen";
 "Manually" = "Handmatig";
+"Margin" = "Marge";
 "Mark %@ as read" = "%@ als gelezen markeren";
 "Mark All as Read" = "Alles als gelezen markeren";
 "Mark Read" = "Markeren als gelezen";
@@ -784,6 +793,7 @@
 "Next unread folder, %@" = "Volgende map met ongelezen items, %@";
 "Next unread site, %@" = "Volgende ongelezen site, %@";
 "Next unread story" = "Volgend ongelezen artikel";
+"Night" = "Nacht";
 "No Stories" = "Geen artikelen";
 "No Story Lists" = "Geen artikellijsten";
 "No Widget Sites" = "Geen widgetsites";
@@ -837,7 +847,6 @@
 "One line" = "Eén regel";
 "One voice per story, in this order." = "Eén stem per artikel, in deze volgorde.";
 "Only %1$@ of your %2$@ sites are indexed for discovery. Upgrade to index all your sites and get personalized recommendations." = "Slechts %1$@ van je %2$@ sites zijn geïndexeerd om te ontdekken. Upgrade om al je sites te indexeren en persoonlijke aanbevelingen te krijgen.";
-"Only Title" = "Alleen titel";
 "Only on Selection" = "Alleen bij selectie";
 "Only on selection" = "Alleen bij selectie";
 "Only sections with matching stories will be included" = "Alleen secties met overeenkomende artikelen worden opgenomen";
@@ -878,6 +887,7 @@
 "Pick the language you'd like NewsBlur to use. You can change this anytime in Preferences." = "Kies de taal die NewsBlur moet gebruiken. Je kunt dit altijd wijzigen in Voorkeuren.";
 "Pick the language you'd like NewsBlur to use. You can change this anytime in the NewsBlur menu." = "Kies de taal die je in NewsBlur wilt gebruiken. Je kunt deze op elk moment wijzigen via het NewsBlur-menu.";
 "Pick which model writes your Daily Briefing" = "Kies welk model je dagelijkse briefing schrijft";
+"Picture" = "Afbeelding";
 "Pitch stays natural at every speed." = "De toonhoogte blijft bij elke snelheid natuurlijk.";
 "Place the story list controls above or below the stories" = "Plaats de bedieningselementen voor de artikellijst boven of onder de artikelen";
 "Placement" = "Plaatsing";
@@ -898,6 +908,7 @@
 "Plum Berry" = "Pruimenbes";
 "Position" = "Positie";
 "Positive?" = "Weet je het zeker?";
+"Poster" = "Poster";
 "Preferences" = "Voorkeuren";
 "Preferred day" = "Voorkeursdag";
 "Preferred time" = "Voorkeurstijd";
@@ -910,6 +921,7 @@
 "Premium subscribers can choose a custom NewsBlur icon. Each flavor includes light and dark variants." = "Premium-abonnees kunnen een aangepast NewsBlur-pictogram kiezen. Elke variant bevat een lichte en donkere versie.";
 "Preparing audio…" = "Audio voorbereiden…";
 "Preset" = "Voorinstelling";
+"Presets" = "Voorinstellingen";
 "Preview" = "Voorbeeld";
 "Preview ended. Premium Archive unlocks full stories" = "De voorvertoning is afgelopen. Premium Archive geeft toegang tot volledige artikelen";
 "Preview images" = "Voorbeeldafbeeldingen";
@@ -930,6 +942,7 @@
 "Privacy options for your blurblog" = "Privacyopties voor je blurblog";
 "Profiling..." = "Profileren...";
 "Queued" = "In de wachtrij";
+"Quiet" = "Rustig";
 "RECOMMENDED PEOPLE TO FOLLOW" = "AANBEVOLEN MENSEN OM TE VOLGEN";
 "RELATED SITES" = "GERELATEERDE SITES";
 "Re-ask" = "Opnieuw vragen";
@@ -949,6 +962,7 @@
 "Read Widget Site Stories" = "Artikelen van de widgetsite lezen";
 "Read by %@" = "Voorgelezen door %@";
 "Read stories" = "Gelezen artikelen";
+"Reader" = "Lezer";
 "Reading" = "Lezen";
 "Reading Stories" = "Artikelen lezen";
 "Reading a story" = "Een artikel lezen";
@@ -1051,6 +1065,7 @@
 "Searching for" = "Zoeken naar";
 "Searching the web" = "Op het web zoeken";
 "Searching…" = "Zoeken…";
+"Section" = "Sectie";
 "Sections" = "Secties";
 "Select All" = "Alles selecteren";
 "Select None" = "Niets selecteren";
@@ -1159,6 +1174,7 @@
 "Spacing" = "Tussenruimte";
 "Speaker boost" = "Stemversterking";
 "Speed" = "Snelheid";
+"Spine" = "Boekrug";
 "Square" = "Vierkant";
 "Stability" = "Stabiliteit";
 "Stability, similarity and style" = "Stabiliteit, gelijkenis en stijl";
@@ -1197,7 +1213,6 @@
 "Story Layout" = "Artikelindeling";
 "Story List" = "Artikellijst";
 "Story Options" = "Artikelopties";
-"Story Preview" = "Artikelvoorbeeld";
 "Story Settings" = "Artikelinstellingen";
 "Story Style" = "Artikelstijl";
 "Story Titles Style" = "Stijl van artikeltitels";
@@ -1251,6 +1266,7 @@
 "Tags" = "Tags";
 "Tall [grid height]" = "Hoog";
 "Teal Mint" = "Tealmunt";
+"Terminal" = "Terminal";
 "Terms of Use" = "Gebruiksvoorwaarden";
 "Test failed" = "Test mislukt";
 "Test on these images" = "Test op deze afbeeldingen";
@@ -1299,6 +1315,7 @@
 "Thursday" = "donderdag";
 "Time" = "Tijd";
 "Time on right" = "Tijd rechts";
+"Tinted" = "Getint";
 "Title" = "Titel";
 "Title match only" = "Alleen overeenkomst met titel";
 "Title match plus related" = "Titelovereenkomst plus gerelateerde artikelen";

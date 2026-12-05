@@ -348,6 +348,11 @@ msgid_plural "%(count)s merges (%(categories)s categories into %(count)s)"
 msgstr[0] "%(count)s 個合併（將 %(categories)s 個分類合併至 %(count)s）"
 
 #, python-format
+msgid "%(count)s min read"
+msgid_plural "%(count)s min read"
+msgstr[0] "%(count)s 分鐘閱讀時間"
+
+#, python-format
 msgid "%(count)s minute"
 msgid_plural "%(count)s minutes"
 msgstr[0] "%(count)s 分鐘"
@@ -1926,6 +1931,9 @@ msgstr "背景顏色"
 msgid "Backup your sites"
 msgstr "備份你的網站"
 
+msgid "Band"
+msgstr "橫幅"
+
 msgid "Bar"
 msgstr "列"
 
@@ -2164,6 +2172,9 @@ msgstr "正在取消…"
 
 msgid "Capitals"
 msgstr "大寫"
+
+msgid "Card"
+msgstr "卡片"
 
 msgid "Card height"
 msgstr "卡片高度"
@@ -2610,6 +2621,9 @@ msgstr "計數很難"
 msgid "Counting..."
 msgstr "正在計算…"
 
+msgid "Cover"
+msgstr "封面"
+
 msgid "Create"
 msgstr "建立"
 
@@ -2751,6 +2765,9 @@ msgstr "日期 · 作者"
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
 msgstr "日期：%(value_1)s → %(value_2)s"
+
+msgid "Dateline"
+msgstr "日期行"
 
 msgid "Days"
 msgstr "天"
@@ -3091,6 +3108,9 @@ msgstr "電子郵件："
 
 msgid "Emails"
 msgstr "電子郵件"
+
+msgid "Emblem"
+msgstr "徽章"
 
 msgid "Emoji"
 msgstr "表情符號"
@@ -3874,6 +3894,9 @@ msgstr "來自 %(folder)s"
 msgid "From infrequent sites"
 msgstr "來自不常更新的網站"
 
+msgid "Front Page"
+msgstr "首頁"
+
 msgid "Full"
 msgstr "完整"
 
@@ -3919,6 +3942,9 @@ msgstr "遊戲"
 
 msgid "Gaming"
 msgstr "遊戲"
+
+msgid "Gazette"
+msgstr "公報"
 
 msgctxt "voice filter"
 msgid "Gender"
@@ -4110,6 +4136,9 @@ msgstr "來自 NewsBlur 各地的精選分享"
 
 msgid "Hang tight, indexing..."
 msgstr "請稍候，正在建立索引…"
+
+msgid "Header"
+msgstr "標題"
 
 msgid "Headline"
 msgstr "標題"
@@ -4609,6 +4638,9 @@ msgid "Leaving %(count)s"
 msgid_plural "Leaving %(count)s"
 msgstr[0] "移出 %(count)s"
 
+msgid "Ledger"
+msgstr "帳冊"
+
 msgid "Left"
 msgstr "左側"
 
@@ -4795,6 +4827,9 @@ msgstr "稍後閱讀長篇文章"
 msgid "Longer articles worth setting time aside for"
 msgstr "值得撥出時間閱讀的長篇文章"
 
+msgid "Longform"
+msgstr "長篇"
+
 msgid "MCP Server"
 msgstr "MCP 伺服器"
 
@@ -4840,6 +4875,9 @@ msgstr "許多訂閱來源只提供摘要。文字檢視會從原始網站擷取
 
 msgid "March"
 msgstr "三月"
+
+msgid "Margin"
+msgstr "邊界"
 
 #, python-format
 msgid "Mark %(count)s story as read?"
@@ -5361,6 +5399,9 @@ msgstr "下一篇未讀文章讀到一半"
 
 msgid "Next, create a filter with all of your newsletters so that they forward to the custom address on NewsBlur."
 msgstr "接著，建立一個包含所有電子報的篩選器，讓它們轉寄到 NewsBlur 上的自訂地址。"
+
+msgid "Night"
+msgstr "夜間"
 
 msgid "No"
 msgstr "否"
@@ -6095,6 +6136,9 @@ msgstr "選擇方案並付款。"
 msgid "Pick the language you'd like NewsBlur to use. You can change this anytime in Preferences."
 msgstr "選擇你希望 NewsBlur 使用的語言。你隨時可以在偏好設定中更改。"
 
+msgid "Picture"
+msgstr "圖片"
+
 msgid "Placement"
 msgstr "位置"
 
@@ -6204,6 +6248,9 @@ msgstr "發布"
 msgid "Post to %(service)s"
 msgstr "發布到 %(service)s"
 
+msgid "Poster"
+msgstr "海報"
+
 msgid "Posting..."
 msgstr "正在發布……"
 
@@ -6272,6 +6319,9 @@ msgstr "正在準備音訊…"
 
 msgid "Preset"
 msgstr "預設組合"
+
+msgid "Presets"
+msgstr "預設樣式"
 
 msgid "Press / anywhere to jump straight to the search field."
 msgstr "在任何地方按下 /，即可直接跳至搜尋欄位。"
@@ -6421,6 +6471,9 @@ msgstr "已排入佇列。點選即可從接下來播放中移除"
 msgid "Quick search for a site"
 msgstr "快速搜尋網站"
 
+msgid "Quiet"
+msgstr "低調"
+
 msgid "Quota exceeded"
 msgstr "已超出配額"
 
@@ -6512,6 +6565,9 @@ msgstr "在新聞閱讀器中閱讀電子報，而不是在收件匣裡。"
 
 msgid "Read your feeds: unread stories, folders, search, and saved stories by tag"
 msgstr "閱讀你的訂閱來源：未讀文章、資料夾、搜尋，以及依標籤分類的已儲存文章"
+
+msgid "Reader"
+msgstr "閱讀器"
 
 msgid "Reading"
 msgstr "閱讀中"
@@ -7148,6 +7204,9 @@ msgstr "倒退秒數"
 msgid "Seconds to skip forward"
 msgstr "快轉秒數"
 
+msgid "Section"
+msgstr "區塊"
+
 msgid "Sections"
 msgstr "區段"
 
@@ -7688,6 +7747,9 @@ msgstr "特殊資料夾"
 msgid "Speed"
 msgstr "速度"
 
+msgid "Spine"
+msgstr "書脊"
+
 msgid "Split"
 msgstr "分割"
 
@@ -8214,6 +8276,9 @@ msgstr "科技"
 msgid "Temporarily turn off feeds"
 msgstr "暫時關閉訂閱來源"
 
+msgid "Terminal"
+msgstr "終端機"
+
 msgid "Test failed"
 msgstr "測試失敗"
 
@@ -8651,6 +8716,9 @@ msgstr "時區"
 
 msgid "Timezone:"
 msgstr "時區："
+
+msgid "Tinted"
+msgstr "染色"
 
 msgid "Tips"
 msgstr "提示"

@@ -350,6 +350,11 @@ msgid_plural "%(count)s merges (%(categories)s categories into %(count)s)"
 msgstr[0] "%(count)s birleştirme (%(categories)s kategori → %(count)s)"
 
 #, python-format
+msgid "%(count)s min read"
+msgid_plural "%(count)s min read"
+msgstr[0] "%(count)s dk. okuma"
+
+#, python-format
 msgid "%(count)s minute"
 msgid_plural "%(count)s minutes"
 msgstr[0] "%(count)s dakika"
@@ -1950,6 +1955,9 @@ msgstr "Arka plan rengi"
 msgid "Backup your sites"
 msgstr "Sitelerinizi yedekleyin"
 
+msgid "Band"
+msgstr "Şerit"
+
 msgid "Bar"
 msgstr "Çubuk"
 
@@ -2192,6 +2200,9 @@ msgstr "İptal ediliyor..."
 
 msgid "Capitals"
 msgstr "Büyük harfler"
+
+msgid "Card"
+msgstr "Kart"
 
 msgid "Card height"
 msgstr "Kart yüksekliği"
@@ -2654,6 +2665,9 @@ msgstr "Saymak zor"
 msgid "Counting..."
 msgstr "Sayılıyor..."
 
+msgid "Cover"
+msgstr "Kapak"
+
 msgid "Create"
 msgstr "Oluştur"
 
@@ -2797,6 +2811,9 @@ msgstr "Tarih · Yazar"
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
 msgstr "Tarih: %(value_1)s → %(value_2)s"
+
+msgid "Dateline"
+msgstr "Tarih satırı"
 
 msgid "Days"
 msgstr "Gün"
@@ -3145,6 +3162,9 @@ msgstr "E-posta:"
 
 msgid "Emails"
 msgstr "E-postalar"
+
+msgid "Emblem"
+msgstr "Amblem"
 
 msgid "Emoji"
 msgstr "Emoji"
@@ -3944,6 +3964,9 @@ msgstr "%(folder)s kaynağından"
 msgid "From infrequent sites"
 msgstr "Seyrek güncellenen sitelerden"
 
+msgid "Front Page"
+msgstr "Ana sayfa"
+
 msgid "Full"
 msgstr "Tam"
 
@@ -3989,6 +4012,9 @@ msgstr "Oyunlar"
 
 msgid "Gaming"
 msgstr "Oyun"
+
+msgid "Gazette"
+msgstr "Gazete"
 
 msgctxt "voice filter"
 msgid "Gender"
@@ -4184,6 +4210,9 @@ msgstr "NewsBlur genelinden özenle seçilmiş paylaşımlar"
 
 msgid "Hang tight, indexing..."
 msgstr "Biraz bekleyin, dizine ekleniyor..."
+
+msgid "Header"
+msgstr "Üstbilgi"
 
 msgid "Headline"
 msgstr "Başlık"
@@ -4691,6 +4720,9 @@ msgid "Leaving %(count)s"
 msgid_plural "Leaving %(count)s"
 msgstr[0] "Ayrılan %(count)s"
 
+msgid "Ledger"
+msgstr "Defter"
+
 msgid "Left"
 msgstr "Sol"
 
@@ -4879,6 +4911,9 @@ msgstr "Daha sonra okumak için uzun yazılar"
 msgid "Longer articles worth setting time aside for"
 msgstr "Okumak için zaman ayırmaya değer daha uzun makaleler"
 
+msgid "Longform"
+msgstr "Uzun metin"
+
 msgid "MCP Server"
 msgstr "MCP Sunucusu"
 
@@ -4926,6 +4961,9 @@ msgstr ""
 
 msgid "March"
 msgstr "Mart"
+
+msgid "Margin"
+msgstr "Kenar boşluğu"
 
 #, python-format
 msgid "Mark %(count)s story as read?"
@@ -5455,6 +5493,9 @@ msgstr "Bir sonraki okunmamış haberin yarısı"
 
 msgid "Next, create a filter with all of your newsletters so that they forward to the custom address on NewsBlur."
 msgstr "Sonra, tüm bültenlerinizin NewsBlur'daki özel adrese yönlendirilmesini sağlayacak bir filtre oluşturun."
+
+msgid "Night"
+msgstr "Gece"
 
 msgid "No"
 msgstr "Hayır"
@@ -6203,6 +6244,9 @@ msgstr "Bir paket seçin ve ödeme yapın."
 msgid "Pick the language you'd like NewsBlur to use. You can change this anytime in Preferences."
 msgstr "NewsBlur için kullanmak istediğiniz dili seçin. Bunu istediğiniz zaman Tercihler'den değiştirebilirsiniz."
 
+msgid "Picture"
+msgstr "Resim"
+
 msgid "Placement"
 msgstr "Yerleşim"
 
@@ -6316,6 +6360,9 @@ msgstr "Gönder"
 msgid "Post to %(service)s"
 msgstr "%(service)s üzerinde paylaş"
 
+msgid "Poster"
+msgstr "Afiş"
+
 msgid "Posting..."
 msgstr "Gönderiliyor..."
 
@@ -6386,6 +6433,9 @@ msgstr "Ses hazırlanıyor..."
 
 msgid "Preset"
 msgstr "Hazır ayar"
+
+msgid "Presets"
+msgstr "Ön ayarlar"
 
 msgid "Press / anywhere to jump straight to the search field."
 msgstr "Arama alanına doğrudan gitmek için herhangi bir yerde / tuşuna basın."
@@ -6537,6 +6587,9 @@ msgstr "Sıraya alındı. Sıradan çıkarmak için tıklayın"
 msgid "Quick search for a site"
 msgstr "Bir siteyi hızlıca ara"
 
+msgid "Quiet"
+msgstr "Sade"
+
 msgid "Quota exceeded"
 msgstr "Kota aşıldı"
 
@@ -6630,6 +6683,9 @@ msgstr "E-posta bültenlerinizi gelen kutunuzda değil, haber okuyucunuzda okuyu
 
 msgid "Read your feeds: unread stories, folders, search, and saved stories by tag"
 msgstr "Akışlarınızı okuyun: okunmamış haberler, klasörler, arama ve etikete göre kaydedilmiş haberler"
+
+msgid "Reader"
+msgstr "Okuyucu"
 
 msgid "Reading"
 msgstr "Okuma"
@@ -7274,6 +7330,9 @@ msgstr "Geriye atlanacak saniye"
 msgid "Seconds to skip forward"
 msgstr "İleri atlanacak saniye sayısı"
 
+msgid "Section"
+msgstr "Bölüm"
+
 msgid "Sections"
 msgstr "Bölümler"
 
@@ -7822,6 +7881,9 @@ msgstr "Özel Klasörler"
 msgid "Speed"
 msgstr "Hız"
 
+msgid "Spine"
+msgstr "Sırt"
+
 msgid "Split"
 msgstr "Böl"
 
@@ -8352,6 +8414,9 @@ msgstr "Teknoloji"
 msgid "Temporarily turn off feeds"
 msgstr "Akışları geçici olarak kapat"
 
+msgid "Terminal"
+msgstr "Terminal"
+
 msgid "Test failed"
 msgstr "Test başarısız oldu"
 
@@ -8820,6 +8885,9 @@ msgstr "Saat dilimi"
 
 msgid "Timezone:"
 msgstr "Saat dilimi:"
+
+msgid "Tinted"
+msgstr "Renkli"
 
 msgid "Tips"
 msgstr "İpuçları"

@@ -348,6 +348,11 @@ msgid_plural "%(count)s merges (%(categories)s categories into %(count)s)"
 msgstr[0] "%(count)s mục được gộp (%(categories)s danh mục vào %(count)s)"
 
 #, python-format
+msgid "%(count)s min read"
+msgid_plural "%(count)s min read"
+msgstr[0] "%(count)s phút đọc"
+
+#, python-format
 msgid "%(count)s minute"
 msgid_plural "%(count)s minutes"
 msgstr[0] "%(count)s phút"
@@ -1946,6 +1951,9 @@ msgstr "Màu nền"
 msgid "Backup your sites"
 msgstr "Sao lưu các trang web của bạn"
 
+msgid "Band"
+msgstr "Dải"
+
 msgid "Bar"
 msgstr "Thanh"
 
@@ -2188,6 +2196,9 @@ msgstr "Đang hủy..."
 
 msgid "Capitals"
 msgstr "Chữ hoa"
+
+msgid "Card"
+msgstr "Thẻ"
 
 msgid "Card height"
 msgstr "Chiều cao thẻ"
@@ -2646,6 +2657,9 @@ msgstr "Đếm thật khó"
 msgid "Counting..."
 msgstr "Đang đếm..."
 
+msgid "Cover"
+msgstr "Bìa"
+
 msgid "Create"
 msgstr "Tạo"
 
@@ -2790,6 +2804,9 @@ msgstr "Ngày · Tác giả"
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
 msgstr "Ngày: %(value_1)s → %(value_2)s"
+
+msgid "Dateline"
+msgstr "Ngày tháng"
 
 msgid "Days"
 msgstr "Ngày"
@@ -3138,6 +3155,9 @@ msgstr "Email:"
 
 msgid "Emails"
 msgstr "Email"
+
+msgid "Emblem"
+msgstr "Biểu trưng"
 
 msgid "Emoji"
 msgstr "Biểu tượng cảm xúc"
@@ -3927,6 +3947,9 @@ msgstr "Từ %(folder)s"
 msgid "From infrequent sites"
 msgstr "Từ các trang ít cập nhật"
 
+msgid "Front Page"
+msgstr "Trang chủ"
+
 msgid "Full"
 msgstr "Đầy đủ"
 
@@ -3972,6 +3995,9 @@ msgstr "Trò chơi"
 
 msgid "Gaming"
 msgstr "Trò chơi"
+
+msgid "Gazette"
+msgstr "Báo"
 
 msgctxt "voice filter"
 msgid "Gender"
@@ -4167,6 +4193,9 @@ msgstr "Các mục chia sẻ được tuyển chọn từ khắp NewsBlur"
 
 msgid "Hang tight, indexing..."
 msgstr "Vui lòng chờ, đang lập chỉ mục..."
+
+msgid "Header"
+msgstr "Tiêu đề"
 
 msgid "Headline"
 msgstr "Tiêu đề"
@@ -4674,6 +4703,9 @@ msgid "Leaving %(count)s"
 msgid_plural "Leaving %(count)s"
 msgstr[0] "Đang chuyển khỏi %(count)s"
 
+msgid "Ledger"
+msgstr "Sổ cái"
+
 msgid "Left"
 msgstr "Trái"
 
@@ -4862,6 +4894,9 @@ msgstr "Bài đọc dài để xem sau"
 msgid "Longer articles worth setting time aside for"
 msgstr "Bài viết dài đáng dành thời gian đọc"
 
+msgid "Longform"
+msgstr "Bài dài"
+
 msgid "MCP Server"
 msgstr "Máy chủ MCP"
 
@@ -4909,6 +4944,9 @@ msgstr ""
 
 msgid "March"
 msgstr "Tháng Ba"
+
+msgid "Margin"
+msgstr "Lề"
 
 #, python-format
 msgid "Mark %(count)s story as read?"
@@ -5440,6 +5478,9 @@ msgid "Next, create a filter with all of your newsletters so that they forward t
 msgstr ""
 "Tiếp theo, hãy tạo bộ lọc cho tất cả bản tin của bạn để chuyển tiếp chúng đến địa chỉ tùy chỉnh trên "
 "NewsBlur."
+
+msgid "Night"
+msgstr "Ban đêm"
 
 msgid "No"
 msgstr "Không"
@@ -6186,6 +6227,9 @@ msgstr "Chọn gói và thanh toán."
 msgid "Pick the language you'd like NewsBlur to use. You can change this anytime in Preferences."
 msgstr "Chọn ngôn ngữ bạn muốn NewsBlur sử dụng. Bạn có thể thay đổi điều này bất cứ lúc nào trong phần Tùy chọn."
 
+msgid "Picture"
+msgstr "Ảnh"
+
 msgid "Placement"
 msgstr "Vị trí"
 
@@ -6295,6 +6339,9 @@ msgstr "Đăng"
 msgid "Post to %(service)s"
 msgstr "Đăng lên %(service)s"
 
+msgid "Poster"
+msgstr "Áp phích"
+
 msgid "Posting..."
 msgstr "Đang đăng..."
 
@@ -6363,6 +6410,9 @@ msgstr "Đang chuẩn bị âm thanh..."
 
 msgid "Preset"
 msgstr "Cài đặt sẵn"
+
+msgid "Presets"
+msgstr "Thiết lập sẵn"
 
 msgid "Press / anywhere to jump straight to the search field."
 msgstr "Nhấn / ở bất cứ đâu để chuyển thẳng đến ô tìm kiếm."
@@ -6514,6 +6564,9 @@ msgstr "Đã xếp hàng. Nhấp để xóa khỏi danh sách phát tiếp theo"
 msgid "Quick search for a site"
 msgstr "Tìm nhanh trang web"
 
+msgid "Quiet"
+msgstr "Nhẹ"
+
 msgid "Quota exceeded"
 msgstr "Đã vượt quá hạn mức"
 
@@ -6607,6 +6660,9 @@ msgstr "Đọc bản tin email trong trình đọc tin tức thay vì hộp thư
 
 msgid "Read your feeds: unread stories, folders, search, and saved stories by tag"
 msgstr "Đọc nguồn cấp dữ liệu: bài viết chưa đọc, thư mục, tìm kiếm và bài viết đã lưu theo thẻ"
+
+msgid "Reader"
+msgstr "Trình đọc"
 
 msgid "Reading"
 msgstr "Đọc"
@@ -7249,6 +7305,9 @@ msgstr "Số giây tua lùi"
 msgid "Seconds to skip forward"
 msgstr "Số giây tua tới"
 
+msgid "Section"
+msgstr "Mục"
+
 msgid "Sections"
 msgstr "Mục"
 
@@ -7797,6 +7856,9 @@ msgstr "Thư mục đặc biệt"
 msgid "Speed"
 msgstr "Tốc độ"
 
+msgid "Spine"
+msgstr "Gáy"
+
 msgid "Split"
 msgstr "Tách"
 
@@ -8327,6 +8389,9 @@ msgstr "Công nghệ"
 msgid "Temporarily turn off feeds"
 msgstr "Tạm thời tắt nguồn cấp"
 
+msgid "Terminal"
+msgstr "Thiết bị đầu cuối"
+
 msgid "Test failed"
 msgstr "Kiểm tra thất bại"
 
@@ -8792,6 +8857,9 @@ msgstr "Múi giờ"
 
 msgid "Timezone:"
 msgstr "Múi giờ:"
+
+msgid "Tinted"
+msgstr "Nhuộm màu"
 
 msgid "Tips"
 msgstr "Mẹo"

@@ -348,6 +348,11 @@ msgid_plural "%(count)s merges (%(categories)s categories into %(count)s)"
 msgstr[0] "%(count)s件を統合（%(categories)sカテゴリを%(count)sに）"
 
 #, python-format
+msgid "%(count)s min read"
+msgid_plural "%(count)s min read"
+msgstr[0] "%(count)s分で読めます"
+
+#, python-format
 msgid "%(count)s minute"
 msgid_plural "%(count)s minutes"
 msgstr[0] "%(count)s分"
@@ -1926,6 +1931,9 @@ msgstr "背景色"
 msgid "Backup your sites"
 msgstr "サイトをバックアップ"
 
+msgid "Band"
+msgstr "帯"
+
 msgid "Bar"
 msgstr "バー"
 
@@ -2164,6 +2172,9 @@ msgstr "キャンセル中..."
 
 msgid "Capitals"
 msgstr "大文字"
+
+msgid "Card"
+msgstr "カード"
 
 msgid "Card height"
 msgstr "カードの高さ"
@@ -2610,6 +2621,9 @@ msgstr "数えるのは難しい"
 msgid "Counting..."
 msgstr "集計中..."
 
+msgid "Cover"
+msgstr "表紙"
+
 msgid "Create"
 msgstr "作成"
 
@@ -2751,6 +2765,9 @@ msgstr "日付・著者"
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
 msgstr "日付: %(value_1)s → %(value_2)s"
+
+msgid "Dateline"
+msgstr "日付"
 
 msgid "Days"
 msgstr "日"
@@ -3091,6 +3108,9 @@ msgstr "メール："
 
 msgid "Emails"
 msgstr "メール"
+
+msgid "Emblem"
+msgstr "エンブレム"
 
 msgid "Emoji"
 msgstr "絵文字"
@@ -3874,6 +3894,9 @@ msgstr "%(folder)sから"
 msgid "From infrequent sites"
 msgstr "更新頻度の低いサイトから"
 
+msgid "Front Page"
+msgstr "トップページ"
+
 msgid "Full"
 msgstr "フル"
 
@@ -3919,6 +3942,9 @@ msgstr "ゲーム"
 
 msgid "Gaming"
 msgstr "ゲーム"
+
+msgid "Gazette"
+msgstr "新聞"
 
 msgctxt "voice filter"
 msgid "Gender"
@@ -4110,6 +4136,9 @@ msgstr "NewsBlurから厳選した共有記事"
 
 msgid "Hang tight, indexing..."
 msgstr "そのままお待ちください。インデックス作成中..."
+
+msgid "Header"
+msgstr "ヘッダー"
 
 msgid "Headline"
 msgstr "見出し"
@@ -4609,6 +4638,9 @@ msgid "Leaving %(count)s"
 msgid_plural "Leaving %(count)s"
 msgstr[0] "出ていくサイト %(count)s件"
 
+msgid "Ledger"
+msgstr "台帳"
+
 msgid "Left"
 msgstr "左"
 
@@ -4795,6 +4827,9 @@ msgstr "あとで読む長文記事"
 msgid "Longer articles worth setting time aside for"
 msgstr "時間を取って読む価値のある長めの記事"
 
+msgid "Longform"
+msgstr "長文"
+
 msgid "MCP Server"
 msgstr "MCPサーバー"
 
@@ -4840,6 +4875,9 @@ msgstr "多くのフィードには要約しか含まれていません。テキ
 
 msgid "March"
 msgstr "3月"
+
+msgid "Margin"
+msgstr "余白"
 
 #, python-format
 msgid "Mark %(count)s story as read?"
@@ -5361,6 +5399,9 @@ msgstr "次の未読記事を画面中央に表示"
 
 msgid "Next, create a filter with all of your newsletters so that they forward to the custom address on NewsBlur."
 msgstr "次に、すべてのニュースレターをカスタムNewsBlurアドレスに転送するフィルタを作成します。"
+
+msgid "Night"
+msgstr "ナイト"
 
 msgid "No"
 msgstr "いいえ"
@@ -6095,6 +6136,9 @@ msgstr "プランを選んでお支払いください。"
 msgid "Pick the language you'd like NewsBlur to use. You can change this anytime in Preferences."
 msgstr "NewsBlurで使用する言語を選択してください。この設定はいつでも「設定」で変更できます。"
 
+msgid "Picture"
+msgstr "画像"
+
 msgid "Placement"
 msgstr "配置"
 
@@ -6204,6 +6248,9 @@ msgstr "投稿"
 msgid "Post to %(service)s"
 msgstr "%(service)sに投稿"
 
+msgid "Poster"
+msgstr "ポスター"
+
 msgid "Posting..."
 msgstr "投稿中..."
 
@@ -6271,6 +6318,9 @@ msgid "Preparing audio..."
 msgstr "音声を準備しています…"
 
 msgid "Preset"
+msgstr "プリセット"
+
+msgid "Presets"
 msgstr "プリセット"
 
 msgid "Press / anywhere to jump straight to the search field."
@@ -6421,6 +6471,9 @@ msgstr "キューに追加しました。クリックして次に再生から削
 msgid "Quick search for a site"
 msgstr "サイトをすばやく検索"
 
+msgid "Quiet"
+msgstr "控えめ"
+
 msgid "Quota exceeded"
 msgstr "クォータを超過しました"
 
@@ -6512,6 +6565,9 @@ msgstr "メールの受信トレイではなく、ニュースリーダーでニ
 
 msgid "Read your feeds: unread stories, folders, search, and saved stories by tag"
 msgstr "フィードを読む：未読記事、フォルダー、検索、タグ別の保存記事"
+
+msgid "Reader"
+msgstr "リーダー"
 
 msgid "Reading"
 msgstr "読書"
@@ -7148,6 +7204,9 @@ msgstr "巻き戻す秒数"
 msgid "Seconds to skip forward"
 msgstr "スキップする秒数（早送り）"
 
+msgid "Section"
+msgstr "セクション"
+
 msgid "Sections"
 msgstr "セクション"
 
@@ -7688,6 +7747,9 @@ msgstr "特別フォルダー"
 msgid "Speed"
 msgstr "速度"
 
+msgid "Spine"
+msgstr "背表紙"
+
 msgid "Split"
 msgstr "分割"
 
@@ -8214,6 +8276,9 @@ msgstr "テクノロジー"
 msgid "Temporarily turn off feeds"
 msgstr "フィードを一時的にオフにする"
 
+msgid "Terminal"
+msgstr "端末"
+
 msgid "Test failed"
 msgstr "テストに失敗しました"
 
@@ -8653,6 +8718,9 @@ msgstr "タイムゾーン"
 
 msgid "Timezone:"
 msgstr "タイムゾーン："
+
+msgid "Tinted"
+msgstr "色付き"
 
 msgid "Tips"
 msgstr "ヒント"

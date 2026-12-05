@@ -48,6 +48,7 @@
 "%@ left this month" = "เหลือ %@ หน่วยในเดือนนี้";
 "%@ left this week" = "เหลือ %@ ในสัปดาห์นี้";
 "%@ match" = "ตรงกัน %@ รายการ";
+"%@ min read" = "ใช้เวลาอ่าน %@ นาที";
 "%@ new stories" = "บทความใหม่ %@ รายการ";
 "%@ opens" = "เปิด %@ ครั้ง";
 "%@ or search" = "%@ หรือค้นหา";
@@ -220,6 +221,7 @@
 "Back" = "ย้อนกลับ";
 "Back %@ seconds" = "ย้อนกลับ %@ วินาที";
 "Back to story titles" = "กลับไปยังชื่อเรื่อง";
+"Band" = "แถบ";
 "Bar" = "แถบ";
 "Based on your interests" = "อิงตามความสนใจของคุณ";
 "Below preview" = "ใต้ตัวอย่าง";
@@ -239,6 +241,7 @@
 "Cancel" = "ยกเลิก";
 "Cannot reply to this story" = "ไม่สามารถตอบกลับบทความนี้ได้";
 "Capitals" = "ตัวพิมพ์ใหญ่";
+"Card" = "การ์ด";
 "Change Story List" = "เปลี่ยนรายการบทความ";
 "Change limit" = "เปลี่ยนขีดจำกัด";
 "Choose Icon" = "เลือกไอคอน";
@@ -310,6 +313,7 @@
 "Couldn't turn off usage billing. Please try again." = "ปิดการเรียกเก็บเงินตามการใช้งานไม่สำเร็จ โปรดลองอีกครั้ง";
 "Couldn’t load the full image. You can try opening it in your browser." = "โหลดรูปภาพฉบับเต็มไม่สำเร็จ คุณลองเปิดในเบราว์เซอร์ได้";
 "Counting is difficult..." = "การนับเป็นเรื่องยาก...";
+"Cover" = "ปก";
 "Create OAuth applications" = "สร้างแอปพลิเคชัน OAuth";
 "Create a feed from any web page" = "สร้างฟีดจากหน้าเว็บใดก็ได้";
 "Create a new account instead" = "สร้างบัญชีใหม่แทน";
@@ -337,6 +341,7 @@
 "Dashboard" = "แดชบอร์ด";
 "Date" = "วันที่";
 "Date · Author" = "วันที่ · ผู้เขียน";
+"Dateline" = "วันที่และสถานที่";
 "Default browser" = "เบราว์เซอร์เริ่มต้น";
 "Delete" = "ลบ";
 "Delete %@ sites?" = "ลบเว็บไซต์ %@ แห่งหรือไม่";
@@ -393,6 +398,7 @@
 "Editorial" = "บทบรรณาธิการ";
 "Email" = "อีเมล";
 "Ember Orange" = "สีส้มถ่านคุ";
+"Emblem" = "ตราสัญลักษณ์";
 "Enabled" = "เปิดใช้งาน";
 "Engineers writing about how large systems fail" = "วิศวกรเขียนถึงสาเหตุที่ระบบขนาดใหญ่ล้มเหลว";
 "Enter URL phrase..." = "ป้อนวลี URL...";
@@ -422,7 +428,6 @@
 "Expressive [listen delivery]" = "มีอารมณ์";
 "Extra Large" = "ใหญ่มาก";
 "Extra Short [grid height]" = "สั้นมาก";
-"Extra Small" = "เล็กมาก";
 "Extra Tall" = "สูงมาก";
 "Extra small" = "เล็กมาก";
 "Faded" = "จาง";
@@ -484,7 +489,6 @@
 "Following [in progress]" = "กำลังติดตาม";
 "Following [label under the number of people this profile follows]" = "กำลังติดตาม";
 "Font" = "แบบอักษร";
-"Font Size" = "ขนาดตัวอักษร";
 "Font..." = "แบบอักษร...";
 "Font…" = "แบบอักษร…";
 "Forgot Password?" = "ลืมรหัสผ่าน?";
@@ -496,11 +500,13 @@
 "Friday" = "วันศุกร์";
 "Friends" = "เพื่อน";
 "From infrequent sites" = "จากเว็บไซต์ที่อัปเดตไม่บ่อย";
+"Front Page" = "หน้าแรก";
 "Full" = "เต็ม";
 "Full Screen" = "เต็มหน้าจอ";
 "Full screen" = "เต็มหน้าจอ";
 "Full window" = "เต็มหน้าต่าง";
 "Full-screen" = "เต็มหน้าจอ";
+"Gazette" = "หนังสือพิมพ์";
 "Gender [voice filter]" = "เพศ";
 "General" = "ทั่วไป";
 "Generate Daily Briefing" = "สร้างสรุปข่าวประจำวัน";
@@ -521,6 +527,7 @@
 "Grid Columns" = "คอลัมน์ตาราง";
 "Grid Height" = "ความสูงของตาราง";
 "Hairline" = "เส้นบาง";
+"Header" = "ส่วนหัว";
 "Headline" = "พาดหัว";
 "Headlines" = "พาดหัวข่าว";
 "Hidden" = "ซ่อนอยู่";
@@ -540,7 +547,6 @@
 "Ignore system theme, use screen brightness instead" = "ไม่ใช้ธีมของระบบ แต่ใช้ความสว่างหน้าจอแทน";
 "Image" = "รูปภาพ";
 "Image Classifier" = "ตัวจำแนกรูปภาพ";
-"Image Preview" = "ตัวอย่างรูปภาพ";
 "Image actions" = "การดำเนินการกับรูปภาพ";
 "Images" = "รูปภาพ";
 "Images from %@ days ago" = "รูปภาพจาก %@ วันที่แล้ว";
@@ -599,6 +605,7 @@
 "Layout" = "เค้าโครง";
 "Leave blank to use NewsBlur, or enter the URL of your self-hosted installation. Takes effect next time the app is opened." = "เว้นว่างไว้เพื่อใช้ NewsBlur หรือป้อน URL ของการติดตั้งที่โฮสต์เอง การเปลี่ยนแปลงจะมีผลเมื่อเปิดแอปครั้งถัดไป";
 "Leave this blank to use NewsBlur, or enter the URL of your self-hosted installation. It takes effect immediately for login and signup." = "เว้นว่างไว้เพื่อใช้ NewsBlur หรือป้อน URL ของการติดตั้งที่โฮสต์เอง การเปลี่ยนแปลงมีผลทันทีสำหรับการเข้าสู่ระบบและสมัครสมาชิก";
+"Ledger" = "บัญชีแยกประเภท";
 "Left" = "ซ้าย";
 "Length" = "ความยาว";
 "Length & Style" = "ความยาวและรูปแบบ";
@@ -649,6 +656,7 @@
 "Long press on story titles" = "กดชื่อบทความค้างไว้";
 "Long reads for later" = "บทความยาวไว้อ่านทีหลัง";
 "Longer articles worth setting time aside for" = "บทความยาวที่ควรหาเวลาอ่าน";
+"Longform" = "บทความขนาดยาว";
 "Lower music while voice speaks" = "ลดเสียงเพลงขณะเสียงพูด";
 "Magazine" = "นิตยสาร";
 "Manage" = "จัดการ";
@@ -659,6 +667,7 @@
 "Manage this site…" = "จัดการเว็บไซต์นี้…";
 "Manual scroll" = "เลื่อนด้วยตนเอง";
 "Manually" = "ด้วยตนเอง";
+"Margin" = "ระยะขอบ";
 "Mark %@ as read" = "ทำเครื่องหมาย %@ ว่าอ่านแล้ว";
 "Mark All as Read" = "ทำเครื่องหมายทั้งหมดว่าอ่านแล้ว";
 "Mark Read" = "ทำเครื่องหมายว่าอ่านแล้ว";
@@ -784,6 +793,7 @@
 "Next unread folder, %@" = "โฟลเดอร์ที่ยังไม่อ่านถัดไป, %@";
 "Next unread site, %@" = "เว็บไซต์ที่ยังไม่ได้อ่านถัดไป, %@";
 "Next unread story" = "บทความที่ยังไม่ได้อ่านถัดไป";
+"Night" = "กลางคืน";
 "No Stories" = "ไม่มีบทความ";
 "No Story Lists" = "ไม่มีรายการบทความ";
 "No Widget Sites" = "ไม่มีเว็บไซต์สำหรับวิดเจ็ต";
@@ -837,7 +847,6 @@
 "One line" = "บรรทัดเดียว";
 "One voice per story, in this order." = "หนึ่งเสียงต่อบทความ ตามลำดับนี้";
 "Only %1$@ of your %2$@ sites are indexed for discovery. Upgrade to index all your sites and get personalized recommendations." = "มีเพียง %1$@ จาก %2$@ เว็บไซต์ของคุณที่ได้รับการจัดทำดัชนีเพื่อค้นพบเนื้อหา อัปเกรดเพื่อจัดทำดัชนีเว็บไซต์ทั้งหมดและรับคำแนะนำที่ปรับให้เหมาะกับคุณ";
-"Only Title" = "เฉพาะชื่อเรื่อง";
 "Only on Selection" = "เฉพาะเมื่อเลือก";
 "Only on selection" = "เฉพาะเมื่อเลือก";
 "Only sections with matching stories will be included" = "รวมเฉพาะส่วนที่มีบทความตรงกัน";
@@ -878,6 +887,7 @@
 "Pick the language you'd like NewsBlur to use. You can change this anytime in Preferences." = "เลือกภาษาที่คุณต้องการให้ NewsBlur ใช้ คุณเปลี่ยนภาษาได้ทุกเมื่อในการตั้งค่า";
 "Pick the language you'd like NewsBlur to use. You can change this anytime in the NewsBlur menu." = "เลือกภาษาที่คุณต้องการให้ NewsBlur ใช้ คุณเปลี่ยนภาษาได้ทุกเมื่อในเมนู NewsBlur";
 "Pick which model writes your Daily Briefing" = "เลือกโมเดลที่จะเขียนสรุปข่าวประจำวันของคุณ";
+"Picture" = "รูปภาพ";
 "Pitch stays natural at every speed." = "ระดับเสียงยังคงเป็นธรรมชาติในทุกความเร็ว";
 "Place the story list controls above or below the stories" = "วางตัวควบคุมรายการบทความไว้เหนือหรือใต้บทความ";
 "Placement" = "ตำแหน่ง";
@@ -898,6 +908,7 @@
 "Plum Berry" = "พลัมเบอร์รี";
 "Position" = "ตำแหน่ง";
 "Positive?" = "แน่ใจหรือไม่?";
+"Poster" = "โปสเตอร์";
 "Preferences" = "การตั้งค่า";
 "Preferred day" = "วันที่ต้องการ";
 "Preferred time" = "เวลาที่ต้องการ";
@@ -910,6 +921,7 @@
 "Premium subscribers can choose a custom NewsBlur icon. Each flavor includes light and dark variants." = "สมาชิก Premium เลือกไอคอน NewsBlur แบบกำหนดเองได้ แต่ละแบบมีทั้งเวอร์ชันสว่างและมืด";
 "Preparing audio…" = "กำลังเตรียมเสียง…";
 "Preset" = "ค่าที่ตั้งไว้ล่วงหน้า";
+"Presets" = "ค่าที่ตั้งไว้ล่วงหน้า";
 "Preview" = "ตัวอย่าง";
 "Preview ended. Premium Archive unlocks full stories" = "ตัวอย่างสิ้นสุดแล้ว Premium Archive ปลดล็อกบทความฉบับเต็ม";
 "Preview images" = "ภาพตัวอย่าง";
@@ -930,6 +942,7 @@
 "Privacy options for your blurblog" = "ตัวเลือกความเป็นส่วนตัวสำหรับ blurblog ของคุณ";
 "Profiling..." = "กำลังวิเคราะห์โปรไฟล์...";
 "Queued" = "เข้าคิวแล้ว";
+"Quiet" = "เงียบ";
 "RECOMMENDED PEOPLE TO FOLLOW" = "บุคคลที่แนะนำให้ติดตาม";
 "RELATED SITES" = "เว็บไซต์ที่เกี่ยวข้อง";
 "Re-ask" = "ถามอีกครั้ง";
@@ -949,6 +962,7 @@
 "Read Widget Site Stories" = "อ่านบทความจากเว็บไซต์สำหรับวิดเจ็ต";
 "Read by %@" = "อ่านโดย %@";
 "Read stories" = "บทความที่อ่านแล้ว";
+"Reader" = "ตัวอ่าน";
 "Reading" = "กำลังอ่าน";
 "Reading Stories" = "การอ่านบทความ";
 "Reading a story" = "ขณะอ่านบทความ";
@@ -1051,6 +1065,7 @@
 "Searching for" = "กำลังค้นหา";
 "Searching the web" = "กำลังค้นหาเว็บ";
 "Searching…" = "กำลังค้นหา…";
+"Section" = "ส่วน";
 "Sections" = "ส่วนต่างๆ";
 "Select All" = "เลือกทั้งหมด";
 "Select None" = "ไม่เลือกเลย";
@@ -1159,6 +1174,7 @@
 "Spacing" = "ระยะห่าง";
 "Speaker boost" = "เพิ่มความดังเสียงพูด";
 "Speed" = "ความเร็ว";
+"Spine" = "สันหนังสือ";
 "Square" = "เหลี่ยม";
 "Stability" = "ความเสถียร";
 "Stability, similarity and style" = "ความเสถียร ความคล้ายคลึง และสไตล์";
@@ -1197,7 +1213,6 @@
 "Story Layout" = "เลย์เอาต์บทความ";
 "Story List" = "รายการบทความ";
 "Story Options" = "ตัวเลือกบทความ";
-"Story Preview" = "ตัวอย่างบทความ";
 "Story Settings" = "การตั้งค่าบทความ";
 "Story Style" = "รูปแบบบทความ";
 "Story Titles Style" = "รูปแบบชื่อบทความ";
@@ -1251,6 +1266,7 @@
 "Tags" = "แท็ก";
 "Tall [grid height]" = "สูง";
 "Teal Mint" = "มิ้นต์เขียวอมฟ้า";
+"Terminal" = "เทอร์มินัล";
 "Terms of Use" = "ข้อกำหนดการใช้งาน";
 "Test failed" = "ทดสอบไม่สำเร็จ";
 "Test on these images" = "ทดสอบกับรูปภาพเหล่านี้";
@@ -1299,6 +1315,7 @@
 "Thursday" = "วันพฤหัสบดี";
 "Time" = "เวลา";
 "Time on right" = "เวลาอยู่ด้านขวา";
+"Tinted" = "มีสี";
 "Title" = "ชื่อเรื่อง";
 "Title match only" = "ตรงกับชื่อเรื่องเท่านั้น";
 "Title match plus related" = "ตรงกับชื่อเรื่องและเรื่องที่เกี่ยวข้อง";

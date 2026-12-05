@@ -3347,9 +3347,6 @@ msgstr "Stichwörter"
 msgid "Kind words people say about NewsBlur"
 msgstr "Nette Worte über NewsBlur"
 
-msgid "L"
-msgstr "L"
-
 msgid "Label-based filters"
 msgstr "Filter nach Labels"
 
@@ -3497,9 +3494,6 @@ msgstr "Suchst du das Befehlszeilenprogramm?"
 
 msgid "Low (PHP + SQLite: 256 MB)"
 msgstr "Niedrig (PHP + SQLite: 256 MB)"
-
-msgid "M"
-msgstr "M"
 
 msgid "MCP Server"
 msgstr "MCP-Server"
@@ -5265,9 +5259,6 @@ msgstr ""
 "Beim Ausführen von <code>%(command)s</code> wird dein Browser zur OAuth-Autorisierung geöffnet – derselbe "
 "Ablauf wie bei Drittanbieter-Apps. Dein Token wird lokal unter <code>%(path)s</code> gespeichert und nur an"
 " die NewsBlur-API gesendet."
-
-msgid "S"
-msgstr "S"
 
 msgid "SEO Expert"
 msgstr "SEO-Experte"
@@ -7086,9 +7077,6 @@ msgstr "Welche KI-Modelle sind verfügbar?"
 msgid "Which languages and voices are available?"
 msgstr "Welche Sprachen und Stimmen sind verfügbar?"
 
-msgid "Whitney"
-msgstr "Whitney"
-
 msgid "Whoopsy-daisy, wrong password. Try again."
 msgstr "Hoppla, falsches Passwort. Versuch es noch einmal."
 
@@ -7124,12 +7112,6 @@ msgstr "Schreibe Regex-Muster, die Titel, Text und URLs durchsuchen. Präzise, l
 
 msgid "Writer"
 msgstr "Autor"
-
-msgid "XL"
-msgstr "XL"
-
-msgid "XS"
-msgstr "XS"
 
 msgid ""
 "Yes! Basic intelligence training on authors, tags, and title keywords is free. Full-text training on story "

@@ -48,6 +48,7 @@
 "%@ left this month" = "%@ tersisa bulan ini";
 "%@ left this week" = "Sisa %@ minggu ini";
 "%@ match" = "%@ kecocokan";
+"%@ min read" = "%@ menit membaca";
 "%@ new stories" = "%@ artikel baru";
 "%@ opens" = "%@ kali dibuka";
 "%@ or search" = "%@ atau cari";
@@ -220,6 +221,7 @@
 "Back" = "Kembali";
 "Back %@ seconds" = "Mundur %@ detik";
 "Back to story titles" = "Kembali ke judul artikel";
+"Band" = "Pita";
 "Bar" = "Bilah";
 "Based on your interests" = "Berdasarkan minat Anda";
 "Below preview" = "Di bawah pratinjau";
@@ -239,6 +241,7 @@
 "Cancel" = "Batal";
 "Cannot reply to this story" = "Tidak dapat membalas artikel ini";
 "Capitals" = "Huruf kapital";
+"Card" = "Kartu";
 "Change Story List" = "Ubah Daftar Artikel";
 "Change limit" = "Ubah batas";
 "Choose Icon" = "Pilih Ikon";
@@ -310,6 +313,7 @@
 "Couldn't turn off usage billing. Please try again." = "Tidak dapat menonaktifkan penagihan berdasarkan penggunaan. Silakan coba lagi.";
 "Couldn’t load the full image. You can try opening it in your browser." = "Gambar penuh tidak dapat dimuat. Anda dapat mencoba membukanya di browser.";
 "Counting is difficult..." = "Menghitung itu sulit...";
+"Cover" = "Sampul";
 "Create OAuth applications" = "Buat aplikasi OAuth";
 "Create a feed from any web page" = "Buat feed dari halaman web mana pun";
 "Create a new account instead" = "Buat akun baru saja";
@@ -337,6 +341,7 @@
 "Dashboard" = "Dasbor";
 "Date" = "Tanggal";
 "Date · Author" = "Tanggal · Penulis";
+"Dateline" = "Baris tanggal";
 "Default browser" = "Browser default";
 "Delete" = "Hapus";
 "Delete %@ sites?" = "Hapus %@ situs?";
@@ -393,6 +398,7 @@
 "Editorial" = "Editorial";
 "Email" = "Email";
 "Ember Orange" = "Oranye Bara";
+"Emblem" = "Lambang";
 "Enabled" = "Diaktifkan";
 "Engineers writing about how large systems fail" = "Insinyur menulis tentang penyebab kegagalan sistem berskala besar";
 "Enter URL phrase..." = "Masukkan frasa URL...";
@@ -422,7 +428,6 @@
 "Expressive [listen delivery]" = "Ekspresif";
 "Extra Large" = "Ekstra besar";
 "Extra Short [grid height]" = "Sangat pendek";
-"Extra Small" = "Ekstra kecil";
 "Extra Tall" = "Sangat tinggi";
 "Extra small" = "Ekstra kecil";
 "Faded" = "Pudar";
@@ -484,7 +489,6 @@
 "Following [in progress]" = "Mengikuti";
 "Following [label under the number of people this profile follows]" = "Mengikuti";
 "Font" = "Font";
-"Font Size" = "Ukuran Font";
 "Font..." = "Font...";
 "Font…" = "Font…";
 "Forgot Password?" = "Lupa Kata Sandi?";
@@ -496,11 +500,13 @@
 "Friday" = "Jumat";
 "Friends" = "Teman";
 "From infrequent sites" = "Dari situs yang jarang diperbarui";
+"Front Page" = "Halaman depan";
 "Full" = "Penuh";
 "Full Screen" = "Layar Penuh";
 "Full screen" = "Layar penuh";
 "Full window" = "Jendela penuh";
 "Full-screen" = "Layar penuh";
+"Gazette" = "Surat kabar";
 "Gender [voice filter]" = "Gender";
 "General" = "Umum";
 "Generate Daily Briefing" = "Buat Ringkasan Harian";
@@ -521,6 +527,7 @@
 "Grid Columns" = "Kolom kisi";
 "Grid Height" = "Tinggi Kisi";
 "Hairline" = "Garis tipis";
+"Header" = "Header";
 "Headline" = "Judul";
 "Headlines" = "Judul berita";
 "Hidden" = "Tersembunyi";
@@ -540,7 +547,6 @@
 "Ignore system theme, use screen brightness instead" = "Abaikan tema sistem, gunakan kecerahan layar";
 "Image" = "Gambar";
 "Image Classifier" = "Pengklasifikasi Gambar";
-"Image Preview" = "Pratinjau gambar";
 "Image actions" = "Tindakan gambar";
 "Images" = "Gambar";
 "Images from %@ days ago" = "Gambar dari %@ hari yang lalu";
@@ -599,6 +605,7 @@
 "Layout" = "Tata letak";
 "Leave blank to use NewsBlur, or enter the URL of your self-hosted installation. Takes effect next time the app is opened." = "Kosongkan untuk menggunakan NewsBlur, atau masukkan URL instalasi yang Anda kelola sendiri. Perubahan berlaku saat aplikasi dibuka berikutnya.";
 "Leave this blank to use NewsBlur, or enter the URL of your self-hosted installation. It takes effect immediately for login and signup." = "Biarkan kosong untuk menggunakan NewsBlur, atau masukkan URL instalasi yang dihosting sendiri. Perubahan langsung berlaku untuk Masuk dan Daftar.";
+"Ledger" = "Buku besar";
 "Left" = "Kiri";
 "Length" = "Panjang";
 "Length & Style" = "Panjang & Gaya";
@@ -649,6 +656,7 @@
 "Long press on story titles" = "Tekan lama judul artikel";
 "Long reads for later" = "Bacaan panjang untuk nanti";
 "Longer articles worth setting time aside for" = "Artikel panjang yang layak diluangkan waktu untuk membacanya";
+"Longform" = "Artikel panjang";
 "Lower music while voice speaks" = "Kecilkan volume musik saat suara berbicara";
 "Magazine" = "Majalah";
 "Manage" = "Kelola";
@@ -659,6 +667,7 @@
 "Manage this site…" = "Kelola situs ini…";
 "Manual scroll" = "Gulir manual";
 "Manually" = "Secara manual";
+"Margin" = "Margin";
 "Mark %@ as read" = "Tandai %@ telah dibaca";
 "Mark All as Read" = "Tandai Semua sebagai Telah Dibaca";
 "Mark Read" = "Tandai Sudah Dibaca";
@@ -784,6 +793,7 @@
 "Next unread folder, %@" = "Folder belum dibaca berikutnya, %@";
 "Next unread site, %@" = "Situs belum dibaca berikutnya, %@";
 "Next unread story" = "Artikel belum dibaca berikutnya";
+"Night" = "Malam";
 "No Stories" = "Tidak Ada Artikel";
 "No Story Lists" = "Tidak Ada Daftar Artikel";
 "No Widget Sites" = "Tidak Ada Situs Widget";
@@ -837,7 +847,6 @@
 "One line" = "Satu baris";
 "One voice per story, in this order." = "Satu suara per artikel, sesuai urutan ini.";
 "Only %1$@ of your %2$@ sites are indexed for discovery. Upgrade to index all your sites and get personalized recommendations." = "Hanya %1$@ dari %2$@ situs Anda yang diindeks untuk penemuan. Tingkatkan paket untuk mengindeks semua situs Anda dan mendapatkan rekomendasi yang dipersonalisasi.";
-"Only Title" = "Hanya Judul";
 "Only on Selection" = "Hanya Saat Dipilih";
 "Only on selection" = "Hanya saat dipilih";
 "Only sections with matching stories will be included" = "Hanya bagian yang memiliki artikel yang cocok yang akan disertakan";
@@ -878,6 +887,7 @@
 "Pick the language you'd like NewsBlur to use. You can change this anytime in Preferences." = "Pilih bahasa yang ingin digunakan oleh NewsBlur. Anda dapat mengubahnya kapan saja di Preferensi.";
 "Pick the language you'd like NewsBlur to use. You can change this anytime in the NewsBlur menu." = "Pilih bahasa yang ingin Anda gunakan di NewsBlur. Anda dapat mengubahnya kapan saja di menu NewsBlur.";
 "Pick which model writes your Daily Briefing" = "Pilih model yang menulis Ringkasan Harian Anda";
+"Picture" = "Gambar";
 "Pitch stays natural at every speed." = "Nada suara tetap alami pada setiap kecepatan.";
 "Place the story list controls above or below the stories" = "Letakkan kontrol daftar artikel di atas atau di bawah artikel";
 "Placement" = "Penempatan";
@@ -898,6 +908,7 @@
 "Plum Berry" = "Plum Berry";
 "Position" = "Posisi";
 "Positive?" = "Yakin?";
+"Poster" = "Poster";
 "Preferences" = "Preferensi";
 "Preferred day" = "Hari yang diinginkan";
 "Preferred time" = "Waktu pilihan";
@@ -910,6 +921,7 @@
 "Premium subscribers can choose a custom NewsBlur icon. Each flavor includes light and dark variants." = "Pelanggan Premium dapat memilih ikon NewsBlur khusus. Setiap varian mencakup versi terang dan gelap.";
 "Preparing audio…" = "Menyiapkan audio…";
 "Preset" = "Prasetel";
+"Presets" = "Preset";
 "Preview" = "Pratinjau";
 "Preview ended. Premium Archive unlocks full stories" = "Pratinjau berakhir. Premium Archive membuka akses ke artikel lengkap";
 "Preview images" = "Gambar pratinjau";
@@ -930,6 +942,7 @@
 "Privacy options for your blurblog" = "Opsi privasi untuk blurblog Anda";
 "Profiling..." = "Membuat profil...";
 "Queued" = "Masuk antrean";
+"Quiet" = "Senyap";
 "RECOMMENDED PEOPLE TO FOLLOW" = "ORANG YANG DIREKOMENDASIKAN UNTUK DIIKUTI";
 "RELATED SITES" = "SITUS TERKAIT";
 "Re-ask" = "Tanyakan lagi";
@@ -949,6 +962,7 @@
 "Read Widget Site Stories" = "Baca Artikel Situs Widget";
 "Read by %@" = "Dibacakan oleh %@";
 "Read stories" = "Artikel yang Sudah Dibaca";
+"Reader" = "Pembaca";
 "Reading" = "Membaca";
 "Reading Stories" = "Membaca Artikel";
 "Reading a story" = "Membaca artikel";
@@ -1051,6 +1065,7 @@
 "Searching for" = "Mencari";
 "Searching the web" = "Mencari di web";
 "Searching…" = "Menelusuri…";
+"Section" = "Bagian";
 "Sections" = "Bagian";
 "Select All" = "Pilih semua";
 "Select None" = "Jangan Pilih Apa Pun";
@@ -1159,6 +1174,7 @@
 "Spacing" = "Jarak";
 "Speaker boost" = "Peningkatan volume suara";
 "Speed" = "Kecepatan";
+"Spine" = "Punggung buku";
 "Square" = "Persegi";
 "Stability" = "Stabilitas";
 "Stability, similarity and style" = "Stabilitas, kemiripan, dan gaya";
@@ -1197,7 +1213,6 @@
 "Story Layout" = "Tata Letak Artikel";
 "Story List" = "Daftar Artikel";
 "Story Options" = "Opsi Artikel";
-"Story Preview" = "Pratinjau Artikel";
 "Story Settings" = "Pengaturan Artikel";
 "Story Style" = "Gaya Artikel";
 "Story Titles Style" = "Gaya Judul Artikel";
@@ -1251,6 +1266,7 @@
 "Tags" = "Tag";
 "Tall [grid height]" = "Tinggi";
 "Teal Mint" = "Mint Teal";
+"Terminal" = "Terminal";
 "Terms of Use" = "Ketentuan Penggunaan";
 "Test failed" = "Pengujian gagal";
 "Test on these images" = "Uji pada gambar-gambar ini";
@@ -1299,6 +1315,7 @@
 "Thursday" = "Kamis";
 "Time" = "Waktu";
 "Time on right" = "Waktu di kanan";
+"Tinted" = "Berwarna";
 "Title" = "Judul";
 "Title match only" = "Hanya cocokkan judul";
 "Title match plus related" = "Cocokkan judul dan terkait";

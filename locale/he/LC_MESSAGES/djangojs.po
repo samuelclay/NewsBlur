@@ -389,6 +389,12 @@ msgstr[0] "%(count)s מיזוג (%(categories)s קטגוריות לתוך %(coun
 msgstr[1] "%(count)s מיזוגים (%(categories)s קטגוריות לתוך %(count)s)"
 
 #, python-format
+msgid "%(count)s min read"
+msgid_plural "%(count)s min read"
+msgstr[0] "%(count)s דקת קריאה"
+msgstr[1] "%(count)s דקות קריאה"
+
+#, python-format
 msgid "%(count)s minute"
 msgid_plural "%(count)s minutes"
 msgstr[0] "%(count)s דקה"
@@ -2065,6 +2071,9 @@ msgstr "צבע רקע"
 msgid "Backup your sites"
 msgstr "גבה את האתרים שלך"
 
+msgid "Band"
+msgstr "פס"
+
 msgid "Bar"
 msgstr "סרגל"
 
@@ -2305,6 +2314,9 @@ msgstr "מבטל..."
 
 msgid "Capitals"
 msgstr "אותיות רישיות"
+
+msgid "Card"
+msgstr "כרטיס"
 
 msgid "Card height"
 msgstr "גובה הכרטיס"
@@ -2763,6 +2775,9 @@ msgstr "קשה לספור"
 msgid "Counting..."
 msgstr "סופר..."
 
+msgid "Cover"
+msgstr "כריכה"
+
 msgid "Create"
 msgstr "יצירה"
 
@@ -2906,6 +2921,9 @@ msgstr "תאריך · מחבר"
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
 msgstr "תאריך: %(value_1)s → %(value_2)s"
+
+msgid "Dateline"
+msgstr "תאריך ומקום"
 
 msgid "Days"
 msgstr "ימים"
@@ -3247,6 +3265,9 @@ msgstr "דוא״ל:"
 
 msgid "Emails"
 msgstr "הודעות דוא״ל"
+
+msgid "Emblem"
+msgstr "סמל"
 
 msgid "Emoji"
 msgstr "אמוג׳י"
@@ -4039,6 +4060,9 @@ msgstr "מאת %(folder)s"
 msgid "From infrequent sites"
 msgstr "מאתרים שמתעדכנים לעיתים רחוקות"
 
+msgid "Front Page"
+msgstr "עמוד ראשי"
+
 msgid "Full"
 msgstr "מלא"
 
@@ -4084,6 +4108,9 @@ msgstr "משחקים"
 
 msgid "Gaming"
 msgstr "משחקים"
+
+msgid "Gazette"
+msgstr "עיתון"
 
 msgctxt "voice filter"
 msgid "Gender"
@@ -4280,6 +4307,9 @@ msgstr "שיתופים שנבחרו בקפידה מכל רחבי NewsBlur"
 
 msgid "Hang tight, indexing..."
 msgstr "רק רגע, מתבצע אינדוקס..."
+
+msgid "Header"
+msgstr "כותרת"
 
 msgid "Headline"
 msgstr "כותרת"
@@ -4791,6 +4821,9 @@ msgid_plural "Leaving %(count)s"
 msgstr[0] "יציאה מ־%(count)s"
 msgstr[1] "יציאה מ־%(count)s"
 
+msgid "Ledger"
+msgstr "ספר חשבונות"
+
 msgid "Left"
 msgstr "שמאל"
 
@@ -4979,6 +5012,9 @@ msgstr "כתבות ארוכות לקריאה מאוחר יותר"
 msgid "Longer articles worth setting time aside for"
 msgstr "כתבות ארוכות שכדאי לפנות להן זמן"
 
+msgid "Longform"
+msgstr "כתבה ארוכה"
+
 msgid "MCP Server"
 msgstr "שרת MCP"
 
@@ -5026,6 +5062,9 @@ msgstr ""
 
 msgid "March"
 msgstr "מרץ"
+
+msgid "Margin"
+msgstr "שוליים"
 
 #, python-format
 msgid "Mark %(count)s story as read?"
@@ -5562,6 +5601,9 @@ msgstr "חצי הדרך לכתבה הבאה שלא נקראה"
 
 msgid "Next, create a filter with all of your newsletters so that they forward to the custom address on NewsBlur."
 msgstr "כעת צרו מסנן שיכלול את כל הניוזלטרים שלכם, כך שהם יועברו לכתובת המותאמת אישית ב-NewsBlur."
+
+msgid "Night"
+msgstr "לילה"
 
 msgid "No"
 msgstr "לא"
@@ -6312,6 +6354,9 @@ msgstr "בחרו מסלול ושלמו."
 msgid "Pick the language you'd like NewsBlur to use. You can change this anytime in Preferences."
 msgstr "בחרו את השפה שבה תרצו ש־NewsBlur יפעל. אפשר לשנות זאת בכל עת בהעדפות."
 
+msgid "Picture"
+msgstr "תמונה"
+
 msgid "Placement"
 msgstr "מיקום"
 
@@ -6421,6 +6466,9 @@ msgstr "פרסם"
 msgid "Post to %(service)s"
 msgstr "פרסום ב־%(service)s"
 
+msgid "Poster"
+msgstr "פוסטר"
+
 msgid "Posting..."
 msgstr "מפרסם..."
 
@@ -6490,6 +6538,9 @@ msgstr "מכינים את השמע..."
 
 msgid "Preset"
 msgstr "הגדרה קבועה מראש"
+
+msgid "Presets"
+msgstr "הגדרות קבועות מראש"
 
 msgid "Press / anywhere to jump straight to the search field."
 msgstr "לחצו על / בכל מקום כדי לעבור ישירות לשדה החיפוש."
@@ -6642,6 +6693,9 @@ msgstr "נוסף לתור. לחצו להסרה מהתור הבא"
 msgid "Quick search for a site"
 msgstr "חיפוש מהיר של אתר"
 
+msgid "Quiet"
+msgstr "עדין"
+
 msgid "Quota exceeded"
 msgstr "חריגה מהמכסה"
 
@@ -6735,6 +6789,9 @@ msgstr "קראו את ניוזלטרים הדוא״ל שלכם בקורא החד
 
 msgid "Read your feeds: unread stories, folders, search, and saved stories by tag"
 msgstr "קראו את הפידים שלכם: כתבות שלא נקראו, תיקיות, חיפוש וכתבות שמורות לפי תג"
+
+msgid "Reader"
+msgstr "קורא"
 
 msgid "Reading"
 msgstr "קריאה"
@@ -7381,6 +7438,9 @@ msgstr "מספר השניות לדילוג לאחור"
 msgid "Seconds to skip forward"
 msgstr "שניות לדילוג קדימה"
 
+msgid "Section"
+msgstr "מדור"
+
 msgid "Sections"
 msgstr "מקטעים"
 
@@ -7926,6 +7986,9 @@ msgstr "תיקיות מיוחדות"
 msgid "Speed"
 msgstr "מהירות"
 
+msgid "Spine"
+msgstr "שדרה"
+
 msgid "Split"
 msgstr "פיצול"
 
@@ -8461,6 +8524,9 @@ msgstr "טכנולוגיה"
 msgid "Temporarily turn off feeds"
 msgstr "כיבוי זמני של פידים"
 
+msgid "Terminal"
+msgstr "מסוף"
+
 msgid "Test failed"
 msgstr "הבדיקה נכשלה"
 
@@ -8916,6 +8982,9 @@ msgstr "אזור זמן"
 
 msgid "Timezone:"
 msgstr "אזור זמן:"
+
+msgid "Tinted"
+msgstr "בגוון"
 
 msgid "Tips"
 msgstr "טיפים"

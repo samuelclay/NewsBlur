@@ -48,6 +48,7 @@
 "%@ left this month" = "이번 달 %@ 남음";
 "%@ left this week" = "이번 주에 %@ 남음";
 "%@ match" = "%@개 일치";
+"%@ min read" = "%@분 읽기";
 "%@ new stories" = "새 스토리 %@개";
 "%@ opens" = "%@회 열림";
 "%@ or search" = "%@ 또는 검색";
@@ -220,6 +221,7 @@
 "Back" = "뒤로";
 "Back %@ seconds" = "%@초 뒤로";
 "Back to story titles" = "스토리 제목으로 돌아가기";
+"Band" = "띠";
 "Bar" = "막대";
 "Based on your interests" = "관심사 기반";
 "Below preview" = "미리보기 아래";
@@ -239,6 +241,7 @@
 "Cancel" = "취소";
 "Cannot reply to this story" = "이 스토리에 답글을 달 수 없습니다";
 "Capitals" = "대문자";
+"Card" = "카드";
 "Change Story List" = "스토리 목록 변경";
 "Change limit" = "한도 변경";
 "Choose Icon" = "아이콘 선택";
@@ -310,6 +313,7 @@
 "Couldn't turn off usage billing. Please try again." = "사용량 과금을 끄지 못했습니다. 다시 시도하세요.";
 "Couldn’t load the full image. You can try opening it in your browser." = "전체 이미지를 불러올 수 없습니다. 브라우저에서 열어 보세요.";
 "Counting is difficult..." = "세는 건 어렵네요...";
+"Cover" = "표지";
 "Create OAuth applications" = "OAuth 애플리케이션 만들기";
 "Create a feed from any web page" = "웹페이지에서 피드 만들기";
 "Create a new account instead" = "대신 새 계정 만들기";
@@ -337,6 +341,7 @@
 "Dashboard" = "대시보드";
 "Date" = "날짜";
 "Date · Author" = "날짜 · 작성자";
+"Dateline" = "날짜";
 "Default browser" = "기본 브라우저";
 "Delete" = "삭제";
 "Delete %@ sites?" = "사이트 %@개를 삭제할까요?";
@@ -393,6 +398,7 @@
 "Editorial" = "서술형";
 "Email" = "이메일";
 "Ember Orange" = "엠버 오렌지";
+"Emblem" = "엠블럼";
 "Enabled" = "사용";
 "Engineers writing about how large systems fail" = "대규모 시스템이 실패하는 원인을 다루는 엔지니어들의 글";
 "Enter URL phrase..." = "URL 문구 입력...";
@@ -422,7 +428,6 @@
 "Expressive [listen delivery]" = "표현력 있는";
 "Extra Large" = "아주 크게";
 "Extra Short [grid height]" = "매우 낮음";
-"Extra Small" = "아주 작게";
 "Extra Tall" = "매우 높음";
 "Extra small" = "아주 작게";
 "Faded" = "흐리게";
@@ -484,7 +489,6 @@
 "Following [in progress]" = "팔로우하는 중";
 "Following [label under the number of people this profile follows]" = "팔로잉";
 "Font" = "글꼴";
-"Font Size" = "글꼴 크기";
 "Font..." = "글꼴...";
 "Font…" = "글꼴…";
 "Forgot Password?" = "비밀번호를 잊으셨나요?";
@@ -496,11 +500,13 @@
 "Friday" = "금요일";
 "Friends" = "친구";
 "From infrequent sites" = "업데이트가 드문 사이트에서";
+"Front Page" = "첫 페이지";
 "Full" = "전체";
 "Full Screen" = "전체 화면";
 "Full screen" = "전체 화면";
 "Full window" = "전체 창";
 "Full-screen" = "전체 화면";
+"Gazette" = "관보";
 "Gender [voice filter]" = "성별";
 "General" = "일반";
 "Generate Daily Briefing" = "데일리 브리핑 생성";
@@ -521,6 +527,7 @@
 "Grid Columns" = "그리드 열";
 "Grid Height" = "그리드 높이";
 "Hairline" = "매우 얇게";
+"Header" = "헤더";
 "Headline" = "헤드라인";
 "Headlines" = "헤드라인";
 "Hidden" = "숨김";
@@ -540,7 +547,6 @@
 "Ignore system theme, use screen brightness instead" = "시스템 테마를 무시하고 화면 밝기 사용";
 "Image" = "이미지";
 "Image Classifier" = "이미지 분류기";
-"Image Preview" = "이미지 미리보기";
 "Image actions" = "이미지 작업";
 "Images" = "이미지";
 "Images from %@ days ago" = "%@일 전 이미지";
@@ -599,6 +605,7 @@
 "Layout" = "레이아웃";
 "Leave blank to use NewsBlur, or enter the URL of your self-hosted installation. Takes effect next time the app is opened." = "NewsBlur를 사용하려면 비워 두거나, 직접 호스팅하는 설치의 URL을 입력하세요. 앱을 다음에 열 때 적용됩니다.";
 "Leave this blank to use NewsBlur, or enter the URL of your self-hosted installation. It takes effect immediately for login and signup." = "NewsBlur을(를) 사용하려면 이 항목을 비워 두거나, 자체 호스팅 설치의 URL을 입력하세요. 로그인과 가입에 즉시 적용됩니다.";
+"Ledger" = "원장";
 "Left" = "왼쪽";
 "Length" = "길이";
 "Length & Style" = "길이 및 스타일";
@@ -649,6 +656,7 @@
 "Long press on story titles" = "스토리 제목을 길게 누르기";
 "Long reads for later" = "나중에 읽을 긴 글";
 "Longer articles worth setting time aside for" = "시간을 내어 읽을 만한 긴 기사";
+"Longform" = "장문";
 "Lower music while voice speaks" = "음성 안내 중 음악 음량 낮추기";
 "Magazine" = "매거진";
 "Manage" = "관리";
@@ -659,6 +667,7 @@
 "Manage this site…" = "이 사이트 관리…";
 "Manual scroll" = "수동 스크롤";
 "Manually" = "수동";
+"Margin" = "여백";
 "Mark %@ as read" = "%@ 읽음으로 표시";
 "Mark All as Read" = "모두 읽음으로 표시";
 "Mark Read" = "읽음으로 표시";
@@ -784,6 +793,7 @@
 "Next unread folder, %@" = "다음 읽지 않은 폴더, %@";
 "Next unread site, %@" = "다음 읽지 않은 사이트, %@";
 "Next unread story" = "다음 읽지 않은 스토리";
+"Night" = "야간";
 "No Stories" = "스토리 없음";
 "No Story Lists" = "스토리 목록 없음";
 "No Widget Sites" = "위젯 사이트 없음";
@@ -837,7 +847,6 @@
 "One line" = "한 줄";
 "One voice per story, in this order." = "이 순서대로 기사마다 음성을 바꿉니다.";
 "Only %1$@ of your %2$@ sites are indexed for discovery. Upgrade to index all your sites and get personalized recommendations." = "사이트 %2$@개 중 %1$@개만 탐색을 위해 색인되었습니다. 업그레이드하여 모든 사이트를 색인하고 맞춤 추천을 받아보세요.";
-"Only Title" = "제목만";
 "Only on Selection" = "선택한 항목에서만";
 "Only on selection" = "선택한 항목에만";
 "Only sections with matching stories will be included" = "일치하는 스토리가 있는 섹션만 포함됩니다";
@@ -878,6 +887,7 @@
 "Pick the language you'd like NewsBlur to use. You can change this anytime in Preferences." = "NewsBlur에서 사용할 언어를 선택하세요. 이 설정은 언제든지 환경설정에서 변경할 수 있습니다.";
 "Pick the language you'd like NewsBlur to use. You can change this anytime in the NewsBlur menu." = "NewsBlur에서 사용할 언어를 선택하세요. 이 설정은 언제든지 NewsBlur 메뉴에서 변경할 수 있습니다.";
 "Pick which model writes your Daily Briefing" = "데일리 브리핑을 작성할 모델을 선택하세요";
+"Picture" = "사진";
 "Pitch stays natural at every speed." = "모든 속도에서 음높이가 자연스럽게 유지됩니다.";
 "Place the story list controls above or below the stories" = "스토리 목록 컨트롤을 스토리 위나 아래에 배치";
 "Placement" = "배치";
@@ -898,6 +908,7 @@
 "Plum Berry" = "자두 베리";
 "Position" = "위치";
 "Positive?" = "확실한가요?";
+"Poster" = "포스터";
 "Preferences" = "환경 설정";
 "Preferred day" = "선호 요일";
 "Preferred time" = "희망 시간";
@@ -910,6 +921,7 @@
 "Premium subscribers can choose a custom NewsBlur icon. Each flavor includes light and dark variants." = "프리미엄 구독자는 NewsBlur 아이콘을 직접 선택할 수 있습니다. 각 스타일에는 밝은 테마와 어두운 테마가 포함됩니다.";
 "Preparing audio…" = "오디오를 준비하는 중…";
 "Preset" = "사전 설정";
+"Presets" = "프리셋";
 "Preview" = "미리보기";
 "Preview ended. Premium Archive unlocks full stories" = "미리보기가 끝났습니다. 프리미엄 아카이브에서 전체 스토리를 이용할 수 있습니다.";
 "Preview images" = "미리보기 이미지";
@@ -930,6 +942,7 @@
 "Privacy options for your blurblog" = "Blurblog 개인정보 보호 옵션";
 "Profiling..." = "프로파일링 중...";
 "Queued" = "대기열에 추가됨";
+"Quiet" = "조용하게";
 "RECOMMENDED PEOPLE TO FOLLOW" = "추천 팔로우 사용자";
 "RELATED SITES" = "관련 사이트";
 "Re-ask" = "다시 질문";
@@ -949,6 +962,7 @@
 "Read Widget Site Stories" = "위젯 사이트 스토리 읽기";
 "Read by %@" = "%@이(가) 읽음";
 "Read stories" = "읽은 스토리";
+"Reader" = "리더";
 "Reading" = "읽는 중";
 "Reading Stories" = "스토리 읽기";
 "Reading a story" = "스토리 읽기";
@@ -1051,6 +1065,7 @@
 "Searching for" = "검색어";
 "Searching the web" = "웹을 검색하고 있습니다";
 "Searching…" = "검색 중…";
+"Section" = "섹션";
 "Sections" = "섹션";
 "Select All" = "모두 선택";
 "Select None" = "선택 해제";
@@ -1159,6 +1174,7 @@
 "Spacing" = "간격";
 "Speaker boost" = "화자 음량 증폭";
 "Speed" = "속도";
+"Spine" = "책등";
 "Square" = "정사각형";
 "Stability" = "안정성";
 "Stability, similarity and style" = "안정성, 유사성 및 스타일";
@@ -1197,7 +1213,6 @@
 "Story Layout" = "스토리 레이아웃";
 "Story List" = "스토리 목록";
 "Story Options" = "스토리 옵션";
-"Story Preview" = "스토리 미리보기";
 "Story Settings" = "스토리 설정";
 "Story Style" = "스토리 스타일";
 "Story Titles Style" = "스토리 제목 스타일";
@@ -1251,6 +1266,7 @@
 "Tags" = "태그";
 "Tall [grid height]" = "높음";
 "Teal Mint" = "청록 민트";
+"Terminal" = "터미널";
 "Terms of Use" = "이용 약관";
 "Test failed" = "테스트 실패";
 "Test on these images" = "이 이미지로 테스트";
@@ -1299,6 +1315,7 @@
 "Thursday" = "목요일";
 "Time" = "시간";
 "Time on right" = "시간 오른쪽";
+"Tinted" = "색조 적용";
 "Title" = "제목";
 "Title match only" = "제목만 일치";
 "Title match plus related" = "제목 일치 및 관련 항목";

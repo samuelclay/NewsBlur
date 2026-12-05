@@ -3318,9 +3318,6 @@ msgstr "Kata kunci"
 msgid "Kind words people say about NewsBlur"
 msgstr "Kata-kata baik yang orang sampaikan tentang NewsBlur"
 
-msgid "L"
-msgstr "L"
-
 msgid "Label-based filters"
 msgstr "Filter berbasis label"
 
@@ -3466,9 +3463,6 @@ msgstr "Mencari alat baris perintah?"
 
 msgid "Low (PHP + SQLite: 256 MB)"
 msgstr "Rendah (PHP + SQLite: 256 MB)"
-
-msgid "M"
-msgstr "M"
 
 msgid "MCP Server"
 msgstr "Server MCP"
@@ -5215,9 +5209,6 @@ msgstr ""
 "Menjalankan <code>%(command)s</code> akan membuka browser untuk otorisasi OAuth, alur yang sama dengan yang"
 " digunakan aplikasi pihak ketiga. Token Anda disimpan secara lokal di <code>%(path)s</code> dan tidak "
 "pernah dikirim ke mana pun selain API NewsBlur."
-
-msgid "S"
-msgstr "S"
 
 msgid "SEO Expert"
 msgstr "Ahli SEO"
@@ -7015,9 +7006,6 @@ msgstr "Model AI apa saja yang tersedia?"
 msgid "Which languages and voices are available?"
 msgstr "Bahasa dan suara apa saja yang tersedia?"
 
-msgid "Whitney"
-msgstr "Whitney"
-
 msgid "Whoopsy-daisy, wrong password. Try again."
 msgstr "Ups, kata sandi salah. Coba lagi."
 
@@ -7054,12 +7042,6 @@ msgstr ""
 
 msgid "Writer"
 msgstr "Penulis"
-
-msgid "XL"
-msgstr "XL"
-
-msgid "XS"
-msgstr "XS"
 
 msgid ""
 "Yes! Basic intelligence training on authors, tags, and title keywords is free. Full-text training on story "

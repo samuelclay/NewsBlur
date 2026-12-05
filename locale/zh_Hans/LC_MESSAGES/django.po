@@ -3022,9 +3022,6 @@ msgstr "关键词"
 msgid "Kind words people say about NewsBlur"
 msgstr "人们对 NewsBlur 的赞誉"
 
-msgid "L"
-msgstr "L"
-
 msgid "Label-based filters"
 msgstr "基于标签的过滤器"
 
@@ -3163,9 +3160,6 @@ msgstr "在找命令行工具？"
 
 msgid "Low (PHP + SQLite: 256 MB)"
 msgstr "低（PHP + SQLite：256 MB）"
-
-msgid "M"
-msgstr "M"
 
 msgid "MCP Server"
 msgstr "MCP 服务器"
@@ -4747,9 +4741,6 @@ msgid ""
 msgstr ""
 "运行 <code>%(command)s</code> 会打开浏览器进行 OAuth 授权，流程与第三方应用使用的相同。你的令牌会保存在本地 <code>%(path)s</code>，不会发送到除 "
 "NewsBlur API 以外的任何地方。"
-
-msgid "S"
-msgstr "S"
 
 msgid "SEO Expert"
 msgstr "SEO 专家"
@@ -6400,9 +6391,6 @@ msgstr "有哪些可用的 AI 模型？"
 msgid "Which languages and voices are available?"
 msgstr "支持哪些语言和语音？"
 
-msgid "Whitney"
-msgstr "Whitney"
-
 msgid "Whoopsy-daisy, wrong password. Try again."
 msgstr "哎呀，密码不对。请重试。"
 
@@ -6436,12 +6424,6 @@ msgstr "编写正则表达式，以匹配标题、正文和 URL。为专业用�
 
 msgid "Writer"
 msgstr "作者"
-
-msgid "XL"
-msgstr "XL"
-
-msgid "XS"
-msgstr "XS"
 
 msgid ""
 "Yes! Basic intelligence training on authors, tags, and title keywords is free. Full-text training on story "

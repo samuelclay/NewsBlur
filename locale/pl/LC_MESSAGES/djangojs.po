@@ -432,6 +432,13 @@ msgstr[1] "%(count)s scalenia (%(categories)s kategorii w %(count)s)"
 msgstr[2] "%(count)s scaleń (%(categories)s kategorii w %(count)s)"
 
 #, python-format
+msgid "%(count)s min read"
+msgid_plural "%(count)s min read"
+msgstr[0] "%(count)s min czytania"
+msgstr[1] "%(count)s min czytania"
+msgstr[2] "%(count)s min czytania"
+
+#, python-format
 msgid "%(count)s minute"
 msgid_plural "%(count)s minutes"
 msgstr[0] "%(count)s minutę"
@@ -2210,6 +2217,9 @@ msgstr "Kolor tła"
 msgid "Backup your sites"
 msgstr "Utwórz kopię zapasową swoich witryn"
 
+msgid "Band"
+msgstr "Pas"
+
 msgid "Bar"
 msgstr "Pasek"
 
@@ -2452,6 +2462,9 @@ msgstr "Anulowanie..."
 
 msgid "Capitals"
 msgstr "Wielkie litery"
+
+msgid "Card"
+msgstr "Karta"
 
 msgid "Card height"
 msgstr "Wysokość karty"
@@ -2920,6 +2933,9 @@ msgstr "Liczenie jest trudne"
 msgid "Counting..."
 msgstr "Zliczanie..."
 
+msgid "Cover"
+msgstr "Okładka"
+
 msgid "Create"
 msgstr "Utwórz"
 
@@ -3064,6 +3080,9 @@ msgstr "Data · autor"
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
 msgstr "Data: %(value_1)s → %(value_2)s"
+
+msgid "Dateline"
+msgstr "Data publikacji"
 
 msgid "Days"
 msgstr "Dni"
@@ -3418,6 +3437,9 @@ msgstr "E-mail:"
 
 msgid "Emails"
 msgstr "E-maile"
+
+msgid "Emblem"
+msgstr "Emblemat"
 
 msgid "Emoji"
 msgstr "Emoji"
@@ -4225,6 +4247,9 @@ msgstr "Z %(folder)s"
 msgid "From infrequent sites"
 msgstr "Z rzadko aktualizowanych witryn"
 
+msgid "Front Page"
+msgstr "Strona główna"
+
 msgid "Full"
 msgstr "Pełny"
 
@@ -4270,6 +4295,9 @@ msgstr "Gry"
 
 msgid "Gaming"
 msgstr "Gry"
+
+msgid "Gazette"
+msgstr "Gazeta"
 
 msgctxt "voice filter"
 msgid "Gender"
@@ -4474,6 +4502,9 @@ msgstr "Wybrane propozycje z całego NewsBlur"
 
 msgid "Hang tight, indexing..."
 msgstr "Proszę czekać, trwa indeksowanie..."
+
+msgid "Header"
+msgstr "Nagłówek"
 
 msgid "Headline"
 msgstr "Nagłówek"
@@ -4989,6 +5020,9 @@ msgstr[0] "Opuszcza %(count)s"
 msgstr[1] "Opuszcza %(count)s"
 msgstr[2] "Opuszcza %(count)s"
 
+msgid "Ledger"
+msgstr "Księga"
+
 msgid "Left"
 msgstr "Lewa"
 
@@ -5177,6 +5211,9 @@ msgstr "Dłuższe teksty na później"
 msgid "Longer articles worth setting time aside for"
 msgstr "Dłuższe artykuły, na które warto zarezerwować czas"
 
+msgid "Longform"
+msgstr "Dłuższa forma"
+
 msgid "MCP Server"
 msgstr "Serwer MCP"
 
@@ -5224,6 +5261,9 @@ msgstr ""
 
 msgid "March"
 msgstr "marzec"
+
+msgid "Margin"
+msgstr "Margines"
 
 #, python-format
 msgid "Mark %(count)s story as read?"
@@ -5773,6 +5813,9 @@ msgid "Next, create a filter with all of your newsletters so that they forward t
 msgstr ""
 "Następnie utwórz filtr obejmujący wszystkie newslettery, aby były przekazywane na niestandardowy adres w "
 "NewsBlur."
+
+msgid "Night"
+msgstr "Noc"
 
 msgid "No"
 msgstr "Nie"
@@ -6541,6 +6584,9 @@ msgstr "Wybierz plan i zapłać."
 msgid "Pick the language you'd like NewsBlur to use. You can change this anytime in Preferences."
 msgstr "Wybierz język, którego NewsBlur ma używać. Możesz to zmienić w dowolnym momencie w Preferencjach."
 
+msgid "Picture"
+msgstr "Obraz"
+
 msgid "Placement"
 msgstr "Umiejscowienie"
 
@@ -6650,6 +6696,9 @@ msgstr "Opublikuj"
 msgid "Post to %(service)s"
 msgstr "Opublikuj w serwisie %(service)s"
 
+msgid "Poster"
+msgstr "Plakat"
+
 msgid "Posting..."
 msgstr "Publikowanie..."
 
@@ -6722,6 +6771,9 @@ msgstr "Przygotowywanie dźwięku..."
 
 msgid "Preset"
 msgstr "Ustawienie wstępne"
+
+msgid "Presets"
+msgstr "Gotowe ustawienia"
 
 msgid "Press / anywhere to jump straight to the search field."
 msgstr "Naciśnij / w dowolnym miejscu, aby przejść bezpośrednio do pola wyszukiwania."
@@ -6887,6 +6939,9 @@ msgstr "Dodano do kolejki. Kliknij, aby usunąć z kolejki „Następne”"
 msgid "Quick search for a site"
 msgstr "Szybkie wyszukiwanie witryny"
 
+msgid "Quiet"
+msgstr "Stonowany"
+
 msgid "Quota exceeded"
 msgstr "Przekroczono limit"
 
@@ -6980,6 +7035,9 @@ msgstr "Czytaj newslettery e-mail w czytniku wiadomości, a nie w skrzynce odbio
 
 msgid "Read your feeds: unread stories, folders, search, and saved stories by tag"
 msgstr "Czytaj swoje kanały: nieprzeczytane artykuły, foldery, wyszukiwanie i zapisane artykuły według tagów"
+
+msgid "Reader"
+msgstr "Czytnik"
 
 msgid "Reading"
 msgstr "Czytanie"
@@ -7632,6 +7690,9 @@ msgstr "Liczba sekund przewijania wstecz"
 msgid "Seconds to skip forward"
 msgstr "Liczba sekund przewijania do przodu"
 
+msgid "Section"
+msgstr "Sekcja"
+
 msgid "Sections"
 msgstr "Sekcje"
 
@@ -8190,6 +8251,9 @@ msgstr "Foldery specjalne"
 msgid "Speed"
 msgstr "Szybkość"
 
+msgid "Spine"
+msgstr "Grzbiet"
+
 msgid "Split"
 msgstr "Podziel"
 
@@ -8736,6 +8800,9 @@ msgstr "Technologia"
 msgid "Temporarily turn off feeds"
 msgstr "Tymczasowo wyłącz kanały"
 
+msgid "Terminal"
+msgstr "Terminal"
+
 msgid "Test failed"
 msgstr "Test nie powiódł się"
 
@@ -9218,6 +9285,9 @@ msgstr "Strefa czasowa"
 
 msgid "Timezone:"
 msgstr "Strefa czasowa:"
+
+msgid "Tinted"
+msgstr "Przyciemnione"
 
 msgid "Tips"
 msgstr "Wskazówki"

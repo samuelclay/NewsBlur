@@ -382,6 +382,26 @@
 			<string>%@ совпадения</string>
 		</dict>
 	</dict>
+	<key>%@ min read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reading_minutes@</string>
+		<key>reading_minutes</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>Чтение — %@ мин</string>
+			<key>many</key>
+			<string>Чтение — %@ мин</string>
+			<key>one</key>
+			<string>Чтение — %@ мин</string>
+			<key>other</key>
+			<string>%@ мин чтения</string>
+		</dict>
+	</dict>
 	<key>%@ minutes left this month</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

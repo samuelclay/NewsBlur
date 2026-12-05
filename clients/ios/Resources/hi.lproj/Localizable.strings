@@ -48,6 +48,7 @@
 "%@ left this month" = "इस महीने %@ बाकी";
 "%@ left this week" = "इस सप्ताह %@ शेष";
 "%@ match" = "%@ मिलान";
+"%@ min read" = "%@ मिनट का पठन समय";
 "%@ new stories" = "%@ नए लेख";
 "%@ opens" = "%@ बार खुलता है";
 "%@ or search" = "%@ या खोजें";
@@ -220,6 +221,7 @@
 "Back" = "वापस";
 "Back %@ seconds" = "%@ सेकंड पीछे जाएँ";
 "Back to story titles" = "लेख शीर्षकों पर वापस जाएँ";
+"Band" = "पट्टी";
 "Bar" = "पट्टी";
 "Based on your interests" = "आपकी रुचियों के आधार पर";
 "Below preview" = "पूर्वावलोकन के नीचे";
@@ -239,6 +241,7 @@
 "Cancel" = "रद्द करें";
 "Cannot reply to this story" = "इस लेख का जवाब नहीं दिया जा सकता";
 "Capitals" = "बड़े अक्षर";
+"Card" = "कार्ड";
 "Change Story List" = "लेख सूची बदलें";
 "Change limit" = "सीमा बदलें";
 "Choose Icon" = "आइकन चुनें";
@@ -310,6 +313,7 @@
 "Couldn't turn off usage billing. Please try again." = "उपयोग-आधारित बिलिंग बंद नहीं हो सकी। कृपया फिर से कोशिश करें।";
 "Couldn’t load the full image. You can try opening it in your browser." = "पूरी इमेज लोड नहीं हो सकी। आप इसे अपने ब्राउज़र में खोलने की कोशिश कर सकते हैं।";
 "Counting is difficult..." = "गिनती करना मुश्किल है...";
+"Cover" = "कवर";
 "Create OAuth applications" = "OAuth एप्लिकेशन बनाएँ";
 "Create a feed from any web page" = "किसी भी वेब पेज से फ़ीड बनाएँ";
 "Create a new account instead" = "इसके बजाय नया खाता बनाएँ";
@@ -337,6 +341,7 @@
 "Dashboard" = "डैशबोर्ड";
 "Date" = "तारीख";
 "Date · Author" = "तारीख · लेखक";
+"Dateline" = "तिथि-पंक्ति";
 "Default browser" = "डिफ़ॉल्ट ब्राउज़र";
 "Delete" = "हटाएँ";
 "Delete %@ sites?" = "क्या %@ साइटें हटाएँ?";
@@ -393,6 +398,7 @@
 "Editorial" = "संपादकीय";
 "Email" = "ईमेल";
 "Ember Orange" = "एम्बर ऑरेंज";
+"Emblem" = "प्रतीक";
 "Enabled" = "सक्षम";
 "Engineers writing about how large systems fail" = "इंजीनियर बड़े सिस्टम की विफलताओं के बारे में लिखते हुए";
 "Enter URL phrase..." = "URL वाक्यांश दर्ज करें...";
@@ -422,7 +428,6 @@
 "Expressive [listen delivery]" = "अभिव्यंजक";
 "Extra Large" = "अतिरिक्त बड़ा";
 "Extra Short [grid height]" = "अतिरिक्त छोटा";
-"Extra Small" = "अतिरिक्त छोटा";
 "Extra Tall" = "अतिरिक्त लंबा";
 "Extra small" = "अतिरिक्त छोटा";
 "Faded" = "धुँधला";
@@ -484,7 +489,6 @@
 "Following [in progress]" = "फ़ॉलो किया जा रहा है";
 "Following [label under the number of people this profile follows]" = "फ़ॉलो कर रहे हैं";
 "Font" = "फ़ॉन्ट";
-"Font Size" = "फ़ॉन्ट का आकार";
 "Font..." = "फ़ॉन्ट...";
 "Font…" = "फ़ॉन्ट…";
 "Forgot Password?" = "पासवर्ड भूल गए?";
@@ -496,11 +500,13 @@
 "Friday" = "शुक्रवार";
 "Friends" = "मित्र";
 "From infrequent sites" = "कम प्रकाशित होने वाली साइटों से";
+"Front Page" = "मुखपृष्ठ";
 "Full" = "पूरा";
 "Full Screen" = "पूर्ण स्क्रीन";
 "Full screen" = "पूर्ण स्क्रीन";
 "Full window" = "पूरी विंडो";
 "Full-screen" = "पूर्ण स्क्रीन";
+"Gazette" = "गज़ट";
 "Gender [voice filter]" = "लिंग";
 "General" = "सामान्य";
 "Generate Daily Briefing" = "दैनिक ब्रीफ़िंग बनाएँ";
@@ -521,6 +527,7 @@
 "Grid Columns" = "ग्रिड के कॉलम";
 "Grid Height" = "ग्रिड की ऊँचाई";
 "Hairline" = "बारीक रेखा";
+"Header" = "हेडर";
 "Headline" = "शीर्षक";
 "Headlines" = "शीर्षक";
 "Hidden" = "छिपा हुआ";
@@ -540,7 +547,6 @@
 "Ignore system theme, use screen brightness instead" = "सिस्टम थीम को अनदेखा करें, इसके बजाय स्क्रीन की चमक का उपयोग करें";
 "Image" = "छवि";
 "Image Classifier" = "छवि क्लासिफ़ायर";
-"Image Preview" = "इमेज पूर्वावलोकन";
 "Image actions" = "छवि कार्रवाइयाँ";
 "Images" = "छवियाँ";
 "Images from %@ days ago" = "%@ दिन पहले की छवियाँ";
@@ -599,6 +605,7 @@
 "Layout" = "लेआउट";
 "Leave blank to use NewsBlur, or enter the URL of your self-hosted installation. Takes effect next time the app is opened." = "NewsBlur इस्तेमाल करने के लिए खाली छोड़ें, या अपने स्वयं-होस्ट किए गए इंस्टॉलेशन का URL दर्ज करें। यह ऐप अगली बार खुलने पर लागू होगा।";
 "Leave this blank to use NewsBlur, or enter the URL of your self-hosted installation. It takes effect immediately for login and signup." = "इसे खाली छोड़ें तो NewsBlur इस्तेमाल होगा, या अपने स्वयं-होस्ट किए गए इंस्टॉलेशन का URL दर्ज करें। यह लॉग इन और साइन अप के लिए तुरंत प्रभावी होगा।";
+"Ledger" = "लेजर";
 "Left" = "बाएँ";
 "Length" = "लंबाई";
 "Length & Style" = "लंबाई और शैली";
@@ -649,6 +656,7 @@
 "Long press on story titles" = "लेखों के शीर्षक को देर तक दबाएँ";
 "Long reads for later" = "बाद में पढ़ने के लिए लंबे लेख";
 "Longer articles worth setting time aside for" = "लंबे लेख, जिन्हें पढ़ने के लिए समय निकालना सार्थक है";
+"Longform" = "विस्तृत लेख";
 "Lower music while voice speaks" = "आवाज़ बोलते समय संगीत धीमा करें";
 "Magazine" = "पत्रिका";
 "Manage" = "प्रबंधित करें";
@@ -659,6 +667,7 @@
 "Manage this site…" = "इस साइट को प्रबंधित करें…";
 "Manual scroll" = "मैन्युअल स्क्रॉल";
 "Manually" = "मैन्युअल रूप से";
+"Margin" = "हाशिया";
 "Mark %@ as read" = "%@ को पढ़ा हुआ चिह्नित करें";
 "Mark All as Read" = "सभी को पढ़ा हुआ चिह्नित करें";
 "Mark Read" = "पढ़ा हुआ चिह्नित करें";
@@ -784,6 +793,7 @@
 "Next unread folder, %@" = "अगला अपठित फ़ोल्डर, %@";
 "Next unread site, %@" = "अगली अपठित साइट, %@";
 "Next unread story" = "अगला अपठित लेख";
+"Night" = "रात";
 "No Stories" = "कोई लेख नहीं";
 "No Story Lists" = "कोई लेख सूची नहीं";
 "No Widget Sites" = "कोई विजेट साइट नहीं";
@@ -837,7 +847,6 @@
 "One line" = "एक पंक्ति";
 "One voice per story, in this order." = "हर लेख के लिए एक आवाज़, इसी क्रम में।";
 "Only %1$@ of your %2$@ sites are indexed for discovery. Upgrade to index all your sites and get personalized recommendations." = "खोज के लिए आपकी %2$@ साइटों में से केवल %1$@ ही अनुक्रमित हैं। सभी साइटों को अनुक्रमित करने और आपके लिए व्यक्तिगत सुझाव पाने के लिए अपग्रेड करें।";
-"Only Title" = "केवल शीर्षक";
 "Only on Selection" = "केवल चयन पर";
 "Only on selection" = "केवल चयन पर";
 "Only sections with matching stories will be included" = "केवल मेल खाते लेखों वाले अनुभाग शामिल किए जाएँगे";
@@ -878,6 +887,7 @@
 "Pick the language you'd like NewsBlur to use. You can change this anytime in Preferences." = "वह भाषा चुनें जिसका उपयोग आप NewsBlur से करवाना चाहते हैं। आप इसे कभी भी प्राथमिकताओं में बदल सकते हैं।";
 "Pick the language you'd like NewsBlur to use. You can change this anytime in the NewsBlur menu." = "NewsBlur में इस्तेमाल करने के लिए अपनी पसंद की भाषा चुनें। आप इसे कभी भी NewsBlur मेनू में बदल सकते हैं।";
 "Pick which model writes your Daily Briefing" = "चुनें कि आपकी दैनिक ब्रीफ़िंग कौन-सा मॉडल लिखे";
+"Picture" = "तस्वीर";
 "Pitch stays natural at every speed." = "हर गति पर आवाज़ का उतार-चढ़ाव स्वाभाविक रहता है।";
 "Place the story list controls above or below the stories" = "लेख सूची के नियंत्रण लेखों के ऊपर या नीचे रखें";
 "Placement" = "स्थान";
@@ -898,6 +908,7 @@
 "Plum Berry" = "प्लम बेरी";
 "Position" = "स्थिति";
 "Positive?" = "क्या आप सुनिश्चित हैं?";
+"Poster" = "पोस्टर";
 "Preferences" = "प्राथमिकताएँ";
 "Preferred day" = "पसंदीदा दिन";
 "Preferred time" = "पसंदीदा समय";
@@ -910,6 +921,7 @@
 "Premium subscribers can choose a custom NewsBlur icon. Each flavor includes light and dark variants." = "Premium सदस्य अपनी पसंद का NewsBlur आइकन चुन सकते हैं। हर रूप में हल्का और गहरा, दोनों संस्करण शामिल हैं।";
 "Preparing audio…" = "ऑडियो तैयार हो रहा है…";
 "Preset" = "प्रीसेट";
+"Presets" = "प्रीसेट";
 "Preview" = "पूर्वावलोकन";
 "Preview ended. Premium Archive unlocks full stories" = "पूर्वावलोकन समाप्त हुआ। Premium Archive से पूरा लेख अनलॉक होता है";
 "Preview images" = "पूर्वावलोकन छवियाँ";
@@ -930,6 +942,7 @@
 "Privacy options for your blurblog" = "अपने Blurblog के लिए गोपनीयता विकल्प";
 "Profiling..." = "प्रोफ़ाइलिंग...";
 "Queued" = "कतार में जोड़ा गया";
+"Quiet" = "शांत";
 "RECOMMENDED PEOPLE TO FOLLOW" = "फ़ॉलो करने के लिए सुझाए गए लोग";
 "RELATED SITES" = "संबंधित साइटें";
 "Re-ask" = "फिर से पूछें";
@@ -949,6 +962,7 @@
 "Read Widget Site Stories" = "विजेट साइटों के लेख पढ़ें";
 "Read by %@" = "%@ द्वारा पढ़ा गया";
 "Read stories" = "पढ़े गए लेख";
+"Reader" = "रीडर";
 "Reading" = "पढ़ रहा है";
 "Reading Stories" = "लेख पढ़ना";
 "Reading a story" = "लेख पढ़ते समय";
@@ -1051,6 +1065,7 @@
 "Searching for" = "खोज रहे हैं";
 "Searching the web" = "वेब पर खोज रहे हैं";
 "Searching…" = "खोज जारी है…";
+"Section" = "अनुभाग";
 "Sections" = "अनुभाग";
 "Select All" = "सभी चुनें";
 "Select None" = "कुछ भी न चुनें";
@@ -1159,6 +1174,7 @@
 "Spacing" = "अंतराल";
 "Speaker boost" = "स्पीकर बूस्ट";
 "Speed" = "गति";
+"Spine" = "रीढ़";
 "Square" = "चौकोर";
 "Stability" = "स्थिरता";
 "Stability, similarity and style" = "स्थिरता, समानता और शैली";
@@ -1197,7 +1213,6 @@
 "Story Layout" = "लेख लेआउट";
 "Story List" = "लेख सूची";
 "Story Options" = "लेख विकल्प";
-"Story Preview" = "लेख पूर्वावलोकन";
 "Story Settings" = "लेख सेटिंग";
 "Story Style" = "लेख शैली";
 "Story Titles Style" = "लेख शीर्षक शैली";
@@ -1251,6 +1266,7 @@
 "Tags" = "टैग";
 "Tall [grid height]" = "लंबा";
 "Teal Mint" = "टील मिंट";
+"Terminal" = "टर्मिनल";
 "Terms of Use" = "उपयोग की शर्तें";
 "Test failed" = "जाँच विफल";
 "Test on these images" = "इन छवियों पर जाँचें";
@@ -1299,6 +1315,7 @@
 "Thursday" = "गुरुवार";
 "Time" = "समय";
 "Time on right" = "समय दाईं ओर";
+"Tinted" = "रंगा हुआ";
 "Title" = "शीर्षक";
 "Title match only" = "केवल शीर्षक का मिलान";
 "Title match plus related" = "शीर्षक मिलान और संबंधित";

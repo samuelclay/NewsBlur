@@ -3406,9 +3406,6 @@ msgstr "الكلمات المفتاحية"
 msgid "Kind words people say about NewsBlur"
 msgstr "كلمات طيبة يقولها الناس عن NewsBlur"
 
-msgid "L"
-msgstr "L"
-
 msgid "Label-based filters"
 msgstr "فلاتر حسب التصنيف"
 
@@ -3553,9 +3550,6 @@ msgstr "هل تبحث عن أداة سطر الأوامر؟"
 
 msgid "Low (PHP + SQLite: 256 MB)"
 msgstr "منخفض (PHP + SQLite: 256 MB)"
-
-msgid "M"
-msgstr "M"
 
 msgid "MCP Server"
 msgstr "خادم MCP"
@@ -5263,9 +5257,6 @@ msgstr ""
 "يؤدي تشغيل <code>%(command)s</code> إلى فتح متصفحك لإجراء تفويض OAuth، وهي العملية نفسها التي تستخدمها "
 "تطبيقات الجهات الخارجية. يُخزَّن الرمز محليًا في <code>%(path)s</code> ولا يُرسل إلى أي مكان باستثناء واجهة"
 " برمجة التطبيقات NewsBlur."
-
-msgid "S"
-msgstr "S"
 
 msgid "SEO Expert"
 msgstr "خبير تحسين محركات البحث"
@@ -7040,9 +7031,6 @@ msgstr "ما نماذج الذكاء الاصطناعي المتاحة؟"
 msgid "Which languages and voices are available?"
 msgstr "ما اللغات والأصوات المتاحة؟"
 
-msgid "Whitney"
-msgstr "Whitney"
-
 msgid "Whoopsy-daisy, wrong password. Try again."
 msgstr "عذرًا، كلمة المرور غير صحيحة. حاول مرة أخرى."
 
@@ -7077,12 +7065,6 @@ msgstr "اكتب أنماطًا للتعبيرات النمطية تطابق ا�
 
 msgid "Writer"
 msgstr "كاتب"
-
-msgid "XL"
-msgstr "XL"
-
-msgid "XS"
-msgstr "XS"
 
 msgid ""
 "Yes! Basic intelligence training on authors, tags, and title keywords is free. Full-text training on story "

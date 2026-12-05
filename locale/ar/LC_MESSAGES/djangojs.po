@@ -554,6 +554,16 @@ msgstr[4] "%(count)s عملية دمج (%(categories)s من الفئات في %(
 msgstr[5] "%(count)s عملية دمج (%(categories)s من الفئات في %(count)s)"
 
 #, python-format
+msgid "%(count)s min read"
+msgid_plural "%(count)s min read"
+msgstr[0] "%(count)s دقيقة قراءة"
+msgstr[1] "%(count)s دقيقة قراءة"
+msgstr[2] "%(count)s دقيقة قراءة"
+msgstr[3] "%(count)s دقائق قراءة"
+msgstr[4] "%(count)s دقيقة قراءة"
+msgstr[5] "%(count)s دقيقة قراءة"
+
+#, python-format
 msgid "%(count)s minute"
 msgid_plural "%(count)s minutes"
 msgstr[0] "%(count)s دقيقة"
@@ -2572,6 +2582,9 @@ msgstr "لون الخلفية"
 msgid "Backup your sites"
 msgstr "أنشئ نسخة احتياطية لمواقعك"
 
+msgid "Band"
+msgstr "شريط"
+
 msgid "Bar"
 msgstr "شريط"
 
@@ -2812,6 +2825,9 @@ msgstr "جارٍ الإلغاء..."
 
 msgid "Capitals"
 msgstr "أحرف كبيرة"
+
+msgid "Card"
+msgstr "بطاقة"
 
 msgid "Card height"
 msgstr "ارتفاع البطاقة"
@@ -3286,6 +3302,9 @@ msgstr "العد صعب"
 msgid "Counting..."
 msgstr "جارٍ العد..."
 
+msgid "Cover"
+msgstr "غلاف"
+
 msgid "Create"
 msgstr "إنشاء"
 
@@ -3429,6 +3448,9 @@ msgstr "التاريخ · الكاتب"
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
 msgstr "التاريخ: %(value_1)s → %(value_2)s"
+
+msgid "Dateline"
+msgstr "سطر التاريخ"
 
 msgid "Days"
 msgstr "أيام"
@@ -3778,6 +3800,9 @@ msgstr "البريد الإلكتروني:"
 
 msgid "Emails"
 msgstr "رسائل البريد الإلكتروني"
+
+msgid "Emblem"
+msgstr "شعار"
 
 msgid "Emoji"
 msgstr "رموز تعبيرية"
@@ -4590,6 +4615,9 @@ msgstr "من %(folder)s"
 msgid "From infrequent sites"
 msgstr "من المواقع قليلة النشر"
 
+msgid "Front Page"
+msgstr "الصفحة الرئيسية"
+
 msgid "Full"
 msgstr "كامل"
 
@@ -4635,6 +4663,9 @@ msgstr "الألعاب"
 
 msgid "Gaming"
 msgstr "الألعاب"
+
+msgid "Gazette"
+msgstr "الجريدة"
 
 msgctxt "voice filter"
 msgid "Gender"
@@ -4835,6 +4866,9 @@ msgstr "مشاركات مختارة بعناية من مختلف أنحاء News
 
 msgid "Hang tight, indexing..."
 msgstr "انتظر قليلًا، جارٍ الفهرسة..."
+
+msgid "Header"
+msgstr "رأس الصفحة"
 
 msgid "Headline"
 msgstr "العنوان الرئيسي"
@@ -5358,6 +5392,9 @@ msgstr[3] "مواقع مغادِرة %(count)s"
 msgstr[4] "مواقع مغادِرة %(count)s"
 msgstr[5] "مواقع مغادِرة %(count)s"
 
+msgid "Ledger"
+msgstr "دفتر الأستاذ"
+
 msgid "Left"
 msgstr "يسار"
 
@@ -5546,6 +5583,9 @@ msgstr "مقالات طويلة لقراءتها لاحقًا"
 msgid "Longer articles worth setting time aside for"
 msgstr "مقالات طويلة تستحق تخصيص وقت لقراءتها"
 
+msgid "Longform"
+msgstr "مطوّل"
+
 msgid "MCP Server"
 msgstr "خادم MCP"
 
@@ -5593,6 +5633,9 @@ msgstr ""
 
 msgid "March"
 msgstr "مارس"
+
+msgid "Margin"
+msgstr "الهامش"
 
 #, python-format
 msgid "Mark %(count)s story as read?"
@@ -6165,6 +6208,9 @@ msgstr "التالي غير المقروء في المنتصف"
 
 msgid "Next, create a filter with all of your newsletters so that they forward to the custom address on NewsBlur."
 msgstr "بعد ذلك، أنشئ فلترًا يضم جميع نشراتك الإخبارية لإعادة توجيهها إلى العنوان المخصص على NewsBlur."
+
+msgid "Night"
+msgstr "ليلي"
 
 msgid "No"
 msgstr "لا"
@@ -6953,6 +6999,9 @@ msgstr "اختر الباقة وادفع."
 msgid "Pick the language you'd like NewsBlur to use. You can change this anytime in Preferences."
 msgstr "اختر اللغة التي تريد أن يستخدمها NewsBlur. يمكنك تغيير هذا في أي وقت من التفضيلات."
 
+msgid "Picture"
+msgstr "صورة"
+
 msgid "Placement"
 msgstr "الموضع"
 
@@ -7064,6 +7113,9 @@ msgstr "نشر"
 msgid "Post to %(service)s"
 msgstr "النشر على %(service)s"
 
+msgid "Poster"
+msgstr "ملصق"
+
 msgid "Posting..."
 msgstr "جارٍ النشر..."
 
@@ -7139,6 +7191,9 @@ msgstr "جارٍ إعداد الصوت..."
 
 msgid "Preset"
 msgstr "إعداد مسبق"
+
+msgid "Presets"
+msgstr "إعدادات مسبقة"
 
 msgid "Press / anywhere to jump straight to the search field."
 msgstr "اضغط على / في أي مكان للانتقال مباشرةً إلى حقل البحث."
@@ -7303,6 +7358,9 @@ msgstr "أُضيفت إلى قائمة الانتظار. انقر للإزالة
 msgid "Quick search for a site"
 msgstr "بحث سريع عن موقع"
 
+msgid "Quiet"
+msgstr "هادئ"
+
 msgid "Quota exceeded"
 msgstr "تم تجاوز الحصة"
 
@@ -7396,6 +7454,9 @@ msgstr "اقرأ نشراتك البريدية في قارئ الأخبار، ل
 
 msgid "Read your feeds: unread stories, folders, search, and saved stories by tag"
 msgstr "تصفّح خلاصاتك: القصص غير المقروءة، والمجلدات، والبحث، والقصص المحفوظة حسب الوسم"
+
+msgid "Reader"
+msgstr "القارئ"
 
 msgid "Reading"
 msgstr "القراءة"
@@ -8054,6 +8115,9 @@ msgstr "الثواني للتخطي إلى الخلف"
 msgid "Seconds to skip forward"
 msgstr "ثوانٍ للتخطي إلى الأمام"
 
+msgid "Section"
+msgstr "قسم"
+
 msgid "Sections"
 msgstr "الأقسام"
 
@@ -8622,6 +8686,9 @@ msgstr "مجلدات خاصة"
 
 msgid "Speed"
 msgstr "السرعة"
+
+msgid "Spine"
+msgstr "كعب الكتاب"
 
 msgid "Split"
 msgstr "تقسيم"
@@ -9194,6 +9261,9 @@ msgstr "التكنولوجيا"
 msgid "Temporarily turn off feeds"
 msgstr "إيقاف الخلاصات مؤقتًا"
 
+msgid "Terminal"
+msgstr "المحطة الطرفية"
+
 msgid "Test failed"
 msgstr "فشل الاختبار"
 
@@ -9671,6 +9741,9 @@ msgstr "المنطقة الزمنية"
 
 msgid "Timezone:"
 msgstr "المنطقة الزمنية:"
+
+msgid "Tinted"
+msgstr "مُلوّن"
 
 msgid "Tips"
 msgstr "نصائح"

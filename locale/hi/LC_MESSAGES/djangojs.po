@@ -389,6 +389,12 @@ msgstr[0] "%(count)s मर्ज (%(categories)s श्रेणियाँ %(
 msgstr[1] "%(count)s मर्ज (%(categories)s श्रेणियाँ %(count)s में)"
 
 #, python-format
+msgid "%(count)s min read"
+msgid_plural "%(count)s min read"
+msgstr[0] "%(count)s मिनट में पढ़ें"
+msgstr[1] "%(count)s मिनट में पढ़ें"
+
+#, python-format
 msgid "%(count)s minute"
 msgid_plural "%(count)s minutes"
 msgstr[0] "%(count)s मिनट"
@@ -2073,6 +2079,9 @@ msgstr "पृष्ठभूमि का रंग"
 msgid "Backup your sites"
 msgstr "अपनी साइटों का बैकअप लें"
 
+msgid "Band"
+msgstr "पट्टी"
+
 msgid "Bar"
 msgstr "पट्टी"
 
@@ -2315,6 +2324,9 @@ msgstr "रद्द किया जा रहा है..."
 
 msgid "Capitals"
 msgstr "बड़े अक्षर"
+
+msgid "Card"
+msgstr "कार्ड"
 
 msgid "Card height"
 msgstr "कार्ड की ऊँचाई"
@@ -2773,6 +2785,9 @@ msgstr "गिनना मुश्किल है"
 msgid "Counting..."
 msgstr "गिनती हो रही है..."
 
+msgid "Cover"
+msgstr "कवर"
+
 msgid "Create"
 msgstr "बनाएँ"
 
@@ -2916,6 +2931,9 @@ msgstr "तारीख · लेखक"
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
 msgstr "तारीख: %(value_1)s → %(value_2)s"
+
+msgid "Dateline"
+msgstr "तिथि-पंक्ति"
 
 msgid "Days"
 msgstr "दिन"
@@ -3265,6 +3283,9 @@ msgstr "ईमेल:"
 
 msgid "Emails"
 msgstr "ईमेल"
+
+msgid "Emblem"
+msgstr "प्रतीक"
 
 msgid "Emoji"
 msgstr "इमोजी"
@@ -4061,6 +4082,9 @@ msgstr "%(folder)s से"
 msgid "From infrequent sites"
 msgstr "कम प्रकाशित होने वाली साइटों से"
 
+msgid "Front Page"
+msgstr "मुखपृष्ठ"
+
 msgid "Full"
 msgstr "पूर्ण"
 
@@ -4106,6 +4130,9 @@ msgstr "गेम"
 
 msgid "Gaming"
 msgstr "गेमिंग"
+
+msgid "Gazette"
+msgstr "गज़ट"
 
 msgctxt "voice filter"
 msgid "Gender"
@@ -4302,6 +4329,9 @@ msgstr "NewsBlur भर से चुनकर साझा की गई पो
 
 msgid "Hang tight, indexing..."
 msgstr "थोड़ा इंतज़ार करें, अनुक्रमण हो रहा है..."
+
+msgid "Header"
+msgstr "हेडर"
 
 msgid "Headline"
 msgstr "शीर्षक"
@@ -4811,6 +4841,9 @@ msgid_plural "Leaving %(count)s"
 msgstr[0] "%(count)s साइट जा रही है"
 msgstr[1] "%(count)s साइटें जा रही हैं"
 
+msgid "Ledger"
+msgstr "लेजर"
+
 msgid "Left"
 msgstr "बाएँ"
 
@@ -4999,6 +5032,9 @@ msgstr "बाद में पढ़ने के लिए लंबे ले
 msgid "Longer articles worth setting time aside for"
 msgstr "लंबे लेख, जिन्हें पढ़ने के लिए समय निकालना सार्थक है"
 
+msgid "Longform"
+msgstr "लंबा लेख"
+
 msgid "MCP Server"
 msgstr "MCP सर्वर"
 
@@ -5046,6 +5082,9 @@ msgstr ""
 
 msgid "March"
 msgstr "मार्च"
+
+msgid "Margin"
+msgstr "हाशिया"
 
 #, python-format
 msgid "Mark %(count)s story as read?"
@@ -5584,6 +5623,9 @@ msgstr "अगला अपठित लेख आधा पढ़ें"
 
 msgid "Next, create a filter with all of your newsletters so that they forward to the custom address on NewsBlur."
 msgstr "इसके बाद, अपने सभी न्यूज़लेटर के लिए एक फ़िल्टर बनाएँ, ताकि वे NewsBlur के कस्टम पते पर फ़ॉरवर्ड हों।"
+
+msgid "Night"
+msgstr "रात"
 
 msgid "No"
 msgstr "नहीं"
@@ -6340,6 +6382,9 @@ msgstr "एक प्लान चुनें और भुगतान कर�
 msgid "Pick the language you'd like NewsBlur to use. You can change this anytime in Preferences."
 msgstr "चुनें कि NewsBlur कौन-सी भाषा इस्तेमाल करे। आप इसे कभी भी प्राथमिकताओं में बदल सकते हैं।"
 
+msgid "Picture"
+msgstr "तस्वीर"
+
 msgid "Placement"
 msgstr "स्थान"
 
@@ -6449,6 +6494,9 @@ msgstr "पोस्ट"
 msgid "Post to %(service)s"
 msgstr "%(service)s पर पोस्ट करें"
 
+msgid "Poster"
+msgstr "पोस्टर"
+
 msgid "Posting..."
 msgstr "पोस्ट किया जा रहा है..."
 
@@ -6517,6 +6565,9 @@ msgid "Preparing audio..."
 msgstr "ऑडियो तैयार हो रहा है..."
 
 msgid "Preset"
+msgstr "प्रीसेट"
+
+msgid "Presets"
 msgstr "प्रीसेट"
 
 msgid "Press / anywhere to jump straight to the search field."
@@ -6674,6 +6725,9 @@ msgstr "कतार में जोड़ा गया। अगला सु�
 msgid "Quick search for a site"
 msgstr "साइट के लिए त्वरित खोज"
 
+msgid "Quiet"
+msgstr "हल्का"
+
 msgid "Quota exceeded"
 msgstr "कोटा पार हो गया"
 
@@ -6767,6 +6821,9 @@ msgstr "अपने न्यूज़ रीडर में ईमेल न�
 
 msgid "Read your feeds: unread stories, folders, search, and saved stories by tag"
 msgstr "अपने फ़ीड पढ़ें: अपठित लेख, फ़ोल्डर, खोज और टैग के अनुसार सहेजे गए लेख"
+
+msgid "Reader"
+msgstr "रीडर"
 
 msgid "Reading"
 msgstr "पढ़ना"
@@ -7413,6 +7470,9 @@ msgstr "पीछे छोड़ने के लिए सेकंड"
 msgid "Seconds to skip forward"
 msgstr "आगे छोड़ने के लिए सेकंड"
 
+msgid "Section"
+msgstr "अनुभाग"
+
 msgid "Sections"
 msgstr "अनुभाग"
 
@@ -7962,6 +8022,9 @@ msgstr "विशेष फ़ोल्डर"
 msgid "Speed"
 msgstr "गति"
 
+msgid "Spine"
+msgstr "रीढ़"
+
 msgid "Split"
 msgstr "विभाजित करें"
 
@@ -8499,6 +8562,9 @@ msgstr "प्रौद्योगिकी"
 msgid "Temporarily turn off feeds"
 msgstr "फ़ीड अस्थायी रूप से बंद करें"
 
+msgid "Terminal"
+msgstr "टर्मिनल"
+
 msgid "Test failed"
 msgstr "परीक्षण विफल"
 
@@ -8970,6 +9036,9 @@ msgstr "समय क्षेत्र"
 
 msgid "Timezone:"
 msgstr "समय क्षेत्र:"
+
+msgid "Tinted"
+msgstr "रंगीन"
 
 msgid "Tips"
 msgstr "सुझाव"

@@ -48,6 +48,7 @@
 "%@ left this month" = "Pozostało %@ w tym miesiącu";
 "%@ left this week" = "Pozostało %@ w tym tygodniu";
 "%@ match" = "%@ dopasowanie";
+"%@ min read" = "%@ min czytania";
 "%@ new stories" = "%@ nowych artykułów";
 "%@ opens" = "%@ otwarć";
 "%@ or search" = "%@ lub wyszukaj";
@@ -220,6 +221,7 @@
 "Back" = "Wstecz";
 "Back %@ seconds" = "Wstecz o %@ sekund";
 "Back to story titles" = "Wróć do tytułów artykułów";
+"Band" = "Pas";
 "Bar" = "Pasek";
 "Based on your interests" = "Na podstawie Twoich zainteresowań";
 "Below preview" = "Pod podglądem";
@@ -239,6 +241,7 @@
 "Cancel" = "Anuluj";
 "Cannot reply to this story" = "Nie można odpowiedzieć na ten artykuł";
 "Capitals" = "Wielkie litery";
+"Card" = "Karta";
 "Change Story List" = "Zmień listę artykułów";
 "Change limit" = "Zmień limit";
 "Choose Icon" = "Wybierz ikonę";
@@ -310,6 +313,7 @@
 "Couldn't turn off usage billing. Please try again." = "Nie udało się wyłączyć rozliczania za użycie. Spróbuj ponownie.";
 "Couldn’t load the full image. You can try opening it in your browser." = "Nie udało się wczytać pełnego obrazu. Możesz spróbować otworzyć go w przeglądarce.";
 "Counting is difficult..." = "Liczenie jest trudne...";
+"Cover" = "Okładka";
 "Create OAuth applications" = "Twórz aplikacje OAuth";
 "Create a feed from any web page" = "Utwórz kanał z dowolnej strony internetowej";
 "Create a new account instead" = "Zamiast tego utwórz nowe konto";
@@ -337,6 +341,7 @@
 "Dashboard" = "Panel";
 "Date" = "Data";
 "Date · Author" = "Data · autor";
+"Dateline" = "Data publikacji";
 "Default browser" = "Domyślna przeglądarka";
 "Delete" = "Usuń";
 "Delete %@ sites?" = "Usunąć wybrane witryny (%@)?";
@@ -393,6 +398,7 @@
 "Editorial" = "Redakcyjny";
 "Email" = "E-mail";
 "Ember Orange" = "Pomarańczowy żar";
+"Emblem" = "Emblemat";
 "Enabled" = "Włączone";
 "Engineers writing about how large systems fail" = "Inżynierowie piszący o awariach dużych systemów";
 "Enter URL phrase..." = "Wpisz fragment adresu URL...";
@@ -422,7 +428,6 @@
 "Expressive [listen delivery]" = "Ekspresyjny";
 "Extra Large" = "Bardzo duży";
 "Extra Short [grid height]" = "Bardzo niski";
-"Extra Small" = "Bardzo mały";
 "Extra Tall" = "Bardzo wysoki";
 "Extra small" = "Bardzo mały";
 "Faded" = "Wyblakłe";
@@ -484,7 +489,6 @@
 "Following [in progress]" = "Obserwowanie";
 "Following [label under the number of people this profile follows]" = "Obserwowani";
 "Font" = "Czcionka";
-"Font Size" = "Rozmiar czcionki";
 "Font..." = "Czcionka...";
 "Font…" = "Czcionka…";
 "Forgot Password?" = "Nie pamiętasz hasła?";
@@ -496,11 +500,13 @@
 "Friday" = "Piątek";
 "Friends" = "Znajomi";
 "From infrequent sites" = "Z rzadko aktualizowanych witryn";
+"Front Page" = "Strona główna";
 "Full" = "Pełny";
 "Full Screen" = "Pełny ekran";
 "Full screen" = "Pełny ekran";
 "Full window" = "Pełne okno";
 "Full-screen" = "Pełny ekran";
+"Gazette" = "Gazeta";
 "Gender [voice filter]" = "Płeć";
 "General" = "Ogólne";
 "Generate Daily Briefing" = "Generuj codzienny przegląd";
@@ -521,6 +527,7 @@
 "Grid Columns" = "Liczba kolumn siatki";
 "Grid Height" = "Wysokość siatki";
 "Hairline" = "Cienka linia";
+"Header" = "Nagłówek";
 "Headline" = "Nagłówek";
 "Headlines" = "Nagłówki";
 "Hidden" = "Ukryte";
@@ -540,7 +547,6 @@
 "Ignore system theme, use screen brightness instead" = "Ignoruj motyw systemowy i używaj jasności ekranu";
 "Image" = "Obraz";
 "Image Classifier" = "Klasyfikator obrazów";
-"Image Preview" = "Podgląd obrazu";
 "Image actions" = "Działania na obrazach";
 "Images" = "Obrazy";
 "Images from %@ days ago" = "Obrazy sprzed %@ dni";
@@ -599,6 +605,7 @@
 "Layout" = "Układ";
 "Leave blank to use NewsBlur, or enter the URL of your self-hosted installation. Takes effect next time the app is opened." = "Pozostaw puste, aby używać NewsBlur, lub wpisz adres URL własnej instalacji. Zmiany zaczną obowiązywać przy następnym uruchomieniu aplikacji.";
 "Leave this blank to use NewsBlur, or enter the URL of your self-hosted installation. It takes effect immediately for login and signup." = "Pozostaw to pole puste, aby użyć NewsBlur, lub wpisz URL swojej instalacji na własnym serwerze. Zmiana zacznie obowiązywać od razu przy logowaniu i rejestracji.";
+"Ledger" = "Księga";
 "Left" = "Po lewej";
 "Length" = "Długość";
 "Length & Style" = "Długość i styl";
@@ -649,6 +656,7 @@
 "Long press on story titles" = "Przytrzymaj tytuły artykułów";
 "Long reads for later" = "Dłuższe teksty na później";
 "Longer articles worth setting time aside for" = "Dłuższe artykuły, na które warto poświęcić czas";
+"Longform" = "Dłuższe teksty";
 "Lower music while voice speaks" = "Ściszaj muzykę podczas odtwarzania głosu";
 "Magazine" = "Magazyn";
 "Manage" = "Zarządzaj";
@@ -659,6 +667,7 @@
 "Manage this site…" = "Zarządzaj tą witryną…";
 "Manual scroll" = "Ręczne przewijanie";
 "Manually" = "Ręcznie";
+"Margin" = "Margines";
 "Mark %@ as read" = "Oznacz %@ jako przeczytane";
 "Mark All as Read" = "Oznacz wszystkie jako przeczytane";
 "Mark Read" = "Oznacz jako przeczytane";
@@ -784,6 +793,7 @@
 "Next unread folder, %@" = "Następny folder z nieprzeczytanymi: %@";
 "Next unread site, %@" = "Następna nieprzeczytana witryna, %@";
 "Next unread story" = "Następny nieprzeczytany artykuł";
+"Night" = "Noc";
 "No Stories" = "Brak artykułów";
 "No Story Lists" = "Brak list artykułów";
 "No Widget Sites" = "Brak witryn w widżecie";
@@ -837,7 +847,6 @@
 "One line" = "Jeden wiersz";
 "One voice per story, in this order." = "Jeden głos na artykuł, w tej kolejności.";
 "Only %1$@ of your %2$@ sites are indexed for discovery. Upgrade to index all your sites and get personalized recommendations." = "Tylko %1$@ z %2$@ Twoich witryn jest indeksowanych na potrzeby odkrywania. Przejdź na wyższy plan, aby indeksować wszystkie witryny i otrzymywać spersonalizowane rekomendacje.";
-"Only Title" = "Tylko tytuł";
 "Only on Selection" = "Tylko po zaznaczeniu";
 "Only on selection" = "Tylko po zaznaczeniu";
 "Only sections with matching stories will be included" = "Uwzględnione zostaną tylko sekcje zawierające pasujące artykuły";
@@ -878,6 +887,7 @@
 "Pick the language you'd like NewsBlur to use. You can change this anytime in Preferences." = "Wybierz język, którego ma używać NewsBlur. Możesz zmienić go w dowolnym momencie w Preferencjach.";
 "Pick the language you'd like NewsBlur to use. You can change this anytime in the NewsBlur menu." = "Wybierz język, którego ma używać NewsBlur. Możesz go zmienić w dowolnym momencie w menu NewsBlur.";
 "Pick which model writes your Daily Briefing" = "Wybierz model, który będzie tworzyć codzienny przegląd";
+"Picture" = "Obraz";
 "Pitch stays natural at every speed." = "Wysokość głosu pozostaje naturalna przy każdej prędkości.";
 "Place the story list controls above or below the stories" = "Umieść elementy sterujące listą artykułów nad artykułami lub pod nimi";
 "Placement" = "Położenie";
@@ -898,6 +908,7 @@
 "Plum Berry" = "Śliwkowa jagoda";
 "Position" = "Pozycja";
 "Positive?" = "Na pewno?";
+"Poster" = "Plakat";
 "Preferences" = "Preferencje";
 "Preferred day" = "Preferowany dzień";
 "Preferred time" = "Preferowana godzina";
@@ -910,6 +921,7 @@
 "Premium subscribers can choose a custom NewsBlur icon. Each flavor includes light and dark variants." = "Subskrybenci Premium mogą wybrać własną ikonę NewsBlur. Każdy wariant zawiera jasną i ciemną wersję.";
 "Preparing audio…" = "Przygotowywanie dźwięku…";
 "Preset" = "Gotowy zestaw";
+"Presets" = "Gotowe ustawienia";
 "Preview" = "Podgląd";
 "Preview ended. Premium Archive unlocks full stories" = "Podgląd się skończył. Premium Archive odblokowuje pełne artykuły";
 "Preview images" = "Podglądy obrazów";
@@ -930,6 +942,7 @@
 "Privacy options for your blurblog" = "Opcje prywatności Twojego blurbloga";
 "Profiling..." = "Profilowanie...";
 "Queued" = "Dodano do kolejki";
+"Quiet" = "Wyciszony";
 "RECOMMENDED PEOPLE TO FOLLOW" = "POLECANE OSOBY DO OBSERWOWANIA";
 "RELATED SITES" = "POWIĄZANE WITRYNY";
 "Re-ask" = "Zapytaj ponownie";
@@ -949,6 +962,7 @@
 "Read Widget Site Stories" = "Czytaj artykuły z witryn w widżecie";
 "Read by %@" = "Czyta: %@";
 "Read stories" = "Przeczytane artykuły";
+"Reader" = "Czytnik";
 "Reading" = "Czytanie";
 "Reading Stories" = "Czytanie artykułów";
 "Reading a story" = "Czytanie artykułu";
@@ -1051,6 +1065,7 @@
 "Searching for" = "Wyszukiwanie";
 "Searching the web" = "Przeszukiwanie internetu";
 "Searching…" = "Wyszukiwanie…";
+"Section" = "Sekcja";
 "Sections" = "Sekcje";
 "Select All" = "Zaznacz wszystko";
 "Select None" = "Odznacz wszystko";
@@ -1159,6 +1174,7 @@
 "Spacing" = "Odstępy";
 "Speaker boost" = "Wzmocnienie głosu";
 "Speed" = "Szybkość";
+"Spine" = "Grzbiet";
 "Square" = "Kwadratowy";
 "Stability" = "Stabilność";
 "Stability, similarity and style" = "Stabilność, podobieństwo i styl";
@@ -1197,7 +1213,6 @@
 "Story Layout" = "Układ artykułów";
 "Story List" = "Lista artykułów";
 "Story Options" = "Opcje artykułu";
-"Story Preview" = "Podgląd artykułu";
 "Story Settings" = "Ustawienia artykułu";
 "Story Style" = "Styl artykułu";
 "Story Titles Style" = "Styl tytułów artykułów";
@@ -1251,6 +1266,7 @@
 "Tags" = "Tagi";
 "Tall [grid height]" = "Wysoki";
 "Teal Mint" = "Miętowy turkus";
+"Terminal" = "Terminal";
 "Terms of Use" = "Warunki korzystania";
 "Test failed" = "Test się nie powiódł";
 "Test on these images" = "Przetestuj na tych obrazach";
@@ -1299,6 +1315,7 @@
 "Thursday" = "Czwartek";
 "Time" = "Godzina";
 "Time on right" = "Godzina po prawej";
+"Tinted" = "Barwiony";
 "Title" = "Tytuł";
 "Title match only" = "Dopasowanie tylko do tytułu";
 "Title match plus related" = "Dopasowanie tytułu i powiązane";

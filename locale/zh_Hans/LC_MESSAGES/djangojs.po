@@ -348,6 +348,11 @@ msgid_plural "%(count)s merges (%(categories)s categories into %(count)s)"
 msgstr[0] "%(count)s 项合并（将 %(categories)s 个分类合并为 %(count)s 个）"
 
 #, python-format
+msgid "%(count)s min read"
+msgid_plural "%(count)s min read"
+msgstr[0] "%(count)s 分钟阅读"
+
+#, python-format
 msgid "%(count)s minute"
 msgid_plural "%(count)s minutes"
 msgstr[0] "%(count)s 分钟"
@@ -1926,6 +1931,9 @@ msgstr "背景颜色"
 msgid "Backup your sites"
 msgstr "备份你的网站"
 
+msgid "Band"
+msgstr "横幅"
+
 msgid "Bar"
 msgstr "栏"
 
@@ -2164,6 +2172,9 @@ msgstr "正在取消…"
 
 msgid "Capitals"
 msgstr "大写字母"
+
+msgid "Card"
+msgstr "卡片"
 
 msgid "Card height"
 msgstr "卡片高度"
@@ -2610,6 +2621,9 @@ msgstr "计数很难"
 msgid "Counting..."
 msgstr "正在计数…"
 
+msgid "Cover"
+msgstr "封面"
+
 msgid "Create"
 msgstr "创建"
 
@@ -2751,6 +2765,9 @@ msgstr "日期 · 作者"
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
 msgstr "日期：%(value_1)s → %(value_2)s"
+
+msgid "Dateline"
+msgstr "日期行"
 
 msgid "Days"
 msgstr "天"
@@ -3091,6 +3108,9 @@ msgstr "电子邮件："
 
 msgid "Emails"
 msgstr "电子邮件"
+
+msgid "Emblem"
+msgstr "徽章"
 
 msgid "Emoji"
 msgstr "表情符号"
@@ -3874,6 +3894,9 @@ msgstr "来自 %(folder)s"
 msgid "From infrequent sites"
 msgstr "来自不常更新的网站"
 
+msgid "Front Page"
+msgstr "首页"
+
 msgid "Full"
 msgstr "完整"
 
@@ -3919,6 +3942,9 @@ msgstr "游戏"
 
 msgid "Gaming"
 msgstr "游戏"
+
+msgid "Gazette"
+msgstr "公报"
 
 msgctxt "voice filter"
 msgid "Gender"
@@ -4110,6 +4136,9 @@ msgstr "来自 NewsBlur 各处的精选分享"
 
 msgid "Hang tight, indexing..."
 msgstr "请稍候，正在建立索引…"
+
+msgid "Header"
+msgstr "页眉"
 
 msgid "Headline"
 msgstr "标题"
@@ -4609,6 +4638,9 @@ msgid "Leaving %(count)s"
 msgid_plural "Leaving %(count)s"
 msgstr[0] "移出 %(count)s 个"
 
+msgid "Ledger"
+msgstr "账簿"
+
 msgid "Left"
 msgstr "左侧"
 
@@ -4795,6 +4827,9 @@ msgstr "稍后阅读的长篇文章"
 msgid "Longer articles worth setting time aside for"
 msgstr "值得留出时间阅读的长篇文章"
 
+msgid "Longform"
+msgstr "长文"
+
 msgid "MCP Server"
 msgstr "MCP 服务器"
 
@@ -4840,6 +4875,9 @@ msgstr "许多订阅源只提供摘要。文本视图会从原始网站提取完
 
 msgid "March"
 msgstr "三月"
+
+msgid "Margin"
+msgstr "页边距"
 
 #, python-format
 msgid "Mark %(count)s story as read?"
@@ -5361,6 +5399,9 @@ msgstr "下一篇未读文章显示一半"
 
 msgid "Next, create a filter with all of your newsletters so that they forward to the custom address on NewsBlur."
 msgstr "接下来，创建一个包含所有新闻简报的筛选器，将它们转发到 NewsBlur 上的自定义地址。"
+
+msgid "Night"
+msgstr "夜间"
 
 msgid "No"
 msgstr "否"
@@ -6095,6 +6136,9 @@ msgstr "选择套餐并付款。"
 msgid "Pick the language you'd like NewsBlur to use. You can change this anytime in Preferences."
 msgstr "选择你希望 NewsBlur 使用的语言。你可以随时在“偏好设置”中更改。"
 
+msgid "Picture"
+msgstr "图片"
+
 msgid "Placement"
 msgstr "位置"
 
@@ -6204,6 +6248,9 @@ msgstr "发布"
 msgid "Post to %(service)s"
 msgstr "发布到 %(service)s"
 
+msgid "Poster"
+msgstr "海报"
+
 msgid "Posting..."
 msgstr "正在发布……"
 
@@ -6271,6 +6318,9 @@ msgid "Preparing audio..."
 msgstr "正在准备音频…"
 
 msgid "Preset"
+msgstr "预设"
+
+msgid "Presets"
 msgstr "预设"
 
 msgid "Press / anywhere to jump straight to the search field."
@@ -6421,6 +6471,9 @@ msgstr "已加入队列。点击即可从接下来播放中移除"
 msgid "Quick search for a site"
 msgstr "快速搜索网站"
 
+msgid "Quiet"
+msgstr "低调"
+
 msgid "Quota exceeded"
 msgstr "已超出配额"
 
@@ -6512,6 +6565,9 @@ msgstr "在新闻阅读器中阅读邮件简报，而不是在收件箱里。"
 
 msgid "Read your feeds: unread stories, folders, search, and saved stories by tag"
 msgstr "阅读订阅源：未读文章、文件夹、搜索，以及按标签保存的文章"
+
+msgid "Reader"
+msgstr "阅读器"
 
 msgid "Reading"
 msgstr "阅读"
@@ -7148,6 +7204,9 @@ msgstr "向后跳过的秒数"
 msgid "Seconds to skip forward"
 msgstr "快进跳过秒数"
 
+msgid "Section"
+msgstr "版块"
+
 msgid "Sections"
 msgstr "版块"
 
@@ -7688,6 +7747,9 @@ msgstr "特殊文件夹"
 msgid "Speed"
 msgstr "速度"
 
+msgid "Spine"
+msgstr "书脊"
+
 msgid "Split"
 msgstr "拆分"
 
@@ -8214,6 +8276,9 @@ msgstr "科技"
 msgid "Temporarily turn off feeds"
 msgstr "暂时关闭订阅源"
 
+msgid "Terminal"
+msgstr "终端"
+
 msgid "Test failed"
 msgstr "测试失败"
 
@@ -8651,6 +8716,9 @@ msgstr "时区"
 
 msgid "Timezone:"
 msgstr "时区："
+
+msgid "Tinted"
+msgstr "着色"
 
 msgid "Tips"
 msgstr "提示"

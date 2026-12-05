@@ -389,6 +389,12 @@ msgstr[0] "%(count)s penggabungan (%(categories)s kategori ke %(count)s)"
 msgstr[1] "%(count)s penggabungan (%(categories)s kategori menjadi %(count)s)"
 
 #, python-format
+msgid "%(count)s min read"
+msgid_plural "%(count)s min read"
+msgstr[0] "%(count)s menit baca"
+msgstr[1] "%(count)s menit baca"
+
+#, python-format
 msgid "%(count)s minute"
 msgid_plural "%(count)s minutes"
 msgstr[0] "%(count)s menit"
@@ -2081,6 +2087,9 @@ msgstr "Warna latar belakang"
 msgid "Backup your sites"
 msgstr "Cadangkan situs Anda"
 
+msgid "Band"
+msgstr "Pita"
+
 msgid "Bar"
 msgstr "Bilah"
 
@@ -2323,6 +2332,9 @@ msgstr "Membatalkan..."
 
 msgid "Capitals"
 msgstr "Huruf kapital"
+
+msgid "Card"
+msgstr "Kartu"
 
 msgid "Card height"
 msgstr "Tinggi kartu"
@@ -2783,6 +2795,9 @@ msgstr "Menghitung itu sulit"
 msgid "Counting..."
 msgstr "Menghitung..."
 
+msgid "Cover"
+msgstr "Sampul"
+
 msgid "Create"
 msgstr "Buat"
 
@@ -2927,6 +2942,9 @@ msgstr "Tanggal · Penulis"
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
 msgstr "Tanggal: %(value_1)s → %(value_2)s"
+
+msgid "Dateline"
+msgstr "Baris tanggal"
 
 msgid "Days"
 msgstr "Hari"
@@ -3278,6 +3296,9 @@ msgstr "Email:"
 
 msgid "Emails"
 msgstr "Email"
+
+msgid "Emblem"
+msgstr "Lambang"
 
 msgid "Emoji"
 msgstr "Emoji"
@@ -4078,6 +4099,9 @@ msgstr "Dari %(folder)s"
 msgid "From infrequent sites"
 msgstr "Dari situs yang jarang diperbarui"
 
+msgid "Front Page"
+msgstr "Halaman depan"
+
 msgid "Full"
 msgstr "Penuh"
 
@@ -4123,6 +4147,9 @@ msgstr "Permainan"
 
 msgid "Gaming"
 msgstr "Game"
+
+msgid "Gazette"
+msgstr "Surat kabar"
 
 msgctxt "voice filter"
 msgid "Gender"
@@ -4319,6 +4346,9 @@ msgstr "Pilihan artikel yang dibagikan dari seluruh NewsBlur"
 
 msgid "Hang tight, indexing..."
 msgstr "Mohon tunggu, sedang mengindeks..."
+
+msgid "Header"
+msgstr "Header"
 
 msgid "Headline"
 msgstr "Judul"
@@ -4830,6 +4860,9 @@ msgid_plural "Leaving %(count)s"
 msgstr[0] "Meninggalkan %(count)s"
 msgstr[1] "Meninggalkan %(count)s"
 
+msgid "Ledger"
+msgstr "Buku besar"
+
 msgid "Left"
 msgstr "Kiri"
 
@@ -5018,6 +5051,9 @@ msgstr "Bacaan panjang untuk nanti"
 msgid "Longer articles worth setting time aside for"
 msgstr "Artikel panjang yang layak diluangkan waktu untuk membacanya"
 
+msgid "Longform"
+msgstr "Artikel panjang"
+
 msgid "MCP Server"
 msgstr "Server MCP"
 
@@ -5065,6 +5101,9 @@ msgstr ""
 
 msgid "March"
 msgstr "Maret"
+
+msgid "Margin"
+msgstr "Margin"
 
 #, python-format
 msgid "Mark %(count)s story as read?"
@@ -5603,6 +5642,9 @@ msgstr "Setengah jalan ke artikel belum dibaca berikutnya"
 
 msgid "Next, create a filter with all of your newsletters so that they forward to the custom address on NewsBlur."
 msgstr "Selanjutnya, buat filter untuk semua buletin Anda agar diteruskan ke alamat khusus di NewsBlur."
+
+msgid "Night"
+msgstr "Malam"
 
 msgid "No"
 msgstr "Tidak"
@@ -6361,6 +6403,9 @@ msgstr "Pilih paket & bayar."
 msgid "Pick the language you'd like NewsBlur to use. You can change this anytime in Preferences."
 msgstr "Pilih bahasa yang ingin digunakan NewsBlur. Anda dapat mengubahnya kapan saja di Preferensi."
 
+msgid "Picture"
+msgstr "Gambar"
+
 msgid "Placement"
 msgstr "Penempatan"
 
@@ -6470,6 +6515,9 @@ msgstr "Kirim"
 msgid "Post to %(service)s"
 msgstr "Posting ke %(service)s"
 
+msgid "Poster"
+msgstr "Poster"
+
 msgid "Posting..."
 msgstr "Mengirim..."
 
@@ -6540,6 +6588,9 @@ msgid "Preparing audio..."
 msgstr "Menyiapkan audio..."
 
 msgid "Preset"
+msgstr "Preset"
+
+msgid "Presets"
 msgstr "Preset"
 
 msgid "Press / anywhere to jump straight to the search field."
@@ -6697,6 +6748,9 @@ msgstr "Masuk antrean. Klik untuk menghapus dari Berikutnya"
 msgid "Quick search for a site"
 msgstr "Cari situs dengan cepat"
 
+msgid "Quiet"
+msgstr "Redup"
+
 msgid "Quota exceeded"
 msgstr "Kuota terlampaui"
 
@@ -6790,6 +6844,9 @@ msgstr "Baca buletin email Anda di pembaca berita, bukan di kotak masuk."
 
 msgid "Read your feeds: unread stories, folders, search, and saved stories by tag"
 msgstr "Baca feed Anda: artikel belum dibaca, folder, pencarian, dan artikel tersimpan berdasarkan tag"
+
+msgid "Reader"
+msgstr "Pembaca"
 
 msgid "Reading"
 msgstr "Membaca"
@@ -7436,6 +7493,9 @@ msgstr "Detik untuk mundur"
 msgid "Seconds to skip forward"
 msgstr "Detik untuk melompat ke depan"
 
+msgid "Section"
+msgstr "Bagian"
+
 msgid "Sections"
 msgstr "Bagian"
 
@@ -7991,6 +8051,9 @@ msgstr "Folder Khusus"
 msgid "Speed"
 msgstr "Kecepatan"
 
+msgid "Spine"
+msgstr "Punggung buku"
+
 msgid "Split"
 msgstr "Pisah"
 
@@ -8530,6 +8593,9 @@ msgstr "Teknologi"
 msgid "Temporarily turn off feeds"
 msgstr "Nonaktifkan feed sementara"
 
+msgid "Terminal"
+msgstr "Terminal"
+
 msgid "Test failed"
 msgstr "Pengujian gagal"
 
@@ -9005,6 +9071,9 @@ msgstr "Zona waktu"
 
 msgid "Timezone:"
 msgstr "Zona waktu:"
+
+msgid "Tinted"
+msgstr "Berwarna"
 
 msgid "Tips"
 msgstr "Tips"

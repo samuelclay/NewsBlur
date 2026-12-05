@@ -3261,9 +3261,6 @@ msgstr "Từ khóa"
 msgid "Kind words people say about NewsBlur"
 msgstr "Những lời tốt đẹp mọi người dành cho NewsBlur"
 
-msgid "L"
-msgstr "L"
-
 msgid "Label-based filters"
 msgstr "Bộ lọc dựa trên nhãn"
 
@@ -3409,9 +3406,6 @@ msgstr "Bạn đang tìm công cụ dòng lệnh?"
 
 msgid "Low (PHP + SQLite: 256 MB)"
 msgstr "Thấp (PHP + SQLite: 256 MB)"
-
-msgid "M"
-msgstr "M"
 
 msgid "MCP Server"
 msgstr "Máy chủ MCP"
@@ -5151,9 +5145,6 @@ msgstr ""
 "Chạy <code>%(command)s</code> sẽ mở trình duyệt để cấp quyền OAuth, tương tự quy trình mà các ứng dụng bên "
 "thứ ba sử dụng. Mã thông báo của bạn được lưu cục bộ tại <code>%(path)s</code> và không bao giờ được gửi đi"
 " đâu ngoài API NewsBlur."
-
-msgid "S"
-msgstr "S"
 
 msgid "SEO Expert"
 msgstr "Chuyên gia SEO"
@@ -6939,9 +6930,6 @@ msgstr "Có những mô hình AI nào?"
 msgid "Which languages and voices are available?"
 msgstr "Có những ngôn ngữ và giọng nói nào?"
 
-msgid "Whitney"
-msgstr "Whitney"
-
 msgid "Whoopsy-daisy, wrong password. Try again."
 msgstr "Ôi, sai mật khẩu rồi. Hãy thử lại."
 
@@ -6978,12 +6966,6 @@ msgstr ""
 
 msgid "Writer"
 msgstr "Tác giả"
-
-msgid "XL"
-msgstr "XL"
-
-msgid "XS"
-msgstr "XS"
 
 msgid ""
 "Yes! Basic intelligence training on authors, tags, and title keywords is free. Full-text training on story "

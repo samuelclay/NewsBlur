@@ -3219,9 +3219,6 @@ msgstr "คำสำคัญ"
 msgid "Kind words people say about NewsBlur"
 msgstr "คำชื่นชมที่ผู้คนมีต่อ NewsBlur"
 
-msgid "L"
-msgstr "L"
-
 msgid "Label-based filters"
 msgstr "ตัวกรองตามป้ายกำกับ"
 
@@ -3364,9 +3361,6 @@ msgstr "กำลังมองหาเครื่องมือบรรท
 
 msgid "Low (PHP + SQLite: 256 MB)"
 msgstr "ต่ำ (PHP + SQLite: 256 MB)"
-
-msgid "M"
-msgstr "M"
 
 msgid "MCP Server"
 msgstr "เซิร์ฟเวอร์ MCP"
@@ -5082,9 +5076,6 @@ msgstr ""
 "การเรียกใช้ <code>%(command)s</code> จะเปิดเบราว์เซอร์เพื่ออนุญาต OAuth "
 "ซึ่งเป็นขั้นตอนเดียวกับที่แอปของบุคคลที่สามใช้ โทเค็นของคุณจะจัดเก็บไว้ในเครื่องที่ <code>%(path)s</code> "
 "และจะไม่ถูกส่งไปที่อื่นนอกจาก API ของ NewsBlur"
-
-msgid "S"
-msgstr "S"
 
 msgid "SEO Expert"
 msgstr "ผู้เชี่ยวชาญ SEO"
@@ -6826,9 +6817,6 @@ msgstr "มีโมเดล AI ใดให้ใช้งานบ้าง"
 msgid "Which languages and voices are available?"
 msgstr "มีภาษาและเสียงใดให้เลือกบ้าง"
 
-msgid "Whitney"
-msgstr "Whitney"
-
 msgid "Whoopsy-daisy, wrong password. Try again."
 msgstr "อุ๊ย รหัสผ่านไม่ถูกต้อง ลองอีกครั้ง"
 
@@ -6863,12 +6851,6 @@ msgstr "เขียนรูปแบบ regex เพื่อจับคู�
 
 msgid "Writer"
 msgstr "ผู้เขียน"
-
-msgid "XL"
-msgstr "XL"
-
-msgid "XS"
-msgstr "XS"
 
 msgid ""
 "Yes! Basic intelligence training on authors, tags, and title keywords is free. Full-text training on story "

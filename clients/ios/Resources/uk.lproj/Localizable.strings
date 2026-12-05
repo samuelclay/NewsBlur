@@ -48,6 +48,7 @@
 "%@ left this month" = "Залишилося на цей місяць: %@";
 "%@ left this week" = "Цього тижня залишилося %@";
 "%@ match" = "%@ збіг";
+"%@ min read" = "%@ хв читання";
 "%@ new stories" = "%@ нових статей";
 "%@ opens" = "%@ відкриттів";
 "%@ or search" = "%@ або пошук";
@@ -220,6 +221,7 @@
 "Back" = "Назад";
 "Back %@ seconds" = "Перемотати назад на %@ секунд";
 "Back to story titles" = "Назад до заголовків статей";
+"Band" = "Смуга";
 "Bar" = "Смуга";
 "Based on your interests" = "На основі ваших інтересів";
 "Below preview" = "Під попереднім переглядом";
@@ -239,6 +241,7 @@
 "Cancel" = "Скасувати";
 "Cannot reply to this story" = "Не можна відповісти на цю статтю";
 "Capitals" = "Великі літери";
+"Card" = "Картка";
 "Change Story List" = "Змінити список статей";
 "Change limit" = "Змінити ліміт";
 "Choose Icon" = "Вибрати значок";
@@ -310,6 +313,7 @@
 "Couldn't turn off usage billing. Please try again." = "Не вдалося вимкнути оплату за використання. Спробуйте ще раз.";
 "Couldn’t load the full image. You can try opening it in your browser." = "Не вдалося завантажити зображення повністю. Спробуйте відкрити його у браузері.";
 "Counting is difficult..." = "Рахувати складно...";
+"Cover" = "Обкладинка";
 "Create OAuth applications" = "Створити програми OAuth";
 "Create a feed from any web page" = "Створити стрічку з будь-якої вебсторінки";
 "Create a new account instead" = "Натомість створити новий обліковий запис";
@@ -337,6 +341,7 @@
 "Dashboard" = "Панель керування";
 "Date" = "Дата";
 "Date · Author" = "Дата · автор";
+"Dateline" = "Датлайн";
 "Default browser" = "Браузер за замовчуванням";
 "Delete" = "Видалити";
 "Delete %@ sites?" = "Видалити %@ сайтів?";
@@ -393,6 +398,7 @@
 "Editorial" = "Редакційний";
 "Email" = "Електронна пошта";
 "Ember Orange" = "Бурштиново-помаранчевий";
+"Emblem" = "Емблема";
 "Enabled" = "Увімкнено";
 "Engineers writing about how large systems fail" = "Інженери пишуть про те, як виходять з ладу великі системи";
 "Enter URL phrase..." = "Введіть фразу з URL…";
@@ -422,7 +428,6 @@
 "Expressive [listen delivery]" = "Виразний";
 "Extra Large" = "Дуже великий";
 "Extra Short [grid height]" = "Дуже низький";
-"Extra Small" = "Дуже малий";
 "Extra Tall" = "Дуже високий";
 "Extra small" = "Дуже малий";
 "Faded" = "Приглушений";
@@ -484,7 +489,6 @@
 "Following [in progress]" = "Підписка...";
 "Following [label under the number of people this profile follows]" = "Стежить";
 "Font" = "Шрифт";
-"Font Size" = "Розмір шрифту";
 "Font..." = "Шрифт...";
 "Font…" = "Шрифт…";
 "Forgot Password?" = "Забули пароль?";
@@ -496,11 +500,13 @@
 "Friday" = "П’ятниця";
 "Friends" = "Друзі";
 "From infrequent sites" = "З нечасто оновлюваних сайтів";
+"Front Page" = "Перша сторінка";
 "Full" = "Повний";
 "Full Screen" = "На весь екран";
 "Full screen" = "На весь екран";
 "Full window" = "На все вікно";
 "Full-screen" = "На весь екран";
+"Gazette" = "Газета";
 "Gender [voice filter]" = "Стать";
 "General" = "Загальні";
 "Generate Daily Briefing" = "Створити щоденний огляд";
@@ -521,6 +527,7 @@
 "Grid Columns" = "Стовпці сітки";
 "Grid Height" = "Висота сітки";
 "Hairline" = "Найтонша лінія";
+"Header" = "Заголовок";
 "Headline" = "Заголовок";
 "Headlines" = "Заголовки";
 "Hidden" = "Приховано";
@@ -540,7 +547,6 @@
 "Ignore system theme, use screen brightness instead" = "Ігнорувати тему системи та використовувати яскравість екрана";
 "Image" = "Зображення";
 "Image Classifier" = "Класифікатор зображень";
-"Image Preview" = "Попередній перегляд зображення";
 "Image actions" = "Дії із зображеннями";
 "Images" = "Зображення";
 "Images from %@ days ago" = "Зображення за %@ днів тому";
@@ -599,6 +605,7 @@
 "Layout" = "Макет";
 "Leave blank to use NewsBlur, or enter the URL of your self-hosted installation. Takes effect next time the app is opened." = "Залиште поле порожнім, щоб використовувати NewsBlur, або введіть URL-адресу власного сервера. Зміни набудуть чинності під час наступного запуску застосунку.";
 "Leave this blank to use NewsBlur, or enter the URL of your self-hosted installation. It takes effect immediately for login and signup." = "Залиште це поле порожнім, щоб використовувати NewsBlur, або введіть URL вашої власної інсталяції. Зміни набудуть чинності негайно для входу та реєстрації.";
+"Ledger" = "Облікова книга";
 "Left" = "Ліворуч";
 "Length" = "Довжина";
 "Length & Style" = "Довжина й стиль";
@@ -649,6 +656,7 @@
 "Long press on story titles" = "Натисніть і утримуйте заголовок статті";
 "Long reads for later" = "Довгі статті на потім";
 "Longer articles worth setting time aside for" = "Довші статті, на які варто виділити час";
+"Longform" = "Розгорнутий текст";
 "Lower music while voice speaks" = "Зменшувати гучність музики під час озвучення";
 "Magazine" = "Журнальний";
 "Manage" = "Керувати";
@@ -659,6 +667,7 @@
 "Manage this site…" = "Керувати цим сайтом…";
 "Manual scroll" = "Прокручування вручну";
 "Manually" = "Вручну";
+"Margin" = "Відступ";
 "Mark %@ as read" = "Позначити %@ як прочитане";
 "Mark All as Read" = "Позначити все як прочитане";
 "Mark Read" = "Позначити прочитаним";
@@ -784,6 +793,7 @@
 "Next unread folder, %@" = "Наступна папка з непрочитаними: %@";
 "Next unread site, %@" = "Наступний сайт із непрочитаним, %@";
 "Next unread story" = "Наступна непрочитана стаття";
+"Night" = "Нічний";
 "No Stories" = "Немає статей";
 "No Story Lists" = "Немає списків статей";
 "No Widget Sites" = "Немає сайтів для віджета";
@@ -837,7 +847,6 @@
 "One line" = "В один рядок";
 "One voice per story, in this order." = "Один голос на статтю, у цьому порядку.";
 "Only %1$@ of your %2$@ sites are indexed for discovery. Upgrade to index all your sites and get personalized recommendations." = "Для пошуку проіндексовано лише %1$@ із %2$@ ваших сайтів. Перейдіть на вищий тариф, щоб проіндексувати всі сайти й отримувати персональні рекомендації.";
-"Only Title" = "Лише заголовок";
 "Only on Selection" = "Лише під час вибору";
 "Only on selection" = "Лише під час вибору";
 "Only sections with matching stories will be included" = "Буде включено лише розділи з відповідними статтями";
@@ -878,6 +887,7 @@
 "Pick the language you'd like NewsBlur to use. You can change this anytime in Preferences." = "Виберіть мову, якою має користуватися NewsBlur. Ви можете будь-коли змінити її в налаштуваннях.";
 "Pick the language you'd like NewsBlur to use. You can change this anytime in the NewsBlur menu." = "Виберіть мову, яку хочете використовувати в NewsBlur. Її можна змінити будь-коли в меню NewsBlur.";
 "Pick which model writes your Daily Briefing" = "Виберіть модель для створення щоденного огляду";
+"Picture" = "Зображення";
 "Pitch stays natural at every speed." = "Висота тону залишається природною на будь-якій швидкості.";
 "Place the story list controls above or below the stories" = "Розмістити елементи керування списком статей над статтями або під ними";
 "Placement" = "Розташування";
@@ -898,6 +908,7 @@
 "Plum Berry" = "Сливово-ягідний";
 "Position" = "Позиція";
 "Positive?" = "Ви впевнені?";
+"Poster" = "Постер";
 "Preferences" = "Налаштування";
 "Preferred day" = "Бажаний день";
 "Preferred time" = "Бажаний час";
@@ -910,6 +921,7 @@
 "Premium subscribers can choose a custom NewsBlur icon. Each flavor includes light and dark variants." = "Передплатники Premium можуть вибрати власну іконку NewsBlur. Для кожного варіанта доступні світла й темна версії.";
 "Preparing audio…" = "Підготовка аудіо…";
 "Preset" = "Попередній варіант";
+"Presets" = "Готові стилі";
 "Preview" = "Попередній перегляд";
 "Preview ended. Premium Archive unlocks full stories" = "Попередній перегляд завершено. Premium Archive відкриває повний текст статей";
 "Preview images" = "Попередній перегляд зображень";
@@ -930,6 +942,7 @@
 "Privacy options for your blurblog" = "Налаштування приватності вашого Blurblog";
 "Profiling..." = "Створення профілю...";
 "Queued" = "У черзі";
+"Quiet" = "Приховано";
 "RECOMMENDED PEOPLE TO FOLLOW" = "РЕКОМЕНДОВАНІ ЛЮДИ, НА ЯКИХ ВАРТО ПІДПИСАТИСЯ";
 "RELATED SITES" = "ПОВ’ЯЗАНІ САЙТИ";
 "Re-ask" = "Запитати ще раз";
@@ -949,6 +962,7 @@
 "Read Widget Site Stories" = "Читати статті із сайтів віджета";
 "Read by %@" = "Читає %@";
 "Read stories" = "Прочитані статті";
+"Reader" = "Читач";
 "Reading" = "Читання";
 "Reading Stories" = "Читання статей";
 "Reading a story" = "Читання статті";
@@ -1051,6 +1065,7 @@
 "Searching for" = "Пошук за запитом";
 "Searching the web" = "Шукаємо в інтернеті";
 "Searching…" = "Пошук…";
+"Section" = "Розділ";
 "Sections" = "Розділи";
 "Select All" = "Вибрати все";
 "Select None" = "Зняти всі позначки";
@@ -1159,6 +1174,7 @@
 "Spacing" = "Інтервали";
 "Speaker boost" = "Підсилення голосу";
 "Speed" = "Швидкість";
+"Spine" = "Корінець";
 "Square" = "Квадратний";
 "Stability" = "Стабільність";
 "Stability, similarity and style" = "Стабільність, схожість і стиль";
@@ -1197,7 +1213,6 @@
 "Story Layout" = "Макет статей";
 "Story List" = "Список статей";
 "Story Options" = "Параметри статті";
-"Story Preview" = "Попередній перегляд статті";
 "Story Settings" = "Налаштування статті";
 "Story Style" = "Стиль статті";
 "Story Titles Style" = "Стиль заголовків статей";
@@ -1251,6 +1266,7 @@
 "Tags" = "Теги";
 "Tall [grid height]" = "Високий";
 "Teal Mint" = "Бірюзова м’ята";
+"Terminal" = "Термінал";
 "Terms of Use" = "Умови використання";
 "Test failed" = "Не вдалося виконати тест";
 "Test on these images" = "Перевірити на цих зображеннях";
@@ -1299,6 +1315,7 @@
 "Thursday" = "Четвер";
 "Time" = "Час";
 "Time on right" = "Час справа";
+"Tinted" = "З тонуванням";
 "Title" = "Назва";
 "Title match only" = "Збіг лише в заголовку";
 "Title match plus related" = "Збіг за заголовком і пов’язані статті";

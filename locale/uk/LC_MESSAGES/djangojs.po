@@ -431,6 +431,13 @@ msgstr[1] "%(count)s об’єднання (%(categories)s категорії у
 msgstr[2] "%(count)s об’єднань (%(categories)s категорій у %(count)s)"
 
 #, python-format
+msgid "%(count)s min read"
+msgid_plural "%(count)s min read"
+msgstr[0] "%(count)s хв читання"
+msgstr[1] "%(count)s хв читання"
+msgstr[2] "%(count)s хв читання"
+
+#, python-format
 msgid "%(count)s minute"
 msgid_plural "%(count)s minutes"
 msgstr[0] "%(count)s хвилина"
@@ -2207,6 +2214,9 @@ msgstr "Колір тла"
 msgid "Backup your sites"
 msgstr "Створіть резервну копію своїх сайтів"
 
+msgid "Band"
+msgstr "Смуга"
+
 msgid "Bar"
 msgstr "Смуга"
 
@@ -2451,6 +2461,9 @@ msgstr "Скасування..."
 
 msgid "Capitals"
 msgstr "Великі літери"
+
+msgid "Card"
+msgstr "Картка"
 
 msgid "Card height"
 msgstr "Висота картки"
@@ -2915,6 +2928,9 @@ msgstr "Рахувати — складно"
 msgid "Counting..."
 msgstr "Підрахунок..."
 
+msgid "Cover"
+msgstr "Обкладинка"
+
 msgid "Create"
 msgstr "Створити"
 
@@ -3059,6 +3075,9 @@ msgstr "Дата · автор"
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
 msgstr "Дата: %(value_1)s → %(value_2)s"
+
+msgid "Dateline"
+msgstr "Датлайн"
 
 msgid "Days"
 msgstr "Дні"
@@ -3413,6 +3432,9 @@ msgstr "Електронна пошта:"
 
 msgid "Emails"
 msgstr "Електронні листи"
+
+msgid "Emblem"
+msgstr "Емблема"
 
 msgid "Emoji"
 msgstr "Емодзі"
@@ -4214,6 +4236,9 @@ msgstr "З %(folder)s"
 msgid "From infrequent sites"
 msgstr "З нечасто оновлюваних сайтів"
 
+msgid "Front Page"
+msgstr "Перша сторінка"
+
 msgid "Full"
 msgstr "Повний"
 
@@ -4259,6 +4284,9 @@ msgstr "Ігри"
 
 msgid "Gaming"
 msgstr "Ігри"
+
+msgid "Gazette"
+msgstr "Газета"
 
 msgctxt "voice filter"
 msgid "Gender"
@@ -4456,6 +4484,9 @@ msgstr "Добірка поширених статей з усього NewsBlur"
 
 msgid "Hang tight, indexing..."
 msgstr "Зачекайте, триває індексація..."
+
+msgid "Header"
+msgstr "Заголовок"
 
 msgid "Headline"
 msgstr "Заголовок"
@@ -4973,6 +5004,9 @@ msgstr[0] "Перемістити з %(count)s"
 msgstr[1] "Перемістити з %(count)s"
 msgstr[2] "Залишає %(count)s"
 
+msgid "Ledger"
+msgstr "Облікова книга"
+
 msgid "Left"
 msgstr "Ліворуч"
 
@@ -5161,6 +5195,9 @@ msgstr "Довгі статті на потім"
 msgid "Longer articles worth setting time aside for"
 msgstr "Довші статті, на які варто виділити час"
 
+msgid "Longform"
+msgstr "Розгорнутий матеріал"
+
 msgid "MCP Server"
 msgstr "Сервер MCP"
 
@@ -5208,6 +5245,9 @@ msgstr ""
 
 msgid "March"
 msgstr "Березень"
+
+msgid "Margin"
+msgstr "Поле"
 
 #, python-format
 msgid "Mark %(count)s story as read?"
@@ -5755,6 +5795,9 @@ msgstr "Наступна непрочитана — посередині"
 
 msgid "Next, create a filter with all of your newsletters so that they forward to the custom address on NewsBlur."
 msgstr "Далі створіть фільтр для всіх своїх розсилок, щоб вони пересилали листи на спеціальну адресу NewsBlur."
+
+msgid "Night"
+msgstr "Нічний"
 
 msgid "No"
 msgstr "Ні"
@@ -6521,6 +6564,9 @@ msgstr "Виберіть тариф і сплатіть."
 msgid "Pick the language you'd like NewsBlur to use. You can change this anytime in Preferences."
 msgstr "Виберіть мову, якою має користуватися NewsBlur. Її можна будь-коли змінити в налаштуваннях."
 
+msgid "Picture"
+msgstr "Зображення"
+
 msgid "Placement"
 msgstr "Розташування"
 
@@ -6634,6 +6680,9 @@ msgstr "Опублікувати"
 msgid "Post to %(service)s"
 msgstr "Опублікувати в %(service)s"
 
+msgid "Poster"
+msgstr "Постер"
+
 msgid "Posting..."
 msgstr "Публікація..."
 
@@ -6704,6 +6753,9 @@ msgstr "Підготовка аудіо..."
 
 msgid "Preset"
 msgstr "Попереднє налаштування"
+
+msgid "Presets"
+msgstr "Готові стилі"
 
 msgid "Press / anywhere to jump straight to the search field."
 msgstr "Натисніть / будь-де, щоб перейти до поля пошуку."
@@ -6865,6 +6917,9 @@ msgstr "У черзі. Натисніть, щоб видалити з черги
 msgid "Quick search for a site"
 msgstr "Швидкий пошук сайту"
 
+msgid "Quiet"
+msgstr "Непомітний"
+
 msgid "Quota exceeded"
 msgstr "Квоту перевищено"
 
@@ -6958,6 +7013,9 @@ msgstr "Читайте розсилки електронною поштою у �
 
 msgid "Read your feeds: unread stories, folders, search, and saved stories by tag"
 msgstr "Читайте свої стрічки: непрочитані статті, папки, пошук і збережені статті за тегами"
+
+msgid "Reader"
+msgstr "Читач"
 
 msgid "Reading"
 msgstr "Читання"
@@ -7608,6 +7666,9 @@ msgstr "Секунд для перемотування назад"
 msgid "Seconds to skip forward"
 msgstr "Секунд для перемотування вперед"
 
+msgid "Section"
+msgstr "Розділ"
+
 msgid "Sections"
 msgstr "Розділи"
 
@@ -8168,6 +8229,9 @@ msgstr "Спеціальні папки"
 msgid "Speed"
 msgstr "Швидкість"
 
+msgid "Spine"
+msgstr "Корінець"
+
 msgid "Split"
 msgstr "Розділити"
 
@@ -8714,6 +8778,9 @@ msgstr "Технології"
 msgid "Temporarily turn off feeds"
 msgstr "Тимчасово вимкнути стрічки"
 
+msgid "Terminal"
+msgstr "Термінал"
+
 msgid "Test failed"
 msgstr "Тест не пройдено"
 
@@ -9192,6 +9259,9 @@ msgstr "Часовий пояс"
 
 msgid "Timezone:"
 msgstr "Часовий пояс:"
+
+msgid "Tinted"
+msgstr "З тонуванням"
 
 msgid "Tips"
 msgstr "Поради"

@@ -348,6 +348,11 @@ msgid_plural "%(count)s merges (%(categories)s categories into %(count)s)"
 msgstr[0] "%(count)s개 병합 (%(categories)s개 카테고리를 %(count)s개로)"
 
 #, python-format
+msgid "%(count)s min read"
+msgid_plural "%(count)s min read"
+msgstr[0] "%(count)s분 읽기"
+
+#, python-format
 msgid "%(count)s minute"
 msgid_plural "%(count)s minutes"
 msgstr[0] "%(count)s분"
@@ -1926,6 +1931,9 @@ msgstr "배경색"
 msgid "Backup your sites"
 msgstr "사이트 백업"
 
+msgid "Band"
+msgstr "띠"
+
 msgid "Bar"
 msgstr "막대"
 
@@ -2164,6 +2172,9 @@ msgstr "취소 중..."
 
 msgid "Capitals"
 msgstr "대문자"
+
+msgid "Card"
+msgstr "카드"
 
 msgid "Card height"
 msgstr "카드 높이"
@@ -2614,6 +2625,9 @@ msgstr "개수 세기는 어렵습니다"
 msgid "Counting..."
 msgstr "계산 중..."
 
+msgid "Cover"
+msgstr "표지"
+
 msgid "Create"
 msgstr "만들기"
 
@@ -2755,6 +2769,9 @@ msgstr "날짜 · 작성자"
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
 msgstr "날짜: %(value_1)s → %(value_2)s"
+
+msgid "Dateline"
+msgstr "날짜"
 
 msgid "Days"
 msgstr "일"
@@ -3095,6 +3112,9 @@ msgstr "이메일:"
 
 msgid "Emails"
 msgstr "이메일"
+
+msgid "Emblem"
+msgstr "엠블럼"
 
 msgid "Emoji"
 msgstr "이모지"
@@ -3880,6 +3900,9 @@ msgstr "%(folder)s에서"
 msgid "From infrequent sites"
 msgstr "업데이트가 드문 사이트에서"
 
+msgid "Front Page"
+msgstr "첫 페이지"
+
 msgid "Full"
 msgstr "전체"
 
@@ -3925,6 +3948,9 @@ msgstr "게임"
 
 msgid "Gaming"
 msgstr "게임"
+
+msgid "Gazette"
+msgstr "관보"
 
 msgctxt "voice filter"
 msgid "Gender"
@@ -4116,6 +4142,9 @@ msgstr "NewsBlur 전역에서 엄선한 공유 콘텐츠"
 
 msgid "Hang tight, indexing..."
 msgstr "잠시만 기다려 주세요. 색인 생성 중..."
+
+msgid "Header"
+msgstr "헤더"
 
 msgid "Headline"
 msgstr "헤드라인"
@@ -4617,6 +4646,9 @@ msgid "Leaving %(count)s"
 msgid_plural "Leaving %(count)s"
 msgstr[0] "나가는 사이트 %(count)s개"
 
+msgid "Ledger"
+msgstr "원장"
+
 msgid "Left"
 msgstr "왼쪽"
 
@@ -4803,6 +4835,9 @@ msgstr "나중에 읽을 긴 글"
 msgid "Longer articles worth setting time aside for"
 msgstr "시간을 내어 읽을 만한 더 긴 글"
 
+msgid "Longform"
+msgstr "장문"
+
 msgid "MCP Server"
 msgstr "MCP 서버"
 
@@ -4848,6 +4883,9 @@ msgstr "많은 피드에는 요약만 포함되어 있습니다. 텍스트 보�
 
 msgid "March"
 msgstr "3월"
+
+msgid "Margin"
+msgstr "여백"
 
 #, python-format
 msgid "Mark %(count)s story as read?"
@@ -5369,6 +5407,9 @@ msgstr "다음 읽지 않은 스토리의 중간"
 
 msgid "Next, create a filter with all of your newsletters so that they forward to the custom address on NewsBlur."
 msgstr "다음으로 모든 뉴스레터를 포함하는 필터를 만들어 NewsBlur의 맞춤 주소로 전달되도록 설정하세요."
+
+msgid "Night"
+msgstr "야간"
 
 msgid "No"
 msgstr "아니요"
@@ -6103,6 +6144,9 @@ msgstr "요금제를 선택하고 결제하세요."
 msgid "Pick the language you'd like NewsBlur to use. You can change this anytime in Preferences."
 msgstr "NewsBlur에서 사용할 언어를 선택하세요. 이 설정은 언제든지 환경설정에서 변경할 수 있습니다."
 
+msgid "Picture"
+msgstr "사진"
+
 msgid "Placement"
 msgstr "배치"
 
@@ -6212,6 +6256,9 @@ msgstr "게시"
 msgid "Post to %(service)s"
 msgstr "%(service)s에 게시"
 
+msgid "Poster"
+msgstr "포스터"
+
 msgid "Posting..."
 msgstr "게시 중..."
 
@@ -6279,6 +6326,9 @@ msgid "Preparing audio..."
 msgstr "오디오 준비 중..."
 
 msgid "Preset"
+msgstr "프리셋"
+
+msgid "Presets"
 msgstr "프리셋"
 
 msgid "Press / anywhere to jump straight to the search field."
@@ -6429,6 +6479,9 @@ msgstr "대기열에 추가되었습니다. 클릭하여 다음 재생 목록에
 msgid "Quick search for a site"
 msgstr "사이트 빠른 검색"
 
+msgid "Quiet"
+msgstr "조용하게"
+
 msgid "Quota exceeded"
 msgstr "할당량 초과"
 
@@ -6520,6 +6573,9 @@ msgstr "이메일 뉴스레터를 받은편지함이 아닌 뉴스 리더에서 
 
 msgid "Read your feeds: unread stories, folders, search, and saved stories by tag"
 msgstr "피드 읽기: 읽지 않은 스토리, 폴더, 검색, 태그별 저장 스토리"
+
+msgid "Reader"
+msgstr "리더"
 
 msgid "Reading"
 msgstr "읽기"
@@ -7156,6 +7212,9 @@ msgstr "뒤로 건너뛸 초"
 msgid "Seconds to skip forward"
 msgstr "앞으로 건너뛸 시간(초)"
 
+msgid "Section"
+msgstr "섹션"
+
 msgid "Sections"
 msgstr "섹션"
 
@@ -7696,6 +7755,9 @@ msgstr "특수 폴더"
 msgid "Speed"
 msgstr "속도"
 
+msgid "Spine"
+msgstr "책등"
+
 msgid "Split"
 msgstr "분할"
 
@@ -8222,6 +8284,9 @@ msgstr "기술"
 msgid "Temporarily turn off feeds"
 msgstr "피드 일시 중지"
 
+msgid "Terminal"
+msgstr "터미널"
+
 msgid "Test failed"
 msgstr "테스트 실패"
 
@@ -8661,6 +8726,9 @@ msgstr "시간대"
 
 msgid "Timezone:"
 msgstr "시간대:"
+
+msgid "Tinted"
+msgstr "색조 적용"
 
 msgid "Tips"
 msgstr "팁"

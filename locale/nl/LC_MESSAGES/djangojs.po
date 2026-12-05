@@ -391,6 +391,12 @@ msgstr[0] "%(count)s samenvoeging (%(categories)s categorieën in %(count)s)"
 msgstr[1] "%(count)s samenvoegingen (%(categories)s categorieën naar %(count)s)"
 
 #, python-format
+msgid "%(count)s min read"
+msgid_plural "%(count)s min read"
+msgstr[0] "%(count)s min leestijd"
+msgstr[1] "%(count)s min leestijd"
+
+#, python-format
 msgid "%(count)s minute"
 msgid_plural "%(count)s minutes"
 msgstr[0] "%(count)s minuut"
@@ -2075,6 +2081,9 @@ msgstr "Achtergrondkleur"
 msgid "Backup your sites"
 msgstr "Maak een back-up van je sites"
 
+msgid "Band"
+msgstr "Band"
+
 msgid "Bar"
 msgstr "Balk"
 
@@ -2317,6 +2326,9 @@ msgstr "Bezig met annuleren..."
 
 msgid "Capitals"
 msgstr "Hoofdletters"
+
+msgid "Card"
+msgstr "Kaart"
 
 msgid "Card height"
 msgstr "Kaart hoogte"
@@ -2781,6 +2793,9 @@ msgstr "Tellen is lastig"
 msgid "Counting..."
 msgstr "Tellen..."
 
+msgid "Cover"
+msgstr "Omslag"
+
 msgid "Create"
 msgstr "Aanmaken"
 
@@ -2925,6 +2940,9 @@ msgstr "Datum · auteur"
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
 msgstr "Datum: %(value_1)s → %(value_2)s"
+
+msgid "Dateline"
+msgstr "Datumregel"
 
 msgid "Days"
 msgstr "Dagen"
@@ -3270,6 +3288,9 @@ msgstr "E-mail:"
 
 msgid "Emails"
 msgstr "E-mails"
+
+msgid "Emblem"
+msgstr "Embleem"
 
 msgid "Emoji"
 msgstr "Emoji"
@@ -4066,6 +4087,9 @@ msgstr "Van %(folder)s"
 msgid "From infrequent sites"
 msgstr "Van weinig actieve sites"
 
+msgid "Front Page"
+msgstr "Voorpagina"
+
 msgid "Full"
 msgstr "Volledig"
 
@@ -4111,6 +4135,9 @@ msgstr "Games"
 
 msgid "Gaming"
 msgstr "Gamen"
+
+msgid "Gazette"
+msgstr "Krant"
 
 msgctxt "voice filter"
 msgid "Gender"
@@ -4307,6 +4334,9 @@ msgstr "Met zorg geselecteerde gedeelde artikelen uit heel NewsBlur"
 
 msgid "Hang tight, indexing..."
 msgstr "Even geduld, bezig met indexeren..."
+
+msgid "Header"
+msgstr "Kop"
 
 msgid "Headline"
 msgstr "Kop"
@@ -4822,6 +4852,9 @@ msgid_plural "Leaving %(count)s"
 msgstr[0] "%(count)s gaat weg"
 msgstr[1] "%(count)s gaan weg"
 
+msgid "Ledger"
+msgstr "Grootboek"
+
 msgid "Left"
 msgstr "Links"
 
@@ -5010,6 +5043,9 @@ msgstr "Lange artikelen voor later"
 msgid "Longer articles worth setting time aside for"
 msgstr "Langere artikelen waar je tijd voor wilt vrijmaken"
 
+msgid "Longform"
+msgstr "Lang artikel"
+
 msgid "MCP Server"
 msgstr "MCP-server"
 
@@ -5057,6 +5093,9 @@ msgstr ""
 
 msgid "March"
 msgstr "maart"
+
+msgid "Margin"
+msgstr "Marge"
 
 #, python-format
 msgid "Mark %(count)s story as read?"
@@ -5597,6 +5636,9 @@ msgid "Next, create a filter with all of your newsletters so that they forward t
 msgstr ""
 "Maak vervolgens een filter aan voor al je nieuwsbrieven, zodat ze worden doorgestuurd naar het aangepaste "
 "adres op NewsBlur."
+
+msgid "Night"
+msgstr "Nacht"
 
 msgid "No"
 msgstr "Nee"
@@ -6353,6 +6395,9 @@ msgstr "Kies een abonnement en betaal."
 msgid "Pick the language you'd like NewsBlur to use. You can change this anytime in Preferences."
 msgstr "Kies welke taal NewsBlur moet gebruiken. Je kunt dit op elk moment wijzigen in Voorkeuren."
 
+msgid "Picture"
+msgstr "Afbeelding"
+
 msgid "Placement"
 msgstr "Plaatsing"
 
@@ -6464,6 +6509,9 @@ msgstr "Plaatsen"
 msgid "Post to %(service)s"
 msgstr "Plaatsen op %(service)s"
 
+msgid "Poster"
+msgstr "Poster"
+
 msgid "Posting..."
 msgstr "Bezig met plaatsen..."
 
@@ -6535,6 +6583,9 @@ msgstr "Audio voorbereiden..."
 
 msgid "Preset"
 msgstr "Voorinstelling"
+
+msgid "Presets"
+msgstr "Voorinstellingen"
 
 msgid "Press / anywhere to jump straight to the search field."
 msgstr "Druk ergens op / om direct naar het zoekveld te gaan."
@@ -6695,6 +6746,9 @@ msgstr "In de wachtrij. Klik om uit Hierna afspelen te verwijderen"
 msgid "Quick search for a site"
 msgstr "Snel zoeken naar een site"
 
+msgid "Quiet"
+msgstr "Rustig"
+
 msgid "Quota exceeded"
 msgstr "Quotum overschreden"
 
@@ -6788,6 +6842,9 @@ msgstr "Lees je e-mailnieuwsbrieven in je nieuwslezer, niet in je inbox."
 
 msgid "Read your feeds: unread stories, folders, search, and saved stories by tag"
 msgstr "Lees je feeds: ongelezen artikelen, mappen, zoeken en opgeslagen artikelen op tag"
+
+msgid "Reader"
+msgstr "Lezer"
 
 msgid "Reading"
 msgstr "Lezen"
@@ -7436,6 +7493,9 @@ msgstr "Seconden om terug te spoelen"
 msgid "Seconds to skip forward"
 msgstr "Aantal seconden om vooruit te spoelen"
 
+msgid "Section"
+msgstr "Sectie"
+
 msgid "Sections"
 msgstr "Secties"
 
@@ -7987,6 +8047,9 @@ msgstr "Speciale mappen"
 msgid "Speed"
 msgstr "Snelheid"
 
+msgid "Spine"
+msgstr "Boekrug"
+
 msgid "Split"
 msgstr "Splitsen"
 
@@ -8526,6 +8589,9 @@ msgstr "Technologie"
 msgid "Temporarily turn off feeds"
 msgstr "Feeds tijdelijk uitschakelen"
 
+msgid "Terminal"
+msgstr "Terminal"
+
 msgid "Test failed"
 msgstr "Test mislukt"
 
@@ -9002,6 +9068,9 @@ msgstr "Tijdzone"
 
 msgid "Timezone:"
 msgstr "Tijdzone:"
+
+msgid "Tinted"
+msgstr "Getint"
 
 msgid "Tips"
 msgstr "Tips"

@@ -348,6 +348,11 @@ msgid_plural "%(count)s merges (%(categories)s categories into %(count)s)"
 msgstr[0] "รวม %(count)s รายการ (หมวดหมู่ %(categories)s รายการเข้าใน %(count)s)"
 
 #, python-format
+msgid "%(count)s min read"
+msgid_plural "%(count)s min read"
+msgstr[0] "ใช้เวลาอ่าน %(count)s นาที"
+
+#, python-format
 msgid "%(count)s minute"
 msgid_plural "%(count)s minutes"
 msgstr[0] "%(count)s นาที"
@@ -1942,6 +1947,9 @@ msgstr "สีพื้นหลัง"
 msgid "Backup your sites"
 msgstr "สำรองข้อมูลเว็บไซต์ของคุณ"
 
+msgid "Band"
+msgstr "แถบ"
+
 msgid "Bar"
 msgstr "แถบ"
 
@@ -2184,6 +2192,9 @@ msgstr "กำลังยกเลิก..."
 
 msgid "Capitals"
 msgstr "ตัวพิมพ์ใหญ่"
+
+msgid "Card"
+msgstr "การ์ด"
 
 msgid "Card height"
 msgstr "ความสูงการ์ด"
@@ -2638,6 +2649,9 @@ msgstr "การนับเป็นเรื่องยาก"
 msgid "Counting..."
 msgstr "กำลังนับ..."
 
+msgid "Cover"
+msgstr "ปก"
+
 msgid "Create"
 msgstr "สร้าง"
 
@@ -2781,6 +2795,9 @@ msgstr "วันที่ · ผู้เขียน"
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
 msgstr "วันที่: %(value_1)s → %(value_2)s"
+
+msgid "Dateline"
+msgstr "วันที่และสถานที่"
 
 msgid "Days"
 msgstr "วัน"
@@ -3123,6 +3140,9 @@ msgstr "อีเมล:"
 
 msgid "Emails"
 msgstr "อีเมล"
+
+msgid "Emblem"
+msgstr "ตราสัญลักษณ์"
 
 msgid "Emoji"
 msgstr "อีโมจิ"
@@ -3910,6 +3930,9 @@ msgstr "จาก %(folder)s"
 msgid "From infrequent sites"
 msgstr "จากเว็บไซต์ที่อัปเดตไม่บ่อย"
 
+msgid "Front Page"
+msgstr "หน้าแรก"
+
 msgid "Full"
 msgstr "เต็ม"
 
@@ -3955,6 +3978,9 @@ msgstr "เกม"
 
 msgid "Gaming"
 msgstr "เกม"
+
+msgid "Gazette"
+msgstr "หนังสือพิมพ์"
 
 msgctxt "voice filter"
 msgid "Gender"
@@ -4150,6 +4176,9 @@ msgstr "บทความที่แชร์ซึ่งคัดสรรม
 
 msgid "Hang tight, indexing..."
 msgstr "รอสักครู่ กำลังจัดทำดัชนี..."
+
+msgid "Header"
+msgstr "ส่วนหัว"
 
 msgid "Headline"
 msgstr "พาดหัว"
@@ -4653,6 +4682,9 @@ msgid "Leaving %(count)s"
 msgid_plural "Leaving %(count)s"
 msgstr[0] "ย้ายออก %(count)s แห่ง"
 
+msgid "Ledger"
+msgstr "บัญชีแยกประเภท"
+
 msgid "Left"
 msgstr "ซ้าย"
 
@@ -4841,6 +4873,9 @@ msgstr "บทความยาวไว้อ่านทีหลัง"
 msgid "Longer articles worth setting time aside for"
 msgstr "บทความยาวที่ควรหาเวลาอ่าน"
 
+msgid "Longform"
+msgstr "บทความยาว"
+
 msgid "MCP Server"
 msgstr "เซิร์ฟเวอร์ MCP"
 
@@ -4888,6 +4923,9 @@ msgstr ""
 
 msgid "March"
 msgstr "มีนาคม"
+
+msgid "Margin"
+msgstr "ระยะขอบ"
 
 #, python-format
 msgid "Mark %(count)s story as read?"
@@ -5413,6 +5451,9 @@ msgstr "ไปยังบทความที่ยังไม่อ่าน
 
 msgid "Next, create a filter with all of your newsletters so that they forward to the custom address on NewsBlur."
 msgstr "จากนั้นสร้างตัวกรองที่รวมจดหมายข่าวทั้งหมดของคุณ เพื่อส่งต่อไปยังที่อยู่เฉพาะบน NewsBlur"
+
+msgid "Night"
+msgstr "กลางคืน"
 
 msgid "No"
 msgstr "ไม่"
@@ -6151,6 +6192,9 @@ msgstr "เลือกระดับและชำระเงิน"
 msgid "Pick the language you'd like NewsBlur to use. You can change this anytime in Preferences."
 msgstr "เลือกภาษาที่ต้องการให้ NewsBlur ใช้ คุณเปลี่ยนภาษาได้ทุกเมื่อในการตั้งค่า"
 
+msgid "Picture"
+msgstr "รูปภาพ"
+
 msgid "Placement"
 msgstr "ตำแหน่ง"
 
@@ -6260,6 +6304,9 @@ msgstr "โพสต์"
 msgid "Post to %(service)s"
 msgstr "โพสต์ไปที่ %(service)s"
 
+msgid "Poster"
+msgstr "โปสเตอร์"
+
 msgid "Posting..."
 msgstr "กำลังโพสต์..."
 
@@ -6327,6 +6374,9 @@ msgid "Preparing audio..."
 msgstr "กำลังเตรียมเสียง..."
 
 msgid "Preset"
+msgstr "ค่าที่ตั้งไว้ล่วงหน้า"
+
+msgid "Presets"
 msgstr "ค่าที่ตั้งไว้ล่วงหน้า"
 
 msgid "Press / anywhere to jump straight to the search field."
@@ -6479,6 +6529,9 @@ msgstr "เข้าคิวแล้ว คลิกเพื่อนำอ�
 msgid "Quick search for a site"
 msgstr "ค้นหาเว็บไซต์อย่างรวดเร็ว"
 
+msgid "Quiet"
+msgstr "ไม่เด่น"
+
 msgid "Quota exceeded"
 msgstr "ใช้โควตาเกินกำหนด"
 
@@ -6572,6 +6625,9 @@ msgstr "อ่านจดหมายข่าวทางอีเมลใน
 
 msgid "Read your feeds: unread stories, folders, search, and saved stories by tag"
 msgstr "อ่านฟีดของคุณ: บทความที่ยังไม่อ่าน โฟลเดอร์ การค้นหา และบทความที่บันทึกไว้ตามแท็ก"
+
+msgid "Reader"
+msgstr "ตัวอ่าน"
 
 msgid "Reading"
 msgstr "การอ่าน"
@@ -7212,6 +7268,9 @@ msgstr "จำนวนวินาทีที่จะข้ามย้อน
 msgid "Seconds to skip forward"
 msgstr "จำนวนวินาทีที่จะข้ามไปข้างหน้า"
 
+msgid "Section"
+msgstr "ส่วน"
+
 msgid "Sections"
 msgstr "ส่วนต่าง ๆ"
 
@@ -7756,6 +7815,9 @@ msgstr "โฟลเดอร์พิเศษ"
 msgid "Speed"
 msgstr "ความเร็ว"
 
+msgid "Spine"
+msgstr "สันหนังสือ"
+
 msgid "Split"
 msgstr "แยก"
 
@@ -8282,6 +8344,9 @@ msgstr "เทคโนโลยี"
 msgid "Temporarily turn off feeds"
 msgstr "ปิดฟีดชั่วคราว"
 
+msgid "Terminal"
+msgstr "เทอร์มินัล"
+
 msgid "Test failed"
 msgstr "การทดสอบล้มเหลว"
 
@@ -8743,6 +8808,9 @@ msgstr "เขตเวลา"
 
 msgid "Timezone:"
 msgstr "เขตเวลา:"
+
+msgid "Tinted"
+msgstr "แต้มสี"
 
 msgid "Tips"
 msgstr "เคล็ดลับ"

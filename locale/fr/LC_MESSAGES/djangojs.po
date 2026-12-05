@@ -391,6 +391,12 @@ msgstr[0] "%(count)s fusion (%(categories)s catégories dans %(count)s)"
 msgstr[1] "%(count)s fusions (%(categories)s catégories vers %(count)s)"
 
 #, python-format
+msgid "%(count)s min read"
+msgid_plural "%(count)s min read"
+msgstr[0] "%(count)s min de lecture"
+msgstr[1] "%(count)s min de lecture"
+
+#, python-format
 msgid "%(count)s minute"
 msgid_plural "%(count)s minutes"
 msgstr[0] "%(count)s minute"
@@ -2087,6 +2093,9 @@ msgstr "Couleur d’arrière-plan"
 msgid "Backup your sites"
 msgstr "Sauvegardez vos sites"
 
+msgid "Band"
+msgstr "Bande"
+
 msgid "Bar"
 msgstr "Barre"
 
@@ -2329,6 +2338,9 @@ msgstr "Annulation…"
 
 msgid "Capitals"
 msgstr "Majuscules"
+
+msgid "Card"
+msgstr "Carte"
 
 msgid "Card height"
 msgstr "Hauteur de la carte"
@@ -2798,6 +2810,9 @@ msgstr "Compter, c’est compliqué"
 msgid "Counting..."
 msgstr "Comptage..."
 
+msgid "Cover"
+msgstr "Couverture"
+
 msgid "Create"
 msgstr "Créer"
 
@@ -2942,6 +2957,9 @@ msgstr "Date · Auteur"
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
 msgstr "Date : %(value_1)s → %(value_2)s"
+
+msgid "Dateline"
+msgstr "Date et lieu"
 
 msgid "Days"
 msgstr "Jours"
@@ -3293,6 +3311,9 @@ msgstr "E-mail :"
 
 msgid "Emails"
 msgstr "E-mails"
+
+msgid "Emblem"
+msgstr "Emblème"
 
 msgid "Emoji"
 msgstr "Émoji"
@@ -4094,6 +4115,9 @@ msgstr "Depuis %(folder)s"
 msgid "From infrequent sites"
 msgstr "Des sites peu actifs"
 
+msgid "Front Page"
+msgstr "Page d’accueil"
+
 msgid "Full"
 msgstr "Complet"
 
@@ -4141,6 +4165,9 @@ msgstr "Jeux"
 
 msgid "Gaming"
 msgstr "Jeux vidéo"
+
+msgid "Gazette"
+msgstr "Gazette"
 
 msgctxt "voice filter"
 msgid "Gender"
@@ -4341,6 +4368,9 @@ msgstr "Sélection de partages de NewsBlur"
 
 msgid "Hang tight, indexing..."
 msgstr "Patientez, indexation en cours…"
+
+msgid "Header"
+msgstr "En-tête"
 
 msgid "Headline"
 msgstr "Titre"
@@ -4856,6 +4886,9 @@ msgid_plural "Leaving %(count)s"
 msgstr[0] "Départ : %(count)s"
 msgstr[1] "Départs : %(count)s"
 
+msgid "Ledger"
+msgstr "Registre"
+
 msgid "Left"
 msgstr "À gauche"
 
@@ -5044,6 +5077,9 @@ msgstr "Lectures longues pour plus tard"
 msgid "Longer articles worth setting time aside for"
 msgstr "Articles longs qui méritent qu’on leur consacre du temps"
 
+msgid "Longform"
+msgstr "Format long"
+
 msgid "MCP Server"
 msgstr "Serveur MCP"
 
@@ -5091,6 +5127,9 @@ msgstr ""
 
 msgid "March"
 msgstr "mars"
+
+msgid "Margin"
+msgstr "Marge"
 
 #, python-format
 msgid "Mark %(count)s story as read?"
@@ -5633,6 +5672,9 @@ msgid "Next, create a filter with all of your newsletters so that they forward t
 msgstr ""
 "Ensuite, créez un filtre regroupant toutes vos newsletters pour qu’elles soient transférées à l’adresse "
 "personnalisée de NewsBlur."
+
+msgid "Night"
+msgstr "Nuit"
 
 msgid "No"
 msgstr "Non"
@@ -6395,6 +6437,9 @@ msgstr ""
 "Choisissez la langue que NewsBlur doit utiliser. Vous pouvez modifier ce paramètre à tout moment dans les "
 "préférences."
 
+msgid "Picture"
+msgstr "Image"
+
 msgid "Placement"
 msgstr "Placement"
 
@@ -6506,6 +6551,9 @@ msgstr "Publier"
 msgid "Post to %(service)s"
 msgstr "Publier sur %(service)s"
 
+msgid "Poster"
+msgstr "Affiche"
+
 msgid "Posting..."
 msgstr "Publication…"
 
@@ -6577,6 +6625,9 @@ msgstr "Préparation de l’audio..."
 
 msgid "Preset"
 msgstr "Préréglage"
+
+msgid "Presets"
+msgstr "Préréglages"
 
 msgid "Press / anywhere to jump straight to the search field."
 msgstr "Appuyez sur / où que vous soyez pour accéder directement au champ de recherche."
@@ -6737,6 +6788,9 @@ msgstr "Dans la file d’attente. Cliquez pour retirer"
 msgid "Quick search for a site"
 msgstr "Rechercher rapidement un site"
 
+msgid "Quiet"
+msgstr "Discret"
+
 msgid "Quota exceeded"
 msgstr "Quota dépassé"
 
@@ -6832,6 +6886,9 @@ msgstr ""
 
 msgid "Read your feeds: unread stories, folders, search, and saved stories by tag"
 msgstr "Consultez vos flux : articles non lus, dossiers, recherche et articles enregistrés par tag"
+
+msgid "Reader"
+msgstr "Lecteur"
 
 msgid "Reading"
 msgstr "Lecture"
@@ -7484,6 +7541,9 @@ msgstr "Secondes de retour en arrière"
 msgid "Seconds to skip forward"
 msgstr "Secondes à avancer"
 
+msgid "Section"
+msgstr "Section"
+
 msgid "Sections"
 msgstr "Sections"
 
@@ -8041,6 +8101,9 @@ msgstr "Dossiers spéciaux"
 msgid "Speed"
 msgstr "Vitesse"
 
+msgid "Spine"
+msgstr "Tranche"
+
 msgid "Split"
 msgstr "Diviser"
 
@@ -8582,6 +8645,9 @@ msgstr "Technologie"
 msgid "Temporarily turn off feeds"
 msgstr "Désactiver temporairement les flux"
 
+msgid "Terminal"
+msgstr "Terminal"
+
 msgid "Test failed"
 msgstr "Échec du test"
 
@@ -9067,6 +9133,9 @@ msgstr "Fuseau horaire"
 
 msgid "Timezone:"
 msgstr "Fuseau horaire :"
+
+msgid "Tinted"
+msgstr "Teinté"
 
 msgid "Tips"
 msgstr "Conseils"
