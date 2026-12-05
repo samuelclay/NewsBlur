@@ -57,6 +57,9 @@ import com.newsblur.util.Session;
 import com.newsblur.util.AppConstants;
 import com.newsblur.util.DailyBriefingFolderPlacementDecision;
 import com.newsblur.util.FeedListOrder;
+import com.newsblur.util.FeedListStyle;
+import com.newsblur.util.PrefConstants;
+import com.newsblur.util.ReaderAppearance;
 import com.newsblur.util.SessionDataSource;
 import com.newsblur.util.SpacingStyle;
 import com.newsblur.util.FeedSet;
@@ -146,6 +149,7 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
 
     private float textSize;
     private SpacingStyle spacingStyle;
+    private final ReaderAppearance appearance;
 
     // in order to implement the laggy disappearance of marked-read feeds, preserve the ID of
     // the last feed or folder viewed and force the DB to include it in the selection
@@ -169,7 +173,20 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
 
         textSize = prefsRepo.getListTextSize();
         spacingStyle = prefsRepo.getSpacingStyle();
+        appearance = new ReaderAppearance(context);
 	}
+
+    // FolderListAdapter.java: unread counts follow the Feeds style choice (FeedListStyle.kt) on every kind of row.
+    private void styleCounts(View row) {
+        PrefConstants.ThemeValue theme = prefsRepo.getResolvedTheme(context);
+        boolean isDark = theme == PrefConstants.ThemeValue.DARK || theme == PrefConstants.ThemeValue.BLACK;
+        FeedListStyle.styleCount(row.findViewById(R.id.row_feedneutral), FeedListStyle.Count.NEUTRAL, appearance, isDark);
+        FeedListStyle.styleCount(row.findViewById(R.id.row_feedpositive), FeedListStyle.Count.POSITIVE, appearance, isDark);
+        FeedListStyle.styleCount(row.findViewById(R.id.row_feedsaved), FeedListStyle.Count.SAVED, appearance, isDark);
+        FeedListStyle.styleCount(row.findViewById(R.id.row_foldersumneu), FeedListStyle.Count.NEUTRAL, appearance, isDark);
+        FeedListStyle.styleCount(row.findViewById(R.id.row_foldersumpos), FeedListStyle.Count.POSITIVE, appearance, isDark);
+        FeedListStyle.styleCount(row.findViewById(R.id.row_foldersum), FeedListStyle.Count.SAVED, appearance, isDark);
+    }
 
 	@Override
 	public synchronized View getGroupView(final int groupPosition, final boolean isExpanded, View convertView, ViewGroup parent) {
@@ -254,6 +271,9 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
         groupNameView.setTextSize(textSize * defaultTextSize_childName);
         int titleVerticalPadding = spacingStyle.getGroupTitleVerticalPadding(context);
         groupNameView.setPadding(0, titleVerticalPadding, 0, titleVerticalPadding);
+        if (v.findViewById(R.id.row_folder_icon) != null && !isRowAllStories(groupPosition)) {
+            FeedListStyle.styleFolderName(groupNameView, textSize * defaultTextSize_childName, appearance);
+        }
         @Nullable TextView sumNeutView = v.findViewById(R.id.row_foldersumneu);
         if (sumNeutView != null ) sumNeutView.setTextSize(textSize * defaultTextSize_count);
         @Nullable TextView sumPosiView = v.findViewById(R.id.row_foldersumpos);
@@ -274,6 +294,7 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
             }
         }
 
+        styleCounts(v);
 		return v;
 	}
 
@@ -479,7 +500,9 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
             neutCounter.setTextSize(textSize * defaultTextSize_count);
             posCounter.setTextSize(textSize * defaultTextSize_count);
             savedCounter.setTextSize(textSize * defaultTextSize_count);
+            FeedListStyle.styleFeedRow(nameView, iconView, appearance);
 		}
+        styleCounts(v);
 		return v;
 	}
 

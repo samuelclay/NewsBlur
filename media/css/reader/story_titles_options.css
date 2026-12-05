@@ -1,0 +1,282 @@
+/* story_titles_options.css: the choices a reader makes for story rows in the Story titles menu
+ * (views/appearance_popover.js), on top of the rows built in css/reader/story_titles.css.
+ *
+ * Each choice is a body class NB-st-<setting>-<value>; a setting's default value needs no rule
+ * here unless story_titles.css draws something else. Every choice works by replacing that file's
+ * --st-* tokens or by moving a row's pieces between its grid rows, so the older settings (feed font
+ * and size, density, image side and size, lines of preview, List style) keep working under all of
+ * them.
+ */
+
+body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+
+    /* ---- Title: only weight, size and tracking; the typeface is the reader's own. ---- */
+
+    /* ---- Title, byline and preview: each has a size, a color and a weight (appearance_popover.js
+     * text_controls). The defaults (story_titles.css) have no rule here. ---- */
+
+    /* The five colors, lightest to darkest, mixed from the row's own so they hold in every theme. */
+    --st-tone-lighter: color-mix(in srgb, var(--st-meta) 82%, transparent);
+    --st-tone-light: var(--st-meta);
+    --st-tone-gray: var(--st-body);
+    --st-tone-dark: color-mix(in srgb, var(--st-ink) 72%, var(--st-meta));
+    --st-tone-black: var(--st-ink);
+
+    body.NB-st-title-regular & { --st-title-weight: 400; }
+    body.NB-st-title-medium & { --st-title-weight: 500; }
+    body.NB-st-title-bold & { --st-title-weight: 700; }
+
+    /* Semibold and M are the row's own weight and scale (story_titles.css). */
+    body.NB-st-size-xs & { --st-title-scale: 0.85; }
+    body.NB-st-size-s & { --st-title-scale: 0.9; }
+    body.NB-st-size-l & { --st-title-scale: 1; }
+    body.NB-st-size-xl & { --st-title-scale: 1.1; --st-title-tracking: -0.012em; }
+
+    body.NB-st-color-lighter &:not(.read) { --st-ink-now: var(--st-tone-lighter); }
+    body.NB-st-color-light &:not(.read) { --st-ink-now: var(--st-tone-light); }
+    body.NB-st-color-gray &:not(.read) { --st-ink-now: var(--st-tone-gray); }
+    body.NB-st-color-dark &:not(.read) { --st-ink-now: var(--st-tone-dark); }
+
+    body.NB-st-msize-xs & { --st-meta-scale: 0.82; }
+    body.NB-st-msize-s & { --st-meta-scale: 0.91; }
+    body.NB-st-msize-l & { --st-meta-scale: 1.1; }
+    body.NB-st-msize-xl & { --st-meta-scale: 1.22; }
+    body.NB-st-mcolor-lighter &:not(.read) { --st-meta-now: var(--st-tone-lighter); }
+    body.NB-st-mcolor-gray &:not(.read) { --st-meta-now: var(--st-tone-gray); }
+    body.NB-st-mcolor-dark &:not(.read) { --st-meta-now: var(--st-tone-dark); }
+    body.NB-st-mcolor-black &:not(.read) { --st-meta-now: var(--st-tone-black); }
+    body.NB-st-mweight-medium & { --st-meta-weight: 500; }
+    body.NB-st-mweight-semibold & { --st-meta-weight: 600; }
+    body.NB-st-mweight-bold & { --st-meta-weight: 700; }
+
+    body.NB-st-psize-xs & { --st-preview-scale: 0.82; }
+    /* The preview is S unless chosen otherwise; M is the size story_titles.css names. */
+    body.NB-st-psize-s & { --st-preview-scale: 0.91; }
+    body.NB-st-psize-l & { --st-preview-scale: 1.1; }
+    body.NB-st-psize-xl & { --st-preview-scale: 1.22; }
+    body.NB-st-pcolor-lighter &:not(.read) { --st-body-now: var(--st-tone-lighter); }
+    body.NB-st-pcolor-light &:not(.read) { --st-body-now: var(--st-tone-light); }
+    body.NB-st-pcolor-dark &:not(.read) { --st-body-now: var(--st-tone-dark); }
+    body.NB-st-pcolor-black &:not(.read) { --st-body-now: var(--st-tone-black); }
+    body.NB-st-pweight-medium & { --st-preview-weight: 500; }
+    body.NB-st-pweight-semibold & { --st-preview-weight: 600; }
+    body.NB-st-pweight-bold & { --st-preview-weight: 700; }
+
+    /* ---- How the byline reads ---- */
+
+    /* Plain: the site name reads like the rest of the byline, in its color and weight. */
+    body.NB-st-meta-quiet & .NB-story-feed {
+        color: var(--st-meta-now);
+        font-weight: var(--st-meta-weight);
+    }
+
+    body.NB-st-meta-caps & .NB-story-feed .feed_title {
+        font-size: 0.88em !important;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+    }
+
+    /* The time leaves the run of site and author for the trailing edge of the row: it moves into
+     * the last column, which keeps room for it. */
+    body.NB-st-meta-time & {
+        --st-flags-track: minmax(8.5em, 1fr);
+    }
+
+    body.NB-st-meta-time & .story_date {
+        grid-area: flags;
+        justify-self: end;
+        padding-left: 0.9em;
+        font-variant-numeric: tabular-nums;
+    }
+
+    body.NB-st-meta-time & .story_date::before {
+        content: none;
+    }
+
+
+    /* ---- Site color ---- */
+
+    body:is(.NB-st-bar-bar, .NB-st-bar-hair) & .NB-storytitles-feed-border-outer {
+        top: 0;
+        left: 0;
+        height: 100%;
+        border-radius: 0;
+    }
+
+    body.NB-st-bar-hair & .NB-storytitles-feed-border-outer {
+        width: 2px;
+    }
+
+    body.NB-st-bar-none & .NB-storytitles-feed-border-outer {
+        display: none;
+    }
+
+    /* ---- Read stories ---- */
+
+    body.NB-st-read-soft &.read {
+        --st-read-ink: color-mix(in srgb, var(--st-ink) 35%, var(--st-meta));
+        --st-read-body: var(--st-meta);
+        --st-read-meta: color-mix(in srgb, var(--st-meta) 80%, transparent);
+
+        & .NB-storytitles-story-image {
+            opacity: 0.8;
+        }
+
+        & .NB-storytitles-feed-border-outer {
+            opacity: 0.45;
+        }
+    }
+
+    /* Unread is bold and read is regular, so nothing has to fade. */
+    body.NB-st-read-weight &.read {
+        --st-read-ink: color-mix(in srgb, var(--st-ink) 78%, var(--st-meta));
+        --st-read-body: var(--st-body);
+        --st-read-meta: var(--st-meta);
+        --st-title-weight: 400;
+
+        & .NB-storytitles-story-image,
+        & .NB-story-feed .feed_favicon {
+            opacity: 1;
+        }
+
+        & .NB-storytitles-feed-border-outer {
+            opacity: 0.5;
+        }
+
+        & .NB-story-feed {
+            font-weight: 500;
+        }
+    }
+}
+
+/* ---- Image shape, where the image sits beside the story (Split, List and Magazine) ---- */
+
+body:is(.NB-st-image-square, .NB-st-image-wide) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, .NB-story-title-list, .NB-story-title-magazine) {
+    --st-image-h: var(--st-image-w);
+
+    & .NB-storytitles-story-image-container {
+        align-self: start;
+    }
+
+    & .NB-storytitles-story-image {
+        min-height: 0;
+    }
+}
+
+body.NB-st-image-wide :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, .NB-story-title-list, .NB-story-title-magazine) {
+    --st-image-h: calc(var(--st-image-w) * 0.66);
+}
+
+body.NB-st-image-wide :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, .NB-story-title-list) {
+    --st-image-w: 108px;
+}
+
+/* ---- Where the byline sits ----
+ * The byline's pieces keep their columns and change rows. Rows are title, preview, byline as
+ * built (a card in Grid has its image in a row before them). The one-line List style has a single
+ * row, so it is left alone. */
+
+body:is(.NB-st-place-above, .NB-st-place-between) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, .NB-story-title-magazine, .NB-story-title-grid, body:not(.NB-list-style-single) .NB-story-title-list) {
+    --st-first: 1;
+    --st-rows: auto auto 1fr;
+
+    &.NB-story-title-grid {
+        --st-first: 2;
+        --st-rows: auto auto auto minmax(0, 1fr);
+    }
+
+    & .NB-story-feed,
+    & .NB-storytitles-author,
+    & .story_date,
+    & .NB-storytitles-star,
+    & .NB-storytitles-share,
+    & .NB-storytitles-shares {
+        grid-row: var(--st-meta-row);
+    }
+
+    & .NB-storytitles-title {
+        grid-row: var(--st-title-row);
+    }
+
+    & .NB-storytitles-content-preview {
+        grid-row: calc(var(--st-first) + 2);
+    }
+}
+
+body.NB-st-place-between :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, .NB-story-title-magazine, .NB-story-title-grid, body:not(.NB-list-style-single) .NB-story-title-list) {
+    --st-title-row: var(--st-first);
+    --st-meta-row: calc(var(--st-first) + 1);
+
+    & .NB-story-feed,
+    & .NB-storytitles-author,
+    & .story_date,
+    & .NB-storytitles-star,
+    & .NB-storytitles-share {
+        margin-top: 3px !important;
+    }
+
+    & .NB-storytitles-content-preview {
+        margin-top: 5px !important;
+    }
+}
+
+body.NB-st-place-above :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, .NB-story-title-magazine, .NB-story-title-grid, body:not(.NB-list-style-single) .NB-story-title-list) {
+    --st-meta-row: var(--st-first);
+    --st-title-row: calc(var(--st-first) + 1);
+    --st-meta-drop: 0px;
+
+    &.NB-story-title-grid {
+        --st-meta-drop: 14px;
+    }
+
+    & .NB-story-feed,
+    & .NB-storytitles-author,
+    & .story_date,
+    & .NB-storytitles-star,
+    & .NB-storytitles-share {
+        margin-top: var(--st-meta-drop) !important;
+        margin-bottom: 4px !important;
+    }
+
+    & .NB-storytitles-title {
+        margin-top: 0 !important;
+    }
+
+    /* The unread mark stays beside the title, under the byline. */
+    & .NB-storytitles-sentiment,
+    & .NB-story-manage-icon {
+        margin-top: calc(var(--st-meta-size) * var(--st-meta-scale) * 1.5em + 4px + var(--st-meta-drop)) !important;
+    }
+}
+
+/* ---- Pieces a reader can turn off ---- */
+
+body.NB-st-site-off :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+    & .NB-story-feed {
+        display: none !important;
+    }
+
+    & .NB-storytitles-author::before {
+        content: none;
+    }
+}
+
+body.NB-st-author-off :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) .NB-storytitles-author {
+    display: none !important;
+}
+
+body.NB-st-site-off.NB-st-author-off :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) .story_date::before {
+    content: none;
+}
+
+body.NB-st-time-off :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) .story_date {
+    display: none !important;
+}
+
+body.NB-st-dot-off :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item) {
+    --st-dot-w: 6px;
+
+    & .NB-storytitles-sentiment {
+        visibility: hidden;
+    }
+}

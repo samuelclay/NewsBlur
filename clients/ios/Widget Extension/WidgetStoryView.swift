@@ -9,6 +9,95 @@
 import WidgetKit
 import SwiftUI
 
+/// The reader's Story titles choices that a widget row can show: the title's size, color and weight, where the
+/// byline sits, how it is written, what it holds, its size, color and weight, and the site color bar. The app copies them to the app group
+/// (Classes/ReaderAppearance.swift shareWithWidget); a widget that has none yet uses the app's defaults.
+struct WidgetStoryStyle {
+    static let key = "widget:story_style"
+
+    var values = [String: String]()
+
+    private func value(_ key: String, _ standard: String) -> String {
+        values[key] ?? standard
+    }
+
+    var titleFontName: String {
+        switch value("st_title", "semibold") {
+        case "regular": return "WhitneySSm-Book"
+        case "medium": return "WhitneySSm-Medium"
+        case "bold": return "WhitneySSm-Bold"
+        default: return "WhitneySSm-Semibold"
+        }
+    }
+
+    var titleScale: CGFloat {
+        switch value("st_size", "m") {
+        case "xs": return 0.85
+        case "s": return 0.9
+        case "l": return 1.0
+        case "xl": return 1.14
+        default: return 0.95
+        }
+    }
+
+    /// WidgetStoryView.swift: the five colors run lightest to darkest. Black, the title's default, is the
+    /// widget's own text color, and Light, the byline's default, is the gray a widget byline has always had.
+    private func tone(_ name: String) -> Color {
+        switch name {
+        case "lighter": return Color.gray.opacity(0.7)
+        case "light": return .gray
+        case "gray": return .secondary
+        case "dark": return Color.primary.opacity(0.82)
+        default: return .primary
+        }
+    }
+
+    private func scale(_ key: String) -> CGFloat {
+        switch value(key, "m") {
+        case "xs": return 0.82
+        case "s": return 0.91
+        case "l": return 1.1
+        case "xl": return 1.22
+        default: return 1
+        }
+    }
+
+    var titleColor: Color { tone(value("st_color", "black")) }
+    var bylineColor: Color { tone(value("st_mcolor", "light")) }
+    var bylineScale: CGFloat { scale("st_msize") }
+    /// A site name in bold stays a shade darker than a byline in one of the lighter colors.
+    var bylineSiteColor: Color {
+        ["dark", "black"].contains(value("st_mcolor", "light")) ? bylineColor : .secondary
+    }
+
+    /// The byline's face. A widget byline has always been Medium, so that is what Regular draws here; the
+    /// site name's `strong` face is one step heavier.
+    func bylineFontName(strong: Bool) -> String {
+        let steps = ["WhitneySSm-Medium", "WhitneySSm-Semibold", "WhitneySSm-Bold"]
+        let step = ["regular": 0, "medium": 0, "semibold": 1, "bold": 2][value("st_mweight", "regular")] ?? 0
+        return steps[min(step + (strong ? 1 : 0), steps.count - 1)]
+    }
+
+    var bylineAboveTitle: Bool { value("st_place", "below") == "above" }
+    var bylineStyle: String { value("st_meta", "site") }
+    var showsSite: Bool { value("st_site", "on") != "off" }
+    var showsAuthor: Bool { value("st_author", "on") != "off" }
+    var showsTime: Bool { value("st_time", "on") != "off" }
+    var showsByline: Bool { showsSite || showsAuthor || showsTime }
+
+    /// Width of each color bar, or zero for no bar.
+    var barWidth: CGFloat {
+        switch value("st_bar", "inset") {
+        case "none": return 0
+        case "hair": return 1
+        case "bar": return 4
+        default: return 3
+        }
+    }
+
+    var barInset: CGFloat { value("st_bar", "inset") == "inset" ? 6 : 0 }
+}
+
 struct WidgetStoryView: View {
     var cache: WidgetCache
     
@@ -20,11 +109,64 @@ struct WidgetStoryView: View {
         family != .systemLarge
     }
     
+    /// Site, author and time, each only when the reader shows it in story titles.
+    private var bylineParts: (site: String, rest: [String], time: String) {
+        let style = cache.style
+        let site = style.showsSite ? (cache.feed(for: story)?.title ?? "") : ""
+        let author = style.showsAuthor ? story.author : ""
+        let time = style.showsTime ? story.date : ""
+        return (site, [author].filter { !$0.isEmpty }, time)
+    }
+
+    /// WidgetStoryView.swift: one line of site, author and time, written the way the Story titles
+    /// "Style" choice asks: site in bold, all quiet, time on the right, or capitals.
+    @ViewBuilder private var byline: some View {
+        let style = cache.style
+        let parts = bylineParts
+        let capitals = style.bylineStyle == "caps"
+        let size: CGFloat = (capitals ? 9 : 10) * style.bylineScale
+        let timeOnRight = style.bylineStyle == "time"
+        // WidgetStoryView.swift: as in FeedDetailTableCell.m, the site is bold unless the byline is all quiet or capitals.
+        let boldSite = style.bylineStyle == "site" || style.bylineStyle == "time"
+        let trailing = parts.rest + (timeOnRight || parts.time.isEmpty ? [] : [parts.time])
+        let lead = parts.site.isEmpty ? trailing.joined(separator: " · ") :
+            ([""] + trailing).joined(separator: " · ")
+
+        if style.showsByline && !(parts.site.isEmpty && trailing.isEmpty && (!timeOnRight || parts.time.isEmpty)) {
+            HStack(spacing: 4) {
+                if style.showsSite, let feed = cache.feed(for: story), let image = cache.cachedFeedImage(for: feed.id) {
+                    Image(uiImage: image)
+                        .resizable()
+                        .frame(width: 12, height: 12)
+                }
+
+                (Text(capitals ? parts.site.uppercased() : parts.site)
+                    .font(.custom(style.bylineFontName(strong: boldSite), size: size))
+                    .foregroundColor(boldSite ? style.bylineSiteColor : style.bylineColor)
+                 + Text(capitals ? lead.uppercased() : lead)
+                    .font(.custom(style.bylineFontName(strong: false), size: size))
+                    .foregroundColor(style.bylineColor))
+                    .kerning(capitals ? 0.6 : 0)
+                    .lineLimit(1)
+
+                if timeOnRight && !parts.time.isEmpty {
+                    Spacer(minLength: 4)
+
+                    Text(parts.time)
+                        .font(.custom(style.bylineFontName(strong: false), size: size))
+                        .foregroundColor(style.bylineColor)
+                        .lineLimit(1)
+                }
+            }
+        }
+    }
+
     var body: some View {
         GeometryReader { geometry in
             ZStack {
-                if let feed = cache.feed(for: story) {
-                    WidgetBarView(leftColor: feed.leftColor, rightColor: feed.rightColor)
+                if let feed = cache.feed(for: story), cache.style.barWidth > 0 {
+                    WidgetBarView(leftColor: feed.leftColor, rightColor: feed.rightColor,
+                                  width: cache.style.barWidth, inset: cache.style.barInset)
                 }
                 HStack {
                     if cache.preview == .largeLeft, let image = story.image {
@@ -47,37 +189,20 @@ struct WidgetStoryView: View {
                             .padding([.trailing], -15)
                     }
                     
-                    VStack(alignment: .leading) {
-                        if let feed = cache.feed(for: story) {
-                            HStack {
-                                if let image = cache.cachedFeedImage(for: feed.id) {
-                                    Image(uiImage: image)
-                                        .resizable()
-                                        .frame(width: 16, height: 16)
-                                        .padding([.trailing], -3)
-                                }
-                                
-                                Text(feed.title)
-                                    .font(.custom("WhitneySSm-Medium", size: 10))
-                                    .foregroundColor(.gray)
-                                    .lineLimit(1)
-                                
-                                Spacer()
-                                
-                                Text(story.date)
-                                    .font(.custom("WhitneySSm-Medium", size: 10))
-                                    .foregroundColor(.gray)
-                                    .lineLimit(1)
-                                    .frame(alignment: .trailing)
-                            }
-                            .padding([.bottom], 0)
+                    VStack(alignment: .leading, spacing: 3) {
+                        if cache.style.bylineAboveTitle {
+                            byline
                         }
-                        
+
                         Text(cache.cleaned(story.title))
-                            .font(.custom("WhitneySSm-Medium", size: isCompact ? 11 : 12))
+                            .font(.custom(cache.style.titleFontName, size: (isCompact ? 11 : 12) * cache.style.titleScale))
+                            .foregroundColor(cache.style.titleColor)
                             .lineLimit(2)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding([.top], -6)
+
+                        if !cache.style.bylineAboveTitle {
+                            byline
+                        }
                     }
                     .padding([.leading, .trailing])
                     

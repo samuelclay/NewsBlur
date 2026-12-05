@@ -131,6 +131,13 @@ import QuartzCore
                 let oldRows = fixture.table.numberOfRows(inSection: 0)
                 let oldOffset = fixture.table.contentOffset
                 let oldHeight = fixture.table.contentSize.height
+                // StoryPaginationPerformanceTests.swift: rows far above the screen have estimated heights
+                // (FeedDetailObjCViewController.m), and the snapshot above measured one of them. A reload can
+                // then correct that estimate and move the offset by the same amount, so what must hold is that
+                // the rows on screen do not move.
+                let anchor = try XCTUnwrap(fixture.table.indexPathsForVisibleRows?.first)
+                let anchorHash = (fixture.table.cellForRow(at: anchor) as? FeedDetailTableCell)?.storyHash
+                let oldAnchorY = fixture.table.rectForRow(at: anchor).minY - oldOffset.y
                 let page = makeStories(count..<(count + 12))
                 fixture.resetMeasurements()
 
@@ -160,7 +167,8 @@ import QuartzCore
                 print("PAGINATION_BENCHMARK \(String(decoding: report, as: UTF8.self))")
 
                 XCTAssertEqual(try snapshot(fixture, locations: locations), before)
-                XCTAssertEqual(fixture.table.contentOffset.y, oldOffset.y, accuracy: 0.5)
+                XCTAssertEqual((fixture.table.cellForRow(at: anchor) as? FeedDetailTableCell)?.storyHash, anchorHash)
+                XCTAssertEqual(fixture.table.rectForRow(at: anchor).minY - fixture.table.contentOffset.y, oldAnchorY, accuracy: 0.5)
                 XCTAssertGreaterThan(fixture.table.contentSize.height, oldHeight)
                 XCTAssertEqual(fixture.stories.storyLocationsCount, Int32(count + 12))
                 XCTAssertEqual(fixture.table.numberOfRows(inSection: 0), expectedRowCount(storyCount: count + 12))

@@ -165,8 +165,9 @@ static UIFont *textFont = nil;
 
 
 - (UIFontDescriptor *)fontDescriptorUsingPreferredSize:(NSString *)textStyle {
-    UIFontDescriptor *fontDescriptor = appDelegate.fontDescriptorTitleSize;
-    if (fontDescriptor) return fontDescriptor;
+    // FeedTableCell.m: the feed list sizes itself; appDelegate.fontDescriptorTitleSize belongs to story titles
+    // (ReaderAppearance.swift), which can be set apart.
+    UIFontDescriptor *fontDescriptor;
     NSUserDefaults *userPreferences = [NSUserDefaults standardUserDefaults];
 
     fontDescriptor = [UIFontDescriptor preferredFontDescriptorWithTextStyle:textStyle];
@@ -243,57 +244,60 @@ static UIFont *textFont = nil;
                      rightToLeft:rightToLeft];
     }
     
+    // FeedTableCell.m: a site name has its own size, color and weight (ReaderAppearance.swift). The weight is
+    // for sites with unread stories; a site with none stays in the regular face, so the two still tell apart.
     UIColor *textColor = isHighlighted ?
                          UIColorFromRGB(NEWSBLUR_BLACK_COLOR):
-                         UIColorFromRGB(0x3A3A3A);
+                         [ReaderAppearance feedColorForKey:@"fl_scolor" base:UIColorFromRGB(0x3A3A3A)
+                                                 strongest:UIColorFromRGB(NEWSBLUR_BLACK_COLOR)];
     UIFont *font;
     UIFontDescriptor *fontDescriptor = [cell fontDescriptorUsingPreferredSize:UIFontTextStyleFootnote];
+    CGFloat siteScale = [ReaderAppearance textScaleForKey:@"fl_ssize"];
     if (cell.negativeCount || cell.neutralCount || cell.positiveCount) {
         UIFontDescriptor *boldFontDescriptor = [fontDescriptor fontDescriptorWithSymbolicTraits:UIFontDescriptorTraitBold];
-        font = [UIFont fontWithName:@"WhitneySSm-Medium" size:boldFontDescriptor.pointSize];
+        font = [UIFont fontWithName:[ReaderAppearance fontNameForKey:@"fl_sweight"]
+                               size:round(boldFontDescriptor.pointSize * siteScale * 2) / 2];
     } else {
-        font = [UIFont fontWithName:@"WhitneySSm-Book" size:fontDescriptor.pointSize];
+        font = [UIFont fontWithName:@"WhitneySSm-Book" size:round(fontDescriptor.pointSize * siteScale * 2) / 2];
     }
     NSInteger titleOffsetY = ((r.size.height - font.pointSize) / 2) - 1;
     NSMutableParagraphStyle *paragraphStyle = [[NSMutableParagraphStyle defaultParagraphStyle] mutableCopy];
-    paragraphStyle.lineBreakMode = NSLineBreakByTruncatingTail;
+    paragraphStyle.lineBreakMode = [ReaderAppearance is:@"fl_lines" equalTo:@"two"] ? NSLineBreakByWordWrapping : NSLineBreakByTruncatingTail;
     // FeedTableCell.m keeps a feed title beside its favicon; the title's own script still orders its characters.
     paragraphStyle.alignment = self.nb_leadingTextAlignment;
-    CGSize faviconSize;
-    if (cell.isSocial) {
-        if (!cell.appDelegate.isPhone) {
-            faviconSize = CGSizeMake(28, 28);
-            UIImage *feedIcon = cell.feedFaviconPrepared ? cell.feedFavicon : [Utilities roundCorneredImage:cell.feedFavicon radius:4 convertToSize:faviconSize];
-            [feedIcon drawInRect:[self nb_directionalRect:CGRectMake(9.0, CGRectGetMidY(r)-faviconSize.height/2, faviconSize.width, faviconSize.height) within:r]];
-            [cell.feedTitle drawInRect:[self nb_directionalRect:CGRectMake(46, titleOffsetY, r.size.width - ([cell.unreadCount offsetWidth] + 36) - 10 - 16, font.pointSize*1.4) within:r]
-                   withAttributes:@{NSFontAttributeName: font,
-                                    NSForegroundColorAttributeName: textColor,
-                                    NSParagraphStyleAttributeName: paragraphStyle}];
-        } else {
-            faviconSize = CGSizeMake(26, 26);
-            UIImage *feedIcon = cell.feedFaviconPrepared ? cell.feedFavicon : [Utilities roundCorneredImage:cell.feedFavicon radius:4 convertToSize:faviconSize];
-            [feedIcon drawInRect:[self nb_directionalRect:CGRectMake(9.0, CGRectGetMidY(r)-faviconSize.height/2, faviconSize.width, faviconSize.height) within:r]];
-            [cell.feedTitle drawInRect:[self nb_directionalRect:CGRectMake(42, titleOffsetY, r.size.width - ([cell.unreadCount offsetWidth] + 36) - 10 - 12, font.pointSize*1.4) within:r]
-                   withAttributes:@{NSFontAttributeName: font,
-                                    NSForegroundColorAttributeName: textColor,
-                                    NSParagraphStyleAttributeName: paragraphStyle}];
-        }
-    } else {
-        faviconSize = CGSizeMake(16, 16);
+    // FeedTableCell.m: the Feeds style choices (ReaderAppearance.swift) can hide the site icon, which moves the
+    // title to the row's edge, and can let a long site name run to a second line.
+    BOOL showIcon = cell.isSocial || [ReaderAppearance isOn:@"fl_favicons"];
+    BOOL twoLines = [ReaderAppearance is:@"fl_lines" equalTo:@"two"];
+    BOOL isPhone = cell.appDelegate.isPhone;
+    CGSize faviconSize = cell.isSocial ? (isPhone ? CGSizeMake(26, 26) : CGSizeMake(28, 28)) : CGSizeMake(16, 16);
+    CGFloat iconX = cell.isSocial ? 9.0 : (isPhone ? 9.0 : 12.0);
+    CGFloat titleX = cell.isSocial ? (isPhone ? 42.0 : 46.0) : (isPhone ? 34.0 : 36.0);
+    CGFloat titleTrim = cell.isSocial ? (isPhone ? 12.0 : 16.0) : 0.0;
+    if (!showIcon) {
+        titleTrim -= titleX - iconX;
+        titleX = iconX;
+    }
+    if (showIcon) {
         UIImage *feedIcon = cell.feedFaviconPrepared ? cell.feedFavicon : [Utilities roundCorneredImage:cell.feedFavicon radius:4 convertToSize:faviconSize];
-        if (!cell.appDelegate.isPhone) {
-            [feedIcon drawInRect:[self nb_directionalRect:CGRectMake(12.0, CGRectGetMidY(r)-faviconSize.height/2, faviconSize.width, faviconSize.height) within:r]];
-            [cell.feedTitle drawInRect:[self nb_directionalRect:CGRectMake(36.0, titleOffsetY, r.size.width - ([cell.unreadCount offsetWidth] + 36) - 10, font.pointSize*1.4) within:r]
-                   withAttributes:@{NSFontAttributeName: font,
-                                    NSForegroundColorAttributeName: textColor,
-                                    NSParagraphStyleAttributeName: paragraphStyle}];
-        } else {
-            [feedIcon drawInRect:[self nb_directionalRect:CGRectMake(9.0, CGRectGetMidY(r)-faviconSize.height/2, faviconSize.width, faviconSize.height) within:r]];
-            [cell.feedTitle drawInRect:[self nb_directionalRect:CGRectMake(34.0, titleOffsetY, r.size.width - ([cell.unreadCount offsetWidth] + 36) - 10, font.pointSize*1.4) within:r]
-                   withAttributes:@{NSFontAttributeName: font,
-                                    NSForegroundColorAttributeName: textColor,
-                                    NSParagraphStyleAttributeName: paragraphStyle}];
-        }
+        [feedIcon drawInRect:[self nb_directionalRect:CGRectMake(iconX, CGRectGetMidY(r)-faviconSize.height/2, faviconSize.width, faviconSize.height) within:r]];
+    }
+    CGFloat titleWidth = r.size.width - ([cell.unreadCount offsetWidth] + 36) - 10 - titleTrim;
+    NSDictionary *titleAttributes = @{NSFontAttributeName: font,
+                                      NSForegroundColorAttributeName: textColor,
+                                      NSParagraphStyleAttributeName: paragraphStyle};
+    if (twoLines) {
+        NSStringDrawingOptions options = NSStringDrawingUsesLineFragmentOrigin | NSStringDrawingTruncatesLastVisibleLine;
+        CGFloat maxHeight = ceil(font.lineHeight * 2);
+        CGRect measured = [cell.feedTitle boundingRectWithSize:CGSizeMake(titleWidth, maxHeight) options:options
+                                                    attributes:titleAttributes context:nil];
+        CGFloat titleHeight = MIN(maxHeight, ceil(measured.size.height));
+        CGRect titleRect = CGRectMake(titleX, floor(CGRectGetMidY(r) - titleHeight / 2), titleWidth, titleHeight);
+        [cell.feedTitle drawWithRect:[self nb_directionalRect:titleRect within:r] options:options
+                          attributes:titleAttributes context:nil];
+    } else {
+        [cell.feedTitle drawInRect:[self nb_directionalRect:CGRectMake(titleX, titleOffsetY, titleWidth, font.pointSize*1.4) within:r]
+                    withAttributes:titleAttributes];
     }
 }
 

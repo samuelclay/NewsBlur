@@ -4102,6 +4102,12 @@ msgstr ""
 "NewsBlur werd voor het publiek gelanceerd en kreeg positieve recensies. Premium-accounts werden in oktober "
 "geïntroduceerd en bekostigden de stijgende serverkosten van NewsBlur."
 
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "NewsBlur-logo voor donkere achtergronden"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "NewsBlur-logo voor lichte achtergronden"
+
 msgid "NewsBlur monitors the page for changes automatically"
 msgstr "NewsBlur controleert de pagina automatisch op wijzigingen"
 

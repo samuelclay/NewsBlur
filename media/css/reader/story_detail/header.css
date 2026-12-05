@@ -1,0 +1,375 @@
+/* story_detail/header.css: the story header's choices (Style menu, views/appearance_popover.js): the title, the byline of date and author, the tags, where the
+ * tags sit, and the button on an author or tag that opens its matching stories.
+ */
+
+/* ---- Title ----
+ * The typeface is the reader's own (Preferences, reader.css .NB-theme-whitney and the rest), so a
+ * title choice is only size, weight, leading and tracking. */
+
+/* The story's title, byline and tags each have a size, a color and a weight (appearance_popover.js
+ * text_controls). The five colors run lightest to darkest, mixed from the story's own. */
+body .NB-feed-story {
+    --sd-tone-lighter: color-mix(in srgb, var(--sd-meta) 70%, transparent);
+    --sd-tone-light: var(--sd-meta);
+    --sd-tone-gray: color-mix(in srgb, var(--sd-ink) 45%, var(--sd-meta));
+    --sd-tone-dark: color-mix(in srgb, var(--sd-ink) 78%, var(--sd-meta));
+    --sd-tone-black: var(--sd-ink);
+    --sd-title-size: 1.45em;
+    --sd-title-leading: 1.25;
+
+    & .NB-feed-story-title {
+        font-weight: 600 !important;
+    }
+}
+
+body.NB-sd-tsize-xs .NB-feed-story { --sd-title-size: 1.15em; --sd-title-leading: 1.3; }
+body.NB-sd-tsize-s .NB-feed-story { --sd-title-size: 1.3em; --sd-title-leading: 1.28; }
+body.NB-sd-tsize-l .NB-feed-story { --sd-title-size: 1.72em; --sd-title-leading: 1.2; }
+body.NB-sd-tsize-xl .NB-feed-story { --sd-title-size: 2.1em; --sd-title-leading: 1.12; }
+body.NB-sd-tsize-l .NB-feed-story .NB-feed-story-title { letter-spacing: -0.012em; }
+body.NB-sd-tsize-xl .NB-feed-story .NB-feed-story-title { letter-spacing: -0.022em; }
+body.NB-sd-tcolor-lighter .NB-feed-story .NB-feed-story-title { color: var(--sd-tone-lighter) !important; }
+body.NB-sd-tcolor-light .NB-feed-story .NB-feed-story-title { color: var(--sd-tone-light) !important; }
+body.NB-sd-tcolor-gray .NB-feed-story .NB-feed-story-title { color: var(--sd-tone-gray) !important; }
+body.NB-sd-tcolor-dark .NB-feed-story .NB-feed-story-title { color: var(--sd-tone-dark) !important; }
+body.NB-sd-tweight-regular .NB-feed-story .NB-feed-story-title { font-weight: 400 !important; }
+body.NB-sd-tweight-medium .NB-feed-story .NB-feed-story-title { font-weight: 500 !important; }
+body.NB-sd-tweight-bold .NB-feed-story .NB-feed-story-title { font-weight: 700 !important; }
+
+/* ---- Byline ---- */
+
+body.NB-sd-msize-xs .NB-feed-story .NB-feed-story-date-line { zoom: 0.82; }
+body.NB-sd-msize-s .NB-feed-story .NB-feed-story-date-line { zoom: 0.91; }
+body.NB-sd-msize-l .NB-feed-story .NB-feed-story-date-line { zoom: 1.1; }
+body.NB-sd-msize-xl .NB-feed-story .NB-feed-story-date-line { zoom: 1.22; }
+body.NB-sd-mcolor-lighter .NB-feed-story :is(.NB-feed-story-date-line, .NB-feed-story-date, .NB-feed-story-author) { color: var(--sd-tone-lighter) !important; }
+body.NB-sd-mcolor-gray .NB-feed-story :is(.NB-feed-story-date-line, .NB-feed-story-date, .NB-feed-story-author) { color: var(--sd-tone-gray) !important; }
+body.NB-sd-mcolor-dark .NB-feed-story :is(.NB-feed-story-date-line, .NB-feed-story-date, .NB-feed-story-author) { color: var(--sd-tone-dark) !important; }
+body.NB-sd-mcolor-black .NB-feed-story :is(.NB-feed-story-date-line, .NB-feed-story-date, .NB-feed-story-author) { color: var(--sd-tone-black) !important; }
+body.NB-sd-mweight-medium .NB-feed-story :is(.NB-feed-story-date-line, .NB-feed-story-date, .NB-feed-story-author) { font-weight: 500; }
+body.NB-sd-mweight-semibold .NB-feed-story :is(.NB-feed-story-date-line, .NB-feed-story-date, .NB-feed-story-author) { font-weight: 600; }
+body.NB-sd-mweight-bold .NB-feed-story :is(.NB-feed-story-date-line, .NB-feed-story-date, .NB-feed-story-author) { font-weight: 700; }
+
+body.NB-sd-meta-author .NB-feed-story,
+body.NB-sd-meta-stacked .NB-feed-story {
+    & .NB-feed-story-author-wrapper {
+        order: -1;
+    }
+
+    & .NB-feed-story-author-wrapper .NB-middot {
+        display: none;
+    }
+
+    & .NB-feed-story-author {
+        color: var(--sd-ink);
+        font-weight: 600;
+    }
+}
+
+body.NB-sd-meta-author .NB-feed-story .NB-feed-story-date::before {
+    content: "\00b7";
+    padding: 0 7px;
+    opacity: 0.6;
+}
+
+body.NB-sd-meta-stacked .NB-feed-story {
+    & .NB-feed-story-author-wrapper {
+        flex-basis: 100%;
+        font-size: 14px !important;
+    }
+
+    & .NB-feed-story-date {
+        font-size: 12px !important;
+    }
+}
+
+body.NB-sd-meta-caps .NB-feed-story {
+    & .NB-feed-story-date-line {
+        font-size: 11px;
+        letter-spacing: 0.08em;
+    }
+
+    & .NB-feed-story-date,
+    & .NB-feed-story-author-wrapper {
+        text-transform: uppercase;
+    }
+
+    & .NB-feed-story-author {
+        color: var(--sd-ink);
+        font-weight: 700;
+    }
+}
+
+/* ---- Where the tags sit ---- */
+
+body .NB-feed-story .NB-feed-story-tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sd-tag-gap, 6px);
+    padding: 0;
+}
+
+body.NB-sd-tagsat-line .NB-feed-story {
+    & .NB-feed-story-tags {
+        flex-basis: 100%;
+        margin-top: 6px !important;
+    }
+
+    & .NB-feed-story-tags .NB-middot {
+        display: none;
+    }
+}
+
+/* After the byline the tags flow on in the same row, each wrapping on its own. */
+body.NB-sd-tagsat-inline .NB-feed-story {
+    & .NB-feed-story-tags {
+        display: contents;
+    }
+
+    & .NB-feed-story-tag {
+        margin-right: 10px !important;
+    }
+}
+
+/* ---- Tags ---- */
+
+/* The three colors a tag can take: plain, liked and disliked. Each theme names its own below. */
+body .NB-feed-story {
+    --sd-tag-plain-ink: #6f6e68;
+    --sd-tag-plain-fill: #e9e8e2;
+    --sd-tag-plain-line: #d6d4cb;
+    --sd-tag-like-ink: #2f7d2a;
+    --sd-tag-like-fill: #dcefd6;
+    --sd-tag-like-line: #a9d3a1;
+    --sd-tag-dislike-ink: #a31d1f;
+    --sd-tag-dislike-fill: #f4dcdb;
+    --sd-tag-dislike-line: #e0aaa8;
+}
+
+body .NB-feed-story .NB-feed-story-tag {
+    --sd-tag-ink: var(--sd-tag-plain-ink);
+    --sd-tag-fill: var(--sd-tag-plain-fill);
+    --sd-tag-line: var(--sd-tag-plain-line);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    text-shadow: none;
+    color: var(--sd-tag-ink);
+    font-size: 12px;
+    line-height: 1.5;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+/* The tags' own size, color and weight. A liked or disliked tag keeps its color. */
+body.NB-sd-gsize-xs .NB-feed-story .NB-feed-story-tag { zoom: 0.82; }
+body.NB-sd-gsize-s .NB-feed-story .NB-feed-story-tag { zoom: 0.91; }
+body.NB-sd-gsize-l .NB-feed-story .NB-feed-story-tag { zoom: 1.1; }
+body.NB-sd-gsize-xl .NB-feed-story .NB-feed-story-tag { zoom: 1.22; }
+body.NB-sd-gcolor-lighter .NB-feed-story { --sd-tag-plain-ink: var(--sd-tone-lighter); }
+body.NB-sd-gcolor-light .NB-feed-story { --sd-tag-plain-ink: var(--sd-tone-light); }
+body.NB-sd-gcolor-dark .NB-feed-story { --sd-tag-plain-ink: var(--sd-tone-dark); }
+body.NB-sd-gcolor-black .NB-feed-story { --sd-tag-plain-ink: var(--sd-tone-black); }
+body.NB-sd-gweight-medium .NB-feed-story .NB-feed-story-tag { font-weight: 500; }
+body.NB-sd-gweight-semibold .NB-feed-story .NB-feed-story-tag { font-weight: 600; }
+body.NB-sd-gweight-bold .NB-feed-story .NB-feed-story-tag { font-weight: 700; }
+
+/* A liked or disliked tag keeps its color in every style. */
+body .NB-feed-story .NB-feed-story-tag.NB-score-1 {
+    --sd-tag-ink: var(--sd-tag-like-ink);
+    --sd-tag-fill: var(--sd-tag-like-fill);
+    --sd-tag-line: var(--sd-tag-like-line);
+}
+
+body .NB-feed-story .NB-feed-story-tag:is(.NB-score--1, .NB-score--2) {
+    --sd-tag-ink: var(--sd-tag-dislike-ink);
+    --sd-tag-fill: var(--sd-tag-dislike-fill);
+    --sd-tag-line: var(--sd-tag-dislike-line);
+}
+
+/* Hovering a tag shows what a click turns it into: plain to liked, liked to disliked, disliked
+ * back to plain. reader.css, darkmode.css and sepiamode.css still color a hovered tag white on a
+ * solid fill for the older tags, which these tags' own fills sat under, so the three properties
+ * are held here. */
+body .NB-feed-story .NB-feed-story-tag:hover {
+    --sd-tag-ink: var(--sd-tag-like-ink);
+    --sd-tag-fill: var(--sd-tag-like-fill);
+    --sd-tag-line: var(--sd-tag-like-line);
+    color: var(--sd-tag-ink) !important;
+    background-color: var(--sd-tag-back, transparent) !important;
+    text-shadow: none !important;
+}
+
+body .NB-feed-story .NB-feed-story-tag.NB-score-1:hover {
+    --sd-tag-ink: var(--sd-tag-dislike-ink);
+    --sd-tag-fill: var(--sd-tag-dislike-fill);
+    --sd-tag-line: var(--sd-tag-dislike-line);
+}
+
+body .NB-feed-story .NB-feed-story-tag:is(.NB-score--1, .NB-score--2):hover {
+    --sd-tag-ink: var(--sd-tag-plain-ink);
+    --sd-tag-fill: var(--sd-tag-plain-fill);
+    --sd-tag-line: var(--sd-tag-plain-line);
+}
+
+/* Just clicked: it keeps the color it turned until the pointer leaves. */
+body .NB-feed-story .NB-feed-story-tag.NB-score-now-0:hover {
+    --sd-tag-ink: var(--sd-tag-plain-ink);
+    --sd-tag-fill: var(--sd-tag-plain-fill);
+    --sd-tag-line: var(--sd-tag-plain-line);
+}
+
+body .NB-feed-story .NB-feed-story-tag.NB-score-now-1.NB-score-1:hover {
+    --sd-tag-ink: var(--sd-tag-like-ink);
+    --sd-tag-fill: var(--sd-tag-like-fill);
+    --sd-tag-line: var(--sd-tag-like-line);
+}
+
+body .NB-feed-story .NB-feed-story-tag.NB-score-now--1.NB-score--1:hover {
+    --sd-tag-ink: var(--sd-tag-dislike-ink);
+    --sd-tag-fill: var(--sd-tag-dislike-fill);
+    --sd-tag-line: var(--sd-tag-dislike-line);
+}
+
+body.NB-sd-tags-outline .NB-feed-story .NB-feed-story-tag {
+    padding: 1px 9px;
+    border: 1px solid var(--sd-tag-line);
+    border-radius: 999px;
+}
+
+body.NB-sd-tags-pill .NB-feed-story .NB-feed-story-tag {
+    padding: 2px 9px;
+    border-radius: 6px;
+    --sd-tag-back: var(--sd-tag-fill);
+    background: var(--sd-tag-back);
+}
+
+body.NB-sd-tags-hash .NB-feed-story {
+    --sd-tag-gap: 4px 12px;
+
+    & .NB-feed-story-tag {
+        font-size: 13px;
+    }
+
+    & .NB-feed-story-tag::before {
+        content: "#";
+        opacity: 0.55;
+    }
+}
+
+body.NB-sd-tags-caps .NB-feed-story {
+    --sd-tag-gap: 4px 14px;
+
+    & .NB-feed-story-tag {
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+    }
+}
+
+body.NB-sd-tags-link .NB-feed-story {
+    --sd-tag-gap: 4px 12px;
+
+    --sd-tag-plain-ink: #8a6508;
+
+    & .NB-feed-story-tag {
+        font-size: 13px;
+        text-decoration: underline;
+        text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+        text-underline-offset: 3px;
+    }
+}
+
+/* ---- "View matching stories" on an author or tag ----
+ * The stacked-cards glyph (reader_classifier.js MATCHING_STORIES_ICON) reads as a padlock, so this
+ * file draws its own over the same button. */
+
+body .NB-feed-story .NB-pill-view-classifier {
+    --sd-related-icon: url('/media/embed/icons/nouns/search.svg');
+    width: 15px;
+    flex-basis: 15px;
+    height: 15px;
+    color: inherit;
+
+    & svg {
+        display: none;
+    }
+
+    &::after {
+        content: "";
+        width: 10px;
+        height: 10px;
+        background-color: currentColor;
+        -webkit-mask: var(--sd-related-icon) center / contain no-repeat;
+        mask: var(--sd-related-icon) center / contain no-repeat;
+    }
+}
+
+/* On hover the button takes no room until the pointer is on the author or tag. */
+body.NB-sd-related-hover .NB-feed-story {
+    & .NB-pill-view-classifier {
+        width: 0;
+        flex-basis: 0;
+        overflow: hidden;
+        opacity: 0;
+        transition: width 0.12s ease-out, flex-basis 0.12s ease-out, opacity 0.12s ease-out;
+    }
+
+    & .NB-feed-story-tag:hover .NB-pill-view-classifier,
+    & .NB-feed-story-author:hover .NB-pill-view-classifier,
+    & .NB-pill-view-classifier:focus-visible {
+        width: 15px;
+        flex-basis: 15px;
+        opacity: 1;
+    }
+}
+
+body.NB-sd-related-always .NB-feed-story .NB-pill-view-classifier {
+    opacity: 0.7;
+}
+
+body.NB-sd-related-arrow .NB-feed-story .NB-pill-view-classifier {
+    --sd-related-icon: url('/media/embed/icons/nouns/arrow-right.svg');
+    margin-left: 3px;
+    border-left: 1px solid var(--sd-tag-line, var(--sd-rule));
+    border-radius: 0;
+    opacity: 0.8;
+}
+
+/* ---- Pieces a reader can turn off ---- */
+
+body.NB-sd-date-off .NB-feed-story {
+    & .NB-feed-story-date,
+    & .NB-feed-story-author-wrapper .NB-middot {
+        display: none;
+    }
+}
+
+body.NB-sd-author-off .NB-feed-story .NB-feed-story-author-wrapper {
+    display: none;
+}
+
+body.NB-sd-showtags-off .NB-feed-story .NB-feed-story-tags {
+    display: none !important;
+}
+
+.NB-dark .NB-feed-story {
+    --sd-tag-plain-ink: #a5a39c;
+    --sd-tag-plain-fill: #33322f;
+    --sd-tag-plain-line: #4a4945;
+    --sd-tag-like-ink: #7fc777;
+    --sd-tag-like-fill: #24391f;
+    --sd-tag-like-line: #3d6a36;
+    --sd-tag-dislike-ink: #e58886;
+    --sd-tag-dislike-fill: #432220;
+    --sd-tag-dislike-line: #7a3a38;
+}
+
+.NB-dark.NB-sd-tags-link .NB-feed-story {
+    --sd-tag-plain-ink: #d9b24a;
+}

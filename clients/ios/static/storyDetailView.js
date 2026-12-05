@@ -158,6 +158,15 @@ $('.NB-ask-ai-button').live('click', function () {
     return false;
 });
 
+// storyDetailView.js sends the tapped Email or sharing button's frame so StoryDetailObjCViewController.m can point a
+// sheet or popover at it (StoryActions.swift).
+$('.NB-email-button, .NB-service-button').live('click', function () {
+    var offset = $('a', this).offset();
+    var url = $('a', this).attr('href') + "/" + offset.left + "/" + (offset.top - window.pageYOffset) + "/" + offset.width + "/" + offset.height;
+    window.location = url;
+    return false;
+});
+
 // storyDetailView.js: the Listen button holds Listen itself and, while another story plays, the + for Up Next.
 $('.NB-listen-button').live('click', function (e) {
     var link = $(e.target).closest('a');

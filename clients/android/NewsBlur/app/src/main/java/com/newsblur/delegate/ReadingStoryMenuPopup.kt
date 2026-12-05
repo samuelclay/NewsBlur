@@ -21,11 +21,15 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.newsblur.R
 import com.newsblur.databinding.PopupReadingMenuBinding
 import com.newsblur.databinding.ViewMainMenuRowBinding
+import com.newsblur.fragment.ReaderStyleSheet
+import androidx.fragment.app.FragmentActivity
 import com.newsblur.preference.PrefsRepo
 import com.newsblur.util.FeedSet
 import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.PopoverEntranceAnimation
 import com.newsblur.util.PopupMenuTextScaler
+import com.newsblur.util.ReaderAppearance
+import com.newsblur.util.ReaderAppearanceArea
 import com.newsblur.util.UIUtils
 import kotlin.math.min
 
@@ -160,11 +164,29 @@ class ReadingStoryMenuPopup(
         val fontSubMenu = fontItem?.subMenu
         val hasFontRow = fontItem?.isVisible == true && fontSubMenu != null
 
-        if (!hasFontRow) {
-            binding.containerFontRow.visibility = View.GONE
-            binding.dividerToggles.visibility = View.GONE
-            return
+        // ReadingStoryMenuPopup.kt: Style opens ReaderStyleSheet.kt on the story's choices and names the preset in use.
+        val styleBinding = ViewMainMenuRowBinding.inflate(LayoutInflater.from(context), binding.containerFontRow, false)
+        styleBinding.textMenuTitle.text =
+            context.getString(
+                R.string.reader_style_menu_row,
+                ReaderAppearance(context).currentPresetTitle(context, ReaderAppearanceArea.DETAIL),
+            )
+        styleBinding.textMenuTitle.setTextColor(textColor)
+        styleBinding.iconMenu.setImageResource(R.drawable.ic_reader_style)
+        styleBinding.iconMenu.setColorFilter(accessoryColor)
+        styleBinding.iconAccessory.visibility = View.GONE
+        styleBinding.root.setOnClickListener {
+            popupWindow.dismiss()
+            // A fragment's context wraps its activity, so walk down to the activity that can show the sheet.
+            var host: Context? = context
+            while (host is android.content.ContextWrapper && host !is FragmentActivity) host = host.baseContext
+            (host as? FragmentActivity)?.let { ReaderStyleSheet.show(it.supportFragmentManager, ReaderAppearanceArea.DETAIL) }
         }
+        binding.containerFontRow.addView(styleBinding.root)
+        binding.containerFontRow.visibility = View.VISIBLE
+        binding.dividerToggles.visibility = View.VISIBLE
+
+        if (!hasFontRow) return
 
         val rowBinding = ViewMainMenuRowBinding.inflate(LayoutInflater.from(context), binding.containerFontRow, false)
         rowBinding.textMenuTitle.text = selectedFontTitle(fontSubMenu)

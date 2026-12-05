@@ -36,6 +36,24 @@ const int COUNT_HEIGHT = 18;
 // UnreadCountView.m takes the direction from its caller because FeedTableCell.m draws counts with a view
 // that is never added to the hierarchy.
 - (void)drawInRect:(CGRect)r ps:(NSInteger)ps nt:(NSInteger)nt listType:(NBFeedListType)listType rightToLeft:(BOOL)rightToLeft {
+    // UnreadCountView.m: the Feeds style choices (ReaderAppearance.swift) draw a count as a square badge, a
+    // round one, a bare number in the color of its kind, or not at all.
+    NSString *style = [ReaderAppearance choiceForKey:@"fl_counts"];
+    if ([style isEqualToString:@"hidden"]) {
+        psCount = 0;
+        ntCount = 0;
+        return;
+    }
+    BOOL plain = [style isEqualToString:@"plain"];
+    // UnreadCountView.m: a count's size scales the whole badge, its color is how strongly the badge shows and
+    // its weight is the number's (ReaderAppearance.swift).
+    CGFloat countScale = [ReaderAppearance textScaleForKey:@"fl_csize"];
+    CGFloat countHeight = round(COUNT_HEIGHT * countScale);
+    UIFont *countFont = [ReaderAppearance countFont];
+    CGFloat radius = [style isEqualToString:@"round"] ? countHeight / 2.0 : round(4 * countScale);
+    CGContextRef context = UIGraphicsGetCurrentContext();
+    CGContextSaveGState(context);
+    CGContextSetAlpha(context, [ReaderAppearance countOpacity]);
     rect = CGRectInset(r, 12, 0);
     rect.size.width -= 18; // Scrollbar padding
     
@@ -58,14 +76,14 @@ const int COUNT_HEIGHT = 18;
         
         if (listType == NBFeedListSocial) {
             if (!appDelegate.isPhone) {
-                rr = CGRectMake(rect.size.width + rect.origin.x - psOffset, CGRectGetMidY(r)-COUNT_HEIGHT/2, psWidth, COUNT_HEIGHT);
+                rr = CGRectMake(rect.size.width + rect.origin.x - psOffset, CGRectGetMidY(r)-countHeight/2, psWidth, countHeight);
             } else {
-                rr = CGRectMake(rect.size.width + rect.origin.x - psOffset, CGRectGetMidY(r)-COUNT_HEIGHT/2, psWidth, COUNT_HEIGHT);
+                rr = CGRectMake(rect.size.width + rect.origin.x - psOffset, CGRectGetMidY(r)-countHeight/2, psWidth, countHeight);
             }
         } else if (listType == NBFeedListFolder) {
-            rr = CGRectMake(rect.size.width + rect.origin.x - psOffset - 22, CGRectGetMidY(r)-COUNT_HEIGHT/2-1, psWidth, COUNT_HEIGHT);
+            rr = CGRectMake(rect.size.width + rect.origin.x - psOffset - 22, CGRectGetMidY(r)-countHeight/2-1, psWidth, countHeight);
         } else {
-            rr = CGRectMake(rect.size.width + rect.origin.x - psOffset, CGRectGetMidY(r)-COUNT_HEIGHT/2, psWidth, COUNT_HEIGHT);
+            rr = CGRectMake(rect.size.width + rect.origin.x - psOffset, CGRectGetMidY(r)-countHeight/2, psWidth, countHeight);
         }
         // UnreadCountView.m moves the counts to the left edge in a right-to-left feed list.
         rr = [NBLocalization directionalRect:rr within:r rightToLeft:rightToLeft];
@@ -75,11 +93,11 @@ const int COUNT_HEIGHT = 18;
         } else {
             [UIColorFromFixedRGB(0x6EA74A) set];
         }
-        [UIView drawRoundRectangleInRect:rr withRadius:4];
+        if (!plain) [UIView drawRoundRectangleInRect:rr withRadius:radius];
         
         
         NSString *psStr = [NSString stringWithFormat:@"%ld", (long)ps];
-        CGSize size = [psStr sizeWithAttributes:@{NSFontAttributeName: indicatorFont}];
+        CGSize size = [psStr sizeWithAttributes:@{NSFontAttributeName: countFont}];
         float x_pos = (rr.size.width - size.width) / 2;
         float y_pos = (rr.size.height - size.height) / 2;
         
@@ -89,59 +107,78 @@ const int COUNT_HEIGHT = 18;
         } else {
             psColor = UIColorFromFixedRGB(0x4E872A);
         }
-        [psStr
-         drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos + 1)
-         withAttributes:@{NSFontAttributeName: indicatorFont,
-                          NSForegroundColorAttributeName: psColor}];
-        
-        [psStr
-         drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos)
-         withAttributes:@{NSFontAttributeName: indicatorFont,
-                          NSForegroundColorAttributeName: UIColorFromFixedRGB(NEWSBLUR_WHITE_COLOR)}];
+        if (plain) {
+            UIColor *plainColor = blueCount ? UIColorFromLightSepiaMediumDarkRGB(0x11448B, 0x11448B, 0x7FA6E0, 0x7FA6E0)
+                                            : UIColorFromLightSepiaMediumDarkRGB(0x4F8A2C, 0x4F8A2C, 0x7FC75A, 0x7FC75A);
+            [psStr drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos)
+                withAttributes:@{NSFontAttributeName: countFont, NSForegroundColorAttributeName: plainColor}];
+        } else {
+            [psStr
+             drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos + 1)
+             withAttributes:@{NSFontAttributeName: countFont,
+                              NSForegroundColorAttributeName: psColor}];
+            
+            [psStr
+             drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos)
+             withAttributes:@{NSFontAttributeName: countFont,
+                              NSForegroundColorAttributeName: UIColorFromFixedRGB(NEWSBLUR_WHITE_COLOR)}];
+        }
     }
     
     if (nt > 0 && appDelegate.selectedIntelligence <= 0) {        
         CGRect rr;
         if (listType == NBFeedListSocial) {
             if (!appDelegate.isPhone) {
-                rr = CGRectMake(rect.size.width + rect.origin.x - psWidth - psPadding - ntOffset, CGRectGetMidY(r)-COUNT_HEIGHT/2, ntWidth, COUNT_HEIGHT);
+                rr = CGRectMake(rect.size.width + rect.origin.x - psWidth - psPadding - ntOffset, CGRectGetMidY(r)-countHeight/2, ntWidth, countHeight);
             } else {
-                rr = CGRectMake(rect.size.width + rect.origin.x - psWidth - psPadding - ntOffset, CGRectGetMidY(r)-COUNT_HEIGHT/2, ntWidth, COUNT_HEIGHT);
+                rr = CGRectMake(rect.size.width + rect.origin.x - psWidth - psPadding - ntOffset, CGRectGetMidY(r)-countHeight/2, ntWidth, countHeight);
             }
         } else if (listType == NBFeedListFolder) {
-            rr = CGRectMake(rect.size.width + rect.origin.x - psWidth - psPadding - ntOffset - 22, CGRectGetMidY(r)-COUNT_HEIGHT/2-1, ntWidth, COUNT_HEIGHT);
+            rr = CGRectMake(rect.size.width + rect.origin.x - psWidth - psPadding - ntOffset - 22, CGRectGetMidY(r)-countHeight/2-1, ntWidth, countHeight);
         } else {
-            rr = CGRectMake(rect.size.width + rect.origin.x - psWidth - psPadding - ntOffset, CGRectGetMidY(r)-COUNT_HEIGHT/2, ntWidth, COUNT_HEIGHT);
+            rr = CGRectMake(rect.size.width + rect.origin.x - psWidth - psPadding - ntOffset, CGRectGetMidY(r)-countHeight/2, ntWidth, countHeight);
         }
         
         if (rr.origin.x > CGFLOAT_MAX) {
+            CGContextRestoreGState(context);
             return;
         }
         rr = [NBLocalization directionalRect:rr within:r rightToLeft:rightToLeft];
         
         [UIColorFromLightDarkRGB(0xB3B6AD, 0xA3A69D) set];
-        [UIView drawRoundRectangleInRect:rr withRadius:4];        
+        if (!plain) [UIView drawRoundRectangleInRect:rr withRadius:radius];
         
         NSString *ntStr = [NSString stringWithFormat:@"%ld", (long)nt];
-        CGSize size = [ntStr sizeWithAttributes:@{NSFontAttributeName: indicatorFont}];
+        CGSize size = [ntStr sizeWithAttributes:@{NSFontAttributeName: countFont}];
         float x_pos = (rr.size.width - size.width) / 2;
         float y_pos = (rr.size.height - size.height) / 2;
         
-        [ntStr
-         drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos + 1)
-         withAttributes:@{NSFontAttributeName: indicatorFont,
-                          NSForegroundColorAttributeName:UIColorFromLightSepiaMediumDarkRGB(0x93968D, 0x93968D, 0x93968D, 0x93968D)}];
-        
-        [ntStr
-         drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos)
-         withAttributes:@{NSFontAttributeName: indicatorFont,
-                          NSForegroundColorAttributeName:UIColorFromLightSepiaMediumDarkRGB(0xFFFFFF, 0xFAF5ED, 0x606060, 0x000000)}];
+        if (plain) {
+            [ntStr drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos)
+                withAttributes:@{NSFontAttributeName: countFont,
+                                 NSForegroundColorAttributeName:UIColorFromLightSepiaMediumDarkRGB(0x8B8E86, 0x8B7B6B, 0xA5A39C, 0xA5A39C)}];
+        } else {
+            [ntStr
+             drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos + 1)
+             withAttributes:@{NSFontAttributeName: countFont,
+                              NSForegroundColorAttributeName:UIColorFromLightSepiaMediumDarkRGB(0x93968D, 0x93968D, 0x93968D, 0x93968D)}];
+            
+            [ntStr
+             drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos)
+             withAttributes:@{NSFontAttributeName: countFont,
+                              NSForegroundColorAttributeName:UIColorFromLightSepiaMediumDarkRGB(0xFFFFFF, 0xFAF5ED, 0x606060, 0x000000)}];
+        }
     }
+    CGContextRestoreGState(context);
 }
 
 - (void)calculateOffsets:(NSInteger)ps nt:(NSInteger)nt {
     psWidth = ps == 0 ? 0 : ps < 10 ? 16 : ps < 100 ? 24 : ps < 1000 ? 30 : ps < 10000 ? 36 : 42;
     ntWidth = nt == 0 ? 0 : nt < 10 ? 16 : nt < 100 ? 24 : nt < 1000 ? 30 : nt < 10000 ? 36 : 42;
+    // UnreadCountView.m: the badge's width follows the count's size choice (ReaderAppearance.swift).
+    CGFloat countScale = [ReaderAppearance textScaleForKey:@"fl_csize"];
+    psWidth = (NSInteger)round(psWidth * countScale);
+    ntWidth = (NSInteger)round(ntWidth * countScale);
     
     psPadding = ps == 0 ? 0 : 2;
     ntPadding = nt == 0 ? 0 : 2;
@@ -149,6 +186,7 @@ const int COUNT_HEIGHT = 18;
 
 - (NSInteger)offsetWidth {
     NSInteger width = 0;
+    if ([ReaderAppearance is:@"fl_counts" equalTo:@"hidden"]) return 0;
     if (self.psCount > 0) {
         width += psWidth + psPadding;
     }

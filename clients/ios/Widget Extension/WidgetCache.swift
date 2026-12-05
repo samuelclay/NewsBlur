@@ -44,6 +44,9 @@ class WidgetCache {
     
     /// The preview size and position.
     var preview: Preview = .largeRight
+
+    /// The reader's Story titles choices, as the app shared them (Classes/ReaderAppearance.swift shareWithWidget).
+    var style = WidgetStoryStyle()
     
     /// An array of feeds to load.
     var feeds = [Feed]()
@@ -254,6 +257,7 @@ class WidgetCache {
             }
         }
         
+        style = WidgetStoryStyle(values: defaults.dictionary(forKey: WidgetStoryStyle.key) as? [String: String] ?? [:])
         catalog = WidgetSourceCatalog.load(defaults: defaults)
         let ids = catalog.feedIDs(for: source)
         feeds = ids.compactMap { id in

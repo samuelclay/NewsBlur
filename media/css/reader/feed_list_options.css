@@ -1,0 +1,132 @@
+/* feed_list_options.css: the choices a reader makes for the feed list in the Feeds menu
+ * (views/appearance_popover.js). Each is a body class NB-fl-<setting>-<value>; the defaults (square
+ * counts, one-line names, site icons, bold folder names) are what reader.css already draws, so
+ * only the other values have rules here.
+ */
+
+/* ---- Unread counts ---- */
+
+body.NB-fl-counts-round .NB-feedlist .unread_count {
+    padding-left: 4px;
+    padding-right: 4px;
+    border-radius: 999px;
+}
+
+/* A plain number in the color of its kind, with no badge behind it. */
+body.NB-fl-counts-plain .NB-feedlist .unread_count {
+    background: none !important;
+    text-shadow: none;
+    color: #8b8e86;
+}
+
+.NB-dark.NB-fl-counts-plain .NB-feedlist .unread_count {
+    color: #a5a39c;
+}
+
+body.NB-fl-counts-plain .NB-feedlist .unread_count_positive {
+    color: #4f8a2c;
+}
+
+body.NB-fl-counts-plain .NB-feedlist .unread_count_negative {
+    color: #c2262b;
+}
+
+body.NB-fl-counts-hidden .NB-feedlist .unread_count {
+    display: none !important;
+}
+
+body.NB-fl-counts-hidden .NB-feedlist .feed .feed_title {
+    padding-right: 8px;
+}
+
+/* ---- Site names and icons ---- */
+
+body.NB-fl-lines-two .NB-feedlist .feed .feed_title {
+    -webkit-line-clamp: 2;
+}
+
+body.NB-fl-favicons-off .NB-feedlist .feed img.feed_favicon {
+    display: none;
+}
+
+body.NB-fl-favicons-off .NB-feedlist .feed .feed_title {
+    padding-left: 10px;
+}
+
+/* ---- Folder names ---- */
+
+body.NB-fl-folders-caps .NB-feedlist .folder_title .folder_title_text {
+    font-size: 0.86em;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+/* ---- Site names, folder names and unread counts: each has a size, a color and a weight
+ * (appearance_popover.js text_controls). The defaults are what reader.css draws and have no rule.
+ * A color is the theme's strongest text let through by degrees, so it holds in every theme. ---- */
+
+body .NB-feedlist {
+    --fl-ink: #000;
+    --fl-tone-lighter: color-mix(in srgb, var(--fl-ink) 40%, transparent);
+    --fl-tone-light: color-mix(in srgb, var(--fl-ink) 52%, transparent);
+    --fl-tone-gray: color-mix(in srgb, var(--fl-ink) 61%, transparent);
+    --fl-tone-dark: color-mix(in srgb, var(--fl-ink) 72%, transparent);
+    --fl-tone-black: color-mix(in srgb, var(--fl-ink) 92%, transparent);
+}
+
+.NB-dark .NB-feedlist {
+    --fl-ink: #fff;
+}
+
+.NB-sepia .NB-feedlist {
+    --fl-ink: #2b2118;
+}
+
+body.NB-fl-ssize-xs .NB-feedlist .feed .feed_title { font-size: 0.82em; }
+body.NB-fl-ssize-s .NB-feedlist .feed .feed_title { font-size: 0.91em; }
+body.NB-fl-ssize-l .NB-feedlist .feed .feed_title { font-size: 1.1em; }
+body.NB-fl-ssize-xl .NB-feedlist .feed .feed_title { font-size: 1.22em; }
+body.NB-fl-scolor-lighter .NB-feedlist .feed:not(.selected):not(.NB-feed-exception):not(.NB-feed-unfetched) .feed_title { color: var(--fl-tone-lighter); }
+body.NB-fl-scolor-light .NB-feedlist .feed:not(.selected):not(.NB-feed-exception):not(.NB-feed-unfetched) .feed_title { color: var(--fl-tone-light); }
+body.NB-fl-scolor-gray .NB-feedlist .feed:not(.selected):not(.NB-feed-exception):not(.NB-feed-unfetched) .feed_title { color: var(--fl-tone-gray); }
+body.NB-fl-scolor-black .NB-feedlist .feed:not(.selected):not(.NB-feed-exception):not(.NB-feed-unfetched) .feed_title { color: var(--fl-tone-black); }
+body.NB-fl-sweight-regular .NB-feedlist .feed .feed_title { font-weight: 400; }
+body.NB-fl-sweight-medium .NB-feedlist .feed .feed_title { font-weight: 500; }
+body.NB-fl-sweight-semibold .NB-feedlist .feed .feed_title { font-weight: 600; }
+
+body.NB-fl-fsize-xs .NB-feedlist .folder_title .folder_title_text { font-size: 0.82em; }
+body.NB-fl-fsize-s .NB-feedlist .folder_title .folder_title_text { font-size: 0.91em; }
+body.NB-fl-fsize-l .NB-feedlist .folder_title .folder_title_text { font-size: 1.1em; }
+body.NB-fl-fsize-xl .NB-feedlist .folder_title .folder_title_text { font-size: 1.22em; }
+body.NB-fl-fsize-xs.NB-fl-folders-caps .NB-feedlist .folder_title .folder_title_text { font-size: 0.705em; }
+body.NB-fl-fsize-s.NB-fl-folders-caps .NB-feedlist .folder_title .folder_title_text { font-size: 0.783em; }
+body.NB-fl-fsize-l.NB-fl-folders-caps .NB-feedlist .folder_title .folder_title_text { font-size: 0.946em; }
+body.NB-fl-fsize-xl.NB-fl-folders-caps .NB-feedlist .folder_title .folder_title_text { font-size: 1.049em; }
+body.NB-fl-fcolor-lighter .NB-feedlist .folder_title:not(.NB-selected) { color: var(--fl-tone-lighter); }
+body.NB-fl-fcolor-light .NB-feedlist .folder_title:not(.NB-selected) { color: var(--fl-tone-light); }
+body.NB-fl-fcolor-dark .NB-feedlist .folder_title:not(.NB-selected) { color: var(--fl-tone-dark); }
+body.NB-fl-fcolor-black .NB-feedlist .folder_title:not(.NB-selected) { color: var(--fl-tone-black); }
+body.NB-fl-fweight-regular .NB-feedlist .folder_title { font-weight: 400; letter-spacing: 0; }
+body.NB-fl-fweight-medium .NB-feedlist .folder_title { font-weight: 500; letter-spacing: 0; }
+body.NB-fl-fweight-semibold .NB-feedlist .folder_title { font-weight: 600; letter-spacing: 0; }
+
+/* A count is a badge, so its size scales the whole badge and its color is how strongly it shows. */
+body.NB-fl-csize-xs .NB-feedlist .unread_count { zoom: 0.82; }
+body.NB-fl-csize-s .NB-feedlist .unread_count { zoom: 0.91; }
+body.NB-fl-csize-l .NB-feedlist .unread_count { zoom: 1.1; }
+body.NB-fl-csize-xl .NB-feedlist .unread_count { zoom: 1.22; }
+body.NB-fl-ccolor-lighter .NB-feedlist .unread_count { opacity: 0.5; }
+body.NB-fl-ccolor-light .NB-feedlist .unread_count { opacity: 0.64; }
+body.NB-fl-ccolor-gray .NB-feedlist .unread_count { opacity: 0.76; }
+body.NB-fl-ccolor-dark .NB-feedlist .unread_count { opacity: 0.88; }
+body.NB-fl-cweight-regular .NB-feedlist .unread_count { font-weight: 400; }
+body.NB-fl-cweight-medium .NB-feedlist .unread_count { font-weight: 500; }
+body.NB-fl-cweight-semibold .NB-feedlist .unread_count { font-weight: 600; }
+
+.NB-dark.NB-fl-counts-plain .NB-feedlist .unread_count_positive {
+    color: #7fc75a;
+}
+
+.NB-dark.NB-fl-counts-plain .NB-feedlist .unread_count_negative {
+    color: #e5605f;
+}

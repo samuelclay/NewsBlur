@@ -1,0 +1,189 @@
+package com.newsblur.preference
+
+import android.content.SharedPreferences
+import com.newsblur.util.ListTextSize
+import com.newsblur.util.ReaderAppearance
+import com.newsblur.util.ReaderAppearanceArea
+import com.newsblur.util.SpacingStyle
+import io.mockk.every
+import io.mockk.mockk
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+/** Test_ReaderAppearance.kt covers the rules in ReaderAppearance.kt that a reader would notice breaking. */
+class Test_ReaderAppearance {
+    private val values = mutableMapOf<String, Any>()
+    private val editor =
+        mockk<SharedPreferences.Editor>(relaxed = true).apply {
+            every { putString(any(), any()) } answers {
+                values[firstArg()] = secondArg<String>()
+                this@apply
+            }
+            every { putFloat(any(), any()) } answers {
+                values[firstArg()] = secondArg<Float>()
+                this@apply
+            }
+        }
+    private val preferences =
+        mockk<SharedPreferences> {
+            every { getString(any(), any()) } answers { values[firstArg()] as? String ?: secondArg() }
+            every { getFloat(any(), any()) } answers { values[firstArg()] as? Float ?: secondArg() }
+            every { contains(any()) } answers { values.containsKey(firstArg()) }
+            every { edit() } returns editor
+        }
+    private val appearance = ReaderAppearance(preferences)
+
+    @Test
+    fun test_story_list_follows_the_feed_list_size_only_until_the_feed_list_changes() {
+        values["list_text_size"] = ListTextSize.L.size
+        assertEquals(ListTextSize.L.size, appearance.titleTextSize)
+
+        appearance.setFeedTextSize(ListTextSize.XS.size)
+
+        assertEquals("xs", appearance.value(ReaderAppearance.FEED_SIZE))
+        assertEquals(ListTextSize.L.size, appearance.titleTextSize)
+    }
+
+    @Test
+    fun test_story_list_spacing_set_on_its_own_leaves_the_feed_list_alone() {
+        appearance.setTitleSpacingStyle(SpacingStyle.COMPACT)
+
+        assertEquals(SpacingStyle.COMPACT, appearance.titleSpacingStyle)
+        assertEquals("comfortable", appearance.value(ReaderAppearance.FEED_SPACING))
+    }
+
+    @Test
+    fun test_a_single_change_leaves_the_preset_and_applying_it_returns() {
+        assertEquals("standard", appearance.currentPreset(ReaderAppearanceArea.FEEDS)?.name)
+
+        appearance.set("fl_counts", "plain")
+        assertNull(appearance.currentPreset(ReaderAppearanceArea.FEEDS))
+
+        appearance.applyPreset("standard", ReaderAppearanceArea.FEEDS)
+        assertEquals("standard", appearance.currentPreset(ReaderAppearanceArea.FEEDS)?.name)
+        assertEquals("square", appearance.value("fl_counts"))
+    }
+
+    @Test
+    fun test_every_preset_is_recognized_after_it_is_applied_and_stays_in_its_own_area() {
+        ReaderAppearanceArea.entries.forEach { area ->
+            ReaderAppearance.presets(area).forEach { preset ->
+                appearance.applyPreset(preset.name, area)
+                assertEquals(preset.name, appearance.currentPreset(area)?.name)
+            }
+            appearance.applyPreset("standard", area)
+        }
+        ReaderAppearanceArea.entries.forEach { area ->
+            assertEquals("standard", appearance.currentPreset(area)?.name)
+        }
+    }
+
+    @Test
+    fun test_a_story_titles_preset_sets_spacing_without_moving_the_feed_list() {
+        appearance.applyPreset("compact", ReaderAppearanceArea.TITLES)
+        assertEquals(SpacingStyle.COMPACT, appearance.titleSpacingStyle)
+        assertEquals("comfortable", appearance.value(ReaderAppearance.FEED_SPACING))
+
+        appearance.applyPreset("headline", ReaderAppearanceArea.TITLES)
+        assertEquals(SpacingStyle.COMFORTABLE, appearance.titleSpacingStyle)
+    }
+
+    @Test
+    fun test_a_folder_style_saved_before_folders_had_a_color_reads_as_written() {
+        values["fl_folders"] = "quiet"
+
+        assertEquals("regular", appearance.value("fl_folders"))
+        assertEquals("gray", appearance.value("fl_fcolor"))
+
+        // Changing only the capitalization replaces the stored "quiet", and the color it stood for stays.
+        appearance.set("fl_folders", "caps")
+        assertEquals("caps", appearance.value("fl_folders"))
+        assertEquals("gray", appearance.value("fl_fcolor"))
+        assertEquals("regular", appearance.value("fl_fweight"))
+    }
+
+    @Test
+    fun test_a_folder_color_chosen_over_the_old_quiet_style_wins() {
+        values["fl_folders"] = "quiet"
+        appearance.set("fl_fcolor", "black")
+        appearance.set("fl_folders", "caps")
+
+        assertEquals("black", appearance.value("fl_fcolor"))
+    }
+
+    @Test
+    fun test_a_preview_style_saved_before_previews_had_a_size_and_color_still_reads() {
+        values["st_preview"] = "light"
+        assertEquals("lighter", appearance.value("st_pcolor"))
+        values["st_preview"] = "dark"
+        assertEquals("dark", appearance.value("st_pcolor"))
+        values["st_preview"] = "small"
+        assertEquals("s", appearance.value("st_psize"))
+        assertEquals("gray", appearance.value("st_pcolor"))
+
+        values["st_preview"] = "dark"
+        appearance.set("st_pcolor", "light")
+        appearance.set("st_psize", "xl")
+        assertEquals("light", appearance.value("st_pcolor"))
+        assertEquals("xl", appearance.value("st_psize"))
+    }
+
+    @Test
+    fun test_a_larger_title_saved_before_titles_had_a_size_reads_bold_and_extra_large() {
+        values["st_title"] = "larger"
+        assertEquals("bold", appearance.value("st_title"))
+        assertEquals("xl", appearance.value("st_size"))
+
+        // Changing only the weight replaces the stored "larger", and the size it stood for stays.
+        appearance.set("st_title", "medium")
+        assertEquals("medium", appearance.value("st_title"))
+        assertEquals("xl", appearance.value("st_size"))
+
+        appearance.set("st_size", "s")
+        assertEquals("s", appearance.value("st_size"))
+    }
+
+    @Test
+    fun test_a_title_size_chosen_before_the_weight_changes_is_not_replaced() {
+        values["st_title"] = "larger"
+        appearance.set("st_size", "s")
+        appearance.set("st_title", "regular")
+
+        assertEquals("s", appearance.value("st_size"))
+    }
+
+    @Test
+    fun test_a_story_title_saved_as_one_choice_reads_as_its_size_and_weight() {
+        mapOf("medium" to ("l" to "medium"), "large" to ("l" to "semibold"), "bold" to ("l" to "bold"), "heavy" to ("xl" to "bold")).forEach { (old, now) ->
+            values["sd_title"] = old
+            assertEquals(now.first, appearance.value("sd_tsize"))
+            assertEquals(now.second, appearance.value("sd_tweight"))
+        }
+
+        appearance.set("sd_tsize", "xs")
+        appearance.set("sd_tweight", "regular")
+        assertEquals("xs", appearance.value("sd_tsize"))
+        assertEquals("regular", appearance.value("sd_tweight"))
+    }
+
+    @Test
+    fun test_an_untouched_reader_is_on_the_standard_story_titles_preset() {
+        assertEquals("s", appearance.value("st_psize"))
+        assertEquals("standard", appearance.currentPreset(ReaderAppearanceArea.TITLES)?.name)
+    }
+
+    @Test
+    fun test_listeners_hear_the_changed_key_and_null_for_a_preset() {
+        val heard = mutableListOf<String?>()
+        val listener = ReaderAppearance.Listener { heard += it }
+        ReaderAppearance.addListener(listener)
+        try {
+            appearance.set("sd_lede", "on")
+            appearance.applyPreset("standard", ReaderAppearanceArea.DETAIL)
+        } finally {
+            ReaderAppearance.removeListener(listener)
+        }
+        assertEquals(listOf("sd_lede", null), heard)
+    }
+}

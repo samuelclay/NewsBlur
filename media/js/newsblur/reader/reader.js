@@ -4812,7 +4812,19 @@
                 .removeClass('NB-theme-feed-size-m')
                 .removeClass('NB-theme-feed-size-l')
                 .removeClass('NB-theme-feed-size-xl');
-            $body.addClass('NB-theme-feed-size-' + NEWSBLUR.Preferences['feed_size']);
+            // reader.js: story titles and the feed list are sized and spaced separately. Story titles
+            // (and the dashboard) use the NB-theme-feed-size-* and NB-density-* classes; the feed
+            // list has its own NB-feedlist-size-* and NB-feedlist-density-*. An account that has
+            // never set the story titles' own values keeps using the feed list's.
+            var title_size = NEWSBLUR.Preferences['story_title_size'] || NEWSBLUR.Preferences['feed_size'];
+            var title_density = NEWSBLUR.Preferences['story_title_density'] || NEWSBLUR.Preferences['density'];
+            $body.addClass('NB-theme-feed-size-' + title_size);
+            _.each(['xs', 's', 'm', 'l', 'xl'], function (size) {
+                $body.toggleClass('NB-feedlist-size-' + size, size == NEWSBLUR.Preferences['feed_size']);
+            });
+            _.each(['compact', 'comfortable'], function (density) {
+                $body.toggleClass('NB-feedlist-density-' + density, density == NEWSBLUR.Preferences['density']);
+            });
             $body.removeClass('NB-theme-feed-font-whitney')
                 .removeClass('NB-theme-feed-font-lucida')
                 .removeClass('NB-theme-feed-font-gotham');
@@ -4827,7 +4839,10 @@
 
             $body.removeClass('NB-density-compact')
                 .removeClass('NB-density-comfortable');
-            $body.addClass('NB-density-' + NEWSBLUR.Preferences['density']);
+            $body.addClass('NB-density-' + title_density);
+
+            // reader.js: List style (Stacked or Single line), drawn by css/reader/story_titles.css.
+            $body.toggleClass('NB-list-style-single', NEWSBLUR.Preferences['list_style'] == 'single');
 
             $body.removeClass('NB-content-preview-title')
                 .removeClass('NB-content-preview-small')
@@ -4841,6 +4856,9 @@
                 .removeClass('NB-image-preview-large-left')
                 .removeClass('NB-image-preview-large-right');
             $body.addClass('NB-image-preview-' + NEWSBLUR.Preferences['image_preview']);
+
+            // reader.js: the newer appearance settings of the Feeds, Story titles and Style menus.
+            NEWSBLUR.Appearance.apply();
 
             if (reset_stories) {
                 this.show_story_titles_above_intelligence_level({ 'animate': true, 'follow': true });
@@ -5246,11 +5264,13 @@
         },
 
         switch_feed_font_size: function (feed_size) {
+            NEWSBLUR.Appearance.pin_inherited('feed_size');
             this.model.preference('feed_size', feed_size);
             this.apply_story_styling();
         },
 
         switch_density: function (density) {
+            NEWSBLUR.Appearance.pin_inherited('density');
             this.model.preference('density', density);
             this.apply_story_styling();
         },
@@ -5286,9 +5306,6 @@
         load_theme: function () {
             var theme = NEWSBLUR.assets.theme();
             var auto_theme = NEWSBLUR.assets.preference('theme'); // Add auto
-            var feed_font = NEWSBLUR.assets.preference('feed_font');
-            var feed_size = NEWSBLUR.assets.preference('feed_size');
-            var density = NEWSBLUR.assets.preference('density');
 
             if (!this.flags.watching_system_theme && window.matchMedia) {
                 var darkMediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
@@ -5316,12 +5333,6 @@
             // Select theme options in manage menu on the dashboard
             $('.NB-theme-option').removeClass('NB-active');
             $('.NB-options-theme-' + auto_theme).addClass('NB-active');
-            $('.NB-feed-font-option').removeClass('NB-active');
-            $('.NB-options-feed-font-' + feed_font).addClass('NB-active');
-            $('.NB-feed-size-option').removeClass('NB-active');
-            $('.NB-options-feed-size-' + feed_size).addClass('NB-active');
-            $('.NB-density-option').removeClass('NB-active');
-            $('.NB-options-density-' + density).addClass('NB-active');
 
             // reader.js: the page fades from one theme to the next (reader_utils.js switch_theme_classes),
             // except as it first loads and when animations are turned off.
@@ -5502,40 +5513,8 @@
                         $.make('div', { className: 'NB-menu-manage-title' }, gettext('Preferences'))
                     ]),
                     $.make('li', { className: 'NB-menu-separator' }),
-                    $.make('li', { className: 'NB-menu-item NB-menu-manage-font' }, [
-                        $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('ul', { className: 'segmented-control NB-options-feed-font' }, [
-                            $.make('li', { className: 'NB-feed-font-option NB-options-feed-font-whitney NB-theme-feed-font-whitney', role: "button" }, [
-                                $.make('div', { className: 'NB-icon' }),
-                                'Whitney'
-                            ]),
-                            $.make('li', { className: 'NB-feed-font-option NB-options-feed-font-lucida NB-theme-feed-font-lucida', role: "button" }, [
-                                $.make('div', { className: 'NB-icon' }),
-                                'Lucida Grande'
-                            ]),
-                            $.make('li', { className: 'NB-feed-font-option NB-options-feed-font-gotham NB-theme-feed-font-gotham', role: "button" }, [
-                                $.make('div', { className: 'NB-icon' }),
-                                'Gotham'
-                            ])
-                        ])
-                    ]),
-                    $.make('li', { className: 'NB-menu-item NB-menu-manage-size' }, [
-                        $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('ul', { className: 'segmented-control NB-options-feed-size' }, [
-                            $.make('li', { className: 'NB-feed-size-option NB-options-feed-size-xs', role: "button" }, 'XS'),
-                            $.make('li', { className: 'NB-feed-size-option NB-options-feed-size-s', role: "button" }, 'S'),
-                            $.make('li', { className: 'NB-feed-size-option NB-options-feed-size-m', role: "button" }, 'M'),
-                            $.make('li', { className: 'NB-feed-size-option NB-options-feed-size-l', role: "button" }, 'L'),
-                            $.make('li', { className: 'NB-feed-size-option NB-options-feed-size-xl', role: "button" }, 'XL')
-                        ])
-                    ]),
-                    $.make('li', { className: 'NB-menu-item NB-menu-manage-density' }, [
-                        $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('ul', { className: 'segmented-control NB-menu-manage-options-density' }, [
-                            $.make('li', { className: 'NB-density-option NB-options-density-compact', role: "button" }, gettext('Compact')),
-                            $.make('li', { className: 'NB-density-option NB-options-density-comfortable NB-active', role: "button" }, gettext('Comfortable'))
-                        ])
-                    ]),
+                    // reader.js: font, size and spacing are in the Feeds style menu (views/appearance_popover.js)
+                    // and are not repeated here. The theme is in no style menu, so it stays.
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-theme' }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
                         // reader.js: Auto, then each theme as a circle of its own color, as the iOS menus
@@ -5564,19 +5543,6 @@
                 $(".NB-options-theme-gray", $manage_menu).toggleClass('NB-active', theme == 'gray');
                 $(".NB-options-theme-dark", $manage_menu).toggleClass('NB-active', theme == 'dark');
                 $(".NB-options-theme-auto", $manage_menu).toggleClass('NB-active', theme == 'auto');
-                var feed_font = this.model.preference('feed_font');
-                $(".NB-options-feed-font-whitney", $manage_menu).toggleClass('NB-active', feed_font == 'whitney');
-                $(".NB-options-feed-font-lucida", $manage_menu).toggleClass('NB-active', feed_font == 'lucida');
-                $(".NB-options-feed-font-gotham", $manage_menu).toggleClass('NB-active', feed_font == 'gotham');
-                var feed_size = this.model.preference('feed_size');
-                $(".NB-options-feed-size-xs", $manage_menu).toggleClass('NB-active', feed_size == 'xs');
-                $(".NB-options-feed-size-s", $manage_menu).toggleClass('NB-active', feed_size == 's');
-                $(".NB-options-feed-size-m", $manage_menu).toggleClass('NB-active', feed_size == 'm');
-                $(".NB-options-feed-size-l", $manage_menu).toggleClass('NB-active', feed_size == 'l');
-                $(".NB-options-feed-size-xl", $manage_menu).toggleClass('NB-active', feed_size == 'xl');
-                var density = this.model.preference('density');
-                $(".NB-options-density-compact", $manage_menu).toggleClass('NB-active', density == 'compact');
-                $(".NB-options-density-comfortable", $manage_menu).toggleClass('NB-active', density == 'comfortable');
             } else if (type == 'feed') {
                 var feed = this.model.get_feed(feed_id);
                 if (!feed) return;
@@ -6099,7 +6065,7 @@
             $manage_menu_container.toggleClass('NB-menu-manage-hide-style-controls', !!options.hide_style_controls);
             if (options.hide_style_controls) {
                 // Hide the separator before style controls
-                $('.NB-menu-manage-font', $manage_menu_container).prev('.NB-menu-separator').hide();
+                $('.NB-menu-manage-theme', $manage_menu_container).prev('.NB-menu-separator').hide();
             }
             $('.NB-taskbar').css('z-index', 2);
             if (type == 'site') {
@@ -10345,52 +10311,6 @@
             $.targetIs(e, { tagSelector: '.NB-options-theme-auto' }, function ($t, $p) {
                 e.preventDefault();
                 self.switch_theme('auto');
-            });
-            $.targetIs(e, { tagSelector: '.NB-menu-manage-font' }, function ($t, $p) {
-                e.preventDefault();
-            });
-            $.targetIs(e, { tagSelector: '.NB-options-feed-font-whitney' }, function ($t, $p) {
-                e.preventDefault();
-                self.switch_feed_font('whitney');
-            });
-            $.targetIs(e, { tagSelector: '.NB-options-feed-font-lucida' }, function ($t, $p) {
-                e.preventDefault();
-                self.switch_feed_font('lucida');
-            });
-            $.targetIs(e, { tagSelector: '.NB-options-feed-font-gotham' }, function ($t, $p) {
-                e.preventDefault();
-                self.switch_feed_font('gotham');
-            });
-            $.targetIs(e, { tagSelector: '.NB-menu-manage-size' }, function ($t, $p) {
-                e.preventDefault();
-            });
-            $.targetIs(e, { tagSelector: '.NB-options-feed-size-xs' }, function ($t, $p) {
-                e.preventDefault();
-                self.switch_feed_font_size('xs');
-            });
-            $.targetIs(e, { tagSelector: '.NB-options-feed-size-s' }, function ($t, $p) {
-                e.preventDefault();
-                self.switch_feed_font_size('s');
-            });
-            $.targetIs(e, { tagSelector: '.NB-options-feed-size-m' }, function ($t, $p) {
-                e.preventDefault();
-                self.switch_feed_font_size('m');
-            });
-            $.targetIs(e, { tagSelector: '.NB-options-feed-size-l' }, function ($t, $p) {
-                e.preventDefault();
-                self.switch_feed_font_size('l');
-            });
-            $.targetIs(e, { tagSelector: '.NB-options-feed-size-xl' }, function ($t, $p) {
-                e.preventDefault();
-                self.switch_feed_font_size('xl');
-            });
-            $.targetIs(e, { tagSelector: '.NB-options-density-compact' }, function ($t, $p) {
-                e.preventDefault();
-                self.switch_density('compact');
-            });
-            $.targetIs(e, { tagSelector: '.NB-options-density-comfortable' }, function ($t, $p) {
-                e.preventDefault();
-                self.switch_density('comfortable');
             });
             $.targetIs(e, { tagSelector: '.NB-menu-manage-logout' }, function ($t, $p) {
                 e.preventDefault();

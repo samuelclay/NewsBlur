@@ -86,6 +86,8 @@
             </group>
         </menu>
     </item>
+    <item android:id="@+id/menu_reader_style"
+        android:title="@string/reader_style_area_titles" />
     <item android:id="@+id/menu_text_size"
         android:title="@string/story_title_list_font_size" >
         <menu>

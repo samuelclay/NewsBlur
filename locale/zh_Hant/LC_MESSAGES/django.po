@@ -3723,6 +3723,12 @@ msgid ""
 "NewsBlur's increasing server costs."
 msgstr "NewsBlur 正式向大眾推出，並獲得好評。付費方案於 10 月推出，以支付 NewsBlur 日益增加的伺服器成本。"
 
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "適用於深色背景的 NewsBlur 標誌"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "適用於淺色背景的 NewsBlur 標誌"
+
 msgid "NewsBlur monitors the page for changes automatically"
 msgstr "NewsBlur 會自動監控頁面變更"
 

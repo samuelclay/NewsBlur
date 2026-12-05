@@ -25,6 +25,7 @@
         <item name="feedListToolbarBackground">@style/feedListToolbarBackground</item>
         <item name="listBackground">@style/listBackground</item>
         <item name="layoutBackground">@style/layoutBackground</item>
+        <item name="newsblurWordmark">@drawable/logo_newsblur_blur</item>
         <item name="layoutRoundedBackground">@style/layoutRoundedBackground</item>
         <item name="readingBackground">@style/readingBackground</item>
         <item name="defaultText">@style/defaultText</item>
@@ -105,6 +106,7 @@
         <item name="feedListToolbarBackground">@style/feedListToolbarBackground.sepia</item>
         <item name="listBackground">@style/listBackground.sepia</item>
         <item name="layoutBackground">@style/layoutBackground.sepia</item>
+        <item name="newsblurWordmark">@drawable/logo_newsblur_blur</item>
         <item name="layoutRoundedBackground">@style/layoutRoundedBackground.sepia</item>
         <item name="readingBackground">@style/readingBackground.sepia</item>
         <item name="defaultText">@style/defaultText.sepia</item>
@@ -185,6 +187,7 @@
         <item name="feedListToolbarBackground">@style/feedListToolbarBackground.dark</item>
         <item name="listBackground">@style/listBackground.dark</item>
         <item name="layoutBackground">@style/layoutBackground.dark</item>
+        <item name="newsblurWordmark">@drawable/logo_newsblur_blur_dark</item>
         <item name="layoutRoundedBackground">@style/layoutRoundedBackground.dark</item>
         <item name="readingBackground">@style/readingBackground.dark</item>
         <item name="defaultText">@style/defaultText.dark</item>
@@ -265,6 +268,7 @@
         <item name="feedListToolbarBackground">@style/feedListToolbarBackground.black</item>
         <item name="listBackground">@style/listBackground.dark</item>
         <item name="layoutBackground">@style/layoutBackground.black</item>
+        <item name="newsblurWordmark">@drawable/logo_newsblur_blur_dark</item>
         <item name="layoutRoundedBackground">@style/layoutRoundedBackground.black</item>
         <item name="readingBackground">@style/readingBackground.black</item>
         <item name="defaultText">@style/defaultText.dark</item>

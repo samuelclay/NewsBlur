@@ -135,6 +135,9 @@ static const NSInteger NBTryFeedTitleFallbackPageCount = 5;
 @property (nonatomic, strong) NSBlockOperation *storyPreviewPrefetchOperation;
 @property (nonatomic, copy) NSSet<NSIndexPath *> *storyPreviewPrefetchActiveRows;
 @property (nonatomic, strong) NSMutableDictionary<NSNumber *, NSNumber *> *storyRowHeightCache;
+// FeedDetailObjCViewController.m: the part of a story's height cache key that is the same for every row of the
+// list (storyHeightListKeyForTableView:). Built once and dropped whenever the row heights are.
+@property (nonatomic, copy) NSString *storyHeightListKey;
 @property (nonatomic) CGFloat storyRowHeightWidth;
 @property (nonatomic) FeedDetailTextSize storyRowHeightTextSize;
 @property (nonatomic) BOOL storyRowHeightShortTitles;
@@ -247,7 +250,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     self.storyHeightCache.countLimit = 1024;
     
     self.storyTitlesTable.backgroundColor = ThemeManager.shared.storyListBackgroundColor;
-    self.storyTitlesTable.separatorColor = UIColorFromLightSepiaMediumDarkRGB(0xE9E8E4, 0xD4C8B8, 0x383838, 0x222222);
+    self.storyTitlesTable.separatorColor = [ReaderAppearance storyRowRuleColor];
     self.storyTitlesTable.accessibilityIdentifier = @"story-titles-list";
     self.storyTitlesTable.prefetchDataSource = self;
     if (@available(iOS 15.0, *)) {
@@ -907,8 +910,9 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         @"short_titles": @([self isShortTitles]),
         @"text_size": [preferences stringForKey:@"story_list_preview_text_size"] ?: @"",
         @"image_size": [preferences stringForKey:@"story_list_preview_images_size"] ?: @"",
-        @"spacing": [preferences stringForKey:@"feed_list_spacing"] ?: @"",
-        @"font_size": [preferences stringForKey:@"feed_list_font_size"] ?: @"",
+        @"spacing": [ReaderAppearance choiceForKey:ReaderAppearance.titleSpacingKey],
+        @"font_size": [ReaderAppearance choiceForKey:ReaderAppearance.titleFontSizeKey],
+        @"style": [ReaderAppearance storyLayoutSignature],
         @"system_font_size": @([preferences boolForKey:@"use_system_font_size"]),
         @"content_size": self.traitCollection.preferredContentSizeCategory ?: @"",
         @"intelligence": @(appDelegate.selectedIntelligence),
@@ -4596,11 +4600,12 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 
     NSUserDefaults *preferences = [NSUserDefaults standardUserDefaults];
     NSString *imageStyle = [preferences stringForKey:@"story_list_preview_images_size"] ?: @"";
-    CGFloat comfortMargin = [[preferences stringForKey:@"feed_list_spacing"] isEqualToString:@"compact"] ? 0 : 10;
+    CGFloat comfortMargin = [ReaderAppearance titleSpacingIsCompact] ? 0 : 10;
     BOOL river = storiesCollection.isRiverView || storiesCollection.isSavedView ||
         storiesCollection.isReadView || storiesCollection.isWidgetView || storiesCollection.isSocialView ||
         storiesCollection.isSocialRiverView;
-    CGFloat riverPadding = (river ? 20 : -10) + comfortMargin;
+    // FeedDetailObjCViewController.m matches FeedDetailTableCell.m: only a byline above the title pads the top.
+    CGFloat riverPadding = [ReaderAppearance storyRowTopPaddingWithRiver:river comfortMargin:comfortMargin];
     UIFontDescriptor *fontDescriptor = [self fontDescriptorUsingPreferredSize:UIFontTextStyleCaption1];
     NSMutableParagraphStyle *paragraphStyle = [[NSMutableParagraphStyle defaultParagraphStyle] mutableCopy];
     paragraphStyle.lineBreakMode = NSLineBreakByWordWrapping;
@@ -4631,7 +4636,6 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
                     continue;
                 }
             }
-            CGFloat height = [self tableView:tableView heightForRowAtIndexPath:indexPath];
             NSMutableArray<StoryTextLayoutRequest *> *requests = [NSMutableArray arrayWithCapacity:2];
             // FeedDetailObjCViewController.m prepares both widths so thumbnail arrival cannot delay or change the text.
             NSInteger variants = [imageStyle isEqualToString:@"none"] ? 1 : 2;
@@ -4640,10 +4644,10 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
                 CGFloat width = [StoryTextLayoutRequest contentWidthForBoundsWidth:CGRectGetWidth(tableView.bounds)
                                                                        imageStyle:imageStyle hasImage:hasImage];
                 [requests addObject:[[StoryTextLayoutRequest alloc]
-                    initWithTitle:title preview:preview ?: @"" contentWidth:width boundsHeight:height
+                    initWithTitle:title preview:preview ?: @"" contentWidth:width
                     fontPointSize:fontDescriptor.pointSize textSize:self.textSize shortTitles:shortTitles
                     river:river comfortMargin:comfortMargin riverPadding:riverPadding
-                    hasImage:hasImage paragraphStyle:paragraphStyle]];
+                    hasImage:hasImage read:![storiesCollection isStoryUnread:story] paragraphStyle:paragraphStyle]];
             }
             NSString *identifier = [NSString stringWithFormat:@"%ld:%ld", (long)indexPath.section, (long)indexPath.row];
             [self.storyTextLayoutCache prefetch:requests identifier:identifier];
@@ -4960,6 +4964,13 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     cell.textSize = self.textSize;
     cell.isShort = NO;
     cell.isClusterStory = isClusterRow;
+    // FeedDetailObjCViewController.m: a story and the related stories under it read as one block, so no rule is
+    // drawn between them. Only the last row of the cluster keeps the rule that closes it.
+    NSDictionary *nextRow = [self storyRowDescriptorForIndexPath:[NSIndexPath indexPathForRow:indexPath.row + 1
+                                                                                    inSection:indexPath.section]];
+    BOOL clusterContinues = self.isLegacyTable && !storiesCollection.isDailyBriefing && nextRow &&
+        [nextRow[FeedDetailVisibleRowTypeKey] integerValue] == FeedDetailVisibleRowTypeCluster;
+    cell.separatorInset = clusterContinues ? UIEdgeInsetsMake(0, 0, 0, 10000) : tableView.separatorInset;
     cell.storyTextLayoutCache = self.isLegacyTable && !isClusterRow && !storiesCollection.isDailyBriefing ?
         self.storyTextLayoutCache : nil;
     cell.isDailyBriefingSummary = !isClusterRow && [story[@"is_daily_briefing_summary"] boolValue];
@@ -5479,6 +5490,175 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
     }
 }
 
+// FeedDetailObjCViewController.m: the image isn't loaded when a row is measured, so a story that names one is
+// measured beside it, unless it was already looked for and not found.
+- (BOOL)storyIsExpectedToShowImage:(NSDictionary *)story {
+    NSArray *imageURLs = [story[@"image_urls"] isKindOfClass:[NSArray class]] ? story[@"image_urls"] : nil;
+    NSString *storyHash = [story[@"story_hash"] isKindOfClass:[NSString class]] ? story[@"story_hash"] : nil;
+    return imageURLs.count > 0 && ![appDelegate isStoryImageKnownMissingForStoryHash:storyHash];
+}
+
+// FeedDetailObjCViewController.m: the height that holds a story's title and preview at the table's width,
+// measured as FeedDetailTableCell.m draws them (StoryTextLayoutCache.swift). Zero when it can't be measured yet.
+- (CGFloat)fittedHeightForStory:(NSDictionary *)story location:(NSInteger)location tableView:(UITableView *)tableView
+                          river:(BOOL)river fontDescriptor:(UIFontDescriptor *)fontDescriptor {
+    CGFloat boundsWidth = CGRectGetWidth(tableView.bounds);
+    if (boundsWidth <= 0 || storiesCollection.isDailyBriefing) return 0;
+
+    NSString *imageStyle = [[NSUserDefaults standardUserDefaults] stringForKey:@"story_list_preview_images_size"] ?: @"";
+    BOOL showsImages = imageStyle.length && ![imageStyle isEqualToString:@"none"];
+    BOOL hasImage = showsImages && [self storyIsExpectedToShowImage:story];
+    CGFloat comfortMargin = [ReaderAppearance titleSpacingIsCompact] ? 0 : 10;
+    CGFloat riverPadding = [ReaderAppearance storyRowTopPaddingWithRiver:river comfortMargin:comfortMargin];
+    NSMutableParagraphStyle *paragraphStyle = [[NSMutableParagraphStyle defaultParagraphStyle] mutableCopy];
+    paragraphStyle.lineBreakMode = NSLineBreakByWordWrapping;
+    paragraphStyle.alignment = NSTextAlignmentLeft;
+    paragraphStyle.lineHeightMultiple = 0.95f;
+    NSString *title = [story[@"story_title"] isKindOfClass:[NSString class]] ?
+        [story[@"story_title"] stringByDecodingHTMLEntities] : @"";
+    NSString *preview = self.textSize == FeedDetailTextSizeTitleOnly ? @"" :
+        ([self cachedPreviewTextForStory:story location:location] ?: @"");
+    CGFloat width = [StoryTextLayoutRequest contentWidthForBoundsWidth:boundsWidth imageStyle:imageStyle hasImage:hasImage];
+    // The same request FeedDetailTableCell.m draws from, so a row prepared off the main thread
+    // (prepareStoryTextLayoutsForRows) is neither measured here nor measured twice.
+    StoryTextLayoutRequest *request = [[StoryTextLayoutRequest alloc]
+        initWithTitle:title preview:preview contentWidth:width
+        fontPointSize:fontDescriptor.pointSize textSize:self.textSize shortTitles:[self isShortTitles]
+        river:river comfortMargin:comfortMargin riverPadding:riverPadding
+        hasImage:hasImage read:![storiesCollection isStoryUnread:story] paragraphStyle:paragraphStyle];
+    if (!_storyTextLayoutCache) _storyTextLayoutCache = [[StoryTextLayoutCache alloc] init];
+    StoryTextLayout *layout = [_storyTextLayoutCache cachedLayoutForRequest:request];
+    if (!layout) {
+        layout = [request measure];
+        [_storyTextLayoutCache cacheLayout:layout forRequest:request];
+    }
+
+    CGFloat height = layout.fittedHeight;
+    if (hasImage) {
+        // A row with an image is never shorter than the image needs (FeedDetailTableCell.m).
+        CGFloat shapedHeight = [ReaderAppearance storyImageHeightForStyle:imageStyle];
+        height = MAX(height, shapedHeight > 0 ? shapedHeight + 16 : 84);
+    }
+    return height;
+}
+
+// FeedDetailObjCViewController.m: dropping the per-row heights also drops the list's shared height key, since
+// both go stale together: a reload, a sizing reset, or a change of width or preview length.
+- (void)setStoryRowHeightCache:(NSMutableDictionary<NSNumber *, NSNumber *> *)storyRowHeightCache {
+    _storyRowHeightCache = storyRowHeightCache;
+    if (!storyRowHeightCache) self.storyHeightListKey = nil;
+}
+
+// FeedDetailObjCViewController.m: the two things about a story that change its fitted height besides its text:
+// whether it is read (a read title can be drawn in a lighter face, ReaderAppearance.swift) and whether its
+// image is still expected. Both are part of every height key, so a row that changes either is measured again.
+- (NSInteger)storyHeightStateForStory:(NSDictionary *)story {
+    if (!story) return 0;
+    return ([storiesCollection isStoryUnread:story] ? 0 : 1) | ([self storyIsExpectedToShowImage:story] ? 2 : 0);
+}
+
+- (NSDictionary *)storyForHeightAtIndexPath:(NSIndexPath *)indexPath location:(NSInteger *)location {
+    *location = [self storyLocationForIndexPath:indexPath];
+    return (*location >= 0 && *location < storiesCollection.storyLocationsCount) ? [self getStoryAtLocation:*location] : nil;
+}
+
+// FeedDetailObjCViewController.m: the key of a row's cached height.
+- (NSNumber *)storyRowHeightKeyForRow:(NSInteger)row state:(NSInteger)state {
+    return @(row * 4 + state);
+}
+
+// FeedDetailObjCViewController.m: everything about the list, rather than about one story, that changes a row's
+// height. Reading it costs two preference lookups, the Story titles signature and a font descriptor, so it is
+// built once for the list (storyHeightListKeyForTableView:) and not once per row.
+- (NSString *)buildStoryHeightListKeyForTableView:(UITableView *)tableView {
+    NSString *layoutMode = (storiesCollection.isRiverView ||
+                            storiesCollection.isSavedView ||
+                            storiesCollection.isReadView ||
+                            storiesCollection.isWidgetView ||
+                            storiesCollection.isSocialView ||
+                            storiesCollection.isSocialRiverView) ? @"river" : @"feed";
+    UIFontDescriptor *fontDescriptor = [self fontDescriptorUsingPreferredSize:UIFontTextStyleCaption1];
+    return [NSString stringWithFormat:@"%@|%.0f|%@|%ld|%@|%@|%.1f|%d",
+            layoutMode,
+            CGRectGetWidth(tableView.bounds),
+            [[NSUserDefaults standardUserDefaults] stringForKey:@"story_list_preview_images_size"] ?: @"",
+            (long)self.textSize,
+            [ReaderAppearance choiceForKey:ReaderAppearance.titleSpacingKey] ?: @"default",
+            [ReaderAppearance storyLayoutSignature],
+            fontDescriptor.pointSize,
+            [self isShortTitles]];
+}
+
+- (NSString *)storyHeightListKeyForTableView:(UITableView *)tableView {
+    // Daily Briefing rows skip dropStoryRowHeightsIfLayoutChangedForTableView:, so nothing would drop a kept
+    // key when their table changes width. Their key is built each time, as it was before it was shared.
+    if (storiesCollection.isDailyBriefing) return [self buildStoryHeightListKeyForTableView:tableView];
+    if (!self.storyHeightListKey) self.storyHeightListKey = [self buildStoryHeightListKeyForTableView:tableView];
+    return self.storyHeightListKey;
+}
+
+// FeedDetailObjCViewController.m: the key a story's measured row height is kept under in storyHeightCache: the
+// story, its read and image state, and the list's shared key. It is kept by story, so it survives the rows
+// moving, which storyRowHeightCache does not.
+- (NSString *)storyHeightCacheKeyForStory:(NSDictionary *)story location:(NSInteger)location
+                                    state:(NSInteger)state tableView:(UITableView *)tableView {
+    return [NSString stringWithFormat:@"%@|%ld|%@", [self storyRenderCacheKeyForStory:story location:location],
+            (long)state, [self storyHeightListKeyForTableView:tableView]];
+}
+
+// FeedDetailObjCViewController.m: the per-row heights are for one width, preview length and title length.
+- (void)dropStoryRowHeightsIfLayoutChangedForTableView:(UITableView *)tableView {
+    CGFloat width = CGRectGetWidth(tableView.bounds);
+    BOOL shortTitles = [self isShortTitles];
+    if (width != self.storyRowHeightWidth || self.textSize != self.storyRowHeightTextSize ||
+        shortTitles != self.storyRowHeightShortTitles) {
+        self.storyRowHeightCache = nil;
+        self.storyRowHeightWidth = width;
+        self.storyRowHeightTextSize = self.textSize;
+        self.storyRowHeightShortTitles = shortTitles;
+    }
+}
+
+// FeedDetailObjCViewController.m: a story row's height is its measured title and preview
+// (fittedHeightForStory), which is too much work to do for every row of a long list before its first frame.
+// With an estimate the table asks tableView:heightForRowAtIndexPath: only for the rows on or near the screen.
+// A row already measured answers with its real height, so rows a reader has seen never move; the rest answer
+// with a guess from the preview length and spacing that costs no text measurement.
+- (CGFloat)tableView:(UITableView *)tableView estimatedHeightForRowAtIndexPath:(NSIndexPath *)indexPath {
+    BOOL isStoryRow = tableView == self.storyTitlesTable && self.isLegacyTable &&
+        !storiesCollection.isDailyBriefing && indexPath.section == 0 &&
+        indexPath.row >= 0 && indexPath.row < self.visibleStoryRows.count &&
+        ![self isNewStoriesRowAtIndexPath:indexPath] &&
+        [[self storyRowDescriptorForIndexPath:indexPath][FeedDetailVisibleRowTypeKey] integerValue] == FeedDetailVisibleRowTypeStory;
+    if (!isStoryRow) {
+        // Cluster rows, the loading row and the other tables this controller serves are sized without measuring text.
+        return [self tableView:tableView heightForRowAtIndexPath:indexPath];
+    }
+    [self dropStoryRowHeightsIfLayoutChangedForTableView:tableView];
+    NSInteger location = 0;
+    NSDictionary *story = [self storyForHeightAtIndexPath:indexPath location:&location];
+    NSInteger state = [self storyHeightStateForStory:story];
+    NSNumber *cachedRowHeight = self.storyRowHeightCache[[self storyRowHeightKeyForRow:indexPath.row state:state]];
+    if (cachedRowHeight) return cachedRowHeight.doubleValue;
+    // A reload forgets the per-row heights; the story's own measured height, when it has one, keeps the rows
+    // above the screen where they were.
+    if (story) {
+        NSNumber *measuredHeight = [self.storyHeightCache
+            objectForKey:[self storyHeightCacheKeyForStory:story location:location state:state tableView:tableView]];
+        if (measuredHeight) return measuredHeight.doubleValue;
+    }
+    CGFloat estimate;
+    switch (self.textSize) {
+        case FeedDetailTextSizeTitleOnly: estimate = 58; break;
+        case FeedDetailTextSizeShort: estimate = 92; break;
+        case FeedDetailTextSizeLong: estimate = 148; break;
+        default: estimate = 114; break;
+    }
+    if ([self isShortTitles]) estimate = MIN(estimate, 92);
+    if ([ReaderAppearance titleSpacingIsCompact]) estimate -= 14;
+    return estimate;
+}
+
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
     if (tableView == self.storyTitlesTable && self.isLegacyTable && [self isNewStoriesRowAtIndexPath:indexPath]) {
         return NewStoriesRowCell.height;
@@ -5486,18 +5666,15 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
     BOOL cacheRowHeight = tableView == self.storyTitlesTable && self.isLegacyTable &&
         !storiesCollection.isDailyBriefing && indexPath.section == 0 &&
         indexPath.row >= 0 && indexPath.row < self.visibleStoryRows.count;
+    NSNumber *rowHeightKey = nil;
+    NSInteger heightState = 0;
     if (cacheRowHeight) {
-        CGFloat width = CGRectGetWidth(tableView.bounds);
-        BOOL shortTitles = [self isShortTitles];
-        if (width != self.storyRowHeightWidth || self.textSize != self.storyRowHeightTextSize ||
-            shortTitles != self.storyRowHeightShortTitles) {
-            self.storyRowHeightCache = nil;
-            self.storyRowHeightWidth = width;
-            self.storyRowHeightTextSize = self.textSize;
-            self.storyRowHeightShortTitles = shortTitles;
-        }
+        [self dropStoryRowHeightsIfLayoutChangedForTableView:tableView];
+        NSInteger heightLocation = 0;
+        heightState = [self storyHeightStateForStory:[self storyForHeightAtIndexPath:indexPath location:&heightLocation]];
+        rowHeightKey = [self storyRowHeightKeyForRow:indexPath.row state:heightState];
         // FeedDetailObjCViewController.m keeps only scalar geometry for loaded rows; the loading row is never cached.
-        NSNumber *cachedRowHeight = self.storyRowHeightCache[@(indexPath.row)];
+        NSNumber *cachedRowHeight = self.storyRowHeightCache[rowHeightKey];
         if (cachedRowHeight) return cachedRowHeight.doubleValue;
     }
     NSInteger storyCount = storiesCollection.storyLocationsCount;
@@ -5510,8 +5687,7 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
     CGFloat rowHeight;
 
     if (clusterStory) {
-        NSString *spacing = [[NSUserDefaults standardUserDefaults] objectForKey:@"feed_list_spacing"];
-        BOOL isComfortable = ![spacing isEqualToString:@"compact"];
+        BOOL isComfortable = ![ReaderAppearance titleSpacingIsCompact];
         rowHeight = isComfortable ? 42.0f : 36.0f;
     } else if (storyCount && location == storyCount) {
         if (!self.pageFinished) {
@@ -5526,19 +5702,20 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
             }
         }
     } else {
-        NSInteger height = kTableViewRowHeight;
-        if (storiesCollection.isRiverView ||
+        // FeedDetailObjCViewController.m: every row carries one byline, so a mixed list is no taller than a single
+        // site's; the byline's position (ReaderAppearance.swift) adds or removes its line.
+        BOOL riverRows = storiesCollection.isRiverView ||
             storiesCollection.isSavedView ||
             storiesCollection.isReadView ||
             storiesCollection.isWidgetView ||
             storiesCollection.isSocialView ||
-            storiesCollection.isSocialRiverView) {
-            height = kTableViewRiverRowHeight;
-        }
+            storiesCollection.isSocialRiverView;
+        NSInteger height = kTableViewRowHeight;
+        height += (NSInteger)[ReaderAppearance storyRowHeightAdjustmentWithRiver:riverRows];
         if ([self isShortTitles]) {
             height = height - kTableViewShortRowDifference;
         }
-        NSString *spacing = [[NSUserDefaults standardUserDefaults] objectForKey:@"feed_list_spacing"];
+        NSString *spacing = [ReaderAppearance choiceForKey:ReaderAppearance.titleSpacingKey];
         if ([spacing isEqualToString:@"compact"]) {
             height -= kTableViewShortRowDifference;
         } else {
@@ -5549,27 +5726,23 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
         NSDictionary *story = location < storyCount ? [self getStoryAtLocation:location] : nil;
         NSString *heightCacheKey = nil;
         if (story) {
-            NSString *layoutMode = (storiesCollection.isRiverView ||
-                                    storiesCollection.isSavedView ||
-                                    storiesCollection.isReadView ||
-                                    storiesCollection.isWidgetView ||
-                                    storiesCollection.isSocialView ||
-                                    storiesCollection.isSocialRiverView) ? @"river" : @"feed";
-            heightCacheKey = [NSString stringWithFormat:@"%@|%@|%ld|%@|%.1f|%d",
-                              [self storyRenderCacheKeyForStory:story location:location],
-                              layoutMode,
-                              (long)self.textSize,
-                              spacing ?: @"default",
-                              fontDescriptor.pointSize,
-                              [self isShortTitles]];
+            heightCacheKey = [self storyHeightCacheKeyForStory:story location:location
+                                                         state:(cacheRowHeight ? heightState : [self storyHeightStateForStory:story])
+                                                     tableView:tableView];
             NSNumber *cachedHeight = [self.storyHeightCache objectForKey:heightCacheKey];
             if (cachedHeight) {
                 rowHeight = [cachedHeight doubleValue];
                 goto finish_height_measurement;
             }
         }
-        UIFont *font = [UIFont fontWithName:@"WhitneySSm-Medium" size:fontDescriptor.pointSize + 1];
-        if ([self isShortTitles] && self.textSize != FeedDetailTextSizeTitleOnly) {
+        UIFont *font = [ReaderAppearance titleFontWithSize:fontDescriptor.pointSize + 1 read:NO];
+        // FeedDetailObjCViewController.m: a row is as tall as its own title and preview, as on the web. The
+        // guesses from the text's length below are only for a table that has no width yet.
+        CGFloat fittedHeight = story ? [self fittedHeightForStory:story location:location tableView:tableView
+                                                            river:riverRows fontDescriptor:fontDescriptor] : 0;
+        if (fittedHeight > 0) {
+            rowHeight = fittedHeight;
+        } else if ([self isShortTitles] && self.textSize != FeedDetailTextSizeTitleOnly) {
             rowHeight = height + font.pointSize * 3.25;
         } else if (self.textSize != FeedDetailTextSizeTitleOnly) {
             if (self.textSize == FeedDetailTextSizeMedium || self.textSize == FeedDetailTextSizeLong) {
@@ -5640,7 +5813,7 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
 finish_height_measurement:
     if (cacheRowHeight) {
         if (!self.storyRowHeightCache) self.storyRowHeightCache = [NSMutableDictionary dictionary];
-        self.storyRowHeightCache[@(indexPath.row)] = @(rowHeight);
+        self.storyRowHeightCache[rowHeightKey] = @(rowHeight);
     }
     if (shouldMeasureRender) {
         double elapsedMs = NBDailyBriefingElapsedMs(renderStartedAt);
@@ -5976,26 +6149,10 @@ finish_height_measurement:
 }
 
 - (UIFontDescriptor *)fontDescriptorUsingPreferredSize:(NSString *)textStyle {
+    // FeedDetailObjCViewController.m: story titles have their own size (ReaderAppearance.swift), apart from the feed list's.
     UIFontDescriptor *fontDescriptor = appDelegate.fontDescriptorTitleSize;
     if (fontDescriptor) return fontDescriptor;
-    
-    fontDescriptor = [UIFontDescriptor preferredFontDescriptorWithTextStyle:textStyle];
-    NSUserDefaults *userPreferences = [NSUserDefaults standardUserDefaults];
-    
-    if (![userPreferences boolForKey:@"use_system_font_size"]) {
-        if ([[userPreferences stringForKey:@"feed_list_font_size"] isEqualToString:@"xs"]) {
-            fontDescriptor = [fontDescriptor fontDescriptorWithSize:10.0f];
-        } else if ([[userPreferences stringForKey:@"feed_list_font_size"] isEqualToString:@"small"]) {
-            fontDescriptor = [fontDescriptor fontDescriptorWithSize:12.0f];
-        } else if ([[userPreferences stringForKey:@"feed_list_font_size"] isEqualToString:@"medium"]) {
-            fontDescriptor = [fontDescriptor fontDescriptorWithSize:13.0f];
-        } else if ([[userPreferences stringForKey:@"feed_list_font_size"] isEqualToString:@"large"]) {
-            fontDescriptor = [fontDescriptor fontDescriptorWithSize:16.0f];
-        } else if ([[userPreferences stringForKey:@"feed_list_font_size"] isEqualToString:@"xl"]) {
-            fontDescriptor = [fontDescriptor fontDescriptorWithSize:18.0f];
-        }
-    }
-
+    fontDescriptor = [ReaderAppearance titleFontDescriptorWithTextStyle:textStyle];
     appDelegate.fontDescriptorTitleSize = fontDescriptor;
     return fontDescriptor;
 }
@@ -6780,6 +6937,35 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
         }];
     }
 
+    // FeedDetailObjCViewController.m: the gear menu offers the Style screen too (ReaderAppearanceView.swift),
+    // so it is found from either of the story list's menus.
+    NSString *gearStyleTitle = [NSString stringWithFormat:@"%@ · %@", [NBLocalization text:@"Style"],
+                                [ReaderAppearance currentPresetTitleForArea:ReaderAppearanceAreaTitles]];
+    // On iPad the Style popover points at the gear that opened this menu, a bar item in the vertical toolbar.
+    UIBarButtonItem *gearItem = [sender isKindOfClass:[UIBarButtonItem class]] ? sender : nil;
+    UIView *gearView = [sender isKindOfClass:[UIView class]] ? sender : nil;
+    [viewController addFeedListTitle:gearStyleTitle systemIconName:@"slider.horizontal.3" selectionShouldDismiss:YES handler:^{
+#if TARGET_OS_MACCATALYST
+        // The Mac's gear is a window toolbar item, so the popover points at the same spot this menu did (below).
+        if ([sender conformsToProtocol:@protocol(UIPopoverPresentationControllerSourceItem)] &&
+            ![sender isKindOfClass:[UIBarButtonItem class]] && ![sender isKindOfClass:[UIView class]]) {
+            [ReaderAppearancePresenter presentArea:ReaderAppearanceAreaTitles fromViewController:self sourceItem:sender];
+            return;
+        }
+        if (gearView.window == nil) {
+            UINavigationController *gearNavController = self.navigationController ?: self.appDelegate.storyPagesViewController.navigationController;
+            CGRect gearRect = CGRectMake(self.appDelegate.splitViewController.isFeedsListHidden ? 270 : 430, 0, 20, 20);
+            [ReaderAppearancePresenter presentArea:ReaderAppearanceAreaTitles fromViewController:self
+                                        sourceView:gearNavController.view sourceRect:gearRect barButtonItem:nil];
+            return;
+        }
+#endif
+        BOOL isPhone = self.appDelegate.isPhone;
+        UIView *anchorView = gearView.window != nil ? gearView : (gearItem == nil ? self.settingsBarButton.customView : nil);
+        [ReaderAppearancePresenter presentArea:ReaderAppearanceAreaTitles fromViewController:self
+                                    sourceView:isPhone ? nil : anchorView barButtonItem:isPhone ? nil : gearItem];
+    }];
+
     UINavigationController *navController = self.navigationController ?: appDelegate.storyPagesViewController.navigationController;
 
 #if TARGET_OS_MACCATALYST
@@ -6904,54 +7090,14 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
         }
     }
 
-    if (!self.appDelegate.detailViewController.storyTitlesInGrid) {
-        NSString *preferenceKey = @"story_list_preview_text_size";
-        NSArray *titles = @[[NBLocalization text:@"Title"], @"content_preview_small.png", @"content_preview_medium.png", @"content_preview_large.png"];
-        NSArray *values = @[@"title", @"short", @"medium", @"long"];
-
-        [viewController addSegmentedControlWithTitles:titles values:values preferenceKey:preferenceKey selectionShouldDismiss:NO handler:^(NSUInteger selectedIndex) {
-            [self.appDelegate resizePreviewSize];
-        }];
-
-        // Upgrade the prefs; can remove these lines eventually, once most existing users are likely on version 11 or later.
-        NSString *preview = [[NSUserDefaults standardUserDefaults] stringForKey:@"story_list_preview_images_size"];
-
-        if ([preview isEqualToString:@"small"]) {
-            [[NSUserDefaults standardUserDefaults] setObject:@"small_right" forKey:@"story_list_preview_images_size"];
-        } else if ([preview isEqualToString:@"large"]) {
-            [[NSUserDefaults standardUserDefaults] setObject:@"large_right" forKey:@"story_list_preview_images_size"];
-        }
-
-        preferenceKey = @"story_list_preview_images_size";
-        titles = @[@"No image", @"image_preview_small_left.png", @"image_preview_large_left.png", @"image_preview_large_right.png", @"image_preview_small_right.png"];
-        values = @[@"none", @"small_left", @"large_left", @"large_right", @"small_right"];
-
-        [viewController addSegmentedControlWithTitles:titles values:values preferenceKey:preferenceKey selectionShouldDismiss:NO handler:^(NSUInteger selectedIndex) {
-            [self.appDelegate resizePreviewSize];
-        }];
-    }
-
-    {
-        NSString *preferenceKey = @"feed_list_font_size";
-        // FeedDetailObjCViewController.m keeps the size abbreviations language-neutral, like clothing sizes.
-        NSArray *titles = @[@"XS", @"S", @"M", @"L", @"XL"];
-        NSArray *values = @[@"xs", @"small", @"medium", @"large", @"xl"];
-
-        [viewController addSegmentedControlWithTitles:titles values:values preferenceKey:preferenceKey selectionShouldDismiss:NO handler:^(NSUInteger selectedIndex) {
-            [self.appDelegate resizeFontSize];
-        }];
-    }
-
-    {
-        NSString *preferenceKey = @"feed_list_spacing";
-        NSArray *titles = @[[NBLocalization text:@"Compact"], [NBLocalization text:@"Comfortable"]];
-        NSArray *values = @[@"compact", @"comfortable"];
-
-        [viewController addSegmentedControlWithTitles:titles values:values defaultValue:@"comfortable" preferenceKey:preferenceKey selectionShouldDismiss:NO handler:^(NSUInteger selectedIndex) {
-            [self.appDelegate.feedsViewController reloadFeedTitlesTable];
-            [self reloadWithSizing];
-        }];
-    }
+    // FeedDetailObjCViewController.m: preview, image, size, spacing and the rest of a row's look are on the Style
+    // screen (ReaderAppearanceView.swift). The row names the preset in use.
+    NSString *styleTitle = [NSString stringWithFormat:@"%@ · %@", [NBLocalization text:@"Style"],
+                            [ReaderAppearance currentPresetTitleForArea:ReaderAppearanceAreaTitles]];
+    [viewController addFeedListTitle:styleTitle systemIconName:@"slider.horizontal.3" selectionShouldDismiss:YES handler:^{
+        [ReaderAppearancePresenter presentArea:ReaderAppearanceAreaTitles fromViewController:self
+                                    sourceView:self.appDelegate.isPhone ? nil : self.storyTitlesHeaderBar.optionsPill barButtonItem:nil];
+    }];
 
     [viewController addThemeSegmentedControl];
 
@@ -7719,7 +7865,7 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     
     self.view.backgroundColor = ThemeManager.shared.storyListBackgroundColor;
     self.storyTitlesTable.backgroundColor = ThemeManager.shared.storyListBackgroundColor;
-    self.storyTitlesTable.separatorColor = UIColorFromLightSepiaMediumDarkRGB(0xE9E8E4, 0xD4C8B8, 0x383838, 0x222222);
+    self.storyTitlesTable.separatorColor = [ReaderAppearance storyRowRuleColor];
     if (@available(iOS 13.0, *)) {
         self.storyTitlesTable.overrideUserInterfaceStyle = ThemeManager.shared.isDarkTheme ? UIUserInterfaceStyleDark : UIUserInterfaceStyleLight;
     }

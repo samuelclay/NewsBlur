@@ -4069,6 +4069,12 @@ msgstr ""
 "NewsBlur herkese açıldı ve olumlu yorumlar aldı. NewsBlur'ın artan sunucu maliyetlerini karşılamak için "
 "Ekim ayında Premium hesaplar kullanıma sunuldu."
 
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "Koyu renkli arka planlar için NewsBlur logosu"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "Açık renkli arka planlar için NewsBlur logosu"
+
 msgid "NewsBlur monitors the page for changes automatically"
 msgstr "NewsBlur sayfayı değişikliklere karşı otomatik olarak izler"
 

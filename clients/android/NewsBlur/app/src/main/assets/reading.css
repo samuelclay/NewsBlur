@@ -185,3 +185,10 @@ iframe:not([width]) {
 iframe:not([height]) {
     height: auto;
 }
+
+/* reading.css: a larger first paragraph leads into the story when the reader turns it on in Style
+   (ReaderAppearance.kt sd_lede). The web and iOS (storyDetailView.css) use the same class name. */
+body.NB-sd-lede-on .NB-story > p:first-of-type {
+    font-size: 1.2em;
+    line-height: 1.45;
+}

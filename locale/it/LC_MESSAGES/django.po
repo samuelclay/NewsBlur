@@ -4142,6 +4142,12 @@ msgstr ""
 "NewsBlur è stato lanciato al pubblico, ottenendo recensioni favorevoli. Gli account Premium sono stati "
 "introdotti a ottobre per coprire i crescenti costi dei server di NewsBlur."
 
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "Logo di NewsBlur per sfondi scuri"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "Logo di NewsBlur per sfondi chiari"
+
 msgid "NewsBlur monitors the page for changes automatically"
 msgstr "NewsBlur monitora automaticamente le modifiche alla pagina"
 

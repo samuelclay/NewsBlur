@@ -4186,6 +4186,12 @@ msgstr ""
 "أُطلق NewsBlur للجمهور وحظي بمراجعات إيجابية. وأُطلقت الحسابات المدفوعة في أكتوبر لتغطية تكاليف الخوادم "
 "المتزايدة لـ NewsBlur."
 
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "شعار NewsBlur للخلفيات الداكنة"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "شعار NewsBlur للخلفيات الفاتحة"
+
 msgid "NewsBlur monitors the page for changes automatically"
 msgstr "يراقب NewsBlur الصفحة تلقائيًا لرصد التغييرات"
 

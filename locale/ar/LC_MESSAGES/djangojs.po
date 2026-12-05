@@ -142,6 +142,9 @@ msgctxt "position in the Up Next queue"
 msgid "#%(position)s"
 msgstr "#%(position)s"
 
+msgid "#tags"
+msgstr "#وسوم"
+
 msgid "$29/month"
 msgstr "29 دولارًا شهريًا"
 
@@ -1862,6 +1865,9 @@ msgstr "طلبات API"
 msgid "About %(cost)s this month at your pace."
 msgstr "التقدير لهذا الشهر بحسب وتيرتك: حوالي %(cost)s."
 
+msgid "Above title"
+msgstr "فوق العنوان"
+
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "بالتأكيد. افتح أداة التدريب وأزل أي إشارة إعجاب أو عدم إعجاب لإعادة ضبطها."
 
@@ -2034,6 +2040,9 @@ msgstr "بعد تأخير"
 msgid "After a reader authorizes your app, NewsBlur sends them to this URL with an authorization code."
 msgstr "بعد أن يمنح أحد القراء تطبيقك الإذن، يرسله NewsBlur إلى عنوان URL هذا مصحوبًا برمز تفويض."
 
+msgid "After byline"
+msgstr "بعد اسم الكاتب"
+
 msgid "After marking feed/folder read"
 msgstr "بعد وضع علامة «مقروء» على الخلاصة/المجلد"
 
@@ -2080,9 +2089,6 @@ msgstr "كل القصص المشتركة"
 
 msgid "All Site Stories"
 msgstr "قصص كل المواقع"
-
-msgid "All Stories"
-msgstr "كل القصص"
 
 msgid "All done!"
 msgstr "اكتمل كل شيء!"
@@ -2151,6 +2157,9 @@ msgstr[5] "نُشر أيضًا على %(value_1)s موقع"
 
 msgid "Also works with Edge"
 msgstr "يعمل أيضًا مع Edge"
+
+msgid "Always"
+msgstr "دائمًا"
 
 msgid "Always show Train/Save/Share buttons below stories"
 msgstr "أظهر دائمًا أزرار التدريب والحفظ والمشاركة أسفل القصص"
@@ -2361,6 +2370,9 @@ msgstr[3] "مواقع قادمة %(count)s"
 msgstr[4] "مواقع قادمة %(count)s"
 msgstr[5] "مواقع قادمة %(count)s"
 
+msgid "Arrow"
+msgstr "سهم"
+
 msgid "Arrow keys"
 msgstr "مفاتيح الأسهم"
 
@@ -2369,6 +2381,9 @@ msgstr "الأسهم"
 
 msgid "As a reminder, use the intelligence slider to select a filter:"
 msgstr "تذكير: استخدم شريط الذكاء لاختيار عامل التصفية:"
+
+msgid "As written"
+msgstr "كما هو مكتوب"
 
 msgid "Ask"
 msgstr "اسأل"
@@ -2417,6 +2432,9 @@ msgstr "اطرح أسئلة حول كل ما قرأته. يمكنني البحث
 msgid "Ask questions, get summaries, or request key points"
 msgstr "اطرح أسئلة، واحصل على ملخصات، أو اطلب النقاط الرئيسية"
 
+msgid "At rest"
+msgstr "في الحالة العادية"
+
 #, python-format
 msgid "At this pace you'll use about %(count)s credit this month."
 msgid_plural "At this pace you'll use about %(count)s credits this month."
@@ -2459,6 +2477,9 @@ msgstr "لم تعثر فلاتر المؤلفين على قصص في هذا ال
 
 msgid "Author name"
 msgstr "اسم الكاتب"
+
+msgid "Author · Date"
+msgstr "الكاتب · التاريخ"
 
 msgid "Author: "
 msgstr "المؤلف: "
@@ -2551,6 +2572,9 @@ msgstr "لون الخلفية"
 msgid "Backup your sites"
 msgstr "أنشئ نسخة احتياطية لمواقعك"
 
+msgid "Bar"
+msgstr "شريط"
+
 msgid "Based on your interests"
 msgstr "بناءً على اهتماماتك"
 
@@ -2559,6 +2583,9 @@ msgstr "بدء التدريب"
 
 msgid "Behavior"
 msgstr "السلوك"
+
+msgid "Below preview"
+msgstr "أسفل المعاينة"
 
 msgid "Below the story"
 msgstr "أسفل القصة"
@@ -2571,6 +2598,9 @@ msgstr "تقارير عن جولات بالدراجات ورحلات طويلة 
 
 msgid "Bio"
 msgstr "نبذة"
+
+msgid "Black"
+msgstr "أسود"
 
 #, python-format
 msgid "Block %(value_1)s?"
@@ -2621,11 +2651,17 @@ msgstr "مدونات Blurblog"
 msgid "Blurblogs, shared stories and comments"
 msgstr "مدونات Blurblog والقصص المشتركة والتعليقات"
 
+msgid "Bold"
+msgstr "عريض"
+
 msgid "Book reviews of new science fiction and fantasy"
 msgstr "مراجعات لكتب خيال علمي وفانتازيا جديدة"
 
 msgid "Bookmarklet"
 msgstr "أداة الإشارات المرجعية"
+
+msgid "Bordered"
+msgstr "ذو حدود"
 
 msgid "Both"
 msgstr "كلاهما"
@@ -2716,6 +2752,9 @@ msgstr "الأزرار"
 msgid "By folder"
 msgstr "حسب المجلد"
 
+msgid "Byline"
+msgstr "اسم الكاتب"
+
 #, python-format
 msgid "CATEGORIES WITH 10+ STORIES (%(value_1)s)"
 msgstr "الفئات التي تضم 10 قصص أو أكثر (%(value_1)s)"
@@ -2771,6 +2810,12 @@ msgstr "طلب مُلغى"
 msgid "Cancelling..."
 msgstr "جارٍ الإلغاء..."
 
+msgid "Capitals"
+msgstr "أحرف كبيرة"
+
+msgid "Card height"
+msgstr "ارتفاع البطاقة"
+
 msgid "Categories"
 msgstr "الفئات"
 
@@ -2799,6 +2844,9 @@ msgstr "فئة أو وسم"
 #, python-format
 msgid "Category: %(value_1)s"
 msgstr "الفئة: %(value_1)s"
+
+msgid "Center"
+msgstr "توسيط"
 
 msgid "Change"
 msgstr "تغيير"
@@ -3289,6 +3337,9 @@ msgstr "الصوت الحالي"
 msgid "Cursors"
 msgstr "المؤشرات"
 
+msgid "Custom"
+msgstr "مخصص"
+
 msgctxt "listen delivery"
 msgid "Custom"
 msgstr "مخصص"
@@ -3371,6 +3422,9 @@ msgstr "لوحة التحكم"
 
 msgid "Date"
 msgstr "التاريخ"
+
+msgid "Date · Author"
+msgstr "التاريخ · الكاتب"
 
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
@@ -3952,6 +4006,12 @@ msgctxt "listen delivery"
 msgid "Expressive"
 msgstr "تعبيري"
 
+msgid "Extra large"
+msgstr "كبير جدًا"
+
+msgid "Extra small"
+msgstr "صغير جدًا"
+
 msgid "Extras"
 msgstr "إضافات"
 
@@ -3963,6 +4023,9 @@ msgstr "الوجوه"
 
 msgid "Fact check this story"
 msgstr "تحقّق من صحة هذه القصة"
+
+msgid "Faded"
+msgstr "باهت"
 
 msgid "Failed"
 msgstr "فشل"
@@ -4151,6 +4214,9 @@ msgstr "رتّب المواقع في المجلدات الموجودة لديك.
 msgid "Files"
 msgstr "الملفات"
 
+msgid "Filled"
+msgstr "ممتلئ"
+
 msgid "Filled Icons"
 msgstr "أيقونات ممتلئة"
 
@@ -4246,6 +4312,9 @@ msgstr "ضبط الصوت بدقة"
 msgid "Finish recording..."
 msgstr "إنهاء التسجيل..."
 
+msgid "First paragraph"
+msgstr "الفقرة الأولى"
+
 msgid "First things first..."
 msgstr "لنبدأ بالأمور الأساسية..."
 
@@ -4289,6 +4358,9 @@ msgstr "عنوان خلاصة RSS للمجلد"
 
 msgid "Folder Settings"
 msgstr "إعدادات المجلد"
+
+msgid "Folder names"
+msgstr "أسماء المجلدات"
 
 msgid "Folder settings"
 msgstr "إعدادات المجلد"
@@ -4368,6 +4440,9 @@ msgstr "جارٍ المتابعة..."
 
 msgid "Follows you"
 msgstr "يتابعك"
+
+msgid "Font"
+msgstr "الخط"
 
 msgid "Food"
 msgstr "طعام"
@@ -4652,6 +4727,9 @@ msgstr "جارٍ الحصول على اقتراحات الذكاء الاصطن�
 msgid "Getting AI suggestions..."
 msgstr "جارٍ الحصول على اقتراحات الذكاء الاصطناعي..."
 
+msgid "Ghost"
+msgstr "شبح"
+
 msgid "Gift"
 msgstr "هدية"
 
@@ -4715,6 +4793,9 @@ msgstr "المزايا &amp; تطبيقات الهاتف"
 msgid "Google News"
 msgstr "أخبار Google"
 
+msgid "Gray"
+msgstr "رمادي"
+
 msgctxt "theme"
 msgid "Gray"
 msgstr "رمادي"
@@ -4727,6 +4808,9 @@ msgstr "شبكة"
 
 msgid "Grid View"
 msgstr "عرض الشبكة"
+
+msgid "Grid layout"
+msgstr "تخطيط شبكي"
 
 msgid "Grid view"
 msgstr "عرض الشبكة"
@@ -4743,11 +4827,17 @@ msgstr "مجمّع"
 msgid "Groups similar stories from different feeds"
 msgstr "يجمع القصص المتشابهة من خلاصات مختلفة"
 
+msgid "Hairline"
+msgstr "رفيع جدًا"
+
 msgid "Hand-picked shares from across NewsBlur"
 msgstr "مشاركات مختارة بعناية من مختلف أنحاء NewsBlur"
 
 msgid "Hang tight, indexing..."
 msgstr "انتظر قليلًا، جارٍ الفهرسة..."
+
+msgid "Headline"
+msgstr "العنوان الرئيسي"
 
 msgid "Headlines"
 msgstr "العناوين"
@@ -4773,6 +4863,9 @@ msgstr "إليك ما سيحدث بعد ذلك:"
 
 msgid "Here's what to do:"
 msgstr "إليك ما ينبغي فعله:"
+
+msgid "Hidden"
+msgstr "مخفي"
 
 msgid "Hidden Gems"
 msgstr "جواهر خفية"
@@ -5013,6 +5106,9 @@ msgstr "حد القصص الشهري للمواقع قليلة التحديث"
 msgid "Inline list"
 msgstr "قائمة مضمّنة"
 
+msgid "Inset"
+msgstr "داخلي"
+
 #, python-format
 msgid "Inside %(folder)s"
 msgstr "داخل %(folder)s"
@@ -5194,11 +5290,17 @@ msgstr "قسم الكلمات المفتاحية %(value_1)s"
 msgid "Keyword sections"
 msgstr "أقسام الكلمات المفتاحية"
 
+msgid "Landscape"
+msgstr "أفقي"
+
 msgid "Language"
 msgstr "اللغة"
 
 msgid "Language and time"
 msgstr "اللغة والوقت"
+
+msgid "Large"
+msgstr "كبير"
 
 msgid "Large image thumbnail on the left"
 msgstr "صورة مصغّرة كبيرة على اليسار"
@@ -5211,6 +5313,9 @@ msgstr "كبير، يسار"
 
 msgid "Large, right"
 msgstr "كبير، إلى اليمين"
+
+msgid "Larger lede"
+msgstr "مقدمة أكبر"
 
 msgid "Last 30 Days"
 msgstr "آخر 30 يومًا"
@@ -5259,6 +5364,9 @@ msgstr "يسار"
 msgid "Left out. Nothing in this folder changes."
 msgstr "تم الاستبعاد. لن يتغير شيء في هذا المجلد."
 
+msgid "Length"
+msgstr "الطول"
+
 msgid "Let NewsBlur organize your sites"
 msgstr "دع NewsBlur ينظّم مواقعك"
 
@@ -5281,6 +5389,12 @@ msgstr ""
 "سمات فاتحة وداكنة وتلقائية على الويب وiOS وAndroid. خصّص الخطوط وأحجام النص وتباعد الأسطر وكثافة العرض "
 "ومعاينات الصور لكل خلاصة."
 
+msgid "Lighter"
+msgstr "أفتح"
+
+msgid "Lightly"
+msgstr "بشكل خفيف"
+
 msgid "Like"
 msgstr "أعجبني"
 
@@ -5293,6 +5407,9 @@ msgstr "الإعجاب بالقصص المطابقة"
 msgid "Likes"
 msgstr "الإعجابات"
 
+msgid "Line spacing"
+msgstr "تباعد الأسطر"
+
 msgid "Link"
 msgstr "رابط"
 
@@ -5301,6 +5418,9 @@ msgstr "الربط مباشرةً بالقصة الأصلية"
 
 msgid "Link to my blurblog and shared comments"
 msgstr "رابط إلى مدونتي على Blurblog والتعليقات التي شاركتها"
+
+msgid "Links"
+msgstr "روابط"
 
 msgid "Links in stories open in a new window or tab"
 msgstr "تُفتح روابط القصص في نافذة أو علامة تبويب جديدة"
@@ -5407,6 +5527,9 @@ msgstr "تسجيل الدخول أو إنشاء حساب"
 
 msgid "Logout"
 msgstr "تسجيل الخروج"
+
+msgid "Long"
+msgstr "طويل"
 
 msgid "Long Reads"
 msgstr "قراءات طويلة"
@@ -5608,6 +5731,9 @@ msgstr "تمت مطابقة «%(query)s»"
 msgid "Matches story titles containing all keywords"
 msgstr "يطابق عناوين القصص التي تتضمن جميع الكلمات المفتاحية"
 
+msgid "Matching stories"
+msgstr "القصص المطابقة"
+
 msgid "Matching stories are always hidden, even with a like"
 msgstr "تُخفى القصص المطابقة دائمًا، حتى مع إشارة «أعجبني»"
 
@@ -5626,7 +5752,6 @@ msgstr "ربما لاحقًا"
 msgid "Media"
 msgstr "الوسائط"
 
-msgctxt "card height"
 msgid "Medium"
 msgstr "متوسط"
 
@@ -5672,6 +5797,9 @@ msgstr "الرسائل"
 
 msgid "Microphone blocked - click the lock icon in your browser's address bar to enable"
 msgstr "تم حظر الميكروفون - انقر على رمز القفل في شريط العناوين بمتصفحك للسماح باستخدامه"
+
+msgid "Minimal"
+msgstr "بسيط"
 
 msgid "Misc"
 msgstr "متفرقات"
@@ -5831,6 +5959,9 @@ msgstr "الاسم"
 
 msgid "Name only"
 msgstr "الاسم فقط"
+
+msgid "Names"
+msgstr "الأسماء"
 
 msgid "Native Apps"
 msgstr "التطبيقات الأصلية"
@@ -6096,9 +6227,6 @@ msgstr "لم تُرسل أي هدايا بعد."
 msgid "No icons match \"%(value_1)s\""
 msgstr "لا توجد أيقونات تطابق \"%(value_1)s\""
 
-msgid "No image"
-msgstr "بلا صورة"
-
 msgid "No items added yet."
 msgstr "لم تُضف أي عناصر بعد."
 
@@ -6363,6 +6491,9 @@ msgstr "نوفمبر"
 msgid "Now"
 msgstr "الآن"
 
+msgid "Number"
+msgstr "العدد"
+
 msgid "Number of stories to include in each briefing"
 msgstr "عدد القصص التي يتضمنها كل موجز"
 
@@ -6456,6 +6587,9 @@ msgstr "في Premium Archive، يشمل البحث كل قصة أُرشفت عل
 msgid "On Premium, search covers your recent stories. On Premium Archive, every story ever archived is searchable."
 msgstr "في Premium، يشمل البحث أحدث قصصك. وفي Premium Archive، يمكنك البحث في كل القصص المؤرشفة على الإطلاق."
 
+msgid "On hover"
+msgstr "عند التمرير"
+
 msgid "On reload"
 msgstr "عند إعادة التحميل"
 
@@ -6464,6 +6598,9 @@ msgstr "بمجرد تقديم مقترح جديد، لن يعود بإمكانك
 
 msgid "One command with Docker"
 msgstr "أمر واحد باستخدام Docker"
+
+msgid "One line"
+msgstr "سطر واحد"
 
 msgid "One of the proposed changes"
 msgstr "أحد التغييرات المقترحة"
@@ -6677,6 +6814,9 @@ msgstr "الخيار 4:"
 msgid "Options"
 msgstr "الخيارات"
 
+msgid "Order"
+msgstr "الترتيب"
+
 msgid "Organize Sites"
 msgstr "تنظيم المواقع"
 
@@ -6689,8 +6829,14 @@ msgstr "أصلي"
 msgid "Outline Icons"
 msgstr "أيقونات خطية"
 
+msgid "Outlined"
+msgstr "محدد بإطار"
+
 msgid "Override the default blocklist for these domains. These sites WILL be archived even if normally blocked."
 msgstr "تجاوز قائمة الحظر الافتراضية لهذه النطاقات. ستتم أرشفة هذه المواقع حتى إن كانت محظورة عادةً."
+
+msgid "Own line"
+msgstr "في سطر مستقل"
 
 msgid "PNG, JPG, GIF, SVG, or WebP — max 5 MB, any size"
 msgstr "PNG أو JPG أو GIF أو SVG أو WebP — بحد أقصى 5 ميغابايت، بأي أبعاد"
@@ -6813,6 +6959,9 @@ msgstr "الموضع"
 msgid "Places"
 msgstr "الأماكن"
 
+msgid "Plain"
+msgstr "بسيط"
+
 #, python-format
 msgid "Plan: %(tier)s. %(count)s stories previewed today."
 msgstr "الخطة: %(tier)s. تمت معاينة %(count)s قصة اليوم."
@@ -6889,6 +7038,9 @@ msgstr "القصص الشائعة التي تمت مشاركتها"
 
 msgid "Portuguese"
 msgstr "البرتغالية"
+
+msgid "Position"
+msgstr "الموضع"
 
 msgid "Position & Greedy"
 msgstr "الموضع والجشع"
@@ -6984,6 +7136,9 @@ msgstr "يمكن لمستخدمي Premium جعل مدونة blurblog الخاص�
 
 msgid "Preparing audio..."
 msgstr "جارٍ إعداد الصوت..."
+
+msgid "Preset"
+msgstr "إعداد مسبق"
 
 msgid "Press / anywhere to jump straight to the search field."
 msgstr "اضغط على / في أي مكان للانتقال مباشرةً إلى حقل البحث."
@@ -7221,6 +7376,9 @@ msgstr "اقرأ دون اتصال بالإنترنت مع تحديث تلقائ
 msgid "Read on scroll"
 msgstr "تعليم كمقروءة عند التمرير"
 
+msgid "Read stories"
+msgstr "القصص المقروءة"
+
 msgid "Read stories by folder"
 msgstr "اقرأ القصص حسب المجلد"
 
@@ -7358,6 +7516,12 @@ msgstr "تعبير نمطي"
 #, python-format
 msgid "Regex requires %(tier_link)s"
 msgstr "يتطلب التعبير النمطي %(tier_link)s"
+
+msgid "Regular"
+msgstr "عادي"
+
+msgid "Regular weight"
+msgstr "سُمك عادي"
 
 msgid "Reject"
 msgstr "رفض"
@@ -7556,6 +7720,9 @@ msgstr "جارٍ الرجوع..."
 msgid "Rich cards for alternative sources"
 msgstr "بطاقات غنية للمصادر البديلة"
 
+msgid "Right"
+msgstr "يمين"
+
 msgid "Right-clicking"
 msgstr "النقر بزر الفأرة الأيمن"
 
@@ -7570,6 +7737,15 @@ msgstr "تدفّق الأخبار (القراءة حسب المجلد)"
 
 msgid "Roomy rows with a picture and a preview"
 msgstr "صفوف واسعة مع صورة ومعاينة"
+
+msgid "Round"
+msgstr "مستدير"
+
+msgid "Rounded"
+msgstr "مستدير"
+
+msgid "Row"
+msgstr "صف"
 
 msgid "Rows in the sidebar and the story list"
 msgstr "الصفوف في الشريط الجانبي وقائمة القصص"
@@ -7952,6 +8128,9 @@ msgstr "مستضاف ذاتيًا"
 msgid "Semantic matching finds stories about the same topic with different headlines"
 msgstr "يعثر التطابق الدلالي على قصص تتناول الموضوع نفسه بعناوين مختلفة"
 
+msgid "Semibold"
+msgstr "شبه عريض"
+
 msgid "Send"
 msgstr "إرسال"
 
@@ -8033,6 +8212,9 @@ msgstr "الإعدادات &gt; إعادة التوجيه"
 msgid "Setup instructions"
 msgstr "تعليمات الإعداد"
 
+msgid "Shape"
+msgstr "شكل"
+
 msgid "Share"
 msgstr "مشاركة"
 
@@ -8105,7 +8287,6 @@ msgstr "يخفي Shift+u الشريط الجانبي لتتمكن من القر�
 msgid "Shopping"
 msgstr "التسوق"
 
-msgctxt "card height"
 msgid "Short"
 msgstr "قصير"
 
@@ -8231,11 +8412,11 @@ msgstr "إنشاء حساب"
 msgid "Similarity"
 msgstr "التشابه"
 
-msgid "Single Story"
-msgstr "قصة واحدة"
-
 msgid "Single line"
 msgstr "سطر واحد"
+
+msgid "Single story"
+msgstr "قصة واحدة"
 
 msgid "Site"
 msgstr "الموقع"
@@ -8251,6 +8432,18 @@ msgstr "عنوان الموقع أو اسمه، أو صف ما تريد قراء
 
 msgid "Site by Site"
 msgstr "موقعًا تلو الآخر"
+
+msgid "Site color"
+msgstr "لون الموقع"
+
+msgid "Site icons"
+msgstr "أيقونات المواقع"
+
+msgid "Site in bold"
+msgstr "اسم الموقع بخط عريض"
+
+msgid "Site names"
+msgstr "أسماء المواقع"
 
 msgid "Site order"
 msgstr "ترتيب المواقع"
@@ -8275,6 +8468,9 @@ msgstr "تُحدّث المواقع بمعدل يصل إلى 5 أضعاف"
 
 msgid "Sites you've subscribed to since then stay."
 msgstr "ستبقى المواقع التي اشتركت فيها منذ ذلك الحين."
+
+msgid "Size"
+msgstr "الحجم"
 
 msgid "Sketching folders"
 msgstr "رسم مخطط للمجلدات"
@@ -8310,6 +8506,9 @@ msgctxt ""
 msgid "Skipped"
 msgstr "تم التخطي"
 
+msgid "Small"
+msgstr "صغير"
+
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "خلاصات صغيرة ذات أسرع قاعدة مشتركين نموًا"
 
@@ -8336,6 +8535,9 @@ msgstr "الاتصالات الاجتماعية"
 
 msgid "Social features"
 msgstr "الميزات الاجتماعية"
+
+msgid "Soft"
+msgstr "ناعم"
 
 msgctxt "how many new sites to suggest for each folder: a middling number"
 msgid "Some"
@@ -8464,6 +8666,9 @@ msgstr[5] "قسّم المجلدات التي تضم أكثر من %(count)s م�
 msgid "Split functionality coming soon"
 msgstr "ميزة التقسيم قريبًا"
 
+msgid "Split layout"
+msgstr "تخطيط مقسّم"
+
 #, python-format
 msgid "Split partially applied: %(count)s story recategorized"
 msgid_plural "Split partially applied: %(count)s stories recategorized"
@@ -8483,11 +8688,17 @@ msgstr "رياضة"
 msgid "Spruce up the site's tagline. If chosen, this site will enjoy a week on the NewsBlur dashboard."
 msgstr "حسّن العبارة التعريفية للموقع. إذا تم اختيارها، سيظهر الموقع لمدة أسبوع على لوحة معلومات NewsBlur."
 
+msgid "Square"
+msgstr "مربع"
+
 msgid "Stability"
 msgstr "الثبات"
 
 msgid "Stability, similarity and style"
 msgstr "الثبات والتشابه والأسلوب"
+
+msgid "Stacked"
+msgstr "متراص"
 
 #, python-format
 msgid "Stale %(date)s"
@@ -8496,6 +8707,9 @@ msgstr "قديم منذ %(date)s"
 #, python-format
 msgid "Stale — last story %(date)s"
 msgstr "قديم — آخر قصة %(date)s"
+
+msgid "Standard"
+msgstr "قياسي"
 
 msgid "Stars"
 msgstr "النجوم"
@@ -8691,20 +8905,11 @@ msgstr "تصنيفات القصص &amp; الوسوم"
 msgid "Story Clustering"
 msgstr "تجميع القصص"
 
-msgid "Story Layout - Grid Columns"
-msgstr "تخطيط القصص - أعمدة الشبكة"
-
-msgid "Story Layout - Split"
-msgstr "تخطيط القصة - مقسّم"
-
 msgid "Story Text"
 msgstr "نص القصة"
 
 msgid "Story Title"
 msgstr "عنوان القصة"
-
-msgid "Story Typography"
-msgstr "تنسيق القصة"
 
 msgid "Story URL"
 msgstr "رابط القصة"
@@ -8720,6 +8925,9 @@ msgstr "تجميع القصص"
 
 msgid "Story content preview"
 msgstr "معاينة محتوى القصة"
+
+msgid "Story height"
+msgstr "ارتفاع القصة"
 
 msgid "Story is always hidden"
 msgstr "القصة مخفية دائمًا"
@@ -8739,8 +8947,11 @@ msgstr "معاينة القصة"
 msgid "Story shows in Focus view"
 msgstr "تظهر القصة في عرض التركيز"
 
-msgid "Story title styling"
-msgstr "تنسيق عنوان القصة"
+msgid "Story text"
+msgstr "نص القصة"
+
+msgid "Story titles"
+msgstr "عناوين القصص"
 
 msgid "Story titles beside the open story"
 msgstr "عناوين القصص بجوار القصة المفتوحة"
@@ -8965,7 +9176,6 @@ msgstr "الوسوم:"
 msgid "Take action: mark as read, save with tags and notes, subscribe, share"
 msgstr "اتخذ إجراءً: علّم كمقروء، أو احفظ مع الوسوم والملاحظات، أو اشترك، أو شارك"
 
-msgctxt "card height"
 msgid "Tall"
 msgstr "طويل"
 
@@ -9116,6 +9326,9 @@ msgstr "تعذّر تطبيق التغييرات. يُرجى المحاولة م
 
 msgid "The folder still had sites or folders in it, so it stayed."
 msgstr "ظل المجلد كما هو لاحتوائه على مواقع أو مجلدات."
+
+msgid "The font is shared with story titles."
+msgstr "الخط نفسه مستخدم لعناوين القصص."
 
 #, python-format
 msgid "The full %(icon)s Text view is a %(link_start)spremium feature%(link_end)s."
@@ -9440,8 +9653,14 @@ msgstr "ترتيب"
 msgid "Tier"
 msgstr "الباقة"
 
+msgid "Time"
+msgstr "الوقت"
+
 msgid "Time Period"
 msgstr "الفترة الزمنية"
+
+msgid "Time on right"
+msgstr "الوقت على اليمين"
 
 #, python-format
 msgid "Time: %(value_1)s"
@@ -9707,6 +9926,9 @@ msgstr ""
 "طبقتان: تطبّع مطابقة العناوين العناوينَ الرئيسية لاكتشاف التطابقات الدقيقة والتقريبية، وتستخدم المطابقة "
 "الدلالية Elasticsearch لاكتشاف الحدث نفسه حتى عند اختلاف العناوين تمامًا."
 
+msgid "Two lines"
+msgstr "سطران"
+
 msgid "Type a story title you see on the page"
 msgstr "اكتب عنوان قصة تراه على الصفحة"
 
@@ -9744,6 +9966,9 @@ msgstr "غير متاح"
 
 msgid "Uncategorized"
 msgstr "غير مصنّف"
+
+msgid "Under title"
+msgstr "أسفل العنوان"
 
 #, python-format
 msgid "Understood as: %(description)s"
@@ -9814,6 +10039,12 @@ msgstr "غير مقروء"
 
 msgid "Unread count"
 msgstr "عدد القصص غير المقروءة"
+
+msgid "Unread counts"
+msgstr "أعداد القصص غير المقروءة"
+
+msgid "Unread mark"
+msgstr "علامة غير مقروءة"
 
 msgid "Unread only"
 msgstr "غير المقروءة فقط"
@@ -10240,6 +10471,9 @@ msgstr "أسبوعيًا"
 
 msgid "Weeknight vegetarian recipes with step-by-step photos"
 msgstr "وصفات نباتية لعشاء أيام الأسبوع مع صور توضيحية خطوة بخطوة"
+
+msgid "Weight"
+msgstr "السُمك"
 
 msgid "Welcome to NewsBlur"
 msgstr "مرحبًا بك في NewsBlur"

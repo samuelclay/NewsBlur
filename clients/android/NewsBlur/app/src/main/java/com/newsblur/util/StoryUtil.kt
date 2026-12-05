@@ -51,6 +51,7 @@ object StoryUtil {
         classifier: Classifier? = null,
         interfaceRtl: Boolean = false,
         mediaLabels: Map<String, String> = emptyMap(),
+        bodyClasses: String = "",
     ): String =
         withContext(Dispatchers.Default) {
             val sb = StringBuilder(8 * 1024)
@@ -88,7 +89,8 @@ object StoryUtil {
             sb.append("<style>").append(ListenPalette.highlightCss(highlightTheme)).append("</style>")
             // StoryUtil.kt styles storyMedia.js's audio card the same way.
             sb.append("<style>").append(ListenPalette.mediaCardCss(highlightTheme)).append("</style>")
-            sb.append("</head><body><div class=\"NB-story\" dir=\"auto\">")
+            // StoryUtil.kt names the Story style choices on the body (NB-sd-lede-on) for reading.css.
+            sb.append("</head><body class=\"").append(bodyClasses).append("\"><div class=\"NB-story\" dir=\"auto\">")
             sb.append(storyHtml)
             sb.append("<script src=\"mark.min.js\"></script>")
             if (enableHighlights) {

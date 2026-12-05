@@ -431,3 +431,29 @@ span.NB-listen-run.NB-listen-highlight {
 #NB-story .NB-media-card-actions a:active {
     background-color: rgba(60, 60, 60, .4);
 }
+
+/* storyDetailViewDark.css: colors for the Story style choices (storyDetailView.css, ReaderAppearance.swift). */
+body {
+    --sd-ink: #e6e6e6;
+    --sd-meta: #818776;
+    --sd-fill: rgba(255, 255, 255, 0.09);
+    --sd-fill-active: rgba(255, 255, 255, 0.18);
+    --sd-rule: rgba(255, 255, 255, 0.2);
+    --sd-action-ink: rgba(220, 220, 220, 0.7);
+    --sd-tag-ink: #a5a39c;
+    --sd-tag-fill: #33322f;
+    --sd-tag-line: #4a4945;
+    --sd-tag-link: #d9b24a;
+    --sd-tag-positive-ink: #7fc777;
+    --sd-tag-positive-fill: #24391f;
+    --sd-tag-positive-line: #3d6a36;
+    --sd-tag-negative-ink: #e58886;
+    --sd-tag-negative-fill: #432220;
+    --sd-tag-negative-line: #7a3a38;
+}
+
+/* storyDetailViewDark.css: the dark glyphs of Copy URL, Copy Text, Print and the darker service icons
+ * (StoryActions.swift) are lifted so they show on a dark story. */
+.NB-button.NB-service-button .NB-icon {
+    filter: brightness(1.5);
+}

@@ -70,6 +70,9 @@
 - (IBAction)chooseGridHeight:(id)sender;
 - (IBAction)chooseFontSize:(id)sender;
 - (IBAction)chooseSpacing:(id)sender;
+- (IBAction)showReaderStyle:(id)sender;
+- (IBAction)showStoryTitlesStyle:(id)sender;
+- (IBAction)showStoryStyle:(id)sender;
 - (IBAction)chooseTheme:(id)sender;
 - (IBAction)toggleFeeds:(id)sender;
 - (IBAction)toggleTemporaryFullScreen:(id)sender;

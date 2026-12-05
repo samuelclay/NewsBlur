@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ic_reader_style_folder.xml: the "folder" glyph of the web's style menu (media/js/newsblur/views/appearance_popover.js
+     icon()), drawn on the same 16 unit grid for the Style screen (ReaderStyleSheet.kt), which tints it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="16dp"
+    android:height="16dp"
+    android:viewportWidth="16"
+    android:viewportHeight="16">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M2,4.5c0,-0.6 0.4,-1 1,-1h3l1.5,1.5H13c0.6,0 1,0.4 1,1V12c0,0.6 -0.4,1 -1,1H3c-0.6,0 -1,-0.4 -1,-1z" />
+</vector>

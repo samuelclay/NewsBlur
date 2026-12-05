@@ -13,6 +13,7 @@ import com.newsblur.fragment.SaveSearchFragment
 import com.newsblur.preference.PrefsRepo
 import com.newsblur.service.SyncServiceState
 import com.newsblur.util.FeedSet
+import com.newsblur.util.ReaderAppearance
 import com.newsblur.util.FeedUtils
 import com.newsblur.util.FeedUtils.Companion.triggerSync
 import com.newsblur.util.ListTextSize
@@ -180,14 +181,16 @@ open class ItemListContextMenuDelegateImpl(
             ThumbnailStyle.OFF -> menu.findItem(R.id.menu_story_thumbnail_no_preview).isChecked = true
         }
 
-        val spacingStyle = prefsRepo.getSpacingStyle()
+        // ItemListContextMenuDelegate.kt: the story list has its own size and spacing (ReaderAppearance.kt).
+        val appearance = ReaderAppearance(activity)
+        val spacingStyle = appearance.titleSpacingStyle
         if (spacingStyle === SpacingStyle.COMFORTABLE) {
             menu.findItem(R.id.menu_spacing_comfortable).isChecked = true
         } else if (spacingStyle == SpacingStyle.COMPACT) {
             menu.findItem(R.id.menu_spacing_compact).isChecked = true
         }
 
-        when (fromSize(prefsRepo.getListTextSize())) {
+        when (fromSize(appearance.titleTextSize)) {
             ListTextSize.XS -> menu.findItem(R.id.menu_text_size_xs).isChecked = true
             ListTextSize.S -> menu.findItem(R.id.menu_text_size_s).isChecked = true
             ListTextSize.M -> menu.findItem(R.id.menu_text_size_m).isChecked = true
@@ -326,7 +329,7 @@ open class ItemListContextMenuDelegateImpl(
         fragment: ItemSetFragment,
         listTextSize: ListTextSize,
     ) {
-        prefsRepo.setListTextSize(listTextSize.size)
+        ReaderAppearance(fragment.requireContext()).setTitleTextSize(listTextSize.size)
         fragment.updateTextSize()
     }
 
@@ -334,7 +337,7 @@ open class ItemListContextMenuDelegateImpl(
         fragment: ItemSetFragment,
         spacingStyle: SpacingStyle,
     ) {
-        prefsRepo.setSpacingStyle(spacingStyle)
+        ReaderAppearance(fragment.requireContext()).setTitleSpacingStyle(spacingStyle)
         fragment.updateSpacingStyle()
     }
 

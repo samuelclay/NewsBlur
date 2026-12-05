@@ -233,6 +233,9 @@ NEWSBLUR.Views.StoryTitlesHeader = Backbone.View.extend({
         // views/mobile_layout_view.js: the phone nav bar's mark read follows this header's controls.
         if (NEWSBLUR.app.mobile) NEWSBLUR.app.mobile.update_titles_actions();
 
+        this.ensure_appearance_trigger();
+        this.watch_appearance_trigger();
+
         return this;
     },
 
@@ -248,7 +251,30 @@ NEWSBLUR.Views.StoryTitlesHeader = Backbone.View.extend({
         return labels[value] || value;
     },
 
+    // story_titles_header_view.js: the button that opens the Story titles appearance menu
+    // (views/appearance_popover.js) sits beside the options button. The title in this header is
+    // drawn by its own view (views/feed_title_view.js or views/folder_view.js), which redraws
+    // itself when counts change and takes the button with it, so it is put back whenever this
+    // header's contents change.
+    ensure_appearance_trigger: function () {
+        var $options_container = this.$('.NB-feedbar-options-container').first();
+        if (!$options_container.length) return;
+        if ($options_container.next('.NB-appearance-trigger').length) return;
+        this.$('.NB-appearance-trigger').remove();
+        $options_container.after(NEWSBLUR.Appearance.make_trigger('titles'));
+    },
+
+    watch_appearance_trigger: function () {
+        if (this.appearance_observer || !window.MutationObserver) return;
+        this.appearance_observer = new MutationObserver(_.bind(this.ensure_appearance_trigger, this));
+        this.appearance_observer.observe(this.el, { childList: true, subtree: true });
+    },
+
     remove: function () {
+        if (this.appearance_observer) {
+            this.appearance_observer.disconnect();
+            delete this.appearance_observer;
+        }
         if (this.view) {
             this.view.remove();
             delete this.view;

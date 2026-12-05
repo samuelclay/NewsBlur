@@ -394,7 +394,11 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
         return [reader respondsToSelector:readerAction] && [reader canPerformAction:readerAction withSender:sender];
     }
 
-    if (action == @selector(chooseLayout:) || action == @selector(findInFeedDetail:)) {
+    if (action == @selector(showStoryStyle:)) {
+        return self.isStoryShown;
+    }
+    if (action == @selector(chooseLayout:) || action == @selector(findInFeedDetail:) ||
+        action == @selector(showStoryTitlesStyle:)) {
         return self.isFeedShown;
     } else if (action == @selector(chooseTitle:) || action == @selector(choosePreview:)) {
         return self.isFeedShown && !self.isGrid;
@@ -682,9 +686,47 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
     UICommand *command = sender;
     NSString *string = command.propertyList;
     
+    // BaseViewController.m: the menu bar's size applies to both lists; the Style screen (ReaderAppearance.swift)
+    // sets the feed list and story titles apart.
     [[NSUserDefaults standardUserDefaults] setObject:string forKey:@"feed_list_font_size"];
+    [[NSUserDefaults standardUserDefaults] setObject:string forKey:ReaderAppearance.titleFontSizeKey];
     
     [self.appDelegate resizeFontSize];
+    [self.appDelegate.feedDetailViewController reloadWithSizing];
+}
+
+- (IBAction)showReaderStyle:(id)sender {
+    // BaseViewController.m: the Style screen opens on the part of the reader this window is showing.
+    ReaderAppearanceArea area = ReaderAppearanceAreaFeeds;
+    if (self.appDelegate.storyPagesViewController.view.window && self.appDelegate.activeStory) {
+        area = ReaderAppearanceAreaDetail;
+    } else if (self.appDelegate.feedDetailViewController.view.window) {
+        area = ReaderAppearanceAreaTitles;
+    }
+    [self presentStyleArea:area sender:nil];
+}
+
+// BaseViewController.m: the Mac toolbar's two Style buttons (ToolbarDelegate.swift).
+- (IBAction)showStoryTitlesStyle:(id)sender {
+    [self presentStyleArea:ReaderAppearanceAreaTitles sender:sender];
+}
+
+- (IBAction)showStoryStyle:(id)sender {
+    [self presentStyleArea:ReaderAppearanceAreaDetail sender:sender];
+}
+
+// A toolbar button gets a popover pointing at itself; a menu command has nothing to point at and gets a sheet.
+- (void)presentStyleArea:(ReaderAppearanceArea)area sender:(id)sender {
+    UIViewController *presenter = self.appDelegate.window.rootViewController;
+    while (presenter.presentedViewController) {
+        presenter = presenter.presentedViewController;
+    }
+    if ([sender conformsToProtocol:@protocol(UIPopoverPresentationControllerSourceItem)] &&
+        ![sender isKindOfClass:[UIBarButtonItem class]] && ![sender isKindOfClass:[UIView class]]) {
+        [ReaderAppearancePresenter presentArea:area fromViewController:presenter sourceItem:sender];
+        return;
+    }
+    [ReaderAppearancePresenter presentArea:area fromViewController:presenter sourceView:nil barButtonItem:nil];
 }
 
 - (IBAction)chooseSpacing:(id)sender {
@@ -692,6 +734,7 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
     NSString *string = command.propertyList;
     
     [[NSUserDefaults standardUserDefaults] setObject:string forKey:@"feed_list_spacing"];
+    [[NSUserDefaults standardUserDefaults] setObject:string forKey:ReaderAppearance.titleSpacingKey];
     
     [self.appDelegate.feedsViewController reloadFeedTitlesTable];
     [self.appDelegate.feedDetailViewController reloadWithSizing];

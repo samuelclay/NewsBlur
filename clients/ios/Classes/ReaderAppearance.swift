@@ -1,0 +1,835 @@
+//
+//  ReaderAppearance.swift
+//  NewsBlur
+//
+//  The style choices for the feed list, story titles and the story, the same ones the web reader
+//  offers in its Feeds, Story titles and Story menus (media/js/newsblur/views/appearance_popover.js).
+//  Each choice is a string in UserDefaults under the web's own name (fl_counts, st_title, sd_tags and
+//  so on), kept on this device. Drawing code asks this class for values, and ReaderAppearanceView.swift
+//  is the screen that changes them.
+//
+
+import WidgetKit
+import Foundation
+
+/// One of the three screens a reader can style.
+@objc enum ReaderAppearanceArea: Int, CaseIterable {
+    case feeds
+    case titles
+    case detail
+
+    var title: String {
+        switch self {
+        case .feeds: return NBLocalization.text("Feeds")
+        case .titles: return NBLocalization.text("Story titles")
+        case .detail: return NBLocalization.text("Story")
+        }
+    }
+}
+
+/// One choice of a setting: the stored value and the name the reader sees.
+struct ReaderAppearanceOption: Identifiable, Hashable {
+    let value: String
+    let title: String
+    var id: String { value }
+}
+
+/// A setting drawn as one row of choices, or (when `isToggle`) as an on and off switch.
+struct ReaderAppearanceSetting: Identifiable {
+    let key: String
+    let title: String
+    let options: [ReaderAppearanceOption]
+    var isToggle = false
+    /// A row of on and off chips, one per option, where each option's value is the key of an account
+    /// preference shared with the web (Listen/ListenPreferences.swift) and not a style choice. No preset
+    /// names them, so they never make a preset read as Custom.
+    var isAccountToggles = false
+    /// Only offered in this story layout (ReaderAppearance.layoutFilter), such as the List style.
+    var layout: String?
+    var id: String { key }
+}
+
+/// A titled group of settings, such as Byline or Image.
+struct ReaderAppearanceGroup: Identifiable {
+    let title: String
+    let settings: [ReaderAppearanceSetting]
+    var id: String { title }
+}
+
+/// A named set of choices. Settings a preset does not name go back to their defaults.
+struct ReaderAppearancePreset: Identifiable {
+    let name: String
+    let title: String
+    let values: [String: String]
+    var id: String { name }
+}
+
+@objcMembers
+class ReaderAppearance: NSObject {
+    /// Posted after any style choice changes. The object is the changed key, or nil for a preset.
+    static let didChangeNotification = Notification.Name("ReaderAppearanceDidChange")
+
+    // MARK: - Keys shared with older settings
+
+    static let previewTextKey = "story_list_preview_text_size"
+    static let previewImageKey = "story_list_preview_images_size"
+    static let feedFontSizeKey = "feed_list_font_size"
+    static let feedSpacingKey = "feed_list_spacing"
+    /// Story titles have their own size and spacing. Until a reader sets them they follow the feed list's.
+    static let titleFontSizeKey = "story_list_font_size"
+    static let titleSpacingKey = "story_list_spacing"
+    static let storyFontSizeKey = "story_font_size"
+    static let storyLineSpacingKey = "story_line_spacing"
+
+    private static let defaultValues: [String: String] = [
+        "fl_counts": "square", "fl_lines": "one", "fl_favicons": "on", "fl_folders": "regular",
+        // ReaderAppearance.swift: site and folder names have always been drawn in Whitney Medium here, so
+        // Medium is their default weight and the default row looks as it did.
+        "fl_ssize": "m", "fl_scolor": "dark", "fl_sweight": "medium",
+        "fl_fsize": "m", "fl_fcolor": "gray", "fl_fweight": "medium",
+        "fl_csize": "m", "fl_ccolor": "black", "fl_cweight": "bold",
+        "st_title": "semibold", "st_size": "m", "st_color": "black",
+        "st_place": "below", "st_meta": "site", "st_site": "on", "st_author": "on",
+        "st_time": "on", "st_dot": "on", "st_msize": "m", "st_mcolor": "light", "st_mweight": "regular",
+        "st_psize": "s", "st_pcolor": "gray", "st_pweight": "regular", "st_image": "tall", "st_bar": "inset",
+        "st_read": "fade",
+        "sd_tsize": "m", "sd_tcolor": "black", "sd_tweight": "semibold",
+        "sd_meta": "inline", "sd_date": "on", "sd_author": "on", "sd_showtags": "on",
+        "sd_msize": "m", "sd_mcolor": "light", "sd_mweight": "regular",
+        "sd_tags": "pill", "sd_tagsat": "line", "sd_gsize": "m", "sd_gcolor": "gray", "sd_gweight": "regular",
+        "sd_actions": "soft", "sd_actionsize": "small",
+        "sd_actionrest": "faded", "sd_labels": "on", "sd_lede": "off",
+        feedSpacingKey: "comfortable",
+    ]
+
+    private static let inherited: [String: String] = [
+        titleFontSizeKey: feedFontSizeKey,
+        titleSpacingKey: feedSpacingKey,
+    ]
+
+    private static var defaults: UserDefaults { UserDefaults.standard }
+
+    // MARK: - Reading and writing
+
+    /// The reader's choice for a setting, or its default.
+    @objc(choiceForKey:)
+    static func value(_ key: String) -> String {
+        if let stored = defaults.string(forKey: key), !stored.isEmpty {
+            // Weight and size were one choice before they were two: Quiet was semibold, Larger was bold.
+            if key == "st_title", let weight = ["quiet": "semibold", "larger": "bold"][stored] {
+                return weight
+            }
+            // Folder names had a Medium choice here before they had a weight of their own.
+            if key == "fl_folders", stored == "quiet" {
+                return "regular"
+            }
+            return stored
+        }
+        if let legacy = legacyValue(key) {
+            return legacy
+        }
+        if let parent = inherited[key] {
+            return value(parent)
+        }
+        return defaultValues[key] ?? ""
+    }
+
+    /// A choice made before its setting was split holds two settings in one stored value: an old "larger" title
+    /// is both bold and extra large, an old "quiet" folder style is both its casing and its weight. Before the
+    /// part that kept the key is overwritten, the other part is stored under its own key, so changing the
+    /// title's weight does not also shrink it.
+    private static func pinLegacy(before key: String) {
+        let splits = ["st_title": ("larger", "st_size"), "fl_folders": ("quiet", "fl_fweight")]
+        guard let (old, other) = splits[key], defaults.string(forKey: key) == old,
+              (defaults.string(forKey: other) ?? "").isEmpty, let kept = legacyValue(other) else { return }
+        defaults.set(kept, forKey: other)
+    }
+
+    /// What a choice made before its setting was split or renamed reads as now. Only asked when the new key has
+    /// no stored value, so a reader's later choice always wins.
+    private static func legacyValue(_ key: String) -> String? {
+        switch key {
+        case "st_pcolor":
+            // The preview's one Text choice (st_preview) became its color and its size.
+            return ["light": "lighter", "dark": "dark"][defaults.string(forKey: "st_preview") ?? ""]
+        case "st_psize":
+            return defaults.string(forKey: "st_preview") == "small" ? "s" : nil
+        case "st_size":
+            // The title's Larger choice was both bold and large.
+            return defaults.string(forKey: "st_title") == "larger" ? "xl" : nil
+        case "sd_tsize":
+            // The story title's one choice (sd_title) became its size and its weight.
+            return ["medium": "l", "large": "l", "bold": "l", "heavy": "xl"][defaults.string(forKey: "sd_title") ?? ""]
+        case "sd_tweight":
+            return ["medium": "medium", "large": "semibold", "bold": "bold", "heavy": "bold"][defaults.string(forKey: "sd_title") ?? ""]
+        case "fl_fweight":
+            // Folder names' old Medium choice drew them in the regular face here (FolderTitleView.m), one step
+            // lighter than the Medium face that is this app's default.
+            return defaults.string(forKey: "fl_folders") == "quiet" ? "regular" : nil
+        default:
+            return nil
+        }
+    }
+
+    @objc(isOn:)
+    static func isOn(_ key: String) -> Bool {
+        value(key) != "off"
+    }
+
+    @objc(is:equalTo:)
+    static func isValue(_ key: String, _ expected: String) -> Bool {
+        value(key) == expected
+    }
+
+    @objc(setChoice:forKey:)
+    static func set(_ newValue: String, for key: String) {
+        pinInherited(for: key)
+        pinLegacy(before: key)
+        defaults.set(newValue, forKey: key)
+        NotificationCenter.default.post(name: didChangeNotification, object: key)
+        shareWithWidget()
+    }
+
+    // MARK: - Widget
+
+    /// The Story titles choices a widget row can show. Widget Extension/WidgetStoryView.swift reads them.
+    private static let widgetStyleKeys = ["st_title", "st_size", "st_color", "st_place", "st_meta", "st_site", "st_author",
+                                          "st_time", "st_msize", "st_mcolor", "st_mweight", "st_bar"]
+
+    /// Copies those choices to the app group, where the widget can read them, and redraws the widgets
+    /// when one changed. Called on every change and once at launch (ReaderAppearanceView.swift).
+    @objc static func shareWithWidget() {
+        guard let group = UserDefaults(suiteName: "group.com.newsblur.NewsBlur-Group") else { return }
+        var style = [String: String]()
+        for key in widgetStyleKeys {
+            style[key] = value(key)
+        }
+        if let shared = group.dictionary(forKey: "widget:story_style") as? [String: String], shared == style { return }
+        group.set(style, forKey: "widget:story_style")
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    /// Before the feed list's size or spacing changes, story titles keep the value they were following,
+    /// so the two move apart instead of together.
+    private static func pinInherited(for parentKey: String) {
+        for (child, parent) in inherited where parent == parentKey {
+            if (defaults.string(forKey: child) ?? "").isEmpty {
+                defaults.set(value(parent), forKey: child)
+            }
+        }
+    }
+
+    // MARK: - Typed answers for drawing code
+
+    static var titleFontSize: String { value(titleFontSizeKey) }
+    static var titleSpacingIsCompact: Bool { value(titleSpacingKey) == "compact" }
+    static var feedSpacingIsCompact: Bool { value(feedSpacingKey) == "compact" }
+
+    /// Story title weight as a UIFont weight, for an unread story.
+    static var titleWeight: CGFloat {
+        switch value("st_title") {
+        case "regular": return UIFont.Weight.regular.rawValue
+        case "medium": return UIFont.Weight.medium.rawValue
+        case "bold": return UIFont.Weight.bold.rawValue
+        default: return UIFont.Weight.semibold.rawValue
+        }
+    }
+
+    /// How much larger or smaller the title is than the row's base size.
+    static var titleScale: CGFloat {
+        switch value("st_size") {
+        case "xs": return 0.85
+        case "s": return 0.9
+        case "l": return 1.0
+        case "xl": return 1.14
+        default: return 0.95
+        }
+    }
+
+    // MARK: - Size, color and weight (every piece of text has the same three choices)
+
+    /// How much larger or smaller a piece of text is than its usual size, for a size choice such as fl_ssize.
+    @objc(textScaleForKey:)
+    static func textScale(_ key: String) -> CGFloat {
+        switch value(key) {
+        case "xs": return 0.82
+        case "s": return 0.91
+        case "l": return 1.1
+        case "xl": return 1.22
+        default: return 1
+        }
+    }
+
+    /// The Whitney face for a weight choice such as st_pweight.
+    @objc(fontNameForKey:)
+    static func fontName(_ key: String) -> String {
+        fontName(weight: value(key))
+    }
+
+    private static func fontName(weight: String) -> String {
+        switch weight {
+        case "medium": return "WhitneySSm-Medium"
+        case "semibold": return "WhitneySSm-Semibold"
+        case "bold": return "WhitneySSm-Bold"
+        default: return "WhitneySSm-Book"
+        }
+    }
+
+    private static let tones = ["lighter", "light", "gray", "dark", "black"]
+
+    /// A feed list color for a color choice such as fl_scolor. `base` is the color drawn before there was a
+    /// choice, which the default still draws; lighter choices let it through by degrees and darker ones move
+    /// it toward `strongest`, so the steps hold in every theme. FeedTableCell.m and FolderTitleView.m use it.
+    @objc(feedColorForKey:base:strongest:)
+    static func feedColor(_ key: String, base: UIColor, strongest: UIColor) -> UIColor {
+        guard let chosen = tones.firstIndex(of: value(key)),
+              let standard = tones.firstIndex(of: defaultValues[key] ?? ""), chosen != standard else { return base }
+        if chosen < standard {
+            return base.withAlphaComponent(base.cgColor.alpha * (1 - 0.18 * CGFloat(standard - chosen)))
+        }
+        return mix(base, strongest, amount: CGFloat(chosen - standard) / CGFloat(tones.count - 1 - standard))
+    }
+
+    /// The five colors of a story row's text, lightest to darkest: Light is the byline's own color, Gray the
+    /// preview's and Black the title's, so each default draws what it always has. Lighter is paler than the
+    /// byline and Dark sits between the preview and the title.
+    private static func storyTone(_ tone: String) -> UIColor {
+        guard let theme = ThemeManager.shared else { return .label }
+        switch tone {
+        case "lighter": return theme.color(fromLightRGB: 0x979797, sepiaRGB: 0x9F9182, mediumRGB: 0x8C8C8C, darkRGB: 0x787878)
+        case "light": return theme.color(fromLightRGB: 0x808080, sepiaRGB: 0x8B7B6B, mediumRGB: 0xA0A0A0, darkRGB: 0x8F8F8F)
+        case "gray": return theme.color(fromLightRGB: 0x404040, sepiaRGB: 0x404040, mediumRGB: 0xC0C0C0, darkRGB: 0xB0B0B0)
+        case "dark": return theme.color(fromLightRGB: 0x282828, sepiaRGB: 0x3A3A3A, mediumRGB: 0xC8C8C8, darkRGB: 0xBEBEBE)
+        default: return theme.color(fromLightRGB: 0x111111, sepiaRGB: 0x333333, mediumRGB: 0xD0D0D0, darkRGB: 0xCCCCCC)
+        }
+    }
+
+    /// The color of a story row's title, byline or preview (st_color, st_mcolor, st_pcolor) before any read
+    /// fading. A read story keeps the default, so its read colors stay what they were.
+    @objc(storyColorForKey:read:)
+    static func storyColor(_ key: String, read: Bool) -> UIColor {
+        storyTone(read ? (defaultValues[key] ?? "") : value(key))
+    }
+
+    /// Whether the byline's color is at least as dark as the site name's usual color, so a site name set in
+    /// bold (FeedDetailTableCell.m) takes the byline's color instead of standing out lighter than it.
+    @objc static var bylineColorIsStrong: Bool {
+        ["dark", "black"].contains(value("st_mcolor"))
+    }
+
+    /// The byline's font on a story row. The site name's `strong` face is one step heavier than the rest.
+    @objc(bylineFontStrong:)
+    static func bylineFont(strong: Bool) -> UIFont {
+        let size = (11 * textScale("st_msize") * 2).rounded() / 2
+        var weight = value("st_mweight")
+        if strong {
+            weight = ["regular": "medium", "medium": "semibold"][weight] ?? "bold"
+        }
+        return UIFont(name: fontName(weight: weight), size: size) ?? UIFont.systemFont(ofSize: size)
+    }
+
+    /// An unread count's font (UnreadCountView.m): the system face at the chosen weight, scaled with the badge.
+    @objc static var countFont: UIFont {
+        let weight: UIFont.Weight
+        switch value("fl_cweight") {
+        case "regular": weight = .regular
+        case "medium": weight = .medium
+        case "semibold": weight = .semibold
+        default: weight = .bold
+        }
+        return UIFont.systemFont(ofSize: (12 * textScale("fl_csize") * 2).rounded() / 2, weight: weight)
+    }
+
+    /// How strongly an unread count shows: its color choice is the badge's opacity.
+    @objc static var countOpacity: CGFloat {
+        switch value("fl_ccolor") {
+        case "lighter": return 0.5
+        case "light": return 0.64
+        case "gray": return 0.76
+        case "dark": return 0.88
+        default: return 1
+        }
+    }
+
+    /// The rule between story rows: a light line that barely separates them. It is white on the Light theme's
+    /// pale gray list, a warm near-white on Warm, and a line a little darker or lighter than the list on Medium
+    /// and Dark. FeedDetailObjCViewController.m gives it to the table and FeedDetailTableCell.m to a selected row.
+    @objc static var storyRowRuleColor: UIColor {
+        guard let theme = ThemeManager.shared else { return .separator }
+        return theme.color(fromLightRGB: 0xFFFFFF, sepiaRGB: 0xFBF1E2, mediumRGB: 0x464646, darkRGB: 0x1C1C1C)
+    }
+
+    /// Width of the site color bar on a story row, and how far it sits from the row's edges.
+    static var barWidth: CGFloat {
+        switch value("st_bar") {
+        case "none": return 0
+        case "hair": return 1.5
+        case "bar": return 4
+        default: return 3
+        }
+    }
+
+    static var barIsInset: Bool { value("st_bar") == "inset" }
+
+    /// Opacity of a read story's row contents.
+    static var readOpacity: CGFloat {
+        switch value("st_read") {
+        case "soft": return 0.72
+        case "weight": return 1.0
+        default: return 0.5
+        }
+    }
+
+    // MARK: - Story rows (FeedDetailTableCell.m, StoryTextLayoutCache.swift, FeedDetailObjCViewController.m)
+
+    /// The story list's base font, from its own size choice. The feed list keeps its own in FeedTableCell.m.
+    @objc(titleFontDescriptorWithTextStyle:)
+    static func titleFontDescriptor(textStyle: String) -> UIFontDescriptor {
+        var descriptor = UIFontDescriptor.preferredFontDescriptor(withTextStyle: UIFont.TextStyle(rawValue: textStyle))
+        if !defaults.bool(forKey: "use_system_font_size") {
+            switch titleFontSize {
+            case "xs": descriptor = descriptor.withSize(11)
+            case "small": descriptor = descriptor.withSize(13)
+            case "medium": descriptor = descriptor.withSize(14)
+            case "large": descriptor = descriptor.withSize(16)
+            case "xl": descriptor = descriptor.withSize(18)
+            default: break
+            }
+        }
+        return descriptor
+    }
+
+    /// The story title's font at a row's base size. Only the "regular weight" read style changes it for a read story.
+    @objc(titleFontWithSize:read:)
+    static func titleFont(size: CGFloat, read: Bool) -> UIFont {
+        let name: String
+        if read && isValue("st_read", "weight") {
+            name = "WhitneySSm-Book"
+        } else {
+            switch value("st_title") {
+            case "regular": name = "WhitneySSm-Book"
+            case "medium": name = "WhitneySSm-Medium"
+            case "bold": name = "WhitneySSm-Bold"
+            default: name = "WhitneySSm-Semibold"
+            }
+        }
+        let scaled = (size * titleScale * 2).rounded() / 2
+        return UIFont(name: name, size: scaled) ?? UIFont.systemFont(ofSize: scaled, weight: .semibold)
+    }
+
+    @objc(previewFontWithSize:)
+    static func previewFont(size: CGFloat) -> UIFont {
+        let scale = textScale("st_psize")
+        let scaled = scale == 1 ? size : (size * scale * 2).rounded() / 2
+        return UIFont(name: fontName("st_pweight"), size: scaled) ?? UIFont.systemFont(ofSize: scaled)
+    }
+
+    /// Whether a row has a byline at all: the site shows only where stories from several sites are mixed.
+    @objc(storyMetaVisibleWithRiver:)
+    static func storyMetaVisible(river: Bool) -> Bool {
+        (river && isOn("st_site")) || isOn("st_author") || isOn("st_time")
+    }
+
+    /// Where the byline sits: "below" the preview, "between" the title and preview, "above" the title, or "" for none.
+    @objc(storyMetaPlaceWithRiver:)
+    static func storyMetaPlace(river: Bool) -> String {
+        storyMetaVisible(river: river) ? value("st_place") : ""
+    }
+
+    /// Space above the title: room for the byline when it leads the row.
+    @objc(storyRowTopPaddingWithRiver:comfortMargin:)
+    static func storyRowTopPadding(river: Bool, comfortMargin: CGFloat) -> CGFloat {
+        (storyMetaPlace(river: river) == "above" ? 20 : -10) + comfortMargin
+    }
+
+    /// Space kept under the preview: the byline's line when it closes the row, otherwise a small margin.
+    @objc(storyRowBottomReserveWithRiver:)
+    static func storyRowBottomReserve(river: Bool) -> CGFloat {
+        storyMetaPlace(river: river) == "below" ? 18 : 4
+    }
+
+    /// Space kept between the title and the preview for a byline that sits there.
+    @objc(storyRowBetweenReserveWithRiver:)
+    static func storyRowBetweenReserve(river: Bool) -> CGFloat {
+        storyMetaPlace(river: river) == "between" ? 18 : 0
+    }
+
+    /// How much taller or shorter a row is than one with its byline below the preview.
+    @objc(storyRowHeightAdjustmentWithRiver:)
+    static func storyRowHeightAdjustment(river: Bool) -> CGFloat {
+        switch storyMetaPlace(river: river) {
+        case "above": return 16
+        case "between": return 4
+        case "below": return 0
+        default: return -14
+        }
+    }
+
+    /// How far a read story moves toward the read colors: 1 is fully faded.
+    @objc static var readBlend: CGFloat {
+        switch value("st_read") {
+        case "soft": return 0.5
+        case "weight": return 0.15
+        default: return 1.0
+        }
+    }
+
+    /// Opacity for a read story's image, site icon and marks, given the opacity they have when fully faded.
+    @objc(readAlphaFromFaded:)
+    static func readAlpha(faded: CGFloat) -> CGFloat {
+        1 - (1 - faded) * readBlend
+    }
+
+    @objc(mixColor:withColor:amount:)
+    static func mix(_ first: UIColor, _ second: UIColor, amount: CGFloat) -> UIColor {
+        var r1: CGFloat = 0, g1: CGFloat = 0, b1: CGFloat = 0, a1: CGFloat = 0
+        var r2: CGFloat = 0, g2: CGFloat = 0, b2: CGFloat = 0, a2: CGFloat = 0
+        first.getRed(&r1, green: &g1, blue: &b1, alpha: &a1)
+        second.getRed(&r2, green: &g2, blue: &b2, alpha: &a2)
+        return UIColor(red: r1 + (r2 - r1) * amount, green: g1 + (g2 - g1) * amount,
+                       blue: b1 + (b2 - b1) * amount, alpha: a1 + (a2 - a1) * amount)
+    }
+
+    /// The story image's size on a row, and whether it sits inset with rounded corners. A zero height means
+    /// the image runs the height of the row.
+    @objc(storyImageWidthForStyle:)
+    static func storyImageWidth(style: String) -> CGFloat {
+        let small = ["small", "small_left", "small_right"].contains(style)
+        if isValue("st_image", "wide") { return small ? 72 : 108 }
+        return small ? 60 : 80
+    }
+
+    @objc(storyImageHeightForStyle:)
+    static func storyImageHeight(style: String) -> CGFloat {
+        switch value("st_image") {
+        case "square": return storyImageWidth(style: style)
+        case "wide": return (storyImageWidth(style: style) * 0.66).rounded()
+        default: return 0
+        }
+    }
+
+    @objc(storyImageIsInsetForStyle:)
+    static func storyImageIsInset(style: String) -> Bool {
+        ["small", "small_left", "small_right"].contains(style) || !isValue("st_image", "tall")
+    }
+
+    /// How far the text moves toward the row's edge when the unread mark is hidden.
+    @objc static var storyDotShift: CGFloat { isOn("st_dot") ? 0 : 14 }
+
+    /// Every choice that changes a story row's measurements, for cache keys.
+    @objc static var storyLayoutSignature: String {
+        ["st_title", "st_size", "st_place", "st_site", "st_author", "st_time", "st_dot", "st_psize", "st_pweight", "st_image", "st_read",
+         titleFontSizeKey, titleSpacingKey].map { value($0) }.joined(separator: ",")
+    }
+
+    /// Radius of an unread count: square corners, a full pill, or no badge at all.
+    static var countsStyle: String { value("fl_counts") }
+
+    // MARK: - Presets
+
+    static func presets(for area: ReaderAppearanceArea) -> [ReaderAppearancePreset] {
+        switch area {
+        case .feeds:
+            return [
+                ReaderAppearancePreset(name: "standard", title: NBLocalization.text("Standard"), values: [:]),
+                ReaderAppearancePreset(name: "rounded", title: NBLocalization.text("Rounded"), values: ["fl_counts": "round"]),
+                ReaderAppearancePreset(name: "quiet", title: NBLocalization.text("Minimal"),
+                                       values: ["fl_counts": "plain", "fl_fweight": "regular"]),
+            ]
+        case .titles:
+            // Seven rows, each with one idea about how large, dark and heavy its title is beside its byline and
+            // preview. Each names the preview, image and spacing too, so moving between presets always lands
+            // on the same row. Size stays the reader's own.
+            return [
+                ReaderAppearancePreset(name: "standard", title: NBLocalization.text("Standard"),
+                                       values: [previewTextKey: "medium", previewImageKey: "small_right",
+                                                titleSpacingKey: "comfortable"]),
+                // Headline: capital byline over a large black title, a big image.
+                ReaderAppearancePreset(name: "headline", title: NBLocalization.text("Headline"),
+                                       values: ["st_title": "bold", "st_size": "xl", "st_place": "above", "st_meta": "caps",
+                                                "st_psize": "l", "st_pcolor": "dark", "st_bar": "bar",
+                                                previewTextKey: "long", previewImageKey: "large_right",
+                                                titleSpacingKey: "comfortable"]),
+                // Magazine: a bold title beside a large image, with a long dark preview to read.
+                ReaderAppearancePreset(name: "magazine", title: NBLocalization.text("Magazine"),
+                                       values: ["st_title": "bold", "st_size": "l", "st_psize": "m", "st_pcolor": "dark",
+                                                previewTextKey: "long", previewImageKey: "large_left",
+                                                titleSpacingKey: "comfortable"]),
+                // Large: everything a size up, for reading at a distance.
+                ReaderAppearancePreset(name: "large", title: NBLocalization.text("Large"),
+                                       values: ["st_size": "xl", "st_psize": "l",
+                                                previewTextKey: "medium", previewImageKey: "small_right",
+                                                titleSpacingKey: "comfortable"]),
+                // Soft: nothing shouts. A medium gray title over a pale byline and preview, no site color.
+                ReaderAppearancePreset(name: "soft", title: NBLocalization.text("Soft"),
+                                       values: ["st_title": "medium", "st_color": "gray", "st_psize": "m", "st_pcolor": "lighter",
+                                                "st_mcolor": "lighter", "st_meta": "quiet", "st_bar": "none",
+                                                previewTextKey: "medium", previewImageKey: "small_right",
+                                                titleSpacingKey: "comfortable"]),
+                // Compact: small text, one line of preview, a small square image and tight spacing.
+                ReaderAppearancePreset(name: "compact", title: NBLocalization.text("Compact"),
+                                       values: ["st_size": "s", "st_pcolor": "light", "st_msize": "xs",
+                                                "st_place": "between", "st_meta": "time", "st_image": "square",
+                                                "st_author": "off",
+                                                previewTextKey: "short", previewImageKey: "small_left",
+                                                titleSpacingKey: "compact"]),
+                // Minimal: a ledger. No preview or image, and unread is bold while read is regular, so nothing
+                // has to fade.
+                ReaderAppearancePreset(name: "minimal", title: NBLocalization.text("Minimal"),
+                                       values: ["st_title": "bold", "st_meta": "quiet", "st_bar": "hair",
+                                                "st_read": "weight", "st_author": "off",
+                                                previewTextKey: "title", previewImageKey: "none",
+                                                titleSpacingKey: "compact"]),
+            ]
+        case .detail:
+            return [
+                ReaderAppearancePreset(name: "standard", title: NBLocalization.text("Standard"), values: [:]),
+                ReaderAppearancePreset(name: "bold", title: NBLocalization.text("Bold"),
+                                       values: ["sd_tsize": "l", "sd_tweight": "bold", "sd_meta": "author", "sd_tags": "hash",
+                                                "sd_actionsize": "regular", "sd_actionrest": "full"]),
+                ReaderAppearancePreset(name: "magazine", title: NBLocalization.text("Magazine"),
+                                       values: ["sd_tsize": "xl", "sd_tweight": "bold", "sd_meta": "caps", "sd_tags": "caps",
+                                                "sd_lede": "on", "sd_actions": "pill", "sd_actionsize": "regular",
+                                                "sd_actionrest": "faded"]),
+                ReaderAppearancePreset(name: "minimal", title: NBLocalization.text("Minimal"),
+                                       values: ["sd_tsize": "l", "sd_tweight": "medium", "sd_showtags": "off", "sd_actions": "pill",
+                                                "sd_labels": "off"]),
+            ]
+        }
+    }
+
+    /// The keys a preset of this area decides: the area's own settings, plus the older ones its presets name.
+    static func presetKeys(for area: ReaderAppearanceArea) -> [String] {
+        let prefix: String
+        switch area {
+        case .feeds: prefix = "fl_"
+        case .titles: prefix = "st_"
+        case .detail: prefix = "sd_"
+        }
+        var keys = defaultValues.keys.filter { $0.hasPrefix(prefix) }
+        if area == .titles {
+            keys += [previewTextKey, previewImageKey, titleSpacingKey]
+        }
+        return keys.sorted()
+    }
+
+    private static func presetValue(_ preset: ReaderAppearancePreset, key: String, standard: ReaderAppearancePreset?) -> String {
+        preset.values[key] ?? standard?.values[key] ?? defaultValues[key] ?? value(key)
+    }
+
+    /// The preset whose every choice matches the reader's, or nil when the reader has made their own mix.
+    static func currentPreset(for area: ReaderAppearanceArea) -> ReaderAppearancePreset? {
+        let all = presets(for: area)
+        let keys = presetKeys(for: area)
+        return all.first { preset in
+            keys.allSatisfy { value($0) == presetValue(preset, key: $0, standard: all.first) }
+        }
+    }
+
+    /// The name shown on the Style rows of the menus: the preset, or Custom.
+    @objc(currentPresetTitleForArea:)
+    static func currentPresetTitle(for area: ReaderAppearanceArea) -> String {
+        currentPreset(for: area)?.title ?? NBLocalization.text("Custom")
+    }
+
+    @objc(applyPresetNamed:area:)
+    static func applyPreset(named name: String, area: ReaderAppearanceArea) {
+        let all = presets(for: area)
+        guard let preset = all.first(where: { $0.name == name }) else { return }
+        for key in presetKeys(for: area) {
+            defaults.set(presetValue(preset, key: key, standard: all.first), forKey: key)
+        }
+        NotificationCenter.default.post(name: didChangeNotification, object: nil)
+        shareWithWidget()
+    }
+
+    // MARK: - What the style screen offers
+
+    private static func option(_ value: String, _ title: String) -> ReaderAppearanceOption {
+        ReaderAppearanceOption(value: value, title: title)
+    }
+
+    private static func toggle(_ key: String, _ title: String) -> ReaderAppearanceSetting {
+        ReaderAppearanceSetting(key: key, title: title,
+                                options: [option("on", NBLocalization.text("On")), option("off", NBLocalization.text("Off"))],
+                                isToggle: true)
+    }
+
+    private static var sizeOptions: [ReaderAppearanceOption] {
+        // ReaderAppearance.swift keeps the size abbreviations language-neutral, like clothing sizes.
+        [option("xs", "XS"), option("small", "S"), option("medium", "M"), option("large", "L"), option("xl", "XL")]
+    }
+
+    /// Size, Color and Weight for one piece of text, always in that order. The size letters stay
+    /// language-neutral, like clothing sizes.
+    private static func textSettings(size: String, color: String, weight: String) -> [ReaderAppearanceSetting] {
+        [
+            ReaderAppearanceSetting(key: size, title: NBLocalization.text("Size"), options: [
+                option("xs", "XS"), option("s", "S"), option("m", "M"), option("l", "L"), option("xl", "XL"),
+            ]),
+            ReaderAppearanceSetting(key: color, title: NBLocalization.text("Color"), options: [
+                option("lighter", NBLocalization.text("Lighter")), option("light", NBLocalization.text("Light")),
+                option("gray", NBLocalization.text("Gray")), option("dark", NBLocalization.text("Dark")),
+                option("black", NBLocalization.text("Black")),
+            ]),
+            ReaderAppearanceSetting(key: weight, title: NBLocalization.text("Weight"), options: [
+                option("regular", NBLocalization.text("Regular")), option("medium", NBLocalization.text("Medium")),
+                option("semibold", NBLocalization.text("Semibold")), option("bold", NBLocalization.text("Bold")),
+            ]),
+        ]
+    }
+
+    private static var spacingOptions: [ReaderAppearanceOption] {
+        [option("compact", NBLocalization.text("Compact")), option("comfortable", NBLocalization.text("Comfortable"))]
+    }
+
+    static func groups(for area: ReaderAppearanceArea) -> [ReaderAppearanceGroup] {
+        switch area {
+        case .feeds:
+            return [
+                ReaderAppearanceGroup(title: NBLocalization.text("Sites"), settings: [
+                    ReaderAppearanceSetting(key: "fl_lines", title: NBLocalization.text("Site names"), options: [
+                        option("one", NBLocalization.text("One line")), option("two", NBLocalization.text("Two lines")),
+                    ]),
+                ] + textSettings(size: "fl_ssize", color: "fl_scolor", weight: "fl_sweight") + [
+                    toggle("fl_favicons", NBLocalization.text("Site icons")),
+                ]),
+                ReaderAppearanceGroup(title: NBLocalization.text("Folders"), settings: [
+                    ReaderAppearanceSetting(key: "fl_folders", title: NBLocalization.text("Folder names"), options: [
+                        option("regular", NBLocalization.text("As written")), option("caps", NBLocalization.text("Capitals")),
+                    ]),
+                ] + textSettings(size: "fl_fsize", color: "fl_fcolor", weight: "fl_fweight")),
+                // A count is a badge, so its size scales the whole badge and its color is how strongly it shows.
+                ReaderAppearanceGroup(title: NBLocalization.text("Unread counts"), settings: [
+                    ReaderAppearanceSetting(key: "fl_counts", title: NBLocalization.text("Shape"), options: [
+                        option("square", NBLocalization.text("Square")), option("round", NBLocalization.text("Round")),
+                        option("plain", NBLocalization.text("Number")), option("hidden", NBLocalization.text("Hidden")),
+                    ]),
+                ] + textSettings(size: "fl_csize", color: "fl_ccolor", weight: "fl_cweight")),
+                ReaderAppearanceGroup(title: NBLocalization.text("Text"), settings: [
+                    ReaderAppearanceSetting(key: feedFontSizeKey, title: NBLocalization.text("Size"), options: sizeOptions),
+                    ReaderAppearanceSetting(key: feedSpacingKey, title: NBLocalization.text("Spacing"), options: spacingOptions),
+                ]),
+            ]
+        case .titles:
+            return [
+                // The title's size beside the rest of the row; the Text group's Size scales the whole row.
+                ReaderAppearanceGroup(title: NBLocalization.text("Title"),
+                                      settings: textSettings(size: "st_size", color: "st_color", weight: "st_title")),
+                ReaderAppearanceGroup(title: NBLocalization.text("Byline"), settings: [
+                    ReaderAppearanceSetting(key: "st_place", title: NBLocalization.text("Position"), options: [
+                        option("below", NBLocalization.text("Below preview")), option("between", NBLocalization.text("Under title")),
+                        option("above", NBLocalization.text("Above title")),
+                    ]),
+                    ReaderAppearanceSetting(key: "st_meta", title: NBLocalization.text("Style"), options: [
+                        option("site", NBLocalization.text("Site in bold")), option("quiet", NBLocalization.text("Plain")),
+                        option("time", NBLocalization.text("Time on right")), option("caps", NBLocalization.text("Capitals")),
+                    ]),
+                    toggle("st_site", NBLocalization.text("Site")),
+                    toggle("st_author", NBLocalization.text("Author")),
+                    toggle("st_time", NBLocalization.text("Time")),
+                    toggle("st_dot", NBLocalization.text("Unread mark")),
+                ] + textSettings(size: "st_msize", color: "st_mcolor", weight: "st_mweight")),
+                ReaderAppearanceGroup(title: NBLocalization.text("Preview"), settings: [
+                    ReaderAppearanceSetting(key: previewTextKey, title: NBLocalization.text("Length"), options: [
+                        option("title", NBLocalization.text("None")), option("short", NBLocalization.text("Short")),
+                        option("medium", NBLocalization.text("Medium")), option("long", NBLocalization.text("Long")),
+                    ]),
+                ] + textSettings(size: "st_psize", color: "st_pcolor", weight: "st_pweight")),
+                ReaderAppearanceGroup(title: NBLocalization.text("Image"), settings: [
+                    ReaderAppearanceSetting(key: previewImageKey, title: NBLocalization.text("Placement"), options: [
+                        option("none", NBLocalization.text("None")), option("small_left", NBLocalization.text("Small left")),
+                        option("large_left", NBLocalization.text("Large left")), option("large_right", NBLocalization.text("Large right")),
+                        option("small_right", NBLocalization.text("Small right")),
+                    ]),
+                    ReaderAppearanceSetting(key: "st_image", title: NBLocalization.text("Shape"), options: [
+                        option("tall", NBLocalization.text("Story height")), option("square", NBLocalization.text("Square")), option("wide", NBLocalization.text("Landscape")),
+                    ]),
+                ]),
+                ReaderAppearanceGroup(title: NBLocalization.text("Row"), settings: [
+                    ReaderAppearanceSetting(key: "st_bar", title: NBLocalization.text("Site color"), options: [
+                        option("inset", NBLocalization.text("Inset")), option("bar", NBLocalization.text("Bar")),
+                        option("hair", NBLocalization.text("Hairline")), option("none", NBLocalization.text("None")),
+                    ]),
+                    ReaderAppearanceSetting(key: "st_read", title: NBLocalization.text("Read stories"), options: [
+                        option("fade", NBLocalization.text("Faded")), option("soft", NBLocalization.text("Lightly")), option("weight", NBLocalization.text("Regular weight")),
+                    ]),
+                    ReaderAppearanceSetting(key: titleSpacingKey, title: NBLocalization.text("Spacing"), options: spacingOptions),
+                ]),
+                ReaderAppearanceGroup(title: NBLocalization.text("Text"), settings: [
+                    ReaderAppearanceSetting(key: titleFontSizeKey, title: NBLocalization.text("Size"), options: sizeOptions),
+                ]),
+            ]
+        case .detail:
+            return [
+                ReaderAppearanceGroup(title: NBLocalization.text("Story text"), settings: [
+                    toggle("sd_lede", NBLocalization.text("Larger first paragraph")),
+                ]),
+                ReaderAppearanceGroup(title: NBLocalization.text("Title"),
+                                      settings: textSettings(size: "sd_tsize", color: "sd_tcolor", weight: "sd_tweight")),
+                ReaderAppearanceGroup(title: NBLocalization.text("Byline"), settings: [
+                    ReaderAppearanceSetting(key: "sd_meta", title: NBLocalization.text("Order"), options: [
+                        option("inline", NBLocalization.text("Date · Author")), option("author", NBLocalization.text("Author · Date")),
+                        option("stacked", NBLocalization.text("Stacked")), option("caps", NBLocalization.text("Capitals")),
+                    ]),
+                    toggle("sd_date", NBLocalization.text("Date")),
+                    toggle("sd_author", NBLocalization.text("Author")),
+                    toggle("sd_showtags", NBLocalization.text("Tags")),
+                ] + textSettings(size: "sd_msize", color: "sd_mcolor", weight: "sd_mweight")),
+                // The tags' size scales the whole tag; a liked or disliked tag keeps its green or red.
+                ReaderAppearanceGroup(title: NBLocalization.text("Tags"), settings: [
+                    ReaderAppearanceSetting(key: "sd_tags", title: NBLocalization.text("Style"), options: [
+                        option("pill", NBLocalization.text("Filled")), option("outline", NBLocalization.text("Outlined")), option("hash", NBLocalization.text("#tags")),
+                        option("caps", NBLocalization.text("Capitals")), option("link", NBLocalization.text("Links")),
+                    ]),
+                    ReaderAppearanceSetting(key: "sd_tagsat", title: NBLocalization.text("Position"), options: [
+                        option("line", NBLocalization.text("Own line")), option("inline", NBLocalization.text("After byline")),
+                    ]),
+                ] + textSettings(size: "sd_gsize", color: "sd_gcolor", weight: "sd_gweight")),
+                ReaderAppearanceGroup(title: NBLocalization.text("Actions"), settings: [
+                    ReaderAppearanceSetting(key: "sd_actions", title: NBLocalization.text("Shape"), options: [
+                        option("soft", NBLocalization.text("Filled")), option("round", NBLocalization.text("Round")),
+                        option("pill", NBLocalization.text("Outlined")), option("ios", NBLocalization.text("Bordered")),
+                    ]),
+                    ReaderAppearanceSetting(key: "sd_actionsize", title: NBLocalization.text("Size"), options: [
+                        option("small", NBLocalization.text("Small")), option("regular", NBLocalization.text("Regular")),
+                    ]),
+                    ReaderAppearanceSetting(key: "sd_actionrest", title: NBLocalization.text("At rest"), options: [
+                        option("ghost", NBLocalization.text("Ghost")), option("faded", NBLocalization.text("Faded")), option("full", NBLocalization.text("Full")),
+                    ]),
+                    toggle("sd_labels", NBLocalization.text("Names")),
+                    // Which buttons a story has, saved to the account and shared with the web. The app has no
+                    // related stories for a story, so the web's Related button is not offered here.
+                    ReaderAppearanceSetting(key: "story_buttons", title: NBLocalization.text("Buttons"), options: [
+                        option("show_sideoption_email", NBLocalization.text("Email")),
+                        option("show_sideoption_save", NBLocalization.text("Save")),
+                        option("show_sideoption_train", NBLocalization.text("Train")),
+                        option("show_sideoption_share", NBLocalization.text("Share")),
+                        option("show_ask_ai", NBLocalization.text("Ask AI")),
+                        option("show_sideoption_listen", NBLocalization.text("Listen")),
+                    ], isAccountToggles: true),
+                    ReaderAppearanceSetting(key: "story_sharing", title: NBLocalization.text("Sharing"),
+                                            options: StoryActions.services.map { option($0.preferenceKey, $0.title) },
+                                            isAccountToggles: true),
+                ]),
+            ]
+        }
+    }
+
+    // MARK: - Story page
+
+    /// Classes for the story page's body, one per choice, named as the web names them (NB-sd-tsize-m).
+    /// clients/ios/static/storyDetailView.css answers to them.
+    static var storyBodyClasses: String {
+        presetKeys(for: .detail)
+            .map { "NB-" + $0.replacingOccurrences(of: "_", with: "-") + "-" + value($0) }
+            .joined(separator: " ")
+    }
+
+    /// JavaScript that replaces the story page's style classes without reloading the story.
+    static var storyBodyClassScript: String {
+        "(function () { var b = document.body; if (!b) return; "
+            + "b.className = b.className.split(/\\s+/).filter(function (c) { return c.indexOf('NB-sd-') !== 0; })"
+            + ".concat('\(storyBodyClasses)'.split(' ')).join(' '); })();"
+    }
+}

@@ -136,7 +136,7 @@
     width: 28px;
     height: 28px;
     flex-shrink: 0;
-    background: url(/media/img/logo_512.png) no-repeat center center;
+    background: url(/media/img/brand/mark.svg) no-repeat center center;
     background-size: 28px;
     filter: drop-shadow(0 1px 4px rgba(217, 166, 33, 0.3));
 }
@@ -626,40 +626,45 @@ body.NB-is-anonymous .NB-feed-story .NB-feed-story-content img.NB-large-image {
     text-align: center;
 }
 
+/* The primary logo (media/img/brand/README.md): the sun with the drawn wordmark alongside, in the
+ * version made for the page's theme. */
 .NB-welcome-header .NB-welcome-header-logo {
-    margin: 0 0 8px;
+    margin: 0 0 22px;
+    font-size: 0;
+    line-height: 0;
+}
+
+.NB-welcome-header .NB-welcome-header-logo a {
+    display: block;
 }
 
 .NB-welcome-header .NB-welcome-header-logo img {
-    height: 88px;
-    width: 88px;
-    filter: drop-shadow(0 2px 16px rgba(0, 0, 0, 0.15));
-    transition: opacity .15s ease-in-out;
-    opacity: .9;
+    display: block;
+    width: 360px;
+    max-width: 100%;
+    height: auto;
+    filter: drop-shadow(0 2px 14px rgba(0, 0, 0, 0.12));
 }
 
-.NB-welcome-header .NB-welcome-header-logo img:hover {
-    opacity: 1;
+.NB-welcome-header .NB-welcome-header-logo .NB-welcome-header-logo-dark,
+.NB-dark .NB-welcome-header .NB-welcome-header-logo .NB-welcome-header-logo-light {
+    display: none;
 }
 
-.NB-welcome-header-title {
-    font-family: 'Gotham Narrow A', 'Gotham Narrow B', sans-serif;
-    font-size: 48px;
-    font-weight: 700;
-    color: #2d261a;
-    text-shadow: 0 1px 8px rgba(255, 255, 255, 0.3);
-    margin: 0 0 12px;
-    line-height: 1.1;
+.NB-dark .NB-welcome-header .NB-welcome-header-logo .NB-welcome-header-logo-dark {
+    display: block;
+    filter: drop-shadow(0 2px 18px rgba(0, 0, 0, 0.3));
 }
 
 .NB-welcome-header .NB-welcome-header-tagline {
     font-family: 'Chronicle Display A', 'Chronicle Display B', Georgia, serif;
     font-style: italic;
-    font-size: 20px;
-    color: rgba(45, 38, 26, 0.65);
-    margin: 0 0 32px;
-    line-height: 1.5;
-    max-width: 400px;
+    font-size: 19px;
+    color: rgba(45, 38, 26, 0.68);
+    margin: 0 0 30px;
+    line-height: 1.45;
+    max-width: 340px;
+    text-wrap: balance;
 }
 
 /* ==================== */
@@ -1061,19 +1066,26 @@ body.NB-is-anonymous .NB-feed-story .NB-feed-story-content img.NB-large-image {
     flex: 0 0 320px;
 }
 
+/* A plain kicker over a short rule in the sun's gold, in place of a boxed label. */
 .NB-platform-badge {
     font-family: 'Gotham Narrow A', 'Gotham Narrow B', sans-serif;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 2px;
-    color: #8a6d20;
-    margin: 0 0 16px;
-    display: inline-block;
-    padding: 4px 12px;
-    border: 1px solid rgba(138, 109, 32, 0.3);
-    border-radius: 4px;
-    background: rgba(217, 166, 33, 0.12);
+    letter-spacing: 2.4px;
+    color: #9a6a12;
+    margin: 0 0 18px;
+    display: block;
+}
+
+.NB-platform-badge::after {
+    content: "";
+    display: block;
+    width: 36px;
+    height: 2px;
+    margin-top: 12px;
+    border-radius: 1px;
+    background: #D9A621;
 }
 
 .NB-platform-title {
@@ -1081,15 +1093,18 @@ body.NB-is-anonymous .NB-feed-story .NB-feed-story-content img.NB-large-image {
     font-size: 32px;
     font-weight: 700;
     color: #2d261a;
-    line-height: 1.2;
-    margin: 0 0 16px;
+    line-height: 1.18;
+    margin: 0 0 14px;
     letter-spacing: -0.3px;
+    text-wrap: balance;
 }
 
 .NB-platform-description {
-    font-size: 16px;
+    font-size: 17px;
     color: rgba(58, 46, 30, 0.75);
-    line-height: 1.65;
+    line-height: 1.55;
+    letter-spacing: 0;
+    text-wrap: pretty;
 }
 
 /* Screenshot column */
@@ -1343,46 +1358,68 @@ a.NB-fgi img {
     overflow: hidden;
     clear: both;
     margin: 0;
-    padding: 48px 0;
+    padding: 72px 0 56px;
     background: linear-gradient(180deg, #f5eedd 0%, #ebe0c2 100%);
     border-bottom: 1px solid rgba(0, 0, 0, 0.06);
 }
 
+/* The heading and the line under it match the platform section's (.NB-platforms-heading). */
 .NB-welcome-pricing h2 {
     text-align: center;
     font-family: 'Gotham Narrow A', 'Gotham Narrow B', sans-serif;
-    font-size: 40px;
+    font-size: 42px;
     font-weight: 700;
-    margin: 0 0 12px;
-    color: #3a2e1e;
+    line-height: 1.1;
+    margin: 0 0 16px;
+    color: #2d261a;
     letter-spacing: -0.5px;
 }
 
 .NB-welcome-pricing>.NB-inner>p {
     text-align: center;
-    line-height: 26px;
-    font-size: 16px;
-    color: rgba(58, 46, 30, 0.6);
-    margin: 0 auto 24px;
-    max-width: 750px;
+    line-height: 1.55;
+    font-size: 17px;
+    color: rgba(45, 38, 26, 0.7);
+    margin: 0 auto 28px;
+    max-width: 600px;
+    text-wrap: balance;
 }
 
+/* The trial is the one thing to notice before the prices: a pill in the sun's gold, led by a dot. */
 .NB-pricing-trial-callout {
-    background: rgba(16, 185, 129, 0.08);
-    border: 1px solid rgba(16, 185, 129, 0.25);
-    border-radius: 8px;
-    padding: 14px 20px;
-    margin: 0 auto 32px;
+    display: block;
+    width: fit-content;
+    max-width: calc(100% - 32px);
+    box-sizing: border-box;
+    margin: 0 auto 44px;
+    padding: 10px 22px 10px 38px;
+    position: relative;
+    border: 1px solid rgba(197, 96, 21, 0.22);
+    border-radius: 22px;
+    background: rgba(234, 171, 66, 0.16);
     text-align: center;
     font-size: 15px;
-    color: #0d7c5a;
-    max-width: 580px;
-    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.05);
+    line-height: 1.4;
+    color: #6b4a12;
+    text-wrap: balance;
+}
+
+.NB-pricing-trial-callout::before {
+    content: "";
+    position: absolute;
+    left: 18px;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    margin-top: -4px;
+    border-radius: 50%;
+    background: #D1751D;
+    box-shadow: 0 0 0 3px rgba(234, 171, 66, 0.35);
 }
 
 .NB-pricing-trial-callout strong {
-    color: #0a6b4d;
-    font-weight: 600;
+    color: #4a3008;
+    font-weight: 700;
 }
 
 /* Tier Card Layout */
@@ -3095,13 +3132,8 @@ a.NB-fgi img {
     color: white;
 }
 
-.NB-dark .NB-welcome-header-title {
-    color: white;
-    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.2);
-}
-
 .NB-dark .NB-welcome-header .NB-welcome-header-tagline {
-    color: #FBDB9B;
+    color: rgba(251, 232, 190, 0.86);
 }
 
 .NB-dark .NB-welcome-header-formcard {
@@ -3217,9 +3249,7 @@ a.NB-fgi img {
 }
 
 .NB-dark .NB-platform-badge {
-    color: #D9A621;
-    border-color: rgba(217, 166, 33, 0.3);
-    background: rgba(217, 166, 33, 0.15);
+    color: #E3B341;
 }
 
 .NB-dark .NB-platform-title {
@@ -3356,7 +3386,7 @@ a.NB-fgi img {
 }
 
 .NB-dark .NB-platform-description {
-    color: rgba(255, 255, 255, 0.55);
+    color: rgba(255, 255, 255, 0.66);
 }
 
 /* Pricing */
@@ -3366,11 +3396,11 @@ a.NB-fgi img {
 }
 
 .NB-dark .NB-welcome-pricing h2 {
-    color: #ffffff;
+    color: #FFF5E0;
 }
 
 .NB-dark .NB-welcome-pricing>.NB-inner>p {
-    color: rgba(255, 255, 255, 0.55);
+    color: rgba(255, 255, 255, 0.68);
 }
 
 .NB-dark .NB-pricing-tier {
@@ -3409,6 +3439,19 @@ a.NB-fgi img {
 
 .NB-dark .NB-pricing-tier-features li.NB-pricing-tier-includes {
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* The plan colors of the light theme are too dim on the dark cards. */
+.NB-dark .NB-pricing-tier-premium .NB-pricing-tier-features li.NB-pricing-tier-includes {
+    color: #4ade80;
+}
+
+.NB-dark .NB-pricing-tier-archive .NB-pricing-tier-features li.NB-pricing-tier-includes {
+    color: #2dd4bf;
+}
+
+.NB-dark .NB-pricing-tier-pro .NB-pricing-tier-features li.NB-pricing-tier-includes {
+    color: #fb923c;
 }
 
 .NB-dark .NB-pricing-tier-features li.NB-pricing-tier-upcoming-header {
@@ -3615,13 +3658,18 @@ a.NB-fgi img {
 
 /* Trial callout */
 .NB-dark .NB-pricing-trial-callout {
-    background: rgba(16, 185, 129, 0.1);
-    border: 1px solid rgba(110, 231, 183, 0.3);
-    color: #6ee7b7;
+    background: rgba(234, 171, 66, 0.13);
+    border: 1px solid rgba(234, 171, 66, 0.32);
+    color: rgba(251, 232, 190, 0.88);
+}
+
+.NB-dark .NB-pricing-trial-callout::before {
+    background: #EAAB42;
+    box-shadow: 0 0 0 3px rgba(234, 171, 66, 0.22);
 }
 
 .NB-dark .NB-pricing-trial-callout strong {
-    color: #a7f3d0;
+    color: #FFF5E0;
 }
 
 /* Footer */
@@ -3631,6 +3679,10 @@ a.NB-fgi img {
     color: rgba(255, 255, 255, 0.7);
     text-shadow: none;
     border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.NB-dark .NB-welcome-footer .NB-footer-logo {
+    content: url('/media/img/brand/horizontal-dark.svg');
 }
 
 .NB-dark .NB-welcome-footer .NB-splash-link {

@@ -10,6 +10,7 @@
     <attr name="actionbarBackground" format="string" />
     <attr name="feedListToolbarBackground" format="string" />
     <attr name="listBackground" format="string" />
+    <attr name="newsblurWordmark" format="reference" />
     <attr name="layoutBackground" format="string" />
     <attr name="layoutRoundedBackground" format="string" />
     <attr name="readingBackground" format="string" />

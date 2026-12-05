@@ -141,6 +141,10 @@ static BOOL NBBoolPreferenceValue(id value) {
 
 @property (atomic) NSUInteger feedListAccountGeneration;
 @property (atomic) NSUInteger feedListRequestGeneration;
+// FeedsObjCViewController.m: which /reader/feeds request the profile being applied answers, so story button
+// choices made after it was sent are not undone by it (Listen/ListenPreferences.swift). Zero when the profile
+// did not come from a request.
+@property (nonatomic) NSInteger feedListProfileRequestSerial;
 @property (nonatomic) BOOL loadingFeedList;
 @property (nonatomic) BOOL networkReturnedDuringFeedListRequest;
 @property (nonatomic) BOOL feedListFailedWithoutNetwork;
@@ -1407,6 +1411,7 @@ static BOOL NBBoolPreferenceValue(id value) {
 -(void)fetchFeedList:(BOOL)showLoader {
     NSUInteger accountGeneration = self.feedListAccountGeneration;
     NSUInteger requestGeneration = ++self.feedListRequestGeneration;
+    NSInteger profileRequestSerial = [ListenStoryBridge profileRequestStarted];
     self.loadingFeedList = YES;
     self.networkReturnedDuringFeedListRequest = NO;
     NSString *urlFeedList;
@@ -1431,6 +1436,7 @@ static BOOL NBBoolPreferenceValue(id value) {
         if (accountGeneration != self.feedListAccountGeneration || requestGeneration != self.feedListRequestGeneration) return;
         self.loadingFeedList = NO;
         self.feedListFailedWithoutNetwork = NO;
+        self.feedListProfileRequestSerial = profileRequestSerial;
         [self finishLoadingFeedList:responseObject];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
         NSHTTPURLResponse *httpResponse = (NSHTTPURLResponse *)task.response;
@@ -1642,7 +1648,12 @@ static BOOL NBBoolPreferenceValue(id value) {
     appDelegate.dictUserProfile = [results objectForKey:@"user_profile"];
     [self syncStoryClusteringDefaultsFromUserProfile:appDelegate.dictUserProfile];
     // Listen/ListenPreferences.swift adopts the synced Listen and story button preferences.
-    [ListenStoryBridge syncFromUserProfile:appDelegate.dictUserProfile];
+    if (self.feedListProfileRequestSerial > 0) {
+        [ListenStoryBridge syncFromUserProfile:appDelegate.dictUserProfile requestSerial:self.feedListProfileRequestSerial];
+        self.feedListProfileRequestSerial = 0;
+    } else {
+        [ListenStoryBridge syncFromUserProfile:appDelegate.dictUserProfile];
+    }
     appDelegate.dictSocialServices = [results objectForKey:@"social_services"];
     appDelegate.userActivitiesArray = [results objectForKey:@"activities"];
     
@@ -2136,24 +2147,15 @@ static BOOL NBBoolPreferenceValue(id value) {
         [appDelegate addSplitControlToMenuController:viewController];
     }
     
-    NSString *preferenceKey = @"feed_list_font_size";
-    // FeedsObjCViewController.m keeps the size abbreviations language-neutral, like clothing sizes.
-    NSArray *titles = @[@"XS", @"S", @"M", @"L", @"XL"];
-    NSArray *values = @[@"xs", @"small", @"medium", @"large", @"xl"];
-    
-    [viewController addSegmentedControlWithTitles:titles values:values preferenceKey:preferenceKey selectionShouldDismiss:NO handler:^(NSUInteger selectedIndex) {
-        [self.appDelegate resizeFontSize];
+    // FeedsObjCViewController.m: size, spacing and every other look of the feed list are on the Style screen
+    // (ReaderAppearanceView.swift). The row names the preset in use.
+    NSString *styleTitle = [NSString stringWithFormat:@"%@ · %@", [NBLocalization text:@"Style"],
+                            [ReaderAppearance currentPresetTitleForArea:ReaderAppearanceAreaFeeds]];
+    [viewController addFeedListTitle:styleTitle systemIconName:@"slider.horizontal.3" selectionShouldDismiss:YES handler:^{
+        [ReaderAppearancePresenter presentArea:ReaderAppearanceAreaFeeds fromViewController:self
+                                    sourceView:self.isPhone ? nil : self.feedViewToolbar barButtonItem:nil];
     }];
-    
-    preferenceKey = @"feed_list_spacing";
-    titles = @[[NBLocalization text:@"Compact"], [NBLocalization text:@"Comfortable"]];
-    values = @[@"compact", @"comfortable"];
-    
-    [viewController addSegmentedControlWithTitles:titles values:values defaultValue:@"comfortable" preferenceKey:preferenceKey selectionShouldDismiss:NO handler:^(NSUInteger selectedIndex) {
-        [self reloadFeedTitlesTable];
-        [self.appDelegate.feedDetailViewController reloadWithSizing];
-    }];
-    
+
     [viewController addThemeSegmentedControl];
     
     UINavigationController *navController = self.navigationController;
@@ -3081,11 +3083,26 @@ static BOOL NBBoolPreferenceValue(id value) {
     }
     
     UIFontDescriptor *fontDescriptor = [self fontDescriptorUsingPreferredSize:UIFontTextStyleCaption1];
-    UIFont *font = [UIFont fontWithName:@"WhitneySSm-Medium" size:fontDescriptor.pointSize];
+    // FeedsObjCViewController.m: a row grows and shrinks with the site names' own size (ReaderAppearance.swift),
+    // as FeedTableCell.m draws them.
+    UIFont *font = [UIFont fontWithName:@"WhitneySSm-Medium"
+                                   size:round(fontDescriptor.pointSize * [ReaderAppearance textScaleForKey:@"fl_ssize"] * 2) / 2];
     NSString *spacing = [[NSUserDefaults standardUserDefaults] objectForKey:@"feed_list_spacing"];
     NSInteger offset = [spacing isEqualToString:@"compact"] ? 6 : 0;
     
-    return height + (font.pointSize * 2) - offset;
+    // FeedsObjCViewController.m: with two-line site names (ReaderAppearance.swift) a row whose name does not fit on
+    // one line gets room for the second. The width allows for the icon and a typical pair of counts.
+    CGFloat secondLine = 0;
+    if ([ReaderAppearance is:@"fl_lines" equalTo:@"two"]) {
+        NSString *title = [[appDelegate getFeed:feedIdStr] objectForKey:@"feed_title"];
+        CGFloat available = CGRectGetWidth(self.feedTitlesTable.bounds) - 36 - 10 - 46;
+        if ([title isKindOfClass:[NSString class]] && available > 0 &&
+            [title sizeWithAttributes:@{NSFontAttributeName: font}].width > available) {
+            secondLine = ceil(font.lineHeight);
+        }
+    }
+    
+    return height + (font.pointSize * 2) - offset + secondLine;
 }
 
 - (void)resetRowHeights {
@@ -3190,8 +3207,9 @@ static BOOL NBBoolPreferenceValue(id value) {
 }
 
 - (UIFontDescriptor *)fontDescriptorUsingPreferredSize:(NSString *)textStyle {
-    UIFontDescriptor *fontDescriptor = appDelegate.fontDescriptorTitleSize;
-    if (fontDescriptor) return fontDescriptor;
+    // FeedsObjCViewController.m: the feed list sizes itself; appDelegate.fontDescriptorTitleSize belongs to story titles
+    // (ReaderAppearance.swift), which can be set apart.
+    UIFontDescriptor *fontDescriptor;
     
     fontDescriptor = [UIFontDescriptor preferredFontDescriptorWithTextStyle:textStyle];
     NSUserDefaults *userPreferences = [NSUserDefaults standardUserDefaults];

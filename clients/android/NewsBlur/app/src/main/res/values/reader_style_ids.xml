@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- reader_style_ids.xml: view tag keys used by FeedListStyle.kt and StoryRowStyle.kt to remember a view's own look. -->
+    <item name="feed_list_style_original" type="id" />
+    <item name="story_row_style_original" type="id" />
+    <!-- reader_style_ids.xml: tag keys ReaderTextStyle.kt uses for a text's own size, typeface and color. -->
+    <item name="reader_style_scaled_size" type="id" />
+    <item name="reader_style_original_typeface" type="id" />
+    <item name="reader_style_original_color" type="id" />
+    <!-- reader_style_ids.xml: ReadingItemFragment.kt keeps a story button's own side padding here while names are off. -->
+    <item name="story_button_padding" type="id" />
+</resources>

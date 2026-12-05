@@ -4173,6 +4173,12 @@ msgstr ""
 "NewsBlur став доступним для всіх і отримав схвальні відгуки. У жовтні з’явилися преміум-акаунти, які "
 "допомогли покривати дедалі більші витрати NewsBlur на сервери."
 
+msgid "NewsBlur logo for dark backgrounds"
+msgstr "Логотип NewsBlur для темного тла"
+
+msgid "NewsBlur logo for light backgrounds"
+msgstr "Логотип NewsBlur для світлого тла"
+
 msgid "NewsBlur monitors the page for changes automatically"
 msgstr "NewsBlur автоматично відстежує зміни на сторінці"
 
