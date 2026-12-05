@@ -11,7 +11,8 @@ import SwiftUI
 /// each entry the server logs (apps/team/models.py TeamActivity.log) as a sentence of its own, in the web's words
 /// (media/js/newsblur/reader/reader_team.js activity_message), and which entries offer Undo.
 
-/// One entry of the log (TeamActivity.canonical), with undoable on the bulk marks whose undo record still lasts.
+/// One entry of the log (TeamActivity.canonical), with undoable on the bulk marks whose undo record still lasts, and on
+/// the owner's and managers' entries of the team's reorganization with AI, with its last day (undo_until).
 struct TeamActivityEntry: Equatable, Identifiable {
     let id: Int
     let action: String
@@ -20,6 +21,9 @@ struct TeamActivityEntry: Equatable, Identifiable {
     let details: NSDictionary
     let date: Date?
     let undoable: Bool?
+    /// The last moment an AI reorganization of the team's folders can be undone, read as UTC like every Activity date;
+    /// nil once it can't be.
+    let undoUntil: Date?
 
     init?(json: Any?) {
         guard let entry = json as? [String: Any], let id = TeamReadStatus.intValue(entry["id"]),
@@ -31,6 +35,23 @@ struct TeamActivityEntry: Equatable, Identifiable {
         self.details = (entry["details"] as? [String: Any]).map { $0 as NSDictionary } ?? [:]
         self.date = TeamDialogDates.parse(entry["date"])
         self.undoable = (entry["undoable"] as? NSNumber)?.boolValue
+        self.undoUntil = TeamDialogDates.parse(entry["undo_until"])
+    }
+
+    /// The team's reorganization an AI reorganization entry names, which its Undo undoes (details.reorganization_id).
+    var reorganizationId: Int? { TeamReadStatus.intValue(details["reorganization_id"]) }
+
+    /// An apply of the team's reorganization with AI, the entry its Undo belongs to, rather than the entry saying it was
+    /// undone (reader_team.js reorganize_undo_entry).
+    var isReorganizeEntry: Bool { action == TeamReorganize.appliedAction && reorganizationId != nil }
+
+    /// Whether the server says that reorganization can be undone now, which it says of one entry on the team at most.
+    /// Who may press Undo is the dialog's to decide (TeamDialogModel.offersReorganizeUndo).
+    var reorganizeUndoable: Bool { isReorganizeEntry && undoable == true }
+
+    /// What its Undo sends: the reorganization it names (POST /team/undo_reorganize), or nil for any other entry.
+    var reorganizeUndo: TeamDialogChange? {
+        isReorganizeEntry ? reorganizationId.map { .undoReorganize(reorganizationId: $0) } : nil
     }
 
     var undoId: Int? { TeamReadStatus.intValue(details["undo_id"]) }
@@ -46,7 +67,9 @@ struct TeamActivityEntry: Equatable, Identifiable {
     var undoKind: String { action == "sites_marked_unread" ? "unread_days" : "read" }
 }
 
-/// A sentence with names in it: the translated format, its arguments, and which of them are names, set in bold.
+/// A sentence with names in it: the translated format, its arguments, and which of them are names, set in bold. The
+/// sentences in following come after it, each whole and with no names, as an undo of the team's reorganization says what
+/// it replaced and what it couldn't put back.
 struct TeamSentence: Equatable {
     enum Argument: Equatable {
         case name(String)
@@ -56,11 +79,12 @@ struct TeamSentence: Equatable {
 
     let format: String
     let arguments: [Argument]
+    var following: [String] = []
 
     private static let start = "\u{E000}"
     private static let end = "\u{E001}"
 
-    var text: String { formatted(marking: false) }
+    var text: String { ([formatted(marking: false)] + following).joined(separator: " ") }
 
     /// The sentence with each name in the bold font and the rest in the regular one.
     func attributed(regular: Font, bold: Font) -> AttributedString {
@@ -80,6 +104,11 @@ struct TeamSentence: Equatable {
             var rest = AttributedString(parts.dropFirst().joined(separator: Self.end))
             rest.font = regular
             result += rest
+        }
+        for sentence in following {
+            var plain = AttributedString(" " + sentence)
+            plain.font = regular
+            result += plain
         }
         return result
     }
@@ -130,6 +159,13 @@ enum TeamActivityLog {
         func number(_ key: String) -> Int? { TeamReadStatus.intValue(details[key]) }
         func flag(_ key: String) -> Bool { (details[key] as? NSNumber)?.boolValue == true }
         func path(_ key: String) -> [String] { details[key] as? [String] ?? [] }
+        // TeamActivityLog.swift: someone a reorganize entry names in its details, {user_id, username}, or nil for an
+        // account deleted since.
+        func person(_ key: String) -> (userId: Int?, username: String)? {
+            guard let person = details[key] as? [String: Any], let username = person["username"] as? String,
+                  !username.isEmpty else { return nil }
+            return (TeamReadStatus.intValue(person["user_id"]), username)
+        }
         // TeamActivityLog.swift: a team folder is logged by its titles below the team's top level folder
         // (apps/team/folder_edits.py) and named by its own title.
         func folder(_ titles: [String]) -> TeamSentence.Argument {
@@ -342,8 +378,134 @@ enum TeamActivityLog {
             return flag("allowed") ?
                 say("%@ let members edit the team's folders", actor) :
                 say("%@ stopped members from editing the team's folders", actor)
+        // TeamActivityLog.swift: an apply of the team's reorganization with AI (apps/team/reorganize.py ACTION), which
+        // only the owner and managers are given: what it changed, from its counts that aren't 0, in the order the web
+        // lists them (TeamReorganize.changePhrases), and whose proposal it was when someone other than the applier made
+        // it. made_by is null for an account deleted since.
+        case TeamReorganize.appliedAction:
+            let changes = TeamReorganize.changePhrases(details)
+            let maker = person("made_by")
+            let byOther = maker != nil && maker?.userId != entry.actorId
+            if changes.isEmpty {
+                return byOther ?
+                    say("%1$@ applied an AI reorganization of the team's folders that %2$@ proposed, and nothing changed",
+                        actor, .name(maker?.username ?? "")) :
+                    say("%@ applied an AI reorganization of the team's folders, and nothing changed", actor)
+            }
+            let list = TeamSentence.Argument.text(TeamReorganize.listChanges(changes))
+            return byOther ?
+                say("%1$@ reorganized the team's folders with AI, from a proposal %2$@ made: %3$@",
+                    actor, .name(maker?.username ?? ""), list) :
+                say("%1$@ reorganized the team's folders with AI: %2$@", actor, list)
+        // TeamActivityLog.swift: an undo of the team's reorganization (apps/team/reorganize.py UNDO_ACTION): whose it
+        // was, the undoer's own or someone else's, or an account deleted since, and then, each in a sentence of its own,
+        // how many changes teammates made since it replaced and how many it couldn't put back.
+        case TeamReorganize.undoneAction:
+            let applier = person("applied_by")
+            let own = applier != nil && applier?.userId == entry.actorId
+            var sentence = own ?
+                say("%@ undid the AI reorganization of the team's folders they had applied.", actor) :
+                applier.map { say("%1$@ undid %2$@'s AI reorganization of the team's folders.", actor, .name($0.username)) } ??
+                say("%@ undid an AI reorganization of the team's folders.", actor)
+            if let replaced = number("replaced"), replaced > 0 {
+                sentence.following.append(TeamReadStatus.plural(
+                    NBLocalization.text("It replaced %@ changes teammates made since."), [NSNumber(value: replaced)]))
+            }
+            if let left = number("left"), left > 0 {
+                sentence.following.append(TeamReadStatus.plural(
+                    NBLocalization.text("%@ changes couldn't be put back."), [NSNumber(value: left)]))
+            }
+            return sentence
         default:
             return entry.actor == nil ? say("The team was changed") : say("%@ changed the team", actor)
         }
+    }
+}
+
+/// TeamActivityLog.swift: the words for a team's reorganization with AI that the Activity tab says, the web's own
+/// (media/js/newsblur/common/team_reorganize.js): the changes an apply made, the question before an undo, and what an
+/// undo put back, what it left and why, and a folder that came back under a numbered title (apps/team/reorganize.py,
+/// POST /team/undo_reorganize). Every count has a plural form of its own (Localizable.stringsdict).
+enum TeamReorganize {
+    /// The Activity entry of an apply, the one Undo belongs to (apps/team/reorganize.py ACTION).
+    static let appliedAction = "folders_reorganized"
+    /// The Activity entry of an undo (apps/team/reorganize.py UNDO_ACTION).
+    static let undoneAction = "folders_reorganization_undone"
+
+    /// An apply's counts as phrases, one for each count that isn't 0, in the order the web's applied screen lists them
+    /// (team_reorganize.js change_phrases).
+    static func changePhrases(_ details: NSDictionary) -> [String] {
+        func phrase(_ key: String, _ source: String) -> String? {
+            guard let count = TeamReadStatus.intValue(details[key]), count > 0 else { return nil }
+            return TeamReadStatus.plural(source, [NSNumber(value: count)])
+        }
+        return [
+            phrase("moved", NBLocalization.text("%@ sites moved")),
+            phrase("copied", NBLocalization.text("%@ sites added to a second folder")),
+            phrase("folders_created", NBLocalization.text("%@ folders added")),
+            phrase("folders_changed", NBLocalization.text("%@ folders renamed or moved")),
+            phrase("folders_merged", NBLocalization.text("%@ folders merged into others")),
+            phrase("folders_removed", NBLocalization.text("%@ empty folders removed")),
+            phrase("muted", NBLocalization.text("%@ dead sites muted")),
+            phrase("unsubscribed", NBLocalization.text("%@ dead sites no longer followed")),
+            phrase("added", NBLocalization.text("%@ new sites followed")),
+            phrase("icons", NBLocalization.text("%@ new folder icons")),
+        ].compactMap { $0 }
+    }
+
+    /// Phrases joined as the interface language lists units: "3 sites moved, 1 folder added". The web asks its browser
+    /// for a list of units (team_reorganize.js list_changes); Foundation has no such list, and its narrow list is the same
+    /// one in English.
+    static func listChanges(_ phrases: [String]) -> String {
+        phrases.formatted(.list(type: .and, width: .narrow).locale(Locale(identifier: TeamReadStatus.language)))
+    }
+
+    /// What is asked before the team's reorganization is undone, for everyone on the team (team_reorganize.js
+    /// undo_question).
+    static func undoQuestion(_ teamName: String) -> (title: String, message: String) {
+        (String(format: NBLocalization.text("Undo this reorganization for everyone on %@?"), teamName),
+         NBLocalization.text("The folders and sites it changed go back to how they were before it, also where teammates changed them since."))
+    }
+
+    /// The line beside Undo: who can undo it, and until when, in the moment form of every Activity date.
+    static func undoUntil(_ date: Date) -> String {
+        String(format: NBLocalization.text("You or any manager can undo this until %@."), TeamDialogDates.moment(date))
+    }
+
+    /// What an undo answered ({put_back, replaced, left, left_items, renamed}) as lines, each a count that isn't 0
+    /// (team_reorganize.js undo_lines): how much went back, how much of that went back over a teammate's later change,
+    /// what was left, one line for each reason and one for any reason this doesn't know, and then each folder that came
+    /// back under a numbered title, its title in bold.
+    static func undoLines(_ answer: [String: Any]) -> [TeamSentence] {
+        func count(_ key: String) -> Int { max(0, TeamReadStatus.intValue(answer[key]) ?? 0) }
+        var left: [String: Int] = [:]
+        for case let item as [String: Any] in answer["left_items"] as? [Any] ?? [] {
+            if let reason = item["reason"] as? String { left[reason, default: 0] += 1 }
+        }
+        var lines: [TeamSentence] = []
+        func add(_ source: String, _ count: Int) {
+            if count > 0 { lines.append(TeamSentence(format: source, arguments: [.count(count)])) }
+        }
+        add(NBLocalization.text("%@ folders and sites went back to how they were"), count("put_back"))
+        add(NBLocalization.text("%@ of them went back over changes teammates made since"), count("replaced"))
+        let reasons: [(String, String)] = [
+            ("not_covered", NBLocalization.text("%@ stayed as they are, since their folders are shared with chosen teammates or read personally or with read receipts now")),
+            ("left_team", NBLocalization.text("%@ sites weren't put back, since the team stopped following them or they are gone")),
+            ("folder_gone", NBLocalization.text("%@ weren't put back, since the folders they were in are gone")),
+            ("site_limit", NBLocalization.text("%@ sites stay muted, since the team has no room to make them active again")),
+            ("kept_for_teammates", NBLocalization.text("%@ folders the reorganization made stay, since they hold what teammates put there")),
+            ("would_cycle", NBLocalization.text("%@ folders stay where they are, since the folders they were in are inside them now")),
+        ]
+        var known = 0
+        for (reason, source) in reasons {
+            known += left[reason] ?? 0
+            add(source, left[reason] ?? 0)
+        }
+        add(NBLocalization.text("%@ changes couldn't be undone"), max(0, count("left") - known))
+        for case let folder as [String: Any] in answer["renamed"] as? [Any] ?? [] {
+            lines.append(TeamSentence(format: NBLocalization.text("A folder came back as “%@”, since its old name is taken now."),
+                                      arguments: [.name(folder["title"] as? String ?? "")]))
+        }
+        return lines
     }
 }

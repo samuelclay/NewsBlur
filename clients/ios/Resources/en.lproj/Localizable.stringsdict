@@ -3138,5 +3138,341 @@
 			<string>At its maximum size of %1$@ people, the team costs at most %2$@ a month.</string>
 		</dict>
 	</dict>
+	<key>%@ sites moved</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_moved@</string>
+		<key>team_reorganize_moved</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ site moved</string>
+			<key>other</key>
+			<string>%@ sites moved</string>
+		</dict>
+	</dict>
+	<key>%@ sites added to a second folder</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_copied@</string>
+		<key>team_reorganize_copied</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ site added to a second folder</string>
+			<key>other</key>
+			<string>%@ sites added to a second folder</string>
+		</dict>
+	</dict>
+	<key>%@ folders added</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_folders_created@</string>
+		<key>team_reorganize_folders_created</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ folder added</string>
+			<key>other</key>
+			<string>%@ folders added</string>
+		</dict>
+	</dict>
+	<key>%@ folders renamed or moved</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_folders_changed@</string>
+		<key>team_reorganize_folders_changed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ folder renamed or moved</string>
+			<key>other</key>
+			<string>%@ folders renamed or moved</string>
+		</dict>
+	</dict>
+	<key>%@ folders merged into others</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_folders_merged@</string>
+		<key>team_reorganize_folders_merged</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ folder merged into another</string>
+			<key>other</key>
+			<string>%@ folders merged into others</string>
+		</dict>
+	</dict>
+	<key>%@ empty folders removed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_folders_removed@</string>
+		<key>team_reorganize_folders_removed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ empty folder removed</string>
+			<key>other</key>
+			<string>%@ empty folders removed</string>
+		</dict>
+	</dict>
+	<key>%@ dead sites muted</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_muted@</string>
+		<key>team_reorganize_muted</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ dead site muted</string>
+			<key>other</key>
+			<string>%@ dead sites muted</string>
+		</dict>
+	</dict>
+	<key>%@ dead sites no longer followed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_unsubscribed@</string>
+		<key>team_reorganize_unsubscribed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ dead site no longer followed</string>
+			<key>other</key>
+			<string>%@ dead sites no longer followed</string>
+		</dict>
+	</dict>
+	<key>%@ new sites followed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_added@</string>
+		<key>team_reorganize_added</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ new site followed</string>
+			<key>other</key>
+			<string>%@ new sites followed</string>
+		</dict>
+	</dict>
+	<key>%@ new folder icons</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_icons@</string>
+		<key>team_reorganize_icons</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ new folder icon</string>
+			<key>other</key>
+			<string>%@ new folder icons</string>
+		</dict>
+	</dict>
+	<key>It replaced %@ changes teammates made since.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_undone_replaced@</string>
+		<key>team_reorganize_undone_replaced</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>It replaced %@ change a teammate made since.</string>
+			<key>other</key>
+			<string>It replaced %@ changes teammates made since.</string>
+		</dict>
+	</dict>
+	<key>%@ changes couldn't be put back.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_undone_left@</string>
+		<key>team_reorganize_undone_left</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ change couldn't be put back.</string>
+			<key>other</key>
+			<string>%@ changes couldn't be put back.</string>
+		</dict>
+	</dict>
+	<key>%@ folders and sites went back to how they were</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_put_back@</string>
+		<key>team_reorganize_put_back</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ folder or site went back to how it was</string>
+			<key>other</key>
+			<string>%@ folders and sites went back to how they were</string>
+		</dict>
+	</dict>
+	<key>%@ of them went back over changes teammates made since</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_replaced@</string>
+		<key>team_reorganize_replaced</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ of them went back over a change a teammate made since</string>
+			<key>other</key>
+			<string>%@ of them went back over changes teammates made since</string>
+		</dict>
+	</dict>
+	<key>%@ stayed as they are, since their folders are shared with chosen teammates or read personally or with read receipts now</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_left_not_covered@</string>
+		<key>team_reorganize_left_not_covered</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ stayed as it is, since its folder is shared with chosen teammates or read personally or with read receipts now</string>
+			<key>other</key>
+			<string>%@ stayed as they are, since their folders are shared with chosen teammates or read personally or with read receipts now</string>
+		</dict>
+	</dict>
+	<key>%@ sites weren't put back, since the team stopped following them or they are gone</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_left_left_team@</string>
+		<key>team_reorganize_left_left_team</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ site wasn't put back, since the team stopped following it or it is gone</string>
+			<key>other</key>
+			<string>%@ sites weren't put back, since the team stopped following them or they are gone</string>
+		</dict>
+	</dict>
+	<key>%@ weren't put back, since the folders they were in are gone</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_left_folder_gone@</string>
+		<key>team_reorganize_left_folder_gone</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ wasn't put back, since the folder it was in is gone</string>
+			<key>other</key>
+			<string>%@ weren't put back, since the folders they were in are gone</string>
+		</dict>
+	</dict>
+	<key>%@ sites stay muted, since the team has no room to make them active again</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_left_site_limit@</string>
+		<key>team_reorganize_left_site_limit</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ site stays muted, since the team has no room to make it active again</string>
+			<key>other</key>
+			<string>%@ sites stay muted, since the team has no room to make them active again</string>
+		</dict>
+	</dict>
+	<key>%@ folders the reorganization made stay, since they hold what teammates put there</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_left_kept_for_teammates@</string>
+		<key>team_reorganize_left_kept_for_teammates</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ folder the reorganization made stays, since it holds what a teammate put there</string>
+			<key>other</key>
+			<string>%@ folders the reorganization made stay, since they hold what teammates put there</string>
+		</dict>
+	</dict>
+	<key>%@ folders stay where they are, since the folders they were in are inside them now</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_left_would_cycle@</string>
+		<key>team_reorganize_left_would_cycle</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ folder stays where it is, since the folder it was in is inside it now</string>
+			<key>other</key>
+			<string>%@ folders stay where they are, since the folders they were in are inside them now</string>
+		</dict>
+	</dict>
+	<key>%@ changes couldn't be undone</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_left_other@</string>
+		<key>team_reorganize_left_other</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ change couldn't be undone</string>
+			<key>other</key>
+			<string>%@ changes couldn't be undone</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

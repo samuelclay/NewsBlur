@@ -67,6 +67,9 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     @Published private(set) var activityError: String?
     /// What each Undo pressed in the log said, by its undo record.
     @Published private(set) var undoResults: [Int: TeamUndoResult] = [:]
+    /// What the last Undo of the team's reorganization answered, as the lines the Activity tab shows over the log
+    /// (TeamReorganize.undoLines): nil until one goes through, and again once another is sent.
+    @Published private(set) var reorganizeOutcome: [TeamSentence]?
     /// Who edits the team's folders as picked while that change is out, shown at once.
     @Published private(set) var pendingMembersEdit: Bool?
     /// Whether this device's App Store storefront allows the link to the web's team plans, asked once as the dialog
@@ -203,6 +206,12 @@ struct TeamDialogQuestion: Identifiable, Equatable {
             guard let entry = activity.first(where: { $0.undoId == undoId && $0.isUndoEntry }) else { return }
             question = TeamDialogQuestion(title: TeamActivityLog.undoQuestion(entry), message: nil,
                                           button: NBLocalization.text("Undo"), destructive: false, change: change)
+        case let .undoReorganize(reorganizationId):
+            guard let entry = activity.first(where: { $0.reorganizationId == reorganizationId && $0.isReorganizeEntry }),
+                  offersReorganizeUndo(entry) else { return }
+            let words = TeamReorganize.undoQuestion(team.name)
+            question = TeamDialogQuestion(title: words.title, message: words.message,
+                                          button: NBLocalization.text("Undo"), destructive: false, change: change)
         default:
             send(change)
         }
@@ -246,6 +255,8 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         changesOut += 1
         if changesOut > 1 { overlapped = true }
         let sent = changesSent
+        // TeamDialogView.swift: what an earlier undo of the team's reorganization said goes once another is sent.
+        if case .undoReorganize = change { reorganizeOutcome = nil }
         let request = TeamDialogRules.request(change, teamId: team.id)
         requests.post(request.path, request.parameters) { [weak self] response in
             self?.answered(change, response: response, sent: sent)
@@ -267,6 +278,8 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         if case .membersEditFolders = change { pendingMembersEdit = nil }
         if case let .undo(undoId) = change {
             undone(undoId, response: response)
+        } else if case .undoReorganize = change {
+            reorganizationUndone(change, response: response)
         } else {
             switch TeamDialogRules.answer(response) {
             case let .refused(message):
@@ -320,6 +333,22 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         }
         // TeamDialogView.swift: the log is read again either way, so the entry stops offering Undo and the entry saying
         // it was undone appears.
+        loadActivity(page: 1)
+    }
+
+    /// An undo of the team's reorganization answered (POST /team/undo_reorganize): what came of it shows over the log,
+    /// and a refusal shows the server's message under the entry. The log is read again either way, so Undo moves to the
+    /// entry the server now says can be undone, if any. The feed list follows the reload:feeds the server sends.
+    private func reorganizationUndone(_ change: TeamDialogChange, response: Any?) {
+        status = nil
+        switch TeamDialogRules.answer(response) {
+        case let .refused(message):
+            errors[change.key] = message
+        case .done:
+            reorganizeOutcome = TeamReorganize.undoLines(response as? [String: Any] ?? [:])
+            showStatus(NBLocalization.text("Undone"))
+            after?(change, response)
+        }
         loadActivity(page: 1)
     }
 
@@ -395,6 +424,13 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     func offersUndo(_ entry: TeamActivityEntry) -> Bool {
         guard entry.offersUndo, let undoId = entry.undoId else { return false }
         return undoResults[undoId].map(\.retry) ?? true
+    }
+
+    /// Whether an entry offers Undo of the team's reorganization: the server says it can be undone now, and the viewer
+    /// is the team's owner or a manager. A member is never offered it, whatever an entry says (reader_team.js
+    /// reorganize_undo_offered).
+    func offersReorganizeUndo(_ entry: TeamActivityEntry) -> Bool {
+        entry.reorganizeUndoable && abilities.fullActivity
     }
 }
 
@@ -940,6 +976,10 @@ struct TeamActivityTab: View {
                     .padding(14)
                 TeamRowDivider()
             }
+            if let outcome = model.reorganizeOutcome {
+                reorganizeOutcome(outcome)
+                TeamRowDivider()
+            }
             if model.activity.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {
                     if let error = model.activityError {
@@ -975,6 +1015,8 @@ struct TeamActivityTab: View {
     private func entryRow(_ entry: TeamActivityEntry) -> some View {
         let sentence = TeamActivityLog.sentence(entry, members: team.members, viewerRole: team.role)
         let undoKey = entry.undoId.map { TeamDialogChange.undo(undoId: $0).key }
+        let reorganize = entry.reorganizeUndo
+        let reorganizeOffered = reorganize != nil && model.offersReorganizeUndo(entry)
         return VStack(alignment: .leading, spacing: 6) {
             Text(sentence.attributed(regular: TeamSheetLook.font("WhitneySSm-Book", 15, .body),
                                      bold: TeamSheetLook.font("WhitneySSm-Medium", 15, .body)))
@@ -990,6 +1032,21 @@ struct TeamActivityTab: View {
                                style: .secondary, disabled: model.busy.contains(undoKey)) { model.ask(.undo(undoId: undoId)) }
                         .accessibilityIdentifier("team-undo-\(undoId)")
                 }
+                if reorganizeOffered, let reorganize {
+                    let busy = model.busy.contains(reorganize.key)
+                    TeamButton(title: busy ? NBLocalization.text("Undoing...") : NBLocalization.text("Undo"),
+                               style: .secondary, disabled: busy) { model.ask(reorganize) }
+                        .accessibilityIdentifier("team-reorganize-undo-\(entry.reorganizationId ?? 0)")
+                }
+            }
+            if reorganizeOffered, let until = entry.undoUntil {
+                Text(verbatim: TeamReorganize.undoUntil(until))
+                    .font(TeamSheetLook.font("WhitneySSm-Book", 13, .caption))
+                    .foregroundColor(TeamSheetLook.detail)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let reorganize {
+                TeamErrorText(text: model.errors[reorganize.key])
             }
             if entry.isUndoEntry, let undoId = entry.undoId, let result = model.undoResults[undoId] {
                 Text(verbatim: result.text)
@@ -1000,6 +1057,32 @@ struct TeamActivityTab: View {
         }
         .padding(14)
         .accessibilityElement(children: .contain)
+    }
+
+    /// What the last Undo of the team's reorganization answered, over the log: a title, and a line for each count, with
+    /// each folder that came back under a numbered title (reader_team.js make_reorganize_outcome).
+    private func reorganizeOutcome(_ lines: [TeamSentence]) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(verbatim: NBLocalization.text("Reorganization undone"))
+                .font(TeamSheetLook.font("WhitneySSm-Medium", 15, .body))
+                .foregroundColor(TeamSheetLook.accent)
+            ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(verbatim: "•")
+                        .accessibilityHidden(true)
+                    Text(line.attributed(regular: TeamSheetLook.font("WhitneySSm-Book", 14, .callout),
+                                         bold: TeamSheetLook.font("WhitneySSm-Medium", 14, .callout)))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .font(TeamSheetLook.font("WhitneySSm-Book", 14, .callout))
+                .foregroundColor(TeamSheetLook.text)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.updatesFrequently)
     }
 }
 

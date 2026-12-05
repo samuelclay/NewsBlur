@@ -207,6 +207,8 @@ enum TeamDialogChange: Equatable {
     case declineHandOver
     case acceptHandOver
     case undo(undoId: Int)
+    /// Undo of the team's reorganization with AI, named by its Activity entry's details.reorganization_id.
+    case undoReorganize(reorganizationId: Int)
     case membersEditFolders(allowed: Bool)
 
     /// The control the change belongs to, which shows the change's refusal and stays off while it is out.
@@ -222,6 +224,7 @@ enum TeamDialogChange: Equatable {
         case .handOver, .cancelHandOver: return "hand_over"
         case .declineHandOver, .acceptHandOver: return "transfer"
         case let .undo(undoId): return "undo:\(undoId)"
+        case let .undoReorganize(reorganizationId): return "reorganize:\(reorganizationId)"
         case .membersEditFolders: return "members_edit_folders"
         }
     }
@@ -327,6 +330,9 @@ enum TeamDialogRules {
         case let .undo(undoId):
             path = "/team/undo_mark_read"
             parameters["undo_id"] = String(undoId)
+        case let .undoReorganize(reorganizationId):
+            path = "/team/undo_reorganize"
+            parameters["reorganization_id"] = String(reorganizationId)
         case let .membersEditFolders(allowed):
             path = "/team/members_edit_folders"
             parameters["allowed"] = allowed ? "true" : "false"

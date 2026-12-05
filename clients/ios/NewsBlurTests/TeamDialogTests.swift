@@ -525,6 +525,7 @@ import XCTest
         "folder_audience_changed", "folder_read_mode_changed", "folder_assignees_changed", "folder_icon_changed",
         "site_added", "site_removed", "site_moved", "site_muted", "site_unmuted", "site_renamed", "moved_to_team",
         "sites_marked_read", "sites_marked_unread", "stories_marked_read", "sites_read_undone", "relevance_reset",
+        "folders_reorganized", "folders_reorganization_undone",
     ]
 
     private func entry(_ action: String, actor: String? = "maya", actorId: Int? = 23, details: [String: Any]) -> TeamActivityEntry {
@@ -644,6 +645,213 @@ import XCTest
         requests.sent.last?.done(["code": -1, "reason": "already_undone", "message": "That change was already undone."])
         XCTAssertEqual(refused.undoResults[35]?.text, "That change was already undone.")
         XCTAssertFalse(refused.offersUndo(refused.activity[0]))
+    }
+
+    // MARK: - The team's reorganization with AI in Activity
+
+    // TeamDialogTests.swift: the ways the two entries and their Undo can go wrong (apps/team/reorganize.py, and
+    // media/js/newsblur/reader/reader_team.js for the words): an entry falls to the general line, or leaves a name out,
+    // for the reader's own, another's or a deleted account's; a count of 0 is said or a count of 1 is plural; Undo is
+    // offered on an entry the server doesn't say can be undone, or to a member; the request names the wrong
+    // reorganization or team; a reason something was left gets no sentence, or an unknown one is dropped; undo_until is
+    // read as local time; a refusal's message is lost.
+
+    private let maya: [String: Any] = ["user_id": 23, "username": "maya"]
+    private let devon: [String: Any] = ["user_id": 24, "username": "devon"]
+
+    /// GET /team/activity's entry of an apply, as the owner and managers are given it.
+    private func reorganizedJSON(id: Int, reorganizationId: Int, undoable: Bool, until: String?,
+                                 counts: [String: Any] = ["moved": 3, "folders_created": 1]) -> [String: Any] {
+        var details: [String: Any] = ["reorganization_id": reorganizationId, "proposal_id": "6b147abfdb539a63ad810a7b",
+                                      "made_by": devon]
+        details.merge(counts) { $1 }
+        return ["id": id, "action": "folders_reorganized", "actor": "maya", "actor_id": 23, "details": details,
+                "date": "2026-12-05 20:57:35.131109", "undoable": undoable, "undo_until": until.map { $0 as Any } ?? NSNull()]
+    }
+
+    private func reorganizationUndoneJSON(id: Int, reorganizationId: Int) -> [String: Any] {
+        ["id": id, "action": "folders_reorganization_undone", "actor": "devon", "actor_id": 24,
+         "details": ["reorganization_id": reorganizationId, "applied_by": maya, "put_back": 12, "replaced": 0, "left": 0],
+         "date": "2026-12-05 21:10:00.393723"]
+    }
+
+    /// Rule: an apply of the team's reorganization and its undo each read as a sentence of their own, the web's: who
+    /// applied it and what it changed, from the counts that aren't 0 in the web's order, each singular at 1, with whose
+    /// proposal it was when someone else made it and a form for nothing changed; who undid whose, the undoer's own, or a
+    /// deleted account's, then what it replaced and what it couldn't put back, each only when it isn't 0.
+    func test_aTeamsAIReorganizationAndItsUndoEachReadAsASentenceOfTheirOwn_namingWhoDidItAndWhoseItWas() {
+        func say(_ action: String, _ details: [String: Any], actor: String? = "maya", actorId: Int? = 23) -> TeamSentence {
+            TeamActivityLog.sentence(entry(action, actor: actor, actorId: actorId, details: details), members: [], viewerRole: "owner")
+        }
+        let counts: [String: Any] = ["reorganization_id": 3, "moved": 3, "copied": 1, "folders_created": 1, "folders_changed": 0,
+                                     "folders_merged": 0, "folders_removed": 0, "muted": 0, "unsubscribed": 0, "added": 2, "icons": 0]
+        func with(_ maker: Any) -> [String: Any] { counts.merging(["made_by": maker]) { $1 } }
+        let changed = "3 sites moved, 1 site added to a second folder, 1 folder added, 2 new sites followed"
+        let theirs = say("folders_reorganized", with(devon))
+        XCTAssertEqual(theirs.text, "maya reorganized the team's folders with AI, from a proposal devon made: \(changed)")
+        XCTAssertEqual(Array(theirs.arguments.prefix(2)), [.name("maya"), .name("devon")], "Both people are named, in bold")
+        XCTAssertEqual(say("folders_reorganized", with(maya)).text, "maya reorganized the team's folders with AI: \(changed)")
+        XCTAssertEqual(say("folders_reorganized", with(NSNull())).text, "maya reorganized the team's folders with AI: \(changed)",
+                       "A proposal by an account deleted since names nobody")
+
+        let all = ["moved", "copied", "folders_created", "folders_changed", "folders_merged", "folders_removed", "muted",
+                   "unsubscribed", "added", "icons"]
+        func every(_ count: Int) -> [String: Any] {
+            Dictionary(uniqueKeysWithValues: all.map { ($0, count as Any) }).merging(["made_by": maya]) { $1 }
+        }
+        XCTAssertEqual(say("folders_reorganized", every(1)).text,
+                       "maya reorganized the team's folders with AI: 1 site moved, 1 site added to a second folder, 1 folder added, " +
+                       "1 folder renamed or moved, 1 folder merged into another, 1 empty folder removed, 1 dead site muted, " +
+                       "1 dead site no longer followed, 1 new site followed, 1 new folder icon")
+        XCTAssertEqual(say("folders_reorganized", every(2)).text,
+                       "maya reorganized the team's folders with AI: 2 sites moved, 2 sites added to a second folder, 2 folders added, " +
+                       "2 folders renamed or moved, 2 folders merged into others, 2 empty folders removed, 2 dead sites muted, " +
+                       "2 dead sites no longer followed, 2 new sites followed, 2 new folder icons")
+        XCTAssertEqual(say("folders_reorganized", every(0).merging(["made_by": devon]) { $1 }).text,
+                       "maya applied an AI reorganization of the team's folders that devon proposed, and nothing changed")
+        XCTAssertEqual(say("folders_reorganized", every(0)).text,
+                       "maya applied an AI reorganization of the team's folders, and nothing changed")
+
+        func undone(_ applier: Any, replaced: Int, left: Int, actor: String? = "devon", actorId: Int? = 24) -> TeamSentence {
+            say("folders_reorganization_undone", ["reorganization_id": 3, "applied_by": applier, "put_back": 12,
+                                                  "replaced": replaced, "left": left], actor: actor, actorId: actorId)
+        }
+        let whose = undone(maya, replaced: 0, left: 0)
+        XCTAssertEqual(whose.text, "devon undid maya's AI reorganization of the team's folders.")
+        XCTAssertEqual(whose.arguments, [.name("devon"), .name("maya")])
+        XCTAssertEqual(undone(devon, replaced: 0, left: 0).text,
+                       "devon undid the AI reorganization of the team's folders they had applied.")
+        XCTAssertEqual(undone(NSNull(), replaced: 0, left: 0).text, "devon undid an AI reorganization of the team's folders.")
+        XCTAssertEqual(undone(maya, replaced: 1, left: 1).text,
+                       "devon undid maya's AI reorganization of the team's folders. It replaced 1 change a teammate made since. " +
+                       "1 change couldn't be put back.")
+        XCTAssertEqual(undone(NSNull(), replaced: 2, left: 0).text,
+                       "devon undid an AI reorganization of the team's folders. It replaced 2 changes teammates made since.")
+        XCTAssertEqual(undone(devon, replaced: 0, left: 3).text,
+                       "devon undid the AI reorganization of the team's folders they had applied. 3 changes couldn't be put back.")
+    }
+
+    /// Rule: Undo of the team's reorganization is offered on the one entry the server says can be undone, to its owner
+    /// and managers only, never to a member whatever an entry says, and with its last day, an Activity date read as UTC.
+    func test_undoOfTheTeamsReorganizationIsOfferedOnlyOnTheEntryTheServerSaysCanBeUndone_onlyToItsOwnerAndManagers() throws {
+        let applied = reorganizedJSON(id: 922964, reorganizationId: 1143, undoable: true, until: "2026-12-12 20:57:35.129915")
+        let older = reorganizedJSON(id: 922900, reorganizationId: 1100, undoable: false, until: nil)
+        let undone = reorganizationUndoneJSON(id: 922901, reorganizationId: 1100)
+        for (role, viewerId) in [("owner", 23), ("manager", 24), ("member", 25)] {
+            let requests = Requests()
+            let model = loadedModel(role, viewerId: viewerId, requests: requests)
+            model.select(.activity)
+            requests.sent.last?.done(activityJSON([applied, undone, older], hasMore: false))
+            let offered = role != "member"
+            XCTAssertEqual(model.activity.map(model.offersReorganizeUndo), [offered, false, false], role)
+            let drawn = try TeamDrawn.elements(TeamDialogView(model: model, close: {}))
+            XCTAssertEqual(drawn.filter { $0.isButton && $0.label == "Undo" }.count, offered ? 1 : 0, "\(role) is drawn its Undo")
+            model.ask(.undoReorganize(reorganizationId: 1143))
+            XCTAssertEqual(model.question != nil, offered, "\(role) is asked to undo it")
+            model.cancelQuestion()
+            model.ask(.undoReorganize(reorganizationId: 1100))
+            XCTAssertNil(model.question, "An entry the server says can't be undone is never asked about")
+        }
+
+        let entry = try XCTUnwrap(TeamActivityEntry(json: applied))
+        XCTAssertEqual(entry.undoUntil, Date(timeIntervalSince1970: 1_797_109_055), "undo_until is read as UTC")
+        let zone = NSTimeZone.default
+        defer { NSTimeZone.default = zone }
+        NSTimeZone.default = try XCTUnwrap(TimeZone(identifier: "America/Los_Angeles"))
+        let line = TeamReorganize.undoUntil(try XCTUnwrap(entry.undoUntil))
+        XCTAssertTrue(line.hasPrefix("You or any manager can undo this until Dec 12") && line.contains("12:57"),
+                      "The last day is shown in the reader's own time: \(line)")
+    }
+
+    /// Rule: Undo asks first in the web's words, sends the entry's reorganization and the team, shows what came of it
+    /// over the log, and reads the log again so Undo moves to the entry that can be undone now; a refusal shows the
+    /// server's message under the entry, and an answer that never came says so.
+    func test_undoOfTheTeamsReorganizationAsksInTheWebsWords_sendsTheEntrysReorganization_andSaysWhatCameOfIt() throws {
+        let requests = Requests()
+        let model = loadedModel("manager", viewerId: 24, requests: requests)
+        model.select(.activity)
+        requests.sent.last?.done(activityJSON([reorganizedJSON(id: 922964, reorganizationId: 1143, undoable: true,
+                                                               until: "2026-12-12 20:57:35.129915")], hasMore: false))
+        let undo = try XCTUnwrap(model.activity.first?.reorganizeUndo)
+        model.ask(undo)
+        XCTAssertEqual(model.question?.title, "Undo this reorganization for everyone on Harbor Dispatch?")
+        XCTAssertEqual(model.question?.message,
+                       "The folders and sites it changed go back to how they were before it, also where teammates changed them since.")
+        model.confirm()
+        let sent = try XCTUnwrap(requests.sent.last)
+        XCTAssertEqual(sent.method, "POST")
+        XCTAssertEqual(sent.path, "/team/undo_reorganize")
+        XCTAssertEqual(sent.parameters, ["team_id": "1", "reorganization_id": "1143"])
+        sent.done(["code": 1, "put_back": 12, "replaced": 2, "left": 1,
+                   "left_items": [["kind": "site", "feed_id": 5, "reason": "site_limit"]],
+                   "renamed": [["folder_id": 9, "title": "Design (2)"]]])
+        XCTAssertEqual(model.reorganizeOutcome?.map(\.text), [
+            "12 folders and sites went back to how they were",
+            "2 of them went back over changes teammates made since",
+            "1 site stays muted, since the team has no room to make it active again",
+            "A folder came back as “Design (2)”, since its old name is taken now.",
+        ])
+        XCTAssertEqual(model.reorganizeOutcome?.last?.arguments, [.name("Design (2)")], "The folder's title is set in bold")
+        XCTAssertEqual(requests.sent.last?.path, "/team/activity")
+        XCTAssertEqual(requests.sent.last?.parameters["page"], "1", "The log is read again from its first page")
+        requests.sent.last?.done(activityJSON([
+            reorganizationUndoneJSON(id: 922965, reorganizationId: 1143),
+            reorganizedJSON(id: 922964, reorganizationId: 1143, undoable: false, until: nil),
+            reorganizedJSON(id: 922900, reorganizationId: 1100, undoable: true, until: "2026-12-11 09:00:00"),
+        ], hasMore: false))
+        XCTAssertEqual(model.activity.filter(model.offersReorganizeUndo).map(\.reorganizationId), [1100],
+                       "Undo moves to the entry the server now says can be undone")
+
+        let older = try XCTUnwrap(model.activity.last?.reorganizeUndo)
+        model.ask(older)
+        model.confirm()
+        XCTAssertNil(model.reorganizeOutcome, "What an earlier undo said goes once another is sent")
+        try XCTUnwrap(requests.sent.last(where: { $0.path == "/team/undo_reorganize" }))
+            .done(["code": -1, "reason": "superseded", "message": "The team's folders were reorganized again since, so only the newest reorganization can be undone."])
+        XCTAssertEqual(model.errors[older.key], "The team's folders were reorganized again since, so only the newest reorganization can be undone.")
+        XCTAssertNil(model.reorganizeOutcome)
+        XCTAssertEqual(requests.sent.last?.path, "/team/activity", "The log is read again after a refusal too")
+
+        model.ask(older)
+        model.confirm()
+        XCTAssertNil(model.errors[older.key], "A new press clears the last refusal")
+        try XCTUnwrap(requests.sent.last(where: { $0.path == "/team/undo_reorganize" })).done(nil)
+        XCTAssertEqual(model.errors[older.key], "That didn't go through. Check your connection and try again.")
+    }
+
+    /// Rule: what an undo answered reads as one line for each count that isn't 0: what went back, what of that went back
+    /// over a teammate's change, a sentence of its own for each reason something was left, singular at 1, and a general
+    /// line for whatever was left for a reason the app doesn't know.
+    func test_whatAnUndoOfTheTeamsReorganizationLeftReadsASentenceForEachReason_andAnUnknownReasonFallsToAGeneralLine() {
+        let reasons = ["not_covered", "left_team", "folder_gone", "site_limit", "kept_for_teammates", "would_cycle"]
+        func lines(_ each: Int, unknown: Int, unlisted: Int, putBack: Int = 1, replaced: Int = 0) -> [String] {
+            let items = reasons.flatMap { reason in Array(repeating: ["kind": "site", "feed_id": 5, "reason": reason], count: each) } +
+                Array(repeating: ["kind": "folder", "folder_id": 7, "reason": "a_reason_from_later"], count: unknown)
+            return TeamReorganize.undoLines(["put_back": putBack, "replaced": replaced, "left": items.count + unlisted,
+                                             "left_items": items, "renamed": [Any]()]).map(\.text)
+        }
+        XCTAssertEqual(lines(1, unknown: 1, unlisted: 1), [
+            "1 folder or site went back to how it was",
+            "1 stayed as it is, since its folder is shared with chosen teammates or read personally or with read receipts now",
+            "1 site wasn't put back, since the team stopped following it or it is gone",
+            "1 wasn't put back, since the folder it was in is gone",
+            "1 site stays muted, since the team has no room to make it active again",
+            "1 folder the reorganization made stays, since it holds what a teammate put there",
+            "1 folder stays where it is, since the folder it was in is inside it now",
+            "2 changes couldn't be undone",
+        ])
+        XCTAssertEqual(lines(2, unknown: 0, unlisted: 1, putBack: 2, replaced: 1), [
+            "2 folders and sites went back to how they were",
+            "1 of them went back over a change a teammate made since",
+            "2 stayed as they are, since their folders are shared with chosen teammates or read personally or with read receipts now",
+            "2 sites weren't put back, since the team stopped following them or they are gone",
+            "2 weren't put back, since the folders they were in are gone",
+            "2 sites stay muted, since the team has no room to make them active again",
+            "2 folders the reorganization made stay, since they hold what teammates put there",
+            "2 folders stay where they are, since the folders they were in are inside them now",
+            "1 change couldn't be undone",
+        ])
+        XCTAssertEqual(lines(0, unknown: 0, unlisted: 0, putBack: 0), [], "A count of 0 says nothing")
     }
 
     // MARK: - The join screen
