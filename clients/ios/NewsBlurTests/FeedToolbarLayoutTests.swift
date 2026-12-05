@@ -5,6 +5,78 @@ import WebKit
 @testable import NewsBlur
 
 @MainActor final class Test_FeedToolbarLayout: XCTestCase {
+    #if targetEnvironment(macCatalyst)
+    func test_macSidebarKeepsAllTextAndOriginalButtonsSeparateFromSelectedFilter() throws {
+        let storyboard = UIStoryboard(name: "MainInterface", bundle: Bundle(for: FeedsViewController.self))
+        let feeds = storyboard.instantiateViewController(identifier: "FeedsViewController") { HorizontalToolbarFeeds(coder: $0) }
+        feeds.loadViewIfNeeded()
+        for width: CGFloat in [250, 280, 320, 400] {
+            for selected in 0..<4 {
+                feeds.intelligenceControl.selectedSegmentIndex = selected
+                feeds.feedViewToolbar.frame.size.width = width
+                feeds.layout(for: .landscapeLeft)
+                XCTAssertEqual(feeds.feedViewToolbar.items?.count, 3,
+                               "FeedToolbarLayoutTests.swift rejects the spacer groups that push filters into overflow.")
+                XCTAssertFalse(try XCTUnwrap(feeds.addBarButton.image).isSymbolImage)
+                XCTAssertFalse(try XCTUnwrap(feeds.settingsBarButton.image).isSymbolImage)
+                if #available(iOS 26.0, *) {
+                    for item in try XCTUnwrap(feeds.feedViewToolbar.items) { XCTAssertFalse(item.sharesBackground) }
+                }
+                let widths = (0..<4).map { feeds.intelligenceControl.widthForSegment(at: $0) }
+                XCTAssertLessThanOrEqual(widths.reduce(0, +), width - 128 + 0.5)
+                XCTAssertNil(feeds.intelligenceControl.titleForSegment(at: 0),
+                             "FeedToolbarLayoutTests.swift avoids UIKit's extra title insets that truncated All into an ellipsis.")
+                let allImage = try XCTUnwrap(feeds.intelligenceControl.imageForSegment(at: 0))
+                XCTAssertEqual(allImage.accessibilityLabel, NBLocalization.text("All"))
+                let allFont = try XCTUnwrap(feeds.intelligenceControl.titleTextAttributes(for: .normal)?[.font] as? UIFont)
+                let allTextWidth = ceil((NBLocalization.text("All") as NSString).size(withAttributes: [.font: allFont]).width)
+                XCTAssertEqual(allImage.size.width, allTextWidth, "All contains text only, with no leading icon space")
+                XCTAssertGreaterThanOrEqual(widths[0], allImage.size.width)
+                for index in 1..<4 {
+                    let image = try XCTUnwrap(feeds.intelligenceControl.imageForSegment(at: index))
+                    XCTAssertNotNil(image.accessibilityLabel)
+                    if index != selected { XCTAssertLessThanOrEqual(image.size.width, 14) }
+                    else {
+                        let title = try XCTUnwrap(image.accessibilityLabel)
+                        let font = try XCTUnwrap(feeds.intelligenceControl.titleTextAttributes(for: .normal)?[.font] as? UIFont)
+                        let titleWidth = (title as NSString).size(withAttributes: [.font: font]).width
+                        XCTAssertGreaterThanOrEqual(image.size.width - 18, ceil(titleWidth),
+                                                    "FeedToolbarLayoutTests.swift keeps the selected filter name visible at the minimum Mac sidebar width.")
+                    }
+                }
+            }
+        }
+    }
+
+    func test_macMinimumSidebarFitsLocalizedFilterNames() throws {
+        let preference = UserDefaults.standard.object(forKey: NBLocalization.preferenceKey)
+        defer { UserDefaults.standard.set(preference, forKey: NBLocalization.preferenceKey) }
+        let storyboard = UIStoryboard(name: "MainInterface", bundle: Bundle(for: FeedsViewController.self))
+        let feeds = storyboard.instantiateViewController(identifier: "FeedsViewController") { HorizontalToolbarFeeds(coder: $0) }
+        feeds.loadViewIfNeeded()
+        for (language, _) in NBLocalization.languages {
+            UserDefaults.standard.set(language, forKey: NBLocalization.preferenceKey)
+            for selected in 0..<4 {
+                feeds.intelligenceControl.selectedSegmentIndex = selected
+                feeds.feedViewToolbar.frame.size.width = 250
+                feeds.layout(for: .landscapeLeft)
+                let widths = (0..<4).map { feeds.intelligenceControl.widthForSegment(at: $0) }
+                XCTAssertLessThanOrEqual(widths.reduce(0, +), 122.5, language)
+                let font = try XCTUnwrap(feeds.intelligenceControl.titleTextAttributes(for: .normal)?[.font] as? UIFont)
+                let allImage = try XCTUnwrap(feeds.intelligenceControl.imageForSegment(at: 0))
+                let all = try XCTUnwrap(allImage.accessibilityLabel)
+                XCTAssertEqual(allImage.size.width, ceil((all as NSString).size(withAttributes: [.font: font]).width), language)
+                XCTAssertGreaterThanOrEqual(widths[0], allImage.size.width, language)
+                if selected > 0 {
+                    let image = try XCTUnwrap(feeds.intelligenceControl.imageForSegment(at: selected))
+                    let title = try XCTUnwrap(image.accessibilityLabel)
+                    XCTAssertGreaterThanOrEqual(image.size.width - 18, ceil((title as NSString).size(withAttributes: [.font: font]).width), language)
+                }
+            }
+        }
+    }
+    #endif
+
     private var liveDuoLayout: (app: NewsBlurAppDelegate, username: String, fullscreen: Bool,
                                 preferenceKey: String, preference: Any?)?
 
@@ -345,7 +417,7 @@ import WebKit
             <div class="NB-share-wrapper"><div class="NB-share-inner-wrapper" style="height:40px">Train Share Save Ask AI</div></div>
             <div id="NB-comments-wrapper"></div></body></html>
             """, baseURL: Bundle.main.resourceURL)
-        await fulfillment(of: [loaded], timeout: 15)
+        await fulfillment(of: [loaded], timeout: SimulatorTestTiming.realWorkTimeout)
         func geometry() async throws -> [String: NSNumber] {
             let value = try await web.evaluateJavaScript("""
                 (() => { const footer = document.querySelector('.NB-share-wrapper');
@@ -653,6 +725,7 @@ import WebKit
         let articles = (5...7).map { index -> DuoPagerResizePage in
             let page = DuoPagerResizePage()
             page.appDelegate = app
+            page.recordsDocumentLoads = true
             page.loadViewIfNeeded()
             page.pageIndex = index
             page.activeStory = NSMutableDictionary(dictionary: collection.activeFeedStories[index] as! [AnyHashable: Any])
@@ -672,25 +745,13 @@ import WebKit
         pages.scrollView.contentOffset = CGPoint(x: 6 * 474, y: 0)
         app.activeStory = collection.activeFeedStories[6] as? [AnyHashable: Any]
         let window = UIWindow(frame: pages.view.bounds)
-        let navigation = DuoPagerResizeNavigationDelegate()
-        let loaded = articles.map { expectation(description: "Local pager article \($0.pageIndex) loaded") }
-        let loadsByWebView = Dictionary(uniqueKeysWithValues: zip(articles, loaded).map {
-            (ObjectIdentifier($0.0.webView), $0.1)
-        })
-        var finishedWebViews = Set<ObjectIdentifier>()
-        navigation.didLoad = { webView in
-            let identity = ObjectIdentifier(webView)
-            if finishedWebViews.insert(identity).inserted { loadsByWebView[identity]?.fulfill() }
-        }
         var selectionObservation: NSKeyValueObservation?
         var observesPager = false
         defer {
             selectionObservation?.invalidate()
-            navigation.didLoad = nil
             pages.scrollView.delegate = nil
             if observesPager { pages.scrollView.removeObserver(pages, forKeyPath: "contentOffset") }
             for article in articles {
-                article.webView.navigationDelegate = nil
                 article.webView.stopLoading()
                 article.webView.removeFromSuperview()
                 article.view.removeFromSuperview()
@@ -709,27 +770,21 @@ import WebKit
             collection.appDelegate = nil
             app.storiesCollection = nil
         }
-        // FeedToolbarLayoutTests.swift loads its real WebKit documents in a mounted, non-key window instead of depending on off-window process scheduling.
+        // FeedToolbarLayoutTests.swift mounts the pager in a non-key window and records each article's document load:
+        // pager selection is under test, and no pager path loads or reads a document, so WebKit launch latency is not.
         window.addSubview(pages.view)
         window.isHidden = false
         window.layoutIfNeeded()
+        func articleDocument(_ index: Int) -> String { "<html><body>Loaded article \(index)</body></html>" }
+        func recordedDocuments(_ article: DuoPagerResizePage) -> [String]? {
+            (article.webView as? DuoPagerDocumentWebView)?.documentLoads
+        }
         for article in articles {
             XCTAssertTrue(article.webView.window === window)
-            article.webView.navigationDelegate = navigation
-            article.webView.loadHTMLString("<html><body>Loaded article \(article.pageIndex)</body></html>", baseURL: nil)
+            article.webView.loadHTMLString(articleDocument(article.pageIndex), baseURL: nil)
+            XCTAssertEqual(recordedDocuments(article), [articleDocument(article.pageIndex)],
+                           "Every cached page must hold its own complete document before the gesture")
         }
-        let readiness = await XCTWaiter.fulfillment(of: loaded, timeout: 10)
-        XCTAssertEqual(readiness, .completed, "All three local documents must finish before testing pager selection")
-        guard readiness == .completed else { return }
-        var documents: [String] = []
-        for article in articles {
-            let document = try await article.webView.evaluateJavaScript("document.body.innerText") as? String
-            let expected = "Loaded article \(article.pageIndex)"
-            XCTAssertEqual(document, expected, "Every cached page must contain its own complete document before the gesture")
-            guard document == expected else { return }
-            documents.append(expected)
-        }
-        let originalDocument = documents[1]
         let originalGeneration = selected.value(forKey: "storyLoadGeneration") as? UInt
         var changedHashes: [String] = []
         selectionObservation = app.observe(\.activeStory, options: [.old, .new]) { _, change in
@@ -764,10 +819,10 @@ import WebKit
                            "Nested relayout must preserve its caller's repositioning guard")
             pages.setValue(false, forKey: "isRepositioningFirstPage")
             XCTAssertEqual(selected.value(forKey: "storyLoadGeneration") as? UInt, originalGeneration)
-            let document = try await selected.webView.evaluateJavaScript("document.body.innerText") as? String
+            await letQueuedPagerCallbacksRun()
             XCTAssertEqual(app.activeStory?["story_hash"] as? String, "resize:6",
                            "A delayed resize callback must not leave the model on a different article than the document")
-            XCTAssertEqual(document, originalDocument)
+            XCTAssertEqual(recordedDocuments(selected), [articleDocument(6)], "Relayout must not replace the selected article's document")
             XCTAssertEqual(selected.documentInvalidations, 0, "Relayout must not clear or redraw the loaded document")
         } else {
             // FeedToolbarLayoutTests.swift keeps real pager selection callbacks covered independently of layout preservation.
@@ -779,8 +834,16 @@ import WebKit
             XCTAssertEqual(next.pageIndex, 7)
             XCTAssertEqual(next.activeStoryId, "resize:7")
             XCTAssertTrue(changedHashes.contains("resize:7"))
-            let document = try await next.webView.evaluateJavaScript("document.body.innerText") as? String
-            XCTAssertEqual(document, "Loaded article 7")
+            XCTAssertEqual(recordedDocuments(next), [articleDocument(7)], "The promoted article must keep the document it already loaded")
+            XCTAssertEqual(next.documentInvalidations, 0, "Promoting the next article must not clear or redraw its loaded document")
+        }
+    }
+
+    // FeedToolbarLayoutTests.swift gives callbacks the resize queued, including ones a main-queue hop schedules, a short
+    // window to run before checking none of them moved the model; a stall can only hide such a callback, never fail the test.
+    private func letQueuedPagerCallbacksRun() async {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { continuation.resume() }
         }
     }
 
@@ -2830,9 +2893,10 @@ import WebKit
 
 @MainActor private final class DuoPagerResizePage: StoryDetailViewController {
     var documentInvalidations = 0
+    var recordsDocumentLoads = false
     override func loadView() {
         view = UIView(frame: CGRect(x: 0, y: 0, width: 474, height: 600))
-        webView = WKWebView(frame: view.bounds)
+        webView = recordsDocumentLoads ? DuoPagerDocumentWebView(frame: view.bounds) : WKWebView(frame: view.bounds)
         webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(webView)
     }
@@ -2847,6 +2911,23 @@ import WebKit
     override func refreshHeader() {}
     override func refreshSideOptions() {}
     deinit { webView = nil }
+}
+
+@MainActor private final class DuoPagerDocumentWebView: WKWebView {
+    private(set) var documentLoads: [String] = []
+    // FeedToolbarLayoutTests.swift records every request to replace the article document; no navigation reaches WebKit.
+    override func loadHTMLString(_ string: String, baseURL: URL?) -> WKNavigation? {
+        documentLoads.append(string)
+        return nil
+    }
+    override func load(_ request: URLRequest) -> WKNavigation? {
+        documentLoads.append("request:\(request.url?.absoluteString ?? "")")
+        return nil
+    }
+    override func reload() -> WKNavigation? {
+        documentLoads.append("reload")
+        return nil
+    }
 }
 
 @MainActor private final class DuoPagerResizeNavigationDelegate: NSObject, WKNavigationDelegate {

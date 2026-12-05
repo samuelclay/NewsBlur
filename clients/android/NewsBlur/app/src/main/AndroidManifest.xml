@@ -8,6 +8,9 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- AndroidManifest.xml: ListenPlaybackService.kt keeps Listen audio playing in the background. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
@@ -20,7 +23,13 @@
         android:fullBackupContent="@xml/backupscheme"
         android:icon="@mipmap/app_icon_sunrise_gold"
         android:label="@string/app_name"
+        android:localeConfig="@xml/locales_config"
+        android:supportsRtl="true"
         android:theme="@style/Theme.MaterialComponents.DayNight.NoActionBar">
+        <service android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+            android:enabled="false" android:exported="false">
+            <meta-data android:name="autoStoreLocales" android:value="true" />
+        </service>
 
         <profileable
             android:shell="true"
@@ -676,7 +685,16 @@
 
         <activity
             android:name=".activity.LoginActivity"
-            android:windowSoftInputMode="adjustResize" />
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="${socialCallbackScheme}" android:host="complete" />
+            </intent-filter>
+        </activity>
 
         <activity
             android:name=".activity.Main"
@@ -703,51 +721,63 @@
 
         <activity
             android:name=".activity.FeedItemsList"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
             android:theme="@style/Theme.Translucent" />
 
         <activity
             android:name=".activity.AllStoriesItemsList"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
             android:launchMode="singleTask"
             android:theme="@style/Theme.Translucent" />
 
         <activity
             android:name=".activity.InfrequentItemsList"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
             android:theme="@style/Theme.Translucent" />
 
         <activity
             android:name=".activity.WidelyReadStoriesItemsList"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
             android:theme="@style/Theme.Translucent" />
 
         <activity
             android:name=".activity.LongReadsItemsList"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
             android:theme="@style/Theme.Translucent" />
 
         <activity
             android:name=".activity.GoodReadsItemsList"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
             android:theme="@style/Theme.Translucent" />
 
         <activity
             android:name=".activity.ReadStoriesItemsList"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
             android:theme="@style/Theme.Translucent" />
 
         <activity
             android:name=".activity.SavedStoriesItemsList"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
             android:theme="@style/Theme.Translucent" />
 
         <activity
             android:name=".activity.AllSharedStoriesItemsList"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
             android:theme="@style/Theme.Translucent" />
 
         <activity
             android:name=".activity.GlobalSharedStoriesItemsList"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
             android:theme="@style/Theme.Translucent" />
 
         <activity
             android:name=".activity.FolderItemsList"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
             android:theme="@style/Theme.Translucent" />
 
         <activity
             android:name=".activity.SocialFeedItemsList"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
             android:theme="@style/Theme.Translucent" />
 
         <activity
@@ -812,6 +842,23 @@
 
         <activity android:name=".activity.SubscriptionActivity" />
 
+        <!-- AiCreditsActivity.kt: Stripe returns the Custom Tab to <socialCallbackScheme>://usage-billing, and
+             singleTask closes the tab and hands the result to the open AI credits screen. While util/UsageBillingFeature.kt
+             holds usage billing, the link only shows the credits and never starts a Stripe session. -->
+        <activity
+            android:name=".activity.AiCreditsActivity"
+            android:exported="true"
+            android:label="@string/ai_credits_title"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="${socialCallbackScheme}" android:host="usage-billing" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name=".activity.MuteConfig"
             android:label="@string/mute_sites"
@@ -825,15 +872,17 @@
             android:name=".activity.DiscoverFeedsActivity"
             android:launchMode="singleTop" />
 
+        <activity android:name=".activity.OnboardingActivity" android:exported="false" />
         <activity
             android:name=".activity.DiscoverSitesActivity"
             android:windowSoftInputMode="adjustResize" />
 
         <activity android:name=".activity.ReadingPlaceholder" />
 
-        <!-- FeedListDrawer.kt slides the feed list over a tablet's story list and reader. -->
+        <!-- FeedListDrawer.kt sits beside story titles in the tablet browsing layout. -->
         <activity
             android:name=".activity.FeedListDrawer"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
             android:launchMode="singleTop"
             android:theme="@style/Theme.Translucent" />
 
@@ -851,10 +900,32 @@
             android:name=".service.SyncService"
             android:permission="android.permission.BIND_JOB_SERVICE" />
         <service
+            android:name=".listen.ListenPlaybackService"
+            android:exported="true"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService" />
+            </intent-filter>
+        </service>
+        <service
             android:name=".widget.WidgetRemoteViewsService"
             android:permission="android.permission.BIND_REMOTEVIEWS" />
+        <!-- AndroidManifest.xml: PushMessagingService.kt receives story pushes in the Play build. F-Droid ships a disabled stub. -->
+        <service
+            android:name=".push.PushMessagingService"
+            android:enabled="${playPushEnabled}"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <!-- AndroidManifest.xml: PushMessaging.kt asks for a push token only once notifications are on. -->
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
         <service
             android:name=".service.SubscriptionSyncService"
+            android:enabled="${playBillingEnabled}"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 

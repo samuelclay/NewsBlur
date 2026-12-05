@@ -42,7 +42,7 @@ struct DiscoverStory: Identifiable {
         }
     }
 
-    private static func previewText(from html: String) -> String {
+    static func previewText(from html: String) -> String {
         guard !html.isEmpty else { return "" }
 
         // DiscoverFeedsModels.swift bounds preview parsing and reuses NSString+HTML's non-rendering scanner.
@@ -51,7 +51,9 @@ struct DiscoverStory: Identifiable {
                                   with: " ", options: .regularExpression)
             .replacingOccurrences(of: "(?i)<(?:br|hr)\\b[^>]*>",
                                   with: " ", options: .regularExpression)
-            .replacingOccurrences(of: "<(?=\\s|\\d)", with: "&lt;", options: .regularExpression)
+            // DiscoverFeedsModels.swift keeps a "<" as text unless what follows could open a tag (a letter, "/", "!"
+            // or "?"), the rule describe_feeds_view.js stored_text uses, so "x<=y" doesn't swallow the rest.
+            .replacingOccurrences(of: "<(?![A-Za-z/!?])", with: "&lt;", options: .regularExpression)
         let plainText = (visibleHTML as NSString).convertingHTMLToPlainText() ?? ""
         let normalized = plainText.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)

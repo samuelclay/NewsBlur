@@ -38,12 +38,7 @@ NEWSBLUR.DiscoverFeedsPopover = NEWSBLUR.ReaderPopover.extend({
         this.is_loading = false;
         this.is_discover_indexing = false;
 
-        // Detect if discover indexing is already in progress (opened popover mid-indexing)
-        var $related_stories_buttons = $('.NB-sideoption.NB-feed-story-discover');
-        if ($related_stories_buttons.data('tipsy')) {
-            this.is_discover_indexing = true;
-        }
-
+        this.discover_feed_ids = this.options.feed_id ? [this.options.feed_id] : this.options.feed_ids;
         this.shown_feed_titles = new Set();
 
         if (!this.options.selected_folder_title) {
@@ -59,6 +54,9 @@ NEWSBLUR.DiscoverFeedsPopover = NEWSBLUR.ReaderPopover.extend({
         }
 
         this.fetch_data();
+        if (NEWSBLUR.Globals.is_archive && this.$('.NB-discover-index-banner').length) {
+            this.sync_discover_index(true);
+        }
     },
 
     fetch_data: function () {
@@ -72,7 +70,7 @@ NEWSBLUR.DiscoverFeedsPopover = NEWSBLUR.ReaderPopover.extend({
             this.discover_feeds_model.similar_to_feed_ids = this.options.feed_ids;
         }
 
-        NEWSBLUR.ReaderPopover.prototype.render.call(this);
+        if (!this._open) NEWSBLUR.ReaderPopover.prototype.render.call(this);
 
         this.show_loading();
         try {
@@ -99,7 +97,7 @@ NEWSBLUR.DiscoverFeedsPopover = NEWSBLUR.ReaderPopover.extend({
             $.make('div', { className: 'NB-popover-section' }, [
                 $.make('div', { className: 'NB-popover-section-title' }, [
                     $.make('div', { className: 'NB-icon' }),
-                    'Discover sites'
+                    gettext('Discover sites')
                 ]),
                 this.make_archive_upgrade_banner(),
                 $.make('div', { className: 'NB-discover-loading' }, [
@@ -115,7 +113,7 @@ NEWSBLUR.DiscoverFeedsPopover = NEWSBLUR.ReaderPopover.extend({
 
     on_data_load_error: function () {
         this.hide_loading();
-        this.$el.find(".NB-discover-loading").html('<div class="error-message">Failed to load related sites</div>');
+        this.$el.find(".NB-discover-loading").html('<div class="error-message">' + _.escape(gettext('Failed to load related sites')) + '</div>');
     },
 
     render: function () {
@@ -125,7 +123,7 @@ NEWSBLUR.DiscoverFeedsPopover = NEWSBLUR.ReaderPopover.extend({
             $.make('div', { className: 'NB-popover-section' }, [
                 $.make('div', { className: 'NB-popover-section-title' }, [
                     $.make('div', { className: 'NB-icon' }),
-                    'Discover sites'
+                    gettext('Discover sites')
                 ]),
                 this.make_archive_upgrade_banner(),
                 $.make('div', { className: 'NB-discover-feed-badges NB-story-pane-west' }, _.flatten(this.discover_feeds_model.map(function (discover_feed) {
@@ -293,7 +291,7 @@ NEWSBLUR.DiscoverFeedsPopover = NEWSBLUR.ReaderPopover.extend({
         if (!last_story_date) {
             if (!options.show_empty) return null;
             freshness_class += ' NB-freshness-none';
-            freshness_label = 'No stories yet';
+            freshness_label = gettext('No stories yet');
             return $.make('div', { className: freshness_class }, [
                 $.make('span', { className: 'NB-freshness-dot' }),
                 $.make('span', { className: 'NB-freshness-label' }, freshness_label)
@@ -309,22 +307,22 @@ NEWSBLUR.DiscoverFeedsPopover = NEWSBLUR.ReaderPopover.extend({
         if (days_ago < 365) {
             freshness_class += ' NB-freshness-active';
             if (days_ago < 1) {
-                freshness_label = 'Updated today';
+                freshness_label = gettext('Updated today');
             } else if (days_ago < 7) {
-                freshness_label = 'Updated ' + days_ago + (days_ago === 1 ? ' day ago' : ' days ago');
+                freshness_label = interpolate(ngettext('Updated %(count)s day ago', 'Updated %(count)s days ago', days_ago), {count: days_ago}, true);
             } else if (days_ago < 30) {
                 var weeks = Math.floor(days_ago / 7);
-                freshness_label = 'Updated ' + weeks + (weeks === 1 ? ' week ago' : ' weeks ago');
+                freshness_label = interpolate(ngettext('Updated %(count)s week ago', 'Updated %(count)s weeks ago', weeks), {count: weeks}, true);
             } else {
                 var months = Math.floor(days_ago / 30);
-                freshness_label = 'Updated ' + (months === 1 ? '1 month ago' : months + ' months ago');
+                freshness_label = interpolate(ngettext('Updated %(count)s month ago', 'Updated %(count)s months ago', months), {count: months}, true);
             }
         } else {
             freshness_class += ' NB-freshness-stale';
             var date_str = last_date.toLocaleDateString(undefined, {
                 month: 'short', day: 'numeric', year: 'numeric'
             });
-            freshness_label = 'Stale \u2014 last story ' + date_str;
+            freshness_label = interpolate(gettext('Stale \u2014 last story %(date)s'), {date: date_str}, true);
         }
 
         return $.make('div', { className: freshness_class }, [
@@ -348,76 +346,104 @@ NEWSBLUR.DiscoverFeedsPopover = NEWSBLUR.ReaderPopover.extend({
         if (this.is_discover_indexing) return;
 
         this.is_discover_indexing = true;
-        this.update_index_button_state();
+        this.sync_discover_index(false);
+    },
 
-        $.ajax({
+    sync_discover_index: function (status_only) {
+        if (this.closing || !this._open) return;
+        clearTimeout(this.discover_poll);
+        if (this.discover_request) this.discover_request.abort();
+
+        var data = { status_only: status_only ? 1 : 0 };
+        if (this.discover_feed_ids) {
+            data.feed_ids = this.discover_feed_ids.length ? this.discover_feed_ids : '';
+        }
+        if (!status_only) this.update_discover_banner();
+
+        this.discover_request = $.ajax({
             url: '/discover/index/',
             type: 'POST',
-            success: _.bind(function (data) {
-                if (data.code < 0) {
-                    this.is_discover_indexing = false;
-                    this.update_index_button_state();
+            timeout: 20000,
+            traditional: true,
+            data: data,
+            success: _.bind(function (response) {
+                this.discover_request = null;
+                this.is_discover_indexing = false;
+                if (response.indexed_feed_ids && response.pending_feed_ids) {
+                    this.is_discover_indexing = response.indexing && response.pending_feed_ids.length > 0;
+                    var indexed = new Set(response.indexed_feed_ids);
+                    this.eligible_feed_ids = response.indexed_feed_ids.concat(response.pending_feed_ids);
+                    _.each(this.eligible_feed_ids, function (id) {
+                        var feed = NEWSBLUR.assets.feeds.get(id);
+                        if (feed) feed.set('discover_indexed', indexed.has(id));
+                    });
+                }
+                this.update_discover_banner();
+                if (this.is_discover_indexing) {
+                    this.discover_poll = _.delay(_.bind(this.sync_discover_index, this), 4000, true);
                 }
             }, this),
-            error: _.bind(function () {
+            error: _.bind(function (xhr, status) {
+                this.discover_request = null;
+                if (status == 'abort') return;
                 this.is_discover_indexing = false;
-                this.update_index_button_state();
+                this.update_discover_banner();
             }, this)
         });
     },
 
-    update_index_button_state: function () {
-        var $button = this.$('.NB-discover-index-button');
-        if (this.is_discover_indexing) {
-            $button.addClass('NB-disabled').text('Indexing...');
-        } else {
-            $button.removeClass('NB-disabled').text('Index remaining feeds');
-        }
+    close: function () {
+        this.closing = true;
+        clearTimeout(this.discover_poll);
+        if (this.discover_request) this.discover_request.abort();
+        return NEWSBLUR.ReaderPopover.prototype.close.apply(this, arguments);
     },
 
     update_discover_progress: function (message) {
-        if (message == "start") {
-            this.is_discover_indexing = true;
-            this.update_index_button_state();
-        } else if (message == "done") {
-            this.is_discover_indexing = false;
-            // Refresh the entire popover to get new recommendations
+        if (this.closing || !NEWSBLUR.Globals.is_archive) return;
+        if (_.string.startsWith(message, 'feeds:')) {
+            this.update_discover_banner();
+        } else if (message == 'done' && !this.discover_request && this.$('.NB-discover-index-banner').length) {
+            this.sync_discover_index(true);
+        }
+    },
+
+    update_discover_banner: function () {
+        var $banner = this.$('.NB-discover-index-banner');
+        if (!$banner.length) return;
+
+        var banner = this.make_archive_upgrade_banner();
+        if (banner) {
+            $banner.replaceWith(banner);
+        } else {
             this.page = 1;
             this.has_more_results = true;
             this.shown_feed_titles.clear();
             this.discover_feeds_model.reset();
             this.fetch_data();
-        } else if (_.string.startsWith(message, 'feeds:')) {
-            // Update progress bar with current indexed count
-            var counts = this.get_discover_counts();
-            var progress_pct = counts.feed_count > 0 ? Math.round((counts.discover_indexed_count / counts.feed_count) * 100) : 0;
-
-            this.$('.NB-discover-archive-banner-progress-fill').css('width', progress_pct + '%');
-            this.$('.NB-discover-archive-banner-progress-label').text(
-                counts.discover_indexed_count + ' of ' + counts.feed_count + ' sites indexed'
-            );
-            this.$('.NB-discover-archive-banner-body').text(
-                counts.discover_indexed_count + ' of ' + counts.feed_count +
-                ' sites indexed. Index remaining feeds to get better recommendations.'
-            );
         }
     },
 
+    // discover_feeds_popover.js shares the indexed-sites progress text between the banner and live progress updates.
+    sites_indexed_label: function (discover_indexed_count, feed_count) {
+        return interpolate(ngettext("%(indexed)s of %(count)s site indexed", "%(indexed)s of %(count)s sites indexed", feed_count), {indexed: discover_indexed_count, count: feed_count}, true);
+    },
+
+    sites_indexed_body: function (discover_indexed_count, feed_count) {
+        return interpolate(ngettext("%(indexed)s of %(count)s site indexed. Index remaining feeds to get better recommendations.", "%(indexed)s of %(count)s sites indexed. Index remaining feeds to get better recommendations.", feed_count), {indexed: discover_indexed_count, count: feed_count}, true);
+    },
+
     get_discover_counts: function () {
-        var feed_count, discover_indexed_count;
-        if (this.options.feed_ids) {
-            var feed_ids = this.options.feed_ids;
-            feed_count = feed_ids.length;
-            discover_indexed_count = NEWSBLUR.assets.feeds.filter(function (feed) {
-                return _.contains(feed_ids, feed.get('id'));
-            }).reduce(function (sum, feed) {
-                return sum + (feed.get('discover_indexed') ? 1 : 0);
-            }, 0);
-        } else {
-            feed_count = NEWSBLUR.assets.feeds.length;
-            discover_indexed_count = NEWSBLUR.assets.feeds.discover_indexed();
+        var feeds = NEWSBLUR.assets.feeds.active();
+        var feed_ids = this.eligible_feed_ids || this.discover_feed_ids;
+        if (feed_ids) {
+            var scope = new Set(feed_ids.map(Number));
+            feeds = feeds.filter(function (feed) { return scope.has(Number(feed.id)); });
         }
-        return { feed_count: feed_count, discover_indexed_count: discover_indexed_count };
+        return {
+            feed_count: feeds.length,
+            discover_indexed_count: feeds.filter(function (feed) { return feed.get('discover_indexed'); }).length
+        };
     },
 
     make_archive_upgrade_banner: function () {
@@ -428,10 +454,10 @@ NEWSBLUR.DiscoverFeedsPopover = NEWSBLUR.ReaderPopover.extend({
 
         // Archive users: show index banner if not fully indexed
         if (NEWSBLUR.Globals.is_archive) {
-            if (progress_pct >= 100) return false;
+            if (discover_indexed_count === feed_count) return false;
 
             var is_indexing = this.is_discover_indexing;
-            var button_text = is_indexing ? 'Indexing...' : 'Index remaining feeds';
+            var button_text = is_indexing ? gettext('Indexing...') : gettext('Index remaining feeds');
             var button_class = 'NB-discover-index-button' + (is_indexing ? ' NB-disabled' : '');
 
             return $.make('div', { className: 'NB-discover-index-banner' }, [
@@ -439,11 +465,10 @@ NEWSBLUR.DiscoverFeedsPopover = NEWSBLUR.ReaderPopover.extend({
                     $.make('div', { className: 'NB-discover-archive-banner-icon' }),
                     $.make('div', { className: 'NB-discover-archive-banner-text' }, [
                         $.make('div', { className: 'NB-discover-archive-banner-title' },
-                            'Index feeds for discovery'
+                            gettext('Index feeds for discovery')
                         ),
                         $.make('div', { className: 'NB-discover-archive-banner-body' },
-                            discover_indexed_count + ' of ' + feed_count +
-                            ' sites indexed. Index remaining feeds to get better recommendations.'
+                            this.sites_indexed_body(discover_indexed_count, feed_count)
                         )
                     ])
                 ]),
@@ -455,7 +480,7 @@ NEWSBLUR.DiscoverFeedsPopover = NEWSBLUR.ReaderPopover.extend({
                         })
                     ]),
                     $.make('div', { className: 'NB-discover-archive-banner-progress-label' },
-                        discover_indexed_count + ' of ' + feed_count + ' sites indexed'
+                        this.sites_indexed_label(discover_indexed_count, feed_count)
                     )
                 ]),
                 $.make('div', { className: button_class }, button_text)
@@ -468,12 +493,11 @@ NEWSBLUR.DiscoverFeedsPopover = NEWSBLUR.ReaderPopover.extend({
                 $.make('div', { className: 'NB-discover-archive-banner-icon' }),
                 $.make('div', { className: 'NB-discover-archive-banner-text' }, [
                     $.make('div', { className: 'NB-discover-archive-banner-title' }, [
-                        'Unlock full discovery',
-                        $.make('span', { className: 'NB-archive-badge' }, 'Premium Archive')
+                        gettext('Unlock full discovery'),
+                        $.make('span', { className: 'NB-archive-badge' }, gettext('Premium Archive'))
                     ]),
                     $.make('div', { className: 'NB-discover-archive-banner-body' },
-                        'Only ' + discover_indexed_count + ' of your ' + feed_count +
-                        ' sites are indexed for discovery. Upgrade to index all your sites and get personalized recommendations.'
+                        interpolate(ngettext("Only %(indexed)s of your %(count)s site is indexed for discovery. Upgrade to index all your sites and get personalized recommendations.", "Only %(indexed)s of your %(count)s sites are indexed for discovery. Upgrade to index all your sites and get personalized recommendations.", feed_count), {indexed: discover_indexed_count, count: feed_count}, true)
                     )
                 ])
             ]),
@@ -485,10 +509,10 @@ NEWSBLUR.DiscoverFeedsPopover = NEWSBLUR.ReaderPopover.extend({
                     })
                 ]),
                 $.make('div', { className: 'NB-discover-archive-banner-progress-label' },
-                    discover_indexed_count + ' of ' + feed_count + ' sites indexed'
+                    this.sites_indexed_label(discover_indexed_count, feed_count)
                 )
             ]),
-            $.make('div', { className: 'NB-discover-archive-banner-cta' }, 'Upgrade to Premium Archive')
+            $.make('div', { className: 'NB-discover-archive-banner-cta' }, gettext('Upgrade to Premium Archive'))
         ]);
     }
 

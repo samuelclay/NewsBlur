@@ -7,6 +7,7 @@ PaymentHistory tracks all billing events.
 
 import datetime
 import hashlib
+import math
 import re
 import time
 import uuid
@@ -28,6 +29,7 @@ from django.db.models.signals import post_save
 from django.db.utils import DatabaseError
 from django.template.loader import render_to_string
 from django.urls import reverse
+from django.utils.translation import gettext, ngettext
 from paypal.standard.ipn.models import PayPalIPN
 from paypal.standard.ipn.signals import invalid_ipn_received, valid_ipn_received
 from zebra.signals import (
@@ -42,12 +44,14 @@ from zebra.signals import (
 
 from apps.ask_ai.usage import AskAIUsageTracker
 from apps.feed_import.models import OPMLExporter
+from apps.listen.models import MListenDaily
 from apps.reader.models import RUserStory, UserSubscription
 from apps.rss_feeds.models import Feed, MStarredStory, MStory
 from apps.rss_feeds.tasks import SchedulePremiumSetup
 from utils import json_functions as json
 from utils import log as logging
 from utils.feed_functions import chunks
+from utils.languages import in_account_language, localized_number
 from utils.user_functions import generate_secret_token
 from vendor.paypalapi.exceptions import PayPalAPIResponseError
 from vendor.paypalapi.interface import PayPalInterface
@@ -64,10 +68,16 @@ class Profile(models.Model):
     user = models.OneToOneField(User, unique=True, related_name="profile", on_delete=models.CASCADE)
     is_premium = models.BooleanField(default=False)
     is_archive = models.BooleanField(default=False, blank=True, null=True)
+    # Premium Archive Extra: Premium Archive with 10 hours of Listen a month instead of 1 (apps/listen/usage.py).
+    # Always set together with is_archive, and cleared on Pro, on a switch back to Archive and on deactivation.
+    is_archive_extra = models.BooleanField(default=False, blank=True, null=True)
     is_pro = models.BooleanField(default=False, blank=True, null=True)
     premium_expire = models.DateTimeField(blank=True, null=True)
     send_emails = models.BooleanField(default=True)
     preferences = models.TextField(default="{}")
+    # models.py keeps acquisition language immutable; current device language can change independently.
+    signup_language = models.CharField(max_length=16, null=True, blank=True)
+    last_read_language = models.CharField(max_length=16, null=True, blank=True)
     view_settings = models.TextField(default="{}")
     collapsed_folders = models.TextField(default="[]")
     feed_pane_size = models.IntegerField(default=282)
@@ -80,6 +90,9 @@ class Profile(models.Model):
     has_trained_intelligence = models.BooleanField(default=False, null=True, blank=True)
     last_seen_on = models.DateTimeField(default=datetime.datetime.now)
     last_seen_ip = models.CharField(max_length=50, blank=True, null=True)
+    # The language this account's devices last asked for, kept by apps/profile/language.py so emails reach
+    # Automatic users in it (utils/languages.py:account_language).
+    last_seen_language = models.CharField(max_length=16, blank=True, null=True)
     dashboard_date = models.DateTimeField(default=datetime.datetime.now)
     timezone = TimeZoneField(default="America/New_York")
     secret_token = models.CharField(max_length=12, blank=True, null=True)
@@ -93,6 +106,10 @@ class Profile(models.Model):
     is_grandfathered = models.BooleanField(default=False, blank=True, null=True)
     grandfather_expires = models.DateTimeField(blank=True, null=True)
     has_scoped_classifiers = models.BooleanField(default=False, blank=True, null=True)
+    # models.py: Usage billing for AI credits past the plan's monthly ones (apps/analyzer/ai_credits.py).
+    # is_usage_billing turns on when the reader saves a card through Stripe Checkout and off when they
+    # cancel it or an AI credits invoice is declined. usage_billing_limit is the optional monthly cap
+    # on that overage: filters pause when it's reached and the bill stops there.
     is_usage_billing = models.BooleanField(default=False, blank=True, null=True)
     usage_billing_limit = models.DecimalField(
         max_digits=8,
@@ -116,7 +133,7 @@ class Profile(models.Model):
     # Every price NewsBlur has billed annually: $12 and $24 grandfathered, $36 Premium,
     # $99 Premium Archive, $299 Premium Pro yearly. Premium Pro's $29 monthly is the sole
     # price absent here, which is what makes a charge at any of these mean a full year.
-    ANNUAL_PRICES = {12, 24, 36, 99, 299}
+    ANNUAL_PRICES = {12, 24, 36, 99, 159, 299}
     # A same-identifier store receipt arriving within this window is a duplicate
     # submission (relaunch, restore, race); beyond it, it's the next auto-renewal.
     # Old iOS clients (pre-14.4) send Apple's original_transaction_id, which is
@@ -133,79 +150,43 @@ class Profile(models.Model):
     STORE_PLACEHOLDER_IDENTIFIERS = ("missing", "in-progress")
 
     @property
-    def is_self_hosted_ai(self):
-        """True when Stripe billing is not configured but AI provider keys are.
-        Self-hosted users provide their own API keys and pay providers directly.
-        """
-        stripe_configured = bool(
-            getattr(settings, "STRIPE_PRICE_TEXT_CLASSIFICATION", "")
-            and getattr(settings, "STRIPE_PRICE_IMAGE_CLASSIFICATION", "")
-        )
-        if stripe_configured:
-            return False
-        from apps.ask_ai.providers import AnthropicProvider
-
-        return AnthropicProvider().is_configured()
-
-    @property
     def can_use_ai_classifiers(self):
-        return bool(self.is_usage_billing) or self.is_self_hosted_ai
+        """Whether this account's natural language text and image filters score stories.
 
-    def get_usage_billing_spend(self):
-        """Get current billing cycle spend from MLLMCost MongoDB records.
-        Returns (current_spend_usd, limit_usd, is_limit_reached) tuple.
+        models.py: Anyone can create and test AI filters. They run on every plan that includes
+        monthly AI credits (Premium, Premium Archive and Premium Pro) and for anyone with usage
+        billing, until the month's credits or limit run out (apps/analyzer/ai_credits.py).
         """
-        if not self.is_usage_billing and not self.is_self_hosted_ai:
-            return (0.0, None, False)
+        from apps.analyzer import ai_credits
 
-        from apps.monitor.models import MLLMCost
-
-        current_spend = MLLMCost.get_current_cycle_spend(self.user_id)
-        limit = float(self.usage_billing_limit) if self.usage_billing_limit else None
-        if current_spend is None:
-            # Analytics is down, so spend is unknown. Fail closed rather than
-            # let usage billing run uncapped.
-            return (None, limit, limit is not None)
-        is_reached = limit is not None and current_spend >= limit
-        return (current_spend, limit, is_reached)
+        return bool(
+            ai_credits.monthly_credits(self)
+            or ai_credits.has_usage_billing(self)
+            or ai_credits.is_unlimited()
+        )
 
     @property
-    def is_usage_limit_reached(self):
-        """Quick check: has user hit their spending limit? Uses Redis cache."""
-        if not self.usage_billing_limit:
-            return False
-        if not self.is_usage_billing and not self.is_self_hosted_ai:
-            return False
-        return self._check_cached_limit_status()
+    def ai_credits_json(self):
+        """This month's AI credits for templates/base.html NEWSBLUR.Globals.ai_credits."""
+        from apps.analyzer import ai_credits
 
-    def _check_cached_limit_status(self):
-        """Check Redis cache for limit status, fall back to MongoDB."""
-        import redis as redis_lib
-        from django.conf import settings as django_settings
+        return json.encode(ai_credits.state(self))
 
-        r = redis_lib.Redis(connection_pool=django_settings.REDIS_STATISTICS_POOL)
-        cache_key = f"usage_limit:{self.user_id}"
-        cached = r.get(cache_key)
-        if cached is not None:
-            return cached == "1"
+    @property
+    def is_self_hosted_ai(self):
+        """True on a server that runs Jev without Stripe billing, like a self-hosted NewsBlur,
+        where AI credits are never counted (apps/analyzer/ai_credits.py is_unlimited)."""
+        from apps.analyzer import ai_credits, jev
 
-        from apps.monitor.models import MLLMCost
-
-        current_spend = MLLMCost.get_current_cycle_spend(self.user_id)
-        if current_spend is None:
-            # Analytics is down, so spend is unknown. Fail closed, and don't
-            # cache the guess: the next call should retry once analytics is back.
-            return True
-        is_reached = current_spend >= float(self.usage_billing_limit)
-        r.setex(cache_key, 300, "1" if is_reached else "0")
-        return is_reached
+        return ai_credits.is_unlimited() and jev.is_configured()
 
     def __str__(self):
-        return "%s <%s>%s%s%s" % (
+        return "%s <%s>%s%s%s%s" % (
             self.user,
             self.user.email,
             " (Premium)" if self.is_premium and not self.is_archive and not self.is_pro else "",
-            " (Premium ARCHIVE)" if self.is_archive and not self.is_pro else "",
+            " (Premium ARCHIVE)" if self.is_archive and not self.is_archive_extra and not self.is_pro else "",
+            " (Premium ARCHIVE EXTRA)" if self.is_archive_extra and not self.is_pro else "",
             " (Premium PRO)" if self.is_pro else "",
         )
 
@@ -218,11 +199,77 @@ class Profile(models.Model):
             price = "price_0KK5a7wdsmP8XBlaHfbQNnaL"
             if settings.DEBUG:
                 price = "price_0KK5tVwdsmP8XBlaXW1vYUn9"
+        elif plan == "archive_extra":
+            # $159/year "NewsBlur Premium Archive Extra Subscription", created 2026-11-24 (lookup key
+            # newsblur-premium-archive-extra-159 in both live and test mode).
+            price = "price_0UfXStwdsmP8XBla7MuFguMA"
+            if settings.DEBUG:
+                price = "price_0UfXTewdsmP8XBlaAvwxmzi1"
         elif plan == "pro":
             price = "price_0KK5cvwdsmP8XBla2tFdDhpy"
             if settings.DEBUG:
                 price = "price_0KK5twwdsmP8XBlasifbX56Z"
         return price
+
+    @staticmethod
+    def usage_billing_price_ids():
+        """The per-classification metered prices usage billing used before AI credits, which
+        billed through a subscription. AI credits are charged with invoices instead
+        (apps/analyzer/ai_credits.py charge_unbilled). Readers who have one keep it, and its
+        card pays for their credits."""
+        return set(
+            filter(
+                None, [settings.STRIPE_PRICE_TEXT_CLASSIFICATION, settings.STRIPE_PRICE_IMAGE_CLASSIFICATION]
+            )
+        )
+
+    @staticmethod
+    def latest_subscription_charges(stripe_customer_id):
+        """The customer's latest Stripe charge that isn't for AI credits, as a list of at most
+        one, for the refunds that refund the latest payment. Usage billing charges AI credits
+        on the same customer (apps/analyzer/ai_credits.py), and those aren't the plan's payment."""
+        starting_after = None
+        while True:
+            params = {"customer": stripe_customer_id, "limit": 100, "expand": ["data.invoice"]}
+            if starting_after:
+                params["starting_after"] = starting_after
+            page = stripe.Charge.list(**params)
+            for charge in page.data:
+                if not Profile.is_ai_credits_charge(charge):
+                    return [charge]
+            # A reader whose filters keep reaching the $10 charge can have many AI credit
+            # charges after the plan's payment, so the search pages past them.
+            if getattr(page, "has_more", False) is not True or not page.data:
+                return []
+            starting_after = page.data[-1].id
+
+    @staticmethod
+    def is_ai_credits_charge(payment):
+        """True for a Stripe charge that paid an AI credits invoice (apps/analyzer/ai_credits.py
+        charge_unbilled), given a charge listed with its invoice expanded."""
+        from apps.analyzer import ai_credits
+
+        invoice = payment.get("invoice")
+        if not invoice or isinstance(invoice, str):
+            return False
+        return (invoice.get("metadata") or {}).get("purpose") == ai_credits.INVOICE_PURPOSE
+
+    @staticmethod
+    def is_usage_billing_subscription(subscription):
+        """True for a metered sub from usage billing before AI credits.
+
+        It shares the Stripe customer with the yearly tier sub, so switching, canceling, and
+        reactivating the tier sub must all skip it while it lasts (apps/profile/models.py).
+        """
+        usage_price_ids = Profile.usage_billing_price_ids()
+        if not usage_price_ids:
+            return False
+        items = subscription.get("items")
+        for item in items["data"] if items else []:
+            price = item.get("price")
+            if price and price.get("id") in usage_price_ids:
+                return True
+        return False
 
     @classmethod
     def plan_to_paypal_plan_id(cls, plan):
@@ -235,11 +282,76 @@ class Profile(models.Model):
             price = "P-5JM46230U31841226MHZOMZY"
             if settings.DEBUG:
                 price = "P-2EG40290653242115MHZROQQ"
+        elif plan == "archive_extra":
+            # $159/year "NewsBlur Premium Archive Extra subscription". There is no sandbox plan, so local
+            # development offers Archive Extra through Stripe only.
+            price = None if settings.DEBUG else "P-42M09399PN6032344NMDG2LI"
         elif plan == "pro":
             price = "P-1AE0908250058421JM565SVY"
             if settings.DEBUG:
                 price = "P-1AE0908250058421JM565SVY"
         return price
+
+    # Paid plans from lowest to highest.
+    PAID_PLANS = ("premium", "archive", "archive_extra", "pro")
+
+    @classmethod
+    def stripe_price_to_plan(cls, price):
+        """The paid plan a current Stripe price sells, or None for any other price, such as a legacy
+        newsblur-premium-24 that run_premium_pricing_migration moves to the $36 price."""
+        if not price:
+            return None
+        for plan in cls.PAID_PLANS:
+            if cls.plan_to_stripe_price(plan) == price:
+                return plan
+        return None
+
+    @classmethod
+    def paypal_plan_id_to_plan(cls, plan_id):
+        """The paid plan a current PayPal plan id sells, or None for any other plan id."""
+        if not plan_id:
+            return None
+        for plan in cls.PAID_PLANS:
+            if cls.plan_to_paypal_plan_id(plan) == plan_id:
+                return plan
+        return None
+
+    @classmethod
+    def is_lower_plan(cls, plan, than_plan):
+        """True when both are paid plans and plan sits below than_plan."""
+        if plan not in cls.PAID_PLANS or than_plan not in cls.PAID_PLANS:
+            return False
+        return cls.PAID_PLANS.index(plan) < cls.PAID_PLANS.index(than_plan)
+
+    @property
+    def paid_plan(self):
+        """The paid plan the account is on now, or None for a free or trial account."""
+        if not self.is_premium or self.is_premium_trial:
+            return None
+        if self.is_pro:
+            return "pro"
+        if self.is_archive_extra:
+            return "archive_extra"
+        if self.is_archive:
+            return "archive"
+        return "premium"
+
+    @property
+    def can_switch_to_lower_plan(self):
+        """True when the account's plan comes from a Stripe or PayPal subscription that can move to a lower
+        plan's price. The upgrade dialog offers "Switch to" a lower plan only then
+        (media/js/newsblur/reader/reader_premium_upgrade.js)."""
+        return self.active_provider in ("stripe", "paypal")
+
+    @property
+    def can_register_oauth_application(self):
+        return bool(
+            self.is_pro
+            and self.is_premium
+            and not self.is_premium_trial
+            and self.user.is_active
+            and (self.premium_expire is None or self.premium_expire > datetime.datetime.now())
+        )
 
     @property
     def premium_available_text_classifiers(self):
@@ -370,9 +482,12 @@ class Profile(models.Model):
         return AskAIUsageTracker(self.user).get_usage_message()
 
     def canonical(self):
+        from apps.analyzer import ai_credits
+
         return {
             "is_premium": self.is_premium,
             "is_archive": self.is_archive,
+            "is_archive_extra": bool(self.is_archive_extra),
             "is_pro": self.is_pro,
             "is_premium_trial": self.is_premium_trial,
             "trial_days_remaining": self.trial_days_remaining,
@@ -386,6 +501,14 @@ class Profile(models.Model):
             "has_found_friends": self.has_found_friends,
             "has_trained_intelligence": self.has_trained_intelligence,
             "dashboard_date": self.dashboard_date,
+            # models.py: Whether AI filters run on this account and how much of this month's
+            # AI credits are left, for the iOS and Android apps, which read user_profile from
+            # /reader/feeds. The web reads them from templates/base.html NEWSBLUR.Globals.
+            "can_use_ai_classifiers": self.can_use_ai_classifiers,
+            "ai_credits": ai_credits.state(self),
+            "is_usage_billing": bool(self.is_usage_billing),
+            "is_self_hosted_ai": self.is_self_hosted_ai,
+            "usage_billing_limit": float(self.usage_billing_limit) if self.usage_billing_limit else None,
         }
 
     def save(self, *args, **kwargs):
@@ -519,7 +642,8 @@ class Profile(models.Model):
         cancellation_succeeded = False
         try:
             if not fast:
-                self.cancel_premium(force=True)
+                # A deleted account has nothing left to classify, so usage billing stops too.
+                self.cancel_premium(force=True, include_usage_billing=True)
                 cancellation_succeeded = True
         except Exception as e:
             logging.user(
@@ -770,6 +894,8 @@ class Profile(models.Model):
             self.activate_pro()
         elif tier == "archive" and not self.is_archive:
             self.activate_archive()
+        elif tier == "archive_extra" and not self.is_archive_extra:
+            self.activate_archive_extra()
         elif not self.is_premium:
             self.activate_premium()
 
@@ -863,11 +989,29 @@ class Profile(models.Model):
                 "~FR~BBFailed to delay PayPal renewal: %s~FW" % e,
             )
 
-    def activate_archive(self, never_expire=False):
+    def activate_archive_extra(self, never_expire=False):
+        return self.activate_archive(never_expire=never_expire, extra=True)
+
+    def activate_archive(self, never_expire=False, extra=False, downgrade_extra=False):
+        """Premium Archive, or with extra=True Premium Archive Extra (10 hours of Listen a month instead of 1).
+
+        The two share everything else, so switching between them on an account that is already Archive only
+        flips is_archive_extra and skips the archive setup below. A plain Archive call means "at least Archive"
+        and leaves Archive Extra in place; callers pass downgrade_extra=True only once the provider confirms the
+        subscription is on plain Archive now, since gifts, replayed notifications and late webhooks call it too.
+        """
+        tier = "archive_extra" if extra else "archive"
         logging.user(
             self.user,
-            "~FMTier change: activate_archive (was: premium=%s, archive=%s, pro=%s, trial=%s)"
-            % (self.is_premium, self.is_archive, self.is_pro, self.is_premium_trial),
+            "~FMTier change: activate_%s (was: premium=%s, archive=%s, extra=%s, pro=%s, trial=%s)"
+            % (
+                tier,
+                self.is_premium,
+                self.is_archive,
+                self.is_archive_extra,
+                self.is_pro,
+                self.is_premium_trial,
+            ),
         )
 
         was_trial = self.is_premium_trial
@@ -880,15 +1024,31 @@ class Profile(models.Model):
         # Atomically check archive to prevent duplicate processing from concurrent webhooks
         with transaction.atomic():
             fresh = Profile.objects.select_for_update().get(pk=self.pk)
-            if fresh.is_archive:
-                logging.user(self.user, "~FMactivate_archive: already archive, skipping")
+            keeps_extra = fresh.is_archive_extra and not extra and not downgrade_extra
+            if fresh.is_pro or (fresh.is_archive and (bool(fresh.is_archive_extra) == extra or keeps_extra)):
+                logging.user(self.user, "~FMactivate_%s: already %s or higher, skipping" % (tier, tier))
                 return True
-            was_premium = fresh.is_premium
-            was_archive = fresh.is_archive
-            was_pro = fresh.is_pro
-            Profile.objects.filter(pk=self.pk).update(
-                is_premium=True, is_archive=True, is_premium_trial=False
-            )
+            if fresh.is_archive:
+                Profile.objects.filter(pk=self.pk).update(is_archive_extra=extra)
+                switched = True
+            else:
+                switched = False
+                was_premium = fresh.is_premium
+                was_archive = fresh.is_archive
+                was_pro = fresh.is_pro
+                Profile.objects.filter(pk=self.pk).update(
+                    is_premium=True, is_archive=True, is_archive_extra=extra, is_premium_trial=False
+                )
+
+        self.is_archive_extra = extra
+        if switched:
+            # Archive <-> Archive Extra: the archive itself is already set up, only the Listen allowance changes.
+            if extra:
+                from apps.profile.tasks import EmailStaffPremiumUpgrade
+
+                EmailStaffPremiumUpgrade.delay(user_id=self.user.pk, tier=tier, previous_tier="archive")
+            logging.user(self.user, "~FMSwitched to %s" % tier)
+            return True
 
         UserSubscription.schedule_fetch_archive_feeds_for_user(self.user.pk)
 
@@ -898,9 +1058,7 @@ class Profile(models.Model):
             from apps.profile.tasks import EmailStaffPremiumUpgrade
 
             staff_previous_tier = "trial" if was_trial else ("premium" if was_premium else "free")
-            EmailStaffPremiumUpgrade.delay(
-                user_id=self.user.pk, tier="archive", previous_tier=staff_previous_tier
-            )
+            EmailStaffPremiumUpgrade.delay(user_id=self.user.pk, tier=tier, previous_tier=staff_previous_tier)
         self.is_premium = True
         self.is_archive = True
         self.is_premium_trial = False
@@ -988,7 +1146,7 @@ class Profile(models.Model):
             was_premium = fresh.is_premium
             was_archive = fresh.is_archive
             Profile.objects.filter(pk=self.pk).update(
-                is_premium=True, is_archive=True, is_pro=True, is_premium_trial=False
+                is_premium=True, is_archive=True, is_archive_extra=False, is_pro=True, is_premium_trial=False
             )
 
         subs = UserSubscription.objects.filter(user=self.user)
@@ -1008,6 +1166,7 @@ class Profile(models.Model):
             )
         self.is_premium = True
         self.is_archive = True
+        self.is_archive_extra = False
         self.is_pro = True
         self.is_premium_trial = False
         self.save()
@@ -1059,6 +1218,51 @@ class Profile(models.Model):
 
         return True
 
+    def downgrade_to(self, plan, from_plan):
+        """Lower the account from one paid plan to a lower one once Stripe or PayPal has moved its subscription
+        there.
+
+        The activate_* methods only ever raise the tier, since gifts, referrals, replayed notifications and
+        late webhooks call them too. Callers first confirm with the provider that the subscription carrying
+        from_plan now sells this lower plan (switch_stripe_subscription, and paypal_webhooks in
+        apps/profile/views.py). An account that has left from_plan since then, such as one upgraded by another
+        request, is left alone.
+        """
+        if not Profile.is_lower_plan(plan, from_plan):
+            return False
+
+        flags = {
+            "is_premium": True,
+            "is_archive": plan in ("archive", "archive_extra"),
+            "is_archive_extra": plan == "archive_extra",
+            "is_pro": False,
+        }
+        # Only the tier flags, under the row lock: a whole-row save from this copy of the profile could write
+        # back fields another webhook just changed, and a repeated notification must lower the account once.
+        with transaction.atomic():
+            fresh = Profile.objects.select_for_update().get(pk=self.pk)
+            if fresh.paid_plan != from_plan:
+                logging.user(self.user, "~FMdowngrade_to %s: no longer on %s, skipping" % (plan, from_plan))
+                return False
+            Profile.objects.filter(pk=self.pk).update(**flags)
+
+        logging.user(self.user, "~FMTier change: downgrade_to %s (was: %s)" % (plan, from_plan))
+        for field, value in flags.items():
+            setattr(self, field, value)
+
+        # Recount the premium, archive and pro subscribers on each of the user's feeds for the lower plan.
+        scheduled_feeds = list(
+            UserSubscription.objects.filter(user=self.user).values_list("feed_id", flat=True)
+        )
+        logging.user(
+            self.user,
+            "~SN~FMTasking the scheduling immediate premium setup of ~SB%s~SN feeds..."
+            % len(scheduled_feeds),
+        )
+        SchedulePremiumSetup.apply_async(kwargs=dict(feed_ids=scheduled_feeds))
+
+        return True
+
     def deactivate_premium(self):
         logging.user(
             self.user,
@@ -1068,6 +1272,7 @@ class Profile(models.Model):
         self.is_premium = False
         self.is_pro = False
         self.is_archive = False
+        self.is_archive_extra = False
         self.save()
 
         subs = UserSubscription.objects.filter(user=self.user)
@@ -1108,6 +1313,11 @@ class Profile(models.Model):
         existing_subscription = None
         existing_plan = None
         for subscription in stripe_subscriptions:
+            # Skip the AI classifier usage billing sub. Its monthly metered items can't take a
+            # yearly tier price, and with no tier sub left the view falls back to a new checkout
+            # (apps/profile/views.py).
+            if Profile.is_usage_billing_subscription(subscription):
+                continue
             plan_obj = subscription.plan
             if not plan_obj:
                 # Newer subscriptions may not have a top-level plan; fall back to the
@@ -1146,6 +1356,14 @@ class Profile(models.Model):
             logging.user(self.user, f"~FRStripe switch subscription failed: ~SB{e}")
             return
 
+        # A switch to a lower plan lowers the account now, but only when this subscription carried the
+        # account's plan. A legacy price maps to no plan, so the pricing migration never lowers anyone, and a
+        # plan held by something else (a gift, a store subscription) stays. The history sync below sees the
+        # new price, which the activate_* methods treat as already reached.
+        previous_plan = Profile.stripe_price_to_plan(existing_plan.id)
+        if previous_plan == self.paid_plan and Profile.is_lower_plan(plan, previous_plan):
+            self.downgrade_to(plan, from_plan=previous_plan)
+
         self.setup_premium_history()
 
         return True
@@ -1167,9 +1385,13 @@ class Profile(models.Model):
         paypal_api = self.paypal_api()
         if not paypal_api:
             return
+        # Each return address waits for its own plan, and the Archive one tells Archive from Archive Extra
+        # by the plan in its query string (paypal_archive_return in apps/profile/views.py).
         paypal_return = reverse("paypal-return")
-        if plan == "archive":
-            paypal_return = reverse("paypal-archive-return")
+        if plan in ("archive", "archive_extra"):
+            paypal_return = "%s?plan=%s" % (reverse("paypal-archive-return"), plan)
+        elif plan == "pro":
+            paypal_return = reverse("paypal-pro-return")
 
         try:
             application_context = {
@@ -1205,6 +1427,70 @@ class Profile(models.Model):
                 return link["href"]
 
         logging.user(self.user, f"~FRFailed to switch paypal subscription: ~FC{paypal_subscription}")
+
+    # The states in which PayPal still bills a subscription or is about to.
+    PAYPAL_LIVE_STATUSES = ("ACTIVE", "APPROVED", "APPROVAL_PENDING")
+
+    def paypal_subscription(self, paypal_sub_id):
+        """PayPal's own record of a subscription, or None when PayPal can't be asked or has no answer."""
+        paypal_api = self.paypal_api()
+        if not paypal_api or not paypal_sub_id:
+            return None
+        try:
+            return paypal_api.get(f"/v1/billing/subscriptions/{paypal_sub_id}?fields=plan")
+        except paypalrestsdk.exceptions.ConnectionError as e:
+            logging.user(self.user, f"~FRCouldn't read paypal sub {paypal_sub_id}: {e}")
+            return None
+
+    def lower_plan_from_paypal_activation(self, resource):
+        """The switch to a lower plan that a freshly activated PayPal subscription makes, or None.
+
+        A switch to a lower plan through PayPal is a new subscription (from
+        switch_paypal_subscription_approval_url) that replaces the primary one. It counts only when PayPal's
+        own records say the new subscription is live, belongs to this account and sells a plan below the
+        account's, and that the primary subscription is live and carried the account's plan. The
+        notification only says which subscription to look up. Call this before store_paypal_sub_id makes the
+        new subscription the primary, and pass the result to finish_paypal_switch_to_lower_plan after
+        cancel_and_prorate_existing_paypal_subscriptions.
+        """
+        from_plan = self.paid_plan
+        replaced_sub_id = self.paypal_sub_id
+        new_sub_id = resource.get("id")
+        if self.active_provider != "paypal" or not replaced_sub_id or replaced_sub_id == new_sub_id:
+            return None
+        # Most activations are upgrades and new subscriptions, which need no lookups.
+        if not Profile.is_lower_plan(Profile.paypal_plan_id_to_plan(resource.get("plan_id")), from_plan):
+            return None
+
+        new_subscription = self.paypal_subscription(new_sub_id)
+        if not new_subscription or new_subscription.get("status") not in self.PAYPAL_LIVE_STATUSES:
+            return None
+        if str(new_subscription.get("custom_id")) != str(self.user.pk):
+            return None
+        plan = Profile.paypal_plan_id_to_plan(new_subscription.get("plan_id"))
+        if not Profile.is_lower_plan(plan, from_plan):
+            return None
+
+        replaced_subscription = self.paypal_subscription(replaced_sub_id)
+        if not replaced_subscription or replaced_subscription.get("status") not in self.PAYPAL_LIVE_STATUSES:
+            return None
+        if Profile.paypal_plan_id_to_plan(replaced_subscription.get("plan_id")) != from_plan:
+            return None
+
+        return {"plan": plan, "from_plan": from_plan, "replaced_sub_id": replaced_sub_id}
+
+    def finish_paypal_switch_to_lower_plan(self, switch):
+        """Lower the account once PayPal says the subscription it replaced has stopped. While that
+        subscription is live the account keeps the plan it is still paying for."""
+        replaced_subscription = self.paypal_subscription(switch["replaced_sub_id"])
+        if not replaced_subscription or replaced_subscription.get("status") in self.PAYPAL_LIVE_STATUSES:
+            logging.user(
+                self.user,
+                "~FRPaypal sub %s hasn't stopped, keeping %s"
+                % (switch["replaced_sub_id"], switch["from_plan"]),
+            )
+            return False
+        return self.downgrade_to(switch["plan"], from_plan=switch["from_plan"])
 
     def paypal_price_change_approval_url(self, plan):
         """Return a one-click PayPal approval URL to move the user's EXISTING subscription to
@@ -1434,6 +1720,7 @@ class Profile(models.Model):
             "stripe",
             "ios-subscription",
             "ios-archive-subscription",
+            "ios-archive-extra-subscription",
             "ios-pro-subscription",
             "android-subscription",
         ]:
@@ -1642,7 +1929,10 @@ class Profile(models.Model):
             for stripe_id_model in self.user.stripe_ids.all():
                 stripe_id = stripe_id_model.stripe_id
                 stripe_customer = stripe.Customer.retrieve(stripe_id)
-                stripe_payments = stripe.Charge.list(customer=stripe_customer.id).data
+                # Each charge's invoice comes along, to leave out AI credit charges below.
+                stripe_payments = stripe.Charge.list(
+                    customer=stripe_customer.id, expand=["data.invoice"]
+                ).data
                 stripe_subscriptions = stripe.Subscription.list(customer=stripe_customer.id).data
 
                 for subscription in stripe_subscriptions:
@@ -1669,6 +1959,10 @@ class Profile(models.Model):
                 for payment in stripe_payments:
                     created = datetime.datetime.fromtimestamp(payment.created)
                     if payment.status == "failed":
+                        continue
+                    if Profile.is_ai_credits_charge(payment):
+                        # Usage billing for AI credits isn't a subscription payment, so it
+                        # never adds premium time (apps/analyzer/ai_credits.py).
                         continue
                     if created.date() in seen_payments:
                         continue
@@ -1708,7 +2002,10 @@ class Profile(models.Model):
                 or (self.premium_expire and new_premium_expire > self.premium_expire)
             ):
                 self.premium_expire = new_premium_expire
-                self.save()
+                # Only the field that changed: payment webhooks run this concurrently, and a
+                # whole-row save from a profile loaded before another webhook's tier change
+                # writes the old tier back (apps/profile/models.py activate_archive).
+                self.save(update_fields=["premium_expire"])
 
         if self.premium_renewal != premium_renewal or self.active_provider != active_provider:
             active_sub_id = self.stripe_id
@@ -1721,7 +2018,7 @@ class Profile(models.Model):
             )
             self.premium_renewal = premium_renewal
             self.active_provider = active_provider
-            self.save()
+            self.save(update_fields=["premium_renewal", "active_provider"])
 
         logging.user(
             self.user,
@@ -1748,14 +2045,20 @@ class Profile(models.Model):
                 self.is_archive,
             ),
         )
+        archive_plans = (Profile.plan_to_stripe_price("archive"), Profile.plan_to_paypal_plan_id("archive"))
+        archive_extra_plans = (
+            Profile.plan_to_stripe_price("archive_extra"),
+            Profile.plan_to_paypal_plan_id("archive_extra"),
+        )
         if active_plan == Profile.plan_to_stripe_price("pro") and not self.is_pro:
             self.activate_pro()
-        elif active_plan == Profile.plan_to_stripe_price("archive") and not self.is_archive:
-            self.activate_archive()
         elif active_plan == Profile.plan_to_paypal_plan_id("pro") and not self.is_pro:
             self.activate_pro()
-        elif active_plan == Profile.plan_to_paypal_plan_id("archive") and not self.is_archive:
-            self.activate_archive()
+        elif active_plan and active_plan in archive_extra_plans and not self.is_archive_extra:
+            self.activate_archive_extra()
+        elif active_plan and active_plan in archive_plans and (not self.is_archive or self.is_archive_extra):
+            # Also covers an Archive Extra subscriber whose live subscription went back to plain Archive.
+            self.activate_archive(downgrade_extra=True)
 
     def preference_value(self, key, default=None):
         preferences = json.decode(self.preferences)
@@ -2041,7 +2344,7 @@ class Profile(models.Model):
         if not stripe_customer:
             return False
 
-        stripe_payments = stripe.Charge.list(customer=stripe_customer.id, limit=1).data
+        stripe_payments = Profile.latest_subscription_charges(stripe_customer.id)
         if not stripe_payments:
             return False
 
@@ -2164,7 +2467,7 @@ class Profile(models.Model):
             return None
 
         try:
-            stripe_payments = stripe.Charge.list(customer=stripe_customer.id, limit=1).data
+            stripe_payments = Profile.latest_subscription_charges(stripe_customer.id)
         except stripe.error.InvalidRequestError as e:
             logging.user(self.user, "~FRFailed to retrieve Stripe charges for prorated refund: ~SB%s" % e)
             return None
@@ -2281,9 +2584,11 @@ class Profile(models.Model):
         store_providers = [
             "android-subscription",
             "android-archive",
+            "android-archive-extra",
             "android-pro",
             "ios-subscription",
             "ios-archive-subscription",
+            "ios-archive-extra-subscription",
             "ios-pro-subscription",
         ]
         last_store_payment = (
@@ -2317,7 +2622,7 @@ class Profile(models.Model):
             logging.user(self.user, "~FRNo Stripe customer to refund prorated App Store payment against")
             return None
         try:
-            stripe_payments = stripe.Charge.list(customer=stripe_customer.id, limit=1).data
+            stripe_payments = Profile.latest_subscription_charges(stripe_customer.id)
         except stripe.error.InvalidRequestError as e:
             logging.user(
                 self.user, "~FRFailed to retrieve Stripe charges for prorated App Store refund: ~SB%s" % e
@@ -2370,9 +2675,9 @@ class Profile(models.Model):
         )
         return refund_dollars
 
-    def cancel_premium(self, force=False):
+    def cancel_premium(self, force=False, include_usage_billing=False):
         paypal_cancel = self.cancel_premium_paypal(force=force)
-        stripe_cancel = self.cancel_premium_stripe(force=force)
+        stripe_cancel = self.cancel_premium_stripe(force=force, include_usage_billing=include_usage_billing)
         self.setup_premium_history()  # Sure, webhooks will force new history, but they take forever
         return stripe_cancel or paypal_cancel
 
@@ -2460,7 +2765,7 @@ class Profile(models.Model):
         logging.user(self.user, "~FRCanceling classic Paypal subscription: %s" % paypal_id)
         return True
 
-    def cancel_premium_stripe(self, force=False):
+    def cancel_premium_stripe(self, force=False, include_usage_billing=False):
         if not self.stripe_id:
             if force:
                 self.retrieve_stripe_ids()
@@ -2474,6 +2779,15 @@ class Profile(models.Model):
             try:
                 subscriptions = stripe.Subscription.list(customer=stripe_customer)
                 for subscription in subscriptions.data:
+                    # Switching to PayPal, refunding, or canceling renewal only stops the tier sub.
+                    # The AI classifier usage billing sub keeps running unless the account is
+                    # being deleted (apps/profile/models.py delete_user).
+                    if not include_usage_billing and Profile.is_usage_billing_subscription(subscription):
+                        logging.user(
+                            self.user,
+                            "~FBNot canceling Stripe usage billing subscription: %s" % subscription["id"],
+                        )
+                        continue
                     stripe.Subscription.modify(subscription["id"], cancel_at_period_end=True)
                     logging.user(self.user, "~FRCanceling Stripe subscription: %s" % subscription["id"])
             except stripe.error.InvalidRequestError:
@@ -2536,14 +2850,16 @@ class Profile(models.Model):
         if not stripe_customer:
             return None
 
-        # Check if there's already an active subscription
+        # Check if there's already an active subscription. The AI classifier usage billing sub
+        # can be active alongside it but isn't a tier sub, so it doesn't count (apps/profile/models.py).
         existing_subs = stripe.Subscription.list(customer=stripe_customer.id, status="active")
-        if existing_subs.data:
+        tier_subs = [sub for sub in existing_subs.data if not Profile.is_usage_billing_subscription(sub)]
+        if tier_subs:
             logging.user(
                 self.user,
-                "~FBStripe subscription already active: ~SB%s" % existing_subs.data[0].id,
+                "~FBStripe subscription already active: ~SB%s" % tier_subs[0].id,
             )
-            return existing_subs.data[0].id
+            return tier_subs[0].id
 
         # Ensure default payment method is set
         payment_methods = stripe.PaymentMethod.list(customer=stripe_customer.id, type="card")
@@ -2629,7 +2945,9 @@ class Profile(models.Model):
 
         if not self.paypal_sub_id:
             self.paypal_sub_id = ipns[0].subscr_id
-            self.save()
+            # Only the field that changed, for the same concurrent webhook reason as
+            # setup_premium_history (apps/profile/models.py).
+            self.save(update_fields=["paypal_sub_id"])
 
         paypal_ids = set()
         for ipn in ipns:
@@ -2787,9 +3105,41 @@ class Profile(models.Model):
             )
 
         self.setup_premium_history()
+        # An unsigned receipt can't say what the subscription is on now: Restore Purchases resends old Archive
+        # purchases under new transaction ids, and deferred purchases arrive as "in-progress". So this keeps
+        # Archive Extra, and the signed notifications in apps/profile/apple_subscriptions.py move it back.
         self.activate_archive()
 
         logging.user(self.user, "~FG~BBNew iOS archive subscription: $%s~FW" % amount)
+        return True
+
+    def activate_ios_archive_extra(self, transaction_identifier=None, amount=159):
+        with transaction.atomic():
+            Profile.objects.select_for_update().filter(user=self.user).first()
+
+            duplicate_reason = self._duplicate_store_receipt_reason(
+                "ios-archive-extra-subscription", transaction_identifier, self.ANNUAL_RENEWAL_WINDOW_DAYS
+            )
+            if duplicate_reason:
+                logging.user(
+                    self.user,
+                    "~FG~BBAlready paid iOS archive extra subscription (%s): $%s~FW"
+                    % (duplicate_reason, transaction_identifier),
+                )
+                return False
+
+            PaymentHistory.objects.create(
+                user=self.user,
+                payment_date=datetime.datetime.now(),
+                payment_amount=amount,
+                payment_provider="ios-archive-extra-subscription",
+                payment_identifier=transaction_identifier,
+            )
+
+        self.setup_premium_history()
+        self.activate_archive_extra()
+
+        logging.user(self.user, "~FG~BBNew iOS archive extra subscription: $%s~FW" % amount)
         return True
 
     def activate_ios_pro(self, transaction_identifier=None, amount=29):
@@ -2826,7 +3176,10 @@ class Profile(models.Model):
         payment_provider = "android-subscription"
         payment_amount = 36 if amount is None else amount
 
-        if product_id and "premium.archive" in product_id:
+        if product_id and "premium.archive.extra" in product_id:
+            payment_provider = "android-archive-extra"
+            payment_amount = 159 if amount is None else amount
+        elif product_id and "premium.archive" in product_id:
             payment_provider = "android-archive"
             payment_amount = 99 if amount is None else amount
         elif product_id and "premium.pro" in product_id:
@@ -2859,7 +3212,11 @@ class Profile(models.Model):
 
         if product_id and "premium.pro" in product_id:
             self.activate_pro()
+        elif product_id and "premium.archive.extra" in product_id:
+            self.activate_archive_extra()
         elif product_id and "premium.archive" in product_id:
+            # Keeps Archive Extra. A move back to plain Archive needs Google's own subscription record, which
+            # handle_google_play_notification in apps/profile/views.py checks.
             self.activate_archive()
         elif not self.is_premium:
             self.activate_premium()
@@ -3065,6 +3422,7 @@ class Profile(models.Model):
                         pipeline.zrem(pro_key, user.pk)
                 pipeline.execute()
 
+    @in_account_language
     def send_new_user_email(self):
         if not self.user.email or not self.send_emails:
             return
@@ -3072,7 +3430,7 @@ class Profile(models.Model):
         user = self.user
         text = render_to_string("mail/email_new_account.txt", locals())
         html = render_to_string("mail/email_new_account.xhtml", locals())
-        subject = "Welcome to NewsBlur, %s" % (self.user.username)
+        subject = gettext("Welcome to NewsBlur, %(username)s") % {"username": self.user.username}
         msg = EmailMultiAlternatives(
             subject,
             text,
@@ -3085,6 +3443,7 @@ class Profile(models.Model):
 
         logging.user(self.user, "~BB~FM~SBSending email for new user: %s" % self.user.email)
 
+    @in_account_language
     def send_opml_export_email(self, reason=None, force=False):
         if not self.user.email:
             return
@@ -3108,7 +3467,7 @@ class Profile(models.Model):
         user = self.user
         text = render_to_string("mail/email_opml_export.txt", params)
         html = render_to_string("mail/email_opml_export.xhtml", params)
-        subject = "Backup OPML file of your NewsBlur sites"
+        subject = gettext("Backup OPML file of your NewsBlur sites")
         filename = "NewsBlur Subscriptions - %s.xml" % datetime.datetime.now().strftime("%Y-%m-%d")
         msg = EmailMultiAlternatives(
             subject,
@@ -3127,6 +3486,7 @@ class Profile(models.Model):
 
         logging.user(self.user, "~BB~FM~SBSending OPML backup email to: %s" % self.user.email)
 
+    @in_account_language
     def send_first_share_to_blurblog_email(self, force=False):
         from apps.social.models import MSharedStory, MSocialProfile
 
@@ -3151,7 +3511,7 @@ class Profile(models.Model):
         user = self.user
         text = render_to_string("mail/email_first_share_to_blurblog.txt", params)
         html = render_to_string("mail/email_first_share_to_blurblog.xhtml", params)
-        subject = "Your shared stories on NewsBlur are available on your Blurblog"
+        subject = gettext("Your shared stories on NewsBlur are available on your Blurblog")
         msg = EmailMultiAlternatives(
             subject,
             text,
@@ -3164,6 +3524,57 @@ class Profile(models.Model):
 
         logging.user(self.user, "~BB~FM~SBSending first share to blurblog email to: %s" % self.user.email)
 
+    @in_account_language
+    def send_ai_credits_paused_email(self, reason):
+        """Tell the reader their AI filters stopped scoring stories for the rest of the month.
+
+        models.py: reason is "credits" when the plan's monthly AI credits ran out without usage
+        billing, or "limit" when usage billing reached the reader's monthly limit. Sent at most
+        once a month for each, by apps/analyzer/ai_credits.py spend.
+        """
+        from apps.analyzer import ai_credits
+
+        if not self.user.email or not self.send_emails:
+            logging.user(self.user, "~FM~SB~FRNot~FM sending AI credits paused email: no email")
+            return
+
+        credits = ai_credits.state(self)
+        forecast = credits["forecast"] or {}
+        data = dict(
+            user=self.user,
+            reason=reason,
+            included=credits["included"],
+            included_display=localized_number(credits["included"]),
+            resets_on=datetime.datetime.strptime(credits["resets_on"], "%Y-%m-%d"),
+            monthly_limit="%.2f" % (credits["monthly_limit"] or 0),
+            forecast_credits=int(math.ceil(forecast.get("credits") or credits["used"])),
+            forecast_credits_display=localized_number(
+                int(math.ceil(forecast.get("credits") or credits["used"]))
+            ),
+            forecast_overage="%.2f" % forecast.get("overage_usd", 0),
+        )
+        text = render_to_string("mail/email_ai_credits_paused.txt", data)
+        html = render_to_string("mail/email_ai_credits_paused.xhtml", data)
+        if reason == "limit":
+            subject = gettext("Your natural language classifiers reached your monthly limit")
+        else:
+            subject = gettext("Your natural language classifiers used this month's credits")
+        msg = EmailMultiAlternatives(
+            subject,
+            text,
+            from_email="NewsBlur <%s>" % settings.HELLO_EMAIL,
+            to=["%s <%s>" % (self.user, self.user.email)],
+            headers=self.email_unsubscribe_headers(),
+        )
+        msg.attach_alternative(html, "text/html")
+        msg.send()
+
+        MSentEmail.record(receiver_user_id=self.user.pk, email_type="ai_credits_paused_%s" % reason)
+        logging.user(
+            self.user, "~BB~FM~SBSending credits paused email (%s): %s" % (reason, self.user.email)
+        )
+
+    @in_account_language
     def send_new_premium_email(self, force=False):
         if not self.user.email or not self.send_emails:
             return
@@ -3180,7 +3591,7 @@ class Profile(models.Model):
         user = self.user
         text = render_to_string("mail/email_new_premium.txt", locals())
         html = render_to_string("mail/email_new_premium.xhtml", locals())
-        subject = "Thank you for subscribing to NewsBlur Premium!"
+        subject = gettext("Thank you for subscribing to NewsBlur Premium!")
         msg = EmailMultiAlternatives(
             subject,
             text,
@@ -3193,6 +3604,7 @@ class Profile(models.Model):
 
         logging.user(self.user, "~BB~FM~SBSending email for new premium: %s" % self.user.email)
 
+    @in_account_language
     def send_new_premium_archive_email(self, total_story_count, pre_archive_count, force=False):
         if not self.user.email:
             return
@@ -3215,9 +3627,17 @@ class Profile(models.Model):
         text = render_to_string("mail/email_new_premium_archive.txt", locals())
         html = render_to_string("mail/email_new_premium_archive.xhtml", locals())
         if total_story_count > pre_archive_count:
-            subject = f"NewsBlur archive backfill is complete: from {pre_archive_count:,} to {total_story_count:,} stories"
+            subject = ngettext(
+                "NewsBlur archive backfill is complete: from %(before)s to %(after)s story",
+                "NewsBlur archive backfill is complete: from %(before)s to %(after)s stories",
+                total_story_count,
+            ) % {"before": localized_number(pre_archive_count), "after": localized_number(total_story_count)}
         else:
-            subject = f"NewsBlur archive backfill is complete: {total_story_count:,} stories"
+            subject = ngettext(
+                "NewsBlur archive backfill is complete: %(count)s story",
+                "NewsBlur archive backfill is complete: %(count)s stories",
+                total_story_count,
+            ) % {"count": localized_number(total_story_count)}
         msg = EmailMultiAlternatives(
             subject,
             text,
@@ -3234,6 +3654,7 @@ class Profile(models.Model):
             % (self.user.email, pre_archive_count, total_story_count),
         )
 
+    @in_account_language
     def send_new_premium_pro_email(self, force=False):
         if not self.user.email or not self.send_emails:
             return
@@ -3250,7 +3671,7 @@ class Profile(models.Model):
         user = self.user
         text = render_to_string("mail/email_new_premium_pro.txt", locals())
         html = render_to_string("mail/email_new_premium_pro.xhtml", locals())
-        subject = "Thanks for subscribing to NewsBlur Premium Pro!"
+        subject = gettext("Thanks for subscribing to NewsBlur Premium Pro!")
         msg = EmailMultiAlternatives(
             subject,
             text,
@@ -3296,6 +3717,10 @@ class Profile(models.Model):
         starred_count = MStarredStory.objects.filter(user_id=user.pk).count()
         shared_count = MSharedStory.objects.filter(user_id=user.pk).count()
 
+        # Listen stats (apps/listen/models.py): wall-clock minutes spent hearing stories read aloud
+        listen_minutes_week = MListenDaily.minutes_listened(user.pk, days=7)
+        listen_minutes_total = MListenDaily.minutes_listened(user.pk)
+
         # Social stats
         following_count = 0
         follower_count = 0
@@ -3332,7 +3757,12 @@ class Profile(models.Model):
             )
 
         # Tier display
-        tier_names = {"premium": "Premium", "archive": "Premium Archive", "pro": "Premium Pro"}
+        tier_names = {
+            "premium": "Premium",
+            "archive": "Premium Archive",
+            "archive_extra": "Premium Archive Extra",
+            "pro": "Premium Pro",
+        }
         previous_tier_names = {
             "free": "Free",
             "trial": "Trial",
@@ -3344,7 +3774,12 @@ class Profile(models.Model):
         transition_label = f"{previous_tier_display} \u2192 {tier_display}"
 
         # Tier header colors
-        tier_colors = {"premium": "#5ba4e5", "archive": "#2d5273", "pro": "#912d8d"}
+        tier_colors = {
+            "premium": "#5ba4e5",
+            "archive": "#2d5273",
+            "archive_extra": "#2d5273",
+            "pro": "#912d8d",
+        }
         header_color = tier_colors.get(tier, "#5ba4e5")
 
         data = {
@@ -3361,6 +3796,8 @@ class Profile(models.Model):
             "active_feed_count": active_feed_count,
             "feed_opens": feed_opens,
             "stories_read": stories_read,
+            "listen_minutes_week": listen_minutes_week,
+            "listen_minutes_total": listen_minutes_total,
             "starred_count": starred_count,
             "shared_count": shared_count,
             "following_count": following_count,
@@ -3454,6 +3891,7 @@ class Profile(models.Model):
             "~BB~FM~SBSending staff WOULD-CANCEL email: %s ($%s/yr)" % (user.username, old_amount),
         )
 
+    @in_account_language
     def send_forgot_password_email(self, email=None):
         if not self.user.email and not email:
             print("Please provide an email address.")
@@ -3466,7 +3904,7 @@ class Profile(models.Model):
         user = self.user
         text = render_to_string("mail/email_forgot_password.txt", locals())
         html = render_to_string("mail/email_forgot_password.xhtml", locals())
-        subject = "Forgot your password on NewsBlur?"
+        subject = gettext("Forgot your password on NewsBlur?")
         msg = EmailMultiAlternatives(
             subject,
             text,
@@ -3479,6 +3917,7 @@ class Profile(models.Model):
 
         logging.user(self.user, "~BB~FM~SBSending email for forgotten password: %s" % self.user.email)
 
+    @in_account_language
     def send_new_user_queue_email(self, force=False):
         if not self.user.email:
             print("Please provide an email address.")
@@ -3496,7 +3935,7 @@ class Profile(models.Model):
         user = self.user
         text = render_to_string("mail/email_new_user_queue.txt", locals())
         html = render_to_string("mail/email_new_user_queue.xhtml", locals())
-        subject = "Your free account is now ready to go on NewsBlur"
+        subject = gettext("Your free account is now ready to go on NewsBlur")
         msg = EmailMultiAlternatives(
             subject,
             text,
@@ -3509,6 +3948,7 @@ class Profile(models.Model):
 
         logging.user(self.user, "~BB~FM~SBSending email for new user queue: %s" % self.user.email)
 
+    @in_account_language
     def send_upload_opml_finished_email(self, feed_count):
         if not self.user.email:
             print("Please provide an email address.")
@@ -3517,7 +3957,7 @@ class Profile(models.Model):
         user = self.user
         text = render_to_string("mail/email_upload_opml_finished.txt", locals())
         html = render_to_string("mail/email_upload_opml_finished.xhtml", locals())
-        subject = "Your OPML upload is complete. Get going with NewsBlur!"
+        subject = gettext("Your OPML upload is complete. Get going with NewsBlur!")
         msg = EmailMultiAlternatives(
             subject,
             text,
@@ -3530,6 +3970,7 @@ class Profile(models.Model):
 
         logging.user(self.user, "~BB~FM~SBSending email for OPML upload: %s" % self.user.email)
 
+    @in_account_language
     def send_import_reader_finished_email(self, feed_count):
         if not self.user.email:
             print("Please provide an email address.")
@@ -3538,7 +3979,7 @@ class Profile(models.Model):
         user = self.user
         text = render_to_string("mail/email_import_reader_finished.txt", locals())
         html = render_to_string("mail/email_import_reader_finished.xhtml", locals())
-        subject = "Your Google Reader import is complete. Get going with NewsBlur!"
+        subject = gettext("Your Google Reader import is complete. Get going with NewsBlur!")
         msg = EmailMultiAlternatives(
             subject,
             text,
@@ -3551,6 +3992,7 @@ class Profile(models.Model):
 
         logging.user(self.user, "~BB~FM~SBSending email for Google Reader import: %s" % self.user.email)
 
+    @in_account_language
     def send_import_reader_starred_finished_email(self, feed_count, starred_count):
         if not self.user.email:
             print("Please provide an email address.")
@@ -3559,7 +4001,7 @@ class Profile(models.Model):
         user = self.user
         text = render_to_string("mail/email_import_reader_starred_finished.txt", locals())
         html = render_to_string("mail/email_import_reader_starred_finished.xhtml", locals())
-        subject = "Your Google Reader starred stories import is complete. Get going with NewsBlur!"
+        subject = gettext("Your Google Reader starred stories import is complete. Get going with NewsBlur!")
         msg = EmailMultiAlternatives(
             subject,
             text,
@@ -3725,6 +4167,7 @@ class Profile(models.Model):
                 logging.user(self.user, "~SN~FMNot sending premium expire grace email, already sent before.")
                 return True
 
+    @in_account_language
     def send_premium_expire_grace_period_email(self, force=False):
         if not self.user.email:
             logging.user(
@@ -3742,10 +4185,14 @@ class Profile(models.Model):
         delta = datetime.datetime.now() - self.last_seen_on
         months_ago = round(delta.days / 30)
         user = self.user
-        data = dict(user=user, months_ago=months_ago)
+        data = dict(
+            user=user,
+            months_ago=months_ago,
+            pricing_cancellation=self.pricing_migration_paypal_cancellation(),
+        )
         text = render_to_string("mail/email_premium_expire_grace.txt", data)
         html = render_to_string("mail/email_premium_expire_grace.xhtml", data)
-        subject = "Your premium account on NewsBlur has one more month!"
+        subject = gettext("Your premium account on NewsBlur has one more month!")
         msg = EmailMultiAlternatives(
             subject,
             text,
@@ -3763,6 +4210,7 @@ class Profile(models.Model):
             % (months_ago, self.user.email),
         )
 
+    @in_account_language
     def send_premium_expire_email(self, force=False):
         if not self.user.email:
             logging.user(self.user, "~FM~SB~FRNot~FM sending premium expire for user: %s" % (self.user))
@@ -3778,10 +4226,14 @@ class Profile(models.Model):
         delta = datetime.datetime.now() - self.last_seen_on
         months_ago = round(delta.days / 30)
         user = self.user
-        data = dict(user=user, months_ago=months_ago)
+        data = dict(
+            user=user,
+            months_ago=months_ago,
+            pricing_cancellation=self.pricing_migration_paypal_cancellation(),
+        )
         text = render_to_string("mail/email_premium_expire.txt", data)
         html = render_to_string("mail/email_premium_expire.xhtml", data)
-        subject = "Your premium account on NewsBlur has expired"
+        subject = gettext("Your premium account on NewsBlur has expired")
         msg = EmailMultiAlternatives(
             subject,
             text,
@@ -3798,6 +4250,7 @@ class Profile(models.Model):
             "~BB~FM~SBSending premium expire email for user: %s months, %s" % (months_ago, self.user.email),
         )
 
+    @in_account_language
     def send_premium_trial_welcome_email(self, force=False):
         """Send welcome email for new premium trial users."""
         if not self.user.email or not self.send_emails:
@@ -3817,7 +4270,7 @@ class Profile(models.Model):
         data = dict(user=user, days_remaining=days_remaining)
         text = render_to_string("mail/email_premium_trial_welcome.txt", data)
         html = render_to_string("mail/email_premium_trial_welcome.xhtml", data)
-        subject = "Welcome to NewsBlur! Your 30-day premium trial has started"
+        subject = gettext("Welcome to NewsBlur! Your 30-day premium trial has started")
         msg = EmailMultiAlternatives(
             subject,
             text,
@@ -3830,6 +4283,7 @@ class Profile(models.Model):
 
         logging.user(self.user, "~BB~FM~SBSending trial welcome email: %s" % self.user.email)
 
+    @in_account_language
     def send_premium_trial_expire_email(self, force=False):
         """Send email when premium trial expires."""
         if not self.user.email:
@@ -3849,7 +4303,7 @@ class Profile(models.Model):
         data = dict(user=user)
         text = render_to_string("mail/email_premium_trial_expire.txt", data)
         html = render_to_string("mail/email_premium_trial_expire.xhtml", data)
-        subject = "Your 30-day NewsBlur premium trial has ended"
+        subject = gettext("Your 30-day NewsBlur premium trial has ended")
         msg = EmailMultiAlternatives(
             subject,
             text,
@@ -3863,6 +4317,7 @@ class Profile(models.Model):
         MSentEmail.record(receiver_user_id=self.user.pk, email_type="premium_trial_expire")
         logging.user(self.user, "~BB~FM~SBSending trial expire email for: %s" % self.user.email)
 
+    @in_account_language
     def send_premium_renewal_notice_email(self, force=False):
         if not self.user.email:
             logging.user(
@@ -3883,15 +4338,16 @@ class Profile(models.Model):
                 )
                 return
 
+        # Plan names reuse the pricing pages' translations (templates/static/pricing_*.xhtml).
         if self.is_pro:
-            tier_name = "Premium Pro"
-            amount = "$29/month"
+            tier_name = gettext("Premium Pro")
+            amount = gettext("$29/month")
         elif self.is_archive:
-            tier_name = "Premium Archive"
-            amount = "$99/year"
+            tier_name = gettext("Premium Archive")
+            amount = gettext("$99/year")
         else:
-            tier_name = "Premium"
-            amount = "$36/year"
+            tier_name = gettext("Premium")
+            amount = gettext("$36/year")
 
         user = self.user
         renewal_date = self.premium_expire
@@ -3905,7 +4361,7 @@ class Profile(models.Model):
         )
         text = render_to_string("mail/email_premium_renewal_notice.txt", data)
         html = render_to_string("mail/email_premium_renewal_notice.xhtml", data)
-        subject = "Your %s subscription renews soon" % tier_name
+        subject = gettext("Your %(tier_name)s subscription renews soon") % {"tier_name": tier_name}
         msg = EmailMultiAlternatives(
             subject,
             text,
@@ -3933,6 +4389,7 @@ class Profile(models.Model):
         )
         return payment.payment_amount if payment else None
 
+    @in_account_language
     def send_premium_pricing_upgrade_email(
         self,
         old_amount=None,
@@ -3996,7 +4453,7 @@ class Profile(models.Model):
             )
             text = render_to_string("mail/email_premium_pricing_upgrade_%s.txt" % v, data)
             html = render_to_string("mail/email_premium_pricing_upgrade_%s.xhtml" % v, data)
-            subject = "After years at the old price, NewsBlur Premium is moving to $36/year"
+            subject = gettext("After years at the old price, NewsBlur Premium is moving to $36/year")
             if preview:
                 subject = "[%s preview] %s" % (v, subject)
             msg = EmailMultiAlternatives(
@@ -4014,6 +4471,21 @@ class Profile(models.Model):
 
         if not preview:
             MSentEmail.record(receiver_user_id=self.user.pk, email_type="premium_pricing_upgrade")
+
+    def pricing_migration_paypal_cancellation(self):
+        """The PremiumPricingMigration row when the pricing migration cancelled this subscriber's
+        grandfathered PayPal subscription and nothing has been paid since, so the grace and expired
+        emails can say why Premium is ending. A subscriber who misses the one pricing email
+        otherwise sees a 13 year subscription lapse with no explanation. Rows the subscriber
+        cancelled themselves have no paypal_canceled_date (apps/profile/models.py)."""
+        row = PremiumPricingMigration.objects.filter(
+            user=self.user, status="cancelled", paypal_canceled_date__isnull=False
+        ).first()
+        if not row:
+            return None
+        if PaymentHistory.objects.filter(user=self.user, payment_date__gt=row.paypal_canceled_date).exists():
+            return None
+        return row
 
     def is_dormant_for_paypal_cancel(self, now=None):
         """True when this subscriber has been inactive long enough that force-cancelling their
@@ -4435,7 +4907,8 @@ def create_profile(sender, instance, created, **kwargs):
             is_premium_trial=True,
             premium_expire=now + datetime.timedelta(days=30),
         )
-        EmailNewPremiumTrial.delay(user_id=instance.pk)
+        # models.py also creates profiles inside apps/api/social_auth.py's signup transaction.
+        transaction.on_commit(lambda: EmailNewPremiumTrial.delay(user_id=instance.pk))
         logging.user(
             instance,
             "~BY~SK~FW~SBNEW USER WITH PREMIUM TRIAL! Expires %s~SN" % profile.premium_expire,
@@ -4622,32 +5095,34 @@ def stripe_checkout_session_completed(sender, full_json, **kwargs):
         logging.debug(" ---> Stripe checkout webhook for non-NewsBlur product, ignoring")
         return
 
-    # Handle usage billing setup
     purpose = metadata.get("purpose", "")
     if purpose == "usage_billing":
-        stripe_id = full_json["data"]["object"].get("customer")
-        subscription_id = full_json["data"]["object"].get("subscription")
+        # models.py: The reader saved a card for usage billing on AI credits past their plan's
+        # (apps/profile/views.py setup_usage_billing). It becomes the card their AI credit
+        # invoices charge (apps/analyzer/ai_credits.py charge_unbilled).
+        import stripe
+
+        session = full_json["data"]["object"]
+        stripe_id = session.get("customer")
         try:
             profile = User.objects.get(pk=int(newsblur_user_id)).profile
-            if stripe_id and not profile.stripe_id:
-                profile.stripe_id = stripe_id
-            profile.is_usage_billing = True
-            profile.save()
-            # Set $50 billing threshold on the subscription
-            if subscription_id:
-                try:
-                    import stripe
-
-                    stripe.api_key = settings.STRIPE_SECRET
-                    stripe.Subscription.modify(
-                        subscription_id,
-                        billing_thresholds={"amount_gte": 5000},
-                    )
-                except Exception as e:
-                    logging.debug(" ---> Failed to set billing threshold: %s" % e)
-            logging.user(profile.user, "~BC~SB~FBStripe usage billing setup complete")
         except User.DoesNotExist:
             logging.debug(" ---> Couldn't find user for usage billing setup: %s" % newsblur_user_id)
+            return
+        stripe.api_key = settings.STRIPE_SECRET
+        try:
+            setup_intent = stripe.SetupIntent.retrieve(session.get("setup_intent"))
+            stripe.Customer.modify(
+                stripe_id, invoice_settings={"default_payment_method": setup_intent.payment_method}
+            )
+        except stripe.error.StripeError as e:
+            logging.user(profile.user, "~BR~FRCouldn't save the usage billing card: %s" % e)
+            return
+        if stripe_id and not profile.stripe_id:
+            profile.stripe_id = stripe_id
+        profile.is_usage_billing = True
+        profile.save()
+        logging.user(profile.user, "~BC~SB~FBStripe usage billing setup complete")
         return
 
     # Handle gift purchase completion
@@ -4741,6 +5216,52 @@ def stripe_checkout_session_completed(sender, full_json, **kwargs):
 zebra_webhook_checkout_session_completed.connect(stripe_checkout_session_completed)
 
 
+def stripe_current_plan_id(subscription_id):
+    """The price a Stripe subscription is on now, or None when Stripe can't say. The periodic Stripe history
+    sync (setup_premium_history) settles anything left undecided from the live subscription."""
+    if not subscription_id:
+        return None
+    stripe.api_key = settings.STRIPE_SECRET
+    try:
+        subscription = stripe.Subscription.retrieve(subscription_id)
+    except stripe.error.StripeError as e:
+        logging.debug(
+            " ---> Couldn't fetch Stripe subscription %s, keeping the tier: %s" % (subscription_id, e)
+        )
+        return None
+    if subscription.get("status") not in ("active", "trialing", "past_due"):
+        # A canceled or expired subscription keeps its last price, which says nothing about what the account
+        # pays for now, such as an old Archive subscription replaced by a new Archive Extra one.
+        return None
+    plan = subscription.get("plan")
+    if not plan:
+        items = (subscription.get("items") or {}).get("data") or []
+        plan = (items[0].get("plan") or items[0].get("price")) if items else None
+    return plan["id"] if plan else None
+
+
+def stripe_confirmed_plan_id(profile, subscription_id, plan_id):
+    """(plan_id, confirmed): the plan a webhook should act on, and whether Stripe itself just confirmed it.
+
+    When an event would switch an account between Archive and Archive Extra, ask Stripe which one the
+    subscription is on now, since events can arrive out of order. If Stripe can't say, a downgrade to Archive
+    waits for the history sync (None leaves the tier alone) and an upgrade to Archive Extra goes ahead. Only a
+    confirmed Archive plan may take Archive Extra away (activate_archive downgrade_extra), which also covers a
+    concurrent Extra upgrade landing after this snapshot of the profile.
+    """
+    archive_price = Profile.plan_to_stripe_price("archive")
+    extra_price = Profile.plan_to_stripe_price("archive_extra")
+    if plan_id not in (archive_price, extra_price) or not profile.is_archive or profile.is_pro:
+        return plan_id, False
+    current_price = extra_price if profile.is_archive_extra else archive_price
+    if plan_id == current_price:
+        return plan_id, False
+    live_plan_id = stripe_current_plan_id(subscription_id)
+    if live_plan_id:
+        return live_plan_id, True
+    return (None if plan_id == archive_price else plan_id), False
+
+
 def stripe_signup(sender, full_json, **kwargs):
     stripe_id = full_json["data"]["object"]["customer"]
     plan = full_json["data"]["object"].get("plan")
@@ -4754,6 +5275,7 @@ def stripe_signup(sender, full_json, **kwargs):
     try:
         profile = Profile.objects.get(stripe_id=stripe_id)
         logging.user(profile.user, "~BC~SB~FBStripe subscription signup")
+        plan_id, confirmed = stripe_confirmed_plan_id(profile, full_json["data"]["object"].get("id"), plan_id)
         # Prorate refund on old subscription before activating new tier
         if profile.paypal_sub_id and profile.active_provider == "paypal":
             profile.refund_prorated_paypal_for_provider_switch()
@@ -4767,8 +5289,11 @@ def stripe_signup(sender, full_json, **kwargs):
             profile.activate_premium()
             MReferral.award_credit(profile.user.pk, 36, "premium")
         elif plan_id == Profile.plan_to_stripe_price("archive"):
-            profile.activate_archive()
+            profile.activate_archive(downgrade_extra=confirmed)
             MReferral.award_credit(profile.user.pk, 99, "archive")
+        elif plan_id == Profile.plan_to_stripe_price("archive_extra"):
+            profile.activate_archive_extra()
+            MReferral.award_credit(profile.user.pk, 159, "archive_extra")
         elif plan_id == Profile.plan_to_stripe_price("pro"):
             profile.activate_pro()
             MReferral.award_credit(profile.user.pk, 29, "pro")
@@ -4801,6 +5326,7 @@ def stripe_subscription_updated(sender, full_json, **kwargs):
     try:
         profile = Profile.objects.get(stripe_id=stripe_id)
         active = not full_json["data"]["object"]["cancel_at"] and plan.get("active", True)
+        plan_id, confirmed = stripe_confirmed_plan_id(profile, full_json["data"]["object"].get("id"), plan_id)
         logging.user(
             profile.user, "~BC~SB~FBStripe subscription updated: %s" % "active" if active else "cancelled"
         )
@@ -4823,7 +5349,9 @@ def stripe_subscription_updated(sender, full_json, **kwargs):
             if plan_id == Profile.plan_to_stripe_price("premium"):
                 profile.activate_premium()
             elif plan_id == Profile.plan_to_stripe_price("archive"):
-                profile.activate_archive()
+                profile.activate_archive(downgrade_extra=confirmed)
+            elif plan_id == Profile.plan_to_stripe_price("archive_extra"):
+                profile.activate_archive_extra()
             elif plan_id == Profile.plan_to_stripe_price("pro"):
                 profile.activate_pro()
             profile.cancel_premium_paypal()
@@ -4859,15 +5387,19 @@ zebra_webhook_charge_succeeded.connect(stripe_payment_history_sync)
 zebra_webhook_charge_refunded.connect(stripe_payment_history_sync)
 
 
+def _is_ai_credits_invoice(invoice):
+    """models.py: Invoices apps/analyzer/ai_credits.py charge_unbilled creates."""
+    from apps.analyzer import ai_credits
+
+    return (invoice.get("metadata") or {}).get("purpose") == ai_credits.INVOICE_PURPOSE
+
+
 def stripe_usage_billing_invoice_paid(sender, full_json, **kwargs):
-    """Notify staff when a usage billing threshold invoice is auto-charged."""
+    """Notify staff when an AI credits invoice is charged."""
     from apps.profile.tasks import EmailStaffNotification
 
     invoice = full_json["data"]["object"]
-    billing_reason = invoice.get("billing_reason", "")
-
-    # Only handle threshold-triggered invoices (from $50 billing_thresholds)
-    if billing_reason != "threshold":
+    if not _is_ai_credits_invoice(invoice):
         return
 
     stripe_customer_id = invoice.get("customer")
@@ -4880,27 +5412,26 @@ def stripe_usage_billing_invoice_paid(sender, full_json, **kwargs):
         username = profile.user.username
         logging.user(
             profile.user,
-            "~BC~SB~FBStripe usage billing threshold invoice paid: $%.2f" % amount_dollars,
+            "~BC~SB~FBStripe credits invoice paid: $%.2f" % amount_dollars,
         )
     except Profile.DoesNotExist:
         username = "unknown (stripe: %s)" % stripe_customer_id
 
     EmailStaffNotification.delay(
         event_type="usage_billing_threshold_charged",
-        subject="Usage billing auto-charge: %s charged $%.2f" % (username, amount_dollars),
-        body="User %s was auto-charged $%.2f for natural language classifier usage (threshold invoice).\n"
+        subject="Credits charge: %s charged $%.2f" % (username, amount_dollars),
+        body="User %s was charged $%.2f for credits past their plan.\n"
         "Invoice: %s\nStripe customer: %s" % (username, amount_dollars, invoice_id, stripe_customer_id),
     )
 
 
 def stripe_usage_billing_invoice_failed(sender, full_json, **kwargs):
-    """Notify staff when a usage billing threshold invoice payment fails."""
+    """Notify staff when a retried AI credits invoice still can't be paid, and keep usage billing
+    off so filters stay within the plan's credits (apps/analyzer/ai_credits.py)."""
     from apps.profile.tasks import EmailStaffNotification
 
     invoice = full_json["data"]["object"]
-    billing_reason = invoice.get("billing_reason", "")
-
-    if billing_reason != "threshold":
+    if not _is_ai_credits_invoice(invoice):
         return
 
     stripe_customer_id = invoice.get("customer")
@@ -4911,17 +5442,20 @@ def stripe_usage_billing_invoice_failed(sender, full_json, **kwargs):
     try:
         profile = Profile.objects.get(stripe_id=stripe_customer_id)
         username = profile.user.username
+        if profile.is_usage_billing:
+            profile.is_usage_billing = False
+            profile.save()
         logging.user(
             profile.user,
-            "~FC~SB~FRStripe usage billing threshold invoice FAILED: $%.2f" % amount_dollars,
+            "~FC~SB~FRStripe credits invoice FAILED: $%.2f" % amount_dollars,
         )
     except Profile.DoesNotExist:
         username = "unknown (stripe: %s)" % stripe_customer_id
 
     EmailStaffNotification.delay(
         event_type="usage_billing_threshold_failed",
-        subject="FAILED usage billing charge: %s $%.2f" % (username, amount_dollars),
-        body="User %s FAILED to pay $%.2f for natural language classifier usage (threshold invoice).\n"
+        subject="FAILED credits charge: %s $%.2f" % (username, amount_dollars),
+        body="User %s FAILED to pay $%.2f for credits past their plan, so usage billing is off.\n"
         "Invoice: %s\nStripe customer: %s\n\n"
         "Action needed: check if their payment method is valid."
         % (username, amount_dollars, invoice_id, stripe_customer_id),
@@ -4951,6 +5485,16 @@ def change_password(user, old_password, new_password, only_check=False):
         return 1
 
 
+class SocialIdentity(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="social_identities")
+    provider = models.CharField(max_length=16)
+    subject = models.CharField(max_length=255)
+    email = models.EmailField()
+
+    class Meta:
+        unique_together = (("provider", "subject"),)
+
+
 def blank_authenticate(username, password=""):
     try:
         user = User.objects.get(username__iexact=username)
@@ -4959,6 +5503,10 @@ def blank_authenticate(username, password=""):
 
     if user.password == "!":
         return user
+
+    # apps/api/social_auth.py creates provider-only accounts with unusable passwords.
+    if not user.has_usable_password():
+        return None
 
     algorithm, salt, hash = user.password.split("$", 2)
     encoded_blank = hashlib.sha1((salt + password).encode(encoding="utf-8")).hexdigest()
@@ -5136,7 +5684,7 @@ class PremiumPricingMigration(models.Model):
         amount = amount or 0
         if "pro" in provider or amount >= 299 or amount == 29:
             return "pro"
-        if "archive" in provider or amount == 99:
+        if "archive" in provider or amount in (99, 159):
             return "archive"
         return "premium"
 
@@ -5592,6 +6140,7 @@ class MReferral(mongo.Document):
     TIER_YEARLY_COST = {
         "premium": 36,
         "archive": 99,
+        "archive_extra": 159,
         "pro": 299,
     }
 
@@ -5660,6 +6209,8 @@ class MReferral(mongo.Document):
         profile = referrer.profile
         if profile.is_pro:
             referrer_tier = "pro"
+        elif profile.is_archive and profile.is_archive_extra:
+            referrer_tier = "archive_extra"
         elif profile.is_archive:
             referrer_tier = "archive"
         elif profile.is_premium:
@@ -5675,7 +6226,7 @@ class MReferral(mongo.Document):
         if payment_amount >= referrer_yearly:
             credit_months = 12
         else:
-            is_annual_referral = payment_tier in ("premium", "archive")
+            is_annual_referral = payment_tier in ("premium", "archive", "archive_extra")
             min_months = 2 if is_annual_referral else 1
             credit_months = min(12, max(min_months, round(payment_amount / referrer_yearly * 12)))
 

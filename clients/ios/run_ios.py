@@ -11,7 +11,11 @@ Options:
 
 Actions:
     list                  - List available simulators with UDIDs
+    create:<name>,<type>,<runtime> - Create an explicitly authorized isolated simulator
     boot                  - Boot the specified simulator if it is not already booted
+    shutdown              - Shut down the specified simulator, preserving its data
+    reconnect             - Reconnect this simulator's idb companion using the current environment
+    restart               - Restart the specified simulator, preserving its data
     tap:<x>,<y>           - Tap at coordinates
     tap:<x>,<y>,<seconds> - Long press at coordinates for the given duration
     text:<text>          - Type into the focused field
@@ -19,12 +23,16 @@ Actions:
     sleep:<seconds>       - Wait for specified seconds
     swipe:<x1>,<y1>,<x2>,<y2> - Swipe from point to point
     swipe:<x1>,<y1>,<x2>,<y2>,<seconds> - Swipe with an explicit duration
+    rotate:<orientation>  - Set PORTRAIT, LANDSCAPE_LEFT, or LANDSCAPE_RIGHT
     capture:<directory>   - Record video, CPU samples, and optional app measurements
     coldcapture:<directory> - Record an app restart, preserving its data and login
     checkpoint:<name>     - Timestamp a navigation/load event in the current capture
     fuzz:<seed>,<count>    - Repeat deterministic vertical scrolling gestures (portrait iPhone)
     pagerfuzz:<seed>,<count>[,forward] - Consecutive swipes over one HID connection; forward advances steadily
+    scrollcatch           - Verify a held reverse drag in the reader-story-swift-1 iPhone UI fixture
     describe              - Print simulator accessibility elements
+    waittext:<text>        - Wait up to 90 seconds for accessibility content
+    waitphoto:<x>,<y>,<w>,<h> - Wait for a photo in a normalized screenshot region
     crashes               - Show recent app exception messages from the simulator
     logs                  - Show recent NewsBlur logs from the simulator
     push:<payload.apns>    - Deliver a local notification payload to the selected app
@@ -33,6 +41,7 @@ Actions:
     terminate             - Terminate the NewsBlur app
     install               - Install the app from DerivedData
     restoreprefs:<path>   - Restore app preferences from a plist after fixture testing
+    backupprefs:<path>    - Save app preferences before fixture testing
 
 Examples:
     python3 run_ios.py list
@@ -44,6 +53,7 @@ Environment:
     IOS_APP_PATH     - Path to the built .app for install
     IOS_SIM_DISPLAY  - Optional simulator screen ID/name for screenshots and video (Duo has two displays)
     IOS_LAUNCH_ARGUMENTS - Optional shell-quoted launch arguments (for UI test fixtures)
+    IOS_IDB_PYTHON   - Python interpreter for idb gesture replays
     IOS_USE_XCTRACE  - Also record an Instruments trace when set to 1
     IOS_SAMPLE_SECONDS - Maximum CPU profile duration (defaults to 600)
 """
@@ -59,6 +69,7 @@ import signal
 import subprocess
 import sys
 import time
+import tempfile
 
 # Configuration
 UDID = os.environ.get("IOS_SIM_UDID", "")
@@ -129,10 +140,34 @@ def do_list():
 def do_boot():
     """Boot the explicitly selected simulator without creating a new device."""
     devices = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "--json"]))
-    selected = next(device for group in devices["devices"].values() for device in group if device["udid"] == UDID)
+    selected = next(
+        (device for group in devices["devices"].values() for device in group if device["udid"] == UDID),
+        None,
+    )
+    if selected is None:
+        sys.exit(f"run_ios.py: no simulator with UDID {UDID}")
     if selected["state"] != "Booted":
         subprocess.run(["xcrun", "simctl", "boot", UDID], check=True)
     subprocess.run(["xcrun", "simctl", "bootstatus", UDID, "-b"], check=True)
+
+
+def do_shutdown():
+    """run_ios.py shuts down only the selected simulator without erasing its data."""
+    devices = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "--json"]))
+    selected = next(
+        (device for group in devices["devices"].values() for device in group if device["udid"] == UDID),
+        None,
+    )
+    if selected is None:
+        sys.exit(f"run_ios.py: no simulator with UDID {UDID}")
+    if selected["state"] != "Shutdown":
+        subprocess.run(["xcrun", "simctl", "shutdown", UDID], check=True)
+
+
+def do_restart():
+    """run_ios.py restarts only the selected simulator without erasing its data."""
+    do_shutdown()
+    do_boot()
 
 
 def do_tap(coords):
@@ -165,6 +200,42 @@ def do_swipe(coords):
     print(f"  Swipe: ({x1},{y1}) -> ({x2},{y2})")
     subprocess.run(["idb", "ui", "swipe", "--udid", UDID, x1, y1, x2, y2,
                     "--duration", str(duration)], check=True)
+
+
+def do_wait_text(text):
+    """run_ios.py waits for actual accessibility state, not a guessed animation delay."""
+    deadline = time.monotonic() + 90
+    while time.monotonic() < deadline:
+        output = subprocess.check_output(
+            ["idb", "ui", "describe-all", "--udid", UDID, "--json"], text=True
+        )
+        if text in output:
+            print(f"  Ready accessibility: {text}", flush=True)
+            return
+        time.sleep(2)
+    raise RuntimeError(f"Accessibility content did not appear: {text}")
+
+
+def do_wait_photo(region):
+    """run_ios.py rejects blank frames by inspecting real captured pixels."""
+    coordinates = region.split(",")
+    if len(coordinates) != 4:
+        raise ValueError("waitphoto requires normalized x,y,width,height")
+    source = os.path.join(os.path.dirname(__file__), "ScreenshotReadiness.swift")
+    executable = os.path.join(tempfile.gettempdir(), "newsblur-screenshot-readiness")
+    if not os.path.exists(executable) or os.path.getmtime(source) > os.path.getmtime(executable):
+        subprocess.run(["xcrun", "swiftc", source, "-o", executable], check=True)
+    deadline = time.monotonic() + 90
+    with tempfile.TemporaryDirectory(prefix="newsblur-frame-") as directory:
+        path = os.path.join(directory, "frame.png")
+        while time.monotonic() < deadline:
+            do_screenshot(path)
+            fraction = float(subprocess.check_output([executable, path, *coordinates], text=True))
+            if fraction > 0.20:
+                print(f"  Ready photo: {fraction:.3f} colored pixels", flush=True)
+                return
+            time.sleep(2)
+    raise RuntimeError(f"Photo did not render in screenshot region {region}")
 
 
 def do_capture(path, cold=False):
@@ -278,6 +349,98 @@ asyncio.run(main())
     subprocess.run([interpreter, "-c", script, UDID, json.dumps(gestures)], check=True)
 
 
+def do_scroll_catch():
+    """Run the gesture replay in the Python environment that supplies idb's HID client."""
+    interpreter = os.environ.get("IOS_IDB_PYTHON")
+    if interpreter:
+        command = [interpreter]
+    else:
+        idb = shutil.which("idb")
+        if not idb:
+            sys.exit("scrollcatch needs idb on PATH or IOS_IDB_PYTHON set to its Python interpreter")
+        with open(idb, "rb") as entrypoint:
+            command = shlex.split(entrypoint.readline().decode().strip().removeprefix("#!"))
+        if not any("python" in arg for arg in command):
+            sys.exit("Set IOS_IDB_PYTHON to the Python interpreter that supplies the idb client")
+    worker = """
+import asyncio, sys
+from run_ios import replay_scroll_catch
+asyncio.run(replay_scroll_catch(sys.argv[1]))
+"""
+    result = subprocess.run([*command, "-c", worker, UDID], cwd=os.path.dirname(os.path.abspath(__file__)))
+    if result.returncode:
+        sys.exit(result.returncode)
+
+
+async def replay_scroll_catch(udid):
+    import asyncio
+    import logging
+    from idb.common import types
+    from idb.common.types import HIDDelay, HIDDirection, HIDPress, HIDTouch, Point
+    from idb.grpc.management import ClientManager
+
+    async def fixture_offset(client):
+        # run_ios.py reads CoreSimulator's tree even if an XCTest session has left the default AX bridge empty.
+        if hasattr(types, "AccessibilityInfoOptions"):
+            backend = getattr(types.AccessibilityBackend, "AX_CORESIMULATOR", None)
+            options = types.AccessibilityInfoOptions(backend=backend)
+        else:
+            options = False  # Older idb clients take a nested boolean.
+        snapshot = await client.accessibility_info(None, options)
+        values = {e.get("AXUniqueId"): e.get("AXValue") for e in json.loads(snapshot.json)}
+        if values.get("story-current-story") != "ui-story-swift-1":
+            sys.exit("Open the reader-story-swift-1 UI fixture before running scrollcatch")
+        state = dict(field.split("=") for field in (values.get("story-traverse-fade-state") or "").split())
+        if "offset" not in state:
+            sys.exit("The installed NewsBlur build does not expose the article offset in the UI fixture")
+        return float(state["offset"])
+
+    def stroke(y, segments):
+        # Each segment is a duration and a vertical distance in points. A zero distance holds the finger down.
+        def touch(direction):
+            return HIDPress(action=HIDTouch(Point(235, y)), direction=direction)
+
+        events = [touch(HIDDirection.DOWN)]
+        for duration, distance in segments:
+            steps = max(1, round(duration * 60)) if distance else 1
+            for _ in range(steps):
+                events.append(HIDDelay(duration=duration / steps))
+                y += distance / steps
+                if distance:
+                    events.append(touch(HIDDirection.DOWN))
+        events.append(touch(HIDDirection.UP))
+        return events
+
+    manager = ClientManager(logger=logging.getLogger("scrollcatch"), companion_path=shutil.which("idb_companion"))
+    async with manager.from_udid(udid=udid) as client:
+        await fixture_offset(client)
+        # run_ios.py reenacts the SE sequence: scroll, brake with a small adjustment, then make a short flick.
+        scroll = stroke(410, [(0.20, -65), (0.34, -52)])
+        brake = stroke(400, [(0.16, -27), (0.07, 0), (0.14, 24), (0.11, -22), (0.06, 0)])
+        flick = stroke(398, [(0.028, 0), (0.07, -38), (0.01, 0)])
+        await client.send_events(scroll + [HIDDelay(duration=1.19)] + brake + [HIDDelay(duration=0.39)] + flick)
+        lift = time.monotonic()
+        await asyncio.sleep(0.85)
+        coasting = await fixture_offset(client)
+        await asyncio.sleep(max(0, lift + 1.53 - time.monotonic()))
+        before = await fixture_offset(client)
+        if before <= coasting:
+            sys.exit(f"The article did not coast toward the catch: {coasting:.1f} -> {before:.1f}")
+        remaining = lift + 1.70 - time.monotonic()
+        if remaining < 0:
+            sys.exit("The accessibility snapshot took too long to catch the flick in flight")
+        await asyncio.sleep(remaining)
+        drag = stroke(375, [(0.20, 0), (0.45, 150), (0.20, 0)])
+        try:
+            await client.send_events(drag[:-1])
+            after = await fixture_offset(client)
+        finally:
+            await client.send_events(drag[-1:])
+        if before - after < 90:
+            sys.exit(f"Held reverse drag failed to move the article back: {before:.1f} -> {after:.1f}")
+        print(f"  Held reverse drag moved the article back {before - after:.1f} points")
+
+
 def do_checkpoint(name):
     """Record a named timestamp for matching navigation with app measurements."""
     event = {"checkpoint": name, "at": time.time()}
@@ -360,6 +523,17 @@ def do_restore_preferences(path):
     print("  Restored app preferences")
 
 
+def do_backup_preferences(path):
+    """run_ios.py pairs fixture preference backups with restoreprefs without copying account data."""
+    container = subprocess.check_output(
+        ["xcrun", "simctl", "get_app_container", UDID, BUNDLE_ID, "data"], text=True
+    ).strip()
+    domain = os.path.join(container, "Library", "Preferences", BUNDLE_ID)
+    subprocess.run(["xcrun", "simctl", "spawn", UDID, "defaults", "export", domain,
+                    os.path.abspath(path)], check=True)
+    print("  Saved app preferences")
+
+
 def do_install():
     """Install the app from DerivedData."""
     print("  Installing NewsBlur...")
@@ -380,8 +554,16 @@ def parse_and_execute(action):
 
     if cmd == "boot":
         do_boot()
+    elif cmd == "shutdown":
+        do_shutdown()
+    elif cmd == "reconnect":
+        # run_ios.py refreshes only this target's connection after a toolchain change.
+        subprocess.run(["idb", "disconnect", UDID], check=True)
+        subprocess.run(["idb", "connect", UDID], check=True)
     elif cmd == "tap":
         do_tap(arg)
+    elif cmd == "restart":
+        do_restart()
     elif cmd == "text":
         subprocess.run(["idb", "ui", "text", "--udid", UDID, arg], check=True)
     elif cmd == "key":
@@ -390,6 +572,11 @@ def parse_and_execute(action):
         do_sleep(arg)
     elif cmd == "swipe":
         do_swipe(arg)
+    elif cmd == "rotate":
+        orientation = arg.upper()
+        if orientation not in {"PORTRAIT", "PORTRAIT_UPSIDE_DOWN", "LANDSCAPE_LEFT", "LANDSCAPE_RIGHT"}:
+            raise ValueError("Unsupported simulator orientation")
+        subprocess.run(["idb", "ui", "rotate", "--udid", UDID, orientation], check=True)
     elif cmd == "capture":
         do_capture(arg)
     elif cmd == "coldcapture":
@@ -400,8 +587,14 @@ def parse_and_execute(action):
         do_fuzz(arg)
     elif cmd == "pagerfuzz":
         do_pager_fuzz(arg)
+    elif cmd == "scrollcatch":
+        do_scroll_catch()
     elif cmd == "describe":
         subprocess.run(["idb", "ui", "describe-all", "--udid", UDID, "--json"], check=True)
+    elif cmd == "waittext":
+        do_wait_text(arg)
+    elif cmd == "waitphoto":
+        do_wait_photo(arg)
     elif cmd == "push":
         subprocess.run(["xcrun", "simctl", "push", UDID, BUNDLE_ID, arg], check=True)
     elif cmd == "logs":
@@ -421,6 +614,8 @@ def parse_and_execute(action):
         do_install()
     elif cmd == "restoreprefs":
         do_restore_preferences(arg)
+    elif cmd == "backupprefs":
+        do_backup_preferences(arg)
     elif cmd == "list":
         do_list()
     else:
@@ -450,9 +645,13 @@ def main():
         print(__doc__)
         sys.exit(1)
 
-    # "list" doesn't require a UDID
+    # run_ios.py allows inventory and explicitly requested device creation without a UDID.
     if actions == ["list"]:
         do_list()
+        return
+    if len(actions) == 1 and actions[0].startswith("create:"):
+        name, device_type, runtime = actions[0].split(":", 1)[1].split(",", 2)
+        subprocess.run(["xcrun", "simctl", "create", name, device_type, runtime], check=True)
         return
 
     # All other actions require a UDID

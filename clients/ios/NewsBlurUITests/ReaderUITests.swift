@@ -4,6 +4,71 @@ import UIKit
 final class ReaderUITests: XCTestCase {
     private var app: XCUIApplication!
 
+    func test_liveAlphaNarrowAutoSidebarPreservesStoryWidth() throws {
+        try requireLiveSession()
+        guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("Requires iPad") }
+        XCUIDevice.shared.orientation = .portrait
+        app = XCUIApplication(bundleIdentifier: "com.newsblur.NB-Alpha")
+        app.launchArguments = ["-split_behavior", "auto"]
+        app.launch()
+        let story = app.webViews.firstMatch
+        XCTAssertTrue(story.waitForExistence(timeout: 20))
+        let feeds = app.tables["feeds-list"].firstMatch
+        if feeds.isHittable {
+            try XCTUnwrap(app.buttons.matching(identifier: "Sidebar").allElementsBoundByIndex.first(where: { $0.isHittable })).tap()
+        }
+        let originalWidth = story.frame.width
+        attachScreenshot(named: "claypad-auto-reader-before-sidebar")
+        try XCTUnwrap(app.buttons.matching(identifier: "Sidebar").allElementsBoundByIndex.first(where: { $0.isHittable })).tap()
+        XCTAssertTrue(feeds.waitForExistence(timeout: 5))
+        XCTAssertEqual(story.frame.width, originalWidth, accuracy: 2)
+        attachScreenshot(named: "claypad-auto-reader-with-overlay")
+        let feed = try XCTUnwrap(feeds.cells.matching(NSPredicate(format: "identifier MATCHES %@", "feed-row-[0-9]+")).allElementsBoundByIndex.first(where: { $0.isHittable }))
+        feed.tap()
+        XCTAssertFalse(feeds.isHittable)
+        attachScreenshot(named: "claypad-auto-reader-after-feed-selection")
+    }
+
+    func test_iPadAutoSidebarKeepsStoryWidthAndHidesAfterFeedSelection() throws {
+        guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("iPad reader layout") }
+        XCUIDevice.shared.orientation = .portrait
+        app.launchArguments = ["-split_behavior", "auto", "-newsblur-ui-test-animations"]
+        launch(on: "reader-story-swift-1")
+        let story = app.webViews.firstMatch
+        XCTAssertTrue(story.waitForExistence(timeout: 15))
+        let feeds = app.tables["feeds-list"].firstMatch
+        let sidebar = app.buttons["Sidebar"].firstMatch
+        if feeds.isHittable { sidebar.tap() }
+        let originalWidth = story.frame.width
+        attachScreenshot(named: "ipad-auto-story-before-sidebar")
+        sidebar.tap()
+        XCTAssertTrue(feeds.waitForExistence(timeout: 5))
+        attachScreenshot(named: "ipad-auto-story-with-sidebar")
+        XCTAssertEqual(story.frame.width, originalWidth, accuracy: 2, "Opening the feed overlay must preserve the article width.")
+        feedCell("910001").tap()
+        XCTAssertFalse(feeds.isHittable, "Selecting a feed must dismiss the temporary overlay.")
+        app.terminate()
+    }
+
+    func test_iPadSyncStatusDoesNotCoverSidebarButton() throws {
+        guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("iPad header layout") }
+        XCUIDevice.shared.orientation = .portrait
+        app.launchArguments = ["-newsblur-ui-test-sync-status", "-newsblur-ui-test-theme", "sepia"]
+        launch(on: "reader")
+        let feeds = app.tables["feeds-list"].firstMatch
+        let sidebar = app.buttons["Sidebar"].firstMatch
+        if !feeds.isHittable, sidebar.exists { sidebar.tap() }
+        let status = app.staticTexts["feed-list-sync-status"].firstMatch
+        XCTAssertTrue(status.waitForExistence(timeout: 15))
+        attachScreenshot(named: "ipad-sync-status-header")
+        // ReaderUITests.swift checks the overlay's button, not the obscured reader button behind it.
+        let visibleSidebar = try XCTUnwrap(app.buttons.matching(identifier: "Sidebar").allElementsBoundByIndex.first(where: { $0.isHittable }))
+        XCTAssertFalse(status.frame.intersects(visibleSidebar.frame), "Sync status must not run underneath the hide-sidebar control.")
+        visibleSidebar.tap()
+        XCTAssertFalse(feeds.isHittable)
+        app.terminate()
+    }
+
     func test_feedContextDialogDestinationsStayOpen() throws {
         #if !targetEnvironment(simulator)
         throw XCTSkip("Dialog matrix uses isolated simulator fixtures")
@@ -473,6 +538,381 @@ final class ReaderUITests: XCTestCase {
         app = XCUIApplication()
     }
 
+    func test_liveAlphaIPadPortraitEdgeRevealsFeeds() throws {
+        #if targetEnvironment(simulator)
+        throw XCTSkip("Requires the signed-in ClayPad")
+        #else
+        guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("Requires iPad") }
+        app = XCUIApplication(bundleIdentifier: "com.newsblur.NB-Alpha")
+        app.launch()
+        XCUIDevice.shared.orientation = .portrait
+        attachScreenshot(named: "claypad-before-edge-reproduction")
+        let feeds = app.tables["feeds-list"].firstMatch
+        if !feeds.isHittable { app.buttons["Sidebar"].firstMatch.tap() }
+        XCTAssertTrue(feeds.waitForExistence(timeout: 15))
+        let feed = feeds.cells.matching(NSPredicate(format: "identifier MATCHES %@", "feed-row-[0-9]+")).allElementsBoundByIndex.first { $0.isHittable }
+        try XCTUnwrap(feed).tap()
+        let stories = app.tables["story-titles-list"].firstMatch
+        XCTAssertTrue(stories.waitForExistence(timeout: 15))
+        attachScreenshot(named: "claypad-titles-before-edge")
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        let start = origin.withOffset(CGVector(dx: 1, dy: app.frame.height * 0.45))
+        let end = origin.withOffset(CGVector(dx: 280, dy: app.frame.height * 0.45))
+        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0)
+        attachScreenshot(named: "claypad-titles-after-edge")
+        let revealed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: feeds)
+        XCTAssertEqual(XCTWaiter.wait(for: [revealed], timeout: 5), .completed,
+                       "Dragging from the left screen edge must reveal the feeds sidebar")
+        #endif
+    }
+
+    func test_liveAlphaInitialPortraitEdgeRevealsFeeds() throws {
+        #if targetEnvironment(simulator)
+        throw XCTSkip("Requires the signed-in ClayPad")
+        #else
+        guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("Requires iPad") }
+        XCUIDevice.shared.orientation = .portrait
+        app = XCUIApplication(bundleIdentifier: "com.newsblur.NB-Alpha")
+        app.launch()
+        let stories = app.tables["story-titles-list"].firstMatch
+        XCTAssertTrue(stories.waitForExistence(timeout: 15))
+        let feeds = app.tables["feeds-list"].firstMatch
+        XCTAssertFalse(feeds.isHittable, "This checks launch directly into story titles, without opening the sidebar first")
+        attachScreenshot(named: "claypad-initial-titles-before-first-edge")
+        let origin = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+        let edgeY = app.windows.firstMatch.frame.height * 0.45
+        origin.withOffset(CGVector(dx: 1, dy: edgeY)).press(forDuration: 0.05,
+            thenDragTo: origin.withOffset(CGVector(dx: 280, dy: edgeY)),
+            withVelocity: .slow, thenHoldForDuration: 0)
+        attachScreenshot(named: "claypad-initial-titles-after-first-edge")
+        let revealed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: feeds)
+        XCTAssertEqual(XCTWaiter.wait(for: [revealed], timeout: 5), .completed,
+                       "The first edge drag on launch must reveal feeds without opening the sidebar first")
+        #endif
+    }
+
+    func test_liveAlphaColdRowEdgeFlick() throws {
+        #if targetEnvironment(simulator)
+        throw XCTSkip("Requires the signed-in ClayPad")
+        #else
+        guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("Requires iPad") }
+        XCUIDevice.shared.orientation = .portrait
+        app = XCUIApplication(bundleIdentifier: "com.newsblur.NB-Alpha")
+        app.launch()
+        let stories = app.tables["story-titles-list"].firstMatch
+        XCTAssertTrue(stories.waitForExistence(timeout: 15))
+        let feeds = app.tables["feeds-list"].firstMatch
+        XCTAssertFalse(feeds.isHittable)
+        attachScreenshot(named: "claypad-cold-row-before-edge-flick")
+        let origin = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+        let edgeY = app.windows.firstMatch.frame.height * 0.45
+        var openedOnAttempt = 0
+        for attempt in 1...3 {
+            origin.withOffset(CGVector(dx: 1, dy: edgeY)).press(forDuration: 0.001,
+                thenDragTo: origin.withOffset(CGVector(dx: 160, dy: edgeY)),
+                withVelocity: .fast, thenHoldForDuration: 0)
+            attachScreenshot(named: "claypad-cold-row-edge-flick-\(attempt)")
+            if feeds.isHittable { openedOnAttempt = attempt; break }
+        }
+        XCTAssertEqual(openedOnAttempt, 1, "A natural first edge flick beside a story row must reveal feeds")
+        #endif
+    }
+
+    func test_liveAlphaCookingBundleQuality() throws {
+        #if targetEnvironment(simulator)
+        throw XCTSkip("Requires the signed-in ClayPad and live catalog")
+        #else
+        app = XCUIApplication(bundleIdentifier: "com.newsblur.NB-Alpha")
+        XCUIDevice.shared.orientation = .portrait
+        app.launch()
+        let settings = app.buttons["feed-list-settings"]
+        if !settings.isHittable { app.buttons["Sidebar"].firstMatch.tap() }
+        XCTAssertTrue(settings.waitForExistence(timeout: 15))
+        settings.tap()
+        app.tables["grouped-action-menu"].staticTexts["Import or upload sites"].tap()
+        let search = app.textFields["Search interests and sites"]
+        XCTAssertTrue(search.waitForExistence(timeout: 15))
+        search.tap()
+        search.typeText("cooking")
+        let cooking = app.buttons["onboarding.interest.food & cooking"]
+        XCTAssertTrue(cooking.waitForExistence(timeout: 15))
+        let icons = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '5 sources'"), object: cooking)
+        XCTAssertEqual(XCTWaiter.wait(for: [icons], timeout: 90), .completed,
+                       "Cooking must have five validated, distinct feed icons.")
+        attachScreenshot(named: "claypad-cooking-five-icons")
+        cooking.tap()
+        let add = app.buttons["onboarding.addBundle"]
+        XCTAssertTrue(add.waitForExistence(timeout: 20))
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            (Int(add.label.split(separator: " ").dropFirst().first ?? "0") ?? 0) >= 5
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 30), .completed)
+        let count = Int(add.label.split(separator: " ").dropFirst().first ?? "0") ?? 0
+        XCTAssertGreaterThanOrEqual(count, 5)
+        XCTAssertTrue(add.label.contains("“Cooking & Food” folder"), "The action should name the title-cased destination folder.")
+        XCTAssertFalse(app.staticTexts["Make this bundle yours."].exists)
+        XCTAssertFalse(app.staticTexts.matching(identifier: "No stories yet").allElementsBoundByIndex.contains { $0.isHittable },
+                       "The visible bundle must contain real story previews; unrelated search results behind it are outside the bundle.")
+        attachScreenshot(named: "claypad-cooking-validated-bundle")
+        let card = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'discover-bundle-feed-'")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        card.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.07)).tap()
+        XCTAssertEqual(card.value as? String, "Not included in bundle")
+        attachScreenshot(named: "claypad-cooking-excluded")
+        card.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.4)).tap()
+        XCTAssertEqual(card.value as? String, "Included in bundle")
+        attachScreenshot(named: "claypad-cooking-reincluded")
+        #endif
+    }
+
+    func test_liveAlphaEconomicsShowsFeedsProgressively() throws {
+        #if targetEnvironment(simulator)
+        throw XCTSkip("Requires the signed-in ClayPad and live discovery results")
+        #else
+        app = XCUIApplication(bundleIdentifier: "com.newsblur.NB-Alpha")
+        XCUIDevice.shared.orientation = .portrait
+        app.launch()
+        let settings = app.buttons["feed-list-settings"]
+        if !settings.isHittable { app.buttons["Sidebar"].firstMatch.tap() }
+        XCTAssertTrue(settings.waitForExistence(timeout: 15))
+        settings.tap()
+        app.tables["grouped-action-menu"].staticTexts["Import or upload sites"].tap()
+        let search = app.textFields["Search interests and sites"]
+        XCTAssertTrue(search.waitForExistence(timeout: 15))
+        search.tap()
+        search.typeText("economics")
+        let category = app.buttons["onboarding.interest.economics"]
+        XCTAssertTrue(category.waitForExistence(timeout: 10))
+        let icons = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '5 sources'"), object: category)
+        XCTAssertEqual(XCTWaiter.wait(for: [icons], timeout: 15), .completed)
+        let start = Date()
+        category.tap()
+        let add = app.buttons["onboarding.addBundle"]
+        XCTAssertTrue(add.waitForExistence(timeout: 10), "Completed sources should become selectable without waiting for the slowest source.")
+        let elapsed = Date().timeIntervalSince(start)
+        print("ClayPad Economics first selectable feeds: \(elapsed) seconds")
+        XCTAssertFalse(add.label.hasPrefix("Add 0"))
+        if add.label.hasPrefix("Add ") {
+            XCTAssertTrue(add.isEnabled)
+            XCTAssertTrue(add.label.contains("“Economics” folder"))
+        }
+        XCTAssertFalse(app.staticTexts["Loading your feeds…"].isHittable)
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Adding ' AND label ENDSWITH ' in the background…'")).firstMatch.exists)
+        attachScreenshot(named: "claypad-economics-first-selectable-feeds")
+        app.buttons["Done"].tap()
+        app.buttons["Close import and discovery"].tap()
+        #endif
+    }
+
+    func test_liveAlphaCategoryIconsLoadTogether() throws {
+        #if targetEnvironment(simulator)
+        throw XCTSkip("Requires the signed-in ClayPad and live favicon endpoint")
+        #else
+        app = XCUIApplication(bundleIdentifier: "com.newsblur.NB-Alpha")
+        XCUIDevice.shared.orientation = .portrait
+        app.launch()
+        let settings = app.buttons["feed-list-settings"]
+        if !settings.isHittable { app.buttons["Sidebar"].firstMatch.tap() }
+        XCTAssertTrue(settings.waitForExistence(timeout: 15))
+        let interests = ["all", "agriculture", "anime & manga", "architecture", "arts & culture", "automotive"]
+            .map { "onboarding.interest." + $0 }
+        for attempt in 1...2 {
+            settings.tap()
+            let action = app.tables["grouped-action-menu"].staticTexts["Import or upload sites"]
+            XCTAssertTrue(action.waitForExistence(timeout: 5))
+            let started = Date()
+            action.tap()
+            let loaded = app.buttons.matching(NSPredicate(format: "identifier IN %@ AND value == '5 sources'", interests))
+            let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in loaded.count == interests.count }, object: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed,
+                           "The first six category cards should load together, without waiting on story previews.")
+            let elapsed = Date().timeIntervalSince(started)
+            XCTAssertLessThan(elapsed, 10, "Fresh icons must not sit behind per-category story requests.")
+            print("ClayPad fresh category icons, opening \(attempt): \(elapsed) seconds")
+            attachScreenshot(named: "claypad-fresh-icons-opening-\(attempt)")
+            app.buttons["Close import and discovery"].tap()
+            XCTAssertTrue(settings.waitForExistence(timeout: 5))
+        }
+        #endif
+    }
+
+    func test_liveAlphaImportLayout() throws {
+        #if targetEnvironment(simulator)
+        throw XCTSkip("Requires the signed-in ClayPad")
+        #else
+        app = XCUIApplication(bundleIdentifier: "com.newsblur.NB-Alpha")
+        XCUIDevice.shared.orientation = .portrait
+        app.launch()
+        let settings = app.buttons["feed-list-settings"]
+        if !settings.isHittable { app.buttons["Sidebar"].firstMatch.tap() }
+        XCTAssertTrue(settings.waitForExistence(timeout: 15))
+        settings.tap()
+        app.tables["grouped-action-menu"].staticTexts["Import or upload sites"].tap()
+        XCTAssertTrue(app.textFields["Search interests and sites"].waitForExistence(timeout: 15))
+        let architecture = app.buttons["onboarding.interest.architecture"]
+        XCTAssertTrue(architecture.waitForExistence(timeout: 30))
+        let presentation = app.otherElements["onboarding-presentation"]
+        XCTAssertEqual(presentation.textFields.count, 1)
+        XCTAssertLessThan(presentation.frame.width, app.frame.width)
+        XCTAssertLessThan(presentation.frame.height, app.frame.height)
+        let sources = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '5 sources'"),
+                                                object: app.buttons["onboarding.interest.all"])
+        XCTAssertEqual(XCTWaiter.wait(for: [sources], timeout: 45), .completed)
+        let close = app.buttons["Close import and discovery"]
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        let top = presentation.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.02))
+        top.press(forDuration: 0.1, thenDragTo: presentation.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)))
+        XCTAssertTrue(close.isHittable, "Pulling down must not dismiss setup.")
+        XCTAssertTrue(app.staticTexts["50 categories to choose from"].exists)
+        attachScreenshot(named: "claypad-import-sheet")
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(settings.isHittable, "Closing import early must return to the existing reader.")
+        attachScreenshot(named: "claypad-import-closed")
+        settings.tap()
+        app.tables["grouped-action-menu"].staticTexts["Import or upload sites"].tap()
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        #endif
+    }
+
+    func test_iPadPortraitFirstEdgeRevealsFeeds() throws {
+        #if !targetEnvironment(simulator)
+        throw XCTSkip("Uses isolated reader fixtures")
+        #else
+        guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("Requires iPad") }
+        XCUIDevice.shared.orientation = .portrait
+        for behavior in ["auto", "displace"] {
+            app.launchArguments = ["-split_behavior", behavior, "-story_title_swipe_right", "back",
+                                   "-enable_story_swipes", "YES", "-newsblur-ui-test-animations"]
+            launch(on: "reader-feed-swift")
+            XCTAssertTrue(waitForFixtureStoryTitles())
+            let feeds = app.tables["feeds-list"].firstMatch
+            XCTAssertFalse(feeds.isHittable)
+            attachScreenshot(named: "ipad-before-first-edge-\(behavior)")
+            let origin = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+            let edgeY = storyRow("ui-story-swift-1").frame.midY - app.windows.firstMatch.frame.minY
+            origin.withOffset(CGVector(dx: 1, dy: edgeY)).press(forDuration: 0.05,
+                thenDragTo: origin.withOffset(CGVector(dx: 280, dy: edgeY)),
+                withVelocity: .slow, thenHoldForDuration: 0)
+            attachScreenshot(named: "ipad-after-first-edge-\(behavior)")
+            let revealed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: feeds)
+            XCTAssertEqual(XCTWaiter.wait(for: [revealed], timeout: 5), .completed,
+                           "The first edge drag after launch must reveal feeds without a warm-up gesture")
+            app.terminate()
+        }
+        #endif
+    }
+
+    func test_iPadFirstEdgeAfterClosingImportRevealsFeeds() throws {
+        #if !targetEnvironment(simulator)
+        throw XCTSkip("Uses isolated reader fixtures")
+        #else
+        guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("Requires iPad") }
+        XCUIDevice.shared.orientation = .portrait
+        app.launchArguments = ["-split_behavior", "auto", "-story_title_swipe_right", "back",
+                               "-enable_story_swipes", "YES", "-newsblur-ui-test-animations"]
+        launch(on: "reader")
+        let settings = app.buttons["feed-list-settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 15))
+        settings.tap()
+        app.tables["grouped-action-menu"].staticTexts["Import or upload sites"].tap()
+        XCTAssertTrue(app.buttons["Import OPML"].waitForExistence(timeout: 10))
+        app.buttons["Continue"].tap()
+        app.buttons["Start reading"].tap()
+        XCTAssertTrue(app.buttons["Start reading"].waitForNonExistence(timeout: 5))
+        let feed = feedCell("910001")
+        XCTAssertTrue(feed.waitForExistence(timeout: 10))
+        feed.tap()
+        XCTAssertTrue(waitForFixtureStoryTitles())
+        let feeds = app.tables["feeds-list"].firstMatch
+        XCTAssertFalse(feeds.isHittable)
+        attachScreenshot(named: "ipad-after-import-before-first-edge")
+        let origin = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+        let edgeY = app.windows.firstMatch.frame.height * 0.45
+        origin.withOffset(CGVector(dx: 1, dy: edgeY)).press(forDuration: 0.05,
+            thenDragTo: origin.withOffset(CGVector(dx: 280, dy: edgeY)),
+            withVelocity: .slow, thenHoldForDuration: 0)
+        attachScreenshot(named: "ipad-after-import-first-edge")
+        let revealed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: feeds)
+        XCTAssertEqual(XCTWaiter.wait(for: [revealed], timeout: 5), .completed,
+                       "The first edge drag after closing import must reveal feeds")
+        app.terminate()
+        #endif
+    }
+
+    func test_iPadPortraitEdgeRevealsFeeds() throws {
+        #if !targetEnvironment(simulator)
+        throw XCTSkip("Uses isolated reader fixtures")
+        #else
+        guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("Requires iPad") }
+        XCUIDevice.shared.orientation = .portrait
+        for behavior in ["auto", "displace"] {
+            for action in ["back", "save"] {
+                app.launchArguments = ["-split_behavior", behavior, "-story_title_swipe_right", action,
+                                       "-enable_story_swipes", "YES", "-newsblur-ui-test-animations"]
+                launch(on: "reader-feed-swift")
+                XCTAssertTrue(waitForFixtureStoryTitles())
+                attachScreenshot(named: "ipad-titles-before-edge-\(behavior)-\(action)")
+                let feeds = app.tables["feeds-list"].firstMatch
+                XCTAssertFalse(feeds.isHittable, "The feed sidebar must start hidden")
+                let origin = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+                // ReaderUITests.swift uses the app window's content edge; titlebar drags belong to iPadOS window management.
+                let edgeY = storyRow("ui-story-swift-1").frame.midY - app.windows.firstMatch.frame.minY
+                let start = origin.withOffset(CGVector(dx: 1, dy: edgeY))
+                start.press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: 35, dy: edgeY)),
+                            withVelocity: .slow, thenHoldForDuration: 0.3)
+                XCTAssertFalse(feeds.isHittable, "A short edge drag must cancel")
+                if action == "save" {
+                    let row = storyRow("ui-story-swift-1")
+                    row.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)).press(forDuration: 0.05,
+                        thenDragTo: row.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)),
+                        withVelocity: .slow, thenHoldForDuration: 0)
+                    let saved = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value ENDSWITH %@", ", Saved"),
+                                                          object: storyRow("ui-story-swift-1"))
+                    XCTAssertEqual(XCTWaiter.wait(for: [saved], timeout: 3), .completed,
+                                   "Screen-edge recognition must preserve the configured row action")
+                    XCTAssertFalse(feeds.isHittable)
+                }
+                let end = origin.withOffset(CGVector(dx: 280, dy: edgeY))
+                start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0)
+                attachScreenshot(named: "ipad-titles-after-edge-\(behavior)-\(action)")
+                let revealed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: feeds)
+                XCTAssertEqual(XCTWaiter.wait(for: [revealed], timeout: 5), .completed,
+                               "Dragging from the screen edge must reveal the feeds sidebar")
+                app.terminate()
+            }
+        }
+        #endif
+    }
+
+    func test_iPadRowBackSurvivesCancelledEdge() throws {
+        #if !targetEnvironment(simulator)
+        throw XCTSkip("Uses isolated reader fixtures")
+        #else
+        guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("Requires iPad") }
+        XCUIDevice.shared.orientation = .portrait
+        app.launchArguments = ["-split_behavior", "auto", "-story_title_swipe_right", "back",
+                               "-enable_story_swipes", "YES", "-newsblur-ui-test-animations"]
+        launch(on: "reader-feed-swift")
+        XCTAssertTrue(waitForFixtureStoryTitles())
+        let feeds = app.tables["feeds-list"].firstMatch
+        let row = storyRow("ui-story-swift-1")
+        let origin = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+        let edgeY = row.frame.midY - app.windows.firstMatch.frame.minY
+        origin.withOffset(CGVector(dx: 1, dy: edgeY)).press(forDuration: 0.05,
+            thenDragTo: origin.withOffset(CGVector(dx: 35, dy: edgeY)),
+            withVelocity: .slow, thenHoldForDuration: 0.3)
+        XCTAssertFalse(feeds.isHittable)
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)).press(forDuration: 0.05,
+            thenDragTo: row.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)),
+            withVelocity: .slow, thenHoldForDuration: 0)
+        let revealed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: feeds)
+        XCTAssertEqual(XCTWaiter.wait(for: [revealed], timeout: 5), .completed,
+                       "The full-row Back action must remain interactive after a cancelled edge drag")
+        attachScreenshot(named: "ipad-row-back-after-cancelled-edge")
+        #endif
+    }
+
     func test_feedFolderAndSpecialRowContextMenus() throws {
         #if !targetEnvironment(simulator)
         throw XCTSkip("Context menus use isolated simulator fixtures")
@@ -888,6 +1328,58 @@ final class ReaderUITests: XCTestCase {
         XCTAssertTrue(reveal(feedCell("910003"), in: feedsList))
     }
 
+    private func openShortFixtureStory() {
+        launch(on: "reader-feed-swift", storyTitlesStyle: "standard")
+        let row = storyCell("ui-story-swift-3")
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        tapElementCenter(row)
+    }
+
+    func test_manualStoryFooterTogglesReadStateInPlace() {
+        app.launchArguments += ["-default_mark_read_filter", "manually", "-show_sideoption_train", "YES"]
+        openShortFixtureStory()
+        let links = app.webViews.links
+        let train = links["Train"].firstMatch
+        XCTAssertTrue(train.waitForExistence(timeout: 15))
+        if !train.isHittable { app.webViews.firstMatch.swipeUp() }
+        attachScreenshot(named: "manual-story-footer")
+        let markRead = links["Mark Read"].firstMatch
+        let markUnread = links["Mark Unread"].firstMatch
+        XCTAssertTrue(markRead.waitForExistence(timeout: 3))
+        XCTAssertLessThan(markRead.frame.midX, train.frame.midX)
+        XCTAssertEqual(markRead.frame.midY, train.frame.midY, accuracy: 2)
+
+        markRead.tap()
+        XCTAssertTrue(markUnread.waitForExistence(timeout: 5))
+        attachScreenshot(named: "manual-story-footer-marked-read")
+        markUnread.tap()
+        XCTAssertTrue(markRead.waitForExistence(timeout: 5))
+    }
+
+    func test_manualReadRemainsAvailableWhenOtherStoryActionsAreHidden() {
+        app.launchArguments += [
+            "-default_mark_read_filter", "manually", "-show_sideoption_train", "NO",
+            "-show_sideoption_share", "NO", "-show_sideoption_save", "NO",
+            "-show_ask_ai", "NO", "-show_sideoption_listen", "NO",
+        ]
+        openShortFixtureStory()
+        let links = app.webViews.links
+        let markRead = links["Mark Read"].firstMatch
+        XCTAssertTrue(markRead.waitForExistence(timeout: 15))
+        XCTAssertFalse(links["Train"].firstMatch.exists)
+        markRead.tap()
+        XCTAssertTrue(links["Mark Unread"].firstMatch.waitForExistence(timeout: 5))
+    }
+
+    func test_automaticMarkingOmitsTheStoryFooterToggle() {
+        app.launchArguments += ["-default_mark_read_filter", "selection", "-show_sideoption_train", "YES"]
+        launch(on: "reader-story-swift-1")
+        let links = app.webViews.links
+        XCTAssertTrue(links["Train"].firstMatch.waitForExistence(timeout: 15))
+        XCTAssertFalse(links["Mark Read"].firstMatch.exists)
+        XCTAssertFalse(links["Mark Unread"].firstMatch.exists)
+    }
+
     func test_sharingKeepsTheStoryInTheFocusedList() {
         app.launchArguments += ["-newsblur-ui-test-share-focus"]
         launch(on: "reader-story-swift-1")
@@ -1025,6 +1517,37 @@ final class ReaderUITests: XCTestCase {
         feedToggle.tap()
         XCTAssertTrue(feedLeft.waitForExistence(timeout: 3))
         attachScreenshot(named: "gesture-groups-swipes-on")
+    }
+
+    func test_reduceMotionPreferencePersistsAcrossRelaunch() {
+        // ReaderUITests.swift protects the actual switch binding and persistence, beyond ReaderMotion's animation policy.
+        if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .landscapeLeft }
+        app.launchArguments = ["-newsblur-ui-test-animations"]
+        func showToggle() -> XCUIElement {
+            launch(on: "preferences")
+            let toggle = app.switches["reduce_motion"]
+            let scroll = app.scrollViews.firstMatch
+            XCTAssertTrue(scroll.waitForExistence(timeout: 10))
+            for _ in 0..<16 {
+                if toggle.isHittable { return toggle }
+                scroll.swipeUp(velocity: .slow)
+            }
+            XCTAssertTrue(toggle.isHittable)
+            return toggle
+        }
+        let toggle = showToggle()
+        let original = toggle.value as? String
+        attachScreenshot(named: "reduce-motion-original")
+        toggle.tap()
+        let changed = toggle.value as? String
+        XCTAssertNotEqual(changed, original)
+        attachScreenshot(named: "reduce-motion-toggled")
+        app.terminate()
+        let restored = showToggle()
+        XCTAssertEqual(restored.value as? String, changed)
+        attachScreenshot(named: "reduce-motion-after-relaunch")
+        restored.tap()
+        XCTAssertEqual(restored.value as? String, original)
     }
 
     func test_feedSwipeDirectionsWorkWithStorySwipesDisabled() {
@@ -1529,6 +2052,7 @@ final class ReaderUITests: XCTestCase {
         }
         XCUIDevice.shared.orientation = .portrait
         defer { XCUIDevice.shared.orientation = .portrait }
+        app.launchArguments += ["-newsblur-ui-test-animations"]
         launch(on: "reader-feed-swift")
         XCTAssertTrue(waitForFixtureStoryTitles())
         let row = storyRow("ui-story-swift-1")
@@ -1543,15 +2067,17 @@ final class ReaderUITests: XCTestCase {
             let rotation = XCTNSPredicateExpectation(predicate: NSPredicate { [self] _, _ in
                 (app.frame.width > app.frame.height) == expectedLandscape
             }, object: nil)
-            XCTAssertEqual(XCTWaiter.wait(for: [rotation], timeout: 10), .completed)
+            let rotationResult = XCTWaiter.wait(for: [rotation], timeout: 10)
             let web = app.webViews.firstMatch
-            XCTAssertTrue(web.waitForExistence(timeout: 10))
             attachScreenshot(named: "conventional-phone-reader-width-\(orientation.rawValue)")
-            let geometry = XCTAttachment(string: "orientation=\(orientation.rawValue) app=\(app.frame) web=\(web.frame)\n\(app.debugDescription)")
+            let webFrame = web.exists ? String(describing: web.frame) : "unavailable"
+            let geometry = XCTAttachment(string: "expectedOrientation=\(orientation.rawValue) actualOrientation=\(XCUIDevice.shared.orientation.rawValue) rotationResult=\(rotationResult.rawValue) app=\(app.frame) web=\(webFrame)\n\(app.debugDescription)")
             geometry.name = "conventional-phone-reader-geometry"
             geometry.lifetime = .keepAlways
             add(geometry)
 
+            XCTAssertEqual(rotationResult, .completed)
+            XCTAssertTrue(waitForRenderedFixtureArticle(orientation: orientation))
             XCTAssertEqual(currentStory.label, "Swift Fixture Story One")
             XCTAssertTrue(isVisibleOnScreen(currentStory))
             // ReaderUITests.swift permits the phone's protected horizontal edges, while rejecting a reader squeezed beside either list.
@@ -1562,6 +2088,34 @@ final class ReaderUITests: XCTestCase {
             XCTAssertFalse(fixtureStorySurface().isHittable,
                            "Story titles must remain below the reader in compact navigation")
         }
+
+        let storyBack = app.buttons.containing(.staticText, identifier: "Swift Weekly").firstMatch
+        XCTAssertTrue(storyBack.waitForExistence(timeout: 5))
+        XCTAssertTrue(storyBack.isHittable)
+        storyBack.tap()
+        XCTAssertTrue(waitForFixtureStoryTitles())
+        XCTAssertTrue(storyRow("ui-story-swift-1").isHittable)
+        attachScreenshot(named: "conventional-phone-after-back-to-stories")
+
+        let feedsBack = app.navigationBars.buttons.firstMatch
+        XCTAssertTrue(feedsBack.waitForExistence(timeout: 5))
+        XCTAssertTrue(feedsBack.isHittable)
+        feedsBack.tap()
+        let feedsList = app.tables["feeds-list"].firstMatch
+        XCTAssertTrue(feedsList.waitForExistence(timeout: 5))
+        XCTAssertTrue(feedsList.isHittable)
+        attachScreenshot(named: "conventional-phone-after-back-to-feeds")
+
+        let feed = feedCell("910002")
+        XCTAssertTrue(reveal(feed, in: feedsList))
+        tapElementCenter(feed)
+        XCTAssertTrue(waitForFixtureStoryTitles())
+        let reopenedRow = storyRow("ui-story-swift-1")
+        XCTAssertTrue(reopenedRow.waitForExistence(timeout: 10))
+        tapElementCenter(reopenedRow)
+        XCTAssertTrue(waitForRenderedFixtureArticle(orientation: .portrait))
+        XCTAssertEqual(currentStoryProbe().label, "Swift Fixture Story One")
+        attachScreenshot(named: "conventional-phone-reopened-story")
     }
 
     func test_selectingFeedShowsExpectedFixtureStoryRows() {
@@ -1664,6 +2218,39 @@ final class ReaderUITests: XCTestCase {
         XCTAssertEqual(shareButtons.count, 1)
     }
 
+    func test_gridCardsAllowRepeatedVerticalScrollingThroughPages() {
+        app.launchArguments += ["-newsblur-ui-test-bulk-read", "-newsblur-ui-test-animations",
+                                "-story_titles_position", "titles_in_grid",
+                                "-910002:story_titles_position", "titles_in_grid", "-grid_columns", "1", "-grid_height", "medium",
+                                "-enable_story_swipes", "YES", "-story_title_swipe_right", "back",
+                                "-story_title_swipe_left", "read", "-long_press_story_title", "show_actions",
+                                "-default_feed_read_filter", "all", "-910002:read_filter", "all",
+                                "-default_mark_read_filter", "manually"]
+        launch(on: "reader-feed-swift", storyTitlesStyle: "standard")
+        let scroll = app.scrollViews["story-titles-scroll"].firstMatch
+        XCTAssertTrue(scroll.waitForExistence(timeout: 20))
+        XCTAssertTrue(storyRow("ui-bulk-0").waitForExistence(timeout: 20))
+        XCTAssertEqual(storyRow("ui-bulk-1").frame.minY - storyRow("ui-bulk-0").frame.minY,
+                       420, accuracy: 1, "Exercise 400-point grid cards with 20-point spacing")
+        attachScreenshot(named: "grid-before-vertical-scroll")
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        for swipe in 0..<16 {
+            let visible = (0..<40).lazy.map { self.storyRow("ui-bulk-\($0)") }
+                .first { $0.exists && $0.frame.minY > 200 && $0.frame.minY < 650 }
+            guard let visible else { return XCTFail("No visible grid card before swipe \(swipe)") }
+            let before = visible.frame.minY
+            // ReaderUITests.swift starts inside a card, where its horizontal action gesture competes with scrolling.
+            origin.withOffset(CGVector(dx: 190, dy: 620)).press(forDuration: 0.05,
+                thenDragTo: origin.withOffset(CGVector(dx: 192, dy: 240)),
+                withVelocity: .slow, thenHoldForDuration: 0)
+            XCTAssertLessThan(visible.frame.minY, before - 100, "Grid swallowed vertical swipe \(swipe)")
+            XCTAssertTrue(scroll.isHittable, "Vertical scrolling must not open a story or navigate back")
+        }
+        attachScreenshot(named: "grid-after-paginated-scroll")
+        XCTAssertTrue((12..<40).contains { storyRow("ui-bulk-\($0)").isHittable },
+                      "Scrolling must reach stories beyond the first page")
+    }
+
     func test_experimentalTitlesTappingStoryOpensDetail() {
         launch(on: "reader-feed-swift", storyTitlesStyle: "experimental")
 
@@ -1700,7 +2287,87 @@ final class ReaderUITests: XCTestCase {
         XCTAssertTrue(waitForLabel("Swift Fixture Story Four", on: currentStory, timeout: 30))
     }
 
+    func test_traverseButtonsReappearAfterBlankTapPeekAndUpwardScroll() {
+        app.launchArguments += ["-newsblur-ui-test-animations", "-scroll_stories_horizontally", "YES",
+                                "-story_always_show_navigation", "NO"]
+        launch(on: "reader-story-swift-1")
+        let story = app.webViews.firstMatch
+        XCTAssertTrue(story.waitForExistence(timeout: 10))
+
+        dragUp(on: story, distance: 200)
+        XCTAssertTrue(waitForTraverseFadeAlpha { $0 < 0.01 })
+        attachScreenshot(named: "traversal-hidden-after-downward-scroll")
+        story.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(waitForTraverseFadeAlpha { $0 > 0.99 })
+        attachScreenshot(named: "traversal-revealed-by-blank-tap")
+
+        dragUp(on: story, distance: 150)
+        XCTAssertTrue(waitForTraverseFadeAlpha { $0 < 0.01 })
+        let start = story.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.5))
+        let peek = start.withOffset(CGVector(dx: -40, dy: 0))
+        start.press(forDuration: 0.2, thenDragTo: peek,
+                    withVelocity: XCUIGestureVelocity(rawValue: 40), thenHoldForDuration: 0.5)
+        XCTAssertTrue(waitForTraverseFadeAlpha { $0 > 0.99 })
+        XCTAssertTrue(waitForLabel("Swift Fixture Story One", on: currentStoryProbe()))
+        attachScreenshot(named: "traversal-revealed-by-cancelled-peek")
+
+        dragUp(on: story, distance: 150)
+        XCTAssertTrue(waitForTraverseFadeAlpha { $0 < 0.01 })
+        let upward = start.withOffset(CGVector(dx: 0, dy: 140))
+        start.press(forDuration: 0.2, thenDragTo: upward,
+                    withVelocity: XCUIGestureVelocity(rawValue: 100), thenHoldForDuration: 0.5)
+        XCTAssertTrue(waitForTraverseFadeAlpha { $0 > 0.99 })
+        attachScreenshot(named: "traversal-revealed-by-upward-scroll")
+    }
+
+    func test_alwaysShowStoryNavigationKeepsTraverseButtonsToTheEndOfTheStory() {
+        app.launchArguments += ["-story_always_show_navigation", "YES", "-scroll_stories_horizontally", "YES"]
+        launch(on: "reader-story-swift-1")
+        let story = app.webViews.firstMatch
+        XCTAssertTrue(story.waitForExistence(timeout: 10))
+        let nextButton = app.buttons["story-traverse-next-button"]
+        XCTAssertTrue(nextButton.waitForExistence(timeout: 10))
+        // ReaderUITests.swift finds the fixture's last paragraph so a scroll that silently stops cannot pass as the end.
+        let lastParagraph = story.staticTexts
+            .matching(NSPredicate(format: "label CONTAINS %@", "Fixture paragraph 60 ")).firstMatch
+        func assertNavigationHeld(_ step: String) {
+            XCTAssertFalse(waitForTraverseFadeAlpha({ $0 < 0.99 }, timeout: 1),
+                           "\(step) faded navigation; alpha=\(traverseFadeAlpha() ?? -1)")
+            XCTAssertGreaterThanOrEqual(traverseFadeAlpha() ?? -1, 0.99, "\(step) left no readable navigation opacity")
+            XCTAssertTrue(app.frame.contains(nextButton.frame) && nextButton.isHittable,
+                          "\(step) moved navigation off screen; \(debugVisibility(nextButton))")
+        }
+
+        dragUp(on: story, distance: 200)
+        assertNavigationHeld("A mid-story drag")
+        attachScreenshot(named: "navigation-held-mid-story")
+
+        var sawLastParagraph = false
+        for flick in 1...20 where !sawLastParagraph {
+            story.swipeUp(velocity: .fast)
+            assertNavigationHeld("Flick \(flick)")
+            sawLastParagraph = lastParagraph.exists && lastParagraph.frame.maxY <= app.frame.maxY
+        }
+        XCTAssertTrue(sawLastParagraph, "Never scrolled to the fixture's last paragraph")
+        story.swipeUp(velocity: .fast)
+        var previousFrame = CGRect.null
+        let settled = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            let frame = lastParagraph.frame
+            defer { previousFrame = frame }
+            return frame == previousFrame
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter().wait(for: [settled], timeout: 15), .completed)
+        assertNavigationHeld("The end of the story")
+        attachScreenshot(named: "navigation-held-at-story-end")
+
+        // ReaderUITests.swift rests inside the last 150 points, where phones attach navigation to the article end.
+        dragUp(on: story, distance: -60, velocity: 150)
+        assertNavigationHeld("Resting just short of the end")
+        attachScreenshot(named: "navigation-held-just-short-of-story-end")
+    }
+
     func test_traverseButtonsFadeRelativeAfterNextWithHiddenToolbar() {
+        app.launchArguments += ["-story_always_show_navigation", "NO"]
         launch(on: "reader-story-swift-1")
 
         let currentStory = currentStoryProbe()
@@ -2128,7 +2795,7 @@ final class ReaderUITests: XCTestCase {
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
     }
 
-    private func dragUp(on element: XCUIElement, distance: CGFloat) {
+    private func dragUp(on element: XCUIElement, distance: CGFloat, velocity: CGFloat = 40) {
         XCTAssertTrue(element.exists)
 
         let frame = element.frame
@@ -2143,7 +2810,7 @@ final class ReaderUITests: XCTestCase {
 
         // ReaderUITests.swift measures partial fade from a short drag without release momentum.
         start.press(forDuration: 0.2, thenDragTo: end,
-                    withVelocity: XCUIGestureVelocity(rawValue: 40), thenHoldForDuration: 0.5)
+                    withVelocity: XCUIGestureVelocity(rawValue: velocity), thenHoldForDuration: 0.5)
     }
 
     private func launch(on screen: String, storyTitlesStyle: String? = nil) {

@@ -26,6 +26,9 @@
 {"@context":"https://schema.org","@type":"WebSite","description":"NewsBlur is a personal news reader that brings people together to talk about the world. A new sound of an old instrument.","headline":"The NewsBlur Blog","name":"The NewsBlur Blog","publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://blog.newsblur.com/assets/newsblur_logo_512.png"}},"url":"https://blog.newsblur.com/"}</script>
 <!-- End Jekyll SEO tag -->
 <link rel="stylesheet" href="/assets/main.css">
+  <link rel="stylesheet" href="/assets/mobile-release.css">
+  <script src="/assets/mobile-release.js" defer></script>
+  
   
   <link rel="stylesheet" type="text/css" href="https://cloud.typography.com/6565292/711824/css/fonts.css" />
   <link rel="stylesheet" type="text/css" href="https://cloud.typography.com/6565292/731824/css/fonts.css" /></head>
@@ -81,728 +84,661 @@
       <div class="wrapper">
         <div class="home">
     <ul class="post-list"><li><div class="post-header-sticky">
-          <span class="post-meta">Sep 15, 2026</span>
+          <span class="post-meta">Dec 3, 2026</span>
           <h3>
-            <a class="post-link" href="/2026/09/15/matching-stories/">
-              Matching Stories: see every story behind a tag, author, or classifier
+            <a class="post-link" href="/2026/12/03/reorganize-your-sites-with-ai/">
+              Reorganize your sites with AI
             </a>
           </h3>
         </div>
         <div class="post-content e-content" itemprop="articleBody">
-          <p>The Intelligence Trainer has always asked you to decide blind. You see a tag or an author on a story and you can train it up or down, but you can’t see what else that decision would touch. Is this author a regular on this site or a one-time guest? Does the “review” tag mean product reviews or book reviews? How many stories does “sponsored” actually hit? Until now the only way to find out was to train it and watch the scores change across the feed.</p>
+          <p>Folders make sense on the day you make them. A few years later, sites have ended up in folders you no longer think in, one folder holds two hundred sites, and plenty of what you follow stopped publishing long ago. I follow about 700 sites in a few dozen folders, and sorting that out by hand is a weekend I never get around to.</p>
 
-<p>Now every tag, author, and URL on a story has a small button next to it: <strong>View matching stories</strong>. Click it and the story list turns into a view of every story on that site that carries that exact value. Not just unread stories, read ones too, so you get the whole picture. It’s the fastest way I’ve found to answer “what else is like this?”</p>
+<p>So Organize Sites has a new tab, <strong>Reorganize with AI</strong>. An AI model looks at your sites and folders and proposes a better arrangement, along with a few new sites that fit your folders. You go through the proposal, turn down whatever you disagree with, and apply the rest. Nothing changes until you press Apply.</p>
 
-<h3 id="from-a-story">From a story</h3>
+<p><img src="/assets/reorganize-review.png" alt="The review screen of Reorganize with AI, showing the Art folder. Four sites arrive from other folders, five new sites are suggested, and APOD leaves for Science. Beside the list are the counts of approved and rejected changes, the switches for dead sites and suggested sites, and the folders as they will be after applying" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
 
-<p>Open any story and look at the author and tags under the title. Each one now has a small stories icon beside it. Click it and the list filters down to every story that matches that one author or tag. The URL line gets the same button, so you can pull up every story that shares a path segment, which turns out to be a great way to find a series or a podcast on a site that doesn’t tag its posts.</p>
+<h3 id="asking-for-a-proposal">Asking for a proposal</h3>
 
-<!-- SCREENSHOT: Story detail with the author and tag pills, hovering the author button shows the "View matching stories" tooltip -->
-<p><img src="/assets/matching-stories-pill.png" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+<p>Open <strong>Organize Sites</strong> and it starts on Reorganize with AI. Lock the folders you want left alone, pick how much it’s allowed to change, and press <strong>Propose changes</strong>. If there’s something it should know, like which folders you think of as one subject, write it in the box.</p>
 
-<p>The matching text is highlighted on every row of the filtered list. An author filter marks the author on each story, a title filter marks the words it matched, and a text filter marks the phrase in the preview.</p>
+<p><img src="/assets/reorganize-setup.png" alt="The setup screen. On the left, every folder with its site count and a lock, with People locked. On the right, the choice of Tidy, Reorganize or Start fresh, a slider that splits folders over 60 sites and notes that Newsletters has 242, checkboxes for dead sites and suggested sites, a box for instructions, and the Propose changes button" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
 
-<!-- SCREENSHOT: Author filter for Fred Dreier on Outside Online, with the banner at the top and the author highlighted on each row -->
-<p><img src="/assets/matching-stories-list.png" style="width: 80%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+<p>The model gets each site’s name, hostname, tagline, tags and a few recent headlines, along with your folder names. A locked folder’s name is never sent, and neither is any site that’s only in locked folders. A proposal for 700 sites takes about a minute and a half, and less for fewer.</p>
 
-<p>A URL filter is a little different, since the link isn’t normally part of the story list. When one is active, each row grows a URL line with the matched segment highlighted, so you can see exactly why the story is there.</p>
+<h3 id="reviewing-it">Reviewing it</h3>
 
-<!-- SCREENSHOT: URL filter for "books-media" with the URL line and highlighted segment under the story title -->
-<p><img src="/assets/matching-stories-url.png" style="width: 80%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+<p>There are three ways to go through it. <strong>By folder</strong> goes folder by folder, showing what leaves and what arrives. <strong>All moves</strong> lists every move once. <strong>Final preview</strong> shows your whole folder list the way it will look after you apply.</p>
 
-<p>The filter rides along in the URL, so reload, back and forward, and bookmarks all do what you’d expect. I have a few of these bookmarked now for authors I check in on every couple of weeks.</p>
+<p><img src="/assets/reorganize-final-preview.png" alt="Final preview, showing the Code folder as it will be after applying. Most sites are marked with the folder they come from, like People, Tech or Top level, one is marked Suggested, and one suggestion has its X pressed and reads Skipped" style="width: 70%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
 
-<h3 id="from-the-trainer">From the trainer</h3>
+<p>If a site belongs somewhere other than where the AI put it, click the folder on its row in By folder and pick another one. The list holds every folder you’ll have after the reorganization, including the new ones.</p>
 
-<p>The same button lives in the Intelligence Trainer on every tag, author, title, URL, and text classifier you’ve saved. This is the part I’ve wanted for years. You trained “sponsored” as hidden a long time ago and have a nagging feeling it’s swallowing something it shouldn’t. Click the magnifying glass on that classifier, the trainer closes, and you’re looking at exactly the stories it hides. A <strong>Back to trainer</strong> link in the banner takes you back to where you were.</p>
+<p><img src="/assets/reorganize-choose-folder.png" alt="The folder list open on Julia Evans, who is leaving the People folder. Code is checked and marked Proposed, People is marked Keep it here, and the other folders are listed in order with their icons" style="width: 70%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
 
-<p>Regex classifiers and natural language classifiers don’t get the button, since neither one matches a single exact value.</p>
+<p><strong>Dead sites.</strong> Sites that are failing to fetch and haven’t had a story in six months start out set to unsubscribe, and sites with no new stories in two years start out muted. Each group has a switch for Keep, Mute or Unsubscribe, and you can still change any single site.</p>
 
-<!-- SCREENSHOT: Intelligence Trainer with the "View matching stories" magnifying glass on classifier rows, tooltip visible -->
-<p><img src="/assets/matching-stories-trainer.png" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+<p><strong>Suggested sites.</strong> The proposal also suggests a few sites you don’t follow yet for each folder, from NewsBlur’s Discover index, each with the reason it was picked. The Suggested sites switch shows none, a few, some or many of them without running the proposal again.</p>
 
-<h3 id="the-banner">The banner</h3>
+<p><strong>Folder icons.</strong> The proposal also suggests an icon and a color, from the icon picker’s own, for folders that don’t have one. Each is marked as new so you can turn it down, and a folder that already has an icon keeps it.</p>
 
-<p>At the top of every filtered list is a banner that names the filter and gives you three things to do with it.</p>
+<h3 id="asking-for-a-change">Asking for a change</h3>
 
-<!-- SCREENSHOT: Close crop of the filter banner showing Tag · value, the Filter stories Site/Folder/All toggle, and the Train and Notify on controls -->
-<p><img src="/assets/matching-stories-banner.png" style="width: 80%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+<p>When a proposal is mostly right but not quite, you don’t have to fix it row by row. Say what you want changed in <strong>Ask AI to revise</strong> and press <strong>Revise proposal</strong>. It makes just that change in about ten seconds and leaves the rest of the proposal and your decisions alone. To start over entirely, go back to Set up and propose again.</p>
 
-<p><strong>Filter stories</strong> widens the list from this site to the whole folder or to all of your sites. Site scope is available to everyone. Folder and All follow the same rule as folder and global classifiers, so they need Premium Archive. On Archive, a folder or all-sites tag filter runs against the story search index rather than a window of recent stories, so a tag that appears on a dozen stories spread across forty sites turns up all twelve.</p>
+<p><img src="/assets/reorganize-revise.png" alt="The bottom of the review sidebar. Folders after lists each folder with how many sites it gains and loses, and under it the Ask AI to revise box reads Give the Apple blogs a folder of their own, above the Revise proposal and Apply 633 changes buttons" style="width: 30%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
 
-<p><strong>Train</strong> is Like, Dislike, or Hide (the super dislike). It saves the same classifier the trainer would, and the list recomputes in place: the score flips on each row, the unread counts in the sidebar update, and stories you just trained down stay in the list so you can see what you did instead of watching rows vanish out from under you.</p>
+<h3 id="applying-and-undoing">Applying, and undoing</h3>
 
-<p><strong>Notify on</strong> is Email, Web, iOS, and Android. These are the per-classifier notifications from earlier this year, now reachable from the same banner. You find a tag, confirm it matches what you think it matches, and turn on a notification for it without ever opening the trainer.</p>
+<p>Press <strong>Apply</strong> and your folders change all at once, in every app. A folder that’s renamed or moved keeps its icon, saved searches and other settings, and you get an email with a backup of your subscriptions from before the change.</p>
 
-<!-- SCREENSHOT: Banner after clicking Like, with the story list showing green intelligence scores on the matched rows -->
-<p><img src="/assets/matching-stories-training.png" style="width: 80%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+<p>If you change your mind, <strong>Undo</strong> puts your folders back for 30 days, until you apply another proposal. It brings back muted sites and drops the suggested sites you were subscribed to, but it can’t resubscribe you to the sites you unsubscribed from. The backup email still lists those.</p>
 
-<p>One detail worth knowing: the Filter stories toggle only changes what you’re looking at. Training and notifications still write to the classifier’s own scope. Browsing a tag across a folder doesn’t quietly turn a site classifier into a folder classifier.</p>
+<h3 id="where-to-find-it">Where to find it</h3>
 
-<h3 id="a-few-ways-ive-been-using-it">A few ways I’ve been using it</h3>
+<p>Organize Sites is in the manage menu under the gear at the bottom of the sidebar, and in the Manage NewsBlur box on the dashboard. It now opens on Reorganize with AI, and the organizer you know is right beside it under <strong>Manually Organize</strong>.</p>
 
-<ul>
-  <li><strong>Deciding whether to follow an author.</strong> A group blog has a new writer. Click the button beside their name, read three of their stories, then Like them from the banner.</li>
-  <li><strong>Auditing a hidden tag.</strong> Open the trainer, click the magnifying glass on a red tag, and check that it’s hiding what you meant it to hide.</li>
-  <li><strong>Pulling up a series.</strong> Click the button on the URL line of a story with <code class="language-plaintext highlighter-rouge">/podcast/</code> in the link and every episode on the site lines up.</li>
-  <li><strong>Setting up a notification with confidence.</strong> Widen a tag to a folder, see that it matches the right kind of story, and turn on the iOS notification right there.</li>
-</ul>
+<p><img src="/assets/reorganize-manage-menu.png" alt="The top of the Manage NewsBlur menu, with Organize Sites under Mute Sites" style="width: 40%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
 
 <h3 id="availability">Availability</h3>
 
-<p>Matching Stories is available now on the web for everyone. Site scope, training, and highlighting work on every account. Folder and All scopes and the Notify on controls follow the existing rules for <a href="https://newsblur.com/?next=premium">Premium Archive</a> and Premium Pro.</p>
+<p>Anyone can ask for one proposal a month and review it. Applying a proposal takes <a href="https://newsblur.com/?next=premium">Premium Archive or Premium Pro</a>.</p>
 
-<p>If you find a tag or author that should match and doesn’t, or have an idea for where else this button belongs, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
+<p>Reorganize with AI is live on the web now. If it files a site somewhere that makes no sense, tell me which site and which folder on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
 
         </div>
       </li><li><div class="post-header-sticky">
-          <span class="post-meta">Jul 17, 2026</span>
+          <span class="post-meta">Dec 1, 2026</span>
           <h3>
-            <a class="post-link" href="/2026/07/17/good-reads-and-a-redesigned-global-shared-stories/">
-              Good Reads and a redesigned Global Shared Stories
+            <a class="post-link" href="/2026/12/01/describe-what-you-want-to-read/">
+              Describe what you want to read, and NewsBlur finds the feeds
             </a>
           </h3>
         </div>
         <div class="post-content e-content" itemprop="articleBody">
-          <p>I’m announcing two new global feeds: a redesigned Global Shared Stories and a new feed called Good Reads.</p>
+          <p>Finding something new to read has always started with knowing what it’s called. Add + Discover Sites can find a site by its name, its address, or its category, and that works when somebody has already told you about a blog. It doesn’t help when all you have is a subject. You want engineers picking apart outages, or somebody restoring a Victorian house one room at a time, and you have no idea who writes that.</p>
 
-<h3 id="redesigned-global-shared-stories">Redesigned Global Shared Stories</h3>
+<p>So there’s a new <strong>Describe</strong> tab. Write what you want to read in a sentence, and NewsBlur comes back with feeds that match, each with the reason it was picked.</p>
 
-<p>Global Shared Stories has been in the sidebar for years, and for years it worked in a way I never liked. It was not the shares of everybody on NewsBlur. It was the shares of the accounts that the @popular account happened to follow, a list I put together by hand a long time ago and rarely touched. If you were on that list and you shared a lot, you decided what everybody else saw. If you shared one story a month and wrote a paragraph about why it mattered, you were drowned out by someone who shared thirty without a word.</p>
-
-<p>So I rebuilt it. Every hour, NewsBlur now gathers every story shared across the whole site in the last few hours, caps each person at three so nobody can flood the pool, drops private blurblogs, and then picks a few worth reading. The picks accumulate, so the river stays deep enough to scroll back through.</p>
-
-<!-- SCREENSHOT: Global Shared Stories feed open in the reader, showing the new explainer banner at the top of the story list -->
-<p><img src="/assets/global-shared-stories.png" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p>The picking is done by Claude Haiku, once an hour, and it is worth being precise about what it does and does not do. It does not go looking for stories. It does not write anything. It only ranks stories that NewsBlur readers already chose to share, and the thing it weighs most heavily is the comment the sharer wrote, because a share with a few sentences attached is a share somebody thought about. It is allowed to pick nothing at all in a quiet hour, and in testing it regularly passes on half of what it is offered. If the API is ever unreachable, a plain heuristic takes over and the river keeps flowing.</p>
-
-<h3 id="good-reads">Good Reads</h3>
-
-<p>The new feed in the sidebar is <strong>Good Reads</strong>, and it asks a question the other feeds do not: which stories did somebody finish and then do something about?</p>
-
-<p>A story lands in Good Reads when at least two people read it closely, thirty seconds or more, and at least one of them then saved it, shared it, or trained it up. Finishing is not enough. Somebody has to have bothered to act. On top of that, the score is tilted toward feeds with few subscribers, so a story from a site with forty readers can beat a story from a site with forty thousand. That tilt is the whole point. The big sites do not need help getting seen.</p>
-
-<!-- SCREENSHOT: Good Reads feed with several stories from small, unfamiliar sites -->
-<p><img src="/assets/good-reads.png" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<h3 id="four-feeds-four-questions">Four feeds, four questions</h3>
-
-<p>There are now four curated rivers sitting together in the sidebar, and the reason there are four and not one is that they each answer a different question.</p>
-
-<p><img src="/assets/feed-icon-global-shares.svg" style="width: 18px;height: 18px;vertical-align: -3px;margin-right: 8px;" /> <strong>Global Shared Stories</strong> asks what people chose to hand to someone else. It runs on sharing, a deliberate human act.</p>
-
-<p><img src="/assets/feed-icon-blaze.svg" style="width: 18px;height: 18px;vertical-align: -3px;margin-right: 8px;" /> <strong>Widely Read Stories</strong> asks what held the most attention across NewsBlur. It runs on reading time, not clicks, so a headline nobody read cannot buy its way in.</p>
-
-<p><img src="/assets/feed-icon-moon.svg" style="width: 18px;height: 18px;vertical-align: -3px;margin-right: 8px;" /> <strong>Long Reads</strong> asks what was worth an afternoon. Features and essays that readers gave real time to, rather than skimmed.</p>
-
-<p><img src="/assets/feed-icon-star.svg" style="width: 18px;height: 18px;vertical-align: -3px;margin-right: 8px;" /> <strong>Good Reads</strong> asks what somebody finished and then kept, and leans toward the small sites you have probably never heard of.</p>
-
-<p>Widely Read Stories and Long Reads have been around since April, and I wrote about how they work <a href="/2026/04/05/widely-read-stories-and-long-reads/">when they launched</a>. None of the four ranks by clicks, and none of them is trying to keep you scrolling. They are all built out of what NewsBlur readers actually did with their time.</p>
-
-<p>Because it was never obvious from looking at them which was which, each of the four now explains itself in a line at the top of its story list. It scrolls away with the stories, so it is there when you arrive and gone once you are reading.</p>
-
-<p><img src="/assets/banner-widely-read.png" style="width: 80%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p>Your classifiers still apply to all four. If you have trained a tag, an author, or a site, those green and red scores carry through, including on stories from feeds you do not subscribe to. And all four work as dashboard rivers, so you can park any of them next to your regular feeds.</p>
-
-<p>Good Reads and the rebuilt Global Shared Stories are available now on the web. If a story shows up in one of these feeds that clearly should not have, I want to hear about it on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
-
-        </div>
-      </li><li><div class="post-header-sticky">
-          <span class="post-meta">May 15, 2026</span>
-          <h3>
-            <a class="post-link" href="/2026/05/15/custom-app-icons/">
-              Custom app icons for iOS, Mac, and Android
-            </a>
-          </h3>
-        </div>
-        <div class="post-content e-content" itemprop="articleBody">
-          <p>Someone on the forum posted <a href="https://forum.newsblur.com/t/a-long-ish-list-of-ideas-and-bugs/13674/11">a long-ish list of ideas</a>, and one of them was small enough that I built it the same week: let people change the NewsBlur app icon. Your home screen is yours, and an app you open dozens of times a day should look the way you want it to. So premium subscribers can now choose a custom app icon on iOS, Mac, and Android.</p>
-
-<p>There are 12 color flavors: Sunrise Gold, Ember Orange, Coral Rose, Ruby Red, Plum Berry, Lavender Iris, Atlantic Blue, Arctic Cyan, Teal Mint, Meadow Sage, Slate Gray, and Sepia Cocoa. Every flavor comes in a light and a dark variant, so there are 24 icons to pick from. Match a bright home screen, match a dark one, or just pick the color you like best.</p>
-
-<p><img src="/assets/app-icons-preferences.png" style="width: 50%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p>To change yours, open Preferences and find the App Icon section, then tap Choose Icon. The chooser shows a live preview of every flavor, and the new icon takes effect right away.</p>
-
-<div style="display: flex; gap: 12px; justify-content: center; margin: 24px auto;">
-<img src="/assets/app-icons-ios.png" style="width: 42%;border: 1px solid rgba(0,0,0,0.1);" />
-<img src="/assets/app-icons-android.png" style="width: 42%;border: 1px solid rgba(0,0,0,0.1);" />
-</div>
-
-<p>Custom app icons are available now on the latest iOS, Mac, and Android apps for any premium subscriber. If you have an idea for a flavor that’s missing, or anything else, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
-
-        </div>
-      </li><li><div class="post-header-sticky">
-          <span class="post-meta">Apr 6, 2026</span>
-          <h3>
-            <a class="post-link" href="/2026/04/06/premium-pro/">
-              Introducing Premium Pro: high-frequency fetching for instant notifications
-            </a>
-          </h3>
-        </div>
-        <div class="post-content e-content" itemprop="articleBody">
-          <p>Some of you don’t just read the news. You monitor it. You’re tracking competitors, watching for security disclosures, following regulatory changes, or covering a beat where being 30 minutes late means you missed the story. NewsBlur has always been a great reader, but for people who need it to be a monitoring tool, I wanted to build something that takes feed fetching and filtering seriously.</p>
-
-<p>Premium Pro is the new top tier. It includes everything in <a href="https://newsblur.com/pricing/archive">Premium Archive</a> and adds two things that matter when speed is the priority: high-frequency fetching and a 10,000 site limit. And when you pair that with Premium Archive features like classifier-driven notifications, Pro becomes a real-time monitoring system.</p>
-
-<h3 id="every-feed-fetched-every-5-minutes">Every feed fetched every 5 minutes</h3>
-
-<p>This is the headline feature. When you’re on Pro, every single feed in your account is checked every 5 minutes. This isn’t based on how often the feed publishes or how popular it is. It’s every feed, every time, regardless.</p>
-
-<!-- SCREENSHOT: Feed statistics showing 5-minute fetch interval -->
-<p><img src="/assets/pro-fetch-frequency.png" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p>For context, most RSS readers check feeds every hour or two. Even NewsBlur’s Premium tier updates feeds up to 5x more often than standard, but Pro goes further. If a CVE drops, a competitor publishes a press release, or a regulatory filing appears, you’ll see it in minutes, not hours.</p>
-
-<h3 id="notifications-that-actually-keep-up">Notifications that actually keep up</h3>
-
-<p>Fast fetching only matters if you find out about new stories quickly. NewsBlur has a full notification system that pairs perfectly with Pro’s 5-minute polling. You can enable notifications per feed and choose whether to be notified about all unread stories or only Focus stories that match your intelligence training.</p>
-
-<p>Notifications go to every platform at once: iOS push notifications, Android push notifications, browser notifications on the web, Mac notifications, and email. Set up a few critical feeds with notifications enabled and you have a real-time alerting pipeline built on RSS.</p>
-
-<!-- SCREENSHOT: iOS push notifications from NewsBlur -->
-<p><img src="/assets/pro-notifications-all-platforms.png" style="width: 50%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<h3 id="classifier-driven-notifications-supercharged-by-pro">Classifier-driven notifications, supercharged by Pro</h3>
-
-<p>Premium Archive recently added the ability to attach notifications directly to individual classifiers. Train a tag, author, title keyword, or phrase, and turn on notifications for that specific classifier. Track a specific author across a folder of feeds. Watch for a tag like “layoffs” or “acquisition” across your entire account. Get pinged the moment a story about a competitor shows up anywhere in your subscriptions. Classifier notifications work at every scope: per-feed, per-folder, or global across all your feeds.</p>
-
-<p>These classifiers now come in three flavors. Standard classifiers match exact tags, authors, and keywords. Regex classifiers let you write patterns like <code class="language-plaintext highlighter-rouge">\bCVE-\d{4}-\d+\b</code> to catch any CVE identifier, or <code class="language-plaintext highlighter-rouge">iPhone|iPad|MacBook</code> to track multiple products in a single classifier. And natural language classifiers let you describe what you’re looking for in plain English, like “stories about startup funding rounds over $50M” or “any mention of regulatory action against tech companies.” All three types can have notifications attached.</p>
-
-<!-- SCREENSHOT: Classifier tag with Notify on Match popover -->
-<p><img src="/assets/pro-classifier-notification.png" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p>On their own, classifier notifications are already useful. But on Pro, where every feed is checked every 5 minutes, they become something else entirely. Create a natural language classifier for exactly the kind of story you’re watching for, attach a notification, and within minutes of that story appearing in any of your feeds, you have a push notification on your phone. That’s the difference between knowing about something the same day and knowing about it the same hour. If you’re already using classifier notifications on Premium Archive, Pro is what makes them fast enough for real monitoring.</p>
-
-<h3 id="follow-up-to-10000-sites">Follow up to 10,000 sites</h3>
-
-<p>Pro raises the feed limit to 10,000. Premium supports 1,024 sites, Premium Archive supports 4,096, and Pro takes it to 10,000. If you need comprehensive coverage across industries, beats, competitors, or research domains, this is the ceiling you’ve been looking for.</p>
-
-<h3 id="everything-in-archive-included">Everything in Archive, included</h3>
-
-<p>Pro includes the full <a href="https://newsblur.com/pricing/archive">Premium Archive</a> feature set. That means every story archived and searchable forever, Ask AI for answering questions about stories, full-text content training, global and folder-scoped intelligence training, per-feed auto-mark-read timers, and more. Pro adds speed and precision on top of that foundation.</p>
-
-<p>You also get priority support, so when you need help, you’re at the front of the line.</p>
-
-<h3 id="pricing">Pricing</h3>
-
-<p>Premium Pro is $29/month. It’s monthly rather than yearly because the high-frequency fetching infrastructure costs more to operate. You’re paying for dedicated polling of up to 10,000 feeds every 5 minutes. If your work depends on being the first to know, Pro pays for itself.</p>
-
-<p>You can upgrade from the <a href="https://newsblur.com/?next=premium">Premium page</a> on the web. If you have feedback or ideas for Pro, I’d love to hear them on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
-
-        </div>
-      </li><li><div class="post-header-sticky">
-          <span class="post-meta">Apr 5, 2026</span>
-          <h3>
-            <a class="post-link" href="/2026/04/05/widely-read-stories-and-long-reads/">
-              Widely Read Stories and Long Reads: surfacing stories worth your time
-            </a>
-          </h3>
-        </div>
-        <div class="post-content e-content" itemprop="articleBody">
-          <p>There are two questions I keep coming back to when I open my reader: what are other people reading right now, and what’s worth setting aside time for? Not what’s trending on social media or what an algorithm thinks will get clicks. What are actual readers spending their time on?</p>
-
-<p>Two new feeds in the sidebar answer those questions: <strong>Widely Read Stories</strong> and <strong>Long Reads</strong>. Both are ranked by actual reading time rather than clicks or social shares.</p>
-
-<h3 id="widely-read-stories">Widely Read Stories</h3>
-
-<p>This feed collects stories that three or more NewsBlur readers have spent meaningful time with over the past week. “Meaningful time” means at least 3 seconds of actual reading, so quick scrolls and accidental opens don’t count. The list is refreshed every hour and stories are sorted by publish date, so you see the latest widely read articles first.</p>
-
-<p><img src="/assets/widely-read-stories.png" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p>Think of it as a window into what the NewsBlur community is reading right now. It’s not an algorithm trying to maximize engagement. It’s just the stories that real people are spending their time on.</p>
-
-<h3 id="long-reads">Long Reads</h3>
-
-<p>The Long Reads feed takes a different angle. Instead of counting readers, it ranks stories by average time spent per reader. A story that five people each read for four minutes ranks higher than a story that fifty people glanced at for thirty seconds. This naturally surfaces longer, deeper articles that reward sustained attention.</p>
-
-<p><img src="/assets/long-reads.png" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<h3 id="your-classifiers-apply-here-too">Your classifiers apply here too</h3>
-
-<p>These aren’t just raw lists of stories. When you open Widely Read Stories or Long Reads, your trained classifiers run against every story. Tags, authors, titles, and text classifiers all apply, so stories from feeds you’ve trained show up with the same green and red intelligence scoring you see everywhere else in NewsBlur. If you’ve trained a tag as interesting or an author as disliked, those scores carry through into the trending feeds.</p>
-
-<p><img src="/assets/widely-read-classifiers.png" style="width: 80%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<h3 id="dashboard-support">Dashboard support</h3>
-
-<p>Both feeds are available as dashboard river options. Open your dashboard settings, pick “Widely Read Stories” or “Long Reads” from the river dropdown, and the feed appears as a panel alongside your other dashboard rivers.</p>
-
-<p><img src="/assets/widely-read-dashboard.png" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<h3 id="availability">Availability</h3>
-
-<p>Widely Read Stories and Long Reads are available now on the web. Look for them in the sidebar below Global Shared Stories. If you have feedback or ideas, please share them on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
-
-        </div>
-      </li><li><div class="post-header-sticky">
-          <span class="post-meta">Apr 3, 2026</span>
-          <h3>
-            <a class="post-link" href="/2026/04/03/quote-and-share/">
-              Quote and share highlighted text from any story
-            </a>
-          </h3>
-        </div>
-        <div class="post-content e-content" itemprop="articleBody">
-          <p>When you share a story on NewsBlur, sometimes the whole article isn’t the point. You want to call out a specific paragraph, a key finding, a sentence that made you think. Until now, you’d have to manually copy-paste text into the comment box and add your own formatting. Now you can select any text in a story, click Quote, and it drops into the share dialog as a styled blockquote, ready for you to add your own commentary underneath.</p>
+<p><img src="/assets/describe-tab.png" alt="The Describe tab in Add + Discover Sites after a search for long essays about cities, housing and public transit. Earlier searches are listed on the left, and the matching feeds are on the right with their latest stories" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
 
 <h3 id="how-it-works">How it works</h3>
 
-<p>Select text in any story and a popover appears with the usual options: Highlight, Train, and Search. There’s now a new option: <strong>Quote</strong>. Click it, and the share dialog opens with your selected text rendered as a blockquote above the comment field.</p>
+<p>Open <strong>Add + Discover Sites</strong> and choose <strong>Describe</strong>. Type a description, press <strong>Find feeds</strong>, and give it about a minute. The tab shows four steps as it works through them:</p>
 
-<p><img src="/assets/quote-selection-popover.png" style="width: 80%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+<ol>
+  <li><strong>Reading.</strong> An AI model reads your description and turns it into a handful of search phrases. They’re listed next to <em>Searching for</em>, so you can see how it understood you.</li>
+  <li><strong>Searching feeds.</strong> Those phrases are run against NewsBlur’s index of feeds.</li>
+  <li><strong>Judging.</strong> The model checks every candidate and its recent headlines against what you wrote. Each feed gets a <strong>Strong match</strong>, a <strong>Good match</strong>, or a <strong>Weak match</strong>, with a sentence saying why.</li>
+  <li><strong>Searching the web.</strong> Then it looks on the open web for sites NewsBlur has never seen.</li>
+</ol>
 
-<p>Add your own comment below the quote, or just share the quote by itself. The share button updates to say “Share with comment” when there’s a quote or comment present. If you change your mind, click the × on the blockquote to remove it.</p>
+<p>Feeds show up as they’re found and move into order as they’re judged, so there’s something to look through before the search is done.</p>
 
-<p><img src="/assets/quote-share-dialog.png" style="width: 80%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+<p>If you don’t know what to type, the tab opens with eleven examples. Click one and it runs.</p>
 
-<p>Once shared, the blockquote renders with a left border and italic styling in the comment thread, so other readers can see exactly what caught your eye before reading your take on it.</p>
+<p><img src="/assets/describe-examples.png" alt="The Describe tab before a search. A box reads Describe the feeds you're looking for, and under it are example descriptions like Reviews of new iOS apps with lots of screenshots and Long essays about cities, housing and public transit" style="width: 80%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
 
-<p><img src="/assets/quote-shared-comment.png" style="width: 80%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+<h3 id="start-from-add-site">Start from Add Site</h3>
 
-<p>The quote feature works anywhere text selection is available: the story detail view, highlighted text, and search results. It’s available now on the web. If you have feedback or ideas, please share them on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
+<p>You don’t have to open the Describe tab first. The <strong>+</strong> at the bottom of the sidebar opens Add Site, and its box now takes a description as well as an address or a name. Type a few words and the suggestion right above the box offers to find feeds about them.</p>
 
-        </div>
-      </li><li><div class="post-header-sticky">
-          <span class="post-meta">Apr 2, 2026</span>
-          <h3>
-            <a class="post-link" href="/2026/04/02/natural-language-text-and-image-classifiers/">
-              Natural language text and image classifiers: Train your feeds with plain English
-            </a>
-          </h3>
-        </div>
-        <div class="post-content e-content" itemprop="articleBody">
-          <p>The Intelligence Trainer has always worked with exact matches. You type a keyword, a tag, an author name, and NewsBlur filters on that literal string. Regex mode added flexibility, but you still need to know exactly what to type. If you want to hide clickbait, you’d have to enumerate every clickbait pattern you can think of. If you want to focus on stories about local government accountability, good luck expressing that as a regex.</p>
+<p><img src="/assets/describe-add-site-popup.png" alt="The Add Site popup with trail journals from long distance hikers typed into its box. The suggestion above the box reads Find feeds about trail journals from long distance hikers, and under it, Describe what you want to read and let NewsBlur find matching feeds" style="width: 70%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
 
-<p>Natural language classifiers let you describe what you want in plain English. Instead of matching keywords, NewsBlur sends your description and each story to an AI model that understands what you mean. Write “stories about practical cooking techniques, not restaurant reviews” and it just works. Write “product launch announcements” and it finds them regardless of how each site phrases it. And with image classifiers, you can filter on what’s actually shown in a story’s photos, not just what’s written in the text.</p>
+<p>Press Enter or click that suggestion, and NewsBlur opens the Describe tab and runs the search. A single word still autocompletes site names, and an address still subscribes, the way they always have.</p>
 
-<h3 id="text-classifiers">Text classifiers</h3>
+<h3 id="on-your-phone">On your phone</h3>
 
-<p>Open the Intelligence Trainer on any feed and you’ll see a new section: <strong>Natural Language Text Classifier</strong>. Type a description of what you want to focus on or hide, and press Enter. Not sure if your prompt will catch the right stories? Click <strong>Test on this story</strong> to see how the classifier would score it before you save, so you can refine your wording.</p>
+<p>Describe is in the iPhone, iPad, Mac, and Android apps too. Tap <strong>+</strong> at the bottom of the feed list, then <strong>Describe</strong> under Discover more to read. The Add Site box there takes a description as well, the same as on the web.</p>
 
-<p><img src="/assets/nl-text-classifier-input.png" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+<div style="display: flex;flex-wrap: wrap;gap: 16px;justify-content: center;">
 
-<p>Your prompt is saved as a classifier pill, just like title and author classifiers. Toggle it between focus (green) and hidden (red) to control whether matching stories are promoted or suppressed. You can add multiple prompts per feed, and each one works independently.</p>
 
-<p>When you save a new prompt, NewsBlur immediately classifies your recent stories against it. Within a few seconds, you’ll see stories re-sort as the classifications come in. From then on, every new story is classified as it arrives.</p>
 
-<p>The classifier sends each story’s title and content to the AI model along with your description. The model decides whether the story matches, doesn’t match, or is clearly the opposite of what you described. That three-way classification means a “focus” prompt can also actively hide stories that are the antithesis of your interest.</p>
 
-<p>When a text classifier matches, you’ll see a colored pill in the story header showing which prompt matched.</p>
 
-<p><img src="/assets/nl-classifier-story-pills-text.png" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
 
-<h3 id="image-classifiers">Image classifiers</h3>
+<figure class="mobile-release-phone mobile-release-phone--iphone-17">
+  <div class="mobile-release-phone__device">
+    <div class="mobile-release-phone__screen">
+      
+      <img src="/assets/describe-iphone.png" alt="The Describe tab on an iPhone after a search for Film photography with notes on cameras and film stocks, with the finished steps and the first result, Analog.Cafe, scored 9 out of 10 and found on the web" loading="lazy" />
+      
+    </div>
+  </div>
+</figure>
 
-<p>Image classifiers work the same way, but they look at the photos in each story instead of the text. Describe what you want to see (or hide) visually, and the AI model examines each image to decide if it matches.</p>
 
-<p><img src="/assets/nl-image-classifier-input.png" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
 
-<p>Some examples:</p>
 
-<ul>
-  <li><strong>“Charts and data visualizations”</strong> — Focus on stories with graphs, tables, or infographics</li>
-  <li><strong>“Screenshots of user interfaces”</strong> — Find product announcements that include actual UI screenshots</li>
-  <li><strong>“Nature and landscape photography”</strong> — Surface photography posts in mixed-content feeds</li>
-  <li><strong>“Memes”</strong> — Hide (or focus on) image macros and memes</li>
-</ul>
 
-<p>The image classifier is strict about what counts as a match. It only triggers when the subject is literally visible as the main focus of the image, not when something is vaguely related or appears in a logo or watermark. “Food photos” matches a photo of a plate of pasta, not a restaurant storefront.</p>
 
-<p>Image classifier matches also show as pills in the story header, just like text classifiers.</p>
 
-<p><img src="/assets/nl-classifier-story-pills-image.png" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+<figure class="mobile-release-phone mobile-release-phone--galaxy-s22">
+  <div class="mobile-release-phone__device">
+    <div class="mobile-release-phone__screen">
+      
+      <img src="/assets/android-describe.png" alt="The Describe tab on Android after the same search, with the search phrases it used and the first result, Dusty Grain, scored 9 out of 10 and found on the web" loading="lazy" />
+      
+    </div>
+  </div>
+</figure>
 
-<h3 id="combining-with-classifier-notifications">Combining with classifier notifications</h3>
-
-<p>Natural language classifiers become even more powerful when paired with <a href="/2026/03/27/super-dislikes-and-classifier-notifications/">per-classifier notifications</a>. Set up a text classifier like “breaking news about AI regulation” on a high-volume news feed, then attach a notification to that classifier pill. You’ll get a push notification or email only when a story matches your natural language description, not every time the feed publishes.</p>
-
-<p>This turns NewsBlur into a semantic alert system. Instead of monitoring keywords, you’re monitoring concepts. A classifier for “security vulnerabilities in open source libraries” will catch stories whether they say “CVE,” “zero-day,” “supply chain attack,” or any other phrasing. Add a notification and you have a monitoring pipeline that understands what you care about.</p>
-
-<h3 id="scoping">Scoping</h3>
-
-<p>Like all classifiers in NewsBlur, natural language classifiers support three scope levels:</p>
-
-<ul>
-  <li><strong>Per site</strong> — Applies only to the feed you’re training (default)</li>
-  <li><strong>Per folder</strong> — Applies to every feed in the folder</li>
-  <li><strong>Global</strong> — Applies to every feed you subscribe to</li>
-</ul>
-
-<p>A global text classifier like “sponsored content” can hide promotional stories across your entire feed list with a single prompt.</p>
-
-<h3 id="usage-based-billing">Usage-based billing</h3>
-
-<p>Natural language classifiers use AI models to evaluate every story, which means there’s a real cost per classification. Rather than bundling this into a fixed subscription tier, NewsBlur uses usage-based billing so you only pay for what you use.</p>
-
-<p>Text classifications cost roughly a tenth of a cent per story. Image classifications cost more because they process image data, roughly half a cent per story. The actual cost depends on story length and image count, but for a typical feed publishing 30 stories a month with one text classifier, you’d pay about 5 cents a month.</p>
-
-<p>You can set a monthly spending limit to cap your costs. If you hit the limit, classification pauses until the next billing cycle. Your existing cached results still show, but new stories won’t be classified until the limit resets.</p>
-
-<p><img src="/assets/nl-classifier-billing.png" style="width: 60%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<h3 id="availability">Availability</h3>
-
-<p>Natural language text and image classifiers are available now on the web for Premium subscribers with usage-based billing enabled. Enable it from <strong>Manage &gt; Account</strong> to get started.</p>
-
-<p>If you have feedback or ideas for improvements, please share them on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
-
-        </div>
-      </li><li><div class="post-header-sticky">
-          <span class="post-meta">Apr 1, 2026</span>
-          <h3>
-            <a class="post-link" href="/2026/04/01/mcp-server-and-cli/">
-              The NewsBlur CLI Tool, AI Skill, and MCP Server
-            </a>
-          </h3>
-        </div>
-        <div class="post-content e-content" itemprop="articleBody">
-          <p>NewsBlur has always had an API. Every feature in the web app, the iOS app, and the Android app runs through it. But APIs are for developers. Today I’m shipping three new ways to interact with your NewsBlur: a command-line tool that puts your entire NewsBlur in your terminal, an AI skill that teaches your agent every CLI command without eating your context window, and an MCP server that connects any MCP-compatible agent directly to your account.</p>
-
-<h3 id="quickstart">Quickstart</h3>
-
-<p><strong>CLI tool</strong> — install and log in:</p>
-
-<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>uv pip <span class="nb">install </span>newsblur-cli
-newsblur auth login
-</code></pre></div></div>
-
-<p><strong>AI skill</strong> — install into Claude Code, Cursor, Windsurf, or any Skills-compatible tool:</p>
-
-<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>npx skills add samuelclay/newsblur-cli-skill
-</code></pre></div></div>
-
-<p><strong>MCP server</strong> — connect from Claude Code, Claude Desktop, Codex, or any MCP client:</p>
-
-<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>claude mcp add --transport http newsblur https://newsblur.com/mcp/
-</code></pre></div></div>
-
-<p>All three require a <a href="https://newsblur.com/?next=premium">Premium Archive</a> or Premium Pro subscription. On first use, a browser window opens for OAuth authorization. Your token is stored locally and you can revoke access at any time.</p>
-
-<hr />
-
-<h3 id="cli-tool">CLI tool</h3>
-
-<p>Everything you do in NewsBlur, from your terminal. Full documentation is on the <a href="https://newsblur.com/features/cli">CLI feature page</a>.</p>
-
-<p><strong>Read stories</strong> from feeds, folders, or everything at once:</p>
-
-<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>newsblur stories list                          <span class="c"># unread stories</span>
-newsblur stories list <span class="nt">--folder</span> Tech <span class="nt">--limit</span> 5  <span class="c"># filter by folder</span>
-newsblur stories search <span class="s2">"machine learning"</span>     <span class="c"># full-text search</span>
-newsblur stories saved <span class="nt">--tag</span> research          <span class="c"># saved stories by tag</span>
-newsblur stories infrequent                    <span class="c"># rarely-publishing feeds</span>
-newsblur stories original 123:abc456           <span class="c"># fetch full article text</span>
-</code></pre></div></div>
-
-<p><strong>Get your daily briefing</strong> with AI-curated summaries:</p>
-
-<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>newsblur briefing                              <span class="c"># today's briefing</span>
-newsblur briefing <span class="nt">--limit</span> 1                    <span class="c"># just the latest</span>
-newsblur briefing <span class="nt">--json</span>                       <span class="c"># structured output</span>
-</code></pre></div></div>
-
-<p><strong>Manage feeds and folders:</strong></p>
-
-<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>newsblur feeds list                            <span class="c"># all subscriptions</span>
-newsblur feeds folders                         <span class="c"># folder tree with counts</span>
-newsblur feeds add https://example.com         <span class="c"># subscribe</span>
-newsblur feeds add https://blog.com <span class="nt">-f</span> Tech    <span class="c"># subscribe into a folder</span>
-newsblur feeds remove 42                       <span class="c"># unsubscribe</span>
-newsblur feeds organize move_feed <span class="nt">--feed-id</span> 42 <span class="nt">--from</span> News <span class="nt">--to</span> Tech
-</code></pre></div></div>
-
-<p><strong>Take actions on stories:</strong></p>
-
-<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>newsblur save 123:abc <span class="nt">--tag</span> ai <span class="nt">--tag</span> research  <span class="c"># save with tags</span>
-newsblur unsave 123:abc                        <span class="c"># remove from saved</span>
-newsblur <span class="nb">read</span> <span class="nt">--feed</span> 42                        <span class="c"># mark feed as read</span>
-newsblur share 123:abc <span class="nt">--comment</span> <span class="s2">"Worth reading"</span>
-</code></pre></div></div>
-
-<p><strong>Train your intelligence classifiers:</strong></p>
-
-<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>newsblur train show <span class="nt">--feed</span> 42                  <span class="c"># view current training</span>
-newsblur train like <span class="nt">--feed</span> 42 <span class="nt">--author</span> <span class="s2">"Name"</span>  <span class="c"># train a like</span>
-newsblur train dislike <span class="nt">--feed</span> 42 <span class="nt">--tag</span> sponsor <span class="c"># train a dislike</span>
-</code></pre></div></div>
-
-<p><strong>Discover new feeds:</strong></p>
-
-<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>newsblur discover search <span class="s2">"machine learning"</span>    <span class="c"># search by topic</span>
-newsblur discover similar <span class="nt">--feed</span> 42            <span class="c"># find similar feeds</span>
-newsblur discover trending                     <span class="c"># trending feeds</span>
-</code></pre></div></div>
-
-<p>Every command supports <code class="language-plaintext highlighter-rouge">--json</code> for structured output you can pipe to jq or use in scripts, and <code class="language-plaintext highlighter-rouge">--raw</code> for unformatted text. There’s also a global <code class="language-plaintext highlighter-rouge">--server</code> flag for self-hosted NewsBlur instances:</p>
-
-<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>newsblur <span class="nt">--server</span> https://my-newsblur.example.com auth login
-newsblur briefing <span class="nt">--json</span> | jq <span class="s1">'.items[0].section_summaries'</span>
-</code></pre></div></div>
-
-<p><img src="/assets/mcp-cli.png" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<h3 id="ai-skill">AI skill</h3>
-
-<p>The CLI is great on its own, but it’s even better when your AI agent knows every command. The NewsBlur CLI skill teaches your agent the full command reference: every subcommand, every flag, every output format. Install it with one command and your agent can read feeds, search stories, train classifiers, and manage subscriptions on your behalf.</p>
-
-<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>npx skills add samuelclay/newsblur-cli-skill
-</code></pre></div></div>
-
-<p>The <code class="language-plaintext highlighter-rouge">npx skills add</code> command works with any tool that supports the Skills standard: Claude Code, Cursor, Windsurf, and dozens more.</p>
-
-<p><img src="/assets/mcp-skill-top.png" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 0 auto;display: block;" />
-<img src="/assets/mcp-skill-output.png" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 0 auto 24px;display: block;" /></p>
-
-<p>The skill has a major advantage over the MCP server for agents that support it: context efficiency. The MCP server returns raw JSON that lands in your agent’s context window. Ask for your saved ESP32 stories and you’ll burn through nearly 40,000 tokens on a single response. The skill runs the CLI instead, which returns clean, formatted text. Same query, same results, about a third of the tokens. In testing, the MCP server used 39,553 tokens for a saved stories query. The same query through the skill used 11,735.</p>
-
-<p>If your tool supports skills, use the skill. If it only supports MCP, use the MCP server. If you just want to script your NewsBlur from the terminal, use the CLI directly.</p>
-
-<h3 id="mcp-server">MCP server</h3>
-
-<p>MCP (Model Context Protocol) is an open standard that lets AI agents connect to external tools and data. With the NewsBlur MCP server, Claude, Codex, Cursor, Windsurf, and any other MCP-compatible agent can read your feeds, manage your stories, train your classifiers, and organize your subscriptions.</p>
-
-<p><img src="/assets/mcp-stories-query.png" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 0 auto;display: block;" />
-<img src="/assets/mcp-stories-output.png" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 0 auto 24px;display: block;" /></p>
-
-<p>The server exposes 22 tools that cover everything you do in NewsBlur:</p>
-
-<p><strong>Reading</strong> — List feeds and folders with unread counts. Load stories from any feed, folder, or all subscriptions at once. Filter by unread, focus, or starred. Search across your entire archive with full-text search. Pull the original article text from the source. Get your AI daily briefing. Browse stories from your rarely-publishing infrequent feeds.</p>
-
-<p><strong>Actions</strong> — Mark stories as read by hash, by feed, or by folder. Save stories with tags, notes, and highlights. Subscribe and unsubscribe. Move feeds between folders. Rename feeds and folders. Share stories to your Blurblog.</p>
-
-<p><strong>Intelligence</strong> — View your trained classifiers across all feeds. Train new likes and dislikes by author, tag, title, or text content. The full range of training levels is available, including the new super dislike that overrides all other positive scores.</p>
-
-<p><strong>Discovery</strong> — Search for new feeds by topic. Find feeds similar to ones you already follow. Browse trending feeds.</p>
-
-<p>For Claude Code:</p>
-
-<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>claude mcp add --transport http newsblur https://newsblur.com/mcp/
-</code></pre></div></div>
-
-<p>For Claude Desktop, add this to your <code class="language-plaintext highlighter-rouge">claude_desktop_config.json</code>:</p>
-
-<div class="language-json highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="p">{</span><span class="w">
-  </span><span class="nl">"newsblur"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w">
-    </span><span class="nl">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"http"</span><span class="p">,</span><span class="w">
-    </span><span class="nl">"url"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://newsblur.com/mcp/"</span><span class="w">
-  </span><span class="p">}</span><span class="w">
-</span><span class="p">}</span><span class="w">
-</span></code></pre></div></div>
-
-<p>Codex, Cursor, and Windsurf each have their own config format. Setup instructions for all of them are on the <a href="https://newsblur.com/features/mcp">MCP Server feature page</a>.</p>
-
-<h3 id="readonly-mode">Readonly mode</h3>
-
-<p>Giving an AI agent access to your NewsBlur is powerful, but maybe you want to start with guardrails. The CLI has a readonly mode that blocks all write operations: no saving, no sharing, no training, no subscribing, no marking as read. Your agent can read your feeds and search your stories, but it cannot change anything.</p>
-
-<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>newsblur auth <span class="nb">readonly</span> <span class="nt">--on</span>
-</code></pre></div></div>
-
-<p>With readonly on, any write command returns an error instead of executing. The agent sees your data but cannot touch it.</p>
-
-<p>The important part is what happens when you turn it off. Disabling readonly mode logs you out and requires you to re-authenticate in the browser:</p>
-
-<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>newsblur auth <span class="nb">readonly</span> <span class="nt">--off</span>
-<span class="c"># "You have been logged out and must re-authenticate."</span>
-newsblur auth login
-</code></pre></div></div>
-
-<p>This is deliberate. An AI agent cannot silently toggle readonly off and start making changes. Only a human sitting at a browser can re-authorize write access. If you hand the CLI to an agent and want to be sure it stays read-only, it will.</p>
-
-<h3 id="availability">Availability</h3>
-
-<p>The CLI, AI skill, and MCP server are available now for <a href="https://newsblur.com/?next=premium">Premium Archive</a> and Premium Pro subscribers. See the <a href="https://newsblur.com/features/mcp">MCP Server</a> and <a href="https://newsblur.com/features/cli">CLI Tool</a> feature pages for full documentation.</p>
-
-<p>If you have ideas for new tools, workflows, or improvements, please share them on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
-
-        </div>
-      </li><li><div class="post-header-sticky">
-          <span class="post-meta">Mar 30, 2026</span>
-          <h3>
-            <a class="post-link" href="/2026/03/30/newsblur-v14-for-android/">
-              NewsBlur v14 for Android: Redesigned reading experience, Ask AI, Discover, Daily Briefing, and more
-            </a>
-          </h3>
-        </div>
-        <div class="post-content e-content" itemprop="articleBody">
-          <p>A few weeks ago I shipped <a href="/2026/03/05/newsblur-v14-for-ios-and-mac/">NewsBlur v14 for iOS and Mac</a>, a major redesign of the Apple apps. Today, Android gets the same treatment. Every screen has been reworked: the feed list, the story list, the reading view, preferences, and menus. Along with the visual overhaul, several features that were previously web-only are now on Android: Ask AI, Discover Related Sites, and the Daily Briefing.</p>
-
-<p>Here’s what’s new.</p>
-
-<h3 id="ask-ai">Ask AI</h3>
-
-<p>Ask AI brings the same AI-powered Q&amp;A from the web and iOS to Android. Open any story, tap Ask AI, and ask questions about it. Summarize a long article, get background on a developing situation, or fact-check a claim. Pick your preferred AI model and keep the conversation going with follow-ups. The Ask AI sheet matches your current theme and slides up as a bottom sheet, consistent with the share and trainer dialogs.</p>
-
-<p><img src="/assets/android-14-ask-ai.png" style="width: 50%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<h3 id="discover-related-sites">Discover related sites</h3>
-
-<p>Discover Related Sites lets you find new feeds related to any feed you’re already subscribed to. Tap the Discover button in the story list header bar, browse what’s available, and preview a feed before subscribing. Duplicate feeds are filtered out so you only see new options.</p>
-
-<p><img src="/assets/android-14-discover.png" style="width: 50%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<h3 id="daily-briefing">Daily Briefing</h3>
-
-<p>The Daily Briefing generates a personalized summary of your news, organized into sections like Top Stories, Based on Your Interests, and Long Reads. It uses native Android story rows, so it feels like a regular feed rather than a bolted-on feature. Configure your briefing frequency, writing style, and sections from the briefing view in your sidebar.</p>
-
-<p><img src="/assets/android-14-daily-briefing.png" style="width: 50%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<h3 id="sepia-theme-and-refined-dark-themes">Sepia theme and refined dark themes</h3>
-
-<p>A new Sepia theme brings warmer tones for comfortable long reading sessions. The Dark theme has been lightened to match the iOS gray/medium palette, and the Black theme now uses true absolute black backgrounds for feed and story cells, making it ideal for OLED screens.</p>
-
-<div style="display: flex; gap: 12px; justify-content: center; margin: 24px auto;">
-<img src="/assets/android-14-sepia.png" style="width: 30%;border: 1px solid rgba(0,0,0,0.1);" />
-<img src="/assets/android-14-dark.png" style="width: 30%;border: 1px solid rgba(0,0,0,0.1);" />
-<img src="/assets/android-14-black.png" style="width: 30%;border: 1px solid rgba(0,0,0,0.1);" />
 </div>
 
-<h3 id="story-list-header-bar">Story list header bar</h3>
+<h3 id="a-few-descriptions">A few descriptions</h3>
 
-<p>The top of the story list now has a header bar with quick access to Discover, search, display options, and settings. The display and settings controls are split into separate menus so you can change the view without wading through unrelated options.</p>
+<p>Here are five I tried.</p>
 
-<p><img src="/assets/android-14-header-bar.png" style="width: 50%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+<p><strong>Long essays about cities, housing and public transit</strong></p>
 
-<h3 id="redesigned-reading-experience">Redesigned reading experience</h3>
+<p><img src="/assets/describe-cities.png" alt="A search for Long essays about cities, housing and public transit. It searched for urban planning long-form essays and housing policy and affordability writing, and the first two results are Pedestrian Observations and Better Institutions, both marked Strong match" style="width: 80%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
 
-<p>The reading view has been rethought from top to bottom. Story traversal buttons are lifted above the bottom edge for easier thumb access. A new traverse bar with refined icons shows your position and unread count. Story actions are hidden until the story finishes rendering, so you never tap a button before the content is ready. Opening a story from the list now animates smoothly into the reader, and swiping back uses an interactive gesture that tracks your finger.</p>
+<p><strong>Weeknight vegetarian recipes with step-by-step photos</strong></p>
 
-<p><img src="/assets/android-14-reader.png" style="width: 50%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+<p><img src="/assets/describe-vegetarian-recipes.png" alt="A search for Weeknight vegetarian recipes with step-by-step photos. The first two results are Family Friend by Lukas Volger and Easy Cheesy Vegetarian, each with three recent recipes and their photos" style="width: 80%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
 
-<h3 id="redesigned-preferences-and-menus">Redesigned preferences and menus</h3>
+<p><strong>Indie game developers writing about their work in progress</strong></p>
 
-<p>Preferences have been rebuilt as a modern settings screen with inline segments instead of separate dialog pickers. The feed list menu, reading menu, and folder menus have all been redesigned with cleaner styling and better organization. Menus now scale with your device font size, so they stay readable at any accessibility setting.</p>
+<p><img src="/assets/describe-indie-games.png" alt="A search for Indie game developers writing about their work in progress. The first two results are Deepnight Games, with devlogs for a game called Tenjutsu, and Essay Games Blog, from a solo developer" style="width: 80%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
 
-<p><img src="/assets/android-14-preferences.png" style="width: 50%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+<p><strong>Engineers writing about how large systems fail</strong></p>
 
-<h3 id="premium-archive-and-pro-subscriptions">Premium Archive and Pro subscriptions</h3>
+<p><img src="/assets/describe-systems-fail.png" alt="A search for Engineers writing about how large systems fail. It searched for postmortems of production outages and distributed systems failure analysis, and the first two results are Surfing Complexity, with three posts about recent incidents, and RelyAbility Blog, both marked Strong match" style="width: 80%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
 
-<p>You can now subscribe to Premium Archive and Premium Pro directly from the Android app. An upgrade banner appears in the story list when you’re on a lower tier, showing what you’d unlock by upgrading.</p>
+<p><strong>Personal blogs by people restoring an old house themselves, room by room</strong></p>
 
-<h3 id="everything-else">Everything else</h3>
+<p><img src="/assets/describe-old-house.png" alt="A search for Personal blogs by people restoring an old house themselves, room by room. The first result is 1889 Victorian House Restoration, with posts about the parlor, a shower, and cast iron warming ovens" style="width: 80%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
 
-<p>Beyond the headline features, this release includes a long list of improvements and fixes.</p>
+<h3 id="availability">Availability</h3>
 
-<h4 id="improvements">Improvements</h4>
+<p>Describe is part of <a href="https://newsblur.com/?next=premium">Premium Archive and Premium Pro</a>.</p>
 
-<ul>
-  <li>Interactive swipe-back gesture in both the story list and reading view with predictive back support on Android 14+.</li>
-  <li>Feed list aligned with iOS styling, with new collapse-all and expand-all toggles.</li>
-  <li>Story header pills with compact layout and title case formatting.</li>
-  <li>Active reading time tracking per story, synced to your account.</li>
-  <li>Full text and regex classifiers for the Intelligence Trainer.</li>
-  <li>Feed search field themed to match your current theme with autofill disabled.</li>
-  <li>Sync done pill delayed until feeds actually render, so you see the update happen.</li>
-  <li>Story thumbnails enlarged for small sizes and cropping fixed.</li>
-  <li>Status banners at the top of the story list for loading and error states.</li>
-  <li>Mute Sites redesigned with upgrade card and progress bar.</li>
-  <li>Custom folder and feed icon support.</li>
-</ul>
-
-<h4 id="fixes">Fixes</h4>
-
-<ul>
-  <li>Fixed TransactionTooLargeException crash in the reading pager.</li>
-  <li>Fixed database version mismatch crash on launch.</li>
-  <li>Fixed ItemListMenuPopup crash on small and split-screen displays.</li>
-  <li>Fixed login autofill and app switching losing input.</li>
-  <li>Fixed story row thumbnail cropping.</li>
-  <li>Fixed search pill text vanishing.</li>
-  <li>Fixed story list edge back gesture interference.</li>
-  <li>Brightened story feed titles for better readability.</li>
-</ul>
-
-<p>Coming up next: v14.2 will bring story clustering to Android, so duplicate stories across your feeds get grouped together automatically, just like on the web.</p>
-
-<p>NewsBlur v14 for Android is available now on the <a href="https://play.google.com/store/apps/details?id=com.newsblur">Google Play Store</a>. If you have feedback or run into issues, I’d love to hear about it on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
+<p>It’s live on the web now. The Describe tab is also built into the iPhone, iPad, Mac, and Android apps and arrives with their next updates. If a description comes back with feeds that miss the point, tell me what you typed on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
 
         </div>
       </li><li><div class="post-header-sticky">
-          <span class="post-meta">Mar 27, 2026</span>
+          <span class="post-meta">Nov 25, 2026</span>
           <h3>
-            <a class="post-link" href="/2026/03/27/super-dislikes-and-classifier-notifications/">
-              Hide what you hate, track what you love: super dislikes and per-classifier notifications
+            <a class="post-link" href="/2026/11/25/warm-and-gray-themes-on-the-web/">
+              Warm and Gray themes on the web, and Preferences you can see at a glance
             </a>
           </h3>
         </div>
         <div class="post-content e-content" itemprop="articleBody">
-          <p>NewsBlur’s Intelligence Trainer has always had a simple rule: thumbs up beats thumbs down. If a story matches both a liked and a disliked classifier, the story shows up in Focus. That works well most of the time. But sometimes you run into a topic, author, or tag that you absolutely never want to see, and a regular thumbs down isn’t enough because a single thumbs up from another classifier overrides it.</p>
+          <p>Earlier this week I changed the web’s dark theme. Read stories got easier to tell apart from unread ones, and the background went from dark gray to a dark blue with brighter text. A reader on the forum <a href="https://forum.newsblur.com/t/turn-down-the-brightness-on-the-new-dark-mode-for-web/13976">told me</a> the extra contrast was hard on their eyes, and asked if the old gray could come back as a theme of its own. The apps already have a gray theme, and iOS has had a warm one for years, so now the web has both. And since the only place to pick a theme was one row in a menu, I rebuilt Preferences while I was in there.</p>
 
-<p>Today I’m shipping two features that give the Intelligence Trainer more teeth: super dislikes that override any number of likes, and per-classifier notifications that ping you only when specific classifiers match.</p>
+<h3 id="four-themes">Four themes</h3>
 
-<p>Super dislikes are available to all users – free, Premium, Premium Archive, and Premium Pro. Folder and global scoping requires Premium Archive. Per-classifier notifications are exclusive to Premium Archive and Premium Pro subscribers.</p>
+<p>The web reader now comes in <strong>Light</strong>, <strong>Warm</strong>, <strong>Gray</strong>, and <strong>Dark</strong>.</p>
 
-<h3 id="super-dislikes">Super dislikes</h3>
+<p><img src="/assets/web-themes-light-warm-gray-dark.webp" alt="The NewsBlur web reader shown four times with the Cooking folder and the same story open: Light and Warm on top, Gray and Dark below" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
 
-<p>A super dislike is a new third state for classifiers. The regular thumbs down hides a story unless a thumbs up overrides it. The super dislike – shown as a double thumbs-down icon – overrides everything. If a story matches a super-disliked classifier, it’s hidden no matter how many positive classifiers it also matches.</p>
+<p><strong>Gray</strong> is the dark theme the way it used to look, in neutral grays with softer text. It isn’t an exact copy. The grays are a little lighter than they were, and it keeps this week’s fixes, so read stories are still easy to tell from unread ones.</p>
 
-<!-- SCREENSHOT: Intelligence Trainer showing classifier pills with the regular thumbs-up, thumbs-down, and the new double-thumbs-down super dislike icon -->
-<p><img src="/assets/super-dislike-trainer.png" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+<p><strong>Warm</strong> is the cream and tan theme from the iPhone, iPad, and Mac apps, built from the same colors.</p>
 
-<p>The priority order is now: natural language prompt classifiers &gt; super dislike &gt; thumbs up &gt; thumbs down &gt; feed score. This means super dislikes are the strongest manual signal you can set, second only to natural language classifiers.</p>
+<h3 id="picking-one">Picking one</h3>
 
-<h4 id="how-to-use-it">How to use it</h4>
+<p>The theme row in the manage menu (the gear in the bottom left) and in the Manage box on the dashboard now starts with <strong>Auto</strong>, followed by a circle for each theme, the way the iOS apps show it. Point at a circle to see its name.</p>
 
-<p>In the Intelligence Trainer, every classifier pill now has three clickable icons on the right side: thumbs up, thumbs down, and the double thumbs-down for super dislike. Click the double thumbs-down to super-dislike a classifier. Click it again to remove the super dislike.</p>
+<p><img src="/assets/web-theme-picker.png" alt="The bottom of the manage menu in the Warm theme. Under the font, size, and spacing rows, the theme row has Auto followed by four circles for Light, Warm, Gray, and Dark, with Warm selected" style="width: 50%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
 
-<p>An explainer banner at the top of the trainer shows the priority chain so you always know how scoring works:</p>
+<h3 id="auto-with-your-two-themes">Auto, with your two themes</h3>
+
+<p><strong>Auto</strong> follows your device. It used to mean Light or Dark. Now you choose which light theme and which dark theme it switches between. Pick Gray once and Auto remembers it, so you can read in Light while your device is light and in Gray once it goes dark.</p>
+
+<p>You can also set both directly. Open <strong>Preferences</strong> and the first thing under Appearance is every theme as a small picture of the reader, with Auto’s light and dark themes right below.</p>
+
+<p><img src="/assets/web-preferences-theme.png" alt="The Theme setting in Preferences with tiles for Auto, Light, Warm, Gray, and Dark. Auto is selected and drawn half Warm and half Gray, and under the tiles Light appearance is set to Warm and Dark appearance to Gray" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<h3 id="preferences-you-can-see">Preferences you can see</h3>
+
+<p>Preferences used to be four long lists of radio buttons, each one explained in a sentence. Now most settings are a row of cards, and each card is a small drawing of what that choice does to the reader. Image preview shows where the thumbnail lands. Default layout shows Full, Split, List, Grid, and Magazine as they look.</p>
+
+<p><img src="/assets/web-preferences-story-list.png" alt="The Story list group in Preferences, with a drawn card for every choice of default layout, story order, stories shown, content preview, and image preview" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p>A few other things changed along the way:</p>
 
 <ul>
-  <li><strong>Thumbs up</strong> beats any number of thumbs down</li>
-  <li><strong>Super thumbs down</strong> beats any number of thumbs up</li>
+  <li><strong>Five tabs.</strong> General, Feeds, Stories, Behavior, and Keyboard. Everything about marking stories as read and what your clicks do moved into Behavior, and each tab is split into groups like Sidebar and Story list.</li>
+  <li><strong>Hover for the details.</strong> Point at any card and a line of text says exactly what it does.</li>
+  <li><strong>No Save button.</strong> A change is saved as soon as you make it, and a small Saved pill shows up next to the tabs.</li>
+  <li><strong>More room.</strong> The dialog is half again as wide and as tall as it was.</li>
+  <li><strong>One Motion setting.</strong> Animations and Reduce motion are now a single choice: Full, Reduced, or None.</li>
 </ul>
 
-<!-- SCREENSHOT: Explainer banner at top of trainer showing the priority chain with icons -->
-<p><img src="/assets/super-dislike-explainer.png" style="width: 80%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+<p><img src="/assets/web-preferences-tooltip.png" alt="The Feeds tab of Preferences with the pointer over the Most used first card under Site order, a tooltip above it reading Most used at top, then alphabetical, and a green Saved pill to the left of the tabs" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
 
-<h4 id="visual-highlighting">Visual highlighting</h4>
-
-<p>Super-disliked classifiers are highlighted in a deeper crimson color, distinct from the regular red of a normal dislike. When you’re reading stories, you’ll see the same color treatment on matched titles, authors, tags, and text, with a small double thumbs-down icon inline so you can tell at a glance why a story was scored the way it was.</p>
-
-<!-- SCREENSHOT: Story detail view showing a super-disliked title or tag highlighted in deep crimson with the double thumbs-down icon -->
-<p><img src="/assets/super-dislike-highlight.png" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<h4 id="works-with-scopes">Works with scopes</h4>
-
-<p>Super dislikes work with all scope levels. Set a global super dislike on a topic like “sponsored” and it’s hidden across every feed. Set a folder-scoped super dislike on an author and they’re hidden in that folder regardless of positive training elsewhere. The same scoping rules from regular classifiers apply.</p>
-
-<h3 id="per-classifier-notifications">Per-classifier notifications</h3>
-
-<p>NewsBlur’s notifications have always been per-feed: turn them on and you get pinged on every new story. That’s fine for low-volume feeds, but not great for a high-volume feed where you only care about specific topics or authors. You end up choosing between too many notifications or none at all.</p>
-
-<p>Now you can set notifications on individual classifiers. Every classifier pill in the Intelligence Trainer has a small bell icon. Hover over it and a popover appears with four channel toggles: Email, Web, iOS, and Android. Choose any combination, and when a new story matches that specific classifier, you get notified. Everything else in the feed stays quiet.</p>
-
-<!-- SCREENSHOT: Classifier pill with bell icon and notification popover showing Email/Web/iOS/Android toggles -->
-<p><img src="/assets/classifier-notification-popover.png" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
-
-<p>The bell icon lights up on classifiers with active notifications, so you can see at a glance which ones will ping you.</p>
-
-<h4 id="works-with-scopes-and-regex">Works with scopes and regex</h4>
-
-<p>Classifier notifications respect the scope system. A notification on a global “breaking news” classifier fires when any feed publishes a matching story. A notification on a folder-scoped “earnings” classifier fires only for feeds in that folder.</p>
-
-<p>Regex classifiers work too. If you have a regex title or text classifier, the notification evaluates the pattern with timeout protection on every new story.</p>
-
-<h4 id="smart-deduplication">Smart deduplication</h4>
-
-<p>If a story already triggered a feed-level notification on a channel, the classifier notification won’t duplicate it. Each story is sent once per channel, regardless of how many classifiers or feed rules it matches. There’s also a cap of 3 stories per classifier per update cycle, so a burst of matching stories won’t flood you.</p>
-
-<h4 id="real-world-examples">Real-world examples</h4>
-
-<p><strong>Breaking news alerts.</strong> Train “breaking” as a global title classifier, set it to notify via iOS and Email. You get a push notification whenever any feed publishes a story with “breaking” in the title.</p>
-
-<p><strong>Author tracking.</strong> Follow a journalist across multiple outlets. Train their name as a global author classifier with notifications, and you’ll know the moment they publish regardless of which feed it’s in.</p>
-
-<p><strong>Keyword monitoring.</strong> Use a regex classifier for a product name or company, scoped to your industry folder. Get an email when a matching story appears, without turning on notifications for every feed in that folder.</p>
+<p>Every setting that was there before is still there, and each one still does what it did.</p>
 
 <h3 id="availability">Availability</h3>
 
-<p>Super dislikes are available now on the web for all NewsBlur users. Per-classifier notifications are available on the web for <a href="https://newsblur.com/?next=premium">Premium Archive</a> and Premium Pro subscribers – all users can see the bell icon and popover, but toggling channels requires an Archive or Pro subscription.</p>
+<p>Warm, Gray, and the new Preferences are live on the web now. If a color in Warm or Gray looks off, or a drawing doesn’t match what its setting does, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
 
-<p>If you have feedback or ideas for how to make these features better, please share them on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
+        </div>
+      </li><li><div class="post-header-sticky">
+          <span class="post-meta">Nov 25, 2026</span>
+          <h3>
+            <a class="post-link" href="/2026/11/25/connect-your-app-to-newsblur-with-self-serve-oauth/">
+              Connect your app to NewsBlur with self-serve OAuth.
+            </a>
+          </h3>
+        </div>
+        <div class="post-content e-content" itemprop="articleBody">
+          <p>For years, if you wanted a “Connect to NewsBlur” button in your app, you had to email me your app’s name and redirect URL. I’d open the admin, register it by hand, and send the credentials back. Now you can do that yourself from <strong>Account → OAuth applications</strong> on the web. You need Premium Pro to register and run a new app. The people who connect to it can use any NewsBlur plan.</p>
+
+<h3 id="what-your-readers-will-see">What your readers will see</h3>
+
+<p>Say you’re building a little app for your book club. Each member connects their NewsBlur account and picks a saved story to bring to the next meeting. They sign in on NewsBlur, see what your app wants to read, and decide whether to give it access. Their password stays with NewsBlur.</p>
+
+<p>Choose <strong>Create a new OAuth application</strong> and enter your app’s name, website, and redirect URL. That last one is the address in your app where NewsBlur sends a reader after they authorize it. As you type, you can see how the authorization link takes shape. Click <strong>Consent screen preview</strong> to see the page your readers will get.</p>
+
+<p><img src="/assets/oauth-book-club-consent.png" alt="Consent preview for Book Club Reader showing its website, the stories it asks to read, and the Authorize and Deny buttons" style="width: 80%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p>Click <strong>Create application</strong> to get your client ID and secret. Copy the secret before closing the dialog. NewsBlur shows it once. The <a href="https://www.newsblur.com/api">API docs</a> walk through exchanging the authorization code for an access token.</p>
+
+<h3 id="is-anyone-using-it">Is anyone using it?</h3>
+
+<p>Come back to the same tab to see all your apps. Here’s the book club example after two people connected and the app made three requests on their behalf.</p>
+
+<p><img src="/assets/oauth-book-club-activity.png" alt="Book Club Reader in Account with two connected accounts, two active readers in seven days, three API requests, and the time of the last request" style="width: 100%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p><strong>Connected accounts</strong> counts people whose access tokens are still valid. <strong>Active readers</strong> estimates how many different people your app made requests for over the last seven days. If one reader refreshes ten times, that’s ten requests and one reader. You can also see total requests since tracking began and when the last one came in.</p>
+
+<p>If I registered your app before this launch, it can keep syncing on your current plan for now. I’ve also given lifetime Premium Pro to the developers of the feed readers listed in Goodies.</p>
+
+<p>What are you building with your NewsBlur stories? I’d love to see it on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
+
+        </div>
+      </li><li><div class="post-header-sticky">
+          <span class="post-meta">Nov 23, 2026</span>
+          <h3>
+            <a class="post-link" href="/2026/11/23/new-stories-as-they-arrive/">
+              New stories as they arrive, and live updates in every app
+            </a>
+          </h3>
+        </div>
+        <div class="post-content e-content" itemprop="articleBody">
+          <p>Every NewsBlur app is now live while it’s open. Read a story on your phone and it’s read on your Mac, your iPad, and the web a second later. Save one on the web and it’s saved on your phone. And when a site you’re reading publishes something new, it shows up right at the top of your list, one tap away.</p>
+
+<figure class="mobile-release-phone mobile-release-phone--stage">
+  <div class="mobile-release-phone__device" style="aspect-ratio: 1600 / 1275">
+    <div class="mobile-release-phone__screen">
+      
+      <img src="/assets/realtime-new-stories.webp" alt="The Cooking folder on an iPhone with a 22 new stories pill floating under the toolbar, and All Site Stories on a Galaxy S22 with a full-width 1 new story button above the first story" loading="lazy" />
+      
+    </div>
+  </div>
+</figure>
+
+<h3 id="live-updates-in-the-apps">Live updates in the apps</h3>
+
+<p>The iPhone, iPad, Mac, and Android apps now stay connected to NewsBlur while they’re open. Mark a story read or unread anywhere, save it or unsave it, and every other device follows within a second or two. Unread counts climb as your sites publish, and your shared stories and interactions come in as they happen.</p>
+
+<p>So you can start reading on your phone, pick up on the Mac, and never wade back through stories you’ve already read. Your counts are current the moment you look, without pulling to refresh.</p>
+
+<p>The iPhone, iPad, and Android apps let go of the connection when you leave them and catch up the moment you’re back. The Mac app stays connected the whole time it’s running. Android still downloads your unread stories every 15 minutes for reading offline.</p>
+
+<h3 id="new-stories-as-they-arrive">New stories as they arrive</h3>
+
+<p>New stories now come to you while you read. When the site or folder you have open publishes something, a pill slides in under the toolbar with the count. Tap it and the list scrolls to the top as the new stories slide in, pushing everything else down.</p>
+
+<p><img src="/assets/realtime-mac-row.webp" alt="NewsBlur for Mac reading the Boston folder, with a full-width 4 new stories button at the top of the story list" style="width: 100%;margin: 24px auto;display: block;" /></p>
+
+<p>They always land at the top, right where you’re looking, even a story NewsBlur only picked up hours after it was published. The next time the list loads, everything is back in date order. If you read oldest first, they join at the bottom instead.</p>
+
+<p>The pill only counts stories you’d actually see. In Focus it counts only Focus stories, and stories your classifiers hide never come through it.</p>
+
+<h3 id="it-stays-out-of-your-way">It stays out of your way</h3>
+
+<p>Five seconds after you start scrolling down, the pill slides back under the toolbar. It returns once you haven’t scrolled for three minutes.</p>
+
+<p>The stories keep waiting either way. A full-width button at the top of the list shows the count, so you can bring them in whenever you scroll back up. The pill stays hidden while that button is on screen.</p>
+
+<figure class="mobile-release-phone mobile-release-phone--iphone-17">
+  <div class="mobile-release-phone__device">
+    <div class="mobile-release-phone__screen">
+      
+      <img src="/assets/realtime-iphone-row.webp" alt="The Cooking folder on an iPhone, with a full-width 22 new stories button at the top of the story list" loading="lazy" />
+      
+    </div>
+  </div>
+</figure>
+
+<p>It works the same on the iPad and the web.</p>
+
+<figure class="mobile-release-phone mobile-release-phone--tablet">
+  <div class="mobile-release-phone__device" style="aspect-ratio: 2746 / 1908">
+    <div class="mobile-release-phone__screen">
+      
+      <img src="/assets/realtime-ipad-row.webp" alt="NewsBlur for iPad showing All Site Stories, with a 2 new stories button at the top of the story list next to the open story" loading="lazy" />
+      
+    </div>
+  </div>
+</figure>
+
+<div style="display: flex;gap: 16px;justify-content: center;margin: 24px auto;">
+  <img src="/assets/realtime-web-row.webp" alt="The web reader's story list with a full-width 3 new stories button at the top" style="width: 46%;border: 1px solid rgba(0,0,0,0.1);margin: 0;" />
+  <img src="/assets/realtime-web-pill.webp" alt="The web reader's story list scrolled down, with a 3 new stories pill floating under the feed's title bar" style="width: 46%;border: 1px solid rgba(0,0,0,0.1);margin: 0;" />
+</div>
+
+<h3 id="leaving-a-list-open-overnight">Leaving a list open overnight</h3>
+
+<p>Leave a list open all day and the pill keeps counting. It loads 20 stories ahead, so it can say 3,000 new stories without loading all of them. Tap it and you get the 20 newest at the top, as if you’d just opened the list, and the rest load as you scroll.</p>
+
+<h3 id="turning-it-off">Turning it off</h3>
+
+<p>To hide the pill and the button, turn off <strong>Show new stories as they arrive</strong>. It’s in Preferences under Feeds on the web, Preferences under Story List on iPhone, iPad, and Mac, and Settings under Story list on Android, and it’s set per device. New stories then appear when the list reloads, and read states and counts still update live.</p>
+
+<p><img src="/assets/realtime-web-preference.webp" alt="The Show new stories as they arrive preference on the web, with Offer them in an N new stories pill selected and Only show them when the list reloads as the other choice" style="width: 80%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<h3 id="availability">Availability</h3>
+
+<p>The pill is live on the web now. Live updates and new stories are in the latest NewsBlur for iPhone, iPad, and Mac on the <a href="https://apps.apple.com/app/newsblur/id463981119">App Store</a>, and for Android on <a href="https://play.google.com/store/apps/details?id=com.newsblur">Google Play</a>.</p>
+
+<p>If the pill shows up when it shouldn’t, or one device’s counts fall behind another’s, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
+
+        </div>
+      </li><li><div class="post-header-sticky">
+          <span class="post-meta">Nov 22, 2026</span>
+          <h3>
+            <a class="post-link" href="/2026/11/22/newsblur-17-motion/">
+              Everything moves into place
+            </a>
+          </h3>
+        </div>
+        <div class="post-content e-content" itemprop="articleBody">
+          <p>NewsBlur 17 is out for iPhone, iPad, Mac, and Android, and the same work is live on the web. Feeds, folders, and stories now move into place as they load, in the order you read them.</p>
+
+<figure class="mobile-release-phone mobile-release-phone--iphone-17">
+  <div class="mobile-release-phone__device">
+    <div class="mobile-release-phone__screen">
+      
+      <video muted="" loop="" playsinline="" controls="" preload="none" poster="/assets/motion-folder-and-story.webp" aria-label="Tapping the Cooking folder: the screen slides over and the folder&#39;s stories fade in from the top, one row after the next. Then tapping the first story: its site, title, byline, tags, photo, and story buttons arrive in order">
+        <source src="/assets/motion-folder-and-story.mp4" type="video/mp4" />
+        <img src="/assets/motion-folder-and-story.webp" alt="Tapping the Cooking folder: the screen slides over and the folder&#39;s stories fade in from the top, one row after the next. Then tapping the first story: its site, title, byline, tags, photo, and story buttons arrive in order" />
+      </video>
+      
+    </div>
+  </div>
+</figure>
+
+<h3 id="one-row-after-the-next">One row after the next</h3>
+
+<p>Open a folder and its stories come in from the top, one after the next. Open a story and its site, title, byline, tags, and text arrive in order, followed by the story buttons. The list you’re leaving fades out as it looked, and menus, dialogs, and theme changes get the same treatment.</p>
+
+<p>It stays out of your way. Each row fades in quickly, scrolling finishes anything still animating, and things already on screen don’t move again.</p>
+
+<h3 id="reduce-motion">Reduce motion</h3>
+
+<p>If you’d rather have less of it, turn on <strong>Reduce motion</strong> under Appearance in Preferences, on the web, iOS, Mac, and Android. Nothing slides, but things still fade in. NewsBlur also follows your device’s own Reduce Motion setting.</p>
+
+<p><img src="/assets/reduce-motion.webp" alt="The Reduce motion setting under Appearance in Preferences on the web, on iOS, and on Android, each described as Keep fades, without movement" style="width: 90%;margin: 24px auto;display: block;" /></p>
+
+<h3 id="a-new-frame-for-the-mac">A new frame for the Mac</h3>
+
+<p>The Mac app now has one translucent sidebar and toolbar around a rounded reading area, and new windows open with all three panes.</p>
+
+<p><img src="/assets/mac-17-reader-frame.webp" alt="The NewsBlur Mac app with a translucent sidebar and toolbar around the story list and the reader, showing the Cooking folder" style="width: 100%;margin: 24px auto;display: block;" /></p>
+
+<h3 id="a-few-fixes">A few fixes</h3>
+
+<ul>
+  <li>On iPhone, marking stories older than a number of days now updates the list on screen.</li>
+  <li>On iPad, the Ask AI and sharing composers stay above the keyboard in landscape.</li>
+  <li>On iPhone and Android phones, the Grid and List switch in Discover sits next to search, so the category tags get the whole row.</li>
+  <li>On iOS, stories load more smoothly in the Gray theme.</li>
+  <li>On Android, read titles are lighter so they’re easier to tell apart from unread ones, and article headlines wrap in balanced lines.</li>
+  <li>On Android, stories that arrive after you mark a folder as read no longer show up already read.</li>
+  <li>On Android tablets, settings dialogs keep what you’d chosen when you rotate the screen.</li>
+</ul>
+
+<h3 id="availability">Availability</h3>
+
+<p>NewsBlur 17 is available now on the <a href="https://apps.apple.com/app/newsblur/id463981119">App Store</a> and <a href="https://play.google.com/store/apps/details?id=com.newsblur">Google Play</a>. If something moves in a way that bothers you, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
+
+        </div>
+      </li><li><div class="post-header-sticky">
+          <span class="post-meta">Nov 21, 2026</span>
+          <h3>
+            <a class="post-link" href="/2026/11/21/reddit-feeds-are-back/">
+              Reddit feeds are back on NewsBlur
+            </a>
+          </h3>
+        </div>
+        <div class="post-content e-content" itemprop="articleBody">
+          <p>In the middle of October, Reddit started refusing NewsBlur’s requests for subreddit feeds, and by early November every Reddit feed in NewsBlur had stopped updating. It <a href="https://forum.newsblur.com/t/13890">came up on the forum</a> right away. Reddit is also retiring its RSS feeds.</p>
+
+<p>Since November 10, NewsBlur gets Reddit posts from <a href="https://redlisten.com">RedListen</a>, a service that serves Reddit’s own listings. Subreddit, user, multireddit, comment, and search feeds all update again, and you don’t need to change anything.</p>
+
+<h3 id="whats-different">What’s different</h3>
+
+<p>RedListen has a monthly limit on how many posts it returns, so NewsBlur reads Reddit a little differently than it used to:</p>
+
+<ul>
+  <li><strong>Subreddits are checked about once an hour,</strong> many at a time. Quiet subreddits get every post. The busiest ones get a share of their posts, and that share grows with the number of NewsBlur readers following them.</li>
+  <li><strong>Hot and Top feeds read the same as New.</strong></li>
+  <li><strong>Reddit’s front page, r/all, and r/popular aren’t available,</strong> and those feeds will say so.</li>
+  <li><strong>Comment thread and search feeds update at most twice a day,</strong> and less often while they’re quiet. Comment threads older than 30 days can’t be fetched anymore.</li>
+  <li><strong>Refreshing a Reddit feed yourself still fetches it right away,</strong> and so does adding a new one.</li>
+  <li><strong>Posts keep their formatting.</strong> Reddit sends post text as plain text with formatting marks, and NewsBlur turns it into paragraphs, links, emphasis, code, quotes, and lists. Images come through too.</li>
+  <li><strong>Personal Reddit RSS feeds,</strong> the ones with <code class="language-plaintext highlighter-rouge">?feed=</code> in the address, still come straight from Reddit for as long as Reddit serves them.</li>
+</ul>
+
+<h3 id="availability">Availability</h3>
+
+<p>It’s been live since November 10. It all happens on NewsBlur’s servers, so it works on the web and in every app without an update. If a subreddit isn’t coming through the way you’d expect, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
+
+        </div>
+      </li><li><div class="post-header-sticky">
+          <span class="post-meta">Nov 20, 2026</span>
+          <h3>
+            <a class="post-link" href="/2026/11/20/mobile-web-version-of-newsblur/">
+              A rewritten mobile web version of NewsBlur, and feeds that load instantly
+            </a>
+          </h3>
+        </div>
+        <div class="post-content e-content" itemprop="articleBody">
+          <p>NewsBlur has a mobile web version again. On a phone, newsblur.com used to give you the desktop reader squeezed onto a tiny screen. Now it works like the iOS and Android apps, with screens that slide over each other, swiping between stories, and going back the way you’d expect. The web reader also draws your feed list the moment the page loads, instead of waiting on the server.</p>
+
+<h3 id="the-mobile-web-version-of-newsblur">The mobile web version of NewsBlur</h3>
+
+<p>This isn’t the first time. Back in June 2011, I built a mobile web version of NewsBlur at newsblur.com/m/, using an early beta of jQuery Mobile. It was a separate site with its own code, and it was a pain to keep up. I last worked on it in early 2012.</p>
+
+<p>This one is a rewrite, and it isn’t a separate site. It’s the same reader you use on the desktop, laid out for a phone, and it does what phone browsers can now do natively, without a framework in the way. Screens slide over each other with plain CSS, every screen is a real entry in your browser’s history, and Safari’s own back swipe works the way it does on every other site. It’s much better.</p>
+
+<p>On anything 768 pixels wide or narrower, and on a phone held sideways, the web reader switches into its mobile version. Nothing to install, it’s just the website.</p>
+
+<figure class="mobile-release-phone mobile-release-phone--iphone-17">
+  <div class="mobile-release-phone__device">
+    <div class="mobile-release-phone__screen">
+      
+      <video muted="" loop="" playsinline="" controls="" preload="none" poster="/assets/web-phone-layout.webp" aria-label="NewsBlur&#39;s website in Safari on an iPhone: tapping the Cooking folder slides in its stories, tapping a story opens it, swiping moves to the next two stories, and the back button returns to the stories and then the feed list">
+        <source src="/assets/web-phone-layout.mp4" type="video/mp4" />
+        <img src="/assets/web-phone-layout.webp" alt="NewsBlur&#39;s website in Safari on an iPhone: tapping the Cooking folder slides in its stories, tapping a story opens it, swiping moves to the next two stories, and the back button returns to the stories and then the feed list" />
+      </video>
+      
+    </div>
+  </div>
+</figure>
+
+<p>Your feed list is the home screen. Tap a folder or site and its stories slide in over it, tap a story and it slides in over those. To go back, tap the back button, swipe in from the left edge, or use your browser’s own back gesture. They all walk the same path.</p>
+
+<ul>
+  <li><strong>Stories.</strong> Swipe left and right to move between them. The top bar switches between Feed, Text, and Story views, and the toolbar has previous, next, save, share (with your phone’s share sheet), mark as read or unread, and <strong>Next unread</strong>, which carries on into the next site with unread stories without leaving the story screen.</li>
+  <li><strong>Layouts.</strong> Each site keeps the layout you chose on the desktop. Split and Full open each story on its own screen, List expands stories in place, and Grid and Magazine show big image cards. The layout button switches between them, and your choice carries back to the desktop.</li>
+  <li><strong>Menus.</strong> Long press a site, folder, or story for its menu, which slides up from the bottom. Share, Save, and Related Stories open the same way. Pull down on a list to refresh it.</li>
+  <li><strong>Dialogs.</strong> The trainer, preferences, Add + Discover, and every other dialog open as a full screen sheet with a close button.</li>
+  <li><strong>Listening.</strong> Listen and podcasts play in a small bar that floats above every screen. Tap it for the full player.</li>
+  <li><strong>Everything else.</strong> Light and dark themes both work, and in Arabic and Hebrew the screens slide in from the other side. Safari’s toolbar shrinks out of the way as you scroll.</li>
+</ul>
+
+<figure class="mobile-release-phone mobile-release-phone--iphone-17">
+  <div class="mobile-release-phone__device">
+    <div class="mobile-release-phone__screen">
+      
+      <img src="/assets/web-phone-folder-sheet.webp" alt="Long pressing a folder on the phone website opens its menu as a sheet from the bottom of the screen, with Mark folder as read, Add a site to this folder, Folder settings, and more" loading="lazy" />
+      
+    </div>
+  </div>
+</figure>
+
+<p>The desktop reader is exactly as it was. Narrow a browser window past 768 pixels and it switches to the mobile version on the spot, with the same feed still open, and widening it switches back.</p>
+
+<h3 id="your-feeds-show-up-right-away">Your feeds show up right away</h3>
+
+<p>The web reader used to wait for the server to send your whole feed list before it drew anything. With a few hundred sites that can take several seconds, and the iOS and Android apps never made you wait like that. Now the web keeps a copy of your feed list in your browser and draws it the moment the page loads. You can open a feed while the server’s answer is still on its way. When it arrives, NewsBlur merges it in, and only redraws if something changed since last time, like a site you added on your phone.</p>
+
+<p>Here’s a reload of my own account, with 710 sites. Before, the feed list showed up after about six and a half seconds. Now it’s there in about seven tenths of a second.</p>
+
+<figure class="mobile-release-phone mobile-release-phone--stage">
+  <div class="mobile-release-phone__device" style="aspect-ratio: 1600 / 760">
+    <div class="mobile-release-phone__screen">
+      
+      <video muted="" loop="" playsinline="" controls="" preload="none" poster="/assets/web-feed-list-load.webp" aria-label="Two browser windows reloading NewsBlur. The old reader shows an empty feed list for six and a half seconds, while the new one draws all 710 sites in under a second and loads the dashboard rivers">
+        <source src="/assets/web-feed-list-load.mp4" type="video/mp4" />
+        <img src="/assets/web-feed-list-load.webp" alt="Two browser windows reloading NewsBlur. The old reader shows an empty feed list for six and a half seconds, while the new one draws all 710 sites in under a second and loads the dashboard rivers" />
+      </video>
+      
+    </div>
+  </div>
+</figure>
+
+<p>The copy lives only in your browser and only for your account. It starts with the unread counts you last saw, and fresh counts load right behind it as they always have. Signing out clears it.</p>
+
+<h3 id="availability">Availability</h3>
+
+<p>The mobile web version and the faster feed list are live on the web now.</p>
+
+<p>If the mobile web version does something your phone’s apps wouldn’t, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
+
+        </div>
+      </li><li><div class="post-header-sticky">
+          <span class="post-meta">Nov 19, 2026</span>
+          <h3>
+            <a class="post-link" href="/2026/11/19/podcasts-in-listen-and-listen-over-your-music/">
+              Three new features in Listen: podcasts, your music, and voice rotation
+            </a>
+          </h3>
+        </div>
+        <div class="post-content e-content" itemprop="articleBody">
+          <p>When a story has a podcast episode in it, the iPhone, iPad, Mac, and Android apps used to play it with the plain audio control built into the story. It had no skip buttons and no lock screen controls, and it started from the beginning every time you came back to it. Now episodes play in the same player as <a href="/2026/10/30/listen-to-your-stories/">Listen</a>, with everything that comes with it. Listen itself can now read over your music, and take turns between voices from one story to the next.</p>
+
+<h3 id="play-play-next-play-last">Play, Play Next, Play Last</h3>
+
+<p>Each episode in a story is now a card with three buttons. <strong>Play audio</strong> starts it right away, <strong>Play Next</strong> puts it at the top of Up Next, and <strong>Play Last</strong> puts it at the end.</p>
+
+<figure class="mobile-release-phone mobile-release-phone--galaxy-s22">
+  <div class="mobile-release-phone__device">
+    <div class="mobile-release-phone__screen">
+      
+      <img src="/assets/android-podcast-card.webp" alt="An audio card in a story on Android, with Play audio, Play Next, and Play Last buttons" loading="lazy" />
+      
+    </div>
+  </div>
+</figure>
+
+<p>The episode plays in the mini player above the bottom bar. Tap it to open Now Playing, with the scrubber, the skip buttons, speed, and Up Next. It keeps playing with the screen off, with controls on the lock screen, in Control Center and Android’s media controls, and on your headphones. iPhone and iPad have an AirPlay button, and Android shows its output picker. The skip buttons use the same intervals you set in the web’s player.</p>
+
+<!-- SCREENSHOT: iPhone Now Playing with a real podcast episode from one of my feeds, framed in the iPhone 17 bezel -->
+
+<p>Videos and YouTube embeds still play inside the story.</p>
+
+<h3 id="pick-up-where-you-left-off-on-any-device">Pick up where you left off, on any device</h3>
+
+<p>Your place in an episode is saved to your account every few seconds while it plays, and again whenever you pause, skip, or leave the app. Start an episode on your phone and the web picks it up at the same spot, or the other way around. Finished episodes move to History, and Up Next holds podcast episodes and Listen stories in one queue. Starting an episode stops a Listen story that’s playing, and the other way around.</p>
+
+<p>This turned up a bug on the server. When you came back to an episode, the web resumed from the last place you paused or started it, not from where you’d actually gotten to while it played. Every device, the web included, now resumes from the latest position.</p>
+
+<h3 id="listen-over-your-music">Listen over your music</h3>
+
+<p>Listen used to pause whatever else was playing. On iPhone, iPad, and Android it can now read your stories over music from another app, like Apple Music or Spotify. Open Now Playing and turn on <strong>Play over other audio</strong> in the new Music section.</p>
+
+<p><img src="/assets/listen-music-balance.webp" alt="The Music section of Listen's Now Playing on iPhone, with Play over other audio and Lower music while voice speaks turned on, and a slider between Music and Voice" style="width: 60%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p><strong>Lower music while voice speaks</strong> is on by default. It dips the music while a story is being read and brings it back up when you pause.</p>
+
+<p>The <strong>Music</strong> and <strong>Voice</strong> slider sets the balance between them. Neither iOS nor Android lets one app turn down another app’s music, so the slider works on the voice instead. Toward Music the voice gets quieter, and toward Voice it gets louder than it would normally play, with a limiter so it doesn’t distort.</p>
+
+<p>These settings stay on each device and don’t sync. The Music section folds away with the arrow in its header, and stays folded. Podcast episodes still pause your music like before. On the Mac, apps already play over each other, so there’s nothing to turn on.</p>
+
+<h3 id="a-different-voice-for-each-story">A different voice for each story</h3>
+
+<p>Listen can also take turns between voices, one per story. In the voice picker, the <strong>+</strong> next to a voice adds it to your rotation, and the list at the top shows the order. The first story gets the first voice, the next story gets the second, and so on. Each time you start listening, the rotation starts again from the top.</p>
+
+<p><img src="/assets/listen-voice-rotation.webp" alt="The Listen voice picker with Amelia and Jon in the voice rotation at the top, numbered 1 and 2, and a + beside each voice in the list below to add it" style="width: 50%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p>The <strong>×</strong> on a voice takes it out of the rotation, and <strong>Use only this voice</strong> goes back to a single narrator. Click a name in the rotation to find that voice in the list. Each language has its own rotation, and your list syncs between the web and the apps.</p>
+
+<h3 id="availability">Availability</h3>
+
+<p>Podcasts in Listen’s player and Listen over your music are in NewsBlur 16.2 and later for iPhone, iPad, and Mac on the <a href="https://apps.apple.com/app/newsblur/id463981119">App Store</a>, and for Android on <a href="https://play.google.com/store/apps/details?id=com.newsblur">Google Play</a>. Voice rotation is on the web now, and comes to the iPhone, iPad, Mac, and Android apps with their next updates. Listen itself is part of <a href="https://newsblur.com/?next=premium">Premium Archive and Premium Pro</a>.</p>
+
+<p>If an episode doesn’t play the way you’d expect, or the balance between your music and Listen needs more range, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
+
+        </div>
+      </li><li><div class="post-header-sticky">
+          <span class="post-meta">Nov 5, 2026</span>
+          <h3>
+            <a class="post-link" href="/2026/11/05/type-a-classifier-into-the-trainer/">
+              Type a classifier straight into the trainer
+            </a>
+          </h3>
+        </div>
+        <div class="post-content e-content" itemprop="articleBody">
+          <p>The Intelligence Trainer has always worked from whatever is in front of you. You find a tag, an author, or a phrase on a story, and you train it from there. That’s fine when the story is right there, but someone on the forum <a href="https://forum.newsblur.com/t/global-classifiers-input-button/13907">asked a fair question</a>: what if you already know what you want? You’d like every title with “sponsored” in it hidden across all of your sites, and you’d rather not wait for one to show up first. There was no way to do that. Now there is.</p>
+
+<h3 id="add-a-classifier">Add a classifier</h3>
+
+<p>Open the Intelligence Trainer and switch to <strong>Manage Training</strong>. There’s a new panel at the top. Pick what to match (title, author, tag, text, or URL), type the phrase, choose where it applies, pick Like, Dislike, or Hide, and press <strong>Add</strong>. It saves right away, the new classifier lights up in its section below, and the field clears so you can type the next one.</p>
+
+<p><img src="/assets/add-classifier-panel.png" alt="The Add a classifier panel at the top of Manage Training, set to like the tag rust in the Code folder" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p>Enter in the phrase field does the same thing as Add, and the little ↵ on the button reminds you while you type. Your choices stick between adds, so putting a dozen tags into the same folder is just type, Enter, type, Enter.</p>
+
+<p>The same panel sits at the top of the site and story trainers, and on every Site by Site page. There it starts on the site you’re training, or on the folder you were reading if you opened the trainer from a folder. The new classifier shows up trained in its section right away, and the stories behind the dialog are rescored before you even close it.</p>
+
+<h3 id="where-it-applies">Where it applies</h3>
+
+<p><strong>Applies to</strong> sets the scope: one site, a folder, or all of your sites. It’s a new picker rather than a plain dropdown, so it shows your custom folder icons and each site’s favicon, and it has a search box at the top. With a few hundred subscriptions, typing three letters beats scrolling. While you search, nested folders show the folder they live in, so two folders called “Podcasts” don’t look identical.</p>
+
+<p><img src="/assets/add-classifier-scope-picker.png" alt="The Applies to picker open, listing folders with their custom icons and a search box at the top" style="width: 50%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<p>The rules are the same as everywhere else in the trainer. A single site works on every account. Folders and all sites need Premium Archive, and so do text classifiers. URL classifiers need Premium, and regex needs Premium Pro. If you pick something your account doesn’t include, the panel tells you and links to the upgrade instead of letting you save a classifier that won’t do anything.</p>
+
+<h3 id="regex">Regex</h3>
+
+<p>Title, author, text, and URL classifiers can be regular expressions. Click the <strong>.*</strong> at the end of the field to turn it on. The field gets a purple outline and a REGEX badge, the text switches to monospace, and the placeholder changes to an example for that type, so you always know which mode you’re in. Hover the <strong>.*</strong> and the same regex cheat sheet from the story trainer opens right there. A pattern that doesn’t compile is caught before it can be saved.</p>
+
+<p><img src="/assets/add-classifier-regex.png" alt="Regex mode in the add panel, hiding titles that start with [Sponsored], with the regex cheat sheet open below" style="width: 90%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<h3 id="super-dislike-is-now-hide">Super Dislike is now Hide</h3>
+
+<p>The third training level has been called Super Dislike since it launched, and I never loved the name. It says how strongly you feel, not what it does. What it does is hide the story, every time, even when the story also matches something you like. So it’s called <strong>Hide</strong> now, everywhere: on the web, on iOS and Mac, and on Android. Nothing about how it works has changed, and every super dislike you already have is a Hide.</p>
+
+<p>If you ever forget how the three fit together, there’s an ⓘ next to them in the panel that lays it out with a couple of examples.</p>
+
+<p><img src="/assets/add-classifier-opinions.png" alt="The explainer next to Like, Dislike, and Hide, describing each one and showing that Hide overrides everything, even likes" style="width: 60%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<h3 id="the-same-picker-everywhere">The same picker, everywhere</h3>
+
+<p>Once the scope picker existed, the plain folder dropdowns all over NewsBlur looked pretty sad next to it. So every folder chooser and every folder and site chooser on the web uses it now: adding a site, Add + Discover, the statistics, site settings, and notifications dialogs, Organize Sites, the default folder in Preferences, dashboard rivers, and the Daily Briefing. They all get the icons, the search, and the keyboard. Arrow keys, Enter, and Escape work the way you’d expect, or just start typing.</p>
+
+<p><img src="/assets/folder-picker-add-site.png" alt="Adding a site, with the folder picker open and filtered to folders matching bl" style="width: 70%;border: 1px solid rgba(0,0,0,0.1);margin: 24px auto;display: block;" /></p>
+
+<h3 id="a-few-fixes-along-the-way">A few fixes along the way</h3>
+
+<ul>
+  <li><strong>Back to trainer</strong> from a matching stories list now takes you back to exactly where you were: the same tab, the same filters, any changes you hadn’t saved yet, and scrolled to the same classifier. It used to drop you on Site by Site every time.</li>
+  <li>The <strong>View matching stories</strong> button sits next to the classifier it belongs to instead of leaning toward the next one, and its tooltip no longer hangs around after you click it.</li>
+  <li>In the matching stories banner, Back to trainer no longer squeezes the Train and Notify on controls on a narrow story list.</li>
+  <li>Jump to folder in Organize Sites actually jumps to the folder.</li>
+</ul>
+
+<h3 id="availability">Availability</h3>
+
+<p>Typing classifiers into Manage Training and the new folder and site picker are available now on the web. Hide is on the web now and comes to iOS, Mac, and Android with their next updates. Thanks to the forum for the nudge on this one. If there’s a classifier you want to type in that the panel can’t handle yet, let me know on the <a href="https://forum.newsblur.com">NewsBlur forum</a>.</p>
 
         </div>
       </li></ul>
@@ -813,7 +749,7 @@ newsblur auth login
     <span class="previous">Previous</span>
   
   <span class="page_number ">
-    Page: 1 of 14
+    Page: 1 of 16
   </span>
   
     <a href="/page2" class="next">Next</a>

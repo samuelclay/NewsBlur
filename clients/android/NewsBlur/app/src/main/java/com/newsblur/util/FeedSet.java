@@ -307,6 +307,10 @@ public class FeedSet implements Serializable {
         return ((savedTags != null) && (savedTags.size() < 1));
     }
 
+    public boolean isUnfilteredSavedList() {
+        return isAllSaved() && (searchQuery == null || searchQuery.isEmpty());
+    }
+
     public boolean isSingleSavedTag() {
         return ((savedTags != null) && (savedTags.size() == 1));
     }
@@ -333,6 +337,10 @@ public class FeedSet implements Serializable {
 
     public boolean isGlobalShared() {
         return this.isGlobalShared;
+    }
+
+    public boolean canMarkStoryRead() {
+        return !isFilterSaved() && !isAllSaved() && getSingleSavedTag() == null && !isGlobalShared();
     }
 
     public void setFolderName(String folderName) {
@@ -414,7 +422,13 @@ public class FeedSet implements Serializable {
     }
 
     public static FeedSet fromCompactSerial(String s) {
-        return DatabaseConstants.JsonHelper.fromJson(s, FeedSet.class);
+        FeedSet feedSet = DatabaseConstants.JsonHelper.fromJson(s, FeedSet.class);
+        // FeedSet.java travels in reader Intents. Gson's map needs a private serialization hook
+        // that R8 removes, so restore social feeds into a platform-serializable collection.
+        if (feedSet != null && feedSet.socialFeeds != null) {
+            feedSet.socialFeeds = new HashMap<>(feedSet.socialFeeds);
+        }
+        return feedSet;
     }
 
     @Override

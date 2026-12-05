@@ -132,6 +132,17 @@ scrape_configs:
       relabel_configs:
         - target_label: instance
           replacement: '{{ monitor_server }}:443'
+    - job_name: 'oauth_usage'
+      static_configs:
+        - targets: ['{{ monitor_server }}']
+      authorization:
+        type: OAuthMetrics
+        credentials_file: /etc/prometheus/oauth-metrics-token
+      metrics_path: /monitor/oauth-usage
+      scheme: https
+      relabel_configs:
+        - target_label: instance
+          replacement: '{{ monitor_server }}:443'
     - job_name: 'llm_costs'
       static_configs:
         - targets: ['{{ monitor_server }}']
@@ -144,6 +155,16 @@ scrape_configs:
       static_configs:
         - targets: ['{{ monitor_server }}']
       metrics_path: /monitor/notifications
+      scheme: https
+      relabel_configs:
+        - target_label: instance
+          replacement: '{{ monitor_server }}:443'
+    - job_name: 'listen'
+      scrape_interval: 5m
+      scrape_timeout: 60s
+      static_configs:
+        - targets: ['{{ monitor_server }}']
+      metrics_path: /monitor/listen
       scheme: https
       relabel_configs:
         - target_label: instance
@@ -180,10 +201,32 @@ scrape_configs:
       relabel_configs:
         - target_label: instance
           replacement: '{{ monitor_server }}:443'
+    # Reorganize with AI usage (apps/monitor/views/newsblur_reorganize.py). Every number covers the
+    # last 24 hours or 30 days, so a slow scrape loses nothing.
+    - job_name: 'reorganize'
+      scrape_interval: 5m
+      static_configs:
+        - targets: ['{{ monitor_server }}']
+      metrics_path: /monitor/reorganize
+      scheme: https
+      relabel_configs:
+        - target_label: instance
+          replacement: '{{ monitor_server }}:443'
     - job_name: 'domain_fetch'
       static_configs:
         - targets: ['{{ monitor_server }}']
       metrics_path: /monitor/domain-fetch
+      scheme: https
+      relabel_configs:
+        - target_label: instance
+          replacement: '{{ monitor_server }}:443'
+    # RedListen Reddit budget (apps/monitor/views/newsblur_redlisten.py). Usage moves
+    # with the hourly poll, so a slow scrape loses nothing.
+    - job_name: 'redlisten'
+      scrape_interval: 5m
+      static_configs:
+        - targets: ['{{ monitor_server }}']
+      metrics_path: /monitor/redlisten
       scheme: https
       relabel_configs:
         - target_label: instance
@@ -296,6 +339,16 @@ scrape_configs:
       static_configs:
         - targets: ['{{ monitor_server }}']
       metrics_path: /monitor/users
+      scheme: https
+      relabel_configs:
+        - target_label: instance
+          replacement: '{{ monitor_server }}:443'
+    - job_name: 'languages'
+      scrape_interval: 5m
+      scrape_timeout: 30s
+      static_configs:
+        - targets: ['{{ monitor_server }}']
+      metrics_path: /monitor/languages
       scheme: https
       relabel_configs:
         - target_label: instance

@@ -144,6 +144,39 @@
     50% { transform: translateY(-4px) rotate(5deg); }
 }
 
+/* The close, call-to-action and dismiss controls are buttons (reader_growth_prompts.js), so Tab
+   reaches them. This takes away the browser's button look before each rule below gives back its
+   own, and the ring shows only for the keyboard: white on the header, the prompt's own color on the
+   card. */
+.NB-growth-prompt {
+    --nb-growth-prompt-ring: #449d44;
+}
+
+.NB-growth-prompt-close,
+.NB-growth-prompt-cta,
+.NB-growth-prompt-dismiss {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: inherit;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.NB-growth-prompt-close:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+}
+
+.NB-growth-prompt-cta:focus-visible,
+.NB-growth-prompt-dismiss:focus-visible {
+    outline: 2px solid var(--nb-growth-prompt-ring);
+    outline-offset: 2px;
+}
+
 /* Close button */
 .NB-growth-prompt-close {
     position: absolute;
@@ -157,7 +190,7 @@
     color: rgba(255, 255, 255, 0.7);
     cursor: pointer;
     border-radius: 50%;
-    transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+    transition: background-color 0.2s ease, color 0.2s ease;
     z-index: 10;
     background: rgba(255, 255, 255, 0.1);
 }
@@ -165,7 +198,6 @@
 .NB-growth-prompt-close:hover {
     background: rgba(255, 255, 255, 0.2);
     color: #fff;
-    transform: scale(1.1);
 }
 
 /* Content area */
@@ -256,7 +288,7 @@
     color: #fff;
     border: none;
     box-shadow: 0 4px 14px rgba(92, 184, 92, 0.4);
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    transition: box-shadow 0.3s ease;
 }
 
 .NB-growth-prompt-cta::before {
@@ -271,16 +303,11 @@
 }
 
 .NB-growth-prompt-cta:hover {
-    transform: translateY(-2px);
     box-shadow: 0 8px 20px rgba(92, 184, 92, 0.5);
 }
 
 .NB-growth-prompt-cta:hover::before {
     left: 100%;
-}
-
-.NB-growth-prompt-cta:active {
-    transform: translateY(0) scale(0.96);
 }
 
 .NB-growth-prompt-dismiss {
@@ -307,6 +334,10 @@
 }
 
 /* Milestone prompt - different color scheme */
+.NB-growth-prompt-milestone {
+    --nb-growth-prompt-ring: #d58512;
+}
+
 .NB-growth-prompt-milestone .NB-growth-prompt-header {
     background: linear-gradient(135deg, #f0ad4e 0%, #ec971f 50%, #d58512 100%);
 }
@@ -327,6 +358,7 @@
 /* Feature gate - compact version */
 .NB-growth-prompt-feature-gate {
     width: 340px;
+    --nb-growth-prompt-ring: #269abc;
 }
 
 .NB-growth-prompt-feature-gate .NB-growth-prompt-header {
@@ -358,6 +390,58 @@
     box-shadow: 0 4px 14px rgba(91, 192, 222, 0.4);
 }
 
+/* Organize prompt (reader_growth_prompts.js show_organize_prompt): the coral of the Organize sites
+   dialog's title icon. With no feature list the card is shorter, so the header is a little lower and
+   the sentence gets more room above the buttons. */
+.NB-growth-prompt-organize {
+    --nb-growth-prompt-ring: #cc6639;
+}
+
+.NB-growth-prompt-organize .NB-growth-prompt-header {
+    padding: 28px 24px 32px;
+    background: linear-gradient(135deg, #f19c76 0%, #e88256 50%, #cc6639 100%);
+}
+
+.NB-growth-prompt-organize .NB-growth-prompt-icon img {
+    width: 42px;
+    height: 42px;
+}
+
+.NB-growth-prompt-organize .NB-growth-prompt-title {
+    margin-bottom: 10px;
+}
+
+.NB-growth-prompt-organize .NB-growth-prompt-body {
+    margin-bottom: 24px;
+}
+
+.NB-growth-prompt-organize .NB-growth-prompt-cta {
+    background: linear-gradient(135deg, #e88256 0%, #cc6639 100%);
+    box-shadow: 0 4px 14px rgba(232, 130, 86, 0.4);
+}
+
+.NB-growth-prompt-organize .NB-growth-prompt-cta:hover {
+    box-shadow: 0 8px 20px rgba(232, 130, 86, 0.5);
+}
+
+/* Dark and Gray: a deeper coral, so the header doesn't glare off the dark card. */
+.NB-dark .NB-growth-prompt-organize {
+    --nb-growth-prompt-ring: #e88256;
+}
+
+.NB-dark .NB-growth-prompt-organize .NB-growth-prompt-header {
+    background: linear-gradient(135deg, #d97a50 0%, #c2633a 50%, #9e4b28 100%);
+}
+
+.NB-dark .NB-growth-prompt-organize .NB-growth-prompt-cta {
+    background: linear-gradient(135deg, #d97a50 0%, #b4562f 100%);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.NB-dark .NB-growth-prompt-organize .NB-growth-prompt-cta:hover {
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+
 /* Mobile responsive */
 @media (max-width: 480px) {
     .NB-growth-prompt {
@@ -383,6 +467,10 @@
 
     .NB-growth-prompt-title {
         font-size: 20px;
+    }
+
+    .NB-growth-prompt-organize .NB-growth-prompt-header {
+        padding: 24px 20px 28px;
     }
 }
 

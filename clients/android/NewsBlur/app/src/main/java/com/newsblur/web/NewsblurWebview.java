@@ -61,7 +61,9 @@ public class NewsblurWebview extends WebView {
         getSettings().setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
         getSettings().setDomStorageEnabled(true);
         getSettings().setSupportZoom(true);
-        getSettings().setAllowFileAccess(true);
+        // NewsblurWebview.java: stories load from the https appassets host through WebViewAssetLoader, and the
+        // file:///android_res fonts in Font.java stay reachable with file access off.
+        getSettings().setAllowFileAccess(false);
 
         // Remove default web search and share to accommodate the custom contextual menu
         getSettings().setDisabledActionModeMenuItems(WebSettings.MENU_ITEM_WEB_SEARCH);
@@ -81,6 +83,23 @@ public class NewsblurWebview extends WebView {
                     (view, message, origin, mainFrame, reply) -> {
                         if (mainFrame && fragment != null && message.getData() != null) {
                             fragment.openStoryImage(this, message.getData());
+                        }
+                    });
+            // NewsblurWebview.java passes listenFollowAlong.js paragraph taps to ListenStoryFollower.kt.
+            WebViewCompat.addWebMessageListener(this, "NewsBlurListen",
+                    java.util.Collections.singleton("https://appassets.androidplatform.net"),
+                    (view, message, origin, mainFrame, reply) -> {
+                        if (mainFrame && fragment != null && message.getData() != null) {
+                            fragment.onListenMessage(this, message.getData());
+                        }
+                    });
+            // NewsblurWebview.java passes storyMedia.js's audio card taps to ReadingItemFragment.kt, which plays the
+            // file in Listen's player.
+            WebViewCompat.addWebMessageListener(this, "NewsBlurMedia",
+                    java.util.Collections.singleton("https://appassets.androidplatform.net"),
+                    (view, message, origin, mainFrame, reply) -> {
+                        if (mainFrame && fragment != null && message.getData() != null) {
+                            fragment.onMediaMessage(this, message.getData());
                         }
                     });
         }

@@ -5,6 +5,7 @@ import sys
 import zlib
 from unittest.mock import ANY, MagicMock, patch
 
+import feedparser
 import httpx
 import redis
 import requests
@@ -22,6 +23,7 @@ from apps.profile.models import Profile
 from apps.reader.models import UserSubscription
 from apps.rss_feeds.models import MAX_STORY_CONTENT_BYTES, Feed, MFeedIcon, MStory
 from apps.rss_feeds.tasks import SchedulePremiumSetup
+from apps.search.models import SearchFeed
 from utils import json_functions as json
 from utils.feed_functions import (
     is_openrss_feed_address,
@@ -5284,6 +5286,7 @@ class Test_FetchWritesUnderTheMergeLock(TestCase):
         from utils.feed_fetcher import FeedFetcherWorker, ProcessFeed
 
         feed = self._feed("https://rss.example.com/lineup/archive.xml")
+        self._clear_requeue_count(feed)
         options = dict(self.options, archive_page=2)
         worker = FeedFetcherWorker(options)
         pfeed = ProcessFeed(feed.pk, self._parsed('"archive"'), options)
@@ -5313,10 +5316,67 @@ class Test_FetchWritesUnderTheMergeLock(TestCase):
             self.assertFalse(worker.process_archive_page(pfeed, feed))
         self.assertEqual(always_locked.call_count, feed_fetcher.ARCHIVE_PAGE_LOCK_ATTEMPTS)
         # The walk stops here, and the import is queued again so the missing pages are
-        # fetched once the lock is free.
+        # fetched once the lock is free. It goes back to the archive queue with the archive
+        # time limits: on the default queue it ran on the work servers under the 360 second
+        # global limit, which a long walk never finishes inside.
         requeued.assert_called_once_with(
-            args=[[feed.pk]], kwargs={"user_id": None}, countdown=feed_fetcher.FETCH_LOCK_DEFERRAL_SECONDS
+            args=[[feed.pk]],
+            kwargs={"user_id": None},
+            queue="search_indexer",
+            countdown=feed_fetcher.ARCHIVE_WALK_REQUEUE_DELAY_SECONDS,
+            time_limit=settings.MAX_SECONDS_ARCHIVE_FETCH_SINGLE_FEED,
+            soft_time_limit=settings.MAX_SECONDS_ARCHIVE_FETCH_SINGLE_FEED - 30,
         )
+        # The walk that queued the retry goes on to the other page styles and holds the feed's
+        # walk lock until it ends, at most the lock's lifetime. A retry arriving before then
+        # would find the lock taken and exit without fetching the missing pages.
+        self.assertGreater(
+            feed_fetcher.ARCHIVE_WALK_REQUEUE_DELAY_SECONDS, settings.MAX_SECONDS_ARCHIVE_FETCH_SINGLE_FEED
+        )
+
+    def _clear_requeue_count(self, feed):
+        r = redis.Redis(connection_pool=settings.REDIS_FEED_UPDATE_POOL)
+        key = "archive_walk_requeues:%s" % feed.pk
+        r.delete(key)
+        self.addCleanup(r.delete, key)
+
+    def test_a_locked_archive_walk_is_queued_again_only_a_few_times(self):
+        """A feed whose lock stays taken would otherwise queue its archive walk again every
+        five minutes forever. On 2026-10-11 one feed's walk kept itself queued all night,
+        76 copies deep, hitting the time limit on every run."""
+        from utils import feed_fetcher
+        from utils.feed_fetcher import FeedFetcherWorker
+
+        feed = self._feed("https://rss.example.com/lineup/archive-capped.xml")
+        self._clear_requeue_count(feed)
+        worker = FeedFetcherWorker(dict(self.options, archive_page=2))
+
+        with patch("apps.profile.tasks.FetchArchiveFeedsChunk.apply_async") as requeued:
+            for _ in range(feed_fetcher.ARCHIVE_WALK_MAX_REQUEUES + 2):
+                worker.reschedule_archive_walk(feed)
+
+        self.assertEqual(requeued.call_count, feed_fetcher.ARCHIVE_WALK_MAX_REQUEUES)
+
+    def test_an_archive_requeue_count_always_expires(self):
+        """A count left without an expiry, say by a worker that died between counting and
+        setting the window, would stop the feed's archive requeues for good once it passed
+        the cap. Counting a requeue gives the count its window back."""
+        from utils import feed_fetcher
+        from utils.feed_fetcher import FeedFetcherWorker
+
+        feed = self._feed("https://rss.example.com/lineup/archive-expiring.xml")
+        self._clear_requeue_count(feed)
+        r = redis.Redis(connection_pool=settings.REDIS_FEED_UPDATE_POOL)
+        key = "archive_walk_requeues:%s" % feed.pk
+        r.set(key, 1)
+        self.assertEqual(r.ttl(key), -1)
+
+        with patch("apps.profile.tasks.FetchArchiveFeedsChunk.apply_async") as requeued:
+            FeedFetcherWorker(dict(self.options, archive_page=2)).reschedule_archive_walk(feed)
+
+        requeued.assert_called_once()
+        self.assertGreater(r.ttl(key), 0)
+        self.assertLessEqual(r.ttl(key), feed_fetcher.ARCHIVE_WALK_REQUEUE_WINDOW_SECONDS)
 
     @patch("apps.rss_feeds.models.MStory.remove_from_search_index")
     @patch("apps.rss_feeds.models.MStory.remove_from_redis")
@@ -5390,6 +5450,95 @@ class Test_FetchWritesUnderTheMergeLock(TestCase):
         pfeed.refresh_feed()
 
         self.assertIsNone(pfeed.feed)
+
+
+class Test_ArchiveWalkRunsOncePerFeed(TestCase):
+    """Every copy of a feed's archive walk that ran at once fought over the feed's lock,
+    held a worker for a minute and a half waiting on it, then queued the walk again
+    (apps/rss_feeds/models.py fill_out_archive_stories)."""
+
+    def setUp(self):
+        self.feed = Feed.objects.create(
+            feed_address="https://rss.example.com/lineup/archive-once.xml",
+            feed_link="https://www.example.com/archive-once",
+            feed_title="Example | Archive once",
+            archive_subscribers=1,
+        )
+        r = redis.Redis(connection_pool=settings.REDIS_FEED_UPDATE_POOL)
+        self.addCleanup(r.delete, "archive_walk:%s" % self.feed.pk)
+
+    def test_a_second_walk_of_a_feed_being_walked_exits_without_walking(self):
+        walks = []
+
+        def walk(**kwargs):
+            walks.append(kwargs)
+            if len(walks) == 1:
+                # A duplicate delivery of the same backfill starts while this walk runs.
+                Feed.objects.get(pk=self.feed.pk).fill_out_archive_stories()
+
+        with patch.object(Feed, "update", side_effect=walk):
+            self.feed.fill_out_archive_stories()
+            self.assertEqual(len(walks), 1, "the duplicate must not walk the feed again")
+
+            # Once the walk is done the feed can be walked again.
+            self.feed.fill_out_archive_stories()
+        self.assertEqual(len(walks), 2)
+
+
+class Test_ArchiveWalkStopsBeforeItIsKilled(TestCase):
+    """An archive walk of a long feed outlasts its task's time limit. Without a soft limit ahead
+    of the hard one the worker is SIGKILLed mid-walk: WIRED's 150 page walk, queued when an
+    archive subscriber added the feed, was killed at page 125 on 2026-11-26
+    (apps/rss_feeds/models.py schedule_fetch_archive_feed)."""
+
+    def test_walk_queued_for_a_new_archive_subscription_has_a_soft_limit(self):
+        feed = Feed.objects.create(
+            feed_address="https://rss.example.com/lineup/archive-soft-limit.xml",
+            feed_link="https://www.example.com/archive-soft-limit",
+            feed_title="Example | Archive soft limit",
+            archive_subscribers=1,
+        )
+
+        with patch("apps.profile.tasks.FetchArchiveFeedsChunk.apply_async") as apply_async:
+            feed.schedule_fetch_archive_feed()
+
+        limits = apply_async.call_args.kwargs
+        self.assertIsNotNone(limits.get("soft_time_limit"), "nothing stops the walk before the SIGKILL")
+        self.assertLess(limits["soft_time_limit"], limits["time_limit"])
+
+
+class Test_TaskFeedsNeverStrandsFeeds(TestCase):
+    """A feed must not leave the queue of feeds waiting for a fetch until its fetch task is
+    published. Publishing gives up after about a second of broker connection errors, and the
+    broker shares its Redis with these keys, so nothing can undo the bookkeeping afterwards.
+    A feed left counted as tasked with no fetch behind it waits for TaskBrokenFeeds, which
+    runs every 6 hours, and enough of them stop TaskFeeds from tasking anything
+    (apps/rss_feeds/models.py task_feeds)."""
+
+    # Feed ids nothing else uses, since these keys are shared with the running dev stacks.
+    feed_ids = ["990000101", "990000102", "990000103"]
+
+    def setUp(self):
+        self.r = redis.Redis(connection_pool=settings.REDIS_FEED_UPDATE_POOL)
+        self.addCleanup(self.r.srem, "queued_feeds", *self.feed_ids)
+        self.addCleanup(self.r.zrem, "tasked_feeds", *self.feed_ids)
+
+    def test_feeds_whose_fetch_was_not_published_stay_queued(self):
+        self.r.sadd("queued_feeds", *self.feed_ids)
+
+        with patch(
+            "apps.rss_feeds.tasks.UpdateFeeds.apply_async",
+            side_effect=[None, redis.exceptions.ConnectionError("broker dropped")],
+        ):
+            with self.assertRaises(redis.exceptions.ConnectionError):
+                Feed.task_feeds(self.feed_ids, verbose=False)
+
+        # The two feeds whose fetches never went out stay queued for the next TaskFeeds run. The
+        # first went out and is tasked; it may stay queued too and be fetched twice, which is
+        # harmless, where a feed fetched never is not.
+        self.assertTrue(self.r.sismember("queued_feeds", "990000102"))
+        self.assertTrue(self.r.sismember("queued_feeds", "990000103"))
+        self.assertIsNotNone(self.r.zscore("tasked_feeds", "990000101"))
 
 
 class Test_MergeFeedsSurvivesAnalyticsOutage(TestCase):
@@ -6320,6 +6469,54 @@ class Test_YouTubeQuota(TestCase):
         self.assertIn("playlistId=UUabc123", urls[0])
 
     @patch("utils.youtube_fetcher.requests.get")
+    def test_scheduled_video_first_appears_at_its_actual_start(self, mock_get):
+        """Storing the waiting room would freeze the story at its old upload date."""
+        from utils.story_functions import extract_story_date
+        from utils.youtube_fetcher import YoutubeFetcher
+
+        payload = json.decode(self.VIDEOS_JSON)
+        video = payload["items"][0]
+        video["snippet"]["publishedAt"] = "2024-10-11T05:35:40Z"
+        video["snippet"]["liveBroadcastContent"] = "upcoming"
+        mock_get.side_effect = self._route(
+            [("/playlistItems?", self.PLAYLIST_ITEMS_JSON), ("/videos?", json.encode(payload))]
+        )
+        waiting = feedparser.parse(YoutubeFetcher(self.feed).fetch())
+        self.assertEqual(waiting.version, "atom10")
+        self.assertEqual(waiting.entries, [])
+
+        video["snippet"]["liveBroadcastContent"] = "live"
+        basic_details = json.encode(payload)
+        video["liveStreamingDetails"] = {
+            "scheduledStartTime": "2024-11-16T10:45:00Z",
+            "actualStartTime": "2024-11-16T10:45:10Z",
+        }
+        mock_get.side_effect = self._route(
+            [
+                ("/playlistItems?", self.PLAYLIST_ITEMS_JSON),
+                ("liveStreamingDetails", json.encode(payload)),
+                ("/videos?", basic_details),
+            ]
+        )
+        (started,) = feedparser.parse(YoutubeFetcher(self.feed).fetch()).entries
+        self.assertEqual(extract_story_date(started), datetime.datetime(2024, 11, 16, 10, 45, 10))
+
+    @patch("utils.youtube_fetcher.requests.get")
+    def test_released_upload_with_an_unused_broadcast_schedule_stays_visible(self, mock_get):
+        from utils.youtube_fetcher import YoutubeFetcher
+
+        payload = json.decode(self.VIDEOS_JSON)
+        video = payload["items"][0]
+        video["snippet"]["liveBroadcastContent"] = "none"
+        video["liveStreamingDetails"] = {"scheduledStartTime": "2026-06-15T12:00:00Z"}
+        mock_get.side_effect = self._route(
+            [("/playlistItems?", self.PLAYLIST_ITEMS_JSON), ("/videos?", json.encode(payload))]
+        )
+
+        (uploaded,) = feedparser.parse(YoutubeFetcher(self.feed).fetch()).entries
+        self.assertEqual(uploaded.published_parsed[:6], (2026, 6, 10, 17, 0, 22))
+
+    @patch("utils.youtube_fetcher.requests.get")
     def test_video_metadata_strips_xml_control_characters(self, mock_get):
         from utils.youtube_fetcher import YoutubeFetcher
 
@@ -6746,6 +6943,66 @@ class Test_PreProcessStoryContentSelection(TestCase):
 
         out = pre_process_story(entry, fp.encoding)
         self.assertIn(f'<img src="{image_url}" />', out["story_content"])
+
+
+class Test_FetchedStoryIframes(TestCase):
+    """utils/story_functions.py strip_non_embeddable_iframes: a fetched story keeps only the
+    iframes that render inside the reader. Facebook's post plugin can be framed, but Facebook's
+    own pages answer with X-Frame-Options: DENY and Slashdot's feed ads refuse framing too, so
+    those would show as empty boxes."""
+
+    options = {"verbose": False, "force": False, "updates_off": False}
+    facebook_post = (
+        "https://www.facebook.com/plugins/post.php?href="
+        "https%3A%2F%2Fwww.facebook.com%2Ffacebook%2Fvideos%2F10153231379946729%2F&show_text=true&width=500"
+    )
+    unframeable = [
+        "https://www.facebook.com/facebook",
+        "https://notfacebook.com/plugins/post.php?href=x",
+        "http://feedads.g.doubleclick.net/~ah/f/x/300/250",
+    ]
+
+    @patch("apps.rss_feeds.models.Feed.save_feed_history")
+    @patch("apps.rss_feeds.models.Feed.update_all_statistics")
+    @patch("apps.rss_feeds.models.redis")
+    def test_a_fetched_story_keeps_its_facebook_post_embed_and_drops_iframes_that_refuse_framing(
+        self, mock_redis, mock_statistics, mock_history
+    ):
+        import html
+        import re
+
+        import feedparser
+
+        from utils.feed_fetcher import FEED_OK, ProcessFeed
+
+        iframes = "".join(
+            '<iframe src="%s" width="500" height="500"></iframe>' % html.escape(src)
+            for src in [self.facebook_post] + self.unframeable
+        )
+        xml = """<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel>
+<title>Comics news</title><link>https://comics.example.com/</link>
+<item><title>New series announced</title><link>https://comics.example.com/new-series</link>
+<guid isPermaLink="false">new-series</guid><pubDate>Sat, 14 Nov 2026 10:00:00 GMT</pubDate>
+<content:encoded><![CDATA[<p>The publisher announced it on Facebook.</p>%s]]></content:encoded></item>
+</channel></rss>""" % (
+            iframes
+        )
+        feed = Feed.objects.create(
+            feed_address="https://comics.example.com/rss",
+            feed_link="https://comics.example.com/",
+            feed_title="Comics news",
+        )
+        self.addCleanup(lambda: MStory.objects(story_feed_id=feed.pk).delete())
+
+        pfeed = ProcessFeed(feed.pk, feedparser.parse(xml), dict(self.options))
+        pfeed.refresh_feed()
+        ret_feed, _ = pfeed.process()
+
+        self.assertEqual(ret_feed, FEED_OK)
+        story_content = MStory.objects.get(story_feed_id=feed.pk).story_content_str
+        iframe_srcs = re.findall(r'<iframe[^>]*\bsrc="([^"]*)"', story_content)
+        self.assertEqual([html.unescape(src) for src in iframe_srcs], [self.facebook_post])
 
 
 class Test_IconImporter(TestCase):
@@ -8626,3 +8883,791 @@ class Test_TextImporterBlockedFallsBackToProxy(TestCase):
         self.assertIn("Chris Brown is slamming", result["content"])
         self.assertNotIn("Checking your browser", result["content"])
         self.assertEqual(mock_scrapingbee_get.call_count, 1)
+
+
+class Test_TrimKeepsTheFetchedBatch(TestCase):
+    """Forum #13884: IEEE publishes each issue's table of contents as one batch of about 50
+    items, dated by each article's online publication, with the issue's front matter dated
+    newest. A feed nobody has read lately is capped at 10 stories (Feed.number_of_stories_to_store)
+    and the fetch trims right after saving (utils/feed_fetcher.py), so most of the issue was
+    deleted the moment it arrived and only the front matter was left to read."""
+
+    options = {"verbose": False, "force": False, "updates_off": False}
+    FRONT_MATTER = 7
+    ARTICLES = 43
+
+    def _item(self, guid, title, published, description):
+        return (
+            "<item><title>%s</title><link>https://ieee.example.com/document/%s</link>"
+            "<guid>https://ieee.example.com/document/%s</guid><description>%s</description>"
+            "<pubDate>%s</pubDate></item>"
+            % (title, guid, guid, description, published.strftime("%a, %d %b %Y %H:%M:%S GMT"))
+        )
+
+    def _feed_xml(self, items):
+        return (
+            '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel>'
+            "<title>IEEE Transactions - new TOC</title><link>https://ieee.example.com</link>%s"
+            "</channel></rss>" % "".join(items)
+        )
+
+    def _issue_xml(self, issue, front_matter_date, first_article_date):
+        """One issue: front matter dated newest, then one article a day from first_article_date."""
+        items = []
+        for number in range(self.FRONT_MATTER):
+            published = front_matter_date + datetime.timedelta(seconds=number)
+            items.append(
+                self._item(
+                    "%s-f%s" % (issue, number), "%s front matter %s" % (issue, number), published, "null"
+                )
+            )
+        for number in range(self.ARTICLES):
+            published = first_article_date + datetime.timedelta(days=number)
+            title = "%s article %s" % (issue, number)
+            items.append(self._item("%s-a%s" % (issue, number), title, published, "Abstract of %s." % title))
+        return self._feed_xml(items)
+
+    def _feed(self):
+        feed = Feed.objects.create(
+            feed_address="https://ieee.example.com/rss/TOC63.XML",
+            feed_link="https://ieee.example.com",
+            feed_title="IEEE Transactions - new TOC",
+        )
+        # One active Premium reader who hasn't opened the feed in weeks, like the forum report.
+        Feed.objects.filter(pk=feed.pk).update(
+            active_subscribers=1,
+            active_premium_subscribers=1,
+            premium_subscribers=1,
+            average_stories_per_month=73,
+            stories_last_month=7,
+        )
+        self.addCleanup(lambda: MStory.objects(story_feed_id=feed.pk).delete())
+        return Feed.objects.get(pk=feed.pk)
+
+    def _fetch(self, feed, xml):
+        import feedparser
+
+        from utils.feed_fetcher import FEED_OK, ProcessFeed
+
+        pfeed = ProcessFeed(feed.pk, feedparser.parse(xml), dict(self.options))
+        pfeed.refresh_feed()
+        ret_feed, ret_values = pfeed.process()
+        self.assertEqual(ret_feed, FEED_OK)
+        return ret_values
+
+    def _titles(self, feed, prefix):
+        return MStory.objects(story_feed_id=feed.pk, story_title__startswith=prefix).count()
+
+    @override_settings(TEST_DEBUG=False)
+    @patch("apps.rss_feeds.models.Feed.save_feed_history")
+    @patch("apps.rss_feeds.models.Feed.update_all_statistics")
+    @patch("apps.rss_feeds.models.redis")
+    def test_a_fetched_issue_survives_the_trim_on_a_feed_nobody_has_read_lately(
+        self, mock_redis, mock_statistics, mock_history
+    ):
+        feed = self._feed()
+        # No reads recorded in any recent week (the fR:<feed>:<week> counters are empty).
+        mock_redis.Redis.return_value.pipeline.return_value.execute.return_value = []
+        self.assertEqual(feed.number_of_stories_to_store(), 10)
+
+        september = self._issue_xml(
+            "September", datetime.datetime(2026, 9, 10, 5, 7), datetime.datetime(2026, 7, 20)
+        )
+        ret_values = self._fetch(feed, september)
+
+        self.assertEqual(ret_values["new"], self.FRONT_MATTER + self.ARTICLES)
+        self.assertEqual(MStory.objects(story_feed_id=feed.pk).count(), self.FRONT_MATTER + self.ARTICLES)
+        self.assertEqual(self._titles(feed, "September article"), self.ARTICLES)
+
+    @override_settings(TEST_DEBUG=False)
+    @patch("apps.rss_feeds.models.Feed.save_feed_history")
+    @patch("apps.rss_feeds.models.Feed.update_all_statistics")
+    @patch("apps.rss_feeds.models.redis")
+    def test_the_next_issue_survives_even_when_its_articles_are_dated_before_the_last_issue(
+        self, mock_redis, mock_statistics, mock_history
+    ):
+        """The October issue's articles went online in August, before September's front matter.
+        Ranked by date alone, September's leftovers would push them past the cutoff."""
+        feed = self._feed()
+        mock_redis.Redis.return_value.pipeline.return_value.execute.return_value = []
+        self._fetch(
+            feed,
+            self._issue_xml(
+                "September", datetime.datetime(2026, 9, 10, 5, 7), datetime.datetime(2026, 7, 20)
+            ),
+        )
+
+        october = self._issue_xml(
+            "October", datetime.datetime(2026, 10, 10, 5, 7), datetime.datetime(2026, 8, 1)
+        )
+        ret_values = self._fetch(feed, october)
+
+        self.assertEqual(ret_values["new"], self.FRONT_MATTER + self.ARTICLES)
+        self.assertEqual(self._titles(feed, "October article"), self.ARTICLES)
+        self.assertEqual(self._titles(feed, "October front matter"), self.FRONT_MATTER)
+        self.assertEqual(MStory.objects(story_feed_id=feed.pk).count(), self.FRONT_MATTER + self.ARTICLES)
+
+    def _store(self, feed, guid, title, published):
+        MStory(
+            story_feed_id=feed.pk,
+            story_guid="https://ieee.example.com/document/%s" % guid,
+            story_title=title,
+            story_permalink="https://ieee.example.com/document/%s" % guid,
+            story_date=published,
+        ).save()
+
+    @override_settings(TEST_DEBUG=False)
+    @patch("apps.rss_feeds.models.Feed.save_feed_history")
+    @patch("apps.rss_feeds.models.Feed.update_all_statistics")
+    @patch("apps.rss_feeds.models.redis")
+    def test_an_unread_feed_with_a_short_response_still_trims_to_ten(
+        self, mock_redis, mock_statistics, mock_history
+    ):
+        feed = self._feed()
+        mock_redis.Redis.return_value.pipeline.return_value.execute.return_value = []
+        for number in range(20):
+            published = datetime.datetime(2026, 9, 1) + datetime.timedelta(hours=number)
+            self._store(feed, "old-%s" % number, "Old story %s" % number, published)
+
+        newest = self._item("fresh", "Fresh story", datetime.datetime(2026, 10, 1), "A single new story.")
+        ret_values = self._fetch(feed, self._feed_xml([newest]))
+
+        self.assertEqual(ret_values["new"], 1)
+        self.assertEqual(MStory.objects(story_feed_id=feed.pk).count(), 10)
+        self.assertEqual(self._titles(feed, "Fresh story"), 1)
+
+    @override_settings(TEST_DEBUG=False)
+    @patch("apps.rss_feeds.models.Feed.save_feed_history")
+    @patch("apps.rss_feeds.models.Feed.update_all_statistics")
+    @patch("apps.rss_feeds.models.redis")
+    def test_refetching_an_unread_feed_after_a_trim_keeps_its_newest_stories(
+        self, mock_redis, mock_statistics, mock_history
+    ):
+        """The old trim left the newest 10 of a 20 entry feed, so every fetch re-added the other 10
+        as new. Refetching the same response must keep the newest stories every time."""
+        feed = self._feed()
+        mock_redis.Redis.return_value.pipeline.return_value.execute.return_value = []
+        entries = []
+        for number in range(20):
+            published = datetime.datetime(2026, 9, 1) + datetime.timedelta(days=number)
+            entries.append(
+                self._item("daily-%s" % number, "Daily %02d" % number, published, "Day %s." % number)
+            )
+            if number >= 10:
+                self._store(feed, "daily-%s" % number, "Daily %02d" % number, published)
+        newest_titles = ["Daily %02d" % number for number in range(10, 20)]
+
+        for attempt in range(3):
+            self._fetch(feed, self._feed_xml(entries))
+            stored = MStory.objects(story_feed_id=feed.pk)
+            self.assertEqual(stored.count(), 20, "fetch %s" % attempt)
+            self.assertEqual(MStory.objects(story_feed_id=feed.pk, story_title__in=newest_titles).count(), 10)
+
+    @override_settings(TEST_DEBUG=False)
+    @patch("apps.rss_feeds.models.Feed.save_feed_history")
+    @patch("apps.rss_feeds.models.Feed.update_all_statistics")
+    @patch("apps.rss_feeds.models.redis")
+    def test_a_read_feed_still_trims_backdated_new_stories_by_date(
+        self, mock_redis, mock_statistics, mock_history
+    ):
+        """Feeds people read keep their normal cutoff and trim by date alone, so a few republished
+        old items can't push out the newest stories subscribers haven't read yet."""
+        feed = self._feed()
+        mock_redis.Redis.return_value.pipeline.return_value.execute.return_value = ["3"]
+        self.assertEqual(feed.number_of_stories_to_store(), 200)
+        for number in range(200):
+            published = datetime.datetime(2026, 9, 1) + datetime.timedelta(hours=number)
+            self._store(feed, "recent-%s" % number, "Recent story %s" % number, published)
+
+        backdated = [
+            self._item(
+                "republished-%s" % number,
+                "Republished %s" % number,
+                datetime.datetime(2020, 1, 1 + number),
+                "Old.",
+            )
+            for number in range(3)
+        ]
+        ret_values = self._fetch(feed, self._feed_xml(backdated))
+
+        self.assertEqual(ret_values["new"], 3)
+        self.assertEqual(MStory.objects(story_feed_id=feed.pk).count(), 200)
+        self.assertEqual(self._titles(feed, "Recent story"), 200)
+        self.assertEqual(self._titles(feed, "Republished"), 0)
+
+    @patch("apps.rss_feeds.models.redis")
+    def test_the_unread_cap_grows_to_the_current_response_but_not_past_the_normal_cutoff(self, mock_redis):
+        feed = self._feed()
+        mock_redis.Redis.return_value.pipeline.return_value.execute.return_value = []
+
+        self.assertEqual(feed.story_retention(), (10, True))
+        self.assertEqual(feed.number_of_stories_to_store(published_count=4), 10)
+        self.assertEqual(feed.number_of_stories_to_store(published_count=50), 50)
+        # One active Premium subscriber stores up to 200 when the feed is read, and no more here.
+        self.assertEqual(feed.number_of_stories_to_store(published_count=500), 200)
+
+        # A feed with recent reads keeps its normal cutoff and isn't under the no-reads cap.
+        mock_redis.Redis.return_value.pipeline.return_value.execute.return_value = ["3"]
+        self.assertEqual(feed.story_retention(published_count=50), (200, False))
+
+
+# Docker installs count every subscriber as active (Feed.count_subscribers), and test settings keep
+# unread stories for 9999 days, so count and keep them like production.
+@override_settings(DOCKERBUILD=False, DAYS_OF_UNREAD=30)
+@patch("apps.rss_feeds.models.MStory.remove_from_search_index")
+@patch("apps.rss_feeds.models.MStory.remove_from_redis")
+@patch("apps.profile.models.Profile.count_feed_subscribers")
+@patch("apps.rss_feeds.models.redis")
+class Test_TrimAbandonedFeeds(TestCase):
+    """A feed with no active subscribers is never fetched again (apps/rss_feeds/tasks.py only
+    schedules feeds with active subscribers), so the trim that follows each fetch
+    (utils/feed_fetcher.py) never runs on it. A feed an Archive subscriber left kept up to
+    10,000 stories forever, which filled the Mongo secondaries' disks in October 2026. Readers
+    keep DAYS_OF_UNREAD days of unread stories, so a feed is only trimmed once nobody has been
+    seen in that long."""
+
+    STORIES = 30
+
+    def _feed(self, name, last_fetch_days_ago=33, **counts):
+        feed = Feed.objects.create(
+            feed_address="https://rss.example.com/quiet/%s.xml" % name,
+            feed_link="https://www.example.com/%s" % name,
+            feed_title=name,
+        )
+        Feed.objects.filter(pk=feed.pk).update(
+            last_update=datetime.datetime.now() - datetime.timedelta(days=last_fetch_days_ago),
+            **dict({"active_subscribers": 0, "num_subscribers": 0}, **counts),
+        )
+        for number in range(self.STORIES):
+            MStory(
+                story_feed_id=feed.pk,
+                story_guid="%s-%s" % (name, number),
+                story_title="%s %s" % (name, number),
+                story_permalink="https://www.example.com/%s/%s" % (name, number),
+                story_date=datetime.datetime(2026, 9, 1) + datetime.timedelta(hours=number),
+            ).save()
+        self.addCleanup(lambda: MStory.objects(story_feed_id=feed.pk).delete())
+        return Feed.objects.get(pk=feed.pk)
+
+    def _subscribe(self, feed, username, last_seen_days_ago, is_archive=False):
+        user = User.objects.create_user(username, "%s@example.com" % username, "password")
+        Profile.objects.filter(user=user).update(
+            last_seen_on=datetime.datetime.now() - datetime.timedelta(days=last_seen_days_ago),
+            is_premium=True,
+            is_archive=is_archive,
+        )
+        UserSubscription.objects.create(user=user, feed=feed, active=True)
+
+    def _stored(self, feed):
+        return MStory.objects(story_feed_id=feed.pk).count()
+
+    def _no_reads_and_postgres_counts(self, mock_redis):
+        # No fR:<feed>:<week> read counters, so a quiet feed is under the no-reads cap of 10,
+        # and no Redis subscriber sets, so count_subscribers counts from Postgres.
+        mock_redis.Redis.return_value.pipeline.return_value.execute.return_value = []
+        mock_redis.Redis.return_value.zscore.return_value = None
+
+    def test_a_feed_nobody_has_seen_in_the_unread_window_is_trimmed(self, mock_redis, *mocks):
+        self._no_reads_and_postgres_counts(mock_redis)
+        feed = self._feed("gone", num_subscribers=1)
+        self._subscribe(feed, "longgone", last_seen_days_ago=40)
+
+        self.assertEqual(Feed.trim_if_abandoned(feed.pk), self.STORIES - 10)
+
+        kept = sorted(int(s.story_guid.split("-")[-1]) for s in MStory.objects(story_feed_id=feed.pk))
+        self.assertEqual(kept, list(range(self.STORIES - 10, self.STORIES)))
+
+    def test_the_last_fetch_before_a_reader_returns_keeps_their_unread_stories(self, mock_redis, *mocks):
+        """The fetch that finds the only reader away SUBSCRIBER_EXPIRE days is the feed's last, and
+        it used to cut the feed to 25 stories, or 10 without recent reads, while a Premium reader
+        still had 30 days of unread stories in it."""
+        self._no_reads_and_postgres_counts(mock_redis)
+        feed = self._feed("last-fetch", last_fetch_days_ago=0, active_subscribers=1, num_subscribers=1)
+        self._subscribe(feed, "awayontrip", last_seen_days_ago=10)
+        # The fetch recounts (Feed.update_all_statistics) before it trims (utils/feed_fetcher.py).
+        feed.count_subscribers()
+        self.assertEqual(feed.active_subscribers, 0)
+
+        self.assertEqual(feed.trim_feed(fetched_story_hashes=[]), 0)
+        self.assertEqual(self._stored(feed), self.STORIES)
+
+        # Once the unread window has passed, the same trim cuts it down.
+        Profile.objects.filter(user__username="awayontrip").update(
+            last_seen_on=datetime.datetime.now() - datetime.timedelta(days=40)
+        )
+        self.assertEqual(feed.trim_feed(fetched_story_hashes=[]), self.STORIES - 10)
+
+    def test_a_feed_already_trimmed_to_its_cutoff_is_not_recounted_every_day(self, mock_redis, *mocks):
+        self._no_reads_and_postgres_counts(mock_redis)
+        # Its last reader read it within story_retention's read window, so it keeps more than 10.
+        mock_redis.Redis.return_value.pipeline.return_value.execute.return_value = ["3"]
+        feed = self._feed("trimmed-yesterday")
+        Feed.trim_if_abandoned(feed.pk)
+        self.assertEqual(self._stored(feed), feed.story_cutoff)
+        self.assertGreater(self._stored(feed), 10)
+
+        with patch.object(Feed, "count_subscribers") as recount:
+            self.assertEqual(Feed.trim_if_abandoned(feed.pk), 0)
+        recount.assert_not_called()
+
+    def test_a_stale_archive_count_is_recounted_before_its_cutoff_is_trusted(self, mock_redis, *mocks):
+        """trim_feeds --feed can name a feed whose last Archive subscriber left but whose stored
+        count still says 1, which gives it the 10,000 story Archive cutoff until it's recounted."""
+        self._no_reads_and_postgres_counts(mock_redis)
+        feed = self._feed("archive-left", archive_subscribers=1)
+
+        self.assertEqual(Feed.trim_if_abandoned(feed.pk), self.STORIES - 10)
+        self.assertEqual(Feed.objects.get(pk=feed.pk).archive_subscribers, 0)
+
+    def test_a_dry_run_estimates_what_the_real_run_deletes_despite_stale_counts(self, mock_redis, *mocks):
+        """A dry run doesn't recount, so stale counts made it report 0 for a feed the real run
+        trims, or a negative number when a stale reader raised the cutoff past what's stored."""
+        self._no_reads_and_postgres_counts(mock_redis)
+        # Read within story_retention's read window, so a counted reader would raise the cutoff to 100.
+        mock_redis.Redis.return_value.pipeline.return_value.execute.return_value = ["3"]
+        stale_archive = self._feed("stale-archive-dry", archive_subscribers=1)
+        stale_reader = self._feed("stale-reader-dry", active_subscribers=1)
+
+        for feed in (stale_archive, stale_reader):
+            estimate = Feed.trim_if_abandoned(feed.pk, dryrun=True)
+            self.assertEqual(self._stored(feed), self.STORIES)
+            self.assertGreater(estimate, 0)
+            self.assertEqual(Feed.trim_if_abandoned(feed.pk), estimate)
+
+        # A real Archive subscriber found the same way keeps a dry run at 0.
+        archived = self._feed("archived-dry", archive_subscribers=0)
+        self._subscribe(archived, "dryarchive", last_seen_days_ago=60, is_archive=True)
+        self.assertEqual(Feed.trim_if_abandoned(archived.pk, dryrun=True), 0)
+
+    def test_a_reader_away_for_less_than_the_unread_window_keeps_their_stories(self, mock_redis, *mocks):
+        """A Premium reader on an 8 day vacation no longer counts as active (SUBSCRIBER_EXPIRE),
+        but still has 30 days of unread stories waiting."""
+        self._no_reads_and_postgres_counts(mock_redis)
+        feed = self._feed("vacation", num_subscribers=1)
+        self._subscribe(feed, "onvacation", last_seen_days_ago=8)
+
+        self.assertEqual(Feed.trim_if_abandoned(feed.pk), 0)
+        self.assertEqual(self._stored(feed), self.STORIES)
+
+    def test_an_archive_subscriber_hidden_by_stale_counts_keeps_every_story(self, mock_redis, *mocks):
+        self._no_reads_and_postgres_counts(mock_redis)
+        feed = self._feed("stale-counts", archive_subscribers=0)
+        self._subscribe(feed, "quietarchive", last_seen_days_ago=60, is_archive=True)
+
+        self.assertEqual(Feed.trim_if_abandoned(feed.pk), 0)
+        self.assertEqual(self._stored(feed), self.STORIES)
+        self.assertEqual(Feed.objects.get(pk=feed.pk).archive_subscribers, 1)
+
+    def test_the_daily_task_trims_feeds_that_went_quiet_in_the_last_month_or_two(self, mock_redis, *mocks):
+        from apps.rss_feeds.tasks import TrimAbandonedFeeds
+
+        self._no_reads_and_postgres_counts(mock_redis)
+        quiet = self._feed("quiet-a-month", last_fetch_days_ago=33)
+        just_quiet = self._feed("quiet-a-week", last_fetch_days_ago=10)
+        long_quiet = self._feed("quiet-for-months", last_fetch_days_ago=90)
+
+        # Out of time before the first feed: nothing is trimmed, and tomorrow picks it up.
+        TrimAbandonedFeeds(time_budget_seconds=-1)
+        self.assertEqual(self._stored(quiet), self.STORIES)
+
+        TrimAbandonedFeeds()
+
+        self.assertEqual(self._stored(quiet), 10)
+        # Its last reader may still come back within the unread window.
+        self.assertEqual(self._stored(just_quiet), self.STORIES)
+        # Left to manage.py trim_feeds, so the daily task doesn't re-check millions of old feeds.
+        self.assertEqual(self._stored(long_quiet), self.STORIES)
+
+    def test_trimming_keeps_no_record_of_every_mongo_command_it_ran(self, mock_redis, *mocks):
+        """The global Mongo command monitor (utils/mongo_command_monitor.py) kept every command it
+        saw, and nothing resets it outside a request or a Celery task, so a trim_feeds pass over
+        millions of feeds ran a 3 GB task server out of memory near feed 800,000."""
+        import io
+
+        from django.db import connection
+
+        from apps.rss_feeds.tasks import TrimAbandonedFeeds
+
+        self._no_reads_and_postgres_counts(mock_redis)
+        for number in range(4):
+            self._feed("quiet-%s" % number)
+        monitor = settings.MONGO_COMMAND_LOGGER
+        # Nothing is profiling this process, as in a management command or most Celery tasks.
+        connection.queriesx = None
+        self.addCleanup(setattr, connection, "queriesx", None)
+        commands_before = len(monitor.seen_request_ids)
+
+        management.call_command("trim_feeds", threads=1, stdout=io.StringIO())
+        self.assertLessEqual(len(monitor.seen_request_ids), commands_before)
+        self.assertIsNone(connection.queriesx)
+
+        for number in range(4, 8):
+            self._feed("quiet-%s" % number)
+        TrimAbandonedFeeds()
+        self.assertLessEqual(len(monitor.seen_request_ids), commands_before)
+        self.assertIsNone(connection.queriesx)
+
+        # A profiled request or task turns recording on, and then its commands are kept for it.
+        connection.queriesx = []
+        MStory.objects(story_feed_id=0).count()
+        self.assertEqual({q["mongo"]["collection"] for q in connection.queriesx}, {"stories"})
+
+    def test_trim_feeds_catches_up_on_the_backlog(self, mock_redis, *mocks):
+        import io
+
+        self._no_reads_and_postgres_counts(mock_redis)
+        long_quiet = self._feed("backlog", last_fetch_days_ago=400)
+        archived = self._feed("archived", archive_subscribers=1)
+        stale = self._feed("stale-archive")
+        self._subscribe(stale, "stalearchive", last_seen_days_ago=60, is_archive=True)
+        returning = self._feed("returning")
+        self._subscribe(returning, "returning", last_seen_days_ago=8)
+
+        management.call_command("trim_feeds", threads=1, dryrun=True, stdout=io.StringIO())
+        self.assertEqual(self._stored(long_quiet), self.STORIES)
+
+        management.call_command("trim_feeds", threads=1, stdout=io.StringIO())
+
+        self.assertEqual(self._stored(long_quiet), 10)
+        self.assertEqual(self._stored(archived), self.STORIES)
+        self.assertEqual(self._stored(stale), self.STORIES)
+        self.assertEqual(self._stored(returning), self.STORIES)
+
+
+class Test_TrimOldSavedStories(TestCase):
+    """MStarredStory.trim_old_stories (apps/rss_feeds/models.py) deletes saved stories nobody can
+    come back for: the copies unsaving leaves under user_id 0, saves left by deleted accounts, and
+    the saves of free accounts that never had premium and haven't been seen in two years. Accounts
+    that paid, or had premium any other way, keep theirs, since they may come back."""
+
+    def _user(self, username, last_seen_days_ago, premium=False, paid=False, granted=False):
+        from apps.profile.models import PaymentHistory
+
+        user = User.objects.create_user(username, "%s@example.com" % username, "password")
+        Profile.objects.filter(user=user).update(
+            last_seen_on=datetime.datetime.now() - datetime.timedelta(days=last_seen_days_ago),
+            is_premium=premium,
+            # A grant, an extension or a trial sets premium_expire without a PaymentHistory row.
+            premium_expire=datetime.datetime.now() - datetime.timedelta(days=900) if granted else None,
+        )
+        if paid:
+            PaymentHistory.objects.create(
+                user=user,
+                payment_date=datetime.datetime.now() - datetime.timedelta(days=1500),
+                payment_amount=36,
+                payment_provider="stripe",
+            )
+        return user.pk
+
+    def _save(self, user_id, count, name):
+        from apps.rss_feeds.models import MStarredStory
+
+        for number in range(count):
+            MStarredStory(
+                user_id=user_id,
+                story_feed_id=42,
+                story_guid="https://www.example.com/%s/%s" % (name, number),
+                story_title="%s %s" % (name, number),
+                story_permalink="https://www.example.com/%s/%s" % (name, number),
+                story_date=datetime.datetime(2020, 1, 1),
+                starred_date=datetime.datetime(2020, 1, 1) + datetime.timedelta(minutes=number),
+            ).save()
+        self.addCleanup(lambda: MStarredStory.objects(user_id=user_id).delete())
+
+    def _saved(self, user_id):
+        from apps.rss_feeds.models import MStarredStory
+
+        return MStarredStory.objects(user_id=user_id).count()
+
+    def test_only_saves_nobody_can_come_back_for_are_deleted(self):
+        from apps.rss_feeds.models import MStarredStory, MStarredStoryCounts
+
+        gone = self._user("gonefree", last_seen_days_ago=800)
+        lapsed = self._user("lapsedpaid", last_seen_days_ago=800, paid=True)
+        premium = self._user("stillpremium", last_seen_days_ago=800, premium=True)
+        recent = self._user("recentfree", last_seen_days_ago=100)
+        few = self._user("fewsaves", last_seen_days_ago=800)
+        granted = self._user("grantedonce", last_seen_days_ago=800, granted=True)
+        deleted_account = User.objects.order_by("-pk").first().pk + 1000
+        self._save(0, 4, "unsaved")
+        self._save(deleted_account, 3, "deleted-account")
+        for user_id in (gone, lapsed, premium, recent, granted):
+            self._save(user_id, 12, "user-%s" % user_id)
+        self._save(few, 5, "few")
+        MStarredStoryCounts.count_for_user(gone)
+        self.assertTrue(MStarredStoryCounts.objects(user_id=gone).count())
+
+        estimate = MStarredStory.trim_old_stories(dryrun=True, batch_size=3)
+        self.assertEqual(self._saved(0), 4)
+        self.assertEqual(self._saved(gone), 12)
+
+        trimmed = MStarredStory.trim_old_stories(batch_size=3)
+
+        self.assertEqual(trimmed, estimate)
+        self.assertEqual(self._saved(0), 0)
+        self.assertEqual(self._saved(deleted_account), 0)
+        self.assertEqual(self._saved(gone), 0)
+        counts, total = MStarredStoryCounts.user_counts(gone, include_total=True, try_counting=False)
+        self.assertEqual(total, 0)
+        self.assertFalse([c for c in counts if c["feed_id"] or c["tag"]])
+        for kept in (lapsed, premium, recent, granted):
+            self.assertEqual(self._saved(kept), 12)
+        self.assertEqual(self._saved(few), 5)
+
+    @patch("apps.rss_feeds.models.time.sleep")
+    @patch("apps.rss_feeds.models.mongo_max_replication_lag")
+    def test_deletes_wait_while_the_secondaries_lag(self, mock_lag, mock_sleep):
+        from apps.rss_feeds.models import MStarredStory
+
+        self._save(0, 4, "lagging")
+        # Behind by 45 seconds once, then caught up.
+        mock_lag.side_effect = [45] + [0] * 50
+
+        MStarredStory.trim_old_stories(batch_size=2)
+
+        self.assertEqual(self._saved(0), 0)
+        # Checked after each of the two batches, and once more after waiting out the 45 seconds.
+        self.assertEqual(mock_lag.call_count, 3)
+        mock_sleep.assert_any_call(5)
+
+    @patch("apps.rss_feeds.models.mongo_max_replication_lag")
+    def test_an_account_that_comes_back_mid_trim_keeps_the_rest_of_its_saves(self, mock_lag):
+        from apps.rss_feeds.models import MStarredStory, MStarredStoryCounts
+
+        returning = self._user("comesback", last_seen_days_ago=800)
+        self._save(returning, 12, "returning")
+
+        def comes_back_during_the_first_wait(connection):
+            if mock_lag.call_count == 1:
+                Profile.objects.filter(user_id=returning).update(last_seen_on=datetime.datetime.now())
+            return 0
+
+        mock_lag.side_effect = comes_back_during_the_first_wait
+
+        MStarredStory.trim_old_stories(batch_size=5)
+
+        # The first batch went before they came back; the rest stay, and the counts match them.
+        self.assertEqual(self._saved(returning), 7)
+        counts, total = MStarredStoryCounts.user_counts(returning, include_total=True, try_counting=False)
+        self.assertEqual(total, 7)
+
+    @patch("apps.rss_feeds.models.mongo_max_replication_lag")
+    def test_a_story_saved_during_the_trim_is_kept(self, mock_lag):
+        """An app can save a story without the profile's last_seen_on catching up first."""
+        from apps.rss_feeds.models import MStarredStory
+
+        quiet = self._user("savesquietly", last_seen_days_ago=800)
+        self._save(quiet, 12, "quiet")
+
+        def saves_during_the_first_wait(connection):
+            if mock_lag.call_count == 1:
+                MStarredStory(
+                    user_id=quiet,
+                    story_feed_id=42,
+                    story_guid="https://www.example.com/quiet/new",
+                    story_title="Saved mid-trim",
+                    story_permalink="https://www.example.com/quiet/new",
+                    story_date=datetime.datetime.now(),
+                    starred_date=datetime.datetime.now(),
+                ).save()
+            return 0
+
+        mock_lag.side_effect = saves_during_the_first_wait
+
+        MStarredStory.trim_old_stories(batch_size=5)
+
+        self.assertEqual([s.story_title for s in MStarredStory.objects(user_id=quiet)], ["Saved mid-trim"])
+
+    def test_a_batch_size_below_one_is_refused(self):
+        """pymongo reads a limit of 0 as no limit, which would delete everything in one request."""
+        import io
+
+        from apps.rss_feeds.models import MStarredStory
+
+        self._save(0, 2, "refused")
+        with self.assertRaises(ValueError):
+            MStarredStory.trim_old_stories(batch_size=0)
+        with self.assertRaises(CommandError):
+            management.call_command("trim_saved_stories", batch=0, stdout=io.StringIO())
+        self.assertEqual(self._saved(0), 2)
+
+    def test_each_batch_is_deleted_by_id_alone(self):
+        """A delete that also filtered on user_id let Mongo plan it on the (user_id, -starred_date)
+        index, so every batch of user 0's unsaved copies walked all 6.9 million of them and the first
+        production run stalled for minutes per batch. The batch's ids come from the filtered find."""
+        import pymongo.collection
+
+        from apps.rss_feeds.models import MStarredStory
+
+        gone = self._user("deletedbyid", last_seen_days_ago=800)
+        self._save(0, 3, "by-id")
+        self._save(gone, 12, "by-id-account")
+        filters = []
+        delete_many = pymongo.collection.Collection.delete_many
+
+        def recording(collection, filter, *args, **kwargs):
+            if collection.name == "starred_stories":
+                filters.append(filter)
+            return delete_many(collection, filter, *args, **kwargs)
+
+        with patch.object(pymongo.collection.Collection, "delete_many", recording):
+            MStarredStory.trim_old_stories(batch_size=5)
+
+        self.assertTrue(filters)
+        self.assertEqual({tuple(f) for f in filters}, {("_id",)})
+        self.assertEqual(self._saved(0), 0)
+        self.assertEqual(self._saved(gone), 0)
+
+
+class Test_FeedAutocomplete(TestCase):
+    """Feed.autocomplete runs the hybrid search unless the caller only needs text matching."""
+
+    def test_hybrid_search_by_default(self):
+        hits = [{"_source": {"feed_id": 7}}, {"_source": {"feed_id": 9}}]
+        with patch.object(SearchFeed, "hybrid_query", return_value=hits) as hybrid_query, patch.object(
+            SearchFeed, "query"
+        ) as query:
+            self.assertEqual(Feed.autocomplete("kottke"), [7, 9])
+
+        hybrid_query.assert_called_once_with("kottke", max_results=10)
+        query.assert_not_called()
+
+    def test_semantic_false_skips_the_embedding(self):
+        hits = [{"_source": {"feed_id": 7}}, {"_source": {"feed_id": 9}}]
+        with patch.object(SearchFeed, "hybrid_query") as hybrid_query, patch.object(
+            SearchFeed, "query", return_value=hits
+        ) as query:
+            self.assertEqual(Feed.autocomplete("kottke.org", limit=1, semantic=False), [7])
+
+        query.assert_called_once_with("kottke.org", max_results=1)
+        hybrid_query.assert_not_called()
+
+
+class Test_OriginalPageUsage(TestCase):
+    """A feed's original page is only fetched and stored while somebody is opening it:
+    Feed.page_last_read_date is stamped by the Original view (apps/reader/views.py
+    load_feed_page) and read by the fetcher (utils/feed_fetcher.py fetch_original_page)."""
+
+    PAGE_HTML = "<html><head><title>Example</title></head><body>%s</body></html>" % ("original page " * 20)
+
+    def setUp(self):
+        from apps.rss_feeds.models import MFeedPage
+
+        self.feed = Feed.objects.create(
+            feed_address="http://example.com/original-page-usage.xml",
+            feed_link="http://example.com/original-page-usage",
+            feed_title="Original Page Usage",
+        )
+        MFeedPage.objects(feed_id=self.feed.pk).delete()
+
+    def _site_response(self):
+        response = MagicMock()
+        response.content = self.PAGE_HTML.encode("utf-8")
+        response.encoding = "utf-8"
+        response.status_code = 200
+        return response
+
+    def _store_page(self):
+        from apps.rss_feeds.models import MFeedPage
+
+        MFeedPage.objects.create(
+            feed_id=self.feed.pk, page_data=zlib.compress(self.PAGE_HTML.encode("utf-8"))
+        )
+
+    def _opened_days_ago(self, days):
+        self.feed.page_last_read_date = datetime.datetime.utcnow() - datetime.timedelta(days=days)
+        self.feed.save()
+
+    def _fetch_original_page(self):
+        from utils.feed_fetcher import FeedFetcherWorker
+
+        worker = FeedFetcherWorker({"force": False, "verbose": False})
+        return worker.fetch_original_page(Feed.objects.get(pk=self.feed.pk))
+
+    @patch("apps.rss_feeds.page_importer.safe_requests_get")
+    def test_fetcher_skips_a_page_nobody_has_opened(self, mock_get):
+        from apps.rss_feeds.models import MFeedPage
+
+        self._fetch_original_page()
+
+        mock_get.assert_not_called()
+        self.assertIsNone(MFeedPage.get_data(feed_id=self.feed.pk))
+
+    @patch("apps.rss_feeds.page_importer.safe_requests_get")
+    def test_fetcher_refreshes_a_recently_opened_page(self, mock_get):
+        from apps.rss_feeds.models import MFeedPage
+
+        mock_get.return_value = self._site_response()
+        self._opened_days_ago(5)
+
+        page_data = self._fetch_original_page()
+
+        self.assertIn("original page", smart_str(MFeedPage.get_data(feed_id=self.feed.pk)))
+        # The favicon importer parses this instead of reading the page back from storage.
+        self.assertIn("original page", page_data)
+
+    @patch("apps.rss_feeds.page_importer.safe_requests_get")
+    def test_fetcher_deletes_a_page_unopened_for_a_month(self, mock_get):
+        from apps.rss_feeds.models import MFeedPage
+
+        self._store_page()
+        self._opened_days_ago(40)
+
+        self._fetch_original_page()
+
+        mock_get.assert_not_called()
+        self.assertIsNone(MFeedPage.get_data(feed_id=self.feed.pk))
+        self.assertIsNone(Feed.objects.get(pk=self.feed.pk).page_last_read_date)
+
+    @patch("apps.rss_feeds.page_importer.requests.delete")
+    def test_failed_delete_is_retried_on_the_next_fetch(self, mock_delete):
+        """The date is the only record that a stored page exists, so it has to outlive a
+        delete the page server didn't confirm."""
+        mock_delete.return_value = MagicMock(status_code=500)
+        self._opened_days_ago(40)
+
+        with override_settings(BACKED_BY_AWS=dict(settings.BACKED_BY_AWS, pages_on_node=True)):
+            self._fetch_original_page()
+
+        self.assertIsNotNone(Feed.objects.get(pk=self.feed.pk).page_last_read_date)
+
+    def test_opening_the_original_page_marks_it_used(self):
+        self._store_page()
+
+        response = self.client.get(reverse("load-feed-page", kwargs={"feed_id": self.feed.pk}))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNotNone(Feed.objects.get(pk=self.feed.pk).page_last_read_date)
+
+    @patch("apps.rss_feeds.page_importer.safe_requests_get")
+    def test_first_open_fetches_the_page_live(self, mock_get):
+        from apps.rss_feeds.models import MFeedPage
+
+        mock_get.return_value = self._site_response()
+
+        response = self.client.get(reverse("load-feed-page", kwargs={"feed_id": self.feed.pk}))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("original page", smart_str(response.content))
+        self.assertIn("original page", smart_str(MFeedPage.get_data(feed_id=self.feed.pk)))
+
+    @patch("apps.rss_feeds.page_importer.requests.post")
+    @patch("apps.reader.views.requests.get")
+    @patch("apps.rss_feeds.page_importer.safe_requests_get")
+    def test_missing_node_page_is_fetched_live_not_served_from_the_old_mongo_copy(
+        self, mock_site_get, mock_node_get, mock_node_post
+    ):
+        """Production keeps pages on the page server, and Mongo's feed_pages still holds
+        copies from before that move. One of those must not stand in for a deleted page."""
+        from apps.rss_feeds.models import MFeedPage
+
+        MFeedPage.objects.create(feed_id=self.feed.pk, page_data=zlib.compress(b"<html>years old</html>"))
+        mock_node_get.return_value = MagicMock(status_code=404)
+        mock_node_post.return_value = MagicMock(status_code=200)
+        mock_site_get.return_value = self._site_response()
+
+        with override_settings(BACKED_BY_AWS=dict(settings.BACKED_BY_AWS, pages_on_node=True)):
+            response = self.client.get(reverse("load-feed-page", kwargs={"feed_id": self.feed.pk}))
+
+        self.assertIn("original page", smart_str(response.content))
+        self.assertNotIn("years old", smart_str(response.content))

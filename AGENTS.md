@@ -45,6 +45,10 @@ When I report a bug, don't start by trying to fix it. Instead, start by writing 
 - Present reply drafts as plain text, never block quotes, so they are easy to copy and paste. Do not post them to the forum unless I explicitly ask.
 - Follow the Writing Forum Replies guidelines in AGENTS.md, and describe deployment status accurately.
 
+## Skills
+- This repo's own skills live in `.agents/skills/` and are linked into `.claude/skills/`. Use `commit-pr` for commits and pull requests and `deslopify-tests` to review or prune tests.
+- Never use a skill whose name starts with `_skillshare__` in this repo. Those are another organization's shared skills, installed machine-wide by the skillshare CLI, and their conventions (conventional commit titles, Linear tickets, their PR templates) are wrong here. `.claude/hooks/ignore-skillshare-skills.py` turns them off for Claude Code on every session start; Codex still lists them, so skip them.
+
 ## Git Branching
 - **Do not automatically create branches**: Work on the current branch unless I explicitly ask you to create or switch to a branch. If you think a branch would help, ask first.
 
@@ -127,6 +131,10 @@ adb -s emulator-5554 exec-out screencap -p > /tmp/newsblur-launch-02.png
 - **Find worktree containers**: `docker ps --format '{{.Names}}' | grep <worktree-name>`
 - The worktree name is the directory name (e.g., `search-by-phrase` → `newsblur_web_search-by-phrase`)
 
+## Repository Assets
+- Images and video (png, jpg, mp4, mov, gif, webp) under `clients/store/artwork`, `clients/android/Performance` and `clients/ios/Performance` live in the private bucket `s3://newsblur-repo-assets`, not git. They are gitignored; each folder has a committed `<folder>.manifest.json`.
+- `make assets-pull` downloads them, `make assets-push` uploads new or changed files and rewrites the manifests (commit those), `make assets-status` shows what differs. Never commit those media files to git.
+
 ## Build & Test Commands
 - `make` - Smart default: starts/updates NewsBlur, applies migrations (safe to run after git pull)
 - `make rebuild` - Full rebuild with all images (for Docker config changes)
@@ -138,6 +146,9 @@ adb -s emulator-5554 exec-out screencap -p > /tmp/newsblur-launch-02.png
 - `make lint` - Run linting (isort, black, flake8)
 - `make test` - Run all tests (defaults: SCOPE=apps, ARGS="--noinput -v 1 --failfast")
 - `make test SCOPE=apps.rss_feeds ARGS="-v 2"`
+- Each worktree has its own Postgres and Mongo test databases, named from its directory (`newsblur_web/test_databases.py`); the main checkout and CI use `test_newsblur` and `nb_test`. Only the Postgres one is kept between runs, since dropping and recreating it is slow: `make test` passes `--keepdb`, and so should any `manage.py test` you run by hand. The Mongo one is dropped at the end of every run. Redis and Elasticsearch are shared by every checkout, so tests that write fixed keys or a fixed index there can still disturb a run in another checkout.
+- `make test-reset` drops this checkout's test databases. Use it only when a branch rewrote migrations its kept test database already applied, because dropping is the slow step.
+- `make test-prune` lists the kept Postgres test databases of worktrees that no longer exist, and `make test-prune CONFIRM=1` drops them.
 
 **IMPORTANT: Do NOT run `make rebuild` or `make nb` during development!**
 - Web and Node servers restart automatically when code changes
@@ -153,13 +164,14 @@ Note: All docker commands must use `-t` instead of `-it` to avoid interactive mo
 - **Main repo**: `docker exec -t newsblur_web python manage.py <command>`
 - **Worktree**: `docker exec -t newsblur_web_<worktree-name> python manage.py <command>`
 - Example (main): `docker exec -t newsblur_web python manage.py shell -c "<python code>"`
-- Example (worktree): `docker exec -t newsblur_web_search-by-phrase python manage.py test apps`
+- Example (worktree): `docker exec -t newsblur_web_search-by-phrase python manage.py test apps --keepdb`
 
 ## Deployment Commands
 **Standard code deploys (use these):**
 - `make deploy` - Deploy to the web/app servers. Runs `ansible-playbook ansible/deploy.yml -l app`. This is the command for regular web code changes (views, models, settings served by web).
 - `make celery` - Deploy to the task/Celery servers. Runs `ansible-playbook ansible/deploy.yml -l task`. Required whenever the change touches code that runs inside a Celery task (tasks, models called by tasks, scoring, etc.).
 - A change spanning both web and task code needs **both** `make deploy` and `make celery`.
+- Both migrate the database first. `ansible/playbooks/deploy_migrate.yml` checks out the code being deployed into `/srv/newsblur_migrate` on one server, runs `manage.py migrate` from it in a throwaway container, and stops the whole deploy if that fails, all before any server pulls code or restarts. So `make deploy` and `make celery` are safe in either order, and no server ever runs models its database lacks. `make deploy_migrate` runs just that step. The catch: every migration must keep the previous release working (see Database Migrations below).
 
 **Do NOT run the full `apd`/`ansible-playbook ansible/deploy.yml` (no `-l`) for routine deploys.** A full apd can strand prod web servers in HAProxy MAINT if the hstaging disable step fails. Prefer the scoped `make deploy` / `make celery` targets above.
 
@@ -169,6 +181,21 @@ Note: All docker commands must use `-t` instead of `-it` to avoid interactive mo
 - Grafana dashboard changes deploy separately via `aps -l hdb-metrics -t prometheus,grafana`.
 
 Unless asked, don't run any of these. Assume I will deploy or ask you to deploy when ready.
+
+## Database Migrations
+Deploys migrate before restarting anything, so the release already in production keeps running against the new schema: web Group B while Group A restarts, every Celery worker until `make celery` finishes, and any rollback. **Every migration must be backward compatible with the code currently in production.** `apps/test_migration_safety.py` enforces this in CI.
+
+- **Add columns with `null=True`.** Django 3.1 adds a column's `default` only while creating it, then drops it, so a NOT NULL column makes the old release's inserts fail. Backfill and tighten to NOT NULL in a later deploy, once no running code omits it.
+- **New tables are always safe.** So are nullable columns, new indexes and loosening a constraint.
+- **Never drop or rename a column or table in the deploy that stops using it.** Expand, then contract:
+  1. Deploy code that no longer reads or writes it. Leave the field on the model, made `null=True` first if it isn't, so inserts that leave it out still work.
+  2. In a later deploy, remove the field with a migration whose `Migration` class sets `contract_step = "<what stopped using it, and the deploy that shipped that>"`. The safety test lets an explained contract step through.
+  - For a rename, add the new column, write both, backfill, switch reads, then contract the old one. Keeping the old column name with `db_column` is usually simpler.
+- **Don't tighten constraints** (NOT NULL, unique, a narrower type) until no running code can write values that break them. `RunSQL` that drops, renames or sets NOT NULL is flagged like the matching operations.
+- **Bound the lock on busy tables.** Even an instant ALTER needs a brief exclusive lock, and while it waits behind a long query every new query on that table queues behind it. Start schema changes to hot tables (`profile_profile`, `auth_user`, `reader_usersubscription`) with `migrations.RunSQL("SET LOCAL lock_timeout = '5s'", migrations.RunSQL.noop)` so the migration fails fast and the deploy stops instead of stalling the site.
+- **Index large tables concurrently.** A plain `AddIndex` locks writes on Postgres while it builds. Use `AddIndexConcurrently` from `django.contrib.postgres.operations` in a migration with `atomic = False`.
+- **Keep data migrations idempotent and fast.** The deploy waits on them. Large backfills belong in a management command or Celery task run after the deploy.
+- **Mongo has no migrations, but the same rule applies.** mongoengine loads documents strictly by default, so the old release raises `FieldDoesNotExist` on any document carrying a field it doesn't define. Unless the document's `meta` sets `"strict": False`, add a new field to the model in one deploy and start writing it in the next.
 
 ## SSH Access to Servers
 To SSH into NewsBlur servers non-interactively:
@@ -205,6 +232,11 @@ Server names are defined in `ansible/inventories/hetzner.ini`. Common server pre
 - **Tests**:
   - Classes prefixed with `Test_`
   - Methods prefixed with `test_`
+  - Before writing a test, name the rule it protects and a realistic change that would break it. If the only way to break it is to edit the literal the test repeats, don't write it.
+  - For new code, list the ways it can fail before writing it, then test that list. Don't write tests afterwards by reading the finished code.
+  - Test at the highest level that can see the behavior: extend an existing view or task test before adding a test of a private helper.
+  - Don't write constant or prompt mirrors, tests that assert a mock received what the test handed it, tests of one-line wrappers, or presentation checks.
+  - Don't turn a red test green by deleting, skipping, or weakening it. To delete tests that fail these rules, use the `deslopify-tests` skill, which proves each deletion by breaking the code.
 
 - **Icons**: When you need new SVG icons, check `media/img/icons/phosphor-fill/` and `media/img/icons/remix-fill/` for existing icons before sourcing externally. Copy to `media/img/icons/nouns/` with `fill="#95968e"` to match the UI icon color.
 
@@ -215,6 +247,9 @@ Server names are defined in `ansible/inventories/hetzner.ini`. Common server pre
 ## Blog
 - Posts live in `blog/_posts/`, drafts in `blog/_drafts/`
 - `blog/_site/` contains generated output and **must be committed** — it's how the blog gets deployed
+- Regenerate `blog/_site/` with `make blog-build`, never a plain `jekyll build`. The fonts, Google Analytics and Disqus comments only render with `JEKYLL_ENV=production`, so a plain build strips them from every page.
+- Give every post an explicit `date: YYYY-MM-DD 09:00:00 -0700` (`-0800` outside daylight time) that matches its filename. `blog/_config.yml` uses `timezone: America/New_York`, so a post dated only by its filename publishes at midnight Eastern, which feed readers in Pacific time show as the evening before.
+- Deploy with `make blog` after the regenerated `_site` is on `main`; the blog server pulls `main`.
 
 ## API Testing
 - Test API endpoints: `make api URL=/reader/feeds`
@@ -225,6 +260,14 @@ Server names are defined in `ansible/inventories/hetzner.ini`. Common server pre
 - Provider implementations are in `apps/ask_ai/providers.py`
 - **Frontend model selectors**: Search for `data-model="gemini` to find all dropdown locations
 - **CSS for model pills**: Search for `NB-provider-` to find pill styles
+
+## Describe Feeds Development
+- Describe (search for feeds by written description) lives in `apps/describe/`: `pipeline.py` runs the expand → vector search → judge → web hunt phases, `tasks.py` streams them over Redis pubsub (`describe:` prefix, relayed by `node/describe.coffee`), and `views.py` serves `/discover/describe/{start,status,history,delete}` for the web tab (`media/js/newsblur/views/describe_feeds_view.js`), iOS and Android.
+- **Restart Celery after changes** to anything under `apps/describe/`: `docker restart newsblur_celery` (or `newsblur_celery_<worktree-name>`).
+- A real search costs about five cents (Claude Haiku calls plus up to four Anthropic web searches) and takes 60 to 90 seconds; `apps/describe/tests.py` mocks every external call.
+- Describe is part of Premium Archive and Premium Pro. Quotas live in `apps/describe/usage.py` (free 0, premium 0, archive 10, pro 10 per day as a ceiling against runaway use); a search that fails is refunded. No client shows the count: a reader only hears about the ceiling when they reach it. History is capped at 20 searches per user in `apps/describe/models.py`.
+- One search runs per user at a time. A search that writes no progress for `STALE_AFTER_SECONDS` (ten minutes) is marked failed the next time it is read, so a lost task never leaves it running.
+- The web hunt never creates feeds. `apps/describe/web_preview.py` reads a found site's feed in memory; its result row has a negative `feed_id` (a row key, not a feed id) and a `feed` dict without `id`. The Feed is created by `/reader/add_url` on subscribe or `/discover/link_popular_feed` on Try.
 
 ## Sentry
 - **Projects**: `web`, `task`, `node`, `monitor` (auth token in `~/.sentryclirc`)
@@ -305,13 +348,18 @@ Other useful endpoints: `vitals.crashrate`, `vitals.anrrate`, `vitals.errors.cou
 - `?test=growth` - Test growth prompts (bypasses premium check and cooldowns)
 - `?test=growth1` - Test feed_added growth prompt
 - `?test=growth2` - Test stories_read growth prompt
+- `?test=growth3` - Test the organize growth prompt that opens Reorganize with AI (shows on any plan and site count, every load, and saves nothing)
 - `?test=faq` - Open the FAQ dialog on load (also works as `?next=faq`)
 - `?test=feedchooser` - Open the feed chooser modal on load (also works as `?next=feedchooser`)
 - `?test=premium` - Open the premium upgrade modal on load (also works as `?next=premium`)
+- `/profile/stripe_return?plan=archive&test=return` - Play the payment return page without an upgrade and stay on it (`plan` is `trial`, `premium`, `archive`, `archive_extra` or `pro`; add `&switched=1` for a switch to a lower plan)
+- `/profile/stripe_return?test=slow` - Show the payment return page for an account that never finishes upgrading
 
 ### Theme Switching
 - `NEWSBLUR.reader.switch_theme('dark')` - Switch to dark mode
 - `NEWSBLUR.reader.switch_theme('light')` - Switch to light mode
+- `NEWSBLUR.reader.switch_theme('sepia')` - Switch to the Warm theme
+- `NEWSBLUR.reader.switch_theme('gray')` - Switch to the Gray theme
 - `NEWSBLUR.reader.switch_theme('auto')` - Switch to auto/system theme
 
 ### Opening Modals
@@ -388,3 +436,9 @@ When load times are elevated but the site isn't down, read `SLOW_LOAD_TIMES.md` 
 ## Writing Forum Replies
 - Keep replies free of AI slop: no em dashes, no hyphens as punctuation, no overly polished language. Restructure sentences instead.
 - Be concise and direct, matching a natural conversational tone
+
+## Internationalization
+- All new user-visible interface text must use the platform localization API described in `localization/README.md`.
+- Translate complete messages with named/positional placeholders and native plurals. Never localize identifiers, FormData keys, DOM attribute names, preference values, URLs, usernames, feed titles or story content.
+- After adding or changing UI text, run `localization/manage.py translate`, `check`, and `compile` inside the worktree Docker container. Commit translation memory and generated catalogs with the UI change. The Localization workflow also creates incremental translation update PRs.
+- Verify language detection, the login and preferences overrides, English fallback, layout expansion, and Arabic/Hebrew direction. Android language controls must work in light, dark and black themes.

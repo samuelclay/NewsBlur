@@ -36,6 +36,7 @@
 @property (nonatomic) NSUInteger storyScrollActivityGeneration;
 @property (nonatomic) NSUInteger scrollToTopGeneration;
 @property (nonatomic, copy) NSString *storyLoadHash;
+@property (nonatomic) BOOL storyAllowsReadChanges;
 @property (nonatomic, strong) WKNavigation *storyNavigation;
 @property (nonatomic) BOOL restoredStoryScrollPosition;
 @property (nonatomic) BOOL awaitingStoryScrollRestoration;
@@ -76,6 +77,7 @@
 - (void)refreshClusterStories;
 - (void)invalidateStoryLoad;
 - (BOOL)isCurrentStoryLoad:(NSUInteger)generation;
+- (NSTimeInterval)fontPreparationTimeout;
 - (void)updateReaderScrollIndicatorInsets:(BOOL)independentHeader;
 
 @end
@@ -120,8 +122,10 @@
     self.view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     
     AVAudioSession *audioSession = [AVAudioSession sharedInstance];
-    [audioSession setCategory:AVAudioSessionCategoryPlayback
-                        error:nil];
+    // Embedded videos need playback in silent mode. Preserve ListenPlayer.swift's mixing settings if it owns playback.
+    if (![audioSession.category isEqualToString:AVAudioSessionCategoryPlayback]) {
+        [audioSession setCategory:AVAudioSessionCategoryPlayback error:nil];
+    }
     
     WKWebViewConfiguration *configuration = [WKWebViewConfiguration new];
     NSUserDefaults *preferences = [NSUserDefaults standardUserDefaults];
@@ -139,6 +143,8 @@
     self.webView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     self.webView.navigationDelegate = self;
     self.webView.allowsLinkPreview = YES;
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(updateReaderMotionPreference)
+                                                name:ReaderMotion.preferenceDidChangeNotification object:nil];
     
     [self.webView.scrollView setDirectionalLockEnabled:YES];
     [self.webView.scrollView setAlwaysBounceVertical:appDelegate.storyPagesViewController.isHorizontal];
@@ -170,8 +176,7 @@
     tapGesture.numberOfTapsRequired = 1;
     tapGesture.delegate = self;
     [tapGesture requireGestureRecognizerToFail:doubleTapGesture];
-    // StoryDetailObjCViewController.m lets article scrolling win over a short image tap.
-    [tapGesture requireGestureRecognizerToFail:self.webView.scrollView.panGestureRecognizer];
+    // StoryDetailObjCViewController.m suppresses taps in scrollViewWillBeginDragging: so the article pan can reset independently.
     [self.webView addGestureRecognizer:tapGesture];
     
     UITapGestureRecognizer *doubleDoubleTapGesture = [[UITapGestureRecognizer alloc]
@@ -236,32 +241,37 @@
         CGPoint pt = [self pointForGesture:gestureRecognizer];
         if (pt.x == CGPointZero.x && pt.y == CGPointZero.y) return;
         if (inDoubleTap) return;
+        NSUInteger generation = self.storyLoadGeneration;
         // storyDetailView.js opens article images without triggering the reader's chrome gesture.
         CGPoint offset = self.webView.scrollView.contentOffset;
         [self.webView evaluateJavaScript:[NSString stringWithFormat:@"newsblurOpenImageAt(%f, %f, %f, %f, %f)",
                                          pt.x, pt.y, offset.x, offset.y, self.webView.bounds.size.width] completionHandler:^(id openedImage, NSError *error) {
+            if (generation != self.storyLoadGeneration || self.appDelegate.storyPagesViewController.currentPage != self) return;
             if ([openedImage isKindOfClass:NSNumber.class] && [openedImage boolValue]) return;
-            [self.webView evaluateJavaScript:[NSString stringWithFormat:@"linkAt(%li, %li, 'tagName');", (long)pt.x,(long)pt.y] completionHandler:^(NSString *tagName, NSError *error) {
-                // Special case to handle the story title, Train, Save, and Share buttons.
-                if ([self isTag:tagName equalTo:@"DIV"]) {
-                    [self.webView evaluateJavaScript:[NSString stringWithFormat:@"linkAt(%li, %li, 'id');", (long)pt.x,(long)pt.y] completionHandler:^(NSString *identifier, NSError *error) {
-                        [self.webView evaluateJavaScript:[NSString stringWithFormat:@"linkAt(%li, %li, 'outerHTML');", (long)pt.x,(long)pt.y] completionHandler:^(NSString *outerHTML, NSError *error) {
-                            if ([identifier isEqualToString:@"NB-story"] || ![outerHTML containsString:@"NB-"]) {
-                                [self.appDelegate.storyPagesViewController tappedStory];
-                            }
-                        }];
-                    }];
-
-                    return;
-                }
-
-                // Ignore links, videos, and iframes (e.g. embedded YouTube videos).
-                if (![@[@"A", @"IMG", @"VIDEO", @"IFRAME"] containsObject:tagName]) {
-                    [self.appDelegate.storyPagesViewController tappedStory];
+            if (![self isKindOfClass:StoryDetailViewController.class]) {
+                [self continueTapAtPoint:pt];
+                return;
+            }
+            // Listen/ListenStoryBridge.swift jumps playback to a tapped paragraph of the story being read aloud.
+            [(StoryDetailViewController *)self listenHandleTapAt:pt completion:^(BOOL handled) {
+                if (!handled && generation == self.storyLoadGeneration && self.appDelegate.storyPagesViewController.currentPage == self) {
+                    [self continueTapAtPoint:pt];
                 }
             }];
         }];
     }
+}
+
+- (void)continueTapAtPoint:(CGPoint)pt {
+    NSUInteger generation = self.storyLoadGeneration;
+    CGPoint offset = self.webView.scrollView.contentOffset;
+    [self.webView evaluateJavaScript:[NSString stringWithFormat:@"newsblur_is_blank_story_tap_at(%f, %f, %f, %f, %f)",
+                                     pt.x, pt.y, offset.x, offset.y, self.webView.bounds.size.width] completionHandler:^(id blank, NSError *error) {
+        if (generation == self.storyLoadGeneration && self.appDelegate.storyPagesViewController.currentPage == self &&
+            [self canOpenStoryImageForAccessibility:NO] && [blank isKindOfClass:NSNumber.class] && [blank boolValue]) {
+            [self.appDelegate.storyPagesViewController tappedStory];
+        }
+    }];
 }
 
 - (void)doubleTap:(UITapGestureRecognizer *)gestureRecognizer {
@@ -493,6 +503,16 @@
 #pragma mark -
 #pragma mark Story setup
 
+#if TARGET_OS_MACCATALYST
+- (void)setActiveStory:(NSMutableDictionary *)story {
+    // StoryDetailObjCViewController.m keeps an explicit unread marker with its story when article pages are reused.
+    if (![activeStory[@"story_hash"] isEqual:story[@"story_hash"]]) {
+        self.isRecentlyUnread = NO;
+    }
+    activeStory = story;
+}
+#endif
+
 - (void)initStory {
     appDelegate.inStoryDetail = YES;
     self.noStoryMessage.hidden = YES;
@@ -510,6 +530,10 @@
     [contentController removeScriptMessageHandlerForName:@"newsblurStoryImage"];
     [contentController addScriptMessageHandler:[[StoryReadyMessageHandler alloc] initWithPage:self]
                                          name:@"newsblurStoryImage"];
+    // Listen/ListenMediaStoryBridge.swift plays the story's audio cards in the app's player.
+    [contentController removeScriptMessageHandlerForName:@"newsblurStoryMedia"];
+    [contentController addScriptMessageHandler:[[StoryReadyMessageHandler alloc] initWithPage:self]
+                                         name:@"newsblurStoryMedia"];
     // Use HTTPS baseURL so YouTube embeds get a valid Referer header (fixes Error 153).
     // CSS/JS are inlined directly in the HTML to avoid custom scheme issues.
     static NSURL *baseURL;
@@ -619,15 +643,16 @@
                                                                                         isPremiumArchive:appDelegate.isPremiumArchive];
     NSInteger hiddenCount = allClusterStories.count - visibleClusterStories.count;
 
+    // StoryDetailObjCViewController.m words the cluster counts with the interface language's plural rules.
+    NSString *premiumArchiveLabel = [[NBLocalization text:@"Premium Archive"] stringByEncodingHTMLEntities];
     NSMutableString *clusterHTML = [NSMutableString string];
     [clusterHTML appendFormat:@"<div class=\"NB-story-cluster-detail\">"
      "<div class=\"NB-story-cluster-detail-header\">"
-     "<span class=\"NB-story-cluster-detail-title\">Also published by %ld site%@</span>",
-     (long)allClusterStories.count,
-     allClusterStories.count == 1 ? @"" : @"s"];
+     "<span class=\"NB-story-cluster-detail-title\">%@</span>",
+     [[NBLocalization plural:@"Also published by %@ sites" groupedCount:allClusterStories.count] stringByEncodingHTMLEntities]];
 
     if (!appDelegate.isPremiumArchive && hiddenCount == 0) {
-        [clusterHTML appendString:@"<a href=\"http://ios.newsblur.com/premium-archive\" class=\"NB-clustering-detail-upgrade-pill\">Premium Archive</a>"];
+        [clusterHTML appendFormat:@"<a href=\"http://ios.newsblur.com/premium-archive\" class=\"NB-clustering-detail-upgrade-pill\">%@</a>", premiumArchiveLabel];
     }
 
     [clusterHTML appendString:@"</div>"];
@@ -683,7 +708,7 @@
          "<span class=\"NB-cluster-feed-border-inner\" style=\"background-color:#%@;\"></span>"
          "%@"
          "%@"
-         "<span class=\"NB-cluster-detail-title-text\">%@</span>"
+         "<span class=\"NB-cluster-detail-title-text\"%@>%@</span>"
          "%@"
          "%@"
          "<span class=\"NB-cluster-detail-date\">%@</span>"
@@ -698,6 +723,7 @@
          borderInner,
          sentimentHTML,
          faviconDataURL.length ? [NSString stringWithFormat:@"<img class=\"NB-cluster-detail-favicon\" src=\"%@\" />", faviconDataURL] : @"<span class=\"NB-cluster-detail-favicon NB-cluster-detail-favicon-empty\"></span>",
+         [self contentDirectionAttribute],
          storyTitle,
          tierBadgeHTML,
          imageHTML,
@@ -706,11 +732,11 @@
 
     if (!appDelegate.isPremiumArchive && hiddenCount > 0) {
         [clusterHTML appendFormat:@"<a href=\"http://ios.newsblur.com/premium-archive\" class=\"NB-cluster-locked-upsell\">"
-         "<span class=\"NB-cluster-locked-text\">+ %ld more site%@</span>"
-         "<span class=\"NB-clustering-detail-upgrade-pill\">Premium Archive</span>"
+         "<span class=\"NB-cluster-locked-text\">%@</span>"
+         "<span class=\"NB-clustering-detail-upgrade-pill\">%@</span>"
          "</a>",
-         (long)hiddenCount,
-         hiddenCount == 1 ? @"" : @"s"];
+         [[NBLocalization plural:@"+ %@ more sites" groupedCount:hiddenCount] stringByEncodingHTMLEntities],
+         premiumArchiveLabel];
     }
 
     [clusterHTML appendString:@"</div>"];
@@ -772,8 +798,11 @@
 
     NSUserDefaults *userPreferences = [NSUserDefaults standardUserDefaults];
     
+    // StoryDetailObjCViewController.m translates the whole sentence with its link markup, which localization/manage.py
+    // keeps intact in every language.
     NSString *premiumTextString = [NSString stringWithFormat:@"<div class=\"NB-feed-story-premium-only-divider\"></div>"
-                                   "<div class=\"NB-feed-story-premium-only-text\">The full Text view is a <a href=\"http://ios.newsblur.com/premium\">premium feature</a></div>"];
+                                   "<div class=\"NB-feed-story-premium-only-text\">%@</div>",
+                                   [NBLocalization text:@"The full Text view is a <a href=\"http://ios.newsblur.com/premium\">premium feature</a>"]];
     
     fontStyleClass = [userPreferences stringForKey:@"fontStyle"];
     if (!fontStyleClass) {
@@ -907,6 +936,9 @@
     NSString *markJS = [assetCache textForResource:@"mark" ofType:@"js"];
     NSString *storyDetailJS = [assetCache textForResource:@"storyDetailView" ofType:@"js"];
     NSString *fastTouchJS = [assetCache textForResource:@"fastTouch" ofType:@"js"];
+    // Listen/ListenMediaStoryBridge.swift: labels and state for the audio cards storyDetailView.js draws. It goes
+    // ahead of the bundled scripts so those stay one unchanged run (StoryDetailAssetPerformanceTests.swift).
+    NSString *mediaConfigJS = [ListenMediaStoryBridge configScriptForStory:self.activeStory];
 
     // set up layout values based on iPad/iPhone
     headerString = [NSString stringWithFormat:@
@@ -919,8 +951,9 @@
                     "<script>%@</script>"
                     "<script>%@</script>"
                     "<script>%@</script>"
+                    "<script>%@</script>"
                     "<script>%@</script>",
-                    zeptoJS, fitvidJS, markJS, storyDetailJS, fastTouchJS];
+                    mediaConfigJS, zeptoJS, fitvidJS, markJS, storyDetailJS, fastTouchJS];
     
     sharingHtmlString = [self getSideOptions];
 
@@ -928,7 +961,7 @@
     
     NSString *htmlTop = [NSString stringWithFormat:@
                             "<!DOCTYPE html>\n"
-                            "<html>"
+                            "<html%@>"
                             "<head>%@</head>" // header string
                             "<body id=\"story_pane\" class=\"%@ %@\">"
                             "    <div class=\"%@\" id=\"NB-premium-check\">"
@@ -937,6 +970,7 @@
                             "    <div class=\"%@\" id=\"NB-line-spacing\">"
                             "        <div id=\"NB-header-container\">%@</div>" // storyHeader
                             "        %@", // shareBar
+                            [self interfaceDirectionAttributes],
                             headerString,
                             contentWidthClass,
                             riverClass,
@@ -960,7 +994,7 @@
     
     NSString *htmlContent = [NSString stringWithFormat:@
                              "%@" // header
-                             "        <div id=\"NB-story\" class=\"NB-story%@\">%@</div>"
+                             "        <div id=\"NB-story\" class=\"NB-story%@\"%@>%@</div>"
                              "        <div id=\"NB-cluster-stories-container\">%@</div>"
                              "        <div class=\"NB-text-view-premium-only\">%@</div>"
                              "        <div id=\"NB-sideoptions-container\">%@</div>"
@@ -971,6 +1005,7 @@
                              "%@", // footer
                              htmlTop,
                              storyClassSuffix,
+                             [self contentDirectionAttribute],
                              storyContent,
                              clusterStoriesString,
                              premiumTextString,
@@ -1582,8 +1617,9 @@
     NSString *storyUserTags = @"";
     NSMutableArray *tagStrings = [NSMutableArray array];
     if ([self.activeStory objectForKey:@"starred"] && [self.activeStory objectForKey:@"starred_date"]) {
-        storyStarred = [NSString stringWithFormat:@"<div class=\"NB-story-starred-date\">Saved on %@</div>",
-                        [self.activeStory objectForKey:@"starred_date"]];
+        storyStarred = [NSString stringWithFormat:@"<div class=\"NB-story-starred-date\">%@</div>",
+                        [[NSString stringWithFormat:[NBLocalization text:@"Saved on %@"],
+                          [self.activeStory objectForKey:@"starred_date"]] stringByEncodingHTMLEntities]];
         
         if ([self.activeStory objectForKey:@"user_tags"]) {
             NSArray *tagArray = [self.activeStory objectForKey:@"user_tags"];
@@ -1601,14 +1637,20 @@
         storyUserTags = [NSString
                          stringWithFormat:@"<div id=\"NB-user-tags\" class=\"NB-user-tags\">"
                          "%@"
-                         "<a class=\"NB-user-tag NB-add-user-tag\" href=\"http://ios.newsblur.com/add-user-tag/add-user-tag/\"><div class=\"NB-highlight\"></div>Add Tag</a>"
+                         "<a class=\"NB-user-tag NB-add-user-tag\" href=\"http://ios.newsblur.com/add-user-tag/add-user-tag/\"><div class=\"NB-highlight\"></div>%@</a>"
                          "</div>",
-                         [tagStrings componentsJoinedByString:@""]];
+                         [tagStrings componentsJoinedByString:@""],
+                         [[NBLocalization text:@"Add Tag"] stringByEncodingHTMLEntities]];
 
     }
     
     NSString *storyUnread = @"";
-    if ([appDelegate.storiesCollection isStoryUnread:self.activeStory]) {
+    BOOL showUnreadMarker = [appDelegate.storiesCollection isStoryUnread:self.activeStory];
+#if TARGET_OS_MACCATALYST
+    // StoryDetailObjCViewController.m avoids moving a prefetched Mac title when focus automatically marks it read.
+    showUnreadMarker = showUnreadMarker && self.isRecentlyUnread;
+#endif
+    if (showUnreadMarker) {
         NSInteger score = [NewsBlurAppDelegate computeStoryScore:[self.activeStory objectForKey:@"intelligence"]];
         storyUnread = [NSString stringWithFormat:@"<div class=\"NB-story-unread NB-%@\"></div>",
                        score > 0 ? @"positive" : score < 0 ? @"negative" : @"neutral"];
@@ -1641,7 +1683,8 @@
         NSRegularExpression *regex = [NSRegularExpression regularExpressionWithPattern:pattern options:NSRegularExpressionCaseInsensitive error:&error];
         if (!error && regex) {
             int regexScore = [[titleRegexClassifiers objectForKey:pattern] intValue];
-            NSArray<NSTextCheckingResult *> *matches = [regex matchesInString:storyTitle options:0 range:NSMakeRange(0, storyTitle.length)];
+            // TrainerRegexInput.swift stops a pattern that backtracks past its budget, leaving the title unmarked.
+            NSArray<NSTextCheckingResult *> *matches = [TrainerRegexMatcher matchesOf:regex in:storyTitle budget:TrainerRegexMatcher.drawingBudget] ?: @[];
             NSString *regexIcon = [self scoreIconHtml:regexScore];
             // Apply replacements in reverse order to preserve indices
             for (NSTextCheckingResult *match in [matches reverseObjectEnumerator]) {
@@ -1682,7 +1725,8 @@
                 NSError *error = nil;
                 NSRegularExpression *regex = [NSRegularExpression regularExpressionWithPattern:pattern options:NSRegularExpressionCaseInsensitive error:&error];
                 if (!error && regex) {
-                    NSTextCheckingResult *result = [regex firstMatchInString:storyPermalink options:0 range:NSMakeRange(0, storyPermalink.length)];
+                    // TrainerRegexInput.swift stops a pattern that backtracks past its budget, so it shows no URL match.
+                    NSTextCheckingResult *result = [TrainerRegexMatcher firstMatchOf:regex in:storyPermalink budget:TrainerRegexMatcher.drawingBudget];
                     if (result) {
                         matchScore = [[urlRegexClassifiers objectForKey:pattern] intValue];
                         matchedText = [storyPermalink substringWithRange:result.range];
@@ -1723,15 +1767,18 @@
         }
     }
 
+    // StoryDetailObjCViewController.m shows matched natural language prompts like the web's story header (AIClassifiers.swift).
+    NSString *storyAIClassifiers = [StoryAIClassifierPills headerHTMLFor:[self.activeStory objectForKey:@"prompt_classifiers"]];
+
     NSString *storyToggleChanges = [self.activeStory[@"has_modifications"] boolValue] ? [NSString stringWithFormat:@"<a href=\"http://ios.newsblur.com/togglechanges\" "
-                                                                           "class=\"NB-story-toggle-changes\" id=\"NB-story-toggle-changes\">%@</a><span class=\"NB-middot\">&middot;</span>", self.activeStory[@"story_changes"] != nil ? @"Hide Changes" : @"Show Changes"] : @"";
+                                                                           "class=\"NB-story-toggle-changes\" id=\"NB-story-toggle-changes\">%@</a><span class=\"NB-middot\">&middot;</span>", [(self.activeStory[@"story_changes"] != nil ? [NBLocalization text:@"Hide Changes"] : [NBLocalization text:@"Show Changes"]) stringByEncodingHTMLEntities]] : @"";
     
     NSString *storyDate = [Utilities formatLongDateFromTimestamp:[[self.activeStory
                                                                   objectForKey:@"story_timestamp"]
                                                                   integerValue]];
     NSString *storyHeader = [NSString stringWithFormat:@
                              "<div class=\"NB-header\"><div class=\"NB-header-inner\">"
-                             "<div class=\"NB-story-title\">"
+                             "<div class=\"NB-story-title\"%@>"
                              "  %@"
                              "  <a href=\"%@\" class=\"NB-story-permalink\">%@</a>"
                              "</div>"
@@ -1742,7 +1789,9 @@
                              "%@"
                              "%@"
                              "%@"
+                             "%@"
                              "</div></div>",
+                             [self contentDirectionAttribute],
                              storyUnread,
                              storyPermalink,
                              storyTitle,
@@ -1751,56 +1800,120 @@
                              storyAuthor,
                              storyTags,
                              storyUrlMatch,
+                             storyAIClassifiers,
                              storyStarred,
                              storyUserTags];
     return storyHeader;
 }
 
+// StoryDetailObjCViewController.m mirrors the reader's own controls for an Arabic or Hebrew interface
+// (storyDetailView.css styles html[dir="rtl"]). A left-to-right interface keeps its markup unchanged.
+- (NSString *)interfaceDirectionAttributes {
+    if (!NBLocalization.isRightToLeft) return @"";
+    return [NSString stringWithFormat:@" dir=\"rtl\" lang=\"%@\"", NBLocalization.resolvedLanguage];
+}
+
+// StoryDetailObjCViewController.m lets story text, titles and comments inside a right-to-left interface take
+// their own direction, so an English story still reads left to right.
+- (NSString *)contentDirectionAttribute {
+    return NBLocalization.isRightToLeft ? @" dir=\"auto\"" : @"";
+}
+
+- (BOOL)showsManualReadButton {
+    return self.storyAllowsReadChanges && self.activeStory[@"story_hash"] && appDelegate.feedDetailViewController.isMarkReadManually;
+}
+
 - (NSString *)getSideOptions {
+    // StoryDetailObjCViewController.m keeps the displayed article's eligibility while Duo browses another source.
+    if (!appDelegate.storyPagesViewController.retainsDuoSourceArticle) {
+        self.storyAllowsReadChanges = appDelegate.storiesCollection.canMarkStoriesRead;
+    }
     BOOL isSaved = [[self.activeStory objectForKey:@"starred"] boolValue];
     BOOL isShared = [[self.activeStory objectForKey:@"shared"] boolValue];
 
-    NSUserDefaults *userPreferences = [NSUserDefaults standardUserDefaults];
-    BOOL showAskAI = [userPreferences objectForKey:@"show_ask_ai"] == nil || [userPreferences boolForKey:@"show_ask_ai"];
+    // StoryDetailObjCViewController.m shows each story button unless it's hidden in preferences; the choices sync
+    // through the server's show_sideoption_* preferences (Listen/ListenPreferences.swift).
+    BOOL showTrain = [ListenStoryBridge showsStoryButton:@"train"];
+    BOOL showShare = [ListenStoryBridge showsStoryButton:@"share"];
+    BOOL showSave = [ListenStoryBridge showsStoryButton:@"save"];
+    BOOL showAskAI = [ListenStoryBridge showsStoryButton:@"ask_ai"];
+    BOOL showListen = [ListenStoryBridge showsStoryButton:@"listen"];
 
-    NSString *askAIButton = showAskAI ? @
-                             "  <div class='NB-share-button NB-ask-ai-button NB-button'>"
-                             "    <a href=\"http://ios.newsblur.com/ask-ai\"><div>"
-                             "      <span class=\"NB-sideoption-text\">Ask AI</span>"
-                             "      <span class=\"NB-icon\"></span>"
-                             "    </div></a>"
-                             "  </div>" : @"";
+    // StoryDetailObjCViewController.m escapes the translated button labels for the story document. Each label is an
+    // explicit NBLocalization call so localization/manage.py extracts it.
+    NSString *(^label)(NSString *) = ^NSString *(NSString *translated) {
+        return [translated stringByEncodingHTMLEntities];
+    };
 
+    NSMutableArray<NSString *> *buttons = [NSMutableArray array];
+    if ([self showsManualReadButton]) {
+        BOOL unread = [appDelegate.storiesCollection isStoryUnread:self.activeStory];
+        [buttons addObject:[NSString stringWithFormat:@
+                            "  <div class='NB-share-button NB-read-button NB-button %@'>"
+                            "    <a href=\"http://ios.newsblur.com/read\"><div>"
+                            "      <span class=\"NB-sideoption-text\">%@</span>"
+                            "      <span class=\"NB-icon\"></span>"
+                            "    </div></a>"
+                            "  </div>", unread ? @"" : @"NB-button-active",
+                            label(unread ? [NBLocalization text:@"Mark Read"] : [NBLocalization text:@"Mark Unread"])]];
+    }
+    if (showTrain) {
+        [buttons addObject:[NSString stringWithFormat:@
+                            "  <div class='NB-share-button NB-train-button NB-button'>"
+                            "    <a href=\"http://ios.newsblur.com/train\"><div>"
+                            "      <span class=\"NB-sideoption-text\">%@</span>"
+                            "      <span class=\"NB-icon\"></span>"
+                            "    </div></a>"
+                            "  </div>", label([NBLocalization text:@"Train"])]];
+    }
+    if (showShare) {
+        [buttons addObject:[NSString stringWithFormat:@
+                            "  <div class='NB-share-button NB-share-share-button NB-button %@'>"
+                            "    <a href=\"http://ios.newsblur.com/share\"><div>"
+                            "      <span class=\"NB-sideoption-text\">%@</span>"
+                            "      <span class=\"NB-icon\"></span>"
+                            "    </div></a>"
+                            "  </div>",
+                            isShared ? @"NB-button-active" : @"",
+                            isShared ? label([NBLocalization text:@"Shared"]) : label([NBLocalization text:@"Share"])]];
+    }
+    if (showSave) {
+        [buttons addObject:[NSString stringWithFormat:@
+                            "  <div class='NB-share-button NB-save-button NB-button %@'>"
+                            "    <a href=\"http://ios.newsblur.com/save/save/\"><div>"
+                            "      <span class=\"NB-sideoption-text\">%@</span>"
+                            "      <span class=\"NB-icon\"></span>"
+                            "    </div></a>"
+                            "  </div>",
+                            isSaved ? @"NB-button-active" : @"",
+                            isSaved ? label([NBLocalization text:@"Saved"]) : label([NBLocalization text:@"Save"])]];
+    }
+    if (showAskAI) {
+        [buttons addObject:[NSString stringWithFormat:@
+                            "  <div class='NB-share-button NB-ask-ai-button NB-button'>"
+                            "    <a href=\"http://ios.newsblur.com/ask-ai\"><div>"
+                            "      <span class=\"NB-sideoption-text\">%@</span>"
+                            "      <span class=\"NB-icon\"></span>"
+                            "    </div></a>"
+                            "  </div>", label([NBLocalization text:@"Ask AI"])]];
+    }
+    if (showListen) {
+        [buttons addObject:[ListenStoryBridge listenButtonHTMLForStory:self.activeStory]];
+    }
+
+    if (!buttons.count) {
+        return @"";
+    }
+
+    // storyDetailView.css wraps longer rows after three buttons on a portrait iPhone.
     NSString *sideOptions = [NSString stringWithFormat:@
-                             "<div class='NB-sideoptions'>"
+                             "<div class='NB-sideoptions%@'>"
                              "<div class='NB-share-header'></div>"
                              "<div class='NB-share-wrapper'><div class='NB-share-inner-wrapper'>"
-                             "  <div class='NB-share-button NB-train-button NB-button'>"
-                             "    <a href=\"http://ios.newsblur.com/train\"><div>"
-                             "      <span class=\"NB-sideoption-text\">Train</span>"
-                             "      <span class=\"NB-icon\"></span>"
-                             "    </div></a>"
-                             "  </div>"
-                             "  <div class='NB-share-button NB-share-share-button NB-button %@'>"
-                             "    <a href=\"http://ios.newsblur.com/share\"><div>"
-                             "      <span class=\"NB-sideoption-text\">%@</span>"
-                             "      <span class=\"NB-icon\"></span>"
-                             "    </div></a>"
-                             "  </div>"
-                             "  <div class='NB-share-button NB-save-button NB-button %@'>"
-                             "    <a href=\"http://ios.newsblur.com/save/save/\"><div>"
-                             "      <span class=\"NB-sideoption-text\">%@</span>"
-                             "      <span class=\"NB-icon\"></span>"
-                             "    </div></a>"
-                             "  </div>"
                              "%@"
                              "</div></div></div>",
-                             isShared ? @"NB-button-active" : @"",
-                             isShared ? @"Shared" : @"Share",
-                             isSaved ? @"NB-button-active" : @"",
-                             isSaved ? @"Saved" : @"Save",
-                             askAIButton
-                             ];
+                             buttons.count >= 5 ? @" NB-sideoptions-wrap" : @"",
+                             [buttons componentsJoinedByString:@""]];
 
     return sideOptions;
 }
@@ -1848,10 +1961,9 @@
             comments = [comments stringByAppendingString:@"<div class=\"NB-story-comments-group NB-story-comment-friend-comments\">"];
             NSString *commentHeader = [NSString stringWithFormat:@
                                        "<div class=\"NB-story-comments-friends-header-wrapper\">"
-                                       "  <div class=\"NB-story-comments-friends-header\">%i comment%@</div>"
+                                       "  <div class=\"NB-story-comments-friends-header\">%@</div>"
                                        "</div>",
-                                       [[story objectForKey:@"comment_count_friends"] intValue],
-                                       [[story objectForKey:@"comment_count_friends"] intValue] == 1 ? @"" : @"s"];
+                                       [[NBLocalization plural:@"%@ comments" groupedCount:[[story objectForKey:@"comment_count_friends"] integerValue]] stringByEncodingHTMLEntities]];
             comments = [comments stringByAppendingString:commentHeader];
             
             // add friends comments
@@ -1869,10 +1981,9 @@
             comments = [comments stringByAppendingString:@"<div class=\"NB-story-comments-group NB-story-comment-friend-shares\">"];
             NSString *commentHeader = [NSString stringWithFormat:@
                                        "<div class=\"NB-story-comments-friend-shares-header-wrapper\">"
-                                       "  <div class=\"NB-story-comments-friends-header\">%ld share%@</div>"
+                                       "  <div class=\"NB-story-comments-friends-header\">%@</div>"
                                        "</div>",
-                                       (long)sharedByFriendsCount,
-                                       sharedByFriendsCount == 1 ? @"" : @"s"];
+                                       [[NBLocalization plural:@"%@ shares" groupedCount:sharedByFriendsCount] stringByEncodingHTMLEntities]];
             comments = [comments stringByAppendingString:commentHeader];
             
             // add friend shares
@@ -1890,10 +2001,9 @@
             comments = [comments stringByAppendingString:@"<div class=\"NB-story-comments-group NB-story-comment-public-comments\">"];
             NSString *publicCommentHeader = [NSString stringWithFormat:@
                                              "<div class=\"NB-story-comments-public-header-wrapper\">"
-                                             "  <div class=\"NB-story-comments-public-header\">%i public comment%@</div>"
+                                             "  <div class=\"NB-story-comments-public-header\">%@</div>"
                                              "</div>",
-                                             [[story objectForKey:@"comment_count_public"] intValue],
-                                             [[story objectForKey:@"comment_count_public"] intValue] == 1 ? @"" : @"s"];
+                                             [[NBLocalization plural:@"%@ public comments" groupedCount:[[story objectForKey:@"comment_count_public"] integerValue]] stringByEncodingHTMLEntities]];
             
             comments = [comments stringByAppendingString:publicCommentHeader];
             comments = [comments stringByAppendingFormat:@"<div class=\"NB-feed-story-comments\">"];
@@ -1927,9 +2037,8 @@
                                                                 "%@" // friend avatars
                                                                 "%@" // public avatars
                                                               "</div>",
-                                                              [[self.activeStory objectForKey:@"comment_count"] intValue] == 1
-                                                              ? [NSString stringWithFormat:@"<b>1 comment</b>"] :
-                                                              [NSString stringWithFormat:@"<b>%@ comments</b>", [self.activeStory objectForKey:@"comment_count"]],
+                                                              [NSString stringWithFormat:@"<b>%@</b>",
+                                                               [[NBLocalization plural:@"%@ comments" groupedCount:[[self.activeStory objectForKey:@"comment_count"] integerValue]] stringByEncodingHTMLEntities]],
                                                               
                                                               //replyStr,
                                                               [self getAvatars:@"commented_by_friends"],
@@ -1951,9 +2060,8 @@
                                                               "</div>",
                                                               [self getAvatars:@"shared_by_public"],
                                                               [self getAvatars:@"shared_by_friends"],
-                                                              [[self.activeStory objectForKey:@"share_count"] intValue] == 1
-                                                              ? [NSString stringWithFormat:@"<b>1 share</b>"] : 
-                                                              [NSString stringWithFormat:@"<b>%@ shares</b>", [self.activeStory objectForKey:@"share_count"]]]];
+                                                              [NSString stringWithFormat:@"<b>%@</b>",
+                                                               [[NBLocalization plural:@"%@ shares" groupedCount:[[self.activeStory objectForKey:@"share_count"] integerValue]] stringByEncodingHTMLEntities]]]];
     }
     
     if ([self.activeStory objectForKey:@"share_count"] != [NSNull null] &&
@@ -2004,10 +2112,11 @@
         userEditButton = [NSString stringWithFormat:@
                           "<div class=\"NB-story-comment-edit-button NB-story-comment-share-edit-button NB-button\">"
                             "<a href=\"http://ios.newsblur.com/edit-share/%@\"><div class=\"NB-story-comment-edit-button-wrapper\">"
-                                "Edit"
+                                "%@"
                             "</div></a>"
                           "</div>",
-                          commentUserId];
+                          commentUserId,
+                          [[NBLocalization text:@"Edit"] stringByEncodingHTMLEntities]];
     } else {
         BOOL isInLikingUsers = NO;
         for (int i = 0; i < likingUsersArray.count; i++) {
@@ -2060,6 +2169,11 @@
         locationHtml = [NSString stringWithFormat:@"<div class=\"NB-story-comment-location\">%@</div>", location];
     }
     
+    // StoryDetailObjCViewController.m words the server's relative time (already in the request language) as a whole
+    // translated sentence.
+    NSString *commentDate = [[NSString stringWithFormat:[NBLocalization text:@"%@ ago"],
+                              [commentDict objectForKey:@"shared_date"]] stringByEncodingHTMLEntities];
+    NSString *replyLabel = [[NBLocalization text:@"Reply"] stringByEncodingHTMLEntities];
     if (!self.isPhoneOrCompact) {
         comment = [NSString stringWithFormat:@
                     "<div class=\"NB-story-comment\" id=\"NB-user-comment-%@\">"
@@ -2072,15 +2186,15 @@
                     "<div class=\"NB-story-comment-author-container\">"
                     "   %@"
                     "    <div class=\"NB-story-comment-username\">%@</div>"
-                    "    <div class=\"NB-story-comment-date\">%@ ago</div>"
+                    "    <div class=\"NB-story-comment-date\">%@</div>"
                     "    <div class=\"NB-story-comment-likes\">%@</div>"
                     "</div>"
-                    "<div class=\"NB-story-comment-content\">%@</div>"
+                    "<div class=\"NB-story-comment-content\"%@>%@</div>"
                     "%@" // location
                     "<div class=\"NB-button-wrapper\">"
                     "    <div class=\"NB-story-comment-reply-button NB-button\">"
                     "        <a href=\"http://ios.newsblur.com/reply/%@/%@\"><div class=\"NB-story-comment-reply-button-wrapper\">"
-                    "            Reply"
+                    "            %@"
                     "        </div></a>"
                     "    </div>"
                     "    %@" //User Like Button
@@ -2094,12 +2208,14 @@
                     [user objectForKey:@"photo_url"],
                     userReshareString,
                     [user objectForKey:@"username"],
-                    [commentDict objectForKey:@"shared_date"],
+                    commentDate,
                     likingUsers,
+                    [self contentDirectionAttribute],
                     commentContent,
                     locationHtml,
                     [commentDict objectForKey:@"user_id"],
                     [user objectForKey:@"username"],
+                    replyLabel,
                     userEditButton,
                     userLikeButton,
                     [self getReplies:[commentDict objectForKey:@"replies"] forUserId:[commentDict objectForKey:@"user_id"]]];
@@ -2115,15 +2231,15 @@
                    "<div class=\"NB-story-comment-author-container\">"
                    "    %@"
                    "    <div class=\"NB-story-comment-username\">%@</div>"
-                   "    <div class=\"NB-story-comment-date\">%@ ago</div>"
+                   "    <div class=\"NB-story-comment-date\">%@</div>"
                    "    <div class=\"NB-story-comment-likes\">%@</div>"
                    "</div>"
-                   "<div class=\"NB-story-comment-content\">%@</div>"
+                   "<div class=\"NB-story-comment-content\"%@>%@</div>"
                    "%@" // location
                    "<div class=\"NB-button-wrapper\">"
                    "    <div class=\"NB-story-comment-reply-button NB-button\">"
                    "        <a href=\"http://ios.newsblur.com/reply/%@/%@\"><div class=\"NB-story-comment-reply-button-wrapper\">"
-                   "            Reply"
+                   "            %@"
                    "        </div></a>"
                    "    </div>"
                    "    %@" // User Like Button
@@ -2137,12 +2253,14 @@
                    [user objectForKey:@"photo_url"],
                    userReshareString,
                    [user objectForKey:@"username"],
-                   [commentDict objectForKey:@"shared_date"],
+                   commentDate,
                    likingUsers,
+                   [self contentDirectionAttribute],
                    commentContent,
                    locationHtml,
                    [commentDict objectForKey:@"user_id"],
                    [user objectForKey:@"username"],
+                   replyLabel,
                    userEditButton,
                    userLikeButton,
                    [self getReplies:[commentDict objectForKey:@"replies"] forUserId:[commentDict objectForKey:@"user_id"]]]; 
@@ -2170,13 +2288,14 @@
                                   "<div class=\"NB-story-comment-edit-button NB-story-comment-share-edit-button NB-button\">"
                                   "<a href=\"http://ios.newsblur.com/edit-reply/%@/%@/%@\">"
                                   "<div class=\"NB-story-comment-edit-button-wrapper\">"
-                                  "Edit"
+                                  "%@"
                                   "</div>"
                                   "</a>"
                                   "</div>",
                                   commentUserId,
                                   replyUserId,
-                                  replyId
+                                  replyId,
+                                  [[NBLocalization text:@"Edit"] stringByEncodingHTMLEntities]
                                   ];
             }
             
@@ -2190,6 +2309,8 @@
             }
                         
             NSString *reply;
+            NSString *replyDate = [[NSString stringWithFormat:[NBLocalization text:@"%@ ago"],
+                                    [replyDict objectForKey:@"publish_date"]] stringByEncodingHTMLEntities];
             
             if (!self.isPhoneOrCompact) {
                 reply = [NSString stringWithFormat:@
@@ -2199,8 +2320,8 @@
                          "       <img class=\"NB-story-comment-reply-photo\" src=\"%@\" />"
                          "   </a>"
                          "   <div class=\"NB-story-comment-username NB-story-comment-reply-username\">%@</div>"
-                         "   <div class=\"NB-story-comment-date NB-story-comment-reply-date\">%@ ago</div>"
-                         "   <div class=\"NB-story-comment-reply-content\">%@</div>"
+                         "   <div class=\"NB-story-comment-date NB-story-comment-reply-date\">%@</div>"
+                         "   <div class=\"NB-story-comment-reply-content\"%@>%@</div>"
                          "   %@" // location
                          "   <div class=\"NB-button-wrapper\">"
                          "       %@" // edit
@@ -2210,7 +2331,8 @@
                          [user objectForKey:@"user_id"],
                          [user objectForKey:@"photo_url"],
                          [user objectForKey:@"username"],
-                         [replyDict objectForKey:@"publish_date"],
+                         replyDate,
+                         [self contentDirectionAttribute],
                          replyContent,
                          locationHtml,
                          userEditButton];
@@ -2222,8 +2344,8 @@
                          "       <img class=\"NB-story-comment-reply-photo\" src=\"%@\" />"
                          "   </a>"
                          "   <div class=\"NB-story-comment-username NB-story-comment-reply-username\">%@</div>"
-                         "   <div class=\"NB-story-comment-date NB-story-comment-reply-date\">%@ ago</div>"
-                         "   <div class=\"NB-story-comment-reply-content\">%@</div>"
+                         "   <div class=\"NB-story-comment-date NB-story-comment-reply-date\">%@</div>"
+                         "   <div class=\"NB-story-comment-reply-content\"%@>%@</div>"
                          "   %@"
                          "   <div class=\"NB-button-wrapper\">"
                          "       %@" // edit
@@ -2233,7 +2355,8 @@
                          [user objectForKey:@"user_id"],  
                          [user objectForKey:@"photo_url"],
                          [user objectForKey:@"username"],
-                         [replyDict objectForKey:@"publish_date"],
+                         replyDate,
+                         [self contentDirectionAttribute],
                          replyContent,
                          locationHtml,
                          userEditButton];
@@ -2378,12 +2501,26 @@
             [self refreshHeader];
         }
 
+        StoryPagesObjCViewController *pagesVC = appDelegate.storyPagesViewController;
+        CGFloat revealDelta = deltaY;
+        if (deltaY > 0 || atTopForFade) {
+            pagesVC.traverseUpwardAccumulator = 0.0;
+        } else if (deltaY < 0) {
+            // StoryDetailObjCViewController.m shares the toolbar's upward intent threshold with traversal on every platform.
+            CGFloat threshold = pagesVC.toolbarScrollHandler ? pagesVC.toolbarScrollHandler.showThreshold : 20.0;
+            if (self.lastDragDirectionDown) {
+                revealDelta = 0;
+            } else {
+                pagesVC.traverseUpwardAccumulator += -deltaY;
+                if (insetAdjustedTop >= 50 && pagesVC.traverseUpwardAccumulator <= threshold) revealDelta = 0;
+            }
+        }
+
 #if !TARGET_OS_MACCATALYST
         if (!atTopForFade) {
             self.hasScrolledAwayFromTop = YES;
         }
 
-        StoryPagesObjCViewController *pagesVC = appDelegate.storyPagesViewController;
         if (pagesVC.isCustomToolbarActive) {
             // Scroll-based toolbar: translate toolbar with scroll deltas
             // Only reset toolbar when user actively scrolls to top (not on programmatic/bounce scrolls)
@@ -2416,7 +2553,7 @@
                 // At top (first load) or at bottom: hold current nav bar state
             } else if (self.canHideNavigationBar) {
                 CGFloat fadeDistance = 80.0;
-                CGFloat newAccum = pagesVC.navBarFadeAccumulator + deltaY;
+                CGFloat newAccum = pagesVC.navBarFadeAccumulator + revealDelta;
                 newAccum = MAX(0.0, MIN(fadeDistance, newAccum));
                 pagesVC.navBarFadeAccumulator = newAccum;
                 CGFloat alpha = 1.0 - (newAccum / fadeDistance);
@@ -2433,13 +2570,14 @@
         }
 
         if (!atTopForFade && !atBottom && !singlePage) {
-            StoryPagesObjCViewController *pagesVC = appDelegate.storyPagesViewController;
             CGFloat traverseFadeDistance = 80.0;
             BOOL isUserTraverseScroll = self.isUserScrolling && (isUserDragging || scrollView.isDecelerating);
-            CGFloat newAccum = [StoryTraverseFadeDecision accumulatorWithCurrentAccumulator:pagesVC.traverseFadeAccumulator
-                                                                                     deltaY:deltaY
-                                                                               fadeDistance:traverseFadeDistance
-                                                                               isUserScroll:isUserTraverseScroll];
+            // StoryDetailObjCViewController.m leaves navigation in place when Preferences asks to always show it.
+            CGFloat newAccum = pagesVC.alwaysShowsStoryNavigation ? 0.0 :
+                [StoryTraverseFadeDecision accumulatorWithCurrentAccumulator:pagesVC.traverseFadeAccumulator
+                                                                      deltaY:revealDelta
+                                                                fadeDistance:traverseFadeDistance
+                                                                isUserScroll:isUserTraverseScroll];
             pagesVC.traverseFadeAccumulator = newAccum;
             CGFloat traverseAlpha = [StoryTraverseFadeDecision alphaWithAccumulator:newAccum
                                                                        fadeDistance:traverseFadeDistance];
@@ -2464,8 +2602,9 @@
                     appDelegate.storyPagesViewController.traverseBottomConstraint.constant = gap;
                 }
             }
-        } else if ((!singlePage && (atTopForFade && !atBottom)) || [[UIDevice currentDevice] userInterfaceIdiom] != UIUserInterfaceIdiomPhone) {
+        } else if ((!singlePage && (atTopForFade && !atBottom)) || [[UIDevice currentDevice] userInterfaceIdiom] != UIUserInterfaceIdiomPhone || pagesVC.alwaysShowsStoryNavigation) {
             // Pin to bottom of viewport, regardless of scrollview
+            // StoryDetailObjCViewController.m also pins here near the article end when navigation is always shown.
             appDelegate.storyPagesViewController.traversePinned = YES;
             appDelegate.storyPagesViewController.traverseFloating = NO;
             appDelegate.storyPagesViewController.traverseFadeAccumulator = 0.0;
@@ -2479,6 +2618,7 @@
                 [self.appDelegate.storyPagesViewController.view layoutIfNeeded];
                 self.appDelegate.storyPagesViewController.traverseView.alpha = 1;
             } completion:nil];
+            [appDelegate.storyPagesViewController updateUITestTraverseFadeProbe];
         } else if (appDelegate.storyPagesViewController.traverseView.alpha == 1 &&
                    appDelegate.storyPagesViewController.traversePinned) {
             // Scroll with bottom of scrollview, but smoothly
@@ -2750,16 +2890,23 @@
             decisionHandler(WKNavigationActionPolicyCancel);
             return;
         } else if ([action isEqualToString:@"read"]) {
-            if ([[activeStory objectForKey:@"read_status"] boolValue]) {
-                [appDelegate.storiesCollection markStoryUnread:activeStory];
-                [appDelegate.storiesCollection syncStoryAsUnread:activeStory];
-            } else {
-                [appDelegate.storiesCollection markStoryRead:activeStory];
-                [appDelegate.storiesCollection syncStoryAsRead:activeStory];
+            if (![self showsManualReadButton]) {
+                decisionHandler(WKNavigationActionPolicyCancel);
+                return;
             }
-            [self setActiveStoryAtIndex:-1];
-            [self refreshHeader];
-            [self refreshSideOptions];
+            NSMutableDictionary *story = self.activeStory;
+            BOOL wasUnread = [appDelegate.storiesCollection isStoryUnread:story];
+            [appDelegate.storiesCollection toggleStoryUnread:story];
+            // StoryPagesObjCViewController.m normally refreshes this snapshot. A retained or unlisted story may need its own update.
+            if (self.activeStory == story) {
+                if ([appDelegate.activeStory[@"story_hash"] isEqual:story[@"story_hash"]]) {
+                    self.activeStory = [appDelegate.activeStory mutableCopy];
+                } else {
+                    story[@"read_status"] = @(wasUnread);
+                }
+                [self refreshHeader];
+                [self refreshSideOptions];
+            }
             [appDelegate.feedDetailViewController reload];
             decisionHandler(WKNavigationActionPolicyCancel);
             return;
@@ -2785,11 +2932,26 @@
             [appDelegate openAskAIDialog:self.activeStory];
             decisionHandler(WKNavigationActionPolicyCancel);
             return;
+        } else if ([action isEqualToString:@"listen"]) {
+            // StoryDetailObjCViewController.m starts, pauses or resumes reading this story aloud (Listen/ListenPlayer.swift).
+            [ListenStoryBridge toggleListenForStory:self.activeStory];
+            decisionHandler(WKNavigationActionPolicyCancel);
+            return;
+        } else if ([action isEqualToString:@"listen-queue"]) {
+            // StoryDetailObjCViewController.m: the + beside Listen adds this story to Up Next, or takes it back off.
+            [ListenStoryBridge toggleQueueForStory:self.activeStory];
+            decisionHandler(WKNavigationActionPolicyCancel);
+            return;
         } else if ([action isEqualToString:@"train"] && [urlComponents count] > 5) {
             [self openTrainingDialog:[[urlComponents objectAtIndex:2] intValue]
                          yCoordinate:[[urlComponents objectAtIndex:3] intValue]
                                width:[[urlComponents objectAtIndex:4] intValue]
                               height:[[urlComponents objectAtIndex:5] intValue]];
+            decisionHandler(WKNavigationActionPolicyCancel);
+            return;
+        } else if ([action isEqualToString:@"train"]) {
+            // StoryDetailObjCViewController.m still opens the trainer if a header pill's tap arrives without coordinates.
+            [self openTrainingDialog:0 yCoordinate:0 width:0 height:0];
             decisionHandler(WKNavigationActionPolicyCancel);
             return;
         } else if ([action isEqualToString:@"save"]) {
@@ -3054,7 +3216,8 @@
             WKNavigation *navigation = self.fontWarmupNavigation;
             WKWebView *preparingWebView = self.webView;
             __weak typeof(self) weakSelf = self;
-            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)([self fontPreparationTimeout] * NSEC_PER_SEC)),
+                           dispatch_get_main_queue(), ^{
                 if (![weakSelf isCurrentStoryLoad:generation] || !weakSelf.fullStoryHTML) return;
                 [weakSelf finishFontPreparationForWebView:preparingWebView navigation:navigation
                                                    error:[NSError errorWithDomain:NSURLErrorDomain code:NSURLErrorTimedOut userInfo:nil]];
@@ -3101,6 +3264,11 @@
                        });
     }
     
+}
+
+- (NSTimeInterval)fontPreparationTimeout {
+    // StoryDetailObjCViewController.m gives an article one second of bundled-font preparation before falling back.
+    return 1.0;
 }
 
 - (void)revealCurrentStory {
@@ -3160,6 +3328,10 @@
     [self changeWebViewWidth];
     [self scrollToLastPosition:YES];
     [self applyClassifierHighlights];
+    if ([self isKindOfClass:StoryDetailViewController.class]) {
+        // Listen/ListenStoryBridge.swift maps the story's paragraphs for follow-along when it's being read aloud.
+        [(StoryDetailViewController *)self listenStoryDidLoad];
+    }
     [self finishPreparingStoryPresentation];
 }
 
@@ -3206,9 +3378,17 @@
     self.webView.accessibilityElementsHidden = NO;
     if (ReaderPerformance.recordsUITestPresentation) NSLog(@"[ReaderPresentation] fadePreparedStory hash=%@ page=%p gen=%lu", self.activeStoryId, self, (unsigned long)self.storyLoadGeneration);
     // StoryDetailObjCViewController.m reveals only the finished document; native reader controls are already usable.
-    [UIView animateWithDuration:UIAccessibilityIsReduceMotionEnabled() ? 0 : .14
+    NSString *entrance = [NSString stringWithFormat:@"newsblurAnimateStoryEntrance(%@)", ReaderMotion.reduceMotion ? @"true" : @"false"];
+    [self.webView evaluateJavaScript:entrance completionHandler:nil];
+    [UIView animateWithDuration:.14
                           delay:0 options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction
                      animations:^{ self.webView.alpha = 1; } completion:nil];
+}
+
+- (void)updateReaderMotionPreference {
+    // StoryDetailObjCViewController.m updates comments arriving after the preference changes without replaying the article.
+    NSString *script = [NSString stringWithFormat:@"newsblurReduceMotion = %@", ReaderMotion.reduceMotion ? @"true" : @"false"];
+    [self.webView evaluateJavaScript:script completionHandler:nil];
 }
 
 - (void)finishPreparingStoryPresentation {
@@ -3342,6 +3522,25 @@
     [self.webView evaluateJavaScript:jsString completionHandler:nil];
 }
 
+// StoryDetailObjCViewController.m applies an account language change to stories that are already open with the
+// same attributes drawStory writes, without reloading them.
+- (void)updateStoryDirection {
+    BOOL rightToLeft = NBLocalization.isRightToLeft;
+    NSString *jsString = [NSString stringWithFormat:@
+                          "(function(rightToLeft, language) {"
+                          "  var html = document.documentElement;"
+                          "  if (rightToLeft) { html.setAttribute('dir', 'rtl'); html.setAttribute('lang', language); }"
+                          "  else { html.removeAttribute('dir'); html.removeAttribute('lang'); }"
+                          "  var content = document.querySelectorAll('#NB-story, .NB-story-title, .NB-cluster-detail-title-text, .NB-story-comment-content, .NB-story-comment-reply-content');"
+                          "  for (var i = 0; i < content.length; i++) {"
+                          "    if (rightToLeft) { content[i].setAttribute('dir', 'auto'); } else { content[i].removeAttribute('dir'); }"
+                          "  }"
+                          "})(%@, %@);",
+                          rightToLeft ? @"true" : @"false",
+                          [self javaScriptStringFromString:NBLocalization.resolvedLanguage]];
+    [self.webView evaluateJavaScript:jsString completionHandler:nil];
+}
+
 - (void)updateStoryTheme {
     self.view.backgroundColor = UIColorFromLightSepiaMediumDarkRGB(NEWSBLUR_WHITE_COLOR, 0xF3E2CB, 0x222222, 0x000000);
 
@@ -3404,7 +3603,7 @@
 #pragma mark Actions
 
 - (void)toggleLikeComment:(BOOL)likeComment {
-    [appDelegate.storyPagesViewController showShareHUD:@"Favoriting"];
+    [appDelegate.storyPagesViewController showShareHUD:[NBLocalization text:@"Favoriting"]];
     NSString *urlString;
     if (likeComment) {
         urlString = [NSString stringWithFormat:@"%@/social/like_comment",
@@ -3656,7 +3855,7 @@
 
 - (void)previewImage:(NSURL *)url {
     [self hideHUDAnimated:YES];
-    [appDelegate.storyPagesViewController showShareHUD:@"Previewing..."];
+    [appDelegate.storyPagesViewController showShareHUD:[NBLocalization text:@"Previewing..."]];
     
     AFHTTPSessionManager *manager = [AFHTTPSessionManager manager];
     [manager setResponseSerializer:[AFImageResponseSerializer serializer]];
@@ -3701,7 +3900,7 @@
 # pragma mark Subscribing to blurblog
 
 - (void)subscribeToBlurblog {
-    [appDelegate.storyPagesViewController showShareHUD:@"Following"];
+    [appDelegate.storyPagesViewController showShareHUD:[NBLocalization text:@"Following" context:@"in progress"]];
     NSString *urlString = [NSString stringWithFormat:@"%@/social/follow",
                      self.appDelegate.url];
     NSMutableDictionary *params = [NSMutableDictionary dictionary];
@@ -3723,7 +3922,7 @@
     self.storyHUD.customView = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"37x-Checkmark.png"]];
     self.storyHUD.mode = MBProgressHUDModeCustomView;
     self.storyHUD.removeFromSuperViewOnHide = YES;  
-    self.storyHUD.labelText = @"Followed";
+    self.storyHUD.labelText = [NBLocalization text:@"Followed"];
     [self.storyHUD hide:YES afterDelay:1];
     appDelegate.storyPagesViewController.navigationItem.leftBarButtonItem = nil;
     [appDelegate reloadFeedsView:NO];
@@ -3740,7 +3939,7 @@
                           shareBarString];
     NSString *shareType = appDelegate.activeShareType;
     [self.webView evaluateJavaScript:jsString completionHandler:^(id result, NSError * _Nullable error) {
-        [self.webView evaluateJavaScript:@"attachFastClick();" completionHandler:^(id result, NSError * _Nullable error) {
+        [self.webView evaluateJavaScript:@"attachFastClick(); newsblurRefreshStoryMotion();" completionHandler:^(id result, NSError * _Nullable error) {
             // HACK to make the scroll event happen after the replace innerHTML event above happens.
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, .15 * NSEC_PER_SEC),
                            dispatch_get_main_queue(), ^{
@@ -3777,29 +3976,29 @@
     self.storyHUD.removeFromSuperViewOnHide = YES;
     
     if ([messageType isEqualToString:@"reply"]) {
-        self.storyHUD.labelText = @"Replied";
+        self.storyHUD.labelText = [NBLocalization text:@"Replied"];
     } else if ([messageType isEqualToString:@"edit-reply"]) {
-        self.storyHUD.labelText = @"Edited Reply";
+        self.storyHUD.labelText = [NBLocalization text:@"Edited Reply"];
     } else if ([messageType isEqualToString:@"edit-share"]) {
-        self.storyHUD.labelText = @"Edited Comment";
+        self.storyHUD.labelText = [NBLocalization text:@"Edited Comment"];
     } else if ([messageType isEqualToString:@"share"]) {
-        self.storyHUD.labelText = @"Shared";
+        self.storyHUD.labelText = [NBLocalization text:@"Shared"];
     } else if ([messageType isEqualToString:@"like-comment"]) {
-        self.storyHUD.labelText = @"Favorited";
+        self.storyHUD.labelText = [NBLocalization text:@"Favorited"];
     } else if ([messageType isEqualToString:@"unlike-comment"]) {
-        self.storyHUD.labelText = @"Unfavorited";
+        self.storyHUD.labelText = [NBLocalization text:@"Unfavorited"];
     } else if ([messageType isEqualToString:@"saved"]) {
-        self.storyHUD.labelText = @"Saved";
+        self.storyHUD.labelText = [NBLocalization text:@"Saved"];
     } else if ([messageType isEqualToString:@"unsaved"]) {
-        self.storyHUD.labelText = @"No longer saved";
+        self.storyHUD.labelText = [NBLocalization text:@"No longer saved"];
     } else if ([messageType isEqualToString:@"unread"]) {
-        self.storyHUD.labelText = @"Unread";
+        self.storyHUD.labelText = [NBLocalization text:@"Unread"];
     } else if ([messageType isEqualToString:@"added"]) {
-        self.storyHUD.labelText = @"Added";
+        self.storyHUD.labelText = [NBLocalization text:@"Added"];
     } else if ([messageType isEqualToString:@"copied"]) {
-        self.storyHUD.labelText = @"Copied";
+        self.storyHUD.labelText = [NBLocalization text:@"Copied"];
     } else if ([messageType isEqualToString:@"saved"]) {
-        self.storyHUD.labelText = @"Saved";
+        self.storyHUD.labelText = [NBLocalization text:@"Saved"];
     }
     [self.storyHUD hide:YES afterDelay:1];
 }
@@ -3816,26 +4015,41 @@
 }
 
 - (void)tryScrollingDown:(BOOL)down {
+    StoryPagesViewController *pages = appDelegate.storyPagesViewController;
+    if (!self.hasStory || self.pageIndex < 0 || !webView || webView.loading ||
+        (pages.currentPage && pages.currentPage != self)) return;
+
     UIScrollView *scrollView = webView.scrollView;
     CGPoint contentOffset = scrollView.contentOffset;
-    CGFloat frameHeight = scrollView.frame.size.height;
-    CGFloat scrollHeight = frameHeight - 45; // ~height of source bar and buttons
-    if (down) {
-        CGSize contentSize = scrollView.contentSize;
-        if (contentOffset.y + frameHeight == contentSize.height)
-            return;
-        contentOffset.y = MIN(contentOffset.y + scrollHeight, contentSize.height - frameHeight);
-    } else {
-        if (contentOffset.y <= 0)
-            return;
-        contentOffset.y = MAX(contentOffset.y - scrollHeight, 0);
+    UIEdgeInsets insets = scrollView.adjustedContentInset;
+    CGFloat viewportHeight = scrollView.bounds.size.height - insets.top - insets.bottom;
+    CGFloat contentHeight = scrollView.contentSize.height;
+    if (!isfinite(viewportHeight) || viewportHeight <= 0 ||
+        !isfinite(contentHeight) || contentHeight <= 0 || !isfinite(contentOffset.y)) return;
+
+    CGFloat top = -insets.top;
+    CGFloat bottom = MAX(top, contentHeight - scrollView.bounds.size.height + insets.bottom);
+    // StoryDetailObjCViewController.m checks the starting position so the final screen remains readable before advancing.
+    CGFloat boundaryTolerance = 0.5;
+    if (down && contentOffset.y >= bottom - boundaryTolerance) {
+        [pages doNextUnreadStory:nil];
+        return;
+    } else if (!down && contentOffset.y <= top + boundaryTolerance) {
+        [pages changeToPreviousPage:nil];
+        return;
     }
+
+    id preference = [[NSUserDefaults standardUserDefaults] objectForKey:@"space_scroll_spacing"];
+    double percentage = [preference respondsToSelector:@selector(doubleValue)] ? [preference doubleValue] : 40;
+    if (!isfinite(percentage) || percentage < 10 || percentage > 100) percentage = 40;
+    CGFloat scrollHeight = viewportHeight * percentage / 100.0;
+    contentOffset.y = MIN(bottom, MAX(top, contentOffset.y + (down ? scrollHeight : -scrollHeight)));
     if (CGPointEqualToPoint(contentOffset, scrollView.contentOffset)) return;
     // StoryDetailObjCViewController.m treats keyboard paging as user activity, including while a saved-position query is pending.
     self.storyScrollActivityGeneration++;
     self.awaitingStoryScrollRestoration = NO;
     hasScrolled = YES;
-    if (contentOffset.y > 0) self.hasScrolledAwayFromTop = YES;
+    if (contentOffset.y > top) self.hasScrolledAwayFromTop = YES;
     [scrollView setContentOffset:contentOffset animated:YES];
 }
 
@@ -3960,7 +4174,7 @@
                           clusterStoriesString];
 
     [self.webView evaluateJavaScript:jsString completionHandler:^(id result, NSError *error) {
-        [self.webView evaluateJavaScript:@"if (typeof attachFastClick === 'function') { attachFastClick(); }" completionHandler:nil];
+        [self.webView evaluateJavaScript:@"if (typeof attachFastClick === 'function') { attachFastClick(); } newsblurRefreshStoryMotion();" completionHandler:nil];
         [self applyClassifierHighlights];
     }];
 }
@@ -3972,7 +4186,7 @@
                           sideOptionsString];
     
     [self.webView evaluateJavaScript:jsString completionHandler:^(id result, NSError *error) {
-        [self.webView evaluateJavaScript:@"if (typeof attachFastClick === 'function') { attachFastClick(); }" completionHandler:nil];
+        [self.webView evaluateJavaScript:@"if (typeof attachFastClick === 'function') { attachFastClick(); } newsblurRefreshStoryMotion();" completionHandler:nil];
     }];
 }
 

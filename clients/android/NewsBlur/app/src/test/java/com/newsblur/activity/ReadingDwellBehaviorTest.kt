@@ -7,11 +7,15 @@ import androidx.viewpager.widget.ViewPager
 import com.newsblur.MainDispatcherRule
 import com.newsblur.database.ReadingAdapter
 import com.newsblur.domain.Story
+import com.newsblur.fragment.ReadingItemFragment
+import com.newsblur.util.FeedUtils
 import com.newsblur.util.MarkStoryReadBehavior
+import com.newsblur.util.ReadTimeTracker
 import com.newsblur.util.executeAsyncTask
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
+import io.mockk.spyk
 import io.mockk.unmockkStatic
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -257,7 +261,7 @@ class ReadingDwellBehaviorTest {
     @Test
     fun anOldReadPinCannotReplaceTheActuallyVisibleStoryOnReturn() {
         val fixture = Fixture(MarkStoryReadBehavior.MANUALLY)
-        fixture.setField("recentlyMarkedReadStory", fixture.stories[0].copyForBundle().apply { read = true })
+        fixture.setField("recentlyMarkedStory", fixture.stories[0].copyForBundle().apply { read = true })
         fixture.select(1)
 
         assertEquals("1:1", fixture.currentStory()?.storyHash)
@@ -267,10 +271,42 @@ class ReadingDwellBehaviorTest {
     fun aMatchingManualReadPinPreservesItsUpdatedStateBeforeTheDatabasePublishes() {
         val fixture = Fixture(MarkStoryReadBehavior.MANUALLY)
         fixture.select(0)
-        fixture.setField("recentlyMarkedReadStory", fixture.stories[0].copyForBundle().apply { read = true })
+        fixture.setField("recentlyMarkedStory", fixture.stories[0].copyForBundle().apply { read = true })
 
         assertEquals("1:0", fixture.currentStory()?.storyHash)
         assertTrue(fixture.currentStory()?.read == true)
+    }
+
+    @Test
+    fun test_rotation_after_marking_read_then_unread_restores_the_unread_story() {
+        val fixture = Fixture(MarkStoryReadBehavior.MANUALLY)
+        val reading = fixture.reading
+        val article = fixture.stories.first()
+        val feeds = mockk<FeedUtils>()
+        val fragment = spyk(ReadingItemFragment()).apply {
+            story = article
+            feedUtils = feeds
+        }
+        every { fragment.activity } returns reading
+        every { fragment.requireContext() } returns reading
+        every { reading.feedUtils } returns feeds
+        every { reading.prefsRepo } returns mockk(relaxed = true)
+        fixture.setField("readTimeTracker", ReadTimeTracker(nowMillis = { 0L }))
+        every { reading.markStoryAsRead(any()) } answers { callOriginal() }
+        every { reading.markStoryUnread(any()) } answers { callOriginal() }
+        every { reading["rememberStoryReadState"](any<Story>(), any<Boolean>()) } answers { callOriginal() }
+        every { feeds.syncStoryAsRead(any(), any(), any()) } answers { firstArg<Story>().read = true }
+        every { feeds.markStoryUnread(any(), any()) } answers { firstArg<Story>().read = false }
+        every { reading["captureReadingConfigChangeRestore"]() } answers { callOriginal() }
+
+        fragment.switchMarkStoryReadState()
+        assertTrue(article.read)
+        fragment.switchMarkStoryReadState()
+        assertEquals(false, article.read)
+
+        val restore = fixture.invoke("captureReadingConfigChangeRestore") as ReadingConfigChangeRestore
+        assertEquals(article.storyHash, restore.storyHash)
+        assertEquals(false, restore.story?.read)
     }
 
     private inner class Fixture(behavior: MarkStoryReadBehavior) {

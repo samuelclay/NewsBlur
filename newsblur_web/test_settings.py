@@ -2,6 +2,10 @@ import os
 
 DOCKERBUILD = os.getenv("DOCKERBUILD")
 from newsblur_web.settings import *
+from newsblur_web.test_databases import database_names
+
+# Each worktree tests against its own pair of databases, and runs keep them; see newsblur_web/test_databases.py.
+TEST_POSTGRES_DATABASE_NAME, TEST_MONGO_DATABASE_NAME = database_names()
 
 # Use PostgreSQL for tests to avoid SQLite concurrency issues
 DATABASES["default"] = {
@@ -12,7 +16,7 @@ DATABASES["default"] = {
     "HOST": "newsblur_db_postgres" if DOCKERBUILD else "localhost",
     "PORT": "5432",
     "TEST": {
-        "NAME": "test_newsblur",
+        "NAME": TEST_POSTGRES_DATABASE_NAME,
     },
 }
 
@@ -56,18 +60,16 @@ TransactionTestCase._fixture_setup = _fixture_setup_with_site
 if DOCKERBUILD:
     MONGO_PORT = 29019
     MONGO_DB = {
-        "name": "nb_test",
+        "name": TEST_MONGO_DATABASE_NAME,
         "host": "newsblur_db_mongo:29019",
     }
 
 else:
     MONGO_PORT = 27017
     MONGO_DB = {
-        "name": "nb_test",
+        "name": TEST_MONGO_DATABASE_NAME,
         "host": "127.0.0.1:27017",
     }
-
-MONGO_DATABASE_NAME = "test_newsblur"
 
 SOUTH_TESTS_MIGRATE = False
 DAYS_OF_UNREAD = 9999

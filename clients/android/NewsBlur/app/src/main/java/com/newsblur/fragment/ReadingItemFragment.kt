@@ -1,13 +1,14 @@
 package com.newsblur.fragment
 
-import android.content.DialogInterface
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.icu.text.MessageFormat
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
 import android.text.TextUtils
 import android.util.Log
 import android.view.ContextMenu
@@ -19,10 +20,13 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView.HitTestResult
+import android.widget.FrameLayout
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.RelativeLayout
 import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.content.ContextCompat
 import androidx.core.view.doOnNextLayout
@@ -35,6 +39,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.webkit.WebViewAssetLoader
 import com.google.android.material.chip.Chip
+import com.google.android.material.snackbar.Snackbar
 import com.newsblur.R
 import com.newsblur.activity.FeedItemsList
 import com.newsblur.activity.Reading
@@ -43,15 +48,22 @@ import com.newsblur.database.BlurDatabaseHelper
 import com.newsblur.databinding.FragmentReadingitemBinding
 import com.newsblur.databinding.ReadingItemActionsBinding
 import com.newsblur.delegate.ReadingStoryMenuPopup
+import com.newsblur.design.ListenPalette
 import com.newsblur.di.IconLoader
 import com.newsblur.di.StoryImageCache
 import com.newsblur.domain.Classifier
+import com.newsblur.domain.PromptClassifierMatch
 import com.newsblur.domain.CustomIcon
 import com.newsblur.domain.Story
 import com.newsblur.image.StoryImageViewerHost
 import com.newsblur.keyboard.KeyboardManager
+import com.newsblur.listen.ListenManager
+import com.newsblur.listen.ListenPhase
+import com.newsblur.listen.ListenStoryFollower
+import com.newsblur.listen.ListenUiState
 import com.newsblur.network.APIConstants.NULL_STORY_TEXT
 import com.newsblur.network.StoryApi
+import com.newsblur.preference.ListenPreferences
 import com.newsblur.preference.PrefsRepo
 import com.newsblur.repository.StoryRepository
 import com.newsblur.service.NbSyncManager.UPDATE_INTEL
@@ -60,9 +72,10 @@ import com.newsblur.service.NbSyncManager.UPDATE_STORY
 import com.newsblur.service.NbSyncManager.UPDATE_TEXT
 import com.newsblur.util.AppConstants
 import com.newsblur.util.AppConstants.READING_BASE_URL
+import com.newsblur.util.BidiText
 import com.newsblur.util.CustomIconRenderer
 import com.newsblur.util.DefaultFeedView
-import com.newsblur.util.EdgeToEdgeUtil.applyNavBarInsetBottomTo
+import com.newsblur.util.EdgeToEdgeUtil.applyReaderFooterInsetTo
 import com.newsblur.util.FeedSet
 import com.newsblur.util.FeedUtils
 import com.newsblur.util.FileCache
@@ -71,6 +84,8 @@ import com.newsblur.util.ImageLoader
 import com.newsblur.util.MarkStoryReadBehavior
 import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.ReadingTextSize
+import com.newsblur.util.StoryButton
+import com.newsblur.util.StoryButtonLayout
 import com.newsblur.util.StoryChangesState
 import com.newsblur.util.StoryClusterBadgeViewBinder
 import com.newsblur.util.StoryClusterDisplayDecision
@@ -89,9 +104,15 @@ import com.newsblur.web.NewsblurWebview
 import com.newsblur.web.WebviewActionType
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.regex.Pattern
 import javax.inject.Inject
@@ -128,6 +149,7 @@ class ReadingItemFragment :
     lateinit var imageViewerClient: okhttp3.OkHttpClient
 
     private var storyImageViewer: com.newsblur.image.StoryImageViewer? = null
+    private var clearBottomInsetListener: Runnable? = null
 
     // When a photo started opening on StoryImageViewerHost.kt, which holds off a second tap until the host shows it.
     private var storyImageHostLaunchedAt = 0L
@@ -140,6 +162,23 @@ class ReadingItemFragment :
 
     @Inject
     lateinit var assetLoader: WebViewAssetLoader
+
+    @Inject
+    lateinit var listenManager: ListenManager
+
+    @Inject
+    lateinit var listenPreferences: ListenPreferences
+
+    // ReadingItemFragment.kt follows Listen through this story: highlights, gentle scrolling, paragraph taps.
+    private var listenFollower: ListenStoryFollower? = null
+    private var lastStoryButtonRows: List<List<Int>>? = null
+    private var listenRowSize = 0
+    private var scrollTouching = false
+    private var listenShowedText = false
+
+    // The audio file Listen's player has loaded and how it's going, for storyMedia.js's cards in this story.
+    private var mediaCardState = MediaCardState(url = null, state = "")
+    private var lastScrollTouchAt = 0L
 
     @JvmField
     var story: Story? = null
@@ -167,8 +206,6 @@ class ReadingItemFragment :
 
     /** The text-mode story HTML, as retrieved via the secondary original text API.  */
     private var originalText: String? = null
-    private val imageAltTexts = mutableMapOf<String, String?>()
-    private val imageUrlRemaps = mutableMapOf<String, String?>()
     private var sourceUserId: String? = null
     private val documentRenderer = LatestReaderRender<ReaderHtmlRequest, PreparedReaderDocument>()
     private var lastMetadataSnapshot: ReaderMetadataSnapshot? = null
@@ -187,6 +224,7 @@ class ReadingItemFragment :
     private val isWebLoadFinished = AtomicBoolean(false)
     private var isWebVisualStateReady = false
     private var nativeHeaderStoryHash: String? = null
+    private var controlMotion: com.newsblur.view.ReaderControlMotion? = null
     private val articleReveal = ReaderArticleReveal {
         syncStoryLoadingUi()
         story?.storyHash?.let { hash ->
@@ -356,6 +394,10 @@ class ReadingItemFragment :
     }
 
     override fun onDestroyView() {
+        controlMotion?.close()
+        controlMotion = null
+        clearBottomInsetListener?.run()
+        clearBottomInsetListener = null
         // A photo host that never started must not keep this fragment, its WebView, or the preview alive.
         storyImageHostToken?.let(StoryImageViewerHost::cancelPending)
         storyImageHostToken = null
@@ -399,10 +441,11 @@ class ReadingItemFragment :
             reloadStoryContent()
         }
         syncStoryLoadingUi()
-        updateAskAiButton()
+        updateStoryButtons()
         ensureReadingWebview().resumeTimers()
         ensureReadingWebview().onResume()
         articleReveal.resume()
+        animateHeaderEntrance()
         story?.storyHash?.let { (activity as? Reading)?.onReaderPageNativeReady(it) }
     }
 
@@ -413,6 +456,7 @@ class ReadingItemFragment :
     ): View {
         binding = FragmentReadingitemBinding.inflate(inflater, container, false)
         readingItemActionsBinding = ReadingItemActionsBinding.bind(binding.root)
+        lastStoryButtonRows = null
         lastMetadataSnapshot = null
         nativeHeaderStoryHash = null
         lastClusterSnapshot = null
@@ -431,10 +475,9 @@ class ReadingItemFragment :
         configureReadingWebview(binding.readingWebview, readingActivity)
 
         setupItemMetadata()
-        updateTrainButton()
         updateShareButton()
         updateSaveButton()
-        updateAskAiButton()
+        updateStoryButtons()
         updateMarkStoryReadState()
         setupItemCommentsAndShares()
         syncStoryLoadingUi()
@@ -445,8 +488,22 @@ class ReadingItemFragment :
             if (event.actionMasked == MotionEvent.ACTION_DOWN) {
                 cancelPendingConfigurationChangeRestore()
             }
+            // Listen's follow-along doesn't scroll the story while the reader is moving it.
+            scrollTouching = event.actionMasked != MotionEvent.ACTION_UP && event.actionMasked != MotionEvent.ACTION_CANCEL
+            lastScrollTouchAt = SystemClock.uptimeMillis()
             false
         }
+        listenFollower =
+            ListenStoryFollower(
+                storyHash = { story?.storyHash },
+                webView = { readingWebview },
+                scrollView = binding.readingScrollview,
+                titleView = binding.readingItemTitle,
+                theme = prefsRepo.getResolvedTheme(requireContext()),
+                isUserScrolling = { scrollTouching || SystemClock.uptimeMillis() - lastScrollTouchAt < LISTEN_SCROLL_QUIET_MS },
+                onParagraphTapped = { hash, paragraph -> listenManager.seekToParagraph(hash, paragraph) },
+            )
+        styleListenPreviewPill()
 
         return binding.root
     }
@@ -456,15 +513,42 @@ class ReadingItemFragment :
         savedInstanceState: Bundle?,
     ) {
         super.onViewCreated(view, savedInstanceState)
-        view.applyNavBarInsetBottomTo(readingItemActionsBinding.commentsContainer)
+        clearBottomInsetListener = view.applyReaderFooterInsetTo(readingItemActionsBinding.readerTraversalFooter)
         view.doOnPreDraw {
             story?.storyHash?.let { (activity as? Reading)?.onReaderPageNativeReady(it) }
         }
 
-        readingItemActionsBinding.trainStoryButton.setOnClickListener { openStoryTrainer() }
-        readingItemActionsBinding.saveStoryButton.setOnClickListener { switchStorySavedState() }
-        readingItemActionsBinding.shareStoryButton.setOnClickListener { openShareDialog() }
-        readingItemActionsBinding.askAiStoryButton.setOnClickListener { openAskAiDialog() }
+        readingItemActionsBinding.trainStoryButton.setOnClickListener { com.newsblur.view.ReaderMotion.pop(it); openStoryTrainer() }
+        readingItemActionsBinding.saveStoryButton.setOnClickListener { com.newsblur.view.ReaderMotion.pop(it); switchStorySavedState() }
+        readingItemActionsBinding.shareStoryButton.setOnClickListener { com.newsblur.view.ReaderMotion.pop(it); openShareDialog() }
+        readingItemActionsBinding.askAiStoryButton.setOnClickListener { com.newsblur.view.ReaderMotion.pop(it); openAskAiDialog() }
+        readingItemActionsBinding.listenStoryButton.setOnClickListener { listenToStory() }
+        readingItemActionsBinding.listenQueueButton.setOnClickListener { toggleUpNext() }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            // STARTED, not RESUMED, so the pages beside the current one keep their Listen buttons current too.
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    // ListenUiState changes on every 200ms tick; the button only changes on these three values.
+                    listenManager.state
+                        .map(::listenButtonLook)
+                        .distinctUntilChanged()
+                        .collect(::applyListenButtonLook)
+                }
+                launch {
+                    // Only the loaded file and whether it plays change the audio cards, not every 200ms tick.
+                    listenManager.state
+                        .map(::mediaCardStateOf)
+                        .distinctUntilChanged()
+                        .collect(::applyMediaCardState)
+                }
+                combine(listenManager.state, listenPreferences.settings) { state, settings -> state to settings.highlight }
+                    .collect { (state, highlight) ->
+                        showListenTextIfNeeded(state)
+                        listenFollower?.onStateChanged(state, highlight)
+                    }
+            }
+        }
 
         viewLifecycleOwner.lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -499,52 +583,13 @@ class ReadingItemFragment :
         menuInfo: ContextMenuInfo?,
     ) {
         val result = ensureReadingWebview().hitTestResult
-        if (result.type == HitTestResult.IMAGE_TYPE ||
-            result.type == HitTestResult.SRC_IMAGE_ANCHOR_TYPE
-        ) {
-            // if the long-pressed item was an image, see if we can pop up a little dialogue
-            // that presents the alt text.  Note that images wrapped in links tend to get detected
-            // as anchors, not images, and may not point to the corresponding image URL.
-            val imageURL = result.extra
-            val uri = Uri.parse(imageURL)
-            val normalized = uri.path ?: imageURL
-
-            val mappedURL = imageUrlRemaps[normalized] ?: imageUrlRemaps[imageURL]
-            val finalURL: String = mappedURL ?: imageURL.orEmpty()
-            val altText = imageAltTexts[finalURL]
-            val builder = AlertDialog.Builder(requireActivity())
-            builder.setTitle(finalURL)
-            if (altText != null) {
-                builder.setMessage(UIUtils.fromHtml(altText))
-            } else {
-                builder.setMessage(finalURL)
-            }
-            var actionRID = R.string.alert_dialog_openlink
-            if (result.type == HitTestResult.IMAGE_TYPE || result.type == HitTestResult.SRC_IMAGE_ANCHOR_TYPE) {
-                actionRID = R.string.alert_dialog_openimage
-            }
-            builder.setPositiveButton(
-                actionRID,
-                object : DialogInterface.OnClickListener {
-                    override fun onClick(
-                        dialog: DialogInterface,
-                        id: Int,
-                    ) {
-                        val i = Intent(Intent.ACTION_VIEW)
-                        i.data = Uri.parse(finalURL)
-                        try {
-                            startActivity(i)
-                        } catch (e: Exception) {
-                            Log.wtf(this.javaClass.name, "device cannot open URLs")
-                        }
-                    }
-                },
-            )
-            builder.setNegativeButton(R.string.alert_dialog_done) { _, _ ->
-                // do nothing
-            }
-            builder.show()
-        } else if (result.type == HitTestResult.SRC_ANCHOR_TYPE) {
+        if (result.type == HitTestResult.IMAGE_TYPE || result.type == HitTestResult.SRC_IMAGE_ANCHOR_TYPE) {
+            // A long-pressed story photo opens StoryImageViewer.kt with its title text and Copy,
+            // Save, and Share actions from storyDetailView.js's contextmenu handler, so the native
+            // long-press adds nothing on top of it.
+            return
+        }
+        if (result.type == HitTestResult.SRC_ANCHOR_TYPE) {
             val url = result.extra
             val intent = Intent(Intent.ACTION_SEND)
             intent.type = "text/plain"
@@ -600,7 +645,7 @@ class ReadingItemFragment :
 
                     override fun onMenuItemSelected(itemId: Int): Boolean = onMenuItemClick(buildStoryContextMenu().findItem(itemId))
                 },
-        ).show(anchor)
+        ).show(anchor, fs!!, story!!.read)
     }
 
     private fun buildStoryContextMenu(): Menu {
@@ -609,13 +654,15 @@ class ReadingItemFragment :
         popupMenu.menuInflater.inflate(R.menu.story_context, menu)
 
         menu.findItem(R.id.menu_reading_save).setTitle(if (story!!.starred) R.string.menu_unsave_story else R.string.menu_save_story)
-        if (fs!!.isFilterSaved ||
-            fs!!.isAllSaved ||
-            fs!!.singleSavedTag != null
-        ) {
-            menu.findItem(R.id.menu_reading_markunread).isVisible = false
+        val listenState = listenManager.state.value
+        menu.findItem(R.id.menu_reading_listen).setTitle(
+            if (listenState.isStory(story!!.storyHash) && listenState.showsPause) R.string.listen_pause else R.string.menu_listen,
+        )
+        menu.findItem(R.id.menu_reading_up_next).apply {
+            // The story playing can't also wait in Up Next.
+            isVisible = !listenState.isStory(story!!.storyHash)
+            setTitle(if (listenState.isQueued(story!!.storyHash)) R.string.listen_remove_from_up_next else R.string.listen_add_to_up_next)
         }
-
         if (KeyboardManager.hasHardwareKeyboard(requireContext())) {
             menu.findItem(R.id.menu_shortcuts).isVisible = true
         }
@@ -655,6 +702,16 @@ class ReadingItemFragment :
         when (item.itemId) {
             R.id.menu_reading_original -> {
                 openBrowser()
+                true
+            }
+
+            R.id.menu_reading_listen -> {
+                listenToStory()
+                true
+            }
+
+            R.id.menu_reading_up_next -> {
+                toggleUpNext()
                 true
             }
 
@@ -760,38 +817,35 @@ class ReadingItemFragment :
                 true
             }
 
-            R.id.menu_reading_markunread -> {
-                feedUtils.markStoryUnread(story!!, requireContext())
+            R.id.menu_mark_story_as_read, R.id.menu_reading_markunread -> {
+                // Reading.kt's dwell timer can mark the article read while this menu is open.
+                val markRead = item.itemId == R.id.menu_mark_story_as_read
+                if (story!!.read != markRead) switchMarkStoryReadState()
                 true
             }
 
             R.id.menu_theme_auto -> {
                 prefsRepo.setSelectedTheme(ThemeValue.AUTO)
-                UIUtils.restartActivity(requireActivity())
                 true
             }
 
             R.id.menu_theme_light -> {
                 prefsRepo.setSelectedTheme(ThemeValue.LIGHT)
-                UIUtils.restartActivity(requireActivity())
                 true
             }
 
             R.id.menu_theme_sepia -> {
                 prefsRepo.setSelectedTheme(ThemeValue.SEPIA)
-                UIUtils.restartActivity(requireActivity())
                 true
             }
 
             R.id.menu_theme_dark -> {
                 prefsRepo.setSelectedTheme(ThemeValue.DARK)
-                UIUtils.restartActivity(requireActivity())
                 true
             }
 
             R.id.menu_theme_black -> {
                 prefsRepo.setSelectedTheme(ThemeValue.BLACK)
-                UIUtils.restartActivity(requireActivity())
                 true
             }
 
@@ -828,7 +882,7 @@ class ReadingItemFragment :
         story?.let {
             val msg =
                 if (it.read) {
-                    feedUtils.markStoryUnread(it, requireContext())
+                    markStoryUnread(it)
                     getString(R.string.story_unread)
                 } else {
                     (activity as? Reading)?.markStoryAsRead(it) ?: feedUtils.markStoryAsRead(it, requireContext())
@@ -836,6 +890,10 @@ class ReadingItemFragment :
                 }
             if (notifyUser) UIUtils.showSnackBar(binding.root, msg)
         } ?: Log.e(this.javaClass.name, "Error switching null story read state.")
+    }
+
+    private fun markStoryUnread(story: Story) {
+        (activity as? Reading)?.markStoryUnread(story) ?: feedUtils.markStoryUnread(story, requireContext())
     }
 
     private fun targetFeedFolderName(): String =
@@ -855,12 +913,266 @@ class ReadingItemFragment :
         intelFrag.show(requireActivity().supportFragmentManager, StoryIntelTrainerFragment::class.java.name)
     }
 
-    private fun updateTrainButton() {
-        readingItemActionsBinding.trainStoryButton.visibility = if (story!!.feedId == "0") View.GONE else View.VISIBLE
+    /**
+     * StoryButtons.kt places the manual read action before the actions enabled in Settings.
+     * Training needs a feed, so feedless stories never show Train.
+     */
+    private fun updateStoryButtons() {
+        val currentStory = story ?: return
+        val actions = readingItemActionsBinding
+        val buttons =
+            listOf(
+                StoryButton.TRAIN to actions.trainStoryButton,
+                StoryButton.SAVE to actions.saveStoryButton,
+                StoryButton.SHARE to actions.shareStoryButton,
+                StoryButton.ASK_AI to actions.askAiStoryButton,
+                StoryButton.LISTEN to actions.listenStoryButtonContainer,
+            )
+        val visible =
+            buttons
+                .filter { (button, _) ->
+                    listenPreferences.isStoryButtonVisible(button) && (button != StoryButton.TRAIN || currentStory.feedId != "0")
+                }.map { it.second }
+        val rows = StoryButtonLayout.rows(visible, actions.markReadStoryButton, markStoryReadBehavior, fs!!)
+        if (rows.firstOrNull()?.firstOrNull() === actions.markReadStoryButton) updateReadButton(currentStory.read)
+        listenRowSize = rows.firstOrNull { actions.listenStoryButtonContainer in it }?.size ?: 0
+        val signature = rows.map { row -> row.map { it.id } }
+        if (signature == lastStoryButtonRows) return
+        controlMotion?.invalidate()
+        lastStoryButtonRows = signature
+
+        val gap = UIUtils.dp2px(requireContext(), 6)
+        val height = UIUtils.dp2px(requireContext(), 38)
+        val containers = listOf(actions.storyActionButtonsRow, actions.storyActionButtonsRow2)
+        containers.forEach { it.removeAllViews() }
+        containers.forEachIndexed { rowIndex, row ->
+            val views = rows.getOrNull(rowIndex).orEmpty()
+            views.forEachIndexed { index, view ->
+                val params =
+                    LinearLayout.LayoutParams(0, height, 1f).apply {
+                        marginStart = if (index == 0) 0 else gap
+                        marginEnd = if (index == views.lastIndex) 0 else gap
+                    }
+                row.addView(view, params)
+            }
+            row.visibility = if (views.isEmpty()) View.GONE else View.VISIBLE
+        }
+        // The Listen cell's width changed, so its label may now fit beside the Up Next button or not.
+        applyListenButtonLook(listenButtonLook(listenManager.state.value))
     }
 
-    private fun updateAskAiButton() {
-        readingItemActionsBinding.askAiStoryButton.visibility = if (prefsRepo.isShowAskAi()) View.VISIBLE else View.GONE
+    private fun updateReadButton(isRead: Boolean) {
+        readingItemActionsBinding.markReadStoryButton.apply {
+            setText(if (isRead) R.string.gesture_markunread else R.string.gesture_markread)
+            setIconResource(if (isRead) R.drawable.ic_indicator_unread else R.drawable.ic_read_check)
+            setOnClickListener {
+                if (story?.read == isRead) {
+                    com.newsblur.view.ReaderMotion.pop(it)
+                    switchMarkStoryReadState()
+                }
+            }
+        }
+    }
+
+    private fun styleListenPreviewPill() {
+        val theme = prefsRepo.getResolvedTheme(requireContext())
+        readingItemActionsBinding.listenStoryPreviewPill.background =
+            GradientDrawable().apply {
+                cornerRadius = UIUtils.dp2px(requireContext(), 999).toFloat()
+                setColor(ListenPalette.previewBackgroundArgb(theme))
+            }
+        readingItemActionsBinding.listenStoryPreviewPill.setTextColor(ListenPalette.previewTextArgb(theme))
+    }
+
+    /** Up Next's small button beside Listen: hidden unless another story is playing. */
+    private enum class UpNextButton { HIDDEN, ADD, QUEUED }
+
+    /**
+     * What this page's Listen button shows, so it's only touched when that changes: Pause or Resume for the story
+     * playing, the preview pill without Archive, and the Up Next button.
+     */
+    private data class ListenButtonLook(
+        @param:StringRes val text: Int,
+        @param:DrawableRes val icon: Int,
+        val showsPreviewPill: Boolean,
+        val previewSeconds: Int,
+        val upNext: UpNextButton,
+    )
+
+    private fun listenButtonLook(state: ListenUiState): ListenButtonLook {
+        val hash = story?.storyHash
+        val isThisStory = state.isStory(hash)
+        val loaded = isThisStory && (state.phase == ListenPhase.READY || state.isLoading)
+        // The synced profile goes first: Listen's last usage report can predate a change of plan.
+        val archiveTier = isArchiveUser()
+        val upNext =
+            when {
+                !state.isActive || isThisStory -> UpNextButton.HIDDEN
+                state.isQueued(hash) -> UpNextButton.QUEUED
+                else -> UpNextButton.ADD
+            }
+        return when {
+            isThisStory && state.showsPause ->
+                ListenButtonLook(R.string.listen_pause, R.drawable.ic_listen_pause, !archiveTier, state.previewSeconds, upNext)
+            loaded -> ListenButtonLook(R.string.listen_resume, R.drawable.ic_listen, !archiveTier, state.previewSeconds, upNext)
+            else -> ListenButtonLook(R.string.listen_story_button, R.drawable.ic_listen, !archiveTier, state.previewSeconds, upNext)
+        }
+    }
+
+    private fun applyListenButtonLook(look: ListenButtonLook) {
+        controlMotion?.invalidate()
+        val actions = readingItemActionsBinding
+        val showsUpNext = look.upNext != UpNextButton.HIDDEN
+        // A Listen cell sharing a four-button row is too narrow for its label beside the Up Next button.
+        val iconOnly = showsUpNext && listenRowSize >= COMPACT_LISTEN_ROW_SIZE
+        actions.listenStoryButton.text = if (iconOnly) "" else getString(look.text)
+        actions.listenStoryButton.contentDescription = getString(look.text)
+        actions.listenStoryButton.iconPadding = if (iconOnly) 0 else UIUtils.dp2px(requireContext(), 6)
+        actions.listenStoryButton.setIconResource(look.icon)
+        actions.listenStoryPreviewPill.visibility = if (look.showsPreviewPill && !iconOnly) View.VISIBLE else View.GONE
+        actions.listenStoryPreviewPill.text =
+            resources.getQuantityString(R.plurals.listen_preview_pill_seconds, look.previewSeconds, look.previewSeconds)
+        actions.listenQueueButton.visibility = if (showsUpNext) View.VISIBLE else View.GONE
+        if (showsUpNext) {
+            val queued = look.upNext == UpNextButton.QUEUED
+            actions.listenQueueButton.setIconResource(if (queued) R.drawable.ic_checkmark else R.drawable.ic_add)
+            actions.listenQueueButton.iconSize = UIUtils.dp2px(requireContext(), if (queued) 16 else 12)
+            actions.listenQueueButton.contentDescription =
+                getString(if (queued) R.string.listen_queued_remove else R.string.listen_add_to_up_next)
+        }
+    }
+
+    /** The + beside Listen, and the story menu's Up Next item: adds this story to Up Next, or takes it back out. */
+    private fun toggleUpNext() {
+        val currentStory = story ?: return
+        if (listenManager.state.value.isQueued(currentStory.storyHash)) {
+            listenManager.removeFromUpNext(currentStory.storyHash)
+            showUpNextMessage(getString(R.string.listen_removed_from_up_next))
+        } else {
+            val position = listenManager.addToUpNext(currentStory)
+            // ICU's ordinal keeps "2nd" right in every language.
+            val message =
+                MessageFormat(getString(R.string.listen_added_to_up_next), Locale.getDefault())
+                    .format(arrayOf<Any>(position))
+            showUpNextMessage(message)
+        }
+    }
+
+    /** The confirmation sits above Listen's mini player, which would otherwise cover it. */
+    private fun showUpNextMessage(message: String) {
+        val activity = activity ?: return
+        val root = activity.findViewById<View>(android.R.id.content) ?: return
+        val snackbar = Snackbar.make(root, message, Snackbar.LENGTH_SHORT)
+        activity.findViewById<View>(R.id.listen_mini_player)?.takeIf { it.isShown && it.height > 0 }?.let {
+            snackbar.anchorView = it
+        }
+        snackbar.show()
+    }
+
+    /**
+     * When Listen reads the extracted article because the feed only carries a summary, the story on screen switches
+     * to Text view once, at playback start, so follow-along can highlight what's being read. The feed's default view
+     * stays as it was.
+     */
+    private fun showListenTextIfNeeded(state: ListenUiState) {
+        if (!state.isStory(story?.storyHash) || state.phase == ListenPhase.IDLE) {
+            listenShowedText = false
+            return
+        }
+        if (listenShowedText || state.textSource != LISTEN_TEXT_SOURCE_ORIGINAL) return
+        listenShowedText = true
+        if (selectedViewMode != DefaultFeedView.STORY) return
+        selectedViewMode = DefaultFeedView.TEXT
+        reloadStoryContent()
+        (activity as? Reading)?.refreshViewModeControls()
+    }
+
+    fun listenToStory() {
+        val currentStory = story ?: return
+        val reading = activity as? Reading
+        listenManager.listen(
+            currentStory,
+            reading?.listenQueue().orEmpty(),
+            reading?.listenQueueName(),
+            followsListOrder = reading?.listenFollowsListOrder() == true,
+        )
+    }
+
+    /**
+     * A tap on an audio card from storyMedia.js, through NewsblurWebview.java: play the file in Listen's player, or
+     * queue it first or last in Up Next like the web's Play Next and Play Last.
+     */
+    fun onMediaMessage(
+        webview: NewsblurWebview,
+        json: String,
+    ) {
+        if (webview !== readingWebview) return
+        val currentStory = story ?: return
+        val (action, url) =
+            try {
+                val message = JSONObject(json)
+                if (message.optString("type") != "media") return
+                message.getString("action") to message.getString("url")
+            } catch (_: JSONException) {
+                return
+            }
+        // Only web addresses ever reach the player, whatever a story's own scripts might post.
+        val scheme = Uri.parse(url).scheme?.lowercase(Locale.ROOT)
+        if (scheme != "http" && scheme != "https") return
+        when (action) {
+            MEDIA_ACTION_PLAY -> listenManager.playMedia(currentStory, url)
+            MEDIA_ACTION_NEXT, MEDIA_ACTION_LAST -> {
+                val position = listenManager.queueMedia(currentStory, url, playNext = action == MEDIA_ACTION_NEXT) ?: return
+                // ICU's ordinal keeps "2nd" right in every language.
+                val message =
+                    MessageFormat(getString(R.string.listen_added_to_up_next), Locale.getDefault())
+                        .format(arrayOf<Any>(position))
+                showUpNextMessage(message)
+            }
+        }
+    }
+
+    /** The audio cards' labels, which storyMedia.js can't read from strings.xml itself. */
+    private fun mediaCardLabels(): Map<String, String> =
+        mapOf(
+            "play" to getString(R.string.listen_media_play),
+            "pause" to getString(R.string.listen_pause),
+            "resume" to getString(R.string.listen_resume),
+            "play_next" to getString(R.string.listen_media_play_next),
+            "play_last" to getString(R.string.listen_media_play_last),
+        )
+
+    /** Which file Listen's player has loaded and whether it's playing, paused or loading, for storyMedia.js. */
+    private data class MediaCardState(
+        val url: String?,
+        val state: String,
+    )
+
+    private fun mediaCardStateOf(state: ListenUiState): MediaCardState {
+        val url = state.story?.media?.url ?: return MediaCardState(url = null, state = "")
+        val look =
+            when {
+                state.isLoading && state.playWhenReady -> "loading"
+                state.showsPause -> "playing"
+                else -> "paused"
+            }
+        return MediaCardState(url, look)
+    }
+
+    private fun applyMediaCardState(cards: MediaCardState) {
+        mediaCardState = cards
+        if (isWebViewReleasedForBackground || !isWebLoadFinished.get()) return
+        val url = JSONObject.quote(cards.url.orEmpty())
+        readingWebview?.evaluateJavascript("window.NB_media_set_state && NB_media_set_state($url, '${cards.state}');", null)
+    }
+
+    /** A paragraph tap from listenFollowAlong.js, through NewsblurWebview.java. */
+    fun onListenMessage(
+        webview: NewsblurWebview,
+        json: String,
+    ) {
+        if (webview !== readingWebview) return
+        listenFollower?.onMessage(json)
     }
 
     fun switchStorySavedState(notifyUser: Boolean = false) {
@@ -878,6 +1190,7 @@ class ReadingItemFragment :
     }
 
     private fun updateSaveButton() {
+        controlMotion?.invalidate()
         readingItemActionsBinding.saveStoryButton.setText(if (story!!.starred) R.string.unsave_this else R.string.save_this)
     }
 
@@ -887,6 +1200,7 @@ class ReadingItemFragment :
     }
 
     private fun updateShareButton() {
+        controlMotion?.invalidate()
         for (userId in story!!.sharedUserIds) {
             if (userId == this@ReadingItemFragment.userId!!) {
                 readingItemActionsBinding.shareStoryButton.setText(R.string.already_shared)
@@ -969,9 +1283,9 @@ class ReadingItemFragment :
 
         binding.readingItemDate.text = StoryUtils.formatLongDate(requireContext(), story!!.timestamp)
 
-        if (story!!.tags.isEmpty()) {
-            binding.readingItemTags.visibility = View.GONE
-        }
+        // ReadingItemFragment.kt shares the tag row with the AI filter chips from setupTagsAndIntel.
+        binding.readingItemTags.visibility =
+            if (story!!.tags.isEmpty() && story!!.promptClassifiers.isNullOrEmpty()) View.GONE else View.VISIBLE
 
         if (selectedViewMode == DefaultFeedView.STORY && story!!.hasModifications) {
             binding.readingStoryChanges.visibility = View.VISIBLE
@@ -1008,6 +1322,7 @@ class ReadingItemFragment :
 
         setupTagsAndIntel()
         nativeHeaderStoryHash = story?.storyHash
+        animateHeaderEntrance()
     }
 
     private fun setupTagsAndIntel() {
@@ -1052,10 +1367,16 @@ class ReadingItemFragment :
             binding.readingItemTags.addView(v)
         }
 
+        // Matched AI prompts explain why a story is focused or hidden, even past a disliked author.
+        for (match in story!!.promptClassifiers.orEmpty()) {
+            binding.readingItemTags.addView(createAiFilterChip(match))
+        }
+
         setupUserTags()
 
         if (!TextUtils.isEmpty(story!!.authors)) {
-            binding.readingItemAuthors.text = "•   " + story!!.authors
+            // ReadingItemFragment.kt isolates the author so the bullet stays beside the date in either direction.
+            binding.readingItemAuthors.text = "•   " + BidiText.isolate(story!!.authors)
             binding.readingItemAuthors.compoundDrawablePadding = UIUtils.dp2px(requireContext(), 4)
             val authorScore = if (classifier != null) classifier!!.authors[story!!.authors] else null
             when (authorScore) {
@@ -1063,25 +1384,25 @@ class ReadingItemFragment :
                     binding.readingItemAuthors.setTextColor(ContextCompat.getColor(requireContext(), R.color.positive))
                     val icon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_thumb_up_green)
                     icon?.setBounds(0, 0, UIUtils.dp2px(requireContext(), 12), UIUtils.dp2px(requireContext(), 12))
-                    binding.readingItemAuthors.setCompoundDrawables(null, null, icon, null)
+                    binding.readingItemAuthors.setCompoundDrawablesRelative(null, null, icon, null)
                 }
                 Classifier.DISLIKE -> {
                     binding.readingItemAuthors.setTextColor(ContextCompat.getColor(requireContext(), R.color.negative))
                     val icon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_thumb_down_red)
                     icon?.setBounds(0, 0, UIUtils.dp2px(requireContext(), 12), UIUtils.dp2px(requireContext(), 12))
-                    binding.readingItemAuthors.setCompoundDrawables(null, null, icon, null)
+                    binding.readingItemAuthors.setCompoundDrawablesRelative(null, null, icon, null)
                 }
                 Classifier.SUPER_DISLIKE -> {
                     binding.readingItemAuthors.setTextColor(ContextCompat.getColor(requireContext(), R.color.super_negative))
                     val icon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_thumb_down_double_crimson)
                     icon?.setBounds(0, 0, UIUtils.dp2px(requireContext(), 14), UIUtils.dp2px(requireContext(), 14))
-                    binding.readingItemAuthors.setCompoundDrawables(null, null, icon, null)
+                    binding.readingItemAuthors.setCompoundDrawablesRelative(null, null, icon, null)
                 }
                 else -> {
                     binding.readingItemAuthors.setTextColor(
                         UIUtils.getThemedColor(requireContext(), R.attr.readingItemMetadata, android.R.attr.textColor),
                     )
-                    binding.readingItemAuthors.setCompoundDrawables(null, null, null, null)
+                    binding.readingItemAuthors.setCompoundDrawablesRelative(null, null, null, null)
                 }
             }
         }
@@ -1129,6 +1450,7 @@ class ReadingItemFragment :
             prefsRepo.getResolvedTheme(requireContext()),
         )
         if (snapshot == lastClusterSnapshot) return
+        controlMotion?.invalidate()
         lastClusterSnapshot = snapshot
         binding.readingStoryClusterList.removeAllViews()
 
@@ -1151,12 +1473,12 @@ class ReadingItemFragment :
         visibleClusterStories.forEachIndexed { index, clusterStory ->
             val clusterView =
                 layoutInflater.inflate(R.layout.view_story_cluster_item, binding.readingStoryClusterList, false)
+            clusterView.tag = clusterStory.storyHash
 
             bindClusterItemView(
                 clusterView = clusterView,
                 clusterStory = clusterStory,
                 showDivider = index > 0,
-                maxTitleLines = 1,
                 onClick = {
                     when (
                         val target =
@@ -1235,7 +1557,6 @@ class ReadingItemFragment :
         clusterView: View,
         clusterStory: Story.ClusterStory,
         showDivider: Boolean,
-        maxTitleLines: Int,
         onClick: () -> Unit,
     ) {
         val palette = StoryClusterThemeStyle.palette(prefsRepo.getResolvedTheme(requireContext()))
@@ -1267,11 +1588,10 @@ class ReadingItemFragment :
                 height = UIUtils.dp2px(requireContext(), sentimentSize)
             }
 
-        dateView.text = StoryUtils.formatRelativeShortDate(clusterStory.timestamp)
+        dateView.text = StoryUtils.formatRelativeShortDate(requireContext(), clusterStory.timestamp)
         dateView.setTextColor(if (isRead) palette.readMetaColor else palette.metaColor)
 
         titleView.text = UIUtils.fromHtml(clusterStory.title ?: "")
-        titleView.maxLines = maxTitleLines
         titleView.setTextColor(if (isRead) palette.readTitleColor else palette.titleColor)
         StoryClusterBadgeViewBinder.bind(
             badgeView,
@@ -1370,6 +1690,31 @@ class ReadingItemFragment :
     }
 
     private fun isArchiveUser(): Boolean = prefsRepo.getIsArchive() || prefsRepo.getIsPro()
+
+    private fun createAiFilterChip(match: PromptClassifierMatch): View {
+        val v = layoutInflater.inflate(R.layout.chip_view, null)
+        val chip: Chip = v.findViewById(R.id.chip)
+        chip.text = aiFilterChipText(requireContext(), match)
+        chip.ellipsize = TextUtils.TruncateAt.END
+        if (match.isFocus) {
+            chip.setChipBackgroundColorResource(R.color.tag_green)
+            chip.setTextColor(ContextCompat.getColor(requireContext(), R.color.tag_green_text))
+            chip.chipIcon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_thumb_up_green)
+        } else {
+            chip.setChipBackgroundColorResource(R.color.tag_red)
+            chip.setTextColor(ContextCompat.getColor(requireContext(), R.color.tag_red_text))
+            chip.chipIcon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_thumb_down_red)
+        }
+        // Like the tag chips above, tapping opens the trainer, whose AI filter card holds this prompt.
+        if (!(fs!!.isAllSaved || fs!!.singleSavedTag != null)) {
+            v.setOnClickListener {
+                if (story!!.feedId == "0") return@setOnClickListener // cannot train on feedless stories
+                val intelFrag = StoryIntelTrainerFragment.newInstance(story, fs)
+                intelFrag.show(parentFragmentManager, StoryIntelTrainerFragment::class.java.name)
+            }
+        }
+        return v
+    }
 
     private fun createTagChip(
         tag: String,
@@ -1495,6 +1840,7 @@ class ReadingItemFragment :
             if (section.visibility != View.GONE) section.visibility = footerVisibility
         }
         readingItemActionsBinding.commentsContainer.visibility = footerVisibility
+        readingItemActionsBinding.readerTraversalFooter.visibility = footerVisibility
         enableProgress(shouldShowLoadingProgress())
     }
 
@@ -1526,7 +1872,9 @@ class ReadingItemFragment :
                 .d(this, "prevented story list index offset shift")
             return
         }
+        val readChanged = this.story!!.read != story.read
         this.story = story
+        if (readChanged && view != null && readingItemActionsBinding.markReadStoryButton.parent != null) updateReadButton(story.read)
         // if (AppConstants.VERBOSE_LOG) com.newsblur.util.Log.d(this, "got fresh story");
     }
 
@@ -1591,6 +1939,7 @@ class ReadingItemFragment :
         if (activity == null || view == null) return
         if (isWebViewReleasedForBackground && !isRestoringReleasedWebView) return
         val size = prefsRepo.getReadingTextSize()
+        val mediaLabels = mediaCardLabels()
         val request =
             ReaderHtmlRequest(
                 content = content,
@@ -1600,6 +1949,7 @@ class ReadingItemFragment :
                 enableHighlights = enableHighlights,
                 textClassifiers = classifier?.texts?.toMap().orEmpty(),
                 textRegexClassifiers = classifier?.textRegex?.toMap().orEmpty(),
+                interfaceRtl = resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL,
             )
         documentRenderer.submit(
             scope = viewLifecycleOwner.lifecycleScope,
@@ -1607,8 +1957,7 @@ class ReadingItemFragment :
             prepare = {
                 // ReadingItemFragment.kt keeps image file checks and HTML preparation off the animation thread.
                 withContext(Dispatchers.IO) {
-                    val altTexts = sniffAltTexts(request.content)
-                    val (offlineHtml, remaps) = swapInOfflineImages(request.content)
+                    val offlineHtml = swapInOfflineImages(request.content)
                     val bodyClassifier =
                         Classifier().apply {
                             texts.putAll(request.textClassifiers)
@@ -1623,17 +1972,13 @@ class ReadingItemFragment :
                                 nightMask = request.nightMask,
                                 enableHighlights = request.enableHighlights,
                                 classifier = bodyClassifier,
+                                interfaceRtl = request.interfaceRtl,
+                                mediaLabels = mediaLabels,
                             ),
-                        altTexts = altTexts,
-                        imageRemaps = remaps,
                     )
                 }
             },
             display = { document ->
-                imageAltTexts.clear()
-                imageAltTexts.putAll(document.altTexts)
-                imageUrlRemaps.clear()
-                imageUrlRemaps.putAll(document.imageRemaps)
                 isWebViewReleasedForBackground = false
                 isRestoringReleasedWebView = false
                 isWebLoadFinished.set(false)
@@ -1654,31 +1999,19 @@ class ReadingItemFragment :
         ensureReadingWebview().evaluateJavascript("NB_applyHighlights($json);", null)
     }
 
-    private fun sniffAltTexts(html: String): Map<String, String?> {
-        val altTexts = mutableMapOf<String, String?>()
-        for (pattern in listOf(altSniff1, altSniff2, altSniff3, altSniff4)) {
-            val matcher = pattern.matcher(html)
-            val urlFirst = pattern === altSniff1 || pattern === altSniff3
-            while (matcher.find()) {
-                val url = matcher.group(if (urlFirst) 2 else 4) ?: continue
-                altTexts[url] = matcher.group(if (urlFirst) 4 else 2)
-            }
-        }
-        return altTexts
-    }
-
-    private fun swapInOfflineImages(htmlString: String): Pair<String, Map<String, String?>> {
-        var html = htmlString
-        val remaps = mutableMapOf<String, String?>()
-        val imageTagMatcher = imgSniff.matcher(html)
+    private fun swapInOfflineImages(htmlString: String): String {
+        val html = StringBuilder(htmlString.length)
+        var copiedUntil = 0
+        val imageTagMatcher = imgSniff.matcher(htmlString)
         while (imageTagMatcher.find()) {
             val url = imageTagMatcher.group(2) ?: continue
-            val sourceAttribute = imageTagMatcher.group(1) ?: continue
             val localPath = storyImageCache.getWebViewImageCache(url) ?: continue
-            html = html.replace(sourceAttribute + "\"" + url + "\"", "src=\"$localPath\"")
-            remaps[localPath] = url
+            // ReadingItemFragment.kt replaces only original source spans, never attributes added for an earlier copy of the same image.
+            html.append(htmlString, copiedUntil, imageTagMatcher.start(1))
+            html.append("src=\"$localPath\" data-nb-original-src=\"$url\"")
+            copiedUntil = imageTagMatcher.end(2) + 1
         }
-        return html to remaps
+        return html.append(htmlString, copiedUntil, htmlString.length).toString()
     }
 
     /** We have pushed our desired content into the WebView.  */
@@ -1693,6 +2026,8 @@ class ReadingItemFragment :
         if (isWebViewReleasedForBackground) return
         if (!isWebLoadFinished.getAndSet(true)) {
             ensureReadingWebview().evaluateJavascript("loadImages();", null)
+            listenFollower?.onDocumentLoaded()
+            applyMediaCardState(mediaCardState)
         }
         maybeFinishInitialStoryRender()
         checkLoadStatus()
@@ -1704,6 +2039,45 @@ class ReadingItemFragment :
         articleReveal.ready()
         maybeFinishInitialStoryRender()
         story?.storyHash?.let { (activity as? Reading)?.onReaderPageVisualReady(it) }
+    }
+
+    private fun animateHeaderEntrance() {
+        controlMotion?.invalidate()
+        if (nativeHeaderStoryHash == null || !isResumed || !::binding.isInitialized || controlMotion != null) return
+        controlMotion = com.newsblur.view.ReaderControlMotion(binding.root, ::readerMotionControls, { isResumed })
+    }
+
+    private fun readerMotionControls(): List<com.newsblur.view.ReaderControlMotion.Control> {
+        val actions = readingItemActionsBinding
+        val controls = mutableListOf<com.newsblur.view.ReaderControlMotion.Control>()
+        fun add(view: View, identity: Any = view.id, state: Any? = (view as? TextView)?.text?.toString()) {
+            controls.add(com.newsblur.view.ReaderControlMotion.Control(view, identity,
+                listOf(state, view.isEnabled, view.contentDescription?.toString())))
+        }
+        listOf(binding.readingFeedTitle, binding.readingItemTitle, binding.readingItemDate, binding.readingItemAuthors,
+            actions.markReadStoryButton, actions.trainStoryButton, actions.saveStoryButton, actions.shareStoryButton, actions.askAiStoryButton,
+            binding.readingStoryClusterTitle, binding.readingStoryClusterMore,
+        ).forEach { add(it) }
+        add(actions.readingFriendCommentHeader, state = actions.readingFriendCommentTotal.text.toString())
+        add(actions.readingFriendEmptyshareHeader, state = actions.readingFriendEmptyshareTotal.text.toString())
+        add(actions.readingPublicCommentHeader, state = actions.readingPublicCommentTotal.text.toString())
+        add(actions.listenStoryButtonContainer, state = actions.listenStoryButton.contentDescription?.toString())
+        add(actions.listenQueueButton)
+        for (id in listOf(R.id.shared_by, R.id.comment_by)) binding.root.findViewById<View>(id)?.let { add(it) }
+        // ReadingItemFragment.kt keys rebuilt social/cluster rows by content, so unchanged controls do not replay.
+        for (id in listOf(R.id.reading_social_shareimages, R.id.reading_social_commentimages,
+            R.id.reading_story_cluster_list, R.id.reading_friend_comment_container,
+            R.id.reading_friend_emptyshare_container, R.id.reading_public_comment_container)) {
+            val group = binding.root.findViewById<ViewGroup>(id) ?: continue
+            for (index in 0 until group.childCount) {
+                val child = group.getChildAt(index)
+                val identity = id to (child.tag ?: index)
+                val text = (child.findViewById<TextView>(R.id.comment_text)
+                    ?: child.findViewById<TextView>(R.id.story_cluster_title))?.text?.toString()
+                add(child, identity, text)
+            }
+        }
+        return controls
     }
 
     fun isNativeHeaderReady(storyHash: String): Boolean =
@@ -1739,6 +2113,7 @@ class ReadingItemFragment :
 
     /** The social UI has finished loading from the DB.  */
     fun onSocialLoadFinished() {
+        controlMotion?.invalidate()
         isSocialLoadFinished = true
         checkLoadStatus()
     }
@@ -2025,6 +2400,13 @@ class ReadingItemFragment :
         newFragment.show(requireActivity().supportFragmentManager, StoryShortcutsFragment::class.java.name)
     }
 
+    fun traversalControlsSlot(): FrameLayout? =
+        if (view != null && hasCompletedInitialStoryRender && articleReveal.isVisible) {
+            readingItemActionsBinding.readerTraversalSlot
+        } else {
+            null
+        }
+
     private val updateStoryReadTitleState = {
         story?.let {
             val (typeFace, iconVisibility) =
@@ -2113,33 +2495,57 @@ class ReadingItemFragment :
         webview.setBackgroundColor(Color.TRANSPARENT)
         articleReveal.prepare(webview)
         syncStoryLoadingUi()
-        webview.setOnTouchListener(
-            com.newsblur.view.ReaderTapGestures(webview) { twoFingers ->
-                val action =
-                    if (twoFingers) {
-                        prefsRepo.getReaderGesture("reader_two_finger_double_tap", "text")
-                    } else {
-                        prefsRepo.getReaderGesture("reader_double_tap", "original")
-                    }
-                if (webview.hitTestResult?.type != HitTestResult.UNKNOWN_TYPE) {
-                    false
+        lateinit var gestures: com.newsblur.view.ReaderTapGestures
+        gestures = com.newsblur.view.ReaderTapGestures(webview, prepareSingleTap = { x, y ->
+            val generation = webview.documentGeneration
+            val touchSequence = gestures.touchSequence
+            var confirmed = false
+            var blank = false
+            fun revealIfConfirmed() {
+                if (confirmed && blank && gestures.touchSequence == touchSequence) onBlankStoryTap(webview, generation)
+            }
+            // ReadingItemFragment.kt captures the hit before a link or script can move the page during confirmation.
+            webview.evaluateJavascript("NB_is_blank_story_tap_at($x, $y, ${webview.width});") { result ->
+                blank = result == "true"
+                revealIfConfirmed()
+            }
+            Runnable {
+                confirmed = true
+                revealIfConfirmed()
+            }
+        }) { twoFingers ->
+            val action =
+                if (twoFingers) {
+                    prefsRepo.getReaderGesture("reader_two_finger_double_tap", "text")
                 } else {
-                    when (action) {
-                        "original" -> openBrowser()
-                        "text" -> switchSelectedViewMode()
-                        "unread" -> story?.let { feedUtils.markStoryUnread(it, requireContext()) }
-                        "save" -> story?.let { feedUtils.setStorySaved(it, true, requireContext(), emptyList(), emptyList()) }
-                    }
-                    action != "none"
+                    prefsRepo.getReaderGesture("reader_double_tap", "original")
                 }
-            },
-        )
+            if (webview.hitTestResult?.type != HitTestResult.UNKNOWN_TYPE) {
+                false
+            } else {
+                when (action) {
+                    "original" -> openBrowser()
+                    "text" -> switchSelectedViewMode()
+                    "unread" -> story?.let(::markStoryUnread)
+                    "save" -> story?.let { feedUtils.setStorySaved(it, true, requireContext(), emptyList(), emptyList()) }
+                    "listen" -> listenToStory()
+                }
+                action != "none"
+            }
+        }
+        webview.setOnTouchListener(gestures)
 
         webview.fragment = this
         webview.activity = readingActivity
         webview.setWebviewActionDelegate { action, selectedText ->
             handleWebviewAction(action, selectedText)
         }
+    }
+
+    private fun onBlankStoryTap(webview: NewsblurWebview, generation: Long) {
+        if (readingWebview !== webview || view == null || !isResumed || storyImageViewer != null ||
+            generation != webview.documentGeneration) return
+        (activity as? Reading)?.onStoryBlankTap(this)
     }
 
     fun openStoryImage(webview: NewsblurWebview, json: String) {
@@ -2179,6 +2585,7 @@ class ReadingItemFragment :
             origin,
             storyImageCache,
             imageViewerClient,
+            prefsRepo = prefsRepo,
             returnRect = { finish ->
                 if (readingWebview !== webview || view == null || source.generation != webview.documentGeneration) {
                     finish(null)
@@ -2189,6 +2596,8 @@ class ReadingItemFragment :
                 }
             },
             onClosed = onClosed,
+            // A linked photo's Open Link goes where tapping the photo's link in the story would.
+            onOpenLink = { link -> context?.let { UIUtils.handleUri(it, prefsRepo, Uri.parse(link)) } },
         )
         // In a tablet split a Dialog is clipped to the reader pane, so the photo opens on
         // StoryImageViewerHost.kt, which always fills the window (StorySplitView.kt).
@@ -2275,6 +2684,7 @@ class ReadingItemFragment :
         cancelPendingConfigurationChangeRestore()
         invalidateReaderAnchorCapture()
         readerAnchorCapturedScrollY = null
+        listenFollower?.onDocumentReleased()
         val webview = readingWebview ?: return
         webview.stopLoading()
         // ReadingItemFragment.kt must not pauseTimers(): it freezes layout and JavaScript in every pager WebView.
@@ -2305,6 +2715,17 @@ class ReadingItemFragment :
     companion object {
         // How long ReadingItemFragment.kt ignores photo taps while StoryImageViewerHost.kt starts.
         private const val STORY_IMAGE_HOST_LAUNCH_GUARD_MS = 2_000L
+
+        private const val LISTEN_TEXT_SOURCE_ORIGINAL = "original"
+
+        // storyMedia.js's card actions: the web's Play in Mini Media Player, Play Next and Play Last.
+        private const val MEDIA_ACTION_PLAY = "play"
+        private const val MEDIA_ACTION_NEXT = "next"
+        private const val MEDIA_ACTION_LAST = "last"
+        private const val COMPACT_LISTEN_ROW_SIZE = 4
+
+        // How long after the reader last touched the story Listen waits before scrolling it.
+        private const val LISTEN_SCROLL_QUIET_MS = 2_500L
 
         private const val BUNDLE_SCROLL_POS_REL = "scrollStateRel"
         private const val BUNDLE_SCROLL_POS_PX = "scrollStatePx"
@@ -2351,26 +2772,6 @@ class ReadingItemFragment :
             return readingFragment
         }
 
-        private val altSniff1 =
-            Pattern.compile(
-                "<img[^>]*src=(['\"])((?:(?!\\1).)*)\\1[^>]*alt=(['\"])((?:(?!\\3).)*)\\3[^>]*>",
-                Pattern.CASE_INSENSITIVE,
-            )
-        private val altSniff2 =
-            Pattern.compile(
-                "<img[^>]*alt=(['\"])((?:(?!\\1).)*)\\1[^>]*src=(['\"])((?:(?!\\3).)*)\\3[^>]*>",
-                Pattern.CASE_INSENSITIVE,
-            )
-        private val altSniff3 =
-            Pattern.compile(
-                "<img[^>]*src=(['\"])((?:(?!\\1).)*)\\1[^>]*title=(['\"])((?:(?!\\3).)*)\\3[^>]*>",
-                Pattern.CASE_INSENSITIVE,
-            )
-        private val altSniff4 =
-            Pattern.compile(
-                "<img[^>]*title=(['\"])((?:(?!\\1).)*)\\1[^>]*src=(['\"])((?:(?!\\3).)*)\\3[^>]*>",
-                Pattern.CASE_INSENSITIVE,
-            )
         private val imgSniff = Pattern.compile("<img[^>]*(src\\s*=\\s*)\"([^\"]*)\"[^>]*>", Pattern.CASE_INSENSITIVE)
     }
 }
@@ -2499,10 +2900,9 @@ private data class ReaderHtmlRequest(
     val enableHighlights: Boolean,
     val textClassifiers: Map<String, Int>,
     val textRegexClassifiers: Map<String, Int>,
+    val interfaceRtl: Boolean,
 )
 
 private data class PreparedReaderDocument(
     val html: String,
-    val altTexts: Map<String, String?>,
-    val imageRemaps: Map<String, String?>,
 )

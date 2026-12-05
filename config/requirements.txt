@@ -20,7 +20,6 @@ cssutils==1.0.2
 distlib==0.3.1
 Django==3.1.10
 django-anymail==7.2.1
-django-compress==1.0.1
 django-cors-middleware==1.3.1
 django-extensions==3.1.0
 django-nose==1.4.7
@@ -130,3 +129,6 @@ webencodings==0.5.1
 XlsxWriter==1.3.7
 zope.event==4.5.0
 zope.interface==5.4.0
+
+# Native Apple and Google identity verification (apps/api/social_auth.py).
+PyJWT[crypto]==2.12.1

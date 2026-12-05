@@ -29,7 +29,7 @@ struct StoryImageSource {
         self.url = url
         originalURL = Self.browserURL(body["originalURL"] as? String)
         link = Self.browserURL(body["link"] as? String)
-        title = (body["title"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "Story image"
+        title = (body["title"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? NBLocalization.text("Story image")
         hoverText = (body["hoverText"] as? String).map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .flatMap { $0.isEmpty ? nil : $0 }
         showActions = body["showActions"] as? Bool == true
@@ -261,10 +261,10 @@ final class StoryImageViewerController: UIViewController, UIScrollViewDelegate, 
         imageView.accessibilityIdentifier = "fullscreen-story-image"
         scroll.addSubview(imageView)
         view.addSubview(controls)
-        let close = makeButton(symbol: "xmark", label: "Close image")
+        let close = makeButton(symbol: "xmark", label: NBLocalization.text("Close image"))
         close.addTarget(self, action: #selector(closeImage), for: .touchUpInside)
         controls.addSubview(close)
-        configureButton(menuButton, symbol: "ellipsis", label: "Image actions")
+        configureButton(menuButton, symbol: "ellipsis", label: NBLocalization.text("Image actions"))
         menuButton.showsMenuAsPrimaryAction = true
         controls.addSubview(menuButton)
         close.translatesAutoresizingMaskIntoConstraints = false
@@ -328,7 +328,7 @@ final class StoryImageViewerController: UIViewController, UIScrollViewDelegate, 
         status.font = .preferredFont(forTextStyle: .footnote)
         status.textAlignment = .center
         status.numberOfLines = 0
-        status.text = "Loading image…"
+        status.text = NBLocalization.text("Loading image…")
         view.addSubview(status)
         spinner.color = .white
         view.addSubview(spinner)
@@ -455,11 +455,11 @@ final class StoryImageViewerController: UIViewController, UIScrollViewDelegate, 
         scroll.alpha = 0
         controls.alpha = 0
         let target = imageView.convert(imageView.bounds, to: view)
-        UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled ? 0.18 : 0.35, delay: 0,
-                       usingSpringWithDamping: 1, initialSpringVelocity: 0, options: [.beginFromCurrentState, .curveEaseInOut]) {
+        UIView.animate(withDuration: ReaderMotion.reduceMotion ? 0.18 : 0.35, delay: 0,
+                       usingSpringWithDamping: 0.86, initialSpringVelocity: 0, options: [.beginFromCurrentState, .curveEaseInOut]) {
             self.backdrop.alpha = 1
             self.controls.alpha = 1
-            if UIAccessibility.isReduceMotionEnabled { flying.alpha = 0 } else { flying.frame = target }
+            if ReaderMotion.reduceMotion { flying.alpha = 0 } else { flying.frame = target }
         } completion: { _ in
             flying.removeFromSuperview()
             self.transitionImage = nil
@@ -555,13 +555,13 @@ final class StoryImageViewerController: UIViewController, UIScrollViewDelegate, 
         view.insertSubview(flying, belowSubview: controls)
         scroll.alpha = 0
         spinner.stopAnimating()
-        UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled ? 0.18 : 0.3, delay: 0, options: [.curveEaseInOut, .beginFromCurrentState]) {
+        UIView.animate(withDuration: ReaderMotion.reduceMotion ? 0.18 : 0.3, delay: 0, options: [.curveEaseInOut, .beginFromCurrentState]) {
             self.backdrop.alpha = 0
             self.controls.alpha = 0
             self.hoverDisclosure.alpha = 0
             self.actionDisclosure.alpha = 0
             self.status.alpha = 0
-            if let rect, !UIAccessibility.isReduceMotionEnabled { flying.frame = self.view.convert(rect, from: self.view.window) }
+            if let rect, !ReaderMotion.reduceMotion { flying.frame = self.view.convert(rect, from: self.view.window) }
             else { flying.alpha = 0 }
         } completion: { _ in self.dismiss(animated: false, completion: completion) }
     }
@@ -588,7 +588,7 @@ final class StoryImageViewerController: UIViewController, UIScrollViewDelegate, 
                     self.transitionImage?.image = image
                     self.status.text = nil
                 } else {
-                    self.status.text = "Couldn’t load the full image. You can try opening it in your browser."
+                    self.status.text = NBLocalization.text("Couldn’t load the full image. You can try opening it in your browser.")
                 }
                 self.updateMenu()
             }
@@ -684,8 +684,8 @@ final class StoryImageViewerController: UIViewController, UIScrollViewDelegate, 
 
     private func showError(_ message: String) {
         guard !closing else { return }
-        let alert = UIAlertController(title: "Save Image", message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "OK", style: .cancel))
+        let alert = UIAlertController(title: NBLocalization.text("Save Image"), message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: NBLocalization.text("OK"), style: .cancel))
         present(alert, animated: true)
     }
 

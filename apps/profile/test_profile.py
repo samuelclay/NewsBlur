@@ -1,13 +1,18 @@
 import datetime
+import re
 from unittest.mock import MagicMock, call, patch
 
+import stripe
 from django.conf import settings
 from django.contrib.auth.models import User
+from django.contrib.sites.models import Site
+from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.test.client import Client
 from django.urls import reverse
 
 from apps.profile.models import PaymentHistory, Profile, StripeIds
+from apps.social.models import MSocialProfile
 from utils import json_functions as json
 
 
@@ -377,6 +382,58 @@ class Test_UpgradePaths(TestCase):
         m["email_pro"].assert_not_called()
         m["email_staff"].assert_not_called()
 
+    # --- Archive <-> Archive Extra ----------------------------------------
+
+    def test_free_to_archive_extra_sets_up_the_archive(self):
+        m = self._start_patches()
+        self._set_state(is_premium=False, is_archive=False, is_premium_trial=None)
+
+        self.profile.activate_archive_extra()
+
+        self.profile.refresh_from_db()
+        self.assertTrue(self.profile.is_archive)
+        self.assertTrue(self.profile.is_archive_extra)
+        m["archive_fetch"].assert_called_once()
+        self.assertEqual(m["email_staff"].call_args.kwargs["tier"], "archive_extra")
+
+    def test_archive_and_archive_extra_switch_without_redoing_the_archive(self):
+        m = self._start_patches()
+        self._set_state(is_premium=True, is_archive=True, is_archive_extra=False, is_premium_trial=False)
+
+        self.profile.activate_archive_extra()
+        self.profile.refresh_from_db()
+        self.assertTrue(self.profile.is_archive_extra)
+
+        # A plain Archive activation (an Archive gift, a late notification) keeps the Extra hours someone paid for.
+        self.profile.activate_archive()
+        self.profile.refresh_from_db()
+        self.assertTrue(self.profile.is_archive_extra)
+
+        self.profile.activate_archive(downgrade_extra=True)
+        self.profile.refresh_from_db()
+        self.assertTrue(self.profile.is_archive)
+        self.assertFalse(self.profile.is_archive_extra)
+        m["archive_fetch"].assert_not_called()
+        m["schedule_setup"].apply_async.assert_not_called()
+
+    def test_pro_and_deactivation_clear_archive_extra(self):
+        self._start_patches()
+        self._set_state(is_premium=True, is_archive=True, is_archive_extra=True, is_premium_trial=False)
+
+        self.profile.activate_pro()
+        self.profile.refresh_from_db()
+        self.assertTrue(self.profile.is_pro)
+        self.assertFalse(self.profile.is_archive_extra)
+
+        self.profile.activate_archive_extra()
+        self.profile.refresh_from_db()
+        self.assertFalse(self.profile.is_archive_extra, "a late Archive Extra event must not touch Pro")
+
+        self._set_state(is_pro=False, is_archive_extra=True)
+        self.profile.deactivate_premium()
+        self.profile.refresh_from_db()
+        self.assertFalse(self.profile.is_archive_extra)
+
     # --- downgrade prevention --------------------------------------------
 
     def test_activate_premium_does_not_clear_archive(self):
@@ -427,6 +484,82 @@ class Test_UpgradePaths(TestCase):
         m["email_staff"].assert_not_called()
 
 
+class Test_ArchiveExtraReferralCredit(TestCase):
+    def test_archive_extra_referrer_is_credited_against_159(self):
+        """A $99 referral is 99/159 of an Archive Extra year, so the referrer gets 7 months, not the 12 the
+        $99 Archive price would give."""
+        from apps.profile.models import MReferral
+
+        referrer = User.objects.create_user(
+            username="extrareferrer", password="password", email="xr@test.com"
+        )
+        Profile.objects.filter(user=referrer).update(is_premium=True, is_archive=True, is_archive_extra=True)
+        referred = User.objects.create_user(
+            username="extrareferred", password="password", email="xd@test.com"
+        )
+        MReferral.objects(referred_user_id=referred.pk).delete()
+        MReferral(referrer_user_id=referrer.pk, referred_user_id=referred.pk, status="pending").save()
+
+        with patch.object(Profile, "extend_premium_by_days") as extend, patch(
+            "apps.profile.tasks.EmailReferralCredit.delay"
+        ):
+            MReferral.award_credit(referred.pk, 99, "archive")
+
+        extend.assert_called_once_with(210, tier="archive_extra")
+
+
+class Test_ConcurrentArchiveActivation(TestCase):
+    """Four PayPal webhooks for one archive upgrade each ran setup_premium_history and
+    activate_archive at once on 2026-10-10, and every one of them scheduled the archive
+    backfill for all 3,910 of the user's feeds. A handler still holding the profile it
+    loaded before the upgrade saved the whole row back, which turned is_archive off again
+    so the next handler's guard let it through (apps/profile/models.py)."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="archiverace", password="password", email="archiverace@test.com"
+        )
+        self.profile = self.user.profile
+        self.profile.is_premium = True
+        self.profile.is_premium_trial = False
+        self.profile.is_archive = False
+        self.profile.premium_expire = datetime.datetime.now() + datetime.timedelta(days=10)
+        self.profile.save()
+
+        patch("apps.profile.tasks.EmailStaffPremiumUpgrade.delay").start()
+        patch("apps.profile.models.SchedulePremiumSetup").start()
+        patch("apps.reader.models.UserSubscription.queue_new_feeds").start()
+        self.archive_fetch = patch(
+            "apps.reader.models.UserSubscription.schedule_fetch_archive_feeds_for_user"
+        ).start()
+        self.addCleanup(patch.stopall)
+
+    def test_a_stale_premium_history_save_does_not_reopen_the_archive_upgrade(self):
+        # A second webhook loaded the profile before the upgrade landed.
+        stale_profile = Profile.objects.get(pk=self.profile.pk)
+
+        self.profile.activate_archive()
+        self.assertTrue(Profile.objects.get(pk=self.profile.pk).is_archive)
+
+        # The upgrade payment moves premium_expire forward, so the stale handler's history
+        # sync has something to save.
+        PaymentHistory.objects.create(
+            user=self.user,
+            payment_date=datetime.datetime.now(),
+            payment_amount=99,
+            payment_provider="paypal",
+        )
+        stale_profile.setup_premium_history()
+
+        self.assertTrue(
+            Profile.objects.get(pk=self.profile.pk).is_archive,
+            "a history sync on a stale profile must not turn archive back off",
+        )
+
+        Profile.objects.get(pk=self.profile.pk).activate_archive()
+        self.assertEqual(self.archive_fetch.call_count, 1, "the archive backfill must be scheduled once")
+
+
 class Test_SetupPremiumHistoryStripe(TestCase):
     """Tests for Stripe subscription handling in setup_premium_history (apps/profile/models.py)."""
 
@@ -453,6 +586,73 @@ class Test_SetupPremiumHistoryStripe(TestCase):
         else:
             sub.get.return_value = None
         return sub
+
+    def _charge(self, charge_id, amount, invoice_purpose=None, days_ago=0):
+        created = datetime.datetime.now() - datetime.timedelta(days=days_ago)
+        invoice = {
+            "id": "in_" + charge_id,
+            "metadata": {"purpose": invoice_purpose} if invoice_purpose else {},
+        }
+        return stripe.Charge.construct_from(
+            {
+                "id": charge_id,
+                "object": "charge",
+                "amount": amount,
+                "created": int(created.timestamp()),
+                "status": "succeeded",
+                "refunded": False,
+                "invoice": invoice,
+            },
+            "sk_test",
+        )
+
+    @patch("stripe.Subscription.list")
+    @patch("stripe.Charge.list")
+    @patch("stripe.Customer.retrieve")
+    @patch.object(Profile, "retrieve_stripe_ids")
+    @patch.object(Profile, "retrieve_paypal_ids")
+    def test_an_ai_credits_charge_is_not_a_premium_payment(
+        self, mock_paypal_ids, mock_stripe_ids, mock_customer, mock_charges, mock_subs
+    ):
+        """Usage billing charges AI credits on the same Stripe customer (apps/analyzer/ai_credits.py).
+        A $1.50 charge must not give a free reader premium time."""
+        from apps.profile.models import StripeIds
+
+        Profile.objects.filter(pk=self.profile.pk).update(is_premium=False, premium_expire=None)
+        StripeIds.objects.create(user=self.user, stripe_id="cus_test123")
+        mock_customer.return_value = MagicMock(id="cus_test123")
+        mock_subs.return_value = MagicMock(data=[])
+        mock_charges.return_value = MagicMock(data=[self._charge("ch_credits", 150, "ai_credits")])
+
+        self.profile.setup_premium_history()
+
+        self.assertFalse(PaymentHistory.objects.filter(user=self.user).exists())
+        self.assertFalse(Profile.objects.get(pk=self.profile.pk).is_premium)
+
+    @patch("stripe.Refund.create")
+    @patch("stripe.Charge.list")
+    @patch.object(Profile, "stripe_customer")
+    def test_refunding_the_latest_payment_skips_ai_credit_charges(
+        self, mock_customer, mock_charges, mock_refund
+    ):
+        mock_customer.return_value = MagicMock(id="cus_test123")
+        # A reader whose filters keep reaching the $10 charge: more AI credit charges than a
+        # small page of recent charges holds, all after the plan's payment.
+        charges = [self._charge("ch_credits_%s" % n, 1000, "ai_credits", days_ago=n) for n in range(12)]
+        charges.append(self._charge("ch_premium", 3600, days_ago=40))
+
+        def list_charges(limit=10, starting_after=None, **kwargs):
+            # Pages of 5 whatever's asked for, so the plan's payment is only on the third page.
+            limit = min(limit, 5)
+            start = [charge.id for charge in charges].index(starting_after) + 1 if starting_after else 0
+            return MagicMock(data=charges[start : start + limit], has_more=start + limit < len(charges))
+
+        mock_charges.side_effect = list_charges
+
+        self.profile.refund_latest_stripe_payment()
+
+        self.assertEqual(mock_refund.call_args.kwargs["charge"], "ch_premium")
+        self.assertEqual(mock_charges.call_count, 3)
 
     @patch("stripe.Subscription.list")
     @patch("stripe.Charge.list")
@@ -647,6 +847,108 @@ class Test_AndroidSubscriptionActivation(TestCase):
                 payment_provider="android-pro",
             ).exists()
         )
+
+    @patch.object(Profile, "setup_premium_history")
+    @patch.object(Profile, "activate_archive")
+    def test_activate_android_archive_extra_is_not_mistaken_for_archive(
+        self, mock_activate_archive, mock_setup
+    ):
+        # nb.premium.archive.extra.159 contains "premium.archive", so a check for Archive first would sell
+        # Archive Extra as plain Archive.
+        result = self.profile.activate_android_premium(
+            order_id="GPA.1000-0000-0000-00004", product_id="nb.premium.archive.extra.159"
+        )
+
+        self.assertTrue(result)
+        mock_activate_archive.assert_called_once_with(never_expire=False, extra=True)
+        self.assertTrue(
+            PaymentHistory.objects.filter(
+                user=self.user,
+                payment_identifier="GPA.1000-0000-0000-00004",
+                payment_provider="android-archive-extra",
+                payment_amount=159,
+            ).exists()
+        )
+
+    def _make_archive_extra(self):
+        Profile.objects.filter(pk=self.profile.pk).update(
+            is_premium=True, is_archive=True, is_archive_extra=True
+        )
+
+    def _play_notification(self, product_id, subscription_info):
+        from apps.profile.views import handle_google_play_notification
+
+        # google_play_rtdn looks the user up fresh from the purchase token.
+        with patch("apps.profile.views.get_google_play_subscription", return_value=subscription_info):
+            handle_google_play_notification(User.objects.get(pk=self.user.pk), 4, "play-token", product_id)
+        self.profile.refresh_from_db()
+
+    @patch.object(Profile, "setup_premium_history")
+    def test_a_play_crossgrade_from_archive_extra_to_archive_removes_extra(self, mock_setup):
+        """The app posts its receipt first, so the notification's order is already recorded by then."""
+        self._make_archive_extra()
+        self.client.login(username="androidsubtest", password="password")
+        self.client.post(
+            reverse("save-android-receipt"),
+            {"order_id": "GPA.1000-0000-0000-00005", "product_id": "nb.premium.archive.99"},
+        )
+        self.profile.refresh_from_db()
+        self.assertTrue(self.profile.is_archive_extra, "an unverified receipt keeps Extra")
+
+        self._play_notification(
+            "nb.premium.archive.99",
+            {
+                "latestOrderId": "GPA.1000-0000-0000-00005",
+                "subscriptionState": "SUBSCRIPTION_STATE_ACTIVE",
+                "lineItems": [{"productId": "nb.premium.archive.99"}],
+            },
+        )
+        self.assertTrue(self.profile.is_archive)
+        self.assertFalse(self.profile.is_archive_extra)
+
+    @patch.object(Profile, "setup_premium_history")
+    def test_a_late_play_archive_notification_keeps_extra_unless_google_confirms_it(self, mock_setup):
+        self._make_archive_extra()
+        replaced = {
+            "latestOrderId": "GPA.1000-0000-0000-00006",
+            "subscriptionState": "SUBSCRIPTION_STATE_EXPIRED",
+            "lineItems": [{"productId": "nb.premium.archive.99"}],
+        }
+        self._play_notification("nb.premium.archive.99", replaced)
+        self.assertTrue(self.profile.is_archive_extra, "the old Archive token is no longer live")
+
+        self._play_notification("nb.premium.archive.99", None)
+        self.assertTrue(self.profile.is_archive_extra, "Google's lookup failed")
+
+    @patch.object(Profile, "setup_premium_history")
+    def test_a_play_archive_renewal_keeps_extra_that_stripe_bills_for(self, mock_setup):
+        """An old Play Archive subscription can keep renewing after the account upgraded on the web, and Google
+        can deliver the same renewal again."""
+        self._make_archive_extra()
+        Profile.objects.filter(pk=self.profile.pk).update(active_provider="stripe")
+        live_archive = {
+            "latestOrderId": "GPA.1000-0000-0000-00007",
+            "subscriptionState": "SUBSCRIPTION_STATE_ACTIVE",
+            "lineItems": [{"productId": "nb.premium.archive.99"}],
+        }
+        for _ in range(2):
+            self._play_notification("nb.premium.archive.99", live_archive)
+            self.assertTrue(self.profile.is_archive_extra)
+
+    @patch.object(Profile, "setup_premium_history")
+    def test_an_unsigned_ios_archive_receipt_keeps_extra(self, mock_setup):
+        """Restore Purchases resends an old Archive purchase under a new transaction id."""
+        self._make_archive_extra()
+        self.client.login(username="androidsubtest", password="password")
+
+        self.client.post(
+            reverse("save-ios-receipt"),
+            {"product_identifier": "newsblur_premium_archive", "transaction_identifier": "restored-1"},
+        )
+
+        self.profile.refresh_from_db()
+        self.assertTrue(self.profile.is_archive)
+        self.assertTrue(self.profile.is_archive_extra)
 
     def test_save_android_receipt_passes_product_id(self):
         self.client.login(username="androidsubtest", password="password")
@@ -1695,6 +1997,98 @@ class Test_RefundLatestStripePayment(TestCase):
         self.assertIsNot(original.refunded, True)
 
 
+class Test_PremiumExpireEmailsAfterPricingCancel(TestCase):
+    """The grace and expired emails must say why Premium is ending when the pricing migration
+    cancelled a grandfathered PayPal subscription. A 13 year subscriber who missed the one pricing
+    email only got the generic "maybe you didn't mean to transition back" copy, so the cancellation
+    looked like a billing bug (apps/profile/models.py)."""
+
+    EXPLANATION = "PayPal would not let NewsBlur move your older $24/year subscription to the new rate"
+
+    def setUp(self):
+        from django.core import mail
+
+        mail.outbox = []
+        self.user = User.objects.create_user(
+            username="pricingexpire", password="password", email="pricingexpire@test.com"
+        )
+        self.profile = self.user.profile
+        self.profile.is_premium = True
+        self.profile.is_premium_trial = False
+        self.profile.premium_renewal = False
+        self.profile.active_provider = "paypal"
+        self.profile.last_seen_on = datetime.datetime.now()
+        self.profile.premium_expire = datetime.datetime.now() - datetime.timedelta(days=3)
+        self.profile.save()
+        PaymentHistory.objects.create(
+            user=self.user,
+            payment_date=datetime.datetime.now() - datetime.timedelta(days=368),
+            payment_amount=24,
+            payment_provider="paypal",
+        )
+
+    def _migration_row(self, paypal_canceled_days_ago=5):
+        from apps.profile.models import PremiumPricingMigration
+
+        canceled_date = None
+        if paypal_canceled_days_ago is not None:
+            canceled_date = datetime.datetime.now() - datetime.timedelta(days=paypal_canceled_days_ago)
+        return PremiumPricingMigration.objects.create(
+            user=self.user,
+            provider="paypal",
+            old_amount=24,
+            email_sent_date=canceled_date,
+            paypal_canceled_date=canceled_date,
+            status="cancelled",
+        )
+
+    def _sent_bodies(self):
+        from django.core import mail
+
+        self.assertEqual(len(mail.outbox), 1)
+        html = mail.outbox[0].alternatives[0][0]
+        return mail.outbox[0].body, html
+
+    def test_grace_email_explains_pricing_cancellation(self):
+        self._migration_row()
+
+        self.profile.send_premium_expire_grace_period_email()
+
+        text, html = self._sent_bodies()
+        for body in (text, html):
+            self.assertIn(self.EXPLANATION, body)
+            self.assertNotIn("maybe you didn't mean to transition back", body)
+
+    def test_expired_email_explains_pricing_cancellation(self):
+        self._migration_row(paypal_canceled_days_ago=36)
+
+        self.profile.send_premium_expire_email()
+
+        text, html = self._sent_bodies()
+        for body in (text, html):
+            self.assertIn(self.EXPLANATION, body)
+
+    def test_subscriber_who_cancelled_paypal_themselves_gets_generic_copy(self):
+        """Reconcile marks a row cancelled without paypal_canceled_date when the subscriber ended
+        the PayPal subscription on their own, so NewsBlur must not claim it cancelled it."""
+        self._migration_row(paypal_canceled_days_ago=None)
+
+        self.profile.send_premium_expire_grace_period_email()
+
+        text, _ = self._sent_bodies()
+        self.assertNotIn(self.EXPLANATION, text)
+        self.assertIn("maybe you didn't mean to transition back", text)
+
+    def test_payment_after_cancellation_gets_generic_copy(self):
+        """A subscriber who paid again after the cancellation is expiring for some later reason."""
+        self._migration_row(paypal_canceled_days_ago=400)
+
+        self.profile.send_premium_expire_email()
+
+        text, _ = self._sent_bodies()
+        self.assertNotIn(self.EXPLANATION, text)
+
+
 class Test_PremiumExpireBillingPeriod(TestCase):
     """A payment buys one billing period, not a flat year. Granting 365 days per
     charge pushed monthly Premium Pro subscribers out to expirations in the 2030s
@@ -1749,6 +2143,16 @@ class Test_PremiumExpireBillingPeriod(TestCase):
         days_out = (expiration - datetime.datetime.now()).days
         self.assertGreater(days_out, 300)
         self.assertLess(days_out, 400)
+
+    def test_monthly_pro_switching_to_archive_extra_gets_a_year(self):
+        """$159 Archive Extra is billed yearly, so it buys a year even after months of $29 Pro charges."""
+        for month in range(3):
+            self._pay(days_ago=90 - (30 * month))
+        self._pay(days_ago=1, amount=159)
+
+        expiration, _, _ = Profile.premium_expire_from_payments(PaymentHistory.objects.filter(user=self.user))
+
+        self.assertGreater((expiration - datetime.datetime.now()).days, 300)
 
     def test_annual_switching_to_monthly_reads_as_monthly(self):
         """Régis's case: a $36 annual charge that has since aged out of the trailing year, the
@@ -2011,6 +2415,7 @@ class Test_StripeWebhookOrdering(TestCase):
 
     def _subscription_object(self):
         return {
+            "id": "sub_webhookorder",
             "customer": self.STRIPE_ID,
             "plan": {"id": self.archive_price, "active": True},
             "cancel_at": None,
@@ -2066,3 +2471,1163 @@ class Test_StripeWebhookOrdering(TestCase):
         stripe_subscription_updated(None, self._event(self._subscription_object()))
 
         self._assert_archive_active()
+
+    def test_switching_the_subscription_between_archive_and_archive_extra(self):
+        """The web toggle switches a Stripe subscription's price; the update webhook moves the tier with it."""
+        self._start_patches()
+        from apps.profile.models import stripe_checkout_session_completed, stripe_subscription_updated
+
+        stripe_checkout_session_completed(None, self._event(self._checkout_object()))
+        self._assert_archive_active()
+        self.assertFalse(self.profile.is_archive_extra)
+
+        extra = dict(self._subscription_object(), plan={"id": Profile.plan_to_stripe_price("archive_extra")})
+        with patch("stripe.Subscription.retrieve", return_value={"status": "active", "plan": extra["plan"]}):
+            stripe_subscription_updated(None, self._event(extra))
+        self.profile.refresh_from_db()
+        self.assertTrue(self.profile.is_archive_extra)
+
+        live_archive = {"status": "active", "plan": {"id": self.archive_price}}
+        with patch("stripe.Subscription.retrieve", return_value=live_archive):
+            stripe_subscription_updated(None, self._event(self._subscription_object()))
+        self.profile.refresh_from_db()
+        self.assertTrue(self.profile.is_archive)
+        self.assertFalse(self.profile.is_archive_extra)
+
+    def test_a_late_archive_extra_event_keeps_a_downgrade_to_archive(self):
+        """The mirror case: after switching back to Archive, an older Archive Extra update must not restore Extra."""
+        self._start_patches()
+        from apps.profile.models import stripe_checkout_session_completed, stripe_subscription_updated
+
+        stripe_checkout_session_completed(None, self._event(self._checkout_object()))
+        self._assert_archive_active()
+        stale_extra = dict(
+            self._subscription_object(), plan={"id": Profile.plan_to_stripe_price("archive_extra")}
+        )
+
+        with patch(
+            "stripe.Subscription.retrieve",
+            return_value={"status": "active", "plan": {"id": self.archive_price}},
+        ):
+            stripe_subscription_updated(None, self._event(stale_extra))
+        self.profile.refresh_from_db()
+        self.assertTrue(self.profile.is_archive)
+        self.assertFalse(self.profile.is_archive_extra)
+
+        # When Stripe can't be asked, an upgrade goes ahead: granting the extra hours early beats withholding them.
+        with patch("stripe.Subscription.retrieve", side_effect=stripe.error.APIConnectionError("down")):
+            stripe_subscription_updated(None, self._event(stale_extra))
+        self.profile.refresh_from_db()
+        self.assertTrue(self.profile.is_archive_extra)
+
+    def test_a_stale_archive_snapshot_does_not_undo_a_concurrent_extra_upgrade(self):
+        """An Archive webhook that read the profile before an Extra upgrade landed must not take Extra away."""
+        self._start_patches()
+        from apps.profile.models import stripe_checkout_session_completed, stripe_subscription_updated
+
+        stripe_checkout_session_completed(None, self._event(self._checkout_object()))
+        stale = Profile.objects.get(pk=self.profile.pk)
+        Profile.objects.filter(pk=self.profile.pk).update(is_archive_extra=True)
+
+        with patch("apps.profile.models.Profile.objects.get", return_value=stale):
+            stripe_subscription_updated(None, self._event(self._subscription_object()))
+        self.profile.refresh_from_db()
+        self.assertTrue(self.profile.is_archive_extra)
+
+    def test_an_event_from_a_canceled_archive_subscription_keeps_archive_extra(self):
+        """A late event for an old, canceled Archive subscription after a new Archive Extra one started."""
+        self._start_patches()
+        from apps.profile.models import stripe_checkout_session_completed, stripe_subscription_updated
+
+        stripe_checkout_session_completed(None, self._event(self._checkout_object()))
+        Profile.objects.filter(pk=self.profile.pk).update(is_archive_extra=True)
+        canceled_archive = {"status": "canceled", "plan": {"id": self.archive_price}}
+        with patch("stripe.Subscription.retrieve", return_value=canceled_archive):
+            stripe_subscription_updated(None, self._event(self._subscription_object()))
+        self.profile.refresh_from_db()
+        self.assertTrue(self.profile.is_archive_extra)
+
+    def test_a_late_archive_event_keeps_archive_extra(self):
+        """Stripe can deliver the Archive update from before an Extra upgrade after the upgrade itself."""
+        self._start_patches()
+        from apps.profile.models import stripe_checkout_session_completed, stripe_subscription_updated
+
+        stripe_checkout_session_completed(None, self._event(self._checkout_object()))
+        extra_price = Profile.plan_to_stripe_price("archive_extra")
+        live_extra = {"status": "active", "plan": {"id": extra_price}}
+        with patch("stripe.Subscription.retrieve", return_value=live_extra):
+            stripe_subscription_updated(
+                None, self._event(dict(self._subscription_object(), plan={"id": extra_price}))
+            )
+            stripe_subscription_updated(None, self._event(self._subscription_object()))
+        self.profile.refresh_from_db()
+        self.assertTrue(self.profile.is_archive_extra)
+
+        # When Stripe can't be asked, the account keeps the tier it has rather than trusting the old event.
+        with patch("stripe.Subscription.retrieve", side_effect=stripe.error.APIConnectionError("down")):
+            stripe_subscription_updated(None, self._event(self._subscription_object()))
+        self.profile.refresh_from_db()
+        self.assertTrue(self.profile.is_archive_extra)
+
+
+@override_settings(
+    STRIPE_PRICE_TEXT_CLASSIFICATION="price_text_classifier",
+    STRIPE_PRICE_IMAGE_CLASSIFICATION="price_image_classifier",
+)
+class Test_UsageBillingSubscriptionIsolation(TestCase):
+    """The AI classifier usage billing sub must not be mistaken for a tier sub (apps/profile/models.py).
+
+    inovatiq (Oct 2026) set up usage billing, then clicked Upgrade to Premium. The
+    switch found the usage billing sub first, since a two item sub has no top level
+    plan and the fallback grabbed its first metered price, and tried to swap that
+    monthly item to the yearly premium price. Stripe refuses mixed intervals, the
+    InvalidRequestError went uncaught, and the user saw the error page twenty times
+    before paying with PayPal. The PayPal activation then canceled every Stripe sub,
+    usage billing included. PROmentor (Oct 2026) hit the same 500 switching Archive
+    to Pro while paying for usage billing alongside it.
+    """
+
+    STRIPE_ID = "cus_usageisolation"
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="usageisolation", password="password", email="usageisolation@test.com"
+        )
+        self.profile = self.user.profile
+        self.profile.stripe_id = self.STRIPE_ID
+        self.profile.is_usage_billing = True
+        self.profile.save()
+        StripeIds.objects.create(user=self.user, stripe_id=self.STRIPE_ID)
+
+    def _subscription(self, sub_id, prices, interval):
+        """A Stripe subscription as the API returns it: no top level plan once it has two items."""
+        items = [
+            {
+                "id": "si_%s_%s" % (sub_id, index),
+                "object": "subscription_item",
+                "price": {"id": price, "object": "price", "recurring": {"interval": interval}},
+                "plan": {"id": price, "object": "plan", "active": True},
+            }
+            for index, price in enumerate(prices)
+        ]
+        plan = items[0]["plan"] if len(items) == 1 else None
+        return stripe.Subscription.construct_from(
+            {
+                "id": sub_id,
+                "object": "subscription",
+                "customer": self.STRIPE_ID,
+                "status": "active",
+                "plan": plan,
+                "items": {"object": "list", "data": items},
+            },
+            "sk_test",
+        )
+
+    def _usage_sub(self):
+        return self._subscription("sub_usage", ["price_text_classifier", "price_image_classifier"], "month")
+
+    def _tier_sub(self, plan):
+        return self._subscription("sub_%s" % plan, [Profile.plan_to_stripe_price(plan)], "year")
+
+    def _mixed_interval_error(self, *args, **kwargs):
+        raise stripe.error.InvalidRequestError(
+            "All prices on a subscription must have the same `recurring.interval` and "
+            "`recurring.interval_count` unless flexible billing mode is enabled.",
+            param=None,
+        )
+
+    # --- Upgrading with only a usage billing sub ----------------------------
+
+    @patch("stripe.Subscription.modify")
+    @patch("stripe.Subscription.list")
+    @patch.object(Profile, "stripe_customer")
+    @patch.object(Profile, "setup_premium_history")
+    def test_switch_ignores_usage_billing_sub(self, mock_history, mock_customer, mock_list, mock_modify):
+        """With no tier sub to switch, the switch reports failure so the view falls back to checkout."""
+        mock_customer.return_value = MagicMock(id=self.STRIPE_ID)
+        mock_list.return_value = MagicMock(data=[self._usage_sub()])
+        mock_modify.side_effect = self._mixed_interval_error
+
+        result = self.profile.switch_stripe_subscription("premium")
+
+        self.assertFalse(result)
+        mock_modify.assert_not_called()
+
+    @patch("stripe.checkout.Session.create")
+    @patch("stripe.Subscription.modify")
+    @patch("stripe.Subscription.list")
+    @patch.object(Profile, "stripe_customer")
+    def test_upgrade_view_sends_usage_billing_user_to_checkout(
+        self, mock_customer, mock_list, mock_modify, mock_session
+    ):
+        """The exact request inovatiq made: a premium checkout instead of the error page."""
+        mock_customer.return_value = MagicMock(id=self.STRIPE_ID)
+        mock_list.return_value = MagicMock(data=[self._usage_sub()])
+        mock_modify.side_effect = self._mixed_interval_error
+        mock_session.return_value = MagicMock(url="https://checkout.stripe.com/c/pay/cs_test")
+        client = Client()
+        client.login(username="usageisolation", password="password")
+
+        response = client.post(reverse("switch-stripe-subscription"), {"plan": "premium"})
+
+        self.assertEqual(response.status_code, 303)
+        self.assertEqual(response["Location"], "https://checkout.stripe.com/c/pay/cs_test")
+        _, kwargs = mock_session.call_args
+        self.assertEqual(kwargs["line_items"][0]["price"], Profile.plan_to_stripe_price("premium"))
+        self.assertEqual(kwargs["customer"], self.STRIPE_ID)
+        mock_modify.assert_not_called()
+
+    # --- Switching tiers with usage billing alongside ------------------------
+
+    @patch("stripe.Subscription.modify")
+    @patch("stripe.Subscription.list")
+    @patch.object(Profile, "stripe_customer")
+    @patch.object(Profile, "setup_premium_history")
+    def test_switch_changes_tier_sub_not_usage_billing_sub(
+        self, mock_history, mock_customer, mock_list, mock_modify
+    ):
+        """PROmentor's account: Stripe lists the newer usage billing sub ahead of the Archive sub."""
+        mock_customer.return_value = MagicMock(id=self.STRIPE_ID)
+        archive_sub = self._tier_sub("archive")
+        mock_list.return_value = MagicMock(data=[self._usage_sub(), archive_sub])
+
+        result = self.profile.switch_stripe_subscription("pro")
+
+        self.assertTrue(result)
+        mock_modify.assert_called_once()
+        args, kwargs = mock_modify.call_args
+        self.assertEqual(args[0], archive_sub.id)
+        self.assertEqual(kwargs["items"][0]["id"], archive_sub["items"].data[0].id)
+        self.assertEqual(kwargs["items"][0]["price"], Profile.plan_to_stripe_price("pro"))
+
+    # --- Canceling Stripe ----------------------------------------------------
+
+    @patch("stripe.Subscription.modify")
+    @patch("stripe.Subscription.list")
+    @patch("stripe.Customer.retrieve")
+    def test_cancel_premium_stripe_keeps_usage_billing_sub(self, mock_retrieve, mock_list, mock_modify):
+        """Switching to PayPal, refunding, or canceling renewal only stops the tier sub."""
+        mock_retrieve.return_value = MagicMock(id=self.STRIPE_ID)
+        premium_sub = self._tier_sub("premium")
+        mock_list.return_value = MagicMock(data=[self._usage_sub(), premium_sub])
+
+        self.assertTrue(self.profile.cancel_premium_stripe())
+
+        mock_modify.assert_called_once_with(premium_sub.id, cancel_at_period_end=True)
+
+    @patch.object(Profile, "archive_deleted_user", return_value=None)
+    @patch.object(Profile, "cancel_premium_paypal")
+    @patch.object(Profile, "setup_premium_history")
+    @patch("stripe.Subscription.modify")
+    @patch("stripe.Subscription.list")
+    @patch("stripe.Customer.retrieve")
+    def test_account_deletion_cancels_usage_billing_sub(
+        self, mock_retrieve, mock_list, mock_modify, mock_history, mock_paypal, mock_archive
+    ):
+        """A deleted account has nothing left to classify, so usage billing stops with everything else."""
+        mock_retrieve.return_value = MagicMock(id=self.STRIPE_ID)
+        usage_sub = self._usage_sub()
+        premium_sub = self._tier_sub("premium")
+        mock_list.return_value = MagicMock(data=[usage_sub, premium_sub])
+
+        self.profile.delete_user(confirm=True)
+
+        self.assertCountEqual(
+            mock_modify.call_args_list,
+            [
+                call(usage_sub.id, cancel_at_period_end=True),
+                call(premium_sub.id, cancel_at_period_end=True),
+            ],
+        )
+
+    # --- Reactivating --------------------------------------------------------
+
+    @patch("stripe.Subscription.create")
+    @patch("stripe.Customer.modify")
+    @patch("stripe.PaymentMethod.list")
+    @patch("stripe.Subscription.list")
+    @patch.object(Profile, "stripe_customer")
+    def test_reactivate_ignores_usage_billing_sub(
+        self, mock_customer, mock_list, mock_payment_methods, mock_customer_modify, mock_create
+    ):
+        """An active usage billing sub is not an active Premium sub, so reactivation still creates one."""
+        mock_customer.return_value = MagicMock(id=self.STRIPE_ID)
+        mock_list.return_value = MagicMock(data=[self._usage_sub()])
+        mock_payment_methods.return_value = MagicMock(data=[MagicMock(id="pm_test")])
+        mock_create.return_value = MagicMock(id="sub_reactivated")
+
+        result = self.profile.reactivate_stripe_subscription("premium")
+
+        self.assertEqual(result, "sub_reactivated")
+        _, kwargs = mock_create.call_args
+        self.assertEqual(kwargs["items"], [{"price": Profile.plan_to_stripe_price("premium")}])
+
+
+AI_CREDIT_SETTINGS = dict(
+    AI_CREDITS_USAGE_BILLING=True,
+    STRIPE_PRICE_TEXT_CLASSIFICATION="price_text_classifier",
+    STRIPE_PRICE_IMAGE_CLASSIFICATION="price_image_classifier",
+)
+
+
+@override_settings(**AI_CREDIT_SETTINGS)
+class Test_ProfileCanonicalAIFilters(TestCase):
+    """Profile.canonical() is the user_profile the iOS and Android apps load from
+    /reader/feeds. can_use_ai_classifiers and ai_credits tell them whether AI filters run on
+    the account and how much of the month's AI credits are left (apps/profile/models.py)."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="canonicalai", password="password", email="canonicalai@test.com"
+        )
+        self.profile = self.user.profile
+
+    def payload(self):
+        return json.decode(json.encode(Profile.objects.get(pk=self.profile.pk)))
+
+    def test_ai_filters_run_on_every_plan_with_credits_and_on_usage_billing(self):
+        for flags, expected in (
+            ({}, False),
+            ({"is_premium": True}, True),
+            ({"is_usage_billing": True, "stripe_id": "cus_canonical"}, True),
+            ({"is_usage_billing": True, "stripe_id": None}, False),
+        ):
+            values = dict(
+                is_premium=False, is_archive=False, is_pro=False, is_usage_billing=False, stripe_id=None
+            )
+            values.update(flags)
+            Profile.objects.filter(pk=self.profile.pk).update(**values)
+            payload = self.payload()
+            self.assertIs(payload["can_use_ai_classifiers"], expected, flags)
+            self.assertIs(payload["ai_credits"]["is_paused"], not expected, flags)
+
+    def test_released_apps_still_see_usage_billing_and_its_limit(self):
+        Profile.objects.filter(pk=self.profile.pk).update(
+            is_premium=True, is_usage_billing=True, stripe_id="cus_canonical", usage_billing_limit="25.50"
+        )
+
+        payload = self.payload()
+
+        self.assertIs(payload["is_usage_billing"], True)
+        self.assertIs(payload["ai_credits"]["is_usage_billing"], True)
+        self.assertEqual(payload["usage_billing_limit"], 25.5)
+
+
+@override_settings(**AI_CREDIT_SETTINGS)
+class Test_UsageBillingWebhooks(TestCase):
+    """Stripe webhooks and views that turn usage billing for AI credits on and off
+    (apps/profile/models.py, apps/profile/views.py)."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="usagehooks", password="password", email="hooks@test.com"
+        )
+        self.profile = self.user.profile
+        self.client = Client()
+        self.client.login(username="usagehooks", password="password")
+
+    @patch("stripe.Customer.modify")
+    @patch("stripe.SetupIntent.retrieve")
+    def test_checkout_saves_the_card_and_turns_usage_billing_on(self, retrieve_setup_intent, modify_customer):
+        from apps.profile.models import stripe_checkout_session_completed
+
+        retrieve_setup_intent.return_value = MagicMock(payment_method="pm_saved")
+        stripe_checkout_session_completed(
+            None,
+            full_json={
+                "data": {
+                    "object": {
+                        "metadata": {"newsblur_user_id": str(self.user.pk), "purpose": "usage_billing"},
+                        "customer": "cus_hooks",
+                        "setup_intent": "seti_hooks",
+                    }
+                }
+            },
+        )
+
+        profile = Profile.objects.get(pk=self.profile.pk)
+        self.assertTrue(profile.is_usage_billing)
+        self.assertEqual(profile.stripe_id, "cus_hooks")
+        modify_customer.assert_called_once_with(
+            "cus_hooks", invoice_settings={"default_payment_method": "pm_saved"}
+        )
+
+    def test_a_failed_ai_credits_invoice_turns_usage_billing_off(self):
+        from apps.profile.models import stripe_usage_billing_invoice_failed
+
+        Profile.objects.filter(pk=self.profile.pk).update(is_usage_billing=True, stripe_id="cus_hooks")
+        invoice = {"id": "in_hooks", "customer": "cus_hooks", "amount_due": 150}
+        with patch("apps.profile.tasks.EmailStaffNotification.delay") as staff:
+            stripe_usage_billing_invoice_failed(
+                None, full_json={"data": {"object": dict(invoice, metadata={})}}
+            )
+            self.assertTrue(
+                Profile.objects.get(pk=self.profile.pk).is_usage_billing, "A tier invoice isn't one"
+            )
+
+            stripe_usage_billing_invoice_failed(
+                None, full_json={"data": {"object": dict(invoice, metadata={"purpose": "ai_credits"})}}
+            )
+        self.assertFalse(Profile.objects.get(pk=self.profile.pk).is_usage_billing)
+        staff.assert_called_once()
+
+    def test_turning_usage_billing_off_charges_what_is_past_the_minimum(self):
+        """Turning it off charges what's past the plan now, but never under $1."""
+        from apps.analyzer import ai_credits
+        from apps.analyzer.test_ai_credits import FakeStripeInvoices, isolate_ai_credits
+
+        isolate_ai_credits(self)
+        Profile.objects.filter(pk=self.profile.pk).update(is_premium=True, is_archive=False, is_pro=False)
+        included = ai_credits.monthly_credits(Profile.objects.get(pk=self.profile.pk))
+        # Premium's credits, then 60,000 past them (60 cents), then 90,000 more.
+        for credits, charged in ((included + 60_000, []), (90_000, [150])):
+            Profile.objects.filter(pk=self.profile.pk).update(is_usage_billing=True, stripe_id="cus_hooks")
+            ai_credits.spend(self.user.pk, "story_classification", credits * ai_credits.CREDIT_USD)
+            with FakeStripeInvoices().installed() as invoices:
+                response = json.decode(self.client.post(reverse("cancel-usage-billing")).content)
+            self.assertEqual(invoices.charged, charged, credits)
+            self.assertFalse(response["ai_credits"]["is_usage_billing"])
+            self.assertFalse(Profile.objects.get(pk=self.profile.pk).is_usage_billing)
+
+    def test_usage_billing_stays_on_when_stripe_cant_charge_what_is_due(self):
+        """Otherwise the credits due would never be charged: the monthly charge only charges
+        readers with usage billing on."""
+        from apps.analyzer import ai_credits
+        from apps.analyzer.test_ai_credits import FakeStripeInvoices, isolate_ai_credits
+
+        isolate_ai_credits(self)
+        Profile.objects.filter(pk=self.profile.pk).update(
+            is_premium=True, is_archive=False, is_pro=False, is_usage_billing=True, stripe_id="cus_hooks"
+        )
+        included = ai_credits.monthly_credits(Profile.objects.get(pk=self.profile.pk))
+        ai_credits.spend(self.user.pk, "story_classification", (included + 150_000) * ai_credits.CREDIT_USD)
+        with FakeStripeInvoices().installed() as invoices:
+            invoices.fail_create = True
+            response = json.decode(self.client.post(reverse("cancel-usage-billing")).content)
+
+        self.assertEqual(response["code"], -1)
+        self.assertTrue(Profile.objects.get(pk=self.profile.pk).is_usage_billing)
+        self.assertEqual(response["ai_credits"]["unbilled_usd"], 1.5)
+
+    def test_usage_billing_stays_on_while_an_invoice_stripe_couldnt_answer_about_is_pending(self):
+        """The invoice's line failed and Stripe couldn't be asked about the draft, so the credits
+        wait on that invoice rather than in the unbilled ones. Usage billing stays on until a
+        charge settles it."""
+        from apps.analyzer import ai_credits
+        from apps.analyzer.test_ai_credits import FakeStripeInvoices, isolate_ai_credits
+
+        isolate_ai_credits(self)
+        Profile.objects.filter(pk=self.profile.pk).update(
+            is_premium=True, is_archive=False, is_pro=False, is_usage_billing=True, stripe_id="cus_hooks"
+        )
+        included = ai_credits.monthly_credits(Profile.objects.get(pk=self.profile.pk))
+        ai_credits.spend(self.user.pk, "story_classification", (included + 150_000) * ai_credits.CREDIT_USD)
+        with FakeStripeInvoices().installed() as invoices:
+            invoices.fail_item = True
+            invoices.fail_retrieve = 1
+            response = json.decode(self.client.post(reverse("cancel-usage-billing")).content)
+
+        self.assertEqual(response["code"], -1)
+        self.assertIn("Stripe", response["message"])
+        self.assertTrue(Profile.objects.get(pk=self.profile.pk).is_usage_billing)
+        self.assertEqual(invoices.charged, [])
+
+    def test_turning_usage_billing_off_settles_a_draft_stripe_deleted_with_the_answer_lost(self):
+        """Stripe saying the pending invoice doesn't exist settles it, so turning usage billing off
+        charges its credits once and goes through instead of waiting on it."""
+        from apps.analyzer import ai_credits
+        from apps.analyzer.test_ai_credits import FakeStripeInvoices, isolate_ai_credits
+
+        isolate_ai_credits(self)
+        Profile.objects.filter(pk=self.profile.pk).update(
+            is_premium=True, is_archive=False, is_pro=False, is_usage_billing=True, stripe_id="cus_hooks"
+        )
+        included = ai_credits.monthly_credits(Profile.objects.get(pk=self.profile.pk))
+        ai_credits.spend(self.user.pk, "story_classification", (included + 150_000) * ai_credits.CREDIT_USD)
+        with FakeStripeInvoices().installed() as invoices:
+            invoices.fail_item = True
+            invoices.lose_delete_response = True
+            refused = json.decode(self.client.post(reverse("cancel-usage-billing")).content)
+            response = json.decode(self.client.post(reverse("cancel-usage-billing")).content)
+
+        profile = Profile.objects.get(pk=self.profile.pk)
+        self.assertEqual(refused["code"], -1)
+        self.assertEqual(response["code"], 0)
+        self.assertEqual(invoices.charged, [150])
+        self.assertFalse(ai_credits.has_pending_invoices(profile))
+        self.assertFalse(profile.is_usage_billing)
+
+    def test_a_monthly_limit_has_to_be_a_positive_amount(self):
+        for value in ("-5", "0", "NaN", "Infinity", "five", "20000"):
+            response = json.decode(
+                self.client.post(reverse("save-usage-billing-limit"), {"limit": value}).content
+            )
+            self.assertEqual(response["code"], -1, value)
+        self.assertIsNone(Profile.objects.get(pk=self.profile.pk).usage_billing_limit)
+
+        response = json.decode(
+            self.client.post(reverse("save-usage-billing-limit"), {"limit": "$7.5"}).content
+        )
+        self.assertEqual(response["limit"], 7.5)
+        response = json.decode(self.client.post(reverse("save-usage-billing-limit"), {"limit": ""}).content)
+        self.assertIsNone(Profile.objects.get(pk=self.profile.pk).usage_billing_limit)
+
+
+@override_settings(**AI_CREDIT_SETTINGS)
+class Test_UsageBillingAppMode(TestCase):
+    """The iOS and Android apps post a platform to setup_usage_billing and
+    manage_usage_billing and get the Stripe URL back as JSON, then open it in an
+    in-app browser. Stripe returns that browser to usage_billing_app_return, which
+    hands off to the app's fixed scheme (apps/profile/views.py)."""
+
+    STRIPE_ID = "cus_usageappmode"
+    CHECKOUT_URL = "https://checkout.stripe.com/c/pay/cs_test_app"
+    PORTAL_URL = "https://billing.stripe.com/p/session/test_app"
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="usageappmode", password="password", email="usageappmode@test.com"
+        )
+        self.profile = self.user.profile
+        self.profile.stripe_id = self.STRIPE_ID
+        self.profile.save()
+        self.client = Client()
+        self.client.login(username="usageappmode", password="password")
+        self.domain = Site.objects.get_current().domain
+
+    def _app_return_url(self, platform, status):
+        return "https://%s%s?platform=%s&status=%s" % (
+            self.domain,
+            reverse("usage-billing-app-return"),
+            platform,
+            status,
+        )
+
+    # --- Setting up usage billing --------------------------------------------
+
+    @patch("stripe.checkout.Session.create")
+    def test_app_setup_returns_checkout_url_for_saving_a_card(self, mock_session):
+        mock_session.return_value = MagicMock(url=self.CHECKOUT_URL)
+
+        response = self.client.post(reverse("setup-usage-billing"), {"platform": "ios"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(json.decode(response.content), {"code": 0, "url": self.CHECKOUT_URL})
+        _, kwargs = mock_session.call_args
+        self.assertEqual(kwargs["mode"], "setup")
+        self.assertEqual(kwargs["success_url"], self._app_return_url("ios", "setup_complete"))
+        self.assertEqual(kwargs["cancel_url"], self._app_return_url("ios", "cancelled"))
+        self.assertEqual(kwargs["metadata"], {"newsblur_user_id": self.user.pk, "purpose": "usage_billing"})
+        self.assertEqual(kwargs["customer"], self.STRIPE_ID)
+
+    @patch("stripe.checkout.Session.create")
+    @patch("stripe.Customer.create")
+    def test_a_reader_without_a_stripe_customer_gets_one_to_save_the_card_to(
+        self, mock_customer, mock_session
+    ):
+        """Checkout's setup mode saves a card to an existing customer."""
+        self.profile.stripe_id = None
+        self.profile.save()
+        mock_customer.return_value = MagicMock(id="cus_new")
+        mock_session.return_value = MagicMock(url=self.CHECKOUT_URL)
+
+        self.client.post(reverse("setup-usage-billing"), {"platform": "ios"})
+
+        self.assertEqual(Profile.objects.get(pk=self.profile.pk).stripe_id, "cus_new")
+        self.assertEqual(mock_session.call_args.kwargs["customer"], "cus_new")
+
+    @patch("stripe.checkout.Session.create")
+    def test_app_setup_already_active(self, mock_session):
+        """A reader with usage billing on doesn't save a second card through checkout."""
+        self.profile.is_usage_billing = True
+        self.profile.save()
+
+        response = self.client.post(reverse("setup-usage-billing"), {"platform": "android"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(json.decode(response.content), {"code": 0, "already_active": True})
+        mock_session.assert_not_called()
+
+    @override_settings(AI_CREDITS_USAGE_BILLING=False)
+    @patch("stripe.checkout.Session.create")
+    def test_app_setup_without_usage_billing_returns_error(self, mock_session):
+        response = self.client.post(reverse("setup-usage-billing"), {"platform": "ios"})
+
+        self.assertEqual(response.status_code, 200)
+        content = json.decode(response.content)
+        self.assertEqual(content["code"], -1)
+        self.assertTrue(content["message"])
+        self.assertNotIn("url", content)
+        mock_session.assert_not_called()
+
+    @patch("stripe.checkout.Session.create")
+    def test_app_setup_stripe_failure_returns_error(self, mock_session):
+        mock_session.side_effect = stripe.error.APIConnectionError("Stripe is down")
+
+        response = self.client.post(reverse("setup-usage-billing"), {"platform": "ios"})
+
+        self.assertEqual(response.status_code, 200)
+        content = json.decode(response.content)
+        self.assertEqual(content["code"], -1)
+        self.assertTrue(content["message"])
+
+    def test_app_setup_logged_out_returns_json_403(self):
+        """An expired app session gets JSON, not a redirect to the login page."""
+        response = Client().post(reverse("setup-usage-billing"), {"platform": "ios"})
+
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(json.decode(response.content)["code"], -1)
+
+    def test_web_setup_logged_out_still_redirects_to_login(self):
+        response = Client().post(reverse("setup-usage-billing"))
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(settings.LOGIN_URL, response["Location"])
+
+    @patch("stripe.checkout.Session.create")
+    def test_web_setup_redirects_to_checkout(self, mock_session):
+        mock_session.return_value = MagicMock(url=self.CHECKOUT_URL)
+
+        response = self.client.post(reverse("setup-usage-billing"))
+
+        self.assertEqual(response.status_code, 303)
+        self.assertEqual(response["Location"], self.CHECKOUT_URL)
+        _, kwargs = mock_session.call_args
+        index_url = "https://%s%s" % (self.domain, reverse("index"))
+        self.assertEqual(kwargs["success_url"], index_url + "?next=ai_credits&usage_billing=setup_complete")
+        self.assertEqual(kwargs["cancel_url"], index_url + "?next=ai_credits")
+
+    @patch("stripe.checkout.Session.create")
+    def test_unknown_platform_gets_the_web_redirect(self, mock_session):
+        """Only the fixed app platforms switch to JSON; anything else is the web flow."""
+        mock_session.return_value = MagicMock(url=self.CHECKOUT_URL)
+
+        response = self.client.post(reverse("setup-usage-billing"), {"platform": "https://evil.example"})
+
+        self.assertEqual(response.status_code, 303)
+        self.assertEqual(response["Location"], self.CHECKOUT_URL)
+        _, kwargs = mock_session.call_args
+        self.assertNotIn("evil", kwargs["success_url"])
+
+    # --- Managing usage billing ----------------------------------------------
+
+    @patch("stripe.billing_portal.Session.create")
+    def test_app_manage_returns_portal_url(self, mock_portal):
+        mock_portal.return_value = MagicMock(url=self.PORTAL_URL)
+
+        response = self.client.post(reverse("manage-usage-billing"), {"platform": "android-alpha"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(json.decode(response.content), {"code": 0, "url": self.PORTAL_URL})
+        mock_portal.assert_called_once_with(
+            customer=self.STRIPE_ID,
+            return_url=self._app_return_url("android-alpha", "portal_return"),
+        )
+
+    @patch("stripe.billing_portal.Session.create")
+    def test_app_manage_without_stripe_id_returns_error(self, mock_portal):
+        self.profile.stripe_id = None
+        self.profile.save()
+
+        response = self.client.post(reverse("manage-usage-billing"), {"platform": "ios"})
+
+        self.assertEqual(response.status_code, 200)
+        content = json.decode(response.content)
+        self.assertEqual(content["code"], -1)
+        self.assertTrue(content["message"])
+        mock_portal.assert_not_called()
+
+    @patch("stripe.billing_portal.Session.create")
+    def test_web_manage_still_redirects_to_portal(self, mock_portal):
+        mock_portal.return_value = MagicMock(url=self.PORTAL_URL)
+
+        response = self.client.post(reverse("manage-usage-billing"))
+
+        self.assertEqual(response.status_code, 303)
+        self.assertEqual(response["Location"], self.PORTAL_URL)
+        mock_portal.assert_called_once_with(
+            customer=self.STRIPE_ID,
+            return_url="https://%s%s?next=ai_credits" % (self.domain, reverse("index")),
+        )
+
+    # --- Returning from Stripe to the app ------------------------------------
+
+    def test_app_return_redirects_to_each_platform_scheme(self):
+        """The in-app browser has no NewsBlur session, so this works logged out."""
+        schemes = {
+            "ios": "newsblur-auth",
+            "android": "newsblur-auth-android",
+            "android-alpha": "newsblur-auth-android-alpha",
+        }
+        for platform, scheme in schemes.items():
+            for status in ("setup_complete", "cancelled", "portal_return"):
+                with self.subTest(platform=platform, status=status):
+                    response = Client().get(
+                        reverse("usage-billing-app-return"), {"platform": platform, "status": status}
+                    )
+
+                    self.assertEqual(response.status_code, 302)
+                    self.assertEqual(response["Location"], "%s://usage-billing?status=%s" % (scheme, status))
+
+    def test_app_return_rejects_unknown_platform_or_status(self):
+        for params in (
+            {"platform": "evil", "status": "setup_complete"},
+            {"platform": "javascript", "status": "cancelled"},
+            {"platform": "ios", "status": "https://evil.example"},
+            {"platform": "ios"},
+            {"status": "setup_complete"},
+            {},
+        ):
+            with self.subTest(params=params):
+                response = Client().get(reverse("usage-billing-app-return"), params)
+
+                self.assertEqual(response.status_code, 302)
+                self.assertEqual(response["Location"], reverse("index"))
+
+
+class Test_StaffPremiumUpgradeEmail(TestCase):
+    """The staff notification sent on every paid upgrade (send_staff_premium_upgrade_email, apps/profile/models.py)."""
+
+    def setUp(self):
+        from django.core import mail
+
+        from apps.listen.models import MListenDaily
+
+        mail.outbox = []
+        MListenDaily.drop_collection()
+        self.user = User.objects.create_user(
+            username="staffupgrade", password="password", email="staffupgrade@test.com"
+        )
+        self.profile = self.user.profile
+        self.profile.is_premium = True
+        self.profile.is_pro = True
+        self.profile.last_seen_on = datetime.datetime.now()
+        self.profile.save()
+
+    def _listened(self, days_ago, listen_seconds, story_hash):
+        from apps.listen.models import MListenDaily
+
+        day = datetime.datetime.utcnow() - datetime.timedelta(days=days_ago)
+        MListenDaily.objects.create(
+            user_id=self.user.pk,
+            date=day.strftime("%Y-%m-%d"),
+            story_hash=story_hash,
+            feed_id=1,
+            audio_seconds=listen_seconds,
+            listen_seconds=listen_seconds,
+        )
+
+    def test_minutes_listened_past_week_and_all_time(self):
+        from django.core import mail
+
+        # 10 minutes last month only counts toward all time; 5 minutes today counts toward both.
+        self._listened(days_ago=30, listen_seconds=600, story_hash="1:old")
+        self._listened(days_ago=0, listen_seconds=300, story_hash="1:new")
+
+        self.profile.send_staff_premium_upgrade_email(tier="pro", previous_tier="premium")
+
+        self.assertEqual(len(mail.outbox), 1)
+        msg = mail.outbox[0]
+        self.assertIn("Premium → Premium Pro", msg.subject)
+        self.assertIn("Listened:      5 min past week, 15 min all time", msg.body)
+        html = msg.alternatives[0][0]
+        self.assertIn("Minutes listened", html)
+        self.assertIn("<strong>5</strong> past week, 15 all time", html)
+
+    def test_minutes_listened_are_zero_for_a_user_who_never_listened(self):
+        from django.core import mail
+
+        self.profile.send_staff_premium_upgrade_email(tier="pro", previous_tier="premium")
+
+        msg = mail.outbox[0]
+        self.assertIn("Listened:      0 min past week, 0 min all time", msg.body)
+        self.assertIn("<strong>0</strong> past week, 0 all time", msg.alternatives[0][0])
+
+
+class Test_DefaultSiteDomain(TestCase):
+    """New self-hosted installs take their Site domain from NEWSBLUR_URL (apps/profile/apps.py)."""
+
+    def setUp(self):
+        self.site = Site.objects.get(pk=settings.SITE_ID)
+
+    @override_settings(NEWSBLUR_URL="https://news.example.org:8443")
+    def test_migrate_replaces_django_placeholder_domain(self):
+        self.site.domain = "example.com"
+        self.site.save()
+
+        call_command("migrate", verbosity=0)
+
+        photo_url = MSocialProfile(user_id=1).email_photo_url
+        self.assertEqual(
+            photo_url, "https://news.example.org:8443/media/img/reader/default_profile_photo.png"
+        )
+
+    @override_settings(NEWSBLUR_URL="https://news.example.org")
+    def test_migrate_keeps_a_domain_already_set(self):
+        self.site.domain = "reader.mydomain.net"
+        self.site.save()
+
+        call_command("migrate", verbosity=0)
+
+        self.assertEqual(Site.objects.get(pk=settings.SITE_ID).domain, "reader.mydomain.net")
+
+
+class Test_AccountLogout(TestCase):
+    """GET /account/logout (newsblur_web/urls.py) ends the session and returns to the homepage."""
+
+    def test_account_logout_ends_the_session(self):
+        user = User.objects.create_user(username="account_logout", password="password")
+        self.client.force_login(user)
+
+        response = self.client.get("/account/logout")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], "/")
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+
+# The tier flags each paid plan sets on a Profile (apps/profile/models.py), for the lower plan tests below.
+PLAN_FLAGS = {
+    "premium": {"is_premium": True, "is_archive": False, "is_archive_extra": False, "is_pro": False},
+    "archive": {"is_premium": True, "is_archive": True, "is_archive_extra": False, "is_pro": False},
+    "archive_extra": {"is_premium": True, "is_archive": True, "is_archive_extra": True, "is_pro": False},
+    "pro": {"is_premium": True, "is_archive": True, "is_archive_extra": False, "is_pro": True},
+}
+
+
+def set_plan(profile, plan):
+    for field, value in PLAN_FLAGS[plan].items():
+        setattr(profile, field, value)
+    profile.is_premium_trial = False
+    profile.save()
+
+
+def saved_plan_flags(profile):
+    saved = Profile.objects.get(pk=profile.pk)
+    return {field: bool(getattr(saved, field)) for field in PLAN_FLAGS["premium"]}
+
+
+class Test_StripeSwitchToLowerPlan(TestCase):
+    """Switching a Stripe subscription to a lower plan lowers the account as soon as Stripe takes the new
+    price (Profile.switch_stripe_subscription in apps/profile/models.py), and a plan below the account's own
+    is never sold as a new checkout (apps/profile/views.py)."""
+
+    STRIPE_ID = "cus_lowerplan"
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="lowerplan", password="password", email="lowerplan@test.com"
+        )
+        self.profile = self.user.profile
+        self.profile.stripe_id = self.STRIPE_ID
+        self.profile.active_provider = "stripe"
+        self.profile.premium_renewal = True
+        self.profile.premium_expire = datetime.datetime.now() + datetime.timedelta(days=200)
+        self.profile.save()
+        StripeIds.objects.create(user=self.user, stripe_id=self.STRIPE_ID)
+
+        patch("apps.profile.tasks.EmailNewPremium.delay").start()
+        patch("apps.profile.tasks.EmailNewPremiumPro.delay").start()
+        patch("apps.profile.tasks.EmailStaffPremiumUpgrade.delay").start()
+        self.schedule_setup = patch("apps.profile.models.SchedulePremiumSetup").start()
+        patch("apps.reader.models.UserSubscription.queue_new_feeds").start()
+        patch("apps.reader.models.UserSubscription.schedule_fetch_archive_feeds_for_user").start()
+        patch.object(Profile, "retrieve_stripe_ids").start()
+        patch("stripe.Customer.retrieve", return_value=MagicMock(id=self.STRIPE_ID)).start()
+        patch("stripe.Charge.list", return_value=MagicMock(data=[])).start()
+        # Stripe lists the subscription on its live price, and a modify moves it to the new one, so the
+        # history sync that follows the switch sees what Stripe would report.
+        self.live_price = None
+        patch("stripe.Subscription.list", side_effect=self._list_subscriptions).start()
+        patch("stripe.Subscription.modify", side_effect=self._modify_subscription).start()
+        self.checkout = patch(
+            "stripe.checkout.Session.create",
+            return_value=MagicMock(url="https://checkout.stripe.com/c/pay/cs_lowerplan"),
+        ).start()
+        self.addCleanup(patch.stopall)
+
+    def _list_subscriptions(self, **kwargs):
+        if not self.live_price:
+            return MagicMock(data=[])
+        plan = {"id": self.live_price, "object": "plan", "active": True}
+        subscription = stripe.Subscription.construct_from(
+            {
+                "id": "sub_lowerplan",
+                "object": "subscription",
+                "customer": self.STRIPE_ID,
+                "status": "active",
+                "cancel_at": None,
+                "plan": plan,
+                "items": {
+                    "object": "list",
+                    "data": [{"id": "si_lowerplan", "object": "subscription_item", "plan": plan}],
+                },
+            },
+            "sk_test",
+        )
+        return MagicMock(data=[subscription])
+
+    def _modify_subscription(self, subscription_id, **kwargs):
+        self.live_price = kwargs["items"][0]["price"]
+
+    def _switch(self, from_plan, to_plan):
+        set_plan(self.profile, from_plan)
+        self.live_price = Profile.plan_to_stripe_price(from_plan)
+        self.assertTrue(self.profile.switch_stripe_subscription(to_plan))
+
+    def _login(self):
+        client = Client()
+        client.login(username="lowerplan", password="password")
+        return client
+
+    # --- A subscription that carries the account's plan ---------------------
+
+    def test_pro_subscriber_switching_to_archive_ends_on_archive(self):
+        set_plan(self.profile, "pro")
+        self.live_price = Profile.plan_to_stripe_price("pro")
+
+        response = self._login().post(reverse("switch-stripe-subscription"), {"plan": "archive"})
+
+        self.assertEqual(saved_plan_flags(self.profile), PLAN_FLAGS["archive"])
+        # The return page tells the subscriber the account moved down to Archive.
+        self.assertRedirects(
+            response, reverse("stripe-return") + "?plan=archive&switched=1", fetch_redirect_response=False
+        )
+        # Per-feed premium, archive and pro subscriber counts are recounted for the lower plan.
+        self.schedule_setup.apply_async.assert_called()
+
+    def test_archive_subscriber_switching_to_premium_ends_on_premium(self):
+        self._switch("archive", "premium")
+
+        self.assertEqual(saved_plan_flags(self.profile), PLAN_FLAGS["premium"])
+
+    def test_pro_subscriber_switching_to_archive_extra_ends_on_archive_extra(self):
+        self._switch("pro", "archive_extra")
+
+        self.assertEqual(saved_plan_flags(self.profile), PLAN_FLAGS["archive_extra"])
+
+    # --- A plan the subscription doesn't carry -------------------------------
+
+    def test_switching_a_subscription_below_the_account_plan_keeps_the_plan(self):
+        """The account's Pro comes from somewhere else, so moving its Archive subscription to Premium keeps
+        Pro."""
+        set_plan(self.profile, "pro")
+        self.live_price = Profile.plan_to_stripe_price("archive")
+
+        self.assertTrue(self.profile.switch_stripe_subscription("premium"))
+
+        self.assertEqual(saved_plan_flags(self.profile), PLAN_FLAGS["pro"])
+
+    def test_pricing_migration_from_a_legacy_price_keeps_archive(self):
+        """run_premium_pricing_migration moves legacy Premium prices to $36, which is not a switch of plan."""
+        set_plan(self.profile, "archive")
+        self.live_price = "newsblur-premium-24"
+
+        self.assertTrue(self.profile.switch_stripe_subscription("premium", proration_behavior="none"))
+
+        self.assertEqual(saved_plan_flags(self.profile), PLAN_FLAGS["archive"])
+
+    def test_an_upgrade_that_lands_during_the_switch_is_kept(self):
+        """Another request raised the account to Pro after this one read it as Archive."""
+        set_plan(self.profile, "archive")
+        self.live_price = Profile.plan_to_stripe_price("archive")
+        Profile.objects.filter(pk=self.profile.pk).update(is_pro=True)
+
+        self.profile.switch_stripe_subscription("premium")
+
+        self.assertEqual(saved_plan_flags(self.profile), PLAN_FLAGS["pro"])
+
+    # --- Checkout -------------------------------------------------------------
+
+    def test_switch_view_refuses_a_lower_plan_with_no_subscription_to_switch(self):
+        """A Pro account from the App Store has no Stripe subscription, so Switch to Archive would be a new
+        sale."""
+        set_plan(self.profile, "pro")
+        self.profile.stripe_id = None
+        self.profile.active_provider = None
+        self.profile.save()
+
+        response = self._login().post(reverse("switch-stripe-subscription"), {"plan": "archive"})
+
+        self.checkout.assert_not_called()
+        self.assertRedirects(response, reverse("index") + "?next=premium", fetch_redirect_response=False)
+
+    def test_stripe_checkout_refuses_a_plan_below_the_account_plan(self):
+        set_plan(self.profile, "archive")
+
+        response = self._login().post(reverse("stripe-checkout"), {"plan": "premium"})
+
+        self.checkout.assert_not_called()
+        self.assertRedirects(response, reverse("index") + "?next=premium", fetch_redirect_response=False)
+
+    def test_switch_view_still_sends_an_upgrade_to_checkout(self):
+        set_plan(self.profile, "premium")
+
+        response = self._login().post(reverse("switch-stripe-subscription"), {"plan": "archive"})
+
+        self.assertEqual(response.status_code, 303)
+        self.assertEqual(response["Location"], "https://checkout.stripe.com/c/pay/cs_lowerplan")
+
+
+class Test_PaypalSwitchToLowerPlan(TestCase):
+    """A new PayPal subscription on a lower plan that replaces the PayPal subscription carrying the account's
+    plan lowers the account once PayPal activates it (paypal_webhooks in apps/profile/views.py)."""
+
+    OLD_SUB = "I-LOWERPLANOLD"
+    NEW_SUB = "I-LOWERPLANNEW"
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="paypallowerplan", password="password", email="paypallowerplan@test.com"
+        )
+        self.profile = self.user.profile
+        set_plan(self.profile, "pro")
+        self.profile.active_provider = "paypal"
+        self.profile.premium_renewal = True
+        self.profile.premium_expire = datetime.datetime.now() + datetime.timedelta(days=20)
+        self.profile.paypal_sub_id = self.OLD_SUB
+        self.profile.save()
+        self.user.paypal_ids.create(paypal_sub_id=self.OLD_SUB)
+
+        patch("apps.profile.tasks.EmailNewPremium.delay").start()
+        patch("apps.profile.tasks.EmailNewPremiumPro.delay").start()
+        patch("apps.profile.tasks.EmailStaffPremiumUpgrade.delay").start()
+        patch("apps.profile.models.SchedulePremiumSetup").start()
+        patch("apps.reader.models.UserSubscription.queue_new_feeds").start()
+        patch("apps.reader.models.UserSubscription.schedule_fetch_archive_feeds_for_user").start()
+        # PayPal's view of each subscription. Suspending one, as the older subscription is on activation of
+        # its replacement, changes its status.
+        self.subscriptions = {
+            self.OLD_SUB: {"status": "ACTIVE", "plan_id": Profile.plan_to_paypal_plan_id("pro")},
+        }
+        self.suspend_takes = True
+        self.paypal = MagicMock()
+        self.paypal.get.side_effect = self._paypal_get
+        self.paypal.post.side_effect = self._paypal_post
+        patch.object(Profile, "paypal_api", return_value=self.paypal).start()
+        self.addCleanup(patch.stopall)
+
+    def _paypal_get(self, path):
+        subscription_id = path.split("/")[4].split("?")[0]
+        if "/transactions" in path:
+            return {"transactions": []}
+        return dict(self.subscriptions[subscription_id])
+
+    def _paypal_post(self, path, body):
+        if path.endswith("/suspend") and self.suspend_takes:
+            self.subscriptions[path.split("/")[4]]["status"] = "SUSPENDED"
+        return {}
+
+    def _activate(self, plan, owner_on_record=None):
+        plan_id = Profile.plan_to_paypal_plan_id(plan)
+        self.subscriptions[self.NEW_SUB] = {
+            "status": "ACTIVE",
+            "plan_id": plan_id,
+            "custom_id": str(owner_on_record or self.user.pk),
+        }
+        event = {
+            "event_type": "BILLING.SUBSCRIPTION.ACTIVATED",
+            "resource": {
+                "id": self.NEW_SUB,
+                "status": "ACTIVE",
+                "plan_id": plan_id,
+                "custom_id": str(self.user.pk),
+            },
+        }
+        response = Client().post(
+            reverse("paypal-webhooks"), data=json.encode(event), content_type="application/json"
+        )
+        self.assertEqual(response.status_code, 200)
+
+    def _login(self):
+        client = Client()
+        client.login(username="paypallowerplan", password="password")
+        return client
+
+    def test_activating_archive_in_place_of_the_pro_subscription_ends_on_archive(self):
+        self._activate("archive")
+
+        self.assertEqual(saved_plan_flags(self.profile), PLAN_FLAGS["archive"])
+
+    def test_activating_a_lower_plan_keeps_a_plan_paypal_did_not_carry(self):
+        """The account's Pro comes from somewhere else; its PayPal subscription was on Premium."""
+        self.subscriptions[self.OLD_SUB]["plan_id"] = Profile.plan_to_paypal_plan_id("premium")
+
+        self._activate("archive")
+
+        self.assertEqual(saved_plan_flags(self.profile), PLAN_FLAGS["pro"])
+
+    def test_a_subscription_paypal_has_under_another_account_keeps_the_plan(self):
+        """The notification names this account, and PayPal's record of the subscription names another."""
+        other = User.objects.create_user(username="paypalother", password="password", email="other@test.com")
+
+        self._activate("archive", owner_on_record=other.pk)
+
+        self.assertEqual(saved_plan_flags(self.profile), PLAN_FLAGS["pro"])
+
+    def test_the_plan_stays_while_the_replaced_subscription_is_still_billing(self):
+        self.suspend_takes = False
+
+        self._activate("archive")
+
+        self.assertEqual(saved_plan_flags(self.profile), PLAN_FLAGS["pro"])
+
+    def test_paypal_returns_to_the_page_that_waits_for_the_plan_bought(self):
+        return_pages = {
+            "premium": "/profile/paypal_return",
+            "archive": "/profile/paypal_archive_return?plan=archive",
+            "archive_extra": "/profile/paypal_archive_return?plan=archive_extra",
+            "pro": "/profile/paypal_pro_return",
+        }
+        for plan, return_page in return_pages.items():
+            self.profile.switch_paypal_subscription_approval_url(plan)
+            return_url = self.paypal.post.call_args[0][1]["application_context"]["return_url"]
+            self.assertTrue(return_url.endswith(return_page), return_url)
+
+    def test_switch_view_refuses_a_lower_plan_with_no_paypal_subscription_to_switch(self):
+        """An App Store Pro account has no PayPal subscription to replace, so a PayPal Archive one would be a
+        new sale."""
+        self.profile.active_provider = None
+        self.profile.save()
+
+        response = self._login().post(reverse("switch-paypal-subscription"), {"plan": "archive"})
+
+        self.paypal.post.assert_not_called()
+        self.assertRedirects(response, reverse("index") + "?next=premium", fetch_redirect_response=False)
+
+    def test_switch_view_without_an_approval_link_returns_to_the_upgrade_dialog(self):
+        # PayPal answered without an approve link, so nothing was paid.
+        response = self._login().post(reverse("switch-paypal-subscription"), {"plan": "archive"})
+
+        self.assertRedirects(response, reverse("index") + "?next=premium", fetch_redirect_response=False)
+
+
+class Test_LowerPlanSwitchButton(TestCase):
+    """NEWSBLUR.Globals.can_switch_to_lower_plan (templates/base.html) decides whether the upgrade dialog
+    offers Switch to a lower plan (media/js/newsblur/reader/reader_premium_upgrade.js)."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="switchbutton", password="password", email="switchbutton@test.com"
+        )
+        self.profile = self.user.profile
+        set_plan(self.profile, "pro")
+        self.profile.active_provider = "stripe"
+        self.profile.premium_expire = datetime.datetime.now() + datetime.timedelta(days=200)
+        self.profile.save()
+        self.client.login(username="switchbutton", password="password")
+
+    def _can_switch_to_lower_plan(self):
+        content = self.client.get(reverse("index")).content.decode("utf-8")
+        match = re.search(r"'can_switch_to_lower_plan'\s*:\s*(true|false)", content)
+        self.assertIsNotNone(match, "the reader bootstraps can_switch_to_lower_plan")
+        return match.group(1) == "true"
+
+    def test_stripe_subscriber_can_switch(self):
+        self.assertTrue(self._can_switch_to_lower_plan())
+
+    def test_app_store_subscriber_cannot_switch(self):
+        self.profile.active_provider = None
+        self.profile.save()
+
+        self.assertFalse(self._can_switch_to_lower_plan())

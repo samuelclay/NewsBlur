@@ -1,21 +1,77 @@
 """Verify App Store Server Notifications V2 before updating any account."""
 
+import json
 from functools import lru_cache
 from pathlib import Path
 
 import attrs
+from appstoreserverlibrary.api_client import (
+    APIError,
+    APIException,
+    AppStoreServerAPIClient,
+)
 from appstoreserverlibrary.models.Environment import Environment
+from appstoreserverlibrary.models.Status import Status
 from appstoreserverlibrary.signed_data_verifier import (
     SignedDataVerifier,
     VerificationException,
     VerificationStatus,
 )
+from django.conf import settings
+from requests import RequestException
 
 from apps.profile.apple_subscriptions import apply_verified_apple_transaction
 
 APPLE_BUNDLE_ID = "com.newsblur.NewsBlur"
 APPLE_APP_ID = 463981119
 RENEWAL_NOTIFICATIONS = {"SUBSCRIBED", "DID_RENEW", "DID_RECOVER", "RENEWAL_EXTENDED"}
+
+
+class AppleRestoreUnavailable(RuntimeError):
+    pass
+
+
+def _restore_client():
+    directory = Path(settings.NEWSBLUR_DIR) / "config" / "secrets"
+    metadata = directory / "app_store_server.json"
+    if not metadata.exists():
+        return None
+    config = json.loads(metadata.read_text())
+    return AppStoreServerAPIClient(
+        (directory / config["private_key_file"]).read_bytes(),
+        config["key_id"],
+        config["issuer_id"],
+        APPLE_BUNDLE_ID,
+        Environment.PRODUCTION,
+    )
+
+
+def fetch_apple_restore_transactions(stored_identifier):
+    """Resolve a stored purchase to the signed active period in that same Apple subscription."""
+    try:
+        client = _restore_client()
+        if client is None:
+            return None
+        verifier = apple_verifier(Environment.PRODUCTION)
+        receipt = client.get_transaction_info(stored_identifier)
+        old = verifier.verify_and_decode_signed_transaction(receipt.signedTransactionInfo)
+        if old.transactionId != stored_identifier or not old.originalTransactionId:
+            return None
+        statuses = client.get_all_subscription_statuses(old.originalTransactionId, status=[Status.ACTIVE])
+        for group in statuses.data or []:
+            for item in group.lastTransactions or []:
+                if item.status != Status.ACTIVE or item.originalTransactionId != old.originalTransactionId:
+                    continue
+                current = verifier.verify_and_decode_signed_transaction(item.signedTransactionInfo)
+                if current.originalTransactionId == old.originalTransactionId:
+                    return attrs.asdict(old), attrs.asdict(current)
+    except APIException as exc:
+        if exc.api_error in (APIError.ORIGINAL_TRANSACTION_ID_NOT_FOUND, APIError.TRANSACTION_ID_NOT_FOUND):
+            return None
+        raise AppleRestoreUnavailable("Apple subscription lookup failed") from exc
+    except (OSError, KeyError, ValueError, RequestException, VerificationException) as exc:
+        raise AppleRestoreUnavailable("Could not verify Apple subscription") from exc
+    return None
 
 
 @lru_cache(maxsize=2)

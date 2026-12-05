@@ -67,6 +67,7 @@
 @property (nonatomic, readonly) BOOL isRiverOrSocial;
 @property (nonatomic, readonly) BOOL isCustomFolder;
 @property (nonatomic, readonly) BOOL isCustomFolderOrFeed;
+@property (nonatomic, readonly) BOOL canMarkStoriesRead;
 @property (nonatomic) NSString *searchQuery;
 @property (nonatomic) NSString *savedSearchQuery;
 
@@ -99,8 +100,10 @@
 - (NSInteger)locationOfStoryId:(id)storyId;
 
 - (void)setStories:(NSArray *)activeFeedStoriesValue;
+- (void)replaceStoriesKeepingReadState:(NSArray *)stories;
 - (void)setFeedUserProfiles:(NSArray *)activeFeedUserProfilesValue;
 - (void)addStories:(NSArray *)stories;
+- (NSInteger)insertRealtimeStories:(NSArray *)stories;
 - (void)addFeedUserProfiles:(NSArray *)activeFeedUserProfilesValue;
 - (void)pushReadStory:(id)storyId;
 - (id)popReadStory;

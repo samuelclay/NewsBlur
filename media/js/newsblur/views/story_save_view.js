@@ -30,20 +30,20 @@ NEWSBLUR.Views.StorySaveView = Backbone.View.extend({
         <div class="NB-sideoption-save">\
             <% if (story_tags.length) { %>\
                 <div class="NB-sideoption-save-populate">\
-                    Add <%= Inflector.pluralize("story tag", story_tags.length, true) %>\
+                    <%- interpolate(ngettext("Add %(count)s story tag", "Add %(count)s story tags", story_tags.length), {count: Inflector.commas(story_tags.length)}, true) %>\
                 </div>\
             <% } %>\
             <div class="NB-sideoption-save-icon"></div>\
             <div class="NB-sideoption-save-title">\
-                Tags:\
+                <%- gettext("Tags:") %>\
             </div>\
             <ul class="NB-sideoption-save-tag">\
                 <% _.each(tags, function(tag) { %>\
                     <li><%= tag %></li>\
                 <% }) %>\
             </ul>\
-            <div class="NB-sideoption-save-message">Saved</div>\
-            <div class="NB-sideoption-save-title">Private notes:</div>\
+            <div class="NB-sideoption-save-message"><%- gettext("Saved") %></div>\
+            <div class="NB-sideoption-save-title"><%- gettext("Private notes:") %></div>\
             <textarea class="NB-sideoption-save-notes"><%= story.get("user_notes") %></textarea>\
         </div>\
     </div>\
@@ -84,7 +84,12 @@ NEWSBLUR.Views.StorySaveView = Backbone.View.extend({
             $tag_input.tagit({
                 fieldName: "tags",
                 availableTags: this.model.all_tags(),
-                autocomplete: { delay: 0, minLength: 0 },
+                // story_save_view.js moves suggestions with the phone editor into its sheet's stacking context.
+                autocomplete: {
+                    delay: 0,
+                    minLength: 0,
+                    appendTo: NEWSBLUR.app.mobile && NEWSBLUR.app.mobile.active ? $save_wrapper : null
+                },
                 showAutocompleteOnFocus: true,
                 createTagOnBlur: false,
                 removeConfirmation: true,
@@ -148,6 +153,19 @@ NEWSBLUR.Views.StorySaveView = Backbone.View.extend({
         var $story_comments = this.$('.NB-feed-story-comments');
         var $sideoption = this.$('.NB-feed-story-save');
         var $tag_input = this.$('.NB-sideoption-save-tag');
+
+        // story_save_view.js: on a phone the tags and notes slide up as a sheet when a story is
+        // saved from its Save button (story_detail_view.js toggle_starred), and stay out of the
+        // story otherwise (mobile_layout_view.js Sideoption sheets).
+        var open_as_sheet = !!this.open_as_sheet;
+        this.open_as_sheet = false;
+        if (NEWSBLUR.app.mobile && NEWSBLUR.app.mobile.sideoption_sheet(this, $save_wrapper, {
+            close: options.close,
+            present: open_as_sheet,
+            dismiss: _.bind(this.toggle_feed_story_save_dialog, this, { close: true })
+        })) {
+            options.immediate = true;
+        }
 
         var $save_clone = $save_wrapper.clone();
         $save_wrapper.after($save_clone.css({

@@ -1,5 +1,6 @@
 import os
 
+from django.conf import settings
 from django.test.runner import DiscoverRunner
 from django.test.utils import setup_databases
 from mongoengine.connection import connect, disconnect
@@ -7,7 +8,8 @@ from mongoengine.connection import connect, disconnect
 
 class TestRunner(DiscoverRunner):
     def setup_databases(self, **kwargs):
-        db_name = "nb_test"
+        # newsblur_web/test_settings.py names the Mongo test database (newsblur_web/test_databases.py).
+        db_name = settings.MONGO_DB["name"]
         disconnect()
 
         # Use Docker MongoDB settings when in Docker environment
@@ -18,10 +20,19 @@ class TestRunner(DiscoverRunner):
 
         print("Creating test-database: " + db_name)
 
-        result = setup_databases(self.verbosity, self.interactive, **kwargs)
+        # Pass keepdb, debug_sql and parallel on as DiscoverRunner.setup_databases does. run_tests hands this
+        # method only the aliases, so without them a run started with --keepdb would destroy and create its
+        # existing Postgres test database again here.
+        result = setup_databases(
+            self.verbosity,
+            self.interactive,
+            keepdb=self.keepdb,
+            debug_sql=self.debug_sql,
+            parallel=self.parallel,
+            **kwargs,
+        )
 
         # Ensure Site exists for subdomain middleware
-        from django.conf import settings
         from django.contrib.sites.models import Site
 
         Site.objects.update_or_create(
@@ -39,7 +50,8 @@ class TestRunner(DiscoverRunner):
         else:
             conn = pymongo.MongoClient("127.0.0.1", 27017)
 
-        db_name = "nb_test"
+        # Mongo test data is not rolled back between tests, so it is dropped after every run, kept or not.
+        db_name = settings.MONGO_DB["name"]
         conn.drop_database(db_name)
         print("Dropping test-database: %s" % db_name)
         return super(TestRunner, self).teardown_databases(old_config, **kwargs)

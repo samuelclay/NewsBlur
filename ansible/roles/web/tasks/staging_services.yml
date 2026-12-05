@@ -1,0 +1,40 @@
+---
+# staging_services.yml: what a staging deploy needs beyond the web container. deploy_app_group.yml and
+# deploy_app_group_static.yml include it for hosts in the staging group only, after pulling the branch.
+#
+# hstaging shares production's databases and Celery broker but runs no worker, so anything it enqueues on the
+# usual queues is run by production workers on main, which don't have the branch's tasks. Reorganization runs
+# (apps/reorganize) and Describe searches (apps/describe) go to queues only staging's own worker reads instead.
+
+- import_tasks: staging_settings.yml
+
+- name: Restart staging's worker (task-staging)
+  become: yes
+  docker_container:
+    name: task-staging
+    image: newsblur/newsblur_python3
+    container_default_behavior: no_defaults
+    pull: yes
+    env:
+      DOCKERBUILD: ""
+    state: started
+    restart: yes
+    command: celery worker -A newsblur_web --loglevel=INFO --concurrency=2 -Q staging_reorganize,staging_describe
+    hostname: "{{ inventory_hostname }}"
+    log_driver: json-file
+    log_options:
+      max-size: 100m
+    networks_cli_compatible: yes
+    network_mode: default
+    networks:
+      - name: newsblurnet
+    restart_policy: unless-stopped
+    user: 1000:1001
+    volumes:
+      - /srv/newsblur:/srv/newsblur
+
+# The node container bind mounts /srv/newsblur/node, so a restart loads the branch's relays (node/*.js).
+# deploy_node.yml can't do this for staging: it checks out main.
+- name: Restart staging's node so it loads this checkout
+  become: yes
+  command: docker restart node

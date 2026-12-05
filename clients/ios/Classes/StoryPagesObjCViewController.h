@@ -92,6 +92,7 @@
 @property (nonatomic, readonly) BOOL isNavigationBarHidden;
 @property (nonatomic, readonly) CGFloat navigationBarFadeAlpha;
 @property (nonatomic, readonly) BOOL allowFullscreen;
+@property (nonatomic, readonly) BOOL alwaysShowsStoryNavigation;
 @property (nonatomic, readonly) BOOL useCustomToolbar;
 @property (nonatomic, readonly) BOOL usesVerticalReaderToolbar;
 @property (nonatomic, readonly) UIBarButtonItem *settingsPresentationBarButton;
@@ -103,12 +104,14 @@
 @property (nonatomic) BOOL temporarilyMarkedUnread;
 @property (nonatomic) CGFloat navBarFadeAccumulator;
 @property (nonatomic) CGFloat traverseFadeAccumulator;
+@property (nonatomic) CGFloat traverseUpwardAccumulator;
 @property (nonatomic, strong) StoryToolbar *storyToolbar;
 @property (nonatomic, strong) StoryToolbarScrollHandler *toolbarScrollHandler;
 
 - (void)resizeScrollView;
 - (BOOL)hasHiddenReaderAncestor;
 - (void)applyNewIndex:(NSInteger)newIndex pageController:(StoryDetailViewController *)pageController;
+- (void)applyNewIndex:(NSInteger)newIndex pageController:(StoryDetailViewController *)pageController supressRedraw:(BOOL)suppressRedraw;
 - (void)layoutForInterfaceOrientation:(UIInterfaceOrientation)interfaceOrientation;
 - (void)updateStatusBarState;
 - (void)setNavigationBarHidden:(BOOL)hide;
@@ -125,6 +128,7 @@
 - (void)refreshPages;
 - (void)reorientPages;
 - (void)preserveCurrentPageAtLocation:(NSInteger)location;
+- (void)relayoutPagesKeepingCurrentPageAtLocation:(NSInteger)location;
 - (void)refreshHeaders;
 - (void)setStoryFromScroll;
 - (void)setStoryFromScroll:(BOOL)force;
@@ -154,8 +158,11 @@
 - (void)changeLineSpacing:(NSString *)lineSpacing;
 - (void)changedFullscreen;
 - (void)changedAutoscroll;
+- (void)changedAlwaysShowStoryNavigation;
 - (void)changedScrollOrientation;
 - (void)updateStoriesTheme;
+- (void)updateStoriesDirection;
+- (void)updateReaderDirection;
 - (void)showShareHUD:(NSString *)msg;
 - (void)showFetchingTextNotifier;
 - (void)hideNotifier;

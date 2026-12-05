@@ -5362,6 +5362,212 @@
    "type": "timeseries"
   },
   {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "red",
+        "value": 80
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 209
+   },
+   "id": 406,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "classifiers{classifier=\"natural_language_text\"}",
+     "interval": "",
+     "legendFormat": "Text",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "classifiers{classifier=\"natural_language_image\"}",
+     "interval": "",
+     "legendFormat": "Image",
+     "refId": "B"
+    }
+   ],
+   "title": "Natural Language Classifiers",
+   "type": "timeseries",
+   "description": "Saved natural language classifiers, by whether they read a story's text or its images (apps/monitor/views/newsblur_classifiers.py)"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "red",
+        "value": 80
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 209
+   },
+   "id": 407,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "sum(classifiers{classifier=\"natural_language_accounts\"})",
+     "interval": "",
+     "legendFormat": "All accounts",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "classifiers{classifier=\"natural_language_accounts\"}",
+     "interval": "",
+     "legendFormat": "{{plan}}",
+     "refId": "B"
+    }
+   ],
+   "title": "Natural Language Classifier Accounts",
+   "type": "timeseries",
+   "description": "Accounts with at least one natural language classifier, by plan (apps/monitor/views/newsblur_classifiers.py)"
+  },
+  {
    "collapsed": false,
    "datasource": {
     "type": "datasource",
@@ -5371,7 +5577,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 209
+    "y": 217
    },
    "id": 50,
    "panels": [],
@@ -5447,7 +5653,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 210
+    "y": 218
    },
    "id": 52,
    "options": {
@@ -5539,7 +5745,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 210
+    "y": 218
    },
    "id": 54,
    "options": {
@@ -5631,7 +5837,7 @@
     "h": 8,
     "w": 8,
     "x": 0,
-    "y": 218
+    "y": 226
    },
    "id": 60,
    "options": {
@@ -5723,7 +5929,7 @@
     "h": 8,
     "w": 8,
     "x": 8,
-    "y": 218
+    "y": 226
    },
    "id": 56,
    "options": {
@@ -5815,7 +6021,7 @@
     "h": 8,
     "w": 8,
     "x": 16,
-    "y": 218
+    "y": 226
    },
    "id": 134,
    "options": {
@@ -5851,7 +6057,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 226
+    "y": 234
    },
    "id": 248,
    "panels": [],
@@ -5905,7 +6111,7 @@
     "h": 6,
     "w": 8,
     "x": 0,
-    "y": 227
+    "y": 235
    },
    "id": 262,
    "options": {
@@ -5969,7 +6175,7 @@
     "h": 6,
     "w": 8,
     "x": 8,
-    "y": 227
+    "y": 235
    },
    "id": 222,
    "options": {
@@ -6033,7 +6239,7 @@
     "h": 6,
     "w": 8,
     "x": 16,
-    "y": 227
+    "y": 235
    },
    "id": 223,
    "options": {
@@ -6124,7 +6330,7 @@
     "h": 8,
     "w": 24,
     "x": 0,
-    "y": 233
+    "y": 241
    },
    "id": 224,
    "options": {
@@ -6173,7 +6379,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 241
+    "y": 249
    },
    "id": 62,
    "panels": [],
@@ -6249,7 +6455,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 242
+    "y": 250
    },
    "id": 80,
    "options": {
@@ -6341,7 +6547,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 242
+    "y": 250
    },
    "id": 116,
    "options": {
@@ -6430,7 +6636,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 250
+    "y": 258
    },
    "id": 75,
    "options": {
@@ -6526,7 +6732,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 250
+    "y": 258
    },
    "id": 136,
    "options": {
@@ -6616,7 +6822,7 @@
     "h": 7,
     "w": 6,
     "x": 0,
-    "y": 258
+    "y": 266
    },
    "id": 114,
    "options": {
@@ -6708,7 +6914,7 @@
     "h": 7,
     "w": 6,
     "x": 6,
-    "y": 258
+    "y": 266
    },
    "id": 78,
    "options": {
@@ -6800,7 +7006,7 @@
     "h": 7,
     "w": 6,
     "x": 12,
-    "y": 258
+    "y": 266
    },
    "id": 120,
    "options": {
@@ -6889,7 +7095,7 @@
     "h": 7,
     "w": 6,
     "x": 18,
-    "y": 258
+    "y": 266
    },
    "id": 118,
    "options": {
@@ -6979,7 +7185,7 @@
     "h": 8,
     "w": 6,
     "x": 0,
-    "y": 265
+    "y": 273
    },
    "id": 130,
    "options": {
@@ -7068,7 +7274,7 @@
     "h": 8,
     "w": 6,
     "x": 6,
-    "y": 265
+    "y": 273
    },
    "id": 128,
    "options": {
@@ -7159,7 +7365,7 @@
     "h": 8,
     "w": 6,
     "x": 12,
-    "y": 265
+    "y": 273
    },
    "id": 126,
    "options": {
@@ -7248,7 +7454,7 @@
     "h": 8,
     "w": 6,
     "x": 18,
-    "y": 265
+    "y": 273
    },
    "id": 122,
    "options": {
@@ -7341,7 +7547,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 273
+    "y": 281
    },
    "id": 66,
    "options": {
@@ -7504,7 +7710,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 273
+    "y": 281
    },
    "id": 110,
    "options": {
@@ -7652,7 +7858,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 281
+    "y": 289
    },
    "id": 71,
    "options": {
@@ -7800,7 +8006,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 281
+    "y": 289
    },
    "id": 111,
    "options": {
@@ -7948,7 +8154,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 289
+    "y": 297
    },
    "id": 72,
    "options": {
@@ -8082,7 +8288,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 289
+    "y": 297
    },
    "id": 112,
    "options": {
@@ -8227,7 +8433,7 @@
     "h": 6,
     "w": 12,
     "x": 0,
-    "y": 297
+    "y": 305
    },
    "id": 73,
    "options": {
@@ -8326,7 +8532,7 @@
     "h": 6,
     "w": 12,
     "x": 12,
-    "y": 297
+    "y": 305
    },
    "id": 64,
    "options": {
@@ -8417,7 +8623,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 303
+    "y": 311
    },
    "id": 138,
    "options": {
@@ -8456,7 +8662,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 311
+    "y": 319
    },
    "id": 68,
    "panels": [],
@@ -8533,7 +8739,7 @@
     "h": 5,
     "w": 12,
     "x": 0,
-    "y": 312
+    "y": 320
    },
    "id": 70,
    "options": {
@@ -8626,7 +8832,7 @@
     "h": 5,
     "w": 12,
     "x": 12,
-    "y": 312
+    "y": 320
    },
    "id": 76,
    "options": {
@@ -8718,7 +8924,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 317
+    "y": 325
    },
    "id": 146,
    "options": {
@@ -8808,7 +9014,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 317
+    "y": 325
    },
    "id": 144,
    "options": {
@@ -8897,7 +9103,7 @@
     "h": 8,
     "w": 24,
     "x": 0,
-    "y": 325
+    "y": 333
    },
    "id": 142,
    "options": {
@@ -8986,7 +9192,7 @@
     "h": 8,
     "w": 24,
     "x": 0,
-    "y": 333
+    "y": 341
    },
    "id": 140,
    "options": {
@@ -9026,7 +9232,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 349
+    "y": 357
    },
    "id": 40,
    "panels": [],
@@ -9103,7 +9309,7 @@
     "h": 8,
     "w": 8,
     "x": 0,
-    "y": 350
+    "y": 358
    },
    "id": 108,
    "options": {
@@ -9194,7 +9400,7 @@
     "h": 8,
     "w": 8,
     "x": 8,
-    "y": 350
+    "y": 358
    },
    "id": 95,
    "options": {
@@ -9287,7 +9493,7 @@
     "h": 8,
     "w": 8,
     "x": 16,
-    "y": 350
+    "y": 358
    },
    "id": 322,
    "options": {
@@ -9357,7 +9563,7 @@
     "h": 43,
     "w": 24,
     "x": 0,
-    "y": 358
+    "y": 366
    },
    "id": 37,
    "options": {
@@ -9402,7 +9608,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 402
+    "y": 410
    },
    "id": 149,
    "panels": [],
@@ -9479,7 +9685,7 @@
     "h": 8,
     "w": 8,
     "x": 0,
-    "y": 403
+    "y": 411
    },
    "id": 150,
    "options": {
@@ -9572,7 +9778,7 @@
     "h": 8,
     "w": 8,
     "x": 8,
-    "y": 403
+    "y": 411
    },
    "id": 151,
    "options": {
@@ -9665,7 +9871,7 @@
     "h": 8,
     "w": 8,
     "x": 16,
-    "y": 403
+    "y": 411
    },
    "id": 152,
    "options": {
@@ -9758,7 +9964,7 @@
     "h": 8,
     "w": 8,
     "x": 0,
-    "y": 411
+    "y": 419
    },
    "id": 153,
    "options": {
@@ -9851,7 +10057,7 @@
     "h": 8,
     "w": 8,
     "x": 8,
-    "y": 411
+    "y": 419
    },
    "id": 154,
    "options": {
@@ -9944,7 +10150,7 @@
     "h": 8,
     "w": 8,
     "x": 16,
-    "y": 411
+    "y": 419
    },
    "id": 155,
    "options": {
@@ -10037,7 +10243,7 @@
     "h": 8,
     "w": 8,
     "x": 0,
-    "y": 419
+    "y": 427
    },
    "id": 156,
    "options": {
@@ -10130,7 +10336,7 @@
     "h": 8,
     "w": 8,
     "x": 8,
-    "y": 419
+    "y": 427
    },
    "id": 157,
    "options": {
@@ -10223,7 +10429,7 @@
     "h": 8,
     "w": 8,
     "x": 16,
-    "y": 419
+    "y": 427
    },
    "id": 158,
    "options": {
@@ -10316,7 +10522,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 427
+    "y": 435
    },
    "id": 159,
    "options": {
@@ -10409,7 +10615,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 427
+    "y": 435
    },
    "id": 160,
    "options": {
@@ -10451,7 +10657,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 435
+    "y": 443
    },
    "id": 234,
    "panels": [],
@@ -10528,7 +10734,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 436
+    "y": 444
    },
    "id": 235,
    "options": {
@@ -10657,7 +10863,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 436
+    "y": 444
    },
    "id": 236,
    "options": {
@@ -10786,7 +10992,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 444
+    "y": 452
    },
    "id": 237,
    "options": {
@@ -10915,7 +11121,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 444
+    "y": 452
    },
    "id": 238,
    "options": {
@@ -10989,7 +11195,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 453
+    "y": 461
    },
    "id": 294,
    "panels": [],
@@ -11057,7 +11263,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 454
+    "y": 462
    },
    "id": 295,
    "options": {
@@ -11153,7 +11359,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 454
+    "y": 462
    },
    "id": 296,
    "options": {
@@ -11194,7 +11400,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 462
+    "y": 470
    },
    "id": 244,
    "panels": [],
@@ -11271,7 +11477,7 @@
     "h": 8,
     "w": 8,
     "x": 0,
-    "y": 463
+    "y": 471
    },
    "id": 245,
    "options": {
@@ -11388,7 +11594,7 @@
     "h": 8,
     "w": 8,
     "x": 8,
-    "y": 463
+    "y": 471
    },
    "id": 246,
    "options": {
@@ -11505,7 +11711,7 @@
     "h": 8,
     "w": 8,
     "x": 16,
-    "y": 463
+    "y": 471
    },
    "id": 247,
    "options": {
@@ -11579,7 +11785,1532 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 471
+    "y": 479
+   },
+   "id": 374,
+   "panels": [],
+   "targets": [
+    {
+     "datasource": {
+      "type": "datasource",
+      "uid": "grafana"
+     },
+     "refId": "A"
+    }
+   ],
+   "title": "Listen Usage",
+   "type": "row"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Users who actually listened (players report playback through /listen/progress).",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": true,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "All time"
+      },
+      "properties": [
+       {
+        "id": "custom.axisPlacement",
+        "value": "right"
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 0,
+    "y": 480
+   },
+   "id": 375,
+   "options": {
+    "legend": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"listeners\",period=\"daily\"}",
+     "interval": "",
+     "legendFormat": "Today",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"listeners\",period=\"monthly\"}",
+     "interval": "",
+     "legendFormat": "Last 30 days",
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"listeners\",period=\"alltime\"}",
+     "interval": "",
+     "legendFormat": "All time",
+     "refId": "C"
+    }
+   ],
+   "title": "Listeners",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": true,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Stories, all time"
+      },
+      "properties": [
+       {
+        "id": "custom.axisPlacement",
+        "value": "right"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Feeds, all time"
+      },
+      "properties": [
+       {
+        "id": "custom.axisPlacement",
+        "value": "right"
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 8,
+    "y": 480
+   },
+   "id": 376,
+   "options": {
+    "legend": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"stories\",period=\"daily\"}",
+     "interval": "",
+     "legendFormat": "Stories today",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"stories\",period=\"monthly\"}",
+     "interval": "",
+     "legendFormat": "Stories, 30 days",
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"feeds\",period=\"daily\"}",
+     "interval": "",
+     "legendFormat": "Feeds today",
+     "refId": "C"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"feeds\",period=\"monthly\"}",
+     "interval": "",
+     "legendFormat": "Feeds, 30 days",
+     "refId": "D"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"stories\",period=\"alltime\"}",
+     "interval": "",
+     "legendFormat": "Stories, all time",
+     "refId": "E"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"feeds\",period=\"alltime\"}",
+     "interval": "",
+     "legendFormat": "Feeds, all time",
+     "refId": "F"
+    }
+   ],
+   "title": "Unique Stories & Feeds",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Wall-clock minutes of playback. Audio minutes (at 1x) are listen{metric=\"audio_minutes\"}.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": true,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "m"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "All time"
+      },
+      "properties": [
+       {
+        "id": "custom.axisPlacement",
+        "value": "right"
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 16,
+    "y": 480
+   },
+   "id": 377,
+   "options": {
+    "legend": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"minutes_listened\",period=\"daily\"}",
+     "interval": "",
+     "legendFormat": "Today",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"minutes_listened\",period=\"monthly\"}",
+     "interval": "",
+     "legendFormat": "Last 30 days",
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"minutes_listened\",period=\"alltime\"}",
+     "interval": "",
+     "legendFormat": "All time",
+     "refId": "C"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"stories_finished\",period=\"daily\"}",
+     "interval": "",
+     "legendFormat": "Stories finished today",
+     "refId": "D"
+    }
+   ],
+   "title": "Minutes Listened",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "continuous-BlPu"
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "m"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 0,
+    "y": 488
+   },
+   "id": 378,
+   "options": {
+    "displayMode": "gradient",
+    "minVizHeight": 10,
+    "minVizWidth": 0,
+    "orientation": "horizontal",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "showUnfilled": true
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "sort_desc(listen{metric=\"minutes_by_language\"})",
+     "interval": "",
+     "legendFormat": "{{language}}",
+     "refId": "A",
+     "instant": true
+    }
+   ],
+   "title": "Minutes by Language (30 days)",
+   "type": "bargauge"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "continuous-BlPu"
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 8,
+    "y": 488
+   },
+   "id": 379,
+   "options": {
+    "displayMode": "gradient",
+    "minVizHeight": 10,
+    "minVizWidth": 0,
+    "orientation": "horizontal",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "showUnfilled": true
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"stories_by_length\",length=\"under_2\"}",
+     "interval": "",
+     "legendFormat": "Under 2 min",
+     "refId": "A",
+     "instant": true
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"stories_by_length\",length=\"2_to_5\"}",
+     "interval": "",
+     "legendFormat": "2 to 5 min",
+     "refId": "B",
+     "instant": true
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"stories_by_length\",length=\"5_to_10\"}",
+     "interval": "",
+     "legendFormat": "5 to 10 min",
+     "refId": "C",
+     "instant": true
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"stories_by_length\",length=\"10_to_20\"}",
+     "interval": "",
+     "legendFormat": "10 to 20 min",
+     "refId": "D",
+     "instant": true
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"stories_by_length\",length=\"over_20\"}",
+     "interval": "",
+     "legendFormat": "Over 20 min",
+     "refId": "E",
+     "instant": true
+    }
+   ],
+   "title": "Stories by Length (30 days)",
+   "type": "bargauge"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": true,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 16,
+    "y": 488
+   },
+   "id": 380,
+   "options": {
+    "legend": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"listeners_by_tier\"}",
+     "interval": "",
+     "legendFormat": "{{tier}}",
+     "refId": "A"
+    }
+   ],
+   "title": "Listeners by Plan (30 days)",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "continuous-BlPu"
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "m"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 496
+   },
+   "id": 381,
+   "options": {
+    "displayMode": "gradient",
+    "minVizHeight": 10,
+    "minVizWidth": 0,
+    "orientation": "horizontal",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "showUnfilled": true
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "topk(20, listen{metric=\"voice_minutes\"})",
+     "interval": "",
+     "legendFormat": "{{voice}}",
+     "refId": "A",
+     "instant": true
+    }
+   ],
+   "title": "Top Voices (30 days, minutes)",
+   "type": "bargauge"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "continuous-BlPu"
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "m"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 6,
+    "x": 12,
+    "y": 496
+   },
+   "id": 382,
+   "options": {
+    "displayMode": "gradient",
+    "minVizHeight": 10,
+    "minVizWidth": 0,
+    "orientation": "horizontal",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "showUnfilled": true
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"minutes_by_delivery\"}",
+     "interval": "",
+     "legendFormat": "{{delivery}}",
+     "refId": "A",
+     "instant": true
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"minutes_by_source\"}",
+     "interval": "",
+     "legendFormat": "{{source}} voices",
+     "refId": "B",
+     "instant": true
+    }
+   ],
+   "title": "Delivery & Voice Source (30 days, minutes)",
+   "type": "bargauge"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "continuous-BlPu"
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "m"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 6,
+    "x": 18,
+    "y": 496
+   },
+   "id": 383,
+   "options": {
+    "displayMode": "gradient",
+    "minVizHeight": 10,
+    "minVizWidth": 0,
+    "orientation": "horizontal",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "showUnfilled": true
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"minutes_by_speed\",speed=\"under_0.9\"}",
+     "interval": "",
+     "legendFormat": "Under 0.9x",
+     "refId": "A",
+     "instant": true
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"minutes_by_speed\",speed=\"0.9_to_1.1\"}",
+     "interval": "",
+     "legendFormat": "0.9x to 1.1x",
+     "refId": "B",
+     "instant": true
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"minutes_by_speed\",speed=\"1.1_to_1.5\"}",
+     "interval": "",
+     "legendFormat": "1.1x to 1.5x",
+     "refId": "C",
+     "instant": true
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"minutes_by_speed\",speed=\"1.5_to_2\"}",
+     "interval": "",
+     "legendFormat": "1.5x to 2x",
+     "refId": "D",
+     "instant": true
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"minutes_by_speed\",speed=\"over_2\"}",
+     "interval": "",
+     "legendFormat": "Over 2x",
+     "refId": "E",
+     "instant": true
+    }
+   ],
+   "title": "Playback Speed (30 days, minutes)",
+   "type": "bargauge"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Share of the last 30 days' listeners with each preference.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "blue",
+        "value": null
+       }
+      ]
+     },
+     "unit": "percentunit",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 0,
+    "y": 504
+   },
+   "id": 384,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "area",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "value_and_name"
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"auto_continue_on\"} / listen{metric=\"settings_listeners\"}",
+     "interval": "",
+     "legendFormat": "Auto-continue on",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"follow_along_on\"} / listen{metric=\"settings_listeners\"}",
+     "interval": "",
+     "legendFormat": "Follow along on",
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"listen_button_hidden\"} / listen{metric=\"settings_listeners\"}",
+     "interval": "",
+     "legendFormat": "Listen button hidden",
+     "refId": "C"
+    }
+   ],
+   "title": "Listener Settings (30 days)",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Free and Premium users who tried Listen in the last 30 days.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "continuous-BlPu"
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 8,
+    "y": 504
+   },
+   "id": 385,
+   "options": {
+    "displayMode": "gradient",
+    "minVizHeight": 10,
+    "minVizWidth": 0,
+    "orientation": "horizontal",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "showUnfilled": true
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"preview_sampled_users\",period=\"monthly\"}",
+     "interval": "",
+     "legendFormat": "Sampled a story",
+     "refId": "A",
+     "instant": true
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"preview_completed_users\",period=\"monthly\"}",
+     "interval": "",
+     "legendFormat": "Heard the full 30 seconds",
+     "refId": "B",
+     "instant": true
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"preview_limit_users\",period=\"monthly\"}",
+     "interval": "",
+     "legendFormat": "Hit the 3 story limit",
+     "refId": "C",
+     "instant": true
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"preview_upgraded_users\",period=\"monthly\"}",
+     "interval": "",
+     "legendFormat": "Now Premium Archive or Pro",
+     "refId": "D",
+     "instant": true
+    }
+   ],
+   "title": "Preview Funnel (30 days)",
+   "type": "bargauge"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": true,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "currencyUSD"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Cache hit rate"
+      },
+      "properties": [
+       {
+        "id": "custom.axisPlacement",
+        "value": "right"
+       },
+       {
+        "id": "unit",
+        "value": "percentunit"
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 16,
+    "y": 504
+   },
+   "id": 386,
+   "options": {
+    "legend": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"cost_usd\",period=\"daily\"}",
+     "interval": "",
+     "legendFormat": "Cost, last 24 hours",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"cost_usd\",period=\"monthly\"}",
+     "interval": "",
+     "legendFormat": "Cost, last 30 days",
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"cache_hit_rate\",period=\"daily\"}",
+     "interval": "",
+     "legendFormat": "Cache hit rate",
+     "refId": "C"
+    }
+   ],
+   "title": "ElevenLabs Cost & Cache",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "sample_limit: daily budget of new preview audio used up (Free and Premium). cap_reached: weekly Archive, Archive Extra or Pro cap. preview_ended: tried to go past the 60 second preview. preview_limit: voice previews used up.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": true,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 512
+   },
+   "id": 387,
+   "options": {
+    "legend": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"denied_users\",period=\"daily\"}",
+     "interval": "",
+     "legendFormat": "{{reason}}",
+     "refId": "A"
+    }
+   ],
+   "title": "Limits Reached (last 24 hours, users)",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": true,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Characters generated"
+      },
+      "properties": [
+       {
+        "id": "custom.axisPlacement",
+        "value": "right"
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 512
+   },
+   "id": 388,
+   "options": {
+    "legend": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"segments_generated\",period=\"daily\"}",
+     "interval": "",
+     "legendFormat": "Segments generated",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"segments_cached\",period=\"daily\"}",
+     "interval": "",
+     "legendFormat": "Segments from cache",
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"previews_generated\",period=\"daily\"}",
+     "interval": "",
+     "legendFormat": "Voice previews generated",
+     "refId": "C"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "listen{metric=\"characters_generated\",period=\"daily\"}",
+     "interval": "",
+     "legendFormat": "Characters generated",
+     "refId": "D"
+    }
+   ],
+   "title": "Audio Generated (last 24 hours)",
+   "type": "timeseries"
+  },
+  {
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 520
    },
    "id": 200,
    "panels": [],
@@ -11628,7 +13359,7 @@
     "h": 5,
     "w": 4,
     "x": 0,
-    "y": 472
+    "y": 521
    },
    "id": 201,
    "options": {
@@ -11710,7 +13441,7 @@
     "h": 5,
     "w": 4,
     "x": 4,
-    "y": 472
+    "y": 521
    },
    "id": 202,
    "options": {
@@ -11792,7 +13523,7 @@
     "h": 5,
     "w": 4,
     "x": 8,
-    "y": 472
+    "y": 521
    },
    "id": 203,
    "options": {
@@ -11861,7 +13592,7 @@
     "h": 5,
     "w": 4,
     "x": 12,
-    "y": 472
+    "y": 521
    },
    "id": 204,
    "options": {
@@ -11930,7 +13661,7 @@
     "h": 5,
     "w": 4,
     "x": 20,
-    "y": 472
+    "y": 521
    },
    "id": 209,
    "options": {
@@ -12030,7 +13761,7 @@
     "h": 8,
     "w": 6,
     "x": 0,
-    "y": 477
+    "y": 526
    },
    "id": 205,
    "options": {
@@ -12117,7 +13848,7 @@
     "h": 8,
     "w": 6,
     "x": 6,
-    "y": 477
+    "y": 526
    },
    "id": 206,
    "options": {
@@ -12204,7 +13935,7 @@
     "h": 8,
     "w": 6,
     "x": 12,
-    "y": 477
+    "y": 526
    },
    "id": 210,
    "options": {
@@ -12290,7 +14021,7 @@
     "h": 8,
     "w": 6,
     "x": 18,
-    "y": 477
+    "y": 526
    },
    "id": 207,
    "options": {
@@ -12323,11 +14054,11 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 485
+    "y": 534
    },
    "id": 283,
    "panels": [],
-   "title": "AI Classifier Billing",
+   "title": "Natural Language Classifier Usage",
    "type": "row"
   },
   {
@@ -12335,130 +14066,7 @@
     "type": "prometheus",
     "uid": "U1-fPO3Mk"
    },
-   "description": "Our API cost vs revenue (cost \u00d7 1.5) from billing users over time. Gap between lines = margin.",
-   "fieldConfig": {
-    "defaults": {
-     "color": {
-      "mode": "palette-classic"
-     },
-     "custom": {
-      "axisCenteredZero": false,
-      "axisColorMode": "text",
-      "axisLabel": "",
-      "axisPlacement": "auto",
-      "barAlignment": 0,
-      "drawStyle": "line",
-      "fillOpacity": 20,
-      "gradientMode": "opacity",
-      "hideFrom": {
-       "legend": false,
-       "tooltip": false,
-       "viz": false
-      },
-      "lineInterpolation": "smooth",
-      "lineWidth": 2,
-      "pointSize": 5,
-      "scaleDistribution": {
-       "type": "linear"
-      },
-      "showPoints": "never",
-      "spanNulls": true,
-      "stacking": {
-       "group": "A",
-       "mode": "none"
-      },
-      "thresholdsStyle": {
-       "mode": "off"
-      }
-     },
-     "decimals": 4,
-     "mappings": [],
-     "thresholds": {
-      "mode": "absolute",
-      "steps": [
-       {
-        "color": "green",
-        "value": null
-       }
-      ]
-     },
-     "unit": "currencyUSD"
-    },
-    "overrides": [
-     {
-      "matcher": {
-       "id": "byName",
-       "options": "Revenue"
-      },
-      "properties": [
-       {
-        "id": "color",
-        "value": {
-         "fixedColor": "green",
-         "mode": "fixed"
-        }
-       }
-      ]
-     },
-     {
-      "matcher": {
-       "id": "byName",
-       "options": "Our Cost"
-      },
-      "properties": [
-       {
-        "id": "color",
-        "value": {
-         "fixedColor": "red",
-         "mode": "fixed"
-        }
-       }
-      ]
-     }
-    ]
-   },
-   "gridPos": {
-    "h": 8,
-    "w": 8,
-    "x": 0,
-    "y": 486
-   },
-   "id": 290,
-   "options": {
-    "legend": {
-     "calcs": [
-      "lastNotNull"
-     ],
-     "displayMode": "table",
-     "placement": "bottom",
-     "showLegend": true
-    },
-    "tooltip": {
-     "mode": "multi",
-     "sort": "desc"
-    }
-   },
-   "targets": [
-    {
-     "expr": "sum(llm_costs{metric=\"cost_usd\",billing=\"usage\",feature=~\"story_classification|vision_classification\",period=\"daily\"}) * 1.5",
-     "legendFormat": "Revenue",
-     "refId": "A"
-    },
-    {
-     "expr": "sum(llm_costs{metric=\"cost_usd\",billing=\"usage\",feature=~\"story_classification|vision_classification\",period=\"daily\"})",
-     "legendFormat": "Our Cost",
-     "refId": "B"
-    }
-   ],
-   "title": "Cost vs Revenue",
-   "type": "timeseries"
-  },
-  {
-   "datasource": {
-    "type": "prometheus",
-    "uid": "U1-fPO3Mk"
-   },
-   "description": "Classifier runs per day: all users vs billing users, text vs image",
+   "description": "Jev requests per day for natural language classifiers, text vs image",
    "fieldConfig": {
     "defaults": {
      "color": {
@@ -12510,9 +14118,9 @@
    },
    "gridPos": {
     "h": 8,
-    "w": 8,
-    "x": 8,
-    "y": 486
+    "w": 12,
+    "x": 0,
+    "y": 535
    },
    "id": 291,
    "options": {
@@ -12532,23 +14140,13 @@
    "targets": [
     {
      "expr": "llm_costs{metric=\"requests\",billing=\"\",feature=\"story_classification\",period=\"daily\"}",
-     "legendFormat": "Text (all)",
+     "legendFormat": "Text",
      "refId": "A"
     },
     {
      "expr": "llm_costs{metric=\"requests\",billing=\"\",feature=\"vision_classification\",period=\"daily\"}",
-     "legendFormat": "Image (all)",
+     "legendFormat": "Image",
      "refId": "B"
-    },
-    {
-     "expr": "llm_costs{metric=\"requests\",billing=\"usage\",feature=\"story_classification\",period=\"daily\"}",
-     "legendFormat": "Text (billed)",
-     "refId": "C"
-    },
-    {
-     "expr": "llm_costs{metric=\"requests\",billing=\"usage\",feature=\"vision_classification\",period=\"daily\"}",
-     "legendFormat": "Image (billed)",
-     "refId": "D"
     }
    ],
    "title": "Classifier Runs by Type",
@@ -12559,7 +14157,7 @@
     "type": "prometheus",
     "uid": "U1-fPO3Mk"
    },
-   "description": "Actual API cost for text vs image classifiers (billing users only)",
+   "description": "Daily API cost of natural language classifiers: Jev for text and images, Claude Haiku for describing each classifier once",
    "fieldConfig": {
     "defaults": {
      "color": {
@@ -12612,9 +14210,9 @@
    },
    "gridPos": {
     "h": 8,
-    "w": 8,
-    "x": 16,
-    "y": 486
+    "w": 12,
+    "x": 12,
+    "y": 535
    },
    "id": 292,
    "options": {
@@ -12633,17 +14231,22 @@
    },
    "targets": [
     {
-     "expr": "llm_costs{metric=\"cost_usd\",billing=\"usage\",feature=\"story_classification\",period=\"daily\"}",
+     "expr": "llm_costs{metric=\"cost_usd\",billing=\"\",feature=\"story_classification\",period=\"daily\"}",
      "legendFormat": "Text",
      "refId": "A"
     },
     {
-     "expr": "llm_costs{metric=\"cost_usd\",billing=\"usage\",feature=\"vision_classification\",period=\"daily\"}",
+     "expr": "llm_costs{metric=\"cost_usd\",billing=\"\",feature=\"vision_classification\",period=\"daily\"}",
      "legendFormat": "Image",
      "refId": "B"
+    },
+    {
+     "expr": "llm_costs{metric=\"cost_usd\",billing=\"\",feature=\"classifier_description\",period=\"daily\"}",
+     "legendFormat": "Filter descriptions",
+     "refId": "C"
     }
    ],
-   "title": "Billed Cost by Type",
+   "title": "Natural Language Classifier Cost by Type",
    "type": "timeseries"
   },
   {
@@ -12651,7 +14254,7 @@
     "type": "prometheus",
     "uid": "U1-fPO3Mk"
    },
-   "description": "Per-user breakdown of AI classifier usage and revenue for billing customers (30-day aggregate)",
+   "description": "Each reader's natural language classifier cost and Jev requests over the last 30 days",
    "fieldConfig": {
     "defaults": {
      "custom": {
@@ -12688,22 +14291,6 @@
         "value": 4
        }
       ]
-     },
-     {
-      "matcher": {
-       "id": "byName",
-       "options": "Revenue"
-      },
-      "properties": [
-       {
-        "id": "unit",
-        "value": "currencyUSD"
-       },
-       {
-        "id": "decimals",
-        "value": 4
-       }
-      ]
      }
     ]
    },
@@ -12711,9 +14298,9 @@
     "h": 8,
     "w": 24,
     "x": 0,
-    "y": 494
+    "y": 543
    },
-   "id": 293,
+   "id": 398,
    "options": {
     "cellHeight": "sm",
     "footer": {
@@ -12738,7 +14325,7 @@
       "type": "prometheus",
       "uid": "U1-fPO3Mk"
      },
-     "expr": "llm_costs{metric=\"cost_usd\",billing=\"user\"}",
+     "expr": "llm_costs{metric=\"cost_usd\",classifier=\"user\"}",
      "format": "table",
      "instant": true,
      "legendFormat": "",
@@ -12749,7 +14336,7 @@
       "type": "prometheus",
       "uid": "U1-fPO3Mk"
      },
-     "expr": "llm_costs{metric=\"revenue_usd\",billing=\"user\"}",
+     "expr": "llm_costs{metric=\"text_requests\",classifier=\"user\"}",
      "format": "table",
      "instant": true,
      "legendFormat": "",
@@ -12760,41 +14347,19 @@
       "type": "prometheus",
       "uid": "U1-fPO3Mk"
      },
-     "expr": "llm_costs{metric=\"text_requests\",billing=\"user\"}",
+     "expr": "llm_costs{metric=\"image_requests\",classifier=\"user\"}",
      "format": "table",
      "instant": true,
      "legendFormat": "",
      "refId": "C"
-    },
-    {
-     "datasource": {
-      "type": "prometheus",
-      "uid": "U1-fPO3Mk"
-     },
-     "expr": "llm_costs{metric=\"vision_requests\",billing=\"user\"}",
-     "format": "table",
-     "instant": true,
-     "legendFormat": "",
-     "refId": "D"
-    },
-    {
-     "datasource": {
-      "type": "prometheus",
-      "uid": "U1-fPO3Mk"
-     },
-     "expr": "llm_costs{metric=\"total_stories\",billing=\"user\"}",
-     "format": "table",
-     "instant": true,
-     "legendFormat": "",
-     "refId": "E"
     }
    ],
-   "title": "Per-User Billing Breakdown",
+   "title": "Top 50 Natural Language Classifier Users (30 days)",
    "transformations": [
     {
      "id": "joinByField",
      "options": {
-      "byField": "username",
+      "byField": "user_id",
       "mode": "outer"
      }
     },
@@ -12806,47 +14371,33 @@
        "Time 1": true,
        "Time 2": true,
        "Time 3": true,
-       "Time 4": true,
-       "Time 5": true,
        "__name__": true,
        "__name__ 1": true,
        "__name__ 2": true,
        "__name__ 3": true,
-       "__name__ 4": true,
-       "__name__ 5": true,
-       "billing": true,
-       "billing 1": true,
-       "billing 2": true,
-       "billing 3": true,
-       "billing 4": true,
-       "billing 5": true,
+       "classifier": true,
+       "classifier 1": true,
+       "classifier 2": true,
+       "classifier 3": true,
        "instance": true,
        "instance 1": true,
        "instance 2": true,
        "instance 3": true,
-       "instance 4": true,
-       "instance 5": true,
        "job": true,
        "job 1": true,
        "job 2": true,
        "job 3": true,
-       "job 4": true,
-       "job 5": true,
        "metric": true,
        "metric 1": true,
        "metric 2": true,
-       "metric 3": true,
-       "metric 4": true,
-       "metric 5": true
+       "metric 3": true
       },
       "indexByName": {},
       "renameByName": {
-       "username": "User",
+       "user_id": "User ID",
        "Value #A": "Cost",
-       "Value #B": "Revenue",
-       "Value #C": "Text Classifiers",
-       "Value #D": "Vision Classifiers",
-       "Value #E": "Total Stories"
+       "Value #B": "Text requests",
+       "Value #C": "Image requests"
       }
      }
     }
@@ -12854,12 +14405,721 @@
    "type": "table"
   },
   {
+   "id": 361,
+   "type": "row",
+   "title": "Languages & Localization Revenue",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 551,
+    "w": 24,
+    "h": 1
+   },
+   "panels": []
+  },
+  {
+   "id": 362,
+   "title": "Explicit non-English choices",
+   "type": "stat",
+   "description": "Accounts that explicitly chose a non-English interface language. Automatic is counted separately below.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 552,
+    "w": 6,
+    "h": 4
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "color": {
+      "mode": "palette-classic"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "auto"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "sum(newsblur_language_preferences{activity=\"all\",language!~\"auto|en\"})",
+     "legendFormat": "{{language}}",
+     "range": false,
+     "instant": true
+    }
+   ]
+  },
+  {
+   "id": 363,
+   "title": "Active non-English readers (30 days)",
+   "type": "stat",
+   "description": "Unique accounts active through the existing reader last-seen tracking in the last 30 days. Explicit preference or last observed automatic language; one bucket per account.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "x": 6,
+    "y": 552,
+    "w": 6,
+    "h": 4
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "color": {
+      "mode": "palette-classic"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "auto"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "sum(newsblur_language_users{activity=\"active_30d\",language!~\"en|unknown\"})",
+     "legendFormat": "{{language}}",
+     "range": false,
+     "instant": true
+    }
+   ]
+  },
+  {
+   "id": 364,
+   "title": "Non-English signup payments since start",
+   "type": "stat",
+   "description": "Cohort starts October 16, 2026 at 23:25:40 UTC. Signup language is fixed at account creation, including automatic detection. Older accounts are excluded. Unknown means signup language was not recorded. This measures cohort revenue, not causality. Signed ledger dollars, including renewals and recorded negative refunds. Not net store payouts. Subscription providers only; excludes gifts, promotional credits and scheduled payments.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 552,
+    "w": 6,
+    "h": 4
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "currencyUSD",
+     "color": {
+      "mode": "palette-classic"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "auto"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "sum(newsblur_language_payments_dollars{period=\"since_start\",language!~\"en|unknown\"})",
+     "legendFormat": "{{language}}",
+     "range": false,
+     "instant": true
+    }
+   ]
+  },
+  {
+   "id": 365,
+   "title": "New signups with unknown language",
+   "type": "stat",
+   "description": "Cohort starts October 16, 2026 at 23:25:40 UTC. Signup language is fixed at account creation, including automatic detection. Older accounts are excluded. Unknown means signup language was not recorded. This measures cohort revenue, not causality. Includes the gap between the cutoff and deployment and creation paths without request language.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "x": 18,
+    "y": 552,
+    "w": 6,
+    "h": 4
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "color": {
+      "mode": "palette-classic"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "auto"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "newsblur_language_signups{activity=\"all\",language=\"unknown\"}",
+     "legendFormat": "{{language}}",
+     "range": false,
+     "instant": true
+    }
+   ]
+  },
+  {
+   "id": 366,
+   "title": "Explicit language choices (all accounts)",
+   "type": "timeseries",
+   "description": "Accounts that explicitly chose an interface language. Includes explicit English; automatic detection is excluded.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 556,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "newsblur_language_preferences{activity=\"all\",language!=\"auto\"}",
+     "legendFormat": "{{language}}",
+     "range": true,
+     "instant": false
+    }
+   ]
+  },
+  {
+   "id": 367,
+   "title": "Active explicit language choices (30 days)",
+   "type": "timeseries",
+   "description": "Accounts active in the last 30 days, grouped by explicit preference. Automatic detection is excluded.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 556,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "newsblur_language_preferences{activity=\"active_30d\",language!=\"auto\"}",
+     "legendFormat": "{{language}}",
+     "range": true,
+     "instant": false
+    }
+   ]
+  },
+  {
+   "id": 368,
+   "title": "Active readers by resolved language",
+   "type": "timeseries",
+   "description": "Current explicit language or the last automatic language observed on a reader activity request. Unknown remains until an automatic account visits after tracking ships. Multiple devices count once.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 564,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "newsblur_language_users{activity=\"active_30d\"}",
+     "legendFormat": "{{language}}",
+     "range": true,
+     "instant": false
+    }
+   ]
+  },
+  {
+   "id": 369,
+   "title": "New signups by language",
+   "type": "timeseries",
+   "description": "Cohort starts October 16, 2026 at 23:25:40 UTC. Signup language is fixed at account creation, including automatic detection. Older accounts are excluded. Unknown means signup language was not recorded. This measures cohort revenue, not causality.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 564,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "newsblur_language_signups{activity=\"all\"}",
+     "legendFormat": "{{language}}",
+     "range": true,
+     "instant": false
+    }
+   ]
+  },
+  {
+   "id": 370,
+   "title": "New-signup payments by non-English language (30 days)",
+   "type": "timeseries",
+   "description": "Cohort starts October 16, 2026 at 23:25:40 UTC. Signup language is fixed at account creation, including automatic detection. Older accounts are excluded. Unknown means signup language was not recorded. This measures cohort revenue, not causality. Payments dated in the trailing 30 days, including renewals and signed refunds. Whole-dollar ledger values; mobile values are recorded plan amounts, not net payouts. Subscription providers only; excludes gifts, promotional credits and scheduled payments.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 572,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "currencyUSD",
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "newsblur_language_payments_dollars{period=\"last_30d\",language!~\"en|unknown\"}",
+     "legendFormat": "{{language}}",
+     "range": true,
+     "instant": false
+    }
+   ]
+  },
+  {
+   "id": 371,
+   "title": "New-signup payments by non-English language (since start)",
+   "type": "timeseries",
+   "description": "Cohort starts October 16, 2026 at 23:25:40 UTC. Signup language is fixed at account creation, including automatic detection. Older accounts are excluded. Unknown means signup language was not recorded. This measures cohort revenue, not causality. Signed ledger dollars, not annualized revenue. Refunds can reduce the total; use this gauge directly, never rate() or increase(). Subscription providers only; excludes gifts, promotional credits and scheduled payments.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 572,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "currencyUSD",
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "newsblur_language_payments_dollars{period=\"since_start\",language!~\"en|unknown\"}",
+     "legendFormat": "{{language}}",
+     "range": true,
+     "instant": false
+    }
+   ]
+  },
+  {
+   "id": 372,
+   "title": "Active new signups by language (30 days)",
+   "type": "timeseries",
+   "description": "Cohort starts October 16, 2026 at 23:25:40 UTC. Signup language is fixed at account creation, including automatic detection. Older accounts are excluded. Unknown means signup language was not recorded. This measures cohort revenue, not causality. Accounts in the cohort whose last reader activity was in the past 30 days.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 580,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "newsblur_language_signups{activity=\"active_30d\"}",
+     "legendFormat": "{{language}}",
+     "range": true,
+     "instant": false
+    }
+   ]
+  },
+  {
+   "id": 373,
+   "title": "Recorded refunds by signup language (30 days)",
+   "type": "timeseries",
+   "description": "Cohort starts October 16, 2026 at 23:25:40 UTC. Signup language is fixed at account creation, including automatic detection. Older accounts are excluded. Unknown means signup language was not recorded. This measures cohort revenue, not causality. Negative ledger entries shown as positive refund dollars. Refunded flags without a negative entry cannot establish refund amounts.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 580,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "currencyUSD",
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "newsblur_language_refunds_dollars{period=\"last_30d\"}",
+     "legendFormat": "{{language}}",
+     "range": true,
+     "instant": false
+    }
+   ]
+  },
+  {
    "collapsed": false,
    "gridPos": {
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 502
+    "y": 588
    },
    "id": 161,
    "panels": [],
@@ -12902,7 +15162,7 @@
     "h": 8,
     "w": 8,
     "x": 0,
-    "y": 503
+    "y": 589
    },
    "id": 163,
    "options": {
@@ -12972,7 +15232,7 @@
     "h": 8,
     "w": 8,
     "x": 8,
-    "y": 503
+    "y": 589
    },
    "id": 164,
    "options": {
@@ -13042,7 +15302,7 @@
     "h": 8,
     "w": 8,
     "x": 16,
-    "y": 503
+    "y": 589
    },
    "id": 165,
    "options": {
@@ -13133,7 +15393,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 511
+    "y": 597
    },
    "id": 166,
    "options": {
@@ -13221,7 +15481,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 511
+    "y": 597
    },
    "id": 167,
    "options": {
@@ -13288,7 +15548,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 519
+    "y": 605
    },
    "id": 168,
    "options": {
@@ -13358,7 +15618,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 519
+    "y": 605
    },
    "id": 169,
    "options": {
@@ -13497,7 +15757,7 @@
     "h": 8,
     "w": 24,
     "x": 0,
-    "y": 527
+    "y": 613
    },
    "id": 326,
    "options": {
@@ -13559,7 +15819,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 535
+    "y": 621
    },
    "id": 171,
    "panels": [],
@@ -13602,7 +15862,7 @@
     "h": 8,
     "w": 8,
     "x": 0,
-    "y": 536
+    "y": 622
    },
    "id": 173,
    "options": {
@@ -13672,7 +15932,7 @@
     "h": 8,
     "w": 8,
     "x": 8,
-    "y": 536
+    "y": 622
    },
    "id": 174,
    "options": {
@@ -13764,7 +16024,7 @@
     "h": 8,
     "w": 8,
     "x": 16,
-    "y": 536
+    "y": 622
    },
    "id": 175,
    "options": {
@@ -13805,7 +16065,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 587
+    "y": 673
    },
    "id": 176,
    "panels": [],
@@ -13882,7 +16142,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 588
+    "y": 674
    },
    "id": 177,
    "options": {
@@ -13974,7 +16234,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 588
+    "y": 674
    },
    "id": 178,
    "options": {
@@ -14262,7 +16522,7 @@
     "h": 12,
     "w": 24,
     "x": 0,
-    "y": 596
+    "y": 682
    },
    "id": 211,
    "options": {
@@ -14340,7 +16600,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 608
+    "y": 694
    },
    "id": 212,
    "panels": [],
@@ -14407,9 +16667,9 @@
    },
    "gridPos": {
     "h": 8,
-    "w": 24,
+    "w": 12,
     "x": 0,
-    "y": 609
+    "y": 695
    },
    "id": 213,
    "options": {
@@ -14445,9 +16705,121 @@
      "expr": "rate(newsblur_rate_limit_abuse_requests_total[5m]) * 60",
      "legendFormat": "Abuse requests/min",
      "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "sum by (kind) (rate(newsblur_rate_limit_refused_total[5m])) * 60",
+     "legendFormat": "Refused {{kind}} requests/min",
+     "refId": "C"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "sum by (kind) (rate(newsblur_rate_limit_would_refuse_total[5m])) * 60",
+     "legendFormat": "Would refuse {{kind}} requests/min",
+     "refId": "D"
     }
    ],
-   "title": "Rate Limited Requests (Would Block)",
+   "title": "Rate Limited Requests",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisCenteredZero": false,
+      "axisColorMode": "text",
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "red",
+        "value": 80
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 695
+   },
+   "id": 405,
+   "options": {
+    "legend": {
+     "calcs": [
+      "mean",
+      "lastNotNull",
+      "max"
+     ],
+     "displayMode": "table",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "sum by (kind) (rate(newsblur_tracked_requests_total[5m])) * 60",
+     "legendFormat": "{{kind}} requests/min",
+     "refId": "A"
+    }
+   ],
+   "title": "Requests Counted by Kind",
    "type": "timeseries"
   },
   {
@@ -14508,7 +16880,7 @@
     "h": 8,
     "w": 24,
     "x": 0,
-    "y": 617
+    "y": 703
    },
    "id": 216,
    "options": {
@@ -14545,7 +16917,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 625
+    "y": 711
    },
    "id": 218,
    "panels": [],
@@ -14610,7 +16982,7 @@
     "h": 8,
     "w": 24,
     "x": 0,
-    "y": 626
+    "y": 712
    },
    "id": 219,
    "options": {
@@ -14647,7 +17019,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 634
+    "y": 720
    },
    "id": 266,
    "panels": [],
@@ -14716,7 +17088,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 635
+    "y": 721
    },
    "id": 267,
    "options": {
@@ -14810,7 +17182,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 635
+    "y": 721
    },
    "id": 268,
    "options": {
@@ -14848,7 +17220,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 643
+    "y": 729
    },
    "id": 239,
    "panels": [],
@@ -14916,7 +17288,7 @@
     "h": 8,
     "w": 8,
     "x": 0,
-    "y": 644
+    "y": 730
    },
    "id": 240,
    "options": {
@@ -15045,7 +17417,7 @@
     "h": 8,
     "w": 8,
     "x": 8,
-    "y": 644
+    "y": 730
    },
    "id": 241,
    "options": {
@@ -15174,7 +17546,7 @@
     "h": 8,
     "w": 8,
     "x": 16,
-    "y": 644
+    "y": 730
    },
    "id": 242,
    "options": {
@@ -15303,7 +17675,7 @@
     "h": 8,
     "w": 8,
     "x": 0,
-    "y": 652
+    "y": 738
    },
    "id": 243,
    "options": {
@@ -15432,7 +17804,7 @@
     "h": 8,
     "w": 8,
     "x": 8,
-    "y": 652
+    "y": 738
    },
    "id": 270,
    "options": {
@@ -15549,7 +17921,7 @@
     "h": 8,
     "w": 8,
     "x": 16,
-    "y": 652
+    "y": 738
    },
    "id": 271,
    "options": {
@@ -15599,7 +17971,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 554
+    "y": 640
    },
    "id": 249,
    "panels": [],
@@ -15634,7 +18006,7 @@
     "h": 8,
     "w": 8,
     "x": 0,
-    "y": 555
+    "y": 641
    },
    "id": 250,
    "options": {
@@ -15696,7 +18068,7 @@
     "h": 8,
     "w": 8,
     "x": 8,
-    "y": 555
+    "y": 641
    },
    "id": 251,
    "options": {
@@ -15758,7 +18130,7 @@
     "h": 8,
     "w": 8,
     "x": 16,
-    "y": 555
+    "y": 641
    },
    "id": 252,
    "options": {
@@ -15820,7 +18192,7 @@
     "h": 8,
     "w": 8,
     "x": 0,
-    "y": 563
+    "y": 649
    },
    "id": 253,
    "options": {
@@ -15882,7 +18254,7 @@
     "h": 8,
     "w": 8,
     "x": 8,
-    "y": 563
+    "y": 649
    },
    "id": 254,
    "options": {
@@ -15944,7 +18316,7 @@
     "h": 8,
     "w": 8,
     "x": 16,
-    "y": 563
+    "y": 649
    },
    "id": 255,
    "options": {
@@ -16036,7 +18408,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 571
+    "y": 657
    },
    "id": 256,
    "options": {
@@ -16147,7 +18519,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 571
+    "y": 657
    },
    "id": 257,
    "options": {
@@ -16206,7 +18578,7 @@
     "h": 8,
     "w": 6,
     "x": 0,
-    "y": 579
+    "y": 665
    },
    "id": 258,
    "options": {
@@ -16268,7 +18640,7 @@
     "h": 8,
     "w": 6,
     "x": 6,
-    "y": 579
+    "y": 665
    },
    "id": 259,
    "options": {
@@ -16330,7 +18702,7 @@
     "h": 8,
     "w": 6,
     "x": 12,
-    "y": 579
+    "y": 665
    },
    "id": 260,
    "options": {
@@ -16392,7 +18764,7 @@
     "h": 8,
     "w": 6,
     "x": 18,
-    "y": 579
+    "y": 665
    },
    "id": 261,
    "options": {
@@ -16436,7 +18808,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 653
+    "y": 739
    },
    "id": 276,
    "panels": [],
@@ -16479,7 +18851,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 654
+    "y": 740
    },
    "id": 277,
    "options": {
@@ -16543,7 +18915,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 654
+    "y": 740
    },
    "id": 278,
    "options": {
@@ -16595,7 +18967,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 662
+    "y": 748
    },
    "id": 279,
    "panels": [],
@@ -16672,7 +19044,7 @@
     "h": 8,
     "w": 8,
     "x": 0,
-    "y": 663
+    "y": 749
    },
    "id": 280,
    "options": {
@@ -16825,7 +19197,7 @@
     "h": 8,
     "w": 8,
     "x": 8,
-    "y": 663
+    "y": 749
    },
    "id": 281,
    "options": {
@@ -16954,7 +19326,7 @@
     "h": 8,
     "w": 8,
     "x": 16,
-    "y": 663
+    "y": 749
    },
    "id": 282,
    "options": {
@@ -17673,7 +20045,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 671
+    "y": 757
    },
    "id": 327,
    "targets": [
@@ -17700,7 +20072,7 @@
     "h": 4,
     "w": 6,
     "x": 0,
-    "y": 672
+    "y": 758
    },
    "fieldConfig": {
     "defaults": {
@@ -17759,7 +20131,7 @@
     "h": 4,
     "w": 6,
     "x": 6,
-    "y": 672
+    "y": 758
    },
    "fieldConfig": {
     "defaults": {
@@ -17818,7 +20190,7 @@
     "h": 4,
     "w": 6,
     "x": 12,
-    "y": 672
+    "y": 758
    },
    "fieldConfig": {
     "defaults": {
@@ -17877,7 +20249,7 @@
     "h": 4,
     "w": 6,
     "x": 18,
-    "y": 672
+    "y": 758
    },
    "fieldConfig": {
     "defaults": {
@@ -17936,7 +20308,7 @@
     "h": 9,
     "w": 12,
     "x": 0,
-    "y": 676
+    "y": 762
    },
    "fieldConfig": {
     "defaults": {
@@ -18122,7 +20494,7 @@
     "h": 9,
     "w": 12,
     "x": 12,
-    "y": 676
+    "y": 762
    },
    "fieldConfig": {
     "defaults": {
@@ -18308,7 +20680,7 @@
     "h": 9,
     "w": 12,
     "x": 0,
-    "y": 685
+    "y": 771
    },
    "fieldConfig": {
     "defaults": {
@@ -18498,7 +20870,7 @@
     "h": 9,
     "w": 12,
     "x": 12,
-    "y": 685
+    "y": 771
    },
    "fieldConfig": {
     "defaults": {
@@ -18626,7 +20998,7 @@
     "h": 9,
     "w": 12,
     "x": 0,
-    "y": 694
+    "y": 780
    },
    "fieldConfig": {
     "defaults": {
@@ -18742,7 +21114,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 703
+    "y": 789
    },
    "id": 343,
    "panels": [],
@@ -18777,7 +21149,7 @@
     "h": 5,
     "w": 4,
     "x": 0,
-    "y": 704
+    "y": 790
    },
    "id": 344,
    "options": {
@@ -18839,7 +21211,7 @@
     "h": 5,
     "w": 4,
     "x": 4,
-    "y": 704
+    "y": 790
    },
    "id": 345,
    "options": {
@@ -18910,7 +21282,7 @@
     "h": 5,
     "w": 4,
     "x": 8,
-    "y": 704
+    "y": 790
    },
    "id": 346,
    "options": {
@@ -18973,7 +21345,7 @@
     "h": 5,
     "w": 4,
     "x": 12,
-    "y": 704
+    "y": 790
    },
    "id": 347,
    "options": {
@@ -19035,7 +21407,7 @@
     "h": 5,
     "w": 4,
     "x": 16,
-    "y": 704
+    "y": 790
    },
    "id": 348,
    "options": {
@@ -19097,7 +21469,7 @@
     "h": 5,
     "w": 4,
     "x": 20,
-    "y": 704
+    "y": 790
    },
    "id": 349,
    "options": {
@@ -19189,7 +21561,7 @@
     "h": 9,
     "w": 8,
     "x": 0,
-    "y": 709
+    "y": 795
    },
    "id": 350,
    "options": {
@@ -19278,7 +21650,7 @@
     "h": 9,
     "w": 8,
     "x": 8,
-    "y": 709
+    "y": 795
    },
    "id": 351,
    "options": {
@@ -19367,7 +21739,7 @@
     "h": 9,
     "w": 8,
     "x": 16,
-    "y": 709
+    "y": 795
    },
    "id": 352,
    "options": {
@@ -19437,7 +21809,7 @@
     "h": 9,
     "w": 12,
     "x": 0,
-    "y": 718
+    "y": 804
    },
    "id": 353,
    "options": {
@@ -19500,7 +21872,7 @@
     "h": 9,
     "w": 12,
     "x": 12,
-    "y": 718
+    "y": 804
    },
    "id": 354,
    "options": {
@@ -19567,7 +21939,7 @@
     "h": 5,
     "w": 4,
     "x": 0,
-    "y": 727
+    "y": 813
    },
    "id": 355,
    "options": {
@@ -19633,7 +22005,7 @@
     "h": 5,
     "w": 4,
     "x": 4,
-    "y": 727
+    "y": 813
    },
    "id": 356,
    "options": {
@@ -19695,7 +22067,7 @@
     "h": 5,
     "w": 4,
     "x": 8,
-    "y": 727
+    "y": 813
    },
    "id": 357,
    "options": {
@@ -19757,7 +22129,7 @@
     "h": 5,
     "w": 4,
     "x": 12,
-    "y": 727
+    "y": 813
    },
    "id": 358,
    "options": {
@@ -19819,7 +22191,7 @@
     "h": 5,
     "w": 4,
     "x": 16,
-    "y": 727
+    "y": 813
    },
    "id": 359,
    "options": {
@@ -19881,7 +22253,7 @@
     "h": 5,
     "w": 4,
     "x": 20,
-    "y": 727
+    "y": 813
    },
    "id": 360,
    "options": {
@@ -19914,6 +22286,4072 @@
    ],
    "title": "Users Charged This Period",
    "type": "stat"
+  },
+  {
+   "id": 361,
+   "type": "row",
+   "title": "Languages & Localization Revenue",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 781,
+    "w": 24,
+    "h": 1
+   },
+   "panels": []
+  },
+  {
+   "id": 362,
+   "title": "Explicit non-English choices",
+   "type": "stat",
+   "description": "Accounts that explicitly chose a non-English interface language. Automatic is counted separately below.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 782,
+    "w": 6,
+    "h": 4
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "color": {
+      "mode": "palette-classic"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "auto"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "sum(newsblur_language_preferences{activity=\"all\",language!~\"auto|en\"})",
+     "legendFormat": "{{language}}",
+     "range": false,
+     "instant": true
+    }
+   ]
+  },
+  {
+   "id": 363,
+   "title": "Active non-English readers (30 days)",
+   "type": "stat",
+   "description": "Unique accounts active through the existing reader last-seen tracking in the last 30 days. Explicit preference or last observed automatic language; one bucket per account.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "x": 6,
+    "y": 782,
+    "w": 6,
+    "h": 4
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "color": {
+      "mode": "palette-classic"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "auto"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "sum(newsblur_language_users{activity=\"active_30d\",language!~\"en|unknown\"})",
+     "legendFormat": "{{language}}",
+     "range": false,
+     "instant": true
+    }
+   ]
+  },
+  {
+   "id": 364,
+   "title": "Non-English signup payments since start",
+   "type": "stat",
+   "description": "Cohort starts October 16, 2026 at 23:25:40 UTC. Signup language is fixed at account creation, including automatic detection. Older accounts are excluded. Unknown means signup language was not recorded. This measures cohort revenue, not causality. Signed ledger dollars, including renewals and recorded negative refunds. Not net store payouts. Subscription providers only; excludes gifts, promotional credits and scheduled payments.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 782,
+    "w": 6,
+    "h": 4
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "currencyUSD",
+     "color": {
+      "mode": "palette-classic"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "auto"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "sum(newsblur_language_payments_dollars{period=\"since_start\",language!~\"en|unknown\"})",
+     "legendFormat": "{{language}}",
+     "range": false,
+     "instant": true
+    }
+   ]
+  },
+  {
+   "id": 365,
+   "title": "New signups with unknown language",
+   "type": "stat",
+   "description": "Cohort starts October 16, 2026 at 23:25:40 UTC. Signup language is fixed at account creation, including automatic detection. Older accounts are excluded. Unknown means signup language was not recorded. This measures cohort revenue, not causality. Includes the gap between the cutoff and deployment and creation paths without request language.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "x": 18,
+    "y": 782,
+    "w": 6,
+    "h": 4
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "color": {
+      "mode": "palette-classic"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "auto"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "newsblur_language_signups{activity=\"all\",language=\"unknown\"}",
+     "legendFormat": "{{language}}",
+     "range": false,
+     "instant": true
+    }
+   ]
+  },
+  {
+   "id": 366,
+   "title": "Explicit language choices (all accounts)",
+   "type": "timeseries",
+   "description": "Accounts that explicitly chose an interface language. Includes explicit English; automatic detection is excluded.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 786,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "newsblur_language_preferences{activity=\"all\",language!=\"auto\"}",
+     "legendFormat": "{{language}}",
+     "range": true,
+     "instant": false
+    }
+   ]
+  },
+  {
+   "id": 367,
+   "title": "Active explicit language choices (30 days)",
+   "type": "timeseries",
+   "description": "Accounts active in the last 30 days, grouped by explicit preference. Automatic detection is excluded.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 786,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "newsblur_language_preferences{activity=\"active_30d\",language!=\"auto\"}",
+     "legendFormat": "{{language}}",
+     "range": true,
+     "instant": false
+    }
+   ]
+  },
+  {
+   "id": 368,
+   "title": "Active readers by resolved language",
+   "type": "timeseries",
+   "description": "Current explicit language or the last automatic language observed on a reader activity request. Unknown remains until an automatic account visits after tracking ships. Multiple devices count once.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 794,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "newsblur_language_users{activity=\"active_30d\"}",
+     "legendFormat": "{{language}}",
+     "range": true,
+     "instant": false
+    }
+   ]
+  },
+  {
+   "id": 369,
+   "title": "New signups by language",
+   "type": "timeseries",
+   "description": "Cohort starts October 16, 2026 at 23:25:40 UTC. Signup language is fixed at account creation, including automatic detection. Older accounts are excluded. Unknown means signup language was not recorded. This measures cohort revenue, not causality.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 794,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "newsblur_language_signups{activity=\"all\"}",
+     "legendFormat": "{{language}}",
+     "range": true,
+     "instant": false
+    }
+   ]
+  },
+  {
+   "id": 370,
+   "title": "New-signup payments by non-English language (30 days)",
+   "type": "timeseries",
+   "description": "Cohort starts October 16, 2026 at 23:25:40 UTC. Signup language is fixed at account creation, including automatic detection. Older accounts are excluded. Unknown means signup language was not recorded. This measures cohort revenue, not causality. Payments dated in the trailing 30 days, including renewals and signed refunds. Whole-dollar ledger values; mobile values are recorded plan amounts, not net payouts. Subscription providers only; excludes gifts, promotional credits and scheduled payments.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 802,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "currencyUSD",
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "newsblur_language_payments_dollars{period=\"last_30d\",language!~\"en|unknown\"}",
+     "legendFormat": "{{language}}",
+     "range": true,
+     "instant": false
+    }
+   ]
+  },
+  {
+   "id": 371,
+   "title": "New-signup payments by non-English language (since start)",
+   "type": "timeseries",
+   "description": "Cohort starts October 16, 2026 at 23:25:40 UTC. Signup language is fixed at account creation, including automatic detection. Older accounts are excluded. Unknown means signup language was not recorded. This measures cohort revenue, not causality. Signed ledger dollars, not annualized revenue. Refunds can reduce the total; use this gauge directly, never rate() or increase(). Subscription providers only; excludes gifts, promotional credits and scheduled payments.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 802,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "currencyUSD",
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "newsblur_language_payments_dollars{period=\"since_start\",language!~\"en|unknown\"}",
+     "legendFormat": "{{language}}",
+     "range": true,
+     "instant": false
+    }
+   ]
+  },
+  {
+   "id": 372,
+   "title": "Active new signups by language (30 days)",
+   "type": "timeseries",
+   "description": "Cohort starts October 16, 2026 at 23:25:40 UTC. Signup language is fixed at account creation, including automatic detection. Older accounts are excluded. Unknown means signup language was not recorded. This measures cohort revenue, not causality. Accounts in the cohort whose last reader activity was in the past 30 days.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 810,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "newsblur_language_signups{activity=\"active_30d\"}",
+     "legendFormat": "{{language}}",
+     "range": true,
+     "instant": false
+    }
+   ]
+  },
+  {
+   "id": 373,
+   "title": "Recorded refunds by signup language (30 days)",
+   "type": "timeseries",
+   "description": "Cohort starts October 16, 2026 at 23:25:40 UTC. Signup language is fixed at account creation, including automatic detection. Older accounts are excluded. Unknown means signup language was not recorded. This measures cohort revenue, not causality. Negative ledger entries shown as positive refund dollars. Refunded flags without a negative entry cannot establish refund amounts.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 810,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "currencyUSD",
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "newsblur_language_refunds_dollars{period=\"last_30d\"}",
+     "legendFormat": "{{language}}",
+     "range": true,
+     "instant": false
+    }
+   ]
+  },
+  {
+   "id": 389,
+   "type": "row",
+   "title": "RedListen Reddit Budget",
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 818
+   },
+   "panels": []
+  },
+  {
+   "id": 390,
+   "type": "timeseries",
+   "title": "Month used (99% = background cap)",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 12,
+    "x": 0,
+    "y": 819
+   },
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "drawStyle": "line",
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "gradientMode": "none",
+      "showPoints": "never",
+      "pointSize": 5,
+      "spanNulls": true,
+      "stacking": {
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "line"
+      },
+      "axisPlacement": "auto",
+      "scaleDistribution": {
+       "type": "linear"
+      }
+     },
+     "mappings": [],
+     "unit": "percent",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "red",
+        "value": 99
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "100 * redlisten{metric=\"results_used\"} / ignoring(metric) redlisten{metric=\"results_limit\"}",
+     "legendFormat": "results",
+     "refId": "A",
+     "interval": "5m"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "100 * redlisten{metric=\"requests_used\"} / ignoring(metric) redlisten{metric=\"requests_limit\"}",
+     "legendFormat": "requests",
+     "refId": "B",
+     "interval": "5m"
+    }
+   ],
+   "description": "Share of this month's RedListen Pro quotas used. Automatic fetching stops at 99%; the last 1% is for insta-fetches. See utils/redlisten.py."
+  },
+  {
+   "id": 391,
+   "type": "timeseries",
+   "title": "Results spent today by kind",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 12,
+    "x": 12,
+    "y": 819
+   },
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "drawStyle": "line",
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "gradientMode": "none",
+      "showPoints": "never",
+      "pointSize": 5,
+      "spanNulls": true,
+      "stacking": {
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      },
+      "axisPlacement": "auto",
+      "scaleDistribution": {
+       "type": "linear"
+      }
+     },
+     "mappings": [],
+     "unit": "short",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "redlisten{metric=\"today_results\"}",
+     "legendFormat": "{{kind}}",
+     "refId": "A",
+     "interval": "5m"
+    }
+   ],
+   "description": "Results (posts and comments returned) spent since midnight UTC by the hourly poller, scheduled comment/search feeds, and one-offs."
+  },
+  {
+   "id": 392,
+   "type": "timeseries",
+   "title": "Hourly poll: results spent vs budget",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 12,
+    "x": 0,
+    "y": 828
+   },
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "drawStyle": "line",
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "gradientMode": "none",
+      "showPoints": "never",
+      "pointSize": 5,
+      "spanNulls": true,
+      "stacking": {
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      },
+      "axisPlacement": "auto",
+      "scaleDistribution": {
+       "type": "linear"
+      }
+     },
+     "mappings": [],
+     "unit": "short",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "redlisten{metric=\"poll_spent_results\"}",
+     "legendFormat": "spent",
+     "refId": "A",
+     "interval": "5m"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "redlisten{metric=\"poll_result_budget\"}",
+     "legendFormat": "budget",
+     "refId": "B",
+     "interval": "5m"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "redlisten{metric=\"poll_expected_results\"}",
+     "legendFormat": "expected (uncapped)",
+     "refId": "C",
+     "interval": "5m"
+    }
+   ],
+   "description": "Per poll: what the hour could spend, what targets were expected to post, and what was spent. See utils/redlisten_poller.py."
+  },
+  {
+   "id": 393,
+   "type": "timeseries",
+   "title": "Hourly poll: targets and capped targets",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 12,
+    "x": 12,
+    "y": 828
+   },
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "drawStyle": "line",
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "gradientMode": "none",
+      "showPoints": "never",
+      "pointSize": 5,
+      "spanNulls": true,
+      "stacking": {
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      },
+      "axisPlacement": "auto",
+      "scaleDistribution": {
+       "type": "linear"
+      }
+     },
+     "mappings": [],
+     "unit": "short",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "redlisten{metric=\"poll_polled_targets\"}",
+     "legendFormat": "polled",
+     "refId": "A",
+     "interval": "5m"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "redlisten{metric=\"poll_capped_targets\"}",
+     "legendFormat": "capped",
+     "refId": "B",
+     "interval": "5m"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "redlisten{metric=\"poll_scheduled_feeds\"}",
+     "legendFormat": "feeds scheduled",
+     "refId": "C",
+     "interval": "5m"
+    }
+   ],
+   "description": "Subreddits and users polled, how many got a capped share instead of every post, and how many feeds gained posts."
+  },
+  {
+   "id": 394,
+   "type": "timeseries",
+   "title": "Requests spent today by kind",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 12,
+    "x": 0,
+    "y": 837
+   },
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "drawStyle": "line",
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "gradientMode": "none",
+      "showPoints": "never",
+      "pointSize": 5,
+      "spanNulls": true,
+      "stacking": {
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      },
+      "axisPlacement": "auto",
+      "scaleDistribution": {
+       "type": "linear"
+      }
+     },
+     "mappings": [],
+     "unit": "short",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "redlisten{metric=\"today_requests\"}",
+     "legendFormat": "{{kind}}",
+     "refId": "A",
+     "interval": "5m"
+    }
+   ],
+   "description": "Requests since midnight UTC by the hourly poller, scheduled comment-thread and search feeds, and readers' one-off fetches. Requests can be the tighter quota. See utils/redlisten.py."
+  },
+  {
+   "id": 395,
+   "type": "timeseries",
+   "title": "Projected month end (99% = background cap)",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 12,
+    "x": 12,
+    "y": 837
+   },
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "drawStyle": "line",
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "gradientMode": "none",
+      "showPoints": "never",
+      "pointSize": 5,
+      "spanNulls": true,
+      "stacking": {
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "line"
+      },
+      "axisPlacement": "auto",
+      "scaleDistribution": {
+       "type": "linear"
+      }
+     },
+     "mappings": [],
+     "unit": "percent",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "red",
+        "value": 99
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "100 * redlisten{metric=\"projected_month_requests\"} / ignoring(metric) redlisten{metric=\"requests_limit\"}",
+     "legendFormat": "requests",
+     "refId": "A",
+     "interval": "5m"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "100 * redlisten{metric=\"projected_month_results\"} / ignoring(metric) redlisten{metric=\"results_limit\"}",
+     "legendFormat": "results",
+     "refId": "B",
+     "interval": "5m"
+    }
+   ],
+   "description": "Where each quota ends the month if every kind keeps its last 24 hours' pace. The poller paces itself to stay under 99%; a line above it means comment/search feeds or one-offs are outrunning the plan."
+  },
+  {
+   "id": 396,
+   "type": "timeseries",
+   "title": "Hourly poll: requests spent vs budget",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 12,
+    "x": 0,
+    "y": 846
+   },
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "drawStyle": "line",
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "gradientMode": "none",
+      "showPoints": "never",
+      "pointSize": 5,
+      "spanNulls": true,
+      "stacking": {
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      },
+      "axisPlacement": "auto",
+      "scaleDistribution": {
+       "type": "linear"
+      }
+     },
+     "mappings": [],
+     "unit": "short",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "redlisten{metric=\"poll_spent_requests\"}",
+     "legendFormat": "spent",
+     "refId": "A",
+     "interval": "5m"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "redlisten{metric=\"poll_request_budget\"}",
+     "legendFormat": "budget",
+     "refId": "B",
+     "interval": "5m"
+    }
+   ],
+   "description": "Requests each hourly poll could spend after setting aside comment/search feeds and one-offs, and what it spent. See utils/redlisten_poller.py."
+  },
+  {
+   "id": 397,
+   "type": "timeseries",
+   "title": "Requests over the last 24 hours by kind",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 12,
+    "x": 12,
+    "y": 846
+   },
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "drawStyle": "line",
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "gradientMode": "none",
+      "showPoints": "never",
+      "pointSize": 5,
+      "spanNulls": true,
+      "stacking": {
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      },
+      "axisPlacement": "auto",
+      "scaleDistribution": {
+       "type": "linear"
+      }
+     },
+     "mappings": [],
+     "unit": "short",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "redlisten{metric=\"last_day_requests\"}",
+     "legendFormat": "{{kind}}",
+     "refId": "A",
+     "interval": "5m"
+    }
+   ],
+   "description": "Rolling 24-hour requests per kind. The poller sets aside the scheduled and one-off pace through month end before budgeting each hour."
+  },
+  {
+   "id": 398,
+   "type": "row",
+   "title": "OAuth applications",
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 855
+   },
+   "panels": []
+  },
+  {
+   "id": 399,
+   "title": "Authenticated requests per minute",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 856,
+    "w": 24,
+    "h": 9
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "rate(newsblur_oauth_requests_total[$__rate_interval]) * 60 * ignoring(app_name) group_left(app_name) newsblur_oauth_application_info",
+     "legendFormat": "{{app_name}} (#{{app_id}})",
+     "instant": false,
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "stacking": {
+       "mode": "normal",
+       "group": "A"
+      },
+      "fillOpacity": 35
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 400,
+   "title": "Applications used in the past 24 hours",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 865,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "newsblur_oauth_applications_active_24h",
+     "legendFormat": "Active applications",
+     "instant": false,
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     }
+    }
+   ]
+  },
+  {
+   "id": 401,
+   "title": "Applications created in the past 24 hours",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 865,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "newsblur_oauth_applications_created_24h",
+     "legendFormat": "New applications",
+     "instant": false,
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     }
+    }
+   ]
+  },
+  {
+   "id": 402,
+   "title": "Requests per application since counting began",
+   "type": "bargauge",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 873,
+    "w": 24,
+    "h": 16
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sort_desc(newsblur_oauth_requests_total * ignoring(app_name) group_left(app_name) newsblur_oauth_application_info)",
+     "legendFormat": "{{app_name}} (#{{app_id}})",
+     "instant": true,
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     }
+    }
+   ],
+   "options": {
+    "orientation": "horizontal",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "values": false
+    }
+   }
+  },
+  {
+   "id": 403,
+   "title": "Distinct readers per application over seven UTC days",
+   "type": "bargauge",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 889,
+    "w": 24,
+    "h": 16
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sort_desc(newsblur_oauth_readers_week * ignoring(app_name) group_left(app_name) newsblur_oauth_application_info)",
+     "legendFormat": "{{app_name}} (#{{app_id}})",
+     "instant": true,
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     }
+    }
+   ],
+   "options": {
+    "orientation": "horizontal",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "values": false
+    }
+   },
+   "description": "Estimated unique NewsBlur accounts from today and the six preceding UTC days."
+  },
+  {
+   "id": 404,
+   "title": "Exempt OAuth applications that would be blocked",
+   "type": "table",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Exempt apps whose owners lack Premium Pro, so they would lose access without their exemption. Requests count authenticated API calls since tracking began. Readers are estimated over the current and previous six UTC days. Apps with no recorded traffic are included.",
+   "gridPos": {
+    "x": 0,
+    "y": 905,
+    "w": 24,
+    "h": 12
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "(max by (app_id, app_name, owner) (newsblur_oauth_legacy_application_needs_pro == 1) * on (app_id) group_left max by (app_id) (newsblur_oauth_requests_total)) or (max by (app_id, app_name, owner) (newsblur_oauth_legacy_application_needs_pro == 1) * 0)",
+     "format": "table",
+     "instant": true,
+     "range": false
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "(max by (app_id) (newsblur_oauth_legacy_application_needs_pro == 1) * on (app_id) group_left max by (app_id) (newsblur_oauth_readers_week)) or (max by (app_id) (newsblur_oauth_legacy_application_needs_pro == 1) * 0)",
+     "format": "table",
+     "instant": true,
+     "range": false
+    },
+    {
+     "refId": "C",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "expr": "((max by (app_id) (newsblur_oauth_legacy_application_needs_pro == 1) * on (app_id) group_left max by (app_id) (newsblur_oauth_last_request_timestamp_seconds)) or (max by (app_id) (newsblur_oauth_legacy_application_needs_pro == 1) * 0)) * 1000",
+     "format": "table",
+     "instant": true,
+     "range": false
+    }
+   ],
+   "transformations": [
+    {
+     "id": "joinByField",
+     "options": {
+      "byField": "app_id",
+      "mode": "outerTabular"
+     }
+    },
+    {
+     "id": "filterFieldsByName",
+     "options": {
+      "include": {
+       "names": [
+        "app_name",
+        "owner",
+        "Value #A",
+        "Value #B",
+        "Value #C",
+        "app_id"
+       ]
+      }
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "indexByName": {
+       "app_name": 0,
+       "owner": 1,
+       "Value #A": 2,
+       "Value #B": 3,
+       "Value #C": 4,
+       "app_id": 5
+      },
+      "renameByName": {
+       "app_name": "Application",
+       "owner": "Owner",
+       "Value #A": "Total requests",
+       "Value #B": "Readers · 7 days",
+       "Value #C": "Last request",
+       "app_id": "App ID"
+      }
+     }
+    }
+   ],
+   "options": {
+    "showHeader": true,
+    "sortBy": [
+     {
+      "displayName": "Total requests",
+      "desc": true
+     }
+    ]
+   },
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Last request"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "dateTimeAsLocal"
+       },
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "0": {
+            "text": "No recorded use"
+           }
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 917
+   },
+   "id": 427,
+   "panels": [],
+   "targets": [
+    {
+     "datasource": {
+      "type": "datasource",
+      "uid": "grafana"
+     },
+     "refId": "A"
+    }
+   ],
+   "title": "Organize Sites & Reorganize with AI",
+   "type": "row"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Distinct readers with Premium Archive or Pro (on their profile now) at each step in the last 24 hours: started a run (a first proposal or a revision), started a run that made a proposal, applied a proposal, undid one. From /monitor/reorganize.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": true,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 918
+   },
+   "id": 428,
+   "options": {
+    "legend": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"readers\",step=\"asked\",plan=\"archive\"}",
+     "interval": "",
+     "legendFormat": "Asked for a proposal",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"readers\",step=\"got\",plan=\"archive\"}",
+     "interval": "",
+     "legendFormat": "Got a proposal",
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"readers\",step=\"applied\",plan=\"archive\"}",
+     "interval": "",
+     "legendFormat": "Applied one",
+     "refId": "C"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"readers\",step=\"undid\",plan=\"archive\"}",
+     "interval": "",
+     "legendFormat": "Undid one",
+     "refId": "D"
+    }
+   ],
+   "title": "Reorganize with AI Funnel: Archive & Pro Readers (24 hours)",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "The same steps for readers without Premium Archive or Pro. Applying a proposal needs one of those plans, so Got a proposal is how many readers reached the upgrade. Applied and undid only count readers whose plan has changed since.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": true,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 918
+   },
+   "id": 408,
+   "options": {
+    "legend": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"readers\",step=\"asked\",plan=\"other\"}",
+     "interval": "",
+     "legendFormat": "Asked for a proposal",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"readers\",step=\"got\",plan=\"other\"}",
+     "interval": "",
+     "legendFormat": "Got a proposal",
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"readers\",step=\"applied\",plan=\"other\"}",
+     "interval": "",
+     "legendFormat": "Applied one",
+     "refId": "C"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"readers\",step=\"undid\",plan=\"other\"}",
+     "interval": "",
+     "legendFormat": "Undid one",
+     "refId": "D"
+    }
+   ],
+   "title": "Reorganize with AI Funnel: Other Readers (24 hours)",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Runs started in the last 24 hours. Each level counts first proposals; revisions of every level are counted together. The options count first proposals only, since a revision copies the options of the proposal it revises: dead site search, site suggestions, instructions, and no folder size limit. Median folder size limit, on the right axis, is the middle of the limits the other first proposals chose, from 20 to 200 sites.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": true,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Median folder size limit"
+      },
+      "properties": [
+       {
+        "id": "custom.axisPlacement",
+        "value": "right"
+       },
+       {
+        "id": "custom.spanNulls",
+        "value": false
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 0,
+    "y": 926
+   },
+   "id": 409,
+   "options": {
+    "legend": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"runs\",kind=\"proposal\"}",
+     "interval": "",
+     "legendFormat": "{{level}}",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "sum(reorganize{metric=\"runs\",kind=\"revision\"})",
+     "interval": "",
+     "legendFormat": "Revisions",
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"runs_with\",option=\"find_dead\"}",
+     "interval": "",
+     "legendFormat": "With dead site search",
+     "refId": "C"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"runs_with\",option=\"instructions\"}",
+     "interval": "",
+     "legendFormat": "With instructions",
+     "refId": "D"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"runs_with\",option=\"find_sites\"}",
+     "interval": "",
+     "legendFormat": "With site suggestions",
+     "refId": "E"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"runs_with\",option=\"no_folder_limit\"}",
+     "interval": "",
+     "legendFormat": "With no folder size limit",
+     "refId": "F"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"folder_size\",stat=\"median\"}",
+     "interval": "",
+     "legendFormat": "Median folder size limit",
+     "refId": "G"
+    }
+   ],
+   "title": "Runs by Level and Options (24 hours)",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Runs started in the last 24 hours by how they ended. ready made a proposal, whatever the reader did with it since. Unchanged revisions came back with nothing to change, because the reader asked for what the proposal already does or the AI found nothing to change, so the proposal stays as it was; they are not failures. Each failure shows by its error code while it is above zero. Ready with skipped batches made a proposal that leaves out the sites of a batch the model failed on or ran out of time for.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": true,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 8,
+    "y": 926
+   },
+   "id": 410,
+   "options": {
+    "legend": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"runs_by_outcome\",outcome=~\"ready|working\"}",
+     "interval": "",
+     "legendFormat": "{{outcome}}",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"runs_by_outcome\",outcome!~\"ready|working|unchanged\"} > 0",
+     "interval": "",
+     "legendFormat": "failed: {{outcome}}",
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"runs_with_skipped_batches\"}",
+     "interval": "",
+     "legendFormat": "ready with skipped batches",
+     "refId": "C"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"runs_by_outcome\",outcome=\"unchanged\"}",
+     "interval": "",
+     "legendFormat": "unchanged revisions",
+     "refId": "D"
+    }
+   ],
+   "title": "Runs by Outcome (24 hours)",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "From start to ready, unchanged or failed, for runs started in the last 24 hours, by kind: a first proposal makes many model calls, a revision one small one. Unchanged revisions came back with nothing to change and are timed apart from failures. A run failed as stale has no finish time and is left out. The task stops a run after 15 minutes.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 16,
+    "y": 926
+   },
+   "id": 411,
+   "options": {
+    "legend": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"run_seconds\",outcome=\"ready\"}",
+     "interval": "",
+     "legendFormat": "{{kind}}, {{stat}}",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"run_seconds\",outcome=\"failed\"}",
+     "interval": "",
+     "legendFormat": "{{kind}}, {{stat}}, failed",
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"run_seconds\",outcome=\"unchanged\"}",
+     "interval": "",
+     "legendFormat": "{{kind}}, {{stat}}, unchanged",
+     "refId": "C"
+    }
+   ],
+   "title": "Run Time (24 hours)",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Average tokens per run of the runs started in the last 24 hours that made a proposal, by kind: a first proposal makes many model calls, a revision one small one. Failed runs also spend tokens; Reorganize with AI Cost includes them.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 6,
+    "x": 0,
+    "y": 934
+   },
+   "id": 412,
+   "options": {
+    "legend": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"tokens\",stat=\"per_run\"}",
+     "interval": "",
+     "legendFormat": "{{kind}}, {{direction}}",
+     "refId": "A"
+    }
+   ],
+   "title": "Tokens per Run (24 hours)",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Sites the model could see, over the runs started in the last 24 hours that made a proposal, by kind.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 6,
+    "x": 12,
+    "y": 934
+   },
+   "id": 413,
+   "options": {
+    "legend": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"sites_per_run\"}",
+     "interval": "",
+     "legendFormat": "{{kind}}, {{stat}}",
+     "refId": "A"
+    }
+   ],
+   "title": "Sites per Run (24 hours)",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Every model call Reorganize with AI made, failed runs included, from /monitor/llm-costs.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": true,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "decimals": 2,
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "currencyUSD"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Last 30 days"
+      },
+      "properties": [
+       {
+        "id": "custom.axisPlacement",
+        "value": "right"
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 6,
+    "x": 18,
+    "y": 934
+   },
+   "id": 414,
+   "options": {
+    "legend": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "llm_costs{metric=\"cost_usd\",feature=\"reorganize\",period=\"daily\"}",
+     "interval": "",
+     "legendFormat": "Today (UTC)",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "llm_costs{metric=\"cost_usd\",feature=\"reorganize\",period=\"monthly\"}",
+     "interval": "",
+     "legendFormat": "Last 30 days",
+     "refId": "B"
+    }
+   ],
+   "title": "Reorganize with AI Cost",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Finished applies that started in the last 30 days, including any undone since. Site moves applied is the share of their proposed site moves the apply made. Folder changes accepted is the share of their proposed folder changes the reader did not turn down and the apply did not refuse, which includes a new folder dropped again because none of its sites arrived. Both shares are blank while no proposal was applied in the 30 days.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "blue",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Site moves applied"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percentunit"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Folder changes accepted"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percentunit"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 4,
+    "x": 0,
+    "y": 942
+   },
+   "id": 415,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "area",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "value_and_name"
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"applied_proposals\"}",
+     "interval": "",
+     "legendFormat": "Applied proposals",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "sum(reorganize{metric=\"moves\",state=\"applied\"}) / (sum(reorganize{metric=\"moves\",state=\"proposed\"}) > 0)",
+     "instant": true,
+     "interval": "",
+     "legendFormat": "Site moves applied",
+     "range": false,
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "sum(reorganize{metric=\"folder_changes\",state=\"accepted\"}) / (sum(reorganize{metric=\"folder_changes\",state=\"proposed\"}) > 0)",
+     "instant": true,
+     "interval": "",
+     "legendFormat": "Folder changes accepted",
+     "range": false,
+     "refId": "C"
+    }
+   ],
+   "title": "Applied Proposals (30 days)",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Site moves in the proposals applied in the last 30 days. Applied moved or copied the site, and Applied to a folder the reader chose counts the ones among them that went to a folder the reader picked in place of the proposal's. Rejected were turned down by the reader. Could not apply: the site had left its folder, or a lock or a folder change stood in the way. Never took effect: a copy the reader never accepted, a move into a new folder they rejected, or a site unsubscribed as dead.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "continuous-BlPu"
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 5,
+    "x": 4,
+    "y": 942
+   },
+   "id": 416,
+   "options": {
+    "displayMode": "gradient",
+    "minVizHeight": 10,
+    "minVizWidth": 0,
+    "orientation": "horizontal",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "showUnfilled": true
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"moves\",state=\"proposed\"}",
+     "instant": true,
+     "interval": "",
+     "legendFormat": "Proposed",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"moves\",state=\"applied\"}",
+     "instant": true,
+     "interval": "",
+     "legendFormat": "Applied",
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"moves_redirected\"}",
+     "instant": true,
+     "interval": "",
+     "legendFormat": "Applied to a folder the reader chose",
+     "refId": "F"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"moves\",state=\"rejected\"}",
+     "instant": true,
+     "interval": "",
+     "legendFormat": "Rejected",
+     "refId": "C"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"moves\",state=\"skipped\"}",
+     "instant": true,
+     "interval": "",
+     "legendFormat": "Could not apply",
+     "refId": "D"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"moves\",state=\"other\"}",
+     "instant": true,
+     "interval": "",
+     "legendFormat": "Never took effect",
+     "refId": "E"
+    }
+   ],
+   "title": "Proposed Site Moves (30 days)",
+   "type": "bargauge"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "New, renamed, nested, merged and removed folders in the proposals applied in the last 30 days. Rejected were turned down by the reader and Could not apply no longer fit the folders. Accepted is the rest: changes the reader did not turn down and the apply did not refuse, which includes a new folder dropped again because none of its sites arrived.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "continuous-BlPu"
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 5,
+    "x": 9,
+    "y": 942
+   },
+   "id": 417,
+   "options": {
+    "displayMode": "gradient",
+    "minVizHeight": 10,
+    "minVizWidth": 0,
+    "orientation": "horizontal",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "showUnfilled": true
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"folder_changes\",state=\"proposed\"}",
+     "instant": true,
+     "interval": "",
+     "legendFormat": "Proposed",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"folder_changes\",state=\"accepted\"}",
+     "instant": true,
+     "interval": "",
+     "legendFormat": "Accepted",
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"folder_changes\",state=\"rejected\"}",
+     "instant": true,
+     "interval": "",
+     "legendFormat": "Rejected",
+     "refId": "C"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"folder_changes\",state=\"skipped\"}",
+     "instant": true,
+     "interval": "",
+     "legendFormat": "Could not apply",
+     "refId": "D"
+    }
+   ],
+   "title": "Proposed Folder Changes (30 days)",
+   "type": "bargauge"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Dead sites in the proposals applied in the last 30 days. Suggested is what the AI proposed for each. Kept, muted and unsubscribed are what the apply did; kept includes sites the reader chose to keep, sites in locked folders and sites that were already muted.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "continuous-BlPu"
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 5,
+    "x": 14,
+    "y": 942
+   },
+   "id": 418,
+   "options": {
+    "displayMode": "gradient",
+    "minVizHeight": 10,
+    "minVizWidth": 0,
+    "orientation": "horizontal",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "showUnfilled": true
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"dead_sites\",state=\"suggested\",action=\"mute\"}",
+     "instant": true,
+     "interval": "",
+     "legendFormat": "Suggested mute",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"dead_sites\",state=\"suggested\",action=\"unsubscribe\"}",
+     "instant": true,
+     "interval": "",
+     "legendFormat": "Suggested unsubscribe",
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"dead_sites\",state=\"done\",action=\"keep\"}",
+     "instant": true,
+     "interval": "",
+     "legendFormat": "Kept",
+     "refId": "C"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"dead_sites\",state=\"done\",action=\"mute\"}",
+     "instant": true,
+     "interval": "",
+     "legendFormat": "Muted",
+     "refId": "D"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"dead_sites\",state=\"done\",action=\"unsubscribe\"}",
+     "instant": true,
+     "interval": "",
+     "legendFormat": "Unsubscribed",
+     "refId": "E"
+    }
+   ],
+   "title": "Dead Sites (30 days)",
+   "type": "bargauge"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Requests in the trailing hour to the two endpoints the By hand tab calls. The iOS feed chooser calls the same endpoints, so these include iOS. Counts actions, not readers.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": true,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 12,
+    "x": 0,
+    "y": 950
+   },
+   "id": 419,
+   "options": {
+    "legend": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "sum(avg_over_time(view_method:django_requests:rate2m{view=\"move-feeds-by-folder-to-folder\",method=\"POST\"}[1h])) * 3600",
+     "interval": "",
+     "legendFormat": "Move sites (web and iOS)",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "sum(avg_over_time(view_method:django_requests:rate2m{view=\"delete-feeds-by-folder\",method=\"POST\"}[1h])) * 3600",
+     "interval": "",
+     "legendFormat": "Delete sites (web and iOS)",
+     "refId": "B"
+    }
+   ],
+   "title": "By Hand: Requests per Hour",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Requests in the trailing hour to each endpoint of the Reorganize with AI tab, which only the web dialog calls. Status is fetched when the tab opens, every 4 seconds while a run works, and after a run ends or a request is refused, so it overstates how often the tab is opened. Counts actions, not readers.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": true,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 12,
+    "x": 12,
+    "y": 950
+   },
+   "id": 420,
+   "options": {
+    "legend": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "sum(avg_over_time(view_method:django_requests:rate2m{view=\"reorganize-status\",method=\"GET\"}[1h])) * 3600",
+     "interval": "",
+     "legendFormat": "Status: opens and polls",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "sum(avg_over_time(view_method:django_requests:rate2m{view=\"reorganize-locks\",method=\"POST\"}[1h])) * 3600",
+     "interval": "",
+     "legendFormat": "Save locks",
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "sum(avg_over_time(view_method:django_requests:rate2m{view=\"reorganize-propose\",method=\"POST\"}[1h])) * 3600",
+     "interval": "",
+     "legendFormat": "Propose",
+     "refId": "C"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "sum(avg_over_time(view_method:django_requests:rate2m{view=\"reorganize-decisions\",method=\"POST\"}[1h])) * 3600",
+     "interval": "",
+     "legendFormat": "Save a decision",
+     "refId": "D"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "sum(avg_over_time(view_method:django_requests:rate2m{view=\"reorganize-revise\",method=\"POST\"}[1h])) * 3600",
+     "interval": "",
+     "legendFormat": "Revise",
+     "refId": "E"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "sum(avg_over_time(view_method:django_requests:rate2m{view=\"reorganize-apply\",method=\"POST\"}[1h])) * 3600",
+     "interval": "",
+     "legendFormat": "Apply",
+     "refId": "F"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "sum(avg_over_time(view_method:django_requests:rate2m{view=\"reorganize-undo\",method=\"POST\"}[1h])) * 3600",
+     "interval": "",
+     "legendFormat": "Undo",
+     "refId": "G"
+    }
+   ],
+   "title": "Reorganize with AI: Requests per Hour",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Sites the AI suggested subscribing to, in the proposals applied in the last 30 days. Added were subscribed by the apply. Rejected were turned down by the reader. Could not add were refused by the apply, such as a site past the plan's site limit. Never took effect: a site for a new folder the reader rejected.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "continuous-BlPu"
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 5,
+    "x": 19,
+    "y": 942
+   },
+   "id": 421,
+   "options": {
+    "displayMode": "gradient",
+    "minVizHeight": 10,
+    "minVizWidth": 0,
+    "orientation": "horizontal",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "showUnfilled": true
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"suggested_sites\",state=\"proposed\"}",
+     "instant": true,
+     "interval": "",
+     "legendFormat": "Suggested",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"suggested_sites\",state=\"added\"}",
+     "instant": true,
+     "interval": "",
+     "legendFormat": "Added",
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"suggested_sites\",state=\"rejected\"}",
+     "instant": true,
+     "interval": "",
+     "legendFormat": "Rejected",
+     "refId": "C"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"suggested_sites\",state=\"skipped\"}",
+     "instant": true,
+     "interval": "",
+     "legendFormat": "Could not add",
+     "refId": "D"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"suggested_sites\",state=\"other\"}",
+     "instant": true,
+     "interval": "",
+     "legendFormat": "Never took effect",
+     "refId": "E"
+    }
+   ],
+   "title": "Suggested Sites (30 days)",
+   "type": "bargauge"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "The share of readers the growth prompt inviting them into Reorganize with AI reaches today: 1% on the first day production served it, 2 points more each day after, up to 100% (apps/reorganize/rollout.py). A reader is in when the last two digits of their id fall under it.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": true,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "max": 100,
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "percent"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 6,
+    "x": 0,
+    "y": 959
+   },
+   "id": 422,
+   "options": {
+    "legend": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"prompt_percent\"}",
+     "interval": "",
+     "legendFormat": "Readers reached",
+     "refId": "A"
+    }
+   ],
+   "title": "Organize Prompt Rollout",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Times the prompt was shown, clicked and dismissed in the trailing 24 hours, from the exact daily counts POST /reorganize/prompt keeps. Readers who started a run, however they came to the dialog, is the funnel's first step, for comparison.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": true,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 6,
+    "x": 6,
+    "y": 959
+   },
+   "id": 423,
+   "options": {
+    "legend": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "sum by (event) (reorganize{metric=\"prompt_events\"} - reorganize{metric=\"prompt_events\"} offset 24h or reorganize{metric=\"prompt_events\"})",
+     "interval": "",
+     "legendFormat": "{{event}}",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "sum(reorganize{metric=\"readers\",step=\"asked\"})",
+     "interval": "",
+     "legendFormat": "readers who started a run",
+     "refId": "B"
+    }
+   ],
+   "title": "Organize Prompt Events (24 hours)",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "The same counts split by plan: archive is Premium Archive or Pro, the plans that may apply a proposal, and other is every other plan.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": true,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 6,
+    "x": 12,
+    "y": 959
+   },
+   "id": 424,
+   "options": {
+    "legend": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"prompt_events\"} - reorganize{metric=\"prompt_events\"} offset 24h or reorganize{metric=\"prompt_events\"}",
+     "interval": "",
+     "legendFormat": "{{event}}, {{plan}}",
+     "refId": "A"
+    }
+   ],
+   "title": "Organize Prompt Events by Plan (24 hours)",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Every time the prompt was shown, clicked and dismissed since its counts began, and the share of showings that were clicked.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "blue",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Clicked of shown"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percentunit"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 6,
+    "x": 18,
+    "y": 959
+   },
+   "id": 425,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "area",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "value_and_name"
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "sum(reorganize{metric=\"prompt_events\",event=\"shown\"})",
+     "interval": "",
+     "legendFormat": "Shown",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "sum(reorganize{metric=\"prompt_events\",event=\"clicked\"})",
+     "interval": "",
+     "legendFormat": "Clicked",
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "sum(reorganize{metric=\"prompt_events\",event=\"dismissed\"})",
+     "interval": "",
+     "legendFormat": "Dismissed",
+     "refId": "C"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "sum(reorganize{metric=\"prompt_events\",event=\"clicked\"}) / (sum(reorganize{metric=\"prompt_events\",event=\"shown\"}) > 0)",
+     "instant": true,
+     "interval": "",
+     "legendFormat": "Clicked of shown",
+     "range": false,
+     "refId": "D"
+    }
+   ],
+   "title": "Organize Prompt Totals",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "What the runs started in the last 24 hours that made a proposal cost, in cents, by kind: per run on the left axis, and all of them together on the right. A first proposal makes many model calls, a revision one small one. Failed runs are left out here; Reorganize with AI Cost counts every call.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "decimals": 2,
+     "mappings": [],
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "suffix:¢"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "^all .*"
+      },
+      "properties": [
+       {
+        "id": "custom.axisPlacement",
+        "value": "right"
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 6,
+    "x": 6,
+    "y": 934
+   },
+   "id": 426,
+   "options": {
+    "legend": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "pluginVersion": "9.0.2",
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"cost_cents\",stat=\"per_run\"}",
+     "interval": "",
+     "legendFormat": "per {{kind}}",
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "exemplar": true,
+     "expr": "reorganize{metric=\"cost_cents\",stat=\"total\"}",
+     "interval": "",
+     "legendFormat": "all {{kind}}s",
+     "refId": "B"
+    }
+   ],
+   "title": "Run Cost by Kind (24 hours)",
+   "type": "timeseries"
   }
  ],
  "refresh": "5s",
@@ -19987,6 +26425,6 @@
  "timezone": "",
  "title": "NewsBlur",
  "uid": "T86VjXrG2",
- "version": 131,
+ "version": 133,
  "weekStart": ""
 }

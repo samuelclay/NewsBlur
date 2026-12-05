@@ -27,7 +27,9 @@ import android.widget.TextView
 import androidx.core.view.doOnLayout
 import androidx.core.content.res.ResourcesCompat
 import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.LinearSmoothScroller
 import androidx.recyclerview.widget.RecyclerView
 import com.newsblur.BuildConfig
 import com.newsblur.R
@@ -39,6 +41,7 @@ import com.newsblur.delegate.StoryMenuPopover
 import com.newsblur.domain.CustomIcon
 import com.newsblur.domain.Story
 import com.newsblur.util.AppConstants
+import com.newsblur.util.BidiText
 import com.newsblur.util.CustomIconRenderer
 import com.newsblur.fragment.ReturnedStoryScrollDecider
 import com.newsblur.fragment.StoryIntelTrainerFragment
@@ -76,7 +79,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.SupervisorJob
 import kotlin.math.abs
-import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
@@ -93,6 +95,11 @@ class StoryViewAdapter(
     listener: OnStoryClickListener,
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
     private val footerViews = mutableListOf<View>()
+    private val motionSeen = mutableSetOf<String>()
+    private val motionRect = android.graphics.Rect()
+    private var motionAwaitingFeedCommit = false
+    private var motionHasScrolled = false
+    private var motionScrollListener: RecyclerView.OnScrollListener? = null
     private var lastStoryOpenElapsedRealtime = 0L
 
     private val stories = mutableListOf<Story>()
@@ -101,6 +108,9 @@ class StoryViewAdapter(
 
     private var oldScrollState: Parcelable? = null
     private var pendingScrollStoryHash: String? = null
+    private var smoothPendingStoryScroll = false
+    var isFollowingReadingStory = false
+        private set
     private var pendingHighlightStoryHash: String? = null
     private var returnPresentationReady = true
     private var returnHighlight: ReturnedStoryHighlight? = null
@@ -228,9 +238,15 @@ class StoryViewAdapter(
 
     fun updateFeedSet(fs: FeedSet?) {
         if (fs != diffFeedSet) {
+            motionSeen.clear()
+            motionHasScrolled = false
+            // StoryViewAdapter.kt must not count the previous feed's rows while the new diff is pending.
+            motionAwaitingFeedCommit = true
             invalidateStoryDiffs()
             oldScrollState = null
             pendingScrollStoryHash = null
+            smoothPendingStoryScroll = false
+            isFollowingReadingStory = false
             pendingHighlightStoryHash = null
             returnHighlight?.cancel()
             returnHighlight = null
@@ -253,6 +269,8 @@ class StoryViewAdapter(
         invalidateStoryDiffs()
         oldScrollState = null
         pendingScrollStoryHash = null
+        smoothPendingStoryScroll = false
+        isFollowingReadingStory = false
         pendingHighlightStoryHash = null
         returnHighlight?.cancel()
         returnHighlight = null
@@ -262,6 +280,7 @@ class StoryViewAdapter(
         stories.clear()
         displayItems.clear()
         storyDisplayPositions.clear()
+        newStoriesRow = null
         notifyDataSetChanged()
     }
 
@@ -293,6 +312,7 @@ class StoryViewAdapter(
         if (position >= storyCount) return VIEW_TYPE_FOOTER
         return when (displayItems.getOrNull(position)) {
             is DisplayItem.ClusterRow -> VIEW_TYPE_CLUSTER_ROW
+            is DisplayItem.NewStoriesRow -> VIEW_TYPE_NEW_STORIES_ROW
             else ->
                 if (listStyle == StoryListStyle.LIST) {
                     VIEW_TYPE_STORY_ROW
@@ -318,12 +338,22 @@ class StoryViewAdapter(
         oldScrollState: Parcelable?,
         skipBackFillingStories: Boolean,
         onCommitted: Runnable? = null,
+        pinnedStoryHashes: Set<String> = emptySet(),
     ) {
         lastLoadId = loadId
         // StoryViewAdapter.kt keeps explicit restoration even when its batch is superseded in the queue.
         oldScrollState?.let { this.oldScrollState = it }
         val runner = diffRunner ?: newDiffRunner().also { diffRunner = it }
-        val submission = StorySubmission(stories, loadId, rv, skipBackFillingStories, diffGeneration, onCommitted)
+        val submission =
+            StorySubmission(
+                stories,
+                loadId,
+                rv,
+                skipBackFillingStories,
+                diffGeneration,
+                onCommitted,
+                pinnedStoryHashes,
+            )
         latestSubmission = submission
         runner.submit(submission)
     }
@@ -343,8 +373,8 @@ class StoryViewAdapter(
         val startedAt = if (BuildConfig.DEBUG) SystemClock.elapsedRealtime() else 0L
         if (BuildConfig.DEBUG) android.util.Log.d("NB.StoryDiff", "start id=${submission.loadId} rows=${submission.stories.size}")
         activeFeedIds = null
-        val filtered = applySkipBackfill(submission.stories, submission.skipBackfill)
-        val newItems = buildDisplayItems(filtered)
+        val filtered = applySkipBackfill(submission.stories, submission.skipBackfill, submission.pinnedStoryHashes)
+        val newItems = withNewStoriesRow(buildDisplayItems(filtered), newStoriesRow)
         val oldItems = synchronized(this) { displayItems.toList() }
         val diff = DiffUtil.calculateDiff(DisplayItemDiffer(oldItems, newItems), false)
         if (BuildConfig.DEBUG) android.util.Log.d("NB.StoryDiff", "end id=${submission.loadId} rows=${newItems.size} elapsedMs=${SystemClock.elapsedRealtime() - startedAt}")
@@ -365,6 +395,7 @@ class StoryViewAdapter(
             displayItems.addAll(result.items)
             rebuildStoryDisplayPositions()
             committedLoadId = submission.loadId
+            motionAwaitingFeedCommit = false
             result.diff.dispatchUpdatesTo(this)
             val lm = rv.layoutManager
             if (startAtFirstStory) {
@@ -398,6 +429,7 @@ class StoryViewAdapter(
         val skipBackfill: Boolean,
         val generation: Long,
         val onCommitted: Runnable?,
+        val pinnedStoryHashes: Set<String> = emptySet(),
     )
 
     internal data class StoryDifference(
@@ -412,9 +444,13 @@ class StoryViewAdapter(
         val subscribedFeedIds = if (showClusterRows) subscribedFeedIds() else emptySet()
         val isArchiveUser = isArchiveUser()
         val clusterMode = StoryClusterDisplayDecision.clusterMode(prefsRepo)
+        // StoryViewAdapter.kt must diff the same preview rows that RecyclerView can display.
+        // Capping only itemCount sends inserts for hidden stories and corrupts RecyclerView's positions.
+        val visibleStories =
+            if (fs?.let { UIUtils.needsSubscriptionAccess(it, prefsRepo) } == true) stories.take(3) else stories
 
         return buildList {
-            stories.forEachIndexed { storyIndex, story ->
+            visibleStories.forEachIndexed { storyIndex, story ->
                 add(DisplayItem.StoryRow(story, storyIndex))
 
                 if (!showClusterRows || story.isBriefingSummary) return@forEachIndexed
@@ -435,14 +471,20 @@ class StoryViewAdapter(
     private fun applySkipBackfill(
         incoming: List<Story>,
         skip: Boolean,
+        pinnedStoryHashes: Set<String>,
     ): List<Story> {
-        if (!skip) return incoming
+        // ItemSetFragment.java enables backfill suppression on pause. Saved Stories is ordered by save time,
+        // so a publication-date cutoff can hide a new save indefinitely after returning from the reader.
+        if (!skip || fs?.isUnfilteredSavedList == true) return incoming
 
         val currentHashes = getStoryHashes(stories)
+        // StoryViewAdapter.kt measures the list's date range without the stories NewStoriesPill.kt pinned to
+        // its edge: one published days ago would otherwise hold back every page dated after it.
+        val dated = stories.filter { it.storyHash !in pinnedStoryHashes }.ifEmpty { stories }.toMutableList()
         val threshold: Long =
             when (storyOrder) {
-                StoryOrder.NEWEST -> getOldestStoryTimestamp(stories)
-                StoryOrder.OLDEST -> getNewestStoryTimestamp(stories)
+                StoryOrder.NEWEST -> getOldestStoryTimestamp(dated)
+                StoryOrder.OLDEST -> getNewestStoryTimestamp(dated)
             }
 
         return incoming.filter { s ->
@@ -481,6 +523,10 @@ class StoryViewAdapter(
         }
     }
 
+    /** StoryViewAdapter.kt's stories in list order, for Listen's Up Next (ListenManager.kt). */
+    @Synchronized
+    fun storiesSnapshot(): List<Story> = stories.toList()
+
     @Synchronized
     fun getStory(position: Int): Story? =
         if (position >= storyCount || position < 0) {
@@ -489,11 +535,46 @@ class StoryViewAdapter(
             when (val item = displayItems[position]) {
                 is DisplayItem.StoryRow -> item.story
                 is DisplayItem.ClusterRow -> stories.getOrNull(item.parentStoryIndex)
+                is DisplayItem.NewStoriesRow -> null
             }
         }
 
     fun getDisplayPositionForStoryIndex(storyIndex: Int): Int =
         storyDisplayPositions.getOrNull(storyIndex) ?: storyIndex
+
+    /** The story a row shows, or the story a cluster row sits under, for NewStoriesEntrance.kt. */
+    @Synchronized
+    fun storyHashAtDisplayPosition(position: Int): String? =
+        if (position >= storyCount || position < 0) {
+            null
+        } else {
+            when (val item = displayItems[position]) {
+                is DisplayItem.StoryRow -> item.story.storyHash
+                is DisplayItem.ClusterRow -> item.parentStoryHash
+                is DisplayItem.NewStoriesRow -> null
+            }
+        }
+
+    /** The rows, cluster rows included, of the stories NewStoriesPill.kt added, top to bottom. */
+    @Synchronized
+    fun displayPositionsOfStories(storyHashes: Set<String>): List<Int> =
+        (0 until storyCount).filter { storyHashAtDisplayPosition(it) in storyHashes }
+
+    /**
+     * NewStoriesEntrance.kt animates the rows of stories NewStoriesPill.kt added, so the opening cascade must not
+     * also run on them.
+     */
+    @Synchronized
+    fun markStoriesPresented(storyHashes: Collection<String>) {
+        val added = storyHashes.toSet()
+        displayItems.forEach { item ->
+            when (item) {
+                is DisplayItem.StoryRow -> if (item.story.storyHash in added) motionSeen.add(item.story.storyHash)
+                is DisplayItem.ClusterRow -> if (item.parentStoryHash in added) motionSeen.add(item.clusterStory.storyHash)
+                is DisplayItem.NewStoriesRow -> Unit
+            }
+        }
+    }
 
     @Synchronized
     fun getDisplayPositionForStoryHash(storyHash: String?): Int {
@@ -503,6 +584,7 @@ class StoryViewAdapter(
             when (item) {
                 is DisplayItem.StoryRow -> if (item.story.storyHash == storyHash) return index
                 is DisplayItem.ClusterRow -> if (item.clusterStory.storyHash == storyHash) return index
+                is DisplayItem.NewStoriesRow -> Unit
             }
         }
 
@@ -511,6 +593,7 @@ class StoryViewAdapter(
 
     fun setPendingScrollStoryHash(storyHash: String?) {
         pendingScrollStoryHash = storyHash
+        smoothPendingStoryScroll = false
     }
 
     fun setPendingHighlightStoryHash(storyHash: String?) {
@@ -535,12 +618,29 @@ class StoryViewAdapter(
 
     @JvmOverloads
     fun requestStoryReturn(storyHash: String?, rv: RecyclerView, presentationReady: Boolean = true) {
+        queueStoryReturn(storyHash, rv, presentationReady, false)
+    }
+
+    fun followReadingStory(storyHash: String?, rv: RecyclerView) {
         if (storyHash.isNullOrBlank()) return
+        // StoryViewAdapter.kt cancels the previous swipe's target even when the new row is already visible.
+        rv.stopScroll()
+        queueStoryReturn(storyHash, rv, false, true)
+    }
+
+    fun onStoryListScrollStateChanged(newState: Int) {
+        if (newState != RecyclerView.SCROLL_STATE_SETTLING) isFollowingReadingStory = false
+    }
+
+    private fun queueStoryReturn(storyHash: String?, rv: RecyclerView, presentationReady: Boolean, smoothScroll: Boolean) {
+        if (storyHash.isNullOrBlank()) return
+        isFollowingReadingStory = false
         if (pendingHighlightStoryHash != storyHash && returnHighlight?.storyHash != storyHash) {
             returnHighlight?.cancel()
             returnHighlight = null
         }
         pendingScrollStoryHash = storyHash
+        smoothPendingStoryScroll = smoothScroll
         pendingHighlightStoryHash = storyHash
         returnPresentationReady = presentationReady
         applyPendingStoryReturn(rv)
@@ -557,12 +657,34 @@ class StoryViewAdapter(
                 val llm = lm as? LinearLayoutManager
                 val first = llm?.findFirstVisibleItemPosition() ?: -1
                 val last = llm?.findLastVisibleItemPosition() ?: -1
-                if (replacingEmptyList || ReturnedStoryScrollDecider.shouldScrollToReturnedStory(position, first, last)) {
-                    if (llm != null) llm.scrollToPositionWithOffset(position, (rv.height * 0.15f).toInt())
+                val hasVisibleAnchor = first >= 0 && last >= first
+                val row = if (smoothPendingStoryScroll) lm.findViewByPosition(position) else null
+                val shouldScroll = if (smoothPendingStoryScroll && hasVisibleAnchor) {
+                    row == null || lm.getDecoratedTop(row) < rv.paddingTop ||
+                        lm.getDecoratedBottom(row) > rv.height - rv.paddingBottom
+                } else ReturnedStoryScrollDecider.shouldScrollToReturnedStory(position, first, last)
+                if (replacingEmptyList || shouldScroll) {
+                    // StoryViewAdapter.kt animates live reading only after a list has a visible anchor.
+                    if (smoothPendingStoryScroll && !replacingEmptyList && hasVisibleAnchor) {
+                        // StoryViewAdapter.kt keeps the fling-stop exemption until the animation ends, not just until it starts.
+                        isFollowingReadingStory = true
+                        // StoryViewAdapter.kt counts visual rows, including variable-span tiles, before keeping a preceding row.
+                        val grid = lm as? GridLayoutManager
+                        fun rowIndex(item: Int) = grid?.spanSizeLookup?.getSpanGroupIndex(item, grid.spanCount) ?: item
+                        var target = position
+                        if (rowIndex(last) - rowIndex(first) + 1 > 4) {
+                            val precedingRow = (rowIndex(position) - 1).coerceAtLeast(0)
+                            while (target > 0 && rowIndex(target - 1) >= precedingRow) target--
+                        }
+                        lm.startSmoothScroll(object : LinearSmoothScroller(rv.context) {
+                            override fun getVerticalSnapPreference() = SNAP_TO_START
+                        }.apply { targetPosition = target })
+                    } else if (llm != null) llm.scrollToPositionWithOffset(position, (rv.height * 0.15f).toInt())
                     else lm.scrollToPosition(position)
                 }
                 // StoryViewAdapter.kt retains the identity until its page exists in a committed batch.
                 pendingScrollStoryHash = null
+                smoothPendingStoryScroll = false
             }
         }
         val hash = pendingHighlightStoryHash ?: return
@@ -600,6 +722,7 @@ class StoryViewAdapter(
         }
         // StoryViewAdapter.kt holds the tap through launch; only the existing reader-return path starts its fade.
         pendingScrollStoryHash = null
+        smoothPendingStoryScroll = false
         pendingHighlightStoryHash = null
         returnPresentationReady = false
         returnHighlight?.cancel()
@@ -625,17 +748,69 @@ class StoryViewAdapter(
         returnHighlight = null
     }
 
+    /**
+     * StoryViewAdapter.kt makes the opening cascade solid as soon as the reader starts scrolling, and when
+     * ItemSetFragment.java moves the list to stories NewStoriesPill.kt added: rows that come into view after either
+     * just appear.
+     */
+    fun finishOpeningEntrances(recyclerView: RecyclerView) {
+        if (motionHasScrolled) return
+        motionHasScrolled = true
+        for (index in 0 until recyclerView.childCount) {
+            val row = recyclerView.getChildAt(index)
+            val holder = recyclerView.getChildViewHolder(row)
+            if (holder is StoryViewHolder || holder is ClusterRowViewHolder) row.clearAnimation()
+        }
+    }
+
     override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
         super.onAttachedToRecyclerView(recyclerView)
+        fun finishOpeningEntrances() = finishOpeningEntrances(recyclerView)
+        motionScrollListener = object : RecyclerView.OnScrollListener() {
+            override fun onScrollStateChanged(view: RecyclerView, newState: Int) {
+                if (newState != RecyclerView.SCROLL_STATE_IDLE) finishOpeningEntrances()
+            }
+
+            override fun onScrolled(view: RecyclerView, dx: Int, dy: Int) {
+                if (dx != 0 || dy != 0) finishOpeningEntrances()
+            }
+        }.also(recyclerView::addOnScrollListener)
         returnObserver = recyclerView.viewTreeObserver
         returnPreDrawListener = ViewTreeObserver.OnPreDrawListener {
             if (pendingScrollStoryHash != null || pendingHighlightStoryHash != null) applyPendingStoryReturn(recyclerView, presentationFrame = true)
+            if (recyclerView.scrollState != RecyclerView.SCROLL_STATE_IDLE) finishOpeningEntrances()
+            // StoryViewAdapter.kt checks actual visibility, so prefetched rows keep their first entrance.
+            val entrances = mutableListOf<StoryEntrance>()
+            for (index in 0 until recyclerView.childCount) {
+                if (motionAwaitingFeedCommit) break
+                val row = recyclerView.getChildAt(index)
+                val holder = recyclerView.getChildViewHolder(row)
+                val key = when (holder) {
+                    is StoryViewHolder -> holder.story?.storyHash
+                    is ClusterRowViewHolder -> holder.clusterStory?.storyHash
+                    else -> null
+                } ?: continue
+                if (key !in motionSeen && recyclerView.getChildAdapterPosition(row) != RecyclerView.NO_POSITION &&
+                    com.newsblur.view.ReaderMotion.canEnter(row) && row.getGlobalVisibleRect(motionRect)) {
+                    if (motionHasScrolled) motionSeen.add(key)
+                    else entrances.add(StoryEntrance(row, key, motionRect.top, motionRect.left))
+                }
+            }
+            val visible = entrances.distinctBy { it.key }.sortedWith(compareBy({ it.top }, { it.left }))
+            val step = if (visible.size > 1) minOf(35.0, 175.0 / (visible.size - 1)) else 0.0
+            visible.forEachIndexed { index, entrance ->
+                if (com.newsblur.view.ReaderMotion.enter(entrance.row, (index * step).toLong(), 16f)) {
+                    motionSeen.add(entrance.key)
+                }
+            }
             true
         }.also { returnObserver?.addOnPreDrawListener(it) }
         returnFocusListener = ViewTreeObserver.OnWindowFocusChangeListener { focused ->
             if (focused) recyclerView.invalidate()
         }.also { returnObserver?.addOnWindowFocusChangeListener(it) }
     }
+
+    private data class StoryEntrance(val row: View, val key: String, val top: Int, val left: Int)
 
     fun setTextSize(textSize: Float) {
         this.textSize = textSize
@@ -653,6 +828,8 @@ class StoryViewAdapter(
         } else if (viewType == VIEW_TYPE_CLUSTER_ROW) {
             val v = LayoutInflater.from(viewGroup.context).inflate(R.layout.view_story_cluster_row, viewGroup, false)
             return ClusterRowViewHolder(v)
+        } else if (viewType == VIEW_TYPE_NEW_STORIES_ROW) {
+            return NewStoriesRowViewHolder(LayoutInflater.from(viewGroup.context).inflate(R.layout.row_new_stories, viewGroup, false))
         } else if (viewType == VIEW_TYPE_STORY_ROW) {
             val v = LayoutInflater.from(viewGroup.context).inflate(R.layout.view_story_row, viewGroup, false)
             if (useHardwareRowLayers) v.setLayerType(View.LAYER_TYPE_HARDWARE, null)
@@ -665,6 +842,9 @@ class StoryViewAdapter(
 
     override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
         super.onDetachedFromRecyclerView(recyclerView)
+        motionScrollListener?.let(recyclerView::removeOnScrollListener)
+        motionScrollListener = null
+        isFollowingReadingStory = false
         recyclerView.viewTreeObserver.takeIf { it.isAlive }?.let { observer ->
             returnPreDrawListener?.let(observer::removeOnPreDrawListener)
             returnFocusListener?.let(observer::removeOnWindowFocusChangeListener)
@@ -869,9 +1049,17 @@ class StoryViewAdapter(
             if (event.actionMasked == MotionEvent.ACTION_DOWN) {
                 gestureDebounce = false
                 gestureStoryHash = story?.storyHash
+                val pane = itemView.parent as? View
                 val paneOrigin = IntArray(2)
-                (itemView.parent as? View)?.getLocationOnScreen(paneOrigin)
-                edgeGesture = context is ItemsList && event.rawX - paneOrigin[0] < UIUtils.dp2px(context, 24)
+                pane?.getLocationOnScreen(paneOrigin)
+                // The back swipe owns the start edge, which is the right edge in right-to-left layouts.
+                val fromStartEdge =
+                    if (UIUtils.towardEndSign(context) < 0f) {
+                        paneOrigin[0] + (pane?.width ?: 0) - event.rawX
+                    } else {
+                        event.rawX - paneOrigin[0]
+                    }
+                edgeGesture = context is ItemsList && fromStartEdge < UIUtils.dp2px(context, 24)
             }
             if (edgeGesture || gestureStoryHash != story?.storyHash) {
                 rowSwipe.cancel()
@@ -915,6 +1103,11 @@ class StoryViewAdapter(
                                 fs,
                             ).show(context.supportFragmentManager, StoryIntelTrainerFragment::class.java.name)
                     }
+                GestureAction.GEST_ACTION_LISTEN ->
+                    // StoryViewAdapter.kt queues the list as shown, so Listen continues with the next unread story.
+                    com.newsblur.listen.ListenManager
+                        .from(context)
+                        .listen(target, storiesSnapshot())
                 GestureAction.GEST_ACTION_ASK_AI -> {
                     val tag = com.newsblur.askai.AskAiBottomSheetFragment.TAG
                     if (context.supportFragmentManager.findFragmentByTag(tag) == null) {
@@ -1030,7 +1223,7 @@ class StoryViewAdapter(
                     bindClusterReadState(viewHolder, item.clusterStory, animated = true)
                     return
                 }
-                null -> Unit
+                is DisplayItem.NewStoriesRow, null -> Unit
             }
         }
         onBindViewHolder(viewHolder, position)
@@ -1070,6 +1263,7 @@ class StoryViewAdapter(
                 val story = item.story
                 val storyHolder = viewHolder as StoryViewHolder
                 if (storyHolder.story?.storyHash != story.storyHash) {
+                    storyHolder.itemView.clearAnimation()
                     storyHolder.dismissStoryMenu()
                     storyHolder.cancelRowSwipe()
                 }
@@ -1085,6 +1279,13 @@ class StoryViewAdapter(
             }
             is DisplayItem.ClusterRow -> {
                 bindClusterRow(viewHolder as ClusterRowViewHolder, item)
+            }
+            is DisplayItem.NewStoriesRow -> {
+                val label = (viewHolder as NewStoriesRowViewHolder).label
+                label.text = label.resources.getQuantityString(R.plurals.new_stories_pill, item.count, item.count)
+                label.contentDescription = label.text
+                com.newsblur.view.NewStoriesPill.style(label)
+                label.setOnClickListener { onNewStoriesRowClick?.run() }
             }
         }
         retainedHighlight?.afterRebind()
@@ -1170,11 +1371,11 @@ class StoryViewAdapter(
 
         // dynamic spacing
         val verticalTitlePadding = spacingStyle.getStoryTitleVerticalPadding(context)
-        val rightTitlePadding = spacingStyle.getStoryContentRightPadding(context, thumbnailStyle)
-        vh.storyTitleView.setPadding(
-            vh.storyTitleView.paddingLeft,
+        val endTitlePadding = spacingStyle.getStoryContentRightPadding(context, thumbnailStyle)
+        vh.storyTitleView.setPaddingRelative(
+            vh.storyTitleView.paddingStart,
             verticalTitlePadding,
-            rightTitlePadding,
+            endTitlePadding,
             verticalTitlePadding,
         )
 
@@ -1258,7 +1459,8 @@ class StoryViewAdapter(
         if (TextUtils.isEmpty(story.authors)) {
             vh.storyAuthor.text = ""
         } else {
-            vh.storyAuthor.text = vh.storyAuthor.context.getString(R.string.story_author, story.authors)
+            // StoryViewAdapter.kt isolates the author so the bullet stays between the date and the author in either direction.
+            vh.storyAuthor.text = vh.storyAuthor.context.getString(R.string.story_author, BidiText.isolate(story.authors))
         }
 
         val typography = StoryRowTypography.forScale(textSize)
@@ -1267,34 +1469,34 @@ class StoryViewAdapter(
         vh.storyAuthor.typeface = storyMediumTypeface
         vh.storySnippet.typeface = storyBookTypeface
 
-        val contentRightPadding =
+        val contentEndPadding =
             spacingStyle.getStoryContentRightPadding(
                 context,
                 if (showRightThumbnail) thumbnailStyle else ThumbnailStyle.OFF,
             )
         val titleVerticalPadding = spacingStyle.getStoryTitleVerticalPadding(context)
-        vh.storyTitleView.setPadding(
-            vh.storyTitleView.paddingLeft,
+        vh.storyTitleView.setPaddingRelative(
+            vh.storyTitleView.paddingStart,
             titleVerticalPadding,
-            contentRightPadding,
+            contentEndPadding,
             titleVerticalPadding,
         )
         val contentVerticalPadding = spacingStyle.getStoryContentVerticalPadding(context)
-        vh.storySnippet.setPadding(
-            vh.storySnippet.paddingLeft,
+        vh.storySnippet.setPaddingRelative(
+            vh.storySnippet.paddingStart,
             vh.storySnippet.paddingTop,
-            contentRightPadding,
+            contentEndPadding,
             contentVerticalPadding,
         )
-        vh.storyMetadata.setPadding(0, 0, contentRightPadding, 0)
+        vh.storyMetadata.setPaddingRelative(0, 0, contentEndPadding, 0)
 
         val verticalContainerMargin = spacingStyle.getStoryContainerMargin(context)
         val feedIconLp = vh.feedIconView.layoutParams as RelativeLayout.LayoutParams
-        feedIconLp.setMargins(feedIconLp.leftMargin, verticalContainerMargin, feedIconLp.rightMargin, feedIconLp.bottomMargin)
+        feedIconLp.topMargin = verticalContainerMargin
         val feedTitleLp = vh.feedTitleView.layoutParams as RelativeLayout.LayoutParams
-        feedTitleLp.setMargins(feedTitleLp.leftMargin, verticalContainerMargin, feedTitleLp.rightMargin, feedTitleLp.bottomMargin)
+        feedTitleLp.topMargin = verticalContainerMargin
         val metadataLp = vh.storyMetadata.layoutParams as RelativeLayout.LayoutParams
-        metadataLp.setMargins(metadataLp.leftMargin, metadataLp.topMargin, metadataLp.rightMargin, verticalContainerMargin)
+        metadataLp.bottomMargin = verticalContainerMargin
 
         if (!thumbnailStyle.isOff() && vh.thumbViewRight != null && vh.thumbViewLeft != null) {
             // the view will display a stale, recycled thumb before the new one loads if the old is not cleared
@@ -1377,9 +1579,9 @@ class StoryViewAdapter(
                         targetThumbView.setExpandedLayout(
                             layout.widthPx,
                             initialHeight,
-                            layout.leftMarginPx,
+                            layout.startMarginPx,
                             layout.topMarginPx,
-                            layout.rightMarginPx,
+                            layout.endMarginPx,
                             layout.bottomMarginPx,
                         )
                         vh.itemView.doOnLayout { itemView ->
@@ -1396,9 +1598,9 @@ class StoryViewAdapter(
                             targetThumbView.setExpandedLayout(
                                 layout.widthPx,
                                 targetHeight,
-                                layout.leftMarginPx,
+                                layout.startMarginPx,
                                 layout.topMarginPx,
-                                layout.rightMarginPx,
+                                layout.endMarginPx,
                                 layout.bottomMarginPx,
                             )
                             // RecyclerView suppresses requestLayout() during its layout pass,
@@ -1427,9 +1629,9 @@ class StoryViewAdapter(
                     thumbView?.setExpandedLayout(
                         layout.widthPx,
                         0,
-                        layout.leftMarginPx,
+                        layout.startMarginPx,
                         layout.topMarginPx,
-                        layout.rightMarginPx,
+                        layout.endMarginPx,
                         layout.bottomMarginPx,
                     )
                 }
@@ -1438,6 +1640,61 @@ class StoryViewAdapter(
 
     }
 
+    /** The "N new stories" row standing in for NewStoriesPill.kt once it steps aside (ItemSetFragment.java). */
+    class NewStoriesRowViewHolder(
+        view: View,
+    ) : RecyclerView.ViewHolder(view) {
+        val label: android.widget.TextView = view.findViewById(R.id.new_stories_row_label)
+    }
+
+    /** The "N new stories" row's count, and whether it sits at the top (newest first) or the end of the list. */
+    data class NewStoriesRowState(
+        val count: Int,
+        val atTop: Boolean,
+    )
+
+    // StoryViewAdapter.kt reads this while diffing off the main thread.
+    @Volatile
+    private var newStoriesRow: NewStoriesRowState? = null
+
+    /** What tapping the "N new stories" row does: NewStoriesPill.kt's tap. */
+    var onNewStoriesRowClick: Runnable? = null
+
+    /**
+     * Shows, updates or removes the "N new stories" row. It isn't a story: it has no story index, so next and
+     * previous, mark-read-on-scroll, selection and the story positions all pass over it.
+     */
+    @Synchronized
+    fun setNewStoriesRow(row: NewStoriesRowState?) {
+        if (newStoriesRow == row) return
+        newStoriesRow = row
+        // StoryViewAdapter.kt must not apply a diff calculated without this row; keep the latest batch to resubmit.
+        val pending = latestSubmission
+        invalidateStoryDiffs()
+        val before = displayItems.toList()
+        rebuildDisplayItemsFromCurrentStories()
+        DiffUtil.calculateDiff(DisplayItemDiffer(before, displayItems.toList()), false).dispatchUpdatesTo(this)
+        pending?.let {
+            submitStories(it.stories, it.loadId, it.grid, null, it.skipBackfill, it.onCommitted, it.pinnedStoryHashes)
+        }
+    }
+
+    /**
+     * ItemSetFragment.java replaced the list with its newest stories, as if it had just opened: they come in with the
+     * opening cascade.
+     */
+    @Synchronized
+    fun restartOpeningCascade() {
+        motionSeen.clear()
+        motionHasScrolled = false
+        motionAwaitingFeedCommit = true
+    }
+
+    /** Where the "N new stories" row sits, or -1 without one. */
+    @get:Synchronized
+    val newStoriesRowPosition: Int
+        get() = displayItems.indexOfFirst { it is DisplayItem.NewStoriesRow }
+
     class FooterViewHolder(
         view: View,
     ) : RecyclerView.ViewHolder(view) {
@@ -1445,6 +1702,7 @@ class StoryViewAdapter(
     }
 
     override fun onViewRecycled(viewHolder: RecyclerView.ViewHolder) {
+        viewHolder.itemView.clearAnimation()
         cancelReturnHighlight(viewHolder)
         if (viewHolder is StoryViewHolder) {
             viewHolder.dismissStoryMenu()
@@ -1467,6 +1725,7 @@ class StoryViewAdapter(
         item: DisplayItem.ClusterRow,
     ) {
         val clusterStory = item.clusterStory
+        if (vh.clusterStory?.storyHash != clusterStory.storyHash) vh.itemView.clearAnimation()
         vh.clusterStory = clusterStory
         vh.readStateAnimator.cancel()
 
@@ -1505,7 +1764,7 @@ class StoryViewAdapter(
             }
 
         vh.title.text = titleCache.get(clusterStory.title)
-        vh.date.text = StoryUtils.formatRelativeShortDate(clusterStory.timestamp)
+        vh.date.text = StoryUtils.formatRelativeShortDate(context, clusterStory.timestamp)
         vh.title.textSize = textSize * DEFAULT_TEXT_SIZE_STORY_SNIP
         vh.date.textSize = textSize * 10f
         StoryClusterBadgeViewBinder.bind(vh.badge, context, clusterStory.clusterTier, palette, false)
@@ -1629,32 +1888,7 @@ class StoryViewAdapter(
 
     private fun isArchiveUser(): Boolean = prefsRepo.getIsArchive() || prefsRepo.getIsPro()
 
-    private fun visibleDisplayItemCount(): Int {
-        if (fs == null || !UIUtils.needsSubscriptionAccess(fs, prefsRepo)) {
-            return displayItems.size
-        }
-
-        val visibleStories = min(3.0, stories.size.toDouble()).toInt()
-        if (visibleStories <= 0) {
-            return 0
-        }
-
-        var seenStories = 0
-        displayItems.forEachIndexed { index, item ->
-            if (item is DisplayItem.StoryRow) {
-                seenStories++
-                if (seenStories == visibleStories) {
-                    var end = index + 1
-                    while (end < displayItems.size && displayItems[end] is DisplayItem.ClusterRow) {
-                        end++
-                    }
-                    return end
-                }
-            }
-        }
-
-        return displayItems.size
-    }
+    private fun visibleDisplayItemCount(): Int = displayItems.size
 
     private fun rebuildStoryDisplayPositions() {
         storyDisplayPositions.clear()
@@ -1668,7 +1902,7 @@ class StoryViewAdapter(
     private fun rebuildDisplayItemsFromCurrentStories() {
         activeFeedIds = null
         displayItems.clear()
-        displayItems.addAll(buildDisplayItems(stories))
+        displayItems.addAll(withNewStoriesRow(buildDisplayItems(stories), newStoriesRow))
         rebuildStoryDisplayPositions()
     }
 
@@ -1680,7 +1914,7 @@ class StoryViewAdapter(
         rebuildDisplayItemsFromCurrentStories()
         notifyDataSetChanged()
         pending?.let {
-            submitStories(it.stories, it.loadId, it.grid, null, it.skipBackfill, it.onCommitted)
+            submitStories(it.stories, it.loadId, it.grid, null, it.skipBackfill, it.onCommitted, it.pinnedStoryHashes)
         }
     }
 
@@ -1743,6 +1977,16 @@ class StoryViewAdapter(
             override fun presentationMatches(other: DisplayItem): Boolean =
                 other is ClusterRow && content == other.content
         }
+
+        /** "N new stories": NewStoriesPill.kt's stand-in at the list's edge once the pill steps aside. */
+        data class NewStoriesRow(
+            val count: Int,
+        ) : DisplayItem {
+            override val stableId: Long = "new-stories-row".hashCode().toLong()
+            override val read = false
+
+            override fun presentationMatches(other: DisplayItem): Boolean = other is NewStoriesRow && other.count == count
+        }
     }
 
     private object ReadStatePayload
@@ -1752,6 +1996,18 @@ class StoryViewAdapter(
         const val VIEW_TYPE_STORY_ROW: Int = 2
         const val VIEW_TYPE_FOOTER: Int = 3
         const val VIEW_TYPE_CLUSTER_ROW: Int = 4
+        const val VIEW_TYPE_NEW_STORIES_ROW: Int = 6
+
+        // StoryViewAdapter.kt puts the "N new stories" row first in a newest-first list and last in an oldest-first one.
+        private fun withNewStoriesRow(
+            items: List<DisplayItem>,
+            row: NewStoriesRowState?,
+        ): List<DisplayItem> {
+            if (row == null || row.count <= 0 || items.isEmpty()) return items
+            return items.toMutableList().apply {
+                if (row.atTop) add(0, DisplayItem.NewStoriesRow(row.count)) else add(DisplayItem.NewStoriesRow(row.count))
+            }
+        }
 
         private const val DEFAULT_TEXT_SIZE_STORY_SNIP = 13f
 

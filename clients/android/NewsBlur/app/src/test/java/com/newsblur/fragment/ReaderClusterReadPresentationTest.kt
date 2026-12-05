@@ -41,7 +41,7 @@ class ReaderClusterReadPresentationTest {
             every { UIUtils.dp2px(any(), any<Int>()) } answers { secondArg() }
             every { UIUtils.decodeColourValue(any(), any()) } answers { secondArg() }
             every { UIUtils.fromHtml(any()) } returns mockk<Spanned>()
-            every { StoryUtils.formatRelativeShortDate(any()) } returns "1m"
+            every { StoryUtils.formatRelativeShortDate(any(), any()) } returns "1m"
             every { StoryClusterBadgeViewBinder.bind(any(), any(), any(), any(), any()) } just Runs
 
             for (theme in listOf(ThemeValue.LIGHT, ThemeValue.DARK, ThemeValue.BLACK, ThemeValue.SEPIA)) {
@@ -120,11 +120,11 @@ class ReaderClusterReadPresentationTest {
             every { view.findViewById<ImageView>(R.id.story_cluster_feed_icon) } returns mockk(relaxed = true)
             every { view.findViewById<StoryThumbnailView>(R.id.story_cluster_preview) } returns preview
             every { view.findViewById<View>(R.id.story_cluster_bar_outer) } returns outerBar
-            every { fragment.bindClusterItemView(any(), any(), any(), any(), any()) } answers { callOriginal() }
+            every { fragment.bindClusterItemView(any(), any(), any(), any()) } answers { callOriginal() }
         }
 
         fun bind() {
-            fragment.bindClusterItemView(view, child, false, 1, {})
+            fragment.bindClusterItemView(view, child, false, {})
         }
     }
 }

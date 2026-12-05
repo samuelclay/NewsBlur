@@ -250,6 +250,7 @@ import XCTest
 
     func test_idleBootstrapMayFinishAfterColdWebKitStartupAndPrepareLaterReuse() async throws {
         let fixture = makeFixture()
+        fixture.page.fontPreparationDeadline = 1
         fixture.page.perform(NSSelectorFromString("clearWebView"))
         let bootstrap = try XCTUnwrap(fixture.web.loads.last?.navigation)
         await delay(1.1)
@@ -269,6 +270,7 @@ import XCTest
 
     func test_storyQueuedDuringColdBootstrapGetsItsOwnBoundedWait() async throws {
         let fixture = makeFixture()
+        fixture.page.fontPreparationDeadline = 1
         fixture.page.perform(NSSelectorFromString("clearWebView"))
         await delay(1.1)
         fixture.page.drawStory()
@@ -285,6 +287,7 @@ import XCTest
 
     func test_reusingPageDoesNotApplyTheFormerArticlesBootstrapDeadline() async throws {
         let fixture = makeFixture()
+        fixture.page.fontPreparationDeadline = 1
         fixture.page.perform(NSSelectorFromString("clearWebView"))
         let bootstrap = try XCTUnwrap(fixture.web.loads.last?.navigation)
         fixture.page.drawStory()
@@ -544,7 +547,7 @@ import XCTest
         collection?.notificationStory = fixture.stories[9] as? [AnyHashable: Any]
         fixture.app.activeStory = fixture.stories[9] as? [AnyHashable: Any]
         fixture.app.loadStoryDetailView(animated: false)
-        for _ in 0..<100 where fixture.app.presentations == 0 { await delay(0.05) }
+        await waitForState("The notification article reaches the reader presentation") { fixture.app.presentations > 0 }
 
         XCTAssertEqual(fixture.app.activeStory?["story_hash"] as? String, "item-9",
                        "Initial layout must not replace the notification selection with the pager's old row")
@@ -554,8 +557,7 @@ import XCTest
         XCTAssertEqual(fixture.pages.pageChanges, [2])
         XCTAssertEqual(fixture.pages.unreadyAtNavigation, [true])
         XCTAssertTrue(hiddenAtEntrance)
-        for _ in 0..<200 where !page.readyForPresentation { await delay(0.025) }
-        XCTAssertTrue(page.readyForPresentation)
+        await waitForState("The real WebKit article becomes ready for presentation") { page.readyForPresentation }
         let body = try await web.evaluateJavaScript("document.querySelector('#NB-story')?.textContent") as? String
         XCTAssertTrue(body?.contains("older notification's actual article") == true)
         if database != nil {
@@ -659,8 +661,9 @@ import XCTest
         }
         web.navigationDelegate = page
         page.perform(NSSelectorFromString("clearWebView"))
-        for _ in 0..<60 where page.value(forKey: "preparedWebViewFonts") as? Bool != true { await delay(0.05) }
-        XCTAssertEqual(page.value(forKey: "preparedWebViewFonts") as? Bool, true)
+        await waitForState("The real WebKit bootstrap prepares its bundled fonts") {
+            page.value(forKey: "preparedWebViewFonts") as? Bool == true
+        }
 
         let replaced = expectation(description: "The actual replacement full-text document reports DOM readiness")
         var readyGenerations: [Int] = []
@@ -679,8 +682,8 @@ import XCTest
             page.perform(NSSelectorFromString("loadStory"))
         }
         page.drawStory()
-        await fulfillment(of: [replaced], timeout: 5)
-        for _ in 0..<60 where !page.readyForPresentation { await delay(0.05) }
+        await fulfillment(of: [replaced], timeout: SimulatorTestTiming.realWorkTimeout)
+        await waitForState("The replacement full-text document becomes ready for presentation") { page.readyForPresentation }
         XCTAssertEqual(readyGenerations.count, 2)
         if readyGenerations.count == 2 { XCTAssertGreaterThan(readyGenerations[1], readyGenerations[0]) }
         XCTAssertTrue(readinessNavigations.isEmpty,
@@ -700,6 +703,48 @@ import XCTest
                     isPhoneOrCompact: false, usesNativeFullscreenSidebar: true,
                     presentation: presentation, isMac: isMac),
                     "A visible article should animate when another title is selected: Mac=\(isMac), presentation=\(presentation)")
+            }
+        }
+    }
+
+    func test_fractionalLayoutKeepsSelectionMovingButRealResizeRestoresItsPages() throws {
+        let defaults = UserDefaults.standard
+        let originalDirection = defaults.object(forKey: "scroll_stories_horizontally")
+        defer {
+            if let originalDirection { defaults.set(originalDirection, forKey: "scroll_stories_horizontally") }
+            else { defaults.removeObject(forKey: "scroll_stories_horizontally") }
+        }
+        for horizontal in [true, false] {
+            defaults.set(horizontal, forKey: "scroll_stories_horizontally")
+            let fixture = makePresentationFixture(width: 451)
+            fixture.pages.regularPane = true
+            fixture.pages.simulatedPhone = false
+            fixture.app.compactWidthOverride = false
+            fixture.pages.setValue(NSValue(cgSize: fixture.pages.scrollView.bounds.size), forKey: "lastScrollViewBoundsSize")
+            let incoming = try XCTUnwrap(fixture.pages.nextPage)
+            incoming.activeStory = fixture.stories[3]
+            incoming.activeStoryId = "item-3"
+            incoming.hasStory = true
+            incoming.webView.isHidden = false
+            fixture.pages.observeSelectionTransition(incoming, location: 1)
+            let host = try XCTUnwrap(fixture.pages.value(forKey: "storySelectionTransitionHost") as? UIView)
+            defer { fixture.pages.cancelPendingStoryPresentation() }
+
+            // StoryDetailLoadingTests.swift reproduces Catalyst restoring a fractional Auto Layout width after the pager floors it.
+            fixture.pages.scrollView.frame.size.width = 451.5
+            fixture.pages.viewDidLayoutSubviews()
+            XCTAssertEqual(fixture.pages.scrollView.bounds.width, 451)
+            XCTAssertTrue(fixture.pages.value(forKey: "storySelectionTransitionHost") as? UIView === host,
+                          "Rounding the same viewport must not finish a 280ms animation on its first layout callback")
+            XCTAssertFalse(incoming.view.isDescendant(of: fixture.pages.scrollView))
+
+            fixture.pages.scrollView.frame.size.width = 500.5
+            fixture.pages.viewDidLayoutSubviews()
+            XCTAssertNil(fixture.pages.value(forKey: "storySelectionTransitionHost"),
+                         "An actual window resize must still settle the moving pages")
+            for page in [fixture.original, incoming] {
+                XCTAssertTrue(page.view.isDescendant(of: fixture.pages.scrollView))
+                XCTAssertTrue(page.webView.superview === page.view)
             }
         }
     }
@@ -866,11 +911,15 @@ import XCTest
         try await checkRealPaintedArticleSelection(replacesTextDuringMotion: false)
     }
 
+    func test_retappingPaintedStoryPreservesDocumentAndNextSelectionLoadsOnce() async throws {
+        try await checkRealPaintedArticleSelection(replacesTextDuringMotion: false, retapsSelectedStory: true)
+    }
+
     func test_fullTextArrivingDuringRealPageMotionWaitsBehindPaintedContent() async throws {
         try await checkRealPaintedArticleSelection(replacesTextDuringMotion: true)
     }
 
-    private func checkRealPaintedArticleSelection(replacesTextDuringMotion: Bool) async throws {
+    private func checkRealPaintedArticleSelection(replacesTextDuringMotion: Bool, retapsSelectedStory: Bool = false) async throws {
         let defaults = UserDefaults.standard
         let originalDirection = defaults.object(forKey: "scroll_stories_horizontally")
         defaults.set(true, forKey: "scroll_stories_horizontally")
@@ -969,6 +1018,30 @@ import XCTest
         }
         realPages[0].webView.scrollView.contentOffset.y = 280
         let initialReadingPosition = realPages[0].webView.scrollView.contentOffset.y
+        let titleSelection = RetapPaintedStoryFeed()
+        titleSelection.appDelegate = fixture.app
+        titleSelection.storiesCollection = collection
+        titleSelection.setValue(stories.indices.map { ["type": 0, "story_location": $0] }, forKey: "visibleStoryRows")
+        var originalReloads = 0
+        var destinationLoads = 0
+        if retapsSelectedStory {
+            fixture.app.simulatedPhone = false
+            fixture.pages.simulatedPhone = false
+            (realPages[0].webView as? RealStoryLoadWebView)?.selectionLoadObserver = { _ in originalReloads += 1 }
+            (realPages[2].webView as? RealStoryLoadWebView)?.selectionLoadObserver = { html in
+                // StoryDetailLoadingTests.swift counts article documents, excluding the cleared spare page's empty HTML.
+                if html.contains("Prepared article 21") { destinationLoads += 1 }
+            }
+            fixture.pages.isAnimatedIntoPlace = true
+            fixture.pages.runsActualAppearanceCallbacks = true
+            titleSelection.perform(NSSelectorFromString("didSelectItemAtIndexPath:"), with: IndexPath(row: 0, section: 0))
+            titleSelection.perform(NSSelectorFromString("didSelectItemAtIndexPath:"), with: IndexPath(row: 0, section: 0))
+            fixture.pages.runsActualAppearanceCallbacks = false
+            XCTAssertTrue(fixture.pages.isAnimatedIntoPlace, "A retap must not reset the completed whole-reader entrance")
+            XCTAssertTrue(fixture.pages.currentPage === realPages[0])
+            XCTAssertEqual(realPages[0].webView.scrollView.contentOffset.y, initialReadingPosition, accuracy: 1)
+            XCTAssertEqual(originalReloads, 0)
+        }
         let started = expectation(description: "The prepared destination starts its real article scan")
         let completed = expectation(description: "Real article selection finishes its visible scan")
         fixture.pages.beforeNavigation = { _ in completed.fulfill() }
@@ -993,15 +1066,25 @@ import XCTest
             started.fulfill()
         }
         motion.start()
-        fixture.app.activeStory = stories[20] as? [AnyHashable: Any]
-        fixture.app.perform(NSSelectorFromString("deferredChangePage:"), with: ["location": 20, "animated": true])
+        if retapsSelectedStory {
+            titleSelection.perform(NSSelectorFromString("didSelectItemAtIndexPath:"), with: IndexPath(row: 20, section: 0))
+        } else {
+            fixture.app.activeStory = stories[20] as? [AnyHashable: Any]
+            fixture.app.perform(NSSelectorFromString("deferredChangePage:"), with: ["location": 20, "animated": true])
+        }
         XCTAssertFalse(realPages[1].readyForPresentation, "Selection must start a fresh paint check for the intermediate article")
         await waitForState("The intermediate article finishes its second paint check while destination parsing is held") {
             destinationParser.isHeld && realPages[1].readyForPresentation
         }
         guard destinationParser.isHeld && realPages[1].readyForPresentation else { return }
+        if retapsSelectedStory {
+            let pendingPage = fixture.pages.value(forKey: "pendingPresentationPage") as? StoryDetailViewController
+            titleSelection.perform(NSSelectorFromString("didSelectItemAtIndexPath:"), with: IndexPath(row: 20, section: 0))
+            XCTAssertTrue((fixture.pages.value(forKey: "pendingPresentationPage") as? StoryDetailViewController) === pendingPage,
+                          "Retapping the pending destination must preserve the in-flight document")
+        }
         destinationParser.release()
-        await fulfillment(of: [started], timeout: 15)
+        await fulfillment(of: [started], timeout: SimulatorTestTiming.realWorkTimeout)
         await delay(0.12)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
@@ -1036,10 +1119,16 @@ import XCTest
             add(coverAttachment)
             parser.release()
         }
-        await fulfillment(of: [completed], timeout: 3)
+        await fulfillment(of: [completed], timeout: SimulatorTestTiming.realWorkTimeout)
         motion.stop()
         XCTAssertGreaterThanOrEqual(Set(motion.positions.map { Int($0.rounded()) }).count, 5)
         XCTAssertEqual(fixture.pages.currentPage.activeStoryId, "painted-20")
+        if retapsSelectedStory {
+            XCTAssertEqual(originalReloads, 0)
+            XCTAssertEqual(destinationLoads, 1)
+            XCTAssertEqual(fixture.pages.pageChanges, [20])
+            XCTAssertTrue(fixture.pages.isAnimatedIntoPlace)
+        }
         XCTAssertEqual(realPages[0].webView.scrollView.contentOffset.y, initialReadingPosition, accuracy: 1)
         XCTAssertEqual(fixture.pages.children.count, 3)
         XCTAssertTrue(realPages.allSatisfy { $0.view.superview === fixture.pages.scrollView && $0.webView.superview === $0.view })
@@ -1158,6 +1247,156 @@ import XCTest
         }
     }
 
+    func test_manualFooterKeepsTheDisplayedArticleWhenTheSelectedStoryChanges() throws {
+        let defaults = UserDefaults.standard
+        let saved = defaults.object(forKey: "default_mark_read_filter")
+        defer { defaults.set(saved, forKey: "default_mark_read_filter") }
+        defaults.set("manually", forKey: "default_mark_read_filter")
+
+        let fixture = makePresentationFixture()
+        let retained = fixture.stories[0]
+        let browsed = fixture.stories[1]
+        let collection = NextButtonReadingStories()
+        collection.appDelegate = fixture.app
+        collection.activeFeedStories = [browsed]
+        fixture.app.storiesCollection = collection
+        fixture.app.recentlyReadStories = ["item-0": true]
+        fixture.app.unreadStoryHashes = ["item-0": true]
+        fixture.app.testFeed = RetapPaintedStoryFeed()
+        let page = StoryDetailViewController()
+        page.appDelegate = fixture.app
+        page.loadViewIfNeeded()
+        page.activeStory = retained.mutableCopy() as? NSMutableDictionary
+        page.activeStoryId = "item-0"
+        fixture.pages.currentPage = page
+        page.refreshSideOptions()
+        fixture.pages.setValue(true, forKey: "retainsDuoSourceArticle")
+        fixture.app.activeStory = browsed as? [AnyHashable: Any]
+
+        let url = try XCTUnwrap(URL(string: "http://ios.newsblur.com/read"))
+        let action = StoryReadyAction(url: url, mainFrame: true)
+        for status in [0, 1] {
+            page.webView(page.webView, decidePolicyFor: unsafeBitCast(action, to: WKNavigationAction.self)) {
+                XCTAssertEqual($0, .cancel)
+            }
+            XCTAssertEqual(page.activeStory["story_hash"] as? String, "item-0")
+            XCTAssertEqual(page.activeStory["read_status"] as? Int, status)
+            XCTAssertEqual(collection.isStoryUnread(page.activeStory as? [AnyHashable: Any]), status == 0)
+            XCTAssertEqual(fixture.app.activeStory as NSDictionary, browsed)
+        }
+    }
+
+    func test_manualUnreadSurvivesEncodingTheOpenReaderForRestoration() {
+        let defaults = UserDefaults.standard
+        let saved = defaults.object(forKey: "default_mark_read_filter")
+        defer { defaults.set(saved, forKey: "default_mark_read_filter") }
+        defaults.set("manually", forKey: "default_mark_read_filter")
+
+        let fixture = makePresentationFixture()
+        let collection = NextButtonReadingStories()
+        collection.appDelegate = fixture.app
+        collection.activeFeedStories = fixture.stories
+        fixture.app.storiesCollection = collection
+        fixture.app.testFeed = NextButtonReadingFeed()
+        XCTAssertFalse(collection.isStoryUnread(fixture.app.activeStory))
+        collection.toggleStoryUnread()
+        XCTAssertTrue(collection.isStoryUnread(fixture.app.activeStory))
+
+        fixture.pages.encodeRestorableState(with: NSKeyedArchiver(requiringSecureCoding: false))
+        XCTAssertTrue(collection.isStoryUnread(fixture.app.activeStory))
+    }
+
+    #if targetEnvironment(macCatalyst)
+    func test_macExplicitSelectionsUpdateVisibleReadStateBeforeArticleReadiness() throws {
+        let defaults = UserDefaults.standard
+        let savedPreference = defaults.object(forKey: "default_mark_read_filter")
+        defer { defaults.set(savedPreference, forKey: "default_mark_read_filter") }
+        for preference in ["selection", "manually", "after5"] {
+            for action in ["click", "next", "previous"] {
+                defaults.set(preference, forKey: "default_mark_read_filter")
+                let fixture = makePresentationFixture(width: 600)
+                fixture.pages.regularPane = true
+                fixture.pages.runsActualPageChanges = true
+                fixture.pages.setValue(true, forKey: "doneInitialRefresh")
+                fixture.app.compactWidthOverride = false
+                fixture.app.selectedIntelligence = 0
+                fixture.app.recentlyReadStories = NSMutableDictionary()
+                fixture.app.unreadStoryHashes = NSMutableDictionary()
+                fixture.app.recentlyReadFeeds = NSMutableSet()
+                fixture.app.readStories = NSMutableArray()
+                fixture.app.dictFeeds = ["1": ["id": 1, "feed_title": "Selection fixture", "active": 1]]
+                fixture.app.dictUnreadCounts = ["1": ["nt": 2, "ps": 0, "ng": 0]]
+                let stories = [fixture.stories[0], fixture.stories[3], fixture.stories[9]]
+                let start = action == "previous" ? 2 : 0
+                for (index, story) in stories.enumerated() {
+                    story["read_status"] = index == start ? 1 : 0
+                    story["intelligence"] = ["feed": 0, "author": 0, "tags": 0, "title": 0]
+                }
+                let collection = NextButtonReadingStories()
+                collection.appDelegate = fixture.app
+                collection.activeFeed = fixture.app.dictFeeds["1"] as? [AnyHashable: Any]
+                collection.activeFeedStories = stories
+                collection.storyCount = 3
+                collection.calculateStoryLocations()
+                fixture.app.storiesCollection = collection
+                fixture.app.activeStory = stories[start] as? [AnyHashable: Any]
+                fixture.pages.currentPage.pageIndex = start
+                fixture.pages.currentPage.activeStory = stories[start]
+                fixture.pages.currentPage.activeStoryId = stories[start]["story_hash"] as? String
+                fixture.pages.nextPage.pageIndex = 1
+                fixture.pages.previousPage.pageIndex = 1
+                fixture.pages.scrollView.contentOffset.x = CGFloat(start) * 600
+                let feed = NextButtonReadingFeed()
+                fixture.app.testFeed = feed
+                feed.appDelegate = fixture.app
+                feed.storiesCollection = collection
+                feed.dashboardIndex = -1
+                feed.pageFinished = true
+                feed.view = UIView(frame: CGRect(x: 0, y: 0, width: 440, height: 700))
+                let table = NextButtonReadingTable(frame: feed.view.bounds, style: .plain)
+                feed.storyTitlesTable = table
+                feed.messageView = UIView()
+                feed.messageView.isHidden = true
+                table.dataSource = feed
+                table.delegate = feed
+                feed.view.addSubview(table)
+                let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+                let window = trackFixtureWindow(UIWindow(windowScene: scene))
+                window.rootViewController = feed
+                window.isHidden = false
+                defer {
+                    fixture.pages.cancelPendingStoryPresentation()
+                    feed.cancelMarkStoryReadTimer()
+                    NSObject.cancelPreviousPerformRequests(withTarget: feed)
+                    table.delegate = nil
+                    window.isHidden = true
+                    window.rootViewController = nil
+                }
+                table.reloadData()
+                table.layoutIfNeeded()
+                let target = IndexPath(row: 1, section: 0)
+                let cell = try XCTUnwrap(table.cellForRow(at: target) as? FeedDetailTableCell)
+                XCTAssertFalse(cell.isRead)
+                // StoryDetailLoadingTests.swift leaves the recorded WebKit document unready while real selection code runs.
+                switch action {
+                case "click": feed.loadStory(atRow: 1)
+                case "next": fixture.pages.changeToNextPage(nil)
+                default: fixture.pages.changeToPreviousPage(nil)
+                }
+                let shouldRead = preference == "selection"
+                XCTAssertEqual(cell.isRead, shouldRead, "\(action), \(preference): visible title must match selection immediately")
+                XCTAssertEqual(collection.isStoryUnread(stories[1] as? [AnyHashable: Any]), !shouldRead)
+                XCTAssertTrue(collection.isStoryUnread(stories[action == "previous" ? 0 : 2] as? [AnyHashable: Any]))
+                XCTAssertEqual(collection.syncedHashes, shouldRead ? ["item-3"] : [])
+                XCTAssertEqual(table.rowReloads, 0)
+                if action == "click" {
+                    XCTAssertNotNil(fixture.pages.value(forKey: "pendingPresentationPage"), "The click must be checked before its article is ready")
+                }
+            }
+        }
+    }
+    #endif
+
     func test_actualNextButtonRevealsThePartlyVisibleFourthTitleWithoutInterruptingEitherPane() async throws {
         let defaults = UserDefaults.standard
         let keys = ["scroll_stories_horizontally", "default_mark_read_filter"]
@@ -1169,7 +1408,8 @@ import XCTest
                 if let value { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
             }
         }
-        let fixture = makePresentationFixture(width: 660)
+        let pager = NextButtonReadingScrollView()
+        let fixture = makePresentationFixture(width: 660, scrollView: pager)
         let pages = fixture.pages
         pages.regularPane = true
         pages.runsActualPageChanges = true
@@ -1279,7 +1519,7 @@ import XCTest
             page.prepareCurrentStoryForPresentation()
         }
         let readinessStartedAt = CACurrentMediaTime()
-        let readinessBudget: TimeInterval = 15
+        let readinessBudget = SimulatorTestTiming.realWorkTimeout
         func initialArticleReadiness() -> String {
             let states = zip(articlePages, initialLocations).map { page, expectedLocation in
                 "expected=next-button-\(expectedLocation) actual=\(page.activeStoryId ?? "nil") index=\(page.pageIndex) " +
@@ -1316,25 +1556,39 @@ import XCTest
         attachPanes("Landscape before Next: third article open and fourth title partly visible")
         titles.start()
         motion.start()
-        // StoryDetailLoadingTests.swift waits for the captured setup geometry to reach two displayed frames before starting a new UIKit animation.
-        for _ in 0..<100 where titles.sampleTimes.count < 3 { await delay(0.005) }
-        XCTAssertGreaterThanOrEqual(titles.sampleTimes.count, 3)
+        // StoryDetailLoadingTests.swift starts Next only once the captured setup geometry draws in a steady run of frames.
+        // Setup's WebKit work (WebContent launches and teardown run on the main thread) has stalled a CI runner for a
+        // second just after Next, swallowing the whole title and article animation; steady frames show the main thread
+        // is free before either animation starts.
+        try await requireState("Frames must arrive steadily before Next starts both animations; times=\(titles.sampleTimes)") {
+            let recent = titles.sampleTimes.suffix(8)
+            return recent.count == 8 && zip(recent, recent.dropFirst()).allSatisfy { $1 - $0 < 0.1 }
+        }
         XCTAssertEqual(pages.scrollView.layer.presentation()?.bounds.origin.x ?? -1, 2 * 660, accuracy: 0.5)
         XCTAssertEqual(pages.currentPage.pageIndex, 2)
         XCTAssertTrue(articlePages.allSatisfy(\.readyForPresentation))
         XCTAssertTrue(UIView.areAnimationsEnabled)
         table.rowReloads = 0
+        table.animatedScrollRequests.removeAll()
+        pager.animatedScrollRequests.removeAll()
         feed.events.removeAll()
         feed.eventTimes.removeAll()
         let titlesFinished = expectation(description: "The native title reveal animation completes")
         feed.titleScrollDidFinish = { titlesFinished.fulfill() }
+        let articleFinished = expectation(description: "The native article scroll animation completes")
+        pages.nativeScrollDidFinish = { articleFinished.fulfill() }
         let articleStart = articlePages[0].view.convert(CGPoint.zero, to: window).x
         let articleEnd = articleStart - pages.scrollView.bounds.width
         let nextTappedAt = CACurrentMediaTime()
         // StoryDetailLoadingTests.swift drives the same UIButton action and real pager/list/read callbacks as the landscape app.
         next.sendActions(for: .touchUpInside)
+        // StoryDetailLoadingTests.swift requires the selected title to become read before either animation completes.
+        XCTAssertFalse(collection.isStoryUnread(stories[3] as? [AnyHashable: Any]),
+                       "Selecting Next must update read state immediately")
+        let selectedTitle = try XCTUnwrap(table.cellForRow(at: target) as? FeedDetailTableCell)
+        XCTAssertTrue(selectedTitle.isRead, "The selected row must not wait for the article transition to look read")
         // StoryDetailLoadingTests.swift leaves both animations untouched while sampling; drawHierarchy(afterScreenUpdates:true) can complete UIKit animations.
-        await fulfillment(of: [titlesFinished], timeout: 15)
+        await fulfillment(of: [titlesFinished, articleFinished], timeout: 15)
         await waitForState("The completed title and article positions reach their displayed frames") {
             guard let titleOffset = titles.offsets.last, let articlePosition = motion.positions.last else { return false }
             let finalArticlePosition = articlePages[0].view.convert(CGPoint.zero, to: window).x
@@ -1343,7 +1597,9 @@ import XCTest
         }
         titles.stop()
         motion.stop()
-        XCTAssertEqual(Array(feed.events.prefix(3)), ["select", "read:next-button-3", "redraw"])
+        XCTAssertEqual(feed.events.first, "read:next-button-3", "The explicit selection must be read before the pager's later callbacks")
+        XCTAssertTrue(feed.events.contains("select"))
+        XCTAssertTrue(feed.events.contains("redraw"))
         XCTAssertEqual(pages.currentPage.activeStoryId, "next-button-3")
         XCTAssertEqual(table.indexPathForSelectedRow, target)
         XCTAssertTrue(table.bounds.contains(table.rectForRow(at: target)), "The completed reveal must show the entire fourth title")
@@ -1351,11 +1607,13 @@ import XCTest
         XCTAssertFalse(collection.isStoryUnread(collection.activeFeedStories[3] as? [AnyHashable: Any]))
         XCTAssertTrue(collection.isStoryUnread(collection.activeFeedStories[4] as? [AnyHashable: Any]))
         XCTAssertEqual(table.rowReloads, 0, "The Next read update must preserve the ongoing title reveal")
+        XCTAssertTrue(table.animatedScrollRequests.contains(true), "Next must request an animated title reveal")
+        XCTAssertFalse(table.animatedScrollRequests.contains(false), "The read update must not snap or cancel the title reveal")
         XCTAssertGreaterThan(Set(titles.offsets.map { Int($0.rounded()) }).count, 5)
         XCTAssertGreaterThan(Set(titles.cellPositions.map { Int($0.rounded()) }).count, 5)
         let articleMotionFailures = StorySelectionFrameRecorder.motionFailures(
-            positions: motion.positions, times: motion.sampleTimes, frameDurations: motion.frameDurations,
-            start: articleStart, end: articleEnd)
+            positions: motion.positions, start: articleStart, end: articleEnd,
+            completed: pages.nativeScrollDidFinish == nil, animatedRequests: pager.animatedScrollRequests)
         XCTAssertTrue(articleMotionFailures.isEmpty, "The article must keep its normal page animation: \(articleMotionFailures)")
         for (earlier, later) in zip(titles.offsets, titles.offsets.dropFirst()) {
             XCTAssertGreaterThanOrEqual(later + 0.5, earlier, "Title table bounds must not jump backwards")
@@ -1363,73 +1621,85 @@ import XCTest
         for (earlier, later) in zip(titles.cellPositions, titles.cellPositions.dropFirst()) {
             XCTAssertLessThanOrEqual(later, earlier + 0.5, "The drawn fourth cell must continuously move up into view")
         }
-        func assertContinuous(_ values: [CGFloat], times: [CFTimeInterval], frameDurations: [CFTimeInterval], name: String) {
-            guard values.count > 1 else { return }
-            let travel = abs((values.last ?? 0) - (values.first ?? 0))
-            for index in 1..<values.count {
-                let elapsed = times[index] - times[index - 1]
-                let maximumStep = NextButtonReadingRecorder.maximumContinuousStep(
-                    travel: travel, elapsed: elapsed, frameDuration: frameDurations[index])
-                XCTAssertLessThanOrEqual(abs(values[index] - values[index - 1]), maximumStep,
-                                         "\(name) jumped in \(elapsed)s: \(values[index - 1]) → \(values[index])")
-            }
-        }
-        assertContinuous(titles.offsets, times: titles.sampleTimes, frameDurations: titles.frameDurations, name: "Title table")
-        assertContinuous(titles.cellPositions, times: titles.cellSampleTimes, frameDurations: titles.cellFrameDurations, name: "Drawn target cell")
+        // StoryDetailLoadingTests.swift verifies native completion and visible motion, not frame pacing:
+        // a stalled main thread delays UIScrollView updates even while a compositor clock keeps advancing.
         let body = try await pages.currentPage.webView.evaluateJavaScript("document.querySelector('#NB-story').textContent") as? String
         XCTAssertTrue(body?.contains("Prepared article 4") == true)
         attachPanes("Landscape after Next: fourth title selected and read beside the actual fourth article")
         print("NEXT_BUTTON_LANDSCAPE reloads=\(table.rowReloads) callbacks=\(feed.events) callback_times=\(feed.eventTimes.map { $0 - nextTappedAt }) times=\(titles.sampleTimes.map { $0 - nextTappedAt }) table=\(titles.offsets) drawn_cell=\(titles.cellPositions) article=\(motion.positions) article_times=\(motion.sampleTimes.map { $0 - nextTappedAt })")
     }
 
-    func test_nextButtonArticleMotionAcceptsHostedSamplingButRejectsMissingMotionAndSnaps() {
-        // StoryDetailLoadingTests.swift pairs the failed hosted run's post-tap article positions
-        // with its companion title display-link timestamps; the 176 ms callback gap skipped frames.
-        let positions: [CGFloat] = [440, 350.66666666666674, 205.66666666666674, -206, -220]
-        let times: [CFTimeInterval] = [-0.0006279166666445235, 0.09456354166673009,
-                                      0.13604666666674348, 0.3118309166668496, 0.34675745833351357]
-        func failures(_ positions: [CGFloat], _ times: [CFTimeInterval]) -> [String] {
-            StorySelectionFrameRecorder.motionFailures(
-                positions: positions, times: times,
-                frameDurations: Array(repeating: 1.0 / 60, count: positions.count), start: 440, end: -220)
-        }
-        XCTAssertTrue(failures(positions, times).isEmpty)
-        XCTAssertTrue(failures([440, -220], [0, 0.35]).contains("Missing intermediate motion"),
-                      "Correct endpoints alone cannot prove an animation")
-        XCTAssertTrue(failures([440, 205, -220], [0, 0.175, 0.35]).contains("Missing intermediate motion"),
-                      "One intermediate snapshot cannot prove continuous motion")
-        var snappedTimes = times
-        snappedTimes[3] = times[2] + 1.0 / 60
-        XCTAssertTrue(failures(positions, snappedTimes).contains { $0.hasPrefix("Jump at sample 3:") },
-                      "A one-frame snap must fail even with the expected endpoints and multiple intermediate positions")
-        XCTAssertTrue(failures([440, 440], [0, 0.35]).contains("Wrong endpoint"))
-        XCTAssertTrue(failures([440, 205, 350, -206, -220], times).contains("Wrong direction"))
+    func test_nativeScrollAnimationSurvivesADelayedMainThreadUpdate() async throws {
+        try await assertNativeScrollContract()
     }
 
-    func test_nextButtonMotionSamplingAllowsOneDisplayFrameButRejectsASnapAfterADelayedCallback() {
-        // StoryDetailLoadingTests.swift replays the hosted trace that missed the 155.67-point
-        // presentation snapshot: 111 → 204.67 was reported only 13.47 ms apart after a callback gap.
-        let times: [CFTimeInterval] = [0.1277251667, 0.1443918333, 0.2642516667, 0.2777251667,
-                                      0.2943918333, 0.3110585, 0.3277251667, 0.3443918333,
-                                      0.3610585, 0.3777251667, 0.3943918333, 1.5831730417]
-        let offsets: [CGFloat] = [0, 0, 111, 204.6666666667, 257, 311, 365, 417.3333333333,
-                                  466.6666666667, 511, 549.3333333333, 622]
-        func excessiveSteps(_ positions: [CGFloat]) -> [Int] {
-            let travel = abs(positions.last! - positions.first!)
-            return (1..<positions.count).filter { index in
-                abs(positions[index] - positions[index - 1]) > NextButtonReadingRecorder.maximumContinuousStep(
-                    travel: travel, elapsed: times[index] - times[index - 1], frameDuration: 1.0 / 60)
+    func test_nativeScrollContractRejectsDisabledAnimation() async throws {
+        try await assertNativeScrollContract(animated: false)
+    }
+
+    func test_nativeScrollContractRejectsInterruptionDespiteCorrectEndpoint() async throws {
+        try await assertNativeScrollContract(interrupt: true)
+    }
+
+    private func assertNativeScrollContract(animated: Bool = true, interrupt: Bool = false) async throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previousWindow = scene.windows.first { $0.isKeyWindow }
+        let window = trackFixtureWindow(UIWindow(windowScene: scene))
+        window.frame = CGRect(x: 0, y: 0, width: 800, height: 600)
+        let root = UIViewController()
+        window.rootViewController = root
+        window.makeKeyAndVisible()
+        let scroll = NextButtonReadingScrollView(frame: CGRect(x: 0, y: 0, width: 660, height: 600))
+        scroll.contentInsetAdjustmentBehavior = .never
+        scroll.contentSize = CGSize(width: 1320, height: 600)
+        let completion = NativeScrollCompletionObserver()
+        scroll.delegate = completion
+        root.view.addSubview(scroll)
+        let article = UIView(frame: CGRect(x: 660, y: 0, width: 660, height: 600))
+        scroll.addSubview(article)
+        let recorder = StorySelectionFrameRecorder(view: article, window: window, horizontal: true)
+        defer {
+            recorder.stop()
+            window.isHidden = true
+            window.rootViewController = nil
+            previousWindow?.makeKey()
+        }
+        try await requireState("The native scroll control has a presentation layer") { article.layer.presentation() != nil }
+        recorder.start()
+        try await requireState("The native scroll control has stable initial samples") { recorder.positions.count >= 3 }
+        scroll.animatedScrollRequests.removeAll()
+        if animated {
+            recorder.beforeSample = { [weak recorder] in
+                guard scroll.contentOffset.x > 150 else { return }
+                recorder?.beforeSample = nil
+                // StoryDetailLoadingTests.swift stalls UIKit, without cancelling or changing its native scroll animation.
+                Thread.sleep(forTimeInterval: 0.35)
+                if interrupt {
+                    // StoryDetailLoadingTests.swift cancels an in-flight scroll and snaps to the same destination.
+                    scroll.setContentOffset(CGPoint(x: 660, y: 0), animated: false)
+                }
             }
         }
-        XCTAssertTrue(excessiveSteps(offsets).isEmpty)
-        XCTAssertTrue(excessiveSteps(offsets.map { 660 - $0 }).isEmpty, "Drawn cell geometry has the same sampling tolerance")
-
-        var jumpedOffsets = offsets
-        jumpedOffsets[3] = 400
-        XCTAssertTrue(excessiveSteps(jumpedOffsets).contains(3), "The preceding 119.86 ms gap must not excuse a new sudden jump")
-        var snappedOffsets = offsets
-        for index in 3..<snappedOffsets.count { snappedOffsets[index] = 622 }
-        XCTAssertTrue(excessiveSteps(snappedOffsets).contains(3), "A snap to the destination must still fail")
+        scroll.setContentOffset(CGPoint(x: 660, y: 0), animated: animated)
+        try await requireState("The native scroll control reaches its displayed endpoint") {
+            recorder.positions.last.map { abs($0) < 0.5 } == true
+        }
+        await delay(0.05)
+        recorder.stop()
+        XCTAssertNil(recorder.beforeSample)
+        let failures = StorySelectionFrameRecorder.motionFailures(
+            positions: recorder.positions, start: 660, end: 0, completed: completion.finished,
+            animatedRequests: scroll.animatedScrollRequests)
+        XCTAssertFalse(failures.contains("Wrong endpoint"), "All controls must reach the same destination")
+        if interrupt {
+            XCTAssertFalse(failures.contains("Missing intermediate motion"), "The cancelled control must have started moving")
+            XCTAssertTrue(failures.contains("Nonanimated scroll request"), "A snap after intermediate motion must be rejected: \(failures)")
+        } else if !animated {
+            XCTAssertTrue(failures.contains("Missing intermediate motion"))
+            XCTAssertTrue(failures.contains("Missing native completion"))
+        } else {
+            XCTAssertTrue(failures.isEmpty, "An unmodified native scroll animation must not look interrupted: \(failures)")
+        }
     }
 
     func test_refreshWhileASelectedArticleIsPaintingDoesNotReturnToThePreviousStory() async throws {
@@ -1649,6 +1919,83 @@ import XCTest
         XCTAssertEqual(fixture.pages.hiddenAtNavigation, [false])
         XCTAssertEqual(fixture.pages.unreadyAtNavigation, [false])
     }
+
+#if targetEnvironment(macCatalyst)
+    func test_macPreparationStaysBehindTheReaderWhenTheWindowChromeIsTransparent() async throws {
+        // StoryDetailLoadingTests.swift protects translucent chrome from the live WebView used to prepare the next story.
+        // Staging at the window origin, or returning there after a resize, exposes that document through the sidebar.
+        let fixture = makePresentationFixture(width: 500)
+        fixture.pages.regularPane = true
+        fixture.app.compactWidthOverride = false
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previousKeyWindow = scene.windows.first { $0.isKeyWindow }
+        let window = trackFixtureWindow(UIWindow(windowScene: scene))
+        let root = UIViewController()
+        root.view.backgroundColor = .clear
+        window.backgroundColor = .clear
+        window.rootViewController = root
+        root.addChild(fixture.pages)
+        root.view.addSubview(fixture.pages.view)
+        fixture.pages.didMove(toParent: root)
+        window.makeKeyAndVisible()
+        fixture.pages.view.frame = CGRect(x: 550, y: 70, width: 500, height: 650)
+        fixture.pages.view.backgroundColor = .white
+        fixture.pages.scrollView.frame = fixture.pages.view.bounds
+        defer {
+            fixture.pages.cancelPendingStoryPresentation()
+            window.isHidden = true
+            window.rootViewController = nil
+            previousKeyWindow?.makeKey()
+        }
+
+        fixture.app.activeStory = fixture.stories[3] as? [AnyHashable: Any]
+        fixture.app.perform(NSSelectorFromString("deferredChangePage:"), with: ["location": 1, "animated": false])
+        await drainMainQueue()
+        let selected = try XCTUnwrap(fixture.pages.value(forKey: "pendingPresentationPage") as? StoryLoadPage)
+        let web = try XCTUnwrap(selected.webView as? RecordedStoryLoadWebView)
+        func assertConfinedToReader(file: StaticString = #filePath, line: UInt = #line) throws {
+            let host = try XCTUnwrap(fixture.pages.value(forKey: "storyPreparationHost") as? UIView, file: file, line: line)
+            XCTAssertTrue(web.window === window, "Preparation must stay attached so WebKit can paint", file: file, line: line)
+            XCTAssertFalse(host.isHidden, file: file, line: line)
+            XCTAssertEqual(host.alpha, 1, file: file, line: line)
+            let readerRect = fixture.pages.view.convert(fixture.pages.view.bounds, to: window)
+            var stagedRect = web.convert(web.bounds, to: window)
+            var ancestor = web.superview
+            while let view = ancestor {
+                if view.clipsToBounds {
+                    stagedRect = stagedRect.intersection(view.convert(view.bounds, to: window))
+                }
+                ancestor = view.superview
+            }
+            XCTAssertFalse(stagedRect.isEmpty, "The prepared article must remain renderable", file: file, line: line)
+            XCTAssertTrue(readerRect.contains(stagedRect), "The prepared article must not occupy sidebar or toolbar space: \(stagedRect) outside \(readerRect)", file: file, line: line)
+        }
+        try assertConfinedToReader()
+        web.defersAsyncJavaScript = true
+        sendReady(to: selected, token: try tokenFromHTML(XCTUnwrap(web.loads.last).html), mainFrame: true)
+        await drainMainQueue()
+        fixture.pages.view.frame.origin.x += 30
+        fixture.pages.view.frame.size.width -= 40
+        fixture.pages.scrollView.frame = fixture.pages.view.bounds
+        root.view.layoutIfNeeded()
+        try assertConfinedToReader()
+        let completion = try XCTUnwrap(web.asyncCompletions.first)
+        web.asyncCompletions.removeFirst()
+        completion(true, nil)
+        await drainMainQueue()
+        try assertConfinedToReader()
+        XCTAssertEqual(web.bounds.size, fixture.pages.scrollView.bounds.size)
+        XCTAssertTrue(fixture.pages.currentPage === fixture.original, "The current article stays visible while the new viewport paints")
+        for _ in 0..<4 where !web.asyncCompletions.isEmpty {
+            web.asyncCompletions.removeFirst()(true, nil)
+            await drainMainQueue()
+        }
+        XCTAssertEqual(fixture.app.presentations, 1)
+        XCTAssertTrue(fixture.pages.currentPage === selected)
+        XCTAssertNil(fixture.pages.value(forKey: "storyPreparationHost"))
+        XCTAssertTrue(web.isDescendant(of: selected.view))
+    }
+#endif
 
     func test_rapidNativeSelectionsOnlyPresentLatestDocument() async throws {
         let fixture = makePresentationFixture()
@@ -1977,8 +2324,9 @@ import XCTest
         page.didMove(toParent: fixture.pages)
         web.navigationDelegate = page
         page.perform(NSSelectorFromString("clearWebView"))
-        for _ in 0..<60 where page.value(forKey: "preparedWebViewFonts") as? Bool != true { await delay(0.05) }
-        XCTAssertEqual(page.value(forKey: "preparedWebViewFonts") as? Bool, true)
+        await waitForState("The real WebKit bootstrap prepares its bundled fonts") {
+            page.value(forKey: "preparedWebViewFonts") as? Bool == true
+        }
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let previousKeyWindow = scene.windows.first { $0.isKeyWindow }
         let window = trackFixtureWindow(UIWindow(windowScene: scene))
@@ -2002,13 +2350,12 @@ import XCTest
         fixture.app.activeStory = fixture.stories[3] as? [AnyHashable: Any]
         XCTAssertTrue(fixture.pages.shouldOpenReaderImmediately(), "The fixture must enter the reader before article readiness")
         fixture.app.perform(NSSelectorFromString("deferredChangePage:"), with: ["location": 1, "animated": true])
-        for _ in 0..<100 where fixture.app.presentations == 0 { await delay(0.02) }
+        await waitForState("The early reader is presented") { fixture.app.presentations > 0 }
         XCTAssertEqual(fixture.app.presentations, 1)
         XCTAssertTrue(navigation.topViewController === fixture.pages)
         // StoryDetailLoadingTests.swift starts the paint-readiness wait after document loading begins, excluding cold CI GPU startup while the image response remains held.
-        await fulfillment(of: [heldImage], timeout: 15)
-        for _ in 0..<200 where !page.readyForPresentation { await delay(0.025) }
-        XCTAssertTrue(page.readyForPresentation)
+        await fulfillment(of: [heldImage], timeout: SimulatorTestTiming.realWorkTimeout)
+        await waitForState("The real WebKit article becomes ready for presentation") { page.readyForPresentation }
         XCTAssertGreaterThan(resource.pendingCount, 0)
         XCTAssertTrue(fixture.pages.currentPage === page)
         XCTAssertEqual(fixture.pages.unreadyAtNavigation, [true])
@@ -2030,7 +2377,7 @@ import XCTest
         print("STORY_PREPARED_NATIVE_PUSH \(paint)")
     }
 
-    private func makePresentationFixture(width: CGFloat = 390) -> (app: StoryPresentationApp, pages: StoryPresentationPages, original: StoryLoadPage, stories: [NSMutableDictionary]) {
+    private func makePresentationFixture(width: CGFloat = 390, scrollView: UIScrollView? = nil) -> (app: StoryPresentationApp, pages: StoryPresentationPages, original: StoryLoadPage, stories: [NSMutableDictionary]) {
         let app = StoryPresentationApp()
         let pages = StoryPresentationPages()
         fixtureReaders.add(pages)
@@ -2051,7 +2398,8 @@ import XCTest
         app.storiesCollection.activeFeedStoryLocations = NSMutableArray(array: [0, 3, 9])
         app.activeStory = stories[0] as? [AnyHashable: Any]
         pages.loadViewIfNeeded()
-        pages.scrollView = UIScrollView(frame: CGRect(x: 0, y: 0, width: width, height: 844))
+        pages.scrollView = scrollView ?? UIScrollView()
+        pages.scrollView.frame = CGRect(x: 0, y: 0, width: width, height: 844)
         pages.scrollView.contentSize = CGSize(width: width * 3, height: 844 * 3)
         pages.view.addSubview(pages.scrollView)
         pages.currentPage = allPages[0]
@@ -2339,14 +2687,15 @@ import XCTest
         }
         checkpoint("prepare fonts")
         page.perform(NSSelectorFromString("clearWebView"))
-        for _ in 0..<60 where page.value(forKey: "preparedWebViewFonts") as? Bool != true { await delay(0.05) }
-        XCTAssertEqual(page.value(forKey: "preparedWebViewFonts") as? Bool, true)
+        await waitForState("The real WebKit bootstrap prepares its bundled fonts") {
+            page.value(forKey: "preparedWebViewFonts") as? Bool == true
+        }
 
         let firstReady = expectation(description: "Initial real document is ready")
         page.readyObserver = { firstReady.fulfill() }
         checkpoint("wait for initial document")
         page.drawStory()
-        await fulfillment(of: [firstReady], timeout: 5)
+        await fulfillment(of: [firstReady], timeout: SimulatorTestTiming.realWorkTimeout)
         checkpoint("position initial document")
         await delay(0.2)
         XCTAssertTrue(requestScrollToTop(on: page))
@@ -2363,8 +2712,7 @@ import XCTest
         checkpoint("clear initial document")
         page.clearStory()
         // StoryDetailLoadingTests.swift lets the back-navigation blank document finish before reopening.
-        for _ in 0..<60 where page.finishedNavigations == finishedBeforeClear { await delay(0.05) }
-        XCTAssertGreaterThan(page.finishedNavigations, finishedBeforeClear)
+        await waitForState("The back-navigation blank document finishes") { page.finishedNavigations > finishedBeforeClear }
         print("STORY_TOP_CLEARED native=\(web.scrollView.contentOffset.y) inset=\(web.scrollView.adjustedContentInset.top)")
         checkpoint("draw reopened document")
         page.drawStory()
@@ -2373,7 +2721,7 @@ import XCTest
         page.viewWillAppear(false)
         page.allowsAppearanceCallbacks = false
         checkpoint("wait for reopened document")
-        await fulfillment(of: [reopenedReady], timeout: 5)
+        await fulfillment(of: [reopenedReady], timeout: SimulatorTestTiming.realWorkTimeout)
         await delay(0.2)
         checkpoint("read reopened header coordinates")
         let after = try await web.evaluateJavaScript("document.querySelector('h1').getBoundingClientRect().top")
@@ -2518,7 +2866,7 @@ import XCTest
         fixture.page.drawStory()
         await drainMainQueue()
         restoreScroll(on: fixture.page)
-        await fulfillment(of: [database.started], timeout: 2)
+        await fulfillment(of: [database.started], timeout: SimulatorTestTiming.realWorkTimeout)
         database.release()
         // StoryDetailLoadingTests.swift waits for the released database result to reach the main queue before asserting its exact position.
         try await requireState("The delayed scroll restoration completes for the same story") {
@@ -2549,7 +2897,7 @@ import XCTest
         fixture.page.drawStory()
         await drainMainQueue()
         restoreScroll(on: fixture.page)
-        await fulfillment(of: [database.started], timeout: 2)
+        await fulfillment(of: [database.started], timeout: SimulatorTestTiming.realWorkTimeout)
 
         fixture.page.activeStory = story("second", body: "Latest body")
         fixture.page.drawStory()
@@ -2593,7 +2941,7 @@ import XCTest
         fixture.web.scrollView.contentOffset = .zero
         XCTAssertEqual(fixture.page.value(forKey: "awaitingStoryScrollRestoration") as? Bool, true)
         // StoryDetailLoadingTests.swift must capture the low-priority database read before releasing it; a timed-out wait must not consume an empty fixture.
-        let queryStarted = await XCTWaiter.fulfillment(of: [database.started], timeout: 15)
+        let queryStarted = await XCTWaiter.fulfillment(of: [database.started], timeout: SimulatorTestTiming.realWorkTimeout)
         XCTAssertEqual(queryStarted, .completed, "The saved-position query must be held before the page disappears")
         guard queryStarted == .completed else { return }
 
@@ -2603,13 +2951,13 @@ import XCTest
 
         let restored = expectation(description: "The held saved-position result reaches its main-queue restoration callback")
         database.release { restored.fulfill() }
-        await fulfillment(of: [restored], timeout: 15)
+        await fulfillment(of: [restored], timeout: SimulatorTestTiming.realWorkTimeout)
         XCTAssertEqual(fixture.page.value(forKey: "awaitingStoryScrollRestoration") as? Bool, false)
         XCTAssertEqual(fixture.web.scrollView.contentOffset.y, fixture.web.scrollView.contentSize.height / 2)
         let stored = expectation(description: "Restored progress reaches the asynchronous position writer")
         app.observeNextPosition { _ in stored.fulfill() }
         fixture.page.viewWillDisappear(false)
-        await fulfillment(of: [stored], timeout: 15)
+        await fulfillment(of: [stored], timeout: SimulatorTestTiming.realWorkTimeout)
         XCTAssertEqual(app.positions, [500])
     }
 
@@ -2625,7 +2973,7 @@ import XCTest
             fixture.web.scrollView.contentInset = .zero
             fixture.web.scrollView.contentOffset = CGPoint(x: 0, y: up ? 1_600 : 0)
             restoreScroll(on: fixture.page)
-            await fulfillment(of: [database.started], timeout: 2)
+            await fulfillment(of: [database.started], timeout: SimulatorTestTiming.realWorkTimeout)
 
             if up { fixture.page.scrollPageUp(nil) }
             else { fixture.page.scrollPageDown(nil) }
@@ -2636,7 +2984,7 @@ import XCTest
             XCTAssertEqual(fixture.page.value(forKey: "awaitingStoryScrollRestoration") as? Bool, false)
             XCTAssertEqual(fixture.page.value(forKey: "hasScrolled") as? Bool, true)
             fixture.page.viewWillDisappear(false)
-            await fulfillment(of: [stored], timeout: 2)
+            await fulfillment(of: [stored], timeout: SimulatorTestTiming.realWorkTimeout)
             XCTAssertEqual(app.positions, [Int(floor(keyboardPosition / 5_000 * 1_000))])
             database.release()
             await delay(0.05)
@@ -2662,7 +3010,7 @@ import XCTest
         XCTAssertEqual(fixture.page.value(forKey: "awaitingStoryScrollRestoration") as? Bool, false)
         XCTAssertEqual(fixture.page.value(forKey: "hasScrolled") as? Bool, true)
         fixture.page.viewWillDisappear(false)
-        await fulfillment(of: [stored], timeout: 2)
+        await fulfillment(of: [stored], timeout: SimulatorTestTiming.realWorkTimeout)
 
         XCTAssertGreaterThan(keyboardPosition, 0)
         XCTAssertEqual(app.positions, [Int(floor(keyboardPosition / 5_000 * 1_000))])
@@ -2687,7 +3035,7 @@ import XCTest
         let stored = expectation(description: "Status-bar top reaches the asynchronous position writer")
         app.observeNextPosition { _ in stored.fulfill() }
         fixture.page.viewWillDisappear(false)
-        await fulfillment(of: [stored], timeout: 2)
+        await fulfillment(of: [stored], timeout: SimulatorTestTiming.realWorkTimeout)
 
         XCTAssertEqual(app.positions, [0])
         XCTAssertEqual(fixture.page.value(forKey: "scrollPct") as? Double, 0)
@@ -2702,7 +3050,7 @@ import XCTest
         fixture.page.drawStory()
         await delay(0.15)
         restoreScroll(on: fixture.page)
-        await fulfillment(of: [database.started], timeout: 2)
+        await fulfillment(of: [database.started], timeout: SimulatorTestTiming.realWorkTimeout)
         fixture.web.scrollView.contentInset.top = 64
 
         XCTAssertTrue(requestScrollToTop(on: fixture.page))
@@ -2712,7 +3060,7 @@ import XCTest
         app.observeNextPosition { _ in stored.fulfill() }
         fixture.page.viewWillDisappear(false)
         database.release { oldReadDelivered.fulfill() }
-        await fulfillment(of: [stored, oldReadDelivered], timeout: 2)
+        await fulfillment(of: [stored, oldReadDelivered], timeout: SimulatorTestTiming.realWorkTimeout)
 
         XCTAssertEqual(fixture.web.scrollView.contentOffset.y, -64)
         XCTAssertEqual(app.positions, [0])
@@ -2794,7 +3142,7 @@ import XCTest
                 unsafeBitCast(fixture.page.method(for: selector), to: Call.self)(fixture.page, selector, fixture.web.scrollView)
                 XCTAssertEqual(fixture.page.positionStorageRequests - storageRequests, reusesPage ? 0 : 1,
                                "A reused document must reject the old scroll completion before scheduling persistence")
-                if let stored { await fulfillment(of: [stored], timeout: 5) }
+                if let stored { await fulfillment(of: [stored], timeout: SimulatorTestTiming.realWorkTimeout) }
                 XCTAssertEqual(app.positions, reusesPage ? [] : [0])
             }
         }
@@ -2813,7 +3161,7 @@ import XCTest
         fixture.page.drawStory()
         await drainMainQueue()
         restoreScroll(on: fixture.page)
-        await fulfillment(of: [database.started], timeout: 2)
+        await fulfillment(of: [database.started], timeout: SimulatorTestTiming.realWorkTimeout)
 
         fixture.web.trackedScroll.simulatesDragging = true
         fixture.web.scrollView.contentOffset = CGPoint(x: 0, y: 120)
@@ -2927,7 +3275,7 @@ import XCTest
         let ready = expectation(description: "Full story DOM is ready while its image remains pending")
         page.readyObserver = { ready.fulfill() }
         page.drawStory()
-        let storyReady = await XCTWaiter.fulfillment(of: [ready, imageRequested], timeout: 15)
+        let storyReady = await XCTWaiter.fulfillment(of: [ready, imageRequested], timeout: SimulatorTestTiming.realWorkTimeout)
         _ = try XCTUnwrap(storyReady == .completed ? web : nil,
                           "Story DOM and held image request must be ready before JavaScript inspection (\(storyReady))")
         _ = try await web.evaluateJavaScript("window.nbTestFontReady=false; document.fonts.ready.then(()=>window.nbTestFontReady=true); window.nbTestFrames=0; requestAnimationFrame(function count(){window.nbTestFrames++; if(window.nbTestFrames<120)requestAnimationFrame(count);});")
@@ -2992,7 +3340,7 @@ import XCTest
             page.perform(NSSelectorFromString("clearWebView"))
             page.activeStory = story("second", body: String(repeating: "<p>Second article paragraph.</p>", count: 220))
             page.drawStory()
-            let secondStoryReady = await XCTWaiter.fulfillment(of: [secondReady, secondImage], timeout: 15)
+            let secondStoryReady = await XCTWaiter.fulfillment(of: [secondReady, secondImage], timeout: SimulatorTestTiming.realWorkTimeout)
             _ = try XCTUnwrap(secondStoryReady == .completed ? web : nil,
                               "Second story DOM and held image request must be ready before JavaScript inspection (\(secondStoryReady))")
             await waitForState("Second article receives its larger native WebKit layout") {
@@ -3045,9 +3393,9 @@ import XCTest
         let heldImage = expectation(description: "The plain WebKit image request reaches the held resource")
         resource.observeNextRequest { heldImage.fulfill() }
         web.loadHTMLString(html, baseURL: nil)
-        await fulfillment(of: [heldImage], timeout: 3)
-        for _ in 0..<60 where web.scrollView.contentSize.height < web.bounds.height + 500 {
-            await delay(0.05)
+        await fulfillment(of: [heldImage], timeout: SimulatorTestTiming.realWorkTimeout)
+        await waitForState("Plain WebKit lays out the control document") {
+            web.scrollView.contentSize.height >= web.bounds.height + 500
         }
         XCTAssertEqual(resource.pendingCount, 1)
         XCTAssertGreaterThan(web.scrollView.contentSize.height, web.bounds.height + 500)
@@ -3116,7 +3464,7 @@ import XCTest
     }
 
     // StoryDetailLoadingTests.swift waits for observable work, not an assumed low-priority queue or WebKit startup speed.
-    private func waitForState(_ description: String, timeout: TimeInterval = 15,
+    private func waitForState(_ description: String, timeout: TimeInterval = SimulatorTestTiming.realWorkTimeout,
                               file: StaticString = #filePath, line: UInt = #line,
                               _ condition: () -> Bool) async {
         let deadline = CACurrentMediaTime() + timeout
@@ -3125,7 +3473,7 @@ import XCTest
     }
 
     // StoryDetailLoadingTests.swift aborts a dependent gesture when its startup precondition fails, and samples native diagnostics only after waiting.
-    private func requireState(_ description: @autoclosure () -> String, timeout: TimeInterval = 15,
+    private func requireState(_ description: @autoclosure () -> String, timeout: TimeInterval = SimulatorTestTiming.realWorkTimeout,
                               file: StaticString = #filePath, line: UInt = #line,
                               _ condition: () -> Bool) async throws {
         let deadline = CACurrentMediaTime() + timeout
@@ -3144,6 +3492,8 @@ import XCTest
 
 private class StoryGeometryAppDelegate: NewsBlurAppDelegate {
     var compactWidthOverride: Bool?
+    var simulatedPhone: Bool?
+    override var isPhone: Bool { simulatedPhone ?? super.isPhone }
     override var isCompactWidth: Bool { compactWidthOverride ?? super.isCompactWidth }
 }
 
@@ -3180,6 +3530,7 @@ private final class StoryScrollStoreAppDelegate: NewsBlurAppDelegate {
 }
 
 @MainActor private class StoryLoadToolbarPages: StoryPagesViewController {
+    var runsActualAppearanceCallbacks = false
     var customToolbarOverride: Bool?
     var verticalToolbarOverride: Bool?
     var runsActualScrollSizing = false
@@ -3187,8 +3538,8 @@ private final class StoryScrollStoreAppDelegate: NewsBlurAppDelegate {
     override var usesVerticalReaderToolbar: Bool { verticalToolbarOverride ?? super.usesVerticalReaderToolbar }
     override func loadView() { view = UIView(frame: CGRect(x: 0, y: 0, width: 390, height: 844)) }
     override func viewDidLoad() {}
-    override func viewWillAppear(_ animated: Bool) {}
-    override func viewDidAppear(_ animated: Bool) {}
+    override func viewWillAppear(_ animated: Bool) { if runsActualAppearanceCallbacks { super.viewWillAppear(animated) } }
+    override func viewDidAppear(_ animated: Bool) { if runsActualAppearanceCallbacks { super.viewDidAppear(animated) } }
     override func viewWillDisappear(_ animated: Bool) {}
     override func viewDidDisappear(_ animated: Bool) {}
     override func viewWillLayoutSubviews() {}
@@ -3231,6 +3582,18 @@ private final class StoryScrollStoreAppDelegate: NewsBlurAppDelegate {
 }
 
 @MainActor private final class StoryPresentationPages: StoryLoadToolbarPages {
+    var nativeScrollDidFinish: (() -> Void)?
+    @objc(scrollViewDidEndScrollingAnimation:) func observeNativeScrollCompletion(_ scroll: UIScrollView) {
+        // StoryDetailLoadingTests.swift observes UIKit's completion while retaining the real reader delegate behavior.
+        let selector = NSSelectorFromString("scrollViewDidEndScrollingAnimation:")
+        typealias Call = @convention(c) (AnyObject, Selector, UIScrollView) -> Void
+        let implementation = class_getMethodImplementation(StoryPagesObjCViewController.self, selector)!
+        unsafeBitCast(implementation, to: Call.self)(self, selector, scroll)
+        guard scroll === scrollView else { return }
+        let completion = nativeScrollDidFinish
+        nativeScrollDidFinish = nil
+        completion?()
+    }
     var regularPane = false
     var simulatedPhone: Bool?
     override var isPhone: Bool { simulatedPhone ?? super.isPhone }
@@ -3272,17 +3635,20 @@ private final class StoryScrollStoreAppDelegate: NewsBlurAppDelegate {
     private weak var observedView: UIView?
     private weak var window: UIWindow?
     private let horizontal: Bool
-    private var displayLink: CADisplayLink?
+    private var frameObserver: StoryPresentationFrameObserver?
     private(set) var positions: [CGFloat] = []
     private(set) var sampleTimes: [CFTimeInterval] = []
-    private(set) var frameDurations: [CFTimeInterval] = []
+    var beforeSample: (() -> Void)?
 
-    static func motionFailures(positions: [CGFloat], times: [CFTimeInterval],
-                               frameDurations: [CFTimeInterval], start: CGFloat, end: CGFloat) -> [String] {
-        guard positions.count > 1, times.count == positions.count, frameDurations.count == positions.count else {
+    static func motionFailures(positions: [CGFloat], start: CGFloat, end: CGFloat, completed: Bool,
+                               animatedRequests: [Bool]) -> [String] {
+        guard positions.count > 1 else {
             return ["Missing motion samples"]
         }
         var failures: [String] = []
+        if !animatedRequests.contains(true) { failures.append("Missing animated scroll request") }
+        if animatedRequests.contains(false) { failures.append("Nonanimated scroll request") }
+        if !completed { failures.append("Missing native completion") }
         if abs(positions[0] - start) > 0.5 { failures.append("Wrong start") }
         if abs(positions[positions.count - 1] - end) > 0.5 { failures.append("Wrong endpoint") }
         let lower = min(start, end), upper = max(start, end)
@@ -3292,12 +3658,6 @@ private final class StoryScrollStoreAppDelegate: NewsBlurAppDelegate {
         for index in 1..<positions.count {
             let step = positions[index] - positions[index - 1]
             if step * direction < -0.5 { failures.append("Wrong direction") }
-            let elapsed = max(0, times[index] - times[index - 1])
-            let maximumStep = NextButtonReadingRecorder.maximumContinuousStep(
-                travel: abs(end - start), elapsed: elapsed, frameDuration: frameDurations[index])
-            if abs(step) > maximumStep {
-                failures.append("Jump at sample \(index): \(positions[index - 1]) → \(positions[index]) in \(elapsed)s")
-            }
         }
         return failures
     }
@@ -3309,32 +3669,94 @@ private final class StoryScrollStoreAppDelegate: NewsBlurAppDelegate {
     }
 
     func start() {
-        recordFrame(at: CACurrentMediaTime(), frameDuration: 1.0 / 60)
-        displayLink = CADisplayLink(target: self, selector: #selector(sample(_:)))
-        displayLink?.add(to: .main, forMode: .common)
+        recordFrame(at: CACurrentMediaTime())
+        guard let window else { return }
+        frameObserver = StoryPresentationFrameObserver(window: window, beforeSample: { [weak self] in
+            self?.beforeSample?()
+        }) { [weak self] time in
+            self?.recordFrame(at: time)
+        }
     }
 
-    func stop() { displayLink?.invalidate(); displayLink = nil }
+    func stop() { frameObserver?.stop(); frameObserver = nil }
 
-    @objc private func sample(_ link: CADisplayLink) {
-        recordFrame(at: link.timestamp, frameDuration: link.duration)
-    }
-
-    private func recordFrame(at time: CFTimeInterval, frameDuration: CFTimeInterval) {
+    private func recordFrame(at time: CFTimeInterval) {
         // StoryDetailLoadingTests.swift measures the actual presented article position through its animated ancestors.
         guard let layer = observedView?.layer.presentation(), let root = window?.layer.presentation() else { return }
         let point = layer.convert(CGPoint.zero, to: root)
         positions.append(horizontal ? point.x : point.y)
         sampleTimes.append(time)
-        frameDurations.append(frameDuration)
     }
+}
+
+@MainActor private final class StoryPresentationFrameObserver: NSObject {
+    private let sample: (CFTimeInterval) -> Void
+    private let beforeSample: (() -> Void)?
+#if targetEnvironment(macCatalyst)
+    private var displayLink: CADisplayLink?
+#else
+    private var updateLink: UIUpdateLink?
+#endif
+
+    init(window: UIWindow, beforeSample: (() -> Void)? = nil,
+         sample: @escaping (CFTimeInterval) -> Void) {
+        self.sample = sample
+        self.beforeSample = beforeSample
+        super.init()
+#if targetEnvironment(macCatalyst)
+        let link = CADisplayLink(target: self, selector: #selector(sampleDisplayLink(_:)))
+        link.add(to: .main, forMode: .common)
+        displayLink = link
+#else
+        // StoryDetailLoadingTests.swift observes geometry after UIKit updates. Callback times are
+        // diagnostics only: presentation snapshots cannot establish native UIScrollView frame pacing.
+        let link = UIUpdateLink(view: window)
+        link.addAction(to: .afterUpdateComplete) { [weak self] _, _ in self?.sampleFrame() }
+        link.requiresContinuousUpdates = true
+        link.isEnabled = true
+        updateLink = link
+#endif
+    }
+
+    func stop() {
+#if targetEnvironment(macCatalyst)
+        displayLink?.invalidate()
+        displayLink = nil
+#else
+        updateLink?.isEnabled = false
+        updateLink = nil
+#endif
+    }
+
+    private func sampleFrame() {
+        beforeSample?()
+        sample(CACurrentMediaTime())
+    }
+
+#if targetEnvironment(macCatalyst)
+    @objc private func sampleDisplayLink(_ link: CADisplayLink) { sampleFrame() }
+#endif
 }
 
 private final class NextButtonReadingStories: StoriesCollection {
     var syncedHashes: [String] = []
+    override func syncStory(asUnread story: [AnyHashable: Any]!) {}
     override func syncStory(asRead story: [AnyHashable: Any]!) {
         // StoryDetailLoadingTests.swift intercepts only server transport; local read state and counts use StoriesCollection.m.
         if let hash = story["story_hash"] as? String { syncedHashes.append(hash) }
+    }
+}
+
+@MainActor private final class RetapPaintedStoryFeed: FeedDetailViewController {
+    override func viewDidLoad() {}
+    @objc(isPhoneOrCompact) func usesCompactLayout() -> Bool { false }
+    override func markStoryReadIfNeeded(_ story: [AnyHashable: Any]!, isScrolling: Bool) -> Bool { false }
+    override func reload() {}
+    override func loadStory(atRow row: Int) {
+        // StoryDetailLoadingTests.swift isolates title selection while preserving production document preparation and presentation.
+        let index = storiesCollection.index(fromLocation: row)
+        appDelegate.activeStory = storiesCollection.activeFeedStories[index] as? [AnyHashable: Any]
+        appDelegate.perform(NSSelectorFromString("deferredChangePage:"), with: ["location": row, "animated": true])
     }
 }
 
@@ -3375,11 +3797,37 @@ private final class NextButtonReadingStories: StoriesCollection {
     @objc(updateBottomNextFeedControlForScroll:) func omitUnrelatedPullToNextFeedChrome(_ scroll: UIScrollView) {}
 }
 
+@MainActor private final class NativeScrollCompletionObserver: NSObject, UIScrollViewDelegate {
+    private(set) var finished = false
+    func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) { finished = true }
+}
+
 @MainActor private final class NextButtonReadingTable: UITableView {
     var rowReloads = 0
+    var animatedScrollRequests: [Bool] = []
+    override func scrollToRow(at indexPath: IndexPath, at scrollPosition: UITableView.ScrollPosition, animated: Bool) {
+        animatedScrollRequests.append(animated)
+        super.scrollToRow(at: indexPath, at: scrollPosition, animated: animated)
+    }
+    override func setContentOffset(_ contentOffset: CGPoint, animated: Bool) {
+        animatedScrollRequests.append(animated)
+        super.setContentOffset(contentOffset, animated: animated)
+    }
     override func reloadRows(at indexPaths: [IndexPath], with animation: UITableView.RowAnimation) {
         rowReloads += 1
         super.reloadRows(at: indexPaths, with: animation)
+    }
+}
+
+@MainActor private final class NextButtonReadingScrollView: UIScrollView {
+    var animatedScrollRequests: [Bool] = []
+    override func scrollRectToVisible(_ rect: CGRect, animated: Bool) {
+        animatedScrollRequests.append(animated)
+        super.scrollRectToVisible(rect, animated: animated)
+    }
+    override func setContentOffset(_ contentOffset: CGPoint, animated: Bool) {
+        animatedScrollRequests.append(animated)
+        super.setContentOffset(contentOffset, animated: animated)
     }
 }
 
@@ -3387,41 +3835,28 @@ private final class NextButtonReadingStories: StoriesCollection {
     let table: UITableView
     let window: UIWindow
     let target: IndexPath
-    private var displayLink: CADisplayLink?
+    private var frameObserver: StoryPresentationFrameObserver?
     private(set) var offsets: [CGFloat] = []
     private(set) var cellPositions: [CGFloat] = []
     private(set) var sampleTimes: [CFTimeInterval] = []
-    private(set) var cellSampleTimes: [CFTimeInterval] = []
-    private(set) var frameDurations: [CFTimeInterval] = []
-    private(set) var cellFrameDurations: [CFTimeInterval] = []
-
-    static func maximumContinuousStep(travel: CGFloat, elapsed: CFTimeInterval, frameDuration: CFTimeInterval) -> CGFloat {
-        // StoryDetailLoadingTests.swift allows one nominal frame of presentation/timestamp skew,
-        // independent of any preceding callback delay; it never carries a stall forward as motion credit.
-        max(60, travel * CGFloat(elapsed + frameDuration) * 8.5 + 2)
-    }
     init(table: UITableView, window: UIWindow, target: IndexPath) {
         self.table = table
         self.window = window
         self.target = target
     }
     func start() {
-        let link = CADisplayLink(target: self, selector: #selector(sample(_:)))
-        link.add(to: .main, forMode: .common)
-        displayLink = link
+        frameObserver = StoryPresentationFrameObserver(window: window) { [weak self] time in
+            self?.sample(at: time)
+        }
     }
-    func stop() { displayLink?.invalidate(); displayLink = nil }
-    @objc private func sample(_ link: CADisplayLink) {
+    func stop() { frameObserver?.stop(); frameObserver = nil }
+    private func sample(at now: CFTimeInterval) {
         guard let presentation = table.layer.presentation(), let root = window.layer.presentation() else { return }
-        // StoryDetailLoadingTests.swift pairs presentation geometry with the displayed frame's timestamp, not a delayed main-thread callback's arrival time.
         offsets.append(presentation.bounds.origin.y)
-        sampleTimes.append(link.timestamp)
-        frameDurations.append(link.duration)
+        sampleTimes.append(now)
         if let cell = table.cellForRow(at: target)?.layer.presentation() {
             // StoryDetailLoadingTests.swift measures the actual cell through all animated ancestors, not only UITableView's model offset.
             cellPositions.append(cell.convert(CGPoint.zero, to: root).y)
-            cellSampleTimes.append(link.timestamp)
-            cellFrameDurations.append(link.duration)
         }
     }
 }
@@ -3437,6 +3872,10 @@ private final class NextButtonReadingStories: StoriesCollection {
     var recordsPosition = false
     var positionStorageRequests = 0
     var holdsStoryLoading = false
+    // StoryDetailLoadingTests.swift keeps StoryDetailObjCViewController.m's one-second font fallback out of tests that
+    // deliver navigations themselves: when a loaded simulator stalls the main thread past it, the fallback runs first.
+    // Tests of that fallback set the production deadline back to one second.
+    var fontPreparationDeadline: TimeInterval = 60
 
     override func loadView() { view = UIView(frame: CGRect(x: 0, y: 0, width: 390, height: 844)) }
     override func viewDidLoad() {}
@@ -3468,6 +3907,7 @@ private final class NextButtonReadingStories: StoriesCollection {
         let implementation = class_getMethodImplementation(StoryDetailObjCViewController.self, selector)!
         unsafeBitCast(implementation, to: Call.self)(self, selector, queue)
     }
+    @objc(fontPreparationTimeout) func fixtureFontPreparationTimeout() -> TimeInterval { fontPreparationDeadline }
     @objc(getSideOptions) func fixtureSideOptions() -> String { "Fixture side options" }
     @objc(applyClassifierHighlights) func recordClassifierHighlights() {
         classifierUpdates += 1

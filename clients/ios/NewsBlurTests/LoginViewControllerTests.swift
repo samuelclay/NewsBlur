@@ -3,6 +3,171 @@ import WebKit
 
 @testable import NewsBlur
 
+@MainActor
+final class Test_MacSignedOutPreferences: XCTestCase {
+    func test_doneAppliesChangedServerBeforeReturningToLogin() async throws {
+        let defaults = UserDefaults.standard
+        let previousDomain = defaults.object(forKey: "custom_domain")
+        addTeardownBlock { defaults.set(previousDomain, forKey: "custom_domain") }
+        defaults.set("https://old-reader.example.test", forKey: "custom_domain")
+        let fixture = try MacSignedOutPreferencesFixture()
+        addTeardownBlock { @MainActor in await fixture.close() }
+        XCTAssertEqual(fixture.app.url, "https://old-reader.example.test", "Prime the URL cache used by login")
+        fixture.app.resetNetworkManagerForTesting()
+        let previousManager = fixture.app.networkManager
+        fixture.showLogin()
+        await waitUntilPresented(fixture.login)
+        fixture.login.showAppPreferences(nil)
+        let preferences = try XCTUnwrap(fixture.login.presentedViewController as? PreferencesViewHostingController)
+        await waitUntilPresented(preferences)
+
+        defaults.set("https://new-reader.example.test", forKey: "custom_domain")
+        preferences.finishPreferences()
+
+        XCTAssertEqual(fixture.app.url, "https://new-reader.example.test",
+                       "The next login must not send credentials to the previously cached server")
+        XCTAssertEqual(fixture.app.host, "new-reader.example.test")
+        XCTAssertFalse(fixture.app.networkManager === previousManager,
+                       "Changing server must cancel old requests before login can resume")
+    }
+
+    func test_dismissingWithoutDoneAlsoAppliesChangedServer() async throws {
+        let defaults = UserDefaults.standard
+        let previousDomain = defaults.object(forKey: "custom_domain")
+        addTeardownBlock { defaults.set(previousDomain, forKey: "custom_domain") }
+        defaults.set("https://old-reader.example.test", forKey: "custom_domain")
+        let fixture = try MacSignedOutPreferencesFixture()
+        addTeardownBlock { @MainActor in await fixture.close() }
+        XCTAssertEqual(fixture.app.url, "https://old-reader.example.test")
+        fixture.showLogin()
+        await waitUntilPresented(fixture.login)
+        fixture.login.showAppPreferences(nil)
+        let preferences = try XCTUnwrap(fixture.login.presentedViewController as? PreferencesViewHostingController)
+        await waitUntilPresented(preferences)
+
+        defaults.set("https://new-reader.example.test", forKey: "custom_domain")
+        preferences.dismiss(animated: false)
+        let dismissed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            fixture.login.presentedViewController == nil
+        }, object: nil)
+        await fulfillment(of: [dismissed], timeout: SimulatorTestTiming.realWorkTimeout)
+
+        XCTAssertEqual(fixture.app.url, "https://new-reader.example.test")
+        XCTAssertTrue(fixture.navigation.presentedViewController === fixture.login)
+    }
+
+    func test_preferencesCommandWorksWhileFullScreenLoginHidesTheReader() async throws {
+        let fixture = try MacSignedOutPreferencesFixture()
+        addTeardownBlock { @MainActor in await fixture.close() }
+        fixture.app.resetNetworkManagerForTesting()
+        let previousManager = fixture.app.networkManager
+        fixture.showLogin()
+        await waitUntilPresented(fixture.login)
+
+        XCTAssertNotNil(fixture.login.view.window)
+        XCTAssertNil(fixture.app.splitViewController.viewIfLoaded?.window)
+        XCTAssertTrue(fixture.login.canPerformAction(#selector(BaseViewController.showAppPreferences(_:)), withSender: nil))
+        fixture.login.showAppPreferences(nil)
+
+        let preferences = try XCTUnwrap(fixture.login.presentedViewController as? PreferencesViewHostingController,
+                                       "Command-comma must open Preferences above login so self-hosted users can set their server")
+        XCTAssertTrue(preferences.presentingViewController === fixture.login)
+        await waitUntilPresented(preferences)
+        fixture.login.showAppPreferences(nil)
+        XCTAssertTrue(fixture.login.presentedViewController === preferences)
+        XCTAssertNil(preferences.presentedViewController, "Repeated commands must not stack Preferences sheets")
+
+        let model = PreferencesViewModel(isMac: true)
+        XCTAssertTrue(model.sections.flatMap(\.items).contains { item in
+            if case .textField(let key, _, let keyboardType) = item.type {
+                return key == "custom_domain" && keyboardType == .URL
+            }
+            return false
+        }, "Signed-out Preferences must retain the editable self-hosted server URL field")
+
+        preferences.finishPreferences()
+        let returnedToLogin = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            fixture.login.presentedViewController == nil && fixture.login.viewIfLoaded?.window != nil
+        }, object: nil)
+        await fulfillment(of: [returnedToLogin], timeout: SimulatorTestTiming.realWorkTimeout)
+        XCTAssertTrue(fixture.navigation.presentedViewController === fixture.login,
+                      "Done must not dismiss the login along with Preferences")
+        XCTAssertTrue(fixture.app.networkManager === previousManager,
+                      "Closing unchanged Preferences must not cancel unrelated requests")
+    }
+
+    func test_preferencesDoesNotStackAboveAnotherLoginModal() async throws {
+        let fixture = try MacSignedOutPreferencesFixture()
+        addTeardownBlock { @MainActor in await fixture.close() }
+        fixture.showLogin()
+        await waitUntilPresented(fixture.login)
+        let otherModal = UIViewController()
+        otherModal.preferredContentSize = CGSize(width: 400, height: 300)
+        fixture.login.present(otherModal, animated: false)
+        await waitUntilPresented(otherModal)
+
+        fixture.login.showAppPreferences(nil)
+
+        XCTAssertTrue(fixture.login.presentedViewController === otherModal)
+        XCTAssertNil(otherModal.presentedViewController)
+    }
+
+    // LoginViewControllerTests.swift waits for UIKit presentation work, which can stall on shared CI simulators.
+    private func waitUntilPresented(_ controller: UIViewController) async {
+        let presented = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            controller.viewIfLoaded?.window != nil && !controller.isBeingPresented
+        }, object: nil)
+        await fulfillment(of: [presented], timeout: SimulatorTestTiming.realWorkTimeout)
+    }
+}
+
+@MainActor private final class MacSignedOutPreferencesApp: NewsBlurAppDelegate {
+    override var isMac: Bool { true }
+    override func hidePopover() {}
+}
+
+@MainActor private final class MacPreferencesLoginController: LoginViewController {
+    // LoginViewControllerTests.swift retains login's responder chain without its network/background setup.
+    override func loadView() { view = UIView() }
+    override func viewDidLoad() {}
+    override func viewWillAppear(_ animated: Bool) {}
+    override func viewDidAppear(_ animated: Bool) {}
+    override func viewDidDisappear(_ animated: Bool) {}
+}
+
+@MainActor private final class MacSignedOutPreferencesFixture {
+    let app = MacSignedOutPreferencesApp()
+    let login = MacPreferencesLoginController()
+    let navigation = UINavigationController(rootViewController: UIViewController())
+    let window: UIWindow
+
+    init() throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        window = UIWindow(windowScene: scene)
+        app.splitViewController = SplitViewController()
+        app.feedsNavigationController = navigation
+        app.loginViewController = login
+        login.appDelegate = app
+        login.modalPresentationStyle = .fullScreen
+        window.rootViewController = navigation
+        window.isHidden = false
+    }
+
+    func showLogin() {
+        navigation.present(login, animated: false)
+    }
+
+    func close() async {
+        navigation.dismiss(animated: false)
+        let dismissed = XCTNSPredicateExpectation(predicate: NSPredicate { [self] _, _ in
+            navigation.presentedViewController == nil && !login.isBeingDismissed
+        }, object: nil)
+        let result = await XCTWaiter.fulfillment(of: [dismissed], timeout: SimulatorTestTiming.realWorkTimeout)
+        XCTAssertEqual(result, .completed, "The fixture must finish dismissing before hiding its window")
+        window.isHidden = true
+    }
+}
+
 final class Test_NewsBlurSocketClient: XCTestCase {
     func test_backgroundConnectionReadsServerConfigurationOnMainWithoutOpeningASocket() async {
         let configured = expectation(description: "Server configuration read")
@@ -511,7 +676,9 @@ final class Test_FeedDetailEmptyState: XCTestCase {
         messageView.addSubview(messageLabel)
         view.addSubview(messageView)
         searchField = UITextField()
+        #if !targetEnvironment(macCatalyst)
         refreshControl = UIRefreshControl()
+        #endif
         storyTitlesHeaderBar = StoryTitlesHeaderBar()
         storyTitlesHeaderBar.setup(in: view)
         storyTitlesHeaderBar.addSearchField(searchField)
@@ -738,6 +905,91 @@ final class DetailViewControllerTests: XCTestCase {
             XCTAssertTrue(fixture.pages.parent === fixture.detail)
             XCTAssertEqual(fixture.article.contentOffset.y, 500, accuracy: 0.5)
         }
+    }
+
+    func test_iPadLeadingEdgeCoversViewportWithBackOrSaveRowSwipe() throws {
+        guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("Requires iPad viewport gestures") }
+        let fixture = IPadFeedRevealFixture()
+        defer { fixture.close() }
+        let nativeEdge = UIScreenEdgePanGestureRecognizer()
+        fixture.split.view.addGestureRecognizer(nativeEdge)
+        for action in ["back", "save"] {
+            UserDefaults.standard.set(action, forKey: "story_title_swipe_right")
+            fixture.titles.perform(NSSelectorFromString("setupStoryTitlesSwipeGestures"))
+            XCTAssertFalse(fixture.split.presentsWithGesture, "Only one recognizer owns the screen edge")
+            XCTAssertFalse(nativeEdge.isEnabled)
+            let customEdge = try XCTUnwrap(fixture.titles.value(forKey: "feedListEdgeSwipeGesture") as? UIGestureRecognizer)
+            XCTAssertTrue(customEdge.isEnabled, "Repeated setup must not suppress the app's own edge recognizer")
+            XCTAssertTrue(customEdge.view === fixture.split.view, "Inset titles must retain the full viewport edge")
+            let rowPan = try XCTUnwrap(fixture.titles.value(forKey: "feedListSwipeGesture") as? UIGestureRecognizer)
+            XCTAssertEqual(rowPan.isEnabled, action == "back", "Save remains the configured row action")
+            let nestedContainer = UIView()
+            fixture.split.view.addSubview(nestedContainer)
+            let competingPan = UIPanGestureRecognizer()
+            nestedContainer.addGestureRecognizer(competingPan)
+            XCTAssertTrue(customEdge.delegate?.gestureRecognizer?(customEdge, shouldBeRequiredToFailBy: competingPan) ?? false,
+                          "Native split-container pans above the titles must yield to the viewport edge")
+            nestedContainer.removeFromSuperview()
+        }
+    }
+
+    func test_iPadEdgeFlickWithoutChangedEventRevealsFeeds() async throws {
+        guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("Requires iPad viewport gestures") }
+        for initialDistance: CGFloat in [0, 40] {
+            for finalState: UIGestureRecognizer.State in [.ended, .cancelled] {
+                let fixture = IPadFeedRevealFixture()
+                defer { fixture.close() }
+                let table = UITableView()
+                fixture.titles.storyTitlesTable = table
+                fixture.titles.perform(NSSelectorFromString("setupStoryTitlesSwipeGestures"))
+                let pan = IPadFeedRevealPan()
+                fixture.titles.view.addGestureRecognizer(pan)
+                pan.distance = initialDistance
+                pan.simulatedState = .began
+                fixture.titles.perform(NSSelectorFromString("handleFeedListSwipe:"), with: pan)
+                pan.distance = 180
+                pan.simulatedState = finalState
+                fixture.titles.perform(NSSelectorFromString("handleFeedListSwipe:"), with: pan)
+                let expected: UISplitViewController.Column = finalState == .ended ? .primary : .secondary
+                let settled = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                    fixture.split.shownColumns.last == expected &&
+                        !(fixture.titles.value(forKey: "feedListRevealActive") as? Bool ?? true)
+                }, object: nil)
+                await fulfillment(of: [settled], timeout: 2)
+                XCTAssertEqual(fixture.split.shownColumns.last, expected,
+                               "UIKit may end or cancel a quick edge flick without an intermediate changed event")
+                XCTAssertTrue(table.isScrollEnabled)
+            }
+        }
+    }
+
+    func test_iPadCancelledRowRevealClosesAndPreservesViewportEdge() async throws {
+        guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("Requires iPad viewport gestures") }
+        let fixture = IPadFeedRevealFixture()
+        defer { fixture.close() }
+        fixture.titles.perform(NSSelectorFromString("setupStoryTitlesSwipeGestures"))
+        let pan = IPadFeedRevealPan()
+        fixture.titles.view.addGestureRecognizer(pan)
+        pan.simulatedState = .began
+        fixture.titles.perform(NSSelectorFromString("handleFeedListSwipe:"), with: pan)
+        pan.simulatedState = .changed
+        pan.distance = 80
+        fixture.titles.perform(NSSelectorFromString("handleFeedListSwipe:"), with: pan)
+        let container = try XCTUnwrap(fixture.titles.value(forKey: "feedListRevealContainer") as? UIView)
+        let firstPosition = container.transform.tx
+        pan.distance = 180
+        fixture.titles.perform(NSSelectorFromString("handleFeedListSwipe:"), with: pan)
+        XCTAssertEqual(container.transform.tx - firstPosition, 100, accuracy: 1, "The sidebar follows the drag before it settles")
+        fixture.split.shownColumns.removeAll()
+        pan.simulatedState = .cancelled
+        fixture.titles.perform(NSSelectorFromString("handleFeedListSwipe:"), with: pan)
+        let settled = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            !(fixture.titles.value(forKey: "feedListRevealActive") as? Bool ?? true)
+        }, object: nil)
+        await fulfillment(of: [settled], timeout: 2)
+        XCTAssertEqual(fixture.split.shownColumns, [.secondary], "Cancellation must close despite distance or forward velocity")
+        XCTAssertTrue((fixture.titles.value(forKey: "feedListEdgeSwipeGesture") as? UIGestureRecognizer)?.isEnabled ?? false, "A row drag must not permanently disable the next viewport edge drag")
+        XCTAssertEqual(container.transform, .identity)
     }
 
     func test_duoFullscreenOwnsNativeInteractiveRevealInsteadOfTheOneShotReaderEdge() throws {
@@ -1377,11 +1629,18 @@ final class DetailViewControllerTests: XCTestCase {
         defaults.set("auto", forKey: keys[0])
         for key in keys.dropFirst() { defaults.set("titles_on_left", forKey: key) }
         defer { for (key, value) in zip(keys, previous) { defaults.set(value, forKey: key) } }
-        let scenarios: [(phone: Bool, compact: Bool, style: UISplitViewController.Style)] = [
-            (true, false, .doubleColumn), (true, true, .doubleColumn),
-            (false, false, .doubleColumn), (false, false, .tripleColumn)
+        let scenarios: [(phone: Bool, compact: Bool, style: UISplitViewController.Style,
+                         width: CGFloat, preference: String, expected: UISplitViewController.SplitBehavior)] = [
+            (true, false, .doubleColumn, 951, "auto", .overlay),
+            (true, true, .doubleColumn, 951, "auto", .overlay),
+            (false, false, .doubleColumn, 951, "auto", .overlay),
+            (false, false, .tripleColumn, 951, "auto", .overlay),
+            (false, false, .doubleColumn, 1376, "auto", .tile),
+            (false, false, .tripleColumn, 1376, "auto", .tile),
+            (false, false, .doubleColumn, 951, "tile", .tile)
         ]
         for scenario in scenarios {
+            defaults.set(scenario.preference, forKey: keys[0])
             for folder in [false, true] {
                 let app = NewsBlurAppDelegate()
                 let collection = StoriesCollection()
@@ -1398,7 +1657,7 @@ final class DetailViewControllerTests: XCTestCase {
                 detail.isCompact = scenario.compact
                 app.detailViewController = detail
                 let split = DuoSidebarSplitController(style: scenario.style)
-                split.view.frame = CGRect(x: 0, y: 0, width: 951, height: 669)
+                split.view.frame = CGRect(x: 0, y: 0, width: scenario.width, height: 669)
                 split.simulatedDisplayMode = .oneOverSecondary
                 split.simulatedSplitBehavior = .overlay
                 app.splitViewController = split
@@ -1437,8 +1696,8 @@ final class DetailViewControllerTests: XCTestCase {
                 if scenario.compact { app.updateSplitBehavior(false) }
                 else { detail.show(column: .primary, animated: false) }
                 XCTAssertFalse(detail.isBrowsingDuoSources)
-                // LoginViewControllerTests.swift preserves the existing auto policy's tiled layout at 951×669 outside expanded Duo.
-                let expected: UISplitViewController.SplitBehavior = scenario.phone && !scenario.compact ? .overlay : .tile
+                // LoginViewControllerTests.swift keeps narrow Auto overlays stable through source refresh while preserving wide and explicit tiled layouts.
+                let expected = scenario.expected
                 XCTAssertEqual(split.preferredSplitBehavior, expected)
                 split.requestedBehaviors.removeAll()
                 // LoginViewControllerTests.swift runs the real loadingFeed→updateLayout→updateSplitBehavior chain before and after native source dismissal.
@@ -1454,7 +1713,7 @@ final class DetailViewControllerTests: XCTestCase {
                         split.simulatedDisplayMode = .secondaryOnly
                     }
                 }
-                XCTAssertEqual(defaults.string(forKey: "split_behavior"), "auto")
+                XCTAssertEqual(defaults.string(forKey: "split_behavior"), scenario.preference)
             }
         }
         #endif
@@ -2930,7 +3189,7 @@ final class StoryPagesViewControllerTests: XCTestCase {
         let outgoingLoaded = expectation(description: "Outgoing article loaded")
         navigation.finished = { _ in outgoingLoaded.fulfill() }
         web.loadHTMLString(Self.viewportFixtureHTML, baseURL: nil)
-        await fulfillment(of: [outgoingLoaded], timeout: 5)
+        await fulfillment(of: [outgoingLoaded], timeout: SimulatorTestTiming.realWorkTimeout)
 
         let incomingPaused = expectation(description: "New document waits before committing")
         let incomingLoaded = expectation(description: "New article loaded at the final native width")
@@ -2942,7 +3201,7 @@ final class StoryPagesViewControllerTests: XCTestCase {
         // LoginViewControllerTests.swift holds navigation so the safe-area resize updates the outgoing document first.
         page.setValue(Self.viewportFixtureHTML, forKey: "fullStoryHTML")
         page.perform(Selector(("loadStory")))
-        await fulfillment(of: [incomingPaused], timeout: 5)
+        await fulfillment(of: [incomingPaused], timeout: SimulatorTestTiming.realWorkTimeout)
         page.view.frame.size.width = 382
         web.frame = page.view.bounds
         web.layoutIfNeeded()
@@ -2951,7 +3210,7 @@ final class StoryPagesViewControllerTests: XCTestCase {
         XCTAssertTrue(outgoingViewport?.contains("width=382,") == true)
 
         navigation.resume()
-        await fulfillment(of: [incomingLoaded], timeout: 5)
+        await fulfillment(of: [incomingLoaded], timeout: SimulatorTestTiming.realWorkTimeout)
         let layout = try await web.callAsyncJavaScript("""
             await new Promise(requestAnimationFrame);
             await new Promise(requestAnimationFrame);
@@ -3131,7 +3390,7 @@ final class StoryPagesViewControllerTests: XCTestCase {
             <body id="story_pane" class="NB-ipad-wide NB-medium NB-river"><div class="NB-header"><div class="NB-header-inner">
             <div class="NB-story-title">Fullscreen article title</div></div></div><div style="height:2000px"></div></body></html>
             """, baseURL: cssURL.deletingLastPathComponent())
-        await fulfillment(of: [loaded], timeout: 5)
+        await fulfillment(of: [loaded], timeout: SimulatorTestTiming.realWorkTimeout)
         navigation.finished = nil
         defer {
             web.stopLoading()
@@ -3670,7 +3929,11 @@ final class StoryPagesViewControllerTests: XCTestCase {
 @MainActor private final class DuoViewportLayoutPage: StoryDetailViewController {
     override func loadView() {
         view = UIView(frame: CGRect(x: 0, y: 0, width: 466, height: 678))
-        webView = WKWebView(frame: view.bounds)
+        // LoginViewControllerTests.swift models the phone reader, whose web views get WebKit's mobile content mode.
+        // An iPad simulator defaults to desktop-class content, which keeps the first viewport width after a rewrite.
+        let configuration = WKWebViewConfiguration()
+        configuration.defaultWebpagePreferences.preferredContentMode = .mobile
+        webView = WKWebView(frame: view.bounds, configuration: configuration)
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         view.addSubview(webView)
     }
@@ -3826,5 +4089,45 @@ private final class GradientSpyStoryDetailViewController: StoryDetailViewControl
 
     override func becomeFirstResponder() -> Bool {
         true
+    }
+}
+
+@MainActor private final class IPadFeedRevealPan: UIPanGestureRecognizer {
+    var simulatedState: UIGestureRecognizer.State = .possible
+    var distance: CGFloat = 0
+    override var state: UIGestureRecognizer.State { get { simulatedState } set { simulatedState = newValue } }
+    override func translation(in view: UIView?) -> CGPoint { CGPoint(x: distance, y: 0) }
+    override func velocity(in view: UIView?) -> CGPoint { CGPoint(x: 1_000, y: 0) }
+}
+
+@MainActor private final class IPadFeedRevealFixture {
+    let app = NewsBlurAppDelegate()
+    let detail = DuoExpansionDetailController()
+    let split = DuoSidebarSplitController(style: .doubleColumn)
+    let titles = DuoFullscreenStories()
+    private let preferences = ["story_title_swipe_right", "enable_story_swipes"]
+    private var previousPreferences: [String: Any] = [:]
+
+    init() {
+        for key in preferences { previousPreferences[key] = UserDefaults.standard.object(forKey: key) }
+        UserDefaults.standard.set("back", forKey: preferences[0])
+        UserDefaults.standard.set(true, forKey: preferences[1])
+        detail.simulatesPhone = false
+        detail.isCompact = false
+        detail.appDelegate = app
+        app.detailViewController = detail
+        app.splitViewController = split
+        app.feedsNavigationController = UINavigationController(rootViewController: DuoFullscreenFeeds())
+        app.feedsNavigationController.view.frame = CGRect(x: 0, y: 0, width: 320, height: 1_180)
+        split.view.frame = CGRect(x: 0, y: 0, width: 820, height: 1_180)
+        titles.appDelegate = app
+        titles.loadViewIfNeeded()
+    }
+
+    func close() {
+        app.feedsNavigationController.setViewControllers([], animated: false)
+        app.feedsNavigationController = nil
+        app.detailViewController = nil
+        for key in preferences { UserDefaults.standard.set(previousPreferences[key], forKey: key) }
     }
 }

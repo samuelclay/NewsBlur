@@ -43,6 +43,14 @@ private struct PremiumColors {
     static var archivePurple: Color { Color(red: 0.55, green: 0.35, blue: 0.85) }
     static var archivePurpleLight: Color { Color(red: 0.75, green: 0.55, blue: 0.95) }
 
+    /// The Listen toggle's thumb ends on a deeper purple than the header so its white 11 point caption stays legible.
+    static var archivePurpleThumbEnd: Color { Color(red: 0.64, green: 0.44, blue: 0.91) }
+
+    /// Purple text and strokes on a card: the lighter purple keeps its contrast on the dark themes' cards.
+    static var archiveAccent: Color {
+        ThemeManager.shared?.isDarkTheme == true ? archivePurpleLight : archivePurple
+    }
+
     static var proOrange: Color { Color(red: 0.96, green: 0.62, blue: 0.04) }
     static var proOrangeLight: Color { Color(red: 0.85, green: 0.47, blue: 0.04) }
 
@@ -90,13 +98,89 @@ struct PremiumFeature: Identifiable {
     let iconColor: Color
     let isCustomImage: Bool
     let isUpcoming: Bool
+    /// The Premium Archive card's Listen row, which carries the 1 hour / 10 hours toggle (PremiumView.swift).
+    let isArchiveListenAllowance: Bool
 
-    init(title: String, icon: String, iconColor: Color, isCustomImage: Bool = false, isUpcoming: Bool = false) {
+    init(title: String, icon: String, iconColor: Color, isCustomImage: Bool = false, isUpcoming: Bool = false,
+         isArchiveListenAllowance: Bool = false) {
         self.title = title
         self.icon = icon
         self.iconColor = iconColor
         self.isCustomImage = isCustomImage
         self.isUpcoming = isUpcoming
+        self.isArchiveListenAllowance = isArchiveListenAllowance
+    }
+}
+
+// MARK: - Premium Archive Card
+
+/// The Listen allowance on the Premium Archive card (PremiumView.swift): Premium Archive reads stories aloud for
+/// 1 hour a month, Premium Archive Extra for 10 hours.
+enum ArchiveListenPlan: Equatable {
+    case archive
+    case archiveExtra
+}
+
+/// What the Premium Archive card offers an account (PremiumView.swift), from the account's tier, whether StoreKit
+/// returned Premium Archive Extra, and the plan picked on the card's Listen toggle.
+struct PremiumArchiveCard: Equatable {
+    enum Tier: Equatable {
+        case premium
+        case archive
+        case archiveExtra
+        case pro
+    }
+
+    enum Status: Equatable {
+        /// A higher subscription already includes everything on the card.
+        case included(by: Tier)
+        /// The account is on the plan the card shows.
+        case active
+        /// The card sells the plan it shows, as an upgrade from `upgradeFrom` when the account has a lower tier.
+        case purchase(ArchiveListenPlan, upgradeFrom: Tier?)
+    }
+
+    var isPremium = false
+    var isArchive = false
+    var isArchiveExtra = false
+    var isPro = false
+    var storeSellsArchiveExtra = false
+    var chosenPlan: ArchiveListenPlan?
+
+    /// App Review approves a new product on its own schedule, so until StoreKit returns Premium Archive Extra the card
+    /// stays the plain Premium Archive card. Pro sees the toggle under the same rule, so it can compare both plans,
+    /// though its subscription already includes either one.
+    var showsListenToggle: Bool {
+        storeSellsArchiveExtra || isArchiveExtra
+    }
+
+    /// The plan the card shows: the one picked on the toggle, else the one the account is on. Pro is on neither, so
+    /// its toggle starts on 1 hour.
+    var plan: ArchiveListenPlan {
+        guard showsListenToggle else { return .archive }
+        return chosenPlan ?? (isArchiveExtra && !isPro ? .archiveExtra : .archive)
+    }
+
+    var status: Status {
+        if isPro {
+            return .included(by: .pro)
+        }
+        switch plan {
+        case .archiveExtra:
+            if isArchiveExtra {
+                return .active
+            }
+            return .purchase(.archiveExtra, upgradeFrom: isArchive ? .archive : (isPremium ? .premium : nil))
+        case .archive:
+            // An Extra subscriber moves down to 1 hour in Manage Subscription; the card never sells a downgrade.
+            if isArchiveExtra {
+                return .included(by: .archiveExtra)
+            }
+            if isArchive {
+                return .active
+            }
+            return .purchase(.archive, upgradeFrom: isPremium ? .premium : nil)
+        }
     }
 }
 
@@ -111,63 +195,71 @@ struct PremiumView: View {
     var scrollToPro: Bool = false
 
     private let premiumFeatures: [PremiumFeature] = [
-        PremiumFeature(title: "Follow up to 1,024 sites", icon: "square.stack.3d.up.fill", iconColor: .blue),
-        PremiumFeature(title: "Sites updated up to 5x more often", icon: "bolt.fill", iconColor: .yellow),
-        PremiumFeature(title: "River of News (reading by folder)", icon: "newspaper.fill", iconColor: .orange),
-        PremiumFeature(title: "Search sites and folders", icon: "magnifyingglass", iconColor: .purple),
-        PremiumFeature(title: "Save stories with searchable tags", icon: "tag.fill", iconColor: .pink),
-        PremiumFeature(title: "Privacy options for your blurblog", icon: "lock.shield.fill", iconColor: .green),
-        PremiumFeature(title: "Custom RSS feeds for saved stories", icon: "dot.radiowaves.up.forward", iconColor: .orange),
-        PremiumFeature(title: "Text view conveniently extracts the story", icon: "doc.text.fill", iconColor: .cyan),
-        PremiumFeature(title: "Discover related stories and sites", icon: "arrow.triangle.branch", iconColor: .teal),
-        PremiumFeature(title: "Natural language text and image classifiers", icon: "pencil.line", iconColor: .purple),
-        PremiumFeature(title: "You feed Lyric, NewsBlur's hungry hound, for 6 days", icon: "fork.knife", iconColor: .brown)
+        PremiumFeature(title: NBLocalization.text("Follow up to 1,024 sites"), icon: "square.stack.3d.up.fill", iconColor: .blue),
+        PremiumFeature(title: NBLocalization.text("Sites updated up to 5x more often"), icon: "bolt.fill", iconColor: .yellow),
+        PremiumFeature(title: NBLocalization.text("River of News (reading by folder)"), icon: "newspaper.fill", iconColor: .orange),
+        PremiumFeature(title: NBLocalization.text("Search sites and folders"), icon: "magnifyingglass", iconColor: .purple),
+        PremiumFeature(title: NBLocalization.text("Save stories with searchable tags"), icon: "tag.fill", iconColor: .pink),
+        PremiumFeature(title: NBLocalization.text("Privacy options for your blurblog"), icon: "lock.shield.fill", iconColor: .green),
+        PremiumFeature(title: NBLocalization.text("Custom RSS feeds for saved stories"), icon: "dot.radiowaves.up.forward", iconColor: .orange),
+        PremiumFeature(title: NBLocalization.text("Text view conveniently extracts the story"), icon: "doc.text.fill", iconColor: .cyan),
+        PremiumFeature(title: NBLocalization.text("Discover related stories and sites"), icon: "arrow.triangle.branch", iconColor: .teal),
+        PremiumFeature(title: NBLocalization.text("Natural language text and image classifiers, with 100 credits a month"), icon: "pencil.line", iconColor: .purple),
+        PremiumFeature(title: NBLocalization.text("You feed Lyric, NewsBlur's hungry hound, for 6 days"), icon: "fork.knife", iconColor: .brown)
     ]
 
     private let archiveFeatures: [PremiumFeature] = [
-        PremiumFeature(title: "Everything in the premium subscription, of course", icon: "sparkles", iconColor: .yellow),
-        PremiumFeature(title: "Follow up to 4,096 sites", icon: "square.stack.3d.up.fill", iconColor: .blue),
-        PremiumFeature(title: "Web Feeds from any website, even without RSS", icon: "web-feed-100", iconColor: .purple, isCustomImage: true),
-        PremiumFeature(title: "Cluster duplicate stories across all your feeds", icon: "circle.grid.2x2.fill", iconColor: .green),
-        PremiumFeature(title: "Choose when stories are automatically marked as read", icon: "book.fill", iconColor: .blue),
-        PremiumFeature(title: "Customize auto-read by site or folder", icon: "slider.horizontal.3", iconColor: .green),
-        PremiumFeature(title: "Every story from every site is archived and searchable forever", icon: "archivebox.fill", iconColor: .purple),
-        PremiumFeature(title: "Feeds that support paging are back-filled in for a complete archive", icon: "arrow.clockwise.circle.fill", iconColor: .teal),
-        PremiumFeature(title: "Train stories on full text content", icon: "doc.text.fill", iconColor: .cyan),
-        PremiumFeature(title: "Discover related stories across your archive", icon: "arrow.triangle.branch", iconColor: .teal),
-        PremiumFeature(title: "Export trained stories from folders as RSS feeds", icon: "square.and.arrow.up.fill", iconColor: .orange),
-        PremiumFeature(title: "Stories can stay unread forever", icon: "calendar.badge.clock", iconColor: .red),
-        PremiumFeature(title: "Ask AI questions about stories", icon: "icons8-prompt-100", iconColor: Color(red: 0.85, green: 0.45, blue: 0.37), isCustomImage: true),
-        PremiumFeature(title: "Filter stories by date range", icon: "calendar", iconColor: .pink),
-        PremiumFeature(title: "Apply training across a folder", icon: "folder.fill", iconColor: .mint),
-        PremiumFeature(title: "Apply training globally", icon: "globe", iconColor: .indigo),
-        PremiumFeature(title: "Connect AI agents with MCP server and CLI", icon: "cable.connector", iconColor: .indigo)
+        PremiumFeature(title: NBLocalization.text("Everything in the premium subscription, of course"), icon: "sparkles", iconColor: .yellow),
+        PremiumFeature(title: NBLocalization.text("Follow up to 4,096 sites"), icon: "square.stack.3d.up.fill", iconColor: .blue),
+        PremiumFeature(title: NBLocalization.text("Web Feeds from any website, even without RSS"), icon: "web-feed-100", iconColor: .purple, isCustomImage: true),
+        PremiumFeature(title: NBLocalization.text("Listen to 1 hour of stories read aloud a month"), icon: "headphones", iconColor: .purple,
+                       isArchiveListenAllowance: true),
+        PremiumFeature(title: NBLocalization.text("Ask AI questions about stories"), icon: "icons8-prompt-100", iconColor: Color(red: 0.85, green: 0.45, blue: 0.37), isCustomImage: true),
+        PremiumFeature(title: NBLocalization.text("10,000 credits a month for natural language classifiers"), icon: "pencil.line", iconColor: .purple),
+        PremiumFeature(title: NBLocalization.text("Apply training across a folder"), icon: "folder.fill", iconColor: .mint),
+        PremiumFeature(title: NBLocalization.text("Apply training globally"), icon: "globe", iconColor: .indigo),
+        PremiumFeature(title: NBLocalization.text("Daily briefing with your top stories and keywords"), icon: "briefing", iconColor: .orange, isCustomImage: true),
+        PremiumFeature(title: NBLocalization.text("Every story from every site is archived and searchable forever"), icon: "archivebox.fill", iconColor: .purple),
+        PremiumFeature(title: NBLocalization.text("Cluster duplicate stories across all your feeds"), icon: "circle.grid.2x2.fill", iconColor: .green),
+        PremiumFeature(title: NBLocalization.text("Train stories on full text content"), icon: "doc.text.fill", iconColor: .cyan),
+        PremiumFeature(title: NBLocalization.text("Notifications on trained intelligence classifiers"), icon: "bell.fill", iconColor: .yellow),
+        PremiumFeature(title: NBLocalization.text("Choose when stories are automatically marked as read"), icon: "book.fill", iconColor: .blue),
+        PremiumFeature(title: NBLocalization.text("Customize auto-read by site or folder"), icon: "slider.horizontal.3", iconColor: .green),
+        PremiumFeature(title: NBLocalization.text("Feeds that support paging are back-filled in for a complete archive"), icon: "arrow.clockwise.circle.fill", iconColor: .teal),
+        PremiumFeature(title: NBLocalization.text("Discover related stories across your archive"), icon: "arrow.triangle.branch", iconColor: .teal),
+        PremiumFeature(title: NBLocalization.text("Export trained stories from folders as RSS feeds"), icon: "square.and.arrow.up.fill", iconColor: .orange),
+        PremiumFeature(title: NBLocalization.text("Stories can stay unread forever"), icon: "calendar.badge.clock", iconColor: .red),
+        PremiumFeature(title: NBLocalization.text("Filter stories by date range"), icon: "calendar", iconColor: .pink),
+        PremiumFeature(title: NBLocalization.text("Connect AI agents with MCP server and CLI"), icon: "cable.connector", iconColor: .indigo)
     ]
 
     @available(iOS 15.0, *)
     private var proFeatures: [PremiumFeature] {
         [
-            PremiumFeature(title: "Everything in the archive subscription, of course", icon: "sparkles", iconColor: .yellow),
-            PremiumFeature(title: "Follow up to 10,000 sites", icon: "square.stack.3d.up.fill", iconColor: .green),
-            PremiumFeature(title: "All feeds fetched every 5-15 minutes", icon: "bolt.fill", iconColor: PremiumColors.proOrange),
-            PremiumFeature(title: "Train stories with regular expressions", icon: "textformat.abc", iconColor: .yellow),
-            PremiumFeature(title: "Priority support", icon: "headphones", iconColor: .yellow)
+            PremiumFeature(title: NBLocalization.text("Everything in the archive subscription, of course"), icon: "sparkles", iconColor: .yellow),
+            PremiumFeature(title: NBLocalization.text("Follow up to 10,000 sites"), icon: "square.stack.3d.up.fill", iconColor: .green),
+            PremiumFeature(title: NBLocalization.text("All feeds fetched every 5-15 minutes"), icon: "bolt.fill", iconColor: PremiumColors.proOrange),
+            PremiumFeature(title: NBLocalization.text("Train stories with regular expressions"), icon: "textformat.abc", iconColor: .yellow),
+            PremiumFeature(title: NBLocalization.text("100,000 credits a month for natural language classifiers"), icon: "pencil.line", iconColor: .purple),
+            PremiumFeature(title: NBLocalization.text("Listen to 10 hours of stories read aloud a week"), icon: "headphones", iconColor: .purple),
+            PremiumFeature(title: NBLocalization.text("Create OAuth applications"), icon: "key.fill", iconColor: .yellow),
+            PremiumFeature(title: NBLocalization.text("Priority support"), icon: "lifepreserver", iconColor: .yellow)
         ]
     }
 
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Button("Done") {
+                Button(NBLocalization.text("Done")) {
                     onDismiss()
                 }
                 .foregroundColor(PremiumColors.newsblurGreen)
                 Spacer()
-                Text("NewsBlur Premium")
+                Text(NBLocalization.text("NewsBlur Premium"))
                     .font(.headline)
                     .foregroundColor(PremiumColors.textPrimary)
                 Spacer()
-                Button("Restore") {
+                Button(NBLocalization.text("Restore")) {
                     onRestore()
                 }
                 .foregroundColor(PremiumColors.newsblurGreen)
@@ -221,7 +313,7 @@ struct PremiumView: View {
         VStack(spacing: 0) {
             // Header with gradient
             sectionHeader(
-                title: "Premium Subscription",
+                title: NBLocalization.text("Premium Subscription"),
                 gradient: [PremiumColors.premiumGold, PremiumColors.premiumGoldLight],
                 icon: "star.fill"
             )
@@ -253,10 +345,12 @@ struct PremiumView: View {
     // MARK: - Archive Section
 
     private var archiveSection: some View {
-        VStack(spacing: 0) {
+        let card = viewModel.archiveCard
+        return VStack(spacing: 0) {
             // Header with gradient
             sectionHeader(
-                title: "Premium Archive",
+                title: card.plan == .archiveExtra ? NBLocalization.text("Premium Archive Extra")
+                                                  : NBLocalization.text("Premium Archive"),
                 gradient: [PremiumColors.archivePurple, PremiumColors.archivePurpleLight],
                 icon: "archivebox.fill"
             )
@@ -264,7 +358,11 @@ struct PremiumView: View {
             // Features list
             VStack(spacing: 0) {
                 ForEach(archiveFeatures) { feature in
-                    featureRow(feature)
+                    if feature.isArchiveListenAllowance && card.showsListenToggle {
+                        archiveListenRow(feature, card: card)
+                    } else {
+                        featureRow(feature)
+                    }
 
                     if feature.id != archiveFeatures.last?.id {
                         Divider()
@@ -288,7 +386,7 @@ struct PremiumView: View {
         VStack(spacing: 0) {
             // Header with gradient
             sectionHeader(
-                title: "Premium Pro",
+                title: NBLocalization.text("Premium Pro"),
                 gradient: [PremiumColors.proOrange, PremiumColors.proOrangeLight],
                 icon: "crown.fill"
             )
@@ -342,28 +440,32 @@ struct PremiumView: View {
 
     // MARK: - Feature Row
 
-    private func featureRow(_ feature: PremiumFeature) -> some View {
-        HStack(spacing: 14) {
-            ZStack {
-                Circle()
-                    .fill(feature.iconColor.opacity(feature.isUpcoming ? 0.08 : 0.15))
-                    .frame(width: 36, height: 36)
+    private func featureIcon(_ feature: PremiumFeature) -> some View {
+        ZStack {
+            Circle()
+                .fill(feature.iconColor.opacity(feature.isUpcoming ? 0.08 : 0.15))
+                .frame(width: 36, height: 36)
 
-                if feature.isCustomImage {
-                    if let uiImage = UIImage(named: feature.icon) {
-                        Image(uiImage: uiImage)
-                            .resizable()
-                            .renderingMode(.template)
-                            .aspectRatio(contentMode: .fit)
-                            .frame(width: 18, height: 18)
-                            .foregroundColor(feature.iconColor)
-                    }
-                } else {
-                    Image(systemName: feature.icon)
-                        .font(.system(size: 16, weight: .semibold))
+            if feature.isCustomImage {
+                if let uiImage = UIImage(named: feature.icon) {
+                    Image(uiImage: uiImage)
+                        .resizable()
+                        .renderingMode(.template)
+                        .aspectRatio(contentMode: .fit)
+                        .frame(width: 18, height: 18)
                         .foregroundColor(feature.iconColor)
                 }
+            } else {
+                Image(systemName: feature.icon)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(feature.iconColor)
             }
+        }
+    }
+
+    private func featureRow(_ feature: PremiumFeature) -> some View {
+        HStack(spacing: 14) {
+            featureIcon(feature)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(feature.title)
@@ -373,7 +475,7 @@ struct PremiumView: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                 if feature.isUpcoming {
-                    Text("Coming soon")
+                    Text(NBLocalization.text("Coming soon"))
                         .font(.system(size: 11, weight: .medium))
                         .foregroundColor(PremiumColors.textSecondary)
                         .opacity(0.7)
@@ -385,6 +487,61 @@ struct PremiumView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .opacity(feature.isUpcoming ? 0.6 : 1.0)
+    }
+
+    // MARK: - Archive Listen Row
+
+    /// The Premium Archive card's Listen row once StoreKit sells Premium Archive Extra: the allowance reads from the
+    /// plan picked on the toggle, and picking 10 hours turns the whole card into Premium Archive Extra.
+    private func archiveListenRow(_ feature: PremiumFeature, card: PremiumArchiveCard) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            featureIcon(feature)
+
+            VStack(alignment: .leading, spacing: 10) {
+                Text(card.plan == .archiveExtra ? NBLocalization.text("Listen to 10 hours of stories read aloud a month")
+                                                : feature.title)
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundColor(PremiumColors.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 8)
+
+                ArchiveListenToggle(
+                    plan: Binding(
+                        get: { card.plan },
+                        set: { plan in
+                            withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) {
+                                viewModel.chosenArchivePlan = plan
+                            }
+                        }
+                    ),
+                    archiveCaption: archiveToggleCaption(for: .archive, card: card),
+                    archiveExtraCaption: archiveToggleCaption(for: .archiveExtra, card: card)
+                )
+            }
+
+            Spacer()
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+    }
+
+    /// The small line under each toggle choice: "Current plan" for the plan the account is on, otherwise the yearly
+    /// price StoreKit returned, so the price change is visible right where the choice is made. A Pro account is on
+    /// neither plan, so both of its choices show a price.
+    private func archiveToggleCaption(for plan: ArchiveListenPlan, card: PremiumArchiveCard) -> String? {
+        let isCurrent = !card.isPro
+            && (plan == .archiveExtra ? card.isArchiveExtra : (card.isArchive && !card.isArchiveExtra))
+        if isCurrent {
+            return NBLocalization.text("Current plan")
+        }
+        guard let product = plan == .archiveExtra ? viewModel.archiveExtraProduct : viewModel.archiveProduct else {
+            return nil
+        }
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .currency
+        formatter.locale = product.priceLocale
+        guard let price = formatter.string(from: product.price) else { return nil }
+        return String(format: NBLocalization.text("%@/year"), price)
     }
 
     // MARK: - Dog Image Section
@@ -416,11 +573,13 @@ struct PremiumView: View {
             if viewModel.isPremium {
                 let message: String = {
                     if viewModel.isPremiumPro {
-                        return "Your premium pro subscription includes everything above"
+                        return NBLocalization.text("Your premium pro subscription includes everything above")
+                    } else if viewModel.isPremiumArchiveExtra {
+                        return NBLocalization.text("Your premium archive extra subscription includes everything above")
                     } else if viewModel.isPremiumArchive {
-                        return "Your premium archive subscription includes everything above"
+                        return NBLocalization.text("Your premium archive subscription includes everything above")
                     } else {
-                        return "Your premium subscription is active"
+                        return NBLocalization.text("Your premium subscription is active")
                     }
                 }()
                 subscribedView(
@@ -440,29 +599,35 @@ struct PremiumView: View {
     // MARK: - Archive Status Section
 
     private var archiveStatusSection: some View {
-        Group {
-            if viewModel.isPremiumPro {
+        let gradient = [PremiumColors.archivePurple, PremiumColors.archivePurpleLight]
+        return Group {
+            switch viewModel.archiveCard.status {
+            case .included(by: .pro):
                 subscribedView(
-                    message: "Your premium pro subscription includes everything above",
-                    gradientColors: [PremiumColors.archivePurple, PremiumColors.archivePurpleLight],
+                    message: NBLocalization.text("Your premium pro subscription includes everything above"),
+                    gradientColors: gradient,
                     showManage: false
                 )
-            } else if viewModel.isPremiumArchive {
+            case .included:
                 subscribedView(
-                    message: "Your premium archive subscription is active",
-                    gradientColors: [PremiumColors.archivePurple, PremiumColors.archivePurpleLight],
+                    message: NBLocalization.text("Your premium archive extra subscription includes everything above"),
+                    gradientColors: gradient,
+                    showManage: false
+                )
+            case .active:
+                subscribedView(
+                    message: viewModel.isPremiumArchiveExtra
+                        ? NBLocalization.text("Your premium archive extra subscription is active")
+                        : NBLocalization.text("Your premium archive subscription is active"),
+                    gradientColors: gradient,
                     showManage: true
                 )
-            } else if viewModel.isPremium {
+            case .purchase(let plan, let upgradeFrom):
                 purchaseButton(
-                    product: viewModel.archiveProduct,
-                    gradientColors: [PremiumColors.archivePurple, PremiumColors.archivePurpleLight],
-                    subtitle: "Upgrade from Premium"
-                )
-            } else {
-                purchaseButton(
-                    product: viewModel.archiveProduct,
-                    gradientColors: [PremiumColors.archivePurple, PremiumColors.archivePurpleLight]
+                    product: plan == .archiveExtra ? viewModel.archiveExtraProduct : viewModel.archiveProduct,
+                    gradientColors: gradient,
+                    subtitle: upgradeFrom == .archive ? NBLocalization.text("Upgrade from Archive")
+                        : upgradeFrom == .premium ? NBLocalization.text("Upgrade from Premium") : nil
                 )
             }
         }
@@ -474,7 +639,7 @@ struct PremiumView: View {
         Group {
             if viewModel.isPremiumPro {
                 subscribedView(
-                    message: "Your premium pro subscription is active",
+                    message: NBLocalization.text("Your premium pro subscription is active"),
                     gradientColors: [PremiumColors.proOrange, PremiumColors.proOrangeLight],
                     showManage: true
                 )
@@ -482,14 +647,14 @@ struct PremiumView: View {
                 purchaseButton(
                     product: viewModel.proProduct,
                     gradientColors: [PremiumColors.proOrange, PremiumColors.proOrangeLight],
-                    subtitle: "Upgrade from Archive",
+                    subtitle: NBLocalization.text("Upgrade from Archive"),
                     isMonthly: true
                 )
             } else if viewModel.isPremium {
                 purchaseButton(
                     product: viewModel.proProduct,
                     gradientColors: [PremiumColors.proOrange, PremiumColors.proOrangeLight],
-                    subtitle: "Upgrade from Premium",
+                    subtitle: NBLocalization.text("Upgrade from Premium"),
                     isMonthly: true
                 )
             } else {
@@ -526,7 +691,7 @@ struct PremiumView: View {
 
             if showManage {
                 Button(action: openSubscriptionManagement) {
-                    Text("Manage Subscription")
+                    Text(NBLocalization.text("Manage Subscription"))
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundColor(.white)
                         .frame(maxWidth: .infinity)
@@ -555,7 +720,7 @@ struct PremiumView: View {
             if let product = product {
                 Button(action: { viewModel.purchase(product) }) {
                     VStack(spacing: 4) {
-                        Text(product.localizedTitle.isEmpty ? "NewsBlur Premium" : product.localizedTitle)
+                        Text(product.localizedTitle.isEmpty ? NBLocalization.text("NewsBlur Premium") : product.localizedTitle)
                             .font(.system(size: 17, weight: .bold))
 
                         Text(isMonthly ? priceTextMonthly(for: product) : priceText(for: product))
@@ -582,7 +747,7 @@ struct PremiumView: View {
                     .shadow(color: gradientColors[0].opacity(0.4), radius: 8, x: 0, y: 4)
                 }
             } else {
-                Text("Loading...")
+                Text(NBLocalization.text("Loading..."))
                     .font(.system(size: 15, weight: .medium))
                     .foregroundColor(PremiumColors.textSecondary)
                     .frame(maxWidth: .infinity)
@@ -599,8 +764,8 @@ struct PremiumView: View {
 
     private var footerSection: some View {
         VStack(spacing: 12) {
-            linkButton(title: "Privacy Policy", url: "https://newsblur.com/privacy/")
-            linkButton(title: "Terms of Use", url: "https://newsblur.com/tos/")
+            linkButton(title: NBLocalization.text("Privacy Policy"), url: "https://newsblur.com/privacy/")
+            linkButton(title: NBLocalization.text("Terms of Use"), url: "https://newsblur.com/tos/")
         }
     }
 
@@ -660,17 +825,96 @@ struct PremiumView: View {
     }
 }
 
+// MARK: - Archive Listen Toggle
+
+/// PremiumView.swift's 1 hour / 10 hours choice on the Premium Archive card: two segments with a sliding purple thumb,
+/// each with a caption (a price or "Current plan") under its allowance.
+@available(iOS 15.0, *)
+private struct ArchiveListenToggle: View {
+    @Binding var plan: ArchiveListenPlan
+    let archiveCaption: String?
+    let archiveExtraCaption: String?
+    @Namespace private var thumbNamespace
+
+    var body: some View {
+        // Both segments keep a caption line when either has one, so they stay the same height.
+        let showsCaptions = archiveCaption != nil || archiveExtraCaption != nil
+        HStack(spacing: 0) {
+            segment(.archive, title: NBLocalization.text("1 hour"), caption: archiveCaption, showsCaption: showsCaptions)
+            segment(.archiveExtra, title: NBLocalization.text("10 hours"), caption: archiveExtraCaption,
+                    showsCaption: showsCaptions)
+        }
+        .padding(3)
+        .background(
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .fill(PremiumColors.archivePurple.opacity(0.1))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .strokeBorder(PremiumColors.archiveAccent.opacity(0.25), lineWidth: 1)
+        )
+        .frame(maxWidth: 280)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(NBLocalization.text("Monthly listening"))
+    }
+
+    private func segment(_ value: ArchiveListenPlan, title: String, caption: String?, showsCaption: Bool) -> some View {
+        let isSelected = plan == value
+        return Button {
+            plan = value
+        } label: {
+            VStack(spacing: 1) {
+                Text(title)
+                    .font(.system(size: 15, weight: .semibold))
+                if showsCaption {
+                    Text(caption ?? " ")
+                        .font(.system(size: 11, weight: .medium).monospacedDigit())
+                        .opacity(isSelected ? 0.9 : 0.75)
+                }
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
+            .foregroundColor(isSelected ? .white : PremiumColors.archiveAccent)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 8)
+            .padding(.vertical, showsCaption ? 7 : 9)
+            .background {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(LinearGradient(colors: [PremiumColors.archivePurple, PremiumColors.archivePurpleThumbEnd],
+                                             startPoint: .leading, endPoint: .trailing))
+                        .shadow(color: PremiumColors.archivePurple.opacity(0.35), radius: 4, x: 0, y: 2)
+                        .matchedGeometryEffect(id: "thumb", in: thumbNamespace)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
 // MARK: - Premium View Model
 
 @available(iOS 15.0, *)
 class PremiumViewModel: ObservableObject {
     @Published var premiumProduct: SKProduct?
     @Published var archiveProduct: SKProduct?
+    @Published var archiveExtraProduct: SKProduct?
     @Published var proProduct: SKProduct?
     @Published var isPremium: Bool = false
     @Published var isPremiumArchive: Bool = false
+    @Published var isPremiumArchiveExtra: Bool = false
     @Published var isPremiumPro: Bool = false
     @Published var premiumExpireDate: Date?
+    /// The plan picked on the Premium Archive card's Listen toggle, or nil to show the account's own plan.
+    @Published var chosenArchivePlan: ArchiveListenPlan?
+
+    var archiveCard: PremiumArchiveCard {
+        PremiumArchiveCard(isPremium: isPremium, isArchive: isPremiumArchive, isArchiveExtra: isPremiumArchiveExtra,
+                           isPro: isPremiumPro, storeSellsArchiveExtra: archiveExtraProduct != nil,
+                           chosenPlan: chosenArchivePlan)
+    }
 
     weak var appDelegate: NewsBlurAppDelegate?
 
@@ -684,6 +928,7 @@ class PremiumViewModel: ObservableObject {
 
         isPremium = appDelegate.isPremium
         isPremiumArchive = appDelegate.isPremiumArchive
+        isPremiumArchiveExtra = appDelegate.isPremiumArchiveExtra
         isPremiumPro = appDelegate.isPremiumPro
 
         if appDelegate.premiumExpire != 0 {
@@ -692,6 +937,7 @@ class PremiumViewModel: ObservableObject {
 
         premiumProduct = appDelegate.premiumManager.premiumProduct
         archiveProduct = appDelegate.premiumManager.premiumArchiveProduct
+        archiveExtraProduct = appDelegate.premiumManager.premiumArchiveExtraProduct
         proProduct = appDelegate.premiumManager.premiumProProduct
     }
 

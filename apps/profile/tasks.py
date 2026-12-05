@@ -6,18 +6,69 @@ from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
 from django.db.models import Count
 from django.template.loader import render_to_string
+from django.utils.translation import gettext, gettext_lazy, ngettext
 
 from apps.profile.models import MGiftCode, MSentEmail, Profile, RNewUserQueue
 from apps.reader.models import UserSubscription, UserSubscriptionFolders
 from apps.social.models import MActivity, MInteraction, MSocialServices
 from newsblur_web.celeryapp import app
 from utils import log as logging
+from utils.languages import account_translation, localized_number
+from utils.story_functions import localized_date
 
 
 @app.task(name="email-new-user")
 def EmailNewUser(user_id):
     user_profile = Profile.objects.get(user__pk=user_id)
     user_profile.send_new_user_email()
+
+
+@app.task(name="email-ai-credits-paused")
+def EmailAICreditsPaused(user_id, reason):
+    """tasks.py: Queued by apps/analyzer/ai_credits.py when a reader's AI filters pause."""
+    try:
+        user_profile = Profile.objects.get(user__pk=user_id)
+    except Profile.DoesNotExist:
+        return
+    user_profile.send_ai_credits_paused_email(reason)
+
+
+@app.task(name="charge-ai-credit-overage")
+def ChargeAICreditOverage(user_id, minimum_credits):
+    """tasks.py: Charges a reader's unbilled AI credits once they reach minimum_credits, queued by
+    apps/analyzer/ai_credits.py when they reach the immediate charge."""
+    from apps.analyzer import ai_credits
+
+    try:
+        profile = Profile.objects.get(user__pk=user_id)
+    except Profile.DoesNotExist:
+        return
+    if ai_credits.has_usage_billing(profile):
+        ai_credits.charge_unbilled(profile, minimum_credits)
+
+
+@app.task(name="charge-monthly-ai-credit-overage")
+def ChargeMonthlyAICreditOverage():
+    """tasks.py: Daily, charges each reader with usage billing for last month's AI credits past
+    their plan's, once a month and only when it's at least $1 (apps/analyzer/ai_credits.py).
+
+    Charging settles any invoice a failed charge left pending first. A reader whose usage billing
+    a declined card has turned off since still has theirs settled here, so it can never collect
+    later and its credits aren't lost.
+    """
+    from apps.analyzer import ai_credits
+
+    if not ai_credits.is_billing_available():
+        return
+    charged = set()
+    for profile in (
+        Profile.objects.filter(is_usage_billing=True).exclude(stripe_id=None).exclude(stripe_id="")
+    ):
+        ai_credits.charge_last_month(profile)
+        charged.add(profile.user_id)
+    pending_user_ids = set(ai_credits.readers_with_pending_invoices()) - charged
+    for profile in Profile.objects.filter(user_id__in=pending_user_ids):
+        ai_credits.settle_pending_invoices(profile)
 
 
 @app.task(name="email-new-premium")
@@ -36,14 +87,45 @@ def FetchArchiveFeedsForUser(user_id):
 
 
 @app.task()
-def FetchArchiveFeedsChunk(feed_ids, user_id=None):
+def FetchArchiveFeedsChunk(feed_ids, user_id=None, backfill_id=None):
     # logging.debug(" ---> Fetching archive stories: %s for %s" % (feed_ids, user_id))
-    UserSubscription.fetch_archive_feeds_chunk(feed_ids, user_id)
+    UserSubscription.fetch_archive_feeds_chunk(feed_ids, user_id, backfill_id)
 
 
-@app.task()
-def FinishFetchArchiveFeeds(results, user_id, start_time, starting_story_count):
+class ArchiveBackfillDispatchTask(app.Task):
+    def on_failure(self, exc, task_id, args, kwargs, einfo):
+        # apps/profile/tasks.py: Out of retries, so the backfill is abandoned. Drop it and free the
+        # user's claim, so a later upgrade event can start a new backfill instead of being skipped.
+        user_id = kwargs.get("user_id", args[0] if args else None)
+        if user_id:
+            UserSubscription.abandon_archive_backfill(user_id, kwargs.get("start_time"))
+
+
+# apps/profile/tasks.py: Queues the next batch of a user's archive backfill. A broker error partway
+# through leaves the unqueued feeds on the user's list, so the retry picks up where it stopped.
+@app.task(
+    base=ArchiveBackfillDispatchTask,
+    autoretry_for=(Exception,),
+    retry_backoff=30,
+    retry_backoff_max=600,
+    retry_kwargs={"max_retries": 8},
+)
+def DispatchArchiveBackfill(user_id, start_time, starting_story_count):
+    UserSubscription.dispatch_archive_backfill(user_id, start_time, starting_story_count)
+
+
+# apps/profile/tasks.py: Acknowledged when it starts, not when it ends. It runs up to an hour syncing a
+# big subscription list, and an unacknowledged task is handed to another worker once the broker's one
+# hour visibility timeout passes, which would send the archive email twice.
+@app.task(acks_late=False)
+def FinishFetchArchiveFeeds(results, user_id, start_time, starting_story_count, rechecks=0):
     # logging.debug(" ---> Fetching archive stories finished for %s" % (user_id))
+
+    # Waits for the backfill's walks to end, and runs once per backfill (apps/reader/models.py).
+    if not UserSubscription.archive_backfill_ready_to_finish(
+        user_id, start_time, starting_story_count, rechecks
+    ):
+        return
 
     ending_story_count, pre_archive_count = UserSubscription.finish_fetch_archive_feeds(
         user_id, start_time, starting_story_count
@@ -269,18 +351,25 @@ def EmailFeedLimitNotifications():
         deadline = profile.grandfather_expires
         if deadline.tzinfo is None:
             deadline = deadline.replace(tzinfo=datetime.timezone.utc)
-        deadline_date = deadline.strftime("%B %d, %Y")
 
-        # Send email
-        params = {
-            "user": user,
-            "username": user.username,
-            "feed_count": f"{feed_count:,}",
-            "deadline_date": deadline_date,
-        }
-        text = render_to_string("mail/email_feed_limit_notification.txt", params)
-        html = render_to_string("mail/email_feed_limit_notification.xhtml", params)
-        subject = f"Your NewsBlur subscription and your {feed_count:,} sites"
+        # Send email, with its date and numbers written the recipient's way
+        with account_translation(profile):
+            deadline_date = localized_date(deadline, "%B %d, %Y")
+            params = {
+                "user": user,
+                "username": user.username,
+                "feed_count": localized_number(feed_count),
+                # The plain number picks each language's plural form; feed_count is what readers see.
+                "feed_count_number": feed_count,
+                "deadline_date": deadline_date,
+            }
+            text = render_to_string("mail/email_feed_limit_notification.txt", params)
+            html = render_to_string("mail/email_feed_limit_notification.xhtml", params)
+            subject = ngettext(
+                "Your NewsBlur subscription and your %(count)s site",
+                "Your NewsBlur subscription and your %(count)s sites",
+                feed_count,
+            ) % {"count": localized_number(feed_count)}
 
         msg = EmailMultiAlternatives(
             subject,
@@ -329,6 +418,28 @@ def RefundUnredeemedGifts():
             logging.debug(" ---> Failed to auto-refund gift %s: %s" % (gift.gift_code, e))
 
 
+# Lazy plan names read in the recipient's language inside their email and in English for staff notifications.
+# They reuse the pricing pages' translations (templates/static/pricing_*.xhtml).
+TIER_NAMES = {
+    "premium": gettext_lazy("Premium"),
+    "archive": gettext_lazy("Premium Archive"),
+    "archive_extra": gettext_lazy("Premium Archive Extra"),
+    "pro": gettext_lazy("Premium Pro"),
+}
+
+
+def referral_credit_text(credit_days):
+    """profile/tasks.py describes referral credit in the active language: the referrer's for their email,
+    English for the staff notification."""
+    if credit_days >= 365:
+        years = credit_days // 365
+        return ngettext("%(count)s year", "%(count)s years", years) % {"count": years}
+    if credit_days >= 30:
+        months = credit_days // 30
+        return ngettext("%(count)s month", "%(count)s months", months) % {"count": months}
+    return ngettext("%(count)s day", "%(count)s days", credit_days) % {"count": credit_days}
+
+
 @app.task(name="email-referral-credit")
 def EmailReferralCredit(referrer_user_id, referred_username, credit_days, referrer_tier):
     try:
@@ -336,25 +447,19 @@ def EmailReferralCredit(referrer_user_id, referred_username, credit_days, referr
     except Profile.DoesNotExist:
         return
 
-    tier_names = {"premium": "Premium", "archive": "Premium Archive", "pro": "Premium Pro"}
-    tier_name = tier_names.get(referrer_tier, "Premium")
+    tier_name = TIER_NAMES.get(referrer_tier, TIER_NAMES["premium"])
+    credit_text = referral_credit_text(credit_days)
 
-    if credit_days >= 365:
-        credit_text = "%s year%s" % (credit_days // 365, "s" if credit_days >= 730 else "")
-    elif credit_days >= 30:
-        credit_text = "%s month%s" % (credit_days // 30, "s" if credit_days >= 60 else "")
-    else:
-        credit_text = "%s day%s" % (credit_days, "s" if credit_days != 1 else "")
-
-    params = {
-        "username": profile.user.username,
-        "referred_username": referred_username,
-        "credit_text": credit_text,
-        "tier_name": tier_name,
-    }
-    text = render_to_string("mail/email_referral_credit.txt", params)
-    html = render_to_string("mail/email_referral_credit.xhtml", params)
-    subject = "You earned free %s from a referral!" % tier_name
+    with account_translation(profile):
+        params = {
+            "username": profile.user.username,
+            "referred_username": referred_username,
+            "credit_text": referral_credit_text(credit_days),
+            "tier_name": tier_name,
+        }
+        text = render_to_string("mail/email_referral_credit.txt", params)
+        html = render_to_string("mail/email_referral_credit.xhtml", params)
+        subject = gettext("You earned free %(tier_name)s from a referral!") % {"tier_name": tier_name}
     msg = EmailMultiAlternatives(
         subject,
         text,
@@ -388,18 +493,25 @@ def EmailGiftCreated(gifter_user_id, gift_url, gift_tier):
     except Profile.DoesNotExist:
         return
 
-    tier_names = {"premium": "Premium", "archive": "Premium Archive", "pro": "Premium Pro"}
-    tier_name = tier_names.get(gift_tier, "Premium")
+    tier_name = TIER_NAMES.get(gift_tier, TIER_NAMES["premium"])
 
-    subject = "Your NewsBlur %s gift is ready to share!" % tier_name
-    text = (
-        "Hi %s,\n\n"
-        "Your %s gift subscription is ready. Share this link with the lucky recipient:\n\n"
-        "%s\n\n"
-        "They'll be able to sign up or log in and activate their subscription instantly.\n\n"
-        "If the gift isn't redeemed within 90 days, you'll receive a full refund automatically.\n\n"
-        "Sam\n"
-    ) % (profile.user.username, tier_name, gift_url)
+    with account_translation(profile):
+        subject = gettext("Your NewsBlur %(tier_name)s gift is ready to share!") % {"tier_name": tier_name}
+        text = "\n\n".join(
+            [
+                gettext("Hi %(username)s,") % {"username": profile.user.username},
+                gettext(
+                    "Your %(tier_name)s gift subscription is ready. Share this link with the lucky recipient:"
+                )
+                % {"tier_name": tier_name},
+                gift_url,
+                gettext("They'll be able to sign up or log in and activate their subscription instantly."),
+                gettext(
+                    "If the gift isn't redeemed within 90 days, you'll receive a full refund automatically."
+                ),
+                "Sam\n",
+            ]
+        )
 
     msg = EmailMultiAlternatives(
         subject,

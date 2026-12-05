@@ -190,6 +190,8 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
     private boolean suppressNextExitTransition = false;
     private boolean awaitingInitialFetchingBanner = false;
     private boolean readerToolbarHidden = false;
+    private boolean opaqueTabletWindow = false;
+    private boolean storyListWindowBackgroundSet = false;
     private com.newsblur.view.FloatingStoryToolbar floatingStoryToolbar;
     private boolean storyToolbarAtBottom;
     @Nullable
@@ -238,7 +240,6 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
 
         PendingTransitionUtils.overrideEnterTransition(this);
 
-        StorySplitView.trackSplit(this);
         contextMenuDelegate = new ItemListContextMenuDelegateImpl(this, feedUtils, prefsRepo, syncServiceState);
         viewModel = new ViewModelProvider(this).get(ItemListViewModel.class);
         fs = (FeedSet) getIntent().getSerializableExtra(EXTRA_FEED_SET);
@@ -265,8 +266,11 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
         }
 
         binding = ActivityItemslistBinding.inflate(getLayoutInflater());
-        EdgeToEdgeUtil.applyView(this, binding);
-        binding.getRoot().post(() -> getWindow().setBackgroundDrawableResource(android.R.color.transparent));
+        installStoryListLayout();
+        findViewById(R.id.toolbar_fullscreen_button).setOnClickListener(v -> {
+            StorySplitView.setStoryListFullscreen(this, !StorySplitView.isStoryListFullscreen(this));
+            updateStoryListFullscreenButton();
+        });
         View toolbarSettingsButton = findViewById(R.id.toolbar_settings_button);
         if (toolbarSettingsButton != null) {
             toolbarSettingsButton.setOnClickListener(this::showItemListSettingsPopup);
@@ -291,6 +295,7 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
         if (activeSearchQuery != null) {
             binding.itemlistSearchQuery.setText(activeSearchQuery);
             binding.itemlistSearchContainer.setVisibility(View.VISIBLE);
+        com.newsblur.view.ReaderMotion.enter(binding.itemlistSearchContainer, 0, 8f);
         } else if (getIntent().getBooleanExtra(EXTRA_VISIBLE_SEARCH, false)) {
             binding.itemlistSearchContainer.setVisibility(View.VISIBLE);
             binding.itemlistSearchQuery.requestFocus();
@@ -318,6 +323,34 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
         viewModel.getNextSession().observe(this, session -> kind.onNextSession(this, session));
         if (storiesDeferred) showDeferredContent(false);
         Trace.endSection();
+    }
+
+    private void installStoryListLayout() {
+        // EdgeToEdgeUtil.kt replaces the content view; attach the split divider only afterward.
+        EdgeToEdgeUtil.applyView(this, binding);
+        updateStoryListWindowBackground();
+        // ItemsList.java refreshes after ComponentActivity updates resources for the new pane bounds.
+        addOnConfigurationChangedListener(configuration -> {
+            updateStoryListWindowBackground();
+            updateStoryListFullscreenButton();
+            updateStoryHeaderPillLabels();
+        });
+        StorySplitView.trackSplit(this, () -> {
+            updateStoryListWindowBackground();
+            updateStoryListFullscreenButton();
+            return kotlin.Unit.INSTANCE;
+        });
+    }
+
+    private void updateStoryListWindowBackground() {
+        // StorySplitView.kt keeps embedded windows opaque even when a narrow window hides the split.
+        boolean shouldBeOpaque = opaqueTabletWindow || StorySplitView.isInSplit(this) || StorySplitView.slidesOverFeedDrawer(this);
+        if (storyListWindowBackgroundSet && shouldBeOpaque == opaqueTabletWindow) return;
+        opaqueTabletWindow = shouldBeOpaque;
+        getWindow().setBackgroundDrawableResource(opaqueTabletWindow
+                ? UIUtils.getThemedResource(this, R.attr.layoutBackground, android.R.attr.background)
+                : android.R.color.transparent);
+        storyListWindowBackgroundSet = true;
     }
 
     @Override
@@ -380,8 +413,6 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
         if (itemSetFragment != null) {
             itemSetFragment.refreshLoadingIndicators();
         }
-        // Resumed means no feed list slide-over is on top, so no picture of one belongs here.
-        FeedListDrawer.removeSnapshot();
         // The first story tapped beside this list shouldn't wait for WebView to start up.
         if (slidesOverFeedDrawer() || StorySplitView.isInSplit(this)) {
             com.newsblur.util.WebViewPrewarm.startWhenIdle(this);
@@ -389,7 +420,7 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
         if (feedDrawerPending) {
             feedDrawerPending = false;
             // At launch the feed list is the first screen, already open over the waiting list.
-            FeedListDrawer.open(this, getIntent().getStringExtra(Main.EXTRA_FORCE_SHOW_FEED_ID), storiesDeferred);
+            FeedListDrawer.open(this, getIntent().getStringExtra(Main.EXTRA_FORCE_SHOW_FEED_ID));
         }
         if (slidesOverFeedDrawer() || StorySplitView.isInSplit(this)) {
             // A rotation recreates this list but not the reader beside it, which still reports
@@ -409,6 +440,7 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
 
     public void refreshStoryHeaderControls() {
         if (binding == null) return;
+        updateStoryListFullscreenButton();
 
         Menu menu = buildItemListMenuModel();
         boolean showDiscover = shouldShowDiscoverAction();
@@ -511,8 +543,13 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
             Session session = sessionDataSource.getNextSession();
             if (session != null) {
                 applyNextSession(session);
-            } else backToFeedList();
-        } else backToFeedList();
+                return;
+            }
+        }
+        // ItemsList.java action completion returns to feeds without treating an already open
+        // FeedListDrawer.kt as a request to leave the app, as explicit Back navigation does.
+        if (slidesOverFeedDrawer()) FeedListDrawer.open(this);
+        else finish();
     }
 
     @Nullable
@@ -606,6 +643,15 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
         updateStatusIndicators();
     }
 
+    @Override protected boolean isThemeTransitionReady() {
+        return areStoriesDeferred() || (itemSetFragment != null && itemSetFragment.isThemeContentReady());
+    }
+
+    // ItemsList.java lets two fingers switch the theme over the story list, as iOS does (ThemeSwipeGesture.kt).
+    @Override protected boolean hostsThemeSwipe() {
+        return true;
+    }
+
     public void toggleStorySearch() {
         if (isStorySearchVisible()) {
             hideStorySearch(true);
@@ -619,9 +665,9 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
         if (storyToolbarAtBottom) floatingStoryToolbar = new com.newsblur.view.FloatingStoryToolbar(binding, prefsRepo.getResolvedTheme(this));
         discoverPillExpandedAppearance = captureStoryHeaderPillAppearance(binding.itemlistDiscoverPill);
         searchPillExpandedAppearance = captureStoryHeaderPillAppearance(binding.itemlistSearchPill);
-        binding.itemlistDiscoverPill.setOnClickListener(view -> openDiscoverFeeds());
+        binding.itemlistDiscoverPill.setOnClickListener(view -> { com.newsblur.view.ReaderMotion.pop(view); openDiscoverFeeds(); });
         binding.itemlistOptionsPill.setOnClickListener(this::showItemListMenuPopup);
-        binding.itemlistSearchPill.setOnClickListener(view -> toggleStorySearch());
+        binding.itemlistSearchPill.setOnClickListener(view -> { com.newsblur.view.ReaderMotion.pop(view); toggleStorySearch(); });
         binding.itemlistMarkReadButton.setOnClickListener(view ->
                 feedUtils.markRead(this, fs, null, null, R.array.mark_all_read_options, this)
         );
@@ -630,6 +676,7 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
             binding.itemlistSearchQuery.setText("");
             binding.itemlistSearchQuery.requestFocus();
         });
+        binding.itemlistStoryHeaderBar.post(() -> com.newsblur.view.ReaderMotion.cascade(java.util.Arrays.asList(binding.itemlistDiscoverPill, binding.itemlistOptionsPill, binding.itemlistSearchPill, binding.itemlistMarkReadContainer)));
         binding.itemlistStoryHeaderBar.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
                 updateStoryHeaderPillLabels()
         );
@@ -954,6 +1001,16 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
         showItemListPopup(anchor, ItemListMenuPopup.Content.ACTIONS);
     }
 
+    private void updateStoryListFullscreenButton() {
+        if (binding == null) return;
+        android.widget.ImageButton button = findViewById(R.id.toolbar_fullscreen_button);
+        boolean fullscreen = StorySplitView.isStoryListFullscreen(this);
+        button.setVisibility(StorySplitView.canToggleStoryListFullscreen(this) ? View.VISIBLE : View.GONE);
+        button.setImageResource(fullscreen ? R.drawable.ic_reader_fullscreen_exit : R.drawable.ic_reader_fullscreen);
+        button.setContentDescription(getString(fullscreen ? R.string.story_list_exit_fullscreen : R.string.story_list_enter_fullscreen));
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(button, button.getContentDescription());
+    }
+
     private void updateToolbarSettingsButtonVisibility() {
         View settingsButton = findViewById(R.id.toolbar_settings_button);
         if (settingsButton == null) {
@@ -1053,7 +1110,9 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
             return;
         }
 
-        if (fs.isSingleNormal()) {
+        if (fs.isFolder()) {
+            DiscoverFeedsActivity.startForFeeds(this, fs.getAllFeeds());
+        } else if (fs.isSingleNormal()) {
             String feedId = fs.getSingleFeed();
             com.newsblur.domain.Feed sourceFeed = dbHelper.getFeed(feedId);
             if (sourceFeed != null) {
@@ -1061,8 +1120,6 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
             } else {
                 DiscoverFeedsActivity.startForFeed(this, feedId);
             }
-        } else if (fs.isFolder()) {
-            DiscoverFeedsActivity.startForFeeds(this, fs.getAllFeeds());
         }
     }
 
@@ -1331,8 +1388,12 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
         // leaving the reading session, which switches to the pick, alone (Reading.park).
         Reading splitReader = Reading.peekSplitReader(getTaskId());
         if (splitReader != null && StorySplitView.isInSplit(this)) {
-            splitReader.fadeToPlaceholder(FeedListDrawer.SLIDE_DURATION_MS);
-            splitReader.park();
+            if (prefsRepo.isStoryListFullscreenEnabled()) {
+                splitReader.finish();
+            } else {
+                splitReader.fadeToPlaceholder(FeedListDrawer.SLIDE_DURATION_MS);
+                splitReader.park();
+            }
         }
         setIntent(next);
         switchedStoryList = true;
@@ -1417,7 +1478,8 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
     /** Back, and the toolbar's back arrow, icon, and title (UIUtils.java), all leave through here. */
     public void backToFeedList() {
         if (slidesOverFeedDrawer()) {
-            FeedListDrawer.open(this);
+            if (FeedListDrawer.peek(getTaskId()) != null) moveTaskToBack(true);
+            else FeedListDrawer.open(this);
         } else {
             finish();
         }
@@ -1459,7 +1521,6 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
     public void beginInteractiveStoryListSwipe() {
         // The swipe back to feeds pulls the feed list over instead of sliding this list away.
         if (slidesOverFeedDrawer()) {
-            FeedListDrawer.beginOpenGesture(this);
             return;
         }
         prepareInteractiveSwipeUnderlay();
@@ -1471,7 +1532,6 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
 
     public void updateInteractiveStoryListSwipe(float offsetPx) {
         if (slidesOverFeedDrawer()) {
-            FeedListDrawer.updateOpenGesture(offsetPx);
             return;
         }
         View surface = getInteractiveSwipeSurface();
@@ -1480,13 +1540,13 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
         if (width > 0) {
             clampedOffset = Math.min(clampedOffset, width);
         }
-        surface.setTranslationX(clampedOffset);
+        // The offset counts toward the end edge, so the list slides left in right-to-left layouts.
+        surface.setTranslationX(clampedOffset * UIUtils.towardEndSign(this));
         surface.setTranslationZ(clampedOffset > 0f ? UIUtils.dp2px(this, STORY_LIST_SWIPE_ELEVATION_DP) : 0f);
     }
 
     public void cancelInteractiveStoryListSwipe() {
         if (slidesOverFeedDrawer()) {
-            FeedListDrawer.endOpenGesture(false);
             return;
         }
         animateInteractiveStoryListSwipe(0f, false);
@@ -1494,12 +1554,12 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
 
     public void completeInteractiveStoryListSwipe() {
         if (slidesOverFeedDrawer()) {
-            FeedListDrawer.endOpenGesture(true);
+            backToFeedList();
             return;
         }
         View surface = getInteractiveSwipeSurface();
-        float targetTranslation = surface.getWidth() > 0 ? surface.getWidth() : getResources().getDisplayMetrics().widthPixels;
-        animateInteractiveStoryListSwipe(targetTranslation, true);
+        float slideDistance = surface.getWidth() > 0 ? surface.getWidth() : getResources().getDisplayMetrics().widthPixels;
+        animateInteractiveStoryListSwipe(slideDistance * UIUtils.towardEndSign(this), true);
     }
 
     protected boolean interceptBackPress(boolean isGestureNavigation) {
@@ -1527,6 +1587,12 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
         itemSetFragment.prepareReturnToStory(storyHash);
     }
 
+    public void followReadingStory(@Nullable String storyHash) {
+        if (storyHash == null || storyHash.equals(preparedReturnStoryHash) || itemSetFragment == null) return;
+        preparedReturnStoryHash = storyHash;
+        itemSetFragment.followReadingStory(storyHash);
+    }
+
     private void handleReadingActivityResult(ActivityResult result) {
 
         if (result.getData() != null) {
@@ -1536,6 +1602,16 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
                 Log.d(this.getClass().getName(), "Checking returned story position for " + lastReadingStoryHash);
                 itemSetFragment.scrollToStoryHashIfOffScreen(lastReadingStoryHash);
             }
+        }
+        if (slidesOverFeedDrawer()) {
+            // ItemsList.java returns to browsing after an article closes. A replacement reader
+            // or a feed already opening must not be displaced by this result callback.
+            binding.getRoot().postDelayed(() -> {
+                if (!isFinishing() && !isDestroyed() && !prefsRepo.isStoryListFullscreenEnabled()
+                        && Reading.peekReader(getTaskId()) == null && FeedListDrawer.peek(getTaskId()) == null) {
+                    FeedListDrawer.open(this, null, false);
+                }
+            }, FeedListDrawer.SLIDE_DURATION_MS);
         }
     }
 
@@ -1652,7 +1728,10 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
             storyStatusBannerAnimator.cancel();
             storyStatusBannerAnimator = null;
         }
-        binding.itemlistStoryStatusBanner.animate().cancel();
+        // NbActivity.kt can finish for missing login credentials before ItemsList.java inflates its layout.
+        if (binding != null) {
+            binding.itemlistStoryStatusBanner.animate().cancel();
+        }
     }
 
     private void setupOnBackPressed() {
@@ -1662,7 +1741,7 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
                 predictiveBackInProgress = supportsPredictiveStoryListBack()
                         && isInteractiveStoryListBackEnabled()
                         && shouldHandlePredictiveBack()
-                        && backEvent.getSwipeEdge() == BackEventCompat.EDGE_LEFT;
+                        && backEvent.getSwipeEdge() == storyListBackSwipeEdge();
                 if (predictiveBackInProgress) {
                     beginInteractiveStoryListSwipe();
                 }
@@ -1685,7 +1764,7 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
             public void handleOnBackPressed() {
                 predictiveBackInProgress = false;
                 View surface = getInteractiveSwipeSurface();
-                boolean isGestureNavigation = surface.getTranslationX() > 0f;
+                boolean isGestureNavigation = surface.getTranslationX() != 0f;
                 if (interceptBackPress(isGestureNavigation)) {
                     if (isGestureNavigation) {
                         cancelInteractiveStoryListSwipe();
@@ -1699,6 +1778,11 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
                 }
             }
         });
+    }
+
+    // ItemsList.java follows the system back swipe from the start edge, the right edge in Arabic and Hebrew.
+    private int storyListBackSwipeEdge() {
+        return UIUtils.towardEndSign(this) < 0f ? BackEventCompat.EDGE_RIGHT : BackEventCompat.EDGE_LEFT;
     }
 
     private void animateInteractiveStoryListSwipe(float targetTranslationX, boolean finishWhenComplete) {
@@ -1823,6 +1907,28 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
         binding.itemlistStoryStatusBorder.setBackgroundColor(borderColor);
         binding.itemlistStoryStatusOfflineIcon.setImageTintList(ColorStateList.valueOf(textColor));
         binding.itemlistStoryStatusSpinner.setIndicatorColor(textColor);
+    }
+
+    @Override
+    protected boolean showsListenMiniPlayer() {
+        return true;
+    }
+
+    @Override
+    protected View listenMiniPlayerAnchor() {
+        // ItemsList.java's story toolbar floats at the bottom unless it was moved to the top in Settings.
+        return binding != null && storyToolbarAtBottom ? binding.itemlistStoryHeader : null;
+    }
+
+    @Override
+    protected boolean showsListenMiniPlayerInThisPane() {
+        return !(StorySplitView.isInSplit(this) && Reading.peekSplitReader(getTaskId()) != null);
+    }
+
+    @Override
+    protected void onListenMiniPlayerInsetChanged(int insetPx) {
+        // ItemsList.java pads the story list like Main.java pads the feed list, only while the mini player shows.
+        if (itemSetFragment != null) itemSetFragment.setListenMiniPlayerInset(insetPx);
     }
 
     private static class StoryHeaderPalette {

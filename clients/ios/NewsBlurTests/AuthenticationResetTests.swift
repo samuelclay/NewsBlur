@@ -4,6 +4,47 @@ import WebKit
 @testable import NewsBlur
 
 @MainActor final class Test_AuthenticationReset: XCTestCase {
+    func test_returningNetworkRetriesOfflineFeedListOnce() {
+        let app = AuthenticationAppDelegate()
+        let feeds = AuthenticationFeedsController()
+        app.feedsViewController = feeds
+        feeds.appDelegate = app
+        app.activeUsername = "recovery-fixture"
+        let reachable = ReaderReachabilityFixture()
+        let notification = Notification(name: Notification.Name("kReachabilityChangedNotification"), object: reachable)
+        func networkChanged() {
+            app.perform(NSSelectorFromString("reachabilityChanged:"), with: notification)
+        }
+
+        networkChanged()
+        XCTAssertTrue(app.getRequests.isEmpty)
+        feeds.isOffline = true
+        networkChanged()
+        XCTAssertTrue(app.getRequests.isEmpty, "An unrelated failure such as marking a story read should not reload every feed.")
+        feeds.fetchFeedList(false)
+        app.getRequests.last?.failure(nil, URLError(.notConnectedToInternet))
+        app.getRequests.removeAll()
+        reachable.isReachable = false
+        networkChanged()
+        XCTAssertTrue(app.getRequests.isEmpty)
+
+        reachable.isReachable = true
+        networkChanged()
+        networkChanged()
+        XCTAssertEqual(app.getRequests.compactMap { URL(string: $0.url)?.path }, ["/reader/feeds"])
+        XCTAssertTrue(feeds.isOffline, "Only a successful feed list response can restore subscriptions.")
+        app.getRequests.first?.failure(nil, URLError(.notConnectedToInternet))
+        XCTAssertEqual(app.getRequests.count, 2, "Reachability can return before the previous request reports network loss.")
+
+        app.getRequests.last?.failure(nil, URLError(.serverCertificateUntrusted))
+        reachable.isReachable = false
+        networkChanged()
+        XCTAssertEqual(app.getRequests.count, 2)
+        reachable.isReachable = true
+        networkChanged()
+        XCTAssertEqual(app.getRequests.count, 3, "Leaving captive Wi-Fi for a reachable network must retry the feed list.")
+    }
+
     func test_closedAuthenticationFixtureReleasesItsReaderAndWebView() async throws {
         weak var releasedApp: AuthenticationAppDelegate?
         weak var releasedReader: AuthenticationPagesController?
@@ -32,6 +73,56 @@ import WebKit
         XCTAssertNil(releasedReader, "Closed authentication fixtures must not retain their reader")
         XCTAssertNil(releasedArticle, "Closed authentication fixtures must release their article controllers")
         XCTAssertNil(releasedWebView, "Each fixture's nonpersistent WebKit store must be released after the test")
+    }
+
+    func test_loginKeepsTheLanguageChosenOnTheLoginScreen() throws {
+        try assertLanguageAfterLogin(chosenOnLoginScreen: true)
+    }
+
+    func test_loginClearsThePreviousAccountsSyncedLanguage() throws {
+        try assertLanguageAfterLogin(chosenOnLoginScreen: false)
+    }
+
+    func test_accountLanguageSyncTranslatesTheFeedSearchPlaceholder() throws {
+        // AuthenticationResetTests.swift reproduces an account language arriving after the feed list was built,
+        // which left "Search feeds" in English until the next launch.
+        let fixture = AuthenticationFixture(compact: false)
+        defer {
+            fixture.close()
+            NBLocalization.configureDirection()
+            NotificationCenter.default.post(name: NBLocalization.changed, object: nil)
+        }
+        try fixture.configure()
+        // The fixture skips FeedsObjCViewController.m's viewDidLoad, so the test supplies its English search field
+        // and delivers the language notification that viewDidLoad subscribes to.
+        let searchField = UITextField()
+        searchField.placeholder = "Search feeds"
+        fixture.feeds.searchField = searchField
+        UserDefaults.standard.set(false, forKey: NBLocalization.pendingKey)
+        NBLocalization.syncProfile(["preferences": ["language": "es"]])
+        XCTAssertEqual(NBLocalization.language, "es")
+        fixture.feeds.perform(NSSelectorFromString("languageDidChange:"), with: nil)
+        XCTAssertEqual(searchField.placeholder, NBLocalization.text("Search feeds", language: "es"))
+        XCTAssertNotEqual(searchField.placeholder, "Search feeds")
+    }
+
+    private func assertLanguageAfterLogin(chosenOnLoginScreen: Bool) throws {
+        // AuthenticationResetTests.swift snapshots preferences before choosing a language, so close() restores the device's choice.
+        let fixture = AuthenticationFixture(compact: false)
+        defer {
+            fixture.close()
+            NBLocalization.configureDirection()
+            NotificationCenter.default.post(name: NBLocalization.changed, object: nil)
+        }
+        // OnboardingAccountViewController.swift applies a login-screen choice as pending; FeedsObjCViewController.m applies a synced one.
+        NBLocalization.apply("fr", pending: chosenOnLoginScreen)
+        try fixture.configure()
+        fixture.login.checkPassword()
+        try fixture.app.completePOST(["code": 1])
+        XCTAssertEqual(fixture.app.getRequests.filter { $0.url.contains("/reader/feeds?") }.count, 1, "The real finishAuthentication ran")
+        XCTAssertEqual(NBLocalization.language, chosenOnLoginScreen ? "fr" : "auto")
+        XCTAssertEqual(UserDefaults.standard.bool(forKey: NBLocalization.pendingKey), chosenOnLoginScreen,
+                       "A login-screen choice stays pending until FeedsObjCViewController.m saves it to the new account")
     }
 
     func test_showLoginClearsMountedDiscoveryBeforeAnotherAccountSignsIn() async throws {
@@ -778,6 +869,10 @@ import WebKit
     }
 }
 
+private final class ReaderReachabilityFixture: NSObject {
+    @objc var isReachable = true
+}
+
 private final class AuthenticationAppDelegate: NewsBlurAppDelegate {
     struct Request {
         let url: String
@@ -1139,13 +1234,13 @@ private final class AuthenticationRefreshPublication: @unchecked Sendable {
         XCTAssertTrue(gesture.cancelsTouchesInView, "A recognized swipe must not also tap Add or Try")
         let pager = try XCTUnwrap(controller.sourcePager)
         XCTAssertTrue(pager.scrollView.isPagingEnabled)
-        XCTAssertEqual(pager.scrollView.contentSize.width, pager.view.bounds.width * 8, accuracy: 1)
+        XCTAssertEqual(pager.scrollView.contentSize.width, pager.view.bounds.width * 9, accuracy: 1)
         XCTAssertFalse(pager.scrollView.panGestureRecognizer.isEnabled, "The ancestor pan handles page content without applying the drag twice")
     }
 
     func test_pagerVisitsEverySourceInOrderAndStopsAtBothEnds() throws {
         let (controller, model) = makeDiscovery()
-        let sources: [DiscoverTab] = [.search, .webFeed, .popular, .youtube, .reddit, .newsletters, .podcasts, .googleNews]
+        let sources: [DiscoverTab] = [.search, .describe, .webFeed, .popular, .youtube, .reddit, .newsletters, .podcasts, .googleNews]
         try swipe(controller, x: 600, y: 0)
         XCTAssertEqual(model.activeTab, .search)
         for source in sources.dropFirst() {
@@ -1168,9 +1263,9 @@ private final class AuthenticationRefreshPublication: @unchecked Sendable {
         XCTAssertEqual(pager.scrollView.contentOffset.x, 400, accuracy: 1)
         XCTAssertEqual(model.activeTab, .search, "Dragging must not commit the next source before settling")
         let search = try XCTUnwrap(pager.children.first { $0.view.accessibilityIdentifier == "discover-page-search" })
-        let web = try XCTUnwrap(pager.children.first { $0.view.accessibilityIdentifier == "discover-page-webFeed" })
+        let describe = try XCTUnwrap(pager.children.first { $0.view.accessibilityIdentifier == "discover-page-describe" })
         XCTAssertEqual(search.view.convert(search.view.bounds, to: pager.view).minX, -400, accuracy: 1)
-        XCTAssertEqual(web.view.convert(web.view.bounds, to: pager.view).minX, 600, accuracy: 1)
+        XCTAssertEqual(describe.view.convert(describe.view.bounds, to: pager.view).minX, 600, accuracy: 1)
         pager.view.frame.size.height -= 200
         pager.view.setNeedsLayout()
         pager.view.layoutIfNeeded()

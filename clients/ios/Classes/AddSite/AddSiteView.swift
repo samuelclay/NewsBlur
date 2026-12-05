@@ -96,11 +96,34 @@ struct AddSiteView: View {
     var onDismiss: () -> Void
     var onEditingChanged: ((Bool) -> Void)?
     var onDiscover: ((DiscoverTab) -> Void)?
+    // AddSiteView.swift hands a written description to the Describe tab of Discover Sites (DescribeTabView.swift).
+    var onDescribe: ((String) -> Void)?
 
     private enum InputField: Hashable {
         case url, folder
     }
     @FocusState private var focusedField: InputField?
+
+    private var describePrompt: String? {
+        guard onDescribe != nil else { return nil }
+        return viewModel.describePrompt
+    }
+
+    private var showsAutocompleteList: Bool {
+        (!viewModel.autocompleteResults.isEmpty || describePrompt != nil) && !viewModel.isAdding
+    }
+
+    // AddSiteView.swift routes a description to Describe before trying it as a site address, like save_add_url in
+    // reader_add_feed.js.
+    private func submitInput() {
+        if let prompt = describePrompt, let onDescribe {
+            onDescribe(prompt)
+        } else if viewModel.searchText.contains(".") {
+            viewModel.addSite()
+        } else {
+            viewModel.onSearchTextChanged()
+        }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -131,14 +154,14 @@ struct AddSiteView: View {
                     .padding(.top, 4)
             }
 
-            if !viewModel.autocompleteResults.isEmpty && !viewModel.isAdding {
+            if showsAutocompleteList {
                 autocompleteList
             }
 
             if viewModel.searchText.isEmpty, let onDiscover {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Discover more to read").font(.subheadline.weight(.semibold))
+                        Text(NBLocalization.text("Discover more to read")).font(.subheadline.weight(.semibold))
                             .foregroundColor(AddSiteColors.textSecondary)
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 8)], spacing: 8) {
                             ForEach(DiscoverTab.allCases.filter { $0 != .search }) { tab in
@@ -189,6 +212,7 @@ struct AddSiteView: View {
         let icon: (name: String, set: String)
         switch tab {
         case .search: icon = ("search", "lucide")
+        case .describe: icon = ("sparkles", "lucide")
         case .webFeed: icon = ("globe", "lucide")
         case .popular: icon = ("fire", "heroicons-solid")
         case .youtube: icon = ("youtube", "lucide")
@@ -215,7 +239,7 @@ struct AddSiteView: View {
                 .frame(width: 16, height: 16)
                 .foregroundColor(AddSiteColors.textSecondary)
 
-            Text("Add site")
+            Text(NBLocalization.text("Add site"))
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundColor(AddSiteColors.textPrimary)
 
@@ -237,8 +261,8 @@ struct AddSiteView: View {
                     )
             }
             .buttonStyle(.plain)
-            .help("Dismiss")
-            .accessibilityLabel("Dismiss")
+            .help(NBLocalization.text("Dismiss"))
+            .accessibilityLabel(NBLocalization.text("Dismiss"))
 #endif
         }
         
@@ -250,6 +274,12 @@ struct AddSiteView: View {
 
     // MARK: - URL Input Row (bottom)
 
+    // AddSiteView.swift translates the whole placeholder around the URL scheme, which stays an isolated
+    // left-to-right run (NBLocalization.isolateLeftToRight), like Android's AddSiteSheet.kt.
+    static var urlPlaceholder: String {
+        String(format: NBLocalization.text("%@ or search"), NBLocalization.isolateLeftToRight("https://"))
+    }
+
     private var urlInputRow: some View {
         HStack(spacing: 8) {
             HStack(spacing: 6) {
@@ -259,21 +289,16 @@ struct AddSiteView: View {
                     .frame(width: 16, height: 16)
                     .foregroundColor(AddSiteColors.textSecondary)
 
-                TextField("https:// or search", text: $viewModel.searchText)
+                // AddSiteView.swift isolates the URL scheme so "https://" reads left to right inside Arabic and Hebrew.
+                TextField(AddSiteView.urlPlaceholder, text: $viewModel.searchText)
                     .font(.system(size: 15))
                     .foregroundColor(AddSiteColors.textPrimary)
                     .autocapitalization(.none)
                     .disableAutocorrection(true)
                     .keyboardType(.URL)
                     .focused($focusedField, equals: .url)
-                    .submitLabel(viewModel.searchText.contains(".") ? .done : .search)
-                    .onSubmit {
-                        if viewModel.searchText.contains(".") {
-                            viewModel.addSite()
-                        } else {
-                            viewModel.onSearchTextChanged()
-                        }
-                    }
+                    .submitLabel(viewModel.searchText.contains(".") && describePrompt == nil ? .done : .search)
+                    .onSubmit(submitInput)
                     .accessibilityIdentifier("add-site-url-field")
 
                 if viewModel.isSearching {
@@ -299,7 +324,7 @@ struct AddSiteView: View {
         HStack(spacing: 0) {
             Menu {
                 Button(action: { viewModel.selectedFolder = "" }) {
-                    Label("Top Level", systemImage: viewModel.selectedFolder.isEmpty ? "checkmark" : "folder")
+                    Label(NBLocalization.text("Top Level"), systemImage: viewModel.selectedFolder.isEmpty ? "checkmark" : "folder")
                 }
 
                 ForEach(viewModel.folders, id: \.self) { folder in
@@ -341,8 +366,8 @@ struct AddSiteView: View {
 
             Spacer().frame(width: 8)
 
-            Button(action: { viewModel.addSite() }) {
-                Text("Add site")
+            Button(action: submitInput) {
+                Text(NBLocalization.text("Add site"))
                     .font(.system(size: 15, weight: .medium))
                     .foregroundColor(.white)
                     .padding(.horizontal, 16)
@@ -389,7 +414,7 @@ struct AddSiteView: View {
                 .frame(width: 16, height: 16)
                 .foregroundColor(AddSiteColors.textSecondary)
 
-            TextField("New folder name", text: $viewModel.newFolderName)
+            TextField(NBLocalization.text("New folder name"), text: $viewModel.newFolderName)
                 .font(.system(size: 14))
                 .foregroundColor(AddSiteColors.textPrimary)
                 .focused($focusedField, equals: .folder)
@@ -433,7 +458,7 @@ struct AddSiteView: View {
             ProgressView()
                 .progressViewStyle(CircularProgressViewStyle(tint: AddSiteColors.accent))
 
-            Text("Adding site...")
+            Text(NBLocalization.text("Adding site..."))
                 .font(.system(size: 14))
                 .foregroundColor(AddSiteColors.textSecondary)
         }
@@ -445,6 +470,10 @@ struct AddSiteView: View {
     private var autocompleteList: some View {
         ScrollView {
             LazyVStack(spacing: 0) {
+                // AddSiteView.swift keeps the Describe row nearest the input, like the web's autocomplete menu.
+                if let prompt = describePrompt {
+                    describeRow(prompt)
+                }
                 ForEach(Array(viewModel.autocompleteResults.enumerated()), id: \.element.id) { index, result in
                     autocompleteRow(result, index: index)
                 }
@@ -452,6 +481,48 @@ struct AddSiteView: View {
         }
         .padding(.top, 8)
         .accessibilityIdentifier("add-site-autocomplete-list")
+    }
+
+    private func describeRow(_ prompt: String) -> some View {
+        Button(action: { onDescribe?(prompt) }) {
+            HStack(spacing: 10) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(AddSiteColors.accent)
+                    .frame(width: 28, height: 28)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(String(format: NBLocalization.text("Find feeds about “%@”"), prompt))
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(AddSiteColors.textPrimary)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+
+                    Text(NBLocalization.text("Describe what you want to read and NewsBlur finds matching feeds"))
+                        .font(.system(size: 12))
+                        .foregroundColor(AddSiteColors.textSecondary)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 4)
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(AddSiteColors.textSecondary)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PlainButtonStyle())
+        .accessibilityIdentifier("add-site-describe-row")
+        .background(AddSiteColors.cardBackground)
+        .overlay(
+            Rectangle()
+                .fill(AddSiteColors.border.opacity(0.5))
+                .frame(height: 1),
+            alignment: .bottom
+        )
     }
 
     private func autocompleteRow(_ result: AutocompleteResult, index: Int) -> some View {
@@ -477,7 +548,8 @@ struct AddSiteView: View {
 
                 VStack(alignment: .trailing, spacing: 2) {
                     let subs = result.numSubscribers
-                    Text("\(formatNumber(subs)) subscriber\(subs == 1 ? "" : "s")")
+                    // AddSiteView.swift uses the language's plural rules instead of appending an English "s".
+                    Text(verbatim: NBLocalization.plural("%@ subscribers", groupedCount: subs))
                         .font(.system(size: 11))
                         .foregroundColor(AddSiteColors.textSecondary)
 
@@ -566,11 +638,5 @@ struct AddSiteView: View {
                 .frame(width: 16, height: 16)
                 .foregroundColor(AddSiteColors.textSecondary)
         }
-    }
-
-    private func formatNumber(_ number: Int) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        return formatter.string(from: NSNumber(value: number)) ?? "\(number)"
     }
 }

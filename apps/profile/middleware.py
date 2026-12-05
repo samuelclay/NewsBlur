@@ -8,6 +8,7 @@ from django.conf import settings
 from django.db import connection
 from django.http import HttpResponse
 from django.template import Context, Template
+from sentry_sdk import capture_exception
 
 from apps.statistics.rstats import round_time
 from utils import json_functions as json
@@ -46,7 +47,20 @@ class LastSeenMiddleware(object):
 
             request.user.profile.last_seen_on = datetime.datetime.utcnow()
             request.user.profile.last_seen_ip = ip[-15:]
-            request.user.profile.save()
+            activity_fields = ["last_seen_on", "last_seen_ip"]
+            # middleware.py records the same activity used by the existing monthly-active user metric.
+            from utils.languages import normalize_language
+
+            language = normalize_language(getattr(request, "LANGUAGE_CODE", None))
+            has_language_context = (
+                getattr(request, "language_preference", "auto") != "auto"
+                or request.META.get("HTTP_ACCEPT_LANGUAGE", "").strip()
+            )
+            if language and language != "auto" and has_language_context:
+                request.user.profile.last_read_language = language
+                activity_fields.append("last_read_language")
+            # A concurrent receipt in apps/profile/views.py can change the tier during a feed request.
+            request.user.profile.save(update_fields=activity_fields)
 
         return response
 
@@ -149,14 +163,23 @@ class SQLLogToConsoleMiddleware:
             hasattr(request, "activated_segments") and "db_profiler" in request.activated_segments
         )
 
+    def process_request(self, request):
+        # Turns on recording of this request's Mongo and Redis commands onto connection.queriesx
+        # (utils/mongo_command_monitor.py recording_queries); process_response reads them and turns
+        # recording off again, so unprofiled requests don't keep a list that only grows.
+        if self.activated(request):
+            connection.queriesx = []
+
     def process_response(self, request, response):
         if not self.activated(request):
             return response
+        # Take what was recorded and turn recording off whatever happens below, so a profiled request
+        # or task that ran no SQL doesn't leave it on for every later one on this thread.
+        recorded = getattr(connection, "queriesx", None) or []
+        connection.queriesx = None
         if connection.queries:
             queries = connection.queries
-            if getattr(connection, "queriesx", False):
-                queries.extend(connection.queriesx)
-                connection.queriesx = []
+            queries.extend(recorded)
             time_elapsed = sum([float(q["time"]) for q in connection.queries])
             for query in queries:
                 sql_time = float(query["time"])
@@ -637,6 +660,11 @@ class UserAgentBanMiddleware:
             return
         if "push" in request.path:
             return
+        # Public OAuth discovery documents (apps/mcp/views.py). The Python MCP SDK
+        # fetches them without a User-Agent, so banning "missing" here made
+        # server-side MCP clients like Littlebird skip OAuth (forum #13806).
+        if request.path.startswith("/.well-known/"):
+            return
         if getattr(settings, "TEST_DEBUG"):
             return
         if any(ua in user_agent for ua in BANNED_USER_AGENTS):
@@ -822,6 +850,12 @@ class IPRateTrackingMiddleware:
     IPs exceeding IP_RATE_LIMIT_THRESHOLD (default 500) requests per 5-min
     window are blocked with 429. Controlled by IP_RATE_LIMITING_ENABLED in settings.
     See utils/ip_rate_tracker.py for implementation details.
+
+    process_view also counts every request by address in one-minute windows, by kind
+    (RequestRateTracker in utils/ip_rate_tracker.py). Signed-out blurblog and shared-story
+    page loads over IP_RATE_LIMIT_ANONYMOUS_PER_MINUTE are blocked with 429. Other signed-out
+    requests over it are logged as WOULD BLOCK, and blocked only when
+    IP_RATE_LIMITING_ANONYMOUS_ENABLED is also on. Signed-in requests are counted, never limited.
     """
 
     # Map URL prefixes to endpoint shortcodes
@@ -834,9 +868,14 @@ class IPRateTrackingMiddleware:
         "/reader/read_stories": "read",
     }
 
+    # Health checks and monitoring, which process_view never counts or limits
+    UNTRACKED_PATHS = ("/_haproxychk", "/_dbcheck", "/monitor/", "/health-check")
+
     def __init__(self, get_response=None):
         self.get_response = get_response
         self._tracker = None
+        self._request_tracker = None
+        self._counting_error_reported_at = 0
 
     @property
     def tracker(self):
@@ -846,6 +885,15 @@ class IPRateTrackingMiddleware:
 
             self._tracker = IPRateTracker()
         return self._tracker
+
+    @property
+    def request_tracker(self):
+        """Lazy initialization of RequestRateTracker."""
+        if self._request_tracker is None:
+            from utils.ip_rate_tracker import RequestRateTracker
+
+            self._request_tracker = RequestRateTracker()
+        return self._request_tracker
 
     def get_endpoint(self, path):
         """
@@ -899,3 +947,94 @@ class IPRateTrackingMiddleware:
                 logging.debug(" ***> IP rate tracking error: %s" % e)
 
         return self.get_response(request)
+
+    def get_request_kind(self, request, view_func):
+        """
+        Classify a request as a signed-in request, a signed-out blurblog or shared-story page
+        load, or any other signed-out request. Views are compared by identity, since their
+        decorators rename them.
+        """
+        # Imported here to avoid import cycles while middleware loads.
+        from apps.reader import views as reader_views
+        from apps.social import views as social_views
+        from utils.ip_rate_tracker import RequestRateTracker
+
+        if hasattr(request, "user") and request.user.is_authenticated:
+            return RequestRateTracker.KIND_USER
+        if view_func is social_views.load_social_page:
+            return RequestRateTracker.KIND_PAGE
+        # Same condition that sends a request to load_social_page at the top of
+        # apps/reader/views.py index.
+        subdomain = getattr(request, "subdomain", None)
+        if (
+            view_func is reader_views.index
+            and request.method == "GET"
+            and subdomain
+            and subdomain not in reader_views.ALLOWED_SUBDOMAINS
+        ):
+            return RequestRateTracker.KIND_PAGE
+        return RequestRateTracker.KIND_ANONYMOUS
+
+    def process_view(self, request, view_func, view_args, view_kwargs):
+        """
+        Count every request by address and kind, and refuse signed-out requests over
+        IP_RATE_LIMIT_ANONYMOUS_PER_MINUTE where that limit is enforced. Returns None to let the
+        view run.
+        """
+        from utils.ip_rate_tracker import (
+            RATE_LIMIT_REFUSED_TOTAL,
+            RATE_LIMIT_WOULD_REFUSE_TOTAL,
+            RequestRateTracker,
+        )
+
+        if request.path.startswith(self.UNTRACKED_PATHS):
+            return None
+        # Skip test mode, as AttackBanMiddleware does: other tests swap the Redis client for a mock
+        if getattr(settings, "TEST_DEBUG", False):
+            return None
+
+        try:
+            kind = self.get_request_kind(request, view_func)
+            count = self.request_tracker.track(request, kind)
+        except redis.RedisError as e:
+            # Don't let tracking errors break the request
+            logging.debug(" ***> Request rate tracking error: %s" % e)
+            return None
+        except Exception as e:
+            # Anything else is a bug in the counting. The request is still served, and Sentry hears
+            # about it at most once a minute from each worker.
+            if time.time() - self._counting_error_reported_at > 60:
+                self._counting_error_reported_at = time.time()
+                capture_exception(e)
+            return None
+
+        if kind == RequestRateTracker.KIND_USER or count <= settings.IP_RATE_LIMIT_ANONYMOUS_PER_MINUTE:
+            return None
+
+        ip = self.request_tracker.get_ip(request)
+        # The host and the URL pattern say which page it was. The path and query string can carry
+        # tokens, so they stay out of the log.
+        route = "%s %s" % (request.get_host(), request.resolver_match.route)
+        enforced = settings.IP_RATE_LIMITING_ENABLED and (
+            kind == RequestRateTracker.KIND_PAGE or settings.IP_RATE_LIMITING_ANONYMOUS_ENABLED
+        )
+        if not enforced:
+            RATE_LIMIT_WOULD_REFUSE_TOTAL.labels(kind=kind).inc()
+            logging.user(
+                request,
+                "~FY~SB WOULD BLOCK ~SN~FR Rate Limit: ~SB%s~SN~FR %s (%s %s/min)" % (ip, route, count, kind),
+            )
+            return None
+
+        RATE_LIMIT_REFUSED_TOTAL.labels(kind=kind).inc()
+        logging.user(
+            request,
+            "~FW~BR~SB BLOCKED ~BT~FR Rate Limit: ~SB%s~SN~FR %s (%s %s/min)" % (ip, route, count, kind),
+        )
+        response = HttpResponse(
+            '{"error": "Rate limit exceeded", "code": -1}',
+            status=429,
+            content_type="application/json",
+        )
+        response["Retry-After"] = str(self.request_tracker.get_seconds_left_in_window())
+        return response

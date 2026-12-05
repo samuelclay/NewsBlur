@@ -84,7 +84,7 @@ from utils.feed_functions import (
     timelimit,
 )
 from utils.json_fetcher import JSONFetcher
-from utils.reddit_fetcher import RedditFetcher
+from utils.reddit_fetcher import RedditFetcher, reddit_max_entries
 from utils.story_functions import (
     extract_story_date,
     linkify,
@@ -183,6 +183,24 @@ FEED_OK, FEED_SAME, FEED_ERRPARSE, FEED_ERRHTTP, FEED_ERREXC = list(range(5))
 # far apart, before the archive walk stops at that page. utils/feed_fetcher.py
 ARCHIVE_PAGE_LOCK_ATTEMPTS = 3
 ARCHIVE_PAGE_LOCK_WAIT_SECONDS = 30
+# A walk stopped at a locked page is queued again at most this many times within the window,
+# so a feed whose lock stays taken can't keep queuing its own walk forever. utils/feed_fetcher.py
+ARCHIVE_WALK_MAX_REQUEUES = 3
+ARCHIVE_WALK_REQUEUE_WINDOW_SECONDS = 60 * 60 * 6
+# The walk that queues the retry keeps going through the other page styles and holds the feed's
+# walk lock until it finishes, at most the backfill task's time limit, which is also how long the
+# lock lasts (apps/rss_feeds/models.py fill_out_archive_stories). A retry that arrived sooner
+# would find the lock taken and exit without walking. utils/feed_fetcher.py
+ARCHIVE_WALK_REQUEUE_DELAY_SECONDS = settings.MAX_SECONDS_ARCHIVE_FETCH_SINGLE_FEED + 60
+# Counts a requeue and starts its window in one step, and gives a counter that somehow lost its
+# expiry one again, so a feed's requeues can never be stopped for good. utils/feed_fetcher.py
+ARCHIVE_WALK_REQUEUE_COUNT_SCRIPT = """
+local requeues = redis.call('INCR', KEYS[1])
+if redis.call('TTL', KEYS[1]) < 0 then
+    redis.call('EXPIRE', KEYS[1], ARGV[1])
+end
+return requeues
+"""
 
 # Statuses a site uses to refuse a request because of its User-Agent rather than because the
 # feed is gone: bugs.kde.org answers any UA carrying a desktop browser string with 403 (forum
@@ -457,20 +475,23 @@ class FetchFeed:
                 )
             self.fpf = feedparser.parse(processed_facebook_feed)
         elif re.match(r"(https?://)?(\w+\.)?reddit\.com/", clean_address):
-            reddit_feed, reddit_rate_limited = self.fetch_reddit()
+            reddit_feed, reddit_rate_limited, reddit_http_error_status, reddit_error = self.fetch_reddit()
             if reddit_rate_limited:
-                # The shared 100 req/min Reddit budget is spent. Record the throttle so
-                # the feed backs off and the stall is visible in fetch history, instead
+                # The RedListen budget or per-minute limit is spent. Record the throttle
+                # so the feed backs off and the stall is visible in fetch history, instead
                 # of silently showing no new stories. See utils/reddit_fetcher.py.
-                logging.debug("   ***> [%-30s] ~FRReddit API rate limit reached" % (self.feed.log_title[:30]))
-                self.feed.save_feed_history(429, "Reddit API rate limit reached")
+                message = reddit_error or "Reddit API rate limit reached"
+                logging.debug("   ***> [%-30s] ~FR%s" % (self.feed.log_title[:30], message))
+                self.feed.save_feed_history(429, message)
                 self.feed = self.feed.save()
                 return FEED_ERRHTTP, None
             if not reddit_feed:
                 logging.debug(
                     "   ***> [%-30s] ~FRReddit fetch failed: %s" % (self.feed.log_title[:30], address)
                 )
-                self.feed.save_feed_history(404, "Reddit fetch failed")
+                self.feed.save_feed_history(
+                    reddit_http_error_status or 404, reddit_error or "Reddit fetch failed"
+                )
                 self.feed = self.feed.save()
                 return FEED_ERRHTTP, None
             # Apply encoding preprocessing to special feed content
@@ -950,11 +971,15 @@ class FetchFeed:
         return facebook_fetcher.fetch()
 
     def fetch_reddit(self):
-        # Returns (feed_xml, rate_limited). rate_limited is True when the shared Reddit
-        # budget is spent so the caller backs the feed off. See utils/reddit_fetcher.py.
+        # Preserve HTTP errors, throttling and the reason for fetch history. See utils/reddit_fetcher.py.
         reddit_fetcher = RedditFetcher(self.feed, self.options)
         reddit_feed = reddit_fetcher.fetch()
-        return reddit_feed, reddit_fetcher.rate_limited
+        return (
+            reddit_feed,
+            reddit_fetcher.rate_limited,
+            reddit_fetcher.http_error_status,
+            reddit_fetcher.error_message,
+        )
 
     def fetch_json_feed(self, address, headers):
         json_fetcher = JSONFetcher(self.feed, self.options)
@@ -1330,6 +1355,8 @@ class ProcessFeed:
         self.raw_feed = raw_feed
         self.feed_entries = []
         self.archive_seen_story_hashes = set()
+        # The hashes of the stories in this response, which an unread feed's trim keeps (utils/feed_fetcher.py)
+        self.fetched_story_hashes = []
         self.cache_control_max_age = None
         # Set when the lease on the feed's merge lock ran out partway through the batch.
         self.lease_lost = False
@@ -1409,6 +1436,26 @@ class ProcessFeed:
         stories = MStory.objects(story_hash__in=story_hashes).order_by()
         return {story.story_hash: story for story in stories}
 
+    def entry_limit(self):
+        """How many of this fetch's entries to process, newest first."""
+        # A caller can ask for a specific limit (e.g. bootstrap_popular_feeds)
+        if self.options.get("max_stories"):
+            return self.options["max_stories"]
+        # Subreddit and user feeds carry every post RedListen was paid for since the last
+        # fetch, up to one poll's worth. See utils/reddit_fetcher.py.
+        reddit_limit = reddit_max_entries(self.feed.feed_address)
+        if reddit_limit:
+            return reddit_limit
+        # High-volume feeds can handle more stories
+        feed_address_lower = self.feed.feed_address.lower()
+        for high_volume_url in HIGH_VOLUME_FEED_URLS:
+            if high_volume_url in feed_address_lower:
+                logging.debug(
+                    f"   ---> [{self.feed.log_title[:30]:<30}] High-volume feed detected ({high_volume_url}), allowing up to {MAX_ENTRIES_HIGH_VOLUME} stories"
+                )
+                return MAX_ENTRIES_HIGH_VOLUME
+        return MAX_ENTRIES_TO_PROCESS
+
     def process(self):
         """Downloads and parses a feed."""
         start = time.time()
@@ -1462,20 +1509,7 @@ class ProcessFeed:
         if is_bluesky_feed(self.feed.feed_address):
             enrich_bluesky_entries(self.feed.feed_address, self.feed_entries)
 
-        # Check if caller requested a specific max_stories limit (e.g. bootstrap_popular_feeds)
-        max_entries = MAX_ENTRIES_TO_PROCESS
-        if self.options.get("max_stories"):
-            max_entries = self.options["max_stories"]
-        else:
-            # Check if this is a high-volume feed that can handle more stories
-            feed_address_lower = self.feed.feed_address.lower()
-            for high_volume_url in HIGH_VOLUME_FEED_URLS:
-                if high_volume_url in feed_address_lower:
-                    max_entries = MAX_ENTRIES_HIGH_VOLUME
-                    logging.debug(
-                        f"   ---> [{self.feed.log_title[:30]:<30}] High-volume feed detected ({high_volume_url}), allowing up to {max_entries} stories"
-                    )
-                    break
+        max_entries = self.entry_limit()
 
         # If there are more than max_entries, we should sort the entries in date descending order and cut them off
         if len(self.feed_entries) > max_entries:
@@ -1545,7 +1579,7 @@ class ProcessFeed:
         fetch_date = datetime.datetime.now()
         if ret_values["new"]:
             if not getattr(settings, "TEST_DEBUG", False):
-                self.feed.trim_feed()
+                self.feed.trim_feed(fetched_story_hashes=self.fetched_story_hashes)
                 self.feed.expire_redis()
             if MStatistics.get("raw_feed", None) == self.feed.pk:
                 self.feed.save_raw_feed(self.raw_feed, fetch_date)
@@ -1679,6 +1713,7 @@ class ProcessFeed:
             story_hashes.append(story.get("story_hash"))
 
         original_story_hash_count = len(story_hashes)
+        self.fetched_story_hashes = list(story_hashes)
         story_hashes_in_unread_cutoff = self.feed.story_hashes_in_unread_cutoff[:original_story_hash_count]
         story_hashes.extend(story_hashes_in_unread_cutoff)
         story_hashes = list(set(story_hashes))
@@ -1975,6 +2010,39 @@ class FeedFetcherWorker:
                 **settings.MONGO_ANALYTICS_TIMEOUTS,
             )
 
+    def fetch_original_page(self, feed):
+        """Fetch and store the feed's original page, but only while somebody is opening the
+        Original view (Feed.page_last_read_date). A page nobody has opened in a month is
+        deleted instead. Returns the page's html for the favicon importer, or None."""
+        if not feed.is_original_page_in_use:
+            feed.expire_original_page()
+            logging.debug(
+                "   ---> [%-30s] ~FBSkipping page fetch: nobody is reading the original page"
+                % (feed.log_title[:30])
+            )
+            return None
+
+        logging.debug("   ---> [%-30s] ~FYFetching page: %s" % (feed.log_title[:30], feed.feed_link))
+        page_importer = PageImporter(feed)
+        try:
+            return page_importer.fetch_page()
+        except SoftTimeLimitExceeded as e:
+            logging.debug(" ---> [%-30s] ~BR~FWTime limit hit!~SB~FR Moving on to next feed..." % feed)
+            feed.save_feed_history(557, "Timeout", e)
+        except TimeoutError:
+            logging.debug("   ---> [%-30s] ~FRPage fetch timed out..." % (feed.log_title[:30]))
+            feed.save_page_history(555, "Timeout", "")
+        except Exception as e:
+            logging.debug("[%d] ! -------------------------" % (feed.pk,))
+            tb = traceback.format_exc()
+            logging.error(tb)
+            logging.debug("[%d] ! -------------------------" % (feed.pk,))
+            feed.save_page_history(550, "Page Error", tb)
+            if not settings.DEBUG and hasattr(settings, "SENTRY_DSN") and settings.SENTRY_DSN:
+                capture_exception(e)
+                flush()
+        return None
+
     def process_feed_wrapper(self, feed_queue):
         self.reset_database_connections()
 
@@ -2185,33 +2253,9 @@ class FeedFetcherWorker:
                     and (ret_feed == FEED_OK or (ret_feed == FEED_SAME and feed.stories_last_month > 10))
                 )
             ):
-                logging.debug("   ---> [%-30s] ~FYFetching page: %s" % (feed.log_title[:30], feed.feed_link))
-                page_importer = PageImporter(feed)
-                try:
-                    page_data = page_importer.fetch_page()
+                page_data = self.fetch_original_page(feed)
+                if page_data:
                     page_duration = time.time() - start_duration
-                except SoftTimeLimitExceeded as e:
-                    logging.debug(
-                        " ---> [%-30s] ~BR~FWTime limit hit!~SB~FR Moving on to next feed..." % feed
-                    )
-                    page_data = None
-                    feed.save_feed_history(557, "Timeout", e)
-                except TimeoutError:
-                    logging.debug("   ---> [%-30s] ~FRPage fetch timed out..." % (feed.log_title[:30]))
-                    page_data = None
-                    feed.save_page_history(555, "Timeout", "")
-                except Exception as e:
-                    logging.debug("[%d] ! -------------------------" % (feed_id,))
-                    tb = traceback.format_exc()
-                    logging.error(tb)
-                    logging.debug("[%d] ! -------------------------" % (feed_id,))
-                    feed.save_page_history(550, "Page Error", tb)
-                    fetched_feed = None
-                    page_data = None
-                    # mail_feed_error_to_admin(feed, e, local_vars=locals())
-                    if not settings.DEBUG and hasattr(settings, "SENTRY_DSN") and settings.SENTRY_DSN:
-                        capture_exception(e)
-                        flush()
 
                 feed = self.refresh_feed(feed.pk)
                 logging.debug("   ---> [%-30s] ~FYFetching icon: %s" % (feed.log_title[:30], feed.feed_link))
@@ -2336,18 +2380,38 @@ class FeedFetcherWorker:
         return False
 
     def reschedule_archive_walk(self, feed):
-        """Queue the archive import for this feed again, after the fetch deferral: the walk
-        stopped at a page the feed's lock kept it from storing, and no ordinary refresh ever
-        comes back for historical pages. The walk restarts from the first page; pages
-        already stored are matched as unchanged. utils/feed_fetcher.py"""
+        """Queue the archive import for this feed again, once the walk that stopped has let go
+        of the feed: the walk stopped at a page the feed's lock kept it from storing, and no
+        ordinary refresh ever comes back for historical pages. The walk restarts from the
+        first page; pages already stored are matched as unchanged. utils/feed_fetcher.py"""
         from apps.profile.tasks import FetchArchiveFeedsChunk
 
+        r = redis.Redis(connection_pool=settings.REDIS_FEED_UPDATE_POOL)
+        requeue_key = "archive_walk_requeues:%s" % feed.pk
+        requeues = r.eval(
+            ARCHIVE_WALK_REQUEUE_COUNT_SCRIPT, 1, requeue_key, ARCHIVE_WALK_REQUEUE_WINDOW_SECONDS
+        )
+        if requeues > ARCHIVE_WALK_MAX_REQUEUES:
+            logging.info(
+                "   ---> [%-30s] ~FRArchive import already queued again %s times, not queuing it again"
+                % (feed.log_title[:30], ARCHIVE_WALK_MAX_REQUEUES)
+            )
+            return
+
+        # Back on the archive queue with the archive time limits, the same as the backfill
+        # (apps/reader/models.py dispatch_archive_backfill). On the default queue it ran on
+        # the work servers under the 360 second global limit, which a long walk never finishes in.
         FetchArchiveFeedsChunk.apply_async(
-            args=[[feed.pk]], kwargs={"user_id": None}, countdown=FETCH_LOCK_DEFERRAL_SECONDS
+            args=[[feed.pk]],
+            kwargs={"user_id": None},
+            queue="search_indexer",
+            countdown=ARCHIVE_WALK_REQUEUE_DELAY_SECONDS,
+            time_limit=settings.MAX_SECONDS_ARCHIVE_FETCH_SINGLE_FEED,
+            soft_time_limit=settings.MAX_SECONDS_ARCHIVE_FETCH_SINGLE_FEED - 30,
         )
         logging.info(
             "   ---> [%-30s] ~FYArchive import queued again in %s seconds"
-            % (feed.log_title[:30], FETCH_LOCK_DEFERRAL_SECONDS)
+            % (feed.log_title[:30], ARCHIVE_WALK_REQUEUE_DELAY_SECONDS)
         )
 
     def fetch_and_process_archive_pages(self, feed_id):

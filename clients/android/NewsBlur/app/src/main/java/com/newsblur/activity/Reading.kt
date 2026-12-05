@@ -2,6 +2,7 @@ package com.newsblur.activity
 
 import android.content.ComponentCallbacks2
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
@@ -20,15 +21,20 @@ import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.TextView
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedCallback
+import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnPreDraw
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.commit
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.viewpager.widget.ViewPager
 import androidx.viewpager.widget.ViewPager.OnPageChangeListener
 import com.google.android.material.appbar.AppBarLayout
@@ -38,14 +44,19 @@ import com.newsblur.BuildConfig
 import com.newsblur.R
 import com.newsblur.database.ReadingAdapter
 import com.newsblur.databinding.ActivityReadingBinding
+import com.newsblur.design.ListenPalette
 import com.newsblur.di.IconLoader
 import com.newsblur.domain.Story
+import com.newsblur.listen.ListenEvent
+import com.newsblur.listen.ListenPhase
+import com.newsblur.listen.ListenUiState
 import com.newsblur.fragment.ReadingItemFragment
 import com.newsblur.fragment.ReadingItemFragment.Companion.VERTICAL_SCROLL_DISTANCE_DP
 import com.newsblur.fragment.ReadingPagerFragment
 import com.newsblur.keyboard.KeyboardEvent
 import com.newsblur.keyboard.KeyboardListener
 import com.newsblur.keyboard.KeyboardManager
+import com.newsblur.preference.ListenPreferences
 import com.newsblur.service.NbSyncManager.UPDATE_REBUILD
 import com.newsblur.service.NbSyncManager.UPDATE_STATUS
 import com.newsblur.service.NbSyncManager.UPDATE_STORY
@@ -62,6 +73,7 @@ import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.ReadTimeTracker
 import com.newsblur.util.ReaderTargetLoader
 import com.newsblur.util.StateFilter
+import com.newsblur.util.StoryButton
 import com.newsblur.util.StoryOrder
 import com.newsblur.util.StorySplitView
 import com.newsblur.util.UIUtils
@@ -77,6 +89,8 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -153,11 +167,11 @@ internal fun createReadingConfigChangeRestore(
     pagerStory: Story?,
     fallbackStoryHash: String?,
     scrollPosRel: Float?,
-    recentlyMarkedReadStory: Story? = null,
+    recentlyMarkedStory: Story? = null,
 ): ReadingConfigChangeRestore? {
     val story = visibleStory?.let { visible ->
-        recentlyMarkedReadStory?.takeIf { it.storyHash == visible.storyHash } ?: visible
-    } ?: recentlyMarkedReadStory ?: pagerStory
+        recentlyMarkedStory?.takeIf { it.storyHash == visible.storyHash } ?: visible
+    } ?: recentlyMarkedStory ?: pagerStory
     return createReadingConfigChangeRestore(
         storyHash = story?.storyHash ?: fallbackStoryHash,
         scrollPosRel = scrollPosRel,
@@ -211,10 +225,23 @@ private fun shouldInsertRestoredStoryBefore(
     }
 }
 
+/**
+ * Reading.kt works in story positions. ReadingAdapter.kt mirrors ViewPager's pages in right-to-left
+ * layouts (ReadingPageOrder.kt), so the pager's current item is always read and set through it.
+ */
+private val ViewPager.currentStoryPosition: Int
+    get() = (adapter as? ReadingAdapter)?.storyPositionForPage(currentItem) ?: currentItem
+
+private fun ViewPager.showStoryPosition(
+    position: Int,
+    smoothScroll: Boolean,
+) {
+    setCurrentItem((adapter as? ReadingAdapter)?.pageForStoryPosition(position) ?: position, smoothScroll)
+}
+
 @AndroidEntryPoint
 abstract class Reading :
     NbActivity(),
-    OnPageChangeListener,
     ScrollChangeListener,
     KeyboardListener {
     @Inject
@@ -222,6 +249,9 @@ abstract class Reading :
 
     @Inject
     lateinit var readerTargetLoader: ReaderTargetLoader
+
+    @Inject
+    lateinit var listenPreferences: ListenPreferences
 
     @Inject
     @IconLoader
@@ -257,7 +287,7 @@ abstract class Reading :
     private var restoredStoryScrollPosRel = 0f
     private var pendingConfigChangeRestore: ReadingConfigChangeRestore? = null
     private var restoredCurrentStory: Story? = null
-    private var recentlyMarkedReadStory: Story? = null
+    private var recentlyMarkedStory: Story? = null
 
     // mark story as read behavior
     private var markStoryReadJob: Job? = null
@@ -286,6 +316,8 @@ abstract class Reading :
     private lateinit var binding: ActivityReadingBinding
     private lateinit var readingViewModel: ReadingViewModel
     private lateinit var traverseBar: ReadingTraverseBar
+    private var endControls: ReaderEndControls? = null
+    private var overlaysSuppressed = false
 
     private var lastBatchFirstUnreadIndex: Int = -1
     private var storyCounts: Int? = null
@@ -303,6 +335,8 @@ abstract class Reading :
     private var preparedPageStartedAt = 0L
     private var readerIsPaused = true
     private var toolbarVisibleFraction = 1f
+    private var traversalRevealFraction = 0f
+    private var pagerDragStartItem: Int? = null
     private var preparedVisibleStory: Story? = null
     private var preparedVisibleScrollPosition: Float? = null
 
@@ -332,7 +366,6 @@ abstract class Reading :
             PendingTransitionUtils.overrideEnterTransition(this)
         }
         window.setBackgroundDrawableResource(android.R.color.transparent)
-        StorySplitView.trackSplit(this)
         readingViewModel = ViewModelProvider(this)[ReadingViewModel::class.java]
         binding = ActivityReadingBinding.inflate(layoutInflater)
         applyView(binding)
@@ -396,6 +429,12 @@ abstract class Reading :
         toolbarVisibleFraction = if (savedInstanceBundle?.getBoolean(EXTRA_TOOLBAR_HIDDEN)
             ?: intent.getBooleanExtra(EXTRA_TOOLBAR_HIDDEN, false)) 0f else 1f
         setupViews()
+        StorySplitView.trackSplit(this) {
+            updateReaderFullscreenButton()
+            if (!parked && StorySplitView.isInSplit(this)) {
+                ItemsList.peekReadingLaunchParent(taskId)?.followReadingStory(currentReadingStory()?.storyHash)
+            }
+        }
         setupListeners()
         setupObservers()
         setupOnBackPressed()
@@ -419,7 +458,7 @@ abstract class Reading :
         val pagerStory = pagerReadingStory()
         logReaderRestore(
             "onSave storyHash=$storyHash active=${storyDebug(activeStory)} pager=${storyDebug(pagerStory)} " +
-                "pagerIndex=${pager?.currentItem ?: -1} count=${readingAdapter?.count ?: -1}",
+                "pagerIndex=${pager?.currentStoryPosition ?: -1} count=${readingAdapter?.count ?: -1}",
         )
         val currentStoryForSave = currentReadingStory()
         if (storyHash != null) {
@@ -445,6 +484,10 @@ abstract class Reading :
         latestReaderRef = WeakReference(this)
         // A parked reader leaves the reading session, which now belongs to another feed, alone.
         if (parked) return
+        // Reading.kt reapplies preferences after returning from Settings, preserving video suppression.
+        endControls?.update()
+        updateToolbarListenButton()
+        setOverlayAlpha(toolbarVisibleFraction)
         if (syncServiceState.isHousekeepingRunning()) finish()
         // this view shows stories, it is not safe to perform cleanup
         stopLoading = false
@@ -458,9 +501,9 @@ abstract class Reading :
         preparedPageNavigation?.resume()
         if (waitingForPreparedEntrance || preparedPageNavigation?.isPreparing == true) schedulePreparedLoading()
         if (waitingForPreparedEntrance) {
-            pager?.currentItem?.let { readingAdapter?.getStory(it)?.storyHash }?.let(::onReaderPageNativeReady)
+            pager?.currentStoryPosition?.let { readingAdapter?.getStory(it)?.storyHash }?.let(::onReaderPageNativeReady)
         }
-        pager?.currentItem?.let { position ->
+        pager?.currentStoryPosition?.let { position ->
             if (readingAdapter?.getExistingItem(position)?.isArticleVisible() == true) {
                 readingAdapter?.getStory(position)?.storyHash?.let(::onReaderArticleVisible)
             }
@@ -505,6 +548,9 @@ abstract class Reading :
     }
 
     override fun onDestroy() {
+        if (::traverseBar.isInitialized) traverseBar.close()
+        endControls?.close()
+        endControls = null
         if (latestReaderRef.get() === this) latestReaderRef.clear()
         cancelStoryDwell(clearStory = true)
         preparedPageNavigation?.cancel()
@@ -519,7 +565,7 @@ abstract class Reading :
         logReaderRestore(
             "onTrimMemory level=$level scope=$releaseScope changing=$isChangingConfigurations " +
                 "active=${storyDebug(activeReadingStory())} pager=${storyDebug(pagerReadingStory())} " +
-                "pagerIndex=${pager?.currentItem ?: -1} count=${readingAdapter?.count ?: -1}",
+                "pagerIndex=${pager?.currentStoryPosition ?: -1} count=${readingAdapter?.count ?: -1}",
         )
         when (releaseScope) {
             ReaderWebViewReleaseScope.BACKGROUND_ONLY ->
@@ -541,6 +587,12 @@ abstract class Reading :
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
+        // TabletPaneDivider.kt changes only bounds; keep the current WebView and scroll position.
+        if (StorySplitView.isResizingPanes(this)) {
+            super.onConfigurationChanged(newConfig)
+            updateReaderFullscreenButton()
+            return
+        }
         cancelStoryDwell(clearStory = true)
         pendingConfigChangeRestore = captureReadingConfigChangeRestore()
         logReaderRestore(
@@ -556,7 +608,18 @@ abstract class Reading :
         }
 
         super.onConfigurationChanged(newConfig)
+        // StorySplitView.kt may keep the same expanded pair while the window gets narrower.
+        updateReaderFullscreenButton()
         restoreReadingAfterConfigurationChange()
+    }
+
+    private fun updateReaderFullscreenButton() {
+        val button = binding.includeToolbar.toolbarFullscreenButton
+        button.visibility = if (!parked && StorySplitView.canToggleReaderFullscreen(this)) View.VISIBLE else View.GONE
+        val fullscreen = StorySplitView.isReaderFullscreen(this)
+        button.setImageResource(if (fullscreen) R.drawable.ic_reader_fullscreen_exit else R.drawable.ic_reader_fullscreen)
+        button.contentDescription = getString(if (fullscreen) R.string.reader_exit_fullscreen else R.string.reader_enter_fullscreen)
+        button.tooltipText = button.contentDescription
     }
 
     private fun setupViews() {
@@ -578,13 +641,30 @@ abstract class Reading :
                 setOverlayAlpha(toolbarVisibleFraction)
             },
         )
+        ((appBar.layoutParams as CoordinatorLayout.LayoutParams).behavior as? com.newsblur.view.ReaderToolbarBehavior)
+            ?.onReaderScroll = ::onReaderScroll
 
         if (toolbarVisibleFraction == 0f) appBar.setExpanded(false, false)
 
         findViewById<View>(R.id.toolbar_settings_button)?.setOnClickListener { openStorySettingsMenu(it) }
+        binding.includeToolbar.toolbarFullscreenButton.setOnClickListener {
+            if (StorySplitView.setReaderFullscreen(this, !prefsRepo.isReaderFullscreenEnabled())) {
+                updateReaderFullscreenButton()
+            }
+        }
+        updateReaderFullscreenButton()
+        // The toolbar's Listen action does what the story's own Listen button does (ReadingItemFragment.kt).
+        binding.includeToolbar.toolbarListenButton.setOnClickListener { readingFragment?.listenToStory() }
+        updateToolbarListenButton()
 
         traverseBar = ReadingTraverseBar(this, binding, prefsRepo.getSelectedTheme())
         traverseBar.setup()
+        endControls = ReaderEndControls(
+            binding.contentBottomOverlay,
+            { if (parked) null else readingFragment?.traversalControlsSlot() },
+            { setOverlayAlpha(toolbarVisibleFraction) },
+        )
+        endControls?.start()
 
         ViewUtils.setViewElevation(binding.readingOverlayLeftGroup, OVERLAY_ELEVATION_DP)
         ViewUtils.setViewElevation(binding.readingOverlayRightGroup, OVERLAY_ELEVATION_DP)
@@ -613,16 +693,16 @@ abstract class Reading :
             pagerStory = pagerStory,
             fallbackStoryHash = storyHash,
             scrollPosRel = readingFragment?.prepareForConfigurationChange(),
-            recentlyMarkedReadStory = recentlyMarkedReadStory,
+            recentlyMarkedStory = recentlyMarkedStory,
         )
     }
 
     private fun currentReadingStory(): Story? {
         val visibleStory = preparedVisibleStory ?: activeReadingStory()
-        // Reading.kt keeps a manual read's updated state only for the article that is actually still visible.
+        // Reading.kt keeps the latest read state only for the article that is actually still visible.
         return visibleStory?.let { visible ->
-            recentlyMarkedReadStory?.takeIf { it.storyHash == visible.storyHash } ?: visible
-        } ?: recentlyMarkedReadStory ?: pagerReadingStory()
+            recentlyMarkedStory?.takeIf { it.storyHash == visible.storyHash } ?: visible
+        } ?: recentlyMarkedStory ?: pagerReadingStory()
     }
 
     private fun activeReadingStory(): Story? = readingAdapter?.getActiveStory()
@@ -631,7 +711,7 @@ abstract class Reading :
         if (pager == null || readingAdapter == null) {
             null
         } else {
-            readingAdapter!!.getStory(pager!!.currentItem)
+            readingAdapter!!.getStory(pager!!.currentStoryPosition)
         }
 
     private fun restoreReadingAfterConfigurationChange() {
@@ -648,10 +728,10 @@ abstract class Reading :
             val restorePosition = adapter.findHash(restore.storyHash)
             logReaderRestore(
                 "restore post restore=${restoreDebug(restore)} position=$restorePosition " +
-                    "pagerIndex=${pager.currentItem} count=${adapter.count}",
+                    "pagerIndex=${pager.currentStoryPosition} count=${adapter.count}",
             )
             if (restorePosition >= 0) {
-                pager.setCurrentItem(restorePosition, false)
+                pager.showStoryPosition(restorePosition, false)
                 onPageSelected(restorePosition)
                 loadActiveStories()
             } else if (restore.story != null) {
@@ -680,6 +760,93 @@ abstract class Reading :
         readingViewModel.activeStories.observe(this) {
             setStoryData(it)
         }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                listenManager.events.collect(::followListenAdvance)
+            }
+        }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                // ListenUiState changes on every 200ms tick; the toolbar's Listen action only changes on these values.
+                listenManager.state
+                    .map(::toolbarListenLook)
+                    .distinctUntilChanged()
+                    .collect(::applyToolbarListenLook)
+            }
+        }
+    }
+
+    /** Reading.kt's stories in order, so Listen can continue with the next unread one when a story finishes. */
+    fun listenQueue(): List<Story> = readingAdapter?.storiesSnapshot().orEmpty()
+
+    /**
+     * Whether Listen should continue down this list as sorted rather than to its next unread story: Saved Stories
+     * and Read Stories hold only read stories, so skipping reads would leave nothing to continue to
+     * (ListenAutoContinue.kt).
+     */
+    fun listenFollowsListOrder(): Boolean = fs?.let { it.isAllSaved || it.isSingleSavedTag || it.isAllRead } == true
+
+    /** The feed or folder this reader shows, for Now Playing's "Then from …" (ListenNowPlayingSheet.kt). */
+    fun listenQueueName(): String? =
+        findViewById<android.widget.TextView>(R.id.toolbar_text)
+            ?.text
+            ?.toString()
+            ?.takeIf { it.isNotBlank() }
+
+    /** When Listen auto-continues from the story on screen, the reader turns to the next one with it. */
+    private fun followListenAdvance(event: ListenEvent) {
+        if (event !is ListenEvent.Advanced) return
+        if (currentReadingStory()?.storyHash != event.fromStoryHash) return
+        val position = readingAdapter?.findHash(event.to.storyHash) ?: -1
+        if (position >= 0) navigateToStory(position)
+    }
+
+    /**
+     * What the toolbar's Listen action shows for the story on screen, like the story's own button
+     * (ReadingItemFragment.kt's listenButtonLook): Pause while it plays, Play while it's loaded and paused, and
+     * headphones otherwise. Hidden when the Listen story button is turned off in Settings (StoryButtons.kt).
+     */
+    private data class ToolbarListenLook(
+        val visible: Boolean,
+        @param:DrawableRes val icon: Int,
+        @param:StringRes val description: Int,
+        val active: Boolean,
+    )
+
+    private fun toolbarListenLook(state: ListenUiState): ToolbarListenLook {
+        val hash = currentReadingStory()?.storyHash
+        val isThisStory = state.isStory(hash)
+        val loaded = isThisStory && (state.phase == ListenPhase.READY || state.isLoading)
+        val visible = !parked && listenPreferences.isStoryButtonVisible(StoryButton.LISTEN)
+        return when {
+            isThisStory && state.showsPause -> ToolbarListenLook(visible, R.drawable.ic_listen_pause, R.string.listen_pause, active = true)
+            loaded -> ToolbarListenLook(visible, R.drawable.ic_listen_play, R.string.listen_resume, active = true)
+            else -> ToolbarListenLook(visible, R.drawable.ic_listen, R.string.listen_story_button, active = false)
+        }
+    }
+
+    /** Recomputes the toolbar's Listen action when the story on screen changes, or Settings may have. */
+    private fun updateToolbarListenButton() = applyToolbarListenLook(toolbarListenLook(listenManager.state.value))
+
+    private fun applyToolbarListenLook(look: ToolbarListenLook) {
+        val button = binding.includeToolbar.toolbarListenButton
+        button.visibility = if (look.visible) View.VISIBLE else View.GONE
+        button.setImageResource(look.icon)
+        button.contentDescription = getString(look.description)
+        button.tooltipText = button.contentDescription
+        // The icon's own grey matches the toolbar's other actions; the Listen accent marks the story that's loaded.
+        button.imageTintList =
+            if (look.active) ColorStateList.valueOf(ListenPalette.accentArgb(prefsRepo.getResolvedTheme(this))) else null
+    }
+
+    override fun listenMiniPlayerAnchor(): View? = binding.contentBottomOverlay
+
+    override fun showsListenMiniPlayer(): Boolean = true
+
+    override fun onListenMiniPlayerInsetChanged(insetPx: Int) {
+        // EdgeToEdgeUtil.kt's reader footer reads this, so a story's last buttons scroll clear of the mini player.
+        window.decorView.setTag(R.id.listen_mini_player_inset, insetPx)
+        window.decorView.invalidate()
     }
 
     /**
@@ -694,7 +861,7 @@ abstract class Reading :
                         !parked &&
                         supportsPredictiveReaderBack() &&
                         isInteractiveReaderBackEnabled() &&
-                        backEvent.swipeEdge == BackEventCompat.EDGE_LEFT
+                        backEvent.swipeEdge == readerBackSwipeEdge()
                     if (predictiveBackInProgress) {
                         beginInteractiveReaderBackSwipe()
                     }
@@ -724,10 +891,13 @@ abstract class Reading :
 
     override fun shouldUseTranslucentTheme(): Boolean = true
 
+    // Reading.kt lets two fingers switch the theme over the story and its original page, as iOS does (ThemeSwipeGesture.kt).
+    override fun hostsThemeSwipe(): Boolean = true
+
     private fun loadActiveStories(finishOnInvalidFs: Boolean = false) {
         fs?.let {
             val cursorFilters = CursorFilters(prefsRepo, it)
-            readingViewModel.loadStories(it, cursorFilters)
+            readingViewModel.loadStories(it, cursorFilters, restoringReader = isRestoringState)
         } ?: run {
             if (finishOnInvalidFs) {
                 Log.e(this.javaClass.name, "can't create activity, no feedset ready")
@@ -762,7 +932,7 @@ abstract class Reading :
 
         // Reading.kt can see the current story fall outside the active unread batch after mark-read.
         // Keep that one story recoverable without inflating every fragment.
-        val storyToMerge = restoredCurrentStory ?: recentlyMarkedReadStory
+        val storyToMerge = restoredCurrentStory ?: recentlyMarkedStory
         val targetStoryHash = storyHash ?: storyToMerge?.storyHash
         val stories =
             mergeRestoredStoryIntoStories(
@@ -794,9 +964,9 @@ abstract class Reading :
         logReaderRestore(
             "setStoryData load=${batch.loadId} raw=${batch.stories.size} merged=${stories.size} " +
                 "target=$storyHash targetInRaw=${storyHash?.let { target -> batch.stories.any { it.storyHash == target } }} " +
-                "restored=${storyDebug(restoredCurrentStory)} recent=${storyDebug(recentlyMarkedReadStory)} " +
+                "restored=${storyDebug(restoredCurrentStory)} recent=${storyDebug(recentlyMarkedStory)} " +
                 "active=${storyDebug(activeStory)} " +
-                "pager=${storyDebug(pagerStory)} pagerIndex=${pager?.currentItem ?: -1} " +
+                "pager=${storyDebug(pagerStory)} pagerIndex=${pager?.currentStoryPosition ?: -1} " +
                 "first=[${storiesDebug(stories)}]",
         )
         com.newsblur.util.Log
@@ -849,7 +1019,7 @@ abstract class Reading :
                 "firstUnread=$lastBatchFirstUnreadIndex count=${readingAdapter?.count ?: -1}",
         )
         if (position >= 0) {
-            pager!!.setCurrentItem(position, false)
+            pager!!.showStoryPosition(position, false)
             onPageSelected(position)
             val restoreState = readingStateAfterPagerTargetFound(restoredCurrentStory)
             isRestoringState = restoreState.isRestoringState
@@ -909,7 +1079,7 @@ abstract class Reading :
 
     fun onReaderPageVisualReady(readyStoryHash: String) {
         WebViewPrewarm.release()
-        val activeHash = pager?.currentItem?.let { readingAdapter?.getStory(it)?.storyHash }
+        val activeHash = pager?.currentStoryPosition?.let { readingAdapter?.getStory(it)?.storyHash }
         if (fadeInSplitReader && activeHash == readyStoryHash) {
             binding.content.doOnPreDraw {
                 splitReaderStoryPainted = true
@@ -918,7 +1088,7 @@ abstract class Reading :
         }
         if (preparedPageNavigation?.isPreparing == true && activeHash == readyStoryHash) {
             binding.content.doOnPreDraw {
-                val position = pager?.currentItem
+                val position = pager?.currentStoryPosition
                 if (!isFinishing && !isDestroyed && position != null &&
                     readingAdapter?.getStory(position)?.storyHash == readyStoryHash &&
                     readingAdapter?.getExistingItem(position)?.isReadyForDisplay() == true
@@ -986,6 +1156,7 @@ abstract class Reading :
     fun park() {
         if (parked) return
         parked = true
+        updateReaderFullscreenButton()
         stopLoading = true
         cancelStoryDwell(clearStory = true)
         cancelUnreadSearch()
@@ -1038,11 +1209,11 @@ abstract class Reading :
     }
 
     fun onReaderPageNativeReady(readyStoryHash: String) {
-        val activeHash = pager?.currentItem?.let { readingAdapter?.getStory(it)?.storyHash }
+        val activeHash = pager?.currentStoryPosition?.let { readingAdapter?.getStory(it)?.storyHash }
         if (!shouldRevealPreparedReader(waitingForPreparedEntrance, storyHash, activeHash, readyStoryHash, readerIsPaused)) return
         // Reading.kt validates identity again after layout because the pager can change targets in this interval.
         interactiveBackSurface().doOnPreDraw {
-            val position = pager?.currentItem
+            val position = pager?.currentStoryPosition
             if (position != null && readingAdapter?.getStory(position)?.storyHash == readyStoryHash) {
                 revealPreparedEntrance("native_ready")
             }
@@ -1051,7 +1222,7 @@ abstract class Reading :
 
     fun onReaderArticleVisible(visibleStoryHash: String) {
         if (readerIsPaused || isFinishing || isDestroyed || storyHash != null) return
-        val position = pager?.currentItem ?: return
+        val position = pager?.currentStoryPosition ?: return
         if (readingAdapter?.getStory(position)?.storyHash != visibleStoryHash) return
         if (!waitingForInitialArticle) return
         waitingForInitialArticle = false
@@ -1063,7 +1234,7 @@ abstract class Reading :
 
     private fun revealPreparedEntrance(reason: String) {
         if (reason != "native_ready" || !waitingForPreparedEntrance || readerIsPaused || isFinishing || isDestroyed || storyHash != null) return
-        val activePosition = pager?.currentItem ?: return
+        val activePosition = pager?.currentStoryPosition ?: return
         val activeHash = readingAdapter?.getStory(activePosition)?.storyHash ?: return
         val fragment = readingAdapter?.getExistingItem(activePosition) ?: return
         if (!fragment.isNativeHeaderReady(activeHash)) return
@@ -1079,7 +1250,7 @@ abstract class Reading :
         if (BuildConfig.DEBUG) {
             Log.d("NB.Reader", "entrance reason=$reason elapsed=${SystemClock.uptimeMillis() - preparedEntranceStartedAt}")
         }
-        surface.translationX = surface.width.toFloat()
+        surface.translationX = surface.width.toFloat() * UIUtils.towardEndSign(this)
         binding.root.alpha = 1f
         binding.root.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
         surface
@@ -1117,12 +1288,17 @@ abstract class Reading :
         interactiveBackSurface().postDelayed(timeout, 1000L)
     }
 
+    override fun isThemeTransitionReady(): Boolean {
+        val position = pager?.currentStoryPosition ?: return false
+        return readingAdapter?.getExistingItem(position)?.isReadyForDisplay() == true
+    }
+
     private fun navigateToStory(position: Int, isHistoryBack: Boolean = false) {
         cancelUnreadSearch()
         val activePager = pager ?: return
         val adapter = readingAdapter ?: return
         val destination = adapter.getStory(position) ?: return
-        val sourcePosition = activePager.currentItem
+        val sourcePosition = activePager.currentStoryPosition
         val source = adapter.getStory(sourcePosition) ?: return
         val navigation = preparedPageNavigation ?: return
         if (!navigation.isActive) preparedPageStartedAt = SystemClock.uptimeMillis()
@@ -1133,7 +1309,7 @@ abstract class Reading :
             adapter.getExistingItem(position)?.isReadyForDisplay() == true
         ) {
             if (isHistoryBack) trimHistoryToStory(destination.storyHash)
-            activePager.setCurrentItem(position, true)
+            activePager.showStoryPosition(position, true)
             return
         }
         navigation.request(
@@ -1183,7 +1359,7 @@ abstract class Reading :
                 }
                 val position = readingAdapter?.findHash(target.storyHash) ?: -1
                 if (position >= 0) {
-                    pager.setCurrentItem(position, false)
+                    pager.showStoryPosition(position, false)
                     if (readingAdapter?.getExistingItem(position)?.isReadyForDisplay() == true) {
                         onReaderPageVisualReady(target.storyHash)
                     }
@@ -1231,6 +1407,24 @@ abstract class Reading :
         childFragmentManager: FragmentManager,
     ) {
         this.pager = pager
+        pager.addOnPageChangeListener(
+            object : OnPageChangeListener {
+                override fun onPageScrollStateChanged(state: Int) = this@Reading.onPageScrollStateChanged(state)
+
+                override fun onPageScrolled(
+                    page: Int,
+                    pageOffset: Float,
+                    pageOffsetPixels: Int,
+                ) = Unit
+
+                override fun onPageSelected(page: Int) {
+                    // ReadingAdapter.kt drops a mirrored pager's repeat of the current story after more stories load.
+                    val adapter = pager.adapter as? ReadingAdapter
+                    val position = if (adapter == null) page else adapter.storySelectionForPage(page) ?: return
+                    this@Reading.onPageSelected(position)
+                }
+            },
+        )
 
         // since it might start on the wrong story, create the pager as invisible
         pager.visibility = View.INVISIBLE
@@ -1255,7 +1449,7 @@ abstract class Reading :
         // if the first story in the list was "viewed" before the page change listener was set,
         // the calback was probably missed
         if (storyHash == null) {
-            onPageSelected(pager.currentItem)
+            onPageSelected(pager.currentStoryPosition)
         }
 
         updateOverlayNav()
@@ -1306,7 +1500,7 @@ abstract class Reading :
         }
 
         // update the current fragment
-        val currentPosition = pager?.currentItem ?: return
+        val currentPosition = pager?.currentStoryPosition ?: return
         val currentFragment = readingAdapter?.getExistingItem(currentPosition)
         currentFragment?.handleUpdate(updateType)
 
@@ -1319,23 +1513,26 @@ abstract class Reading :
         nextFragment?.let { if (it.shouldReceiveUpdateText(updateType)) it.handleUpdate(updateType) }
     }
 
-    // interface OnPageChangeListener
-    override fun onPageScrollStateChanged(arg0: Int) {
+    // Pager callbacks from offerPager, already translated from ViewPager's pages into story positions.
+    fun onPageScrollStateChanged(arg0: Int) {
         if (arg0 == ViewPager.SCROLL_STATE_DRAGGING) {
+            pagerDragStartItem = pager?.currentItem
             cancelUnreadSearch()
             clearCurrentStoryPins()
+        } else if (arg0 == ViewPager.SCROLL_STATE_IDLE) {
+            val startItem = pagerDragStartItem
+            pagerDragStartItem = null
+            if (startItem != null && startItem == pager?.currentItem) revealTraversalControls()
         }
     }
 
-    override fun onPageScrolled(
-        arg0: Int,
-        arg1: Float,
-        arg2: Int,
-    ) {
-    }
-
-    override fun onPageSelected(position: Int) {
+    fun onPageSelected(position: Int) {
         if (parked || preparedPageNavigation?.isPreparing == true) return
+        pagerDragStartItem = null
+        if (traversalRevealFraction > 0f) {
+            traversalRevealFraction = 0f
+            setOverlayAlpha(toolbarVisibleFraction)
+        }
         cancelStoryDwell(clearStory = true)
         val isRestoringSelection = isRestoringState
         val story = readingAdapter?.getStory(position)
@@ -1351,13 +1548,14 @@ abstract class Reading :
             // In a tablet split (StorySplitView.kt) the story list stays visible, so move its
             // highlight to the story being read instead of waiting for the reader to close.
             if (StorySplitView.isInSplit(this)) {
-                ItemsList.peekReadingLaunchParent(taskId)?.prepareReturnToStory(story.storyHash)
+                ItemsList.peekReadingLaunchParent(taskId)?.followReadingStory(story.storyHash)
             }
             // Reading.kt schedules dwell synchronously with selection; old IO callbacks cannot replace its timer.
             if (!isRestoringSelection) triggerMarkStoryReadBehavior(story)
         }
         checkStoryCount(position)
         updateOverlayText()
+        updateToolbarListenButton()
     }
 
     // interface ScrollChangeListener
@@ -1385,9 +1583,40 @@ abstract class Reading :
             binding.readingOverlaySend.visibility = if (overflowExtras) View.GONE else View.VISIBLE
             binding.readingOverlayLeftSeparator.visibility = if (overflowExtras) View.GONE else View.VISIBLE
 
-            UIUtils.setViewAlpha(binding.readingOverlayLeftGroup, a, true)
-            UIUtils.setViewAlpha(binding.readingOverlayRightGroup, a, true)
+            val alpha = when {
+                overlaysSuppressed -> 0f
+                prefsRepo.isReaderControlsAlwaysVisible() || endControls?.isAtArticleEnd == true -> 1f
+                else -> maxOf(a, traversalRevealFraction)
+            }
+            binding.readingOverlayLeftGroup.animate().cancel()
+            binding.readingOverlayRightGroup.animate().cancel()
+            UIUtils.setViewAlpha(binding.readingOverlayLeftGroup, alpha, true)
+            UIUtils.setViewAlpha(binding.readingOverlayRightGroup, alpha, true)
         }
+    }
+
+    fun onStoryBlankTap(fragment: ReadingItemFragment) {
+        if (fragment === readingFragment) revealTraversalControls()
+    }
+
+    private fun revealTraversalControls() {
+        if (parked || overlaysSuppressed || preparedPageNavigation?.isPreparing == true) return
+        val groups = listOf(binding.readingOverlayLeftGroup, binding.readingOverlayRightGroup)
+        val previousAlphas = groups.map { it.alpha }
+        traversalRevealFraction = 1f
+        setOverlayAlpha(toolbarVisibleFraction)
+        groups.forEachIndexed { index, group ->
+            group.alpha = previousAlphas[index]
+            group.animate().alpha(1f).setDuration(150L).start()
+        }
+    }
+
+    // Reading.kt receives nested scroll intent even when the toolbar is already fully hidden.
+    internal fun onReaderScroll(delta: Int) {
+        if (delta <= 0 || traversalRevealFraction == 0f) return
+        val fadeDistance = UIUtils.dp2px(this, 80).coerceAtLeast(1)
+        traversalRevealFraction = (traversalRevealFraction - delta.toFloat() / fadeDistance).coerceAtLeast(0f)
+        setOverlayAlpha(toolbarVisibleFraction)
     }
 
     /**
@@ -1395,6 +1624,7 @@ abstract class Reading :
      */
     fun enableOverlays() {
         runOnUiThread {
+            overlaysSuppressed = false
             setOverlayAlpha(toolbarVisibleFraction)
         }
     }
@@ -1402,6 +1632,7 @@ abstract class Reading :
     fun isToolbarHidden(): Boolean = toolbarVisibleFraction == 0f
 
     fun disableOverlays() {
+        overlaysSuppressed = true
         setOverlayAlpha(0.0f)
     }
 
@@ -1673,8 +1904,8 @@ abstract class Reading :
             )
         snackbar.anchorView = binding.contentBottomOverlay
         val snackView = snackbar.view
-        val params = snackView.layoutParams as FrameLayout.LayoutParams
-        params.width = FrameLayout.LayoutParams.WRAP_CONTENT
+        val params = snackView.layoutParams as CoordinatorLayout.LayoutParams
+        params.width = ViewGroup.LayoutParams.WRAP_CONTENT
         params.gravity = Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM
         snackView.layoutParams = params
         snackView.background =
@@ -1730,16 +1961,19 @@ abstract class Reading :
             if (readingAdapter == null || pager == null) {
                 null
             } else {
-                readingAdapter!!.getActiveItem() ?: readingAdapter!!.getExistingItem(pager!!.currentItem)
+                readingAdapter!!.getActiveItem() ?: readingAdapter!!.getExistingItem(pager!!.currentStoryPosition)
             }
 
+    /** A story switched its own view (Listen showing the full article), so the Text button follows it. */
+    fun refreshViewModeControls() = updateOverlayText()
+
     fun viewModeChanged() {
-        var frag = readingAdapter!!.getExistingItem(pager!!.currentItem)
+        var frag = readingAdapter!!.getExistingItem(pager!!.currentStoryPosition)
         frag?.viewModeChanged()
         // fragments to the left or the right may have already preloaded content and need to also switch
-        frag = readingAdapter!!.getExistingItem(pager!!.currentItem - 1)
+        frag = readingAdapter!!.getExistingItem(pager!!.currentStoryPosition - 1)
         frag?.viewModeChanged()
-        frag = readingAdapter!!.getExistingItem(pager!!.currentItem + 1)
+        frag = readingAdapter!!.getExistingItem(pager!!.currentStoryPosition + 1)
         frag?.viewModeChanged()
         updateOverlayText()
     }
@@ -1815,7 +2049,7 @@ abstract class Reading :
 
     private fun requestedReadingPosition(): Int =
         preparedPageNavigation?.requestedTarget?.let { readingAdapter?.findHash(it.storyHash) }
-            ?.takeIf { it >= 0 } ?: pager?.currentItem ?: 0
+            ?.takeIf { it >= 0 } ?: pager?.currentStoryPosition ?: 0
 
     override fun onKeyUp(
         keyCode: Int,
@@ -1877,17 +2111,26 @@ abstract class Reading :
 
     fun markStoryAsRead(story: Story) {
         logReaderRestore("markStoryAsRead story=${storyDebug(story)} loadNext=${prefsRepo.loadNextOnMarkRead()}")
-        if (pendingDwellStory?.storyHash == story.storyHash || currentReadingStory()?.storyHash == story.storyHash) {
-            recentlyMarkedReadStory = story.copyForBundle().apply { read = true }
-            cancelStoryDwell(clearStory = true)
-        }
+        rememberStoryReadState(story, true)
         val readTimesJson = readTimeTracker.drainReadTimesForMarkedStory(story.storyHash)
         feedUtils.syncStoryAsRead(story, this, readTimesJson)
     }
 
+    fun markStoryUnread(story: Story) {
+        rememberStoryReadState(story, false)
+        feedUtils.markStoryUnread(story, this)
+    }
+
+    private fun rememberStoryReadState(story: Story, isRead: Boolean) {
+        if (pendingDwellStory?.storyHash != story.storyHash && currentReadingStory()?.storyHash != story.storyHash) return
+        recentlyMarkedStory = story.copyForBundle().apply { read = isRead }
+        if (restoredCurrentStory?.storyHash == story.storyHash) restoredCurrentStory = recentlyMarkedStory
+        cancelStoryDwell(clearStory = true)
+    }
+
     private fun clearCurrentStoryPins() {
         restoredCurrentStory = null
-        recentlyMarkedReadStory = null
+        recentlyMarkedStory = null
     }
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
@@ -1949,7 +2192,7 @@ abstract class Reading :
             RESULT_OK,
             Intent().apply {
                 putExtra(EXTRA_TOOLBAR_HIDDEN, toolbarVisibleFraction == 0f)
-                pager?.currentItem?.let { pagerPosition ->
+                pager?.currentStoryPosition?.let { pagerPosition ->
                     val visibleStory = currentReadingStory()
                     val position = visibleStory?.storyHash?.let { readingAdapter?.findHash(it) }
                         ?.takeIf { it >= 0 } ?: pagerPosition
@@ -2014,8 +2257,11 @@ abstract class Reading :
 
     private fun shouldAnimateReaderBackFinish(): Boolean = isInteractiveReaderBackEnabled() && !isFinishing
 
-    // The swipe back reveals the story list underneath, but in a tablet split the list is its own pane.
-    private fun isInteractiveReaderBackEnabled(): Boolean = this::binding.isInitialized && !isTaskRoot && !StorySplitView.isInSplit(this)
+    // StorySplitView.kt keeps paired readers opaque even when expanded, so they cannot reveal
+    // the story list underneath with Reading.kt's phone swipe animation.
+    private fun isInteractiveReaderBackEnabled(): Boolean =
+        this::binding.isInitialized && !isTaskRoot && !StorySplitView.isInSplit(this) &&
+            !StorySplitView.isPairedReader(this)
 
     private fun supportsPredictiveReaderBack(): Boolean {
         val gestureInsets = ViewCompat.getRootWindowInsets(binding.root)?.getInsets(WindowInsetsCompat.Type.systemGestures())
@@ -2041,8 +2287,12 @@ abstract class Reading :
         if (width > 0) {
             clampedOffset = clampedOffset.coerceAtMost(width.toFloat())
         }
-        surface.translationX = clampedOffset
+        // The offset counts toward the end edge, so the reader slides left in right-to-left layouts.
+        surface.translationX = clampedOffset * UIUtils.towardEndSign(this)
     }
+
+    // Reading.kt follows the system back swipe from the start edge, the right edge in Arabic and Hebrew.
+    private fun readerBackSwipeEdge(): Int = if (UIUtils.towardEndSign(this) < 0f) BackEventCompat.EDGE_RIGHT else BackEventCompat.EDGE_LEFT
 
     private fun cancelInteractiveReaderBackSwipe() {
         animateInteractiveReaderBackSwipe(0f, finishWhenComplete = false)
@@ -2062,12 +2312,13 @@ abstract class Reading :
         preparedEntranceTimeout = null
         preparedEntranceLoading?.dismiss()
         preparedEntranceLoading = null
-        val targetTranslation =
+        val slideDistance =
             if (surface.width > 0) {
                 surface.width.toFloat()
             } else {
                 resources.displayMetrics.widthPixels.toFloat()
             }
+        val targetTranslation = slideDistance * UIUtils.towardEndSign(this)
         animateInteractiveReaderBackSwipe(targetTranslation, finishWhenComplete = true)
     }
 
@@ -2139,7 +2390,7 @@ abstract class Reading :
         logReaderRestore(
             "mismatch phase=$phase active=${storyDebug(activeStory)} pager=${storyDebug(pagerStory)} " +
                 "storyHash=$storyHash restored=${storyDebug(restoredCurrentStory)} " +
-                "pagerIndex=${pager?.currentItem ?: -1} count=${readingAdapter?.count ?: -1} " +
+                "pagerIndex=${pager?.currentStoryPosition ?: -1} count=${readingAdapter?.count ?: -1} " +
                 "mark=$markStoryReadBehavior loadNext=${prefsRepo.loadNextOnMarkRead()} fs=${feedSetDebug()}",
         )
     }
@@ -2198,7 +2449,8 @@ abstract class Reading :
 
                 MotionEvent.ACTION_MOVE -> {
                     trackMovement(event)
-                    val deltaX = event.rawX - downRawX
+                    // deltaX counts toward the end edge, so the swipe mirrors in right-to-left layouts.
+                    val deltaX = (event.rawX - downRawX) * UIUtils.towardEndSign(this@Reading)
                     val deltaY = event.rawY - downRawY
                     if (!isDragging &&
                         deltaX > touchSlopPx &&
@@ -2215,7 +2467,7 @@ abstract class Reading :
 
                 MotionEvent.ACTION_UP -> {
                     if (isDragging) {
-                        val totalDeltaX = (event.rawX - downRawX).coerceAtLeast(0f)
+                        val totalDeltaX = ((event.rawX - downRawX) * UIUtils.towardEndSign(this@Reading)).coerceAtLeast(0f)
                         val shouldComplete =
                             totalDeltaX >= view.rootView.width * READING_BACK_SWIPE_TRIGGER_RATIO ||
                                 getXVelocity() > minimumFlingVelocityPx * 4f
@@ -2251,7 +2503,7 @@ abstract class Reading :
         private fun getXVelocity(): Float {
             val tracker = velocityTracker ?: return 0f
             tracker.computeCurrentVelocity(1000)
-            return tracker.xVelocity
+            return tracker.xVelocity * UIUtils.towardEndSign(this@Reading)
         }
 
         private fun trackMovement(event: MotionEvent) {
@@ -2307,6 +2559,11 @@ abstract class Reading :
         // The most recently resumed reader. It outlives the story list beside it in a tablet split
         // across rotation, so ItemsList.java asks here rather than keeping its own reference.
         private var latestReaderRef = WeakReference<Reading>(null)
+
+        /** ItemsList.java waits for this task's reader to close before restoring feeds beside titles. */
+        @JvmStatic
+        fun peekReader(taskId: Int): Reading? =
+            latestReaderRef.get()?.takeIf { !it.isFinishing && !it.isDestroyed && it.taskId == taskId }
 
         /**
          * The reader showing in the reader pane of a tablet split in [taskId] (StorySplitView.kt),
