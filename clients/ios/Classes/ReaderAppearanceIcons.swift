@@ -129,6 +129,7 @@ enum ReaderAppearanceIcon {
         ReaderAppearance.titleFontSizeKey: "size",
         // Story
         "sd_lede": "lede",
+        "sd_header": "title",
         "sd_meta": "byline",
         "sd_date": "clock",
         "sd_author": "author",

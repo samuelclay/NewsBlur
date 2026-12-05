@@ -362,6 +362,7 @@ struct ReaderAppearanceView: View {
     private func content(screenWidth: CGFloat) -> some View {
         let grouped = ReaderAppearance.groups(for: model.area).map { (group: $0, rows: AppearanceRow.rows(for: $0)) }
         let titles = grouped.flatMap { $0.rows.compactMap(\.columnTitle) } + [NBLocalization.text("Preset")]
+            + ReaderAppearance.presetFamilies(for: model.area).map(\.title)
         let labelWidth = AppearanceMetrics.labelColumnWidth(for: titles, screenWidth: screenWidth)
         let groups = grouped.map { entry in (group: entry.group, rows: entry.rows.map { ($0, labelWidth) }) }
         return VStack(spacing: 0) {
@@ -469,7 +470,59 @@ struct ReaderAppearanceView: View {
         .accessibilityIdentifier("appearance-areas")
     }
 
+    @ViewBuilder
     private func presets(labelWidth: CGFloat) -> some View {
+        let families = ReaderAppearance.presetFamilies(for: model.area)
+        if families.isEmpty {
+            presetRow(labelWidth: labelWidth)
+        } else {
+            presetFamilies(families, labelWidth: labelWidth)
+        }
+    }
+
+    /// The Story presets in families, as the web menu lists them (appearance_popover.js `preset_groups`): a
+    /// Presets heading with Custom beside it, then one row for each family under its own name.
+    private func presetFamilies(_ families: [(title: String, presets: [ReaderAppearancePreset])],
+                                labelWidth: CGFloat) -> some View {
+        // ReaderAppearanceView.swift: reading the revision makes the preset rows follow every change.
+        _ = model.revision
+        let current = ReaderAppearance.currentPreset(for: model.area)?.name
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(NBLocalization.text("Presets").uppercased())
+                    .font(.system(size: 10.5, weight: .bold))
+                    .kerning(0.9)
+                    .foregroundColor(AppearanceColors.secondaryText)
+                if current == nil {
+                    Text(ReaderAppearance.currentPresetTitle(for: model.area))
+                        .font(.system(size: 12, weight: .medium).italic())
+                        .foregroundColor(AppearanceColors.secondaryText)
+                        .lineLimit(1)
+                }
+            }
+            .padding(.top, 6)
+            .padding(.bottom, 3)
+            ForEach(families, id: \.title) { family in
+                HStack(alignment: .top, spacing: AppearanceMetrics.labelGap) {
+                    AppearanceLabel(title: family.title, icon: "preset")
+                        .frame(width: labelWidth, alignment: .leading)
+                    AppearanceFlow() {
+                        ForEach(family.presets) { preset in
+                            AppearanceChip(title: preset.title, isSelected: preset.name == current) {
+                                ReaderAppearance.applyPreset(named: preset.name, area: model.area)
+                            }
+                            .accessibilityIdentifier("appearance-preset-\(preset.name)")
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(.vertical, 2.5)
+            }
+        }
+        .padding(.horizontal, AppearanceMetrics.margin)
+    }
+
+    private func presetRow(labelWidth: CGFloat) -> some View {
         // ReaderAppearanceView.swift: reading the revision makes the preset row follow every change.
         _ = model.revision
         let current = ReaderAppearance.currentPreset(for: model.area)?.name

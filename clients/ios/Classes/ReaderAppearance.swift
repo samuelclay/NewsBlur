@@ -61,6 +61,8 @@ struct ReaderAppearancePreset: Identifiable {
     let name: String
     let title: String
     let values: [String: String]
+    /// The family a Story preset is listed under on the Style screen (ReaderAppearance.presetFamilies).
+    var group: String?
     var id: String { name }
 }
 
@@ -99,6 +101,7 @@ class ReaderAppearance: NSObject {
         "sd_tags": "pill", "sd_tagsat": "line", "sd_gsize": "m", "sd_gcolor": "gray", "sd_gweight": "regular",
         "sd_actions": "soft", "sd_actionsize": "small",
         "sd_actionrest": "faded", "sd_labels": "on", "sd_lede": "off",
+        "sd_header": "standard",
         feedSpacingKey: "comfortable",
     ]
 
@@ -641,20 +644,103 @@ class ReaderAppearance: NSObject {
                                                 titleSpacingKey: "compact"]),
             ]
         case .detail:
+            // One preset for each header layout, named after it and listed in its family, between Standard and
+            // the three presets that keep the standard header (appearance_popover.js header_presets).
+            let headerPresets = headerLayouts.dropFirst().map { layout in
+                ReaderAppearancePreset(name: layout.value, title: layout.title,
+                                       values: (headerText[layout.value] ?? [:]).merging(["sd_header": layout.value]) { $1 },
+                                       group: headerFamilies[layout.value])
+            }
             return [
-                ReaderAppearancePreset(name: "standard", title: NBLocalization.text("Standard"), values: [:]),
+                ReaderAppearancePreset(name: "standard", title: NBLocalization.text("Standard"), values: [:], group: "newsblur"),
+            ] + headerPresets + [
                 ReaderAppearancePreset(name: "bold", title: NBLocalization.text("Bold"),
                                        values: ["sd_tsize": "l", "sd_tweight": "bold", "sd_meta": "author", "sd_tags": "hash",
-                                                "sd_actionsize": "regular", "sd_actionrest": "full"]),
+                                                "sd_actionsize": "regular", "sd_actionrest": "full"], group: "newsblur"),
                 ReaderAppearancePreset(name: "magazine", title: NBLocalization.text("Magazine"),
                                        values: ["sd_tsize": "xl", "sd_tweight": "bold", "sd_meta": "caps", "sd_tags": "caps",
                                                 "sd_lede": "on", "sd_actions": "pill", "sd_actionsize": "regular",
-                                                "sd_actionrest": "faded"]),
+                                                "sd_actionrest": "faded"], group: "newsblur"),
                 ReaderAppearancePreset(name: "minimal", title: NBLocalization.text("Minimal"),
                                        values: ["sd_tsize": "l", "sd_tweight": "medium", "sd_showtags": "off", "sd_actions": "pill",
-                                                "sd_labels": "off"]),
+                                                "sd_labels": "off"], group: "newsblur"),
             ]
         }
+    }
+
+    // MARK: - Story header layouts
+
+    /// How an open story's header is built (clients/ios/static/storyDetailView.css, "Header layouts"): where the
+    /// site lives, what the header sits on, how the byline is laid out, and whether the lead image and the
+    /// reading time take part. The names are the web's (appearance_popover.js `headers`). Standard is first.
+    static var headerLayouts: [ReaderAppearanceOption] {
+        [
+            option("standard", NBLocalization.text("Standard")), option("reader", NBLocalization.text("Reader")),
+            option("emblem", NBLocalization.text("Emblem")), option("front", NBLocalization.text("Front Page")),
+            option("cover", NBLocalization.text("Cover")), option("tinted", NBLocalization.text("Tinted")),
+            option("poster", NBLocalization.text("Poster")), option("gazette", NBLocalization.text("Gazette")),
+            option("ledger", NBLocalization.text("Ledger")), option("margin", NBLocalization.text("Margin")),
+            option("section", NBLocalization.text("Section")), option("card", NBLocalization.text("Card")),
+            option("terminal", NBLocalization.text("Terminal")), option("spine", NBLocalization.text("Spine")),
+            option("byline", NBLocalization.text("Byline")), option("dateline", NBLocalization.text("Dateline")),
+            option("quiet", NBLocalization.text("Quiet")), option("band", NBLocalization.text("Band")),
+            option("longform", NBLocalization.text("Longform")), option("night", NBLocalization.text("Night")),
+        ]
+    }
+
+    /// The text choices each header layout's preset sets with it (appearance_popover.js `header_text`).
+    private static let headerText: [String: [String: String]] = [
+        "reader": ["sd_tsize": "xl", "sd_tweight": "bold", "sd_meta": "author", "sd_tags": "hash"],
+        "emblem": ["sd_tsize": "xl", "sd_tweight": "bold", "sd_meta": "author", "sd_tags": "outline"],
+        "front": ["sd_tsize": "xl", "sd_tweight": "bold", "sd_meta": "caps", "sd_tags": "caps"],
+        "cover": ["sd_tsize": "l", "sd_tweight": "bold", "sd_meta": "author"],
+        "tinted": ["sd_tsize": "l", "sd_tags": "outline"],
+        "poster": ["sd_tsize": "l", "sd_tweight": "bold", "sd_meta": "author"],
+        "gazette": ["sd_tsize": "xl", "sd_tweight": "bold", "sd_meta": "caps", "sd_tags": "caps"],
+        "ledger": ["sd_tsize": "s", "sd_msize": "s", "sd_tags": "hash", "sd_tagsat": "inline"],
+        "margin": ["sd_tsize": "l", "sd_tweight": "bold", "sd_msize": "s", "sd_tags": "caps"],
+        "section": ["sd_tsize": "l", "sd_tweight": "bold", "sd_tags": "link"],
+        "card": [:],
+        "terminal": ["sd_tweight": "medium", "sd_msize": "s", "sd_tags": "hash"],
+        "spine": ["sd_tsize": "l", "sd_tweight": "bold", "sd_tags": "outline"],
+        "byline": ["sd_tsize": "l", "sd_tweight": "bold", "sd_tags": "outline"],
+        "dateline": ["sd_tsize": "l", "sd_tweight": "bold", "sd_tags": "hash"],
+        "quiet": ["sd_tsize": "xl", "sd_tweight": "regular", "sd_tcolor": "dark", "sd_msize": "s", "sd_mcolor": "lighter",
+                  "sd_showtags": "off"],
+        "band": ["sd_tsize": "l", "sd_meta": "author"],
+        "longform": ["sd_tsize": "xl", "sd_tweight": "bold", "sd_meta": "author", "sd_tags": "caps"],
+        "night": ["sd_tsize": "l", "sd_tweight": "bold", "sd_meta": "author", "sd_tags": "outline"],
+    ]
+
+    /// The family each header layout's preset belongs to (appearance_popover.js `header_groups`).
+    private static let headerFamilies: [String: String] = [
+        "band": "newsblur",
+        "reader": "plain", "emblem": "plain", "byline": "plain", "ledger": "plain", "quiet": "plain", "terminal": "plain",
+        "front": "print", "gazette": "print", "section": "print", "margin": "print", "dateline": "print",
+        "tinted": "color", "poster": "color", "spine": "color", "night": "color",
+        "cover": "picture", "card": "picture", "longform": "picture",
+    ]
+
+    /// The Story presets come in families, each a labelled row of the Style screen: the reader's own look, plain
+    /// reading layouts, ones borrowed from print, ones led by the site's color, and ones led by the story's
+    /// image. Within a family the presets that keep the standard header come first. The other areas have one
+    /// unnamed row, so this is empty for them.
+    static func presetFamilies(for area: ReaderAppearanceArea) -> [(title: String, presets: [ReaderAppearancePreset])] {
+        guard area == .detail else { return [] }
+        let all = presets(for: area)
+        let families = [("newsblur", "NewsBlur"), ("plain", NBLocalization.text("Plain")), ("print", NBLocalization.text("Print")),
+                        ("color", NBLocalization.text("Site color")), ("picture", NBLocalization.text("Picture"))]
+        return families.map { family in
+            let members = all.filter { $0.group == family.0 }
+            return (title: family.1,
+                    presets: members.filter { $0.values["sd_header"] == nil } + members.filter { $0.values["sd_header"] != nil })
+        }
+    }
+
+    /// Whether the story page draws the site itself (StoryHeaderLayout.swift), so StoryDetailObjCViewController.m
+    /// leaves out the bar it otherwise lays over the top of the story. Every layout but Standard does.
+    @objc static var storyHeaderDrawsSite: Bool {
+        value("sd_header") != "standard"
     }
 
     /// The keys a preset of this area decides: the area's own settings, plus the older ones its presets name.
@@ -822,6 +908,9 @@ class ReaderAppearance: NSObject {
             ]
         case .detail:
             return [
+                ReaderAppearanceGroup(title: NBLocalization.text("Header"), settings: [
+                    ReaderAppearanceSetting(key: "sd_header", title: NBLocalization.text("Layout"), options: headerLayouts),
+                ]),
                 ReaderAppearanceGroup(title: NBLocalization.text("Story text"), settings: [
                     toggle("sd_lede", NBLocalization.text("Larger first paragraph")),
                 ]),
