@@ -25,8 +25,9 @@ REPLACED = "replaced"  # a revision of it became ready, so it can no longer be d
 STATUSES = (WORKING, READY, FAILED, APPLYING, APPLIED, UNDONE, REPLACED)
 # models.py: the error a team's ready proposal is failed with once it expires (settle() in
 # apps/reorganize/team_proposals.py). Only expiry writes it, and only on a ready proposal, so unlike every
-# other failure its run made a proposal, and an expired revision is never a revision that failed.
-EXPIRED = "expired"
+# other failure its run made a proposal, and an expired revision is never a revision that failed. It is a code of
+# its own, apart from apps/reorganize/apply.py EXPIRED, the refusal of an undo after its days have passed.
+PROPOSAL_EXPIRED = "proposal_expired"
 
 LEVELS = ("tidy", "reorganize", "fresh")
 # How many of the new sites suggested for each folder the review offers, the reader's level: none,
@@ -180,7 +181,7 @@ class MReorganizeProposal(mongo.Document):
         a revision as much as a first proposal, so the team's status says it expired until a new run
         starts; a revision that failed in its run is still left out."""
         return (
-            cls.objects(_current_rule() | Q(status=FAILED, error=EXPIRED), team_id=team_id)
+            cls.objects(_current_rule() | Q(status=FAILED, error=PROPOSAL_EXPIRED), team_id=team_id)
             .read_preference(ReadPreference.PRIMARY)
             .order_by("-created_date", "-id")
             .first()

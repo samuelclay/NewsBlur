@@ -36,7 +36,11 @@ holding the team's sites, its folders show the icons kept on their TeamFolder ro
 sites are checked as sites for a team folder (apps/reorganize/suggest.py), its folder names are those
 a team folder may have (plan.team_title_limit()), and its cost records carry the team's id. Nothing of
 anyone's own folders or subscriptions is read for it, the asker's included, except where suggest.py
-checks the asker may put a site in a team folder.
+checks the asker may put a site in a team folder. A team's folders hold no email newsletters, so a
+folder of the team's titled Newsletters is a folder like any other: it is not kept where it is
+(pin_newsletters), it can get suggested sites (_suggestable_folders), and the prompts say nothing of
+it. A revision of a team's proposal shows the model none of the earlier design's folders that are no
+longer open where they were (_earlier_targets).
 
 Every outcome is a return value: {"code": READY, ...} or {"code": one of the failure codes below}.
 """
@@ -253,7 +257,9 @@ def generate_proposal(
         [result] = run.call_all(
             [
                 (
-                    prompts.design_system(level, instructions, language, max_folder_sites),
+                    prompts.design_system(
+                        level, instructions, language, max_folder_sites, team=scope is not None
+                    ),
                     prompts.design_content(view["folders"], [site.line() for site in shown], len(sites)),
                     prompts.DESIGN_SCHEMA,
                     DESIGN_EFFORT,
@@ -267,7 +273,8 @@ def generate_proposal(
         failure, targets = _answer_entries(result, "targets")
         if failure:
             return {"code": failure}
-        targets = pin_newsletters(targets, view)
+        if scope is None:
+            targets = pin_newsletters(targets, view)
         destinations = _target_destinations(targets, view, team_title_limit(locks))
 
     assignments, failures = [], []
@@ -423,12 +430,14 @@ def revise_proposal(
     )
     run.report(SITES_STEP)
 
-    earlier_targets = [] if tidy else _earlier_targets(earlier_answer, view)
+    earlier_targets = [] if tidy else _earlier_targets(earlier_answer, view, team=scope is not None)
     design = None if tidy else _design_lines(earlier_targets, view, team_title_limit(locks))
     [result] = run.call_all(
         [
             (
-                prompts.revise_system(tidy, request, instructions, language, max_folder_sites),
+                prompts.revise_system(
+                    tidy, request, instructions, language, max_folder_sites, team=scope is not None
+                ),
                 prompts.revise_content(
                     view["folders"],
                     design,
@@ -448,7 +457,8 @@ def revise_proposal(
         failure, targets = _answer_entries(result, "targets")
         if failure:
             return {"code": failure}
-        targets = pin_newsletters(targets, view)
+        if scope is None:
+            targets = pin_newsletters(targets, view)
     failure, entries = _answer_entries(result, "assignments")
     if failure:
         return {"code": failure}
@@ -708,7 +718,7 @@ def _carried_adds(earlier_proposal, proposal, folders, locks, folder_now):
 
 def _without_unaskable_suggestions(user, folders, locks, proposal, scope=None):
     """`proposal` without the suggested sites for each folder a proposal would not ask about: one
-    inside Newsletters (_suggestable_folders), or one it leaves with too few active sites
+    inside a person's Newsletters (_suggestable_folders), or one it leaves with too few active sites
     (suggest.askable_folders(), the rule find_candidates() asks by, for the team of `scope` when
     there is one). So a folder a revision empties, or moves into Newsletters, loses the suggestions
     it carried. A read of the reader's subscriptions that fails leaves the counting out, so it never
@@ -716,7 +726,7 @@ def _without_unaskable_suggestions(user, folders, locks, proposal, scope=None):
     if not proposal.get("adds"):
         return proposal
     after = final_folders(folders, proposal, locks)
-    suggestable = _suggestable_folders(after)
+    suggestable = _suggestable_folders(after, scope)
     askable = {folder["key"] for folder in suggestable}
     # The run is outside any transaction (apps/reorganize/tasks.py), so a failed Postgres read leaves
     # the queries after it working.
@@ -733,9 +743,12 @@ def _without_unaskable_suggestions(user, folders, locks, proposal, scope=None):
     return with_adds(proposal, folders, locks, kept)
 
 
-def _suggestable_folders(after):
+def _suggestable_folders(after, scope=None):
     """The folders of `after` (derive.final_folders()) that sites can be suggested for: every open
-    one but the Newsletters folder and the folders inside it, which hold what arrives by email."""
+    one but a person's Newsletters folder and the folders inside it, which hold what arrives by email.
+    Every open folder of a team's, the `scope`, whose folders hold no email newsletters."""
+    if scope is not None:
+        return list(after["folders"])
     return [folder for folder in after["folders"] if folder["path"][:1] != [NEWSLETTERS_FOLDER]]
 
 
@@ -860,9 +873,9 @@ def _suggest_sites(
 
     The folders are the open ones the proposal leaves the reader with every item approved, so a
     folder it creates can get sites and one it removes or merges away gets none, and with `asked`,
-    only those whose keys it holds, as a revision asks only about the folders it creates. The
+    only those whose keys it holds, as a revision asks only about the folders it creates. A person's
     Newsletters folder and every folder inside it hold what arrives by email, so they get none
-    either. No site is suggested twice or is one already in a folder, a suggested one included
+    either (_suggestable_folders). No site is suggested twice or is one already in a folder, a suggested one included
     (suggest.find_candidates()). Reading the candidates or asking
     the model can only cost suggestions: a store that cannot be read, Postgres included, means none,
     and a suggest call that fails, is declined or runs out of time costs its folders theirs.
@@ -881,7 +894,7 @@ def _suggest_sites(
     found = {"folders": [], "queried": 0, "removed": {}}
     if looks and not out_of_time:
         after = final_folders(folders, proposal, locks)
-        open_folders = _suggestable_folders(after)
+        open_folders = _suggestable_folders(after, scope)
         try:
             found = suggest.find_candidates(
                 user,
@@ -1038,21 +1051,32 @@ def _with_icons(proposal, ask, result, folders):
     }
 
 
-def _earlier_targets(answer, view):
+def _earlier_targets(answer, view, team=False):
     """The targets of an earlier run's `answer`, each "continues" key turned into the key the same
     folder has now. The keys follow the tree's order, so a folder added or removed since moves them;
-    a folder that is gone or locked now drops out."""
+    a folder that is gone or locked now drops out.
+
+    For a revision of a `team`'s proposal, a target that continued a folder which is no longer open
+    at the path it had, one left out of the team's runs since (apps/reorganize/team_scope.py) or one
+    locked, moved, renamed or gone, is dropped whole, its name included, and so is every target
+    inside it, so the model is never shown the name of a folder outside the run or one the earlier
+    proposal gave it."""
     answer = answer if isinstance(answer, dict) else {}
     earlier_paths = answer.get("folders") if isinstance(answer.get("folders"), dict) else {}
     keys_now = {tuple(folder["path"]): folder["key"] for folder in view["folders"]}
     targets = answer.get("targets") if isinstance(answer.get("targets"), list) else []
 
     earlier = []
+    dropped = set()
     for entry in targets:
         if not isinstance(entry, dict):
             continue
         continues = entry.get("continues") if isinstance(entry.get("continues"), list) else []
         paths = [earlier_paths.get(key) for key in continues if isinstance(key, str)]
+        if team and not all(isinstance(path, list) and tuple(path) in keys_now for path in paths):
+            if isinstance(entry.get("id"), str):
+                dropped.add(entry["id"])
+            continue
         earlier.append(
             {
                 "id": entry.get("id"),
@@ -1066,6 +1090,13 @@ def _earlier_targets(answer, view):
                 "reason": entry.get("reason"),
             }
         )
+    # generate.py: a target inside a dropped one goes too, wherever the answer lists it.
+    while dropped:
+        inside = [
+            entry for entry in earlier if isinstance(entry["parent"], str) and entry["parent"] in dropped
+        ]
+        earlier = [entry for entry in earlier if entry not in inside]
+        dropped = {entry["id"] for entry in inside if isinstance(entry["id"], str)}
     return earlier
 
 

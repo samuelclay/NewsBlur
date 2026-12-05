@@ -25,7 +25,14 @@ team:
 
 A team that has no folder yet, or whose top level folder is not covered, has nothing to organize
 (nothing_to_organize).
+
+Every TeamRunScope is read by read_team(), with the team's row and the asker's seat, at one moment: under the team's
+row lock, in one short transaction that ends before read_team() returns.
 """
+
+from collections import namedtuple
+
+from django.db import connection, transaction
 
 from apps.team.folders import TeamFolderTree, seat_of
 from apps.team.models import Team, TeamFolder, TeamMember
@@ -47,7 +54,8 @@ LEFT_OUT_READ_MODE = "read_mode"
 
 
 class TeamRunScope:
-    """What a run on one team's folders covers, read from the team's folders now (TeamFolderTree): three queries.
+    """What a run on one team's folders covers, read from the team's folders (TeamFolderTree): three queries, all made
+    here. Only read_team() makes one, under the team's row lock.
 
     `covered` lists the ids of the covered folders, the team's top level folder first and each folder before the
     folders inside it. `left_out` is {folder id: LEFT_OUT_AUDIENCE or LEFT_OUT_READ_MODE} for every folder that is not
@@ -138,17 +146,68 @@ def _own_reason(tree, folder_id):
     return None
 
 
-def team_now(team_id):
-    """(the team, read from its row again, None), or (None, TEAM_INACTIVE or TEAM_MOVING) while no run of its folders
-    may start or begin its work, as apps/team/sites.py lock_folder_change refuses a change to its folders. A start
-    asks it (apps/reorganize/team_proposals.py), and the run asks it again when its task begins
-    (apps/reorganize/tasks.py)."""
-    team = Team.objects.filter(pk=team_id).first()
-    if team is None or team.status != Team.STATUS_ACTIVE or not team.owner_id:
-        return None, TEAM_INACTIVE
-    if team_moving(team):
-        return None, TEAM_MOVING
-    return team, None
+class TeamMoment(namedtuple("TeamMoment", ("team", "team_refusal", "seat", "scope"))):
+    """A team as read_team() read it at one moment: its row (None when it is gone); team_refusal, TEAM_INACTIVE or
+    TEAM_MOVING while no run of its folders may start or begin its work, as apps/team/sites.py lock_folder_change
+    refuses a change to them, else None; the asker's seat on it as its owner or a manager, or None; and its
+    TeamRunScope, None when it is gone."""
+
+    @property
+    def refusal(self):
+        """Why no run of the team's folders may start or begin its work for the asker: team_refusal, else
+        NOT_ALLOWED without an owner's or manager's seat, else None."""
+        return self.team_refusal or (NOT_ALLOWED if self.seat is None else None)
+
+
+def read_team(team_id, user):
+    """The team's row, `user`'s seat on it and its TeamRunScope, read at one moment (TeamMoment). It is how every
+    TeamRunScope is read: by a run when its task begins (apps/reorganize/tasks.py), by a start
+    (apps/reorganize/team_proposals.py), and by the status and the locks saved (apps/reorganize/views.py).
+
+    team_scope.py: the reads are made in one transaction under the team's row lock, taken in share mode. Every change
+    to the team's folders, their audiences, read modes and sites, and to its seats takes that row FOR UPDATE first
+    (apps/team/sites.py lock_folder_change), so none can commit between these reads: the team, its folders with their
+    audiences and read modes, the sites in them and the seat are as they all were at one moment. A share lock waits
+    only behind a team change already holding the row, and holds one back only for these few queries, while two reads
+    never wait on each other. The transaction ends before this returns, so whatever the caller does next, a model
+    call, a Mongo write or a publish, is done with the lock released. `user` may be None, for no seat. The seat is read
+    here, not from what the User kept for its request (team_seat)."""
+    with transaction.atomic():
+        team = _locked_team(team_id)
+        if team is None:
+            return TeamMoment(None, TEAM_INACTIVE, None, None)
+        if team.status != Team.STATUS_ACTIVE or not team.owner_id:
+            team_refusal = TEAM_INACTIVE
+        elif team_moving(team):
+            team_refusal = TEAM_MOVING
+        else:
+            team_refusal = None
+        seat = _manager_seat(team, user)
+        scope = TeamRunScope(team)
+    return TeamMoment(team, team_refusal, seat, scope)
+
+
+def _manager_seat(team, user):
+    """`user`'s active seat on the team as its owner or a manager, read now, or None."""
+    if user is None:
+        return None
+    seat = TeamMember.objects.filter(
+        team_id=team.pk, user_id=user.pk, status=TeamMember.STATUS_ACTIVE
+    ).first()
+    if seat is None or not seat.is_manager:
+        return None
+    seat.team = team
+    return seat
+
+
+def _locked_team(team_id):
+    """The team's row, read FOR SHARE, which holds back every change that takes it FOR UPDATE until the transaction
+    ends, or None."""
+    query = "SELECT * FROM %s WHERE %s = %%s FOR SHARE" % (
+        connection.ops.quote_name(Team._meta.db_table),
+        connection.ops.quote_name(Team._meta.pk.column),
+    )
+    return next(iter(Team.objects.raw(query, [team_id])), None)
 
 
 def team_seat(user):

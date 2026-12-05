@@ -14,8 +14,8 @@ from apps.reorganize.generate import UNCHANGED
 from apps.reorganize.models import (
     APPLIED,
     APPLYING,
-    EXPIRED,
     FAILED,
+    PROPOSAL_EXPIRED,
     READY,
     REPLACED,
     UNDONE,
@@ -650,7 +650,7 @@ class Test_ReorganizeMonitor(ReorganizeGauges, TestCase):
             self.pro,
             level="reorganize",
             status=FAILED,
-            error=EXPIRED,
+            error=PROPOSAL_EXPIRED,
             team_id=939500,
             created=ago(hours=8),
             finished=ago(hours=8) + datetime.timedelta(seconds=90),

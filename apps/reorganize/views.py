@@ -95,14 +95,18 @@ def _team_status(user):
     "pinned_feed_ids", the sites in a folder a run does not cover, which no plan changes anywhere;
     "locks", the team's own; and "proposal", the team's one proposal. "superseded_undo" is None,
     since apps/reorganize/apply.py applies no team proposal (TEAM_PROPOSAL), so no reorganization of
-    the team's folders can be undone for an apply to supersede. The team's folders are read once
-    (TeamRunScope)."""
+    the team's folders can be undone for an apply to supersede. The team's folders and the user's
+    seat are read at one moment (team_scope.read_team), and while a hand over moves the team's sites
+    the status still shows them."""
     seat = team_scope.team_run_seat(user)
     if seat is None:
         return {"code": -1, "reason": team_scope.NOT_ALLOWED}
     limits = _limits(user)
     team_proposals.settle(seat.team_id, user)
-    scope = team_scope.TeamRunScope(seat.team)
+    moment = team_scope.read_team(seat.team_id, user)
+    if moment.seat is None:
+        return {"code": -1, "reason": team_scope.NOT_ALLOWED}
+    scope = moment.scope
     current = MReorganizeProposal.current_for_team(seat.team_id)
     return {
         "code": 1,
@@ -180,8 +184,12 @@ def save_locks(request):
 def _save_team_locks(request, seat, keep, skip):
     """Replace the locks of the team `seat` holds a seat on as its owner or a manager, shared by all of them. A path
     that names no folder a team run covers (apps/reorganize/team_scope.py) is dropped, since every other folder is
-    left alone by a run whatever its lock."""
-    paths = team_scope.TeamRunScope(seat.team).covered_paths()
+    left alone by a run whatever its lock. The folders and the user's seat are read at one moment
+    (team_scope.read_team)."""
+    moment = team_scope.read_team(seat.team_id, request.user)
+    if moment.seat is None:
+        return {"code": -1, "reason": team_scope.NOT_ALLOWED}
+    paths = moment.scope.covered_paths()
     MReorganizeTeamLocks.save_locks(
         seat.team_id,
         keep=[path for path in keep if path in paths],

@@ -42,7 +42,7 @@ from apps.reorganize.models import (
 )
 from apps.reorganize.plan import LOCKED, NAME_TAKEN, SITE_LIMIT, FolderTree, apply_plan
 from apps.reorganize.sites import gather_sites
-from apps.reorganize.team_scope import NOT_ALLOWED, TeamRunScope
+from apps.reorganize.team_scope import NOT_ALLOWED, read_team
 from apps.reorganize.test_apply import add, dead_site, move, op
 from apps.reorganize.test_teams import ReorganizeTeamMixin
 from apps.team.models import Team, TeamFolder
@@ -159,7 +159,7 @@ class Test_TeamRunScope(TeamRunMixin, TestCase):
         inner = self.team_folder("Inner", parent=receipts, feeds=[fox, hotel])
         self.add_sites(self.city_hall, hotel)
 
-        scope = TeamRunScope(self.team)
+        scope = read_team(self.team.pk, None).scope
 
         self.assertFalse(scope.nothing_to_organize)
         self.assertEqual(
@@ -233,7 +233,7 @@ class Test_TeamRunScope(TeamRunMixin, TestCase):
 
     def test_a_team_with_no_folder_or_none_covered_has_nothing_to_organize(self):
         # apps/reorganize/test_team_runs.py: City Hall's city and the top level's harbor are something to organize.
-        self.assertEqual(set(self.shown(TeamRunScope(self.team))), {self.harbor.pk, self.city.pk})
+        self.assertEqual(set(self.shown(read_team(self.team.pk, None).scope)), {self.harbor.pk, self.city.pk})
 
         # apps/reorganize/test_team_runs.py: City Hall read with read receipts, harbor taken out of the team's top
         # level folder, and only marta and the owner get the folder it went to.
@@ -243,7 +243,7 @@ class Test_TeamRunScope(TeamRunMixin, TestCase):
         self.assertEqual(
             self.edit(self.owner, "move_site", feed_id=self.harbor.pk, to_folder_id=desk.pk)["code"], 1
         )
-        scope = TeamRunScope(self.team)
+        scope = read_team(self.team.pk, None).scope
         self.assertFalse(scope.nothing_to_organize)
         self.assertEqual(self.shown(scope), {})
 
@@ -252,14 +252,14 @@ class Test_TeamRunScope(TeamRunMixin, TestCase):
         self.assertEqual(
             self.edit(self.owner, "read_mode", folder_id=self.city_hall.pk, read_mode="shared")["code"], 1
         )
-        scope = TeamRunScope(self.team)
+        scope = read_team(self.team.pk, None).scope
         self.assertTrue(scope.nothing_to_organize)
         self.assertEqual(scope.covered, [])
         self.assertEqual(self.shown(scope), {})
 
         TeamFolder.objects.filter(team=self.team).delete()
         Team.bump_folders_version(self.team.pk)
-        scope = TeamRunScope(self.team)
+        scope = read_team(self.team.pk, None).scope
         self.assertTrue(scope.nothing_to_organize)
         self.assertEqual(scope.folders, [])
 
@@ -297,7 +297,7 @@ class Test_TeamRunLocks(TeamRunMixin, TestCase):
         # apps/reorganize/test_team_runs.py: nothing goes into the skipped Notes, and nothing leaves the kept Metro
         # unless a copy of it is accepted.
         plan = self.plan_on(
-            TeamRunScope(self.team),
+            read_team(self.team.pk, None).scope,
             team_locks,
             moves=[
                 move("m1", self.harbor.pk, [], ["Metro", "Notes"]),

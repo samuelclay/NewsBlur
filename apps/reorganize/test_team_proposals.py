@@ -32,6 +32,14 @@ Ways this can fail, listed before the code, numbered as the team reorganization 
   suggested or what a team proposal holds, or a team site is named, muted or found dead other than as the account
   holding the team's sites has it, or a folder shows an icon other than its TeamFolder row's;
 - a team proposal is applied or undone by a person's own apply and undo;
+- a team's run is run by a task of the release before teams, whatever the order a deploy restarts the web and task
+  servers in, or the task runs a run whose document is not the kind it was queued as;
+- a team's scope pairs its folders, audiences and read modes at one moment with its sites or the asker's seat at
+  another, or the team's row lock is held through a model call or a publish;
+- a revision shows the model the name of a folder left out of the team's runs since its proposal was made, the name
+  the proposal gave that folder, a folder the proposal made inside it, or a site now only in it;
+- a team folder titled Newsletters is kept where it is, gets no suggested sites, or the team's prompts speak of a
+  Newsletters folder or of email;
 - a team with no folder, or none covered, uses up a run;
 - the team status's tree is not the team's folders as the web builds a tree, or an answer names a teammate's own
   sites.
@@ -44,11 +52,13 @@ import datetime
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
+from django.db import connection
 from django.test import TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 
 from apps.monitor.models import MLLMCost
 from apps.reader.models import MFolderIcon, UserSubscription
-from apps.reorganize import usage
+from apps.reorganize import generate, tasks, team_scope, usage
 from apps.reorganize.apply import NOT_FOUND, TEAM_PROPOSAL
 from apps.reorganize.generate import NOTHING_TO_ORGANIZE
 from apps.reorganize.models import (
@@ -62,7 +72,7 @@ from apps.reorganize.models import (
 )
 from apps.reorganize.plan import FolderTree
 from apps.reorganize.tasks import GenerateReorganizeProposal
-from apps.reorganize.team_proposals import EXPIRED, PROPOSAL_WAITING
+from apps.reorganize.team_proposals import PROPOSAL_EXPIRED, PROPOSAL_WAITING
 from apps.reorganize.team_scope import (
     LEFT_OUT_AUDIENCE,
     LEFT_OUT_READ_MODE,
@@ -70,6 +80,7 @@ from apps.reorganize.team_scope import (
     TEAM_INACTIVE,
     TEAM_MOVING,
     TeamRunScope,
+    read_team,
 )
 from apps.reorganize.test_apply import op
 from apps.reorganize.test_derive import assign, target
@@ -189,7 +200,9 @@ class Test_TeamProposalBounds(TeamProposalMixin, TestCase):
         # apps/reorganize/test_team_proposals.py: the proposal expires seven days after the run made it.
         with patch.object(usage, "clock", return_value=ready.finished_date + SEVEN_DAYS + SECONDS):
             expired = self.team_status(self.owner)["proposal"]
-        self.assertEqual((expired["id"], expired["status"], expired["error"]), (made["id"], FAILED, EXPIRED))
+        self.assertEqual(
+            (expired["id"], expired["status"], expired["error"]), (made["id"], FAILED, PROPOSAL_EXPIRED)
+        )
         # apps/reorganize/test_team_proposals.py: an applied team proposal the owner started, whose renames the owner's
         # own undo could carry out on the owner's own folders.
         applied = self.team_proposal_on(
@@ -618,6 +631,133 @@ class Test_TeamProposalEvents(TeamProposalMixin, TestCase):
         )
 
 
+class Test_TeamProposalTask(TeamProposalMixin, TestCase):
+    def test_a_teams_run_is_queued_so_that_only_a_task_that_knows_teams_runs_it(self):
+        """A deploy restarts the web and task servers at different moments, and either order works. A team's run is
+        queued with the team's id, which the task as the release before teams has it does not take, so that task fails
+        on the call itself, before it reads anything, while a person's own run is queued as it always was and either
+        task runs it. The team's run is then failed as stalled once usage.STALE_AFTER has passed, as any run no task
+        finished is, and the team can start another."""
+
+        def task_before_teams(proposal_id):
+            # apps/reorganize/test_team_proposals.py: the signature of GenerateReorganizeProposal in
+            # apps/reorganize/tasks.py at origin/main, the release before teams.
+            ran.append(proposal_id)
+
+        ran = []
+        own = self.reorganize(self.owner, "propose", level="reorganize")
+        team = self.team_propose(self.marta)
+        self.assertEqual((own["code"], team["code"]), (1, 1), (own, team))
+        own_queued, team_queued = self.queued
+        self.queued.clear()
+
+        task_before_teams(**own_queued)
+        with self.assertRaises(TypeError):
+            task_before_teams(**team_queued)
+
+        self.assertEqual(ran, [own["proposal"]["id"]])
+        left = MReorganizeProposal.objects.get(id=team["proposal"]["id"])
+        self.assertEqual(
+            (left.status, left.proposal or None, left.answer or None, left.progress or None),
+            (WORKING, None, None, None),
+        )
+        self.assertEqual(self.model.calls, [])
+        with patch.object(usage, "clock", return_value=usage.clock() + usage.STALE_AFTER + SECONDS):
+            stalled = self.team_status(self.owner)["proposal"]
+            again = self.team_propose(self.marta)
+        self.assertEqual(
+            (stalled["id"], stalled["status"], stalled["error"]),
+            (team["proposal"]["id"], FAILED, usage.STALLED),
+        )
+        self.assertEqual(again["code"], 1, again)
+
+    def test_the_task_ends_a_run_whose_document_is_not_the_kind_it_was_queued_as_before_any_model_call(self):
+        """The task takes the team's id for a team's run and none for a person's own, and a run whose document says
+        otherwise ends with not_found before any model call, counted against nothing: a team's document queued
+        without the team's id, and a person's own queued with one."""
+        people = (self.owner, self.marta)
+        remaining = [self.status(user)["limits"]["remaining"] for user in people]
+        team = self.team_propose(self.marta)
+        own = self.reorganize(self.owner, "propose", level="reorganize")
+        self.assertEqual((team["code"], own["code"]), (1, 1), (team, own))
+        self.queued.clear()
+        team_id, own_id = team["proposal"]["id"], own["proposal"]["id"]
+
+        GenerateReorganizeProposal.apply(kwargs={"proposal_id": team_id}, throw=True)
+        GenerateReorganizeProposal.apply(kwargs={"proposal_id": own_id, "team_id": self.team.pk}, throw=True)
+
+        ended = {
+            str(doc.id): (doc.status, doc.error)
+            for doc in MReorganizeProposal.objects(id__in=[team_id, own_id])
+        }
+        self.assertEqual(ended, {team_id: (FAILED, NOT_FOUND), own_id: (FAILED, NOT_FOUND)})
+        self.assertEqual(self.model.calls, [])
+        self.assertEqual([self.status(user)["limits"]["remaining"] for user in people], remaining)
+
+    def test_a_teams_folders_and_the_askers_seat_are_read_at_one_moment_under_the_team_row_lock(self):
+        """A team's scope, its folders with their audiences and read modes and the sites in them, is read with the
+        asker's seat in one transaction holding the team's row lock, which every change to the team's folders and
+        seats takes first (apps/team/sites.py lock_folder_change), so none lands between those reads; and the
+        transaction ends before a model call or a publish. Shown by the order of the queries each reading makes, for
+        the status, the locks saved, a start, a revision's start and the task of each run. A test is one transaction
+        on one connection, so it cannot show two connections at once, nor that every writer of a team's folders takes
+        the lock first."""
+        self.model.design = lambda: answer({"targets": [target("t1", "Civic", continues=["e0"])]})
+        queries = CaptureQueriesContext(connection)
+        marks = []
+
+        def marked(what, function):
+            def call(*args, **kwargs):
+                start = len(queries.captured_queries)
+                result = function(*args, **kwargs)
+                marks.append((what, start, len(queries.captured_queries)))
+                return result
+
+            return call
+
+        self.patch(TeamRunScope, "__init__", new=marked("scope", TeamRunScope.__init__))
+        self.patch(team_scope, "_manager_seat", new=marked("seat", team_scope._manager_seat))
+        self.patch(generate, "call_model", new=marked("model call", self.model))
+        self.patch(tasks, "publish", new=marked("publish", tasks.publish))
+
+        with queries:
+            self.assertEqual(self.team_status(self.marta)["code"], 1)
+            self.assertEqual(
+                self.reorganize(self.marta, "locks", scope="team", keep="[]", skip="[]")["code"], 1
+            )
+            made = self.team_propose(self.marta)
+            self.assertEqual(made["code"], 1, made)
+            self.run_queued()
+            revised = self.reorganize(
+                self.owner, "revise", proposal_id=made["proposal"]["id"], request="Call it Civic Center."
+            )
+            self.assertEqual(revised["code"], 1, revised)
+            self.run_queued()
+
+        statements = [query["sql"] for query in queries.captured_queries]
+        locked = []
+        for index, statement in enumerate(statements):
+            # apps/reorganize/test_team_proposals.py: the query log marks each query with its depth (~FY).
+            if 'SELECT * FROM "team_team" WHERE' in statement and statement.endswith("FOR SHARE"):
+                savepoint = statements[index - 1]
+                self.assertTrue(savepoint.startswith("SAVEPOINT "), savepoint)
+                locked.append((index, statements.index("RELEASE " + savepoint, index)))
+
+        def under_lock(start, end):
+            return any(lock < start and end <= released for lock, released in locked)
+
+        reads = [what for what, _, _ in marks if what in ("scope", "seat")]
+        self.assertEqual(reads, ["seat", "scope"] * 6)
+        self.assertEqual(
+            [mark for mark in marks if mark[0] in ("scope", "seat") and not under_lock(*mark[1:])], []
+        )
+        self.assertEqual(
+            [mark for mark in marks if mark[0] in ("model call", "publish") and under_lock(mark[1], mark[1])],
+            [],
+        )
+        self.assertTrue(any(what == "model call" for what, _, _ in marks))
+
+
 class TeamGenerationMixin(TeamProposalMixin):
     """apps/reorganize/test_team_proposals.py: Harbor Dispatch with harbor and stale, which last published years ago, in
     its top level folder beside City Hall (city); Metro (alpha, gamma, fox, hush, which the team muted, and beta),
@@ -693,7 +833,7 @@ class TeamGenerationMixin(TeamProposalMixin):
         return feed
 
     def folder_key(self, *path):
-        keys = FolderTree.from_list(TeamRunScope(self.team).folders).folder_keys()
+        keys = FolderTree.from_list(read_team(self.team.pk, None).scope.folders).folder_keys()
         return {tuple(folder_path): key for key, folder_path in keys.items()}[path]
 
     def plan_runs(self):
@@ -923,6 +1063,127 @@ class Test_TeamProposalRuns(TeamGenerationMixin, TestCase):
         self.assertEqual(self.model.calls, [])
         self.assertEqual(self.status(self.marta)["limits"]["remaining"], before)
 
+    def test_a_revision_shows_the_model_nothing_of_a_folder_shared_with_chosen_teammates_since_its_proposal(
+        self,
+    ):
+        """A proposal waits up to seven days, and meanwhile a folder it renamed, made a folder inside and moved a site
+        out of can be shared with chosen teammates, which leaves it out of the team's runs. A revision of it, asked for
+        by a manager outside that folder's audience, shows the model neither the folder's name, nor the one the
+        proposal gave it, nor the folder made inside it, nor a site now only in it, in any of its calls."""
+        metro, city_hall = self.folder_key("Metro"), self.folder_key("City Hall")
+        self.model.design = lambda: answer(
+            {
+                "targets": [
+                    target("t1", "Transit", continues=[metro]),
+                    target("t2", "City Hall", continues=[city_hall]),
+                    target("t3", "Wire"),
+                    target("t4", "Railways", parent="t1"),
+                ]
+            }
+        )
+        into = {
+            self.harbor.pk: "t3",
+            self.stale.pk: "t3",
+            self.city.pk: "t2",
+            self.alpha.pk: "t3",
+            self.gamma.pk: "t4",
+        }
+        self.model.assign = lambda feed_ids: answer(
+            {"assignments": [assign(feed_id, into.get(feed_id, "t1")) for feed_id in feed_ids]}
+        )
+        self.model.icons = lambda folders: icon_answer(
+            *[(folder["id"], "lucide", "cpu", "#1e88e5") for folder in folders]
+        )
+        self.model.revise = lambda content: answer(
+            {"targets": design_in(content), "assignments": [assign(self.harbor.pk, "t2")]}
+        )
+        proposal = self.propose(self.owner)["proposal"]
+        made_id = self.team_status(self.owner)["proposal"]["id"]
+        self.assertIn(
+            ("rename", metro, "Transit"),
+            [(op["type"], op["folder"], op.get("name")) for op in proposal["ops"]],
+        )
+        self.assertIn("Railways", [entry.get("name") for entry in proposal["folders"].values()])
+        self.assertIn((self.alpha.pk, metro), [(move["feed_id"], move["from"]) for move in proposal["moves"]])
+        shared = self.edit(
+            self.owner, "audience", folder_id=self.metro.pk, audience="chosen", user_ids=[self.rosa.pk]
+        )
+        self.assertEqual(shared["code"], 1, shared)
+        self.model.calls.clear()
+
+        revised = self.reorganize(
+            self.marta, "revise", proposal_id=made_id, request="Put the harbor with the city."
+        )
+        self.assertEqual(revised["code"], 1, revised)
+        self.run_queued()
+
+        self.assertEqual(self.team_status(self.marta)["proposal"]["status"], READY)
+        self.assertTrue(self.model.revise_calls())
+        only_in_metro = [self.alpha, self.gamma, self.fox, self.hush, self.beta]
+        hidden = ["Metro", "Transit", "Railways", "Alpha Desk"]
+        hidden += ["%s.example" % feed.feed_title for feed in only_in_metro] + [
+            str(feed.pk) for feed in only_in_metro
+        ]
+        self.assertEqual([name for call in self.model.calls for name in hidden if name in call["text"]], [])
+
+    def test_a_team_folder_titled_newsletters_is_offered_sites_and_renamed_like_any_other(self):
+        """Email newsletters stay in a person's own folders (personal_site_reason in apps/team/sites.py), so a team
+        folder titled Newsletters holds ordinary sites: a team's run offers it suggested sites as any folder of its
+        size, a revision renames it as the model says, and neither tells the model anything of a Newsletters folder or
+        of email."""
+        renamed = self.edit(self.owner, "rename", folder_id=self.metro.pk, title="Newsletters")
+        self.assertEqual(renamed["code"], 1, renamed)
+        newsletters, city_hall = self.folder_key("Newsletters"), self.folder_key("City Hall")
+        self.model.design = lambda: answer(
+            {
+                "targets": [
+                    target("t1", "Newsletters", continues=[newsletters]),
+                    target("t2", "City Hall", continues=[city_hall]),
+                ]
+            }
+        )
+        into = {self.city.pk: "t2", self.harbor.pk: "t2", self.stale.pk: "t2"}
+        self.model.assign = lambda feed_ids: answer(
+            {"assignments": [assign(feed_id, into.get(feed_id, "t1")) for feed_id in feed_ids]}
+        )
+
+        def renaming_it(content):
+            targets = design_in(content)
+            for entry in targets:
+                if entry["continues"] == [newsletters]:
+                    entry["name"] = "Bulletins"
+            return answer({"targets": targets, "assignments": []})
+
+        self.model.revise = renaming_it
+
+        made = self.propose(self.owner)
+        revised = self.reorganize(
+            self.marta, "revise", proposal_id=made["id"], request="Call the newsletters Bulletins."
+        )
+        self.assertEqual(revised["code"], 1, revised)
+        self.run_queued()
+        shown = self.team_status(self.marta)["proposal"]
+
+        self.assertEqual(self.model.offered(), {newsletters: [self.brisk.pk, self.gale.pk]})
+        self.assertEqual(
+            sorted(entry["feed_id"] for entry in made["proposal"]["adds"]),
+            sorted([self.brisk.pk, self.gale.pk]),
+        )
+        self.assertEqual(shown["status"], READY)
+        self.assertEqual(
+            [(entry["type"], entry["folder"], entry.get("name")) for entry in shown["proposal"]["ops"]],
+            [("rename", newsletters, "Bulletins")],
+        )
+        self.assertTrue(self.model.revise_calls())
+        self.assertEqual(
+            [
+                call["system"]
+                for call in self.model.calls
+                if "Newsletters folder" in call["system"] or "email" in call["system"]
+            ],
+            [],
+        )
+
 
 class Test_TeamProposalExpiry(TeamProposalMixin, TestCase):
     def test_a_ready_team_proposal_expires_seven_days_after_it_was_made_or_last_revised(self):
@@ -944,10 +1205,11 @@ class Test_TeamProposalExpiry(TeamProposalMixin, TestCase):
             self.reorganize(self.owner, "revise", request="Fewer folders.", **named)["reason"],
         )
 
-        self.assertEqual(refused, (EXPIRED, EXPIRED, EXPIRED))
+        self.assertEqual(refused, (PROPOSAL_EXPIRED, PROPOSAL_EXPIRED, PROPOSAL_EXPIRED))
         proposal.reload()
         self.assertEqual(
-            (proposal.status, proposal.error, proposal.decisions), (FAILED, EXPIRED, {"ops": {"o1": False}})
+            (proposal.status, proposal.error, proposal.decisions),
+            (FAILED, PROPOSAL_EXPIRED, {"ops": {"o1": False}}),
         )
         self.assertEqual(self.choose(self.owner, revision, o1=False)["code"], 1)
         self.assertEqual(self.team_status(self.owner)["proposal"]["id"], str(revision.id))
@@ -968,7 +1230,7 @@ class Test_TeamProposalExpiry(TeamProposalMixin, TestCase):
 
         self.assertEqual(
             (shown["id"], shown["status"], shown["error"], shown["revises"], shown["failed_revision"]),
-            (str(revision.id), FAILED, EXPIRED, str(revised.id), None),
+            (str(revision.id), FAILED, PROPOSAL_EXPIRED, str(revised.id), None),
         )
         self.assertEqual((shown["made_by"]["username"], shown["revised_by"]["username"]), ("owner", "marta"))
         named = dict(proposal_id=str(revision.id))
@@ -977,7 +1239,7 @@ class Test_TeamProposalExpiry(TeamProposalMixin, TestCase):
             self.reorganize(self.owner, "revise", request="Fewer folders.", **named)["reason"],
             self.reorganize(self.marta, "apply", **named)["reason"],
         )
-        self.assertEqual(refused, (EXPIRED, EXPIRED, EXPIRED))
+        self.assertEqual(refused, (PROPOSAL_EXPIRED, PROPOSAL_EXPIRED, PROPOSAL_EXPIRED))
         self.assertEqual(self.queued, [])
         self.assertIsNone(self.status(self.marta)["proposal"])
 
@@ -990,5 +1252,5 @@ class Test_TeamProposalExpiry(TeamProposalMixin, TestCase):
         revision.reload()
         self.assertEqual(
             (revised.status, revision.status, revision.error, revision.decisions),
-            (REPLACED, FAILED, EXPIRED, {}),
+            (REPLACED, FAILED, PROPOSAL_EXPIRED, {}),
         )

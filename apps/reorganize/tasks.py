@@ -18,8 +18,10 @@ request_id and proposal_id. The ready event leaves the proposal out, since it ca
 client fetches it. A team's run (apps/reorganize/team_proposals.py) publishes each event on the
 channel of everyone holding the team's owner or manager seat when it is sent, and on no member's.
 
-A team's run reorganizes the team's folders as they are when its task begins: the task reads the
-team again (apps/reorganize/team_scope.py team_now) and fails the run before any model call, counted
+A team's run is queued with the team's id as well as the proposal's, an argument only a task that
+knows teams takes, and reorganizes the team's folders as they are when its task begins: the task reads the
+team, the asker's seat and the team's folders at one moment (apps/reorganize/team_scope.py
+read_team, under the team's row lock, released before any model call) and fails the run before any model call, counted
 against nothing (usage.UNCOUNTED_ERRORS), with TEAM_INACTIVE when it has lapsed, TEAM_MOVING while a
 hand over moves its sites, NOT_ALLOWED when its asker is no longer its owner or a manager, or
 NOTHING_TO_ORGANIZE when no folder of it is covered any more. Otherwise generate_proposal() or
@@ -62,13 +64,7 @@ from apps.reorganize.models import (
     MReorganizeLocks,
     MReorganizeProposal,
 )
-from apps.reorganize.team_scope import (
-    NOT_ALLOWED,
-    TeamRunScope,
-    manager_usernames,
-    team_now,
-    team_run_seat,
-)
+from apps.reorganize.team_scope import manager_usernames, read_team, team_run_seat
 from apps.rss_feeds.models import Feed
 from newsblur_web.celeryapp import app
 from utils import log as logging
@@ -250,11 +246,13 @@ def _start(user, locks=None, **fields):
         # or for a team's run one of the team's.
         return {"code": usage.ALREADY_RUNNING, "next_date": None}
 
+    queued = {"proposal_id": str(proposal_doc.id)}
+    # tasks.py: a team's run also names its team, which only a task that knows teams takes
+    # (GenerateReorganizeProposal).
+    if proposal_doc.team_id is not None:
+        queued["team_id"] = proposal_doc.team_id
     try:
-        GenerateReorganizeProposal.apply_async(
-            kwargs={"proposal_id": str(proposal_doc.id)},
-            queue=settings.REORGANIZE_QUEUE,
-        )
+        GenerateReorganizeProposal.apply_async(kwargs=queued, queue=settings.REORGANIZE_QUEUE)
     except OperationalError:
         _Run(user, proposal_doc).fail(usage.NOT_QUEUED)
         raise
@@ -264,8 +262,13 @@ def _start(user, locks=None, **fields):
 
 
 @app.task(name="generate-reorganize-proposal", time_limit=TIME_LIMIT, soft_time_limit=SOFT_TIME_LIMIT)
-def GenerateReorganizeProposal(proposal_id):
-    """Make the proposal for a working MReorganizeProposal and store the outcome on it."""
+def GenerateReorganizeProposal(proposal_id, team_id=None):
+    """Make the proposal for a working MReorganizeProposal and store the outcome on it.
+
+    `team_id` is the team's id for a team's run and None for a person's own, as _start() queues
+    them. A task that does not take it fails on the call itself, before it reads anything, so a
+    team's run is only ever run by this one. A run whose document says otherwise than `team_id`
+    is failed with NOT_FOUND before anything else is read, counted against nothing."""
     deadline = time.monotonic() + ANSWER_BUDGET
     proposal_doc = (
         MReorganizeProposal.objects(id=proposal_id, status=WORKING)
@@ -281,8 +284,11 @@ def GenerateReorganizeProposal(proposal_id):
     else:
         # tasks.py: an asker whose account is gone is no longer the team's owner or a manager (_team_scope).
         user = User.objects.filter(pk=proposal_doc.user_id).first()
-    revised = _revised(proposal_doc)
     run = _Run(user, proposal_doc)
+    if proposal_doc.team_id != team_id:
+        run.fail(NOT_FOUND)
+        return
+    revised = _revised(proposal_doc)
     run.publish("start")
     if proposal_doc.revises and revised is None:
         run.fail(NOT_FOUND)
@@ -345,20 +351,17 @@ def RecountSubscribers(feed_ids):
 
 
 def _team_scope(user, proposal_doc):
-    """(the TeamRunScope a team's run works on, read from the team as it is now, None), or (None,
-    why the run ends before any model call): TEAM_INACTIVE or TEAM_MOVING (team_now), NOT_ALLOWED
-    when `user`, who asked for the run, is no longer the team's owner or a manager or their account is
-    gone, or NOTHING_TO_ORGANIZE when the team has no folder a run covers any more."""
-    team, refusal = team_now(proposal_doc.team_id)
-    if refusal:
-        return None, refusal
-    seat = team_run_seat(user) if user is not None else None
-    if seat is None or seat.team_id != team.pk:
-        return None, NOT_ALLOWED
-    scope = TeamRunScope(team)
-    if scope.nothing_to_organize:
+    """(the TeamRunScope a team's run works on, None), or (None, why the run ends before any model
+    call): TEAM_INACTIVE or TEAM_MOVING, NOT_ALLOWED when `user`, who asked for the run, is no longer
+    the team's owner or a manager or their account is gone, or NOTHING_TO_ORGANIZE when the team has
+    no folder a run covers any more. The team, the seat and the scope are read at one moment, under
+    the team's row lock, which is released before this returns (team_scope.read_team)."""
+    moment = read_team(proposal_doc.team_id, user)
+    if moment.refusal:
+        return None, moment.refusal
+    if moment.scope.nothing_to_organize:
         return None, NOTHING_TO_ORGANIZE
-    return scope, None
+    return moment.scope, None
 
 
 def _revised(proposal_doc):

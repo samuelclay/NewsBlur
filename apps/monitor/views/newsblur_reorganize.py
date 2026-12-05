@@ -40,11 +40,11 @@ from apps.reorganize.models import (
     APPLIED,
     APPLYING,
     DEFAULT_FOLDER_SIZE,
-    EXPIRED,
     FAILED,
     LEVELS,
     NO_FOLDER_LIMIT,
     PROMPT_EVENTS,
+    PROPOSAL_EXPIRED,
     READY,
     REPLACED,
     UNDONE,
@@ -87,9 +87,9 @@ ERRORS = (
     TEAM_MOVING,
 )
 # A run that made a proposal has the outcome "ready", even once it has been replaced or applied, or once
-# a team's proposal expired unapplied (EXPIRED in apps/reorganize/models.py). A revision whose answer
-# changed nothing the proposal does fails as UNCHANGED, and is no error of the model's or the run's, so it
-# has an outcome of its own.
+# a team's proposal expired unapplied (PROPOSAL_EXPIRED in apps/reorganize/models.py). A revision whose
+# answer changed nothing the proposal does fails as UNCHANGED, and is no error of the model's or the run's,
+# so it has an outcome of its own.
 OUTCOMES = ("working", "ready", UNCHANGED) + ERRORS + ("other_error",)
 # What acceptance() sums over the applied proposals, one value per proposal.
 ACCEPTANCE_FIELDS = (
@@ -304,9 +304,9 @@ class Reorganize(View):
     def made_proposal(self, run):
         """Whether `run` made a proposal, whatever became of it since: still ready, replaced, applied or
         undone, or a team's proposal that expired before anyone applied it, which is stored as failed
-        with EXPIRED (settle() in apps/reorganize/team_proposals.py)."""
+        with PROPOSAL_EXPIRED (settle() in apps/reorganize/team_proposals.py)."""
         status = run.get("status")
-        return status in MADE_STATUSES or (status == FAILED and run.get("error") == EXPIRED)
+        return status in MADE_STATUSES or (status == FAILED and run.get("error") == PROPOSAL_EXPIRED)
 
     def outcome(self, run):
         status = run.get("status")

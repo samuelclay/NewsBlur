@@ -6,9 +6,9 @@ Who may: the owner or a manager holding a seat on the team, read on every reques
 team_run_seat). A team's proposal named by its id is refused team_scope.NOT_ALLOWED to someone holding a member's seat
 on that team, such as a manager made a member, and apply.NOT_FOUND to anyone else, as another person's proposal is.
 Starting or revising one is also refused while the team is not active (TEAM_INACTIVE) or a hand over is moving its
-sites to the new owner's account (TEAM_MOVING), read from the team's row again (apps/reorganize/team_scope.py
-team_now); choices can still be saved then. The run asks again when its task begins, and so does whether its asker
-is still the team's owner or a manager (apps/reorganize/tasks.py).
+sites to the new owner's account (TEAM_MOVING), read from the team's row again with the asker's seat and the team's
+folders at one moment (apps/reorganize/team_scope.py read_team); choices can still be saved then. The run asks again
+when its task begins, and so does whether its asker is still the team's owner or a manager (apps/reorganize/tasks.py).
 
 One at a time: a team has one run working, whichever owner or manager started it (the one_working_run_per_team index
 in apps/reorganize/models.py), and a person one run working, their own or a team's (one_working_run_per_user). A new
@@ -20,10 +20,10 @@ starter of a first proposal, the reviser of a revision. A team with no folder, o
 covered (apps/reorganize/team_scope.py nothing_to_organize), is refused before any run is saved, so it uses none.
 
 Expiry (settle): a ready proposal expires EXPIRES_AFTER after it was made or last revised (finished_date), failed with
-EXPIRED by the next request that reads the team's proposals, and counted as it was. A first proposal or a revision,
-it stays the team's current one (MReorganizeProposal.current_for_team), so the status says it expired, until a new run
-starts, which needs no set_aside for it. A run left working past
-usage.STALE_AFTER is failed as stalled whoever started it, so neither blocks the team.
+PROPOSAL_EXPIRED by the next request that reads the team's proposals, and counted as it was. A first proposal or a
+revision, it stays the team's current one (MReorganizeProposal.current_for_team), so the status says it expired, until a
+new run starts, which needs no set_aside for it. A run left working past usage.STALE_AFTER is failed as stalled whoever
+started it, so neither blocks the team.
 
 Events: a run's own events go to every owner and manager seat (apps/reorganize/tasks.py _Run), and CHANGED,
 {proposal_id, by}, to each of them but whoever's request it was, after a choice is saved, a revision starts, a ready
@@ -40,8 +40,8 @@ from apps.reorganize import tasks, usage
 from apps.reorganize.apply import NOT_FOUND
 from apps.reorganize.generate import NOTHING_TO_ORGANIZE
 from apps.reorganize.models import (
-    EXPIRED,
     FAILED,
+    PROPOSAL_EXPIRED,
     READY,
     REPLACED,
     WORKING,
@@ -50,9 +50,8 @@ from apps.reorganize.models import (
 )
 from apps.reorganize.team_scope import (
     NOT_ALLOWED,
-    TeamRunScope,
     manager_usernames,
-    team_now,
+    read_team,
     team_run_seat,
     team_seat,
 )
@@ -60,10 +59,10 @@ from apps.reorganize.team_scope import (
 EXPIRES_AFTER = datetime.timedelta(days=7)
 
 # Refusals of a team's run, besides those a person's own run gets and apps/reorganize/team_scope.py's TEAM_INACTIVE
-# and TEAM_MOVING (team_now).
+# and TEAM_MOVING (read_team).
 PROPOSAL_WAITING = "proposal_waiting"  # a ready proposal waits, and the request did not name it in set_aside
-# models.EXPIRED, imported above, is the error a ready proposal is failed with once it expires, and the
-# refusal of a request that finds it so.
+# models.PROPOSAL_EXPIRED, imported above, is the error a ready proposal is failed with once it expires, and the
+# refusal of a request that finds it so. It is a code of its own, apart from apply.EXPIRED, an undo asked for too late.
 
 # The event that tells the team's other owners and managers to load the team's proposal again.
 CHANGED = "changed"
@@ -103,18 +102,19 @@ def settle(team_id, user):
     ).read_preference(ReadPreference.PRIMARY)
     for proposal_id in expiring.scalar("id"):
         expired = MReorganizeProposal.objects(id=proposal_id, status=READY).update_one(
-            set__status=FAILED, set__error=EXPIRED, set__updated_date=now
+            set__status=FAILED, set__error=PROPOSAL_EXPIRED, set__updated_date=now
         )
         if expired:
             tell_others(team_id, proposal_id, user, by=None)
 
 
 def settled_refusal(seat, proposal_doc, user):
-    """settle() the team's proposals, read `proposal_doc` again, and return EXPIRED if it has expired, else None."""
+    """settle() the team's proposals, read `proposal_doc` again, and return PROPOSAL_EXPIRED if it has expired, else
+    None."""
     settle(seat.team_id, user)
     proposal_doc.reload()
-    if proposal_doc.status == FAILED and proposal_doc.error == EXPIRED:
-        return EXPIRED
+    if proposal_doc.status == FAILED and proposal_doc.error == PROPOSAL_EXPIRED:
+        return PROPOSAL_EXPIRED
     return None
 
 
@@ -133,9 +133,10 @@ def start_team_proposal(user, set_aside, **run):
     seat = team_run_seat(user)
     if seat is None:
         return {"code": NOT_ALLOWED}
-    team, refusal = team_now(seat.team_id)
-    if refusal:
-        return {"code": refusal}
+    moment = read_team(seat.team_id, user)
+    if moment.refusal:
+        return {"code": moment.refusal}
+    team = moment.team
     fields, refusal = tasks.run_settings(**run)
     if refusal:
         return {"code": refusal}
@@ -146,8 +147,7 @@ def start_team_proposal(user, set_aside, **run):
     waiting = current if current is not None and current.status == READY else None
     if waiting is not None and set_aside != str(waiting.id):
         return {"code": PROPOSAL_WAITING, "waiting": waiting}
-    scope = TeamRunScope(team)
-    if scope.nothing_to_organize:
+    if moment.scope.nothing_to_organize:
         return {"code": NOTHING_TO_ORGANIZE}
     verdict = usage.can_start(user)
     if not verdict["allowed"]:
@@ -174,18 +174,17 @@ def start_team_proposal(user, set_aside, **run):
 def start_team_revision(user, seat, proposal_doc, request):
     """Start a revision of `proposal_doc`, the team's proposal, for `user`, holding `seat` as the team's owner or a
     manager, whoever started it. Returns what tasks.start_revision() returns, or {"code": TEAM_INACTIVE,
-    TEAM_MOVING, EXPIRED or NOTHING_TO_ORGANIZE}, and usage.ALREADY_RUNNING carries "running_by" as
+    TEAM_MOVING, NOT_ALLOWED, PROPOSAL_EXPIRED or NOTHING_TO_ORGANIZE}, and usage.ALREADY_RUNNING carries "running_by" as
     start_team_proposal() gives it. Once it starts, the team's other owners and managers are told (CHANGED). Like a
     first proposal, the revision holds the team's own locks as they are now and reads the rest of its scope when its
     task begins.
     """
-    team, refusal = team_now(seat.team_id)
-    if refusal is None:
-        refusal = settled_refusal(seat, proposal_doc, user)
+    moment = read_team(seat.team_id, user)
+    team = moment.team
+    refusal = moment.refusal or settled_refusal(seat, proposal_doc, user)
     if refusal:
         return {"code": refusal, "next_date": None}
-    scope = TeamRunScope(team)
-    if scope.nothing_to_organize:
+    if moment.scope.nothing_to_organize:
         return {"code": NOTHING_TO_ORGANIZE, "next_date": None}
     started = tasks.start_revision(user, proposal_doc, request, locks=MReorganizeTeamLocks.for_team(team.pk))
     if started["code"] == usage.ALREADY_RUNNING:
