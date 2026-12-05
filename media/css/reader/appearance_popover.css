@@ -5,7 +5,8 @@
 
 .NB-appearance-popover {
     padding: 12px 14px 14px;
-    max-height: 78vh;
+    /* Never taller than 600px, so the stories it restyles stay in view beside it. */
+    max-height: min(78vh, 600px);
     overflow-y: auto;
 }
 
