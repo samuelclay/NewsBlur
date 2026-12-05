@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ic_reader_style_counts_round.xml: the "counts-round" glyph of the web's style menu (media/js/newsblur/views/appearance_popover.js
+     icon()), drawn on the same 16 unit grid for the Style screen (ReaderStyleSheet.kt), which tints it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="16dp"
+    android:height="16dp"
+    android:viewportWidth="16"
+    android:viewportHeight="16">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M6.5,4h3a4,4 0 0 1 4,4v0a4,4 0 0 1 -4,4h-3a4,4 0 0 1 -4,-4v0a4,4 0 0 1 4,-4z" />
+</vector>

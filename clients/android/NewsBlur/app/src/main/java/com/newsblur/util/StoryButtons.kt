@@ -13,13 +13,15 @@ import java.net.URLEncoder
  */
 enum class StoryButton(
     val prefKey: String,
+    /** The button's own glyph (reading_item_actions.xml and ReadingItemFragment.kt), so ReaderStyleSheet.kt can show it. */
+    @param:DrawableRes val icon: Int,
 ) {
-    EMAIL("show_sideoption_email"),
-    TRAIN("show_sideoption_train"),
-    SAVE("show_sideoption_save"),
-    SHARE("show_sideoption_share"),
-    ASK_AI("show_sideoption_ask_ai"),
-    LISTEN("show_sideoption_listen"),
+    EMAIL("show_sideoption_email", R.drawable.ic_story_email),
+    TRAIN("show_sideoption_train", R.drawable.ic_feed_train),
+    SAVE("show_sideoption_save", R.drawable.ic_saved),
+    SHARE("show_sideoption_share", R.drawable.ic_share),
+    ASK_AI("show_sideoption_ask_ai", R.drawable.ic_ask_ai),
+    LISTEN("show_sideoption_listen", R.drawable.ic_listen),
     ;
 
     companion object {

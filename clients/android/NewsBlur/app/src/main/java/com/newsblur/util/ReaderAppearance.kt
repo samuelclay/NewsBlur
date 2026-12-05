@@ -2,6 +2,7 @@ package com.newsblur.util
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.core.content.edit
 import com.newsblur.R
@@ -26,11 +27,15 @@ data class ReaderAppearanceOption(
 /**
  * One on and off chip of a [ReaderAppearanceSetting.switches] row. It is one of the account's own preferences
  * ([prefKey], kept by ListenPreferences.kt and shared with the web and iOS), not a style choice of this device.
+ * Its [icon] is the one the story button it turns on carries (StoryButtons.kt). A button's glyph is one colour
+ * and takes the chip's ink ([isIconTinted]); a sharing service's is its brand image and is drawn as it is.
  */
 data class ReaderAppearanceSwitch(
     val prefKey: String,
     @StringRes val title: Int = 0,
     val label: String? = null,
+    @DrawableRes val icon: Int = 0,
+    val isIconTinted: Boolean = true,
 )
 
 /**
@@ -433,6 +438,12 @@ class ReaderAppearance(
             @StringRes title: Int,
         ) = ReaderAppearanceOption(value, title)
 
+        /** The chip that turns one of the story's own buttons on, carrying that button's glyph (StoryButtons.kt). */
+        private fun buttonSwitch(
+            button: StoryButton,
+            @StringRes title: Int,
+        ) = ReaderAppearanceSwitch(button.prefKey, title, icon = button.icon)
+
         private fun toggle(
             key: String,
             @StringRes title: Int,
@@ -729,19 +740,22 @@ class ReaderAppearance(
                                     emptyList(),
                                     switches =
                                         listOf(
-                                            ReaderAppearanceSwitch(StoryButton.EMAIL.prefKey, R.string.story_button_email),
-                                            ReaderAppearanceSwitch(StoryButton.SAVE.prefKey, R.string.save_this),
-                                            ReaderAppearanceSwitch(StoryButton.TRAIN.prefKey, R.string.train_this),
-                                            ReaderAppearanceSwitch(StoryButton.SHARE.prefKey, R.string.share_this),
-                                            ReaderAppearanceSwitch(StoryButton.ASK_AI.prefKey, R.string.ask_ai),
-                                            ReaderAppearanceSwitch(StoryButton.LISTEN.prefKey, R.string.listen_story_button),
+                                            buttonSwitch(StoryButton.EMAIL, R.string.story_button_email),
+                                            buttonSwitch(StoryButton.SAVE, R.string.save_this),
+                                            buttonSwitch(StoryButton.TRAIN, R.string.train_this),
+                                            buttonSwitch(StoryButton.SHARE, R.string.share_this),
+                                            buttonSwitch(StoryButton.ASK_AI, R.string.ask_ai),
+                                            buttonSwitch(StoryButton.LISTEN, R.string.listen_story_button),
                                         ),
                                 ),
                                 ReaderAppearanceSetting(
                                     STORY_SHARING,
                                     R.string.reader_style_sharing,
                                     emptyList(),
-                                    switches = StorySharingService.entries.map { ReaderAppearanceSwitch(it.prefKey, it.title, it.label) },
+                                    switches =
+                                        StorySharingService.entries.map {
+                                            ReaderAppearanceSwitch(it.prefKey, it.title, it.label, it.icon, isIconTinted = false)
+                                        },
                                 ),
                             ),
                         ),

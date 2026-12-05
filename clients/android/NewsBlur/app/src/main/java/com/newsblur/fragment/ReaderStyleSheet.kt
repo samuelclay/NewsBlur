@@ -6,12 +6,14 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
-import androidx.compose.foundation.BorderStroke
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -19,18 +21,20 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -43,12 +47,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.os.bundleOf
@@ -127,6 +135,9 @@ class ReaderStyleSheet : BottomSheetDialogFragment() {
         // ReaderStyleSheet.kt: the sheet never grows past the lower half of the screen, so its choices scroll
         // inside it and the list or story being styled stays in view above. Dragging it down closes it.
         dialog.behavior.maxHeight = (resources.displayMetrics.heightPixels * SHEET_HEIGHT_FRACTION).toInt()
+        // ReaderStyleSheet.kt: on a tablet the sheet is only as wide as its longest row of choices needs. The
+        // presets wrap onto a second line instead of stretching it.
+        dialog.behavior.maxWidth = (SHEET_MAX_WIDTH_DP * resources.displayMetrics.density).toInt()
         dialog.behavior.isFitToContents = true
         dialog.behavior.skipCollapsed = true
         dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
@@ -165,6 +176,7 @@ class ReaderStyleSheet : BottomSheetDialogFragment() {
         private const val ARG_AREA = "area"
         private const val TAG = "reader_style"
         private const val SHEET_HEIGHT_FRACTION = 0.55f
+        private const val SHEET_MAX_WIDTH_DP = 500
         private const val WIDGET_STYLE_AT_OPEN = "widget_style_at_open"
 
         @JvmStatic
@@ -178,7 +190,40 @@ class ReaderStyleSheet : BottomSheetDialogFragment() {
     }
 }
 
-private val SELECTED = Color(0xFF3F6FBF)
+// ReaderStyleSheet.kt: the measures of the web's style menu (media/css/reader/appearance_popover.css), a little
+// larger where a finger has to land on them.
+private val PILL_HEIGHT = 32.dp
+private val PILL_GAP = 4.dp
+private val ROW_GAP = 6.dp
+private val SIDE_PADDING = 14.dp
+private val PILL_SHAPE = RoundedCornerShape(8.dp)
+
+/** ReaderStyleSheet.kt rounds a sharing service's brand image as the web does (.NB-appearance-switch-icon). */
+private val BRAND_ICON_SHAPE = RoundedCornerShape(3.dp)
+
+/** One row of the screen: a setting with its choices, or a run of on and off settings drawn as one "Show" row. */
+private sealed interface StyleRow {
+    data class Choices(val setting: ReaderAppearanceSetting) : StyleRow
+
+    data class Toggles(val settings: List<ReaderAppearanceSetting>) : StyleRow
+
+    data class Switches(val setting: ReaderAppearanceSetting) : StyleRow
+}
+
+/** The group's settings as rows. On and off settings that follow each other share one row, as on the web. */
+private fun styleRows(settings: List<ReaderAppearanceSetting>): List<StyleRow> {
+    val rows = mutableListOf<StyleRow>()
+    settings.forEach { setting ->
+        val last = rows.lastOrNull()
+        when {
+            setting.switches.isNotEmpty() -> rows.add(StyleRow.Switches(setting))
+            setting.isToggle && last is StyleRow.Toggles -> rows[rows.lastIndex] = StyleRow.Toggles(last.settings + setting)
+            setting.isToggle -> rows.add(StyleRow.Toggles(listOf(setting)))
+            else -> rows.add(StyleRow.Choices(setting))
+        }
+    }
+    return rows
+}
 
 @Composable
 private fun ReaderStyleScreen(
@@ -190,7 +235,7 @@ private fun ReaderStyleScreen(
     onDone: () -> Unit,
 ) {
     var area by remember { mutableStateOf(startArea) }
-    // Reading the revision redraws every chip after a choice or preset changes.
+    // Reading the revision redraws every pill after a choice or preset changes.
     var revision by remember { mutableIntStateOf(0) }
     DisposableEffect(Unit) {
         val listener = ReaderAppearance.Listener { revision++ }
@@ -198,140 +243,101 @@ private fun ReaderStyleScreen(
         onDispose { ReaderAppearance.removeListener(listener) }
     }
 
-    Column(modifier = Modifier.fillMaxWidth().background(colors.background).navigationBarsPadding()) {
-        Box(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
-            Box(Modifier.width(36.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(colors.border))
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Row(
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(colors.inputBackground)
-                        .padding(3.dp),
-            ) {
-                ReaderAppearanceArea.entries.forEach { tab ->
-                    val isSelected = tab == area
-                    Box(
-                        modifier =
-                            Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(if (isSelected) SELECTED else Color.Transparent)
-                                .clickable(role = Role.Tab) { area = tab }
-                                .semantics { selected = isSelected }
-                                .testTag("appearance-area-${tab.name.lowercase()}")
-                                .padding(vertical = 7.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = stringResource(tab.title),
-                            color = if (isSelected) Color.White else colors.textPrimary,
-                            fontSize = 14.sp,
-                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                            maxLines = 1,
-                        )
-                    }
-                }
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth().background(colors.background).navigationBarsPadding()) {
+        // ReaderStyleSheet.kt: a phone has no room for the area's name beside its tabs, and the selected tab
+        // already says it. Its label column is narrower too, so five choices still fit on one line.
+        val isWide = maxWidth >= 480.dp
+        val labelWidth = if (isWide) 116.dp else 100.dp
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Box(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.width(36.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(colors.border))
             }
-            Text(
-                text = stringResource(R.string.reader_style_done),
-                color = SELECTED,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(start = 6.dp).clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onDone).padding(8.dp),
-            )
-        }
-
-        Column(
-            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            val current = remember(area, revision) { appearance.currentPreset(area)?.name }
-            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Row(modifier = Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SettingTitle(stringResource(R.string.reader_style_preset), colors)
-                    if (current == null) {
-                        Text(
-                            text = stringResource(R.string.reader_style_custom),
-                            color = colors.textSecondary,
-                            fontSize = 13.sp,
-                            fontStyle = FontStyle.Italic,
-                            modifier = Modifier.padding(start = 8.dp),
-                        )
-                    }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = SIDE_PADDING, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (isWide) {
+                    Text(
+                        text = stringResource(area.title),
+                        color = colors.textPrimary,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
-                ChipRow {
+                if (isWide) {
+                    AreaTabs(area, colors) { area = it }
+                } else {
+                    Box(Modifier.weight(1f)) { AreaTabs(area, colors) { area = it } }
+                }
+                Text(
+                    text = stringResource(R.string.reader_style_done),
+                    color = colors.chipSelected,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier =
+                        Modifier
+                            .padding(start = 4.dp)
+                            .clip(PILL_SHAPE)
+                            .clickable(role = Role.Button, onClick = onDone)
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                )
+            }
+
+            // Each area starts at its presets, not wherever the last one was scrolled to.
+            val scroll = rememberScrollState()
+            LaunchedEffect(area) { scroll.scrollTo(0) }
+            Column(modifier = Modifier.fillMaxWidth().verticalScroll(scroll).padding(top = 4.dp, bottom = 12.dp)) {
+                val current = remember(area, revision) { appearance.currentPreset(area)?.name }
+                StyleRowLayout(
+                    labelWidth = labelWidth,
+                    label = {
+                        RowLabel(ReaderStyleIcons.preset, stringResource(R.string.reader_style_preset), colors)
+                        if (current == null) {
+                            // The reader's own mix has no preset to light up, so it is named here, as on the web.
+                            Text(
+                                text = stringResource(R.string.reader_style_custom),
+                                color = colors.textSecondary,
+                                fontSize = 12.sp,
+                                fontStyle = FontStyle.Italic,
+                                maxLines = 1,
+                                modifier = Modifier.padding(start = 20.dp),
+                            )
+                        }
+                    },
+                ) {
                     ReaderAppearance.presets(area).forEach { preset ->
-                        Chip(stringResource(preset.title), preset.name == current, colors, "appearance-preset-${preset.name}") {
+                        Pill(stringResource(preset.title), preset.name == current, colors, "appearance-preset-${preset.name}") {
                             appearance.applyPreset(preset.name, area)
                         }
                     }
                 }
-            }
-            ReaderAppearance.groups(area).forEach { group ->
-                Box(Modifier.padding(horizontal = 16.dp).fillMaxWidth().height(1.dp).background(colors.border))
-                Text(
-                    text = stringResource(group.title).uppercase(),
-                    color = colors.textSecondary,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 1.1.sp,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
-                group.settings.forEach { setting ->
-                    if (setting.switches.isNotEmpty()) {
-                        SwitchesRow(setting, revision, colors, isStoryChoiceOn, onStoryChoice)
-                    } else {
-                        SettingRow(appearance, setting, revision, colors)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SettingTitle(
-    text: String,
-    colors: ReaderSheetPalette.Colors,
-) {
-    Text(text = text, color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-}
-
-@Composable
-private fun SettingRow(
-    appearance: ReaderAppearance,
-    setting: ReaderAppearanceSetting,
-    revision: Int,
-    colors: ReaderSheetPalette.Colors,
-) {
-    val value = remember(setting.key, revision) { appearance.value(setting.key) }
-    if (setting.isToggle) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(Modifier.weight(1f)) { SettingTitle(stringResource(setting.title), colors) }
-            Switch(
-                checked = value != "off",
-                onCheckedChange = { appearance.set(setting.key, if (it) "on" else "off") },
-                colors = SwitchDefaults.colors(checkedTrackColor = SELECTED, checkedThumbColor = Color.White),
-                modifier = Modifier.testTag("appearance-${setting.key}"),
-            )
-        }
-    } else {
-        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Box(Modifier.padding(horizontal = 16.dp)) { SettingTitle(stringResource(setting.title), colors) }
-            ChipRow {
-                setting.options.forEach { option ->
-                    val title = option.label ?: stringResource(option.title)
-                    Chip(title, option.value == value, colors, "appearance-${setting.key}-${option.value}") {
-                        appearance.set(setting.key, option.value)
+                ReaderAppearance.groups(area).forEach { group ->
+                    Box(
+                        Modifier
+                            .padding(start = SIDE_PADDING, end = SIDE_PADDING, top = 10.dp)
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(colors.rule),
+                    )
+                    Text(
+                        text = stringResource(group.title).uppercase(),
+                        color = colors.textSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp,
+                        modifier = Modifier.padding(start = SIDE_PADDING, end = SIDE_PADDING, top = 9.dp, bottom = 5.dp),
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(ROW_GAP)) {
+                        styleRows(group.settings).forEach { row ->
+                            when (row) {
+                                is StyleRow.Choices -> ChoicesRow(appearance, row.setting, revision, labelWidth, colors)
+                                is StyleRow.Toggles -> TogglesRow(appearance, row.settings, revision, labelWidth, colors)
+                                is StyleRow.Switches ->
+                                    SwitchesRow(row.setting, revision, labelWidth, colors, isStoryChoiceOn, onStoryChoice)
+                            }
+                        }
                     }
                 }
             }
@@ -340,74 +346,252 @@ private fun SettingRow(
 }
 
 /**
- * A setting whose chips are each on or off on their own: the story's buttons and the services it can be sent
- * to. They are account preferences (ListenPreferences.kt), so no preset changes them and they wrap onto as many
- * lines as they need instead of scrolling sideways.
+ * The three areas as one track with the open one raised on it, each with its glyph. The track is as wide as
+ * its words, and scrolls sideways in a language whose words are wider than the phone.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SwitchesRow(
-    setting: ReaderAppearanceSetting,
-    revision: Int,
+private fun AreaTabs(
+    area: ReaderAppearanceArea,
     colors: ReaderSheetPalette.Colors,
-    isOn: (String) -> Boolean,
-    onChange: (String, Boolean) -> Unit,
+    onSelect: (ReaderAppearanceArea) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-        Box(Modifier.padding(horizontal = 16.dp)) { SettingTitle(stringResource(setting.title), colors) }
-        FlowRow(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            setting.switches.forEach { item ->
-                val on = remember(item.prefKey, revision) { isOn(item.prefKey) }
-                val title = item.label ?: stringResource(item.title)
-                Chip(title, on, colors, "appearance-${item.prefKey}", role = Role.Switch) { onChange(item.prefKey, !on) }
+    Row(modifier = Modifier.clip(RoundedCornerShape(9.dp)).background(colors.chip).horizontalScroll(rememberScrollState()).padding(2.dp)) {
+        ReaderAppearanceArea.entries.forEach { tab ->
+            val isSelected = tab == area
+            val ink = if (isSelected) colors.textPrimary else colors.textSecondary
+            Row(
+                modifier =
+                    Modifier
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(if (isSelected) colors.cardBackground else Color.Transparent)
+                        .clickable(role = Role.Tab) { onSelect(tab) }
+                        .semantics { selected = isSelected }
+                        .testTag("appearance-area-${tab.name.lowercase()}")
+                        .height(30.dp)
+                        .padding(horizontal = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                Icon(
+                    painter = painterResource(ReaderStyleIcons.area(tab)),
+                    contentDescription = null,
+                    tint = ink,
+                    modifier = Modifier.size(13.dp),
+                )
+                Text(
+                    text = stringResource(tab.title),
+                    color = ink,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 5.dp),
+                )
             }
         }
     }
 }
 
-/** A row of chips that scrolls sideways when the choices are wider than the screen. */
+/**
+ * One row of the screen: the label column at a fixed width, then the pills beside it on the same line. Pills
+ * that do not fit flow onto further lines under the first, still to the right of the label column, so nothing
+ * is cut off or scrolled out of sight on a narrow phone.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ChipRow(content: @Composable () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        content()
+private fun StyleRowLayout(
+    labelWidth: Dp,
+    label: @Composable () -> Unit,
+    pills: @Composable () -> Unit,
+) {
+    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = SIDE_PADDING), verticalAlignment = Alignment.Top) {
+        Column(modifier = Modifier.width(labelWidth).padding(end = 6.dp)) { label() }
+        FlowRow(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(PILL_GAP),
+            verticalArrangement = Arrangement.spacedBy(PILL_GAP),
+        ) {
+            pills()
+        }
+    }
+}
+
+/** A row's gray glyph and bold name, as tall as a pill so the two share a center line. */
+@Composable
+private fun RowLabel(
+    @DrawableRes icon: Int,
+    text: String?,
+    colors: ReaderSheetPalette.Colors,
+) {
+    Row(modifier = Modifier.heightIn(min = PILL_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
+        if (icon != 0) {
+            Icon(painter = painterResource(icon), contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(15.dp))
+        } else {
+            Spacer(Modifier.width(15.dp))
+        }
+        if (text != null) {
+            Text(
+                text = text,
+                color = colors.textPrimary,
+                fontSize = 13.sp,
+                lineHeight = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 5.dp),
+            )
+        }
     }
 }
 
 @Composable
-private fun Chip(
+private fun ChoicesRow(
+    appearance: ReaderAppearance,
+    setting: ReaderAppearanceSetting,
+    revision: Int,
+    labelWidth: Dp,
+    colors: ReaderSheetPalette.Colors,
+) {
+    val value = remember(setting.key, revision) { appearance.value(setting.key) }
+    StyleRowLayout(labelWidth, label = { RowLabel(ReaderStyleIcons.setting(setting.key), stringResource(setting.title), colors) }) {
+        setting.options.forEach { option ->
+            Pill(
+                title = option.label ?: stringResource(option.title),
+                isSelected = option.value == value,
+                colors = colors,
+                tag = "appearance-${setting.key}-${option.value}",
+                icon = ReaderStyleIcons.option(setting.key, option.value),
+                isGlyphOnly = ReaderStyleIcons.isGlyphOnly(setting.key, option.value),
+            ) {
+                appearance.set(setting.key, option.value)
+            }
+        }
+    }
+}
+
+/**
+ * On and off settings that sit together (the byline's site, author, time and unread mark) as one row of pills
+ * under the eye, each lit while it is on: the web's "Show" row.
+ */
+@Composable
+private fun TogglesRow(
+    appearance: ReaderAppearance,
+    settings: List<ReaderAppearanceSetting>,
+    revision: Int,
+    labelWidth: Dp,
+    colors: ReaderSheetPalette.Colors,
+) {
+    StyleRowLayout(labelWidth, label = { RowLabel(ReaderStyleIcons.show, null, colors) }) {
+        settings.forEach { setting ->
+            val on = remember(setting.key, revision) { appearance.isOn(setting.key) }
+            Pill(
+                title = stringResource(setting.title),
+                isSelected = on,
+                colors = colors,
+                tag = "appearance-${setting.key}",
+                icon = ReaderStyleIcons.toggle(setting.key),
+                role = Role.Switch,
+            ) {
+                appearance.set(setting.key, if (on) "off" else "on")
+            }
+        }
+    }
+}
+
+/**
+ * A setting whose pills are each on or off on their own: the story's buttons and the services it can be sent
+ * to. They are account preferences (ListenPreferences.kt), so no preset changes them.
+ */
+@Composable
+private fun SwitchesRow(
+    setting: ReaderAppearanceSetting,
+    revision: Int,
+    labelWidth: Dp,
+    colors: ReaderSheetPalette.Colors,
+    isOn: (String) -> Boolean,
+    onChange: (String, Boolean) -> Unit,
+) {
+    StyleRowLayout(labelWidth, label = { RowLabel(ReaderStyleIcons.setting(setting.key), stringResource(setting.title), colors) }) {
+        setting.switches.forEach { item ->
+            val on = remember(item.prefKey, revision) { isOn(item.prefKey) }
+            val title = item.label ?: stringResource(item.title)
+            Pill(
+                title,
+                on,
+                colors,
+                "appearance-${item.prefKey}",
+                icon = item.icon,
+                isIconTinted = item.isIconTinted,
+                role = Role.Switch,
+            ) { onChange(item.prefKey, !on) }
+        }
+    }
+}
+
+/**
+ * ReaderStyleSheet.kt: a size is written at its own size, so XS to XL read smallest to largest (the web does the
+ * same in appearance_popover.css .NB-appearance-size-*).
+ */
+private val SIZE_PILL_FONT_SIZES = mapOf("XS" to 10.sp, "S" to 11.5.sp, "M" to 13.sp, "L" to 15.sp, "XL" to 17.sp, "XXL" to 19.sp)
+
+/**
+ * One choice: a faint pill at rest, NewsBlur blue once chosen, with the web's glyph before its name when it has
+ * one. An on and off pill ([Role.Switch]) that is off dims its name too, so it reads as off. A glyph takes the
+ * pill's ink unless it is a brand image ([isIconTinted] false, StoryButtons.kt's sharing services), which keeps
+ * its own colours on a small rounded square.
+ */
+@Composable
+private fun Pill(
     title: String,
     isSelected: Boolean,
     colors: ReaderSheetPalette.Colors,
     tag: String,
+    @DrawableRes icon: Int = 0,
+    isGlyphOnly: Boolean = false,
+    isIconTinted: Boolean = true,
     role: Role = Role.RadioButton,
     onClick: () -> Unit,
 ) {
-    Surface(
-        color = if (isSelected) SELECTED else colors.cardBackground,
-        shape = RoundedCornerShape(8.dp),
-        border = if (isSelected) null else BorderStroke(1.dp, colors.border),
+    val ink =
+        when {
+            isSelected -> colors.onChipSelected
+            role == Role.Switch -> colors.textPrimary.copy(alpha = 0.72f)
+            else -> colors.textPrimary
+        }
+    Row(
         modifier =
             Modifier
-                .clip(RoundedCornerShape(8.dp))
+                .clip(PILL_SHAPE)
+                .background(if (isSelected) colors.chipSelected else colors.chip)
                 .clickable(role = role, onClick = onClick)
-                .semantics { selected = isSelected }
-                .testTag(tag),
+                .semantics {
+                    selected = isSelected
+                    // A pill drawn as its glyph alone still says its name to a screen reader.
+                    if (isGlyphOnly) contentDescription = title
+                }.testTag(tag)
+                .height(PILL_HEIGHT)
+                .widthIn(min = PILL_HEIGHT)
+                .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
     ) {
-        Text(
-            text = title,
-            color = if (isSelected) Color.White else colors.textPrimary,
-            fontSize = 14.sp,
-            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-            maxLines = 1,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-        )
+        if (icon != 0 && isIconTinted) {
+            Icon(painter = painterResource(icon), contentDescription = null, tint = ink.copy(alpha = 0.85f), modifier = Modifier.size(15.dp))
+        } else if (icon != 0) {
+            Image(
+                painter = painterResource(icon),
+                contentDescription = null,
+                modifier = Modifier.size(15.dp).clip(BRAND_ICON_SHAPE),
+            )
+        }
+        if (!(isGlyphOnly && icon != 0)) {
+            Text(
+                text = title,
+                color = ink,
+                fontSize = SIZE_PILL_FONT_SIZES[title] ?: 13.sp,
+                maxLines = 1,
+                modifier = Modifier.padding(start = if (icon != 0) 4.dp else 0.dp),
+            )
+        }
     }
-    Spacer(Modifier.width(0.dp))
 }
