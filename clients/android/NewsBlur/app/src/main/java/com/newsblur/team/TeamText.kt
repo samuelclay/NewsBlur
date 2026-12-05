@@ -2,6 +2,7 @@ package com.newsblur.team
 
 import android.content.Context
 import android.icu.text.ListFormatter
+import android.os.Build
 import com.newsblur.R
 import com.newsblur.team.TeamReadStatus.Ago
 import com.newsblur.team.TeamReadStatus.Name
@@ -21,6 +22,20 @@ class TeamText(
 
     /** Names joined the way the reader's language joins a list ("maya and devon"). */
     fun names(names: List<String>): String = ListFormatter.getInstance(resources.configuration.locales[0]).format(names)
+
+    /**
+     * Counts with their words joined the way the reader's language lists units, "3 sites moved, 1 folder added", as the
+     * web's Intl.ListFormat of type unit does (common/team_reorganize.js list_changes). Before Android 13, which has no
+     * list of units, they are joined with commas, as the web joins them where its browser has none.
+     */
+    fun units(items: List<String>): String =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ListFormatter
+                .getInstance(resources.configuration.locales[0], ListFormatter.Type.UNITS, ListFormatter.Width.WIDE)
+                .format(items)
+        } else {
+            items.joinToString(", ")
+        }
 
     fun name(name: Name): String =
         when (name) {

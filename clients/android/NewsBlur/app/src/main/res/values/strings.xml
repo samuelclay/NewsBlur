@@ -2372,6 +2372,114 @@ people together to talk about the world.</string>
     <string name="team_activity_relevance_reset">%1$s reset what relevance had learned for the team</string>
     <string name="team_activity_members_edit_on">%1$s let members edit the team\'s folders</string>
     <string name="team_activity_members_edit_off">%1$s stopped members from editing the team\'s folders</string>
+    <!-- The team's AI reorganization of its folders and its undo in Activity (team/TeamActivityText.kt), the web's
+         reader_team.js and common/team_reorganize.js, shown to the team's owner and managers only. %1$s is who applied
+         or undid it, %2$s whose proposal or apply it was (a username). The changes (%2$s or %3$s) are the phrases
+         below, one for each kind of change, joined as the reader's language lists them: "3 sites moved, 1 folder added". -->
+    <string name="team_activity_reorganized">%1$s reorganized the team\'s folders with AI: %2$s</string>
+    <string name="team_activity_reorganized_from">%1$s reorganized the team\'s folders with AI, from a proposal %2$s made: %3$s</string>
+    <string name="team_activity_reorganized_nothing">%1$s applied an AI reorganization of the team\'s folders, and nothing changed</string>
+    <string name="team_activity_reorganized_nothing_from">%1$s applied an AI reorganization of the team\'s folders that %2$s proposed, and nothing changed</string>
+    <plurals name="team_activity_reorganize_moved">
+        <item quantity="one">%1$d site moved</item>
+        <item quantity="other">%1$d sites moved</item>
+    </plurals>
+    <plurals name="team_activity_reorganize_copied">
+        <item quantity="one">%1$d site added to a second folder</item>
+        <item quantity="other">%1$d sites added to a second folder</item>
+    </plurals>
+    <plurals name="team_activity_reorganize_folders_created">
+        <item quantity="one">%1$d folder added</item>
+        <item quantity="other">%1$d folders added</item>
+    </plurals>
+    <plurals name="team_activity_reorganize_folders_changed">
+        <item quantity="one">%1$d folder renamed or moved</item>
+        <item quantity="other">%1$d folders renamed or moved</item>
+    </plurals>
+    <plurals name="team_activity_reorganize_folders_merged">
+        <item quantity="one">%1$d folder merged into another</item>
+        <item quantity="other">%1$d folders merged into others</item>
+    </plurals>
+    <plurals name="team_activity_reorganize_folders_removed">
+        <item quantity="one">%1$d empty folder removed</item>
+        <item quantity="other">%1$d empty folders removed</item>
+    </plurals>
+    <plurals name="team_activity_reorganize_muted">
+        <item quantity="one">%1$d dead site muted</item>
+        <item quantity="other">%1$d dead sites muted</item>
+    </plurals>
+    <plurals name="team_activity_reorganize_unsubscribed">
+        <item quantity="one">%1$d dead site no longer followed</item>
+        <item quantity="other">%1$d dead sites no longer followed</item>
+    </plurals>
+    <plurals name="team_activity_reorganize_added">
+        <item quantity="one">%1$d new site followed</item>
+        <item quantity="other">%1$d new sites followed</item>
+    </plurals>
+    <plurals name="team_activity_reorganize_icons">
+        <item quantity="one">%1$d new folder icon</item>
+        <item quantity="other">%1$d new folder icons</item>
+    </plurals>
+    <!-- An undo of the team's AI reorganization: the undoer's own apply, someone else's (%2$s), and an apply by an
+         account deleted since. The two sentences after it each say a count, and each shows only when it isn't 0. -->
+    <string name="team_activity_reorganization_undone_own">%1$s undid the AI reorganization of the team\'s folders they had applied.</string>
+    <string name="team_activity_reorganization_undone_other">%1$s undid %2$s\'s AI reorganization of the team\'s folders.</string>
+    <string name="team_activity_reorganization_undone_unnamed">%1$s undid an AI reorganization of the team\'s folders.</string>
+    <plurals name="team_activity_reorganization_replaced">
+        <item quantity="one">It replaced %1$s change a teammate made since.</item>
+        <item quantity="other">It replaced %1$s changes teammates made since.</item>
+    </plurals>
+    <plurals name="team_activity_reorganization_left">
+        <item quantity="one">%1$s change couldn\'t be put back.</item>
+        <item quantity="other">%1$s changes couldn\'t be put back.</item>
+    </plurals>
+    <!-- Beside Undo on the reorganization that can still be undone. %1$s is a day and time, such as Dec 12, 3:16 PM. -->
+    <string name="team_activity_reorganize_undo_until">You or any manager can undo this until %1$s.</string>
+    <!-- What Undo asks first. %1$s is the team's name. -->
+    <string name="team_activity_reorganize_undo_question">Undo this reorganization for everyone on %1$s?</string>
+    <string name="team_activity_reorganize_undo_question_text">The folders and sites it changed go back to how they were before it, also where teammates changed them since.</string>
+    <!-- What an undo of the team's reorganization answered, over the log: what went back, how much of that went back
+         over a teammate's later change, and what was left and why, one line for each reason. -->
+    <string name="team_activity_reorganize_undone">Reorganization undone</string>
+    <plurals name="team_activity_reorganize_put_back">
+        <item quantity="one">%1$s folder or site went back to how it was</item>
+        <item quantity="other">%1$s folders and sites went back to how they were</item>
+    </plurals>
+    <plurals name="team_activity_reorganize_put_back_replaced">
+        <item quantity="one">%1$s of them went back over a change a teammate made since</item>
+        <item quantity="other">%1$s of them went back over changes teammates made since</item>
+    </plurals>
+    <plurals name="team_activity_reorganize_left_not_covered">
+        <item quantity="one">%1$s stayed as it is, since its folder is shared with chosen teammates or read personally or with read receipts now</item>
+        <item quantity="other">%1$s stayed as they are, since their folders are shared with chosen teammates or read personally or with read receipts now</item>
+    </plurals>
+    <plurals name="team_activity_reorganize_left_left_team">
+        <item quantity="one">%1$s site wasn\'t put back, since the team stopped following it or it is gone</item>
+        <item quantity="other">%1$s sites weren\'t put back, since the team stopped following them or they are gone</item>
+    </plurals>
+    <plurals name="team_activity_reorganize_left_folder_gone">
+        <item quantity="one">%1$s wasn\'t put back, since the folder it was in is gone</item>
+        <item quantity="other">%1$s weren\'t put back, since the folders they were in are gone</item>
+    </plurals>
+    <plurals name="team_activity_reorganize_left_site_limit">
+        <item quantity="one">%1$s site stays muted, since the team has no room to make it active again</item>
+        <item quantity="other">%1$s sites stay muted, since the team has no room to make them active again</item>
+    </plurals>
+    <plurals name="team_activity_reorganize_left_kept_for_teammates">
+        <item quantity="one">%1$s folder the reorganization made stays, since it holds what a teammate put there</item>
+        <item quantity="other">%1$s folders the reorganization made stay, since they hold what teammates put there</item>
+    </plurals>
+    <plurals name="team_activity_reorganize_left_would_cycle">
+        <item quantity="one">%1$s folder stays where it is, since the folder it was in is inside it now</item>
+        <item quantity="other">%1$s folders stay where they are, since the folders they were in are inside them now</item>
+    </plurals>
+    <plurals name="team_activity_reorganize_left_other">
+        <item quantity="one">%1$s change couldn\'t be undone</item>
+        <item quantity="other">%1$s changes couldn\'t be undone</item>
+    </plurals>
+    <!-- A folder the undo brought back under a numbered title, since its old one is taken now. %1$s is that title, such
+         as Design (2). -->
+    <string name="team_activity_reorganize_renamed">A folder came back as “%1$s”, since its old name is taken now.</string>
     <string name="team_activity_changed">%1$s changed the team</string>
     <string name="team_activity_changed_unnamed">The team was changed</string>
     <string name="team_join_title">Join a team</string>

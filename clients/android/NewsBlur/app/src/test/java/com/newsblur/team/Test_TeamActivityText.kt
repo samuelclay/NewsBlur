@@ -7,10 +7,21 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Instant
+import java.util.TimeZone
 
 // Test_TeamActivityText.kt: every action the server logs reads as its own sentence in the team's Activity tab
 // (TeamActivityText.kt, the web's reader_team.js activity_message), with every name filled in, and Undo is offered
-// only on a bulk read whose undo record lasts.
+// only on a bulk read whose undo record lasts, or on the team's AI reorganization the server says can be undone, to
+// its owner and managers.
+//
+// The ways a team's AI reorganization in Activity can fail, listed before its code: an entry falls to the general line;
+// an entry leaves a name out, for one's own, another's or a deleted account's; a count of 0 is said, a count of 1 is
+// plural, or the changes come out of the web's order; Undo is offered on an entry the server doesn't say can be undone,
+// or to a member; the request names the entry rather than its reorganization, or the wrong team, or is sent again after
+// a lost answer; a reason something was left gets no sentence, or an unknown one is dropped; undo_until is read as local
+// time; a refusal's message is lost, or no answer reads as a refusal; an undo's answer outlives a change of team or
+// role.
 class Test_TeamActivityText {
     private val members =
         listOf(
@@ -25,7 +36,19 @@ class Test_TeamActivityText {
         actor: String? = "maya",
         undoable: Boolean? = null,
         actorId: Long? = 23,
-    ) = TeamActivityEntry(1, action, actor, JsonParser.parseString(details).asJsonObject, "2026-12-01 08:00:00", undoable, actorId)
+        undoUntil: String? = null,
+    ) = TeamActivityEntry(
+        1,
+        action,
+        actor,
+        JsonParser.parseString(details).asJsonObject,
+        "2026-12-01 08:00:00",
+        undoable,
+        actorId,
+        undoUntil,
+    )
+
+    private fun team(role: String) = TeamPayload(id = 1, name = "Harbor Dispatch", status = "active", role = role, members = members)
 
     private fun said(
         action: String,
@@ -51,6 +74,8 @@ class Test_TeamActivityText {
             "folder_moved",
             "folder_read_mode_changed",
             "folder_renamed",
+            "folders_reorganization_undone",
+            "folders_reorganized",
             "invite_revoked",
             "invite_sent",
             "join_link_created",
@@ -173,5 +198,204 @@ class Test_TeamActivityText {
             "Undo this? Those stories are unread again for everyone, except any read since.",
             TeamStringsXml.string(TeamActivityText.undoQuestion(read)),
         )
+    }
+
+    @Test
+    fun test_a_teams_ai_reorganization_and_its_undo_each_read_as_a_sentence_of_their_own_naming_who_did_it_and_whose_it_was() {
+        val reorganized = TeamActivityText.REORGANIZED
+        val undone = TeamActivityText.REORGANIZATION_UNDONE
+        val ones =
+            """"moved": 1, "copied": 1, "folders_created": 1, "folders_changed": 1, "folders_merged": 1, "folders_removed": 1,
+            "muted": 1, "unsubscribed": 1, "added": 1, "icons": 1"""
+        val devon = """"made_by": {"user_id": 24, "username": "devon"}"""
+        // Test_TeamActivityText.kt: every change the apply made, each in the web's order with its own plural form.
+        assertEquals(
+            "maya reorganized the team's folders with AI: 1 site moved, 1 site added to a second folder, 1 folder added, " +
+                "1 folder renamed or moved, 1 folder merged into another, 1 empty folder removed, 1 dead site muted, " +
+                "1 dead site no longer followed, 1 new site followed, 1 new folder icon",
+            said(reorganized, """{"reorganization_id": 1143, $ones}"""),
+        )
+        assertEquals(
+            "maya reorganized the team's folders with AI, from a proposal devon made: 2 sites moved, 2 sites added to a second " +
+                "folder, 2 folders added, 2 folders renamed or moved, 2 folders merged into others, 2 empty folders removed, " +
+                "2 dead sites muted, 2 dead sites no longer followed, 2 new sites followed, 2 new folder icons",
+            said(reorganized, """{"reorganization_id": 1143, $devon, ${ones.replace(": 1", ": 2")}}"""),
+        )
+        // Test_TeamActivityText.kt: a proposal the applier made, or one by an account deleted since, names nobody else,
+        // and a count of 0 says nothing.
+        for (madeBy in listOf("""{"user_id": 23, "username": "maya"}""", "null")) {
+            assertEquals(
+                madeBy,
+                "maya reorganized the team's folders with AI: 3 sites moved, 1 folder added, 2 new sites followed",
+                said(reorganized, """{"made_by": $madeBy, "moved": 3, "copied": 0, "folders_created": 1, "added": 2, "icons": 0}"""),
+            )
+        }
+        assertEquals(
+            "maya applied an AI reorganization of the team's folders, and nothing changed",
+            said(reorganized, """{"moved": 0, "made_by": {"user_id": 23, "username": "maya"}}"""),
+        )
+        assertEquals(
+            "maya applied an AI reorganization of the team's folders that devon proposed, and nothing changed",
+            said(reorganized, """{$devon}"""),
+        )
+        assertEquals(
+            "Someone reorganized the team's folders with AI, from a proposal devon made: 1 site moved",
+            said(reorganized, """{$devon, "moved": 1}""", actor = null, actorId = null),
+        )
+        // Test_TeamActivityText.kt: the names are the server's, in bold.
+        val named = TeamActivityText.sentence(entry(reorganized, """{$devon, "moved": 1}"""), members, "owner")
+        val boldNames =
+            named.args
+                .filterIsInstance<TeamActivityText.Arg.Text>()
+                .filter { it.bold }
+                .map { it.value }
+        assertEquals(listOf("maya", "devon"), boldNames)
+        // Test_TeamActivityText.kt: an undo of one's own apply, of another's, and of a deleted account's, each followed by
+        // what it replaced and what it left, each a sentence of its own only when its count isn't 0.
+        val maya = """"applied_by": {"user_id": 23, "username": "maya"}"""
+        assertEquals(
+            "maya undid the AI reorganization of the team's folders they had applied.",
+            said(undone, """{"reorganization_id": 1143, $maya, "put_back": 12, "replaced": 0, "left": 0}"""),
+        )
+        assertEquals(
+            "devon undid maya's AI reorganization of the team's folders. It replaced 1 change a teammate made since. " +
+                "2 changes couldn't be put back.",
+            said(undone, """{$maya, "put_back": 12, "replaced": 1, "left": 2}""", actor = "devon", actorId = 24),
+        )
+        assertEquals(
+            "devon undid an AI reorganization of the team's folders. It replaced 3 changes teammates made since. " +
+                "1 change couldn't be put back.",
+            said(undone, """{"applied_by": null, "replaced": 3, "left": 1}""", actor = "devon", actorId = 24),
+        )
+        assertEquals(
+            "devon undid maya's AI reorganization of the team's folders. 1 change couldn't be put back.",
+            said(undone, """{$maya, "replaced": 0, "left": 1}""", actor = "devon", actorId = 24),
+        )
+    }
+
+    @Test
+    fun test_undo_of_the_teams_reorganization_is_offered_only_on_the_entry_the_server_says_can_be_undone_only_to_owners_and_managers() {
+        val reorganized = TeamActivityText.REORGANIZED
+        val undoable =
+            entry(reorganized, """{"reorganization_id": 1143, "moved": 3}""", undoable = true, undoUntil = "2026-12-12 20:57:35.129915")
+        val entries =
+            listOf(
+                undoable,
+                entry(reorganized, """{"reorganization_id": 1142}""", undoable = false),
+                entry(reorganized, """{"reorganization_id": 1141}"""),
+                entry(reorganized, "{}", undoable = true),
+                entry(TeamActivityText.REORGANIZATION_UNDONE, """{"reorganization_id": 1143}""", undoable = true),
+            )
+        // Test_TeamActivityText.kt: the owner and managers are offered it on that entry alone; a member never, whatever
+        // an entry says.
+        for (role in listOf("owner", "manager", "member")) {
+            assertEquals(
+                role,
+                listOf(role != "member", false, false, false, false),
+                entries.map { TeamActivityText.offersReorganizeUndo(it, team(role)) },
+            )
+        }
+        // Test_TeamActivityText.kt: the bulk reads' own Undo is never offered on it.
+        assertFalse(TeamActivityText.offersUndo(undoable))
+        // Test_TeamActivityText.kt: its last day is undo_until read as UTC, wherever the phone is.
+        val zone = TimeZone.getDefault()
+        try {
+            TimeZone.setDefault(TimeZone.getTimeZone("America/Los_Angeles"))
+            assertEquals(Instant.parse("2026-12-12T20:57:35Z").toEpochMilli(), TeamActivityText.reorganizeUndoUntil(undoable))
+        } finally {
+            TimeZone.setDefault(zone)
+        }
+        assertNull(TeamActivityText.reorganizeUndoUntil(entries[1]))
+    }
+
+    @Test
+    fun test_undo_of_the_teams_reorganization_asks_in_the_webs_words_and_says_what_came_of_it_or_the_servers_refusal() {
+        assertEquals(
+            "Undo this reorganization for everyone on Harbor Dispatch? The folders and sites it changed go back to how they " +
+                "were before it, also where teammates changed them since.",
+            TeamStringsXml.sentence(TeamActivityText.reorganizeUndoQuestion(team("manager"))),
+        )
+        // Test_TeamActivityText.kt: what an undo answered, a line for each count that isn't 0, and a folder that came back
+        // under a numbered title, that title in bold.
+        val answer =
+            JsonParser
+                .parseString(
+                    """{"code": 1, "put_back": 18, "replaced": 2, "left": 1,
+                    "left_items": [{"kind": "site", "feed_id": 9, "reason": "left_team"}],
+                    "renamed": [{"folder_id": 4, "title": "Design (2)"}]}""",
+                ).asJsonObject
+        val undone = TeamReorganizeUndo.from(TeamApi.Answer(1, null, null, answer))
+        val outcome = (undone as TeamReorganizeUndo.Undone).outcome
+        val lines = TeamActivityText.reorganizeUndoLines(outcome)
+        assertEquals(
+            listOf(
+                "18 folders and sites went back to how they were",
+                "2 of them went back over changes teammates made since",
+                "1 site wasn't put back, since the team stopped following it or it is gone",
+                "A folder came back as “Design (2)”, since its old name is taken now.",
+            ),
+            lines.map(TeamStringsXml::sentence),
+        )
+        assertEquals(listOf(TeamActivityText.Arg.Text("Design (2)")), lines.last().args)
+        // Test_TeamActivityText.kt: a refusal shows the server's sentence as it is; one without leaves the app's own,
+        // and no answer at all is no refusal.
+        val superseded = "The team's folders were reorganized again since, so only the newest reorganization can be undone."
+        assertEquals(
+            TeamReorganizeUndo.Refused(superseded),
+            TeamReorganizeUndo.from(TeamApi.Answer(-1, "superseded", superseded, JsonParser.parseString("{}").asJsonObject)),
+        )
+        assertEquals(
+            TeamReorganizeUndo.Refused(null),
+            TeamReorganizeUndo.from(TeamApi.Answer(-1, "not_allowed", null, JsonParser.parseString("{}").asJsonObject)),
+        )
+        assertEquals(TeamReorganizeUndo.NoAnswer, TeamReorganizeUndo.from(TeamApi.Answer(null, null, null, null)))
+        // Test_TeamActivityText.kt: the answer stays over the log while the team and role are the same, and goes with them.
+        val log = TeamActivityLog().afterTeam(team("manager")).copy(reorganizeOutcome = outcome)
+        assertEquals(outcome, log.afterTeam(team("manager")).reorganizeOutcome)
+        assertNull(log.afterTeam(team("member")).reorganizeOutcome)
+    }
+
+    @Test
+    fun test_what_an_undo_of_the_teams_reorganization_left_reads_a_sentence_for_each_reason_and_an_unknown_one_falls_to_a_general_line() {
+        fun lines(body: String) =
+            TeamActivityText
+                .reorganizeUndoLines(TeamReorganizeOutcome.from(JsonParser.parseString(body).asJsonObject))
+                .map(TeamStringsXml::sentence)
+
+        val reasons = listOf("not_covered", "left_team", "folder_gone", "site_limit", "kept_for_teammates", "would_cycle")
+
+        fun left(each: Int) =
+            reasons.joinToString(", ") { reason ->
+                (1..each).joinToString(", ") { """{"kind": "folder", "folder_id": $it, "reason": "$reason"}""" }
+            }
+        assertEquals(
+            listOf(
+                "1 stayed as it is, since its folder is shared with chosen teammates or read personally or with read receipts now",
+                "1 site wasn't put back, since the team stopped following it or it is gone",
+                "1 wasn't put back, since the folder it was in is gone",
+                "1 site stays muted, since the team has no room to make it active again",
+                "1 folder the reorganization made stays, since it holds what a teammate put there",
+                "1 folder stays where it is, since the folder it was in is inside it now",
+            ),
+            lines("""{"put_back": 0, "replaced": 0, "left": 6, "left_items": [${left(1)}]}"""),
+        )
+        assertEquals(
+            listOf(
+                "2 stayed as they are, since their folders are shared with chosen teammates or read personally or with read receipts now",
+                "2 sites weren't put back, since the team stopped following them or they are gone",
+                "2 weren't put back, since the folders they were in are gone",
+                "2 sites stay muted, since the team has no room to make them active again",
+                "2 folders the reorganization made stay, since they hold what teammates put there",
+                "2 folders stay where they are, since the folders they were in are inside them now",
+            ),
+            lines("""{"left": 12, "left_items": [${left(2)}]}"""),
+        )
+        // Test_TeamActivityText.kt: a reason the app doesn't know, and an item the list leaves out, are still counted.
+        assertEquals(
+            listOf("1 folder or site went back to how it was", "2 changes couldn't be undone"),
+            lines("""{"put_back": 1, "replaced": 0, "left": 2, "left_items": [{"kind": "site", "feed_id": 3, "reason": "moved_on"}]}"""),
+        )
+        assertEquals(listOf("1 change couldn't be undone"), lines("""{"left": 1, "left_items": []}"""))
+        assertEquals(emptyList<String>(), lines("{}"))
     }
 }

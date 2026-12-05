@@ -544,7 +544,10 @@ class TeamSheetViews(
 
     // ===== Words =====
 
-    /** A sentence of the Activity log or the dialog, its names in bold (TeamActivityText.kt). */
+    /**
+     * A sentence of the Activity log or the dialog, its names in bold (TeamActivityText.kt), and the sentences that
+     * follow it, each after a space, as the web joins them.
+     */
     fun sentence(sentence: TeamActivityText.Sentence): CharSequence {
         val args = sentence.args
         val values =
@@ -552,9 +555,10 @@ class TeamSheetViews(
                 when (arg) {
                     is TeamActivityText.Arg.Text -> arg.value to arg.bold
                     is TeamActivityText.Arg.Res -> context.getString(arg.id) to arg.bold
-                    is TeamActivityText.Arg.Plural -> context.resources.getQuantityString(arg.id, arg.quantity, arg.quantity) to false
+                    is TeamActivityText.Arg.Plural -> plural(arg) to false
                     is TeamActivityText.Arg.Number -> NumberFormat.getIntegerInstance().format(arg.value) to arg.bold
                     is TeamActivityText.Arg.Names -> names(arg.names) to arg.bold
+                    is TeamActivityText.Arg.Units -> TeamText(context).units(arg.counts.map(::plural)) to false
                 }
             }
         val markers = values.indices.map { "\u0001$it\u0002" }
@@ -564,8 +568,12 @@ class TeamSheetViews(
             } else {
                 context.getString(sentence.text, *markers.toTypedArray())
             }
-        return bold(template, markers, values)
+        val said = SpannableStringBuilder(bold(template, markers, values))
+        for (next in sentence.following) said.append(' ').append(sentence(next))
+        return said
     }
+
+    private fun plural(arg: TeamActivityText.Arg.Plural): String = context.resources.getQuantityString(arg.id, arg.quantity, arg.quantity)
 
     /** A string resource with its arguments, each set in bold where named so. */
     fun bolded(

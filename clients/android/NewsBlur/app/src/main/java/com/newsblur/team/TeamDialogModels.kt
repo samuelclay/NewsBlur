@@ -224,6 +224,9 @@ data class TeamActivityEntry(
     @SerializedName("undoable") val undoable: Boolean? = null,
     // Who did it, which tells a teammate from NewsBlur staff or someone who has since left the team.
     @SerializedName("actor_id") val actorId: Long? = null,
+    // The last moment the team's AI reorganization this entry logs can be undone, an Activity date (naive UTC), while
+    // undoable says it can; given to the owner and managers only (apps/team/views.py activity).
+    @SerializedName("undo_until") val undoUntil: String? = null,
 )
 
 data class TeamActivityPage(

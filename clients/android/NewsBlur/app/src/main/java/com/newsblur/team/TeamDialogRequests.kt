@@ -84,6 +84,19 @@ object TeamDialogRequests {
         page: Int,
     ) = Request("/team/activity", team(team) + ("page" to page.toString()), post = false)
 
+    /**
+     * Undoes the team's AI reorganization an Activity entry logs (POST /team/undo_reorganize), named by the entry's
+     * details.reorganization_id, never the entry's own id; null for an entry that names none. Sent once and never
+     * retried after a lost answer, as the web sends it: a second send would be refused as already undone.
+     */
+    fun undoReorganize(
+        team: TeamPayload,
+        entry: TeamActivityEntry,
+    ): Request? =
+        TeamActivityText.reorganizationId(entry)?.let { id ->
+            Request("/team/undo_reorganize", team(team) + ("reorganization_id" to id.toString()), retry = false)
+        }
+
     fun invitePreview(token: String) = Request("/team/invite_preview", listOf("token" to token), post = false)
 
     fun acceptInvite(token: String) = Request("/team/accept_invite", listOf("token" to token))

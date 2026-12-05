@@ -187,6 +187,21 @@ class Test_TeamDialog {
             TeamRequests.Request("/team/activity", listOf("team_id" to "1", "page" to "2"), post = false),
             TeamDialogRequests.activity(owner, 2),
         )
+
+        // Test_TeamDialog.kt: Undo of the team's reorganization names the reorganization its entry logs, never the
+        // entry's own id, and is sent once; the entry saying it was undone names the same one and sends nothing.
+        fun logged(action: String) =
+            TeamActivityEntry(
+                id = 922964,
+                action = action,
+                details = JsonParser.parseString("""{"reorganization_id": 1143, "moved": 3}""").asJsonObject,
+                undoable = true,
+            )
+        assertEquals(
+            TeamRequests.Request("/team/undo_reorganize", listOf("team_id" to "1", "reorganization_id" to "1143"), retry = false),
+            TeamDialogRequests.undoReorganize(manager, logged("folders_reorganized")),
+        )
+        assertNull(TeamDialogRequests.undoReorganize(manager, logged("folders_reorganization_undone")))
         assertEquals(
             TeamRequests.Request("/team/rename", listOf("team_id" to "1", "name" to "Desk")),
             TeamDialogRequests.rename(owner, "  Desk "),

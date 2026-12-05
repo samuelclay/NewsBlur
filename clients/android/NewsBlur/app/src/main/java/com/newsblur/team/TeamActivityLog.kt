@@ -1,5 +1,8 @@
 package com.newsblur.team
 
+import com.google.gson.JsonArray
+import com.google.gson.JsonObject
+
 /**
  * TeamActivityLog.kt: the team dialog's Activity tab as it was read (apps/team/views.py activity), the pages shown,
  * and which read is the newest. What the log holds depends on who reads it: the owner and managers get every entry, a
@@ -8,6 +11,9 @@ package com.newsblur.team
  * way, and the log is read again. Every other answer of GET /team/ marks the log to be read again (a teammate's mark,
  * a pull to refresh, the dialog coming back), and so does showing the tab. A read that fails is offered again for its
  * own page, so a failed refresh of the first page is tried again as the first page, never skipped past.
+ *
+ * reorganizeOutcome is what the last Undo of the team's reorganization answered, shown over the entries until another
+ * is sent, and dropped with everything else for another team or role.
  */
 data class TeamActivityLog(
     val entries: List<TeamActivityEntry> = emptyList(),
@@ -21,6 +27,7 @@ data class TeamActivityLog(
     // TeamActivityLog.kt: the team and role the entries were read for, and the newest read's number.
     val readFor: Pair<Long, String>? = null,
     val read: Int = 0,
+    val reorganizeOutcome: TeamReorganizeOutcome? = null,
 ) {
     /** The log after GET /team/ answered with this team. */
     fun afterTeam(team: TeamPayload): TeamActivityLog {
@@ -74,4 +81,62 @@ data class TeamActivityLog(
             hasMore -> NextRead(page + 1, retry = false)
             else -> null
         }
+}
+
+/**
+ * TeamActivityLog.kt: what an undo of the team's reorganization put back and left (POST /team/undo_reorganize,
+ * apps/team/reorganize.py): how many folders and sites went back, how many of those went back over a teammate's later
+ * change, how many were left, how many were left for each reason (left_items), and the titles of folders that came back
+ * numbered because their old title is taken now (renamed).
+ */
+data class TeamReorganizeOutcome(
+    val putBack: Int = 0,
+    val replaced: Int = 0,
+    val left: Int = 0,
+    val leftFor: Map<String, Int> = emptyMap(),
+    val renamed: List<String> = emptyList(),
+) {
+    companion object {
+        fun from(body: JsonObject?): TeamReorganizeOutcome {
+            fun count(key: String) = body?.get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asInt ?: 0
+
+            fun objects(key: String) =
+                (body?.get(key) as? JsonArray)
+                    ?.mapNotNull { it.takeIf { item -> item.isJsonObject }?.asJsonObject }
+                    .orEmpty()
+
+            fun JsonObject.text(key: String) = get(key)?.takeIf { it.isJsonPrimitive }?.asString
+            return TeamReorganizeOutcome(
+                putBack = count("put_back"),
+                replaced = count("replaced"),
+                left = count("left"),
+                leftFor = objects("left_items").mapNotNull { it.text("reason") }.groupingBy { it }.eachCount(),
+                renamed = objects("renamed").mapNotNull { it.text("title")?.takeIf { title -> title.isNotEmpty() } },
+            )
+        }
+    }
+}
+
+/** TeamActivityLog.kt: what Undo of the team's reorganization came to (POST /team/undo_reorganize). */
+sealed interface TeamReorganizeUndo {
+    data class Undone(
+        val outcome: TeamReorganizeOutcome,
+    ) : TeamReorganizeUndo
+
+    /** Refused, with the server's sentence in the reader's language (every team undo refusal carries one), or null. */
+    data class Refused(
+        val message: String?,
+    ) : TeamReorganizeUndo
+
+    /** No answer came, so nothing is known to have changed and Undo stays to be pressed again. */
+    data object NoAnswer : TeamReorganizeUndo
+
+    companion object {
+        fun from(answer: TeamApi.Answer): TeamReorganizeUndo =
+            when {
+                answer.code == null -> NoAnswer
+                answer.ok -> Undone(TeamReorganizeOutcome.from(answer.body))
+                else -> Refused(answer.message?.takeIf { it.isNotBlank() })
+            }
+    }
 }

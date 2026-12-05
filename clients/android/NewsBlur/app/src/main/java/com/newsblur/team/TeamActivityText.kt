@@ -44,15 +44,114 @@ object TeamActivityText {
             val names: List<String>,
             val bold: Boolean = true,
         ) : Arg
+
+        /**
+         * Counts with their words, joined the way the reader's language lists units, such as "3 sites moved, 1 folder
+         * added" (the web's Intl.ListFormat of type unit, common/team_reorganize.js list_changes).
+         */
+        data class Units(
+            val counts: List<Plural>,
+        ) : Arg
     }
 
-    /** A string resource, or a plural resource with its quantity, and its arguments in order. */
+    /**
+     * A string resource, or a plural resource with its quantity, and its arguments in order. following are whole
+     * sentences said after it, each with its own resource and arguments, so a translator never sees a sentence glued
+     * from parts.
+     */
     data class Sentence(
         @StringRes val text: Int = 0,
         @PluralsRes val plural: Int = 0,
         val quantity: Int = 0,
         val args: List<Arg> = emptyList(),
+        val following: List<Sentence> = emptyList(),
     )
+
+    // TeamActivityText.kt: the team's AI reorganization of its folders and its undo (apps/team/reorganize.py ACTION and
+    // UNDO_ACTION), which the server lists to the owner and managers only.
+    const val REORGANIZED = "folders_reorganized"
+    const val REORGANIZATION_UNDONE = "folders_reorganization_undone"
+
+    // TeamActivityText.kt: an apply's counts, in the order the web lists them (common/team_reorganize.js CHANGE_COUNTS),
+    // each with its words.
+    private val REORGANIZE_CHANGES =
+        listOf(
+            "moved" to R.plurals.team_activity_reorganize_moved,
+            "copied" to R.plurals.team_activity_reorganize_copied,
+            "folders_created" to R.plurals.team_activity_reorganize_folders_created,
+            "folders_changed" to R.plurals.team_activity_reorganize_folders_changed,
+            "folders_merged" to R.plurals.team_activity_reorganize_folders_merged,
+            "folders_removed" to R.plurals.team_activity_reorganize_folders_removed,
+            "muted" to R.plurals.team_activity_reorganize_muted,
+            "unsubscribed" to R.plurals.team_activity_reorganize_unsubscribed,
+            "added" to R.plurals.team_activity_reorganize_added,
+            "icons" to R.plurals.team_activity_reorganize_icons,
+        )
+
+    // TeamActivityText.kt: why an undo of the team's reorganization left something as it was (left_items in
+    // apps/team/reorganize.py, common/team_reorganize.js UNDO_LEFT_REASONS), each with its sentence.
+    private val REORGANIZE_LEFT_REASONS =
+        listOf(
+            "not_covered" to R.plurals.team_activity_reorganize_left_not_covered,
+            "left_team" to R.plurals.team_activity_reorganize_left_left_team,
+            "folder_gone" to R.plurals.team_activity_reorganize_left_folder_gone,
+            "site_limit" to R.plurals.team_activity_reorganize_left_site_limit,
+            "kept_for_teammates" to R.plurals.team_activity_reorganize_left_kept_for_teammates,
+            "would_cycle" to R.plurals.team_activity_reorganize_left_would_cycle,
+        )
+
+    /** The team's reorganization an entry's Undo would undo (details.reorganization_id), or null for any other entry. */
+    fun reorganizationId(entry: TeamActivityEntry): Long? =
+        if (entry.action == REORGANIZED) entry.details?.long("reorganization_id")?.takeIf { it > 0 } else null
+
+    /**
+     * Whether an entry offers Undo of the team's reorganization (reader_team.js reorganize_undo_offered): only while the
+     * server says it can be undone, which it says of one entry at most, and only to the owner and managers, whatever an
+     * entry says, since a member may never undo it.
+     */
+    fun offersReorganizeUndo(
+        entry: TeamActivityEntry,
+        team: TeamPayload,
+    ): Boolean = reorganizationId(entry) != null && entry.undoable == true && TeamDialogRules.sections(team).fullActivity
+
+    /** The last moment that entry can be undone, from undo_until, an Activity date read as UTC; null when it has none. */
+    fun reorganizeUndoUntil(entry: TeamActivityEntry): Long? = TeamDialogRules.parseDate(entry.undoUntil)
+
+    /** What Undo of the team's reorganization asks first, in the web's two sentences (team_reorganize.js undo_question). */
+    fun reorganizeUndoQuestion(team: TeamPayload): Sentence =
+        Sentence(
+            text = R.string.team_activity_reorganize_undo_question,
+            args = listOf(Arg.Text(team.name, bold = false)),
+            following = listOf(Sentence(text = R.string.team_activity_reorganize_undo_question_text)),
+        )
+
+    /**
+     * What an undo of the team's reorganization answered, a line for each count that isn't 0 (team_reorganize.js
+     * undo_lines): how much went back, how much of that went back over a teammate's later change, what was left for each
+     * reason, and what was left for a reason the app doesn't know; then each folder that came back under a numbered
+     * title, its title in bold.
+     */
+    fun reorganizeUndoLines(outcome: TeamReorganizeOutcome): List<Sentence> {
+        val lines = mutableListOf<Sentence>()
+
+        fun count(
+            @PluralsRes id: Int,
+            count: Int,
+        ) {
+            if (count > 0) lines += Sentence(plural = id, quantity = count, args = listOf(Arg.Number(count)))
+        }
+        count(R.plurals.team_activity_reorganize_put_back, outcome.putBack)
+        count(R.plurals.team_activity_reorganize_put_back_replaced, outcome.replaced)
+        var known = 0
+        for ((reason, id) in REORGANIZE_LEFT_REASONS) {
+            val left = outcome.leftFor[reason] ?: 0
+            known += left
+            count(id, left)
+        }
+        count(R.plurals.team_activity_reorganize_left_other, outcome.left - known)
+        for (title in outcome.renamed) lines += Sentence(text = R.string.team_activity_reorganize_renamed, args = listOf(Arg.Text(title)))
+        return lines
+    }
 
     // TeamActivityText.kt: the bulk reads that can be undone from Activity (apps/team/reads.py UNDOABLE_ACTIONS).
     val UNDOABLE_ACTIONS = setOf("sites_marked_read", "sites_marked_unread", "stories_marked_read")
@@ -303,6 +402,8 @@ object TeamActivityText {
                     if (details.bool("allowed")) R.string.team_activity_members_edit_on else R.string.team_activity_members_edit_off,
                     actor,
                 )
+            REORGANIZED -> reorganized(entry, details, actor)
+            REORGANIZATION_UNDONE -> reorganizationUndone(entry, details, actor)
             else ->
                 if (entry.actor.isNullOrBlank()) {
                     text(
@@ -360,6 +461,62 @@ object TeamActivityText {
         }
     }
 
+    // TeamActivityText.kt: an apply of the team's reorganization (reader_team.js activity_message): what it changed, from
+    // its counts that aren't 0 in the web's order, and whose proposal it was when someone other than the applier made
+    // it. made_by is null for an account deleted since, which names nobody.
+    private fun reorganized(
+        entry: TeamActivityEntry,
+        details: JsonObject,
+        actor: Arg,
+    ): Sentence {
+        val changes =
+            REORGANIZE_CHANGES.mapNotNull { (key, id) ->
+                details.int(key)?.takeIf { it > 0 }?.let { Arg.Plural(id, it) }
+            }
+        val madeBy = details.obj("made_by")
+        val maker = madeBy?.string("username")?.takeIf { madeBy.long("user_id") != entry.actorId }
+        return when {
+            changes.isEmpty() && maker != null ->
+                Sentence(text = R.string.team_activity_reorganized_nothing_from, args = listOf(actor, Arg.Text(maker)))
+            changes.isEmpty() -> Sentence(text = R.string.team_activity_reorganized_nothing, args = listOf(actor))
+            maker != null ->
+                Sentence(text = R.string.team_activity_reorganized_from, args = listOf(actor, Arg.Text(maker), Arg.Units(changes)))
+            else -> Sentence(text = R.string.team_activity_reorganized, args = listOf(actor, Arg.Units(changes)))
+        }
+    }
+
+    // TeamActivityText.kt: an undo of the team's reorganization: whose apply it undid, the undoer's own, someone else's,
+    // or an account deleted since (applied_by null), then, each a sentence of its own and only when its count isn't 0,
+    // how many changes teammates made since it replaced and how many it couldn't put back.
+    private fun reorganizationUndone(
+        entry: TeamActivityEntry,
+        details: JsonObject,
+        actor: Arg,
+    ): Sentence {
+        val appliedBy = details.obj("applied_by")
+        val own = appliedBy != null && appliedBy.long("user_id") == entry.actorId
+        val applier = appliedBy?.string("username")
+        val following =
+            listOfNotNull(
+                details.int("replaced")?.takeIf { it > 0 }?.let {
+                    Sentence(plural = R.plurals.team_activity_reorganization_replaced, quantity = it, args = listOf(Arg.Number(it)))
+                },
+                details.int("left")?.takeIf { it > 0 }?.let {
+                    Sentence(plural = R.plurals.team_activity_reorganization_left, quantity = it, args = listOf(Arg.Number(it)))
+                },
+            )
+        return when {
+            own -> Sentence(text = R.string.team_activity_reorganization_undone_own, args = listOf(actor), following = following)
+            applier != null ->
+                Sentence(
+                    text = R.string.team_activity_reorganization_undone_other,
+                    args = listOf(actor, Arg.Text(applier)),
+                    following = following,
+                )
+            else -> Sentence(text = R.string.team_activity_reorganization_undone_unnamed, args = listOf(actor), following = following)
+        }
+    }
+
     // TeamActivityText.kt: a team folder is logged by its titles below the team's top level folder
     // (apps/team/folder_edits.py) and named by its own title.
     private fun folderArg(path: List<String>): Arg = path.lastOrNull()?.let { Arg.Text(it) } ?: Arg.Res(R.string.team_activity_top_folder)
@@ -378,6 +535,8 @@ object TeamActivityText {
     private fun JsonObject.int(key: String): Int? = get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asInt
 
     private fun JsonObject.long(key: String): Long? = get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asLong
+
+    private fun JsonObject.obj(key: String): JsonObject? = get(key)?.takeIf { it.isJsonObject }?.asJsonObject
 
     private fun JsonObject.bool(key: String): Boolean =
         get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean == true

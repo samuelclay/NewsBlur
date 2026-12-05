@@ -69,7 +69,10 @@ object TeamStringsXml {
             else -> names.dropLast(1).joinToString(", ") + ", and " + names.last()
         }
 
-    /** A sentence of TeamActivityText.kt, its arguments filled as TeamSheetViews.kt fills them, without the bold. */
+    /**
+     * A sentence of TeamActivityText.kt and the sentences that follow it, its arguments filled as TeamSheetViews.kt
+     * fills them, without the bold. Counts listed as units are joined as English lists units, with commas only.
+     */
     fun sentence(sentence: TeamActivityText.Sentence): String {
         val args =
             sentence.args.map { arg ->
@@ -79,14 +82,15 @@ object TeamStringsXml {
                     is TeamActivityText.Arg.Plural -> plural(arg.id, arg.quantity, arg.quantity)
                     is TeamActivityText.Arg.Number -> arg.value.toString()
                     is TeamActivityText.Arg.Names -> names(arg.names)
+                    is TeamActivityText.Arg.Units -> arg.counts.joinToString(", ") { plural(it.id, it.quantity, it.quantity) }
                 }
             }
-        return if (sentence.plural !=
-            0
-        ) {
-            plural(sentence.plural, sentence.quantity, *args.toTypedArray())
-        } else {
-            string(sentence.text, *args.toTypedArray())
-        }
+        val said =
+            if (sentence.plural != 0) {
+                plural(sentence.plural, sentence.quantity, *args.toTypedArray())
+            } else {
+                string(sentence.text, *args.toTypedArray())
+            }
+        return (listOf(said) + sentence.following.map(::sentence)).joinToString(" ")
     }
 }
