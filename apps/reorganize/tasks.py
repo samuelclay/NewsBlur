@@ -159,8 +159,9 @@ def start_revision(user, proposal_doc, request, locks=None):
     cannot be queued is failed, and the error raised.
 
     A team's proposal may be revised by its owner or any manager, whoever started it
-    (_revision_refusal), and its revision is the team's too: it keeps the proposal's team_id and
-    started_by, holds `locks`, the team's as apps/reorganize/team_proposals.py reads them, and counts
+    (_revision_refusal), and its revision is the team's too: it keeps the proposal's team_id,
+    started_by and the first proposal's date (made_date), holds `locks`, the team's as
+    apps/reorganize/team_proposals.py reads them, and counts
     against `user`, who asked for it.
     """
     request = (request or "").strip()[:INSTRUCTIONS_LIMIT]
@@ -172,7 +173,11 @@ def start_revision(user, proposal_doc, request, locks=None):
         return {key: value for key, value in verdict.items() if key != "allowed"}
     team = {}
     if proposal_doc.team_id is not None:
-        team = {"team_id": proposal_doc.team_id, "started_by": proposal_doc.started_by}
+        team = {
+            "team_id": proposal_doc.team_id,
+            "started_by": proposal_doc.started_by,
+            "started_date": proposal_doc.made_date(),
+        }
     return _start(
         user,
         locks=locks,

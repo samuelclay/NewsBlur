@@ -315,6 +315,10 @@ class Test_TeamProposalKeptApart(TeamProposalMixin, TestCase):
         own = self.status(self.marta)["proposal"]
         self.assertEqual((own["id"], own["status"], own["can_undo"]), (str(applied_own.id), APPLIED, True))
         self.assertNotIn("scope", own)
+        # apps/reorganize/test_team_proposals.py: nor any field only a team's proposal has.
+        self.assertEqual(
+            {"made_by", "made_date", "undone_by", "undone_date", "undo_outcome"} & set(own), set()
+        )
         self.assertEqual(self.team_status(self.marta)["proposal"]["id"], str(team_ready.id))
         self.assertIsNone(self.status(self.owner)["proposal"])
 
@@ -540,8 +544,14 @@ class Test_TeamProposalOneAtATime(TeamProposalMixin, TestCase):
         started = self.team_propose(self.owner)
         self.assertEqual(started["code"], 1, started)
         self.run_queued()
+        # apps/reorganize/test_team_proposals.py: the owner's proposal was made two days before marta revises it.
+        made = (datetime.datetime.now() - datetime.timedelta(days=2)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        MReorganizeProposal.objects(id=started["proposal"]["id"]).update_one(
+            set__created_date=datetime.datetime.strptime(made, "%Y-%m-%dT%H:%M:%SZ")
+        )
         proposal = self.team_status(self.owner)["proposal"]
         [rename] = proposal["proposal"]["ops"]
+        self.assertEqual((proposal["made_date"], proposal["revised_date"]), (made, None))
 
         revised = self.reorganize(
             self.marta, "revise", proposal_id=proposal["id"], request="Put the harbor with the city."
@@ -553,6 +563,8 @@ class Test_TeamProposalOneAtATime(TeamProposalMixin, TestCase):
             (revision["revises"], revision["made_by"]["username"], revision["revised_by"]["username"]),
             (proposal["id"], "owner", "marta"),
         )
+        self.assertEqual((revision["made_date"], revision["revised_date"]), (made, revision["created_date"]))
+        self.assertNotEqual(revision["revised_date"], made)
         # apps/reorganize/test_team_proposals.py: while the revision works, the owner turns the rename down.
         decided = self.reorganize(
             self.owner,
@@ -581,6 +593,7 @@ class Test_TeamProposalOneAtATime(TeamProposalMixin, TestCase):
             (shown[0]["decisions"]["ops"], shown[0]["decided_by"], shown[0]["decisions_version"]),
             ({carried_rename["id"]: False}, {"user_id": self.owner.pk, "username": "owner"}, 1),
         )
+        self.assertEqual(shown[0]["made_date"], made)
         self.assertEqual(MReorganizeProposal.objects.get(id=proposal["id"]).status, REPLACED)
 
 

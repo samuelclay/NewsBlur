@@ -50,6 +50,7 @@ from apps.reorganize.models import (
 )
 from apps.reorganize.plan import FolderTree, is_feed_id
 from apps.rss_feeds.models import FeedData
+from apps.team.models import TeamReorganization
 from apps.team.reorganize import standing_undo
 from apps.team.views import reorganization_undo_refused
 from utils import json_functions as json
@@ -455,10 +456,13 @@ def summary(user, proposal_doc):
 
 def _team_fields(user, proposal_doc):
     """What a team's proposal adds to its summary: scope and team_id; made_by, {user_id, username}
-    of its starter; revised_by and revised_date, who asked for a revision and when, None for a first
+    of its starter, and made_date, when the first proposal was made, both kept through every
+    revision (MReorganizeProposal.made_date), made_date None for a revision stored before revisions
+    kept it; revised_by and revised_date, who asked for a revision and when, None for a first
     proposal; decided_by, who saved a choice on it last; decisions_version; applied_by;
-    reorganization_id; and can_undo and undo_until (_team_undo). Each person is named in one query,
-    or None for an account deleted since."""
+    reorganization_id; can_undo and undo_until (_team_undo); and undone_by, undone_date and
+    undo_outcome (_team_undone). Each person is named in one query, or None for an account deleted
+    since."""
     revised = proposal_doc.revises is not None
     user_ids = {
         proposal_doc.started_by,
@@ -476,6 +480,7 @@ def _team_fields(user, proposal_doc):
         "scope": team_scope.TEAM_SCOPE,
         "team_id": proposal_doc.team_id,
         "made_by": named(proposal_doc.started_by),
+        "made_date": _iso(proposal_doc.made_date()),
         "revised_by": named(proposal_doc.user_id) if revised else None,
         "revised_date": _iso(proposal_doc.created_date) if revised else None,
         "decided_by": named(proposal_doc.decided_by),
@@ -484,6 +489,38 @@ def _team_fields(user, proposal_doc):
         "reorganization_id": proposal_doc.reorganization_id,
         "can_undo": undo_until is not None,
         "undo_until": _iso(undo_until),
+        **_team_undone(proposal_doc),
+    }
+
+
+def _team_undone(proposal_doc):
+    """{"undone_by", "undone_date", "undo_outcome"} of an undone team proposal, as the team's record
+    of its apply keeps them (TeamReorganization in apps/team/models.py), so the undone screen reads
+    the same however it is opened: who undid it, {user_id, username} or None for an account deleted
+    since; when; and the outcome the undo answered with, {put_back, replaced, left, left_items,
+    renamed}. All None for any other proposal, and once the record is gone.
+
+    views.py: one query, only for an undone proposal with a record, which reads those columns and the
+    undoer's username and never the record's before or changes."""
+    nothing = {"undone_by": None, "undone_date": None, "undo_outcome": None}
+    if proposal_doc.status != UNDONE or proposal_doc.reorganization_id is None:
+        return nothing
+    record = (
+        TeamReorganization.objects.filter(
+            pk=proposal_doc.reorganization_id, team_id=proposal_doc.team_id, undone_date__isnull=False
+        )
+        .values("undone_date", "undone_by_id", "undone_by__username", "outcome")
+        .first()
+    )
+    if record is None:
+        return nothing
+    undone_by = None
+    if record["undone_by_id"] is not None:
+        undone_by = {"user_id": record["undone_by_id"], "username": record["undone_by__username"]}
+    return {
+        "undone_by": undone_by,
+        "undone_date": _iso(record["undone_date"]),
+        "undo_outcome": record["outcome"],
     }
 
 

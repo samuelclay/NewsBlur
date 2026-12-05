@@ -69,7 +69,8 @@ class MReorganizeProposal(mongo.Document):
     owner and managers share it: `team_id` is set on it and on each of its revisions, and never on a
     person's own. `user_id` stays whoever asked for this document, whose run it counts as: the
     starter of a first proposal, the reviser of a revision. `started_by` is the starter of the first
-    proposal, copied into each revision. `decided_by` and `decided_date` say who saved a choice
+    proposal, copied into each revision, and `started_date` when that first proposal was made, which
+    each revision copies too (made_date()). `decided_by` and `decided_date` say who saved a choice
     last, and when, and `decisions_version` rises by one with every saved choice or level
     (change_decisions), so an apply can tell the choices it was shown from later ones.
     `set_aside_by` is the owner or manager whose new run set a ready proposal aside, `applied_by`
@@ -110,6 +111,8 @@ class MReorganizeProposal(mongo.Document):
     undo = mongo.DictField()
     team_id = mongo.IntField()
     started_by = mongo.IntField()
+    # models.py: set on a team's revision only; a first proposal's is its created_date (made_date()).
+    started_date = mongo.DateTimeField()
     decided_by = mongo.IntField()
     decided_date = mongo.DateTimeField()
     decisions_version = mongo.IntField(default=0)
@@ -193,6 +196,14 @@ class MReorganizeProposal(mongo.Document):
             .order_by("-created_date", "-id")
             .first()
         )
+
+    def made_date(self):
+        """When the first proposal this one revises, or this one, was made: a first proposal's own created_date, the
+        started_date a team's revision copies from the proposal it revises, or None for a revision stored before
+        revisions copied it, or for a person's own revision."""
+        if not self.revises:
+            return self.created_date
+        return self.started_date
 
     def folder_size(self):
         """The most sites the reader wants in one folder, NO_FOLDER_LIMIT for no limit."""

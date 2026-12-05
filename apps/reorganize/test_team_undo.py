@@ -1048,6 +1048,40 @@ class Test_TeamUndoOffered(TeamUndoMixin, ReorganizeGauges, TestCase):
             [(-1, reorganize.ALREADY_UNDONE, True), (-1, reorganize.UNDO_NOT_FOUND, True)],
         )
 
+    def test_an_undone_proposal_says_who_undid_it_when_and_what_came_of_it_while_its_record_is_kept(self):
+        metro = self.team_folder("Metro")
+        proposal, record = self.applied(
+            ops=[
+                op("o1", "rename", ["City Hall"], name="Civic"),
+                op("o2", "rename", ["Metro"], name="Transit"),
+            ]
+        )
+        # apps/reorganize/test_team_undo.py: since, the owner renamed Transit again, so the undo replaces that change.
+        self.assertEqual(self.edit(self.owner, "rename", folder_id=metro.pk, title="Lines")["code"], 1)
+        undone = self.dialog_undo(self.marta, proposal.id)
+        self.assertEqual(self.counts(undone), (2, 1, 0))
+        record.refresh_from_db()
+
+        shown = self.team_status(self.owner)["proposal"]
+
+        self.assertEqual(
+            (shown["status"], shown["undone_by"], shown["undone_date"], shown["undo_outcome"]),
+            (
+                UNDONE,
+                {"user_id": self.marta.pk, "username": "marta"},
+                record.undone_date.strftime(ISO),
+                {key: undone[key] for key in ("put_back", "replaced", "left", "left_items", "renamed")},
+            ),
+        )
+        # apps/reorganize/test_team_undo.py: once the record is gone, as the hourly task deletes one, the summary
+        # says only that it was undone.
+        TeamReorganization.objects.filter(pk=record.pk).delete()
+        gone = self.team_status(self.owner)["proposal"]
+        self.assertEqual(
+            (gone["status"], gone["undone_by"], gone["undone_date"], gone["undo_outcome"]),
+            (UNDONE, None, None, None),
+        )
+
     def test_a_team_proposal_offers_its_undo_exactly_while_the_undo_would_go_through(self):
         proposal, record = self.applied(
             applier=self.marta, ops=[op("o1", "rename", ["City Hall"], name="Civic")]
