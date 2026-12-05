@@ -52,13 +52,15 @@ import java.io.IOException
  * It is a full screen dialog over the team dialog, drawn in the dialog's theme colors (TeamSheetViews.kt). The choice
  * being made is TeamFolderIconDraft (TeamFolderIcons.kt), and its photos TeamIconChooserPhotos: a photo is read and
  * written as a copy (copies) off the main thread, one at a time, and a newer pick of any kind, Save and closing all
- * stop the one being read. folderId is the folder it is for, null for the top level folder while it has none; picked
- * and kept are the icon picked in the chooser before it, or the copy of its photo, when the team dialog was made again
- * (TeamFoldersPane.kt reopenIconChooser).
+ * stop the one being read. A copy that stops being the pick is let go through release (TeamIconChooserReturns.release),
+ * which keeps one the team dialog's last saved state still names. folderId is the folder it is for, null for the top
+ * level folder while it has none; picked and kept are the icon picked in the chooser before it, or the copy of its
+ * photo, when the team dialog was made again (TeamFoldersPane.kt reopenIconChooser).
  */
 class TeamFolderIconChooser(
     private val activity: TeamDialogActivity,
     copies: TeamIconPhotoCopies,
+    release: (String) -> Unit,
     val folderId: Long?,
     private val folderTitle: String,
     private val root: Boolean,
@@ -71,7 +73,7 @@ class TeamFolderIconChooser(
     private val colors = views.colors
     private val resolver = activity.contentResolver
     private val photos =
-        TeamIconChooserPhotos<Uri>(TeamFolderIconDraft(current, picked, kept), copies) { uri ->
+        TeamIconChooserPhotos<Uri>(TeamFolderIconDraft(current, picked, kept), copies, release) { uri ->
             withContext(Dispatchers.IO) { iconImage(resolver, uri) }
         }
     private val draft get() = photos.draft
@@ -248,17 +250,16 @@ class TeamFolderIconChooser(
                 setPadding(dp(16), dp(4), dp(16), dp(4))
             }
         top.addView(preview())
-        top.addView(
+        val filterInput =
             views.input(filter, R.string.team_folder_icon_filter) { typed ->
                 if (typed == filter) return@input
                 filter = typed
                 adapter.rebuild()
-            }.apply {
-                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-                tag = "team-icon-filter"
-                (layoutParams as LinearLayout.LayoutParams).topMargin = dp(12)
-            },
-        )
+            }
+        filterInput.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        filterInput.tag = "team-icon-filter"
+        (filterInput.layoutParams as LinearLayout.LayoutParams).topMargin = dp(12)
+        top.addView(filterInput)
         screen.addView(top)
         val grid =
             RecyclerView(activity).apply {
@@ -313,7 +314,8 @@ class TeamFolderIconChooser(
         val texts = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         texts.addView(views.text(folderTitle, 17f, bold = true).apply { maxLines = 2 })
         texts.addView(views.secondary(string(R.string.team_folder_icon_hint)))
-        return views.line(previewBox, texts.apply { layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) }).apply {
+        texts.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        return views.line(previewBox, texts).apply {
             setPadding(0, dp(8), 0, 0)
         }
     }
@@ -413,7 +415,11 @@ class TeamFolderIconChooser(
                 TeamFolderIconPalette.emoji.mapNotNull { category ->
                     if (category.label != 0) heading = string(category.label)
                     val entries =
-                        if (filtering) category.items.filter { TeamFolderIconPalette.matches(words, it.second, heading) } else category.items
+                        if (filtering) {
+                            category.items.filter { TeamFolderIconPalette.matches(words, it.second, heading) }
+                        } else {
+                            category.items
+                        }
                     if (entries.isEmpty()) null else (if (category.label != 0) heading else null) to entries
                 }
             if (emoji.isNotEmpty()) {
@@ -600,7 +606,10 @@ class TeamFolderIconChooser(
         item: Item.Preset,
     ) {
         val base = draft.base
-        val picked = base?.type == com.newsblur.domain.CustomIcon.TYPE_PRESET && base.data == item.name && (base.set ?: TeamFolderIconRules.OUTLINE) == item.set
+        val picked =
+            base?.type == com.newsblur.domain.CustomIcon.TYPE_PRESET &&
+                base.data == item.name &&
+                (base.set ?: TeamFolderIconRules.OUTLINE) == item.set
         (cell.getChildAt(0) as ImageView).apply {
             setImageBitmap(presets.get(item.name, item.set))
             imageTintList = ColorStateList.valueOf(tint)
@@ -709,7 +718,7 @@ class TeamFolderIconChooser(
                             upright(Bitmap.createScaledBitmap(it, width, height, true), orientation(resolver, uri))
                         }
                     }
-                bitmap?.let { squared(it) }?.let { ByteArrayOutputStream().also { out -> it.compress(Bitmap.CompressFormat.PNG, 100, out) }.toByteArray() }
+                bitmap?.let { png(squared(it)) }
             } catch (_: IOException) {
                 null
             } catch (_: SecurityException) {
@@ -725,8 +734,17 @@ class TeamFolderIconChooser(
             uri: Uri,
         ): Int =
             runCatching {
-                resolver.openInputStream(uri)?.use { ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL) }
+                resolver.openInputStream(uri)?.use { stream ->
+                    ExifInterface(stream).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+                }
             }.getOrNull() ?: ExifInterface.ORIENTATION_NORMAL
+
+        // TeamFolderIconChooser.kt: the square icon as the PNG Save sends.
+        private fun png(image: Bitmap): ByteArray {
+            val out = ByteArrayOutputStream()
+            image.compress(Bitmap.CompressFormat.PNG, 100, out)
+            return out.toByteArray()
+        }
 
         // TeamFolderIconChooser.kt: the scaled photo turned and mirrored the way it was taken, its sides swapped by a
         // quarter turn; one already upright is kept as it is.

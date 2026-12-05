@@ -152,12 +152,15 @@ class TeamDialogActivity : NbActivity() {
         pane.saveIconChooser(outState, photoOut = photoFor != null)
     }
 
+    // TeamDialogActivity.kt: Android drops the dialog's saved state once it resumes, so a photo copy kept only for that
+    // state goes (TeamFoldersPane.dialogResumed).
     override fun onResume() {
         super.onResume()
+        pane.dialogResumed()
         load(showTab = true)
     }
 
-    // TeamDialogActivity.kt: a dialog destroyed to be made again keeps the copy of its icon chooser's photo, which its
+    // TeamDialogActivity.kt: a dialog destroyed to be made again keeps the copy of its icon chooser's photo that its
     // saved state names; one finishing lets it go (TeamIconChooserPhotos, TeamIconChooserReturns).
     override fun onDestroy() {
         pane.closeIconChooser(forGood = isFinishing)

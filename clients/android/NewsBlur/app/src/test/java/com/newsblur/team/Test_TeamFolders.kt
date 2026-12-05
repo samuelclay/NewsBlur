@@ -49,23 +49,26 @@ class Test_TeamFolders {
     // Test_TeamFolders.kt: the cache folder choosers' photos are copied into (TeamIconPhotoCopies), its file work done
     // at once in the test's thread, or held until the test lets it run (HeldWork); the folder's files by name; a team
     // dialog's chooser returns over it; and a chooser's photos over the folder's own icon, each photo a test name
-    // read as the PNG pngs gives it, or as unreadable when pngs has none.
+    // read as the PNG pngs gives it, or as unreadable when pngs has none, its copies let go through release (a
+    // dialog's TeamIconChooserReturns.release, or forgotten at once when the test has no dialog).
     private val copiesDir: File get() = File(temporaryFolder.root, "team_icon_photos")
 
     private val ownIcon = TeamFolderIcon("preset", "landmark", "#1e88e5", "lucide")
 
-    private fun copies(io: CoroutineDispatcher = Dispatchers.Unconfined) = TeamIconPhotoCopies(copiesDir, CoroutineScope(Dispatchers.Unconfined), io)
+    private fun copies(io: CoroutineDispatcher = Dispatchers.Unconfined) =
+        TeamIconPhotoCopies(copiesDir, CoroutineScope(Dispatchers.Unconfined), io)
 
     private fun files(): List<String> = copiesDir.list()?.sorted().orEmpty()
 
-    private fun returns(copies: TeamIconPhotoCopies = copies()) = TeamIconChooserReturns<String> { copies.forget(it) }
+    private fun returns(copies: TeamIconPhotoCopies = copies()) = TeamIconChooserReturns<String>(copies)
 
     private fun photos(
         pngs: Map<String, ByteArray> = emptyMap(),
         copies: TeamIconPhotoCopies = copies(),
         picked: TeamFolderIcon? = null,
         kept: String? = null,
-    ) = TeamIconChooserPhotos(TeamFolderIconDraft(ownIcon, picked, kept), copies) { photo: String -> pngs[photo] }
+        release: (String) -> Unit = copies::forget,
+    ) = TeamIconChooserPhotos(TeamFolderIconDraft(ownIcon, picked, kept), copies, release) { photo: String -> pngs[photo] }
 
     // Test_TeamFolders.kt: a team dialog made (TeamFoldersPane.restoreIconChooser) from its saved state, which sweeps
     // the folder, then, once its folders are read, the chooser that comes back with the copy it names read back.
@@ -405,7 +408,8 @@ class Test_TeamFolders {
         assertTrue(R.string.team_folder_one_reads in TeamFolderRules.oneForTheTeam(listing.folder("Courts"), "shared").items)
         // Test_TeamFolders.kt: Labor's Tar Heel Times, which devon muted for the team.
         val labor = listing.folder("Labor")
-        assertEquals("devon muted Tar Heel Times, so it is muted for all of you.", said(TeamFolderRules.oneForTheTeam(labor, "personal").example))
+        val laborExample = said(TeamFolderRules.oneForTheTeam(labor, "personal").example)
+        assertEquals("devon muted Tar Heel Times, so it is muted for all of you.", laborExample)
         // Test_TeamFolders.kt: a mute the server names nobody for (an older server) says the general example.
         val unnamed = labor.copy(sites = labor.sites.map { it.copy(mutedBy = null) })
         assertEquals(said(courts.example), said(TeamFolderRules.oneForTheTeam(unnamed, "personal").example))
@@ -470,7 +474,8 @@ class Test_TeamFolders {
             assertEquals(listOf("team_id", "folder_id", "photo"), parts.keys.toList())
             assertEquals("2", String(parts.getValue("folder_id")))
             assertTrue(byteArrayOf(9, 8, 7).contentEquals(parts.getValue("photo")))
-            assertEquals("image/png", form.parts.last().body.contentType().toString())
+            val photoPart = form.parts.last()
+            assertEquals("image/png", photoPart.body.contentType().toString())
             // Test_TeamFolders.kt: reading the folders the answer names still goes as a GET, which the server answers.
             coEvery { network.get(any(), any<ValueMultimap>()) } returns answered
             TeamApi(network).send(TeamRequests.folders(1))
@@ -726,7 +731,8 @@ class Test_TeamFolders {
         val late = photos(mapOf("photo" to byteArrayOf(1, 2)), copies(io))
         CoroutineScope(Dispatchers.Unconfined).launch { late.read("photo") }
         val leaving = returns()
-        val state = requireNotNull(leaving.save(TeamIconChooserReturn(1, 2, "LIST", late.draft.picked(), late.kept, late.reading, photoOut = false)))
+        val lateOpen = TeamIconChooserReturn(1, 2, "LIST", late.draft.picked(), late.kept, late.reading, photoOut = false)
+        val state = requireNotNull(leaving.save(lateOpen))
         assertNull(state.keptPhoto)
         assertEquals("photo", state.photo)
         io.runAll()
@@ -750,11 +756,9 @@ class Test_TeamFolders {
         assertNull(back.reading)
         // Test_TeamFolders.kt: a copy that can't be written still lets the photo be saved, and the saved state carries
         // the photo itself to be read again.
-        val unwritable =
-            photos(
-                mapOf("photo" to byteArrayOf(1, 2)),
-                TeamIconPhotoCopies(temporaryFolder.newFile("not_a_folder"), CoroutineScope(Dispatchers.Unconfined), Dispatchers.Unconfined),
-            )
+        val notAFolder =
+            TeamIconPhotoCopies(temporaryFolder.newFile("not_a_folder"), CoroutineScope(Dispatchers.Unconfined), Dispatchers.Unconfined)
+        val unwritable = photos(mapOf("photo" to byteArrayOf(1, 2)), notAFolder)
         assertEquals(TeamFolderIconDraft.PhotoOutcome.APPLIED, runBlocking { unwritable.read("photo") })
         assertTrue(unwritable.draft.changed)
         assertNull(unwritable.kept)
@@ -881,6 +885,11 @@ class Test_TeamFolders {
         assertNull(read)
         io.runAll()
         assertArrayEquals(byteArrayOf(1, 2), read)
+        File(copiesDir, copy).setLastModified(0)
+        copies.touch(copy)
+        assertEquals(0L, File(copiesDir, copy).lastModified())
+        io.runAll()
+        assertTrue(File(copiesDir, copy).lastModified() > 0)
         copies.forget(copy)
         assertEquals(listOf(copy), files())
         io.runAll()
@@ -933,6 +942,134 @@ class Test_TeamFolders {
         assertEquals(TeamFolderIconDraft.PhotoOutcome.UNREADABLE, runBlocking { reread.read("gone") })
         assertArrayEquals(byteArrayOf(1), (reread.draft.choiceToSave() as TeamFolderIconChoice.Image).png)
         assertEquals(listOf(kept), files())
+    }
+
+    @Test
+    fun test_the_copy_the_last_saved_state_names_is_there_when_the_dialog_is_made_again_from_it_whatever_came_after() {
+        // Test_TeamFolders.kt: the chooser shows photo A, its copy kept; photo B is picked and still being written when
+        // the state is saved, so the state names A's copy and carries B; B then finishes before the dialog is destroyed
+        // to be made again.
+        val io = HeldWork()
+        val copies = copies(io)
+        val leaving = returns(copies)
+        val chooser = photos(mapOf("a" to byteArrayOf(1), "b" to byteArrayOf(2)), copies, release = leaving::release)
+        CoroutineScope(Dispatchers.Unconfined).launch { chooser.read("a") }
+        io.runAll()
+        val a = requireNotNull(chooser.kept)
+        CoroutineScope(Dispatchers.Unconfined).launch { chooser.read("b") }
+        val open = TeamIconChooserReturn(1, 2, "LIST", chooser.draft.picked(), chooser.kept, chooser.reading, photoOut = false)
+        val state = requireNotNull(leaving.save(open))
+        assertEquals(a, state.keptPhoto)
+        assertEquals("b", state.photo)
+        io.runAll()
+        assertArrayEquals(byteArrayOf(2), (chooser.draft.choiceToSave() as TeamFolderIconChoice.Image).png)
+        leaving.goingAway(chooser.kept)
+        io.runAll()
+        // Test_TeamFolders.kt: A's copy, which the state names, is still there; B's, which nothing reads, is not.
+        assertEquals(listOf(a), files())
+        // Test_TeamFolders.kt: made again from that state with B no longer readable, its grant gone with the app: the
+        // chooser comes back with photo A, Save on.
+        val again = returns()
+        again.restore(state)
+        copies().sweep(setOfNotNull(again.named))
+        val reopen = requireNotNull(again.foldersRead(1, "active", listing()))
+        val back = photos(kept = reopen.keptPhoto, release = again::release)
+        assertTrue(runBlocking { back.keptBack() })
+        assertEquals(TeamFolderIconDraft.PhotoOutcome.UNREADABLE, runBlocking { back.read(requireNotNull(reopen.photo)) })
+        assertTrue(back.draft.changed)
+        assertArrayEquals(byteArrayOf(1), (back.draft.choiceToSave() as TeamFolderIconChoice.Image).png)
+        assertEquals(listOf(a), files())
+    }
+
+    @Test
+    fun test_a_copy_kept_only_for_a_saved_state_goes_once_no_dialog_can_be_made_from_that_state() {
+        val pngs = mapOf("a" to byteArrayOf(1), "b" to byteArrayOf(2))
+
+        fun state(chooser: TeamIconChooserPhotos<String>) =
+            TeamIconChooserReturn(1, 2, "LIST", chooser.draft.picked(), chooser.kept, chooser.reading, photoOut = false)
+        // Test_TeamFolders.kt: the state names the photo's copy, then a color is picked over it: the copy stays while
+        // that state can still make the dialog again, and goes once it can't: the dialog resumes, a newer state is
+        // saved that names no copy, or the dialog finishes.
+        for ((how, stateEnds) in listOf<Pair<String, (TeamIconChooserReturns<String>, TeamIconChooserPhotos<String>) -> Unit>>(
+            "resumed" to { returns, _ -> returns.resumed() },
+            "saved again" to { returns, chooser -> returns.save(state(chooser)) },
+            "finishing" to { returns, _ -> returns.finishing() },
+        )) {
+            val returns = returns()
+            val chooser = photos(pngs, release = returns::release).also { runBlocking { it.read("a") } }
+            returns.save(state(chooser))
+            chooser.pickColor("#e53935")
+            assertEquals(how, 1, files().size)
+            stateEnds(returns, chooser)
+            assertEquals(how, listOf<String>(), files())
+        }
+        // Test_TeamFolders.kt: a dialog finishing closes its open chooser after it finishes (the dismiss listener runs
+        // later), and the copy the last state named goes then.
+        val finishing = returns()
+        val open = photos(pngs, release = finishing::release).also { runBlocking { it.read("a") } }
+        finishing.save(state(open))
+        finishing.finishing()
+        open.closed()
+        assertEquals(listOf<String>(), files())
+        // Test_TeamFolders.kt: once the dialog has resumed, a photo replaced lets its copy go at once.
+        val resumed = returns()
+        val shown = photos(pngs, release = resumed::release).also { runBlocking { it.read("a") } }
+        resumed.save(state(shown))
+        resumed.resumed()
+        runBlocking { shown.read("b") }
+        assertEquals(listOf(requireNotNull(shown.kept)), files())
+    }
+
+    @Test
+    fun test_the_sweeps_day_counts_from_when_a_saved_state_last_named_a_copy_not_from_the_pick() {
+        val hour = 60 * 60 * 1000L
+        val twoDaysAgo = System.currentTimeMillis() - 48 * hour
+        val named = "icon-0000000a.png"
+        val notNamed = "icon-0000000b.png"
+        copiesDir.mkdirs()
+        for (name in listOf(named, notNamed)) {
+            File(copiesDir, name).apply {
+                writeBytes(byteArrayOf(1))
+                setLastModified(twoDaysAgo)
+            }
+        }
+        // Test_TeamFolders.kt: a dialog in the background, its photo picked two days ago, saved its state an hour before
+        // another team dialog is made: that dialog's sweep leaves the copy the state named, and removes the one no state
+        // has named since it was written two days ago.
+        returns().save(TeamIconChooserReturn(1, 2, "LIST", null, named, null, photoOut = false))
+        copies().sweep(emptySet(), System.currentTimeMillis() + hour)
+        assertEquals(listOf(named), files())
+        // Test_TeamFolders.kt: a state that names a copy gone by then does not bring it back.
+        returns().save(TeamIconChooserReturn(1, 2, "LIST", null, notNamed, null, photoOut = false))
+        assertEquals(listOf(named), files())
+    }
+
+    @Test
+    fun test_a_pick_made_while_the_kept_photo_is_read_back_does_what_it_does_once_the_photo_shows() {
+        for ((what, pick) in listOf<Pair<String, (TeamIconChooserPhotos<String>) -> Unit>>(
+            "color" to { it.pickColor("#e53935") },
+            "preset" to { it.pickPreset("anchor", "lucide") },
+            "emoji" to { it.pickEmoji("📰") },
+        )) {
+            // Test_TeamFolders.kt: the tap once the photo shows, over the folder's own icon, a blue landmark.
+            val shown = photos(mapOf("a" to byteArrayOf(1))).also { runBlocking { it.read("a") } }
+            pick(shown)
+            // Test_TeamFolders.kt: the same tap before the copy of the photo has been read back, the folder's own icon
+            // showing meanwhile.
+            val copy = requireNotNull(photos(mapOf("a" to byteArrayOf(1))).also { runBlocking { it.read("a") } }.kept)
+            val io = HeldWork()
+            val back = photos(copies = copies(io), kept = copy)
+            var said: Boolean? = null
+            CoroutineScope(Dispatchers.Unconfined).launch { said = back.keptBack() }
+            pick(back)
+            assertEquals(what, shown.draft.icon, back.draft.icon)
+            // Test_TeamFolders.kt: the read back still under way finds the pick changed, so the pick wins, as any pick
+            // does: it applies nothing and says nothing, and the copy goes.
+            io.runAll()
+            assertEquals(what, true, said)
+            assertEquals(what, shown.draft.icon, back.draft.icon)
+            assertEquals(what, listOf<String>(), files())
+        }
     }
 }
 
