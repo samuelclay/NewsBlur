@@ -41,11 +41,74 @@ final class ReorganizeViewController: BaseViewController {
         let control = UISegmentedControl(items: [ReorganizeWords.tabTitle(ai: true), ReorganizeWords.tabTitle(ai: false)])
         control.addTarget(self, action: #selector(tabChanged(_:)), for: .valueChanged)
         control.selectedSegmentIndex = startsOnManual ? 1 : 0
-        control.setContentHuggingPriority(.defaultLow, for: .horizontal)
         navigationItem.titleView = control
         tabControl = control
 
         show(ai: !startsOnManual)
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        sizeTabSegments()
+    }
+
+    // MARK: The switch
+
+    /// Title sizes to try, largest first: where a language's titles are too long to leave
+    /// tabMinimumPadding beside Done on a phone, the switch takes the next smaller size.
+    private static let tabFontSizes: [CGFloat] = [13, 12, 11]
+    /// Room on each side of a tab's title, so the selected pill doesn't hug its words, as the feed
+    /// list's All / Unread / Focus / Saved bar leaves around its own.
+    private static let tabTitlePadding: CGFloat = 14
+    /// Less room than this looks cramped, so the switch tries a smaller size, and past the smallest
+    /// UIKit sizes the segments itself, as it did before.
+    private static let tabMinimumPadding: CGFloat = 8
+    /// What the navigation bar keeps beside the switch: its margins and Done.
+    private static let tabBarReserved: CGFloat = 100
+    /// The navigation bar width the segments were last sized for.
+    private var tabSizedForWidth: CGFloat = 0
+
+    private static func tabFont(size: CGFloat, selected: Bool) -> UIFont {
+        UIFont.systemFont(ofSize: size, weight: selected ? .semibold : .medium)
+    }
+
+    /// Sizes each segment to its title plus up to tabTitlePadding a side, in the largest of
+    /// tabFontSizes that leaves tabMinimumPadding beside Done. Only titles too long for the smallest
+    /// size (Russian and Ukrainian on a phone) go back to UIKit, which shortens them to fit.
+    private func sizeTabSegments() {
+        guard let control = tabControl, let barWidth = navigationController?.navigationBar.bounds.width,
+              barWidth > 0, barWidth != tabSizedForWidth else { return }
+        tabSizedForWidth = barWidth
+        let titles = (0..<control.numberOfSegments).map { control.titleForSegment(at: $0) ?? "" }
+        var size: CGFloat = 0
+        var titleWidths: [CGFloat] = []
+        var padding: CGFloat = 0
+        for candidate in Self.tabFontSizes {
+            // Measured in the selected font, the wider one, so a title fits whichever segment is selected.
+            let font = Self.tabFont(size: candidate, selected: true)
+            size = candidate
+            titleWidths = titles.map { ceil(($0 as NSString).size(withAttributes: [.font: font]).width) }
+            let spare = barWidth - Self.tabBarReserved - titleWidths.reduce(0, +)
+            padding = min(Self.tabTitlePadding, floor(spare / CGFloat(2 * titles.count)))
+            if padding >= Self.tabMinimumPadding { break }
+        }
+        setTabFontSize(size, on: control)
+        let padded = padding >= Self.tabMinimumPadding
+        control.apportionsSegmentWidthsByContent = !padded
+        for (index, titleWidth) in titleWidths.enumerated() {
+            // A width of 0 hands the segment back to UIKit.
+            control.setWidth(padded ? titleWidth + 2 * padding : 0, forSegmentAt: index)
+        }
+        control.sizeToFit()
+    }
+
+    /// Sets the titles' font, keeping the colors ThemeManager.updateSegmentedControl gives them.
+    private func setTabFontSize(_ size: CGFloat, on control: UISegmentedControl) {
+        for (state, selected) in [(UIControl.State.normal, false), (UIControl.State.selected, true)] {
+            var attributes = control.titleTextAttributes(for: state) ?? [:]
+            attributes[.font] = Self.tabFont(size: size, selected: selected)
+            control.setTitleTextAttributes(attributes, for: state)
+        }
     }
 
     override func viewWillAppear(_ animated: Bool) {
