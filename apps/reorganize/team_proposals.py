@@ -28,9 +28,10 @@ task that cannot run a team's, and as stalled, counted, when its task began and 
 
 Events: a run's own events go to every owner and manager seat (apps/reorganize/tasks.py _Run), and CHANGED,
 {proposal_id, by}, to each of them but whoever's request it was, after a choice is saved, a revision starts, a ready
-proposal is set aside or it expires, or a request reading the team's proposals fails its run as stale (settle). `by`
-is {user_id, username} of who acted, None for an expiry or a stale run. A member's channel hears none of it. Each
-publish names a proposal and a username and nothing of anyone's folders or sites.
+proposal is set aside or it expires, or any request fails the team's run as stale, the starter's own reads of their
+limits included (usage.fail_stale_runs). `by` is {user_id, username} of who acted, None for an expiry or a stale
+run. A member's channel hears none of it. Each publish names a proposal and a username and nothing of anyone's
+folders or sites.
 """
 
 import datetime
@@ -94,11 +95,11 @@ def seat_for(user, proposal_doc):
 def settle(team_id, user):
     """Fail the team's run left working past usage.STALE_AFTER, whoever started it, as usage.fail_stale_runs() fails
     every stale run (NOT_STARTED when no task began it, STALLED when one did), and expire each of its ready proposals
-    made or last revised more than EXPIRES_AFTER ago, telling the team's other owners and managers of each one
-    (CHANGED). `user` is whoever's request reads them, who learns of it from their own answer."""
+    made or last revised more than EXPIRES_AFTER ago. The team's other owners and managers hear of each (CHANGED):
+    of an expiry from here, and of a stale run from fail_stale_runs(), which tells them whichever request fails it.
+    `user` is whoever's request reads them, who learns of it from their own answer."""
     now = usage.clock()
-    for proposal_id in usage.fail_stale_runs(now, team_id=team_id):
-        tell_others(team_id, proposal_id, user, by=None)
+    usage.fail_stale_runs(now, user, team_id=team_id)
     expiring = MReorganizeProposal.objects(
         team_id=team_id, status=READY, finished_date__lt=now - EXPIRES_AFTER
     ).read_preference(ReadPreference.PRIMARY)

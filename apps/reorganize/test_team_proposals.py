@@ -17,8 +17,9 @@ Ways this can fail, listed before the code, numbered as the team reorganization 
 - 14: two managers' choices on different items, saved at the same moment, lose one of them;
 - 16: a revision asked for by a manager who did not start the proposal is not found or refused, its failure is not
   shown on the proposal, or it drops a choice another manager saved while it worked, or who saved it;
-- 17: an owner or manager misses a run's events or a change another made, whoever acted is told of their own change,
-  or a member hears any of it;
+- 17: an owner or manager misses a run's events or a change another made, a stale run failed by a read of its
+  starter's own limits among them, hears of one twice, whoever acted is told of their own change, or a member hears
+  any of it;
 - 18: a ready team proposal is decided on or applied more than 7 days after it was made or last revised, or one that
   expired, a revision as much as a first proposal, is not what the team's status shows until a new run starts;
 - 19: a team run is counted against anyone but whoever asked for it, spends credits, or is costed without them or
@@ -685,6 +686,49 @@ class Test_TeamProposalTask(TeamProposalMixin, TestCase):
         self.assertEqual(told, [("marta", "changed", team["proposal"]["id"], None)])
         self.assertEqual(remaining_after, remaining)
         self.assertEqual(again["code"], 1, again)
+
+    def stale_team_run(self, starter):
+        """The id of a team's run `starter` starts, which no task begins, with every event published so far
+        cleared."""
+        started = self.team_propose(starter)
+        self.assertEqual(started["code"], 1, started)
+        self.queued.clear()
+        self.heard()
+        return started["proposal"]["id"]
+
+    def test_the_starter_reading_the_team_status_first_fails_their_stale_run_and_the_others_hear_once(self):
+        """The starter's own limits fail their stale team run before the team's proposals are settled, and the team's
+        other owners and managers are told all the same, once, and the starter is not."""
+        self.make_manager(self.tomas)
+        run_id = self.stale_team_run(self.marta)
+
+        with patch.object(usage, "clock", return_value=usage.clock() + usage.STALE_AFTER + SECONDS):
+            ended = self.team_status(self.marta)["proposal"]
+            told = self.heard()
+            self.team_status(self.owner)
+            self.team_status(self.marta)
+            told_again = self.heard()
+
+        self.assertEqual((ended["id"], ended["status"], ended["error"]), (run_id, FAILED, usage.NOT_STARTED))
+        self.assertEqual(told, [("owner", "changed", run_id, None), ("tomas", "changed", run_id, None)])
+        self.assertEqual(told_again, [])
+
+    def test_the_starters_own_status_read_first_fails_their_stale_team_run_and_the_others_hear_once(self):
+        """The starter opening the dialog on their own folders fails their stale team run with the limits it reads, and
+        the team's other owners and managers are told, once, and the starter is not."""
+        self.make_manager(self.tomas)
+        run_id = self.stale_team_run(self.marta)
+
+        with patch.object(usage, "clock", return_value=usage.clock() + usage.STALE_AFTER + SECONDS):
+            own_running = self.status(self.marta)["limits"]["running"]
+            told = self.heard()
+            ended = self.team_status(self.owner)["proposal"]
+            told_again = self.heard()
+
+        self.assertFalse(own_running)
+        self.assertEqual((ended["id"], ended["status"], ended["error"]), (run_id, FAILED, usage.NOT_STARTED))
+        self.assertEqual(told, [("owner", "changed", run_id, None), ("tomas", "changed", run_id, None)])
+        self.assertEqual(told_again, [])
 
     def test_a_teams_run_whose_task_began_and_then_stopped_is_failed_as_stalled_and_counted(self):
         """A team's run whose task began (apps/reorganize/tasks.py _began) and then stopped, as a worker that is

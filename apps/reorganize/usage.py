@@ -105,7 +105,7 @@ def can_start(user, revision=False):
     carries "limit", DAILY_REVISIONS, which the dialog's sentence names.
     """
     now = clock()
-    fail_stale_runs(now, user_id=user.pk)
+    fail_stale_runs(now, user, user_id=user.pk)
     if _is_running(user.pk):
         return {"allowed": False, "code": ALREADY_RUNNING, "next_date": None}
     if revision:
@@ -141,7 +141,7 @@ def limits(user):
     team_name costs no query of its own, and the lookup costs nothing at all without Premium Pro.
     """
     now = clock()
-    fail_stale_runs(now, user_id=user.pk)
+    fail_stale_runs(now, user, user_id=user.pk)
     seat = team_seat(user)
     return {
         "can_apply": _has_archive(user),
@@ -253,7 +253,7 @@ def _is_running(user_id):
     return working.read_preference(ReadPreference.PRIMARY).only("id").first() is not None
 
 
-def fail_stale_runs(now, **owner):
+def fail_stale_runs(now, asker, **owner):
     """Fail the runs of `owner` left working past STALE_AFTER, and return the ids of those it failed: user_id= for
     every run a person asked for, a team's included, as can_start() and limits() ask, or team_id= for a team's, as
     apps/reorganize/team_proposals.py settle() asks. Every stale run is failed here, whichever asks first.
@@ -262,7 +262,13 @@ def fail_stale_runs(now, **owner):
     run a team's, is failed with NOT_STARTED, which counts against nothing. Every other run is failed with STALLED,
     which counts: a team's run whose task began and then stopped, and a person's own run, begun or not. A run is
     failed only while it is still working, so one a task finishes meanwhile keeps its outcome, and a team's run is
-    failed as never begun only while no task has begun it."""
+    failed as never begun only while no task has begun it.
+
+    The request whose update fails a team's run tells the team's other owners and managers of it, once,
+    whichever request that is: one of the starter's own, reading their limits on their own folders or the
+    team's or starting a run, as much as another manager's reading of the team's proposals. Each of them but
+    `asker`, the User whose request it is, hears CHANGED naming nobody (apps/reorganize/team_proposals.py
+    tell_others). A person's own run is told to nobody."""
     stale = MReorganizeProposal.objects(status=WORKING, created_date__lt=now - STALE_AFTER, **owner)
     failed = []
     for run in stale.read_preference(ReadPreference.PRIMARY).only("id", "team_id", "began_date"):
@@ -274,6 +280,11 @@ def fail_stale_runs(now, **owner):
             set__status=FAILED, set__error=error, set__updated_date=now
         ):
             failed.append(run.id)
+            if run.team_id is not None:
+                # usage.py: imported here, since apps/reorganize/team_proposals.py imports this module.
+                from apps.reorganize.team_proposals import tell_others
+
+                tell_others(run.team_id, run.id, asker, by=None)
     return failed
 
 
