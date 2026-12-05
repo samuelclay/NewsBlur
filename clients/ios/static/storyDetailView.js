@@ -183,6 +183,32 @@ $('.NB-button').live('touchend', function (e) {
     $(this).removeClass('active');
 });
 
+// storyDetailView.js: a Header layout can draw the story's first image as its lead (StoryHeaderLayout.swift
+// puts the address it draws on the header as data-lead and the one the story names as data-lead-source). The
+// story's own copy of that image is marked, so
+// storyDetailView.css can leave it out of the text instead of showing it twice, and when the copy was swapped
+// for a downloaded one the header draws that same downloaded image. The mark is an attribute because setImage
+// rewrites an image's class.
+function newsblurMarkLeadImage() {
+    var header = document.querySelector('.NB-header[data-lead]');
+    if (!header) return;
+    var lead = header.getAttribute('data-lead');
+    var named = header.getAttribute('data-lead-source') || lead;
+    var images = document.querySelectorAll('#NB-story img');
+    for (var i = 0; i < images.length; i++) {
+        var image = images[i];
+        var source = image.getAttribute('src') || '';
+        var original = image.getAttribute('data-newsblur-original-src') || '';
+        var addresses = [source, original, image.src];
+        if (addresses.indexOf(lead) == -1 && addresses.indexOf(named) == -1) continue;
+        image.setAttribute('data-nb-lead-copy', '1');
+        if (/^(data|file):/.test(source)) {
+            header.style.setProperty('--sd-lead', 'url("' + source.replace(/["\\\n\r]/g, '') + '")');
+        }
+        return;
+    }
+}
+
 function setImage(img) {
     var $img = $(img);
     var width = img.naturalWidth || $(img).width();
@@ -802,6 +828,7 @@ try {
 }
 
 loadImages();
+newsblurMarkLeadImage();
 fitVideos();
 
 Zepto(function($) {

@@ -120,6 +120,13 @@
     [super viewDidLoad];
     
     self.view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+
+    // StoryDetailObjCViewController.m: a Header layout chosen on the Style screen (ReaderAppearance.swift) decides
+    // whether the site's bar lies over the story, on the pages that are already loaded too.
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(readerAppearanceDidChange:)
+                                                 name:ReaderAppearance.didChangeNotification
+                                               object:nil];
     
     AVAudioSession *audioSession = [AVAudioSession sharedInstance];
     // Embedded videos need playback in silent mode. Preserve ListenPlayer.swift's mixing settings if it owns playback.
@@ -1080,6 +1087,7 @@
         self.webView.scrollView.scrollIndicatorInsets = UIEdgeInsetsMake(9, 0, 0, 0);
     }
     [self.webView insertSubview:feedTitleGradient aboveSubview:self.webView.scrollView];
+    [self updateFeedTitleGradientForHeaderLayout];
     
     if (appDelegate.storyPagesViewController.view.safeAreaInsets.top > 0.0 && [[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPhone && shouldHideStatusBar) {
         feedTitleGradient.alpha = appDelegate.storyPagesViewController.isNavigationBarHidden ? 1 : 0;
@@ -1090,6 +1098,16 @@
     }
 
     [self updateFeedTitleGradientPosition];
+}
+
+// StoryDetailObjCViewController.m: every Header layout but Standard draws the site inside the story's own header
+// (StoryHeaderLayout.swift), so the bar laid over the top of the story is left out for them.
+- (void)updateFeedTitleGradientForHeaderLayout {
+    self.feedTitleGradient.hidden = [ReaderAppearance storyHeaderDrawsSite];
+}
+
+- (void)readerAppearanceDidChange:(NSNotification *)notification {
+    [self updateFeedTitleGradientForHeaderLayout];
 }
 
 - (void)openFeedFromGradient:(UITapGestureRecognizer *)recognizer {
@@ -1581,8 +1599,8 @@
                                  objectForKey:@"authors"]
                                 objectForKey:author] intValue];
             NSString *authorIcon = [self scoreIconHtml:authorScore];
-            storyAuthor = [NSString stringWithFormat:@"<span class=\"NB-middot\">&middot;</span><a href=\"http://ios.newsblur.com/classify-author/%@\" "
-                           "class=\"NB-story-author %@\" id=\"NB-story-author\"><div class=\"NB-highlight\"></div>%@%@</a>",
+            storyAuthor = [NSString stringWithFormat:@"<span class=\"NB-feed-story-author-wrapper\"><span class=\"NB-middot\">&middot;</span><a href=\"http://ios.newsblur.com/classify-author/%@\" "
+                           "class=\"NB-story-author %@\" id=\"NB-story-author\"><div class=\"NB-highlight\"></div>%@%@</a></span>",
                            author,
                            authorScore > 0 ? @"NB-story-author-positive" : authorScore < 0 ? @"NB-story-author-negative" : @"",
                            author,
@@ -1777,34 +1795,64 @@
     NSString *storyDate = [Utilities formatLongDateFromTimestamp:[[self.activeStory
                                                                   objectForKey:@"story_timestamp"]
                                                                   integerValue]];
+    // StoryDetailObjCViewController.m: what the Header layouts draw beyond title, date, author and tags
+    // (StoryHeaderLayout.swift): the site inside the header, the other date forms, the reading time and the
+    // lead image. storyDetailView.css hides each piece until a layout shows it, so Standard is unchanged.
+    NSDictionary *headerFeed = [appDelegate feedMetadataForStory:self.activeStory preferActiveFeeds:NO];
+    NSString *headerFavicon = headerFeed ? [self dataURLForImage:[appDelegate getFavicon:feedId] mimeType:@"image/png"] : nil;
+    StoryHeaderLayout *layout = [[StoryHeaderLayout alloc] initWithStory:self.activeStory
+                                                                    feed:headerFeed
+                                                                 favicon:headerFavicon
+                                                                longDate:storyDate
+                                                                   river:[self storyIsAmongSeveralSites]];
     NSString *storyHeader = [NSString stringWithFormat:@
-                             "<div class=\"NB-header\"><div class=\"NB-header-inner\">"
+                             "<div class=\"NB-header%@\"%@>%@<div class=\"NB-header-inner\">"
+                             "%@"
                              "<div class=\"NB-story-title\"%@>"
                              "  %@"
                              "  <a href=\"%@\" class=\"NB-story-permalink\">%@</a>"
                              "</div>"
+                             "<div class=\"NB-feed-story-date-line\">"
+                             "%@"
                              "%@"
                              "<div class=\"NB-story-date\">%@</div>"
                              "%@"
                              "%@"
                              "%@"
+                             "</div>"
                              "%@"
                              "%@"
                              "%@"
-                             "</div></div>",
+                             "%@"
+                             "<div class=\"NB-feed-story-lead NB-feed-story-lead-inside\"></div>"
+                             "</div><div class=\"NB-feed-story-lead NB-feed-story-lead-below\"></div></div>",
+                             layout.headerClass,
+                             layout.headerAttributes,
+                             layout.band,
+                             layout.preface,
                              [self contentDirectionAttribute],
                              storyUnread,
                              storyPermalink,
                              storyTitle,
                              storyToggleChanges,
-                             storyDate,
+                             layout.siteInline,
+                             layout.dates,
                              storyAuthor,
+                             layout.readTime,
                              storyTags,
                              storyUrlMatch,
                              storyAIClassifiers,
                              storyStarred,
                              storyUserTags];
     return storyHeader;
+}
+
+// StoryDetailObjCViewController.m: whether the story is open in a list that mixes sites, where its header names
+// the site and the site's name opens it.
+- (BOOL)storyIsAmongSeveralSites {
+    StoriesCollection *stories = appDelegate.storiesCollection;
+    return stories.isRiverView || stories.isSocialView || stories.isSavedView || stories.isWidgetView ||
+        stories.isReadView || stories.isTrending;
 }
 
 // StoryDetailObjCViewController.m mirrors the reader's own controls for an Arabic or Hebrew interface
@@ -2883,6 +2931,13 @@
                 [self toggleLikeComment:YES];
             } else if ([action isEqualToString:@"unlike-comment"]) {
                 [self toggleLikeComment:NO];
+            }
+            decisionHandler(WKNavigationActionPolicyCancel);
+            return;
+        } else if ([action isEqualToString:@"open-site"]) {
+            // StoryHeaderLayout.swift links the site's name in a header layout, as the bar over the story does.
+            if ([self storyIsAmongSeveralSites]) {
+                [self openFeedFromGradient:nil];
             }
             decisionHandler(WKNavigationActionPolicyCancel);
             return;
@@ -4195,7 +4250,9 @@
 - (void)refreshHeader {
     NSString *headerString = [[[self getHeader] stringByReplacingOccurrencesOfString:@"\'" withString:@"\\'"]
                               stringByReplacingOccurrencesOfString:@"\n" withString:@" "];
-    NSString *jsString = [NSString stringWithFormat:@"var el = document.getElementById('NB-header-container'); if (el) { el.innerHTML = '%@'; }",
+    // storyDetailView.js newsblurMarkLeadImage ties the new header's lead image to the story's own copy of it.
+    NSString *jsString = [NSString stringWithFormat:@"var el = document.getElementById('NB-header-container'); if (el) { el.innerHTML = '%@'; }"
+                          " if (typeof newsblurMarkLeadImage === 'function') { newsblurMarkLeadImage(); }",
                           headerString];
     
     [self.webView evaluateJavaScript:jsString completionHandler:^(id result, NSError *error) {

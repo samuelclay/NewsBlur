@@ -445,3 +445,15 @@ body {
 .NB-button.NB-service-button .NB-icon {
     filter: brightness(1.5);
 }
+
+/* storyDetailViewMedium.css: the colors the Header layouts (storyDetailView.css, "Header layouts") draw differently
+ * in this theme: the story's ground, a header panel, a strong rule, the site's color as text, and Night's ground. */
+body {
+    --sd-paper: #444444;
+    --sd-panel: #525252;
+    --sd-rule-strong: rgba(255, 255, 255, 0.4);
+}
+.NB-header {
+    --sd-site-ink: color-mix(in srgb, var(--sd-site) 45%, #fff);
+    --sd-night: #1d1c1a;
+}

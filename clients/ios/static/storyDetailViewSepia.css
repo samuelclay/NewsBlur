@@ -364,3 +364,15 @@ body {
     --sd-tag-fill: #eadfcd;
     --sd-tag-line: #d4c8b8;
 }
+
+/* storyDetailViewSepia.css: the colors the Header layouts (storyDetailView.css, "Header layouts") draw differently
+ * in this theme: the story's ground, a header panel, a strong rule, the site's color as text, and Night's ground. */
+body {
+    --sd-paper: #FAF3E8;
+    --sd-panel: #F3E8D8;
+    --sd-rule-strong: rgba(92, 64, 30, 0.4);
+}
+.NB-header {
+    --sd-site-ink: color-mix(in srgb, var(--sd-site) 70%, #2b2318);
+    --sd-night: #2b2318;
+}

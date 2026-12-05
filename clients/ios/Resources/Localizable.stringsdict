@@ -1042,5 +1042,21 @@
 			<string>Found %@ feeds that match your description</string>
 		</dict>
 	</dict>
+	<key>%@ min read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reading_minutes@</string>
+		<key>reading_minutes</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ min read</string>
+			<key>other</key>
+			<string>%@ min read</string>
+		</dict>
+	</dict>
 </dict>
 </plist>
