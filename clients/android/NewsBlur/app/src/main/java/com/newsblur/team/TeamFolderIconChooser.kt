@@ -117,6 +117,10 @@ class TeamFolderIconChooser(
     /** The picks made so far, which a chooser made again starts from (TeamFolderIconDraft.picked). */
     fun picked(): TeamFolderIconDraft.Picked? = draft.picked()
 
+    /** The photo picked and still being read, which a chooser made again reads for itself (TeamFoldersPane.saveIconChooser). */
+    var reading: Uri? = null
+        private set
+
     // ===== Picks =====
 
     private fun pickColor(color: String) {
@@ -150,11 +154,13 @@ class TeamFolderIconChooser(
         photoError = null
         val choice = draft.startPhoto()
         val resolver = activity.contentResolver
+        reading = uri
         photoLoad =
             activity.lifecycleScope.launch {
                 val png = withContext(Dispatchers.IO) { iconImage(resolver, uri) }
                 if (!isActive) return@launch
                 photoLoad = null
+                reading = null
                 if (draft.finishPhoto(png, choice) == TeamFolderIconDraft.PhotoOutcome.UNREADABLE) {
                     photoError = string(R.string.team_folder_icon_unreadable)
                 }
@@ -163,9 +169,16 @@ class TeamFolderIconChooser(
         refresh()
     }
 
+    /** The photo on the draft before the team dialog was made again could not be found again (TeamIconChooserReturns). */
+    fun photoLost() {
+        photoError = string(R.string.team_folder_icon_unreadable)
+        refresh()
+    }
+
     private fun stopPhoto() {
         photoLoad?.cancel()
         photoLoad = null
+        reading = null
     }
 
     private fun save() {

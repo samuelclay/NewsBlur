@@ -16,11 +16,15 @@ import kotlinx.coroutines.runBlocking
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import okio.Buffer
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.util.Base64
 
@@ -34,6 +38,17 @@ class Test_TeamFolders {
     private val priya = 25L
     private val jordan = 26L
     private val noor = 27L
+
+    @get:Rule
+    val temporaryFolder = TemporaryFolder()
+
+    // Test_TeamFolders.kt: the cache folder an icon chooser's photo is kept in while the team dialog is gone, and a
+    // dialog's chooser returns over it, each with a copy name of its own as each dialog has.
+    private val copiesDir: File get() = File(temporaryFolder.root, "team_icon_photos")
+
+    private fun returns() = TeamIconChooserReturns<String>(TeamIconPhotoCopies(copiesDir))
+
+    private fun copies(): List<String> = copiesDir.list()?.toList().orEmpty()
 
     // Test_TeamFolders.kt: the demo team's listing as GET /team/folders answers it (apps/team/folders.py
     // team_folder_listing), with City Hall holding a subfolder, Competitors shared with three teammates, Courts in
@@ -548,7 +563,7 @@ class Test_TeamFolders {
     }
 
     @Test
-    fun test_a_chooser_made_again_starts_from_the_picks_made_and_a_photo_too_big_to_keep_leaves_the_folders_icon() {
+    fun test_a_chooser_made_again_starts_from_the_picks_made() {
         val landmark = TeamFolderIcon("preset", "landmark", "#1e88e5", "lucide")
         // Test_TeamFolders.kt: an emoji picked after a color comes back as it was, so a preset picked next takes the
         // color, as it would have before.
@@ -561,15 +576,10 @@ class Test_TeamFolders {
         again.pickPreset("anchor", "lucide")
         assertEquals(TeamFolderIcon("preset", "anchor", "#e53935", "lucide"), again.icon)
         // Test_TeamFolders.kt: a photo applied comes back to be saved as the same image.
-        val png = ByteArray(TeamFolderIconRules.KEPT_PHOTO_BYTES) { it.toByte() }
+        val png = byteArrayOf(4, 5, 6)
         draft.finishPhoto(png, draft.startPhoto())
         val photo = TeamFolderIconDraft(landmark, draft.picked()).choiceToSave()
         assertTrue(png.contentEquals((photo as TeamFolderIconChoice.Image).png))
-        // Test_TeamFolders.kt: one too big to keep in the dialog's saved state leaves the folder's own icon, Save off.
-        draft.finishPhoto(ByteArray(TeamFolderIconRules.KEPT_PHOTO_BYTES + 1), draft.startPhoto())
-        val tooBig = TeamFolderIconDraft(landmark, draft.picked())
-        assertEquals(landmark, tooBig.icon)
-        assertFalse(tooBig.changed)
         // Test_TeamFolders.kt: with nothing picked nothing is kept, so the folder's icon as it is by then shows.
         assertNull(TeamFolderIconDraft(landmark).picked())
     }
@@ -584,10 +594,10 @@ class Test_TeamFolders {
                 picked = TeamFolderIconDraft.Picked.Icon(TeamFolderIcon("emoji", "📰")),
                 photoOut = true,
             )
-        val returns = TeamIconChooserReturns<String>()
+        val returns = returns()
         // Test_TeamFolders.kt: the picker answers before the folders are read, so the photo is held, and the chooser
         // comes back once, over City Hall's settings as opened from the feed list, with its picks and the photo.
-        returns.restore(out)
+        returns.restore(returns().save(out))
         assertTrue(returns.photoReturned("photo"))
         val reopen = requireNotNull(returns.foldersRead(1, "active", listing()))
         assertEquals("City Hall", reopen.folder.title)
@@ -597,7 +607,7 @@ class Test_TeamFolders {
         assertFalse(reopen.photoStillOut)
         assertNull(returns.foldersRead(1, "active", listing()))
         // Test_TeamFolders.kt: folders read before the answer bring the chooser back with the picker still out for it.
-        returns.restore(out)
+        returns.restore(returns().save(out))
         val early = requireNotNull(returns.foldersRead(1, "active", listing()))
         assertNull(early.photo)
         assertTrue(early.photoStillOut)
@@ -609,26 +619,155 @@ class Test_TeamFolders {
             Triple(out, 1L to "inactive", listing()),
             Triple(out, 2L to "active", listing()),
         )) {
-            returns.restore(saved)
+            returns.restore(returns().save(saved))
             assertTrue(returns.photoReturned("photo"))
             assertNull(returns.foldersRead(team.first, team.second, read))
         }
         // Test_TeamFolders.kt: a dialog made again once more before its folders are read, as a phone turned there and
         // back does, keeps the chooser still to come back, before the picker answers and after.
-        returns.restore(out)
-        val turnedBack = TeamIconChooserReturns<String>()
-        turnedBack.restore(returns.pending, returns.heldPhoto)
+        returns.restore(returns().save(out))
+        val turnedBack = returns()
+        turnedBack.restore(returns.save(null))
         assertTrue(turnedBack.photoReturned("photo"))
-        val turnedAgain = TeamIconChooserReturns<String>()
-        turnedAgain.restore(turnedBack.pending, turnedBack.heldPhoto)
+        val turnedAgain = returns()
+        turnedAgain.restore(turnedBack.save(null))
         val twice = requireNotNull(turnedAgain.foldersRead(1, "active", listing()))
         assertEquals("photo", twice.photo)
         assertEquals(out.picked, twice.picked)
         // Test_TeamFolders.kt: an answer with no chooser coming back, or for none whose picker was out, is dropped.
         returns.restore(null)
         assertFalse(returns.photoReturned("photo"))
-        returns.restore(out.copy(photoOut = false))
+        returns.restore(returns().save(out.copy(photoOut = false)))
         assertFalse(returns.photoReturned("photo"))
         assertNull(requireNotNull(returns.foldersRead(1, "active", listing())).photo)
+    }
+
+    @Test
+    fun test_a_photo_of_any_size_on_the_chooser_comes_back_from_a_copy_the_saved_state_only_names() {
+        val landmark = TeamFolderIcon("preset", "landmark", "#1e88e5", "lucide")
+        val draft = TeamFolderIconDraft(landmark)
+        // Test_TeamFolders.kt: a detailed photo's PNG, far bigger than a saved state should hold.
+        val png = ByteArray(300 * 1024) { (it * 31).toByte() }
+        draft.finishPhoto(png, draft.startPhoto())
+        val saved = requireNotNull(returns().save(TeamIconChooserReturn(1, 2, "LIST", draft.picked(), photoOut = false)))
+        assertNotNull(saved.keptPhoto)
+        assertNull(saved.icon)
+        // Test_TeamFolders.kt: the dialog made again takes the copy, and made again once more before its folders are
+        // read, keeps the photo still.
+        val again = returns()
+        again.restore(saved)
+        assertEquals(listOf<String>(), copies())
+        val turned = returns()
+        turned.restore(again.save(null))
+        val reopen = requireNotNull(turned.foldersRead(1, "active", listing()))
+        assertFalse(reopen.photoLost)
+        // Test_TeamFolders.kt: the chooser comes back on the photo with Save on, to send the same image.
+        val back = TeamFolderIconDraft(landmark, reopen.picked)
+        assertTrue(back.changed)
+        assertArrayEquals(png, (back.choiceToSave() as TeamFolderIconChoice.Image).png)
+        assertEquals(listOf<String>(), copies())
+    }
+
+    @Test
+    fun test_a_photo_still_being_read_when_the_dialog_is_made_again_is_read_once_by_the_chooser_that_comes_back() {
+        val emoji = TeamFolderIconDraft.Picked.Icon(TeamFolderIcon("emoji", "📰"))
+        val open = TeamIconChooserReturn(1, 2, "READER", emoji, photoOut = false)
+        val again = returns()
+        again.restore(returns().save(open, reading = "photo"))
+        val reopen = requireNotNull(again.foldersRead(1, "active", listing()))
+        assertEquals("photo", reopen.photo)
+        assertEquals(emoji, reopen.picked)
+        assertNull(again.foldersRead(1, "active", listing()))
+        // Test_TeamFolders.kt: one that can no longer be read, its grant gone with the app, leaves the picks made
+        // before it, Save as it was.
+        val draft = TeamFolderIconDraft(TeamFolderIcon("preset", "landmark", "#1e88e5", "lucide"), reopen.picked)
+        assertEquals(TeamFolderIconDraft.PhotoOutcome.UNREADABLE, draft.finishPhoto(null, draft.startPhoto()))
+        assertEquals(emoji, draft.picked())
+        assertTrue(draft.changed)
+        // Test_TeamFolders.kt: with the picker out again for it, a pick given up leaves it to be read, and a new pick
+        // takes its place, as they do in the chooser itself.
+        val out = open.copy(photoOut = true)
+        val givenUp = returns()
+        givenUp.restore(returns().save(out, reading = "photo"))
+        assertTrue(givenUp.photoReturned(null))
+        assertEquals("photo", requireNotNull(givenUp.foldersRead(1, "active", listing())).photo)
+        val newer = returns()
+        newer.restore(returns().save(out, reading = "photo"))
+        assertTrue(newer.photoReturned("newer"))
+        assertEquals("newer", requireNotNull(newer.foldersRead(1, "active", listing())).photo)
+        // Test_TeamFolders.kt: made again twice before the folders are read, it still comes back to be read.
+        val turned = returns()
+        turned.restore(returns().save(open, reading = "photo"))
+        val turnedAgain = returns()
+        turnedAgain.restore(turned.save(null))
+        assertEquals("photo", requireNotNull(turnedAgain.foldersRead(1, "active", listing())).photo)
+    }
+
+    @Test
+    fun test_a_kept_photo_copy_lasts_only_as_long_as_the_saved_state_that_names_it() {
+        val open = TeamIconChooserReturn(1, 2, "LIST", TeamFolderIconDraft.Picked.Photo(byteArrayOf(1, 2, 3)), photoOut = false)
+        // Test_TeamFolders.kt: the dialog left and came back: the system dropped the saved state naming the copy when
+        // the dialog resumed, and the copy went with it, before the person could Cancel or Save. A dialog finishing
+        // drops it the same way.
+        val dialog = returns()
+        dialog.save(open)
+        assertEquals(1, copies().size)
+        dialog.dropCopy()
+        assertEquals(listOf<String>(), copies())
+        // Test_TeamFolders.kt: left again once the photo gave way to an icon, or with the chooser closed, the copy
+        // written before goes.
+        dialog.save(open)
+        dialog.save(open.copy(picked = TeamFolderIconDraft.Picked.Icon(TeamFolderIcon("emoji", "📰"))))
+        assertEquals(listOf<String>(), copies())
+        dialog.save(open)
+        assertNull(dialog.save(null))
+        assertEquals(listOf<String>(), copies())
+        // Test_TeamFolders.kt: made again over a folder gone by then, the copy is taken and nothing opens.
+        val again = returns()
+        again.restore(dialog.save(open.copy(folderId = 99)))
+        assertEquals(listOf<String>(), copies())
+        assertNull(again.foldersRead(1, "active", listing()))
+    }
+
+    @Test
+    fun test_a_copy_an_earlier_run_left_is_cleared_and_a_copy_reaches_only_the_dialog_that_wrote_it() {
+        // Test_TeamFolders.kt: the app was killed with a chooser open and that dialog never came back: the next team
+        // dialog made clears its copy.
+        copiesDir.mkdirs()
+        File(copiesDir, "icon-earlier.png").writeBytes(byteArrayOf(9))
+        returns().restore(null)
+        assertEquals(listOf<String>(), copies())
+        // Test_TeamFolders.kt: two dialogs each keep their own photo, and the one made again gets its own.
+        val first = TeamIconChooserReturn(1, 2, "LIST", TeamFolderIconDraft.Picked.Photo(byteArrayOf(1)), photoOut = false)
+        val firstSaved = returns().save(first)
+        returns().save(first.copy(picked = TeamFolderIconDraft.Picked.Photo(byteArrayOf(2))))
+        val again = returns()
+        again.restore(firstSaved)
+        val picked = requireNotNull(again.foldersRead(1, "active", listing())).picked
+        assertArrayEquals(byteArrayOf(1), (picked as TeamFolderIconDraft.Picked.Photo).png)
+    }
+
+    @Test
+    fun test_a_kept_photo_found_gone_brings_the_chooser_back_without_it_says_so_and_sends_nothing() {
+        val landmark = TeamFolderIcon("preset", "landmark", "#1e88e5", "lucide")
+        val open = TeamIconChooserReturn(1, 2, "LIST", TeamFolderIconDraft.Picked.Photo(byteArrayOf(1, 2, 3)), photoOut = false)
+        // Test_TeamFolders.kt: the cache was cleared while the dialog was gone, and the dialog was made again twice
+        // before its folders were read.
+        val saved = returns().save(open)
+        copiesDir.listFiles()?.forEach { it.delete() }
+        val again = returns()
+        again.restore(saved)
+        val turned = returns()
+        turned.restore(again.save(null))
+        val reopen = requireNotNull(turned.foldersRead(1, "active", listing()))
+        assertNull(reopen.picked)
+        assertTrue(reopen.photoLost)
+        assertFalse(TeamFolderIconDraft(landmark, reopen.picked).changed)
+        // Test_TeamFolders.kt: a copy that couldn't be written, its folder unusable, comes back the same way.
+        val unwritable = TeamIconChooserReturns<String>(TeamIconPhotoCopies(temporaryFolder.newFile("not_a_folder")))
+        unwritable.restore(unwritable.save(open))
+        val unwritten = requireNotNull(unwritable.foldersRead(1, "active", listing()))
+        assertNull(unwritten.picked)
+        assertTrue(unwritten.photoLost)
     }
 }

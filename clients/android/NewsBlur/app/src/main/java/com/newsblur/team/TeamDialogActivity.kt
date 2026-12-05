@@ -154,11 +154,15 @@ class TeamDialogActivity : NbActivity() {
 
     override fun onResume() {
         super.onResume()
+        // TeamDialogActivity.kt: the system drops the saved state of a dialog that resumes, so a chooser's photo kept
+        // for it (TeamIconChooserReturns) goes; one that leaves again saves again.
+        pane.dropIconPhotoCopy()
         load(showTab = true)
     }
 
     override fun onDestroy() {
         pane.closeIconChooser()
+        if (isFinishing) pane.dropIconPhotoCopy()
         super.onDestroy()
     }
 

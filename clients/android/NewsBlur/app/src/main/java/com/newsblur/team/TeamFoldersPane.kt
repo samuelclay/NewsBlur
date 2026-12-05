@@ -22,6 +22,7 @@ import com.newsblur.network.APIConstants
 import com.newsblur.team.TeamActivityText.Sentence
 import com.newsblur.util.UIUtils
 import kotlinx.coroutines.launch
+import java.io.File
 
 /**
  * TeamFoldersPane.kt: the team dialog's Folders and Coverage tabs (TeamDialogActivity.kt), the web's reader_team.js
@@ -123,8 +124,10 @@ class TeamFoldersPane(
     private var membersEditPending: Boolean? = null
     private var iconChooser: TeamFolderIconChooser? = null
 
-    // TeamFoldersPane.kt: the chooser that was open when the dialog was made again, until the folders are read.
-    private val iconReturns = TeamIconChooserReturns<Uri>()
+    // TeamFoldersPane.kt: the chooser that was open when the dialog was made again, until the folders are read, with
+    // the photo on its draft kept in a folder of the app's cache while the dialog is gone. Made on first use, from
+    // onCreate, once the dialog has its cache folder.
+    private val iconReturns by lazy { TeamIconChooserReturns<Uri>(TeamIconPhotoCopies(File(activity.cacheDir, ICON_PHOTO_COPIES))) }
     private var feedListStale = false
 
     private var listScroll = 0
@@ -1212,8 +1215,10 @@ class TeamFoldersPane(
     /**
      * Keeps an open icon chooser in the team dialog's saved state, so the dialog made again after a rotation, a theme
      * change or the system taking it back opens it again over the same folder's settings: the team and folder, where
-     * the settings were opened from, the picks made, and photoOut when the photo picker is out for it
-     * (TeamDialogActivity.onSaveInstanceState).
+     * the settings were opened from, the picks made, the photo still being read, and photoOut when the photo picker is
+     * out for it (TeamDialogActivity.onSaveInstanceState). With none showing, a dialog made again once more before its
+     * folders were read keeps the chooser still to come back. A photo on the draft is kept outside the saved state,
+     * which holds only its copy's name (TeamIconChooserReturns.save).
      */
     fun saveIconChooser(
         out: Bundle,
@@ -1221,63 +1226,66 @@ class TeamFoldersPane(
     ) {
         val chooser = iconChooser?.takeIf { it.isShowing }
         val team = activity.team
-        if (chooser == null || team == null) {
-            // TeamFoldersPane.kt: a dialog made again once more before its folders were read keeps the chooser
-            // still to come back, and the photo held for it.
-            iconReturns.pending?.let { writeIconChooser(out, it, iconReturns.heldPhoto) }
+        val open =
+            if (chooser != null && team != null) {
+                TeamIconChooserReturn(team.id, chooser.folderId, (view?.from ?: From.LIST).name, chooser.picked(), photoOut)
+            } else {
+                null
+            }
+        val saved = iconReturns.save(open, chooser?.reading.takeIf { open != null }) ?: return
+        out.putLong(STATE_ICON_TEAM, saved.teamId)
+        out.putLong(STATE_ICON_FOLDER, saved.folderId ?: NO_FOLDER)
+        out.putString(STATE_ICON_FROM, saved.from)
+        out.putBoolean(STATE_ICON_PHOTO_OUT, saved.photoOut)
+        out.putBoolean(STATE_ICON_PHOTO_LOST, saved.photoLost)
+        saved.photo?.let { out.putParcelable(STATE_ICON_PHOTO, it) }
+        saved.keptPhoto?.let { out.putString(STATE_ICON_KEPT_PHOTO, it) }
+        saved.icon?.let { icon ->
+            out.putString(STATE_ICON_TYPE, icon.type)
+            out.putString(STATE_ICON_DATA, icon.data)
+            out.putString(STATE_ICON_COLOR, icon.color)
+            out.putString(STATE_ICON_SET, icon.set)
+        }
+    }
+
+    /**
+     * The icon chooser to open again once the team's folders are read, from the dialog's saved state (onCreate). Every
+     * dialog made calls it, with a chooser to bring back or none, so a photo copy no saved state names is cleared.
+     */
+    fun restoreIconChooser(saved: Bundle?) {
+        val state = saved?.takeIf { it.containsKey(STATE_ICON_TEAM) }
+        if (state == null) {
+            iconReturns.restore(null)
             return
         }
-        val open = TeamIconChooserReturn(team.id, chooser.folderId, (view?.from ?: From.LIST).name, chooser.picked(), photoOut)
-        writeIconChooser(out, open, null)
-    }
-
-    private fun writeIconChooser(
-        out: Bundle,
-        open: TeamIconChooserReturn,
-        held: Uri?,
-    ) {
-        out.putLong(STATE_ICON_TEAM, open.teamId)
-        out.putLong(STATE_ICON_FOLDER, open.folderId ?: NO_FOLDER)
-        out.putString(STATE_ICON_FROM, open.from)
-        out.putBoolean(STATE_ICON_PHOTO_OUT, open.photoOut)
-        held?.let { out.putParcelable(STATE_ICON_PHOTO, it) }
-        when (val picked = open.picked) {
-            is TeamFolderIconDraft.Picked.Icon -> {
-                out.putString(STATE_ICON_TYPE, picked.icon.type)
-                out.putString(STATE_ICON_DATA, picked.icon.data)
-                out.putString(STATE_ICON_COLOR, picked.icon.color)
-                out.putString(STATE_ICON_SET, picked.icon.set)
-            }
-            is TeamFolderIconDraft.Picked.Photo -> out.putByteArray(STATE_ICON_PNG, picked.png)
-            null -> Unit
-        }
-    }
-
-    /** The icon chooser to open again once the team's folders are read, from the dialog's saved state (onCreate). */
-    fun restoreIconChooser(saved: Bundle?) {
-        if (saved == null || !saved.containsKey(STATE_ICON_TEAM)) return
-        val type = saved.getString(STATE_ICON_TYPE)
-        val data = saved.getString(STATE_ICON_DATA)
-        val png = saved.getByteArray(STATE_ICON_PNG)
-        val picked =
-            when {
-                png != null -> TeamFolderIconDraft.Picked.Photo(png)
-                type != null && data != null ->
-                    TeamFolderIconDraft.Picked.Icon(
-                        TeamFolderIcon(type, data, saved.getString(STATE_ICON_COLOR), saved.getString(STATE_ICON_SET)),
-                    )
-                else -> null
+        val type = state.getString(STATE_ICON_TYPE)
+        val data = state.getString(STATE_ICON_DATA)
+        val icon =
+            if (type != null && data != null) {
+                TeamFolderIcon(type, data, state.getString(STATE_ICON_COLOR), state.getString(STATE_ICON_SET))
+            } else {
+                null
             }
         iconReturns.restore(
-            TeamIconChooserReturn(
-                teamId = saved.getLong(STATE_ICON_TEAM),
-                folderId = saved.getLong(STATE_ICON_FOLDER).takeIf { it != NO_FOLDER },
-                from = saved.getString(STATE_ICON_FROM) ?: From.LIST.name,
-                picked = picked,
-                photoOut = saved.getBoolean(STATE_ICON_PHOTO_OUT),
+            TeamIconChooserReturns.Saved(
+                teamId = state.getLong(STATE_ICON_TEAM),
+                folderId = state.getLong(STATE_ICON_FOLDER).takeIf { it != NO_FOLDER },
+                from = state.getString(STATE_ICON_FROM) ?: From.LIST.name,
+                icon = icon,
+                keptPhoto = state.getString(STATE_ICON_KEPT_PHOTO),
+                photoLost = state.getBoolean(STATE_ICON_PHOTO_LOST),
+                photo = BundleCompat.getParcelable(state, STATE_ICON_PHOTO, Uri::class.java),
+                photoOut = state.getBoolean(STATE_ICON_PHOTO_OUT),
             ),
-            BundleCompat.getParcelable(saved, STATE_ICON_PHOTO, Uri::class.java),
         )
+    }
+
+    /**
+     * The dialog resumed or is finishing: the photo copy kept for it while it was gone is no longer wanted
+     * (TeamIconChooserReturns.dropCopy).
+     */
+    fun dropIconPhotoCopy() {
+        iconReturns.dropCopy()
     }
 
     /**
@@ -1289,7 +1297,8 @@ class TeamFoldersPane(
     }
 
     // TeamFoldersPane.kt: the folders read in the dialog made again open the chooser that was open, over its folder's
-    // settings, with the picks made in it and the photo picked for it; a photo still to come goes to it too.
+    // settings, with the picks made in it and the photo picked for it, read again; a photo still to come goes to it
+    // too. A photo on its draft that could not be found again is said, as one that can't be read is.
     private fun reopenIconChooser(listing: TeamFolderListing) {
         val team = activity.team ?: return
         val reopen = iconReturns.foldersRead(team.id, team.status, listing) ?: return
@@ -1301,6 +1310,7 @@ class TeamFoldersPane(
         val from = From.entries.firstOrNull { it.name == reopen.from } ?: From.LIST
         view = FolderView(folder.id, from, folder.title)
         val chooser = openIconChooser(folder, reopen.picked) ?: return
+        if (reopen.photoLost) chooser.photoLost()
         reopen.photo?.let { chooser.photoPicked(it) }
         if (reopen.photoStillOut) activity.awaitIconPhoto(chooser)
     }
@@ -1907,11 +1917,16 @@ class TeamFoldersPane(
         private const val STATE_ICON_FROM = "team_icon_from"
         private const val STATE_ICON_PHOTO_OUT = "team_icon_photo_out"
         private const val STATE_ICON_PHOTO = "team_icon_photo"
+        private const val STATE_ICON_KEPT_PHOTO = "team_icon_kept_photo"
+        private const val STATE_ICON_PHOTO_LOST = "team_icon_photo_lost"
         private const val STATE_ICON_TYPE = "team_icon_type"
         private const val STATE_ICON_DATA = "team_icon_data"
         private const val STATE_ICON_COLOR = "team_icon_color"
         private const val STATE_ICON_SET = "team_icon_set"
-        private const val STATE_ICON_PNG = "team_icon_png"
         private const val NO_FOLDER = -1L
+
+        // TeamFoldersPane.kt: the folder of the app's cache that holds a chooser's photo while the dialog is gone
+        // (TeamIconPhotoCopies), its own so nothing else is cleared with it.
+        private const val ICON_PHOTO_COPIES = "team_icon_photos"
     }
 }
