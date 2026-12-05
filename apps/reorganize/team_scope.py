@@ -18,7 +18,9 @@ team:
   pinned wherever else it sits, in the "team" entry plan.team_sites() reads, so no plan moves, mutes, unsubscribes
   from or adds it.
 - folder_ids: the TeamFolder id of each path, built from the rows by id, through which a team apply and its undo
-  change the team's folders.
+  change the team's folders. A team's run stores the id of each folder key its proposal and its answer hold
+  (key_ids), and a later revision or apply takes a key for the folder it names only while that same TeamFolder is at
+  the key's path (same_folder_keys), never whichever folder sits there now.
 - feed_ids, every site in any of the team's folders, covered or not, which no site suggested for a team folder is
   (apps/reorganize/suggest.py), and icon_paths, the folders that show an icon of their own (apps/reorganize/icons.py
   bare_team_folders).
@@ -34,6 +36,7 @@ from collections import namedtuple
 
 from django.db import connection, transaction
 
+from apps.reorganize.plan import FolderTree
 from apps.team.folders import TeamFolderTree, seat_of
 from apps.team.models import Team, TeamFolder, TeamMember
 from apps.team.sites import team_moving
@@ -134,6 +137,32 @@ class TeamRunScope:
                 "root": None,
                 "title_limit": TeamFolder.TITLE_MAX_LENGTH,
             },
+        }
+
+    def key_ids(self):
+        """{folder key: TeamFolder id} for every folder below the team's top level folder, keyed as a run on this scope
+        keys them in its proposal and its answer ("e0", "e1", ... in tree order, apps/reorganize/plan.py
+        FolderTree.folder_keys()). A team's run stores it in its answer as "folder_ids" (apps/reorganize/generate.py).
+        """
+        return {
+            key: self.folder_ids[tuple(path)]
+            for key, path in FolderTree.from_list(self.folders).folder_keys().items()
+        }
+
+    def same_folder_keys(self, paths, ids):
+        """The keys of `paths`, {folder key: path} as an earlier run of this team recorded them, whose folder is still
+        the TeamFolder that run made the key from, by `ids`, {folder key: TeamFolder id} as that run stored them
+        (key_ids), and still at that path now. A key `ids` holds no id for, as in a run stored before the ids were,
+        is none of them. Whether the folder is still covered is the locks' to say (locks), as for any folder.
+        """
+        ids = ids if isinstance(ids, dict) else {}
+        return {
+            key
+            for key, path in paths.items()
+            if isinstance(path, list)
+            and all(isinstance(title, str) for title in path)
+            and ids.get(key) is not None
+            and self.folder_ids.get(tuple(path)) == ids[key]
         }
 
 

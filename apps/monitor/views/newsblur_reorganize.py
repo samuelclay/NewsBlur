@@ -64,8 +64,9 @@ MADE_STATUSES = (READY, REPLACED, APPLYING, APPLIED, UNDONE)
 KINDS = ("proposal", "revision")
 STEPS = ("asked", "got", "applied", "undid")
 # Every error a failed run is stored with: generate_proposal()'s failures (apps/reorganize/generate.py),
-# a run that raised or could not be queued (apps/reorganize/tasks.py), one failed as stale
-# (apps/reorganize/usage.py), a revision whose proposal stopped being ready while it worked
+# a run that raised or could not be queued (apps/reorganize/tasks.py), one failed as stale, and a team's
+# run failed as stale that no task began (apps/reorganize/usage.py fail_stale_runs), a revision whose
+# proposal stopped being ready while it worked
 # (_Run.ready() in apps/reorganize/tasks.py), one whose proposal was gone when it started, and a team's
 # run whose task found its asker no longer the team's owner or a manager, the team lapsed, or a hand over
 # moving the team's sites (_team_scope() in apps/reorganize/tasks.py). Any other error counts as
@@ -78,6 +79,7 @@ ERRORS = (
     RUN_FAILED,
     usage.NOT_QUEUED,
     usage.STALLED,
+    usage.NOT_STARTED,
     REPLACED,
     NOT_READY,
     ALREADY_APPLIED,

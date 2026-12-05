@@ -590,8 +590,9 @@ class Test_ReorganizeMonitor(ReorganizeGauges, TestCase):
 
         # A team's run that its task ended before any model call, because its asker is no longer the
         # team's owner or a manager, the team lapsed, or a hand over moves the team's sites
-        # (apps/reorganize/tasks.py _team_scope), has an outcome for each reason, none of them another error.
-        reasons = (NOT_ALLOWED, TEAM_INACTIVE, TEAM_MOVING)
+        # (apps/reorganize/tasks.py _team_scope), or that no task began before it went stale
+        # (apps/reorganize/usage.py fail_stale_runs), has an outcome for each reason, none of them another error.
+        reasons = (NOT_ALLOWED, TEAM_INACTIVE, TEAM_MOVING, usage.NOT_STARTED)
         for reason in reasons:
             self.add_run(
                 self.pro,
@@ -606,7 +607,8 @@ class Test_ReorganizeMonitor(ReorganizeGauges, TestCase):
         after = self.gauges()
 
         self.assertEqual(
-            [self.value(after, metric="runs_by_outcome", outcome=reason) for reason in reasons], [1, 1, 1]
+            [self.value(after, metric="runs_by_outcome", outcome=reason) for reason in reasons],
+            [1] * len(reasons),
         )
         self.assertEqual(
             self.value(after, metric="runs_by_outcome", outcome="other_error"),

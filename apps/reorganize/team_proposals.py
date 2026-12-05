@@ -22,13 +22,15 @@ covered (apps/reorganize/team_scope.py nothing_to_organize), is refused before a
 Expiry (settle): a ready proposal expires EXPIRES_AFTER after it was made or last revised (finished_date), failed with
 PROPOSAL_EXPIRED by the next request that reads the team's proposals, and counted as it was. A first proposal or a
 revision, it stays the team's current one (MReorganizeProposal.current_for_team), so the status says it expired, until a
-new run starts, which needs no set_aside for it. A run left working past usage.STALE_AFTER is failed as stalled whoever
-started it, so neither blocks the team.
+new run starts, which needs no set_aside for it. A run left working past usage.STALE_AFTER is failed whoever started
+it, so neither blocks the team: as not_started, counted against nothing, when no task began it, such as one taken by a
+task that cannot run a team's, and as stalled, counted, when its task began and stopped (usage.fail_stale_runs).
 
 Events: a run's own events go to every owner and manager seat (apps/reorganize/tasks.py _Run), and CHANGED,
 {proposal_id, by}, to each of them but whoever's request it was, after a choice is saved, a revision starts, a ready
-proposal is set aside or it expires. `by` is {user_id, username} of who acted, None for an expiry. A member's channel
-hears none of it. Each publish names a proposal and a username and nothing of anyone's folders or sites.
+proposal is set aside or it expires, or a request reading the team's proposals fails its run as stale (settle). `by`
+is {user_id, username} of who acted, None for an expiry or a stale run. A member's channel hears none of it. Each
+publish names a proposal and a username and nothing of anyone's folders or sites.
 """
 
 import datetime
@@ -90,13 +92,13 @@ def seat_for(user, proposal_doc):
 
 
 def settle(team_id, user):
-    """Fail the team's run left working past usage.STALE_AFTER, whoever started it, and expire each of its ready
-    proposals made or last revised more than EXPIRES_AFTER ago, telling the team's other owners and managers of each
-    one (CHANGED). `user` is whoever's request reads them, who learns of it from their own answer."""
+    """Fail the team's run left working past usage.STALE_AFTER, whoever started it, as usage.fail_stale_runs() fails
+    every stale run (NOT_STARTED when no task began it, STALLED when one did), and expire each of its ready proposals
+    made or last revised more than EXPIRES_AFTER ago, telling the team's other owners and managers of each one
+    (CHANGED). `user` is whoever's request reads them, who learns of it from their own answer."""
     now = usage.clock()
-    MReorganizeProposal.objects(
-        team_id=team_id, status=WORKING, created_date__lt=now - usage.STALE_AFTER
-    ).update(set__status=FAILED, set__error=usage.STALLED, set__updated_date=now)
+    for proposal_id in usage.fail_stale_runs(now, team_id=team_id):
+        tell_others(team_id, proposal_id, user, by=None)
     expiring = MReorganizeProposal.objects(
         team_id=team_id, status=READY, finished_date__lt=now - EXPIRES_AFTER
     ).read_preference(ReadPreference.PRIMARY)

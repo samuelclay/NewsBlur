@@ -50,7 +50,12 @@ from apps.reorganize.apply import ALREADY_APPLIED, NOT_FOUND, NOT_READY
 from apps.reorganize.decisions import carry_decisions
 from apps.reorganize.generate import INSTRUCTIONS_LIMIT, NOTHING_TO_ORGANIZE
 from apps.reorganize.generate import READY as GENERATED
-from apps.reorganize.generate import generate_proposal, revise_proposal
+from apps.reorganize.generate import (
+    generate_proposal,
+    revise_proposal,
+    same_team_folders,
+    same_team_keys,
+)
 from apps.reorganize.models import (
     DEFAULT_FOLDER_SIZE,
     DEFAULT_SITE_AMOUNT,
@@ -267,7 +272,9 @@ def GenerateReorganizeProposal(proposal_id, team_id=None):
 
     `team_id` is the team's id for a team's run and None for a person's own, as _start() queues
     them. A task that does not take it fails on the call itself, before it reads anything, so a
-    team's run is only ever run by this one. A run whose document says otherwise than `team_id`
+    team's run is only ever run by this one, which records on it that it began (_began) before
+    anything else. A team's run no task began is failed once stale as NOT_STARTED, counted
+    against nothing (usage.fail_stale_runs). A run whose document says otherwise than `team_id`
     is failed with NOT_FOUND before anything else is read, counted against nothing."""
     deadline = time.monotonic() + ANSWER_BUDGET
     proposal_doc = (
@@ -277,6 +284,9 @@ def GenerateReorganizeProposal(proposal_id, team_id=None):
     )
     if proposal_doc is None:
         # apps/reorganize/usage.py failed it as stale before the task reached it.
+        return
+    if proposal_doc.team_id is not None and not _began(proposal_doc):
+        # tasks.py: apps/reorganize/usage.py failed it as stale since the read above.
         return
 
     if proposal_doc.team_id is None:
@@ -333,7 +343,7 @@ def GenerateReorganizeProposal(proposal_id, team_id=None):
                 scope=scope,
             )
         if outcome["code"] == GENERATED:
-            run.ready(outcome, revised)
+            run.ready(outcome, revised, scope)
         else:
             run.fail(outcome["code"], outcome.get("stats"))
     except Exception:
@@ -348,6 +358,18 @@ def RecountSubscribers(feed_ids):
     apps/reorganize/apply.py unsubscribed a user from. A feed deleted since is passed over."""
     for feed in Feed.objects.filter(pk__in=feed_ids):
         feed.count_subscribers()
+
+
+def _began(proposal_doc):
+    """Record on a team's run that its task began, the task's first write on it, saved only while the run is still
+    working, and return whether it was. A stale team's run without it is one no task began, which
+    usage.fail_stale_runs() fails as NOT_STARTED, counted against nothing, rather than STALLED. A person's own run
+    records nothing, and is failed STALLED when stale whether or not a task began it."""
+    return bool(
+        MReorganizeProposal.objects(id=proposal_doc.id, status=WORKING).update_one(
+            set__began_date=usage.clock()
+        )
+    )
 
 
 def _team_scope(user, proposal_doc):
@@ -414,13 +436,14 @@ class _Run:
         self._save(set__progress={"step": step, "done": done, "total": total})
         self.publish("progress", step=step, done=done, total=total)
 
-    def ready(self, outcome, revised=None):
+    def ready(self, outcome, revised=None, scope=None):
         """Store a finished proposal. For a revision, the proposal it revises is replaced first, and a
         revision whose proposal stopped being ready while it worked fails instead. A revision takes the
         decisions and the level of suggested sites that proposal held the moment it was replaced
         (_replace), so none the server accepted is lost. A team's revision also takes who saved a
         choice last, when, and the decisions_version, so whoever asked for it, any owner or manager,
-        the team's proposal goes on saying who decided.
+        the team's proposal goes on saying who decided. Its decisions follow a folder only while it is
+        still the same TeamFolder at the same path in `scope`, the TeamRunScope the revision worked on.
 
         Once the proposal is replaced, anything that keeps the revision from being stored, a save that
         finds the run no longer working or anything that raises, makes the proposal ready again
@@ -436,9 +459,12 @@ class _Run:
             self.fail(ready_refusal(revised) or ALREADY_APPLIED, outcome["stats"])
             return
         try:
-            decisions = carry_decisions(
-                replaced.get("proposal") or {}, replaced.get("decisions") or {}, outcome["proposal"]
-            )
+            earlier = replaced.get("proposal") or {}
+            if scope is not None:
+                # tasks.py: a team's decision follows only a folder that is still the same TeamFolder at the same
+                # path (apps/reorganize/generate.py same_team_folders), never another folder at that path now.
+                earlier = same_team_folders(earlier, same_team_keys(earlier, revised.answer, scope))
+            decisions = carry_decisions(earlier, replaced.get("decisions") or {}, outcome["proposal"])
             levels = {"set__site_amount": replaced["site_amount"]} if replaced.get("site_amount") else {}
             decided = {}
             if self.proposal_doc.team_id is not None:

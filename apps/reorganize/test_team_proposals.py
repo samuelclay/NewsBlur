@@ -84,7 +84,13 @@ from apps.reorganize.team_scope import (
 )
 from apps.reorganize.test_apply import op
 from apps.reorganize.test_derive import assign, target
-from apps.reorganize.test_generate import answer, design_in, digests_in, icon_answer
+from apps.reorganize.test_generate import (
+    answer,
+    design_in,
+    digests_in,
+    icon_answer,
+    sites_in,
+)
 from apps.reorganize.test_team_runs import TeamRunMixin, alike, places_naming
 from apps.rss_feeds.models import Feed
 from apps.search.models import SearchFeed
@@ -451,7 +457,7 @@ class Test_TeamProposalOneAtATime(TeamProposalMixin, TestCase):
         self.assertEqual(restarted["code"], 1, restarted)
         self.assertEqual(
             sorted(MReorganizeProposal.objects(team_id=self.team.pk).scalar("user_id", "status", "error")),
-            sorted([(self.marta.pk, FAILED, usage.STALLED), (self.owner.pk, WORKING, None)]),
+            sorted([(self.marta.pk, FAILED, usage.NOT_STARTED), (self.owner.pk, WORKING, None)]),
         )
 
     def test_a_new_team_run_sets_aside_only_the_ready_proposal_it_names_and_never_one_being_applied(self):
@@ -636,8 +642,9 @@ class Test_TeamProposalTask(TeamProposalMixin, TestCase):
         """A deploy restarts the web and task servers at different moments, and either order works. A team's run is
         queued with the team's id, which the task as the release before teams has it does not take, so that task fails
         on the call itself, before it reads anything, while a person's own run is queued as it always was and either
-        task runs it. The team's run is then failed as stalled once usage.STALE_AFTER has passed, as any run no task
-        finished is, and the team can start another."""
+        task runs it. No task began the team's run, so once usage.STALE_AFTER has passed it is failed as not_started,
+        which counts against nothing: its asker has the runs left that they had before it, today's included, the
+        team's other owners and managers are told, and the team can start another."""
 
         def task_before_teams(proposal_id):
             # apps/reorganize/test_team_proposals.py: the signature of GenerateReorganizeProposal in
@@ -645,6 +652,7 @@ class Test_TeamProposalTask(TeamProposalMixin, TestCase):
             ran.append(proposal_id)
 
         ran = []
+        remaining = self.status(self.marta)["limits"]["remaining"]
         own = self.reorganize(self.owner, "propose", level="reorganize")
         team = self.team_propose(self.marta)
         self.assertEqual((own["code"], team["code"]), (1, 1), (own, team))
@@ -662,14 +670,47 @@ class Test_TeamProposalTask(TeamProposalMixin, TestCase):
             (WORKING, None, None, None),
         )
         self.assertEqual(self.model.calls, [])
+        self.heard()
         with patch.object(usage, "clock", return_value=usage.clock() + usage.STALE_AFTER + SECONDS):
-            stalled = self.team_status(self.owner)["proposal"]
-            again = self.team_propose(self.marta)
+            ended = self.team_status(self.owner)["proposal"]
+            told = self.heard()
+            remaining_after = self.status(self.marta)["limits"]["remaining"]
+            # apps/reorganize/test_team_proposals.py: with room for one run a day, marta still has it.
+            with patch.object(usage, "DAILY_RUNS", 1):
+                again = self.team_propose(self.marta)
         self.assertEqual(
-            (stalled["id"], stalled["status"], stalled["error"]),
+            (ended["id"], ended["status"], ended["error"]),
+            (team["proposal"]["id"], FAILED, usage.NOT_STARTED),
+        )
+        self.assertEqual(told, [("marta", "changed", team["proposal"]["id"], None)])
+        self.assertEqual(remaining_after, remaining)
+        self.assertEqual(again["code"], 1, again)
+
+    def test_a_teams_run_whose_task_began_and_then_stopped_is_failed_as_stalled_and_counted(self):
+        """A team's run whose task began (apps/reorganize/tasks.py _began) and then stopped, as a worker that is
+        restarted or killed partway stops it, is failed as stalled once usage.STALE_AFTER has passed, and counts
+        toward its asker's runs as a person's own stalled run does."""
+
+        class WorkerGone(BaseException):
+            """apps/reorganize/test_team_proposals.py: the worker's process ends here, so nothing after it runs."""
+
+        team = self.team_propose(self.marta)
+        self.assertEqual(team["code"], 1, team)
+        [queued] = self.queued
+        self.queued.clear()
+        with patch.object(tasks, "read_team", side_effect=WorkerGone), self.assertRaises(WorkerGone):
+            GenerateReorganizeProposal(**queued)
+
+        with patch.object(usage, "clock", return_value=usage.clock() + usage.STALE_AFTER + SECONDS):
+            ended = self.team_status(self.owner)["proposal"]
+            with patch.object(usage, "DAILY_RUNS", 1):
+                refused = self.team_propose(self.marta)
+        self.assertEqual(
+            (ended["id"], ended["status"], ended["error"]),
             (team["proposal"]["id"], FAILED, usage.STALLED),
         )
-        self.assertEqual(again["code"], 1, again)
+        self.assertEqual(refused.get("reason"), usage.DAILY_CAP, refused)
+        self.assertEqual(self.model.calls, [])
 
     def test_the_task_ends_a_run_whose_document_is_not_the_kind_it_was_queued_as_before_any_model_call(self):
         """The task takes the team's id for a team's run and none for a person's own, and a run whose document says
@@ -1156,6 +1197,83 @@ class Test_TeamProposalRuns(TeamGenerationMixin, TestCase):
             str(feed.pk) for feed in only_in_metro
         ]
         self.assertEqual([name for call in self.model.calls for name in hidden if name in call["text"]], [])
+
+    def test_a_revision_offers_a_folder_that_took_an_earlier_ones_place_as_the_plain_folder_it_is(self):
+        """A team's run keeps the TeamFolder each folder key stands for, and a revision takes a key for the folder the
+        earlier run meant only while that same TeamFolder is at the key's path (apps/reorganize/generate.py
+        same_team_keys). So when a manager moves a folder the proposal renamed and made a folder inside under one
+        shared with chosen teammates, and makes a new folder with the old title in its place, the revision shows the
+        model nothing the proposal meant for the folder that moved, and offers the new folder as the plain folder it
+        is: no target carries it on, its sites are listed under its own title, and none of the moved folder's
+        suggested sites or changes follow it."""
+        metro, city_hall = self.folder_key("Metro"), self.folder_key("City Hall")
+        self.model.design = lambda: answer(
+            {
+                "targets": [
+                    target("t1", "Transit", continues=[metro]),
+                    target("t2", "City Hall", continues=[city_hall]),
+                    target("t3", "Wire"),
+                    target("t4", "Railways", parent="t1"),
+                ]
+            }
+        )
+        into = {self.harbor.pk: "t3", self.stale.pk: "t4", self.city.pk: "t2"}
+        self.model.assign = lambda feed_ids: answer(
+            {"assignments": [assign(feed_id, into.get(feed_id, "t1")) for feed_id in feed_ids]}
+        )
+        self.model.icons = lambda folders: icon_answer(
+            *[(folder["id"], "lucide", "cpu", "#1e88e5") for folder in folders]
+        )
+        self.model.revise = lambda content: answer(
+            {"targets": design_in(content), "assignments": [assign(self.harbor.pk, "t2")]}
+        )
+        made = self.propose(self.owner)
+        self.assertIn(
+            ("rename", metro, "Transit"),
+            [(op["type"], op["folder"], op.get("name")) for op in made["proposal"]["ops"]],
+        )
+        self.assertIn(metro, [entry["to"] for entry in made["proposal"]["adds"]])
+        tips = TeamFolder.objects.get(team=self.team, title="Tips")
+        moved = self.edit(self.owner, "move", folder_id=self.metro.pk, parent_id=tips.pk)
+        self.assertEqual(moved["code"], 1, moved)
+        created = self.edit(self.owner, "create", title="Metro")
+        self.assertEqual(created["code"], 1, created)
+        # apps/reorganize/test_team_proposals.py: enough active sites of its own to be offered suggested sites.
+        omega, sigma, theta = (self.site(name) for name in ("omega", "sigma", "theta"))
+        self.add_sites(
+            TeamFolder.objects.get(team=self.team, title="Metro", parent=self.root), omega, sigma, theta
+        )
+        # apps/reorganize/test_team_proposals.py: the new folder holds the key the moved one had.
+        self.assertEqual(self.folder_key("Metro"), metro)
+        self.model.calls.clear()
+
+        revised = self.reorganize(
+            self.marta, "revise", proposal_id=made["id"], request="Put the harbor with the city."
+        )
+        self.assertEqual(revised["code"], 1, revised)
+        self.run_queued()
+
+        shown = self.team_status(self.marta)["proposal"]
+        self.assertEqual(shown["status"], READY)
+        [revise_call] = self.model.revise_calls()
+        earlier = ["Transit", "Railways", "Alpha Desk"] + [
+            "%s.example" % feed.feed_title
+            for feed in (self.alpha, self.gamma, self.fox, self.hush, self.beta)
+        ]
+        self.assertEqual([name for call in self.model.calls for name in earlier if name in call["text"]], [])
+        self.assertEqual(
+            [entry for entry in design_in(revise_call["content"]) if metro in entry["continues"]], []
+        )
+        self.assertEqual(sites_in(revise_call["content"])[omega.pk], (["Metro"], ["Metro"]))
+        self.assertEqual(
+            [
+                (section, entry["id"])
+                for section in ("ops", "adds", "moves")
+                for entry in shown["proposal"][section]
+                if metro in (entry.get("folder"), entry.get("to"), entry.get("from"))
+            ],
+            [],
+        )
 
     def test_a_team_folder_titled_newsletters_is_offered_sites_and_renamed_like_any_other(self):
         """Email newsletters stay in a person's own folders (personal_site_reason in apps/team/sites.py), so a team

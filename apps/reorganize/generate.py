@@ -39,8 +39,10 @@ anyone's own folders or subscriptions is read for it, the asker's included, exce
 checks the asker may put a site in a team folder. A team's folders hold no email newsletters, so a
 folder of the team's titled Newsletters is a folder like any other: it is not kept where it is
 (pin_newsletters), it can get suggested sites (_suggestable_folders), and the prompts say nothing of
-it. A revision of a team's proposal shows the model none of the earlier design's folders that are no
-longer open where they were (_earlier_targets).
+it. A team's run stores the TeamFolder id of each folder its proposal names with its answer
+(_folder_ids), and a revision of a team's proposal takes from the earlier run only what it meant for
+a folder that is still that same TeamFolder, open where it was (same_team_folders, _earlier_targets),
+so the model is shown nothing the earlier design gave a folder that has left the run or its place.
 
 Every outcome is a return value: {"code": READY, ...} or {"code": one of the failure codes below}.
 """
@@ -216,7 +218,7 @@ def generate_proposal(
     Returns {"code": READY, "proposal", "answer": {"targets", "assignments", "folders"}, "stats"},
     where the targets and assignments are what build_proposal() was given and "folders" maps each
     folder key they could name to its path, or {"code": NO_API_KEY | NOTHING_TO_ORGANIZE |
-    MODEL_DECLINED | MODEL_FAILED}.
+    MODEL_DECLINED | MODEL_FAILED}. A team's answer also holds "folder_ids" (_folder_ids()).
 
     With `scope`, a TeamRunScope (apps/reorganize/team_scope.py), the run reorganizes that team's
     folders for `user`, its owner or a manager, and `locks` are the team's own (_run_input()).
@@ -330,6 +332,7 @@ def generate_proposal(
             "targets": targets,
             "assignments": assignments,
             "folders": {folder["key"]: folder["path"] for folder in view["folders"]},
+            **_folder_ids(scope),
         },
         "stats": {
             "sites": len(sites),
@@ -405,7 +408,11 @@ def revise_proposal(
     the suggestions it never looked for.
 
     With `scope`, a TeamRunScope, it revises a proposal of that team's folders, as
-    generate_proposal() makes one, whoever made the proposal it revises.
+    generate_proposal() makes one, whoever made the proposal it revises. A folder the earlier run
+    named is then the TeamFolder it was made from, by the id its answer stored (_folder_ids()), so
+    everything the revision takes from that run, the design, where the proposal puts each site, the
+    assignments, the suggested sites and the icons, follows only the folders still that same
+    TeamFolder at the same path (same_team_folders()), never another folder at the path now.
     """
     if not AnthropicProvider().is_configured():
         return {"code": NO_API_KEY}
@@ -413,6 +420,10 @@ def revise_proposal(
     request = (request or "").strip()[:INSTRUCTIONS_LIMIT]
     instructions = (instructions or "").strip()[:INSTRUCTIONS_LIMIT]
     earlier_proposal = earlier_proposal if isinstance(earlier_proposal, dict) else {}
+    same_keys = None
+    if scope is not None:
+        same_keys = same_team_keys(earlier_proposal, earlier_answer, scope)
+        earlier_proposal = same_team_folders(earlier_proposal, same_keys)
 
     folders, locks, holder_id = _run_input(user, locks, scope)
     view = model_view(folders, locks)
@@ -430,7 +441,7 @@ def revise_proposal(
     )
     run.report(SITES_STEP)
 
-    earlier_targets = [] if tidy else _earlier_targets(earlier_answer, view, team=scope is not None)
+    earlier_targets = [] if tidy else _earlier_targets(earlier_answer, view, same_keys)
     design = None if tidy else _design_lines(earlier_targets, view, team_title_limit(locks))
     [result] = run.call_all(
         [
@@ -476,7 +487,10 @@ def revise_proposal(
         entry = _with_folder_id(entry, folder_names)
         if _files_into_a_folder(entry, site_ids):
             changes.setdefault(entry["feed_id"], entry)
-    by_site = {entry["feed_id"]: entry for entry in _earlier_assignments(earlier_answer, view, tidy)}
+    by_site = {
+        entry["feed_id"]: entry
+        for entry in _earlier_assignments(earlier_answer, view, tidy, same_keys, earlier_targets)
+    }
     by_site.update(changes)
     # A site without an assignment stays where it is now. "stays" is the only way to cancel one of
     # the proposal's moves, since a site the answer leaves out keeps its earlier assignment, and an
@@ -559,6 +573,7 @@ def revise_proposal(
             "assignments": assignments,
             "kept_at_top_level": kept,
             "folders": {folder["key"]: folder["path"] for folder in view["folders"]},
+            **_folder_ids(scope),
         },
         "stats": {"sites": len(sites), **suggested, **icon_stats, **run.spent()},
     }
@@ -677,21 +692,32 @@ def _design_lines(targets, view, title_limit=None):
     return lines
 
 
-def _earlier_assignments(answer, view, tidy):
+def _earlier_assignments(answer, view, tidy, same_keys=None, earlier_targets=()):
     """The assignments of an earlier run's `answer` that can still name a folder. A tidy answer names
     folders by key, and the keys follow the tree's order, so each turns into the key the same folder
     has now, and one whose folder is gone or locked drops out. Any other answer names its targets by
-    id, which a revision keeps."""
+    id, which a revision keeps.
+
+    For a team's run, with `same_keys` (same_team_keys()), a tidy assignment keeps only a folder that
+    is still the same TeamFolder at the same path, and any other only a target the revision keeps,
+    `earlier_targets` (_earlier_targets()). So a site the earlier run filed into a folder that has
+    left that path, or into a target made of one, is never filed into another folder that took the
+    path or a new target the model gives the same id."""
     answer = answer if isinstance(answer, dict) else {}
     earlier_paths = answer.get("folders") if isinstance(answer.get("folders"), dict) else {}
     keys_now = {tuple(folder["path"]): folder["key"] for folder in view["folders"]}
     assignments = answer.get("assignments") if isinstance(answer.get("assignments"), list) else []
+    kept_target_ids = {entry["id"] for entry in earlier_targets}
 
     earlier = []
     for entry in assignments:
         if not (isinstance(entry, dict) and is_feed_id(entry.get("feed_id"))):
             continue
         folder = entry.get("folder")
+        if same_keys is not None and not (
+            isinstance(folder, str) and folder in (same_keys if tidy else kept_target_ids)
+        ):
+            continue
         if tidy:
             path = earlier_paths.get(folder) if isinstance(folder, str) else None
             folder = keys_now.get(tuple(path)) if isinstance(path, list) else None
@@ -1051,16 +1077,60 @@ def _with_icons(proposal, ask, result, folders):
     }
 
 
-def _earlier_targets(answer, view, team=False):
+def _folder_ids(scope):
+    """{"folder_ids": {folder key: TeamFolder id}} for a team's run on `scope`, for its answer, or {} for a person's
+    own, whose answer stays as it was. Every existing folder key the run's proposal and answer hold is there, read
+    from the scope the run worked on (TeamRunScope.key_ids()). The answer is stored with the run and never sent to a
+    client (apps/reorganize/views.py summary()), and a revision of the run (same_team_keys()) and its apply read it.
+    """
+    if scope is None:
+        return {}
+    return {"folder_ids": scope.key_ids()}
+
+
+def same_team_keys(proposal, answer, scope):
+    """The existing folder keys of an earlier team run's `proposal` and `answer` whose folder is still the same
+    TeamFolder at the same path in `scope` (TeamRunScope.same_folder_keys()), by the ids the answer stored
+    (_folder_ids()). An answer stored before the ids were has none, and none of its keys is."""
+    answer = answer if isinstance(answer, dict) else {}
+    proposal_folders = proposal.get("folders") if isinstance(proposal.get("folders"), dict) else {}
+    paths = {
+        key: entry.get("path")
+        for key, entry in proposal_folders.items()
+        if isinstance(entry, dict) and "path" in entry
+    }
+    if isinstance(answer.get("folders"), dict):
+        paths.update(answer["folders"])
+    return scope.same_folder_keys(paths, answer.get("folder_ids"))
+
+
+def same_team_folders(proposal, same_keys):
+    """`proposal`, an earlier team run's, naming only the existing folders in `same_keys` (same_team_keys()): every
+    other existing folder key leaves its "folders" map. The plan engine then applies none of the proposal's items
+    that name such a key, or a new folder made inside one (apps/reorganize/plan.py skips an item whose key the map
+    lacks), and folder_identities() in apps/reorganize/decisions.py gives it no identity, so no suggested site, icon
+    or decision follows it to whichever folder sits at its path now."""
+    proposal_folders = proposal.get("folders") if isinstance(proposal.get("folders"), dict) else {}
+    kept = {
+        key: entry
+        for key, entry in proposal_folders.items()
+        if not (isinstance(entry, dict) and "path" in entry) or key in same_keys
+    }
+    return dict(proposal, folders=kept)
+
+
+def _earlier_targets(answer, view, same_keys=None):
     """The targets of an earlier run's `answer`, each "continues" key turned into the key the same
     folder has now. The keys follow the tree's order, so a folder added or removed since moves them;
     a folder that is gone or locked now drops out.
 
-    For a revision of a `team`'s proposal, a target that continued a folder which is no longer open
-    at the path it had, one left out of the team's runs since (apps/reorganize/team_scope.py) or one
-    locked, moved, renamed or gone, is dropped whole, its name included, and so is every target
-    inside it, so the model is never shown the name of a folder outside the run or one the earlier
-    proposal gave it."""
+    For a revision of a team's proposal, with `same_keys` (same_team_keys()), a target that continued
+    a folder which is not still open as the same TeamFolder at the path it had is dropped whole, its
+    name included, and so is every target inside it: one left out of the team's runs since
+    (apps/reorganize/team_scope.py), locked, moved, renamed or gone, one whose path another folder
+    has taken since, and one of a run stored before the ids were, which cannot be checked. So the
+    model is never shown the name of a folder outside the run or one the earlier proposal gave it,
+    and never one meant for another folder as if it carried on the folder at that path now."""
     answer = answer if isinstance(answer, dict) else {}
     earlier_paths = answer.get("folders") if isinstance(answer.get("folders"), dict) else {}
     keys_now = {tuple(folder["path"]): folder["key"] for folder in view["folders"]}
@@ -1072,8 +1142,12 @@ def _earlier_targets(answer, view, team=False):
         if not isinstance(entry, dict):
             continue
         continues = entry.get("continues") if isinstance(entry.get("continues"), list) else []
-        paths = [earlier_paths.get(key) for key in continues if isinstance(key, str)]
-        if team and not all(isinstance(path, list) and tuple(path) in keys_now for path in paths):
+        continues = [key for key in continues if isinstance(key, str)]
+        paths = [earlier_paths.get(key) for key in continues]
+        if same_keys is not None and not all(
+            key in same_keys and isinstance(path, list) and tuple(path) in keys_now
+            for key, path in zip(continues, paths)
+        ):
             if isinstance(entry.get("id"), str):
                 dropped.add(entry["id"])
             continue

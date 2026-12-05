@@ -60,21 +60,24 @@ MONTHLY_LIMIT = "monthly_limit"  # an account without Premium Archive has had th
 DAILY_CAP = "daily_cap"  # the account has made DAILY_RUNS runs in the last 24 hours
 DAILY_REVISION_CAP = "daily_revisions"  # the account has made DAILY_REVISIONS revisions in the last 24 hours
 
-# The error a stale run is failed with.
+# The error a stale run is failed with (fail_stale_runs).
 STALLED = "stalled"
+# usage.py: the error a stale team's run is failed with when no task began it (fail_stale_runs).
+NOT_STARTED = "not_started"
 # The error _start() in apps/reorganize/tasks.py fails a run with when the broker would not queue it.
 NOT_QUEUED = "not_queued"
 
 # The errors of runs that failed before anything asked the model: the ones generate_proposal() and
 # revise_proposal() in apps/reorganize/generate.py fail with before their first call, a run never
-# queued, a revision whose proposal was gone when its task began, and a team's run whose task found
-# the team lapsed or being handed over, or its asker no longer the team's owner or a manager
-# (apps/reorganize/tasks.py _team_scope). TEAM_PROPOSAL is what the task failed every team run with
-# before it made team proposals, so such a run stays uncounted.
+# queued, a team's run no task began, a revision whose proposal was gone when its task began, and a
+# team's run whose task found the team lapsed or being handed over, or its asker no longer the team's
+# owner or a manager (apps/reorganize/tasks.py _team_scope). TEAM_PROPOSAL is what the task failed
+# every team run with before it made team proposals, so such a run stays uncounted.
 UNCOUNTED_ERRORS = (
     NO_API_KEY,
     NOTHING_TO_ORGANIZE,
     NOT_QUEUED,
+    NOT_STARTED,
     NOT_FOUND,
     NOT_ALLOWED,
     TEAM_INACTIVE,
@@ -102,7 +105,7 @@ def can_start(user, revision=False):
     carries "limit", DAILY_REVISIONS, which the dialog's sentence names.
     """
     now = clock()
-    _fail_stale_runs(user.pk, now)
+    fail_stale_runs(now, user_id=user.pk)
     if _is_running(user.pk):
         return {"allowed": False, "code": ALREADY_RUNNING, "next_date": None}
     if revision:
@@ -138,7 +141,7 @@ def limits(user):
     team_name costs no query of its own, and the lookup costs nothing at all without Premium Pro.
     """
     now = clock()
-    _fail_stale_runs(user.pk, now)
+    fail_stale_runs(now, user_id=user.pk)
     seat = team_seat(user)
     return {
         "can_apply": _has_archive(user),
@@ -250,10 +253,28 @@ def _is_running(user_id):
     return working.read_preference(ReadPreference.PRIMARY).only("id").first() is not None
 
 
-def _fail_stale_runs(user_id, now):
-    MReorganizeProposal.objects(user_id=user_id, status=WORKING, created_date__lt=now - STALE_AFTER).update(
-        set__status=FAILED, set__error=STALLED, set__updated_date=now
-    )
+def fail_stale_runs(now, **owner):
+    """Fail the runs of `owner` left working past STALE_AFTER, and return the ids of those it failed: user_id= for
+    every run a person asked for, a team's included, as can_start() and limits() ask, or team_id= for a team's, as
+    apps/reorganize/team_proposals.py settle() asks. Every stale run is failed here, whichever asks first.
+
+    A team's run that no task began (MReorganizeProposal.began_date unset), such as one taken by a task that cannot
+    run a team's, is failed with NOT_STARTED, which counts against nothing. Every other run is failed with STALLED,
+    which counts: a team's run whose task began and then stopped, and a person's own run, begun or not. A run is
+    failed only while it is still working, so one a task finishes meanwhile keeps its outcome, and a team's run is
+    failed as never begun only while no task has begun it."""
+    stale = MReorganizeProposal.objects(status=WORKING, created_date__lt=now - STALE_AFTER, **owner)
+    failed = []
+    for run in stale.read_preference(ReadPreference.PRIMARY).only("id", "team_id", "began_date"):
+        if run.team_id is not None and run.began_date is None:
+            error, still = NOT_STARTED, {"began_date": None}
+        else:
+            error, still = STALLED, {}
+        if MReorganizeProposal.objects(id=run.id, status=WORKING, **still).update_one(
+            set__status=FAILED, set__error=error, set__updated_date=now
+        ):
+            failed.append(run.id)
+    return failed
 
 
 def _calendar_month(user, now):

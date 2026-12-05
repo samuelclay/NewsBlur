@@ -73,7 +73,9 @@ class MReorganizeProposal(mongo.Document):
     last, and when, and `decisions_version` rises by one with every saved choice or level
     (change_decisions), so an apply can tell the choices it was shown from later ones.
     `set_aside_by` is the owner or manager whose new run set a ready proposal aside, `applied_by`
-    whoever applied it, and `reorganization_id` the team's record of that apply.
+    whoever applied it, and `reorganization_id` the team's record of that apply. `began_date` is when
+    the task began a team's run (apps/reorganize/tasks.py), and a team's run without one is one no task
+    began (usage.fail_stale_runs in apps/reorganize/usage.py). A person's own run never has one.
     """
 
     user_id = mongo.IntField(required=True)
@@ -111,6 +113,7 @@ class MReorganizeProposal(mongo.Document):
     set_aside_by = mongo.IntField()
     applied_by = mongo.IntField()
     reorganization_id = mongo.IntField()
+    began_date = mongo.DateTimeField()
 
     meta = {
         "collection": "reorganize_proposals",
