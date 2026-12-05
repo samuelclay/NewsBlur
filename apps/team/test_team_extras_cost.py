@@ -65,6 +65,18 @@ WRITTEN_MONGO_DOCUMENTS = (
     MUserAndroidTokens,
 )
 STORY_HASH_PART = re.compile(r"^[0-9a-f]{6}$")
+# apps/team/test_team_extras_cost.py: a query that names an account's sites in an IN list takes them in the order an
+# earlier query without an order returned them, which is the database's to choose from one run to the next.
+IN_LIST = re.compile(r"IN \(([^()]*)\)")
+
+
+def in_any_order(sql):
+    """The queries of `sql` sorted, each with the items of its IN lists sorted, so two runs of the same queries
+    compare equal whichever order the database listed an account's sites in."""
+    return sorted(
+        IN_LIST.sub(lambda found: "IN (%s)" % ", ".join(sorted(found.group(1).split(", "))), query)
+        for query in sql
+    )
 
 
 class ExtrasIdsMixin:
@@ -190,7 +202,8 @@ class Test_TeamExtrasCostOnNoTeam(ExtrasRecordingMixin, TestCase):
     Premium Archive account runs exactly the SQL queries, Redis commands and Mongo commands it ran on the commit
     before these became the team's on team sites, with the same response keys, and a Pro account on no team the same
     with at most its one seat lookup on top. Each step follows the one before it on the same two sites. The account's
-    sites come from queries with no order, so the commands of each step are compared in any order."""
+    sites come from queries with no order, so the commands of each step are compared in any order, and so are the
+    sites a query names in an IN list (in_any_order)."""
 
     def setUp(self):
         super().setUp()
@@ -342,7 +355,7 @@ class Test_TeamExtrasCostOnNoTeam(ExtrasRecordingMixin, TestCase):
                         self.assertLessEqual(len([query for query in sql if SEAT_QUERY in query]), 1)
                         sql = [query for query in sql if SEAT_QUERY not in query]
                         before_sql = [query for query in before_sql if SEAT_QUERY not in query]
-                    self.assertEqual(sorted(sql), sorted(before_sql))
+                    self.assertEqual(in_any_order(sql), in_any_order(before_sql))
                     self.assertEqual(sorted(commands), sorted(before_commands))
                     self.assertEqual(sorted(mongo_commands), sorted(before_mongo))
                     self.assertEqual(keys, before_keys)
@@ -420,7 +433,7 @@ class Test_TeamSavedFeedsCostOnNoTeam(ExtrasRecordingMixin, TestCase):
                         self.assertLessEqual(len([query for query in sql if SEAT_QUERY in query]), 1)
                         sql = [query for query in sql if SEAT_QUERY not in query]
                         before_sql = [query for query in before_sql if SEAT_QUERY not in query]
-                    self.assertEqual(sorted(sql), sorted(before_sql))
+                    self.assertEqual(in_any_order(sql), in_any_order(before_sql))
                     self.assertEqual(sorted(commands), sorted(before_commands))
                     self.assertEqual(sorted(mongo_commands), sorted(before_mongo))
                     self.assertEqual(answer, before_answer)
