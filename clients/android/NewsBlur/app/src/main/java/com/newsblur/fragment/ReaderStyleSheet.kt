@@ -74,6 +74,7 @@ import com.newsblur.preference.PrefsRepo
 import com.newsblur.util.NewsBlurBottomSheet
 import com.newsblur.util.ReaderAppearance
 import com.newsblur.util.ReaderAppearanceArea
+import com.newsblur.util.ReaderAppearancePreset
 import com.newsblur.util.ReaderAppearanceSetting
 import com.newsblur.widget.WidgetStoryRow
 import com.newsblur.widget.WidgetUtils
@@ -291,26 +292,41 @@ private fun ReaderStyleScreen(
             LaunchedEffect(area) { scroll.scrollTo(0) }
             Column(modifier = Modifier.fillMaxWidth().verticalScroll(scroll).padding(top = 4.dp, bottom = 12.dp)) {
                 val current = remember(area, revision) { appearance.currentPreset(area)?.name }
-                StyleRowLayout(
-                    labelWidth = labelWidth,
-                    label = {
-                        RowLabel(ReaderStyleIcons.preset, stringResource(R.string.reader_style_preset), colors)
-                        if (current == null) {
+                val families = ReaderAppearance.presetFamilies(area)
+                if (families.isEmpty()) {
+                    StyleRowLayout(
+                        labelWidth = labelWidth,
+                        label = {
+                            RowLabel(ReaderStyleIcons.preset, stringResource(R.string.reader_style_preset), colors)
                             // The reader's own mix has no preset to light up, so it is named here, as on the web.
-                            Text(
-                                text = stringResource(R.string.reader_style_custom),
-                                color = colors.textSecondary,
-                                fontSize = 12.sp,
-                                fontStyle = FontStyle.Italic,
-                                maxLines = 1,
-                                modifier = Modifier.padding(start = 20.dp),
-                            )
-                        }
-                    },
-                ) {
-                    ReaderAppearance.presets(area).forEach { preset ->
-                        Pill(stringResource(preset.title), preset.name == current, colors, "appearance-preset-${preset.name}") {
-                            appearance.applyPreset(preset.name, area)
+                            if (current == null) CustomLabel(colors, Modifier.padding(start = 20.dp))
+                        },
+                    ) {
+                        ReaderAppearance.presets(area).forEach { preset -> PresetPill(appearance, area, preset, current, colors) }
+                    }
+                } else {
+                    // ReaderStyleSheet.kt: presets in families (the Story area), as the web's Story menu has
+                    // them: a heading with Custom beside it, then one row for each family under its own name.
+                    Row(
+                        modifier = Modifier.padding(start = SIDE_PADDING, end = SIDE_PADDING, top = 5.dp, bottom = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        GroupTitle(stringResource(R.string.reader_style_presets), colors)
+                        if (current == null) CustomLabel(colors, Modifier.padding(start = 8.dp))
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(ROW_GAP)) {
+                        families.forEachIndexed { index, family ->
+                            if (index > 0) {
+                                Box(Modifier.padding(horizontal = SIDE_PADDING).fillMaxWidth().height(1.dp).background(colors.rule.copy(alpha = colors.rule.alpha * 0.6f)))
+                            }
+                            StyleRowLayout(
+                                labelWidth = labelWidth,
+                                label = {
+                                    RowLabel(ReaderStyleIcons.preset, family.label ?: stringResource(family.title), colors, isQuiet = true)
+                                },
+                            ) {
+                                ReaderAppearance.presets(area, family.name).forEach { preset -> PresetPill(appearance, area, preset, current, colors) }
+                            }
                         }
                     }
                 }
@@ -322,13 +338,10 @@ private fun ReaderStyleScreen(
                             .height(1.dp)
                             .background(colors.rule),
                     )
-                    Text(
-                        text = stringResource(group.title).uppercase(),
-                        color = colors.textSecondary,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp,
-                        modifier = Modifier.padding(start = SIDE_PADDING, end = SIDE_PADDING, top = 9.dp, bottom = 5.dp),
+                    GroupTitle(
+                        stringResource(group.title),
+                        colors,
+                        Modifier.padding(start = SIDE_PADDING, end = SIDE_PADDING, top = 9.dp, bottom = 5.dp),
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(ROW_GAP)) {
                         styleRows(group.settings).forEach { row ->
@@ -343,6 +356,53 @@ private fun ReaderStyleScreen(
                 }
             }
         }
+    }
+}
+
+/** A group's name in small spaced capitals: Byline, Tags, or the Presets heading over the families. */
+@Composable
+private fun GroupTitle(
+    title: String,
+    colors: ReaderSheetPalette.Colors,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = title.uppercase(),
+        color = colors.textSecondary,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 1.sp,
+        modifier = modifier,
+    )
+}
+
+/** "Custom", shown beside the presets while the reader's choices match none of them. */
+@Composable
+private fun CustomLabel(
+    colors: ReaderSheetPalette.Colors,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = stringResource(R.string.reader_style_custom),
+        color = colors.textSecondary,
+        fontSize = 12.sp,
+        fontStyle = FontStyle.Italic,
+        maxLines = 1,
+        modifier = modifier,
+    )
+}
+
+/** One preset's pill, lit while every choice of the area matches it. */
+@Composable
+private fun PresetPill(
+    appearance: ReaderAppearance,
+    area: ReaderAppearanceArea,
+    preset: ReaderAppearancePreset,
+    current: String?,
+    colors: ReaderSheetPalette.Colors,
+) {
+    Pill(stringResource(preset.title), preset.name == current, colors, "appearance-preset-${preset.name}") {
+        appearance.applyPreset(preset.name, area)
     }
 }
 
@@ -417,12 +477,13 @@ private fun StyleRowLayout(
     }
 }
 
-/** A row's gray glyph and bold name, as tall as a pill so the two share a center line. */
+/** A row's gray glyph and bold name, as tall as a pill so the two share a center line. [isQuiet] names it in gray. */
 @Composable
 private fun RowLabel(
     @DrawableRes icon: Int,
     text: String?,
     colors: ReaderSheetPalette.Colors,
+    isQuiet: Boolean = false,
 ) {
     Row(modifier = Modifier.heightIn(min = PILL_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
         if (icon != 0) {
@@ -433,7 +494,8 @@ private fun RowLabel(
         if (text != null) {
             Text(
                 text = text,
-                color = colors.textPrimary,
+                // A family of presets is named more quietly than a setting, as on the web.
+                color = if (isQuiet) colors.textSecondary else colors.textPrimary,
                 fontSize = 13.sp,
                 lineHeight = 15.sp,
                 fontWeight = FontWeight.SemiBold,
