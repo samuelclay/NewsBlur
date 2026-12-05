@@ -217,10 +217,14 @@ private struct AppearanceLabel: View {
         HStack(spacing: AppearanceMetrics.iconGap) {
             ReaderAppearanceGlyph(name: icon, size: AppearanceMetrics.iconSize)
                 .foregroundColor(AppearanceColors.secondaryText)
+            // ReaderAppearanceView.swift: a name of several words continues on a second line, but one word is
+            // never broken in two. On a narrow phone (iPhone SE) the column is too tight for "NewsBlur", so a
+            // single word shrinks a little to stay whole.
             Text(title)
                 .font(.system(size: AppearanceMetrics.labelFontSize, weight: .semibold))
                 .foregroundColor(AppearanceColors.text)
-                .lineLimit(2)
+                .lineLimit(title.contains(" ") ? 2 : 1)
+                .minimumScaleFactor(title.contains(" ") ? 1 : 0.7)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(minHeight: AppearanceMetrics.pillHeight)
