@@ -5839,7 +5839,10 @@ class Test_AddressCheckMergesOnTheCallingThread(TransactionTestCase):
                         with patch.object(feed_models, "merge_feeds") as inline_merge:
                             fixed, feed = copy.check_feed_link_for_feed_address()
 
-        queued.assert_called_once_with(args=(real.pk, copy.pk, "https://news.example.com/rss", ANY))
+        queued.assert_called_once_with(
+            args=(real.pk, copy.pk, "https://news.example.com/rss"),
+            headers={"queued_token": ANY},
+        )
         inline_merge.assert_not_called()
         self.assertFalse(fixed)
         self.assertEqual(feed.pk, copy.pk)
@@ -5911,12 +5914,20 @@ class Test_AddressCheckMergesOnTheCallingThread(TransactionTestCase):
 
         r.set(key, "queued:first-task", ex=MERGE_FEEDS_QUEUED_SECONDS)
         with patch("apps.rss_feeds.models.merge_feeds", return_value=real.pk) as merge:
-            MergeFeeds(real.pk, copy.pk, "https://news.example.com/rss", "first-task")
+            MergeFeeds.apply(
+                args=(real.pk, copy.pk, "https://news.example.com/rss"),
+                headers={"queued_token": "first-task"},
+                throw=True,
+            )
         self.assertIsNone(r.get(key))
 
         r.set(key, "queued:second-task", ex=MERGE_FEEDS_QUEUED_SECONDS)
         with patch("apps.rss_feeds.models.merge_feeds", side_effect=LockError("held")):
-            MergeFeeds(real.pk, copy.pk, "https://news.example.com/rss", "second-task")
+            MergeFeeds.apply(
+                args=(real.pk, copy.pk, "https://news.example.com/rss"),
+                headers={"queued_token": "second-task"},
+                throw=True,
+            )
         self.assertIsNone(r.get(key))
 
         merge.assert_called_once_with(real.pk, copy.pk)
@@ -5971,6 +5982,16 @@ class Test_MergeFeedsQueuedKey(TestCase):
             )
         return queued, publish
 
+    def run_merge(self, feed_address=None, queued_token=None):
+        from apps.rss_feeds.tasks import MergeFeeds
+
+        headers = {"queued_token": queued_token} if queued_token is not None else None
+        MergeFeeds.apply(
+            args=(self.original_id, self.duplicate_id, feed_address),
+            headers=headers,
+            throw=True,
+        )
+
     def test_the_key_is_the_same_whichever_way_round_the_pair_is_given(self):
         from apps.rss_feeds.models import merge_feeds_queued_key
 
@@ -5979,14 +6000,87 @@ class Test_MergeFeedsQueuedKey(TestCase):
             "merge_feeds_queued:%s:%s" % (self.original_id, self.duplicate_id),
         )
 
-    def test_queueing_hands_the_task_the_token_the_key_holds(self):
+    def test_queueing_hands_the_task_the_token_in_a_header_and_keeps_three_args(self):
+        """Passing the token in a Celery message header keeps the positional args to the
+        original three so work servers still on the old three-argument MergeFeeds during a
+        rolling deploy run the merge instead of failing with TypeError."""
         queued, publish = self.queue()
 
         self.assertTrue(queued)
-        (args,) = publish.call_args.kwargs.values()
-        self.assertEqual(args[:3], (self.original_id, self.duplicate_id, "https://news.example.com/rss"))
-        self.assertEqual(self.r.get(self.key), "queued:%s" % args[3])
+        args = publish.call_args.kwargs["args"]
+        headers = publish.call_args.kwargs["headers"]
+        self.assertEqual(args, (self.original_id, self.duplicate_id, "https://news.example.com/rss"))
+        self.assertEqual(self.r.get(self.key), "queued:%s" % headers["queued_token"])
         self.assertFalse(self.queue()[0])
+
+    def test_worker_protocol_v2_header_reaches_merge_feeds_and_old_three_arg_worker(self):
+        """Celery 4.4.7 unpacks protocol-v2 message headers into request_dict (leaving
+        request.headers as None) on a real worker. Prove both that MergeFeeds reads the token
+        from that real worker dispatch path and that an old unbound three-argument worker
+        accepts the same message without TypeError."""
+        from celery.app.trace import build_tracer
+        from celery.worker.request import Request
+
+        from apps.rss_feeds import models as feed_models
+        from apps.rss_feeds.tasks import MergeFeeds
+        from newsblur_web.celeryapp import app
+
+        captured = {}
+
+        def fake_send(producer, name, message, headers=None, **kwargs):
+            msg_headers = dict(message.headers)
+            if headers:
+                msg_headers.update(headers)
+            captured["headers"] = msg_headers
+            captured["properties"] = dict(message.properties)
+            captured["body"] = message.body
+
+        with patch.object(app.amqp, "send_task_message", side_effect=fake_send):
+            self.assertTrue(
+                feed_models.queue_merge_feeds_once(
+                    self.original_id, self.duplicate_id, "https://news.example.com/rss"
+                )
+            )
+        token = captured["headers"]["queued_token"]
+        self.assertEqual(self.r.get(self.key), "queued:%s" % token)
+
+        # An older work server still running the 3-arg unbound task unpacks only body args/kwargs.
+        body_args, body_kwargs, _ = captured["body"]
+        old_calls = []
+
+        def legacy_three_arg_worker(original_feed_id, duplicate_feed_id, feed_address=None):
+            old_calls.append((original_feed_id, duplicate_feed_id, feed_address))
+
+        legacy_three_arg_worker(*body_args, **body_kwargs)
+        self.assertEqual(old_calls, [(self.original_id, self.duplicate_id, "https://news.example.com/rss")])
+
+        # A real Celery worker builds Request from message.headers and dispatches via build_tracer.
+        class _ProtocolV2Message:
+            content_type = "application/json"
+            content_encoding = "utf-8"
+            properties = captured["properties"]
+            headers = captured["headers"]
+            delivery_info = {"exchange": "", "routing_key": "work_queue"}
+            body = captured["body"]
+            payload = captured["body"]
+
+            def decode(self):
+                return self.body
+
+        req = Request(_ProtocolV2Message(), app=app, task=MergeFeeds)
+        seen_holders = []
+
+        def merge(original_feed_id, duplicate_feed_id):
+            seen_holders.append(self.r.get(self.key))
+            return None
+
+        tracer = build_tracer(MergeFeeds.name, MergeFeeds, app=app)
+        with patch("apps.rss_feeds.models.merge_feeds", side_effect=merge):
+            _, einfo, _, _ = tracer(captured["headers"]["id"], body_args, body_kwargs, req.request_dict)
+
+        self.assertIsNone(einfo)
+        self.assertEqual(seen_holders, ["running:%s" % token])
+        self.assertIsNone(self.r.get(self.key))
 
     def test_a_failed_publish_frees_the_pair_for_the_next_collision(self):
         """The broker refuses the task: nothing would ever clear the key, so the pair would
@@ -6008,7 +6102,6 @@ class Test_MergeFeedsQueuedKey(TestCase):
         starts it takes the key back for a full lifetime, so a failing fetch during the merge
         does not queue a second one."""
         from apps.rss_feeds.models import MERGE_FEEDS_QUEUED_SECONDS
-        from apps.rss_feeds.tasks import MergeFeeds
 
         seen_during_merge = []
 
@@ -6017,7 +6110,7 @@ class Test_MergeFeedsQueuedKey(TestCase):
             return None
 
         with patch("apps.rss_feeds.models.merge_feeds", side_effect=merge):
-            MergeFeeds(self.original_id, self.duplicate_id, None, "waited-task")
+            self.run_merge(queued_token="waited-task")
 
         ((holder, ttl, queued_again),) = seen_during_merge
         self.assertEqual(holder, "running:waited-task")
@@ -6029,15 +6122,29 @@ class Test_MergeFeedsQueuedKey(TestCase):
         """Another task for the pair is already merging it. This one must not merge alongside
         it, and must not clear that task's key when it ends."""
         from apps.rss_feeds.models import MERGE_FEEDS_QUEUED_SECONDS
-        from apps.rss_feeds.tasks import MergeFeeds
 
         self.r.set(self.key, "running:running-task", ex=MERGE_FEEDS_QUEUED_SECONDS)
 
         with patch("apps.rss_feeds.models.merge_feeds") as merge:
-            MergeFeeds(self.original_id, self.duplicate_id, None, "late-task")
+            self.run_merge(queued_token="late-task")
 
         merge.assert_not_called()
         self.assertEqual(self.r.get(self.key), "running:running-task")
+
+    def test_a_redelivered_task_with_the_same_token_does_not_clear_the_running_key(self):
+        """Kombu's one-hour visibility timeout is shorter than MergeFeeds's 65-minute limit, so
+        Celery can redeliver the same message (and token) while the first worker is still
+        merging. The duplicate must step aside without entering merge_feeds or releasing the
+        active worker's key."""
+        from apps.rss_feeds.models import MERGE_FEEDS_QUEUED_SECONDS
+
+        self.r.set(self.key, "running:same-task", ex=MERGE_FEEDS_QUEUED_SECONDS)
+
+        with patch("apps.rss_feeds.models.merge_feeds", side_effect=LockError("held")) as merge:
+            self.run_merge(queued_token="same-task")
+
+        merge.assert_not_called()
+        self.assertEqual(self.r.get(self.key), "running:same-task")
 
     def test_the_first_task_to_start_merges_even_if_a_newer_one_is_queued(self):
         """The queue stays more than 65 minutes behind: task A's key expires while it waits, a
@@ -6046,7 +6153,6 @@ class Test_MergeFeedsQueuedKey(TestCase):
         forever. When B starts after A is done, it finds the pair free and its merge is a
         no-op on feeds already merged."""
         from apps.rss_feeds.models import MERGE_FEEDS_QUEUED_SECONDS
-        from apps.rss_feeds.tasks import MergeFeeds
 
         self.r.set(self.key, "queued:task-b", ex=MERGE_FEEDS_QUEUED_SECONDS)
         holders = []
@@ -6056,9 +6162,9 @@ class Test_MergeFeedsQueuedKey(TestCase):
             return None
 
         with patch("apps.rss_feeds.models.merge_feeds", side_effect=merge):
-            MergeFeeds(self.original_id, self.duplicate_id, None, "task-a")
+            self.run_merge(queued_token="task-a")
             self.assertIsNone(self.r.get(self.key))
-            MergeFeeds(self.original_id, self.duplicate_id, None, "task-b")
+            self.run_merge(queued_token="task-b")
 
         self.assertEqual(holders, ["running:task-a", "running:task-b"])
         self.assertIsNone(self.r.get(self.key))
@@ -6080,17 +6186,16 @@ class Test_MergeFeedsQueuedKey(TestCase):
         """A task queued by the previous deploy carries no token and its key holds "1". It
         still merges and frees the pair when it ends, but never clears a tokened key."""
         from apps.rss_feeds.models import MERGE_FEEDS_QUEUED_SECONDS
-        from apps.rss_feeds.tasks import MergeFeeds
 
         self.r.set(self.key, "1", ex=MERGE_FEEDS_QUEUED_SECONDS)
         with patch("apps.rss_feeds.models.merge_feeds", return_value=None) as merge:
-            MergeFeeds(self.original_id, self.duplicate_id, None)
+            self.run_merge()
         merge.assert_called_once_with(self.original_id, self.duplicate_id)
         self.assertIsNone(self.r.get(self.key))
 
         self.r.set(self.key, "running:new-task", ex=MERGE_FEEDS_QUEUED_SECONDS)
         with patch("apps.rss_feeds.models.merge_feeds", return_value=None):
-            MergeFeeds(self.original_id, self.duplicate_id, None)
+            self.run_merge()
         self.assertEqual(self.r.get(self.key), "running:new-task")
 
     def test_the_broker_error_surfaces_even_if_redis_is_down_too(self):

@@ -48,6 +48,7 @@ from mongoengine.queryset import NotUniqueError, OperationError, Q
 from redis.exceptions import LockError, RedisError
 
 from apps.rss_feeds.tasks import (
+    MERGE_FEEDS_QUEUED_TOKEN_HEADER,
     MERGE_FEEDS_TIME_LIMIT_SECONDS,
     IndexDiscoverStories,
     MergeFeeds,
@@ -6211,17 +6212,19 @@ MERGE_FEEDS_QUEUED_KEY = "merge_feeds_queued:%s:%s"
 MERGE_FEEDS_QUEUED_SECONDS = MERGE_FEEDS_TIME_LIMIT_SECONDS
 MERGE_FEEDS_QUEUED_PREFIX = "queued:"
 MERGE_FEEDS_RUNNING_PREFIX = "running:"
-# A starting task takes the pair's key ("running:<its token>", fresh lifetime) unless another
-# task is running the merge, and says whether it did. A queued task that has not started yet
-# gives way: whichever task starts first does the merge, so a queue that stays behind can
-# never keep handing the pair to a newer task that is still waiting. apps/rss_feeds/models.py
+# A starting task takes the pair's key ("running:<its token>", fresh lifetime) unless any
+# execution is already running the merge, and says whether it did. Rejecting every "running:"
+# holder (even one with the same token) keeps a Celery redelivery after Kombu's 1-hour
+# visibility timeout from entering finally and deleting the live worker's key. A queued task
+# that has not started yet gives way: whichever task starts first does the merge, so a queue
+# that stays behind can never keep handing the pair to a newer task that is still waiting.
+# apps/rss_feeds/models.py
 MERGE_FEEDS_CLAIM_SCRIPT = """
 local holder = redis.call('get', KEYS[1])
-local mine = 'running:' .. ARGV[1]
-if holder and holder ~= mine and string.sub(holder, 1, 8) == 'running:' then
+if holder and string.sub(holder, 1, 8) == 'running:' then
     return 0
 end
-redis.call('set', KEYS[1], mine, 'EX', ARGV[2])
+redis.call('set', KEYS[1], 'running:' .. ARGV[1], 'EX', ARGV[2])
 return 1
 """
 # Clears the pair's key only while it still holds one of the given values (this task's token,
@@ -6434,7 +6437,10 @@ def queue_merge_feeds_once(original_feed_id, duplicate_feed_id, feed_address=Non
     if not r.set(key, MERGE_FEEDS_QUEUED_PREFIX + token, nx=True, ex=MERGE_FEEDS_QUEUED_SECONDS):
         return False
     try:
-        MergeFeeds.apply_async(args=(original_feed_id, duplicate_feed_id, feed_address, token))
+        MergeFeeds.apply_async(
+            args=(original_feed_id, duplicate_feed_id, feed_address),
+            headers={MERGE_FEEDS_QUEUED_TOKEN_HEADER: token},
+        )
     except Exception:
         # The task never reached the broker, so nothing would ever clear the key and the pair
         # would sit blocked for its whole lifetime. Free it for the next collision and let the

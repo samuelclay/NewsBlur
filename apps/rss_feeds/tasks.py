@@ -284,15 +284,20 @@ def TrimAbandonedFeeds(time_budget_seconds=50 * 60):
 # apps/rss_feeds/models.py (MERGE_FEEDS_QUEUED_SECONDS) lives exactly this long, so it can
 # never expire under a task that is still allowed to run. apps/rss_feeds/tasks.py
 MERGE_FEEDS_TIME_LIMIT_SECONDS = 65 * 60
+# Message header name carrying the pair's merge_feeds_queued token from queue_merge_feeds_once to
+# MergeFeeds. Keeping it out of positional args lets work servers on the old 3-arg task run the
+# merge cleanly during a rolling deploy instead of raising TypeError. apps/rss_feeds/tasks.py
+MERGE_FEEDS_QUEUED_TOKEN_HEADER = "queued_token"
 
 
 @app.task(
+    bind=True,
     name="merge-feeds",
     time_limit=MERGE_FEEDS_TIME_LIMIT_SECONDS,
     soft_time_limit=MERGE_FEEDS_TIME_LIMIT_SECONDS - 5 * 60,
     ignore_result=True,
 )
-def MergeFeeds(original_feed_id, duplicate_feed_id, feed_address=None, queued_token=None):
+def MergeFeeds(self, original_feed_id, duplicate_feed_id, feed_address=None):
     """merge_feeds off the fetch queue. check_feed_link_for_feed_address hands a merge here
     when it would move MERGE_FEEDS_LARGE_MOVE_SUBSCRIPTIONS or more subscriptions: run inline,
     a merge that size (Hacker News moved 15,492 in 13 minutes, forum #13860) outlasts the
@@ -302,12 +307,13 @@ def MergeFeeds(original_feed_id, duplicate_feed_id, feed_address=None, queued_to
     cut short here is finished by the pair's next collision or by merge_feeds with the same
     pair.
 
-    queued_token is the pair's key queue_merge_feeds_once set for this task. The task claims
-    the key when it starts (a fresh lifetime, however long it waited in the queue), taking it
-    from a task that is still queued but leaving the merge to one that is already running, and
+    queue_merge_feeds_once passes the pair's token in the MERGE_FEEDS_QUEUED_TOKEN_HEADER
+    Celery header. The task claims the key when it starts (a fresh lifetime, however long it
+    waited in the queue), taking it from a task that is still queued but leaving the merge to
+    any execution already running (including an earlier delivery of the same token), and
     releases only its own token when it ends.
-    A task queued before tokens existed carries none; it merges without claiming the key and
-    clears the old "1" value it was queued with when it ends.
+    A task queued before tokens existed carries no header; it merges without claiming the key
+    and clears the old "1" value it was queued with when it ends.
     apps/rss_feeds/tasks.py
     """
     from redis.exceptions import LockError
@@ -318,6 +324,13 @@ def MergeFeeds(original_feed_id, duplicate_feed_id, feed_address=None, queued_to
         merge_feeds,
         release_merge_feeds_queued,
         settle_address_check_merge,
+    )
+
+    # Celery 4.4.7 unpacks protocol-v2 headers onto request_dict (leaving request.headers as
+    # None) on real workers while Task.apply() puts them in request.headers. apps/rss_feeds/tasks.py
+    request_headers = getattr(self.request, "headers", None) or {}
+    queued_token = request_headers.get(MERGE_FEEDS_QUEUED_TOKEN_HEADER) or self.request.get(
+        MERGE_FEEDS_QUEUED_TOKEN_HEADER
     )
 
     if queued_token and not claim_merge_feeds_queued(original_feed_id, duplicate_feed_id, queued_token):
