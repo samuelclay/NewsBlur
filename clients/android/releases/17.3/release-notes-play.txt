@@ -1,0 +1,63 @@
+<en-US>
+New Describe tab: write what you want to read and NewsBlur finds matching feeds, with Premium Archive and Premium Pro. Natural language text and image classifiers now share one card in the trainer and run on monthly credits: 100 with Premium, 10,000 with Premium Archive and 100,000 with Premium Pro. Mark as read is back at the end of each story, and story notifications arrive more reliably.
+</en-US>
+<es-ES>
+Nueva pestaña Describir, incluida en Premium Archive y Premium Pro: escribe lo que quieres leer y NewsBlur encuentra los feeds que coinciden. Los clasificadores de texto e imágenes en lenguaje natural ahora comparten una tarjeta en el entrenador y funcionan con créditos mensuales: 100 con Premium, 10.000 con Premium Archive y 100.000 con Premium Pro. «Marcar como leído» vuelve a estar al final de cada artículo y las notificaciones de artículos llegan de forma más fiable.
+</es-ES>
+<fr-FR>
+Nouvel onglet Décrire, avec Premium Archive et Premium Pro : écrivez ce que vous voulez lire et NewsBlur trouve les flux correspondants. Les classificateurs de texte et d’images en langage naturel partagent désormais une carte dans l’entraîneur et utilisent des crédits mensuels : 100 avec Premium, 10 000 avec Premium Archive et 100 000 avec Premium Pro. « Marquer comme lu » revient à la fin de chaque article, et les notifications d’articles arrivent de façon plus fiable.
+</fr-FR>
+<de-DE>
+Neuer Tab „Beschreiben“ mit Premium Archive und Premium Pro: Schreib, was du lesen möchtest, und NewsBlur findet passende Feeds. Text- und Bildklassifikatoren für natürliche Sprache teilen sich jetzt eine Karte im Trainer und laufen mit monatlichen Credits: 100 mit Premium, 10.000 mit Premium Archive und 100.000 mit Premium Pro. „Als gelesen markieren“ ist wieder am Ende jedes Artikels, und Artikelbenachrichtigungen kommen zuverlässiger an.
+</de-DE>
+<pt-BR>
+Nova aba Descrever, no Premium Archive e no Premium Pro: escreva o que você quer ler e o NewsBlur encontra feeds correspondentes. Os classificadores de texto e imagem em linguagem natural agora ficam em um único cartão no treinador e funcionam com créditos mensais: 100 no Premium, 10.000 no Premium Archive e 100.000 no Premium Pro. “Marcar como lido” voltou ao fim de cada artigo, e as notificações de artigos chegam com mais confiabilidade.
+</pt-BR>
+<it-IT>
+Nuova scheda Descrivi, con Premium Archive e Premium Pro: scrivi cosa vuoi leggere e NewsBlur trova i feed corrispondenti. I classificatori di testo e immagini in linguaggio naturale ora condividono un unico riquadro nell’addestramento e funzionano con crediti mensili: 100 con Premium, 10.000 con Premium Archive e 100.000 con Premium Pro. “Segna come letto” torna alla fine di ogni articolo e le notifiche degli articoli arrivano in modo più affidabile.
+</it-IT>
+<nl-NL>
+Nieuw in Premium Archive en Premium Pro: het tabblad Beschrijven. Schrijf op wat je wilt lezen en NewsBlur vindt passende feeds. Classifiers in natuurlijke taal voor tekst en afbeeldingen staan nu samen op één kaart in de trainer en werken met maandelijkse credits: 100 met Premium, 10.000 met Premium Archive en 100.000 met Premium Pro. Markeren als gelezen staat weer aan het einde van elk artikel en meldingen over artikelen komen betrouwbaarder binnen.
+</nl-NL>
+<pl-PL>
+Nowa karta Opisz w planach Premium Archive i Premium Pro: napisz, co chcesz czytać, a NewsBlur znajdzie pasujące kanały. Klasyfikatory języka naturalnego dla tekstu i obrazów mają teraz wspólną kartę w trenerze inteligencji i korzystają z miesięcznych kredytów: 100 w Premium, 10 000 w Premium Archive i 100 000 w Premium Pro. Polecenie Oznacz jako przeczytane znów jest na końcu każdego artykułu, a powiadomienia o artykułach docierają niezawodniej.
+</pl-PL>
+<tr-TR>
+Premium Archive ve Premium Pro ile yeni Açıklayın sekmesi: Ne okumak istediğinizi yazın, eşleşen akışları NewsBlur bulsun. Metin ve görseller için doğal dil sınıflandırıcıları artık zekâ eğitmeninde tek bir kartta toplanıyor ve aylık kredilerle çalışıyor: Premium ile 100, Premium Archive ile 10.000, Premium Pro ile 100.000. Okundu olarak işaretle seçeneği yeniden her haberin sonunda, haber bildirimleri de artık daha güvenilir şekilde geliyor.
+</tr-TR>
+<ru-RU>
+Новая вкладка «Описание» в Premium Archive и Premium Pro: напишите, что хотите читать, и NewsBlur найдёт подходящие ленты. Классификаторы текста и изображений на естественном языке теперь в одной карточке тренера интеллектуальной фильтрации и работают на ежемесячных кредитах: 100 в Premium, 10 000 в Premium Archive и 100 000 в Premium Pro. Пункт «Отметить как прочитанное» снова в конце каждой статьи, а уведомления о статьях приходят надёжнее.
+</ru-RU>
+<uk>
+Нова вкладка «Описати» в Premium Archive і Premium Pro: напишіть, що хочете читати, і NewsBlur знайде відповідні стрічки. Класифікатори тексту й зображень природною мовою тепер в одній картці тренера інтелектуальних фільтрів і працюють на щомісячних кредитах: 100 у Premium, 10 000 у Premium Archive і 100 000 у Premium Pro. Пункт «Позначити як прочитане» знову наприкінці кожної статті, а сповіщення про статті надходять надійніше.
+</uk>
+<ar>
+علامة تبويب «وصف» جديدة في Premium Archive وPremium Pro: اكتب ما تريد قراءته وسيعثر NewsBlur على الخلاصات المطابقة. تجتمع مصنّفات النصوص والصور باللغة الطبيعية الآن في بطاقة واحدة داخل مدرّب الذكاء، وتعمل بأرصدة شهرية: 100 مع Premium، و10,000 مع Premium Archive، و100,000 مع Premium Pro. وعاد خيار «وضع علامة مقروء» إلى نهاية كل قصة، وصارت إشعارات القصص تصل بموثوقية أكبر.
+</ar>
+<iw-IL>
+כרטיסיית ״תיאור״ חדשה ב־Premium Archive וב־Premium Pro: כתבו מה תרצו לקרוא ו־NewsBlur ימצא פידים מתאימים. מסווגי טקסט ותמונות בשפה טבעית נמצאים עכשיו בכרטיס אחד במאמן הבינה ופועלים על קרדיטים חודשיים: 100 עם Premium, 10,000 עם Premium Archive ו־100,000 עם Premium Pro. האפשרות לסמן כנקרא חזרה לסוף כל כתבה, והתראות על כתבות מגיעות עכשיו בצורה אמינה יותר.
+</iw-IL>
+<hi-IN>
+Premium Archive और Premium Pro में नया ‘वर्णन करें’ टैब: लिखें कि आप क्या पढ़ना चाहते हैं और NewsBlur मेल खाने वाली फ़ीड ढूँढ़ेगा। प्राकृतिक भाषा वाले टेक्स्ट और छवि क्लासिफ़ायर अब इंटेलिजेंस ट्रेनर में एक ही कार्ड में हैं और हर महीने के क्रेडिट पर चलते हैं: Premium के साथ 100, Premium Archive के साथ 10,000 और Premium Pro के साथ 100,000। पढ़ा हुआ चिह्नित करने का विकल्प फिर से हर लेख के आख़िर में है, और लेखों की सूचनाएँ अब ज़्यादा भरोसेमंद ढंग से आती हैं।
+</hi-IN>
+<id>
+Tab “Deskripsikan” baru di Premium Archive dan Premium Pro: tulis apa yang ingin Anda baca dan NewsBlur akan menemukan feed yang cocok. Pengklasifikasi teks dan gambar bahasa alami kini berada dalam satu kartu di pelatih kecerdasan dan berjalan dengan kredit bulanan: 100 di Premium, 10.000 di Premium Archive, dan 100.000 di Premium Pro. Opsi “Tandai sudah dibaca” kembali ada di akhir setiap artikel, dan notifikasi artikel kini tiba dengan lebih andal.
+</id>
+<vi>
+Tab “Mô tả” mới trong gói Premium Archive và Premium Pro: viết điều bạn muốn đọc và NewsBlur sẽ tìm các nguồn cấp phù hợp. Bộ phân loại văn bản và hình ảnh bằng ngôn ngữ tự nhiên nay nằm chung một thẻ trong trình huấn luyện trí tuệ và dùng tín dụng hằng tháng: 100 với Premium, 10.000 với Premium Archive và 100.000 với Premium Pro. Thao tác đánh dấu đã đọc đã trở lại ở cuối mỗi bài viết, và thông báo bài viết nay đến ổn định hơn.
+</vi>
+<th>
+ในแท็บ “อธิบาย” ใหม่ เพียงเขียนสิ่งที่อยากอ่าน NewsBlur ก็จะค้นหาฟีดที่ตรงกันให้ ใช้ได้กับ Premium Archive และ Premium Pro ตัวจำแนกข้อความและรูปภาพด้วยภาษาธรรมชาติรวมอยู่ในการ์ดเดียวในเครื่องมือฝึกแล้ว และใช้เครดิตรายเดือน โดย Premium มี 100 เครดิต Premium Archive มี 10,000 เครดิต และ Premium Pro มี 100,000 เครดิต “ทำเครื่องหมายว่าอ่านแล้ว” กลับมาอยู่ท้ายแต่ละบทความ และการแจ้งเตือนบทความมาถึงได้เสถียรขึ้น
+</th>
+<ja-JP>
+新しい「説明から検索」タブでは、読みたい内容を書くとNewsBlurが一致するフィードを見つけます。Premium ArchiveとPremium Proで使えます。自然言語のテキスト分類器と画像分類器がインテリジェンストレーナーの1枚のカードにまとまり、毎月のクレジットで動作します。Premiumは100、Premium Archiveは10,000、Premium Proは100,000クレジットです。各記事の末尾に「既読にする」が戻り、記事の通知もより確実に届くようになりました。
+</ja-JP>
+<ko-KR>
+새로운 ‘설명’ 탭에서 읽고 싶은 내용을 쓰면 NewsBlur가 일치하는 피드를 찾아 줍니다. Premium Archive와 Premium Pro에서 이용할 수 있습니다. 자연어 텍스트 및 이미지 분류기가 이제 인텔리전스 트레이너의 카드 하나에 모였고, 매월 제공되는 크레딧으로 실행됩니다. Premium은 100크레딧, Premium Archive는 10,000크레딧, Premium Pro는 100,000크레딧입니다. 각 스토리 끝에 ‘읽음으로 표시’가 다시 생겼고, 스토리 알림도 더 안정적으로 도착합니다.
+</ko-KR>
+<zh-CN>
+新增“描述”标签页：写下你想读的内容，NewsBlur 就会找到匹配的订阅源，Premium Archive 和 Premium Pro 均可使用。自然语言文本和图片分类器现在集中在智能训练器的同一张卡片中，并使用每月额度运行：Premium 含 100 个，Premium Archive 含 10,000 个，Premium Pro 含 100,000 个。每篇文章末尾重新加入了“标记为已读”，文章通知的送达也更可靠了。
+</zh-CN>
+<zh-TW>
+全新「描述」分頁：寫下你想看的內容，NewsBlur 就會找出相符的訂閱來源，Premium Archive 和 Premium Pro 皆可使用。自然語言文字與圖片分類器現在集中在智慧訓練器的同一張卡片中，並依每月點數運作：Premium 包含 100 點，Premium Archive 包含 10,000 點，Premium Pro 包含 100,000 點。每篇文章末尾重新加入「標記為已讀」，文章通知也能更穩定送達。
+</zh-TW>

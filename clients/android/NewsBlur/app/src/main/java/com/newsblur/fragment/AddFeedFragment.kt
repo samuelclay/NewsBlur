@@ -25,6 +25,7 @@ import com.newsblur.database.BlurDatabaseHelper
 import com.newsblur.design.NewsBlurTheme
 import com.newsblur.design.toVariant
 import com.newsblur.di.IconLoader
+import com.newsblur.discover.DiscoveryTab
 import com.newsblur.preference.PrefsRepo
 import com.newsblur.service.SyncServiceState
 import com.newsblur.util.AppConstants
@@ -96,8 +97,10 @@ class AddFeedFragment : BottomSheetDialogFragment() {
                             syncServiceState.forceFeedsFolders()
                             FeedUtils.triggerSync(requireContext())
                             val host = requireActivity()
+                            // A tablet's feed list slide-over (FeedListDrawer.kt) is a Main that takes the intent itself.
+                            val feedList = if (host is Main) host.javaClass else Main::class.java
                             host.startActivity(
-                                Intent(host, Main::class.java).apply {
+                                Intent(host, feedList).apply {
                                     flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                                     putExtra(Main.EXTRA_FORCE_SHOW_FEED_ID, feedId)
                                 },
@@ -121,6 +124,16 @@ class AddFeedFragment : BottomSheetDialogFragment() {
                                 host.showDiscovery(tab, state.parent)
                             } else {
                                 startActivity(DiscoverSitesActivity.intent(host, tab, state.parent))
+                            }
+                            dismiss()
+                        },
+                        onDescribe = { prompt ->
+                            // AddFeedFragment.kt hands a typed description to the Describe tab, which starts the search.
+                            val host = requireActivity()
+                            if (host is DiscoverSitesActivity) {
+                                host.showDiscovery(DiscoveryTab.DESCRIBE, state.parent, prompt)
+                            } else {
+                                startActivity(DiscoverSitesActivity.intent(host, DiscoveryTab.DESCRIBE, state.parent, prompt))
                             }
                             dismiss()
                         },

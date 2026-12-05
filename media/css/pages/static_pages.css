@@ -245,6 +245,55 @@ body.NB-dark.NB-static .NB-splash-blurred-logo {
 }
 
 
+/* welcome.xhtml: language and theme controls bookend the navigation. */
+.NB-welcome-language {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 70px;
+    display: flex;
+    align-items: center;
+}
+
+.NB-welcome-language .NB-language-selector {
+    margin: 0;
+}
+
+/* static_pages.css: appearance, width and margin come from the shared reader.css select rule. */
+.NB-welcome-language .NB-language-selector select {
+    min-height: 32px;
+    padding: 5px 10px;
+    border: 1px solid rgba(45, 38, 26, 0.15);
+    border-radius: 16px;
+    background: rgba(45, 38, 26, 0.04);
+    color: rgba(45, 38, 26, 0.7);
+    font-family: 'Gotham Narrow A', 'Gotham Narrow B', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.NB-welcome-language .NB-language-selector select:hover {
+    background: rgba(45, 38, 26, 0.08);
+    border-color: rgba(45, 38, 26, 0.25);
+}
+
+body.NB-dark .NB-welcome-language select {
+    color: rgba(255, 255, 255, 0.75);
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.15);
+}
+
+body.NB-dark .NB-welcome-language select:hover {
+    background: rgba(255, 255, 255, 0.15);
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
+.NB-welcome-language .NB-language-selector select:focus-visible {
+    outline: 2px solid #b8960a;
+    outline-offset: 2px;
+}
+
 /* ---- Navigation Dropdown Menus ---- */
 
 .NB-splash-nav-has-dropdown {
@@ -554,6 +603,7 @@ a.NB-splash-dropdown-grid-item:hover,
 /* Feature hero items - active page highlight */
 .NB-static-feature-training .NB-splash-dropdown-item-training,
 .NB-static-feature-ask-ai .NB-splash-dropdown-item-ask-ai,
+.NB-static-feature-listen .NB-splash-dropdown-item-listen,
 .NB-static-feature-web-feeds .NB-splash-dropdown-item-web-feeds,
 .NB-static-feature-newsletters .NB-splash-dropdown-item-newsletters,
 .NB-static-feature-search .NB-splash-dropdown-item-search,
@@ -565,6 +615,7 @@ a.NB-splash-dropdown-grid-item:hover,
 
 .NB-static-feature-training .NB-splash-dropdown-item-training .NB-splash-dropdown-item-name,
 .NB-static-feature-ask-ai .NB-splash-dropdown-item-ask-ai .NB-splash-dropdown-item-name,
+.NB-static-feature-listen .NB-splash-dropdown-item-listen .NB-splash-dropdown-item-name,
 .NB-static-feature-web-feeds .NB-splash-dropdown-item-web-feeds .NB-splash-dropdown-item-name,
 .NB-static-feature-newsletters .NB-splash-dropdown-item-newsletters .NB-splash-dropdown-item-name,
 .NB-static-feature-search .NB-splash-dropdown-item-search .NB-splash-dropdown-item-name,
@@ -789,11 +840,7 @@ body.NB-static-alt-self-hosted .NB-splash-dropdown-grid-item-alt-self-hosted {
     font-size: 16px;
     font-weight: 600;
     text-decoration: none;
-    transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
-}
-
-.NB-feature-detail-cta a:hover {
-    transform: translateY(-1px);
+    transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .NB-static .NB-feature-detail-cta-primary {
@@ -866,6 +913,7 @@ body.NB-static-alt-self-hosted .NB-splash-dropdown-grid-item-alt-self-hosted {
 /* Current page in crosslinks - highlighted */
 .NB-static-feature-training .NB-feature-detail-crosslink-training,
 .NB-static-feature-ask-ai .NB-feature-detail-crosslink-ask-ai,
+.NB-static-feature-listen .NB-feature-detail-crosslink-listen,
 .NB-static-feature-web-feeds .NB-feature-detail-crosslink-web-feeds,
 .NB-static-feature-newsletters .NB-feature-detail-crosslink-newsletters,
 .NB-static-feature-search .NB-feature-detail-crosslink-search,
@@ -879,6 +927,7 @@ body.NB-static-alt-self-hosted .NB-splash-dropdown-grid-item-alt-self-hosted {
 
 .NB-static-feature-training .NB-feature-detail-crosslink-training .NB-feature-detail-crosslink-name,
 .NB-static-feature-ask-ai .NB-feature-detail-crosslink-ask-ai .NB-feature-detail-crosslink-name,
+.NB-static-feature-listen .NB-feature-detail-crosslink-listen .NB-feature-detail-crosslink-name,
 .NB-static-feature-web-feeds .NB-feature-detail-crosslink-web-feeds .NB-feature-detail-crosslink-name,
 .NB-static-feature-newsletters .NB-feature-detail-crosslink-newsletters .NB-feature-detail-crosslink-name,
 .NB-static-feature-search .NB-feature-detail-crosslink-search .NB-feature-detail-crosslink-name,
@@ -1403,12 +1452,11 @@ pre.NB-feature-detail-code {
     border: none;
     background: rgba(255, 255, 255, 0.35);
     text-decoration: none;
-    transition: background 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+    transition: background 0.15s ease, box-shadow 0.15s ease;
 }
 
 .NB-pricing-crosslink:hover {
     background: rgba(255, 255, 255, 0.55);
-    transform: translateY(-2px);
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
 }
 
@@ -1465,10 +1513,6 @@ pre.NB-feature-detail-code {
     display: inline-block;
     transition: transform 0.15s ease;
     margin-left: 2px;
-}
-
-.NB-pricing-cta:hover .NB-pricing-cta-arrow {
-    transform: translateX(3px);
 }
 
 .NB-pricing-crosslink:hover .NB-pricing-crosslink-arrow {
@@ -1655,12 +1699,8 @@ pre.NB-feature-detail-code {
     text-decoration: none;
     text-align: center;
     cursor: pointer;
-    transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+    transition: background-color 0.15s ease, color 0.15s ease;
     margin-top: 12px;
-}
-
-.NB-pricing-cta:active {
-    transform: scale(0.96);
 }
 
 .NB-pricing-cta-premium {
@@ -2067,15 +2107,13 @@ h3.NB-pricing-faq-question {
 
 .NB-compare-link-arrow {
     opacity: 0;
-    transform: translateX(-6px);
-    transition: opacity 0.15s ease, transform 0.15s ease;
+    transition: opacity 0.15s ease;
     font-size: 13px;
     color: rgba(192, 90, 14, 0.7);
 }
 
 .NB-compare-link-item:hover .NB-compare-link-arrow {
     opacity: 1;
-    transform: translateX(0);
 }
 
 @media (max-width: 600px) {
@@ -2676,12 +2714,8 @@ a.NB-faq-tier {
     border: 0;
     text-decoration: none;
     color: inherit;
-    transition: background 0.2s ease, transform 0.15s ease;
+    transition: background 0.2s ease;
     background: rgba(75, 85, 99, 0.07);
-}
-
-a.NB-faq-tier:hover {
-    transform: translateY(-1px);
 }
 
 a.NB-faq-tier-free {
@@ -2795,11 +2829,7 @@ a.NB-faq-button {
     text-decoration: none;
     line-height: 1;
     border: 1px solid transparent;
-    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
-}
-
-a.NB-faq-button:active {
-    transform: translateY(1px);
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 a.NB-faq-button-primary {
@@ -3256,17 +3286,13 @@ a.NB-faq-button-secondary:hover {
     border: none;
     border-radius: 8px;
     cursor: pointer;
-    transition: background-image 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+    transition: background-image 0.15s ease, box-shadow 0.15s ease;
     letter-spacing: 0.2px;
 }
 
 .NB-forgot-password-submit:hover {
     background: linear-gradient(135deg, rgba(34, 197, 94, 1) 0%, rgba(22, 163, 74, 1) 100%);
     box-shadow: 0 4px 16px rgba(34, 197, 94, 0.3);
-}
-
-.NB-forgot-password-submit:active {
-    transform: scale(0.96);
 }
 
 .NB-forgot-password-back {
@@ -3375,6 +3401,29 @@ a.NB-faq-button-secondary:hover {
     }
 
     /* Hide the NewsBlur text logo on mobile */
+    .NB-welcome .NB-splash-top-nav {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "language theme" "links links";
+        row-gap: 6px;
+    }
+
+    .NB-welcome-language {
+        grid-area: language;
+        position: static;
+        height: auto;
+    }
+
+    .NB-welcome .NB-splash-top-logo {
+        grid-area: theme;
+    }
+
+    .NB-welcome .NB-splash-top-links {
+        grid-area: links;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
     .NB-static .NB-splash-top-logo .NB-splash-blurred-logo {
         display: none;
     }
@@ -3762,6 +3811,7 @@ body.NB-dark.NB-static a:hover {
 
 body.NB-dark.NB-static-feature-training .NB-splash-dropdown-item-training,
 body.NB-dark.NB-static-feature-ask-ai .NB-splash-dropdown-item-ask-ai,
+body.NB-dark.NB-static-feature-listen .NB-splash-dropdown-item-listen,
 body.NB-dark.NB-static-feature-web-feeds .NB-splash-dropdown-item-web-feeds,
 body.NB-dark.NB-static-feature-newsletters .NB-splash-dropdown-item-newsletters,
 body.NB-dark.NB-static-feature-search .NB-splash-dropdown-item-search,
@@ -3773,6 +3823,7 @@ body.NB-dark.NB-static-feature-native-apps .NB-splash-dropdown-item-native-apps 
 
 body.NB-dark.NB-static-feature-training .NB-splash-dropdown-item-training .NB-splash-dropdown-item-name,
 body.NB-dark.NB-static-feature-ask-ai .NB-splash-dropdown-item-ask-ai .NB-splash-dropdown-item-name,
+body.NB-dark.NB-static-feature-listen .NB-splash-dropdown-item-listen .NB-splash-dropdown-item-name,
 body.NB-dark.NB-static-feature-web-feeds .NB-splash-dropdown-item-web-feeds .NB-splash-dropdown-item-name,
 body.NB-dark.NB-static-feature-newsletters .NB-splash-dropdown-item-newsletters .NB-splash-dropdown-item-name,
 body.NB-dark.NB-static-feature-search .NB-splash-dropdown-item-search .NB-splash-dropdown-item-name,
@@ -3951,6 +4002,7 @@ body.NB-dark.NB-static-alt-self-hosted .NB-splash-dropdown-grid-item-alt-self-ho
 /* Active crosslink in dark mode - classes are on body so use compound selector */
 .NB-dark.NB-static-feature-training .NB-feature-detail-crosslink-training,
 .NB-dark.NB-static-feature-ask-ai .NB-feature-detail-crosslink-ask-ai,
+.NB-dark.NB-static-feature-listen .NB-feature-detail-crosslink-listen,
 .NB-dark.NB-static-feature-web-feeds .NB-feature-detail-crosslink-web-feeds,
 .NB-dark.NB-static-feature-newsletters .NB-feature-detail-crosslink-newsletters,
 .NB-dark.NB-static-feature-search .NB-feature-detail-crosslink-search,
@@ -3964,6 +4016,7 @@ body.NB-dark.NB-static-alt-self-hosted .NB-splash-dropdown-grid-item-alt-self-ho
 
 .NB-dark.NB-static-feature-training .NB-feature-detail-crosslink-training .NB-feature-detail-crosslink-name,
 .NB-dark.NB-static-feature-ask-ai .NB-feature-detail-crosslink-ask-ai .NB-feature-detail-crosslink-name,
+.NB-dark.NB-static-feature-listen .NB-feature-detail-crosslink-listen .NB-feature-detail-crosslink-name,
 .NB-dark.NB-static-feature-web-feeds .NB-feature-detail-crosslink-web-feeds .NB-feature-detail-crosslink-name,
 .NB-dark.NB-static-feature-newsletters .NB-feature-detail-crosslink-newsletters .NB-feature-detail-crosslink-name,
 .NB-dark.NB-static-feature-search .NB-feature-detail-crosslink-search .NB-feature-detail-crosslink-name,
@@ -4901,6 +4954,12 @@ body.NB-dark.NB-static .NB-module-title-prefix {
 
 .NB-dark .NB-static-form-alttext a {
     color: #FBDB9B;
+}
+
+.NB-static-oauth .NB-oauth-preview-notice {
+    text-align: center;
+    font-weight: 600;
+    margin: 0 0 12px;
 }
 
 /* OAuth authorize buttons (templates/oauth2_provider/authorize.html).

@@ -9,8 +9,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import java.math.BigDecimal
 import java.util.Collections
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.function.BiPredicate
+import java.util.function.Predicate
 
 class UnreadsSubService(
     delegate: SyncServiceDelegate,
@@ -48,17 +51,27 @@ class UnreadsSubService(
 
     private suspend fun syncUnreadList() {
         currentCoroutineContext().ensureActive()
+        // UnreadsSubService.kt asks only for notification feeds on a restricted network; null asks for every feed.
+        val requestedFeedIds: Set<String>? = if (isNotificationsOnlySync) dbHelper.getNotifyFeeds() else null
+        // apps/reader/views.py unread_story_hashes answers an empty feed list with every feed, so ask for nothing.
+        if (requestedFeedIds != null && requestedFeedIds.isEmpty()) return
         // get unread hashes and dates from the API
         val requestStartedAt = System.currentTimeMillis()
-        val unreadHashes = storyApi.getUnreadStoryHashes()
+        val unreadHashes = storyApi.getUnreadStoryHashes(requestedFeedIds)
 
         currentCoroutineContext().ensureActive()
+        if (unreadHashes.isError() || !unreadHashes.authenticated || unreadHashes.unreadHashes == null) {
+            Log.w(this, "Ignoring unusable unread-hash response")
+            return
+        }
 
         // get all the stories we thought were unread before. we should not enqueue a fetch of
         // stories we already have.  also, if any existing unreads fail to appear in
         // the set of unreads from the API, we will mark them as read. note that this collection
         // will be searched many times for new unreads, so it should be a Set, not a List.
-        val oldUnreadHashes = dbHelper.getUnreadStoryHashesAsSet()
+        val oldUnreadTimestamps = dbHelper.getUnreadStoryTimestamps()
+        val oldUnreadHashes = oldUnreadTimestamps.keys.toMutableSet()
+        val activeFeedIds = dbHelper.getAllActiveFeeds()
         Log.i(this, "starting unread count: " + oldUnreadHashes.size)
 
         // a place to store and then sort unread hashes we aim to fetch. note the member format
@@ -79,18 +92,37 @@ class UnreadsSubService(
             // ignore unreads from disabled feeds
             if (delegate.isDisabledFeed(feedId)) continue@feedLoop
             for (newUnread in entry.value) {
-                serverUnreadHashes.add(newUnread[0])
+                val hash = newUnread.firstOrNull()?.takeIf { it.isNotBlank() } ?: continue
+                serverUnreadHashes.add(hash)
                 // only fetch the reported unreads if we don't already have them
-                if (!oldUnreadHashes.contains(newUnread[0])) {
-                    sortationList.add(newUnread)
+                if (!oldUnreadHashes.contains(hash)) {
+                    if (newUnread.size > 1) sortationList.add(newUnread)
                 } else {
-                    oldUnreadHashes.remove(newUnread[0])
+                    oldUnreadHashes.remove(hash)
                 }
                 count++
             }
         }
         Log.i(this, "new unread count: $count")
-        dbHelper.reconcileServerUnreadHashes(serverUnreadHashes, requestStartedAt)
+        // ClusterReadStore.kt also retires embedded children, whose feeds may be absent from this response.
+        // UnreadsSubService.kt learns nothing about a feed it left out of a filtered request, so that feed keeps its unreads.
+        val retirableFeedIds = if (requestedFeedIds == null) activeFeedIds else activeFeedIds.intersect(requestedFeedIds)
+        val canRetireFeed = Predicate<String> { feedId ->
+            feedId in retirableFeedIds && !delegate.isOrphanFeed(feedId) && !delegate.isDisabledFeed(feedId)
+        }
+        val cappedFeedCutoffs = unreadHashes.unreadHashes
+            .filterValues { it.size >= SERVER_UNREAD_HASH_LIMIT }
+            .mapValues { (_, tuples) -> oldestReturnedTimestampMillis(tuples) }
+        val canRetireTimestamp = BiPredicate<String, Long> { feedId, timestamp ->
+            feedId !in cappedFeedCutoffs || cappedFeedCutoffs[feedId]?.let { timestamp.toBigDecimal() > it } == true
+        }
+        dbHelper.reconcileServerUnreadHashes(serverUnreadHashes, requestStartedAt, canRetireFeed, canRetireTimestamp)
+        // BlurDatabaseHelper.java also propagates standalone retirement to every embedded copy.
+        oldUnreadHashes.removeAll { hash ->
+            val feedId = inferFeedId(hash)
+            feedId == null || !canRetireFeed.test(feedId) ||
+                !canRetireTimestamp.test(feedId, oldUnreadTimestamps.getValue(hash))
+        }
         Log.i(this, "new unreads found: ${sortationList.size}")
         Log.i(this, "unreads to retire: ${oldUnreadHashes.size}")
 
@@ -133,6 +165,11 @@ class UnreadsSubService(
 
     private suspend fun getNewUnreadStories(scope: CoroutineScope) {
         val notifyFeeds = dbHelper.getNotifyFeeds()
+        if (isNotificationsOnlySync) {
+            // UnreadsSubService.kt drops the offline reading hashes an earlier full sync queued, so a restricted
+            // network only fetches notification stories. The next full unread refresh lists the dropped hashes again.
+            storyHashQueue.removeAll { hash -> inferFeedId(hash) !in notifyFeeds }
+        }
         unreadSyncLoop@ while (storyHashQueue.isNotEmpty()) {
             currentCoroutineContext().ensureActive()
             val isOfflineEnabled = prefsRepo.isOfflineEnabled()
@@ -175,7 +212,25 @@ class UnreadsSubService(
         doMeta.set(true)
     }
 
+    private fun oldestReturnedTimestampMillis(tuples: List<Array<String>>): BigDecimal? {
+        var oldest: BigDecimal? = null
+        val maximumSeconds = Long.MAX_VALUE.toBigDecimal().movePointLeft(3)
+        for (tuple in tuples) {
+            val seconds = tuple.getOrNull(1)?.toBigDecimalOrNull()
+            if (seconds == null || seconds.signum() <= 0 || seconds > maximumSeconds) return null
+            val milliseconds = seconds.movePointRight(3)
+            oldest = oldest?.min(milliseconds) ?: milliseconds
+        }
+        return oldest
+    }
+
     companion object {
+        // apps/reader/views.py uses the apps/reader/models.py story_hashes default of 500 per feed.
+        // Lowering that server default requires updating this limit first, or omitted unreads can retire.
+        // apps/reader/views.py unread_story_hashes does not accept a client-supplied limit parameter.
+        // Capped responses establish absence only strictly newer than their oldest timestamp; ties may be truncated.
+        private const val SERVER_UNREAD_HASH_LIMIT = 500
+
         /** Unread story hashes the API listed that we do not appear to have locally yet.  */
         var storyHashQueue = ConcurrentLinkedQueue<String>()
 

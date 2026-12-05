@@ -7,6 +7,8 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteDoneException;
+import android.database.sqlite.SQLiteStatement;
 import android.os.CancellationSignal;
 import android.text.TextUtils;
 import android.util.Log;
@@ -48,6 +50,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.BiPredicate;
+import java.util.function.Predicate;
 
 import com.newsblur.domain.CustomIcon;
 
@@ -69,6 +73,20 @@ public class BlurDatabaseHelper {
     private final BlurDatabase dbWrapper;
     private final SQLiteDatabase dbRO;
     private final SQLiteDatabase dbRW;
+
+    // BlurDatabaseHelper.java lists the stories NewStoriesPill.kt added at the edge of the open list, whatever
+    // their dates, until the reading session restarts and they fall back into date order.
+    private final Set<String> pinnedSessionStoryHashes = new LinkedHashSet<>();
+
+    // BlurDatabaseHelper.java bumps this when the reading session is cleared, moves to another list (a switch or a
+    // reload) or the account's tables are dropped, never while a page of the same session loads, so a delayed
+    // NewStoriesPill.kt tap can't change another session.
+    private final java.util.concurrent.atomic.AtomicLong readingSessionVersion = new java.util.concurrent.atomic.AtomicLong();
+
+    /** The reading session's version; check it under RW_MUTEX, which every session change takes. */
+    public long getReadingSessionVersion() {
+        return readingSessionVersion.get();
+    }
 
     public BlurDatabaseHelper(Context context) {
         com.newsblur.util.Log.d(this.getClass().getName(), "new DB conn requested");
@@ -218,9 +236,11 @@ public class BlurDatabaseHelper {
     public void dropAndRecreateTables() {
         com.newsblur.util.Log.i(this.getClass().getName(), "dropping and recreating all tables . . .");
         synchronized (RW_MUTEX) {
+            readingSessionVersion.incrementAndGet();
             resetCustomIcons();
             dbWrapper.dropAndRecreateTables();
         }
+        com.newsblur.viewModel.AllFoldersViewModel.forgetLastPublished();
         com.newsblur.util.Log.i(this.getClass().getName(), ". . . tables recreated.");
     }
 
@@ -251,7 +271,7 @@ public class BlurDatabaseHelper {
     }
 
     @NonNull
-    private List<String> getAllSocialFeeds() {
+    public List<String> getAllSocialFeeds() {
         String q1 = "SELECT " + DatabaseConstants.SOCIAL_FEED_ID +
                 " FROM " + DatabaseConstants.SOCIALFEED_TABLE;
         Cursor c = dbRO.rawQuery(q1, null);
@@ -354,6 +374,7 @@ public class BlurDatabaseHelper {
 
     @Nullable
     public Feed getFeed(@Nullable String feedId) {
+        if (feedId == null) return null;
         Cursor c = dbRO.query(DatabaseConstants.FEED_TABLE, null, DatabaseConstants.FEED_ID + " = ?", new String[]{feedId}, null, null, null, "1");
         Feed result = null;
         while (c.moveToNext()) {
@@ -420,20 +441,17 @@ public class BlurDatabaseHelper {
         }
     }
 
-    // note method name: this gets a set rather than a list, in case the caller wants to
-    // spend the up-front cost of hashing for better lookup speed rather than iteration!
+    /** UnreadsSubService.kt needs story ages to interpret capped unread-hash responses safely. */
     @NonNull
-    public Set<String> getUnreadStoryHashesAsSet() {
-        String q = "SELECT " + DatabaseConstants.STORY_HASH +
+    public Map<String, Long> getUnreadStoryTimestamps() {
+        String query = "SELECT " + DatabaseConstants.STORY_HASH + ", " + DatabaseConstants.STORY_TIMESTAMP +
                 " FROM " + DatabaseConstants.STORY_TABLE +
                 " WHERE " + DatabaseConstants.STORY_READ + " = 0";
-        Cursor c = dbRO.rawQuery(q, null);
-        Set<String> hashes = new HashSet<>();
-        while (c.moveToNext()) {
-            hashes.add(c.getString(c.getColumnIndexOrThrow(DatabaseConstants.STORY_HASH)));
+        Map<String, Long> timestamps = new HashMap<>();
+        try (Cursor cursor = dbRO.rawQuery(query, null)) {
+            while (cursor.moveToNext()) timestamps.put(cursor.getString(0), cursor.getLong(1));
         }
-        c.close();
-        return hashes;
+        return timestamps;
     }
 
     @NonNull
@@ -456,6 +474,22 @@ public class BlurDatabaseHelper {
         Set<String> urls = new HashSet<>();
         while (c.moveToNext()) {
             urls.addAll(Arrays.asList(TextUtils.split(c.getString(c.getColumnIndexOrThrow(DatabaseConstants.STORY_IMAGE_URLS)), ",")));
+        }
+        c.close();
+        return urls;
+    }
+
+    /** One story's image URLs in API order, which apps/analyzer/views.py test_prompt_classifier answers in. */
+    @NonNull
+    public List<String> getStoryImageUrls(@Nullable String storyHash) {
+        List<String> urls = new ArrayList<>();
+        if (storyHash == null) return urls;
+        Cursor c = dbRO.query(DatabaseConstants.STORY_TABLE, new String[]{DatabaseConstants.STORY_IMAGE_URLS},
+                DatabaseConstants.STORY_HASH + " = ?", new String[]{storyHash}, null, null, null, "1");
+        if (c.moveToFirst()) {
+            for (String url : TextUtils.split(c.getString(0) == null ? "" : c.getString(0), ",")) {
+                if (!TextUtils.isEmpty(url)) urls.add(url);
+            }
         }
         c.close();
         return urls;
@@ -580,7 +614,9 @@ public class BlurDatabaseHelper {
     }
 
     public void prepareOrderedReadingSession(@NonNull FeedSet fs, @NonNull List<String> storyHashes) {
+        unpinSessionStories();
         synchronized (RW_MUTEX) {
+            readingSessionVersion.incrementAndGet();
             dbRW.beginTransaction();
             try {
                 dbRW.delete(DatabaseConstants.READING_SESSION_TABLE, null, null);
@@ -800,6 +836,21 @@ public class BlurDatabaseHelper {
         }
     }
 
+    public void markStoryStarredFromRealtime(@NonNull String hash, boolean starred, long observedAt) {
+        ContentValues values = new ContentValues();
+        values.put(DatabaseConstants.STORY_STARRED, starred);
+        if (starred) values.put(DatabaseConstants.STORY_STARRED_DATE, observedAt);
+        String selection = DatabaseConstants.STORY_HASH + " = ?";
+        if (starred) {
+            // RealtimeUpdates.kt can echo a local save or repeat an event after the server supplied its date.
+            selection += " AND (" + DatabaseConstants.STORY_STARRED + " IS NOT 1 OR COALESCE("
+                    + DatabaseConstants.STORY_STARRED_DATE + ", 0) = 0)";
+        }
+        synchronized (RW_MUTEX) {
+            dbRW.update(DatabaseConstants.STORY_TABLE, values, selection, new String[]{hash});
+        }
+    }
+
     public void setFeedsActive(@NonNull Set<String> feedIds, boolean active) {
         synchronized (RW_MUTEX) {
             dbRW.beginTransaction();
@@ -868,11 +919,37 @@ public class BlurDatabaseHelper {
         }
     }
 
-    public void reconcileServerUnreadHashes(@NonNull Collection<String> hashes, long requestStartedAt) {
+    /** RealtimeUpdates.kt recounts the feeds of remote reads for stories this device holds no copy of. */
+    @NonNull
+    public Set<String> storyHashesWithoutLocalCopy(@NonNull Collection<String> hashes) {
+        return new ClusterReadStore(dbRO).withoutLocalCopy(hashes);
+    }
+
+    /** RealtimeUpdates.kt: another device's read or unread, skipping stories with this device's own still queued. */
+    @NonNull
+    public Set<FeedSet> applyRemoteStoryReadHashes(@NonNull Collection<String> hashes, boolean read) {
         synchronized (RW_MUTEX) {
             dbRW.beginTransaction();
             try {
-                new ClusterReadStore(dbRW).reconcileServerUnread(hashes, requestStartedAt);
+                Set<FeedSet> impacted = new ClusterReadStore(dbRW).applyRemote(hashes, read);
+                dbRW.setTransactionSuccessful();
+                return impacted;
+            } finally {
+                dbRW.endTransaction();
+            }
+        }
+    }
+
+    public void reconcileServerUnreadHashes(@NonNull Collection<String> hashes, long requestStartedAt,
+                                           @NonNull Predicate<String> isFeedEligible,
+                                           @NonNull BiPredicate<String, Long> isTimestampEligible) {
+        synchronized (RW_MUTEX) {
+            dbRW.beginTransaction();
+            try {
+                ClusterReadStore.UnreadReconciliationStats stats =
+                        new ClusterReadStore(dbRW).reconcileServerUnread(hashes, requestStartedAt, isFeedEligible, isTimestampEligible);
+                com.newsblur.util.Log.i(getClass().getName(), "embedded unread candidates inspected: " + stats.getInspectedChildCount()
+                        + ", retirement candidates: " + stats.getRetirementCandidateCount());
                 dbRW.setTransactionSuccessful();
             } finally {
                 dbRW.endTransaction();
@@ -889,8 +966,9 @@ public class BlurDatabaseHelper {
     /**
      * Marks a range of stories in a subset of feeds as read. Does not update unread counts;
      * the caller must use updateLocalFeedCounts() or the /reader/feed_unread_count API.
+     * A replay (ReadingAction.kt followup) skips stories published after actionTime; see ClusterReadStore.kt.
      */
-    public void markStoriesRead(@NonNull FeedSet fs, @Nullable Long olderThan, @Nullable Long newerThan, long actionTime) {
+    public void markStoriesRead(@NonNull FeedSet fs, @Nullable Long olderThan, @Nullable Long newerThan, long actionTime, boolean replay) {
         String rangeSelection = null;
         if (olderThan != null)
             rangeSelection = DatabaseConstants.STORY_TIMESTAMP + " <= " + olderThan;
@@ -917,7 +995,7 @@ public class BlurDatabaseHelper {
         synchronized (RW_MUTEX) {
             dbRW.beginTransaction();
             try {
-                new ClusterReadStore(dbRW).applyBulkRead(conjoinSelections(feedSelection, rangeSelection), actionTime);
+                new ClusterReadStore(dbRW).applyBulkRead(conjoinSelections(feedSelection, rangeSelection), actionTime, replay);
                 dbRW.setTransactionSuccessful();
             } finally {
                 dbRW.endTransaction();
@@ -1117,7 +1195,8 @@ public class BlurDatabaseHelper {
             String hash,
             @NonNull List<String> highlights,
             @NonNull List<String> userTags,
-            boolean starred
+            boolean starred,
+            long actionTime
     ) {
         // check the story's starting state and the desired state and adjust it as an atom so we
         // know if it truly changed or not and thus whether to update counts
@@ -1151,6 +1230,7 @@ public class BlurDatabaseHelper {
                 // fix the state
                 ContentValues values = new ContentValues();
                 values.put(DatabaseConstants.STORY_STARRED, starred);
+                if (starred) values.put(DatabaseConstants.STORY_STARRED_DATE, actionTime);
                 values.put(DatabaseConstants.STORY_HIGHLIGHTS, TextUtils.join(",", highlights));
                 values.put(DatabaseConstants.STORY_USER_TAGS, TextUtils.join(",", userTags));
                 dbRW.update(DatabaseConstants.STORY_TABLE, values, DatabaseConstants.STORY_HASH + " = ?", new String[]{hash});
@@ -1204,29 +1284,25 @@ public class BlurDatabaseHelper {
                 " FROM " + DatabaseConstants.STORY_TEXT_TABLE +
                 " WHERE " + DatabaseConstants.STORY_TEXT_STORY_HASH + " = ?" +
                 " LIMIT 1";
-        Cursor c = dbRO.rawQuery(q, new String[]{hash});
-        if (c.moveToFirst()) {
-            String result = c.getString(c.getColumnIndexOrThrow(DatabaseConstants.STORY_TEXT_STORY_TEXT));
-            c.close();
-            return result;
-        } else {
-            c.close();
-            return null;
-        }
+        return readStoryString(q, hash);
     }
 
     @Nullable
     public String getStoryContent(@Nullable String hash) {
         String q = "SELECT " + DatabaseConstants.STORY_CONTENT +
                 " FROM " + DatabaseConstants.STORY_TABLE +
-                " WHERE " + DatabaseConstants.STORY_HASH + " = ?";
-        Cursor c = dbRO.rawQuery(q, new String[]{hash});
-        if (c.moveToFirst()) {
-            String result = c.getString(c.getColumnIndexOrThrow(DatabaseConstants.STORY_CONTENT));
-            c.close();
-            return result;
-        } else {
-            c.close();
+                " WHERE " + DatabaseConstants.STORY_HASH + " = ? LIMIT 1";
+        return readStoryString(q, hash);
+    }
+
+    @Nullable
+    private String readStoryString(String query, @Nullable String hash) {
+        if (hash == null) return null;
+        // BlurDatabaseHelper.java reads full articles without the per-row CursorWindow size limit.
+        try (SQLiteStatement statement = dbRO.compileStatement(query)) {
+            statement.bindString(1, hash);
+            return statement.simpleQueryForString();
+        } catch (SQLiteDoneException missingStory) {
             return null;
         }
     }
@@ -1352,11 +1428,17 @@ public class BlurDatabaseHelper {
         return rawQuery(DatabaseConstants.NOTIFY_UNREAD_STORY_QUERY, null, null);
     }
 
+    @Nullable
+    public Cursor getNotifyPushedStoryCursor(@NonNull String storyHash) {
+        return rawQuery(DatabaseConstants.NOTIFY_PUSHED_STORY_QUERY, new String[]{storyHash}, null);
+    }
+
     @NonNull
     public Set<String> getNotifyFeeds() {
         String q = "SELECT " + DatabaseConstants.FEED_ID + " FROM " + DatabaseConstants.FEED_TABLE +
-                " WHERE " + DatabaseConstants.FEED_NOTIFICATION_FILTER + " = '" + Feed.NOTIFY_FILTER_FOCUS + "'" +
-                " OR " + DatabaseConstants.FEED_NOTIFICATION_FILTER + " = '" + Feed.NOTIFY_FILTER_UNREAD + "'";
+                " WHERE (" + DatabaseConstants.FEED_NOTIFICATION_FILTER + " = '" + Feed.NOTIFY_FILTER_FOCUS + "'" +
+                " OR " + DatabaseConstants.FEED_NOTIFICATION_FILTER + " = '" + Feed.NOTIFY_FILTER_UNREAD + "')" +
+                " AND " + DatabaseConstants.FEED_NOTIFIES_ANDROID;
         Cursor c = dbRO.rawQuery(q, null);
         Set<String> feedIds = new HashSet<>();
         while (c.moveToNext()) {
@@ -1370,7 +1452,45 @@ public class BlurDatabaseHelper {
     }
 
     @NonNull
-    public Cursor getActiveStoriesCursor(@NonNull FeedSet fs, @NonNull CursorFilters cursorFilters, @NonNull CancellationSignal cancellationSignal) {
+    public Cursor getStoryListCursor(@NonNull FeedSet fs, @NonNull CursorFilters cursorFilters, @NonNull CancellationSignal cancellationSignal) {
+        if (fs.isUnfilteredSavedList()) {
+            // An open Saved Stories list follows saves and removals made after reading_session was populated.
+            String sql = DatabaseConstants.STORY_QUERY_BASE_1 + DatabaseConstants.STORY_STARRED + " = 1 ORDER BY "
+                    + DatabaseConstants.getSavedStoriesSortOrder(cursorFilters.getStoryOrder());
+            return rawQuery(sql, null, cancellationSignal);
+        }
+
+        return getReadingStoriesCursor(fs, cursorFilters, cancellationSignal);
+    }
+
+    public long prepareSavedReadingSession(@NonNull FeedSet fs, long previousVersion, boolean restoringReader) {
+        if (!fs.isUnfilteredSavedList()) return previousVersion;
+        synchronized (RW_MUTEX) {
+            long version = readingSessionVersion.get();
+            if (previousVersion == version || !isFeedSetReady(fs)) return previousVersion;
+            String insert = "INSERT INTO " + DatabaseConstants.READING_SESSION_TABLE + " (" + DatabaseConstants.READING_SESSION_STORY_HASH + ")"
+                    + " SELECT " + DatabaseConstants.STORY_HASH + " FROM " + DatabaseConstants.STORY_TABLE
+                    + " WHERE " + DatabaseConstants.STORY_STARRED + " = 1";
+            dbRW.beginTransaction();
+            try {
+                if (previousVersion < 0 && !restoringReader) {
+                    // A new reader starts with the list as it is now, including saves and removals since it opened.
+                    dbRW.execSQL("DELETE FROM " + DatabaseConstants.READING_SESSION_TABLE);
+                } else {
+                    // Reading.kt can restore a pager whose open article the reader has since unsaved.
+                    insert += " EXCEPT SELECT " + DatabaseConstants.READING_SESSION_STORY_HASH + " FROM " + DatabaseConstants.READING_SESSION_TABLE;
+                }
+                dbRW.execSQL(insert);
+                dbRW.setTransactionSuccessful();
+            } finally {
+                dbRW.endTransaction();
+            }
+            return version;
+        }
+    }
+
+    @NonNull
+    public Cursor getReadingStoriesCursor(@NonNull FeedSet fs, @NonNull CursorFilters cursorFilters, @NonNull CancellationSignal cancellationSignal) {
         // get the stories for this FS
         Cursor result = getActiveStoriesCursorNoPrep(fs, cursorFilters.getStoryOrder(), cancellationSignal);
         // if the result is blank, try to prime the session table with existing stories, in case we
@@ -1404,16 +1524,99 @@ public class BlurDatabaseHelper {
         } else if (fs.isAllSaved()) {
             q.append(" ORDER BY ").append(DatabaseConstants.getSavedStoriesSortOrder(order));
         } else {
-            q.append(" ORDER BY ").append(DatabaseConstants.getStorySortOrder(order));
+            q.append(" ORDER BY ");
+            String[] pinned = getPinnedSessionStoryHashes().toArray(new String[0]);
+            if (pinned.length > 0) {
+                // Pinned stories sort first in a newest-first list and last in an oldest-first one, in date
+                // order among themselves. The session selection's GROUP BY keeps a later page that
+                // brings the same story from listing it twice.
+                q.append(DatabaseConstants.STORY_HASH).append(" IN (");
+                for (int i = 0; i < pinned.length; i++) q.append(i == 0 ? "?" : ", ?");
+                q.append(order == StoryOrder.NEWEST ? ") DESC, " : ") ASC, ");
+            }
+            q.append(DatabaseConstants.getStorySortOrder(order));
+            return rawQuery(q.toString(), pinned.length > 0 ? pinned : null, cancellationSignal);
         }
         return rawQuery(q.toString(), null, cancellationSignal);
+    }
+
+    /** RealtimeUpdates.kt checks the open list before offering a new story in its pill. */
+    public boolean isStoryInReadingSession(@NonNull String storyHash) {
+        Cursor c = dbRO.query(DatabaseConstants.READING_SESSION_TABLE,
+                new String[]{DatabaseConstants.READING_SESSION_STORY_HASH},
+                DatabaseConstants.READING_SESSION_STORY_HASH + " = ?",
+                new String[]{storyHash},
+                null, null, null, "1");
+        try {
+            return c.moveToFirst();
+        } finally {
+            closeQuietly(c);
+        }
+    }
+
+    /**
+     * NewStoriesPill.kt adds stories RealtimeUpdates.kt already stored to the open list, without
+     * re-fetching a page. They are pinned to the list's edge (getActiveStoriesCursorNoPrep): the top of
+     * a newest-first list and the end of an oldest-first one, even a story published days ago and
+     * fetched only now.
+     */
+    public void addStoriesToReadingSession(@NonNull Collection<String> storyHashes) {
+        synchronized (RW_MUTEX) {
+            dbRW.beginTransaction();
+            try {
+                for (String storyHash : storyHashes) {
+                    if (TextUtils.isEmpty(storyHash)) continue;
+                    ContentValues sessionHashValues = new ContentValues();
+                    sessionHashValues.put(DatabaseConstants.READING_SESSION_STORY_HASH, storyHash);
+                    dbRW.insert(DatabaseConstants.READING_SESSION_TABLE, null, sessionHashValues);
+                }
+                dbRW.setTransactionSuccessful();
+            } finally {
+                dbRW.endTransaction();
+            }
+        }
+        synchronized (pinnedSessionStoryHashes) {
+            for (String storyHash : storyHashes) {
+                if (!TextUtils.isEmpty(storyHash)) pinnedSessionStoryHashes.add(storyHash);
+            }
+        }
+    }
+
+    /** The stories NewStoriesPill.kt pinned to the open list's edge, for StoryViewAdapter.kt. */
+    @NonNull
+    public Set<String> getPinnedSessionStoryHashes() {
+        synchronized (pinnedSessionStoryHashes) {
+            return new HashSet<>(pinnedSessionStoryHashes);
+        }
+    }
+
+    private void unpinSessionStories() {
+        synchronized (pinnedSessionStoryHashes) {
+            pinnedSessionStoryHashes.clear();
+        }
+    }
+
+    /** RealtimeUpdates.kt replaces saved story counts after a save or unsave on another device. */
+    public void replaceStarredCounts(@NonNull List<ContentValues> starredCountValues) {
+        synchronized (RW_MUTEX) {
+            dbRW.beginTransaction();
+            try {
+                dbRW.delete(DatabaseConstants.STARREDCOUNTS_TABLE, null, null);
+                bulkInsertValuesExtSync(DatabaseConstants.STARREDCOUNTS_TABLE, starredCountValues);
+                dbRW.setTransactionSuccessful();
+            } finally {
+                dbRW.endTransaction();
+            }
+        }
     }
 
     public void clearStorySession() {
         com.newsblur.util.Log.i(this, "reading session reset");
         synchronized (RW_MUTEX) {
+            readingSessionVersion.incrementAndGet();
             dbRW.delete(DatabaseConstants.READING_SESSION_TABLE, null, null);
         }
+        unpinSessionStories();
     }
 
     /**
@@ -1528,6 +1731,9 @@ public class BlurDatabaseHelper {
     }
 
     public void setSessionFeedSet(@Nullable FeedSet fs) {
+        synchronized (RW_MUTEX) {
+            readingSessionVersion.incrementAndGet();
+        }
         if (fs == null) {
             synchronized (RW_MUTEX) {
                 dbRW.delete(DatabaseConstants.SYNC_METADATA_TABLE, DatabaseConstants.SYNC_METADATA_KEY + " = ?", new String[]{DatabaseConstants.SYNC_METADATA_KEY_SESSION_FEED_SET});
@@ -1753,6 +1959,41 @@ public class BlurDatabaseHelper {
         boolean result = c.moveToFirst();
         closeQuietly(c);
         return result;
+    }
+
+    /** BlurDatabaseHelper.java finds a story Listen's Up Next queued, if this device has it, so it can be marked read. */
+    @Nullable
+    public Story getStoryByHash(@NonNull String storyHash) {
+        Cursor c = dbRO.query(DatabaseConstants.STORY_TABLE,
+                null,
+                DatabaseConstants.STORY_HASH + " = ?",
+                new String[]{storyHash},
+                null, null, null, "1");
+        try {
+            if (!c.moveToFirst()) return null;
+            return Story.fromCursor(c);
+        } finally {
+            closeQuietly(c);
+        }
+    }
+
+    /**
+     * BlurDatabaseHelper.java reports whether a story is read right now, or null when it isn't stored.
+     * ListenManager.kt checks this so auto-continue skips stories read since the queue was captured.
+     */
+    @Nullable
+    public Boolean isStoryRead(@NonNull String storyHash) {
+        Cursor c = dbRO.query(DatabaseConstants.STORY_TABLE,
+                new String[]{DatabaseConstants.STORY_READ},
+                DatabaseConstants.STORY_HASH + " = ?",
+                new String[]{storyHash},
+                null, null, null, "1");
+        try {
+            if (!c.moveToFirst()) return null;
+            return c.getInt(0) != 0;
+        } finally {
+            closeQuietly(c);
+        }
     }
 
     public void cleanupDismissals() {

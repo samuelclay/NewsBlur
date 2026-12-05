@@ -100,7 +100,9 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
 
         if (options.added) {
             var collection = this.collection;
-            var added = this.collection.models.slice(-1 * options.added);
+            // story_list_view.js: stories.js insert_realtime_stories names the stories it placed inside the list;
+            // a page that loaded is the last stories in the collection.
+            var added = options.inserted || this.collection.models.slice(-1 * options.added);
             var stories = _.compact(_.map(added, function (story) {
                 if (story.story_view) return;
                 var view = new NEWSBLUR.Views.StoryDetailView({
@@ -114,11 +116,37 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
                 }
             }));
             if (!NEWSBLUR.assets.preference('feed_view_single_story')) {
-                this.$el.append(_.pluck(stories, 'el'));
+                if (options.inserted) {
+                    // story_list_view.js: placed last to first, so the story after each one is already in place.
+                    var placing = _.sortBy(stories, function (view) {
+                        return -collection.indexOf(view.model);
+                    });
+                    _.each(placing, function (view) {
+                        // story_list_view.js: before the next story whose view is in this list, skipping any whose
+                        // story view lives elsewhere.
+                        var next_el = null;
+                        for (var i = collection.indexOf(view.model) + 1; i < collection.length && !next_el; i++) {
+                            var next_view = collection.at(i).story_view;
+                            if (next_view && next_view.el.parentNode === this.el) next_el = next_view.el;
+                        }
+                        if (next_el) {
+                            this.el.insertBefore(view.el, next_el);
+                        } else {
+                            this.$el.append(view.el);
+                        }
+                    }, this);
+                } else {
+                    this.$el.append(_.pluck(stories, 'el'));
+                }
                 _.invoke(stories, 'attach_handlers');
             }
 
             this.stories = this.stories.concat(stories);
+            if (options.inserted) {
+                this.stories = _.sortBy(this.stories, function (view) {
+                    return collection.indexOf(view.model);
+                });
+            }
             _.defer(this.check_feed_view_scrolled_to_bottom);
             this.show_correct_explainer();
         } else {
@@ -126,6 +154,12 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
         }
 
         this.end_loading();
+    },
+
+    depart: function () {
+        // story_list_view.js: reader.js reset_feed fades the open stories out before it scrolls this pane
+        // to the top and empties it. Layout switches call clear() without fading.
+        NEWSBLUR.motion.depart(this.el, { snapshot_layout: true });
     },
 
     clear: function () {
@@ -159,7 +193,7 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
 
         var $empty = $.make("div", { className: "NB-story-list-empty" }, [
             $.make('div', { className: 'NB-world' }),
-            'Select a story to read'
+            gettext('Select a story to read')
         ]);
 
         this.$el.append($empty);
@@ -183,14 +217,12 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
             hidden_stories = false;
         }
         var $empty = $.make("div", { className: "NB-story-list-empty" }, [
-            'No stories to read',
+            gettext('No stories to read'),
             $.make('div', { className: 'NB-world' }),
-            (hidden_stories && $.make('div', { className: 'NB-story-list-empty-subtitle' }, [
-                'There ',
-                Inflector.pluralize('is', hidden_stories),
-                ' ',
-                Inflector.pluralize('hidden story', hidden_stories, true)
-            ]))
+            (hidden_stories && $.make('div', { className: 'NB-story-list-empty-subtitle' },
+                interpolate(ngettext('There is %(count)s hidden story', 'There are %(count)s hidden stories', hidden_stories),
+                    { count: Inflector.commas(hidden_stories) }, true)
+            ))
         ]);
 
         this.$el.append($empty);
@@ -211,7 +243,7 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
         if (NEWSBLUR.assets.preference('feed_view_single_story')) {
             options.immediate = true;
         }
-        if (!NEWSBLUR.assets.preference('animations')) options.immediate = true;
+        if (!NEWSBLUR.motion.duration(1)) options.immediate = true;
         if (options.scroll_to_comments) {
             $story = $('.NB-feed-story-comments', $story);
         }
@@ -291,7 +323,7 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
             // console.log(["endbar height full/split", endbar_height, empty_space, pane_height, last_story_offset, last_story_height]);
         }
 
-        this.$('.NB-end-line').remove();
+        NEWSBLUR.motion.remove(this.$('.NB-end-line'));
         if (NEWSBLUR.assets.preference('feed_view_single_story')) {
             var last_story = NEWSBLUR.assets.stories.last();
             if (last_story && !last_story.get('selected')) return;
@@ -349,6 +381,7 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
         var $endline = $.make('div', { className: "NB-end-line NB-load-line NB-short" });
         $endline.css({ 'background': '#FFF' });
         $feed_scroll.append($endline);
+        NEWSBLUR.motion.enter($endline[0], 0, 10);
     },
 
     check_premium_river: function () {
@@ -372,36 +405,37 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
 
     end_loading: function () {
         var $endbar = NEWSBLUR.reader.$s.$feed_scroll.find('.NB-end-line');
-        $endbar.remove();
+        NEWSBLUR.motion.remove($endbar);
 
         if (this.collection.no_more_stories) {
             this.show_no_more_stories();
         }
     },
 
+    // story_list_view.js: Each premium notice is one complete translated sentence whose
+    // %(link_start)s/%(link_end)s markers wrap the upgrade link.
+    make_premium_only_text: function (message, feature) {
+        var link_start = '<a href="#" class="NB-splash-link"' +
+            (feature ? ' data-feature="' + feature + '"' : '') + '>';
+        var $text = $.make('div', { className: 'NB-feed-story-premium-only-text' });
+        $text.html(interpolate(_.escape(message), { link_start: link_start, link_end: '</a>' }, true));
+        return $text;
+    },
+
     append_river_premium_only_notification: function () {
-        var message = [
-            'The full River of News is a ',
-            $.make('a', { href: '#', className: 'NB-splash-link', 'data-feature': 'river' }, 'premium feature'),
-            '.'
-        ];
+        var message = gettext('The full River of News is a %(link_start)spremium feature%(link_end)s.');
+        var feature = 'river';
         if (NEWSBLUR.reader.flags['starred_view']) {
-            message = [
-                'Reading saved stories by tag is a ',
-                $.make('a', { href: '#', className: 'NB-splash-link', 'data-feature': 'saved-tags' }, 'premium feature'),
-                '.'
-            ];
+            message = gettext('Reading saved stories by tag is a %(link_start)spremium feature%(link_end)s.');
+            feature = 'saved-tags';
         }
         if (NEWSBLUR.reader.active_feed == "read") {
-            message = [
-                'This read stories list is a ',
-                $.make('a', { href: '#', className: 'NB-splash-link' }, 'premium feature'),
-                '.'
-            ];
+            message = gettext('This read stories list is a %(link_start)spremium feature%(link_end)s.');
+            feature = null;
         }
 
         var $notice = $.make('div', { className: 'NB-feed-story-premium-only' }, [
-            $.make('div', { className: 'NB-feed-story-premium-only-text' }, message)
+            this.make_premium_only_text(message, feature)
         ]);
         this.$('.NB-feed-story-premium-only').remove();
         if (_.contains(['full'], NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout'))) {
@@ -415,11 +449,7 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
 
     append_search_premium_only_notification: function () {
         var $notice = $.make('div', { className: 'NB-feed-story-premium-only' }, [
-            $.make('div', { className: 'NB-feed-story-premium-only-text' }, [
-                'Search is a ',
-                $.make('a', { href: '#', className: 'NB-splash-link', 'data-feature': 'search' }, 'premium feature'),
-                '.'
-            ])
+            this.make_premium_only_text(gettext('Search is a %(link_start)spremium feature%(link_end)s.'), 'search')
         ]);
         this.$('.NB-feed-story-premium-only').remove();
         this.$(".NB-end-line").append($notice);

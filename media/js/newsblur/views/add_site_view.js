@@ -88,13 +88,14 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
     },
 
     TABS: [
-        { id: 'search', label: 'Search', icon: '/media/img/icons/nouns/search.svg', mono: true },
-        { id: 'web-feed', label: 'Web Feed', icon: '/media/img/icons/nouns/web-feed.svg', mono: true },
-        { id: 'popular', label: 'Popular', icon: '/media/img/icons/heroicons-solid/fire.svg', mono: true },
+        { id: 'search', label: gettext('Search'), icon: '/media/img/icons/nouns/search.svg', mono: true },
+        { id: 'describe', label: gettext('Describe'), icon: '/media/img/icons/lucide/sparkles.svg', mono: true },
+        { id: 'web-feed', label: gettext('Web Feed'), icon: '/media/img/icons/nouns/web-feed.svg', mono: true },
+        { id: 'popular', label: gettext('Popular'), icon: '/media/img/icons/heroicons-solid/fire.svg', mono: true },
         { id: 'youtube', label: 'YouTube', icon: '/media/img/icons/lucide/youtube.svg', mono: true },
         { id: 'reddit', label: 'Reddit', icon: '/media/img/icons/phosphor-fill/reddit-logo-fill.svg', mono: true },
-        { id: 'newsletters', label: 'Newsletters', icon: '/media/img/icons/lucide/mail.svg', mono: true },
-        { id: 'podcasts', label: 'Podcasts', icon: '/media/img/icons/lucide/podcast.svg', mono: true },
+        { id: 'newsletters', label: gettext('Newsletters'), icon: '/media/img/icons/lucide/mail.svg', mono: true },
+        { id: 'podcasts', label: gettext('Podcasts'), icon: '/media/img/icons/lucide/podcast.svg', mono: true },
         { id: 'google-news', label: 'Google News', icon: '/media/img/icons/lucide/newspaper.svg', mono: true }
     ],
 
@@ -167,9 +168,9 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         'beehiiv': 'Beehiiv',
         'convertkit': 'ConvertKit',
         'revue': 'Revue',
-        'independent': 'Independent',
-        'generic': 'Newsletter',
-        'direct': 'RSS Feed'
+        'independent': gettext('Independent'),
+        'generic': gettext('Newsletter'),
+        'direct': gettext('RSS Feed')
     },
 
     PLATFORM_FAVICONS: {
@@ -301,9 +302,11 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         if (this.options.initial_url) {
             this.webfeed_state.url = this.options.initial_url;
         }
-        if (this.options.initial_query) {
+        // add_site_view.js: a description typed in the add-feed popover opens the Describe tab, not Search.
+        if (this.options.initial_query && this.active_tab !== 'describe') {
             this.search_query = this.options.initial_query;
         }
+        this.describe_view = null;
 
         this.render();
 
@@ -416,6 +419,10 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
     },
 
     close: function () {
+        if (this.describe_view) {
+            this.describe_view.close();
+            this.describe_view = null;
+        }
         this.$el.remove();
     },
 
@@ -463,7 +470,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                     ),
                     $.make('div', { className: 'NB-add-site-tabs-overflow NB-hidden' }, [
                         $.make('div', { className: 'NB-add-site-tabs-overflow-button' }, [
-                            $.make('span', 'More'),
+                            $.make('span', gettext('More')),
                             $.make('span', { className: 'NB-add-site-tabs-overflow-arrow' }, '\u25BC')
                         ]),
                         $.make('div', { className: 'NB-add-site-tabs-overflow-menu NB-hidden' })
@@ -471,15 +478,15 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                 ]),
                 $.make('div', { className: 'NB-add-site-controls' }, [
                     $.make('div', { className: 'NB-add-site-view-toggles' }, [
-                        this.make_view_toggle('grid', 'Grid view', '/media/img/icons/nouns/layout-grid.svg'),
-                        this.make_view_toggle('list', 'List view', '/media/img/icons/nouns/layout-list.svg')
+                        this.make_view_toggle('grid', gettext('Grid view'), '/media/img/icons/nouns/layout-grid.svg'),
+                        this.make_view_toggle('list', gettext('List view'), '/media/img/icons/nouns/layout-list.svg')
                     ]),
                     $.make('div', {
                         className: 'NB-add-site-style-button',
-                        title: 'Sort, filter, and display options'
+                        title: gettext('Sort, filter, and display options')
                     }, [
                         $.make('img', { src: '/media/img/icons/nouns/settings.svg' }),
-                        $.make('span', { className: 'NB-add-site-style-label' }, 'Options')
+                        $.make('span', { className: 'NB-add-site-style-label' }, gettext('Options'))
                     ])
                 ])
             ])
@@ -487,7 +494,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
     },
 
     make_view_toggle: function (mode, title, icon) {
-        var label = mode === 'grid' ? 'Grid' : 'List';
+        var label = mode === 'grid' ? gettext('Grid') : gettext('List');
         return $.make('div', {
             className: 'NB-add-site-view-toggle' + (this.view_mode === mode ? ' NB-active' : ''),
             'data-mode': mode,
@@ -585,7 +592,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         var children = [$.make('div', { className: 'NB-add-site-empty-text' }, empty_msg)];
         if (this.has_active_filters()) {
             children.push($.make('div', { className: 'NB-add-site-empty-hint' },
-                'Your filters may be hiding sites — open Options to widen them.'));
+                gettext('Your filters may be hiding sites — open Options to widen them.')));
         }
         return $.make('div', { className: 'NB-add-site-empty-state' }, children);
     },
@@ -635,6 +642,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
     render_active_tab: function () {
         var tab_renderers = {
             'search': 'render_search_tab',
+            'describe': 'render_describe_tab',
             'popular': 'render_popular_tab',
             'youtube': 'render_youtube_tab',
             'reddit': 'render_reddit_tab',
@@ -648,6 +656,35 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         var renderer = tab_renderers[this.active_tab];
         if (renderer && this[renderer]) {
             this[renderer]();
+        }
+    },
+
+    // ================
+    // = Describe Tab =
+    // ================
+
+    // add_site_view.js: the Describe tab is its own view (describe_feeds_view.js) mounted in the tab pane.
+    // Try/Add/Stats clicks inside its cards are handled by this view's delegated events.
+    render_describe_tab: function () {
+        var $tab = this.$('.NB-add-site-describe-tab');
+        if (this.describe_view) {
+            this.describe_view.on_shown();
+            return;
+        }
+        this.describe_view = new NEWSBLUR.Views.DescribeFeedsView({
+            add_site_view: this,
+            initial_query: this.options.initial_tab === 'describe' ? this.options.initial_query : null,
+            shared_prompt: this.options.shared_prompt,
+            initial_search_id: this.options.initial_search_id,
+            initial_scroll_top: this.options.initial_scroll_top
+        });
+        $tab.html(this.describe_view.render().el);
+        this.describe_view.on_shown();
+    },
+
+    handle_describe_event: function (data) {
+        if (this.describe_view) {
+            this.describe_view.handle_event(data);
         }
     },
 
@@ -676,8 +713,8 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
             } else {
                 $content = this.make_no_results_message(
                     '\ud83d\udd0d',
-                    'No feeds found',
-                    'Try a different search term or paste a URL directly.'
+                    gettext('No feeds found'),
+                    gettext('Try a different search term or paste a URL directly.')
                 );
             }
         } else {
@@ -735,7 +772,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                 // Grid view - render feed cards
                 var $results = this.make_results_container();
                 _.each(sorted_results, function(feed) {
-                    $results.append(this.render_feed_card(feed));
+                    $results.append(this.render_feed_card(feed, feed.stories));
                 }, this);
 
                 if (state.is_loading) {
@@ -754,7 +791,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
             // Full render needed
             var $search_bar = this.render_tab_search_bar({
                 input_class: 'NB-add-site-search-input',
-                placeholder: 'Search by name, keyword, or paste a URL...',
+                placeholder: gettext('Search by name, keyword, or paste a URL...'),
                 value: this.search_query,
                 is_loading: state.is_loading
             });
@@ -806,7 +843,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                     className: 'NB-add-site-search-clear' + (config.value ? '' : ' NB-hidden')
                 }, '\u00d7')
             ]),
-            $.make('div', { className: 'NB-add-site-search-btn NB-add-site-tab-search-btn' }, 'Search')
+            $.make('div', { className: 'NB-add-site-search-btn NB-add-site-tab-search-btn' }, gettext('Search'))
         ]);
     },
 
@@ -822,10 +859,10 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
 
         // Trending Sites Section
         var trending_categories = [
-            { id: 'popular', label: 'Popular', description: 'Most subscribed-to feeds this week' },
-            { id: 'rising', label: 'Rising', description: 'Small feeds with the fastest-growing subscriber base' },
-            { id: 'hidden_gems', label: 'Hidden Gems', description: 'Feeds with deeply engaged readers, not yet widely known' },
-            { id: 'new_arrivals', label: 'New Arrivals', description: 'Recently added feeds that are gaining subscribers' }
+            { id: 'popular', label: gettext('Popular'), description: gettext('Most subscribed-to feeds this week') },
+            { id: 'rising', label: gettext('Rising'), description: gettext('Small feeds with the fastest-growing subscriber base') },
+            { id: 'hidden_gems', label: gettext('Hidden Gems'), description: gettext('Feeds with deeply engaged readers, not yet widely known') },
+            { id: 'new_arrivals', label: gettext('New Arrivals'), description: gettext('Recently added feeds that are gaining subscribers') }
         ];
         var $trending_pills = $.make('div', { className: 'NB-add-site-trending-pills' },
             _.map(trending_categories, function (cat) {
@@ -843,12 +880,12 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
             $.make('div', { className: 'NB-add-site-section-header' }, [
                 $.make('div', { className: 'NB-add-site-section-title' }, [
                     $.make('img', { src: '/media/img/icons/nouns/pulse.svg', className: 'NB-add-site-section-icon' }),
-                    'Trending Sites'
+                    gettext('Trending Sites')
                 ]),
                 $.make('select', { className: 'NB-add-site-trending-days' }, [
-                    $.make('option', { value: '1', selected: state.trending_days === 1 }, 'Today'),
-                    $.make('option', { value: '7', selected: state.trending_days === 7 }, 'This Week'),
-                    $.make('option', { value: '30', selected: state.trending_days === 30 }, 'This Month')
+                    $.make('option', { value: '1', selected: state.trending_days === 1 }, gettext('Today')),
+                    $.make('option', { value: '7', selected: state.trending_days === 7 }, gettext('This Week')),
+                    $.make('option', { value: '30', selected: state.trending_days === 30 }, gettext('This Month'))
                 ])
             ]),
             $trending_pills,
@@ -863,8 +900,8 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         } else if (state.trending_loaded) {
             $trending_content.append(this.make_no_results_message(
                 '',
-                'No trending sites available',
-                'Check back later for popular sites being added by NewsBlur users.'
+                gettext('No trending sites available'),
+                gettext('Check back later for popular sites being added by NewsBlur users.')
             ));
         } else {
             $trending_content.append(this.make_loading_indicator());
@@ -885,7 +922,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
             _.each(sorted_models, function (trending_feed) {
                 var feed = trending_feed.get("feed");
                 var feed_data = feed.toJSON ? feed.toJSON() : feed;
-                $grid.append(self.render_feed_card(feed_data));
+                $grid.append(self.render_feed_card(feed_data, self.trending_story_data(trending_feed)));
             });
             return $grid;
         } else {
@@ -997,7 +1034,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
             _.each(new_feeds, function (trending_feed) {
                 var feed = trending_feed.get("feed");
                 var feed_data = feed.toJSON ? feed.toJSON() : feed;
-                $grid.append(self.render_feed_card(feed_data));
+                $grid.append(self.render_feed_card(feed_data, self.trending_story_data(trending_feed)));
             });
         } else {
             var $list = $container.find('.NB-trending-feed-badges');
@@ -1255,7 +1292,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
             'data-category': 'all',
             'data-level': 'category',
             'data-source': source
-        }, 'All'));
+        }, gettext('All')));
 
         // One pill per category with icon and feed count
         _.each(grouped, function(group) {
@@ -1312,7 +1349,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         // Category label header with icon
         $row.append($.make('div', { className: 'NB-add-site-subcat-header' }, [
             $.make('img', { src: icon_url, className: 'NB-add-site-subcat-header-icon' }),
-            $.make('span', display_name + ' topics')
+            $.make('span', interpolate(gettext('%(category)s topics'), {category: _.escape(display_name)}, true))
         ]));
 
         // "All" pill for the category
@@ -1322,7 +1359,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
             'data-subcategory': 'all',
             'data-level': 'subcategory',
             'data-source': source
-        }, 'All'));
+        }, gettext('All')));
 
         // Individual subcategory pills
         _.each(group.subcategories, function(subcat) {
@@ -1428,7 +1465,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
 
         var $back_btn = $.make('div', { className: 'NB-add-site-category-back' }, [
             $.make('img', { src: '/media/img/icons/lucide/arrow-left.svg' }),
-            'Back to Search'
+            gettext('Back to Search')
         ]);
 
         var $content = $.make('div', { className: 'NB-add-site-search-category-view' }, [
@@ -1495,7 +1532,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
 
         if (feed_ids.length === 0) {
             $results.html($.make('div', { className: 'NB-add-site-empty-state' }, [
-                $.make('div', { className: 'NB-add-site-empty-text' }, 'No feeds found in this category.')
+                $.make('div', { className: 'NB-add-site-empty-text' }, gettext('No feeds found in this category.'))
             ]));
             return;
         }
@@ -1598,9 +1635,9 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                     $.make('img', { src: '/media/img/icons/heroicons-solid/fire.svg', className: 'NB-mono' })
                 ]),
                 $.make('div', { className: 'NB-add-site-source-info' }, [
-                    $.make('div', { className: 'NB-add-site-source-title' }, 'Discover Sites'),
+                    $.make('div', { className: 'NB-add-site-source-title' }, gettext('Discover Sites')),
                     $.make('div', { className: 'NB-add-site-source-desc' },
-                        'Browse popular blogs, news sites, and publications with RSS feeds.')
+                        gettext('Browse popular blogs, news sites, and publications with RSS feeds.'))
                 ])
             ]),
             $category_pills,
@@ -1626,16 +1663,16 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         if (!$section.length) {
             $section = this.make_persistent_section({
                 state: state,
-                default_title: 'Discover Sites',
-                type_label: 'Sites',
+                default_title: gettext('Discover Sites'),
+                section_type: 'sites',
                 search_class: 'NB-add-site-popular-search',
-                placeholder: 'Filter sites...'
+                placeholder: gettext('Filter sites...')
             });
             $results.html($section);
         }
 
         // Update title (with category name) and count badge in the existing header
-        this.update_section_header('.NB-add-site-popular-tab', state, 'Discover Sites', 'Sites');
+        this.update_section_header('.NB-add-site-popular-tab', state, gettext('Discover Sites'), 'sites');
 
         var $content = $section.find('.NB-add-site-section-content');
 
@@ -1669,7 +1706,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
 
         var feeds = state.popular_feeds;
         if (!feeds || feeds.length === 0) {
-            var empty_msg = state.query ? 'No sites found matching your filter.' : 'No sites found.';
+            var empty_msg = state.query ? gettext('No sites found matching your filter.') : gettext('No sites found.');
             $content.html(this.make_filtered_empty_state(empty_msg));
             return;
         }
@@ -1690,12 +1727,12 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
 
     make_persistent_section: function (config) {
         var state = config.state;
-        var title_text = this.get_section_title(state, config.default_title, config.type_label);
+        var title_text = this.get_section_title(state, config.default_title, config.section_type);
         var title_parts = [].concat(title_text);
         if (state.popular_total !== undefined) {
             title_parts.push(' ');
             title_parts.push($.make('span', { className: 'NB-add-site-section-count' },
-                this.format_count(state.popular_total, config.type_label.toLowerCase())));
+                this.format_count(state.popular_total, config.section_type)));
         }
         return $.make('div', { className: 'NB-add-site-section' }, [
             $.make('div', { className: 'NB-add-site-section-header' }, [
@@ -1720,7 +1757,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         ]);
     },
 
-    get_section_title: function (state, default_title, type_label) {
+    get_section_title: function (state, default_title, section_type) {
         var category = state.selected_category;
         if (!category || category === 'all') return default_title;
 
@@ -1731,24 +1768,38 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         // Title-case each word (e.g. "fitness & health" → "Fitness & Health")
         display_name = display_name.replace(/\b\w/g, function(c) { return c.toUpperCase(); });
 
-        var parts = [display_name];
+        var parts = [];
         var subcategory = state.selected_subcategory;
         if (subcategory && subcategory !== 'all') {
             var sub_display = subcategory.replace(/\b\w/g, function(c) { return c.toUpperCase(); });
+            parts.push(display_name);
             parts.push($.make('span', { className: 'NB-add-site-section-title-sep' }, ' \u203a '));
-            parts.push(sub_display);
+            parts.push(this.format_section_topic(sub_display, section_type));
+        } else {
+            parts.push(this.format_section_topic(display_name, section_type));
         }
-        parts.push(' ' + type_label);
 
         return parts;
     },
 
-    update_section_header: function (tab_selector, state, default_title, type_label) {
+    // add_site_view.js - format_section_topic: "<topic> Sites" style section titles per source type
+    format_section_topic: function (topic, section_type) {
+        var titles = {
+            'sites': gettext('%(topic)s Sites'),
+            'channels': gettext('%(topic)s Channels'),
+            'subreddits': gettext('%(topic)s Subreddits'),
+            'newsletters': gettext('%(topic)s Newsletters'),
+            'podcasts': gettext('%(topic)s Podcasts')
+        };
+        return interpolate(titles[section_type], {topic: topic}, true);
+    },
+
+    update_section_header: function (tab_selector, state, default_title, section_type) {
         var $title = this.$(tab_selector + ' .NB-add-site-section-title');
         if (!$title.length) return;
 
         // Update title text and separator
-        var title_parts = this.get_section_title(state, default_title, type_label);
+        var title_parts = this.get_section_title(state, default_title, section_type);
         var $count = $title.find('.NB-add-site-section-count');
         $title.contents().filter(function() { return this.nodeType === 3; }).remove();
         $title.find('.NB-add-site-section-title-sep').remove();
@@ -1763,7 +1814,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
 
         // Update count badge
         if (state.popular_total !== undefined) {
-            var count_text = this.format_count(state.popular_total, type_label.toLowerCase());
+            var count_text = this.format_count(state.popular_total, section_type);
             if ($count.length) {
                 $count.text(count_text);
             } else {
@@ -1780,7 +1831,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         if (trimmed_query.length > 0) {
             if (!$badge.length) {
                 $badge = $.make('div', { className: 'NB-add-site-section-filter-badge' }, [
-                    $.make('span', { className: 'NB-add-site-section-filter-badge-label' }, 'Filtering for '),
+                    $.make('span', { className: 'NB-add-site-section-filter-badge-label' }, gettext('Filtering for')),
                     $.make('span', { className: 'NB-add-site-section-filter-badge-query' }),
                     $.make('span', { className: 'NB-add-site-section-filter-badge-close' }, '\u00d7')
                 ]);
@@ -1796,7 +1847,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         var linked = feed.feed || {};
         var sub_count = feed.subscriber_count || '';
         if (typeof sub_count === 'number') {
-            sub_count = this.format_subscriber_count(sub_count).replace(' members', ' subscribers');
+            sub_count = this.format_subscriber_count(sub_count, 'subscribers');
         }
         var meta_parts = [sub_count];
 
@@ -1827,7 +1878,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
 
         var $search_bar = this.render_tab_search_bar({
             input_class: 'NB-add-site-tab-search-input NB-add-site-youtube-search',
-            placeholder: 'Search YouTube channels...',
+            placeholder: gettext('Search YouTube channels...'),
             value: state.query || ''
         });
 
@@ -1837,9 +1888,9 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                     $.make('img', { src: '/media/img/icons/lucide/youtube.svg' })
                 ]),
                 $.make('div', { className: 'NB-add-site-source-info' }, [
-                    $.make('div', { className: 'NB-add-site-source-title' }, 'YouTube Channels'),
+                    $.make('div', { className: 'NB-add-site-source-title' }, gettext('YouTube Channels')),
                     $.make('div', { className: 'NB-add-site-source-desc' },
-                        'Subscribe to YouTube channels and playlists as RSS feeds.')
+                        gettext('Subscribe to YouTube channels and playlists as RSS feeds.'))
                 ])
             ]),
             $search_bar,
@@ -1886,15 +1937,15 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         if (!$section.length) {
             $section = this.make_persistent_section({
                 state: state,
-                default_title: 'Discover Channels',
-                type_label: 'Channels',
+                default_title: gettext('Discover Channels'),
+                section_type: 'channels',
                 search_class: 'NB-add-site-youtube-search',
-                placeholder: 'Filter channels...'
+                placeholder: gettext('Filter channels...')
             });
             $results.html($section);
         }
 
-        this.update_section_header('.NB-add-site-youtube-tab', state, 'Discover Channels', 'Channels');
+        this.update_section_header('.NB-add-site-youtube-tab', state, gettext('Discover Channels'), 'channels');
 
         var $content = $section.find('.NB-add-site-section-content');
 
@@ -1928,7 +1979,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         // Card view: render feed cards from API data (grid view, or list view without linked Feed objects)
         var channels = state.popular_feeds;
         if (!channels || channels.length === 0) {
-            var empty_msg = state.query ? 'No channels found matching your filter.' : 'No channels found.';
+            var empty_msg = state.query ? gettext('No channels found matching your filter.') : gettext('No channels found.');
             $content.html(this.make_filtered_empty_state(empty_msg));
             return;
         }
@@ -1951,11 +2002,11 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         var linked = channel.feed || {};
         var sub_count = channel.subscriber_count || '';
         if (typeof sub_count === 'number') {
-            sub_count = this.format_subscriber_count(sub_count).replace(' members', ' subscribers');
+            sub_count = this.format_subscriber_count(sub_count, 'subscribers');
         }
         var meta_parts = [sub_count];
         if (channel.video_count) {
-            meta_parts.push(channel.video_count + ' videos');
+            meta_parts.push(interpolate(ngettext('%(count)s video', '%(count)s videos', channel.video_count), {count: channel.video_count}, true));
         }
 
         return this.make_source_card({
@@ -1985,7 +2036,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
 
         var $search_bar = this.render_tab_search_bar({
             input_class: 'NB-add-site-tab-search-input NB-add-site-reddit-search',
-            placeholder: 'Search subreddits (e.g., programming, news, gaming)...',
+            placeholder: gettext('Search subreddits (e.g., programming, news, gaming)...'),
             value: state.query || ''
         });
 
@@ -1995,9 +2046,9 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                     $.make('img', { src: '/media/img/icons/phosphor-fill/reddit-logo-fill.svg' })
                 ]),
                 $.make('div', { className: 'NB-add-site-source-info' }, [
-                    $.make('div', { className: 'NB-add-site-source-title' }, 'Reddit Subreddits'),
+                    $.make('div', { className: 'NB-add-site-source-title' }, gettext('Reddit Subreddits')),
                     $.make('div', { className: 'NB-add-site-source-desc' },
-                        'Subscribe to subreddits as RSS feeds.')
+                        gettext('Subscribe to subreddits as RSS feeds.'))
                 ])
             ]),
             $search_bar,
@@ -2051,21 +2102,21 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         var feed_id = existing_feed ? existing_feed.id : null;
 
         var description = no_results
-            ? 'No results found, but you can subscribe directly if you know the subreddit name.'
-            : "Don't see your subreddit? Subscribe directly by name.";
+            ? gettext('No results found, but you can subscribe directly if you know the subreddit name.')
+            : gettext("Don't see your subreddit? Subscribe directly by name.");
 
         var $actions;
         if (subscribed) {
             $actions = $.make('div', { className: 'NB-add-site-card-actions NB-add-site-card-actions-subscribed' }, [
                 $.make('div', { className: 'NB-subscribed-badge' }, [
                     $.make('span', { className: 'NB-subscribed-badge-check' }, '\u2713'),
-                    ' Subscribed'
+                    gettext('Subscribed')
                 ]),
                 $.make('div', { className: 'NB-add-site-card-actions-row' }, [
                     $.make('div', {
                         className: 'NB-add-site-open-btn NB-modal-submit-button NB-modal-submit-green',
                         'data-feed-id': feed_id
-                    }, 'Open')
+                    }, gettext('Open'))
                 ])
             ]);
         } else {
@@ -2075,7 +2126,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                     $.make('div', {
                         className: 'NB-add-site-subscribe-btn NB-modal-submit-button NB-modal-submit-grey',
                         'data-feed-url': feed_url
-                    }, 'Add')
+                    }, gettext('Add'))
                 ])
             ]);
         }
@@ -2091,7 +2142,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                     className: 'NB-add-site-card-icon'
                 }),
                 $.make('div', { className: 'NB-add-site-card-info' }, [
-                    $.make('div', { className: 'NB-add-site-card-title' }, 'Subscribe to r/' + name),
+                    $.make('div', { className: 'NB-add-site-card-title' }, interpolate(gettext("Subscribe to r/%(value_1)s"), {value_1: _.escape(name)}, true)),
                     $.make('div', { className: 'NB-add-site-card-meta' }, feed_url)
                 ])
             ]),
@@ -2109,15 +2160,15 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         if (!$section.length) {
             $section = this.make_persistent_section({
                 state: state,
-                default_title: 'Discover Subreddits',
-                type_label: 'Subreddits',
+                default_title: gettext('Discover Subreddits'),
+                section_type: 'subreddits',
                 search_class: 'NB-add-site-reddit-search',
-                placeholder: 'Filter subreddits...'
+                placeholder: gettext('Filter subreddits...')
             });
             $results.html($section);
         }
 
-        this.update_section_header('.NB-add-site-reddit-tab', state, 'Discover Subreddits', 'Subreddits');
+        this.update_section_header('.NB-add-site-reddit-tab', state, gettext('Discover Subreddits'), 'subreddits');
 
         var $content = $section.find('.NB-add-site-section-content');
 
@@ -2211,7 +2262,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
 
         if (new_results.length > 0) {
             var $section = $.make('div', { className: 'NB-add-site-reddit-api-section' }, [
-                $.make('div', { className: 'NB-add-site-reddit-api-header' }, 'More from Reddit')
+                $.make('div', { className: 'NB-add-site-reddit-api-header' }, gettext('More from Reddit'))
             ]);
             var $grid = this.make_results_container();
             _.each(new_results, function (subreddit) {
@@ -2269,23 +2320,31 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         });
     },
 
-    format_count: function (count, label) {
-        if (count === 1) {
-            label = label.replace(/ies$/, 'y').replace(/([^y])s$/, '$1');
-        }
-        return count.toLocaleString() + ' ' + label;
+    format_count: function (count, section_type) {
+        var counts = {
+            'sites': ngettext('%(count)s site', '%(count)s sites', count),
+            'channels': ngettext('%(count)s channel', '%(count)s channels', count),
+            'subreddits': ngettext('%(count)s subreddit', '%(count)s subreddits', count),
+            'newsletters': ngettext('%(count)s newsletter', '%(count)s newsletters', count),
+            'podcasts': ngettext('%(count)s podcast', '%(count)s podcasts', count)
+        };
+        return interpolate(counts[section_type], {count: count.toLocaleString()}, true);
     },
 
-    format_subscriber_count: function (subscribers) {
+    // add_site_view.js - format_subscriber_count: noun is 'members' (default) or 'subscribers'
+    format_subscriber_count: function (subscribers, noun) {
         if (!subscribers) return '';
 
+        var count = subscribers;
         if (subscribers >= 1000000) {
-            return (subscribers / 1000000).toFixed(1) + 'M members';
+            count = (subscribers / 1000000).toFixed(1) + 'M';
+        } else if (subscribers >= 1000) {
+            count = (subscribers / 1000).toFixed(0) + 'K';
         }
-        if (subscribers >= 1000) {
-            return (subscribers / 1000).toFixed(0) + 'K members';
+        if (noun === 'subscribers') {
+            return interpolate(ngettext('%(count)s subscriber', '%(count)s subscribers', subscribers), {count: count}, true);
         }
-        return subscribers + ' members';
+        return interpolate(ngettext('%(count)s member', '%(count)s members', subscribers), {count: count}, true);
     },
 
     // ===================
@@ -2298,7 +2357,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         var selected = state.selected_platform || 'all';
 
         // Build platform list dynamically from data
-        var platforms = [{ id: 'all', name: 'All', icon: '/media/img/icons/bootstrap-fill/grid-fill.svg' }];
+        var platforms = [{ id: 'all', name: gettext('All'), icon: '/media/img/icons/bootstrap-fill/grid-fill.svg' }];
         var platform_order = ['substack', 'medium', 'ghost', 'buttondown', 'beehiiv', 'convertkit', 'independent'];
         _.each(platform_order, function (pid) {
             if (platform_counts[pid]) {
@@ -2353,7 +2412,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
 
         var $search_bar = this.render_tab_search_bar({
             input_class: 'NB-add-site-tab-search-input NB-add-site-newsletters-search',
-            placeholder: 'Search newsletters or paste URL...',
+            placeholder: gettext('Search newsletters or paste URL...'),
             value: state.query || ''
         });
 
@@ -2363,19 +2422,19 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                     $.make('img', { src: '/media/img/icons/lucide/mail.svg' })
                 ]),
                 $.make('div', { className: 'NB-add-site-source-info' }, [
-                    $.make('div', { className: 'NB-add-site-source-title' }, 'Newsletters & Substack'),
+                    $.make('div', { className: 'NB-add-site-source-title' }, gettext('Newsletters & Substack')),
                     $.make('div', { className: 'NB-add-site-source-desc' },
-                        'Subscribe to newsletters from Substack, Medium, Ghost, Buttondown, and more.')
+                        gettext('Subscribe to newsletters from Substack, Medium, Ghost, Buttondown, and more.'))
                 ])
             ]),
             $search_bar,
             $.make('div', { className: 'NB-add-site-newsletter-filters' }, [
                 $.make('div', { className: 'NB-add-site-filter-group' }, [
-                    $.make('div', { className: 'NB-add-site-filter-label' }, 'Platform'),
+                    $.make('div', { className: 'NB-add-site-filter-label' }, gettext('Platform')),
                     $platform_pills
                 ]),
                 $.make('div', { className: 'NB-add-site-filter-group' }, [
-                    $.make('div', { className: 'NB-add-site-filter-label' }, 'Category'),
+                    $.make('div', { className: 'NB-add-site-filter-label' }, gettext('Category')),
                     $category_pills
                 ])
             ]),
@@ -2422,15 +2481,15 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         if (!$section.length) {
             $section = this.make_persistent_section({
                 state: state,
-                default_title: 'Discover Newsletters',
-                type_label: 'Newsletters',
+                default_title: gettext('Discover Newsletters'),
+                section_type: 'newsletters',
                 search_class: 'NB-add-site-newsletters-search',
-                placeholder: 'Filter newsletters...'
+                placeholder: gettext('Filter newsletters...')
             });
             $results.html($section);
         }
 
-        this.update_section_header('.NB-add-site-newsletters-tab', state, 'Discover Newsletters', 'Newsletters');
+        this.update_section_header('.NB-add-site-newsletters-tab', state, gettext('Discover Newsletters'), 'newsletters');
 
         var $content = $section.find('.NB-add-site-section-content');
 
@@ -2463,7 +2522,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
 
         var newsletters = state.popular_feeds;
         if (!newsletters || newsletters.length === 0) {
-            var empty_msg = state.query ? 'No newsletters found matching your filter.' : 'No newsletters found.';
+            var empty_msg = state.query ? gettext('No newsletters found matching your filter.') : gettext('No newsletters found.');
             $content.html(this.make_filtered_empty_state(empty_msg));
             return;
         }
@@ -2485,15 +2544,15 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
     // add_site_view.js - render_newsletter_card
     render_newsletter_card: function (newsletter) {
         var linked = newsletter.feed || {};
-        var platform_label = this.NEWSLETTER_PLATFORMS[newsletter.platform] || 'Newsletter';
+        var platform_label = this.NEWSLETTER_PLATFORMS[newsletter.platform] || gettext('Newsletter');
         var title = newsletter.title || this.extract_domain(newsletter.original_url);
 
         var meta_parts = [platform_label];
         var subscribers = newsletter.subscribers || newsletter.subscriber_count;
         if (subscribers) {
             var sub_text = typeof subscribers === 'number'
-                ? this.format_subscriber_count(subscribers).replace(' members', ' subscribers')
-                : subscribers + ' subscribers';
+                ? this.format_subscriber_count(subscribers, 'subscribers')
+                : interpolate(gettext('%(count)s subscribers'), {count: subscribers}, true);
             meta_parts.push(sub_text);
         }
 
@@ -2503,7 +2562,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
             fallback_icon: '/media/img/reader/email_icon.png',
             title: title,
             meta: meta_parts.join(' \u2022 '),
-            description: newsletter.description || ('Subscribe to ' + title + ' via RSS'),
+            description: newsletter.description || interpolate(gettext('Subscribe to %(title)s via RSS'), {title: _.escape(title)}, true),
             feed_url: newsletter.feed_url,
             feed_id: newsletter.feed_id || linked.id || null,
             popular_feed_id: newsletter.id,
@@ -2513,7 +2572,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
     },
 
     extract_domain: function (url) {
-        if (!url) return 'Newsletter';
+        if (!url) return gettext('Newsletter');
         try {
             var hostname = new URL(url).hostname;
             return hostname.replace('www.', '').split('.')[0];
@@ -2534,7 +2593,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
 
         var $search_bar = this.render_tab_search_bar({
             input_class: 'NB-add-site-tab-search-input NB-add-site-podcasts-search',
-            placeholder: 'Search podcasts (e.g., "technology", "true crime", "comedy")...',
+            placeholder: gettext('Search podcasts (e.g., "technology", "true crime", "comedy")...'),
             value: state.query || ''
         });
 
@@ -2544,9 +2603,9 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                     $.make('img', { src: '/media/img/icons/lucide/podcast.svg' })
                 ]),
                 $.make('div', { className: 'NB-add-site-source-info' }, [
-                    $.make('div', { className: 'NB-add-site-source-title' }, 'Podcasts'),
+                    $.make('div', { className: 'NB-add-site-source-title' }, gettext('Podcasts')),
                     $.make('div', { className: 'NB-add-site-source-desc' },
-                        'Subscribe to podcasts via RSS. Search by name or paste a feed URL.')
+                        gettext('Subscribe to podcasts via RSS. Search by name or paste a feed URL.'))
                 ])
             ]),
             $search_bar,
@@ -2593,15 +2652,15 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         if (!$section.length) {
             $section = this.make_persistent_section({
                 state: state,
-                default_title: 'Discover Podcasts',
-                type_label: 'Podcasts',
+                default_title: gettext('Discover Podcasts'),
+                section_type: 'podcasts',
                 search_class: 'NB-add-site-podcasts-search',
-                placeholder: 'Filter podcasts...'
+                placeholder: gettext('Filter podcasts...')
             });
             $results.html($section);
         }
 
-        this.update_section_header('.NB-add-site-podcasts-tab', state, 'Discover Podcasts', 'Podcasts');
+        this.update_section_header('.NB-add-site-podcasts-tab', state, gettext('Discover Podcasts'), 'podcasts');
 
         var $content = $section.find('.NB-add-site-section-content');
 
@@ -2634,7 +2693,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
 
         var podcasts = state.popular_feeds;
         if (!podcasts || podcasts.length === 0) {
-            var empty_msg = state.query ? 'No podcasts found matching your filter.' : 'No podcasts found.';
+            var empty_msg = state.query ? gettext('No podcasts found matching your filter.') : gettext('No podcasts found.');
             $content.html(this.make_filtered_empty_state(empty_msg));
             return;
         }
@@ -2658,7 +2717,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         var meta_parts = [];
         if (podcast.artist) meta_parts.push(podcast.artist);
         var episodes = podcast.track_count || podcast.subscriber_count;
-        if (episodes) meta_parts.push(episodes + ' episodes');
+        if (episodes) meta_parts.push(interpolate(ngettext('%(count)s episode', '%(count)s episodes', episodes), {count: episodes}, true));
 
         var description = podcast.description || podcast.genre || '';
 
@@ -2693,7 +2752,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                 $.make('div', { className: 'NB-add-site-source-info' }, [
                     $.make('div', { className: 'NB-add-site-source-title' }, 'Google News'),
                     $.make('div', { className: 'NB-add-site-source-desc' },
-                        'Subscribe to Google News feeds by topic or custom keywords.')
+                        gettext('Subscribe to Google News feeds by topic or custom keywords.'))
                 ])
             ]),
             $.make('div', { className: 'NB-add-site-tab-results' }, [
@@ -2703,7 +2762,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                         $.make('div', { className: 'NB-add-site-google-news-controls' }, [
                             $.make('div', { className: 'NB-add-site-google-news-input-row' }, [
                                 $.make('div', { className: 'NB-add-site-google-news-field NB-add-site-google-news-field-search' }, [
-                                    $.make('label', { className: 'NB-add-site-google-news-label' }, 'Search keywords'),
+                                    $.make('label', { className: 'NB-add-site-google-news-label' }, gettext('Search keywords')),
                                     $.make('div', { className: 'NB-add-site-google-news-search-wrapper' }, [
                                         $.make('img', {
                                             src: '/media/img/icons/nouns/search.svg',
@@ -2712,45 +2771,45 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                                         $.make('input', {
                                             type: 'text',
                                             className: 'NB-add-site-tab-search-input NB-add-site-google-news-search-input',
-                                            placeholder: 'Enter a topic or keywords...',
+                                            placeholder: gettext('Enter a topic or keywords...'),
                                             value: state.query || ''
                                         })
                                     ])
                                 ]),
                                 $.make('div', { className: 'NB-add-site-google-news-field NB-add-site-google-news-field-folder' }, [
-                                    $.make('label', { className: 'NB-add-site-google-news-label' }, 'Folder'),
+                                    $.make('label', { className: 'NB-add-site-google-news-label' }, gettext('Folder')),
                                     $.make('div', { className: 'NB-add-site-google-news-folder-row' }, [
                                         this.make_folder_selector(),
-                                        $.make('div', { className: 'NB-add-site-google-news-folder-add-icon', title: 'New folder', role: 'button' }, '+')
+                                        $.make('div', { className: 'NB-add-site-google-news-folder-add-icon', title: gettext('New folder'), role: 'button' }, '+')
                                     ])
                                 ]),
                                 $.make('div', { className: 'NB-add-site-google-news-field' }, [
-                                    $.make('label', { className: 'NB-add-site-google-news-label' }, 'Language'),
+                                    $.make('label', { className: 'NB-add-site-google-news-label' }, gettext('Language')),
                                     $.make('select', { className: 'NB-add-site-google-news-language' }, [
-                                        $.make('option', { value: 'en' }, 'English'),
-                                        $.make('option', { value: 'es' }, 'Spanish'),
-                                        $.make('option', { value: 'fr' }, 'French'),
-                                        $.make('option', { value: 'de' }, 'German'),
-                                        $.make('option', { value: 'pt' }, 'Portuguese'),
-                                        $.make('option', { value: 'ja' }, 'Japanese'),
-                                        $.make('option', { value: 'zh' }, 'Chinese')
+                                        $.make('option', { value: 'en' }, gettext('English')),
+                                        $.make('option', { value: 'es' }, gettext('Spanish')),
+                                        $.make('option', { value: 'fr' }, gettext('French')),
+                                        $.make('option', { value: 'de' }, gettext('German')),
+                                        $.make('option', { value: 'pt' }, gettext('Portuguese')),
+                                        $.make('option', { value: 'ja' }, gettext('Japanese')),
+                                        $.make('option', { value: 'zh' }, gettext('Chinese'))
                                     ])
                                 ]),
                                 $.make('div', {
                                     className: 'NB-add-site-google-news-subscribe-btn' +
                                         (state.is_subscribed ? ' NB-subscribed' : '') +
                                         (state.is_loading ? ' NB-loading' : '')
-                                }, state.is_subscribed ? 'Open Site' : (state.is_loading ? 'Subscribing...' : 'Subscribe'))
+                                }, state.is_subscribed ? gettext('Open Site') : (state.is_loading ? gettext('Subscribing...') : gettext('Subscribe')))
                             ]),
                             $.make('div', { className: 'NB-add-site-google-news-folder-input NB-hidden' }, [
                                 $.make('div', { className: 'NB-add-site-google-news-folder-input-row' }, [
                                     $.make('input', {
                                         type: 'text',
                                         className: 'NB-add-site-google-news-folder-name',
-                                        placeholder: 'New folder name...'
+                                        placeholder: gettext('New folder name...')
                                     }),
                                     $.make('div', { className: 'NB-loading' }),
-                                    $.make('div', { className: 'NB-add-site-google-news-folder-submit' }, 'Add Folder')
+                                    $.make('div', { className: 'NB-add-site-google-news-folder-submit' }, gettext('Add Folder'))
                                 ])
                             ])
                         ])
@@ -2774,7 +2833,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
 
         var $search_bar = this.render_tab_search_bar({
             input_class: 'NB-add-site-tab-search-input NB-add-site-web-feed-search',
-            placeholder: 'Paste any website URL...',
+            placeholder: gettext('Paste any website URL...'),
             value: state.url || '',
             is_loading: state.is_analyzing
         });
@@ -2795,7 +2854,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
             $content_area.html($.make('div', { className: 'NB-add-site-webfeed-analyzing' }, [
                 $.make('div', { className: 'NB-add-site-webfeed-analyzing-spinner NB-spinner' }),
                 $.make('div', { className: 'NB-add-site-webfeed-analyzing-text' },
-                    state.analyze_stage || 'Analyzing page to find story patterns...')
+                    state.analyze_stage || gettext('Analyzing page to find story patterns...'))
             ]));
         } else if (state.subscribe_stage) {
             $content_area.html(this.render_webfeed_subscribed(state));
@@ -2837,9 +2896,9 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                     $.make('img', { src: '/media/img/icons/nouns/web-feed.svg' })
                 ]),
                 $.make('div', { className: 'NB-add-site-source-info' }, [
-                    $.make('div', { className: 'NB-add-site-source-title' }, 'Web Feed'),
+                    $.make('div', { className: 'NB-add-site-source-title' }, gettext('Web Feed')),
                     $.make('div', { className: 'NB-add-site-source-desc' },
-                        'Create a feed for any website, even without RSS.')
+                        gettext('Create a feed for any website, even without RSS.'))
                 ])
             ]),
             $search_bar,
@@ -2851,27 +2910,27 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         var explainer_cards = [
             {
                 icon: '/media/img/icons/nouns/web-feed-any-site.svg',
-                title: 'Works on any website',
-                desc: 'Paste any URL and NewsBlur creates a feed from the page, even without RSS.',
-                detail: 'The page HTML is fetched and parsed to extract content structure.'
+                title: gettext('Works on any website'),
+                desc: gettext('Paste any URL and NewsBlur creates a feed from the page, even without RSS.'),
+                detail: gettext('The page HTML is fetched and parsed to extract content structure.')
             },
             {
                 icon: '/media/img/icons/nouns/web-feed-ai-analyze.svg',
-                title: 'AI finds the stories',
-                desc: 'You\'re presented with multiple story pattern options to choose from.',
-                detail: 'XPath patterns identify story blocks, headlines, links, and images.'
+                title: gettext('AI finds the stories'),
+                desc: gettext('You\'re presented with multiple story pattern options to choose from.'),
+                detail: gettext('XPath patterns identify story blocks, headlines, links, and images.')
             },
             {
                 icon: '/media/img/icons/nouns/web-feed-refine.svg',
-                title: 'Refine with a hint',
-                desc: 'If none of the options match, type a story title you see on the page and we\'ll re-analyze.',
-                detail: 'A second pass uses your hint to find the right pattern on the page.'
+                title: gettext('Refine with a hint'),
+                desc: gettext('If none of the options match, type a story title you see on the page and we\'ll re-analyze.'),
+                detail: gettext('A second pass uses your hint to find the right pattern on the page.')
             },
             {
                 icon: '/media/img/icons/nouns/web-feed-updates.svg',
-                title: 'Updates come to you',
-                desc: 'NewsBlur checks for changes and delivers new stories to your feed.',
-                detail: 'Pages are re-checked on a configurable schedule and diffed for new content.'
+                title: gettext('Updates come to you'),
+                desc: gettext('NewsBlur checks for changes and delivers new stories to your feed.'),
+                detail: gettext('Pages are re-checked on a configurable schedule and diffed for new content.')
             }
         ];
 
@@ -2911,24 +2970,24 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
             $.make('div', { className: 'NB-add-site-webfeed-hint-header' }, [
                 $.make('div', { className: 'NB-add-site-webfeed-hint-info' }, [
                     $.make('div', { className: 'NB-add-site-webfeed-hint-title' },
-                        'Not seeing the right stories?'),
+                        gettext('Not seeing the right stories?')),
                     $.make('div', { className: 'NB-add-site-webfeed-hint-desc' },
-                        'Describe a story you\'re looking for and we\'ll re-analyze the page to find it.')
+                        gettext('Describe a story you\'re looking for and we\'ll re-analyze the page to find it.'))
                 ])
             ]),
             $.make('div', { className: 'NB-add-site-webfeed-hint-form' }, [
                 $.make('input', {
                     type: 'text',
                     className: 'NB-add-site-webfeed-hint-input',
-                    placeholder: 'Type a story title you see on the page',
+                    placeholder: gettext('Type a story title you see on the page'),
                     value: state.story_hint || ''
                 }),
                 $.make('div', {
                     className: 'NB-add-site-webfeed-hint-btn' + (state.is_refining ? ' NB-disabled' : '')
                 }, state.is_refining ? [
                     $.make('div', { className: 'NB-add-site-webfeed-hint-spinner NB-spinner' }),
-                    'Re-analyzing\u2026'
-                ] : 'Re-analyze')
+                    gettext('Re-analyzing\u2026')
+                ] : gettext('Re-analyze'))
             ])
         ]);
 
@@ -2936,9 +2995,9 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         var $variants_section = $.make('div', { className: 'NB-add-site-webfeed-variants-section' }, [
             $.make('div', { className: 'NB-add-site-webfeed-section-header' }, [
                 $.make('div', { className: 'NB-add-site-webfeed-section-title' },
-                    'Choose a story pattern'),
+                    gettext('Choose a story pattern')),
                 $.make('div', { className: 'NB-add-site-webfeed-section-subtitle' },
-                    'Found ' + variants.length + ' patterns. Select the one that best matches the stories you want.')
+                    interpolate(ngettext("Found %(count)s pattern. Select the one that best matches the stories you want.", "Found %(count)s patterns. Select the one that best matches the stories you want.", variants.length), {count: variants.length}, true))
             ]),
             $.make('div', { className: 'NB-add-site-webfeed-variant-cards' + (state.is_refining ? ' NB-refining' : '') },
                 [$hint_card].concat(_.map(variants, function (variant, index) {
@@ -2968,7 +3027,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                             }
                             var $text = $.make('div', { className: 'NB-add-site-webfeed-preview-story-text' }, [
                                 $.make('div', { className: 'NB-add-site-webfeed-preview-story-title' },
-                                    story.title || '(no title)'),
+                                    story.title || gettext('(no title)')),
                                 story.content ? $.make('div', {
                                     className: 'NB-add-site-webfeed-preview-story-content'
                                 }, story.content.substring(0, 100) + (story.content.length > 100 ? '...' : '')) : null
@@ -2988,11 +3047,11 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                             $.make('div', { className: 'NB-add-site-webfeed-variant-radio' + (is_selected ? ' NB-selected' : '') }),
                             $.make('div', { className: 'NB-add-site-webfeed-variant-card-info' }, [
                                 $.make('div', { className: 'NB-add-site-webfeed-variant-label' },
-                                    variant.label || 'Variant ' + (index + 1)),
+                                    variant.label || interpolate(gettext('Variant %(number)s'), {number: index + 1}, true)),
                                 $.make('div', { className: 'NB-add-site-webfeed-variant-desc' }, variant.description || '')
                             ]),
                             $.make('div', { className: 'NB-add-site-webfeed-variant-count' },
-                                story_count + (story_count === 1 ? ' story' : ' stories'))
+                                interpolate(ngettext("%(count)s story", "%(count)s stories", story_count), {count: story_count}, true))
                         ]),
                         $preview_stories
                     ]);
@@ -3017,7 +3076,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                 $.make('div', { className: 'NB-add-site-webfeed-feed-badge-url' }, base_url),
                 selected_variant
                     ? $.make('div', { className: 'NB-add-site-webfeed-feed-badge-pattern' },
-                        'Pattern: ' + (selected_variant.label || ''))
+                        interpolate(gettext("Pattern: %(value_1)s"), {value_1: _.escape(selected_variant.label || '')}, true))
                     : null
             ])
         ]);
@@ -3026,13 +3085,13 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
             className: 'NB-add-site-webfeed-subscribe-section' + (state.selected_variant !== null ? '' : ' NB-hidden')
         }, [
             $.make('div', { className: 'NB-add-site-webfeed-section-header' }, [
-                $.make('div', { className: 'NB-add-site-webfeed-section-title' }, 'Subscribe')
+                $.make('div', { className: 'NB-add-site-webfeed-section-title' }, gettext('Subscribe'))
             ]),
             $feed_badge,
             $.make('div', { className: 'NB-add-site-webfeed-options' }, [
                 $.make('div', { className: 'NB-add-site-webfeed-option' }, [
                     $.make('label', { className: 'NB-add-site-webfeed-option-label' },
-                        'Alert after ' + state.staleness_days + (state.staleness_days === 1 ? ' day' : ' days') + ' without new stories'),
+                        interpolate(ngettext("Alert after %(value_1)s day without new stories", "Alert after %(value_1)s days without new stories", state.staleness_days), {value_1: state.staleness_days}, true)),
                     $.make('input', {
                         type: 'range',
                         className: 'NB-add-site-webfeed-staleness-slider',
@@ -3042,7 +3101,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                     })
                 ]),
                 $.make('div', { className: 'NB-add-site-webfeed-option' }, [
-                    $.make('label', { className: 'NB-add-site-webfeed-option-label' }, 'When story content changes'),
+                    $.make('label', { className: 'NB-add-site-webfeed-option-label' }, gettext('When story content changes')),
                     $.make('div', { className: 'NB-add-site-webfeed-radio-group' }, [
                         $.make('label', {
                             className: 'NB-add-site-webfeed-radio-option' + (!state.mark_unread_on_change ? ' NB-selected' : '')
@@ -3054,7 +3113,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                                 value: 'keep',
                                 checked: !state.mark_unread_on_change
                             }),
-                            $.make('span', { className: 'NB-add-site-webfeed-radio-label' }, 'Keep read status')
+                            $.make('span', { className: 'NB-add-site-webfeed-radio-label' }, gettext('Keep read status'))
                         ]),
                         $.make('label', {
                             className: 'NB-add-site-webfeed-radio-option' + (state.mark_unread_on_change ? ' NB-selected' : '')
@@ -3066,25 +3125,25 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                                 value: 'unread',
                                 checked: state.mark_unread_on_change
                             }),
-                            $.make('span', { className: 'NB-add-site-webfeed-radio-label' }, 'Mark as unread')
+                            $.make('span', { className: 'NB-add-site-webfeed-radio-label' }, gettext('Mark as unread'))
                         ])
                     ])
                 ]),
                 $.make('div', { className: 'NB-add-site-webfeed-option' }, [
-                    $.make('label', { className: 'NB-add-site-webfeed-option-label' }, 'Add to folder'),
+                    $.make('label', { className: 'NB-add-site-webfeed-option-label' }, gettext('Add to folder')),
                     $.make('div', { className: 'NB-add-site-webfeed-folder-row' }, [
                         self.make_folder_selector(),
-                        $.make('div', { className: 'NB-add-site-webfeed-folder-add-icon', title: 'New folder', role: 'button' }, '+')
+                        $.make('div', { className: 'NB-add-site-webfeed-folder-add-icon', title: gettext('New folder'), role: 'button' }, '+')
                     ]),
                     $.make('div', { className: 'NB-add-site-webfeed-folder-input NB-hidden' }, [
                         $.make('div', { className: 'NB-add-site-webfeed-folder-input-row' }, [
                             $.make('input', {
                                 type: 'text',
                                 className: 'NB-add-site-webfeed-folder-name',
-                                placeholder: 'New folder name...'
+                                placeholder: gettext('New folder name...')
                             }),
                             $.make('div', { className: 'NB-loading' }),
-                            $.make('div', { className: 'NB-add-site-webfeed-folder-submit' }, 'Add Folder')
+                            $.make('div', { className: 'NB-add-site-webfeed-folder-submit' }, gettext('Add Folder'))
                         ])
                     ])
                 ])
@@ -3094,20 +3153,20 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                     $.make('div', { className: 'NB-add-site-webfeed-archive-banner-icon' }),
                     $.make('div', { className: 'NB-add-site-webfeed-archive-banner-text' }, [
                         $.make('div', { className: 'NB-add-site-webfeed-archive-banner-title' }, [
-                            'Web Feeds',
-                            $.make('span', { className: 'NB-archive-badge' }, 'Premium Archive')
+                            gettext('Web Feeds'),
+                            $.make('span', { className: 'NB-archive-badge' }, gettext('Premium Archive'))
                         ]),
                         $.make('div', { className: 'NB-add-site-webfeed-archive-banner-body' },
-                            'Subscribe to any website as a feed, even without RSS. Upgrade to Premium Archive to unlock Web Feeds.')
+                            gettext('Subscribe to any website as a feed, even without RSS. Upgrade to Premium Archive to unlock Web Feeds.'))
                     ])
                 ]),
                 $.make('div', { className: 'NB-add-site-webfeed-archive-banner-cta' },
-                    'Upgrade to Premium Archive')
+                    gettext('Upgrade to Premium Archive'))
             ]) : null,
             $.make('div', {
                 className: 'NB-add-site-webfeed-subscribe-btn NB-modal-submit-button NB-modal-submit-green' +
                     (!NEWSBLUR.Globals.is_archive ? ' NB-disabled' : '')
-            }, 'Subscribe to ' + page_title)
+            }, interpolate(gettext("Subscribe to %(value_1)s"), {value_1: _.escape(page_title)}, true))
         ]);
 
         return $.make('div', { className: 'NB-add-site-webfeed-results' }, [$variants_section, $options]);
@@ -3116,16 +3175,16 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
     render_webfeed_subscribed: function (state) {
         var stage = state.subscribe_stage;
         var feed = state.subscribed_feed;
-        var feed_title = (feed && feed.feed_title) || state.page_title || 'Web Feed';
+        var feed_title = (feed && feed.feed_title) || state.page_title || gettext('Web Feed');
 
         var stage_labels = {
-            'subscribed': 'Subscribed! Fetching stories...',
-            'fetching': 'Fetching page...',
-            'processing': 'Processing stories...',
-            'complete': 'Done!',
-            'error': 'Fetch error: ' + (state.subscribe_error || 'Unknown error')
+            'subscribed': gettext('Subscribed! Fetching stories...'),
+            'fetching': gettext('Fetching page...'),
+            'processing': gettext('Processing stories...'),
+            'complete': gettext('Done!'),
+            'error': interpolate(gettext('Fetch error: %(error)s'), {error: _.escape(state.subscribe_error || gettext('Unknown error'))}, true)
         };
-        var status_text = stage_labels[stage] || 'Subscribing...';
+        var status_text = stage_labels[stage] || gettext('Subscribing...');
         var is_done = (stage === 'complete');
         var is_error = (stage === 'error');
         var is_loading = !is_done && !is_error;
@@ -3148,10 +3207,10 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
             $.make('div', { className: 'NB-add-site-webfeed-subscribed-icon' }, is_done ? '\u2713' : (is_error ? '\u26a0' : '\u2713')),
             $.make('div', { className: 'NB-add-site-webfeed-subscribed-text' }, [
                 $.make('div', { className: 'NB-add-site-webfeed-subscribed-title' },
-                    is_done ? 'Subscribed!' : (is_error ? 'Subscribed with errors' : 'Subscribed!')),
+                    is_done ? gettext('Subscribed!') : (is_error ? gettext('Subscribed with errors') : gettext('Subscribed!'))),
                 $.make('div', { className: 'NB-add-site-webfeed-subscribed-desc' },
-                    is_done ? 'Feed "' + feed_title + '" is ready.' :
-                    'Feed "' + feed_title + '" has been created.'),
+                    is_done ? interpolate(gettext("Feed \"%(value_1)s\" is ready."), {value_1: _.escape(feed_title)}, true) :
+                    interpolate(gettext("Feed \"%(value_1)s\" has been created."), {value_1: _.escape(feed_title)}, true)),
                 $.make('div', { className: 'NB-add-site-webfeed-subscribe-stages' }, $status_items)
             ])
         ]);
@@ -3188,7 +3247,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         this._webfeed_timeout = setTimeout(_.bind(function () {
             if (this.webfeed_state.is_analyzing && this.webfeed_state.request_id === request_id) {
                 this.webfeed_state.is_analyzing = false;
-                this.webfeed_state.error = 'Analysis timed out. Please try again.';
+                this.webfeed_state.error = gettext('Analysis timed out. Please try again.');
                 this.render_webfeed_tab();
             }
         }, this), 60000);
@@ -3278,7 +3337,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         this._webfeed_timeout = setTimeout(_.bind(function () {
             if (this.webfeed_state.is_refining && this.webfeed_state.request_id === request_id) {
                 this.webfeed_state.is_refining = false;
-                this.webfeed_state.error = 'Re-analysis timed out. Please try again.';
+                this.webfeed_state.error = gettext('Re-analysis timed out. Please try again.');
                 this.render_webfeed_tab();
             }
         }, this), 60000);
@@ -3295,7 +3354,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
 
     handle_webfeed_start: function (data) {
         if (data.request_id !== this.webfeed_state.request_id) return;
-        this.webfeed_state.analyze_stage = 'Starting analysis...';
+        this.webfeed_state.analyze_stage = gettext('Starting analysis...');
         this.update_webfeed_progress();
     },
 
@@ -3336,7 +3395,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
             this.webfeed_state.is_analyzing = false;
             this.webfeed_state.is_refining = false;
             if (!this.webfeed_state.variants) {
-                this.webfeed_state.error = 'No story patterns found on this page.';
+                this.webfeed_state.error = gettext('No story patterns found on this page.');
             }
             this.render_webfeed_tab();
         }
@@ -3348,7 +3407,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
 
         this.webfeed_state.is_analyzing = false;
         this.webfeed_state.is_refining = false;
-        this.webfeed_state.error = data.error || 'An error occurred during analysis.';
+        this.webfeed_state.error = data.error || gettext('An error occurred during analysis.');
         this.render_webfeed_tab();
     },
 
@@ -3370,7 +3429,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         var $subscribe = this.$('.NB-add-site-webfeed-subscribe-section');
         $subscribe.removeClass('NB-hidden');
         this.$('.NB-add-site-webfeed-feed-badge-pattern').text(
-            'Pattern: ' + (variant ? variant.label || '' : ''));
+            interpolate(gettext("Pattern: %(value_1)s"), {value_1: variant ? variant.label || '' : ''}, true));
 
         // Scroll subscribe section into view
         setTimeout(_.bind(function () {
@@ -3385,7 +3444,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         var value = parseInt($(e.target).val(), 10);
         this.webfeed_state.staleness_days = value;
         $(e.target).closest('.NB-add-site-webfeed-option').find('.NB-add-site-webfeed-option-label').text(
-            'Alert after ' + value + (value === 1 ? ' day' : ' days') + ' without new stories'
+            interpolate(ngettext("Alert after %(value_1)s day without new stories", "Alert after %(value_1)s days without new stories", value), {value_1: value}, true)
         );
     },
 
@@ -3409,7 +3468,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         var folder = this.$('.NB-add-site-webfeed-subscribe-section .NB-add-site-folder-select').val() || '';
 
         var $btn = this.$('.NB-add-site-webfeed-subscribe-btn');
-        $btn.text('Subscribing...').addClass('NB-disabled');
+        $btn.text(gettext('Subscribing...')).addClass('NB-disabled');
 
         NEWSBLUR.assets.subscribe_webfeed(state.url, state.selected_variant, folder, {
             'story_container_xpath': variant.story_container,
@@ -3432,8 +3491,8 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                 this.render_webfeed_tab();
                 NEWSBLUR.assets.load_feeds();
             } else {
-                var page_title = state.page_title || 'Web Feed';
-                $btn.text('Subscribe to ' + page_title).removeClass('NB-disabled');
+                var page_title = state.page_title || gettext('Web Feed');
+                $btn.text(interpolate(gettext("Subscribe to %(value_1)s"), {value_1: page_title}, true)).removeClass('NB-disabled');
                 this.webfeed_state.error = data.message;
                 this.render_webfeed_tab();
             }
@@ -3492,10 +3551,10 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         $pill.addClass('NB-active');
 
         var descriptions = {
-            'popular': 'Most subscribed-to feeds this week',
-            'rising': 'Small feeds with the fastest-growing subscriber base',
-            'hidden_gems': 'Feeds with deeply engaged readers, not yet widely known',
-            'new_arrivals': 'Recently added feeds that are gaining subscribers'
+            'popular': gettext('Most subscribed-to feeds this week'),
+            'rising': gettext('Small feeds with the fastest-growing subscriber base'),
+            'hidden_gems': gettext('Feeds with deeply engaged readers, not yet widely known'),
+            'new_arrivals': gettext('Recently added feeds that are gaining subscribers')
         };
         var $section = $pill.closest('.NB-add-site-trending-section');
         $section.find('.NB-add-site-trending-description').text(descriptions[category]);
@@ -3524,9 +3583,9 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                     $.make('img', { src: '/media/img/icons/nouns/folder-closed.svg' })
                 ]),
                 $.make('div', { className: 'NB-add-site-source-info' }, [
-                    $.make('div', { className: 'NB-add-site-source-title' }, 'Browse by Category'),
+                    $.make('div', { className: 'NB-add-site-source-title' }, gettext('Browse by Category')),
                     $.make('div', { className: 'NB-add-site-source-desc' },
-                        'Discover feeds organized by topic and interest.')
+                        gettext('Discover feeds organized by topic and interest.'))
                 ])
             ]),
             $.make('div', { className: 'NB-add-site-tab-results' }, [
@@ -3681,7 +3740,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
 
         if (state.categories.length === 0) {
             $grid.html($.make('div', { className: 'NB-add-site-empty-state' },
-                'No categories available. Categories will appear here once they are configured.'));
+                gettext('No categories available. Categories will appear here once they are configured.')));
             return;
         }
 
@@ -3707,7 +3766,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                 $.make('div', { className: 'NB-add-site-category-icon' }, $icon),
                 $.make('div', { className: 'NB-add-site-category-info' }, [
                     $.make('div', { className: 'NB-add-site-category-name' }, category.name),
-                    $.make('div', { className: 'NB-add-site-category-count' }, category.feed_count + ' feeds')
+                    $.make('div', { className: 'NB-add-site-category-count' }, interpolate(ngettext("%(count)s feed", "%(count)s feeds", category.feed_count), {count: category.feed_count}, true))
                 ])
             ]));
         });
@@ -3732,7 +3791,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
             $.make('div', { className: 'NB-add-site-category-feeds-header' }, [
                 $.make('div', { className: 'NB-add-site-category-back' }, [
                     $.make('img', { src: '/media/img/icons/lucide/arrow-left.svg' }),
-                    'Back to Categories'
+                    gettext('Back to Categories')
                 ]),
                 $.make('div', { className: 'NB-add-site-category-feeds-title' }, [
                     $category_icon,
@@ -3773,14 +3832,14 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
 
         if (feeds.length === 0) {
             $results.html($.make('div', { className: 'NB-add-site-empty-state' },
-                'No feeds found in this category.'));
+                gettext('No feeds found in this category.')));
             return;
         }
 
         // Render feed cards in a grid
         var $grid = self.make_results_container();
         _.each(feeds, function(feed) {
-            $grid.append(self.render_feed_card(feed));
+            $grid.append(self.render_feed_card(feed, feed.stories));
         });
         $results.html($grid);
     },
@@ -4040,8 +4099,13 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         return $list;
     },
 
-    render_feed_card: function (feed, stories) {
-        var self = this;
+    // add_site_view.js: the one feed card every Add Site grid draws (and Describe in both layouts). The top
+    // holds the feed, the middle is the site's own story title rows (render_card_stories), and the actions
+    // sit on one line: along the bottom in a grid, beside the title in a list. Describe passes extras in
+    // options: title_accessories (after the title), freshness_aside (after the freshness date, past a middot)
+    // and lead (above the tagline).
+    render_feed_card: function (feed, stories, options) {
+        options = options || {};
         stories = stories || [];
 
         // Check if already subscribed. Use feed.feed (actual Feed FK from popular_feeds API)
@@ -4051,152 +4115,194 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         var feed_model = feed_id && NEWSBLUR.assets.feeds.get(feed_id);
         var subscribed = feed_model && !feed_model.get('temp');
 
-        // Get display preferences
-        var image_preview = NEWSBLUR.assets.preference('add_site_image_preview') || 'large';
-        var content_preview = NEWSBLUR.assets.preference('add_site_content_preview') || 'medium';
-
-        var $stories_preview = null;
-        if (stories.length > 0) {
-            $stories_preview = $.make('div', { className: 'NB-add-site-card-stories' },
-                _.map(stories.slice(0, 3), function(story) {
-                    var story_elements = [];
-
-                    // Add story image if preference allows and image exists
-                    if (image_preview !== 'none') {
-                        var image_url = story.image_urls && story.image_urls.length > 0 ? story.image_urls[0] : null;
-                        if (!image_url && story.story_content) {
-                            // Try to extract first image from content
-                            var img_match = story.story_content.match(/<img[^>]+src=["']([^"']+)["']/i);
-                            if (img_match) image_url = img_match[1];
-                        }
-                        if (image_url) {
-                            var image_class = 'NB-add-site-card-story-image';
-                            if (image_preview === 'small') {
-                                image_class += ' NB-image-small';
-                            } else {
-                                image_class += ' NB-image-large';
-                            }
-                            story_elements.push($.make('img', {
-                                src: image_url,
-                                className: image_class,
-                                onerror: "this.style.display='none'"
-                            }));
-                        }
-                    }
-
-                    story_elements.push($.make('div', { className: 'NB-add-site-card-story-title' },
-                        story.story_title || story.title || 'Untitled'));
-
-                    // Add story content preview based on preference
-                    if (content_preview !== 'title' && story.story_content) {
-                        var content_text = self.strip_html(story.story_content);
-                        if (content_text) {
-                            var max_lines = content_preview === 'small' ? 1 : (content_preview === 'medium' ? 2 : 3);
-                            var max_chars = max_lines * 80; // Approximate chars per line
-                            var preview_text = self.truncate_text(content_text, max_chars);
-                            var preview_class = 'NB-add-site-card-story-preview NB-preview-lines-' + max_lines;
-                            story_elements.push($.make('div', { className: preview_class }, preview_text));
-                        }
-                    }
-
-                    return $.make('div', { className: 'NB-add-site-card-story' }, story_elements);
-                })
-            );
-        }
-
         var meta_parts = [];
         if (feed.num_subscribers) {
             var subscriber_count = Math.max(0, parseInt(feed.num_subscribers, 10));
             if (subscriber_count > 0) {
-                var subscriber_label = subscriber_count === 1 ? 'subscriber' : 'subscribers';
-                meta_parts.push(subscriber_count.toLocaleString() + ' ' + subscriber_label);
+                meta_parts.push(interpolate(ngettext('%(count)s subscriber', '%(count)s subscribers', subscriber_count), {count: subscriber_count.toLocaleString()}, true));
             }
         }
         if (feed.average_stories_per_month) {
             var stories_count = parseInt(feed.average_stories_per_month, 10);
-            var stories_label = stories_count === 1 ? 'story/month' : 'stories/month';
-            meta_parts.push(stories_count.toLocaleString() + ' ' + stories_label);
+            meta_parts.push(interpolate(ngettext('%(count)s story/month', '%(count)s stories/month', stories_count), {count: stories_count.toLocaleString()}, true));
         }
         var $freshness = this.make_freshness_indicator(feed.last_story_date, { show_empty: true });
-
-        // Feed tagline/description always shown
-        var $description = null;
-        if (feed.tagline) {
-            $description = $.make('div', { className: 'NB-add-site-card-desc' },
-                this.truncate_text(feed.tagline, 150));
+        if (options.freshness_aside) {
+            $freshness = ($freshness || $.make('div', { className: 'NB-add-site-card-freshness' })).append([
+                $freshness ? $.make('span', { className: 'NB-middot' }, '\u00b7') : null,
+                options.freshness_aside
+            ]);
         }
 
-        // Build actions based on subscription status
-        var $actions;
+        var $description = null;
+        if (feed.tagline) {
+            $description = $.make('div', { className: 'NB-add-site-card-desc', dir: 'auto' },
+                this.truncate_text(feed.tagline, 200));
+        }
+
+        var $actions = this.make_card_actions({
+            subscribed: subscribed,
+            feed_id: feed_id,
+            feed_url: feed.feed_address || feed.address,
+            selected_folder: feed
+        });
+        var list_layout = this.view_mode === 'list';
+
+        var $card = $.make('div', {
+            className: 'NB-add-site-card' + (subscribed ? ' NB-add-site-card-subscribed' : ''),
+            'data-feed-id': feed_id
+        }, [
+            $.make('div', { className: 'NB-add-site-card-top' }, [
+                $.make('div', { className: 'NB-add-site-card-header' }, [
+                    $.make('img', {
+                        src: feed.favicon_url || feed.favicon || '/media/img/icons/lucide/rss.svg',
+                        className: 'NB-add-site-card-icon',
+                        onerror: "this.src='/media/img/icons/lucide/rss.svg'"
+                    }),
+                    $.make('div', { className: 'NB-add-site-card-info' }, [
+                        $.make('div', { className: 'NB-add-site-card-title-row' }, [
+                            $.make('div', { className: 'NB-add-site-card-title', dir: 'auto' },
+                                feed.feed_title || feed.title || gettext('Unknown Feed'))
+                        ].concat(options.title_accessories || [])),
+                        meta_parts.length && $.make('div', { className: 'NB-add-site-card-meta' }, meta_parts.join(' • ')),
+                        $freshness
+                    ].filter(Boolean)),
+                    list_layout && $actions
+                ].filter(Boolean)),
+                options.lead,
+                $description
+            ].filter(Boolean)),
+            this.render_card_stories(feed, stories, function () { return $card; }),
+            !list_layout && $actions
+        ].filter(Boolean));
+        return $card;
+    },
+
+    // add_site_view.js: a trending feed's stories (models/trending_feeds.js keeps them as a collection) as the
+    // plain story data render_feed_card takes.
+    trending_story_data: function (trending_feed) {
+        var stories = trending_feed.get("stories");
+        return stories && stories.toJSON ? stories.toJSON() : (stories || []);
+    },
+
+    // add_site_view.js: Try and Stats, then the folder picker and Add, on one line. A subscribed feed shows
+    // its badge with Stats and Open instead. Cards for sites NewsBlur hasn't saved yet (Describe's web finds)
+    // have no feed_id; Try, Stats and Add create the feed from feed_url first (link_popular_feed).
+    make_card_actions: function (config) {
         var $stats_btn = $.make('div', {
             className: 'NB-add-site-stats-btn NB-modal-submit-button NB-modal-submit-grey',
-            'data-feed-id': feed_id
+            'data-feed-id': config.feed_id
         }, [
             $.make('img', {
                 src: '/media/embed/icons/nouns/dialog-statistics.svg',
                 className: 'NB-add-site-stats-icon'
             }),
-            'Stats'
+            gettext('Stats')
         ]);
 
-        if (subscribed) {
-            $actions = $.make('div', { className: 'NB-add-site-card-actions NB-add-site-card-actions-subscribed' }, [
+        if (config.subscribed) {
+            return $.make('div', { className: 'NB-add-site-card-actions NB-add-site-card-actions-subscribed' }, [
                 $.make('div', { className: 'NB-subscribed-badge' }, [
-                    $.make('span', { className: 'NB-subscribed-badge-check' }, '\u2713'),
-                    ' Subscribed'
+                    $.make('span', { className: 'NB-subscribed-badge-check' }, '✓'),
+                    gettext('Subscribed')
                 ]),
-                $.make('div', { className: 'NB-add-site-card-actions-row' }, [
-                    $stats_btn,
-                    $.make('div', {
-                        className: 'NB-add-site-open-btn NB-modal-submit-button NB-modal-submit-green',
-                        'data-feed-id': feed_id
-                    }, 'Open')
-                ])
-            ]);
-        } else {
-            $actions = $.make('div', { className: 'NB-add-site-card-actions' }, [
-                $.make('div', { className: 'NB-add-site-card-actions-row' }, [
-                    $.make('div', {
-                        className: 'NB-add-site-try-btn NB-modal-submit-button NB-modal-submit-green',
-                        'data-feed-id': feed_id
-                    }, 'Try'),
-                    $stats_btn
-                ]),
-                $.make('div', { className: 'NB-add-site-card-add-group' }, [
-                    this.make_folder_selector(feed),
-                    $.make('div', {
-                        className: 'NB-add-site-subscribe-btn NB-modal-submit-button NB-modal-submit-grey',
-                        'data-feed-id': feed_id,
-                        'data-feed-url': feed.feed_address || feed.address
-                    }, 'Add')
-                ])
+                $stats_btn,
+                $.make('div', {
+                    className: 'NB-add-site-open-btn NB-modal-submit-button NB-modal-submit-green',
+                    'data-feed-id': config.feed_id
+                }, gettext('Open'))
             ]);
         }
+        return $.make('div', { className: 'NB-add-site-card-actions' }, [
+            $.make('div', {
+                className: 'NB-add-site-try-btn NB-modal-submit-button NB-modal-submit-green',
+                'data-feed-id': config.feed_id
+            }, gettext('Try')),
+            $stats_btn,
+            $.make('div', { className: 'NB-add-site-card-add-group' }, [
+                this.make_folder_selector(config.selected_folder),
+                $.make('div', {
+                    className: 'NB-add-site-subscribe-btn NB-modal-submit-button NB-modal-submit-grey',
+                    'data-feed-id': config.feed_id,
+                    'data-feed-url': config.feed_url
+                }, gettext('Add'))
+            ])
+        ]);
+    },
 
-        // Single DOM structure for both grid and list - CSS Grid handles layout
+    // add_site_view.js: a card's stories drawn as the site's own story title rows (story_titles_view.js), the
+    // same rows the Search list shows. feed_model lends the rows this feed's icon and color when the reader
+    // has no model for it, which is true of every feed you haven't subscribed to.
+    render_card_stories: function (feed, stories, get_card) {
+        var limit = this.get_stories_limit();
+        if (!stories.length || limit === 0) return null;
+
+        var collection = new NEWSBLUR.Collections.Stories(_.map(stories.slice(0, limit), this.safe_card_story));
+        // add_site_view.js: these are all the stories the card has, so story_titles_view.js fill_out never
+        // tries to page in more.
+        collection.no_more_stories = true;
+        var image_preview = NEWSBLUR.assets.preference('image_preview') || 'large-right';
+        var $story_titles = $.make('div', { className: 'NB-story-titles' });
+        var story_titles_view = new NEWSBLUR.Views.StoryTitlesView({
+            el: $story_titles,
+            collection: collection,
+            $story_titles: $story_titles,
+            override_layout: 'split',
+            pane_anchor: 'west',
+            in_add_site_view: this,
+            feed_model: new NEWSBLUR.Models.Feed(_.extend({}, feed, { id: feed.feed || feed.feed_id || feed.id })),
+            on_story_click: _.bind(function (story) {
+                this.open_card_story(story, feed, get_card());
+            }, this)
+        });
         return $.make('div', {
-            className: 'NB-add-site-card' + (subscribed ? ' NB-add-site-card-subscribed' : ''),
-            'data-feed-id': feed_id
-        }, [
-            $.make('div', { className: 'NB-add-site-card-header' }, [
-                $.make('img', {
-                    src: feed.favicon_url || feed.favicon || '/media/img/icons/lucide/rss.svg',
-                    className: 'NB-add-site-card-icon',
-                    onerror: "this.src='/media/img/icons/lucide/rss.svg'"
-                }),
-                $.make('div', { className: 'NB-add-site-card-info' }, [
-                    $.make('div', { className: 'NB-add-site-card-title' },
-                        feed.feed_title || feed.title || 'Unknown Feed'),
-                    $.make('div', { className: 'NB-add-site-card-meta' },
-                        meta_parts.join(' \u2022 ')
-                    ),
-                    $freshness
-                ].filter(Boolean))
-            ]),
-            $description,
-            $stories_preview,
-            $actions
-        ].filter(Boolean));
+            className: 'NB-add-site-card-stories NB-story-pane-west NB-image-preview-' + image_preview
+        }, [story_titles_view.render().el]);
+    },
+
+    // add_site_view.js: the story row template (story_title_view.js) writes the first image URL into a quoted
+    // CSS url() and links the permalink. Describe's web finds come from sites NewsBlur has never fetched, so a
+    // card keeps only plain http(s) URLs, which can't close those quotes. apps/describe/models.py filters them
+    // too; this keeps any card safe whatever its source.
+    safe_card_story: function (story) {
+        var safe_url = function (url) {
+            return _.isString(url) && /^https?:\/\/[^\s"'()<>\\]+$/i.test(url);
+        };
+        return _.extend({}, story, {
+            image_urls: _.filter(story.image_urls || [], safe_url),
+            story_permalink: safe_url(story.story_permalink) ? story.story_permalink : ''
+        });
+    },
+
+    // add_site_view.js: a story row opens its story in the feed: in the feed itself when you subscribe to it,
+    // otherwise in Try. NewsBlur story hashes start with their feed's id; a row without one (a site NewsBlur
+    // hasn't saved, or a Describe search stored before its stories kept their hashes) does what the card's
+    // Try or Open button does.
+    open_card_story: function (story, feed, $card) {
+        // add_site_view.js: both clicks of a double click land here; the story opens once.
+        var now = new Date().getTime();
+        if (this.card_story_opened_at && now - this.card_story_opened_at < 600) return;
+        this.card_story_opened_at = now;
+        var story_feed_id = story.get('story_feed_id');
+        var story_hash = String(story.get('story_hash') || '');
+        if (!(story_feed_id > 0) || !_.string.startsWith(story_hash, story_feed_id + ':')) {
+            $card.find('.NB-add-site-try-btn, .NB-add-site-open-btn').first().trigger('click');
+            return;
+        }
+        var subscribed_feed = NEWSBLUR.assets.feeds.get(story_feed_id);
+        if (subscribed_feed && !subscribed_feed.get('temp')) {
+            NEWSBLUR.reader.open_feed(story_feed_id, {
+                'story_id': story_hash,
+                'story_title': story.get('story_title')
+            });
+            return;
+        }
+        NEWSBLUR.reader.load_feed_in_tryfeed_view(story_feed_id, {
+            'feed': new NEWSBLUR.Models.Feed(_.extend({}, feed, { id: story_feed_id })),
+            'select_story_in_feed': story_hash,
+            'story_title': story.get('story_title'),
+            'discover_origin': this.get_discover_origin()
+        });
     },
 
     make_source_card: function (config) {
@@ -4225,51 +4331,12 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         var feed_model = feed_id && NEWSBLUR.assets.feeds.get(feed_id);
         var subscribed = feed_model && !feed_model.get('temp');
 
-        var $actions;
-        var $stats_btn = $.make('div', {
-            className: 'NB-add-site-stats-btn NB-modal-submit-button NB-modal-submit-grey',
-            'data-feed-id': feed_id
-        }, [
-            $.make('img', {
-                src: '/media/embed/icons/nouns/dialog-statistics.svg',
-                className: 'NB-add-site-stats-icon'
-            }),
-            'Stats'
-        ]);
-
-        if (subscribed) {
-            $actions = $.make('div', { className: 'NB-add-site-card-actions NB-add-site-card-actions-subscribed' }, [
-                $.make('div', { className: 'NB-subscribed-badge' }, [
-                    $.make('span', { className: 'NB-subscribed-badge-check' }, '\u2713'),
-                    ' Subscribed'
-                ]),
-                $.make('div', { className: 'NB-add-site-card-actions-row' }, [
-                    $stats_btn,
-                    $.make('div', {
-                        className: 'NB-add-site-open-btn NB-modal-submit-button NB-modal-submit-green',
-                        'data-feed-id': feed_id
-                    }, 'Open')
-                ])
-            ]);
-        } else {
-            $actions = $.make('div', { className: 'NB-add-site-card-actions' }, [
-                $.make('div', { className: 'NB-add-site-card-actions-row' }, [
-                    $.make('div', {
-                        className: 'NB-add-site-try-btn NB-modal-submit-button NB-modal-submit-green',
-                        'data-feed-id': feed_id
-                    }, 'Try'),
-                    $stats_btn
-                ]),
-                $.make('div', { className: 'NB-add-site-card-add-group' }, [
-                    this.make_folder_selector(),
-                    $.make('div', {
-                        className: 'NB-add-site-subscribe-btn NB-modal-submit-button NB-modal-submit-grey',
-                        'data-feed-id': feed_id,
-                        'data-feed-url': config.feed_url
-                    }, 'Add')
-                ])
-            ]);
-        }
+        var $actions = this.make_card_actions({
+            subscribed: subscribed,
+            feed_id: feed_id,
+            feed_url: config.feed_url
+        });
+        var list_layout = this.view_mode === 'list';
 
         // Single DOM structure for both grid and list - CSS handles layout
         var card_attrs = {
@@ -4283,16 +4350,21 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
             card_attrs['data-feed-url'] = config.feed_url;
         }
         return $.make('div', card_attrs, [
-            $.make('div', { className: 'NB-add-site-card-header' }, [
-                $.make('img', icon_attrs),
-                $.make('div', { className: 'NB-add-site-card-info' }, [
-                    $.make('div', { className: 'NB-add-site-card-title' }, config.title),
-                    $.make('div', { className: 'NB-add-site-card-meta' }, config.meta || ''),
-                    $freshness
-                ].filter(Boolean))
-            ]),
-            description_el,
-            $actions
+            $.make('div', { className: 'NB-add-site-card-top' }, [
+                $.make('div', { className: 'NB-add-site-card-header' }, [
+                    $.make('img', icon_attrs),
+                    $.make('div', { className: 'NB-add-site-card-info' }, [
+                        $.make('div', { className: 'NB-add-site-card-title-row' }, [
+                            $.make('div', { className: 'NB-add-site-card-title' }, config.title)
+                        ]),
+                        config.meta && $.make('div', { className: 'NB-add-site-card-meta' }, config.meta),
+                        $freshness
+                    ].filter(Boolean)),
+                    list_layout && $actions
+                ].filter(Boolean)),
+                description_el
+            ].filter(Boolean)),
+            !list_layout && $actions
         ].filter(Boolean));
     },
 
@@ -4367,16 +4439,6 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         return text.substring(0, max_length) + '...';
     },
 
-    strip_html: function (html) {
-        if (!html) return '';
-        // Remove HTML tags and decode entities
-        var tmp = document.createElement('div');
-        tmp.innerHTML = html;
-        var text = tmp.textContent || tmp.innerText || '';
-        // Normalize whitespace
-        return text.replace(/\s+/g, ' ').trim();
-    },
-
     make_freshness_indicator: function (last_story_date, options) {
         options = options || {};
         var freshness_class = 'NB-add-site-card-freshness';
@@ -4385,7 +4447,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         if (!last_story_date) {
             if (!options.show_empty) return null;
             freshness_class += ' NB-freshness-none';
-            freshness_label = 'No stories yet';
+            freshness_label = gettext('No stories yet');
             return $.make('div', { className: freshness_class }, [
                 $.make('span', { className: 'NB-freshness-dot' }),
                 $.make('span', { className: 'NB-freshness-label' }, freshness_label)
@@ -4404,19 +4466,19 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         if (days_ago < 365) {
             freshness_class += ' NB-freshness-active';
             if (days_ago < 1) {
-                freshness_label = 'Updated today';
+                freshness_label = gettext('Updated today');
             } else if (days_ago < 7) {
-                freshness_label = 'Updated ' + days_ago + (days_ago === 1 ? ' day ago' : ' days ago');
+                freshness_label = interpolate(ngettext('Updated %(count)s day ago', 'Updated %(count)s days ago', days_ago), {count: days_ago}, true);
             } else if (days_ago < 30) {
                 var weeks = Math.floor(days_ago / 7);
-                freshness_label = 'Updated ' + weeks + (weeks === 1 ? ' week ago' : ' weeks ago');
+                freshness_label = interpolate(ngettext('Updated %(count)s week ago', 'Updated %(count)s weeks ago', weeks), {count: weeks}, true);
             } else {
                 var months = Math.floor(days_ago / 30);
-                freshness_label = 'Updated ' + (months === 1 ? '1 month ago' : months + ' months ago');
+                freshness_label = interpolate(ngettext('Updated %(count)s month ago', 'Updated %(count)s months ago', months), {count: months}, true);
             }
         } else {
             freshness_class += ' NB-freshness-stale';
-            freshness_label = 'Stale \u2014 last story ' + date_str;
+            freshness_label = interpolate(gettext('Stale \u2014 last story %(date)s'), {date: date_str}, true);
         }
 
         return $.make('div', { className: freshness_class }, [
@@ -4446,18 +4508,18 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                         $.make('img', { src: '/media/img/icons/nouns/add.svg' })
                     ]),
                     $.make('div', { className: 'NB-add-site-card-info' }, [
-                        $.make('div', { className: 'NB-add-site-card-title' }, 'Subscribe to ' + domain),
+                        $.make('div', { className: 'NB-add-site-card-title' }, interpolate(gettext("Subscribe to %(value_1)s"), {value_1: _.escape(domain)}, true)),
                         $.make('div', { className: 'NB-add-site-card-meta' }, normalized_url)
                     ])
                 ]),
                 $.make('div', { className: 'NB-add-site-card-desc' },
-                    'NewsBlur will automatically find the RSS feed for this site.'),
+                    gettext('NewsBlur will automatically find the RSS feed for this site.')),
                 $.make('div', { className: 'NB-add-site-card-actions' }, [
                     this.make_folder_selector(),
                     $.make('div', {
                         className: 'NB-add-site-card-subscribe NB-add-site-subscribe-btn',
                         'data-feed-url': normalized_url
-                    }, 'Subscribe')
+                    }, gettext('Subscribe'))
                 ])
             ])
         ]);
@@ -4800,6 +4862,11 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         var tab_label = tab_info ? tab_info.label : tab;
         var origin = { tab: tab, tab_label: tab_label };
 
+        if (tab === 'describe' && this.describe_view) {
+            _.extend(origin, this.describe_view.get_origin());
+            return origin;
+        }
+
         var tab_config = this.TAB_SEARCH_CONFIG[tab];
         if (tab_config) {
             var state = this[tab_config.state_key];
@@ -4825,29 +4892,30 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         var feed_url = $card.data('feed-url');
         if (!popular_feed_id && !feed_url) return;
 
-        $btn.text('Loading...');
+        // Restore the button's own label from its class, not from its translated text
+        var reset_label = function () {
+            $btn.text($btn.hasClass('NB-add-site-try-btn') ? gettext('Try') : gettext('Stats'));
+        };
+
+        $btn.text(gettext('Loading...'));
         var params = {};
         if (popular_feed_id) params.id = popular_feed_id;
         if (feed_url) params.feed_url = feed_url;
         this.model.make_request('/discover/link_popular_feed', params, function (data) {
             if (data.code > 0 && data.feed_id) {
-                $btn.text($btn.hasClass('NB-add-site-try-btn') ? 'Try' : 'Stats');
+                reset_label();
                 $card.find('[data-feed-id]').each(function () {
                     $(this).data('feed-id', data.feed_id).attr('data-feed-id', data.feed_id);
                 });
                 $card.data('feed-id', data.feed_id).attr('data-feed-id', data.feed_id);
                 if (callback) callback(data.feed_id);
             } else {
-                $btn.text('Error');
-                setTimeout(function () {
-                    $btn.text($btn.hasClass('NB-add-site-try-btn') ? 'Try' : 'Stats');
-                }, 2000);
+                $btn.text(gettext('Error'));
+                setTimeout(reset_label, 2000);
             }
         }, function () {
-            $btn.text('Error');
-            setTimeout(function () {
-                $btn.text($btn.hasClass('NB-add-site-try-btn') ? 'Try' : 'Stats');
-            }, 2000);
+            $btn.text(gettext('Error'));
+            setTimeout(reset_label, 2000);
         }, { request_type: 'GET' });
     },
 
@@ -4863,7 +4931,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
             return;
         }
 
-        $btn.addClass('NB-loading').text('Adding...');
+        $btn.addClass('NB-loading').text(gettext('Adding...'));
 
         NEWSBLUR.assets.save_add_url(feed_url, folder, function (data) {
             if (data.code > 0 || data.feed) {
@@ -4875,13 +4943,13 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                 // Convert button to "Open Site" with feed ID stored for later
                 $btn.removeClass('NB-loading NB-add-site-subscribe-btn NB-modal-submit-grey')
                     .addClass('NB-add-site-open-btn NB-modal-submit-green')
-                    .text('Open Site')
+                    .text(gettext('Open Site'))
                     .data('feed-id', data.feed ? data.feed.id : null);
             } else {
-                $btn.removeClass('NB-loading').addClass('NB-error').text('Error');
+                $btn.removeClass('NB-loading').addClass('NB-error').text(gettext('Error'));
                 console.log('Subscribe error:', data.message);
                 setTimeout(function () {
-                    $btn.removeClass('NB-error').text('Add');
+                    $btn.removeClass('NB-error').text(gettext('Add'));
                 }, 2000);
             }
         });
@@ -4945,7 +5013,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         var $loading = this.$('.NB-add-site-webfeed-folder-input .NB-loading');
 
         $loading.addClass('NB-active');
-        $submit.addClass('NB-disabled').text('Adding...');
+        $submit.addClass('NB-disabled').text(gettext('Adding...'));
 
         var parent_folder = this.$('.NB-add-site-webfeed-folder-row .NB-add-site-folder-select').val() || '';
         NEWSBLUR.assets.save_add_folder(folder_name, parent_folder, function (data) {
@@ -4953,7 +5021,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
             $submit.removeClass('NB-disabled');
 
             if (data && !data.message) {
-                $submit.text('Added!');
+                $submit.text(gettext('Added!'));
                 NEWSBLUR.assets.load_feeds(function () {
                     var $new_select = self.make_folder_selector(folder_name);
                     self.$('.NB-add-site-webfeed-folder-row .NB-add-site-folder-select').replaceWith($new_select);
@@ -4962,10 +5030,10 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                         $(this).addClass('NB-hidden');
                     });
                     self.$('.NB-add-site-webfeed-folder-add-icon').removeClass('NB-active');
-                    $submit.text('Add Folder');
+                    $submit.text(gettext('Add Folder'));
                 });
             } else {
-                $submit.text('Add Folder');
+                $submit.text(gettext('Add Folder'));
             }
         });
     },
@@ -5231,7 +5299,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                 state.results = data.results;
                 config.render_results.call(self);
             } else {
-                var message = (data && data.message) ? data.message : 'Search failed';
+                var message = (data && data.message) ? data.message : gettext('Search failed');
                 $results.html(self.make_error_with_icon(message));
             }
         }, function () {
@@ -5252,7 +5320,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                 return { query: query, type: 'channel', limit: 15 };
             },
             render_results: this.render_youtube_results,
-            error_message: 'Failed to search YouTube'
+            error_message: gettext('Failed to search YouTube')
         });
     },
 
@@ -5268,7 +5336,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                 return { query: query, limit: 15 };
             },
             render_results: this.render_reddit_results,
-            error_message: 'Failed to search Reddit'
+            error_message: gettext('Failed to search Reddit')
         });
     },
 
@@ -5284,7 +5352,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                 return { query: query, limit: 20 };
             },
             render_results: this.render_podcast_results,
-            error_message: 'Failed to search podcasts'
+            error_message: gettext('Failed to search podcasts')
         });
     },
 
@@ -5348,12 +5416,12 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                 }];
                 self.render_newsletter_results();
             } else {
-                var message = (data && data.message) ? data.message : 'Could not find RSS feed for this URL';
+                var message = (data && data.message) ? data.message : gettext('Could not find RSS feed for this URL');
                 $results.html(self.make_error_with_icon(message));
             }
         }, function () {
             state.is_loading = false;
-            $results.html(self.make_error_message('Failed to convert newsletter URL'));
+            $results.html(self.make_error_message(gettext('Failed to convert newsletter URL')));
         }, { request_type: 'GET' });
     },
 
@@ -5470,11 +5538,11 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         $btn.removeClass('NB-loading NB-subscribed NB-disabled');
 
         if (state.is_subscribed) {
-            $btn.addClass('NB-subscribed').text('Open Site');
+            $btn.addClass('NB-subscribed').text(gettext('Open Site'));
         } else if (state.is_loading) {
-            $btn.addClass('NB-loading NB-disabled').text('Subscribing...');
+            $btn.addClass('NB-loading NB-disabled').text(gettext('Subscribing...'));
         } else {
-            $btn.text('Subscribe');
+            $btn.text(gettext('Subscribe'));
         }
     },
 
@@ -5534,26 +5602,26 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                             }
                         });
                     } else {
-                        self.show_google_news_error(sub_data.message || 'Failed to subscribe');
+                        self.show_google_news_error(sub_data.message || gettext('Failed to subscribe'));
                     }
                 });
             } else {
                 state.is_loading = false;
-                var message = (data && data.message) ? data.message : 'Failed to create feed';
+                var message = (data && data.message) ? data.message : gettext('Failed to create feed');
                 self.show_google_news_error(message);
             }
         }, function () {
             state.is_loading = false;
-            self.show_google_news_error('Failed to create Google News feed');
+            self.show_google_news_error(gettext('Failed to create Google News feed'));
         }, { request_type: 'GET' });
     },
 
     show_google_news_error: function (message) {
         var $btn = this.$('.NB-add-site-google-news-subscribe-btn');
-        $btn.removeClass('NB-loading NB-disabled').addClass('NB-error').text('Error');
+        $btn.removeClass('NB-loading NB-disabled').addClass('NB-error').text(gettext('Error'));
 
         setTimeout(function () {
-            $btn.removeClass('NB-error').text('Subscribe');
+            $btn.removeClass('NB-error').text(gettext('Subscribe'));
         }, 2000);
     },
 
@@ -5589,7 +5657,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         var $loading = this.$('.NB-add-site-google-news-folder-input .NB-loading');
 
         $loading.addClass('NB-active');
-        $submit.addClass('NB-disabled').text('Adding...');
+        $submit.addClass('NB-disabled').text(gettext('Adding...'));
 
         var parent_folder = this.$('.NB-add-site-google-news-folder-row .NB-add-site-folder-select').val() || '';
         NEWSBLUR.assets.save_add_folder(folder_name, parent_folder, function (data) {
@@ -5597,7 +5665,7 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
             $submit.removeClass('NB-disabled');
 
             if (data && !data.message) {
-                $submit.text('Added!');
+                $submit.text(gettext('Added!'));
                 NEWSBLUR.assets.load_feeds(function () {
                     var $new_select = self.make_folder_selector(folder_name);
                     self.$('.NB-add-site-google-news-folder-row .NB-add-site-folder-select').replaceWith($new_select);
@@ -5606,10 +5674,10 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                         $(this).addClass('NB-hidden');
                     });
                     self.$('.NB-add-site-google-news-folder-add-icon').removeClass('NB-active');
-                    $submit.text('Add Folder');
+                    $submit.text(gettext('Add Folder'));
                 });
             } else {
-                $submit.text('Add Folder');
+                $submit.text(gettext('Add Folder'));
             }
         });
     },
@@ -5657,8 +5725,17 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
         return slug;
     },
 
+    describe_url: function () {
+        var prompt = this.describe_view && this.describe_view.url_prompt;
+        return '/add/describe' + (prompt ? '/' + encodeURIComponent(prompt) : '');
+    },
+
     // add_site_view.js - update_url: push current tab/category/subcategory state into the URL
     update_url: function () {
+        if (this.active_tab === 'describe') {
+            NEWSBLUR.router.navigate(this.describe_url());
+            return;
+        }
         var parts = ['add'];
 
         if (this.active_tab && this.active_tab !== 'search') {
@@ -5681,7 +5758,8 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
     },
 
     // add_site_view.js - navigate_to_state: called on back/forward when view is already open
-    navigate_to_state: function (tab, category, subcategory) {
+    navigate_to_state: function (tab, category, subcategory, options) {
+        options = options || {};
         var target_tab = tab || 'search';
         if (target_tab === 'trending') target_tab = 'search';
         var deslug_cat = category ? this._deslugify(category) : null;
@@ -5732,7 +5810,32 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
             }
         }
 
+        // add_site_view.js: text handed over by the add-feed popover (reader_add_feed.js) while this view
+        // is open runs its search here, the way initialize does on a fresh open. A Web Feed analysis that
+        // is still running keeps its URL, because its variants and Subscribe button belong to that URL.
+        var handoff_url = target_tab === 'web-feed' && !this.webfeed_state.is_analyzing ? options.initial_url : null;
+        if (target_tab === 'search' && options.initial_query) {
+            this.search_query = options.initial_query;
+        }
+        if (handoff_url) {
+            this.webfeed_state.url = handoff_url;
+        }
+
         this.render_active_tab();
+        if (target_tab === 'describe' && options.search_id && this.describe_view &&
+            this.describe_view.loading_search_id !== options.search_id) {
+            this.describe_view.open_search(options.search_id, { scroll_top: options.scroll_top });
+        } else if (target_tab === 'describe' && options.shared_prompt !== undefined) {
+            this.describe_view.open_shared_prompt(options.shared_prompt, options.scroll_top);
+        } else if (target_tab === 'describe' && options.initial_query && this.describe_view) {
+            this.describe_view.search_for_prompt(options.initial_query);
+        }
+        if (target_tab === 'search' && options.initial_query) {
+            this.perform_search();
+        }
+        if (handoff_url) {
+            this.perform_webfeed_analyze();
+        }
         this.bind_scroll_handler();
         this.update_tab_overflow();
         this.update_url();

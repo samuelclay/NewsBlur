@@ -7,11 +7,13 @@ and account import/export (OPML).
 
 import calendar
 import datetime
+import functools
 import json as python_json
 import re
 from urllib.parse import urlencode
 
 import dateutil
+import paypalrestsdk
 import requests
 import stripe
 from django.conf import settings
@@ -21,16 +23,19 @@ from django.contrib.auth import logout as logout_user
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.contrib.sites.models import Site
+from django.core.cache import cache
 from django.core.mail import mail_admins
 from django.db.models.aggregates import Sum
-from django.http import HttpResponse, HttpResponseForbidden, HttpResponseRedirect
+from django.http import HttpResponse, HttpResponseForbidden, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
-from django.views.decorators.csrf import csrf_exempt, csrf_protect
-from django.views.decorators.http import require_POST
+from django.utils.translation import gettext, gettext_lazy
+from django.views.decorators.csrf import csrf_exempt, csrf_protect, ensure_csrf_cookie
+from django.views.decorators.http import require_GET, require_POST
 from paypal.standard.forms import PayPalPaymentsForm
 from paypal.standard.ipn.views import ipn as paypal_standard_ipn
 
+from apps.analyzer import ai_credits
 from apps.analyzer.models import (
     MClassifierAuthor,
     MClassifierFeed,
@@ -39,6 +44,7 @@ from apps.analyzer.models import (
     MClassifierTitle,
     MClassifierUrl,
 )
+from apps.api.social_auth import APP_SCHEMES, AppRedirect
 from apps.profile.forms import (
     PLANS,
     AccountSettingsForm,
@@ -61,15 +67,10 @@ from apps.profile.models import (
 from apps.reader.forms import LoginForm, SignupForm
 from apps.reader.models import RUserStory, UserSubscription, UserSubscriptionFolders
 from apps.rss_feeds.models import MStarredStory, MStarredStoryCounts
-from apps.social.models import (
-    MActivity,
-    MSharedStory,
-    MSocialProfile,
-    MSocialServices,
-    MSocialSubscription,
-)
+from apps.social.models import MActivity, MSharedStory, MSocialProfile, MSocialServices, MSocialSubscription
 from utils import json_functions as json
 from utils import log as logging
+from utils.languages import normalize_language
 from utils.user_functions import ajax_login_required, get_user
 from utils.view_functions import is_true, render_to
 from vendor.paypalapi.exceptions import PayPalAPIResponseError
@@ -85,6 +86,7 @@ SINGLE_FIELD_PREFS = (
     "has_trained_intelligence",
 )
 SPECIAL_PREFERENCES = (
+    "invoice_text",
     "old_password",
     "new_password",
     "autofollow_friends",
@@ -99,9 +101,13 @@ def set_preference(request):
     code = 1
     message = ""
     new_preferences = request.POST
+    if "language" in new_preferences and normalize_language(new_preferences["language"]) is None:
+        return dict(code=-1, message=gettext("Unsupported language"))
 
     preferences = json.decode(request.user.profile.preferences)
     for preference_name, preference_value in list(new_preferences.items()):
+        if preference_name == "language":
+            preference_value = normalize_language(preference_value)
         if preference_value in ["true", "false"]:
             preference_value = True if preference_value == "true" else False
         if preference_name in SINGLE_FIELD_PREFS:
@@ -184,6 +190,7 @@ def login(request):
 
 
 @csrf_exempt
+@ensure_csrf_cookie
 def signup(request):
     form = SignupForm(prefix="signup")
     recaptcha = request.POST.get("g-recaptcha-response", None)
@@ -207,7 +214,7 @@ def signup(request):
     if request.method == "POST":
         form = SignupForm(data=request.POST, prefix="signup")
         if form.is_valid() and not recaptcha_error:
-            new_user = form.save()
+            new_user = form.save(request=request)
             login_user(request, new_user, backend="django.contrib.auth.backends.ModelBackend")
             logging.user(new_user, "~FG~SB~BBNEW SIGNUP: ~FW%s" % new_user.email)
             new_user.profile.activate_free()
@@ -261,7 +268,7 @@ def redeem_code(request):
         if form.is_valid():
             gift_code = request.POST["gift_code"]
             MRedeemedCode.redeem(user=request.user, gift_code=gift_code)
-            return render(request, "reader/paypal_return.xhtml")
+            return render_payment_return(request)
 
     return render(
         request,
@@ -284,10 +291,18 @@ def set_account_settings(request):
     else:
         message = form.errors[list(form.errors.keys())[0]][0]
 
+    if "invoice_text" in form.errors:
+        code = -4
+        message = form.errors["invoice_text"][0]
+
+    preferences = json.decode(request.user.profile.preferences)
     payload = {
         "username": request.user.username,
         "email": request.user.email,
         "social_profile": MSocialProfile.profile(request.user.pk),
+        "invoice_text": preferences.get("invoice_text", ""),
+        "send_emails": request.user.profile.send_emails,
+        "notify_before_renewal": preferences.get("notify_before_renewal", False),
     }
     return dict(code=code, message=message, payload=payload)
 
@@ -535,6 +550,11 @@ def paypal_webhooks(request):
             # which would otherwise overwrite paypal_sub_id with the now-dead old sub.
             resource_status = data["resource"].get("status")
             is_active_status = resource_status in ["ACTIVE", "APPROVED", "APPROVAL_PENDING"]
+            # A switch to a lower plan replaces the primary subscription, so this reads it before
+            # store_paypal_sub_id makes the new one primary (apps/profile/models.py).
+            lower_plan_switch = None
+            if data["event_type"] == "BILLING.SUBSCRIPTION.ACTIVATED" and is_active_status:
+                lower_plan_switch = user.profile.lower_plan_from_paypal_activation(data["resource"])
             user.profile.store_paypal_sub_id(data["resource"]["id"], skip_save_primary=not is_active_status)
             # plan_id = data['resource']['plan_id']
             # if plan_id == Profile.plan_to_paypal_plan_id('premium'):
@@ -557,6 +577,10 @@ def paypal_webhooks(request):
             user.profile.setup_premium_history()
             if data["event_type"] == "BILLING.SUBSCRIPTION.ACTIVATED":
                 user.profile.cancel_and_prorate_existing_paypal_subscriptions(data)
+            if lower_plan_switch:
+                # Last, once the older subscription is suspended: the history sync above can still read it
+                # as live and raise the account straight back to its plan.
+                user.profile.finish_paypal_switch_to_lower_plan(lower_plan_switch)
     elif data["event_type"] == "PAYMENT.SALE.COMPLETED":
         user = find_paypal_user(data, custom_field="custom")
         if user:
@@ -620,6 +644,18 @@ def get_google_play_subscription(purchase_token):
         return None
 
 
+def google_play_confirms_plain_archive(subscription_info, product_id):
+    """Whether Google's subscriptionsv2 record says this purchase token is live on plain Archive now."""
+    if not subscription_info or not product_id:
+        return False
+    if "premium.archive" not in product_id or "premium.archive.extra" in product_id:
+        return False
+    live_states = ("SUBSCRIPTION_STATE_ACTIVE", "SUBSCRIPTION_STATE_IN_GRACE_PERIOD")
+    if subscription_info.get("subscriptionState") not in live_states:
+        return False
+    return any(item.get("productId") == product_id for item in subscription_info.get("lineItems", []))
+
+
 def handle_google_play_notification(user, notification_type, purchase_token, subscription_id):
     NOTIFICATION_NAMES = {
         1: "RECOVERED",
@@ -648,7 +684,16 @@ def handle_google_play_notification(user, notification_type, purchase_token, sub
             order_id=order_id_for_payment,
             product_id=subscription_id,
         )
-        user.profile.active_provider = "google-play"
+        billed_elsewhere = user.profile.active_provider not in (None, "", "google-play")
+        if google_play_confirms_plain_archive(subscription_info, subscription_id) and not billed_elsewhere:
+            # A crossgrade from Archive Extra back to Archive. Checked even when the app's receipt already
+            # recorded this order, and only on Google's word, since a late notification can name an old product.
+            # Extra that Stripe or PayPal bills for stays, even while an old Play Archive keeps renewing.
+            user.profile.activate_archive(downgrade_extra=True)
+        if not (billed_elsewhere and user.profile.is_archive_extra):
+            # Leaving the other store's claim in place keeps the guard above working when Google retries this
+            # notification, since a duplicate order skips the history sync that set it.
+            user.profile.active_provider = "google-play"
         user.profile.premium_renewal = True
         user.profile.save()
 
@@ -752,37 +797,62 @@ def paypal_form(request):
     return HttpResponse(form.render(), content_type="text/html")
 
 
-@login_required
-def paypal_return(request):
+# The plans a payment return page can wait for. "trial" is the premium trial.
+PAYMENT_RETURN_PLANS = ("trial", "premium", "archive", "archive_extra", "pro")
+# How many of the account's sites the return page shows.
+PAYMENT_RETURN_SITES = 100
+# The poll on which the return page reads the account's subscriptions from the payment provider, and
+# the poll on which it stops waiting.
+PAYMENT_RETURN_SYNC_RETRY = 8
+PAYMENT_RETURN_LAST_RETRY = 30
+
+
+def payment_return_sites(user):
+    """The account's most opened sites. The return page lights each one up once it is turned on."""
+    subs = UserSubscription.objects.filter(user=user).order_by("-feed_opens", "feed_id")
+    rows = subs.values("feed_id", "active", "user_title", "feed__feed_title")[:PAYMENT_RETURN_SITES]
+    return [
+        {
+            "feed_id": row["feed_id"],
+            "active": row["active"],
+            "title": row["user_title"] or row["feed__feed_title"] or "",
+        }
+        for row in rows
+    ]
+
+
+def render_payment_return(request, plan=None):
+    """The page shown after a checkout, a plan switch, a redeemed code or a new trial
+    (templates/reader/payment_return.xhtml). It polls profile_is_premium until the plan is on."""
+    if plan not in PAYMENT_RETURN_PLANS:
+        plan = None
     return render(
         request,
-        "reader/paypal_return.xhtml",
+        "reader/payment_return.xhtml",
         {
             "user_profile": request.user.profile,
+            "plan": plan,
+            "switched": is_true(request.GET.get("switched")),
+            "sites": payment_return_sites(request.user),
         },
     )
+
+
+@login_required
+def paypal_return(request):
+    # Stripe checkouts and plan switches land here too and name their plan in the query string.
+    return render_payment_return(request, plan=request.GET.get("plan"))
 
 
 @login_required
 def paypal_archive_return(request):
-    return render(
-        request,
-        "reader/paypal_archive_return.xhtml",
-        {
-            "user_profile": request.user.profile,
-        },
-    )
+    plan = request.GET.get("plan")
+    return render_payment_return(request, plan=plan if plan == "archive_extra" else "archive")
 
 
 @login_required
 def paypal_pro_return(request):
-    return render(
-        request,
-        "reader/paypal_pro_return.xhtml",
-        {
-            "user_profile": request.user.profile,
-        },
-    )
+    return render_payment_return(request, plan="pro")
 
 
 @login_required
@@ -799,63 +869,72 @@ def activate_premium_trial(request):
     if not success:
         return HttpResponseRedirect(reverse("index"))
 
-    return render(
-        request,
-        "reader/premium_trial_return.xhtml",
-        {
-            "user_profile": profile,
-        },
-    )
+    return render_payment_return(request, plan="trial")
+
+
+def payment_return_plan_active(profile, plan):
+    """Whether the account holds at least the plan its return page is waiting for."""
+    if plan == "pro":
+        return bool(profile.is_pro)
+    if plan == "archive_extra":
+        return bool(profile.is_archive_extra or profile.is_pro)
+    if plan == "archive":
+        return bool(profile.is_archive)
+    if plan == "trial":
+        return bool(profile.is_premium)
+    # Premium, or a return page that names no plan: paid Premium or anything above it. An account still
+    # on its trial has is_premium set as well, so the trial flag has to be gone.
+    return bool(profile.is_premium and not profile.is_premium_trial)
 
 
 @ajax_login_required
 @json.json_view
 def profile_is_premium(request):
-    # Check tries
-    code = 0
-    retries = int(request.GET["retries"])
+    """What the return page polls (media/js/newsblur/payments/payment_return.js). `ready` tells it to
+    leave: the plan is on, and the account's sites are either all on or their count stopped changing
+    since the last poll. Muted sites and sites past the plan's limit stay off, so the count of sites
+    turned on may never reach the total."""
+    plan = request.GET.get("plan")
+    if plan not in PAYMENT_RETURN_PLANS:
+        plan = None
+    try:
+        retries = int(request.GET.get("retries", 0))
+    except ValueError:
+        retries = 0
+
+    profile = Profile.objects.get(user=request.user)
+    plan_active = payment_return_plan_active(profile, plan)
+    last_poll = retries >= PAYMENT_RETURN_LAST_RETRY
+    # The early read and the last one each get their own minute-long hold, so open tabs and repeated polls
+    # share a read while the last poll still gets a fresh one.
+    sync_key = "payment_return_sync:%s:%s" % (request.user.pk, "last" if last_poll else "early")
+    sync_due = retries == PAYMENT_RETURN_SYNC_RETRY or last_poll
+    if not plan_active and sync_due and cache.add(sync_key, True, 60):
+        # The provider's notification is late, so read the account's subscriptions from Stripe and
+        # PayPal now (apps/profile/models.py setup_premium_history).
+        try:
+            profile.setup_premium_history()
+        except (stripe.error.StripeError, paypalrestsdk.exceptions.ConnectionError) as e:
+            logging.user(request, "~FRPayment return couldn't read the account's subscriptions: %s" % e)
+        profile = Profile.objects.get(user=request.user)
+        plan_active = payment_return_plan_active(profile, plan)
 
     subs = UserSubscription.objects.filter(user=request.user)
     total_subs = subs.count()
     activated_subs = subs.filter(active=True).count()
 
-    if retries >= 30:
-        code = -1
-        if not request.user.profile.is_premium:
-            subject = "Premium activation failed: %s (%s/%s)" % (request.user, activated_subs, total_subs)
-            message = """User: %s (%s) -- Email: %s""" % (
-                request.user.username,
-                request.user.pk,
-                request.user.email,
-            )
-            mail_admins(subject, message)
-            request.user.profile.activate_premium()
-
-    profile = Profile.objects.get(user=request.user)
-    return {
-        "is_premium": profile.is_premium,
-        "is_premium_archive": profile.is_archive,
-        "code": code,
-        "activated_subs": activated_subs,
-        "total_subs": total_subs,
-    }
-
-
-@ajax_login_required
-@json.json_view
-def profile_is_premium_archive(request):
-    # Check tries
     code = 0
-    retries = int(request.GET["retries"])
-
-    subs = UserSubscription.objects.filter(user=request.user)
-    total_subs = subs.count()
-    activated_subs = subs.filter(feed__archive_subscribers__gte=1).count()
-
-    if retries >= 30:
+    if last_poll:
         code = -1
-        if not request.user.profile.is_premium_archive:
-            subject = "Premium archive activation failed: %s (%s/%s)" % (
+        if not plan_active:
+            plan_names = {
+                "trial": "Premium trial",
+                "archive": "Premium archive",
+                "archive_extra": "Premium archive extra",
+                "pro": "Premium pro",
+            }
+            subject = "%s activation failed: %s (%s/%s)" % (
+                plan_names.get(plan, "Premium"),
                 request.user,
                 activated_subs,
                 total_subs,
@@ -866,16 +945,23 @@ def profile_is_premium_archive(request):
                 request.user.email,
             )
             mail_admins(subject, message)
-            request.user.profile.activate_archive()
+            if not profile.is_premium:
+                profile.activate_premium()
+                profile = Profile.objects.get(user=request.user)
+                plan_active = payment_return_plan_active(profile, plan)
+                activated_subs = subs.filter(active=True).count()
 
-    profile = Profile.objects.get(user=request.user)
-
+    sites_settled = activated_subs >= total_subs or request.GET.get("activated") == str(activated_subs)
     return {
+        "code": code,
+        "ready": plan_active and sites_settled,
+        "plan_active": plan_active,
+        # Return pages loaded before payment_return.js read these two.
         "is_premium": profile.is_premium,
         "is_premium_archive": profile.is_archive,
-        "code": code,
         "activated_subs": activated_subs,
         "total_subs": total_subs,
+        "active_feed_ids": [site["feed_id"] for site in payment_return_sites(request.user) if site["active"]],
     }
 
 
@@ -890,6 +976,8 @@ def save_ios_receipt(request):
 
     if product_identifier == "newsblur_premium_pro":
         paid = request.user.profile.activate_ios_pro(transaction_identifier)
+    elif product_identifier == "newsblur_premium_archive_extra":
+        paid = request.user.profile.activate_ios_archive_extra(transaction_identifier)
     elif product_identifier == "newsblur_premium_archive":
         paid = request.user.profile.activate_ios_archive(transaction_identifier)
     else:
@@ -914,6 +1002,14 @@ def save_ios_receipt(request):
             "~BM~FBNot sending iOS Receipt email, already paid: %s %s"
             % (product_identifier, transaction_identifier),
         )
+        from apps.profile.apple_notifications import AppleRestoreUnavailable
+        from apps.profile.apple_subscriptions import recover_apple_restore
+
+        try:
+            recover_apple_restore(request.user.profile, product_identifier, transaction_identifier)
+        except AppleRestoreUnavailable:
+            logging.user(request, "~FRUnable to verify iOS restore with Apple")
+            return HttpResponse(status=503)
 
     return request.user.profile
 
@@ -1040,7 +1136,7 @@ def stripe_form(request):
         zebra_form = StripePlusPaymentForm(email=user.email, plan=plan)
 
     if success_updating:
-        return render(request, "reader/paypal_return.xhtml")
+        return render_payment_return(request)
 
     new_user_queue_count = RNewUserQueue.user_count()
     new_user_queue_position = RNewUserQueue.user_position(request.user.pk)
@@ -1083,7 +1179,10 @@ def switch_stripe_subscription(request):
         paypal_url = request.user.profile.paypal_change_billing_details_url()
         return HttpResponseRedirect(paypal_url)
 
-    switch_successful = request.user.profile.switch_stripe_subscription(plan)
+    # The plan before the switch, so the return page can say when the account moved down to a lower plan.
+    profile = request.user.profile
+    previous_plan = profile.paid_plan
+    switch_successful = profile.switch_stripe_subscription(plan)
 
     logging.user(
         request,
@@ -1092,9 +1191,31 @@ def switch_stripe_subscription(request):
     )
 
     if switch_successful:
-        return HttpResponseRedirect(reverse("stripe-return"))
+        return_params = {"plan": plan}
+        # The account stays where it is when something other than this subscription holds its plan.
+        if Profile.is_lower_plan(profile.paid_plan, previous_plan):
+            return_params["switched"] = 1
+        return HttpResponseRedirect("%s?%s" % (reverse("stripe-return"), urlencode(return_params)))
 
+    # No subscription to switch, so this is a new checkout, which stripe_checkout refuses for a plan below
+    # the account's own.
     return stripe_checkout(request)
+
+
+def _refuse_lower_plan_sale(request, plan):
+    """A redirect to the upgrade dialog when plan sits below the account's paid plan, else None.
+
+    A lower plan only comes from switching the subscription that carries the account's plan
+    (Profile.switch_stripe_subscription, and lower_plan_from_paypal_activation for PayPal, in
+    apps/profile/models.py), never from a new subscription. A trial counts as no plan.
+    """
+    profile = request.user.profile
+    if not Profile.is_lower_plan(plan, profile.paid_plan):
+        return None
+    logging.user(
+        request, "~FRNot selling ~SB%s~SN below the account's ~SB%s~SN plan" % (plan, profile.paid_plan)
+    )
+    return HttpResponseRedirect(reverse("index") + "?next=premium")
 
 
 def switch_paypal_subscription(request):
@@ -1107,7 +1228,15 @@ def switch_paypal_subscription(request):
         paypal_url = request.user.profile.paypal_change_billing_details_url()
         return HttpResponseRedirect(paypal_url)
 
-    approve_url = request.user.profile.switch_paypal_subscription_approval_url(plan)
+    profile = request.user.profile
+    # Only a PayPal subscription that carries the account's plan can be replaced by a lower one
+    # (paypal_webhooks lowers the account once PayPal activates the new subscription).
+    if not (profile.can_switch_to_lower_plan and profile.active_provider == "paypal"):
+        refusal = _refuse_lower_plan_sale(request, plan)
+        if refusal:
+            return refusal
+
+    approve_url = profile.switch_paypal_subscription_approval_url(plan)
 
     logging.user(
         request,
@@ -1118,10 +1247,8 @@ def switch_paypal_subscription(request):
     if approve_url:
         return HttpResponseRedirect(approve_url)
 
-    paypal_return = reverse("paypal-return")
-    if plan == "archive":
-        paypal_return = reverse("paypal-archive-return")
-    return HttpResponseRedirect(paypal_return)
+    # PayPal gave no approval link, so nothing was paid: back to the upgrade dialog.
+    return HttpResponseRedirect(reverse("index") + "?next=premium")
 
 
 @login_required
@@ -1139,6 +1266,10 @@ def stripe_checkout(request):
         )
         return HttpResponseRedirect(checkout_session.url, status=303)
 
+    refusal = _refuse_lower_plan_sale(request, plan)
+    if refusal:
+        return refusal
+
     price = Profile.plan_to_stripe_price(plan)
 
     session_dict = {
@@ -1150,7 +1281,7 @@ def stripe_checkout(request):
         ],
         "mode": "subscription",
         "metadata": {"newsblur_user_id": request.user.pk},
-        "success_url": "https://%s%s" % (domain, reverse("stripe-return")),
+        "success_url": "https://%s%s?%s" % (domain, reverse("stripe-return"), urlencode({"plan": plan})),
         "cancel_url": "https://%s%s" % (domain, reverse("index")),
     }
     if request.user.profile.stripe_id:
@@ -1165,146 +1296,243 @@ def stripe_checkout(request):
     return HttpResponseRedirect(checkout_session.url, status=303)
 
 
-@login_required
+# views.py: Usage billing lets AI filters keep running past the AI credits a reader's plan
+# includes each month, charged at cost, 1 cent per 1,000 credits, to a card the reader saves on
+# Stripe Checkout (apps/analyzer/ai_credits.py).
+# The iOS and Android apps post a platform to setup_usage_billing and manage_usage_billing
+# and get JSON with the Stripe URL back, since they open it in an in-app browser
+# (ASWebAuthenticationSession on iOS, a Custom Tab on Android) instead of following a
+# redirect. Stripe then returns that browser to usage_billing_app_return, which hands off
+# to the app's fixed scheme from apps/api/social_auth.py APP_SCHEMES.
+USAGE_BILLING_APP_RETURN_STATUSES = ("setup_complete", "cancelled", "portal_return")
+
+
+def _usage_billing_app_platform(request):
+    """views.py: The app platform a usage billing request came from, or None for the web."""
+    platform = request.POST.get("platform")
+    if platform in APP_SCHEMES:
+        return platform
+    return None
+
+
+def _usage_billing_app_return_url(domain, platform, status):
+    return "https://%s%s?%s" % (
+        domain,
+        reverse("usage-billing-app-return"),
+        urlencode({"platform": platform, "status": status}),
+    )
+
+
+def _usage_billing_app_error(message, status=200):
+    # views.py: Errors stay HTTP 200 with code -1, like json_view, because the Android
+    # client drops the body of any non-200 response and would lose the message.
+    return JsonResponse({"code": -1, "message": message}, status=status)
+
+
+def _usage_billing_login_required(view_func):
+    """views.py: login_required for the web. The apps get a JSON 403 instead of a
+    redirect to the login page, which their HTTP clients can't follow."""
+    web_view = login_required(view_func)
+
+    @functools.wraps(view_func)
+    def _view(request, *args, **kwargs):
+        if not request.user.is_authenticated and _usage_billing_app_platform(request):
+            return _usage_billing_app_error(gettext("Please log in to NewsBlur again."), status=403)
+        return web_view(request, *args, **kwargs)
+
+    return _view
+
+
+@_usage_billing_login_required
 @require_POST
 def setup_usage_billing(request):
     stripe.api_key = settings.STRIPE_SECRET
     domain = Site.objects.get_current().domain
+    app_platform = _usage_billing_app_platform(request)
 
-    if not settings.STRIPE_PRICE_TEXT_CLASSIFICATION or not settings.STRIPE_PRICE_IMAGE_CLASSIFICATION:
-        logging.user(request, "~BR~FRStripe usage billing prices not configured")
+    if not ai_credits.is_billing_available():
+        logging.user(request, "~BR~FRStripe AI credit price not configured")
+        if app_platform:
+            return _usage_billing_app_error(gettext("Usage-based billing isn't available right now."))
         return HttpResponseRedirect(reverse("index"))
 
-    # Guard against duplicate subscriptions. Meter events are customer-scoped,
-    # so any extra active sub on the same classifier prices silently double-bills
-    # the user every cycle. Bail out to the billing portal instead of creating
-    # a second subscription.
-    if request.user.profile.stripe_id:
-        classifier_price_ids = {
-            settings.STRIPE_PRICE_TEXT_CLASSIFICATION,
-            settings.STRIPE_PRICE_IMAGE_CLASSIFICATION,
-        }
+    profile = request.user.profile
+    if ai_credits.has_usage_billing(profile):
+        logging.user(request, "~BR~FRUsage billing already on")
+        if app_platform:
+            return JsonResponse({"code": 0, "already_active": True})
+        return HttpResponseRedirect(
+            "https://%s%s?next=ai_credits&usage_billing=already_active" % (domain, reverse("index"))
+        )
+
+    # Checkout saves a card in setup mode; nothing is charged until there are AI credits past
+    # the plan's to charge (apps/analyzer/ai_credits.py charge_unbilled). Setup mode needs a
+    # customer to save the card to.
+    if not profile.stripe_id:
         try:
-            existing = stripe.Subscription.list(
-                customer=request.user.profile.stripe_id, status="active", limit=20
+            customer = stripe.Customer.create(
+                email=request.user.email, metadata={"newsblur_user_id": request.user.pk}
             )
-            for sub in existing.data:
-                for item in sub["items"].data:
-                    if item.price and item.price.id in classifier_price_ids:
-                        logging.user(
-                            request,
-                            "~BR~FRUsage billing already active; redirecting to portal",
-                        )
-                        return HttpResponseRedirect(
-                            "https://%s%s?next=payments&usage_billing=already_active"
-                            % (domain, reverse("index"))
-                        )
         except stripe.error.StripeError as e:
-            logging.user(request, f"~BR~FRStripe subscription list failed: {e}")
+            logging.user(request, f"~BR~FRStripe customer for usage billing failed: {e}")
+            if app_platform:
+                return _usage_billing_app_error(gettext("Couldn't reach Stripe. Please try again."))
+            return HttpResponseRedirect("https://%s%s?next=ai_credits" % (domain, reverse("index")))
+        profile.stripe_id = customer.id
+        profile.save()
+
+    if app_platform:
+        success_url = _usage_billing_app_return_url(domain, app_platform, "setup_complete")
+        cancel_url = _usage_billing_app_return_url(domain, app_platform, "cancelled")
+    else:
+        success_url = "https://%s%s?next=ai_credits&usage_billing=setup_complete" % (domain, reverse("index"))
+        cancel_url = "https://%s%s?next=ai_credits" % (domain, reverse("index"))
 
     session_dict = {
-        "line_items": [
-            {
-                "price": settings.STRIPE_PRICE_TEXT_CLASSIFICATION,
-            },
-            {
-                "price": settings.STRIPE_PRICE_IMAGE_CLASSIFICATION,
-            },
-        ],
-        "mode": "subscription",
+        "mode": "setup",
+        "currency": "usd",
+        "customer": profile.stripe_id,
         "metadata": {"newsblur_user_id": request.user.pk, "purpose": "usage_billing"},
-        "success_url": "https://%s%s?next=payments&usage_billing=setup_complete" % (domain, reverse("index")),
-        "cancel_url": "https://%s%s?next=payments" % (domain, reverse("index")),
+        "success_url": success_url,
+        "cancel_url": cancel_url,
     }
-    if request.user.profile.stripe_id:
-        session_dict["customer"] = request.user.profile.stripe_id
-    else:
-        session_dict["customer_email"] = request.user.email
 
-    checkout_session = stripe.checkout.Session.create(**session_dict)
+    try:
+        checkout_session = stripe.checkout.Session.create(**session_dict)
+    except stripe.error.StripeError as e:
+        logging.user(request, f"~BR~FRStripe usage billing checkout failed: {e}")
+        if app_platform:
+            return _usage_billing_app_error(gettext("Couldn't reach Stripe. Please try again."))
+        return HttpResponseRedirect("https://%s%s?next=ai_credits" % (domain, reverse("index")))
 
     logging.user(request, "~BM~FBLoading Stripe usage billing checkout")
 
+    if app_platform:
+        return JsonResponse({"code": 0, "url": checkout_session.url})
     return HttpResponseRedirect(checkout_session.url, status=303)
 
 
-@login_required
+@_usage_billing_login_required
 @require_POST
 def manage_usage_billing(request):
     stripe.api_key = settings.STRIPE_SECRET
     domain = Site.objects.get_current().domain
+    app_platform = _usage_billing_app_platform(request)
 
     if not request.user.profile.stripe_id:
+        if app_platform:
+            return _usage_billing_app_error(gettext("No usage billing set up."))
         return HttpResponseRedirect(reverse("index"))
 
-    portal_session = stripe.billing_portal.Session.create(
-        customer=request.user.profile.stripe_id,
-        return_url="https://%s%s?next=payments" % (domain, reverse("index")),
-    )
+    if app_platform:
+        return_url = _usage_billing_app_return_url(domain, app_platform, "portal_return")
+    else:
+        return_url = "https://%s%s?next=ai_credits" % (domain, reverse("index"))
 
+    try:
+        portal_session = stripe.billing_portal.Session.create(
+            customer=request.user.profile.stripe_id,
+            return_url=return_url,
+        )
+    except stripe.error.StripeError as e:
+        logging.user(request, f"~BR~FRStripe billing portal failed: {e}")
+        if app_platform:
+            return _usage_billing_app_error(gettext("Couldn't reach Stripe. Please try again."))
+        return HttpResponseRedirect("https://%s%s?next=ai_credits" % (domain, reverse("index")))
+
+    if app_platform:
+        return JsonResponse({"code": 0, "url": portal_session.url})
     return HttpResponseRedirect(portal_session.url, status=303)
+
+
+@ajax_login_required
+@require_POST
+@json.json_view
+def cancel_usage_billing(request):
+    """Turn usage billing off. Credits already past the plan's are charged now if they come to
+    the $1 minimum, the way every charge is, and anything under $1 is never charged. Filters
+    pause once the plan's credits are used (apps/analyzer/ai_credits.py). If Stripe can't take
+    a charge that's due, or can't say yet what became of an invoice a failed charge left pending,
+    usage billing stays on so the monthly charge still collects or settles it.
+    """
+    profile = request.user.profile
+    if profile.is_usage_billing:
+        ai_credits.charge_unbilled(profile, ai_credits.MINIMUM_CHARGE_CREDITS)
+        profile.refresh_from_db()
+        if profile.is_usage_billing and (
+            ai_credits.unbilled_credits(profile) >= ai_credits.MINIMUM_CHARGE_CREDITS
+            or ai_credits.has_pending_invoices(profile)
+        ):
+            logging.user(request, "~BR~FRCouldn't charge AI credits before turning off usage billing")
+            return {
+                "code": -1,
+                "message": gettext("Couldn't reach Stripe to charge what's due. Please try again."),
+                "ai_credits": ai_credits.state(profile),
+            }
+        profile.is_usage_billing = False
+        profile.save()
+        logging.user(request, "~BC~FBTurned off usage billing for AI credits")
+    return {"code": 0, "ai_credits": ai_credits.state(profile)}
+
+
+@require_GET
+def usage_billing_app_return(request):
+    """views.py: Where Stripe sends the in-app browser after checkout or the billing
+    portal. Redirecting to the app's scheme closes ASWebAuthenticationSession on iOS and
+    reopens the app from its Custom Tab on Android. This needs no login, since the in-app
+    browser has no NewsBlur session, and the destination is only ever a fixed scheme from
+    apps/api/social_auth.py APP_SCHEMES plus a whitelisted status."""
+    platform = request.GET.get("platform")
+    status = request.GET.get("status")
+    if platform not in APP_SCHEMES or status not in USAGE_BILLING_APP_RETURN_STATUSES:
+        logging.user(request, "~BR~FRUnknown usage billing app return: %s / %s" % (platform, status))
+        return HttpResponseRedirect(reverse("index"))
+
+    return AppRedirect("%s://usage-billing?%s" % (APP_SCHEMES[platform], urlencode({"status": status})))
+
+
+def _usage_invoice_lines(invoice, usage_price_ids):
+    """The lines of an AI credits invoice (apps/analyzer/ai_credits.py charge_unbilled), or of an
+    invoice from the per-classification prices before credits."""
+    is_ai_credits = (invoice.metadata or {}).get("purpose") == ai_credits.INVOICE_PURPOSE
+    lines = []
+    for line in invoice.lines.data:
+        price_id = line.price.id if getattr(line, "price", None) else None
+        if is_ai_credits or price_id in usage_price_ids:
+            lines.append(
+                {
+                    "description": gettext("Credits"),
+                    "quantity": line.quantity,
+                    "amount": line.amount / 100.0,
+                }
+            )
+    return lines
 
 
 @ajax_login_required
 @json.json_view
 def usage_billing_history(request):
-    user = request.user
-
-    import calendar
-
-    # Self-hosted: return local spend data without Stripe
-    if user.profile.is_self_hosted_ai and not user.profile.is_usage_billing:
-        current_spend, limit, is_limit_reached = user.profile.get_usage_billing_spend()
-        now = datetime.datetime.utcnow()
-        cycle_start = now.replace(day=1).strftime("%Y-%m-%d")
-        last_day = calendar.monthrange(now.year, now.month)[1]
-        cycle_end = now.replace(day=last_day).strftime("%Y-%m-%d")
-        return {
-            "invoices": [],
-            "upcoming_invoice": None,
-            "current_cycle_spend": round(current_spend, 2),
-            "usage_billing_limit": float(limit) if limit else None,
-            "is_limit_reached": is_limit_reached,
-            "is_self_hosted": True,
-            "cycle_start": cycle_start,
-            "cycle_end": cycle_end,
-        }
-
-    if not user.profile.stripe_id or not user.profile.is_usage_billing:
-        return {"invoices": [], "upcoming_invoice": None}
+    """This month's AI credits (apps/analyzer/ai_credits.py state) and the reader's charges for
+    AI credits past their plan's."""
+    profile = request.user.profile
+    response = {
+        "code": 0,
+        "ai_credits": ai_credits.state(profile),
+        "invoices": [],
+        # Charges come from invoices now, so there's no subscription invoice coming;
+        # ai_credits["unbilled_usd"] is what's waiting. Kept for app builds that read it.
+        "upcoming_invoice": None,
+    }
+    if not profile.stripe_id or not ai_credits.is_billing_available():
+        return response
 
     stripe.api_key = settings.STRIPE_SECRET
-    usage_price_ids = set(
-        filter(None, [settings.STRIPE_PRICE_TEXT_CLASSIFICATION, settings.STRIPE_PRICE_IMAGE_CLASSIFICATION])
-    )
-
-    if not usage_price_ids:
-        return {"invoices": [], "upcoming_invoice": None}
-
-    invoices = []
+    usage_price_ids = Profile.usage_billing_price_ids()
     try:
-        stripe_invoices = stripe.Invoice.list(customer=user.profile.stripe_id, limit=24)
-        for inv in stripe_invoices.data:
-            line_items = []
-            is_usage_invoice = False
-            for line in inv.lines.data:
-                if line.price and line.price.id in usage_price_ids:
-                    is_usage_invoice = True
-                    if line.price.id == settings.STRIPE_PRICE_TEXT_CLASSIFICATION:
-                        desc = "Natural language text classifier"
-                    elif line.price.id == settings.STRIPE_PRICE_IMAGE_CLASSIFICATION:
-                        desc = "Natural language image classifier"
-                    else:
-                        desc = line.description or line.price.nickname or "Natural language classifier usage"
-                    line_items.append(
-                        {
-                            "description": desc,
-                            "quantity": line.quantity,
-                            "amount": line.amount / 100.0,
-                        }
-                    )
-            if is_usage_invoice:
-                invoices.append(
+        for inv in stripe.Invoice.list(customer=profile.stripe_id, limit=24).data:
+            line_items = _usage_invoice_lines(inv, usage_price_ids)
+            if line_items:
+                response["invoices"].append(
                     {
                         "date": datetime.datetime.fromtimestamp(inv.created).strftime("%Y-%m-%d"),
                         "amount": inv.amount_due / 100.0,
@@ -1315,97 +1543,49 @@ def usage_billing_history(request):
                         "line_items": line_items,
                     }
                 )
-    except stripe.error.InvalidRequestError:
-        pass
+    except stripe.error.StripeError as e:
+        logging.user(request, f"~BR~FRStripe invoice list failed: {e}")
 
-    upcoming_invoice = None
-    try:
-        upcoming = stripe.Invoice.upcoming(customer=user.profile.stripe_id)
-        upcoming_lines = []
-        is_usage = False
-        for line in upcoming.lines.data:
-            if line.price and line.price.id in usage_price_ids:
-                is_usage = True
-                if line.price.id == settings.STRIPE_PRICE_TEXT_CLASSIFICATION:
-                    desc = "Natural language text classifier"
-                elif line.price.id == settings.STRIPE_PRICE_IMAGE_CLASSIFICATION:
-                    desc = "Natural language image classifier"
-                else:
-                    desc = line.description or line.price.nickname or "Natural language classifier usage"
-                upcoming_lines.append(
-                    {
-                        "description": desc,
-                        "quantity": line.quantity,
-                        "amount": line.amount / 100.0,
-                    }
-                )
-        if is_usage:
-            upcoming_invoice = {
-                "date": datetime.datetime.fromtimestamp(upcoming.period_end).strftime("%Y-%m-%d"),
-                "amount": sum(l["amount"] for l in upcoming_lines),
-                "status": "upcoming",
-                "line_items": upcoming_lines,
-            }
-    except stripe.error.InvalidRequestError:
-        pass
-
-    current_spend, limit, is_limit_reached = user.profile.get_usage_billing_spend()
-
-    now = datetime.datetime.utcnow()
-    cycle_start = now.replace(day=1).strftime("%Y-%m-%d")
-    last_day = calendar.monthrange(now.year, now.month)[1]
-    cycle_end = now.replace(day=last_day).strftime("%Y-%m-%d")
-
-    return {
-        "invoices": invoices,
-        "upcoming_invoice": upcoming_invoice,
-        "current_cycle_spend": round(current_spend, 2),
-        "usage_billing_limit": float(limit) if limit else None,
-        "is_limit_reached": is_limit_reached,
-        "cycle_start": cycle_start,
-        "cycle_end": cycle_end,
-    }
+    return response
 
 
 @ajax_login_required
 @require_POST
 @json.json_view
 def save_usage_billing_limit(request):
-    """Save or clear the user's monthly spending limit for AI classifiers."""
+    """Save or clear the reader's monthly limit on usage billing for AI credits.
+
+    views.py: The limit caps what's billed past the plan's included credits; filters pause
+    when it's reached (apps/analyzer/ai_credits.py).
+    """
     from decimal import Decimal, InvalidOperation
 
-    from utils.llm_costs import LLMCostTracker
-
-    user = request.user
-    if not user.profile.can_use_ai_classifiers:
-        return {"code": -1, "message": "Usage billing not enabled"}
-
-    limit_str = request.POST.get("limit", "").strip()
+    profile = request.user.profile
+    limit_str = request.POST.get("limit", "").strip().lstrip("$")
 
     if not limit_str:
-        user.profile.usage_billing_limit = None
-        user.profile.save()
-        LLMCostTracker._invalidate_limit_cache(user.pk)
-        logging.user(request, "~BC~FBCleared AI classifier spending limit")
-        return {"code": 1, "limit": None}
+        profile.usage_billing_limit = None
+        profile.save()
+        logging.user(request, "~BC~FBCleared AI credit monthly limit")
+        return {"code": 1, "limit": None, "ai_credits": ai_credits.state(profile)}
 
     try:
         limit = Decimal(limit_str)
     except (InvalidOperation, ValueError):
-        return {"code": -1, "message": "Invalid amount"}
-
-    if limit <= 0:
-        return {"code": -1, "message": "Limit must be a positive amount"}
-
+        return {"code": -1, "message": gettext("Invalid amount")}
+    if not limit.is_finite() or limit <= 0:
+        return {"code": -1, "message": gettext("Limit must be a positive amount")}
     if limit > 10000:
-        return {"code": -1, "message": "Limit cannot exceed $10,000"}
+        return {"code": -1, "message": gettext("Limit cannot exceed $10,000")}
 
-    user.profile.usage_billing_limit = limit
-    user.profile.save()
-    LLMCostTracker._invalidate_limit_cache(user.pk)
-    logging.user(request, "~BC~FBSet AI classifier spending limit to $%.2f" % limit)
-
-    return {"code": 1, "limit": float(limit)}
+    profile.usage_billing_limit = limit.quantize(Decimal("0.01"))
+    profile.save()
+    logging.user(request, "~BC~FBSet AI credit monthly limit to $%.2f" % limit)
+    return {
+        "code": 1,
+        "limit": float(profile.usage_billing_limit),
+        "ai_credits": ai_credits.state(profile),
+    }
 
 
 @render_to("reader/activities_module.xhtml")
@@ -1485,11 +1665,11 @@ def payment_history(request):
     return {
         "is_premium": user.profile.is_premium,
         "is_archive": user.profile.is_archive,
+        "is_archive_extra": bool(user.profile.is_archive_extra),
         "is_pro": user.profile.is_pro,
         "premium_expire": user.profile.premium_expire,
         "premium_renewal": user.profile.premium_renewal,
         "active_provider": user.profile.active_provider,
-        "is_usage_billing": user.profile.is_usage_billing,
         "payments": history,
         "statistics": statistics,
         "next_invoice": next_invoice,
@@ -1519,6 +1699,7 @@ def invoice(request, payment_id):
         {
             "payment": payment,
             "invoice_number": invoice_number,
+            "invoice_text": json.decode(payment.user.profile.preferences).get("invoice_text", ""),
             "user": payment.user,
             "coverage_start": coverage_start,
             "coverage_end": coverage_end,
@@ -1824,7 +2005,9 @@ def delete_classifiers(request):
 @json.json_view
 def delete_all_sites(request):
     request.user.profile.send_opml_export_email(
-        reason="You have deleted all of your sites, so here's a backup of all of your subscriptions just in case."
+        reason=gettext_lazy(
+            "You have deleted all of your sites, so here's a backup of all of your subscriptions just in case."
+        )
     )
 
     subs = UserSubscription.objects.filter(user=request.user)
@@ -1893,14 +2076,33 @@ def email_optout_token(request, username, secret):
     }
 
 
+@csrf_exempt
+@require_POST
 @json.json_view
 def ios_subscription_status(request):
-    logging.debug(" ---> iOS Subscription Status: %s" % request.body)
-    data = json.decode(request.body)
-    subject = "iOS Subscription Status: %s" % data.get("notification_type", "[missing]")
-    message = """%s""" % (request.body)
-    mail_admins(subject, message)
+    from appstoreserverlibrary.signed_data_verifier import VerificationException, VerificationStatus
 
+    from apps.profile.apple_notifications import process_apple_notification
+
+    try:
+        if len(request.body) > 128 * 1024:
+            raise ValueError("Oversized notification")
+        data = json.decode(request.body)
+        if not isinstance(data, dict) or not isinstance(data.get("signedPayload"), str):
+            raise ValueError("Missing signed payload")
+        result = process_apple_notification(data["signedPayload"])
+    except VerificationException as exc:
+        # Never log signed receipts or secrets from requests in apps/profile/views.py.
+        logging.debug(" ---> Apple notification verification failed: %s" % exc.status.name)
+        status = 503 if exc.status == VerificationStatus.RETRYABLE_VERIFICATION_FAILURE else 400
+        return HttpResponse(status=status)
+    except (ValueError, TypeError, UnicodeDecodeError):
+        return HttpResponse(status=400)
+
+    logging.debug(" ---> Apple notification processed: %s" % result)
+    if result["status"] in ("unmatched", "ambiguous"):
+        # Apple retries while a newly purchased subscription reaches save_ios_receipt.
+        return HttpResponse(status=503)
     return {"code": 1}
 
 
@@ -1938,7 +2140,7 @@ def gift_checkout(request):
     gift_duration = request.POST.get("gift_duration", "year")
 
     if gift_tier not in ("premium", "archive", "pro"):
-        return {"code": -1, "message": "Invalid gift tier."}
+        return {"code": -1, "message": gettext("Invalid gift tier.")}
 
     tier_prices = {"premium": 36, "archive": 99, "pro": 299}
     payment_amount = tier_prices[gift_tier]

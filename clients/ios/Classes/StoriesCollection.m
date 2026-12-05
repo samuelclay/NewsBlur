@@ -19,6 +19,9 @@
 @property (nonatomic, strong) NSMutableDictionary *recentlyReadHashes;
 
 - (BOOL)isClusterMarkReadEnabledForStory:(NSDictionary *)story;
+- (NSDictionary *)activeFeedStoryWithHash:(NSString *)storyHash;
+- (void)markStoryRead:(NSString *)storyId feedId:(id)feedId fallbackStory:(NSDictionary *)fallbackStory;
+- (void)markStoryUnread:(NSString *)storyId feedId:(id)feedId fallbackStory:(NSDictionary *)fallbackStory;
 
 @end
 
@@ -129,6 +132,10 @@
     !self.isReadView &&
     !self.isSocialView &&
     !self.isWidgetView;
+}
+
+- (BOOL)canMarkStoriesRead {
+    return ![self.activeFolder isEqualToString:@"saved_stories"];
 }
 
 - (BOOL)isCustomFolderOrFeed {
@@ -421,7 +428,15 @@
 - (NSArray *)storiesByIncludingNotificationStory:(NSArray *)stories {
     NSDictionary *target = self.notificationStory;
     if (!stories || !target || !self.readFilterOverride ||
-        ![[NSString stringWithFormat:@"%@", target[@"story_feed_id"]] isEqualToString:self.activeFeedIdStr]) return stories;
+        ![target[@"story_hash"] isEqualToString:self.notificationStoryHash]) return stories;
+
+    if (self.isTrending) {
+        // StoriesCollection.m preserves the server's ranking when the article is still on the list.
+        for (NSDictionary *story in stories) {
+            if ([story[@"story_hash"] isEqualToString:target[@"story_hash"]]) return stories;
+        }
+        return [stories arrayByAddingObject:target];
+    }
 
     // StoriesCollection.m retains one exact lookup beyond the loaded pages, without changing their page numbers.
     BOOL hasCurrentTarget = NO;
@@ -463,6 +478,51 @@
     self.storyCount = (int)[self.activeFeedStories count];
     [self calculateStoryLocations];
     self.storyLocationsCount = (int)[self.activeFeedStoryLocations count];
+}
+
+// StoriesCollection.m puts stories that arrived over the socket (RealtimeUpdates.swift) at the top of a newest-first
+// list and at the end of an oldest-first one, in the list's order among themselves, whatever their dates: a story
+// published days ago but fetched just now still arrives where the reader is looking. The list stays out of date
+// order until it loads again; a later page skips stories already listed (FeedDetailObjCViewController.m).
+- (NSInteger)insertRealtimeStories:(NSArray *)stories {
+    NSMutableArray *merged = [NSMutableArray arrayWithArray:self.activeFeedStories ?: @[]];
+    NSMutableSet *listedHashes = [NSMutableSet setWithCapacity:merged.count];
+    for (NSDictionary *story in merged) {
+        if (story[@"story_hash"]) [listedHashes addObject:story[@"story_hash"]];
+    }
+    BOOL oldestFirst = [self.activeOrder isEqualToString:@"oldest"];
+    NSMutableArray *arriving = [NSMutableArray array];
+    for (NSDictionary *story in stories) {
+        NSString *storyHash = story[@"story_hash"];
+        if (![storyHash isKindOfClass:[NSString class]] || [listedHashes containsObject:storyHash]) continue;
+        [arriving addObject:story];
+        [listedHashes addObject:storyHash];
+    }
+    if (!arriving.count) return 0;
+    [arriving sortWithOptions:NSSortStable usingComparator:^NSComparisonResult(NSDictionary *first, NSDictionary *second) {
+        double firstTimestamp = [first[@"story_timestamp"] doubleValue];
+        double secondTimestamp = [second[@"story_timestamp"] doubleValue];
+        if (firstTimestamp == secondTimestamp) return NSOrderedSame;
+        BOOL firstLeads = oldestFirst ? firstTimestamp < secondTimestamp : firstTimestamp > secondTimestamp;
+        return firstLeads ? NSOrderedAscending : NSOrderedDescending;
+    }];
+    if (oldestFirst) {
+        [merged addObjectsFromArray:arriving];
+    } else {
+        [merged insertObjects:arriving atIndexes:[NSIndexSet indexSetWithIndexesInRange:NSMakeRange(0, arriving.count)]];
+    }
+    self.activeFeedStories = merged;
+    self.storyCount = (int)merged.count;
+    [self calculateStoryLocations];
+    return arriving.count;
+}
+
+// StoriesCollection.m takes NewStoriesNewestPage.swift's list without starting the list over: unlike setStories:, it
+// keeps the stories read this session and adds no notification story.
+- (void)replaceStoriesKeepingReadState:(NSArray *)stories {
+    self.activeFeedStories = stories;
+    self.storyCount = (int)stories.count;
+    [self calculateStoryLocations];
 }
 
 - (void)setStories:(NSArray *)activeFeedStoriesValue {
@@ -619,19 +679,29 @@
 }
 
 - (void)markStoryRead:(NSDictionary *)story {
-    [self markStoryRead:[story objectForKey:@"story_hash"] feedId:[story objectForKey:@"story_feed_id"]];
+    [self markStoryRead:[story objectForKey:@"story_hash"]
+                 feedId:[story objectForKey:@"story_feed_id"]
+          fallbackStory:story];
 }
 
 - (void)markStoryRead:(NSString *)storyId feedId:(id)feedId {
+    NSDictionary *retainedStory = [[appDelegate.activeStory objectForKey:@"story_hash"] isEqualToString:storyId] ?
+        appDelegate.activeStory : nil;
+    [self markStoryRead:storyId feedId:feedId fallbackStory:retainedStory];
+}
+
+- (NSDictionary *)activeFeedStoryWithHash:(NSString *)storyHash {
+    for (NSDictionary *story in self.activeFeedStories) {
+        if ([[story objectForKey:@"story_hash"] isEqualToString:storyHash]) return story;
+    }
+    return nil;
+}
+
+- (void)markStoryRead:(NSString *)storyId feedId:(id)feedId fallbackStory:(NSDictionary *)fallbackStory {
     NSString *feedIdStr = [NSString stringWithFormat:@"%@",feedId];
     NSDictionary *feed = [appDelegate getFeed:feedIdStr];
-    NSDictionary *story = nil;
-    for (NSDictionary *s in self.activeFeedStories) {
-        if ([[s objectForKey:@"story_hash"] isEqualToString:storyId]) {
-            story = s;
-            break;
-        }
-    }
+    // StoriesCollection.m keeps the retained reader's story available while Duo browses another source.
+    NSDictionary *story = [self activeFeedStoryWithHash:storyId] ?: fallbackStory;
     [self markStoryRead:story feed:feed];
     
     NSArray *otherFriendShares = [story objectForKey:@"shared_by_friends"];
@@ -651,6 +721,9 @@
 }
 
 - (void)markStoryRead:(NSDictionary *)story feed:(NSDictionary *)feed {
+    NSString *storyHash = [story objectForKey:@"story_hash"];
+    if (!storyHash.length) return;
+    BOOL storyIsInActiveFeed = [self activeFeedStoryWithHash:storyHash] != nil;
     NSString *feedIdStr;
     if (feed) {
         feedIdStr = [NSString stringWithFormat:@"%@", [feed objectForKey:@"id"]];
@@ -678,7 +751,7 @@
 
     // make the story as read in self.activeFeedStories
     NSString *newStoryIdStr = [NSString stringWithFormat:@"%@", [newStory valueForKey:@"story_hash"]];
-    [self replaceStory:newStory withId:newStoryIdStr];
+    if (storyIsInActiveFeed) [self replaceStory:newStory withId:newStoryIdStr];
     if (appDelegate.activeUsername.length) {
         [StoryFirstPageCache.shared recordStory:newStory fields:@[@"read_status"] account:appDelegate.activeUsername host:appDelegate.url];
         if ([self isClusterMarkReadEnabledForStory:story]) {
@@ -689,12 +762,15 @@
     }
 
 
+    // StoriesCollection.m also tracks explicit reads for stories whose feed metadata or counts are missing.
+    appDelegate.recentlyReadStories[storyHash] = @YES;
+    [appDelegate.unreadStoryHashes removeObjectForKey:storyHash];
     id storyFeedId = [newStory objectForKey:@"story_feed_id"];
 
     // If not a feed, then don't bother updating local feed
     if (!feed || !storyFeedId) return;
     
-    self.visibleUnreadCount -= 1;
+    if (storyIsInActiveFeed) self.visibleUnreadCount -= 1;
     if (![appDelegate.recentlyReadFeeds containsObject:storyFeedId]) {
         [appDelegate.recentlyReadFeeds addObject:storyFeedId];
     }
@@ -731,10 +807,6 @@
                  feedIdStr];
             }];
         });
-        
-        [appDelegate.recentlyReadStories setObject:[NSNumber numberWithBool:YES]
-                                            forKey:[story objectForKey:@"story_hash"]];
-        [appDelegate.unreadStoryHashes removeObjectForKey:[story objectForKey:@"story_hash"]];
     }
     [appDelegate finishMarkAsRead:story];
 }
@@ -764,19 +836,20 @@
 
 - (void)markStoryUnread:(NSDictionary *)story {
     [self markStoryUnread:[story objectForKey:@"story_hash"]
-                   feedId:[story objectForKey:@"story_feed_id"]];
+                   feedId:[story objectForKey:@"story_feed_id"]
+            fallbackStory:story];
 }
 
 - (void)markStoryUnread:(NSString *)storyId feedId:(id)feedId {
+    NSDictionary *retainedStory = [[appDelegate.activeStory objectForKey:@"story_hash"] isEqualToString:storyId] ?
+        appDelegate.activeStory : nil;
+    [self markStoryUnread:storyId feedId:feedId fallbackStory:retainedStory];
+}
+
+- (void)markStoryUnread:(NSString *)storyId feedId:(id)feedId fallbackStory:(NSDictionary *)fallbackStory {
     NSString *feedIdStr = [NSString stringWithFormat:@"%@",feedId];
     NSDictionary *feed = [appDelegate getFeed:feedIdStr];
-    NSDictionary *story = nil;
-    for (NSDictionary *s in self.activeFeedStories) {
-        if ([[s objectForKey:@"story_hash"] isEqualToString:storyId]) {
-            story = s;
-            break;
-        }
-    }
+    NSDictionary *story = [self activeFeedStoryWithHash:storyId] ?: fallbackStory;
     [self markStoryUnread:story feed:feed];
     
     NSArray *otherFriendShares = [story objectForKey:@"shared_by_friends"];
@@ -796,6 +869,9 @@
 }
 
 - (void)markStoryUnread:(NSDictionary *)story feed:(NSDictionary *)feed {
+    NSString *storyHash = [story objectForKey:@"story_hash"];
+    if (!storyHash.length) return;
+    BOOL storyIsInActiveFeed = [self activeFeedStoryWithHash:storyHash] != nil;
     NSString *feedIdStr = [NSString stringWithFormat:@"%@", [feed objectForKey:@"id"]];
     if (!feed) {
         feedIdStr = @"0";
@@ -811,14 +887,15 @@
     
     // make the story as read in self.activeFeedStories
     NSString *newStoryIdStr = [NSString stringWithFormat:@"%@", [newStory valueForKey:@"story_hash"]];
-    [self replaceStory:newStory withId:newStoryIdStr];
+    if (storyIsInActiveFeed) [self replaceStory:newStory withId:newStoryIdStr];
     if (appDelegate.activeUsername.length) [StoryFirstPageCache.shared recordStory:newStory fields:@[@"read_status"] account:appDelegate.activeUsername host:appDelegate.url];
 
 
+    [appDelegate.recentlyReadStories removeObjectForKey:storyHash];
     // If not a feed, then don't bother updating local feed.
     if (!feed) return;
     
-    self.visibleUnreadCount += 1;
+    if (storyIsInActiveFeed) self.visibleUnreadCount += 1;
     //    if ([self.recentlyReadFeeds containsObject:[newStory objectForKey:@"story_feed_id"]]) {
     [appDelegate.recentlyReadFeeds removeObject:[newStory objectForKey:@"story_feed_id"]];
     //    }
@@ -856,8 +933,6 @@
                  feedIdStr];
             }];
         });
-
-        [appDelegate.recentlyReadStories removeObjectForKey:[story objectForKey:@"story_hash"]];
     }
     [appDelegate finishMarkAsUnread:story];
 }

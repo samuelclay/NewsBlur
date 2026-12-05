@@ -803,7 +803,6 @@ body.NB-is-anonymous .NB-feed-story .NB-feed-story-content img.NB-large-image {
     font-weight: 600;
     color: #2d261a;
     cursor: pointer;
-    text-transform: capitalize;
     transition: background 0.2s ease;
     box-sizing: border-box;
     margin: 4px 0 0;
@@ -874,7 +873,7 @@ body.NB-is-anonymous .NB-feed-story .NB-feed-story-content img.NB-large-image {
     display: inline-flex;
     align-items: center;
     gap: 10px;
-    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.1s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
 .NB-welcome-header .NB-welcome-header-actions .NB-button-tryout:hover {
@@ -885,7 +884,6 @@ body.NB-is-anonymous .NB-feed-story .NB-feed-story-content img.NB-large-image {
 
 .NB-welcome-header .NB-welcome-header-actions .NB-button-tryout:active {
     background: rgba(255, 255, 255, 0.5);
-    transform: scale(0.96);
 }
 
 .NB-welcome-header .NB-welcome-header-actions .NB-button-tryout img {
@@ -1406,12 +1404,11 @@ a.NB-fgi img {
     box-shadow:
         0 2px 4px rgba(0, 0, 0, 0.04),
         0 8px 24px rgba(0, 0, 0, 0.06);
-    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     position: relative;
 }
 
 .NB-pricing-tier:hover {
-    transform: translateY(-4px);
     box-shadow:
         0 4px 8px rgba(0, 0, 0, 0.06),
         0 16px 40px rgba(0, 0, 0, 0.1);
@@ -1844,7 +1841,31 @@ a.NB-fgi img {
     /* red */
 }
 
+.NB-pricing-tier-archive .NB-pricing-tier-features li.NB-18 .NB-pricing-bullet {
+    background-image: url('/media/embed/icons/nouns/mcp-agent.svg');
+    filter: invert(25%) sepia(90%) saturate(2500%) hue-rotate(235deg) brightness(90%) contrast(100%);
+    /* indigo */
+}
+
+.NB-pricing-tier-archive .NB-pricing-tier-features li.NB-19 .NB-pricing-bullet {
+    background-image: url('/media/embed/icons/nouns/listen.svg');
+    filter: invert(55%) sepia(75%) saturate(1500%) hue-rotate(140deg) brightness(95%) contrast(95%);
+    /* teal */
+}
+
+.NB-pricing-tier-archive .NB-pricing-tier-features li.NB-20 .NB-pricing-bullet {
+    background-image: url('/media/embed/icons/nouns/writing.svg');
+    filter: invert(37%) sepia(93%) saturate(2000%) hue-rotate(200deg) brightness(95%) contrast(100%);
+    /* blue */
+}
+
 /* Pro tier bullets with vivid colors */
+.NB-pricing-tier-pro .NB-pricing-tier-features li.NB-7 .NB-pricing-bullet {
+    background-image: url('/media/embed/icons/nouns/writing.svg');
+    filter: invert(37%) sepia(93%) saturate(2000%) hue-rotate(200deg) brightness(95%) contrast(100%);
+    /* blue */
+}
+
 .NB-pricing-tier-pro .NB-pricing-tier-features li.NB-1 .NB-pricing-bullet {
     background-image: url('/media/embed/icons/nouns/stack.svg');
     filter: invert(48%) sepia(79%) saturate(2476%) hue-rotate(86deg) brightness(95%) contrast(100%);
@@ -1869,10 +1890,11 @@ a.NB-fgi img {
     /* gold */
 }
 
+/* welcome.css: Listen to 10 hours a week, the same icon as the Archive tier's Listen line */
 .NB-pricing-tier-pro .NB-pricing-tier-features li.NB-5 .NB-pricing-bullet {
-    background-image: url('/media/embed/icons/nouns/train.svg');
-    filter: invert(65%) sepia(90%) saturate(1200%) hue-rotate(15deg) brightness(100%) contrast(100%);
-    /* gold */
+    background-image: url('/media/embed/icons/nouns/listen.svg');
+    filter: invert(55%) sepia(75%) saturate(1500%) hue-rotate(140deg) brightness(95%) contrast(95%);
+    /* teal */
 }
 
 .NB-pricing-tier-pro .NB-pricing-tier-features li.NB-6 .NB-pricing-bullet {
@@ -1941,23 +1963,15 @@ a.NB-fgi img {
     border-radius: 12px;
     text-decoration: none;
     cursor: pointer;
-    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.1s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
 .NB-welcome-banner-button:hover {
     text-decoration: none;
 }
 
-.NB-welcome-banner-button:active {
-    transform: scale(0.96);
-}
-
 .NB-banner-arrow {
     transition: transform 0.2s ease;
-}
-
-.NB-welcome-banner-button:hover .NB-banner-arrow {
-    transform: translateX(3px);
 }
 
 /* Features banner */
@@ -2246,11 +2260,6 @@ a.NB-fgi img {
 }
 
 .NB-welcome-faq-compare-link .NB-banner-arrow {
-    transition: transform 0.15s ease;
-}
-
-.NB-welcome-faq-compare-link:hover .NB-banner-arrow {
-    transform: translateX(3px);
 }
 
 .NB-welcome-faq .NB-welcome-banner-button-wrap {
@@ -2334,7 +2343,6 @@ a.NB-fgi img {
 
 .NB-testimonials-nav-btn:active {
     background: rgba(0, 0, 0, 0.12);
-    transform: scale(0.96);
 }
 
 .NB-testimonials-nav-btn svg {
@@ -3645,4 +3653,8 @@ a.NB-fgi img {
 
 .NB-dark .NB-welcome-footer .NB-twitter-avatar {
     box-shadow: 0 0 1px rgba(255, 255, 255, 0.3);
+}
+
+.NB-pricing-tier-pro .NB-feature-oauth .NB-pricing-bullet {
+    background-image: url("/media/embed/icons/nouns/dialog-oauth-application.svg");
 }

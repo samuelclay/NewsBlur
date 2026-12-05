@@ -41,13 +41,19 @@ public class FeedFolderResponse {
 	public boolean isAuthenticated;
     public boolean isPremium;
     public boolean isArchive;
+    public boolean isArchiveExtra;
     public boolean isPro;
     public long premiumExpire;
+    // This month's AI credits (AiClassifierResponses.kt), null from a server without them.
+    public AiCredits aiCredits;
     public boolean isStaff;
 	public int starredCount;
     public Boolean storyClustering;
     public String clusterMode;
     public boolean clusterMarkRead;
+    public String language = "auto";
+    /** FeedFolderResponse.java keeps the raw preferences for ListenPreferences.kt's lenient parsing. */
+    public JsonObject preferences;
 
     public String shareExtToken;
 	
@@ -74,11 +80,21 @@ public class FeedFolderResponse {
             if (profile.has("is_archive")) {
                 this.isArchive = profile.get("is_archive").getAsBoolean();
             }
+            if (profile.has("is_archive_extra")) {
+                this.isArchiveExtra = profile.get("is_archive_extra").getAsBoolean();
+            }
             if (profile.has("is_pro")) {
                 this.isPro = profile.get("is_pro").getAsBoolean();
             }
+            if (profile.has("ai_credits") && profile.get("ai_credits").isJsonObject()) {
+                this.aiCredits = gson.fromJson(profile.get("ai_credits"), AiCredits.class);
+            }
             if (profile.has("preferences")) {
                 JsonObject preferences = parsePreferences(profile.get("preferences"));
+                this.preferences = preferences;
+                if (preferences != null && preferences.has("language") && !preferences.get("language").isJsonNull()) {
+                    this.language = preferences.get("language").getAsString();
+                }
                 if (preferences != null && preferences.has("story_clustering")) {
                     this.storyClustering = preferences.get("story_clustering").getAsBoolean();
                 }

@@ -30,7 +30,9 @@ function NB_story_image_rect(token, generation) {
         viewportWidth: document.documentElement.clientWidth};
 }
 
-function NB_open_story_image(image) {
+// A long-press (show_actions) opens the same viewer with the image's title text and its Copy,
+// Save, and Share actions showing, like the iOS app; a linked photo also offers its link.
+function NB_open_story_image(image, show_actions) {
     var load = document.querySelector('meta[name="newsblur-image-generation"]');
     if (!window.NewsBlurImages || !load || !image || image.tagName !== 'IMG' ||
         !image.closest('.NB-story') || hasProtectedImageClass(image) ||
@@ -38,6 +40,25 @@ function NB_open_story_image(image) {
         !image.complete || image.naturalWidth <= 1 || image.naturalHeight <= 1) return false;
     var src = image.currentSrc || image.src;
     if (!/^(https?:|data:image\/)/i.test(src)) return false;
+    var cached = /^https:\/\/appassets\.androidplatform\.net\/images\//i.test(src);
+    var original_src = image.getAttribute('data-nb-original-src');
+    var browser_src = cached ? original_src : src;
+    var thumbnail_src = null;
+    var link = image.closest('a[href]');
+    if (link && link.href !== src) {
+        var public_link = /^https?:$/i.test(link.protocol) && link.hostname !== 'appassets.androidplatform.net';
+        var links_to_photo = public_link && (link.href === image.src || link.href === original_src ||
+            /\.(?:jpe?g|png|gif|webp|avif|bmp|ico)$/i.test(link.pathname));
+        if (links_to_photo) {
+            if (link.href !== browser_src) {
+                thumbnail_src = src;
+                src = link.href;
+            }
+            browser_src = link.href;
+        } else if (!show_actions) {
+            return false;
+        }
+    }
     var token = image.getAttribute('data-nb-viewer-token');
     if (!token) {
         token = String(++NB_story_image_sequence);
@@ -45,14 +66,41 @@ function NB_open_story_image(image) {
     }
     window.NewsBlurImages.postMessage(JSON.stringify({
         generation: load.content, token: token, src: src, title: image.alt || image.title || 'Story image',
+        browserSrc: browser_src, thumbnailSrc: thumbnail_src,
+        hoverText: image.title || '', showActions: show_actions === true,
+        link: show_actions === true && link && /^https?:/i.test(link.href) ? link.href : null,
         naturalWidth: image.naturalWidth, naturalHeight: image.naturalHeight,
         rect: NB_story_image_rect(token, load.content)
     }));
     return true;
 }
 
+// storyDetailView.js hit-tests native tap candidates; ReaderTapGestures.kt confirms before revealing controls.
+function NB_is_blank_story_tap_at(x, y, native_width) {
+    if (!(native_width > 0)) return false;
+    var viewport = window.visualViewport;
+    var scale = (viewport ? viewport.width : document.documentElement.clientWidth) / native_width;
+    var target = document.elementFromPoint(x * scale + (viewport ? viewport.offsetLeft : 0),
+        y * scale + (viewport ? viewport.offsetTop : 0));
+    var selection = window.getSelection && window.getSelection();
+    if (!target || !target.closest || !target.closest('.NB-story') ||
+        target.closest('a,button,input,textarea,select,label,summary,img,video,audio,iframe,' +
+            '[contenteditable],[role="button"],[role="link"],.NB-media-card') ||
+        (selection && !selection.isCollapsed)) return false;
+    return true;
+}
+
 document.addEventListener('click', function(event) {
-    if (NB_open_story_image(event.target)) {
+    if (NB_open_story_image(event.target, false)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+    }
+}, true);
+
+// Android WebView turns a long-press into a contextmenu event. Taking it here keeps the native
+// long-press menu (ReadingItemFragment.onCreateContextMenu) for everything that isn't a story photo.
+document.addEventListener('contextmenu', function(event) {
+    if (NB_open_story_image(event.target, true)) {
         event.preventDefault();
         event.stopImmediatePropagation();
     }
@@ -92,8 +140,11 @@ function setImage(img, inline_contexts) {
         img.naturalHeight >= 50 && !NB_is_deliberately_small_image(img) &&
         NB_is_standalone_image(img, inline_contexts || new WeakMap())) {
         setImageClass(img, 'NB-large-image');
-        // storyDetailView.js measures the image's actual inset, including nested wrapper padding.
-        img.style.setProperty('--NB-image-offset', -img.getBoundingClientRect().left + 'px');
+        // storyDetailView.js measures the image's actual inset, including nested wrapper padding, from
+        // the story's start edge, which is the right edge when the story reads right to left.
+        var rect = img.getBoundingClientRect();
+        var inset = window.getComputedStyle(img).direction === 'rtl' ? pane_width - rect.right : rect.left;
+        img.style.setProperty('--NB-image-offset', -inset + 'px');
     } else {
         setImageClass(img, 'NB-small-image');
     }

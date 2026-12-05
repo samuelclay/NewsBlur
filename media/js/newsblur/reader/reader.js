@@ -1,5 +1,10 @@
 (function ($) {
 
+    // reader.js registers before DOM-ready callbacks such as nav_dropdown.js create jQuery's shared window dispatcher.
+    window.addEventListener('resize', function (event) {
+        if (NEWSBLUR.app && NEWSBLUR.app.mobile) NEWSBLUR.app.mobile.skip_toolbar_resize(event);
+    }, true);
+
     NEWSBLUR.Reader = Backbone.Router.extend({
 
         init: function (options) {
@@ -100,6 +105,27 @@
             this.layout = {};
             this.constants = {
                 FEED_REFRESH_INTERVAL: (1000 * 60) * 1, // 1 minute
+                // reader.js handle_realtime_new_story: gather new stories this long before fetching them, plus up
+                // to 2ms per subscriber (capped) so busy feeds' readers don't all fetch at once.
+                REALTIME_NEW_STORY_BATCH_DELAY: 1000,
+                REALTIME_NEW_STORY_MS_PER_SUBSCRIBER: 2,
+                REALTIME_NEW_STORY_MAX_JITTER: 10000,
+                // Stories dated more than an hour ahead are ignored, as dashboard_river_view.js does.
+                REALTIME_NEW_STORY_FUTURE_TOLERANCE: 60 * 60,
+                // apps/reader/views.py load_river_stories__redis reads at most 100 story hashes.
+                REALTIME_NEW_STORY_MAX_HASHES: 100,
+                // reader.js fetches at most this many waiting stories; past it the pill only counts what is
+                // announced, and clicking it shows the newest of them (show_newest_realtime_new_stories). The iOS and
+                // Android apps use the same cap.
+                REALTIME_NEW_STORY_CAP: 20,
+                // new_stories_indicator_view.js hides the pill this long after the reader first scrolls away from it,
+                // and brings it back only once the list hasn't scrolled for REALTIME_PILL_RETURN_AFTER_IDLE.
+                REALTIME_PILL_HIDE_AFTER_SCROLLING: 5000,
+                REALTIME_PILL_RETURN_AFTER_IDLE: 3 * 60 * 1000,
+                // story_titles_view.js marks nothing read on scroll for this long after the pill brings stories in:
+                // the pill's own scroll, and common/motion.js arrive opening the new rows from no height (320ms,
+                // staggered by at most 400ms more).
+                REALTIME_NEW_STORY_ARRIVAL_HOLD: 1000,
                 FILL_OUT_PAGES: 100,
                 FILL_OUT_PAGES_FIND_STORY_TITLE: 5,
                 FILL_OUT_PAGES_SEARCH_STORY_TITLE: 10,
@@ -132,6 +158,7 @@
                 feed_collection: NEWSBLUR.assets.feeds,
                 socialfeed_collection: NEWSBLUR.assets.social_feeds
             });
+            this.apply_saved_feed_list_filter();
             NEWSBLUR.app.sidebar = new NEWSBLUR.Views.Sidebar();
             NEWSBLUR.app.feed_list = new NEWSBLUR.Views.FeedList({ el: this.$s.$feed_list[0] });
             NEWSBLUR.app.story_titles = new NEWSBLUR.Views.StoryTitlesView({
@@ -152,12 +179,20 @@
             NEWSBLUR.app.story_titles_header = new NEWSBLUR.Views.StoryTitlesHeader();
             NEWSBLUR.app.search_header = new NEWSBLUR.Views.FeedSearchHeader();
             NEWSBLUR.app.media_player = new NEWSBLUR.Views.MediaPlayerView();
+            NEWSBLUR.app.new_stories_indicator = new NEWSBLUR.Views.NewStoriesIndicatorView({
+                $container: this.$s.$story_titles
+            }).render();
+            this.clear_realtime_new_stories();
+            // reader.js: phones get stacked full-screen screens (views/mobile_layout_view.js).
+            NEWSBLUR.app.mobile = new NEWSBLUR.Views.MobileLayout();
 
             NEWSBLUR.assets.feeds.bind('reset', _.bind(function () {
                 this.load_dashboard_rivers();
                 this.load_intelligence_slider();
-                // Restore media player state from server (only on initial load)
-                if (NEWSBLUR.app.media_player && !NEWSBLUR.app.media_player.state_restored) {
+                // Restore media player state from server (only on initial load). A feed list drawn
+                // from its cache (common/assetmodel.js load_feeds) waits for the server's state.
+                if (NEWSBLUR.app.media_player && !NEWSBLUR.app.media_player.state_restored &&
+                    !NEWSBLUR.assets.flags['feed_list_from_cache']) {
                     NEWSBLUR.app.media_player.restore_state();
                     NEWSBLUR.app.media_player.setup_beforeunload();
                 }
@@ -165,7 +200,39 @@
                 if (NEWSBLUR.growth_prompts) {
                     NEWSBLUR.growth_prompts.check_on_load();
                 }
+                // reader.js: Tell a reader once a month when AI credits run low or out
+                // (reader_ai_credits.js).
+                if (NEWSBLUR.AICredits && !this.flags['ai_credits_notice_checked']) {
+                    this.flags['ai_credits_notice_checked'] = true;
+                    _.delay(function () { NEWSBLUR.AICredits.maybe_show_notice(); }, 1500);
+                }
             }, this));
+
+            NEWSBLUR.assets.feeds.bind('loaded_from_server', function () {
+                if (NEWSBLUR.app.media_player && !NEWSBLUR.app.media_player.state_restored) {
+                    NEWSBLUR.app.media_player.restore_state();
+                    NEWSBLUR.app.media_player.setup_beforeunload();
+                }
+            });
+            // reader.js: a cached feed list whose refresh failed brings no playback state, so the
+            // player asks for its own and restores from that, or with nothing if that fails too.
+            NEWSBLUR.assets.feeds.bind('refresh_failed', function () {
+                var player = NEWSBLUR.app.media_player;
+                if (!player || player.state_restored) return;
+                var restore = function () {
+                    if (player.state_restored) return;
+                    player.restore_state();
+                    player.setup_beforeunload();
+                };
+                NEWSBLUR.assets.fetch_playback_state(restore, restore);
+            });
+            // reader.js: the next page load draws the feed list with the unread counts on screen.
+            document.addEventListener('visibilitychange', function () {
+                if (document.visibilityState === 'hidden') NEWSBLUR.assets.save_feed_list_counts();
+            });
+            window.addEventListener('pagehide', function () {
+                NEWSBLUR.assets.save_feed_list_counts();
+            });
 
             this.handle_mouse_indicator_hover();
             this.handle_login_and_signup_forms();
@@ -179,6 +246,7 @@
             this.switch_story_layout();
             this.load_delayed_stylesheets();
             this.load_theme();
+            NEWSBLUR.utils.watch_tips();
             this.setup_read_time_tracker();
             this.setup_classifier_filter_popstate();
         },
@@ -229,6 +297,9 @@
 
         logout: function () {
             console.log(['Logout']);
+            // reader.js: nothing is written back as the page hides once signed out.
+            NEWSBLUR.assets.feed_list_subscriptions = null;
+            if (NEWSBLUR.feed_list_cache) NEWSBLUR.feed_list_cache.clear();
             window.location.href = "/reader/logout";
         },
 
@@ -264,12 +335,17 @@
             };
             var offset_multiplier = story_pane_view_offsets[view] || 0;
             var story_pane_animation_duration = options.resize ? 0 :
-                (this.model.preference('animations') ? 550 : 0);
+                NEWSBLUR.motion.duration(550);
             var story_pane_position = options.resize ? -100 * offset_multiplier + '%' :
                 -1 * offset_multiplier * this.$s.$feed_iframe.width();
 
             if (options.resize) {
                 this.$s.$story_pane.stop(true).css('left', story_pane_position);
+            } else if (!options.slide) {
+                // reader.js: when the reader picks the view itself (a selected story's site view, an opened
+                // folder's view, a fallback), sliding across looked like the story scrolling in from the side,
+                // so the pane jumps there. Only a view the reader chose by hand passes options.slide.
+                this.$s.$story_pane.stop(true).css('left', -100 * offset_multiplier + '%');
             } else {
                 this.$s.$story_pane.animate({
                     'left': story_pane_position
@@ -337,13 +413,16 @@
             if (story_layout == 'split') {
                 north = NEWSBLUR.reader.layout.contentLayout.panes.north;
                 center = NEWSBLUR.reader.layout.contentLayout.panes.center;
-                west = NEWSBLUR.reader.layout.contentLayout.panes.west;
+                // reader.js: the side-by-side titles pane is the east pane in RTL.
+                west = NEWSBLUR.reader.layout.contentLayout.panes[NEWSBLUR.utils.layout_edge('west')];
             } else {
                 center = NEWSBLUR.reader.layout.rightLayout.panes.center;
             }
 
             if (center) {
-                var center_width = center.width();
+                // reader.js: the phone layout (views/mobile_layout_view.js) sizes panes with CSS,
+                // so jquery.layout's pane widths are stale there. The screen is the pane.
+                var center_width = this.flags.mobile ? window.innerWidth : center.width();
                 var narrow = center_width < 980;
                 if (NEWSBLUR.assets.preference('story_button_placement') == "bottom") {
                     narrow = true;
@@ -356,7 +435,7 @@
                 var extrawide = center_width > 1180;
                 $windows.toggleClass('NB-extra-wide-content', extrawide);
                 this.flags.narrow_content = !!narrow;
-                content_width = center_width + (west ? west.width() : 0);
+                content_width = center_width + (west && !this.flags.mobile ? west.width() : 0);
 
                 // Reposition discover view if it's open
                 if (this.active_story && this.active_story.story_discover_view) {
@@ -365,14 +444,15 @@
             }
 
             if ((north && north.width() < 640) ||
-                (content_width && content_width < 780)) {
+                (content_width && content_width < 780) || this.flags.mobile) {
                 $windows.addClass('NB-narrow');
             } else {
                 $windows.removeClass('NB-narrow');
             }
 
-            var pane = this.layout.outerLayout.panes.west;
-            var width = this.layout.outerLayout.state.west.size;
+            var feed_pane_edge = NEWSBLUR.utils.layout_edge('west');
+            var pane = this.layout.outerLayout.panes[feed_pane_edge];
+            var width = this.layout.outerLayout.state[feed_pane_edge].size;
             pane.toggleClass("NB-narrow-pane-blue", width < 306);
             pane.toggleClass("NB-narrow-pane-green", width < 278);
             pane.toggleClass("NB-narrow-pane-yellow", width < 258);
@@ -383,6 +463,11 @@
         apply_resizable_layout: function (options) {
             options = options || {};
             var story_anchor = this.model.preference('story_pane_anchor');
+            // reader.js: story_anchor stays logical for the NB-story-pane-* classes, while
+            // the jQuery Layout panes use physical edges. In RTL the feed list and the
+            // side-by-side titles pane are east panes (see NEWSBLUR.utils.layout_edge).
+            var story_anchor_edge = NEWSBLUR.utils.layout_edge(story_anchor);
+            var feed_pane_edge = NEWSBLUR.utils.layout_edge('west');
 
             if (options.right_side) {
                 this.layout.contentLayout && this.layout.contentLayout.destroy();
@@ -399,26 +484,37 @@
                 .removeClass('NB-story-pane-north')
                 .removeClass('NB-story-pane-south')
                 .removeClass('NB-story-pane-hidden')
+                // reader.js: Full uses the same titles pane as Split. It is normally hidden there, but the Try
+                // view opens it to hold the Subscribe bar, and without this class its rows take the padding
+                // meant for a full-width list and the titles wrap in half the pane.
                 .toggleClass('NB-story-pane-' + story_anchor,
-                    NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout') == 'split');
+                    _.contains(['split', 'full'], NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout')));
+            // reader.js: a phone list (views/mobile_layout_view.js) borrows the compact rows of the
+            // side-by-side titles pane, which are styled under NB-story-pane-west.
+            if (this.flags.mobile &&
+                NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout') == 'list') {
+                $('.right-pane').addClass('NB-story-pane-west');
+            }
             if (!options.right_side) {
-                this.layout.outerLayout = this.$s.$layout.layout({
+                var outerLayoutOptions = {
                     zIndex: 2,
                     fxName: "slideOffscreen",
                     fxSettings: { duration: 560, easing: "easeInOutQuint" },
                     center__paneSelector: ".right-pane",
-                    west__paneSelector: ".left-pane",
-                    west__size: this.model.preference('feed_pane_size'),
-                    west__minSize: this.constants.MIN_FEED_LIST_SIZE,
-                    west__onresize_end: _.bind(this.save_feed_pane_size, this),
-                    west__onopen: _.bind(this.resize_window, this),
-                    // west__initHidden:       this.options.hide_sidebar,
-                    west__spacing_open: this.options.hide_sidebar ? 1 : 1,
                     resizerDragOpacity: 0.6,
                     resizeWhileDragging: true,
                     enableCursorHotkey: false,
                     togglerLength_open: 0
-                });
+                };
+                // reader.js: the feed list is the west pane in LTR and the east pane in RTL.
+                outerLayoutOptions[feed_pane_edge + '__paneSelector'] = ".left-pane";
+                outerLayoutOptions[feed_pane_edge + '__size'] = this.model.preference('feed_pane_size');
+                outerLayoutOptions[feed_pane_edge + '__minSize'] = this.constants.MIN_FEED_LIST_SIZE;
+                outerLayoutOptions[feed_pane_edge + '__onresize_end'] = _.bind(this.save_feed_pane_size, this);
+                outerLayoutOptions[feed_pane_edge + '__onopen'] = _.bind(this.resize_window, this);
+                // outerLayoutOptions[feed_pane_edge + '__initHidden'] = this.options.hide_sidebar;
+                outerLayoutOptions[feed_pane_edge + '__spacing_open'] = this.options.hide_sidebar ? 1 : 1;
+                this.layout.outerLayout = this.$s.$layout.layout(outerLayoutOptions);
 
                 this.layout.leftLayout = $('.left-pane').layout({
                     closable: false,
@@ -494,17 +590,17 @@
                     togglerLength_open: 0
                 };
                 if (NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout') == 'full') {
-                    contentLayoutOptions[story_anchor + '__initHidden'] = true;
+                    contentLayoutOptions[story_anchor_edge + '__initHidden'] = true;
                     this.flags['story_titles_closed'] = true;
                 } else {
                     this.flags['story_titles_closed'] = false;
                 }
-                contentLayoutOptions[story_anchor + '__paneSelector'] = '.right-north';
-                contentLayoutOptions[story_anchor + '__minSize'] = this.constants.MIN_STORY_LIST_SIZE;
-                contentLayoutOptions[story_anchor + '__size'] = this.model.preference('story_titles_pane_size');
-                contentLayoutOptions[story_anchor + '__onresize_end'] = $.rescope(this.save_story_titles_pane_size, this);
-                contentLayoutOptions[story_anchor + '__onclose_start'] = $.rescope(this.toggle_story_titles_pane, this);
-                contentLayoutOptions[story_anchor + '__onopen_start'] = $.rescope(this.toggle_story_titles_pane, this);
+                contentLayoutOptions[story_anchor_edge + '__paneSelector'] = '.right-north';
+                contentLayoutOptions[story_anchor_edge + '__minSize'] = this.constants.MIN_STORY_LIST_SIZE;
+                contentLayoutOptions[story_anchor_edge + '__size'] = this.model.preference('story_titles_pane_size');
+                contentLayoutOptions[story_anchor_edge + '__onresize_end'] = $.rescope(this.save_story_titles_pane_size, this);
+                contentLayoutOptions[story_anchor_edge + '__onclose_start'] = $.rescope(this.toggle_story_titles_pane, this);
+                contentLayoutOptions[story_anchor_edge + '__onopen_start'] = $.rescope(this.toggle_story_titles_pane, this);
                 this.layout.contentLayout = this.$s.$content_pane.layout(contentLayoutOptions);
             } else if (_.contains(['list', 'grid', 'magazine'],
                 NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout'))) {
@@ -554,9 +650,11 @@
                 $(this).tipsy('disable');
             });
 
+            // reader.js: the add button sits at the right edge in RTL, so its tooltip opens leftward.
+            var is_rtl = NEWSBLUR.utils.is_rtl();
             if (this.model.preference('show_tooltips')) {
                 $('.NB-task-add').tipsy({
-                    gravity: 'sw',
+                    gravity: is_rtl ? 'se' : 'sw',
                     delayIn: 375
                 }).tipsy('enable');
                 $('.NB-task-manage').tipsy({
@@ -573,7 +671,7 @@
             }
 
             $('.NB-module-content-account-realtime').tipsy('disable').tipsy({
-                gravity: 'se',
+                gravity: is_rtl ? 'sw' : 'se',
                 delayIn: 0
             }).tipsy('enable');
         },
@@ -581,12 +679,14 @@
         save_feed_pane_size: function (pane, $pane, state, options, name) {
             if (!this.layout.outerLayout) return;
 
-            var feed_pane_size = this.layout.outerLayout.state.west.size;
+            // reader.js: the feed list is the east pane in RTL (NEWSBLUR.utils.layout_edge),
+            // so the dashboard splash is offset from the right edge instead of the left.
+            var feed_pane_size = this.layout.outerLayout.state[NEWSBLUR.utils.layout_edge('west')].size;
 
-            $('#NB-splash').css('left', feed_pane_size);
+            $('#NB-splash').css(NEWSBLUR.utils.is_rtl() ? 'right' : 'left', feed_pane_size);
             this.adjust_for_narrow_window();
             this.flags.set_feed_pane_size = this.flags.set_feed_pane_size || _.debounce(_.bind(function () {
-                var feed_pane_size = this.layout.outerLayout.state.west.size;
+                var feed_pane_size = this.layout.outerLayout.state[NEWSBLUR.utils.layout_edge('west')].size;
                 // console.log('debounced save_feed_pane_size', this, feed_pane_size);
                 this.model.preference('feed_pane_size', feed_pane_size);
                 this.flags.set_feed_pane_size = null;
@@ -602,7 +702,7 @@
             this.align_story_pane_to_current_view();
 
             this.flags.set_story_titles_size = this.flags.set_story_titles_size || _.debounce(_.bind(function () {
-                var story_titles_size = this.layout.contentLayout.state[this.model.preference('story_pane_anchor')].size;
+                var story_titles_size = this.layout.contentLayout.state[NEWSBLUR.utils.layout_edge(this.model.preference('story_pane_anchor'))].size;
                 this.model.preference('story_titles_pane_size', story_titles_size);
                 this.flags.set_story_titles_size = null;
                 this.locks.scrolling = _.delay(_.bind(function () {
@@ -620,7 +720,8 @@
         },
 
         add_drag_handles: function () {
-            var $resizer = NEWSBLUR.reader.layout.outerLayout.resizers.west;
+            // reader.js: the feed list resizer is on the east pane in RTL.
+            var $resizer = NEWSBLUR.reader.layout.outerLayout.resizers[NEWSBLUR.utils.layout_edge('west')];
             if ($resizer.find(".NB-task-drag").length) return;
 
             $resizer.append($.make('div', { className: "NB-task-drag" }, [
@@ -629,6 +730,12 @@
         },
 
         add_body_classes: function () {
+            // reader.js shares the saved motion preference with mobile.css transitions.
+            var animations = this.model.preference('animations');
+            this.$s.$body.toggleClass('NB-no-animations', animations === false || animations === 0);
+            var reduce_motion = this.model.preference('reduce_motion');
+            this.$s.$body.toggleClass('NB-reduce-motion', reduce_motion === true || reduce_motion === 1);
+            if (NEWSBLUR.motion && NEWSBLUR.motion.preference_changed) NEWSBLUR.motion.preference_changed();
             this.$s.$body.toggleClass('NB-is-premium', NEWSBLUR.Globals.is_premium);
             this.$s.$body.toggleClass('NB-is-anonymous', NEWSBLUR.Globals.is_anonymous);
             this.$s.$body.toggleClass('NB-is-authenticated', NEWSBLUR.Globals.is_authenticated);
@@ -658,6 +765,8 @@
                 .removeClass('NB-dashboard-columns-triple')
                 .toggleClass('NB-dashboard-columns-' + columns);
             this.$s.$body.toggleClass('NB-disable-social', this.model.preference('disable_social') === true || this.model.preference('disable_social') === 'true');
+            this.$s.$body.toggleClass('NB-pref-manual-read',
+                NEWSBLUR.Globals.is_authenticated && this.model.preference('read_story_delay') < 0);
             var sticky_story_sideoptions = this.model.preference('sticky_story_sideoptions');
             this.$s.$body.toggleClass('NB-pref-sticky-story-sideoptions',
                 sticky_story_sideoptions !== false &&
@@ -694,6 +803,7 @@
             this.$s.$body.addClass('NB-show-reader');
             this.flags['splash_page_frontmost'] = false;
             this.$s.$header_dashboard.removeClass('NB-selected');
+            if (NEWSBLUR.app.mobile) NEWSBLUR.app.mobile.reader_opened();
 
             if (resize) {
                 this.$s.$layout.layout().resizeAll();
@@ -710,8 +820,12 @@
             this.reset_feed();
             this.open_sidebar();
             this.$s.$body.removeClass('NB-show-reader');
+            // reader.js resets the toolbar entrance only when the reader actually disappears.
+            NEWSBLUR.motion.unwatch_parts(this.$s.$feedbar[0]);
+            NEWSBLUR.motion.unwatch_parts(this.$s.$story_titles_header[0]);
             this.$s.$header_dashboard.addClass('NB-selected');
             this.flags['splash_page_frontmost'] = true;
+            if (NEWSBLUR.app.mobile) NEWSBLUR.app.mobile.splash_shown();
 
             if (!skip_router) {
                 NEWSBLUR.log(["Navigating to splash"]);
@@ -900,6 +1014,9 @@
                 this.flags['select_story_title_in_feed'] = null;
                 _.delay(_.bind(function () {
                     story.set('selected', true, { scroll_to_comments: options.scroll_to_comments });
+                    // reader.js: a story opened from the dashboard or a link shows full screen in
+                    // a phone grid (views/mobile_layout_view.js).
+                    if (NEWSBLUR.app.mobile) NEWSBLUR.app.mobile.story_requested(story);
                 }, this), 100);
             } else if ((loaded_page_count >= this.constants.FILL_OUT_PAGES_SEARCH_STORY_TITLE || NEWSBLUR.assets.stories.no_more_stories) &&
                 story_title &&
@@ -1129,7 +1246,7 @@
             amount = parseInt(amount, 10) / 100.0;
             var page_height = this.$s.$story_pane.height();
             if (_.contains(['list', 'grid', 'magazine'], NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout'))) {
-                page_height = this.$s.$story_titles.height();
+                page_height = NEWSBLUR.app.story_titles.viewport_height();
             }
             var scroll_height = parseInt(page_height * amount, 10);
             var feed_view = NEWSBLUR.assets.preference('feed_view_single_story') &&
@@ -1332,14 +1449,16 @@
             var $bar = $('.NB-progress-bar', $progress);
             var percentage = 0;
 
-            $('.NB-progress-title', $progress).text('Get Started');
+            $('.NB-progress-title', $progress).text(gettext('Get Started'));
             $('.NB-progress-counts', $progress).hide();
             $('.NB-progress-percentage', $progress).hide();
             $progress.addClass('NB-progress-error').addClass('NB-progress-big');
-            var limit_text = NEWSBLUR.Globals.max_feed_limit ? Inflector.commas(NEWSBLUR.Globals.max_feed_limit) : 'your';
+            var choose_text = NEWSBLUR.Globals.max_feed_limit ?
+                interpolate(ngettext("Choose %(count)s site", "Choose %(count)s sites", NEWSBLUR.Globals.max_feed_limit), {count: Inflector.commas(NEWSBLUR.Globals.max_feed_limit)}, true) :
+                gettext("Choose your sites");
             $('.NB-progress-link', $progress).html($.make('div', {
                 className: 'NB-modal-submit-button NB-modal-submit-green NB-menu-manage-feedchooser'
-            }, ['Choose ' + limit_text + ' sites']));
+            }, [choose_text]));
 
             this.show_progress_bar();
         },
@@ -1356,15 +1475,28 @@
             options = options || {};
             if (!NEWSBLUR.Globals.is_authenticated) return;
 
+            if (this.flags.oauth_application_requested) {
+                this.flags.oauth_application_requested = false;
+                return;
+            }
+
             // Handle test/next parameters for opening dialogs - skip normal dialog logic if present.
             // `next` is what the dev-autologin redirect uses; `test` is the hand-typed knob.
             // Both accept the same dialog keywords.
             var test_param = $.getQueryString('test');
             var next_param = $.getQueryString('next');
-            var dialog_keywords = ['feedchooser', 'premium', 'faq'];
+            var dialog_keywords = ['feedchooser', 'premium', 'faq', 'language', 'language_intro'];
             var dialog_param = _.contains(dialog_keywords, test_param) ? test_param
                              : _.contains(dialog_keywords, next_param) ? next_param
                              : null;
+            if (dialog_param == 'language') {
+                _.defer(_.bind(this.open_language_modal, this, {}));
+                return;
+            }
+            if (dialog_param == 'language_intro') {
+                _.defer(_.bind(this.open_intro_modal, this, { page_number: 0 }));
+                return;
+            }
             if (dialog_param == 'feedchooser') {
                 _.defer(_.bind(this.open_feedchooser_modal, this), 100);
                 return;
@@ -1382,10 +1514,19 @@
                 return;
             }
 
+            // reader_language.js: The one-time language dialog comes before the dialogs below and resumes
+            // them once it closes. People who haven't set up feeds get it as the intro's first page instead.
+            if (NEWSBLUR.assets.preference('has_setup_feeds') && NEWSBLUR.ReaderLanguage.should_show_dialog()) {
+                _.defer(_.bind(this.open_language_modal, this, {
+                    on_close: _.bind(this.open_dialog_after_feeds_loaded, this, options)
+                }));
+                return;
+            }
+
             if (!NEWSBLUR.assets.folders.length ||
                 !NEWSBLUR.assets.preference('has_setup_feeds')) {
                 if (options.delayed_import || this.flags.delayed_import) {
-                    this.setup_ftux_add_feed_callout("Check your email...");
+                    this.setup_ftux_add_feed_callout(gettext("Check your email..."));
                 } else if (options.finished_intro || NEWSBLUR.assets.preference('has_setup_feeds')) {
                     this.setup_ftux_add_feed_callout();
                 } else if (!NEWSBLUR.intro || !NEWSBLUR.intro.flags.open) {
@@ -1455,7 +1596,7 @@
             var $progress = this.$s.$feeds_progress;
             var percentage = parseInt(this.counts['fetched_feeds'] / (this.counts['unfetched_feeds'] + this.counts['fetched_feeds']) * 100, 10);
 
-            $('.NB-progress-title', $progress).text('Fetching your feeds');
+            $('.NB-progress-title', $progress).text(gettext('Fetching your feeds'));
             $('.NB-progress-counts', $progress).show();
             $('.NB-progress-counts-fetched', $progress).text(this.counts['fetched_feeds']);
             $('.NB-progress-counts-total', $progress).text(this.counts['unfetched_feeds'] + this.counts['fetched_feeds']);
@@ -1486,8 +1627,16 @@
         // = Feed bar - Individual Feeds =
         // ===============================
 
-        reset_feed: function (options) {
+        reset_feed: function (options, transition) {
             options = options || {};
+            if (NEWSBLUR.app.mobile) NEWSBLUR.app.mobile.feed_reset();
+            // reader.js: the story titles fade out as they look now, before the river class, selection and
+            // scroll position below change under them. The story pane fades too when a river or folder is on
+            // either side of the switch (river openers pass entering_river); between single feeds it empties at once.
+            NEWSBLUR.app.story_titles.depart();
+            if (this.flags.river_view || (transition && transition.entering_river)) {
+                NEWSBLUR.app.story_list.depart();
+            }
 
             // Clean up any active voice recordings from Ask AI menu
             var $menu = $('.NB-menu-ask-ai-container');
@@ -1506,6 +1655,9 @@
 
             // Dismiss any pending mark-read confirmation
             this.dismiss_mark_read_confirm();
+
+            // reader.js: stories waiting for the pill belong to the list being left.
+            this.clear_realtime_new_stories();
 
             // Flush read time for the current story before resetting
             if (NEWSBLUR.ReadTimeTracker && this.active_story) {
@@ -1555,6 +1707,8 @@
                 '$feed_in_social_feed_list': {}
             });
 
+            // reader.js: paging starts over, so the page still loading for the last feed or folder is thrown out.
+            NEWSBLUR.assets.cancel_story_pages();
             $.extend(this.counts, {
                 'page': 1,
                 'find_next_unread_on_page_of_feed_stories_load': 0,
@@ -1622,7 +1776,7 @@
             }
             if (NEWSBLUR.Globals.is_anonymous) {
                 if (options.router) {
-                    this.$s.$layout.layout().show('west', true);
+                    this.$s.$layout.layout().show(NEWSBLUR.utils.layout_edge('west'), true);
                     this.$s.$layout.show();
                 }
                 this.hide_tryout_signup_button();
@@ -1642,7 +1796,8 @@
 
             if (this.archive_view) {
                 // Restore story titles pane and taskbars that were hidden for archive view
-                var story_anchor = this.model.preference('story_pane_anchor');
+                // reader.js: layout_edge maps the side-by-side titles pane to the east pane in RTL.
+                var story_anchor = NEWSBLUR.utils.layout_edge(this.model.preference('story_pane_anchor'));
                 if (this.layout.contentLayout) {
                     this.layout.contentLayout.open(story_anchor, true);
                 }
@@ -1657,7 +1812,8 @@
 
             if (this.add_site_view) {
                 // Restore story titles pane and taskbars instantly that were hidden for add site view
-                var story_anchor = this.model.preference('story_pane_anchor');
+                // reader.js: layout_edge maps the side-by-side titles pane to the east pane in RTL.
+                var story_anchor = NEWSBLUR.utils.layout_edge(this.model.preference('story_pane_anchor'));
                 if (this.layout.contentLayout) {
                     this.layout.contentLayout.open(story_anchor, true);  // true = instant, no animation
                 }
@@ -1746,6 +1902,9 @@
         //              banner shows the "Back to trainer" return link.
         //   feed_id  - fallback site when a dashboard trainer has no active
         //              story list to reload.
+        //   trainer_snapshot - where the reader was in the trainer, from
+        //              make_matching_view_snapshot in reader_classifier.js, so
+        //              "Back to trainer" can return there (reopen_trainer).
         open_classifier_filter: function (type, value, opts) {
             opts = opts || {};
             if (!type || !value) return;
@@ -1773,6 +1932,7 @@
             }
             var source_story_hash = Object.prototype.hasOwnProperty.call(opts, 'story_hash') ?
                 opts.story_hash : previous_filter.story_hash;
+            var origin = opts.origin || previous_filter.origin || 'pill';
 
             this.flags['classifier_filter'] = {
                 type: type,
@@ -1785,7 +1945,9 @@
                 story_hash: source_story_hash || null,
                 classifier_scope: classifier_scope,
                 classifier_folder_name: classifier_folder_name || null,
-                origin: opts.origin || previous_filter.origin || 'pill'
+                origin: origin,
+                trainer_snapshot: origin === 'trainer' ?
+                    (opts.trainer_snapshot || previous_filter.trainer_snapshot || null) : null
             };
             var classifier_filter = this.flags['classifier_filter'];
 
@@ -2245,7 +2407,7 @@
                 view = 'feed';
                 $original_tabs.addClass('NB-disabled-page')
                     .addClass('NB-disabled')
-                    .attr('title', 'The original page has been disabled by the publisher.')
+                    .attr('title', gettext('The original page has been disabled by the publisher.'))
                     .tipsy({
                         gravity: 'n',
                         fade: true,
@@ -2487,7 +2649,7 @@
             options = options || {};
             var $story_titles = this.$s.$story_titles;
 
-            this.reset_feed(options);
+            this.reset_feed(options, { entering_river: true });
             this.hide_splash_page();
             if (options.story_id) {
                 this.flags['select_story_in_feed'] = options.story_id;
@@ -2602,7 +2764,7 @@
                 new_section && !same_section;
 
             if (!switching_section) {
-                this.reset_feed(options);
+                this.reset_feed(options, { entering_river: true });
                 this.hide_splash_page();
             }
 
@@ -2779,7 +2941,7 @@
             options = options || {};
             var self = this;
 
-            this.reset_feed(options);
+            this.reset_feed(options, { entering_river: true });
             this.hide_splash_page();
 
             this.active_feed = 'river:briefing-admin';
@@ -2833,10 +2995,10 @@
             // reader.js: Convert briefing admin entries into story objects so the
             // normal story titles + story detail split view renders them.
             var stories = _.map(data.briefing_admin_entries || [], function (entry) {
-                var username = (entry.user_profile && entry.user_profile.username) || 'Unknown';
+                var username = (entry.user_profile && entry.user_profile.username) || gettext('Unknown');
                 return {
                     story_hash: 'briefing-admin:' + entry.briefing_id,
-                    story_title: username + ' — ' + (entry.summary_story_title || 'Briefing'),
+                    story_title: username + ' — ' + (entry.summary_story_title || gettext('Briefing')),
                     story_content: entry.summary_html || '',
                     story_date: entry.briefing_date || new Date().toISOString(),
                     story_timestamp: entry.briefing_date ? String(Math.floor(new Date(entry.briefing_date).getTime() / 1000)) : '0',
@@ -2864,9 +3026,9 @@
             this.flags.briefing_generating = true;
 
             if (this.briefing_onboarding_view) {
-                this.briefing_onboarding_view.show_progress("Starting briefing generation...");
+                this.briefing_onboarding_view.show_progress(gettext("Starting briefing generation..."));
             } else if (NEWSBLUR.app.story_titles) {
-                NEWSBLUR.app.story_titles.show_briefing_progress("Starting briefing generation...");
+                NEWSBLUR.app.story_titles.show_briefing_progress(gettext("Starting briefing generation..."));
             }
             this.model.generate_briefing(callback);
 
@@ -2875,21 +3037,21 @@
             clearTimeout(this.flags.briefing_generate_timeout);
             this.flags.briefing_generate_timeout = _.delay(_.bind(function () {
                 if (!this.flags.briefing_generating) return;
-                this.handle_briefing_error({ error: "Briefing generation timed out. Please try again." });
+                this.handle_briefing_error({ error: gettext("Briefing generation timed out. Please try again.") });
             }, this), 120 * 1000);
         },
 
         handle_briefing_start: function () {
             this.flags.briefing_generating = true;
             if (this.briefing_onboarding_view) {
-                this.briefing_onboarding_view.show_progress("Starting briefing generation...");
+                this.briefing_onboarding_view.show_progress(gettext("Starting briefing generation..."));
             } else if (NEWSBLUR.app.story_titles) {
-                NEWSBLUR.app.story_titles.show_briefing_progress("Starting briefing generation...");
+                NEWSBLUR.app.story_titles.show_briefing_progress(gettext("Starting briefing generation..."));
             }
         },
 
         handle_briefing_progress: function (data) {
-            var message = data.message || "Generating...";
+            var message = data.message || gettext("Generating...");
             if (this.briefing_onboarding_view) {
                 this.briefing_onboarding_view.show_progress(message);
             } else if (NEWSBLUR.app.story_titles) {
@@ -2915,7 +3077,7 @@
         handle_briefing_error: function (data) {
             clearTimeout(this.flags.briefing_generate_timeout);
             this.flags.briefing_generating = false;
-            var error_message = data.error || "Generation failed.";
+            var error_message = data.error || gettext("Generation failed.");
             if (this.briefing_onboarding_view) {
                 this.briefing_onboarding_view.show_error(error_message);
             } else if (NEWSBLUR.app.story_titles) {
@@ -2931,7 +3093,7 @@
             options = options || {};
             var $story_titles = this.$s.$story_titles;
 
-            this.reset_feed(options);
+            this.reset_feed(options, { entering_river: true });
             this.hide_splash_page();
             this.active_feed = 'read';
             if (options.story_id) {
@@ -3004,7 +3166,7 @@
             $folder = $folder || this.$s.$feed_list;
             var folder_title = folder && folder.get('folder_title') || 'Everything';
 
-            this.reset_feed(options);
+            this.reset_feed(options, { entering_river: true });
 
             if (options.story_id) {
                 this.flags['select_story_in_feed'] = options.story_id;
@@ -3152,7 +3314,7 @@
             var $story_titles = this.$s.$story_titles;
             var folder_title = options.global ? "Global Blurblogs" : "Blurblogs";
 
-            this.reset_feed(options);
+            this.reset_feed(options, { entering_river: true });
             this.hide_splash_page();
 
             this.active_feed = options.global ? 'river:global' : 'river:blurblogs';
@@ -3265,13 +3427,13 @@
             options = options || {};
             var trending_type = options.trending_type || 'well_read';
             var folder_titles = {
-                'well_read': 'Widely Read Stories',
-                'long_reads': 'Long Reads',
-                'good_reads': 'Good Reads'
+                'well_read': gettext('Widely Read Stories'),
+                'long_reads': gettext('Long Reads'),
+                'good_reads': gettext('Good Reads')
             };
             var folder_title = folder_titles[trending_type] || folder_titles['well_read'];
 
-            this.reset_feed(options);
+            this.reset_feed(options, { entering_river: true });
             this.hide_splash_page();
 
             this.active_feed = 'trending:' + trending_type;
@@ -3410,7 +3572,8 @@
 
             // Hide story titles pane and taskbars to give archive view full width
             // Must be after make_feed_title_in_stories which may affect layout
-            var story_anchor = this.model.preference('story_pane_anchor');
+            // reader.js: layout_edge maps the side-by-side titles pane to the east pane in RTL.
+            var story_anchor = NEWSBLUR.utils.layout_edge(this.model.preference('story_pane_anchor'));
             if (this.layout.contentLayout) {
                 this.layout.contentLayout.hide(story_anchor, true);
             }
@@ -3430,8 +3593,16 @@
 
             // Already in add site view — handle navigation between sub-states
             if (this.flags['add_site_view'] && this.add_site_view) {
-                if (options.tab) {
-                    this.add_site_view.navigate_to_state(options.tab, options.category, options.subcategory);
+                if (options.tab || options.router) {
+                    // reader.js: text handed over by the add-feed popover (reader_add_feed.js) goes along too,
+                    // so the open view runs that search instead of only switching tabs.
+                    this.add_site_view.navigate_to_state(options.tab, options.category, options.subcategory, {
+                        search_id: options.search_id,
+                        scroll_top: options.scroll_top,
+                        initial_query: options.initial_query,
+                        shared_prompt: options.shared_prompt,
+                        initial_url: options.initial_url
+                    });
                 }
                 return;
             }
@@ -3460,12 +3631,17 @@
                 initial_category: options.category,
                 initial_subcategory: options.subcategory,
                 initial_url: options.initial_url,
-                initial_query: options.initial_query
+                initial_query: options.initial_query,
+                shared_prompt: options.shared_prompt,
+                initial_search_id: options.search_id,
+                initial_scroll_top: options.scroll_top
             });
             this.$s.$content_pane.append(this.add_site_view.$el);
 
             // Update URL (skip if navigated here via URL/back button — URL is already correct)
-            if (!options.router) {
+            if (!options.router && options.tab === 'describe') {
+                this.add_site_view.update_url();
+            } else if (!options.router) {
                 var slugify = function (s) {
                     return s.replace(/[^a-zA-Z0-9\s-]/g, '').replace(/\s+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').toLowerCase();
                 };
@@ -3487,7 +3663,8 @@
 
             // Hide story titles pane and taskbars instantly to give add site view full width
             // Must be after make_feed_title_in_stories which may affect layout
-            var story_anchor = this.model.preference('story_pane_anchor');
+            // reader.js: layout_edge maps the side-by-side titles pane to the east pane in RTL.
+            var story_anchor = NEWSBLUR.utils.layout_edge(this.model.preference('story_pane_anchor'));
             if (this.layout.contentLayout) {
                 this.layout.contentLayout.hide(story_anchor, true);
             }
@@ -3557,7 +3734,7 @@
 
             if (options.dashboard_transfer) {
                 NEWSBLUR.assets.stories.reset(options.dashboard_transfer.map(function (story) {
-                    return story.toJSON();
+                    return _.extend(story.toJSON(), { loaded_read_context: NEWSBLUR.assets.story_read_context(story) });
                 }));
                 if (this.counts['select_story_in_feed'] || this.flags['select_story_in_feed']) {
                     this.select_story_in_feed();
@@ -3663,31 +3840,31 @@
                     this.flags['page_view_showing_feed_view'] = true;
                     this.flags['feed_view_showing_story_view'] = false;
                     this.flags['temporary_story_view'] = false;
-                    this.switch_taskbar_view('feed', { skip_save_type: 'page' });
+                    this.switch_taskbar_view('feed', { skip_save_type: 'page', slide: options.slide });
                     NEWSBLUR.app.story_list.show_stories_preference_in_feed_view();
                 }
             } else if (_.contains(['list', 'grid', 'magazine'],
                 NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout')) &&
                 (this.story_view == 'page' || this.story_view == 'story')) {
-                this.switch_taskbar_view('feed', { skip_save_type: 'layout' });
+                this.switch_taskbar_view('feed', { skip_save_type: 'layout', slide: options.slide });
             } else if (this.story_view == 'page' && this.flags['page_view_showing_feed_view']) {
                 // NEWSBLUR.log(['turn off feed view', this.flags['page_view_showing_feed_view'], this.flags['feed_view_showing_story_view']]);
                 this.flags['page_view_showing_feed_view'] = false;
                 this.flags['feed_view_showing_story_view'] = false;
                 this.flags['temporary_story_view'] = false;
-                this.switch_taskbar_view('page');
+                this.switch_taskbar_view('page', { slide: options.slide });
             } else if (this.flags['feed_view_showing_story_view']) {
                 // NEWSBLUR.log(['turn off story view', this.flags['page_view_showing_feed_view'], this.flags['feed_view_showing_story_view']]);
                 this.flags['page_view_showing_feed_view'] = false;
                 this.flags['feed_view_showing_story_view'] = false;
                 this.flags['temporary_story_view'] = false;
-                this.switch_taskbar_view(this.story_view, { skip_save_type: true });
+                this.switch_taskbar_view(this.story_view, { skip_save_type: true, slide: options.slide });
             } else if (this.flags['temporary_story_view']) {
                 // NEWSBLUR.log(['turn off story view', this.flags['page_view_showing_feed_view'], this.flags['feed_view_showing_story_view']]);
                 this.flags['page_view_showing_feed_view'] = false;
                 this.flags['feed_view_showing_story_view'] = false;
                 this.flags['temporary_story_view'] = false;
-                this.switch_taskbar_view(this.story_view, { skip_save_type: true });
+                this.switch_taskbar_view(this.story_view, { skip_save_type: true, slide: options.slide });
             }
         },
 
@@ -3707,6 +3884,9 @@
         },
 
         should_confirm_mark_read: function (type) {
+            // views/mobile_layout_view.js mark_list_read: a choice from the phone's mark read
+            // menu is already confirmed.
+            if (this.flags['mark_read_confirmed']) return false;
             var pref = NEWSBLUR.assets.preference('mark_read_river_confirm');
             // Backward compat with old boolean values
             if (pref === true) pref = 'folders_only';
@@ -3719,11 +3899,6 @@
         },
 
         show_mark_read_confirm: function ($container, callback, options) {
-            if (!$container || !$container.length) {
-                callback();
-                return;
-            }
-
             options = options || {};
             if (typeof options === 'string') options = { message: options };
 
@@ -3731,9 +3906,25 @@
             if (options.message) {
                 message = options.message;
             } else if (options.days) {
-                message = 'Mark older than ' + options.days + ' day' + (options.days == 1 ? '' : 's') + ' as read?';
+                message = interpolate(ngettext("Mark older than %(count)s day as read?", "Mark older than %(count)s days as read?", options.days), {count: options.days}, true);
             } else {
-                message = 'Mark all as read?';
+                message = gettext('Mark all as read?');
+            }
+
+            // reader.js: a phone hides the feed bar this confirms in, so it asks in a bottom sheet
+            // (views/mobile_confirm_popover.js) instead of marking read unasked.
+            if (NEWSBLUR.app.mobile && NEWSBLUR.app.mobile.is_active()) {
+                NEWSBLUR.MobileConfirmPopover.create({
+                    message: message,
+                    confirm_label: gettext('Mark as read'),
+                    on_confirm: callback
+                });
+                return;
+            }
+
+            if (!$container || !$container.length) {
+                callback();
+                return;
             }
 
             // Remove any existing confirmation
@@ -3745,11 +3936,11 @@
             var $confirm = $.make('div', { className: 'NB-feedbar-mark-feed-read-confirm' }, [
                 $.make('span', { className: 'NB-confirm-text' }, message),
                 $.make('span', { className: 'NB-confirm-yes', role: 'button' }, [
-                    'Yes',
+                    gettext('Yes'),
                     $.make('span', { className: 'NB-confirm-shortcut' }, '\u21A9')
                 ]),
                 $.make('span', { className: 'NB-confirm-no', role: 'button' }, [
-                    'No',
+                    gettext('No'),
                     $.make('span', { className: 'NB-confirm-shortcut' }, 'esc')
                 ])
             ]);
@@ -3854,7 +4045,7 @@
                         var $container = $('.NB-feedbar-mark-feed-read-container:visible').first();
                         this.show_mark_read_confirm($container, function () {
                             self.mark_feeds_as_read(feeds, days_back, direction);
-                        }, 'Mark ' + Inflector.commas(total) + ' stories as read?');
+                        }, interpolate(ngettext("Mark %(count)s story as read?", "Mark %(count)s stories as read?", total), {count: Inflector.commas(total)}, true));
                         return;
                     }
                 }
@@ -4176,7 +4367,7 @@
             navigator.clipboard.writeText(story.get('story_permalink'));
             NEWSBLUR.assets.stories.mark_read(story, { skip_delay: true });
             var $thirdparty = $('.NB-menu-manage-story-thirdparty');
-            $('.NB-menu-manage-title', $thirdparty).text('Copied URL');
+            $('.NB-menu-manage-title', $thirdparty).text(gettext('Copied URL'));
         },
 
         send_story_to_copytext: function (story_id) {
@@ -4187,7 +4378,7 @@
             navigator.clipboard.writeText(story.get('story_title') + "\n\n" + story.get('story_permalink') + "\n\n" + content_text);
             NEWSBLUR.assets.stories.mark_read(story, { skip_delay: true });
             var $thirdparty = $('.NB-menu-manage-story-thirdparty');
-            $('.NB-menu-manage-title', $thirdparty).text('Copied text');
+            $('.NB-menu-manage-title', $thirdparty).text(gettext('Copied text'));
 
         },
 
@@ -4383,6 +4574,7 @@
 
         make_feed_title_in_stories: function (options) {
             NEWSBLUR.app.search_header.render();
+            if (NEWSBLUR.app.mobile) NEWSBLUR.app.mobile.update_titles_bar();
 
             if ((this.flags.search || this.flags.searching)
                 && NEWSBLUR.app.story_titles_header.search_has_focus()) {
@@ -4407,33 +4599,33 @@
             var feed_title;
 
             if (feed_id == 'archive') {
-                feed_title = "Archive";
+                feed_title = gettext("Archive");
             } else if (feed_id == 'river:') {
-                feed_title = "All Site Stories";
+                feed_title = gettext("All Site Stories");
             } else if (feed_id == 'river:global') {
-                feed_title = "Global Shared Stories";
+                feed_title = gettext("Global Shared Stories");
             } else if (feed_id == 'trending:well_read') {
-                feed_title = "Widely Read Stories";
+                feed_title = gettext("Widely Read Stories");
             } else if (feed_id == 'trending:long_reads') {
-                feed_title = "Long Reads";
+                feed_title = gettext("Long Reads");
             } else if (feed_id == 'trending:good_reads') {
-                feed_title = "Good Reads";
+                feed_title = gettext("Good Reads");
             } else if (feed_id == 'river:blurblogs') {
-                feed_title = "All Shared Stories";
+                feed_title = gettext("All Shared Stories");
             } else if (feed_id == 'river:infrequent') {
-                feed_title = "Infrequent Site Stories";
+                feed_title = gettext("Infrequent Site Stories");
             } else if (feed_id == 'river:daily-briefing') {
-                feed_title = "Daily Briefing";
+                feed_title = gettext("Daily Briefing");
             } else if (feed_id == 'river:briefing-admin') {
-                feed_title = "Briefing Admin";
+                feed_title = gettext("Briefing Admin");
             } else if (_.string.startsWith(feed_id, 'river:')) {
                 var feed = NEWSBLUR.assets.get_feed(feed_id);
                 if (!feed) return;
                 feed_title = feed.get('folder_title');
             } else if (feed_id == "read") {
-                feed_title = "Read Stories";
+                feed_title = gettext("Read Stories");
             } else if (_.string.startsWith(feed_id, 'starred')) {
-                feed_title = "Saved Stories";
+                feed_title = gettext("Saved Stories");
                 var tag = feed_id.replace('starred:', '');
                 var model = NEWSBLUR.assets.starred_feeds.detect(function (feed) {
                     return feed.tag_slug() == tag || feed.get('tag') == tag;
@@ -4488,6 +4680,21 @@
             NEWSBLUR.classifier = new NEWSBLUR.ReaderClassifierTrainer({ 'score': score });
         },
 
+        // reader.js: "Back to trainer" from the classifier filter banner. Reopens the
+        // trainer the reader left, opened the same way, and hands it the snapshot from
+        // make_matching_view_snapshot in reader_classifier.js to restore its tab and place.
+        reopen_trainer: function (snapshot) {
+            var options = _.extend({}, snapshot.options, { restore: snapshot });
+
+            if (snapshot.kind === 'story') {
+                NEWSBLUR.classifier = new NEWSBLUR.ReaderClassifierStory(snapshot.story_id, snapshot.feed_id, options);
+            } else if (snapshot.kind === 'feed') {
+                NEWSBLUR.classifier = new NEWSBLUR.ReaderClassifierFeed(snapshot.feed_id, options);
+            } else {
+                NEWSBLUR.classifier = new NEWSBLUR.ReaderClassifierTrainer(options);
+            }
+        },
+
         open_friends_modal: function () {
             NEWSBLUR.assets.preference('has_found_friends', true);
             NEWSBLUR.reader.check_hide_getting_started();
@@ -4509,6 +4716,10 @@
 
         open_intro_modal: function (options) {
             NEWSBLUR.intro = new NEWSBLUR.ReaderIntro(options);
+        },
+
+        open_language_modal: function (options) {
+            NEWSBLUR.language_modal = new NEWSBLUR.ReaderLanguage(options);
         },
 
         open_user_admin_modal: function (options) {
@@ -4669,6 +4880,9 @@
                 NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout')) &&
                 _.contains(['page', 'story'], view)) {
                 view = 'feed';
+                // reader.js: a phone (views/mobile_layout_view.js) reads split feeds as lists, so
+                // this fallback must not overwrite the Original or Story view saved on desktop.
+                if (this.flags.mobile) options.skip_save_view = true;
             }
 
             var $taskbar_buttons = $('.NB-taskbar-view .NB-taskbar-button');
@@ -4677,7 +4891,7 @@
             var $to_story_arrow = $('.NB-taskbar .NB-task-view-to-story-arrow');
             var $to_text_arrow = $('.NB-taskbar .NB-task-view-to-text-arrow');
 
-            if (!options.skip_save_type && this.story_view != view) {
+            if (!options.skip_save_type && !options.skip_save_view && this.story_view != view) {
                 this.model.view_setting(feed_id, { 'view': view });
             }
 
@@ -4764,6 +4978,9 @@
             }
 
             this.setup_mousemove_on_views();
+            // reader.js keeps persistent navigation still between stories, revealing only new or changed controls.
+            NEWSBLUR.motion.feedbar_parts(this.$s.$feedbar[0]);
+            NEWSBLUR.motion.watch_parts(this.$s.$story_taskbar[0], '.NB-taskbar-button, .NB-taskbar-options');
         },
 
         switch_taskbar_view_direction: function (direction) {
@@ -4810,7 +5027,8 @@
             }
 
             if (view) {
-                this.switch_taskbar_view(view);
+                // reader.js: stepping between views by keyboard is a choice made by hand, so the pane slides.
+                this.switch_taskbar_view(view, { slide: true });
             }
         },
 
@@ -4881,13 +5099,13 @@
 
         get_premium_menu_title: function () {
             if (NEWSBLUR.Globals.is_pro) {
-                return 'Premium Pro Account';
+                return gettext('Premium Pro Account');
             } else if (NEWSBLUR.Globals.is_archive) {
-                return 'Upgrade to Premium Pro';
+                return gettext('Upgrade to Premium Pro');
             } else if (NEWSBLUR.Globals.is_premium) {
-                return 'Upgrade to Archive or Pro';
+                return gettext('Upgrade to Archive or Pro');
             } else {
-                return 'Upgrade to Premium';
+                return gettext('Upgrade to Premium');
             }
         },
 
@@ -4897,7 +5115,7 @@
 
         start_premium_trial: function () {
             var $button = $('.NB-module-trial-offer-button');
-            $button.addClass('NB-disabled').text('Starting trial...');
+            $button.addClass('NB-disabled').text(gettext('Starting trial...'));
             window.location.href = '/profile/activate_premium_trial';
         },
 
@@ -4941,6 +5159,15 @@
                 stopPropagation: function () { }
             };
             story_view.show_ask_ai_menu(fake_event);
+        },
+
+        // reader.js: Listen reads a story aloud through the sidebar media player
+        // (media_player_view.js, apps/listen). Toggles play/pause when it's the story playing.
+        toggle_listen: function (story) {
+            if (!story) story = this.active_story;
+            if (story && !story.get) story = this.model.get_story(story);
+            if (!story || !NEWSBLUR.app.media_player) return;
+            NEWSBLUR.app.media_player.listen_to_story(story);
         },
 
         open_ask_ai_pane: function (story, question_id, custom_question, transcription_error, model, thinking) {
@@ -5029,7 +5256,30 @@
         },
 
         switch_theme: function (theme) {
-            this.model.preference('theme', theme);
+            // reader.js: Auto switches between the last light pick and the last dark pick
+            // (assetmodel.js theme), so each side's variant is saved along with the theme itself.
+            var preferences = { 'theme': theme };
+            if (theme == 'light' || theme == 'sepia') {
+                preferences['theme_light'] = theme;
+            } else if (theme == 'dark' || theme == 'gray') {
+                preferences['theme_dark'] = theme;
+            }
+            var changed = _.any(preferences, function (value, preference) {
+                return NEWSBLUR.Preferences[preference] != value;
+            });
+            if (changed && NEWSBLUR.Globals.is_authenticated) {
+                this.model.save_preferences(preferences);
+            } else {
+                _.extend(NEWSBLUR.Preferences, preferences);
+            }
+            this.apply_story_styling();
+        },
+
+        // reader.js: choose which light theme or which dark theme Auto switches to, without leaving
+        // whatever theme is showing now (reader_preferences.js make_theme_chooser).
+        switch_auto_theme: function (theme) {
+            var preference = (theme == 'light' || theme == 'sepia') ? 'theme_light' : 'theme_dark';
+            this.model.preference(preference, theme);
             this.apply_story_styling();
         },
 
@@ -5073,17 +5323,18 @@
             $('.NB-density-option').removeClass('NB-active');
             $('.NB-options-density-' + density).addClass('NB-active');
 
-            $("body").addClass('NB-theme-transitioning');
+            // reader.js: the page fades from one theme to the next (reader_utils.js switch_theme_classes),
+            // except as it first loads and when animations are turned off.
+            var animate = !!this.flags['theme_loaded'] && !$("body").hasClass('NB-no-animations');
+            this.flags['theme_loaded'] = true;
 
-            if (theme == 'dark') {
-                $("body").addClass('NB-dark');
-            } else {
-                $("body").removeClass('NB-dark');
-            }
-
-            _.delay(function () {
-                $("body").removeClass("NB-theme-transitioning");
-            }, 2000);
+            // reader.js: gray is the dark theme with its palette swapped (css/reader/graymode.css), so it
+            // carries NB-dark too. Sepia restyles the light theme (css/reader/sepiamode.css).
+            NEWSBLUR.utils.switch_theme_classes({
+                'NB-dark': theme == 'dark' || theme == 'gray',
+                'NB-gray': theme == 'gray',
+                'NB-sepia': theme == 'sepia'
+            }, animate);
         },
 
         close_interactions_popover: function () {
@@ -5101,14 +5352,14 @@
         },
 
         close_sidebar: function () {
-            this.layout.outerLayout.hide('west');
+            this.layout.outerLayout.hide(NEWSBLUR.utils.layout_edge('west'));
             this.resize_window();
             this.flags['sidebar_closed'] = true;
             NEWSBLUR.app.story_titles_header.watch_toggled_sidebar();
         },
 
         open_sidebar: function () {
-            this.layout.outerLayout.open('west');
+            this.layout.outerLayout.open(NEWSBLUR.utils.layout_edge('west'));
             this.resize_window();
             this.flags['sidebar_closed'] = false;
             NEWSBLUR.app.story_titles_header.watch_toggled_sidebar();
@@ -5123,7 +5374,8 @@
         },
 
         close_story_titles_pane: function (update_layout) {
-            var story_anchor = this.model.preference('story_pane_anchor');
+            // reader.js: layout_edge maps the side-by-side titles pane to the east pane in RTL.
+            var story_anchor = NEWSBLUR.utils.layout_edge(this.model.preference('story_pane_anchor'));
             if (update_layout) {
                 var no_animation = this.flags['archive_view'] || this.flags['add_site_view'];
                 NEWSBLUR.reader.layout.contentLayout.hide(story_anchor, no_animation);
@@ -5133,7 +5385,8 @@
         },
 
         open_story_titles_pane: function (update_layout) {
-            var story_anchor = this.model.preference('story_pane_anchor');
+            // reader.js: layout_edge maps the side-by-side titles pane to the east pane in RTL.
+            var story_anchor = NEWSBLUR.utils.layout_edge(this.model.preference('story_pane_anchor'));
             if (update_layout) {
                 var no_animation = this.flags['archive_view'] || this.flags['add_site_view'];
                 NEWSBLUR.reader.layout.contentLayout.open(story_anchor, no_animation);
@@ -5158,93 +5411,95 @@
                 $manage_menu = $.make('ul', { className: 'NB-menu-manage' }, [
                     $.make('li', { className: 'NB-menu-manage-site-info' }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('span', { className: 'NB-menu-manage-title' }, "Manage NewsBlur")
+                        $.make('span', { className: 'NB-menu-manage-title' }, gettext("Manage NewsBlur"))
                     ]).corner('top 8px').corner('bottom 0px'),
                     $.make('li', { className: 'NB-menu-separator' }),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-mark-read NB-menu-manage-site-mark-read', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Mark everything read / unread'),
-                        $.make('div', { className: 'NB-menu-manage-subtitle' }, 'Choose how many days back')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Mark everything read / unread')),
+                        $.make('div', { className: 'NB-menu-manage-subtitle' }, gettext('Choose how many days back'))
                     ]),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-trainer', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Intelligence Trainer'),
-                        $.make('div', { className: 'NB-menu-manage-subtitle' }, 'Accurate filters are happy filters')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Intelligence Trainer')),
+                        $.make('div', { className: 'NB-menu-manage-subtitle' }, gettext('Accurate filters are happy filters'))
                     ]),
                     (show_chooser && $.make('li', { className: 'NB-menu-item NB-menu-manage-feedchooser', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Choose Your ' + (NEWSBLUR.Globals.max_feed_limit ? Inflector.commas(NEWSBLUR.Globals.max_feed_limit) : '') + ' sites'),
-                        $.make('div', { className: 'NB-menu-manage-subtitle' }, 'Enable the sites you want')
+                        $.make('div', { className: 'NB-menu-manage-title' }, NEWSBLUR.Globals.max_feed_limit ?
+                            interpolate(ngettext("Choose Your %(count)s site", "Choose Your %(count)s sites", NEWSBLUR.Globals.max_feed_limit), {count: Inflector.commas(NEWSBLUR.Globals.max_feed_limit)}, true) :
+                            gettext("Choose Your sites")),
+                        $.make('div', { className: 'NB-menu-manage-subtitle' }, gettext('Enable the sites you want'))
                     ])),
                     (NEWSBLUR.Globals.is_premium && $.make('li', { className: 'NB-menu-item NB-menu-manage-feedchooser', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Mute Sites'),
-                        $.make('div', { className: 'NB-menu-manage-subtitle' }, 'Temporarily turn off feeds')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Mute Sites')),
+                        $.make('div', { className: 'NB-menu-manage-subtitle' }, gettext('Temporarily turn off feeds'))
                     ])),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-organizer', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Organize Sites'),
-                        $.make('div', { className: 'NB-menu-manage-subtitle' }, 'Cleanup and rearrange feeds')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Organize Sites')),
+                        $.make('div', { className: 'NB-menu-manage-subtitle' }, gettext('Cleanup and rearrange feeds'))
                     ]),
 
                     $.make('li', { className: 'NB-menu-separator' }),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-keyboard', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Keyboard shortcuts')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Keyboard shortcuts'))
                     ]),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-features', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Features &amp; Tips')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Features &amp; Tips'))
                     ]),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-goodies', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Goodies &amp; Mobile Apps')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Goodies &amp; Mobile Apps'))
                     ]),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-statistics', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Statistics &amp; History')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Statistics &amp; History'))
                     ]),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-notifications', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Notifications')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Notifications'))
                     ]),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-newsletters', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Email Newsletters')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Email Newsletters'))
                     ]),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-referrals', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Refer &amp; Gift')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Refer &amp; Gift'))
                     ]),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-import', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Import or upload sites')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Import or upload sites'))
                     ]),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-faq', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'FAQ')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('FAQ'))
                     ]),
                     $.make('li', { className: 'NB-menu-separator' }),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-account', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-logout NB-modal-submit-green NB-modal-submit-button' }, 'Logout'),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Account')
+                        $.make('div', { className: 'NB-menu-manage-logout NB-modal-submit-green NB-modal-submit-button' }, gettext('Logout')),
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Account'))
                     ]),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-premium', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Premium Subscription')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Premium Subscription'))
                     ]),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-profile-editor', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Profile &amp; Blurblog')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Profile &amp; Blurblog'))
                     ]),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-friends', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Friends &amp; Followers')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Friends &amp; Followers'))
                     ]),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-preferences', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Preferences')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Preferences'))
                     ]),
                     $.make('li', { className: 'NB-menu-separator' }),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-font' }, [
@@ -5277,24 +5532,27 @@
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-density' }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
                         $.make('ul', { className: 'segmented-control NB-menu-manage-options-density' }, [
-                            $.make('li', { className: 'NB-density-option NB-options-density-compact', role: "button" }, 'Compact'),
-                            $.make('li', { className: 'NB-density-option NB-options-density-comfortable NB-active', role: "button" }, 'Comfortable')
+                            $.make('li', { className: 'NB-density-option NB-options-density-compact', role: "button" }, gettext('Compact')),
+                            $.make('li', { className: 'NB-density-option NB-options-density-comfortable NB-active', role: "button" }, gettext('Comfortable'))
                         ])
                     ]),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-theme' }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
+                        // reader.js: Auto, then each theme as a circle of its own color, as the iOS menus
+                        // draw it (clients/ios/Classes/MenuViewController.m). The names stay as tooltips (reader_utils.js show_tip).
                         $.make('ul', { className: 'segmented-control NB-options-theme' }, [
-                            $.make('li', { className: 'NB-theme-option NB-options-theme-light', role: "button" }, [
-                                $.make('div', { className: 'NB-icon' }),
-                                'Light'
+                            $.make('li', { className: 'NB-theme-option NB-options-theme-auto', role: "button" }, gettext('Auto')),
+                            $.make('li', { className: 'NB-theme-option NB-options-theme-light', role: "button", 'data-tip': gettext('Light'), 'aria-label': gettext('Light') }, [
+                                $.make('div', { className: 'NB-theme-swatch NB-theme-swatch-light' })
                             ]),
-                            $.make('li', { className: 'NB-theme-option NB-options-theme-dark', role: "button" }, [
-                                $.make('div', { className: 'NB-icon' }),
-                                'Dark'
+                            $.make('li', { className: 'NB-theme-option NB-options-theme-sepia', role: "button", 'data-tip': pgettext('theme', 'Warm'), 'aria-label': pgettext('theme', 'Warm') }, [
+                                $.make('div', { className: 'NB-theme-swatch NB-theme-swatch-sepia' })
                             ]),
-                            $.make('li', { className: 'NB-theme-option NB-options-theme-auto', role: "button" }, [
-                                $.make('div', { className: 'NB-icon' }),
-                                'Auto'
+                            $.make('li', { className: 'NB-theme-option NB-options-theme-gray', role: "button", 'data-tip': pgettext('theme', 'Gray'), 'aria-label': pgettext('theme', 'Gray') }, [
+                                $.make('div', { className: 'NB-theme-swatch NB-theme-swatch-gray' })
+                            ]),
+                            $.make('li', { className: 'NB-theme-option NB-options-theme-dark', role: "button", 'data-tip': gettext('Dark'), 'aria-label': gettext('Dark') }, [
+                                $.make('div', { className: 'NB-theme-swatch NB-theme-swatch-dark' })
                             ])
                         ])
                     ])
@@ -5302,6 +5560,8 @@
                 $manage_menu.addClass('NB-menu-manage-notop');
                 var theme = this.model.preference('theme');
                 $(".NB-options-theme-light", $manage_menu).toggleClass('NB-active', theme == 'light');
+                $(".NB-options-theme-sepia", $manage_menu).toggleClass('NB-active', theme == 'sepia');
+                $(".NB-options-theme-gray", $manage_menu).toggleClass('NB-active', theme == 'gray');
                 $(".NB-options-theme-dark", $manage_menu).toggleClass('NB-active', theme == 'dark');
                 $(".NB-options-theme-auto", $manage_menu).toggleClass('NB-active', theme == 'auto');
                 var feed_font = this.model.preference('feed_font');
@@ -5327,45 +5587,45 @@
                     $.make('li', { className: 'NB-menu-separator-inverse' }),
                     (feed.get('has_exception') && feed.get('exception_type') == 'feed' && $.make('li', { className: 'NB-menu-item NB-menu-manage-feed-exception', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Fix this misbehaving site')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Fix this misbehaving site'))
                     ])),
                     (feed.get('has_exception') && feed.get('exception_type') == 'feed' && $.make('li', { className: 'NB-menu-separator-inverse' })),
                     (feed.get('exception_type') != 'feed' && $.make('li', { className: 'NB-menu-item NB-menu-manage-mark-read NB-menu-manage-feed-mark-read', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Mark as read')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Mark as read'))
                     ])),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-feed-reload', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Insta-fetch stories')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Insta-fetch stories'))
                     ]),
                     $.make('li', { className: 'NB-menu-separator' }),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-feed-stats', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Statistics')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Statistics'))
                     ]),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-feed-settings', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Site settings')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Site settings'))
                     ]),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-feed-notifications', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Notifications')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Notifications'))
                     ]),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-feed-train', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Train &amp; filter'),
-                        $.make('div', { className: 'NB-menu-manage-subtitle' }, 'What you like and dislike')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Train &amp; filter')),
+                        $.make('div', { className: 'NB-menu-manage-subtitle' }, gettext('What you like and dislike'))
                     ]),
                     $.make('li', { className: 'NB-menu-separator' }),
                     (NEWSBLUR.Globals.is_admin && $.make('li', { className: 'NB-menu-item NB-menu-manage-feed-recommend', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Recommend this site')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Recommend this site'))
                     ])),
                     (NEWSBLUR.Globals.is_admin && $.make('li', { className: 'NB-menu-separator' })),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-move NB-menu-manage-feed-move', role: "button" }, [
-                        $.make('div', { className: 'NB-menu-manage-move-save NB-menu-manage-feed-move-save NB-modal-submit-green NB-modal-submit-button' }, 'Save'),
+                        $.make('div', { className: 'NB-menu-manage-move-save NB-menu-manage-feed-move-save NB-modal-submit-green NB-modal-submit-button' }, gettext('Save')),
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Change folders')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Change folders'))
                     ]),
                     $.make('li', { className: 'NB-menu-subitem NB-menu-manage-confirm NB-menu-manage-feed-move-confirm NB-modal-submit', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-confirm-position' }, [
@@ -5375,7 +5635,7 @@
                     (muted && $.make('li', { className: 'NB-menu-item NB-menu-manage-unmute NB-menu-manage-feed-unmute', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
                         $.make('div', { className: 'NB-menu-manage-title' }, [
-                            'Un-mute this site',
+                            gettext('Un-mute this site'),
                             (feed.get('mute_expires_at') && $.make('span', { className: 'NB-mute-time-remaining' },
                                 ' \u00b7 ' + NEWSBLUR.utils.mute_time_remaining(feed.get('mute_expires_at'))
                             ))
@@ -5383,7 +5643,7 @@
                     ])),
                     (!muted && $.make('li', { className: 'NB-menu-item NB-menu-manage-mute NB-menu-manage-feed-mute', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Mute this site')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Mute this site'))
                     ])),
                     (!muted && $.make('li', { className: 'NB-menu-subitem NB-menu-manage-confirm NB-menu-manage-feed-mute-confirm NB-modal-submit', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-confirm-position' }, [
@@ -5397,30 +5657,30 @@
                                     step: '1'
                                 }),
                                 $.make('div', { className: 'NB-mute-buttons' }, [
-                                    $.make('div', { className: 'NB-modal-submit-button NB-modal-submit-green NB-mute-slider-save' }, 'Mute for 1 week'),
-                                    $.make('div', { className: 'NB-modal-submit-button NB-modal-submit-green NB-mute-forever-save' }, 'Mute indefinitely')
+                                    $.make('div', { className: 'NB-modal-submit-button NB-modal-submit-green NB-mute-slider-save' }, NEWSBLUR.utils.format_mute_button_label(7)),
+                                    $.make('div', { className: 'NB-modal-submit-button NB-modal-submit-green NB-mute-forever-save' }, gettext('Mute indefinitely'))
                                 ])
                             ])
                         ])
                     ])),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-rename NB-menu-manage-feed-rename', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Rename this site')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Rename this site'))
                     ]),
                     $.make('li', { className: 'NB-menu-subitem NB-menu-manage-confirm NB-menu-manage-feed-rename-confirm NB-modal-submit', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-confirm-position' }, [
-                            $.make('div', { className: 'NB-menu-manage-rename-save NB-menu-manage-feed-rename-save NB-modal-submit-green NB-modal-submit-button' }, 'Save'),
+                            $.make('div', { className: 'NB-menu-manage-rename-save NB-menu-manage-feed-rename-save NB-modal-submit-green NB-modal-submit-button' }, gettext('Save')),
                             $.make('div', { className: 'NB-menu-manage-image' }),
                             $.make('input', { name: 'new_title', className: 'NB-menu-manage-title NB-input', value: feed.get('feed_title') })
                         ])
                     ]),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-delete NB-menu-manage-feed-delete', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Delete this site')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Delete this site'))
                     ]),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-delete-confirm NB-menu-manage-feed-delete-confirm', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Really delete?')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Really delete?'))
                     ])
                 ]);
                 $manage_menu.data('feed_id', feed_id);
@@ -5437,40 +5697,40 @@
                     $.make('li', { className: 'NB-menu-separator-inverse' }),
                     (feed.get('has_exception') && feed.get('exception_type') == 'feed' && $.make('li', { className: 'NB-menu-item NB-menu-manage-feed-exception', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Fix this misbehaving site')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Fix this misbehaving site'))
                     ])),
                     (feed.get('has_exception') && feed.get('exception_type') == 'feed' && $.make('li', { className: 'NB-menu-separator-inverse' })),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-social-profile', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'View profile')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('View profile'))
                     ]),
                     (feed.get('exception_type') != 'feed' && $.make('li', { className: 'NB-menu-separator' })),
                     (feed.get('exception_type') != 'feed' && $.make('li', { className: 'NB-menu-item NB-menu-manage-mark-read NB-menu-manage-feed-mark-read', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Mark as read')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Mark as read'))
                     ])),
                     $.make('li', { className: 'NB-menu-separator' }),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-feed-stats', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Statistics')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Statistics'))
                     ]),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-feed-settings', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Site settings')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Site settings'))
                     ]),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-feed-train', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Train &amp; filter'),
-                        $.make('div', { className: 'NB-menu-manage-subtitle' }, 'What you like and dislike')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Train &amp; filter')),
+                        $.make('div', { className: 'NB-menu-manage-subtitle' }, gettext('What you like and dislike'))
                     ]),
                     $.make('li', { className: 'NB-menu-separator' }),
                     (feed.get('user_id') != NEWSBLUR.Globals.user_id && $.make('li', { className: 'NB-menu-item NB-menu-manage-delete NB-menu-manage-socialfeed-delete', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Unfollow')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Unfollow'))
                     ])),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-delete-confirm NB-menu-manage-socialfeed-delete-confirm', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Really unfollow?')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Really unfollow?'))
                     ])
                 ]);
                 $manage_menu.data('feed_id', feed_id);
@@ -5483,7 +5743,7 @@
                     $.make('li', { className: 'NB-menu-separator-inverse' }),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-feed-settings', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Tag settings')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Tag settings'))
                     ])
                 ]);
                 $manage_menu.data('feed_id', feed_id);
@@ -5493,7 +5753,7 @@
                     $.make('li', { className: 'NB-menu-separator-inverse' }),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-delete-search', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Delete saved search')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Delete saved search'))
                     ])
                 ]);
                 $manage_menu.data('feed_id', feed_id);
@@ -5503,51 +5763,50 @@
                     $.make('li', { className: 'NB-menu-separator-inverse' }),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-mark-read NB-menu-manage-folder-mark-read', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Mark folder as read')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Mark folder as read'))
                     ]),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-folder-subscribe', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Add a site to this folder')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Add a site to this folder'))
                     ]),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-folder-subfolder', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Create a new subfolder')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Create a new subfolder'))
                     ]),
                     $.make('li', { className: 'NB-menu-separator' }),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-folder-settings', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Folder settings')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Folder settings'))
                     ]),
                     $.make('li', { className: 'NB-menu-separator' }),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-move NB-menu-manage-folder-move', role: "button" }, [
+                        $.make('div', { className: 'NB-menu-manage-move-save NB-menu-manage-folder-move-save NB-modal-submit-green NB-modal-submit-button' }, gettext('Save')),
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Move to folder')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Move to folder'))
                     ]),
                     $.make('li', { className: 'NB-menu-subitem NB-menu-manage-confirm NB-menu-manage-folder-move-confirm NB-modal-submit', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-confirm-position' }, [
-                            $.make('div', { className: 'NB-menu-manage-move-save NB-menu-manage-folder-move-save NB-modal-submit-green NB-modal-submit-button' }, 'Save'),
-                            $.make('div', { className: 'NB-menu-manage-image' }),
-                            $.make('div', { className: 'NB-add-folders' }, NEWSBLUR.utils.make_folders())
+                            $.make('div', { className: 'NB-change-folders' })
                         ])
                     ]),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-rename NB-menu-manage-folder-rename', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Rename this folder')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Rename this folder'))
                     ]),
                     $.make('li', { className: 'NB-menu-subitem NB-menu-manage-confirm NB-menu-manage-folder-rename-confirm NB-modal-submit' }, [
                         $.make('div', { className: 'NB-menu-manage-confirm-position' }, [
-                            $.make('div', { className: 'NB-menu-manage-rename-save NB-menu-manage-folder-rename-save NB-modal-submit-green NB-modal-submit-button' }, 'Save'),
+                            $.make('div', { className: 'NB-menu-manage-rename-save NB-menu-manage-folder-rename-save NB-modal-submit-green NB-modal-submit-button' }, gettext('Save')),
                             $.make('div', { className: 'NB-menu-manage-image' }),
                             $.make('input', { name: 'new_title', className: 'NB-menu-manage-title NB-input', value: feed_id })
                         ])
                     ]),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-delete NB-menu-manage-folder-delete', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Delete this folder')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Delete this folder'))
                     ]),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-delete-confirm NB-menu-manage-folder-delete-confirm', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Really delete?')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Really delete?'))
                     ])
                 ]);
                 $manage_menu.data('folder_name', feed_id);
@@ -5558,9 +5817,18 @@
                 var story_feed_id = story.get('story_feed_id');
                 var story_feed = this.model.get_feed(story_feed_id);
                 var starred_class = story.get('starred') ? ' NB-story-starred ' : '';
-                var starred_title = story.get('starred') ? 'Unsave this story' : 'Save this story';
+                var starred_title = story.get('starred') ? gettext('Unsave this story') : gettext('Save this story');
                 var shared_class = story.get('shared') ? ' NB-story-shared ' : '';
-                var shared_title = story.get('shared') ? 'Shared' : 'Share to your Blurblog';
+                var shared_title = story.get('shared') ? gettext('Shared') : gettext('Share to your Blurblog');
+                var is_listening = NEWSBLUR.app.media_player && NEWSBLUR.app.media_player.is_listening_to(story.get('story_hash'));
+                var listen_title = is_listening && NEWSBLUR.app.media_player.is_playing ?
+                    gettext('Pause listening') : gettext('Listen to this story');
+                // reader.js: How long a Free or Premium preview lasts, from the server's Listen usage once the
+                // player has it (apps/listen/usage.py SAMPLE_SECONDS), as in story_detail_view.js.
+                var listen_usage = NEWSBLUR.app.media_player && NEWSBLUR.app.media_player.listen_usage;
+                var listen_preview_seconds = (listen_usage && listen_usage.preview_seconds) || 60;
+                var listen_queued = NEWSBLUR.app.media_player &&
+                    NEWSBLUR.app.media_player.listen_queue_state(story.get('story_hash')) === 'queued';
                 var order = NEWSBLUR.assets.view_setting(this.active_feed, 'order');
                 var in_river = this.flags.river_view || this.flags.social_view;
                 var story_feed_muted = story_feed && !story_feed.get('active');
@@ -5583,35 +5851,35 @@
                         $.make('ul', { className: 'NB-menu-manage NB-menu-manage-feed NB-menu-manage-story-feed-submenu' }, [
                             (story_feed.get('exception_type') != 'feed' && $.make('li', { className: 'NB-menu-item NB-menu-manage-mark-read NB-menu-manage-feed-mark-read', role: "button" }, [
                                 $.make('div', { className: 'NB-menu-manage-image' }),
-                                $.make('div', { className: 'NB-menu-manage-title' }, 'Mark as read')
+                                $.make('div', { className: 'NB-menu-manage-title' }, gettext('Mark as read'))
                             ])),
                             $.make('li', { className: 'NB-menu-item NB-menu-manage-feed-reload', role: "button" }, [
                                 $.make('div', { className: 'NB-menu-manage-image' }),
-                                $.make('div', { className: 'NB-menu-manage-title' }, 'Insta-fetch stories')
+                                $.make('div', { className: 'NB-menu-manage-title' }, gettext('Insta-fetch stories'))
                             ]),
                             $.make('li', { className: 'NB-menu-separator' }),
                             $.make('li', { className: 'NB-menu-item NB-menu-manage-feed-stats', role: "button" }, [
                                 $.make('div', { className: 'NB-menu-manage-image' }),
-                                $.make('div', { className: 'NB-menu-manage-title' }, 'Statistics')
+                                $.make('div', { className: 'NB-menu-manage-title' }, gettext('Statistics'))
                             ]),
                             $.make('li', { className: 'NB-menu-item NB-menu-manage-feed-settings', role: "button" }, [
                                 $.make('div', { className: 'NB-menu-manage-image' }),
-                                $.make('div', { className: 'NB-menu-manage-title' }, 'Site settings')
+                                $.make('div', { className: 'NB-menu-manage-title' }, gettext('Site settings'))
                             ]),
                             $.make('li', { className: 'NB-menu-item NB-menu-manage-feed-notifications', role: "button" }, [
                                 $.make('div', { className: 'NB-menu-manage-image' }),
-                                $.make('div', { className: 'NB-menu-manage-title' }, 'Notifications')
+                                $.make('div', { className: 'NB-menu-manage-title' }, gettext('Notifications'))
                             ]),
                             $.make('li', { className: 'NB-menu-item NB-menu-manage-feed-train', role: "button" }, [
                                 $.make('div', { className: 'NB-menu-manage-image' }),
-                                $.make('div', { className: 'NB-menu-manage-title' }, 'Train &amp; filter'),
-                                $.make('div', { className: 'NB-menu-manage-subtitle' }, 'What you like and dislike')
+                                $.make('div', { className: 'NB-menu-manage-title' }, gettext('Train &amp; filter')),
+                                $.make('div', { className: 'NB-menu-manage-subtitle' }, gettext('What you like and dislike'))
                             ]),
                             $.make('li', { className: 'NB-menu-separator' }),
                             $.make('li', { className: 'NB-menu-item NB-menu-manage-move NB-menu-manage-feed-move', role: "button" }, [
-                                $.make('div', { className: 'NB-menu-manage-move-save NB-menu-manage-feed-move-save NB-modal-submit-green NB-modal-submit-button' }, 'Save'),
+                                $.make('div', { className: 'NB-menu-manage-move-save NB-menu-manage-feed-move-save NB-modal-submit-green NB-modal-submit-button' }, gettext('Save')),
                                 $.make('div', { className: 'NB-menu-manage-image' }),
-                                $.make('div', { className: 'NB-menu-manage-title' }, 'Change folders')
+                                $.make('div', { className: 'NB-menu-manage-title' }, gettext('Change folders'))
                             ]),
                             $.make('li', { className: 'NB-menu-subitem NB-menu-manage-confirm NB-menu-manage-feed-move-confirm NB-modal-submit', role: "button" }, [
                                 $.make('div', { className: 'NB-menu-manage-confirm-position' }, [
@@ -5621,7 +5889,7 @@
                             (story_feed_muted && $.make('li', { className: 'NB-menu-item NB-menu-manage-unmute NB-menu-manage-feed-unmute', role: "button" }, [
                                 $.make('div', { className: 'NB-menu-manage-image' }),
                                 $.make('div', { className: 'NB-menu-manage-title' }, [
-                                    'Un-mute this site',
+                                    gettext('Un-mute this site'),
                                     (story_feed.get('mute_expires_at') && $.make('span', { className: 'NB-mute-time-remaining' },
                                         ' \u00b7 ' + NEWSBLUR.utils.mute_time_remaining(story_feed.get('mute_expires_at'))
                                     ))
@@ -5629,7 +5897,7 @@
                             ])),
                             (!story_feed_muted && $.make('li', { className: 'NB-menu-item NB-menu-manage-mute NB-menu-manage-feed-mute', role: "button" }, [
                                 $.make('div', { className: 'NB-menu-manage-image' }),
-                                $.make('div', { className: 'NB-menu-manage-title' }, 'Mute this site')
+                                $.make('div', { className: 'NB-menu-manage-title' }, gettext('Mute this site'))
                             ])),
                             (!story_feed_muted && $.make('li', { className: 'NB-menu-subitem NB-menu-manage-confirm NB-menu-manage-feed-mute-confirm NB-modal-submit', role: "button" }, [
                                 $.make('div', { className: 'NB-menu-manage-confirm-position' }, [
@@ -5643,30 +5911,30 @@
                                             step: '1'
                                         }),
                                         $.make('div', { className: 'NB-mute-buttons' }, [
-                                            $.make('div', { className: 'NB-modal-submit-button NB-modal-submit-green NB-mute-slider-save' }, 'Mute for 1 week'),
-                                            $.make('div', { className: 'NB-modal-submit-button NB-modal-submit-green NB-mute-forever-save' }, 'Mute indefinitely')
+                                            $.make('div', { className: 'NB-modal-submit-button NB-modal-submit-green NB-mute-slider-save' }, NEWSBLUR.utils.format_mute_button_label(7)),
+                                            $.make('div', { className: 'NB-modal-submit-button NB-modal-submit-green NB-mute-forever-save' }, gettext('Mute indefinitely'))
                                         ])
                                     ])
                                 ])
                             ])),
                             $.make('li', { className: 'NB-menu-item NB-menu-manage-rename NB-menu-manage-feed-rename', role: "button" }, [
                                 $.make('div', { className: 'NB-menu-manage-image' }),
-                                $.make('div', { className: 'NB-menu-manage-title' }, 'Rename this site')
+                                $.make('div', { className: 'NB-menu-manage-title' }, gettext('Rename this site'))
                             ]),
                             $.make('li', { className: 'NB-menu-subitem NB-menu-manage-confirm NB-menu-manage-feed-rename-confirm NB-modal-submit', role: "button" }, [
                                 $.make('div', { className: 'NB-menu-manage-confirm-position' }, [
-                                    $.make('div', { className: 'NB-menu-manage-rename-save NB-menu-manage-feed-rename-save NB-modal-submit-green NB-modal-submit-button' }, 'Save'),
+                                    $.make('div', { className: 'NB-menu-manage-rename-save NB-menu-manage-feed-rename-save NB-modal-submit-green NB-modal-submit-button' }, gettext('Save')),
                                     $.make('div', { className: 'NB-menu-manage-image' }),
                                     $.make('input', { name: 'new_title', className: 'NB-menu-manage-title NB-input', value: story_feed.get('feed_title') })
                                 ])
                             ]),
                             $.make('li', { className: 'NB-menu-item NB-menu-manage-delete NB-menu-manage-feed-delete', role: "button" }, [
                                 $.make('div', { className: 'NB-menu-manage-image' }),
-                                $.make('div', { className: 'NB-menu-manage-title' }, 'Delete this site')
+                                $.make('div', { className: 'NB-menu-manage-title' }, gettext('Delete this site'))
                             ]),
                             $.make('li', { className: 'NB-menu-item NB-menu-manage-delete-confirm NB-menu-manage-feed-delete-confirm', role: "button" }, [
                                 $.make('div', { className: 'NB-menu-manage-image' }),
-                                $.make('div', { className: 'NB-menu-manage-title' }, 'Really delete?')
+                                $.make('div', { className: 'NB-menu-manage-title' }, gettext('Really delete?'))
                             ])
                         ])])
                     ];
@@ -5677,31 +5945,42 @@
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-story-open', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
                         $.make('input', { name: 'story_permalink', className: 'NB-menu-manage-open-input NB-input', value: story.get('story_permalink') }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Open')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Open'))
                     ]),
                     $.make('li', { className: 'NB-menu-separator' }),
                     (story.get('read_status') && $.make('li', { className: 'NB-menu-item NB-menu-manage-story-unread', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Mark as unread')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Mark as unread'))
                     ])),
                     (!story.get('read_status') && $.make('li', { className: 'NB-menu-item NB-menu-manage-story-read', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Mark as read')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Mark as read'))
                     ])),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-story-star', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
                         $.make('div', { className: 'NB-menu-manage-title' }, starred_title)
                     ]),
+                    $.make('li', { className: 'NB-menu-item NB-menu-manage-story-listen', role: "button" }, [
+                        $.make('div', { className: 'NB-menu-manage-image' }),
+                        $.make('div', { className: 'NB-menu-manage-title' }, listen_title),
+                        (!NEWSBLUR.Globals.is_archive && !NEWSBLUR.Globals.is_pro &&
+                            $.make('div', { className: 'NB-menu-manage-subtitle' },
+                                interpolate(gettext('%(seconds)s second preview'), { seconds: listen_preview_seconds }, true)))
+                    ]),
+                    (!is_listening && $.make('li', { className: 'NB-menu-item NB-menu-manage-story-listen-queue', role: "button" }, [
+                        $.make('div', { className: 'NB-menu-manage-image' }),
+                        $.make('div', { className: 'NB-menu-manage-title' }, listen_queued ? gettext('Remove from Up Next') : gettext('Add to Up Next'))
+                    ])),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-story-thirdparty' }, _.map(NEWSBLUR.assets.third_party_sharing_services, function (label, key) {
                         return NEWSBLUR.Preferences['story_share_' + key] && $.make('div', { className: 'NB-menu-manage-thirdpartyicon NB-menu-manage-thirdparty-' + key }).bind('mouseenter', _.bind(function (e) {
                             $(e.target).siblings('.NB-menu-manage-title').text(label).parent().addClass('NB-menu-manage-highlight-' + key);
                         }, this)).bind('mouseleave', _.bind(function (e) {
-                            $(e.target).siblings('.NB-menu-manage-title').text('Email story').parent().removeClass('NB-menu-manage-highlight-' + key);
+                            $(e.target).siblings('.NB-menu-manage-title').text(gettext('Email story')).parent().removeClass('NB-menu-manage-highlight-' + key);
                         }, this))
                     }).concat(
                         $.make('div', { className: 'NB-menu-manage-thirdpartyicon NB-menu-manage-thirdparty-email', role: "button" }),
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Email story')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Email story'))
                     )).bind('click', _.bind(function (e) {
                         e.preventDefault();
                         e.stopPropagation();
@@ -5723,22 +6002,22 @@
                     $.make('li', { className: 'NB-menu-separator' }),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-story-train', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Train &amp; filter'),
-                        $.make('div', { className: 'NB-menu-manage-subtitle' }, 'What you like and dislike')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Train &amp; filter')),
+                        $.make('div', { className: 'NB-menu-manage-subtitle' }, gettext('What you like and dislike'))
                     ])
                 ].concat(feed_submenu_items).concat([
                     $.make('li', { className: 'NB-menu-separator' }),
                     (order == "newest" && $.make('li', { className: 'NB-menu-item NB-menu-manage-story-mark-read-newer NB-up', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Mark newer stories read')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Mark newer stories read'))
                     ])),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-story-mark-read-older ' + (order == "oldest" ? "NB-up" : "NB-down"), role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Mark older stories read')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Mark older stories read'))
                     ]),
                     (order == "oldest" && $.make('li', { className: 'NB-menu-item NB-menu-manage-story-mark-read-newer NB-down', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, 'Mark newer stories read')
+                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Mark newer stories read'))
                     ]))
                 ]));
                 $manage_menu.data('feed_id', story_feed_id || feed_id);
@@ -5803,6 +6082,17 @@
             }
             var toplevel = options.toplevel || $item.hasClass("NB-toplevel") ||
                 $item.children('.folder_title').hasClass("NB-toplevel");
+            // reader.js: on a phone (views/mobile_layout_view.js) the menu is a bottom sheet, so it
+            // always reads top to bottom instead of flipping upward near the bottom of the screen.
+            var mobile_sheet = !!this.flags.mobile;
+            if (mobile_sheet) inverse = false;
+            $manage_menu_container.toggleClass('NB-mobile-sheet', mobile_sheet);
+            this.$s.$body.toggleClass('NB-mobile-sheet-open', mobile_sheet);
+            // reader.js: .NB-layout is position fixed, a stacking context of its own beneath the
+            // sheet's shade, so the sheet moves to body to sit above the shade and the Listen player.
+            if (mobile_sheet) $manage_menu_container.appendTo(this.$s.$body);
+            // reader.js: remembers what the menu is aligned to, so RTL can mirror it around that anchor.
+            var $menu_anchor = $item;
             var $manage_menu = this.make_manage_menu(type, feed_id, story_id, inverse, $item);
             $manage_menu_container.empty().append($manage_menu);
             $manage_menu_container.data('item', $item && $item[0]);
@@ -5872,12 +6162,14 @@
                         }
                     }
 
+                    $menu_anchor = $align;
                     $manage_menu_container.align($align, 'top -left', {
                         'top': -1 * top,
                         'left': left
                     });
 
-                    $manage_menu_container.corner('br 8px').corner('bl top 0px');
+                    // reader.js: rtl_corners rounds the mirrored corner in RTL.
+                    $manage_menu_container.corner(NEWSBLUR.utils.rtl_corners('br 8px')).corner(NEWSBLUR.utils.rtl_corners('bl top 0px'));
                     $('li', $manage_menu_container).not('.NB-menu-manage-story-feed-submenu li').each(function () {
                         $(this).prependTo($(this).parent());
                     });
@@ -5906,17 +6198,21 @@
                             $align = $('.NB-storytitles-sentiment,.NB-feed-story-sentiment', $item);
                         }
                     }
+                    $menu_anchor = $align;
                     $manage_menu_container.align($align, '-bottom -left', {
                         'top': top,
                         'left': left
                     });
-                    $manage_menu_container.corner('tr 8px').corner('tl bottom 0px');
+                    // reader.js: rtl_corners rounds the mirrored corner in RTL.
+                    $manage_menu_container.corner(NEWSBLUR.utils.rtl_corners('tr 8px')).corner(NEWSBLUR.utils.rtl_corners('tl bottom 0px'));
                 }
             }
             $manage_menu_container.stop().css({ 'display': 'block', 'opacity': 1 });
+            // reader.js: $.fn.align only knows LTR placements, so flip the menu around its anchor in RTL.
+            NEWSBLUR.utils.mirror_aligned_element($manage_menu_container, $menu_anchor);
 
-            // Constrain menu height to viewport and enable scrolling if needed
-            _.defer(function () {
+            // reader.js commits the final menu geometry before its first animated frame.
+            (function () {
                 var container_offset = $manage_menu_container.offset();
                 var container_height = $manage_menu_container.outerHeight();
                 var window_height = $(window).height();
@@ -5948,7 +6244,7 @@
                         'overflow-x': ''
                     });
                 }
-            });
+            })();
 
             // Create and position the arrow tab
             if (type == 'feed' || type == 'folder' || type == 'story' ||
@@ -5966,6 +6262,9 @@
                     $manage_menu_container.removeClass('NB-inverse');
                 }
             }
+
+            NEWSBLUR.motion.cascade($manage_menu.children('li').not('.NB-menu-separator').toArray(), 7);
+            NEWSBLUR.motion.enter($manage_menu_container[0], 0, 8);
 
             // Hide menu on click outside menu.
             _.defer(function () {
@@ -6044,12 +6343,16 @@
                     $feed_item.on('mouseenter.feed_submenu', function () {
                         clearTimeout(hide_timer);
                         show_timer = setTimeout(function () {
+                            // Repositioning would undo expand_folder_picker's slide of an open picker.
+                            if (self.flags['showing_confirm_input_on_manage_menu'] && $feed_submenu.is(':visible')) return;
                             self.show_story_feed_submenu($feed_item, $feed_submenu, $manage_menu_container);
                         }, 100);
                     });
                     $feed_item.on('mouseleave.feed_submenu', function () {
                         clearTimeout(show_timer);
                         hide_timer = setTimeout(function () {
+                            // Typing in an open folder picker shouldn't depend on where the mouse is.
+                            if (self.flags['showing_confirm_input_on_manage_menu']) return;
                             self.hide_story_feed_submenu($feed_submenu);
                         }, 300);
                     });
@@ -6059,6 +6362,7 @@
                     });
                     $feed_submenu.on('mouseleave.feed_submenu', function () {
                         hide_timer = setTimeout(function () {
+                            if (self.flags['showing_confirm_input_on_manage_menu']) return;
                             self.hide_story_feed_submenu($feed_submenu);
                         }, 300);
                     });
@@ -6084,6 +6388,7 @@
             }
 
             if ($item) $item.removeClass('NB-showing-menu');
+            this.$s.$body.removeClass('NB-mobile-sheet-open');
 
             if (animate) {
                 $manage_menu_container.stop().animate({
@@ -6126,8 +6431,15 @@
             var submenu_left = menu_rect.right - 2;
             var submenu_top = item_rect.top;
 
-            // If not enough space on the right, position to the left
-            if (submenu_left + submenu_width > window_width) {
+            if (NEWSBLUR.utils.is_rtl()) {
+                // reader.js: in RTL the flyout opens to the left of the menu, falling
+                // back to the right when there isn't room.
+                submenu_left = menu_rect.left - submenu_width + 2;
+                if (submenu_left < 0) {
+                    submenu_left = menu_rect.right - 2;
+                }
+            } else if (submenu_left + submenu_width > window_width) {
+                // If not enough space on the right, position to the left
                 submenu_left = menu_rect.left - submenu_width + 2;
             }
 
@@ -6160,8 +6472,7 @@
         update_mute_slider_value: function ($slider) {
             var index = parseInt($slider.val(), 10);
             var days = NEWSBLUR.utils.mute_slider_to_days(index);
-            var label = NEWSBLUR.utils.format_mute_days(days);
-            $slider.closest('.NB-mute-slider-container').find('.NB-mute-slider-save').text('Mute for ' + label);
+            $slider.closest('.NB-mute-slider-container').find('.NB-mute-slider-save').text(NEWSBLUR.utils.format_mute_button_label(days));
         },
 
         show_confirm_mute_menu_item: function () {
@@ -6170,7 +6481,7 @@
             var $confirm = $('.NB-menu-manage-feed-mute-confirm');
 
             $mute.addClass('NB-menu-manage-feed-mute-cancel');
-            $('.NB-menu-manage-title', $mute).text('Cancel mute');
+            $('.NB-menu-manage-title', $mute).text(gettext('Cancel mute'));
             $confirm.slideDown(500);
 
             var $slider = $('.NB-mute-slider', $confirm);
@@ -6189,7 +6500,7 @@
             var $confirm = $('.NB-menu-manage-feed-mute-confirm');
 
             $mute.removeClass('NB-menu-manage-feed-mute-cancel');
-            $('.NB-menu-manage-title', $mute).text('Mute this site');
+            $('.NB-menu-manage-title', $mute).text(gettext('Mute this site'));
             $confirm.slideUp(500);
         },
 
@@ -6202,7 +6513,7 @@
             var $confirm = $('.NB-menu-manage-feed-delete-confirm,.NB-menu-manage-folder-delete-confirm');
 
             $delete.addClass('NB-menu-manage-feed-delete-cancel');
-            $('.NB-menu-manage-title', $delete).text('Cancel delete');
+            $('.NB-menu-manage-title', $delete).text(gettext('Cancel delete'));
             $confirm.slideDown(500);
         },
 
@@ -6213,8 +6524,8 @@
             $delete.removeClass('NB-menu-manage-feed-delete-cancel');
 
             var text = $delete.hasClass('NB-menu-manage-folder-delete') ?
-                'Delete this folder' :
-                'Delete this site';
+                gettext('Delete this folder') :
+                gettext('Delete this site');
             $('.NB-menu-manage-title', $delete).text(text);
             $confirm.slideUp(500);
         },
@@ -6240,7 +6551,7 @@
             var $confirm = $('.NB-menu-manage-socialfeed-delete-confirm');
 
             $unfollow.addClass('NB-menu-manage-socialfeed-delete-cancel');
-            $('.NB-menu-manage-title', $unfollow).text('Cancel unfollow');
+            $('.NB-menu-manage-title', $unfollow).text(gettext('Cancel unfollow'));
             $confirm.slideDown(500);
         },
 
@@ -6250,7 +6561,7 @@
 
             $unfollow.removeClass('NB-menu-manage-socialfeed-delete-cancel');
 
-            $('.NB-menu-manage-title', $unfollow).text('Unfollow');
+            $('.NB-menu-manage-title', $unfollow).text(gettext('Unfollow'));
             $confirm.slideUp(500);
         },
 
@@ -6277,156 +6588,331 @@
         // ========================
 
         show_confirm_move_menu_item: function (feed_id, $feed) {
-            var self = this;
             var $move = $('.NB-menu-manage-feed-move,.NB-menu-manage-folder-move');
             var $confirm = $('.NB-menu-manage-feed-move-confirm,.NB-menu-manage-folder-move-confirm');
-            var $position = $('.NB-menu-manage-confirm-position', $confirm);
-            var $add = $(".NB-add-folders,.NB-change-folders", $confirm);
-            var $save = $(".NB-menu-manage-feed-move-save");
-            var $select = $('select', $confirm);
-            var isFeed = _.isNumber(feed_id);
+            var $save = $('.NB-menu-manage-move-save');
 
-            if (isFeed) {
+            if (_.isNumber(feed_id)) {
                 var feed = this.model.get_feed(feed_id);
-                var feed_view = feed.get_view($feed, true);
-                var in_folder = feed_view.options.folder_title;
-                feed.set('menu_folders', null, { silent: true });
-                var $folders = this.make_folders_multiselect(feed);
-                $add.html($folders);
-                $save.addClass("NB-disabled").attr('disabled', "disabled").text('Select folders');
+                var in_folders = feed.in_folders();
+                this.folder_picker = {
+                    feed_id: feed_id,
+                    multiple: true,
+                    original: in_folders,
+                    selected: in_folders
+                };
             } else {
+                // reader.js: a folder view's collection holds its children, so its parent is
+                // the collection that holds the folder's own model.
                 var folder_view = NEWSBLUR.assets.folders.get_view($feed) ||
                     this.active_folder.folder_view;
-                var in_folder = folder_view.collection.options.title;
+                var parent_path = folder_view.model.parent_path();
+                var parent_value = JSON.stringify(parent_path);
+                this.folder_picker = {
+                    feed_id: null,
+                    multiple: false,
+                    original: [parent_value],
+                    selected: [parent_value],
+                    moving_folder_path: parent_path.concat([folder_view.model.get('folder_title')])
+                };
             }
+            this.folder_picker.query = '';
+            this.folder_picker.highlighted = null;
+
+            $('.NB-change-folders', $confirm).html(this.make_folder_picker());
+            this.render_folder_picker();
 
             $move.addClass('NB-menu-manage-feed-move-cancel');
-            $('.NB-menu-manage-title', $move).text('Cancel');
-            $position.css('position', 'relative');
-            var height = $confirm.height();
-            $position.css('position', 'absolute');
-            $confirm.css({ 'height': 0, 'display': 'block' }).animate({ 'height': height }, {
-                'duration': 380,
-                'easing': 'easeOutQuart'
-            });
-            if (isFeed) {
-                $save.fadeIn(380);
-            }
+            $('.NB-menu-manage-title', $move).text(gettext('Cancel'));
+            this.expand_folder_picker($confirm);
+            $save.fadeIn(380);
             this.flags['showing_confirm_input_on_manage_menu'] = true;
-
-            if (!_.isNumber(feed_id)) {
-                $('select', $confirm).focus().select();
-                $('option', $select).each(function () {
-                    if ($(this).attr('value') == in_folder) {
-                        $(this).prop('selected', 'selected');
-                        return false;
-                    }
-                });
-            }
         },
 
-        make_folders_multiselect: function (feed, in_folders) {
-            var folders = NEWSBLUR.assets.get_folders();
-            if (!in_folders) in_folders = feed.in_folders();
-            in_folders = _.unique(in_folders.concat(feed.get('menu_folders') || []));
-            feed.set('menu_folders', in_folders, { silent: true });
-            var $options = $.make('div', { className: 'NB-folders' });
-            var $option = this.make_folder_selectable('Top Level', '', 0, _.any(in_folders, function (folder) {
-                return !folder;
-            }));
-            $options.append($option);
-
-            $options = this.make_folders_multiselect_options($options, folders, 1, in_folders);
-
-            return $options;
-        },
-
-        make_folders_multiselect_options: function ($options, items, depth, in_folders) {
+        make_folder_picker: function () {
             var self = this;
+            var $input = $.make('input', {
+                type: 'text',
+                className: 'NB-folder-picker-filter-input',
+                placeholder: gettext('Filter folders'),
+                autocomplete: 'off',
+                spellcheck: 'false'
+            });
+
+            $input.on('input', function () {
+                var picker = self.folder_picker;
+                picker.query = $input.val();
+                picker.highlighted = picker.query ?
+                    NEWSBLUR.folder_picker_utils.first_match(self.folder_picker_rows()) : null;
+                self.render_folder_picker_rows();
+                self.scroll_folder_picker_to('.NB-folder-option-highlighted');
+            });
+            $input.on('keydown', function (e) {
+                self.handle_folder_picker_key(e, $input);
+            });
+
+            return $.make('div', { className: 'NB-folder-picker' }, [
+                $.make('div', { className: 'NB-folder-picker-filter' }, [$input]),
+                $.make('div', { className: 'NB-folder-picker-list' })
+            ]);
+        },
+
+        // Flattens the Backbone folder collections into the plain tree that
+        // folder_picker_utils.js builds rows from.
+        folder_picker_tree: function (items) {
+            var self = this;
+            var tree = [];
             items.each(function (item) {
                 if (item.is_folder()) {
-                    var title = item.get('folder_title');
-                    var $option = self.make_folder_selectable(title, title, depth, _.contains(in_folders, title));
-                    $options.append($option);
-                    $options = self.make_folders_multiselect_options($options, item.folders, depth + 1, in_folders);
+                    tree.push({
+                        title: item.get('folder_title'),
+                        children: self.folder_picker_tree(item.folders)
+                    });
                 }
             });
-
-            return $options;
+            return tree;
         },
 
-        make_folder_selectable: function (folder_title, folder_value, depth, selected) {
+        folder_picker_rows: function () {
+            var picker = this.folder_picker;
+            var rows = NEWSBLUR.folder_picker_utils.build_rows(this.folder_picker_tree(NEWSBLUR.assets.get_folders()), {
+                selected: picker.selected,
+                moving_folder_path: picker.moving_folder_path,
+                top_level_title: gettext('Top Level')
+            });
+            return NEWSBLUR.folder_picker_utils.filter_rows(rows, picker.query);
+        },
+
+        make_folder_picker_row: function (row) {
+            var picker = this.folder_picker;
+            var class_names = _.compact([
+                'NB-folder-option',
+                row.selected && 'NB-folder-option-active',
+                row.disabled && 'NB-folder-option-disabled',
+                !row.matches && 'NB-folder-option-context',
+                row.value === picker.highlighted && 'NB-folder-option-highlighted'
+            ]);
+
+            // Top Level has no icon of its own, so it keeps the plain folder from reader.css.
             return $.make('div', {
-                className: "NB-folder-option " + (selected ? "NB-folder-option-active" : ""),
-                style: 'padding-left: ' + depth * 12 + 'px;'
+                className: class_names.join(' '),
+                style: '--nb-folder-depth: ' + row.depth
             }, [
-                $.make('div', { className: 'NB-icon-add' }),
-                $.make('div', { className: 'NB-icon' }),
-                $.make('div', { className: 'NB-folder-option-title' }, folder_title)
-            ]).data('folder', folder_value);
+                $.make('div', { className: 'NB-folder-option-check' }),
+                $.make('div', { className: 'NB-folder-option-icon' }, [row.depth > 0 && $.favicon_el('river:' + row.title)]),
+                $.make('div', { className: 'NB-folder-option-title', dir: 'auto' }, row.title),
+                (picker.feed_id && $.make('div', { className: 'NB-icon-add' }))
+            ]).data('folder', row.value).data('depth', row.depth);
         },
 
-        switch_change_folder: function (feed_id, folder_value) {
-            var feed = this.model.get_feed(feed_id);
-            var in_folders = feed.get('menu_folders');
-
-            if (_.contains(in_folders, folder_value)) {
-                in_folders = _.without(in_folders, folder_value);
-            } else {
-                in_folders = in_folders.concat(folder_value);
-            }
-
-            feed.set('menu_folders', in_folders, { silent: true });
-
-            this.render_change_folders(feed, in_folders);
+        render_folder_picker: function () {
+            this.render_folder_picker_rows();
+            this.render_folder_picker_save();
         },
 
-        render_change_folders: function (feed, in_folders) {
-            var $confirm = $('.NB-menu-manage-feed-move-confirm,.NB-menu-manage-folder-move-confirm');
-            var $add = $(".NB-add-folders,.NB-change-folders", $confirm);
-            var $save = $(".NB-menu-manage-feed-move-save");
+        render_folder_picker_rows: function () {
+            var $list = $('.NB-menu-manage-container .NB-folder-picker-list');
+            var scroll_top = $list.scrollTop();
+            var rows = this.folder_picker_rows();
 
-            var $folders = this.make_folders_multiselect(feed, in_folders);
-            $add.html($folders);
-
-            if (_.isEqual(in_folders, feed.in_folders())) {
-                $save.addClass("NB-disabled").attr('disabled', "disabled").text('Select folders');
-            } else {
-                $save.toggleClass("NB-disabled", !in_folders.length)
-                    .attr('disabled', !in_folders.length ? "disabled" : false);
+            $list.empty().append(_.map(rows, this.make_folder_picker_row, this));
+            if (!rows.length) {
+                $list.append($.make('div', { className: 'NB-folder-picker-empty' }, gettext('No folders match')));
             }
-
-            if (!in_folders.length) {
-                $save.text('Select a folder');
-            } else {
-                $save.text("Save " + Inflector.pluralize(' folder', in_folders.length, true));
-            }
+            $list.scrollTop(scroll_top);
         },
 
-        show_add_folder_in_menu: function (feed_id, $folder, folder) {
+        render_folder_picker_save: function () {
+            var picker = this.folder_picker;
+            var $save = $('.NB-menu-manage-container .NB-menu-manage-move-save');
+            var state = NEWSBLUR.folder_picker_utils.save_state(picker.selected, picker.original);
+            var label;
+
+            if (state.action == 'empty') {
+                label = gettext('Select a folder');
+            } else if (state.action == 'unchanged') {
+                label = picker.multiple ? gettext('Select folders') : gettext('Select a folder');
+            } else if (state.action == 'move') {
+                var destination = picker.multiple ? state.folder : JSON.parse(state.folder).join(' › ');
+                label = interpolate(gettext('Move to %(folder)s'), {
+                    folder: destination || gettext('Top Level')
+                }, true);
+            } else {
+                label = interpolate(ngettext("Save %(count)s folder", "Save %(count)s folders", state.count), { count: state.count }, true);
+            }
+
+            var disabled = state.action == 'empty' || state.action == 'unchanged';
+            $save.toggleClass('NB-disabled', disabled)
+                .attr('disabled', disabled ? 'disabled' : false)
+                .attr('title', label)
+                .text(label);
+        },
+
+        // Sizes the folder list to show every folder the window has room for, then slides
+        // the menu so the whole picker stays on screen (folder_picker_utils.js: menu_top).
+        expand_folder_picker: function ($confirm) {
             var self = this;
+            var utils = NEWSBLUR.folder_picker_utils;
+            // reader.js: a story's menu puts Change folders in its fixed-position feed flyout
+            // (show_story_feed_submenu), so that flyout is the menu to size and slide.
+            var $container = $confirm.closest('.NB-menu-manage-story-feed-submenu');
+            if (!$container.length) $container = $('.NB-menu-manage-container');
+            var $position = $('.NB-menu-manage-confirm-position', $confirm);
+            var $list = $('.NB-folder-picker-list', $confirm);
+            var margin = 12;
+            var window_height = $(window).height();
 
-            if ($folder.siblings('.NB-add-folder-form').length) {
-                var feed = this.model.get_feed(feed_id);
-                var in_folders = feed.get('menu_folders');
-                this.render_change_folders(feed, in_folders);
+            $container.css({ 'max-height': '', 'overflow-y': '', 'overflow-x': '' });
+            var menu_height = $container.outerHeight();
+            var offset_top = $container[0].getBoundingClientRect().top;
+            var css_top = parseFloat($container.css('top'));
+
+            $position.css('position', 'relative');
+            $confirm.css({ 'height': 'auto', 'display': 'block' });
+            var chrome_height = $confirm.outerHeight() - $list.outerHeight();
+            var list_height = utils.list_height({
+                content_height: $list[0].scrollHeight,
+                available_height: window_height - 2 * margin - menu_height - chrome_height,
+                min_height: 120
+            });
+            $list.css('height', list_height);
+            var height = $confirm.height();
+            $position.css('position', 'absolute');
+
+            var new_offset_top = utils.menu_top({
+                top: offset_top,
+                height: menu_height,
+                grow: height,
+                window_height: window_height,
+                margin: margin,
+                inverse: $container.hasClass('NB-inverse')
+            });
+            if (menu_height + height > window_height - 2 * margin) {
+                $container.css({ 'max-height': window_height - 2 * margin, 'overflow-y': 'auto', 'overflow-x': 'hidden' });
+            }
+            this.folder_picker.$container = $container;
+            this.folder_picker.container_top = css_top;
+            $container.animate({ 'top': css_top + new_offset_top - offset_top }, {
+                'duration': 380,
+                'easing': 'easeOutQuart',
+                'queue': false
+            });
+
+            this.scroll_folder_picker_to('.NB-folder-option-active');
+            $confirm.css({ 'height': 0 }).animate({ 'height': height }, {
+                'duration': 380,
+                'easing': 'easeOutQuart',
+                'complete': function () {
+                    var input = $('.NB-folder-picker-filter-input', $confirm)[0];
+                    if (input) input.focus({ preventScroll: true });
+                }
+            });
+        },
+
+        scroll_folder_picker_to: function (selector) {
+            var $list = $('.NB-menu-manage-container .NB-folder-picker-list');
+            var $row = $(selector, $list).first();
+            if (!$row.length) {
+                $list.scrollTop(0);
                 return;
             }
 
-            var $add = $.make('div', { className: 'NB-add-folder-form' }, [
+            var row_top = $row[0].offsetTop;
+            var row_bottom = row_top + $row.outerHeight();
+            var list_height = $list.innerHeight();
+            if (row_top < $list.scrollTop() || row_bottom > $list.scrollTop() + list_height) {
+                $list.scrollTop(row_top - list_height / 3);
+            }
+        },
+
+        handle_folder_picker_key: function (e, $input) {
+            var picker = this.folder_picker;
+            var utils = NEWSBLUR.folder_picker_utils;
+
+            if (e.which == 40 || e.which == 38) {
+                e.preventDefault();
+                picker.highlighted = utils.next_highlight(this.folder_picker_rows(), picker.highlighted, e.which == 40 ? 1 : -1);
+                this.render_folder_picker_rows();
+                this.scroll_folder_picker_to('.NB-folder-option-highlighted');
+            } else if (e.which == 13) {
+                e.preventDefault();
+                // Enter picks the highlighted folder first, and a second Enter saves it.
+                if (!_.isNull(picker.highlighted) && !_.isEqual(picker.selected, [picker.highlighted])) {
+                    this.choose_folder_picker_folder(picker.highlighted);
+                } else {
+                    this.save_folder_picker();
+                }
+            } else if (e.which == 27) {
+                e.preventDefault();
+                e.stopPropagation();
+                if ($input.val()) {
+                    $input.val('').trigger('input');
+                } else {
+                    var $menu = $('.NB-menu-manage-container .NB-menu-manage');
+                    this.flags['showing_confirm_input_on_manage_menu'] = false;
+                    this.hide_manage_menu(picker.feed_id ? 'feed' : 'folder', $menu.data('$feed') || $menu.data('$folder'), true);
+                }
+            }
+        },
+
+        choose_folder_picker_folder: function (folder_value) {
+            var picker = this.folder_picker;
+            if (!picker.multiple && NEWSBLUR.folder_picker_utils.inside_moving_folder(
+                picker.moving_folder_path, JSON.parse(folder_value)
+            )) return;
+
+            picker.selected = NEWSBLUR.folder_picker_utils.choose_folder(picker.selected, folder_value);
+            picker.highlighted = folder_value;
+            this.render_folder_picker();
+        },
+
+        toggle_folder_picker_folder: function (folder_value) {
+            var picker = this.folder_picker;
+            if (!picker.multiple) {
+                return this.choose_folder_picker_folder(folder_value);
+            }
+
+            picker.selected = NEWSBLUR.folder_picker_utils.toggle_folder(picker.selected, folder_value);
+            picker.highlighted = folder_value;
+            this.render_folder_picker();
+        },
+
+        save_folder_picker: function () {
+            var picker = this.folder_picker;
+            var state = NEWSBLUR.folder_picker_utils.save_state(picker.selected, picker.original);
+            if (state.action != 'move' && state.action != 'save') return;
+
+            var $menu = $('.NB-menu-manage-container .NB-menu-manage');
+            if (picker.feed_id) {
+                this.manage_menu_move_feed(picker.feed_id, $menu.data('$feed'));
+            } else {
+                this.manage_menu_move_folder($menu.data('folder_name'), $menu.data('$folder'));
+            }
+        },
+
+        show_add_folder_in_menu: function ($folder) {
+            var self = this;
+
+            if ($folder.next('.NB-add-folder-form').length) {
+                this.render_folder_picker_rows();
+                return;
+            }
+            $('.NB-menu-manage-container .NB-add-folder-form').remove();
+
+            var $add = $.make('div', {
+                className: 'NB-add-folder-form',
+                style: '--nb-folder-depth: ' + ($folder.data('depth') + 1)
+            }, [
                 $.make('div', { className: 'NB-icon' }),
-                $.make('input', { className: 'NB-input', placeholder: "New folder name..." }),
-                $.make('div', { className: 'NB-menu-manage-add-folder-save NB-modal-submit-green NB-modal-submit-button' }, 'Add')
-            ]).data('in_folder', $folder.data('folder')).data('feed_id', feed_id);
-            $add.css('paddingLeft', parseInt($folder.css('paddingLeft'), 10) + 12);
+                $.make('input', { className: 'NB-input', placeholder: gettext("New folder name...") }),
+                $.make('div', { className: 'NB-menu-manage-add-folder-save NB-modal-submit-green NB-modal-submit-button' }, gettext('Add'))
+            ]).data('in_folder', $folder.data('folder'));
             $folder.after($add);
 
             $('input', $add).focus().bind('keyup', 'return', function (e) {
                 self.add_folder_to_folder();
             }).bind('keyup', 'esc', function (e) {
-                var feed = self.model.get_feed(feed_id);
-                var in_folders = feed.get('menu_folders');
-                self.render_change_folders(feed, in_folders);
+                self.render_folder_picker_rows();
             });
         },
 
@@ -6444,21 +6930,16 @@
                 NEWSBLUR.assets.folders.reset(_.compact(data.folders), { parse: true });
             }
 
-            var $form = $('.NB-add-folder-form');
-            var feed_id = $form.data('feed_id');
-            var feed = this.model.get_feed(feed_id);
-            var in_folders = feed.get('menu_folders');
-
             NEWSBLUR.assets.feeds.trigger('reset');
 
-            this.render_change_folders(feed, in_folders);
+            this.render_folder_picker_rows();
         },
 
         manage_menu_move_feed: function (feed_id, $feed) {
             var self = this;
             var feed_id = feed_id || this.active_feed;
             var feed = this.model.get_feed(feed_id);
-            var in_folders = feed.get('menu_folders');
+            var in_folders = this.folder_picker.selected;
             var feed_view = feed.get_view($feed);
 
             var moved = feed.move_to_folders(in_folders, { view: feed_view });
@@ -6471,27 +6952,33 @@
         },
 
         manage_menu_move_folder: function (folder, $folder) {
-            var self = this;
-            var to_folder = $('.NB-menu-manage-folder-move-confirm select').val();
+            var picker = this.folder_picker;
+            var to_folder = picker.selected[0];
             var folder_view = NEWSBLUR.assets.folders.get_view($folder) ||
                 this.active_folder.folder_view;
-            var in_folder = folder_view.collection.options.title;
-            var folder_name = folder_view.options.folder_title;
-            var child_folders = folder_view.collection.child_folder_names();
 
-            if (to_folder == in_folder ||
-                to_folder == folder_name ||
-                _.contains(child_folders, to_folder)) {
+            if (_.isUndefined(to_folder) || to_folder === picker.original[0]) {
                 return this.hide_confirm_move_menu_item();
             }
 
-            var moved = folder_view.model.move_to_folder(to_folder, { view: folder_view });
-            this.hide_confirm_move_menu_item(moved);
-            if (moved) {
-                _.delay(_.bind(function () {
-                    this.hide_manage_menu('folder', $folder, true);
-                }, this), 500);
-            }
+            var to_folder_path = JSON.parse(to_folder);
+            if (NEWSBLUR.folder_picker_utils.inside_moving_folder(picker.moving_folder_path, to_folder_path)) return;
+            if (picker.moving) return;
+            var self = this;
+            picker.moving = folder_view.model.move_to_folder(to_folder_path, {
+                success: function () {
+                    picker.moving = false;
+                    if (self.folder_picker !== picker || !self.flags['showing_confirm_input_on_manage_menu']) return;
+                    self.hide_confirm_move_menu_item(true);
+                    _.delay(function () {
+                        if (self.folder_picker === picker) self.hide_manage_menu('folder', $folder, true);
+                    }, 500);
+                },
+                error: function (response) {
+                    picker.moving = false;
+                    window.alert(response.message || gettext('An error occurred. Please try again.'));
+                }
+            });
         },
 
         hide_confirm_move_menu_item: function (moved) {
@@ -6499,15 +6986,16 @@
             var $move_feed = $('.NB-menu-manage-feed-move');
             var $confirm_folder = $('.NB-menu-manage-folder-move-confirm');
             var $confirm_feed = $('.NB-menu-manage-feed-move-confirm');
-            var $save = $(".NB-menu-manage-feed-move-save");
+            var $save = $(".NB-menu-manage-move-save");
+            var picker = this.folder_picker;
 
             $move_folder.removeClass('NB-menu-manage-feed-move-cancel');
             $move_feed.removeClass('NB-menu-manage-feed-move-cancel');
-            var text_folder = 'Move to folder';
-            var text_feed = 'Change folders';
+            var text_folder = gettext('Move to folder');
+            var text_feed = gettext('Change folders');
             if (moved) {
-                text_folder = 'Moved';
-                text_feed = 'Moved';
+                text_folder = gettext('Moved');
+                text_feed = gettext('Moved');
                 $move_folder.addClass('NB-active');
                 $move_feed.addClass('NB-active');
             } else {
@@ -6519,6 +7007,12 @@
             $confirm_feed.slideUp(500);
             $confirm_folder.slideUp(500);
             $save.hide();
+            // reader.js: expand_folder_picker slid the menu to fit the picker, so slide it back.
+            if (picker && picker.$container) {
+                picker.$container.css({ 'max-height': '', 'overflow-y': '', 'overflow-x': '' })
+                    .animate({ 'top': picker.container_top }, { 'duration': 500, 'queue': false });
+                picker.$container = null;
+            }
             this.flags['showing_confirm_input_on_manage_menu'] = false;
         },
 
@@ -6547,7 +7041,7 @@
             var $position = $('.NB-menu-manage-confirm-position', $confirm);
 
             $rename.addClass('NB-menu-manage-feed-rename-cancel');
-            $('.NB-menu-manage-title', $rename).text('Cancel rename');
+            $('.NB-menu-manage-title', $rename).text(gettext('Cancel rename'));
             $position.css('position', 'relative');
             var height = $confirm.height();
             $position.css('position', 'absolute');
@@ -6577,10 +7071,10 @@
 
             $rename.removeClass('NB-menu-manage-feed-rename-cancel');
             var text = $rename.hasClass('NB-menu-manage-folder-rename') ?
-                'Rename this folder' :
-                'Rename this site';
+                gettext('Rename this folder') :
+                gettext('Rename this site');
             if (renamed) {
-                text = 'Renamed';
+                text = gettext('Renamed');
                 $rename.addClass('NB-active');
             } else {
                 $rename.removeClass('NB-active');
@@ -6623,7 +7117,7 @@
             var $position = $('.NB-menu-manage-confirm-position', $confirm);
 
             $share.addClass('NB-menu-manage-story-share-cancel');
-            $('.NB-menu-manage-title', $share).text('Cancel share');
+            $('.NB-menu-manage-title', $share).text(gettext('Cancel share'));
             $confirm.css({ 'height': 0, 'display': 'block' });
             story.story_share_menu_view.toggle_feed_story_share_dialog({ immediate: true });
             $position.css('position', 'relative');
@@ -6644,9 +7138,9 @@
             var $confirm = $('.NB-menu-manage-story-share-confirm');
 
             $share.removeClass('NB-menu-manage-story-share-cancel');
-            var text = 'Share to your Blurblog';
+            var text = gettext('Share to your Blurblog');
             if (shared) {
-                text = 'Shared';
+                text = gettext('Shared');
                 $share.addClass('NB-active');
             } else {
                 $share.removeClass('NB-active');
@@ -6707,6 +7201,20 @@
         // = Taskbar - Intelligence =
         // ==========================
 
+        // reader.js: the Unread, Focus and Saved filters hide sites through classes on the body and the sidebar,
+        // which load_intelligence_slider applies once the feeds arrive. views/feed_list_view.js starts the list's
+        // entrance as soon as it draws, which is earlier, so the saved filter is applied up front and the cascade
+        // only covers the rows that stay shown.
+        apply_saved_feed_list_filter: function () {
+            var unread_view = this.get_unread_view_score();
+            // reader.js: load_intelligence_slider reads this flag before it sets it, so it goes back afterwards.
+            var showing_starred = this.flags['feed_list_showing_starred'];
+            this.flags['feed_list_showing_starred'] = unread_view >= 2;
+            this.switch_feed_view_unread_view(Math.max(0, Math.min(unread_view, 2)));
+            NEWSBLUR.app.sidebar_header.toggle_hide_read_preference();
+            this.flags['feed_list_showing_starred'] = showing_starred;
+        },
+
         load_intelligence_slider: function () {
             var self = this;
             var $slider = this.$s.$intelligence_slider;
@@ -6749,19 +7257,18 @@
             // console.log(["toggle_focus_in_slider", unread_view, view_not_empty, starred_mode]);
             if (!view_not_empty && !all_mode && !starred_mode) {
                 var $empty = $.make("div", { className: "NB-feeds-list-empty" }, [
-                    'You have no unread stories',
-                    unread_view == 'positive' ? " in Focus mode." : ".",
+                    unread_view == 'positive' ? gettext('You have no unread stories in Focus mode.') : gettext('You have no unread stories.'),
                     $.make('br'),
                     $.make('br'),
-                    unread_view == 'positive' ? 'Switch to All or Unread.' : ""
+                    unread_view == 'positive' ? gettext('Switch to All or Unread.') : ""
                 ]);
                 this.$s.$feed_list.after($empty);
             } else if (!view_not_empty && starred_mode) {
                 var $empty = $.make("div", { className: "NB-feeds-list-empty" }, [
-                    'You have no saved stories.',
+                    gettext('You have no saved stories.'),
                     $.make('br'),
                     $.make('br'),
-                    'Switch to All or Unread.'
+                    gettext('Switch to All or Unread.')
                 ]);
                 this.$s.$feed_list.after($empty);
             }
@@ -6812,6 +7319,7 @@
                 NEWSBLUR.app.story_titles_header.show_feed_hidden_story_title_indicator(true);
             }
             this.show_story_titles_above_intelligence_level({ 'animate': true, 'follow': true });
+            this.show_realtime_new_stories_pill();
             this.toggle_focus_in_slider();
             if (!initial_load && this.flags['feed_list_showing_starred'] != showing_starred) {
                 this.reload_feed();
@@ -7114,7 +7622,7 @@
                     NEWSBLUR.assets.stories.retry_failed_marked_read_stories();
 
                     // $('.NB-module-content-account-realtime-subtitle').html($.make('b', 'Updating in real-time'));
-                    $('.NB-module-content-account-realtime').attr('title', 'Updating sites in real-time...').removeClass('NB-error').addClass('NB-active');
+                    $('.NB-module-content-account-realtime').attr('title', gettext('Updating sites in real-time...')).removeClass('NB-error').addClass('NB-active');
                     this.apply_tipsy_titles();
                 }, this));
 
@@ -7130,6 +7638,7 @@
                         NEWSBLUR.app.dashboard_rivers['left'].new_story(story_hash, timestamp);
                         NEWSBLUR.app.dashboard_rivers['right'].new_story(story_hash, timestamp);
                     }
+                    this.handle_realtime_new_story(story_hash, timestamp);
                 }, this));
 
                 this.socket.removeAllListeners(NEWSBLUR.Globals.username);
@@ -7193,6 +7702,25 @@
                 this.socket.removeAllListeners('webfeed:subscribe_update');
                 this.socket.on('webfeed:subscribe_update', _.bind(this.handle_webfeed_subscribe_update, this));
 
+                // Reorganize with AI progress, relayed by node/reorganize.coffee
+                this.socket.removeAllListeners('reorganize:start');
+                this.socket.on('reorganize:start', _.bind(this.handle_reorganize_event, this, 'start'));
+
+                this.socket.removeAllListeners('reorganize:progress');
+                this.socket.on('reorganize:progress', _.bind(this.handle_reorganize_event, this, 'progress'));
+
+                this.socket.removeAllListeners('reorganize:ready');
+                this.socket.on('reorganize:ready', _.bind(this.handle_reorganize_event, this, 'ready'));
+
+                this.socket.removeAllListeners('reorganize:error');
+                this.socket.on('reorganize:error', _.bind(this.handle_reorganize_event, this, 'error'));
+
+                // Describe feed search streaming listeners (apps/describe/tasks.py via node/describe.coffee)
+                _.each(['start', 'phase', 'queries', 'candidates', 'verdicts', 'remove', 'complete', 'error', 'usage'], _.bind(function (event_type) {
+                    this.socket.removeAllListeners('describe:' + event_type);
+                    this.socket.on('describe:' + event_type, _.bind(this.handle_describe_event, this));
+                }, this));
+
                 // Archive Extension real-time event listeners
                 this.socket.removeAllListeners('archive:new');
                 this.socket.on('archive:new', _.bind(this.handle_archive_new, this));
@@ -7229,7 +7757,7 @@
                     this.flags.feed_refreshing_in_realtime = false;
                     this.setup_feed_refresh();
                     // $('.NB-module-content-account-realtime-subtitle').html($.make('b', 'Updating every 60 sec'));
-                    $('.NB-module-content-account-realtime').attr('title', 'Updating sites every ' + this.flags.refresh_interval + ' seconds...').addClass('NB-error').removeClass('NB-active');
+                    $('.NB-module-content-account-realtime').attr('title', interpolate(ngettext("Updating sites every %(count)s second...", "Updating sites every %(count)s seconds...", this.flags.refresh_interval), {count: this.flags.refresh_interval}, true)).addClass('NB-error').removeClass('NB-active');
                     this.apply_tipsy_titles();
                 }, this));
 
@@ -7238,7 +7766,7 @@
                     this.flags.feed_refreshing_in_realtime = false;
                     this.setup_feed_refresh();
                     // $('.NB-module-content-account-realtime-subtitle').html($.make('b', 'Updating every 60 sec'));
-                    $('.NB-module-content-account-realtime').attr('title', 'Updating sites every ' + this.flags.refresh_interval + ' seconds...').addClass('NB-error').removeClass('NB-active');
+                    $('.NB-module-content-account-realtime').attr('title', interpolate(ngettext("Updating sites every %(count)s second...", "Updating sites every %(count)s seconds...", this.flags.refresh_interval), {count: this.flags.refresh_interval}, true)).addClass('NB-error').removeClass('NB-active');
                     this.apply_tipsy_titles();
                     _.delay(_.bind(this.setup_socket_realtime_unread_counts, this), Math.random() * 60 * 1000);
                 }, this));
@@ -7281,6 +7809,7 @@
             } else {
                 NEWSBLUR.log(['Real-time user update', username, message]);
                 if (this.flags.social_view) return;
+                var story_read_update = /^story:(read|unread):(.+)$/.exec(message);
                 if (_.string.startsWith(message, 'feed:')) {
                     feed_id = parseInt(message.replace('feed:', ''), 10);
                     var active_feed_ids = [];
@@ -7300,22 +7829,21 @@
                         NEWSBLUR.log(['Real-time user update for feed', username, feed_id]);
                         this.feed_unread_count(feed_id);
                     }
-                } else if (_.string.startsWith(message, 'story:read')) {
-                    NEWSBLUR.log(['Real-time user update for read story', username, message]);
-                    var story_hash = message.replace('story:read:', '');
-                    NEWSBLUR.assets.stories.mark_read_pubsub(story_hash);
-                    if (NEWSBLUR.app.dashboard_rivers) {
-                        NEWSBLUR.app.dashboard_rivers['left'].mark_read_pubsub(story_hash);
-                        NEWSBLUR.app.dashboard_rivers['right'].mark_read_pubsub(story_hash);
+                } else if (story_read_update) {
+                    var story_hash = story_read_update[2];
+                    var read_status = story_read_update[1] === 'read' ? 1 : 0;
+                    var pending = NEWSBLUR.assets.pending_unread_requests[story_hash];
+                    if (pending) {
+                        if (pending.confirmed_read != null && pending.confirmed_read !== read_status) {
+                            pending.ambiguous = true;
+                        }
+                        pending.confirmed_read = read_status;
+                        pending.dirty = true;
+                        if (!pending.passive) read_status = 0;
                     }
-                } else if (_.string.startsWith(message, 'story:unread')) {
-                    NEWSBLUR.log(['Real-time user update for unread story', username, message]);
-                    var story_hash = message.replace('story:unread:', '');
-                    NEWSBLUR.assets.stories.mark_unread_pubsub(story_hash);
-                    if (NEWSBLUR.app.dashboard_rivers) {
-                        NEWSBLUR.app.dashboard_rivers['left'].mark_unread_pubsub(story_hash);
-                        NEWSBLUR.app.dashboard_rivers['right'].mark_unread_pubsub(story_hash);
-                    }
+                    this.apply_story_read_status(story_hash, read_status);
+                } else if (_.string.startsWith(message, 'story:invalidate:')) {
+                    this.recheck_committed_story_reads(message.slice('story:invalidate:'.length).split(','));
                 } else if (_.string.startsWith(message, 'story:starred') ||
                     _.string.startsWith(message, 'story:unstarred')) {
                     this.update_starred_counts();
@@ -7376,6 +7904,608 @@
             }
         },
 
+        // ==========================
+        // = Real-time New Stories =
+        // ==========================
+
+        // reader.js: New stories announced over the socket (feed:story:new) for the open feed or folder are
+        // fetched in one batch, filtered the way the list filters, and offered by NewStoriesIndicatorView's pill.
+        // The iOS and Android apps follow the same rules (clients/ios/Classes/Network/RealtimeUpdates.swift).
+        // reader.js: The open list, if new stories can join it, and the feeds whose stories it loads.
+        realtime_new_story_list: function () {
+            if (!this.active_feed) return null;
+            if (this.flags['splash_page_frontmost'] || this.flags['starred_view'] || this.flags['briefing_view'] ||
+                this.flags['trending_view'] || this.flags['social_view'] || this.flags['archive_view'] ||
+                this.flags['classifier_filter'] || this.flags.search) return null;
+            // reader.js: a date-filtered list only holds its range, and a saved-only list (the Saved slider) only
+            // saved stories, so neither takes new arrivals.
+            if (this.flags.date_filter_start || this.flags.date_filter_end) return null;
+            if (this.model.view_setting(this.active_feed, 'read_filter') == 'starred') return null;
+
+            var feed_ids;
+            if (this.flags['river_view']) {
+                if (!_.string.startsWith(this.active_feed, 'river:') || !this.active_folder) return null;
+                // A free account's river shows only its first few stories.
+                if (!NEWSBLUR.Globals.is_premium) return null;
+                feed_ids = this.active_folder.feed_ids_in_folder();
+                if (this.active_feed == 'river:infrequent') {
+                    var threshold = NEWSBLUR.assets.preference('infrequent_stories_per_month');
+                    feed_ids = _.filter(feed_ids, function (feed_id) {
+                        var feed = NEWSBLUR.assets.get_feed(feed_id);
+                        return feed && feed.get('average_stories_per_month') <= threshold;
+                    });
+                }
+            } else if (/^\d+$/.test(String(this.active_feed))) {
+                feed_ids = [this.active_feed];
+            } else {
+                return null;
+            }
+
+            var active_feed_ids = {};
+            _.each(feed_ids, function (feed_id) {
+                var feed = NEWSBLUR.assets.get_feed(feed_id);
+                if (feed && feed.get('active')) active_feed_ids[String(feed_id)] = true;
+            });
+            if (_.isEmpty(active_feed_ids)) return null;
+
+            var order = this.model.view_setting(this.active_feed, 'order');
+            var read_filter = this.model.view_setting(this.active_feed, 'read_filter');
+            return {
+                key: [this.active_feed, order, read_filter].join('|'),
+                feed_ids: active_feed_ids,
+                oldest_first: order == 'oldest',
+                unread_only: read_filter == 'unread',
+                loaded_last_page: !!this.model.stories.no_more_stories
+            };
+        },
+
+        clear_realtime_new_stories: function (key) {
+            var previous = this.realtime_new_stories || {};
+            clearTimeout(previous.fetch_timer);
+            this.realtime_new_stories = {
+                key: key || null,
+                pending: [],
+                // reader.js: every story being fetched, queued or in flight: story hash to story timestamp.
+                pending_at: {},
+                buffered: {},
+                // Announced stories that don't belong among the REALTIME_NEW_STORY_CAP the tap shows, counted but
+                // not fetched: story hash to story timestamp, so they can be ranked against the fetched ones.
+                overflow: {},
+                // reader.js: counted stories being fetched to fill a place a fetched one left, still counted.
+                refilling: {},
+                // Reads and unreads on other devices of announced stories not yet fetched: river_stories?h= answers
+                // with a placeholder read state, so these settle it when the fetch lands.
+                read_elsewhere: {},
+                user_profiles: [],
+                fetch_timer: null,
+                fetch_at: null,
+                generation: (previous.generation || 0) + 1
+            };
+            if (NEWSBLUR.app.new_stories_indicator) NEWSBLUR.app.new_stories_indicator.hide();
+        },
+
+        handle_realtime_new_story: function (story_hash, timestamp) {
+            // reader.js: the "Show new stories as they arrive" preference (reader_preferences.js) turns the pill off;
+            // the list then only gains new stories when it reloads.
+            if (NEWSBLUR.assets.preference('realtime_new_stories') === false) return;
+            var list = this.realtime_new_story_list();
+            if (!list || !story_hash) return;
+            var feed_id = story_hash.split(':')[0];
+            if (!list.feed_ids[feed_id]) return;
+            if (this.realtime_new_stories.key != list.key) this.clear_realtime_new_stories(list.key);
+
+            var state = this.realtime_new_stories;
+            if (this.model.stories.get_by_story_hash(story_hash) || _.has(state.pending_at, story_hash) ||
+                state.buffered[story_hash] || state.overflow[story_hash]) return;
+            timestamp = parseInt(timestamp, 10);
+            if (timestamp > Date.now() / 1000 + this.constants.REALTIME_NEW_STORY_FUTURE_TOLERANCE) return;
+            if (list.oldest_first) {
+                // Until the last page loads, pagination brings the story in at the right place.
+                if (!list.loaded_last_page) return;
+            } else {
+                // A newest-first list only grows at the top; an older story arrives with a later page.
+                var oldest = this.model.stories.min(function (story) {
+                    return parseInt(story.get('story_timestamp'), 10);
+                });
+                if (oldest && oldest !== Infinity && timestamp < parseInt(oldest.get('story_timestamp'), 10)) return;
+            }
+            if (state.read_elsewhere[story_hash] && list.unread_only) return;
+            // reader.js: the page keeps the REALTIME_NEW_STORY_CAP stories the pill's tap shows loaded, so a list
+            // left open for hours doesn't fetch every story its feeds publish and the tap still shows at once. A story
+            // that belongs among them is fetched now; one that doesn't is only counted.
+            var places = this.realtime_new_story_places(list);
+            var cap = this.constants.REALTIME_NEW_STORY_CAP;
+            if (places.length >= cap &&
+                !this.realtime_new_story_ranks_ahead(timestamp, places[cap - 1].timestamp, list.oldest_first)) {
+                state.overflow[story_hash] = timestamp;
+                this.show_realtime_new_stories_pill();
+                return;
+            }
+            this.queue_realtime_new_story_fetch(story_hash, timestamp);
+        },
+
+        // reader.js: Whether a waiting story's date puts it ahead of another's in the list's order.
+        realtime_new_story_ranks_ahead: function (timestamp, other_timestamp, oldest_first) {
+            return oldest_first ? timestamp < other_timestamp : timestamp > other_timestamp;
+        },
+
+        // reader.js: Waiting stories in the order the list shows them: newest first, or oldest first.
+        rank_realtime_new_stories: function (entries, oldest_first) {
+            var ranked = _.sortBy(entries, function (entry) { return entry.timestamp; });
+            return oldest_first ? ranked : ranked.reverse();
+        },
+
+        // reader.js: The stories taking the places the pill's tap shows, best ranked first: the fetched ones the list
+        // would show and the ones being fetched. Hidden stories never take a place.
+        realtime_new_story_places: function (list) {
+            var places = _.map(this.realtime_offered_new_stories(), function (attributes) {
+                return { story_hash: attributes.story_hash, timestamp: parseInt(attributes.story_timestamp, 10) };
+            }).concat(_.map(this.realtime_new_stories.pending_at, function (timestamp, story_hash) {
+                return { story_hash: story_hash, timestamp: timestamp };
+            }));
+            return this.rank_realtime_new_stories(places, list.oldest_first);
+        },
+
+        // reader.js: Past the cap, a fetched story that falls out of the places goes back to being counted, and a free
+        // place is filled by fetching the best ranked counted story, so the tap never waits on a fetch.
+        keep_realtime_new_story_places: function (list) {
+            var state = this.realtime_new_stories;
+            var cap = this.constants.REALTIME_NEW_STORY_CAP;
+            var offered = this.rank_realtime_new_stories(_.map(this.realtime_offered_new_stories(), function (attributes) {
+                return { story_hash: attributes.story_hash, timestamp: parseInt(attributes.story_timestamp, 10) };
+            }), list.oldest_first);
+            _.each(offered.slice(cap), function (entry) {
+                state.overflow[entry.story_hash] = entry.timestamp;
+                delete state.buffered[entry.story_hash];
+            });
+            var free = cap - Math.min(offered.length, cap) - _.size(state.pending_at);
+            if (free <= 0 || _.isEmpty(state.overflow)) return;
+            var counted = this.rank_realtime_new_stories(_.map(state.overflow, function (timestamp, story_hash) {
+                return { story_hash: story_hash, timestamp: timestamp };
+            }), list.oldest_first);
+            _.each(counted.slice(0, free), function (entry) {
+                delete state.overflow[entry.story_hash];
+                state.refilling[entry.story_hash] = true;
+                this.queue_realtime_new_story_fetch(entry.story_hash, entry.timestamp);
+            }, this);
+        },
+
+        queue_realtime_new_story_fetch: function (story_hash, timestamp) {
+            var state = this.realtime_new_stories;
+            state.pending.push(story_hash);
+            state.pending_at[story_hash] = timestamp;
+
+            // reader.js: every subscriber hears of a new story at once, so busy feeds spread their fetches out,
+            // as dashboard_river_view.js new_story does.
+            var feed = NEWSBLUR.assets.get_feed(story_hash.split(':')[0]);
+            var subscribers = (feed && feed.get('num_subscribers')) || 0;
+            var jitter = Math.random() * Math.min(this.constants.REALTIME_NEW_STORY_MAX_JITTER,
+                subscribers * this.constants.REALTIME_NEW_STORY_MS_PER_SUBSCRIBER);
+            var delay = this.constants.REALTIME_NEW_STORY_BATCH_DELAY + jitter;
+            var fetch_at = Date.now() + delay;
+            if (state.fetch_at && state.fetch_at <= fetch_at) return;
+            clearTimeout(state.fetch_timer);
+            state.fetch_at = fetch_at;
+            state.fetch_timer = setTimeout(_.bind(this.fetch_realtime_new_stories, this), delay);
+        },
+
+        fetch_realtime_new_stories: function () {
+            var state = this.realtime_new_stories;
+            state.fetch_timer = null;
+            state.fetch_at = null;
+            var list = this.realtime_new_story_list();
+            if (!list || list.key != state.key) {
+                state.pending = [];
+                state.pending_at = {};
+                state.refilling = {};
+                return;
+            }
+            if (!state.pending.length) return;
+            var hashes = state.pending.splice(0, this.constants.REALTIME_NEW_STORY_MAX_HASHES);
+            var generation = state.generation;
+            // reader.js: the rapid group never aborts a page of the list that is still loading.
+            this.model.make_request('/reader/river_stories', { h: hashes, include_hidden: true }, _.bind(function (data) {
+                if (generation != this.realtime_new_stories.generation) return;
+                this.buffer_realtime_new_stories(data, hashes);
+            }, this), _.bind(function () {
+                // reader.js: stories that failed to load stay counted, for the tap to fetch.
+                if (generation != this.realtime_new_stories.generation) return;
+                var failed = this.realtime_new_stories;
+                _.each(hashes, function (story_hash) {
+                    if (_.has(failed.pending_at, story_hash)) failed.overflow[story_hash] = failed.pending_at[story_hash];
+                    delete failed.pending_at[story_hash];
+                    delete failed.refilling[story_hash];
+                });
+                this.show_realtime_new_stories_pill();
+            }, this), { 'ajax_group': 'rapid', 'request_type': 'GET' });
+        },
+
+        buffer_realtime_new_stories: function (data, requested) {
+            var list = this.realtime_new_story_list();
+            var state = this.realtime_new_stories;
+            if (!list || list.key != state.key) return this.clear_realtime_new_stories();
+            _.each(requested, function (story_hash) {
+                delete state.pending_at[story_hash];
+                delete state.refilling[story_hash];
+            });
+            _.each(data && data.stories, function (attributes) {
+                var story_hash = attributes.story_hash;
+                if (!list.feed_ids[String(attributes.story_feed_id)]) return;
+                if (this.model.stories.get_by_story_hash(story_hash) || state.buffered[story_hash]) return;
+                if (_.has(state.read_elsewhere, story_hash)) attributes.read_status = state.read_elsewhere[story_hash] ? 1 : 0;
+                if (list.unread_only && attributes.read_status) return;
+                state.buffered[story_hash] = attributes;
+            }, this);
+            if (data && data.user_profiles) {
+                state.user_profiles = state.user_profiles.concat(data.user_profiles);
+            }
+            this.keep_realtime_new_story_places(list);
+            this.show_realtime_new_stories_pill();
+        },
+
+        // reader.js: The fetched waiting stories the pill offers: the ones the list shows at the current Focus level,
+        // but never stories the reader's classifiers hide, even while hidden stories are shown. The iOS and Android
+        // pills leave hidden stories out the same way.
+        realtime_offered_new_stories: function () {
+            var score = Math.max(this.get_unread_view_score(), 0);
+            return _.filter(_.values(this.realtime_new_stories.buffered), function (attributes) {
+                return new NEWSBLUR.Models.Story(attributes).score() >= score;
+            });
+        },
+
+        realtime_visible_new_story_count: function () {
+            return this.realtime_offered_new_stories().length;
+        },
+
+        // reader.js: The pill counts the fetched stories the list would show, plus the announced ones past the cap,
+        // which can include a few that Focus or a read elsewhere would hide. Counted stories being fetched to fill a
+        // place stay counted.
+        show_realtime_new_stories_pill: function () {
+            var indicator = NEWSBLUR.app.new_stories_indicator;
+            var state = this.realtime_new_stories;
+            var list = this.realtime_new_story_list();
+            if (!indicator || !state) return;
+            if (!list || list.key != state.key) return indicator.hide();
+            indicator.show(this.realtime_visible_new_story_count() + _.size(state.overflow) + _.size(state.refilling),
+                list.oldest_first);
+        },
+
+        queued_story_read_context: function () {
+            var source = String(this.realtime_new_stories.key).split('|');
+            if (/^\d+$/.test(source[0])) return source[2] === 'all' ? 'single_feed' : null;
+            return 'feed';
+        },
+
+        story_read_contexts: function (hashes, unread_only) {
+            var assets = NEWSBLUR.assets;
+            var wanted = Object.create(null), result = Object.create(null);
+            _.each(hashes, function (hash) { wanted[hash] = true; });
+            function consider(hash, read, context) {
+                if (!context || !wanted[hash] || (unread_only && read)) return;
+                if (!result[hash]) result[hash] = {};
+                if (!_.has(result[hash], context)) result[hash][context] = read ? 1 : 0;
+            }
+            function consider_collection(stories, fallback_context) {
+                stories.each(function (story) {
+                    var hash = story.get('story_hash');
+                    if (!wanted[hash]) return;
+                    consider(hash, story.get('read_status'), assets.story_read_context(story, fallback_context));
+                });
+            }
+            function consider_briefing_story(story) {
+                if (story) consider(story.story_hash, story.read_status, 'explicit');
+            }
+            consider_collection(assets.stories);
+            _.each(NEWSBLUR.app.dashboard_rivers, function (side) {
+                _.each(side.rivers, function (river) {
+                    consider_collection(river.options.dashboard_stories, 'feed');
+                });
+            });
+            _.each(assets.briefing_data && assets.briefing_data.briefings, function (briefing) {
+                consider_briefing_story(briefing.summary_story);
+                _.each(briefing.curated_stories, consider_briefing_story);
+            });
+            var queued = this.realtime_new_stories;
+            if (queued) {
+                var context = this.queued_story_read_context();
+                _.each(queued.buffered, function (story, hash) { consider(hash, story.read_status, context); });
+                _.each(queued.overflow, function (timestamp, hash) { consider(hash, queued.read_elsewhere[hash], context); });
+            }
+            return result;
+        },
+
+        recheck_committed_story_reads: function (hashes) {
+            if (!NEWSBLUR.Globals.is_authenticated) return;
+            var assets = NEWSBLUR.assets, pending = assets.pending_unread_requests;
+            var changed = _.reject(hashes, function (hash) {
+                if (!_.has(pending, hash)) return false;
+                pending[hash].dirty = true;
+                pending[hash].ambiguous = true;
+                return true;
+            });
+            if (!changed.length) return;
+            _.each(this.story_read_contexts(changed, true), function (contexts, hash) {
+                var request = { passive: true };
+                pending[hash] = request;
+                assets.verify_story_read_status(hash, request, function (statuses) {
+                    delete pending[hash];
+                    _.each(statuses, function (status, context) {
+                        if (status !== null) NEWSBLUR.reader.apply_story_read_status(hash, status, { read_context: context });
+                    });
+                    var feed = assets.get_feed(parseInt(hash, 10));
+                    if (feed && (statuses.feed != null || statuses.single_feed != null)) feed.force_update_counts();
+                }, _.keys(contexts));
+            });
+        },
+
+        apply_story_read_status: function (story_hash, read_status, options) {
+            var assets = NEWSBLUR.assets, stories = assets.stories;
+            var scoped = options && 'read_context' in options;
+            var context = scoped && options.read_context;
+            if (!scoped || context === 'explicit') stories.sync_briefing_read_status(story_hash, read_status);
+            stories.set_story_read_status(story_hash, read_status, options);
+            var queued = this.realtime_new_stories;
+            if (!scoped || (queued && context === this.queued_story_read_context() &&
+                (queued.buffered[story_hash] || queued.overflow[story_hash]))) {
+                this.update_realtime_new_story_read_state(story_hash, !!read_status);
+            }
+            _.each(NEWSBLUR.app.dashboard_rivers, function (side) {
+                side.set_story_read_status(story_hash, read_status, options);
+            });
+        },
+
+        update_realtime_new_story_read_state: function (story_hash, read) {
+            var state = this.realtime_new_stories;
+            if (!state) return;
+            var list = this.realtime_new_story_list();
+            var unread_only = list && list.unread_only;
+            if (state.overflow[story_hash]) {
+                // reader.js: river_stories?h= answers the click's fetch with a placeholder read state.
+                state.read_elsewhere[story_hash] = read;
+                if (read && unread_only) delete state.overflow[story_hash];
+            } else if (state.buffered[story_hash]) {
+                state.buffered[story_hash].read_status = read ? 1 : 0;
+                if (read && unread_only) {
+                    delete state.buffered[story_hash];
+                    // reader.js: the place it leaves is filled from the counted stories.
+                    this.keep_realtime_new_story_places(list);
+                }
+            } else {
+                // reader.js: a story announced but not fetched yet, or announced later, keeps this read state. A
+                // list that hasn't heard an announcement yet takes its key now, so its first one doesn't reset this.
+                if (!list || !list.feed_ids[story_hash.split(':')[0]]) return;
+                if (state.key != list.key) {
+                    this.clear_realtime_new_stories(list.key);
+                    state = this.realtime_new_stories;
+                }
+                state.read_elsewhere[story_hash] = read;
+                return;
+            }
+            this.show_realtime_new_stories_pill();
+        },
+
+        // reader.js: stories added above the one being read move the Feed view under its mouse indicator, which
+        // would select another story and pull the list to it, so the scroll lock story_list_view.js takes for its
+        // own scrolls holds until the Feed view has settled.
+        hold_story_scroll_for_new_stories: function () {
+            this.flags.scrolling_by_selecting_story_title = true;
+            clearTimeout(this.locks.scrolling);
+            this.locks.scrolling = setTimeout(_.bind(function () {
+                this.flags.scrolling_by_selecting_story_title = false;
+            }, this), 500);
+        },
+
+        // reader.js: the scroll the pill makes and the arrival after it aren't reading. Until the new rows have their
+        // height, the row under the top of the list is an old one, and story_titles_view.js
+        // mark_read_stories_above_scroll would mark the new stories above it read.
+        hold_mark_read_for_new_stories: function () {
+            this.flags['new_stories_arriving_until'] = Date.now() + this.constants.REALTIME_NEW_STORY_ARRIVAL_HOLD;
+        },
+
+        new_stories_arriving: function () {
+            return Date.now() < (this.flags['new_stories_arriving_until'] || 0);
+        },
+
+        // reader.js: The pill was clicked with more stories waiting than REALTIME_NEW_STORY_CAP. It shows the 20
+        // newest-dated waiting stories as if the list had just opened: they're loaded already, so it replaces
+        // the list with them and lets go of everything else, and the list pages in afresh below them as the reader
+        // scrolls (a page bringing one of them again merges into it rather than listing it twice). An oldest-first
+        // list instead gains its 20 oldest waiting stories at its end and keeps the rest waiting. The iOS and
+        // Android apps do the same.
+        show_newest_realtime_new_stories: function (list, state, announced_feed_ids, generation) {
+            // reader.js: reopening or reloading the list moves the generation on, so a click on the old one is let go.
+            var still_open = _.bind(function () {
+                var current = this.realtime_new_story_list();
+                return current && current.key == list.key && this.realtime_new_stories.generation == generation;
+            }, this);
+            if (!still_open()) return;
+            if (this.flags['opening_feed']) {
+                // reader.js: a page of the old paging is still loading; start once it lands.
+                return _.delay(_.bind(function () {
+                    this.show_newest_realtime_new_stories(list, state, announced_feed_ids, generation);
+                }, this), 250);
+            }
+            // reader.js: keep_realtime_new_story_places has the first REALTIME_NEW_STORY_CAP loaded already, so only
+            // stories still being fetched when the pill was clicked are fetched here.
+            var view_score = Math.max(this.get_unread_view_score(), 0);
+            var waiting = _.compact(_.map(state.buffered, function (attributes, story_hash) {
+                if (new NEWSBLUR.Models.Story(attributes).score() < view_score) return;
+                return { story_hash: story_hash, timestamp: parseInt(attributes.story_timestamp, 10), attributes: attributes };
+            })).concat(_.map(_.extend({}, state.overflow, state.pending_at), function (timestamp, story_hash) {
+                return { story_hash: story_hash, timestamp: timestamp };
+            }));
+            waiting = this.rank_realtime_new_stories(waiting, list.oldest_first);
+            var chosen = waiting.slice(0, this.constants.REALTIME_NEW_STORY_CAP);
+            var missing = _.pluck(_.reject(chosen, function (entry) { return entry.attributes; }), 'story_hash');
+            var show = _.bind(function (fetched) {
+                if (!still_open()) return;
+                if (this.flags['opening_feed']) {
+                    // reader.js: a page of the old paging started while the stories were fetched; let it land first.
+                    return _.delay(show, 250, fetched);
+                }
+                var score = Math.max(this.get_unread_view_score(), 0);
+                // reader.js: reads on other devices during the fetch land in the new state, and are newer.
+                var read_elsewhere = _.defaults({}, this.realtime_new_stories.read_elsewhere, state.read_elsewhere);
+                var stories = _.compact(_.map(chosen, function (entry) {
+                    var attributes = entry.attributes || fetched[entry.story_hash];
+                    if (!attributes || !list.feed_ids[String(attributes.story_feed_id)]) return;
+                    if (_.has(read_elsewhere, entry.story_hash)) {
+                        attributes.read_status = read_elsewhere[entry.story_hash] ? 1 : 0;
+                    }
+                    if (list.unread_only && attributes.read_status) return;
+                    if (new NEWSBLUR.Models.Story(attributes).score() < score) return;
+                    return attributes;
+                }));
+                var known_profiles = this.model.user_profiles;
+                known_profiles.add(_.reject(state.user_profiles, function (profile) {
+                    return known_profiles.get(profile.id);
+                }));
+                if (list.oldest_first) return this.append_oldest_realtime_new_stories(list, state, stories, waiting);
+                this.restart_list_with_realtime_new_stories(list, stories, announced_feed_ids);
+            }, this);
+            if (!missing.length) return show({});
+            this.model.make_request('/reader/river_stories', { h: missing, include_hidden: true }, _.bind(function (data) {
+                var fetched = {};
+                _.each(data && data.stories, function (attributes) { fetched[attributes.story_hash] = attributes; });
+                if (data && data.user_profiles) state.user_profiles = state.user_profiles.concat(data.user_profiles);
+                show(fetched);
+            }, this), _.bind(function () {
+                // reader.js: the fetch failed, so the stories wait for another click rather than disappearing.
+                if (!still_open()) return;
+                this.requeue_realtime_new_stories(list, state, waiting);
+                var next = this.realtime_new_stories;
+                next.user_profiles = next.user_profiles.concat(state.user_profiles);
+                this.show_realtime_new_stories_pill();
+            }, this), { 'ajax_group': 'rapid', 'request_type': 'GET' });
+        },
+
+        // reader.js: Stories go back to wait for another click. Reads on other devices since the click are newer
+        // than the ones from before it, and a story read since then leaves an unread-only list's count.
+        requeue_realtime_new_stories: function (list, state, waiting) {
+            var next = this.realtime_new_stories;
+            _.defaults(next.read_elsewhere, state.read_elsewhere);
+            _.each(waiting, function (entry) {
+                var read = next.read_elsewhere[entry.story_hash];
+                if (entry.attributes && _.has(next.read_elsewhere, entry.story_hash)) {
+                    entry.attributes.read_status = read ? 1 : 0;
+                }
+                if (list.unread_only && (entry.attributes ? entry.attributes.read_status : read)) return;
+                if (entry.attributes) next.buffered[entry.story_hash] = entry.attributes;
+                else next.overflow[entry.story_hash] = entry.timestamp;
+            });
+        },
+
+        // reader.js: A newest-first list starts over from the newest waiting stories, and pages from page 1 below them.
+        restart_list_with_realtime_new_stories: function (list, stories, announced_feed_ids) {
+            if (this.flags['river_view'] && this.active_folder &&
+                typeof this.active_folder.feeds_with_unreads === 'function') {
+                // reader.js: a folder pages the feeds that had unread stories when it opened; a feed whose first
+                // unread stories arrived since must be paged too, as must every feed the pill took stories from.
+                var feeds = list.unread_only ? _.pluck(this.active_folder.feeds_with_unreads(), 'id') :
+                    this.active_folder.feed_ids_in_folder();
+                this.cache['river_feeds_with_unreads'] = _.uniq(_.map(feeds, function (feed_id) {
+                    return parseInt(feed_id, 10);
+                }).concat(announced_feed_ids || []));
+            }
+            this.hold_story_scroll_for_new_stories();
+            this.hold_mark_read_for_new_stories();
+            this.$s.$story_titles.stop().scrollTop(0);
+            var collection = this.model.stories;
+            collection.no_more_stories = false;
+            collection.page_fill_outs = 0;
+            this.counts['page'] = 0;
+            collection.reset(_.sortBy(stories, function (attributes) {
+                return -parseInt(attributes.story_timestamp, 10);
+            }), { added: stories.length });
+            // reader.js: a short list asks for page 1 straight away, as an opened list does.
+            _.defer(function () { NEWSBLUR.app.story_titles.fill_out(); });
+        },
+
+        // reader.js: An oldest-first list gains its oldest waiting stories at its end; the rest keep waiting.
+        append_oldest_realtime_new_stories: function (list, state, stories, waiting) {
+            var shown = {};
+            _.each(waiting.slice(0, this.constants.REALTIME_NEW_STORY_CAP), function (entry) { shown[entry.story_hash] = true; });
+            var collection = this.model.stories;
+            this.hold_mark_read_for_new_stories();
+            NEWSBLUR.motion.arrive(NEWSBLUR.app.story_titles.el, function () {
+                return _.compact(_.map(collection.insert_realtime_stories(stories, true), function (story) {
+                    return story.story_title_view && story.story_title_view.el;
+                }));
+            }, { root: this.$s.$body.hasClass('NB-mobile-page-scroll') ? null : this.$s.$story_titles[0], from_bottom: true });
+            this.requeue_realtime_new_stories(list, state, _.reject(waiting, function (entry) {
+                return shown[entry.story_hash] || collection.get_by_story_hash(entry.story_hash);
+            }));
+            // reader.js: the next tap shows the next oldest at once too.
+            this.keep_realtime_new_story_places(list);
+            this.show_realtime_new_stories_pill();
+            var first = stories.length && collection.get_by_story_hash(_.min(stories, function (attributes) {
+                return parseInt(attributes.story_timestamp, 10);
+            }).story_hash);
+            if (first && first.story_title_view) {
+                var $story_titles = this.$s.$story_titles;
+                var container_top = $story_titles[0].getBoundingClientRect().top;
+                var target = $story_titles.scrollTop() + first.story_title_view.el.getBoundingClientRect().top -
+                    container_top - 40;
+                $story_titles.stop().animate({ scrollTop: Math.max(0, target) },
+                    this.$s.$body.hasClass('NB-reduce-motion') ? 0 : 250);
+            }
+        },
+
+        // reader.js: The pill was clicked: put the waiting stories into the list and bring the first into view.
+        insert_realtime_new_stories: function () {
+            var list = this.realtime_new_story_list();
+            var state = this.realtime_new_stories;
+            var stories = this.realtime_offered_new_stories();
+            var user_profiles = state.user_profiles;
+            var overflowing = _.size(state.overflow) + _.size(state.refilling) > 0 ||
+                this.realtime_visible_new_story_count() > this.constants.REALTIME_NEW_STORY_CAP;
+            var announced_feed_ids = _.uniq(_.map(_.keys(state.buffered).concat(_.keys(state.overflow), _.keys(state.pending_at)),
+                function (story_hash) { return parseInt(story_hash.split(':')[0], 10); }));
+            this.clear_realtime_new_stories(list && list.key);
+            if (!list || list.key != state.key) return;
+            if (overflowing) {
+                return this.show_newest_realtime_new_stories(list, state, announced_feed_ids,
+                    this.realtime_new_stories.generation);
+            }
+            if (!stories.length) return;
+
+            var known_profiles = this.model.user_profiles;
+            known_profiles.add(_.reject(user_profiles, function (profile) {
+                return known_profiles.get(profile.id);
+            }));
+            // reader.js: a newest-first list goes all the way to its top before the stories arrive there, so they
+            // push the rows below them down instead of the browser keeping the old rows in view.
+            var $story_titles = this.$s.$story_titles;
+            this.hold_mark_read_for_new_stories();
+            if (!list.oldest_first) $story_titles.stop().scrollTop(0);
+            this.hold_story_scroll_for_new_stories();
+            // reader.js: common/motion.js slides the stories in from the top, or up into the end of an oldest-first list.
+            var collection = this.model.stories;
+            var added = [];
+            NEWSBLUR.motion.arrive(NEWSBLUR.app.story_titles.el, function () {
+                added = _.sortBy(collection.insert_realtime_stories(stories, list.oldest_first), function (story) {
+                    return collection.indexOf(story);
+                });
+                return _.compact(_.map(added, function (story) {
+                    return story.story_title_view && story.story_title_view.el;
+                }));
+            }, {
+                root: this.$s.$body.hasClass('NB-mobile-page-scroll') ? null : $story_titles[0],
+                from_bottom: list.oldest_first
+            });
+            if (!added.length) return;
+
+            // reader.js: an oldest-first list gains its new stories at its end, which is brought into view.
+            var first = added[0];
+            if (list.oldest_first && first.story_title_view) {
+                var container_top = $story_titles[0].getBoundingClientRect().top;
+                var target = $story_titles.scrollTop() + first.story_title_view.el.getBoundingClientRect().top -
+                    container_top - 40;
+                $story_titles.stop().animate({ scrollTop: Math.max(0, target) },
+                    this.$s.$body.hasClass('NB-reduce-motion') ? 0 : 250);
+            }
+        },
+
         // ======================
         // = Web Feed Streaming =
         // ======================
@@ -7419,6 +8549,28 @@
             NEWSBLUR.log(['webfeed:subscribe_update', data]);
             if (this.add_site_view) {
                 this.add_site_view.handle_webfeed_subscribe_update(data);
+            }
+        },
+
+        // =============================
+        // = Reorganize with AI events =
+        // =============================
+
+        handle_reorganize_event: function (event_type, data) {
+            NEWSBLUR.log(['reorganize:' + event_type, data]);
+            if (NEWSBLUR.organizer && NEWSBLUR.organizer.ai) {
+                NEWSBLUR.organizer.ai.handle_event(event_type, data);
+            }
+        },
+
+        // ============================
+        // = Describe Feeds Streaming =
+        // ============================
+
+        handle_describe_event: function (data) {
+            NEWSBLUR.log(['describe:' + (data && data.type), data]);
+            if (this.add_site_view && this.add_site_view.describe_view) {
+                this.add_site_view.describe_view.handle_event(data);
             }
         },
 
@@ -7620,7 +8772,7 @@
                 if (tipsy) return;
 
                 $button.tipsy({
-                    title: function () { return "Hang tight, indexing..."; },
+                    title: function () { return gettext("Hang tight, indexing..."); },
                     gravity: 'se',
                     fade: true,
                     trigger: 'hover',
@@ -7709,7 +8861,7 @@
             }, refresh_interval);
             this.flags.refresh_interval = parseInt(refresh_interval / 1000, 10);
             if (!this.socket || !this.socket.connected) {
-                $('.NB-module-content-account-realtime').attr('title', 'Updating sites every ' + this.flags.refresh_interval + ' seconds...').addClass('NB-error');
+                $('.NB-module-content-account-realtime').attr('title', interpolate(ngettext("Updating sites every %(count)s second...", "Updating sites every %(count)s seconds...", this.flags.refresh_interval), {count: this.flags.refresh_interval}, true)).addClass('NB-error');
                 this.apply_tipsy_titles();
             }
             NEWSBLUR.log(["Setting refresh interval to every " + this.flags.refresh_interval + " seconds."]);
@@ -7750,6 +8902,7 @@
             new_feed_id = _.isNumber(new_feed_id) && new_feed_id || feed_id;
             console.log(["force_feed_refresh", feed_id, new_feed_id]);
             this.force_feeds_refresh(function () {
+                NEWSBLUR.motion.refresh_completed(NEWSBLUR.reader.$s.$story_titles_header[0]);
                 // Open the feed back up if it is being refreshed and is still open.
                 if (NEWSBLUR.reader.active_feed == feed_id || NEWSBLUR.reader.active_feed == new_feed_id) {
                     NEWSBLUR.reader.open_feed(new_feed_id, { force: true });
@@ -7821,7 +8974,7 @@
                 return;
             }
             Push.create("NewsBlur", {
-                body: feed.get('feed_title') + " notifications are setup",
+                body: interpolate(gettext("%(feed_title)s notifications are set up"), {feed_title: feed.get('feed_title')}, true),
                 icon: $.favicon_image_url(feed),
                 timeout: 10000,
                 onClick: function () {
@@ -7906,14 +9059,14 @@
         handle_mouse_indicator_hover: function () {
             var self = this;
             var $callout = $('.NB-callout-mouse-indicator');
-            $('.NB-callout-text', $callout).text('Lock');
+            $('.NB-callout-text', $callout).text(gettext('Lock'));
             $callout.corner('5px');
 
             this.$s.$mouse_indicator.hover(function () {
                 if (self.model.preference('lock_mouse_indicator')) {
-                    $('.NB-callout-text', $callout).text('Unlock');
+                    $('.NB-callout-text', $callout).text(gettext('Unlock'));
                 } else {
-                    $('.NB-callout-text', $callout).text('Lock');
+                    $('.NB-callout-text', $callout).text(gettext('Lock'));
                 }
                 self.flags['still_hovering_on_mouse_indicator'] = true;
                 setTimeout(function () {
@@ -7938,11 +9091,11 @@
 
             if (self.model.preference('lock_mouse_indicator')) {
                 self.model.preference('lock_mouse_indicator', 0);
-                $('.NB-callout-text', $callout).text('Unlocked');
+                $('.NB-callout-text', $callout).text(gettext('Unlocked'));
             } else {
 
                 self.model.preference('lock_mouse_indicator', this.cache.mouse_position_y);
-                $('.NB-callout-text', $callout).text('Locked');
+                $('.NB-callout-text', $callout).text(gettext('Locked'));
             }
 
             setTimeout(function () {
@@ -8121,7 +9274,7 @@
             var self = this;
             if (this.flags['bouncing_callout']) return;
 
-            $('.NB-callout-ftux .NB-callout-text').text(message || 'First things first...');
+            $('.NB-callout-ftux .NB-callout-text').text(message || gettext('First things first...'));
             $('.NB-callout-ftux').corner('5px');
             $('.NB-callout-ftux').css({
                 'opacity': 0,
@@ -8146,7 +9299,7 @@
             var self = this;
 
             if (!this.flags['bouncing_callout']) {
-                $('.NB-callout-ftux-signup .NB-callout-text').text('Signup');
+                $('.NB-callout-ftux-signup .NB-callout-text').text(gettext('Signup'));
                 $('.NB-callout-ftux-signup').corner('5px');
                 $('.NB-callout-ftux-signup').css({
                     'opacity': 0,
@@ -8183,7 +9336,7 @@
 
             this.flags['count_unreads_after_import_working'] = true;
 
-            $('.NB-progress-title', $progress).text('Counting is difficult');
+            $('.NB-progress-title', $progress).text(gettext('Counting is difficult'));
             $('.NB-progress-counts', $progress).hide();
             $('.NB-progress-percentage', $progress).hide();
             $bar.progressbar({
@@ -8328,10 +9481,10 @@
             var $banner = $.make('div', { className: 'NB-tryfeed-subscribe-banner' }, [
                 $icon || $.make('div', { className: 'NB-tryfeed-banner-icon' }),
                 $.make('div', { className: 'NB-tryfeed-banner-content' }, [
-                    $.make('div', { className: 'NB-tryfeed-banner-text' }, this.flags['tryfeed_title'] || (feed ? feed.get('feed_title') : 'Subscribe')),
-                    $.make('div', { className: 'NB-tryfeed-banner-subtext' }, 'Subscribe to add this feed to your NewsBlur')
+                    $.make('div', { className: 'NB-tryfeed-banner-text' }, this.flags['tryfeed_title'] || (feed ? feed.get('feed_title') : gettext('Subscribe'))),
+                    $.make('div', { className: 'NB-tryfeed-banner-subtext' }, gettext('Subscribe to add this feed to your NewsBlur'))
                 ]),
-                $.make('div', { className: 'NB-tryfeed-banner-button NB-tryfeed-banner-button-green' }, 'Subscribe')
+                $.make('div', { className: 'NB-tryfeed-banner-button NB-tryfeed-banner-button-green' }, gettext('Subscribe'))
             ]);
 
             $banner.on('click', function (e) {
@@ -8354,7 +9507,7 @@
             if (!origin) return null;
 
             var self = this;
-            var parts = ['Discover'];
+            var parts = [gettext('Discover')];
             if (origin.tab_label) {
                 parts.push(origin.tab_label);
             }
@@ -8376,10 +9529,15 @@
                 breadcrumb_els.push($.make('span', { className: 'NB-tryfeed-go-back-part' }, parts[i]));
             }
 
-            var $link = $.make('div', { className: 'NB-tryfeed-go-back' }, [
-                $.make('span', { className: 'NB-tryfeed-go-back-label' }, 'Go back to '),
-                $.make('span', { className: 'NB-tryfeed-go-back-breadcrumb' }, breadcrumb_els)
-            ]);
+            // reader.js: "Go back to Discover › Category" as one translated
+            // sentence with the breadcrumb as a placeholder.
+            var $link = $.make('div', { className: 'NB-tryfeed-go-back' }, NEWSBLUR.utils.interpolate_nodes(
+                gettext('Go back to %(breadcrumb)s'),
+                { breadcrumb: $.make('span', { className: 'NB-tryfeed-go-back-breadcrumb' }, breadcrumb_els) },
+                function (text) {
+                    return $.make('span', { className: 'NB-tryfeed-go-back-label' }).text(text);
+                }
+            ));
 
             $link.on('click', function (e) {
                 e.preventDefault();
@@ -8387,7 +9545,10 @@
                 self.open_add_site({
                     tab: origin.tab,
                     category: origin.category,
-                    subcategory: origin.subcategory
+                    subcategory: origin.subcategory,
+                    search_id: origin.search_id,
+                    shared_prompt: origin.shared_prompt,
+                    scroll_top: origin.scroll_top
                 });
             });
 
@@ -8438,10 +9599,10 @@
             var $banner = $.make('div', { className: 'NB-tryfeed-follow-banner' }, [
                 $icon || $.make('div', { className: 'NB-tryfeed-banner-icon' }),
                 $.make('div', { className: 'NB-tryfeed-banner-content' }, [
-                    $.make('div', { className: 'NB-tryfeed-banner-text' }, feed ? feed.get('feed_title') || feed.get('username') : 'Follow'),
-                    $.make('div', { className: 'NB-tryfeed-banner-subtext' }, 'Follow to see their shared stories')
+                    $.make('div', { className: 'NB-tryfeed-banner-text' }, feed ? feed.get('feed_title') || feed.get('username') : gettext('Follow')),
+                    $.make('div', { className: 'NB-tryfeed-banner-subtext' }, gettext('Follow to see their shared stories'))
                 ]),
-                $.make('div', { className: 'NB-tryfeed-banner-button NB-tryfeed-banner-button-green' }, 'Follow')
+                $.make('div', { className: 'NB-tryfeed-banner-button NB-tryfeed-banner-button-green' }, gettext('Follow'))
             ]).css({ 'opacity': 0 });
 
             $banner.on('click', function (e) {
@@ -8460,10 +9621,10 @@
             var $banner = $.make('div', { className: 'NB-tryfeed-signup-banner' }, [
                 $.make('div', { className: 'NB-tryfeed-banner-logo' }),
                 $.make('div', { className: 'NB-tryfeed-banner-content' }, [
-                    $.make('div', { className: 'NB-tryfeed-banner-text' }, 'This is just the demo.'),
-                    $.make('div', { className: 'NB-tryfeed-banner-subtext' }, 'Sign up to read your own feeds.')
+                    $.make('div', { className: 'NB-tryfeed-banner-text' }, gettext('This is just the demo.')),
+                    $.make('div', { className: 'NB-tryfeed-banner-subtext' }, gettext('Sign up to read your own feeds.'))
                 ]),
-                $.make('div', { className: 'NB-tryfeed-banner-button NB-tryfeed-banner-button-gold' }, 'Sign up')
+                $.make('div', { className: 'NB-tryfeed-banner-button NB-tryfeed-banner-button-gold' }, gettext('Sign up'))
             ]).css({ 'opacity': 0 });
 
             $banner.on('click', function (e) {
@@ -8869,26 +10030,25 @@
                 var $folder = $t.parents('.NB-menu-manage').data('$folder');
                 self.manage_menu_delete_folder(folder_name, $folder);
             });
-            var adding_icon = false;
-            $.targetIs(e, { tagSelector: '.NB-icon-add', childOf: '.NB-menu-manage' }, function ($t, $p) {
-                e.preventDefault();
-                e.stopPropagation();
-                adding_icon = true;
-                var feed_id = $t.parents('.NB-menu-manage').data('feed_id');
-                var $folder = $t.parents('.NB-folder-option');
-                var folder = $folder.data('folder');
-                self.show_add_folder_in_menu(feed_id, $folder, folder || '');
-            });
+            // reader.js: make_folder_picker_row. A folder's name moves the feed there, its check
+            // circle adds or removes it as an extra folder, and its + adds a subfolder.
             $.targetIs(e, { tagSelector: '.NB-folder-option', childOf: '.NB-menu-manage' }, function ($t, $p) {
                 e.preventDefault();
                 e.stopPropagation();
-                if (adding_icon) return;
-                var feed_id = $t.parents('.NB-menu-manage').data('feed_id');
-                self.switch_change_folder(feed_id, $t.data('folder') || '');
+                var $target = $(e.target);
+                if ($target.closest('.NB-icon-add').length) {
+                    self.show_add_folder_in_menu($t);
+                } else if ($target.closest('.NB-folder-option-check').length) {
+                    self.toggle_folder_picker_folder($t.data('folder'));
+                } else {
+                    self.choose_folder_picker_folder($t.data('folder'));
+                }
             });
             $.targetIs(e, { tagSelector: '.NB-menu-manage-move' }, function ($t, $p) {
                 e.preventDefault();
                 e.stopPropagation();
+                // The Save button sits inside this row and has its own handler below.
+                if ($(e.target).closest('.NB-menu-manage-move-save').length) return;
 
                 var feed_id = $t.parents('.NB-menu-manage').data('feed_id');
                 var $feed = $t.parents('.NB-menu-manage').data('$feed');
@@ -8909,21 +10069,10 @@
 
                 self.add_folder_to_folder();
             });
-            $.targetIs(e, { tagSelector: '.NB-menu-manage-folder-move-save' }, function ($t, $p) {
+            $.targetIs(e, { tagSelector: '.NB-menu-manage-move-save' }, function ($t, $p) {
                 e.preventDefault();
                 e.stopPropagation();
-                var folder_name = $t.parents('.NB-menu-manage').data('folder_name');
-                var $folder = $t.parents('.NB-menu-manage').data('$folder');
-                self.manage_menu_move_folder(folder_name, $folder);
-            });
-            $.targetIs(e, { tagSelector: '.NB-menu-manage-feed-move-save' }, function ($t, $p) {
-                e.preventDefault();
-                e.stopPropagation();
-                if ($t.hasClass('NB-disabled')) return;
-
-                var feed_id = $t.parents('.NB-menu-manage').data('feed_id');
-                var $feed = $t.parents('.NB-menu-manage').data('$feed');
-                self.manage_menu_move_feed(feed_id, $feed);
+                self.save_folder_picker();
             });
             $.targetIs(e, { tagSelector: '.NB-menu-manage-feed-move-confirm' }, function ($t, $p) {
                 e.preventDefault();
@@ -9050,6 +10199,18 @@
                 var story = NEWSBLUR.assets.get_story(story_id);
                 story.toggle_starred();
             });
+            $.targetIs(e, { tagSelector: '.NB-menu-manage-story-listen' }, function ($t, $p) {
+                e.preventDefault();
+                var story_id = $t.closest('.NB-menu-manage-story').data('story_id');
+                self.toggle_listen(NEWSBLUR.assets.get_story(story_id));
+            });
+            $.targetIs(e, { tagSelector: '.NB-menu-manage-story-listen-queue' }, function ($t, $p) {
+                e.preventDefault();
+                var story_id = $t.closest('.NB-menu-manage-story').data('story_id');
+                if (NEWSBLUR.app.media_player) {
+                    NEWSBLUR.app.media_player.toggle_listen_queue(NEWSBLUR.assets.get_story(story_id));
+                }
+            });
             $.targetIs(e, { tagSelector: '.NB-menu-manage-feed-exception' }, function ($t, $p) {
                 e.preventDefault();
                 var feed_id = $t.parents('.NB-menu-manage').data('feed_id');
@@ -9168,6 +10329,14 @@
             $.targetIs(e, { tagSelector: '.NB-options-theme-light' }, function ($t, $p) {
                 e.preventDefault();
                 self.switch_theme('light');
+            });
+            $.targetIs(e, { tagSelector: '.NB-options-theme-sepia' }, function ($t, $p) {
+                e.preventDefault();
+                self.switch_theme('sepia');
+            });
+            $.targetIs(e, { tagSelector: '.NB-options-theme-gray' }, function ($t, $p) {
+                e.preventDefault();
+                self.switch_theme('gray');
             });
             $.targetIs(e, { tagSelector: '.NB-options-theme-dark' }, function ($t, $p) {
                 e.preventDefault();
@@ -9340,21 +10509,22 @@
                 NEWSBLUR.assets.stories.mark_read(story, { skip_delay: true });
             });
 
+            // reader.js: the taskbar view buttons are a choice made by hand, so the story pane slides to it.
             $.targetIs(e, { tagSelector: '.task_view_page:not(.NB-task-return)' }, function ($t, $p) {
                 e.preventDefault();
-                self.switch_taskbar_view('page');
+                self.switch_taskbar_view('page', { slide: true });
             });
             $.targetIs(e, { tagSelector: '.task_view_feed' }, function ($t, $p) {
                 e.preventDefault();
-                self.switch_taskbar_view('feed');
+                self.switch_taskbar_view('feed', { slide: true });
             });
             $.targetIs(e, { tagSelector: '.task_view_story' }, function ($t, $p) {
                 e.preventDefault();
-                self.switch_taskbar_view('story');
+                self.switch_taskbar_view('story', { slide: true });
             });
             $.targetIs(e, { tagSelector: '.task_view_text' }, function ($t, $p) {
                 e.preventDefault();
-                self.switch_taskbar_view('text');
+                self.switch_taskbar_view('text', { slide: true });
             });
             $.targetIs(e, { tagSelector: '.NB-task-return' }, function ($t, $p) {
                 e.preventDefault();
@@ -9706,7 +10876,8 @@
                 if (NEWSBLUR.assets.preference('keyboard_horizontalarrows') == 'site') {
                     self.show_next_feed(-1);
                 } else {
-                    self.switch_taskbar_view_direction(-1);
+                    // reader.js: the view tabs are mirrored in RTL, so the left arrow moves to the next tab there.
+                    self.switch_taskbar_view_direction(NEWSBLUR.utils.is_rtl() ? 1 : -1);
                 }
             });
             $document.bind('keydown', 'right', function (e) {
@@ -9714,7 +10885,7 @@
                 if (NEWSBLUR.assets.preference('keyboard_horizontalarrows') == 'site') {
                     self.show_next_feed(1);
                 } else {
-                    self.switch_taskbar_view_direction(1);
+                    self.switch_taskbar_view_direction(NEWSBLUR.utils.is_rtl() ? -1 : 1);
                 }
             });
             $document.bind('keydown', 'h', function (e) {
@@ -9737,21 +10908,22 @@
                     self.force_instafetch_stories();
                 }
             });
+            // reader.js: Enter and Shift+Enter open or close the Story and Text views by hand, so the pane slides.
             $document.bind('keydown', 'enter', function (e) {
                 e.preventDefault();
                 if (self.flags['feed_view_showing_story_view']) {
-                    self.switch_to_correct_view();
+                    self.switch_to_correct_view({ slide: true });
                 } else {
-                    NEWSBLUR.app.story_tab_view.prepare_story(null, true);
+                    NEWSBLUR.app.story_tab_view.prepare_story(null, true, { slide: true });
                     NEWSBLUR.app.story_tab_view.open_story();
                 }
             });
             $document.bind('keydown', 'return', function (e) {
                 e.preventDefault();
                 if (self.flags['feed_view_showing_story_view']) {
-                    self.switch_to_correct_view();
+                    self.switch_to_correct_view({ slide: true });
                 } else {
-                    NEWSBLUR.app.story_tab_view.prepare_story(null, true);
+                    NEWSBLUR.app.story_tab_view.prepare_story(null, true, { slide: true });
                     NEWSBLUR.app.story_tab_view.open_story();
                 }
             });
@@ -9762,9 +10934,9 @@
                     if (!self.active_story) NEWSBLUR.reader.show_next_story(1);
                     self.active_story.story_title_view.render_inline_story_detail(true);
                 } else if (self.flags['temporary_story_view']) {
-                    self.switch_to_correct_view();
+                    self.switch_to_correct_view({ slide: true });
                 } else {
-                    NEWSBLUR.app.text_tab_view.fetch_and_render(null, true);
+                    NEWSBLUR.app.text_tab_view.fetch_and_render(null, true, { slide: true });
                 }
             });
             $document.bind('keydown', 'shift+return', function (e) {
@@ -9774,9 +10946,9 @@
                     if (!self.active_story) NEWSBLUR.reader.show_next_story(1);
                     self.active_story.story_title_view.render_inline_story_detail(true);
                 } else if (self.flags['temporary_story_view']) {
-                    self.switch_to_correct_view();
+                    self.switch_to_correct_view({ slide: true });
                 } else {
-                    NEWSBLUR.app.text_tab_view.fetch_and_render(null, true);
+                    NEWSBLUR.app.text_tab_view.fetch_and_render(null, true, { slide: true });
                 }
             });
             $document.bind('keydown', 'space', function (e) {
@@ -9829,6 +11001,10 @@
             $document.bind('keydown', 'shift+x', function (e) {
                 e.preventDefault();
                 NEWSBLUR.reader.active_story.story_view.expand_story();
+            });
+            $document.bind('keydown', 'y', function (e) {
+                e.preventDefault();
+                self.toggle_listen();
             });
             $document.bind('keydown', 'shift+y', function (e) {
                 e.preventDefault();

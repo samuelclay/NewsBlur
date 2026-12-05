@@ -37,45 +37,58 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.Article
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.ListAlt
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+import androidx.compose.material.icons.automirrored.rounded.ShortText
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Apps
-import androidx.compose.material.icons.rounded.Article
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FilterList
+import androidx.compose.material.icons.rounded.FormatColorFill
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Gesture
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.LightMode
-import androidx.compose.material.icons.rounded.ListAlt
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.OpenInBrowser
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PanTool
 import androidx.compose.material.icons.rounded.Photo
+import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.ShortText
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.SmartButton
 import androidx.compose.material.icons.rounded.SortByAlpha
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.SwipeRightAlt
+import androidx.compose.material.icons.rounded.SwipeVertical
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -86,6 +99,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -105,6 +119,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.newsblur.R
+import com.newsblur.listen.ListenSpeed
+import com.newsblur.listen.formatListenSpeed
+import com.newsblur.preference.ListenDelivery
+import com.newsblur.preference.ListenPrefKeys
+import com.newsblur.preference.ListenSettings
 import com.newsblur.preference.PrefsRepo
 import com.newsblur.util.AppIconAppearanceMode
 import com.newsblur.util.AppIconFlavor
@@ -114,14 +133,18 @@ import com.newsblur.util.DefaultBrowser
 import com.newsblur.util.FeedListOrder
 import com.newsblur.util.GestureAction
 import com.newsblur.util.GestureChoices
+import com.newsblur.util.LanguageSettings
 import com.newsblur.util.MarkAllReadConfirmation
 import com.newsblur.util.MarkStoryReadBehavior
 import com.newsblur.util.PrefConstants
 import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.ReadFilter
+import com.newsblur.util.StoryButton
 import com.newsblur.util.StoryClusterDisplayDecision
 import com.newsblur.util.StoryContentPreviewStyle
 import com.newsblur.util.StoryOrder
+import com.newsblur.util.ThemeAppearance
+import com.newsblur.util.ThemeMode
 import com.newsblur.util.ThumbnailStyle
 import com.newsblur.util.VolumeKeyNavigation
 import kotlin.math.abs
@@ -130,6 +153,10 @@ import kotlin.math.abs
 @Immutable
 data class SettingsUiState(
     val theme: ThemeValue = ThemeValue.AUTO,
+    val themeLightVariant: ThemeValue = ThemeValue.LIGHT,
+    val themeDarkVariant: ThemeValue = ThemeValue.DARK,
+    val themeGesture: Boolean = true,
+    val reduceMotion: Boolean = false,
     val enableOffline: Boolean = false,
     val enableImagePrefetch: Boolean = false,
     val networkSelect: String = PrefConstants.NETWORK_SELECT_NOMONONME,
@@ -149,6 +176,7 @@ data class SettingsUiState(
     val loadNextOnMarkRead: Boolean = false,
     val autoOpenFirstUnread: Boolean = false,
     val storyClusteringEnabled: Boolean = true,
+    val showNewStories: Boolean = true,
     val clusterMode: String = StoryClusterDisplayDecision.CLUSTER_MODE_RELATED,
     val isArchive: Boolean = false,
     val clusterMarkReadEnabled: Boolean = false,
@@ -159,6 +187,7 @@ data class SettingsUiState(
     val markStoryReadBehavior: String = MarkStoryReadBehavior.IMMEDIATELY.name,
     val defaultBrowser: String = DefaultBrowser.SYSTEM_DEFAULT.name,
     val readingFont: String = "DEFAULT",
+    val readerControlsAlwaysVisible: Boolean = false,
     val volumeKeyNavigation: String = VolumeKeyNavigation.OFF.name,
     val showPublicComments: Boolean = true,
     val ltrGestureAction: String = GestureAction.GEST_ACTION_BACK.name,
@@ -174,6 +203,14 @@ data class SettingsUiState(
     val readerEdgeAction: String = "back",
     val enableNotifications: Boolean = false,
     val showAskAi: Boolean = true,
+    val showTrainButton: Boolean = true,
+    val showSaveButton: Boolean = true,
+    val showShareButton: Boolean = true,
+    val showListenButton: Boolean = true,
+    val listenDelivery: String = ListenDelivery.NATURAL.value,
+    val listenSpeed: Double = ListenSettings.DEFAULT_SPEED,
+    val listenAutoContinue: Boolean = true,
+    val listenHighlight: Boolean = true,
     val hasSubscription: Boolean = false,
     val appIconFlavorId: String = AppIconManager.defaultFlavor.id,
     val appIconAppearanceMode: AppIconAppearanceMode = AppIconAppearanceMode.AUTO,
@@ -187,6 +224,10 @@ fun buildSettingsUiState(
     val appIconSelection = AppIconManager.currentSelection(context)
     return SettingsUiState(
         theme = prefsRepo.getSelectedTheme(),
+        themeLightVariant = prefsRepo.getThemeLightVariant(),
+        themeDarkVariant = prefsRepo.getThemeDarkVariant(),
+        themeGesture = prefsRepo.isThemeGestureEnabled(),
+        reduceMotion = prefsRepo.getBoolean(PrefConstants.REDUCE_MOTION, false),
         enableOffline = prefsRepo.isOfflineEnabled(),
         enableImagePrefetch = prefsRepo.isImagePrefetchEnabled(),
         networkSelect =
@@ -218,6 +259,7 @@ fun buildSettingsUiState(
         loadNextOnMarkRead = prefsRepo.loadNextOnMarkRead(),
         autoOpenFirstUnread = prefsRepo.isAutoOpenFirstUnread(),
         storyClusteringEnabled = StoryClusterDisplayDecision.isStoryClusteringEnabled(prefsRepo),
+        showNewStories = prefsRepo.isNewStoriesPillEnabled(),
         clusterMode = StoryClusterDisplayDecision.clusterMode(prefsRepo),
         isArchive = prefsRepo.getIsArchive(),
         clusterMarkReadEnabled = prefsRepo.isClusterMarkReadEnabled(),
@@ -227,6 +269,7 @@ fun buildSettingsUiState(
         markStoryReadBehavior = prefsRepo.getMarkStoryReadBehavior().name,
         defaultBrowser = prefsRepo.getDefaultBrowser().name,
         readingFont = prefsRepo.getFontString(),
+        readerControlsAlwaysVisible = prefsRepo.isReaderControlsAlwaysVisible(),
         volumeKeyNavigation = prefsRepo.getVolumeKeyNavigation().name,
         showPublicComments = prefsRepo.showPublicComments(),
         ltrGestureAction = prefsRepo.getLeftToRightGestureAction().name,
@@ -242,6 +285,14 @@ fun buildSettingsUiState(
         readerEdgeAction = prefsRepo.getReaderGesture("reader_left_edge", "back"),
         enableNotifications = prefsRepo.isEnableNotifications(),
         showAskAi = prefsRepo.isShowAskAi(),
+        showTrainButton = prefsRepo.isShowStoryButton(StoryButton.TRAIN),
+        showSaveButton = prefsRepo.isShowStoryButton(StoryButton.SAVE),
+        showShareButton = prefsRepo.isShowStoryButton(StoryButton.SHARE),
+        showListenButton = prefsRepo.isShowStoryButton(StoryButton.LISTEN),
+        listenDelivery = ListenDelivery.fromValue(sharedPreferences.getString(ListenPrefKeys.DELIVERY, null)).value,
+        listenSpeed = sharedPreferences.getFloat(ListenPrefKeys.SPEED, ListenSettings.DEFAULT_SPEED.toFloat()).toDouble(),
+        listenAutoContinue = sharedPreferences.getBoolean(ListenPrefKeys.AUTO_CONTINUE, true),
+        listenHighlight = sharedPreferences.getBoolean(ListenPrefKeys.HIGHLIGHT, true),
         hasSubscription = prefsRepo.hasSubscription(),
         appIconFlavorId = appIconSelection.flavor.id,
         appIconAppearanceMode = appIconSelection.mode,
@@ -250,19 +301,22 @@ fun buildSettingsUiState(
 
 @Composable
 fun SettingsScreen(
+    onLanguageSelected: (String) -> Unit = {},
     state: SettingsUiState,
     onBooleanChanged: (String, Boolean) -> Unit,
     onStringChanged: (String, String) -> Unit,
+    onThemeModeSelected: (ThemeMode) -> Unit,
+    onThemeVariantSelected: (ThemeValue) -> Unit,
     onStoryClusteringEnabledChanged: (Boolean) -> Unit,
     onClusterModeChanged: (String) -> Unit,
     onAppIconSelected: (AppIconFlavor, AppIconAppearanceMode) -> Unit,
     onAppIconUpgrade: () -> Unit,
     onDeleteOfflineStories: () -> Unit,
+    onListenVoices: () -> Unit = {},
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val palette = settingsPalette(state.theme)
-    var dialogState by remember { mutableStateOf<ChoiceDialogState?>(null) }
-    var showAppIconChooser by remember { mutableStateOf(false) }
+    val palette = settingsPalette(state.theme, state.themeLightVariant, state.themeDarkVariant)
+    var showAppIconChooser by rememberSaveable { mutableStateOf(false) }
     val selectedAppIconFlavor = AppIconManager.flavorById(state.appIconFlavorId)
     // The launcher icon's "Use both" mode follows the device's system dark setting.
     val appIconSystemDark = isSystemInDarkTheme()
@@ -441,6 +495,7 @@ fun SettingsScreen(
             GestureAction.GEST_ACTION_SAVE,
             GestureAction.GEST_ACTION_UNSAVE,
             GestureAction.GEST_ACTION_STATISTICS,
+            GestureAction.GEST_ACTION_LISTEN,
         )
     val storyLongPressOptions = gestureOptions(*GestureChoices.storyLongPress.toTypedArray())
     val feedSwipeOptions =
@@ -472,12 +527,35 @@ fun SettingsScreen(
             ChoiceOption("text", stringResource(R.string.gesture_text)),
             ChoiceOption("unread", stringResource(R.string.gesture_unread)),
             ChoiceOption("save", stringResource(R.string.gesture_save)),
+            ChoiceOption("listen", stringResource(R.string.gesture_listen)),
             ChoiceOption("none", stringResource(R.string.gesture_none)),
         )
     val confirmMarkReadTitle = stringResource(R.string.settings_confirm_mark_all_read).stripTrailingEllipsis()
     val markStoryReadTitle = stringResource(R.string.settings_mark_story_read_title)
     val previewImagesTitle = stringResource(R.string.settings_preview_images_title)
     val defaultBrowserTitle = stringResource(R.string.default_browser).stripTrailingEllipsis()
+    val listenSpeedTitle = stringResource(R.string.settings_listen_speed)
+    // SettingsScreen.kt offers the presets, plus a custom rate set from the player so it still reads as chosen.
+    val listenSpeedOptions =
+        (ListenSpeed.PRESETS + ListenSpeed.clamp(state.listenSpeed))
+            .distinctBy(ListenSpeed::prefString)
+            .sorted()
+            .map { ChoiceOption(ListenSpeed.prefString(it), formatListenSpeed(it)) }
+    val listenDeliveryOptions =
+        (ListenDelivery.presets + if (state.listenDelivery == ListenDelivery.CUSTOM.value) listOf(ListenDelivery.CUSTOM) else emptyList())
+            .map { delivery ->
+                ChoiceOption(
+                    delivery.value,
+                    stringResource(
+                        when (delivery) {
+                            ListenDelivery.STEADY -> R.string.listen_delivery_steady
+                            ListenDelivery.NATURAL -> R.string.listen_delivery_natural
+                            ListenDelivery.EXPRESSIVE -> R.string.listen_delivery_expressive
+                            ListenDelivery.CUSTOM -> R.string.listen_delivery_custom
+                        },
+                    ),
+                )
+            }
     val fontTitle = stringResource(R.string.font).stripTrailingEllipsis()
     val networkTitle = stringResource(R.string.menu_network_select).stripTrailingEllipsis()
     val cacheAgeTitle = stringResource(R.string.menu_cache_age_select).stripTrailingEllipsis()
@@ -505,8 +583,121 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         SettingsSection(
+            title = stringResource(R.string.settings_cat_general),
+            icon = Icons.Rounded.Tune,
+            iconColor = NewsblurBlue,
+            palette = palette,
+        ) {
+            val languageTitle = stringResource(R.string.language_title)
+            val automatic = remember(context) { LanguageSettings.automaticLabel(context) }
+            val selected = LanguageSettings.selected(context)
+            val options = LanguageSettings.options(automatic).map { (code, name) -> ChoiceOption(code, name) }
+            ValueSettingsRow(
+                title = languageTitle,
+                icon = Icons.Rounded.Public,
+                iconColor = NewsblurBlue,
+                currentValue = options.labelFor(selected),
+                palette = palette,
+                choiceDialog = ChoiceDialogState(languageTitle, selected, options, onSelect = onLanguageSelected),
+            )
+        }
+        SettingsSection(
+            title = stringResource(R.string.settings_cat_appearance),
+            icon = Icons.Rounded.Contrast,
+            iconColor = NewsblurPurple,
+            palette = palette,
+        ) {
+            // SettingsScreen.kt mirrors iOS's Appearance rows; PrefsRepo.kt maps them onto the one stored theme.
+            // Their short values fill the value column so the three chevrons line up at the trailing edge.
+            val themeTitle = stringResource(R.string.menu_theme_choose)
+            val themeModeOptions =
+                listOf(
+                    ChoiceOption(ThemeMode.AUTO.name, stringResource(R.string.auto)),
+                    ChoiceOption(ThemeMode.LIGHT.name, stringResource(R.string.light)),
+                    ChoiceOption(ThemeMode.DARK.name, stringResource(R.string.dark)),
+                )
+            val themeMode = ThemeAppearance.mode(state.theme).name
+            ValueSettingsRow(
+                title = themeTitle,
+                icon = Icons.Rounded.Palette,
+                iconColor = NewsblurPink,
+                currentValue = themeModeOptions.labelFor(themeMode),
+                subtitle = stringResource(R.string.settings_theme_summary),
+                palette = palette,
+                fillValueWidth = true,
+                choiceDialog =
+                    ChoiceDialogState(themeTitle, themeMode, themeModeOptions, onSelect = { onThemeModeSelected(ThemeMode.valueOf(it)) }),
+            )
+            RowDivider(palette)
+            val lightAppearanceTitle = stringResource(R.string.settings_theme_light_appearance)
+            val lightVariantOptions =
+                listOf(
+                    ChoiceOption(ThemeValue.LIGHT.name, stringResource(R.string.theme_normal)),
+                    ChoiceOption(ThemeValue.SEPIA.name, stringResource(R.string.theme_warm)),
+                )
+            ValueSettingsRow(
+                title = lightAppearanceTitle,
+                icon = Icons.Rounded.LightMode,
+                iconColor = NewsblurOrange,
+                currentValue = lightVariantOptions.labelFor(state.themeLightVariant.name),
+                subtitle = stringResource(R.string.settings_theme_light_appearance_summary),
+                palette = palette,
+                fillValueWidth = true,
+                choiceDialog =
+                    ChoiceDialogState(
+                        lightAppearanceTitle,
+                        state.themeLightVariant.name,
+                        lightVariantOptions,
+                        onSelect = { onThemeVariantSelected(ThemeValue.valueOf(it)) },
+                    ),
+            )
+            RowDivider(palette)
+            val darkAppearanceTitle = stringResource(R.string.settings_theme_dark_appearance)
+            val darkVariantOptions =
+                listOf(
+                    ChoiceOption(ThemeValue.DARK.name, stringResource(R.string.theme_gray)),
+                    ChoiceOption(ThemeValue.BLACK.name, stringResource(R.string.black)),
+                )
+            ValueSettingsRow(
+                title = darkAppearanceTitle,
+                icon = Icons.Rounded.DarkMode,
+                iconColor = NewsblurIndigo,
+                currentValue = darkVariantOptions.labelFor(state.themeDarkVariant.name),
+                subtitle = stringResource(R.string.settings_theme_dark_appearance_summary),
+                palette = palette,
+                fillValueWidth = true,
+                choiceDialog =
+                    ChoiceDialogState(
+                        darkAppearanceTitle,
+                        state.themeDarkVariant.name,
+                        darkVariantOptions,
+                        onSelect = { onThemeVariantSelected(ThemeValue.valueOf(it)) },
+                    ),
+            )
+            RowDivider(palette)
+            ToggleSettingsRow(
+                title = stringResource(R.string.settings_theme_gesture),
+                icon = Icons.Rounded.SwipeVertical,
+                iconColor = NewsblurPurple,
+                checked = state.themeGesture,
+                subtitle = stringResource(R.string.settings_theme_gesture_summary),
+                palette = palette,
+                onCheckedChange = { onBooleanChanged(PrefConstants.THEME_GESTURE, it) },
+            )
+            RowDivider(palette)
+            ToggleSettingsRow(
+                title = stringResource(R.string.settings_reduce_motion),
+                icon = Icons.Rounded.AutoAwesome,
+                iconColor = NewsblurPurple,
+                checked = state.reduceMotion,
+                subtitle = stringResource(R.string.settings_reduce_motion_summary),
+                palette = palette,
+                onCheckedChange = { onBooleanChanged(PrefConstants.REDUCE_MOTION, it) },
+            )
+        }
+        SettingsSection(
             title = stringResource(R.string.settings_cat_story_list),
-            icon = Icons.Rounded.ListAlt,
+            icon = Icons.AutoMirrored.Rounded.ListAlt,
             iconColor = NewsblurBlue,
             palette = palette,
         ) {
@@ -562,7 +753,7 @@ fun SettingsScreen(
             RowDivider(palette)
             SegmentedSettingsRow(
                 title = stringResource(R.string.settings_when_opening_site_title),
-                icon = Icons.Rounded.Article,
+                icon = Icons.AutoMirrored.Rounded.Article,
                 iconColor = NewsblurIndigo,
                 selectedValue = if (state.autoOpenFirstUnread) "first_story" else "stories",
                 options = siteOpeningOptions,
@@ -576,20 +767,28 @@ fun SettingsScreen(
                 iconColor = NewsblurCyan,
                 currentValue = markStoryReadOptions.labelFor(state.markStoryReadBehavior),
                 palette = palette,
-                onClick = {
-                    dialogState =
-                        ChoiceDialogState(
-                            title = markStoryReadTitle,
-                            selectedValue = state.markStoryReadBehavior,
-                            options = markStoryReadOptions,
-                            onSelect = { onStringChanged(PrefConstants.STORY_MARK_READ_BEHAVIOR, it) },
-                        )
-                },
+                choiceDialog =
+                    ChoiceDialogState(
+                        title = markStoryReadTitle,
+                        selectedValue = state.markStoryReadBehavior,
+                        options = markStoryReadOptions,
+                        onSelect = { onStringChanged(PrefConstants.STORY_MARK_READ_BEHAVIOR, it) },
+                    ),
+            )
+            RowDivider(palette)
+            ToggleSettingsRow(
+                title = stringResource(R.string.settings_show_new_stories),
+                icon = Icons.Rounded.NewReleases,
+                iconColor = NewsblurBlue,
+                checked = state.showNewStories,
+                subtitle = stringResource(R.string.settings_show_new_stories_summary),
+                palette = palette,
+                onCheckedChange = { onBooleanChanged(PrefConstants.SHOW_NEW_STORIES, it) },
             )
             RowDivider(palette)
             ToggleSettingsRow(
                 title = stringResource(R.string.settings_story_clustering),
-                icon = Icons.Rounded.Article,
+                icon = Icons.AutoMirrored.Rounded.Article,
                 iconColor = NewsblurIndigo,
                 checked = state.storyClusteringEnabled,
                 subtitle = stringResource(R.string.settings_story_clustering_summary),
@@ -612,16 +811,14 @@ fun SettingsScreen(
                     clusterMode = state.clusterMode,
                     subtitle = clusterMatchesSummary,
                     palette = palette,
-                    onClick = {
-                        dialogState =
-                            ChoiceDialogState(
-                                title = clusterMatchesTitle,
-                                selectedValue = state.clusterMode,
-                                options = clusterModeOptions,
-                                showClusterModePreview = true,
-                                onSelect = onClusterModeChanged,
-                            )
-                    },
+                    choiceDialog =
+                        ChoiceDialogState(
+                            title = clusterMatchesTitle,
+                            selectedValue = state.clusterMode,
+                            options = clusterModeOptions,
+                            showClusterModePreview = true,
+                            onSelect = onClusterModeChanged,
+                        ),
                 )
                 if (state.isArchive) {
                     RowDivider(palette)
@@ -658,7 +855,7 @@ fun SettingsScreen(
             RowDivider(palette)
             SegmentedSettingsRow(
                 title = stringResource(R.string.settings_content_preview).stripTrailingEllipsis(),
-                icon = Icons.Rounded.ShortText,
+                icon = Icons.AutoMirrored.Rounded.ShortText,
                 iconColor = NewsblurOrange,
                 selectedValue = state.storyContentPreviewStyle,
                 options = contentPreviewOptions,
@@ -778,7 +975,7 @@ fun SettingsScreen(
 
         SettingsSection(
             title = stringResource(R.string.settings_reading),
-            icon = Icons.Rounded.MenuBook,
+            icon = Icons.AutoMirrored.Rounded.MenuBook,
             iconColor = NewsblurBlue,
             palette = palette,
         ) {
@@ -788,15 +985,13 @@ fun SettingsScreen(
                 iconColor = NewsblurBlue,
                 currentValue = browserOptions.labelFor(state.defaultBrowser),
                 palette = palette,
-                onClick = {
-                    dialogState =
-                        ChoiceDialogState(
-                            title = defaultBrowserTitle,
-                            selectedValue = state.defaultBrowser,
-                            options = browserOptions,
-                            onSelect = { onStringChanged(PrefConstants.DEFAULT_BROWSER, it) },
-                        )
-                },
+                choiceDialog =
+                    ChoiceDialogState(
+                        title = defaultBrowserTitle,
+                        selectedValue = state.defaultBrowser,
+                        options = browserOptions,
+                        onSelect = { onStringChanged(PrefConstants.DEFAULT_BROWSER, it) },
+                    ),
             )
             RowDivider(palette)
             ValueSettingsRow(
@@ -805,20 +1000,18 @@ fun SettingsScreen(
                 iconColor = NewsblurPurple,
                 currentValue = fontOptions.labelFor(state.readingFont),
                 palette = palette,
-                onClick = {
-                    dialogState =
-                        ChoiceDialogState(
-                            title = fontTitle,
-                            selectedValue = state.readingFont,
-                            options = fontOptions,
-                            onSelect = { onStringChanged(PrefConstants.READING_FONT, it) },
-                        )
-                },
+                choiceDialog =
+                    ChoiceDialogState(
+                        title = fontTitle,
+                        selectedValue = state.readingFont,
+                        options = fontOptions,
+                        onSelect = { onStringChanged(PrefConstants.READING_FONT, it) },
+                    ),
             )
             RowDivider(palette)
             SegmentedSettingsRow(
                 title = stringResource(R.string.volume_key_navigation).stripTrailingEllipsis(),
-                icon = Icons.Rounded.VolumeUp,
+                icon = Icons.AutoMirrored.Rounded.VolumeUp,
                 iconColor = NewsblurCyan,
                 selectedValue = state.volumeKeyNavigation,
                 options = volumeKeyOptions,
@@ -827,12 +1020,131 @@ fun SettingsScreen(
             )
             RowDivider(palette)
             ToggleSettingsRow(
+                title = stringResource(R.string.settings_always_show_reading_controls),
+                subtitle = stringResource(R.string.settings_always_show_reading_controls_sum),
+                icon = Icons.Rounded.TouchApp,
+                iconColor = NewsblurBlue,
+                checked = state.readerControlsAlwaysVisible,
+                palette = palette,
+                onCheckedChange = { onBooleanChanged(PrefConstants.READER_CONTROLS_ALWAYS_VISIBLE, it) },
+            )
+        }
+
+        // SettingsScreen.kt: each story button's toggle syncs through the server's show_sideoption prefs.
+        SettingsSection(
+            title = stringResource(R.string.settings_story_buttons),
+            icon = Icons.Rounded.SmartButton,
+            iconColor = NewsblurBlue,
+            palette = palette,
+        ) {
+            Text(
+                text = stringResource(R.string.settings_story_buttons_summary),
+                color = palette.textSecondary,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp),
+            )
+            ToggleSettingsRow(
+                title = stringResource(R.string.settings_show_train),
+                icon = Icons.Rounded.Psychology,
+                iconColor = NewsblurPurple,
+                checked = state.showTrainButton,
+                palette = palette,
+                onCheckedChange = { onBooleanChanged(StoryButton.TRAIN.prefKey, it) },
+            )
+            RowDivider(palette)
+            ToggleSettingsRow(
+                title = stringResource(R.string.settings_show_save),
+                icon = Icons.Rounded.Star,
+                iconColor = NewsblurOrange,
+                checked = state.showSaveButton,
+                palette = palette,
+                onCheckedChange = { onBooleanChanged(StoryButton.SAVE.prefKey, it) },
+            )
+            RowDivider(palette)
+            ToggleSettingsRow(
+                title = stringResource(R.string.settings_show_share),
+                icon = Icons.Rounded.Share,
+                iconColor = NewsblurTeal,
+                checked = state.showShareButton,
+                palette = palette,
+                onCheckedChange = { onBooleanChanged(StoryButton.SHARE.prefKey, it) },
+            )
+            RowDivider(palette)
+            ToggleSettingsRow(
                 title = stringResource(R.string.settings_show_ask_ai),
                 icon = Icons.Rounded.AutoAwesome,
                 iconColor = NewsblurOrange,
                 checked = state.showAskAi,
                 palette = palette,
-                onCheckedChange = { onBooleanChanged(PrefConstants.SHOW_ASK_AI, it) },
+                onCheckedChange = { onBooleanChanged(StoryButton.ASK_AI.prefKey, it) },
+            )
+            RowDivider(palette)
+            ToggleSettingsRow(
+                title = stringResource(R.string.settings_show_listen),
+                icon = Icons.Rounded.Headphones,
+                iconColor = NewsblurCyan,
+                checked = state.showListenButton,
+                palette = palette,
+                onCheckedChange = { onBooleanChanged(StoryButton.LISTEN.prefKey, it) },
+            )
+        }
+
+        SettingsSection(
+            title = stringResource(R.string.settings_listen),
+            icon = Icons.Rounded.Headphones,
+            iconColor = NewsblurCyan,
+            palette = palette,
+        ) {
+            ActionSettingsRow(
+                title = stringResource(R.string.settings_listen_voices),
+                icon = Icons.Rounded.RecordVoiceOver,
+                iconColor = NewsblurCyan,
+                subtitle = stringResource(R.string.settings_listen_voices_summary),
+                palette = palette,
+                onClick = onListenVoices,
+            )
+            RowDivider(palette)
+            SegmentedSettingsRow(
+                title = stringResource(R.string.settings_listen_delivery),
+                icon = Icons.Rounded.GraphicEq,
+                iconColor = NewsblurPurple,
+                selectedValue = state.listenDelivery,
+                options = listenDeliveryOptions,
+                palette = palette,
+                onSelected = { onStringChanged(ListenPrefKeys.DELIVERY, it) },
+            )
+            RowDivider(palette)
+            ValueSettingsRow(
+                title = listenSpeedTitle,
+                icon = Icons.Rounded.Speed,
+                iconColor = NewsblurBlue,
+                currentValue = formatListenSpeed(state.listenSpeed),
+                palette = palette,
+                choiceDialog =
+                    ChoiceDialogState(
+                        title = listenSpeedTitle,
+                        selectedValue = ListenSpeed.prefString(state.listenSpeed),
+                        options = listenSpeedOptions,
+                        onSelect = { onStringChanged(ListenPrefKeys.SPEED, it) },
+                    ),
+            )
+            RowDivider(palette)
+            ToggleSettingsRow(
+                title = stringResource(R.string.listen_auto_continue),
+                icon = Icons.AutoMirrored.Rounded.PlaylistPlay,
+                iconColor = NewsblurTeal,
+                checked = state.listenAutoContinue,
+                palette = palette,
+                onCheckedChange = { onBooleanChanged(ListenPrefKeys.AUTO_CONTINUE, it) },
+            )
+            RowDivider(palette)
+            ToggleSettingsRow(
+                title = stringResource(R.string.listen_highlight),
+                icon = Icons.Rounded.FormatColorFill,
+                iconColor = NewsblurOrange,
+                checked = state.listenHighlight,
+                palette = palette,
+                onCheckedChange = { onBooleanChanged(ListenPrefKeys.HIGHLIGHT, it) },
             )
         }
 
@@ -889,7 +1201,7 @@ fun SettingsScreen(
                     fillValueWidth = true,
                     currentValue = options.labelFor(selected),
                     palette = palette,
-                    onClick = { dialogState = ChoiceDialogState(title, selected, options, onSelect = { onStringChanged(key, it) }) },
+                    choiceDialog = ChoiceDialogState(title, selected, options, onSelect = { onStringChanged(key, it) }),
                 )
             }
 
@@ -1020,15 +1332,13 @@ fun SettingsScreen(
                 currentValue = networkOptions.labelFor(state.networkSelect),
                 subtitle = stringResource(R.string.menu_network_select_sum),
                 palette = palette,
-                onClick = {
-                    dialogState =
-                        ChoiceDialogState(
-                            title = networkTitle,
-                            selectedValue = state.networkSelect,
-                            options = networkOptions,
-                            onSelect = { onStringChanged(PrefConstants.NETWORK_SELECT, it) },
-                        )
-                },
+                choiceDialog =
+                    ChoiceDialogState(
+                        title = networkTitle,
+                        selectedValue = state.networkSelect,
+                        options = networkOptions,
+                        onSelect = { onStringChanged(PrefConstants.NETWORK_SELECT, it) },
+                    ),
             )
             RowDivider(palette)
             ToggleSettingsRow(
@@ -1048,15 +1358,13 @@ fun SettingsScreen(
                 currentValue = cacheAgeOptions.labelFor(state.cacheAgeSelect),
                 subtitle = stringResource(R.string.menu_cache_age_select_sum),
                 palette = palette,
-                onClick = {
-                    dialogState =
-                        ChoiceDialogState(
-                            title = cacheAgeTitle,
-                            selectedValue = state.cacheAgeSelect,
-                            options = cacheAgeOptions,
-                            onSelect = { onStringChanged(PrefConstants.CACHE_AGE_SELECT, it) },
-                        )
-                },
+                choiceDialog =
+                    ChoiceDialogState(
+                        title = cacheAgeTitle,
+                        selectedValue = state.cacheAgeSelect,
+                        options = cacheAgeOptions,
+                        onSelect = { onStringChanged(PrefConstants.CACHE_AGE_SELECT, it) },
+                    ),
             )
             RowDivider(palette)
             ActionSettingsRow(
@@ -1097,14 +1405,6 @@ fun SettingsScreen(
                 showAppIconChooser = false
             },
             onDismiss = { showAppIconChooser = false },
-        )
-    }
-
-    dialogState?.let { dialog ->
-        ChoiceDialog(
-            state = dialog,
-            palette = palette,
-            onDismiss = { dialogState = null },
         )
     }
 }
@@ -1171,8 +1471,11 @@ private fun ValueSettingsRow(
     footer: String? = null,
     valueWeight: Float = 0.6f,
     fillValueWidth: Boolean = false,
-    onClick: () -> Unit,
+    choiceDialog: ChoiceDialogState? = null,
+    onClick: () -> Unit = {},
 ) {
+    // SettingsScreen.kt saves only visibility; recreation rebuilds translated options and current callbacks.
+    var showChoiceDialog by rememberSaveable { mutableStateOf(false) }
     Column(
         modifier =
             Modifier
@@ -1180,7 +1483,7 @@ private fun ValueSettingsRow(
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
-                    onClick = onClick,
+                    onClick = { if (choiceDialog == null) onClick() else showChoiceDialog = true },
                 ).padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1212,7 +1515,7 @@ private fun ValueSettingsRow(
                 modifier = Modifier.weight(valueWeight, fill = fillValueWidth),
             )
             Icon(
-                imageVector = Icons.Rounded.KeyboardArrowRight,
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                 contentDescription = null,
                 tint = palette.textSecondary.copy(alpha = 0.55f),
                 modifier = Modifier.size(20.dp),
@@ -1227,6 +1530,9 @@ private fun ValueSettingsRow(
                 modifier = Modifier.padding(start = 40.dp, end = 6.dp),
             )
         }
+    }
+    if (showChoiceDialog && choiceDialog != null) {
+        ChoiceDialog(choiceDialog, palette, onDismiss = { showChoiceDialog = false })
     }
 }
 
@@ -1294,7 +1600,7 @@ private fun AppIconSettingsRow(
                 modifier = Modifier.weight(0.55f, fill = false),
             )
             Icon(
-                imageVector = Icons.Rounded.KeyboardArrowRight,
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                 contentDescription = null,
                 tint = palette.textSecondary.copy(alpha = 0.55f),
                 modifier = Modifier.size(20.dp),
@@ -1318,8 +1624,10 @@ private fun AppIconChooserDialog(
     onSelect: (AppIconFlavor, AppIconAppearanceMode) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var pendingFlavor by remember(selectedFlavor.id) { mutableStateOf(selectedFlavor) }
-    var pendingMode by remember(selectedMode) { mutableStateOf(selectedMode) }
+    // SettingsScreen.kt retains unconfirmed icon choices across rotation without applying them early.
+    var pendingFlavorId by rememberSaveable(selectedFlavor.id) { mutableStateOf(selectedFlavor.id) }
+    val pendingFlavor = AppIconManager.flavorById(pendingFlavorId)
+    var pendingMode by rememberSaveable(selectedMode) { mutableStateOf(selectedMode) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1354,7 +1662,7 @@ private fun AppIconChooserDialog(
                             flavor = flavor,
                             selected = flavor.id == pendingFlavor.id,
                             palette = palette,
-                            onSelect = { pendingFlavor = flavor },
+                            onSelect = { pendingFlavorId = flavor.id },
                         )
                     }
                 } else {
@@ -1362,7 +1670,7 @@ private fun AppIconChooserDialog(
                         mode = pendingMode,
                         pendingFlavorId = pendingFlavor.id,
                         palette = palette,
-                        onSelect = { pendingFlavor = it },
+                        onSelect = { pendingFlavorId = it.id },
                     )
                 }
             }
@@ -1767,8 +2075,9 @@ private fun ClusterModeSettingsRow(
     clusterMode: String,
     palette: SettingsPalette,
     subtitle: String? = null,
-    onClick: () -> Unit,
+    choiceDialog: ChoiceDialogState,
 ) {
+    var showChoiceDialog by rememberSaveable { mutableStateOf(false) }
     Column(
         modifier =
             Modifier
@@ -1776,7 +2085,7 @@ private fun ClusterModeSettingsRow(
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
-                    onClick = onClick,
+                    onClick = { showChoiceDialog = true },
                 ).padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
         Row(
@@ -1814,12 +2123,15 @@ private fun ClusterModeSettingsRow(
                 }
             }
             Icon(
-                imageVector = Icons.Rounded.KeyboardArrowRight,
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                 contentDescription = null,
                 tint = palette.textSecondary.copy(alpha = 0.55f),
                 modifier = Modifier.size(20.dp),
             )
         }
+    }
+    if (showChoiceDialog) {
+        ChoiceDialog(choiceDialog, palette, onDismiss = { showChoiceDialog = false })
     }
 }
 
@@ -2096,6 +2408,12 @@ private fun ChoiceDialog(
                     ) {
                         RadioButton(
                             selected = option.value == state.selectedValue,
+                            // SettingsScreen.kt uses foreground colors, since the theme primary is a toolbar surface.
+                            colors =
+                                RadioButtonDefaults.colors(
+                                    selectedColor = palette.newsblurGreen,
+                                    unselectedColor = palette.textSecondary,
+                                ),
                             onClick = {
                                 state.onSelect(option.value)
                                 onDismiss()
@@ -2169,10 +2487,15 @@ private data class SettingsPalette(
 )
 
 @Composable
-private fun settingsPalette(theme: ThemeValue): SettingsPalette {
+private fun settingsPalette(
+    theme: ThemeValue,
+    lightVariant: ThemeValue,
+    darkVariant: ThemeValue,
+): SettingsPalette {
+    // SettingsScreen.kt colors Auto with the chosen Light and Dark appearance, as the rest of the app does.
     val resolvedTheme =
         when (theme) {
-            ThemeValue.AUTO -> if (isSystemInDarkTheme()) ThemeValue.DARK else ThemeValue.LIGHT
+            ThemeValue.AUTO -> if (isSystemInDarkTheme()) darkVariant else lightVariant
             else -> theme
         }
 
@@ -2208,7 +2531,7 @@ private fun settingsPalette(theme: ThemeValue): SettingsPalette {
                 segmentedBackground = Color(0xFF707070),
                 segmentedSelected = Color(0xFFBBBBBB),
                 segmentedText = Color(0xFFCCCCCC),
-                segmentedSelectedText = Color(0xFFFFFFFF),
+                segmentedSelectedText = Color(0xFF1C1C1E),
                 segmentedBorder = Color(0xFF555555),
                 clusterMatchColor = Color(0xFF7DC99A),
                 clusterRelatedColor = Color(0xFFD2A76B),
@@ -2228,7 +2551,7 @@ private fun settingsPalette(theme: ThemeValue): SettingsPalette {
                 segmentedBackground = Color(0xFF303030),
                 segmentedSelected = Color(0xFF888890),
                 segmentedText = Color(0xFFAAAAAA),
-                segmentedSelectedText = Color(0xFFFFFFFF),
+                segmentedSelectedText = Color(0xFF1C1C1E),
                 segmentedBorder = Color(0xFF444444),
                 clusterMatchColor = Color(0xFF7DC99A),
                 clusterRelatedColor = Color(0xFFD2A76B),
@@ -2260,6 +2583,7 @@ private fun settingsPalette(theme: ThemeValue): SettingsPalette {
 }
 
 private val NewsblurBlue = Color(0xFF0A84FF)
+private val NewsblurPink = Color(0xFFFF375F)
 private val NewsblurOrange = Color(0xFFFF9500)
 private val NewsblurPurple = Color(0xFFBF5AF2)
 private val NewsblurGreen = Color(0xFF34C759)

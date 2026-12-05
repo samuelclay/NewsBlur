@@ -9,6 +9,7 @@ import datetime
 import html
 import re
 import time
+import uuid
 import zlib
 
 import celery
@@ -18,6 +19,7 @@ import numpy as np
 import pymongo
 import redis
 import urllib3
+from celery.exceptions import SoftTimeLimitExceeded
 from django.conf import settings
 from django.contrib.auth.models import User
 from mongoengine.queryset import NotUniqueError
@@ -156,6 +158,74 @@ class MUserSearch(mongo.Document):
             time_limit=settings.MAX_SECONDS_COMPLETE_ARCHIVE_FETCH,
         )
 
+    @staticmethod
+    def discover_claim_key(feed_id):
+        return f"discover:index:feed:{feed_id}"
+
+    @classmethod
+    def claimed_discover_feeds(cls, feed_ids):
+        if not feed_ids:
+            return set()
+        r = redis.Redis(connection_pool=settings.REDIS_FEED_UPDATE_POOL)
+        claims = r.mget([cls.discover_claim_key(feed_id) for feed_id in feed_ids])
+        return {feed_id for feed_id, claim in zip(feed_ids, claims) if claim}
+
+    @classmethod
+    def update_discover_claims(cls, feed_ids, expected, owner=None):
+        # A delayed delivery from apps/search/tasks.py can reclaim an expired queue slot.
+        # Only its current owner can release it, so a late cleanup cannot cancel newer work.
+        r = redis.Redis(connection_pool=settings.REDIS_FEED_UPDATE_POOL)
+        change = r.register_script(
+            """local current = redis.call('get', KEYS[1])
+               if current ~= ARGV[1] and (current or ARGV[2] == '') then return 0 end
+               if ARGV[2] == '' then return redis.call('del', KEYS[1]) end
+               redis.call('set', KEYS[1], ARGV[2], 'EX', ARGV[3])
+               return 1"""
+        )
+        pipe = r.pipeline()
+        for feed_id in feed_ids:
+            change(
+                keys=[cls.discover_claim_key(feed_id)],
+                args=[expected, owner or "", settings.MAX_SECONDS_COMPLETE_ARCHIVE_FETCH],
+                client=pipe,
+            )
+        return [feed_id for feed_id, changed in zip(feed_ids, pipe.execute()) if changed]
+
+    def schedule_remaining_discover_feeds(self, feed_ids, *, notify_done=False, account_run=False):
+        """Share feed claims between automatic indexing and requests from apps/discover/views.py."""
+        r = redis.Redis(connection_pool=settings.REDIS_FEED_UPDATE_POOL)
+        claim_id = uuid.uuid4().hex
+        limit = settings.MAX_SECONDS_COMPLETE_ARCHIVE_FETCH
+        pipe = r.pipeline()
+        for feed_id in feed_ids:
+            pipe.set(self.discover_claim_key(feed_id), claim_id, nx=True, ex=limit)
+        claimed = [feed_id for feed_id, acquired in zip(feed_ids, pipe.execute()) if acquired]
+        tasks = [
+            IndexSubscriptionsChunkForDiscover.s(chunk, self.user_id, claim_id).set(
+                queue="discover_indexer", soft_time_limit=limit - 60, time_limit=limit
+            )
+            for chunk in chunks(claimed, 6)
+        ]
+        published = 0
+        try:
+            if notify_done or account_run:
+                # apps/search/tasks.py waits for feeds already owned by another run before sending "done".
+                finish = FinishIndexSubscriptionsForDiscover.s(
+                    user_id=self.user_id,
+                    start=time.time(),
+                    total=len(feed_ids),
+                    notify_only=not account_run,
+                    feed_ids=feed_ids,
+                ).set(queue="discover_indexer")
+                celery.chord(tasks)(finish)
+            else:
+                for task in tasks:
+                    task.apply_async()
+                    published += len(task.args[0])
+        except Exception:
+            self.update_discover_claims(claimed[published:], claim_id)
+            raise
+
     # Should be run as a background task
     def index_subscriptions_for_search(self):
         self.index_subscriptions_for("search")
@@ -179,6 +249,10 @@ class MUserSearch(mongo.Document):
         r.publish(user.username, f"{search_type}_index_complete:start")
 
         subscriptions = UserSubscription.objects.filter(user=user).only("feed")
+        if search_type == "discover":
+            pending = subscriptions.exclude(feed__discover_indexed=True).values_list("feed_id", flat=True)
+            self.schedule_remaining_discover_feeds(list(pending), account_run=True)
+            return
         total = subscriptions.count()
 
         feed_ids = []
@@ -208,20 +282,6 @@ class MUserSearch(mongo.Document):
                 queue="search_indexer"
             )
             celery.chord(search_chunks)(finish_search)
-        elif search_type == "discover":
-            # Create discover indexing tasks
-            discover_chunks = [
-                IndexSubscriptionsChunkForDiscover.s(feed_ids=feed_id_chunk, user_id=self.user_id).set(
-                    queue="discover_indexer",
-                    soft_time_limit=settings.MAX_SECONDS_COMPLETE_ARCHIVE_FETCH - 60,
-                    time_limit=settings.MAX_SECONDS_COMPLETE_ARCHIVE_FETCH,
-                )
-                for feed_id_chunk in feed_id_chunks
-            ]
-            finish_discover = FinishIndexSubscriptionsForDiscover.s(
-                user_id=self.user_id, start=start, total=total
-            ).set(queue="discover_indexer")
-            celery.chord(discover_chunks)(finish_discover)
 
     def finish_index_subscriptions_for_search(self, start):
         from apps.reader.models import UserSubscription
@@ -239,12 +299,12 @@ class MUserSearch(mongo.Document):
         self.subscriptions_indexing = False
         self.save()
 
-    def finish_index_subscriptions_for_discover(self, start, total):
-        from apps.rss_feeds.models import Feed
-
+    def finish_index_subscriptions_for_discover(self, start, total, notify_only=False):
         r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
         user = User.objects.get(pk=self.user_id)
         r.publish(user.username, "discover_index_complete:done")
+        if notify_only:
+            return
 
         duration = time.time() - start
         logging.user(
@@ -282,12 +342,14 @@ class MUserSearch(mongo.Document):
         logging.user(user, "~FCIndexing %s feeds for discover..." % len(feed_ids))
 
         for feed_id in feed_ids:
-            feed = Feed.get_by_id(feed_id)
-            if not feed:
-                continue
-
-            feed.index_stories_for_discover()
-            r.publish(user.username, "discover_index_complete:feeds:%s" % feed_id)
+            try:
+                feed = Feed.get_by_id(feed_id)
+                if feed and feed.index_stories_for_discover():
+                    r.publish(user.username, "discover_index_complete:feeds:%s" % feed_id)
+            except SoftTimeLimitExceeded:
+                raise
+            except Exception as exc:
+                logging.user(user, f"~FRDiscover indexing failed for feed {feed_id}: {exc}")
 
     @classmethod
     def schedule_index_feeds_for_search(cls, feed_ids, user_id):
@@ -1205,6 +1267,14 @@ class SearchFeed:
     _es_client = None
     name = "discover-feeds-openai"
     model = None
+    # content_vectors() fetches this many stored vectors per request, each about 30 KB of JSON.
+    VECTOR_CHUNK = 500
+    # Elasticsearch's default index.max_terms_count, the most ids one terms query may hold.
+    MAX_EXCLUDED_FEEDS = 65536
+    # How long content_vectors() and nearest_feeds() wait for each request. They take under a second
+    # on production, and the reorganize run in apps/reorganize/generate.py that calls them has a
+    # deadline, so a slow index should cost that run its suggested sites, not its proposal.
+    REQUEST_TIMEOUT = 10
 
     @classmethod
     def ES(cls):
@@ -1575,6 +1645,93 @@ class SearchFeed:
             return []
 
         return results["hits"]["hits"][0]["_source"]["content_vector"]
+
+    @classmethod
+    def content_vectors(cls, feed_ids):
+        """Yields (feed id, its stored content vector) for each of `feed_ids` the index has one for.
+
+        index() makes each feed's document id its feed id, so the vectors come back by id,
+        VECTOR_CHUNK ids per request, and each request's are yielded before the next is made. A
+        caller that sums them as they come holds one request's vectors at a time. A feed with no
+        stored vector is passed over: nothing here makes one, since that would ask OpenAI. A request
+        that fails is logged, and its feeds passed over.
+        """
+        feed_ids = sorted({int(feed_id) for feed_id in feed_ids})
+        for start in range(0, len(feed_ids), cls.VECTOR_CHUNK):
+            chunk = feed_ids[start : start + cls.VECTOR_CHUNK]
+            try:
+                response = cls.ES().mget(
+                    body={"ids": [str(feed_id) for feed_id in chunk]},
+                    index=cls.index_name(),
+                    _source_includes="content_vector",
+                    request_timeout=cls.REQUEST_TIMEOUT,
+                )
+            except elasticsearch.exceptions.TransportError as error:
+                logging.error(" ***> ~FRCould not fetch %s feed vectors: %s" % (len(chunk), error))
+                continue
+            for doc in response["docs"]:
+                vector = (doc.get("_source") or {}).get("content_vector") if doc.get("found") else None
+                if vector:
+                    yield int(doc["_id"]), vector
+
+    @classmethod
+    def nearest_feeds(cls, queries, size):
+        """The `size` feeds nearest each query, all queries in one request.
+
+        `queries` is a list of (vector, feed ids to leave out). Returns one list per query, in their
+        order, of (feed id, cosine similarity) best first. The similarity is exact: every document is
+        scored, as vector_query() scores them. Only each hit's id comes back, not its vector. At most
+        MAX_EXCLUDED_FEEDS ids are left out of a query, the most an Elasticsearch terms query takes
+        (index.max_terms_count), so a caller that excludes more still finds some of them. A query, or
+        the request, that fails is logged and finds nothing.
+        """
+        if not queries:
+            return []
+        # The script vector_query() scores with.
+        similarity = "cosineSimilarity(params.query_vector, 'content_vector') + 1.0"
+        body = []
+        for vector, excluded in queries:
+            excluded = sorted({int(feed_id) for feed_id in excluded})[: cls.MAX_EXCLUDED_FEEDS]
+            body.append({})
+            body.append(
+                {
+                    "query": {
+                        "bool": {
+                            "must": {
+                                "script_score": {
+                                    "query": {"match_all": {}},
+                                    "script": {
+                                        "source": similarity,
+                                        "params": {"query_vector": [float(value) for value in vector]},
+                                    },
+                                }
+                            },
+                            "must_not": [{"terms": {"feed_id": excluded}}] if excluded else [],
+                        }
+                    },
+                    "size": size,
+                    "_source": ["feed_id"],
+                }
+            )
+        try:
+            response = cls.ES().msearch(
+                body=body, index=cls.index_name(), request_timeout=cls.REQUEST_TIMEOUT
+            )
+        except elasticsearch.exceptions.TransportError as error:
+            logging.error(" ***> ~FRCould not search for feeds near %s vectors: %s" % (len(queries), error))
+            return [[] for _ in queries]
+
+        results = []
+        for answer in response.get("responses", []):
+            if "error" in answer:
+                logging.error(" ***> ~FRA search for nearby feeds failed: %s" % answer["error"])
+                results.append([])
+                continue
+            # cosineSimilarity() + 1.0 keeps the score from going negative, which Elasticsearch refuses.
+            results.append(
+                [(int(hit["_source"]["feed_id"]), hit["_score"] - 1.0) for hit in answer["hits"]["hits"]]
+            )
+        return results + [[] for _ in range(len(queries) - len(results))]
 
     @classmethod
     def generate_combined_feed_content_vector(cls, feed_ids):

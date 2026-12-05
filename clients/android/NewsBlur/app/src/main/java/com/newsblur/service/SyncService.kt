@@ -19,9 +19,12 @@ import com.newsblur.network.APIConstants
 import com.newsblur.network.FeedApi
 import com.newsblur.network.NetworkClient
 import com.newsblur.network.StoryApi
+import com.newsblur.network.UserApi
 import com.newsblur.network.domain.NewsBlurResponse
 import com.newsblur.network.domain.StoriesResponse
+import com.newsblur.preference.ListenPreferences
 import com.newsblur.preference.PrefsRepo
+import com.newsblur.realtime.RealtimeUpdates
 import com.newsblur.service.NbSyncManager.UPDATE_DB_READY
 import com.newsblur.service.NbSyncManager.UPDATE_METADATA
 import com.newsblur.service.NbSyncManager.UPDATE_REBUILD
@@ -34,6 +37,7 @@ import com.newsblur.util.AppConstants
 import com.newsblur.util.CursorFilters
 import com.newsblur.util.FeedSet
 import com.newsblur.util.FileCache
+import com.newsblur.util.LanguageSettings
 import com.newsblur.util.Log
 import com.newsblur.util.NetworkUtils
 import com.newsblur.util.NotificationUtils
@@ -67,6 +71,9 @@ open class SyncService :
     JobService(),
     CoroutineScope {
     @Inject
+    lateinit var userApi: UserApi
+
+    @Inject
     lateinit var storyApi: StoryApi
 
     @Inject
@@ -79,7 +86,11 @@ open class SyncService :
     lateinit var networkClient: NetworkClient
 
     @Inject
-    lateinit var dbHelper: BlurDatabaseHelper
+    lateinit var dbHelperLazy: dagger.Lazy<BlurDatabaseHelper>
+
+    // NbApplication.kt warms this singleton on IO; eager injection would block service startup
+    // on that same database lock. SyncService.kt first accesses it from its IO coroutine work.
+    val dbHelper: BlurDatabaseHelper get() = dbHelperLazy.get()
 
     @IconFileCache
     @Inject
@@ -97,6 +108,9 @@ open class SyncService :
     lateinit var prefsRepo: PrefsRepo
 
     @Inject
+    lateinit var listenPreferences: ListenPreferences
+
+    @Inject
     lateinit var syncServiceState: SyncServiceState
 
     private val serviceJob = SupervisorJob()
@@ -105,6 +119,11 @@ open class SyncService :
     private var scheduledJob: Job? = null
     private var foregroundRequested = false
     private var metadataSubSyncPending = false
+
+    // SyncService.kt decides this once per run in syncForeground, before any step of the run reads it.
+    private var syncMode = SyncMode.FULL
+
+    val isNotificationsOnlySync: Boolean get() = syncMode == SyncMode.NOTIFICATIONS_ONLY
 
     override val coroutineContext: CoroutineContext =
         CoroutineName("SyncService") +
@@ -183,6 +202,7 @@ open class SyncService :
 
     override fun onStopJob(params: JobParameters?): Boolean {
         Log.d(this, "onStopJob")
+        if (!hiltInjected) return false
         val stoppedJob = scheduledJob
         scheduledJob = null
         // SyncService.kt coalesces scheduled and foreground wakeups onto the same worker.
@@ -230,9 +250,19 @@ open class SyncService :
                 return@supervisorScope false
             }
 
-            if (!isAppForeground && !prefsRepo.isBackgroundNetworkAllowed(this@SyncService)) {
+            // SyncService.kt keeps notifications working on a network the Download using setting rules out.
+            syncMode =
+                SyncMode.decide(
+                    isAppForeground = isAppForeground,
+                    isBackgroundNetworkAllowed = prefsRepo.isBackgroundNetworkAllowed(this@SyncService),
+                    isEnableNotifications = prefsRepo.isEnableNotifications(),
+                )
+            if (syncMode == SyncMode.SKIP) {
                 Log.d(this.javaClass.name, "Skipping sync: network type not appropriate for background sync.")
                 return@supervisorScope false
+            }
+            if (isNotificationsOnlySync) {
+                Log.d(this.javaClass.name, "Syncing notification feeds only: network type not appropriate for background sync.")
             }
 
             // first: catch up
@@ -260,7 +290,8 @@ open class SyncService :
     private suspend fun syncBackground() =
         supervisorScope {
             val subSyncJobs = mutableListOf<Job>()
-            if (metadataSubSyncPending) {
+            // SyncService.kt keeps the cleanup and saved story sub syncs pending until a full sync can run them.
+            if (metadataSubSyncPending && !isNotificationsOnlySync) {
                 subSyncJobs += cleanupSubService.launchIn(this)
                 subSyncJobs += starredSubService.launchIn(this)
             }
@@ -274,7 +305,7 @@ open class SyncService :
             pushNotifications()
 
             subSyncJobs.joinAll()
-            metadataSubSyncPending = false
+            if (!isNotificationsOnlySync) metadataSubSyncPending = false
 
             Log.d(this, "Finishing primary sync")
 
@@ -284,7 +315,10 @@ open class SyncService :
 
     override fun onDestroy() {
         Log.d(this, "onDestroy")
-        syncServiceState.setServiceState(ServiceState.Idle)
+        // SyncService.kt also receives teardown after onCreate stops a failed Hilt injection.
+        if (::syncServiceState.isInitialized) {
+            syncServiceState.setServiceState(ServiceState.Idle)
+        }
         coroutineContext.cancel()
         super.onDestroy()
     }
@@ -417,10 +451,29 @@ open class SyncService :
             return
         }
 
-        if (syncServiceState.doFeedsFolders || prefsRepo.isTimeToAutoSync()) {
+        if (isNotificationsOnlySync) {
+            // SyncService.kt leaves the large feed list reload for an allowed network. UnreadsSubService.kt
+            // only refreshes the unread stories of notification feeds, on the unread download schedule below.
+            if (prefsRepo.isTimeToSyncUnreads()) {
+                prefsRepo.updateLastUnreadSyncTime()
+                unreadsSubService.doMetadata()
+            }
+            return
+        }
+
+        // RealtimeUpdates.kt keeps counts current while its socket is live, so the periodic reload can wait.
+        val realtimeKeepsCountsCurrent = RealtimeUpdates.from(this).keepsCountsCurrent(prefsRepo.getLastSyncTime())
+        val isTimeToAutoSync = prefsRepo.isTimeToAutoSync() && !realtimeKeepsCountsCurrent
+        if (syncServiceState.doFeedsFolders || isTimeToAutoSync) {
             prefsRepo.updateLastSyncTime()
             syncServiceState.doFeedsFolders = false
         } else {
+            // The feed list reload also started the unread story download, which keeps offline reading and
+            // notifications current. That download keeps its schedule while realtime holds the reload off.
+            if (realtimeKeepsCountsCurrent && prefsRepo.isTimeToSyncUnreads()) {
+                prefsRepo.updateLastUnreadSyncTime()
+                unreadsSubService.doMetadata()
+            }
             return
         }
 
@@ -471,7 +524,9 @@ open class SyncService :
 
             prefsRepo.setPremium(feedResponse.isPremium, feedResponse.premiumExpire)
             prefsRepo.setArchive(feedResponse.isArchive, feedResponse.premiumExpire)
+            prefsRepo.setArchiveExtra(feedResponse.isArchiveExtra)
             prefsRepo.setPro(feedResponse.isPro, feedResponse.premiumExpire)
+            feedResponse.aiCredits?.let(prefsRepo::setAiCredits)
             prefsRepo.setIsStaff(feedResponse.isStaff)
             prefsRepo.setExtToken(feedResponse.shareExtToken)
             feedResponse.storyClustering?.let {
@@ -481,6 +536,17 @@ open class SyncService :
                 prefsRepo.putString(PrefConstants.CLUSTER_MODE, it)
             }
             prefsRepo.putBoolean(PrefConstants.CLUSTER_MARK_READ, feedResponse.clusterMarkRead)
+            // SyncService.kt brings in the Listen settings and story button toggles saved on other devices.
+            listenPreferences.applyServerPreferences(feedResponse.preferences)
+            // SyncService.kt saves a language chosen on this device first; otherwise the account's language wins.
+            val localLanguage = LanguageSettings.selected(this)
+            if (LanguageSettings.pending(this)) {
+                if (userApi.setPreference("language", localLanguage)) {
+                    LanguageSettings.select(this, localLanguage)
+                }
+            } else if (localLanguage != feedResponse.language) {
+                LanguageSettings.select(this, feedResponse.language)
+            }
 
             // note all feeds that belong to some folder so we can find orphans
             for (folder in feedResponse.folders) {
