@@ -407,7 +407,7 @@ static UIFont *indicatorFont = nil;
         UIFont *titleFont = [UIFont fontWithName:@"WhitneySSm-Medium" size:MAX(fontDescriptor.pointSize - 1, 11)];
         UIFont *dateFont = [UIFont fontWithName:@"WhitneySSm-Medium" size:10];
         UIColor *titleColor = cell.isRead ?
-            UIColorFromLightSepiaMediumDarkRGB(0x585858, 0x585858, 0x989898, 0x888888) :
+            UIColorFromLightSepiaMediumDarkRGB(0x8A8A8A, 0x8A8A8A, 0x8E8E8E, 0x7A7A7A) :
             UIColorFromLightSepiaMediumDarkRGB(0x202020, 0x333333, 0xD8D8D8, 0xD0D0D0);
         UIColor *metaColor = cell.isRead ?
             UIColorFromLightSepiaMediumDarkRGB(0x9A9A9A, 0x8B7B6B, 0x7F7F7F, 0x707070) :
@@ -740,7 +740,7 @@ static UIFont *indicatorFont = nil;
     // own color and moves toward the read color by the chosen read style (ReaderAppearance.swift).
     font = [ReaderAppearance titleFontWithSize:fontDescriptor.pointSize + 1 read:cell.isRead];
     textColor = [ReaderAppearance mixColor:[ReaderAppearance storyColorForKey:@"st_color" read:cell.isRead]
-                                 withColor:UIColorFromLightSepiaMediumDarkRGB(0x585858, 0x585858, 0x989898, 0x888888)
+                                 withColor:UIColorFromLightSepiaMediumDarkRGB(0x8A8A8A, 0x8A8A8A, 0x8E8E8E, 0x7A7A7A)
                                     amount:readBlend];
     if (isHighlighted) {
         textColor = UIColorFromLightDarkRGB(0x686868, 0xA0A0A0);

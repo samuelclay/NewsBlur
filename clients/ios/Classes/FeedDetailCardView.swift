@@ -330,7 +330,7 @@ struct CardView: View {
 
     var clusterTitleColor: Color {
         if story.isRead {
-            return Color.themed([0x585858, 0x585858, 0x989898, 0x888888])
+            return Color.themed([0x8A8A8A, 0x8A8A8A, 0x8E8E8E, 0x7A7A7A])
         } else {
             return Color.themed([0x202020, 0x333333, 0xD8D8D8, 0xD0D0D0])
         }
@@ -777,7 +777,7 @@ struct CardContentView: View {
         if story.isSelected {
             return Color.themed([0x686868, 0xA0A0A0])
         } else if story.isRead {
-            return Color.themed([0x585858, 0x585858, 0x989898, 0x888888])
+            return Color.themed([0x8A8A8A, 0x8A8A8A, 0x8E8E8E, 0x7A7A7A])
         } else {
             // FeedDetailCardView.swift: an unread card's title takes the Story titles color (ReaderAppearance.swift).
             return Color(ReaderAppearance.storyColor("st_color", read: false))
