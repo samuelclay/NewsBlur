@@ -382,12 +382,15 @@ class Test_SiteAccountsCost(SiteAccountsMixin, TestCase):
     kept from the last feed list with the version it was counted at (apps/team/saves.py team_counts), one read of two
     keys, one command on the Redis cache, which this test's cache counts as a read of each. And the credits it shows,
     the owner's, which grow with who read in this UTC month and the one before (apps/team/credits.py), one more read
-    of four keys: each month's readers and the version they are kept at."""
+    of four keys: each month's readers and the version they are kept at.
+
+    The rate limiter has since come to count a request and check its limit in one step (utils/ratelimit.py), which on
+    this test's cache is one read fewer for every account in each of the three requests."""
 
     COSTS = {
-        "premium": {"feeds": (29, 13, 2), "flat": (29, 13, 2), "refresh": (6, 13, 2)},
-        "pro": {"feeds": (32, 13, 2), "flat": (32, 13, 2), "refresh": (7, 13, 2)},
-        "teammate": {"feeds": (37, 13, 9), "flat": (36, 13, 9), "refresh": (9, 13, 3)},
+        "premium": {"feeds": (29, 13, 1), "flat": (29, 13, 1), "refresh": (6, 13, 1)},
+        "pro": {"feeds": (32, 13, 1), "flat": (32, 13, 1), "refresh": (7, 13, 1)},
+        "teammate": {"feeds": (37, 13, 8), "flat": (36, 13, 8), "refresh": (9, 13, 2)},
     }
 
     def measure(self, user, method, path, data):
