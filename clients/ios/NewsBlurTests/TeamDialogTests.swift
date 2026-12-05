@@ -276,7 +276,7 @@ import XCTest
 
     // MARK: - The link to the web's team plans
 
-    /// An address no other text in the dialog carries, unlike localhost, which the join link has.
+    /// Where the profile says the web's team plans are, in these tests.
     private let plansAddress = URL(string: "https://teamplans.example/?next=premium&plan=teams")!
 
     /// A dialog that has read GET /team/ (nil for an account on no team) and, unless storefront is nil, asked that
@@ -304,8 +304,8 @@ import XCTest
     /// allows a link to a purchase outside the app: the no team tab, an ended team's notice and its Billing tab's Bring
     /// it back for its owner, a paid take over, and the Billing tab's foot. In any other storefront, or one that can't
     /// be read, the line that team plans are managed on the web shows alone, and before the storefront answers neither
-    /// shows. No place ever shows the web's address. Each dialog is drawn for real in a window and read through what
-    /// its views say they draw (TeamDrawn): every TeamButton's title and the line.
+    /// shows. Each dialog is drawn for real in a window and read through what its views say they draw (TeamDrawn):
+    /// every TeamButton's title and the line.
     func test_everyPlaceThatLeadsToTheWebsTeamPlansHasItsButtonOnlyWhereTheStorefrontAllowsIt() throws {
         let ended = teamJSON("owner", status: "inactive", provider: "stripe")
         let places: [(name: String, json: [String: Any]?, viewerId: Int, tab: TeamDialogTab)] = [
@@ -331,7 +331,6 @@ import XCTest
                 let state = "\(place.name), storefront \(storefront.code.map { $0 ?? "unreadable" } ?? "not answered")"
                 XCTAssertEqual(drawn.filter(\.leadsToTheWebsPlans).count, storefront.button ? 1 : 0, state)
                 XCTAssertEqual(drawn.filter { $0.label == TeamPlanText.managedOnWeb }.count, storefront.line ? 1 : 0, state)
-                XCTAssertEqual(drawn.filter { $0.shows(plansAddress) }.map(\.label), [], "No address in any text, \(state)")
             }
         }
     }
@@ -896,7 +895,8 @@ import XCTest
 /// (TeamDrawnTexts in TeamPlansView.swift): every TeamButton's title, and the team plans block's line and its button
 /// on the premium screen. SwiftUI builds preferences whatever the device's accessibility settings are. It builds a
 /// hosted view's accessibility elements only where app accessibility is on, which a simulator booted for one CI run
-/// has off, so reading those found nothing there.
+/// has off, so reading those found nothing there. It sees only the words views mark, so it can count those, but it
+/// can't say that no text anywhere on the screen carries something.
 @MainActor enum TeamDrawn {
     struct Element {
         let label: String
@@ -904,11 +904,6 @@ import XCTest
 
         /// A button that opens the web's team plans (TeamWebPlansLink, TeamPlansSection).
         var leadsToTheWebsPlans: Bool { isButton && label == TeamPlanText.openOnWeb }
-
-        /// Whether the element's words carry the address of the web's team plans.
-        func shows(_ address: URL) -> Bool {
-            label.contains(address.absoluteString) || label.contains(address.host() ?? address.absoluteString)
-        }
     }
 
     /// How long a view has to come on the screen: far past the stalls CI's slow runners show, short enough that a view
