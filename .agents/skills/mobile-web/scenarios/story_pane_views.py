@@ -1,9 +1,9 @@
 """
 story_pane_views.py: on desktop, the Split layout's story pane holds the Original, Feed, Text and Story views side
 by side, and reader.js position_story_pane moves it to show one. When the reader picks the view itself, the pane
-jumps straight there: selecting a story in a folder whose site keeps a different view than the folder, or opening
-a folder whose saved view differs from the one showing. Sliding across from the old view looked like the story
-scrolling in from the side. Choosing a view with its taskbar button still slides between them.
+slides across to it when a story is selected whose site keeps a different view than the one showing, and when a
+view is chosen with its taskbar button. Opening a folder or site whose saved view differs from the one showing
+jumps straight there, since nothing was on screen to slide away from.
 """
 
 from desktop import VIEWPORT  # noqa: F401  (desktop.py: a 1440x900 window without touch)
@@ -90,10 +90,11 @@ def run(ctx):
         ctx.evaluate("NEWSBLUR.reader.story_view") == "feed" and trace[0] != trace[-1],
         (ctx.evaluate("NEWSBLUR.reader.story_view"), trace[0], trace[-1]),
     )
+    # story_pane_views.py: a selected story's own view slides in from the side, the way the view buttons do.
     ctx.check(
-        "the story pane jumps to the story's view instead of sliding across",
-        not in_between(trace),
-        in_between(trace)[:8],
+        "the story pane slides across to the selected story's view",
+        len(in_between(trace)) >= 3,
+        trace[:8],
     )
     ctx.shot("01-story-selected")
 

@@ -342,9 +342,10 @@
             if (options.resize) {
                 this.$s.$story_pane.stop(true).css('left', story_pane_position);
             } else if (!options.slide) {
-                // reader.js: when the reader picks the view itself (a selected story's site view, an opened
-                // folder's view, a fallback), sliding across looked like the story scrolling in from the side,
-                // so the pane jumps there. Only a view the reader chose by hand passes options.slide.
+                // reader.js: when the reader picks the view itself (an opened folder's or site's view, a
+                // fallback), nothing chosen by hand is on screen to slide away from, so the pane jumps there.
+                // A view chosen by hand, or a story selected whose site keeps another view
+                // (views/story_title_view.js and story_list_view.js switch_story_view), passes options.slide.
                 this.$s.$story_pane.stop(true).css('left', -100 * offset_multiplier + '%');
             } else {
                 this.$s.$story_pane.animate({

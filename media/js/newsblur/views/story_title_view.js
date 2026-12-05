@@ -1106,8 +1106,10 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             if (story_view != NEWSBLUR.reader.story_view) {
                 console.log(['story title, switch story view', NEWSBLUR.reader.story_view]);
                 NEWSBLUR.reader.set_correct_story_view_for_feed();
-                NEWSBLUR.reader.switch_to_correct_view();
-                NEWSBLUR.reader.switch_taskbar_view();
+                // story_title_view.js: a story picked by hand whose site keeps another view slides the story pane
+                // across to it (reader.js position_story_pane), as the view buttons do.
+                NEWSBLUR.reader.switch_to_correct_view({ slide: true });
+                NEWSBLUR.reader.switch_taskbar_view(null, { slide: true });
             }
         }
     }
