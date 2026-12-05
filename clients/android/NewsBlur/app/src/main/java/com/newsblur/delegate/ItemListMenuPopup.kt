@@ -100,6 +100,7 @@ class ItemListMenuPopup(
         anchor: View,
     ) {
         // ItemListMenuPopup.kt: Style opens ReaderStyleSheet.kt on the story titles' choices and names the preset in use.
+        // Preview length, image placement, text size and spacing are chosen there and are not repeated in this menu.
         binding.containerActions.removeAllViews()
         val styleBinding = ViewMainMenuRowBinding.inflate(LayoutInflater.from(activity), binding.containerActions, false)
         styleBinding.textMenuTitle.text =
@@ -130,11 +131,7 @@ class ItemListMenuPopup(
     ) {
         binding.sectionOrder.visibility = visibleFor(menu, R.id.menu_story_order)
         binding.sectionReadFilter.visibility = visibleFor(menu, R.id.menu_read_filter)
-        binding.sectionContentPreview.visibility = visibleFor(menu, R.id.menu_story_content_preview_style)
-        binding.sectionThumbnailPreview.visibility = visibleFor(menu, R.id.menu_story_thumbnail_style)
         binding.sectionListStyle.visibility = visibleFor(menu, R.id.menu_story_list_style)
-        binding.sectionTextSize.visibility = visibleFor(menu, R.id.menu_text_size)
-        binding.sectionSpacing.visibility = visibleFor(menu, R.id.menu_spacing)
         binding.sectionTheme.visibility = visibleFor(menu, R.id.menu_theme)
 
         applySelections(binding, menu)
@@ -155,27 +152,6 @@ class ItemListMenuPopup(
             }
         }
 
-        binding.groupContentPreview.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (!isChecked) return@addOnButtonCheckedListener
-            when (checkedId) {
-                binding.btnContentPreviewNone.id -> handleSelection(binding, popupWindow, R.id.menu_story_content_preview_none)
-                binding.btnContentPreviewSmall.id -> handleSelection(binding, popupWindow, R.id.menu_story_content_preview_small)
-                binding.btnContentPreviewMedium.id -> handleSelection(binding, popupWindow, R.id.menu_story_content_preview_medium)
-                binding.btnContentPreviewLarge.id -> handleSelection(binding, popupWindow, R.id.menu_story_content_preview_large)
-            }
-        }
-
-        binding.groupThumbnailPreview.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (!isChecked) return@addOnButtonCheckedListener
-            when (checkedId) {
-                binding.btnThumbnailPreviewNone.id -> handleSelection(binding, popupWindow, R.id.menu_story_thumbnail_no_preview)
-                binding.btnThumbnailPreviewLeftSmall.id -> handleSelection(binding, popupWindow, R.id.menu_story_thumbnail_left_small)
-                binding.btnThumbnailPreviewLeftLarge.id -> handleSelection(binding, popupWindow, R.id.menu_story_thumbnail_left_large)
-                binding.btnThumbnailPreviewRightSmall.id -> handleSelection(binding, popupWindow, R.id.menu_story_thumbnail_right_small)
-                binding.btnThumbnailPreviewRightLarge.id -> handleSelection(binding, popupWindow, R.id.menu_story_thumbnail_right_large)
-            }
-        }
-
         binding.groupListStyle.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (!isChecked) return@addOnButtonCheckedListener
             when (checkedId) {
@@ -186,22 +162,12 @@ class ItemListMenuPopup(
             }
         }
 
-        binding.groupTextSize.addView(ListMenuSegments.fontSize(activity, ReaderAppearance(activity).titleTextSize) { id ->
-            handleTextSizeSelection(binding, popupWindow, anchor, id)
-        })
         binding.groupTheme.addView(ListMenuSegments.theme(activity) { id ->
             if (ListMenuSegments.themes.getValue(id) != activity.prefsRepo.getSelectedTheme()) {
                 handleSelection(binding, popupWindow, id, dismissAfter = true)
             }
         })
 
-        binding.groupSpacing.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (!isChecked) return@addOnButtonCheckedListener
-            when (checkedId) {
-                binding.btnSpacingCompact.id -> handleSelection(binding, popupWindow, R.id.menu_spacing_compact)
-                binding.btnSpacingComfortable.id -> handleSelection(binding, popupWindow, R.id.menu_spacing_comfortable)
-            }
-        }
 
     }
 
@@ -220,19 +186,6 @@ class ItemListMenuPopup(
         }
     }
 
-    private fun handleTextSizeSelection(
-        binding: PopupItemlistMenuBinding,
-        popupWindow: PopupWindow,
-        anchor: View,
-        itemId: Int,
-    ) {
-        controller.onMenuItemSelected(itemId)
-        applySelections(binding, controller.buildMenuModel())
-        val textSize = activity.prefsRepo.getListTextSize()
-        PopupMenuTextScaler.apply(binding.root, textSize)
-        updatePopupLayout(anchor, binding, popupWindow, textSize, isShowing = true)
-    }
-
     private fun applySelections(
         binding: PopupItemlistMenuBinding,
         menu: Menu,
@@ -244,25 +197,11 @@ class ItemListMenuPopup(
         if (menu.findItem(R.id.menu_read_filter_unread_only)?.isChecked == true) binding.groupReadFilter.check(binding.btnReadFilterUnread.id)
 
 
-        if (menu.findItem(R.id.menu_story_content_preview_none)?.isChecked == true) binding.groupContentPreview.check(binding.btnContentPreviewNone.id)
-        if (menu.findItem(R.id.menu_story_content_preview_small)?.isChecked == true) binding.groupContentPreview.check(binding.btnContentPreviewSmall.id)
-        if (menu.findItem(R.id.menu_story_content_preview_medium)?.isChecked == true) binding.groupContentPreview.check(binding.btnContentPreviewMedium.id)
-        if (menu.findItem(R.id.menu_story_content_preview_large)?.isChecked == true) binding.groupContentPreview.check(binding.btnContentPreviewLarge.id)
-
-        if (menu.findItem(R.id.menu_story_thumbnail_no_preview)?.isChecked == true) binding.groupThumbnailPreview.check(binding.btnThumbnailPreviewNone.id)
-        if (menu.findItem(R.id.menu_story_thumbnail_left_small)?.isChecked == true) binding.groupThumbnailPreview.check(binding.btnThumbnailPreviewLeftSmall.id)
-        if (menu.findItem(R.id.menu_story_thumbnail_left_large)?.isChecked == true) binding.groupThumbnailPreview.check(binding.btnThumbnailPreviewLeftLarge.id)
-        if (menu.findItem(R.id.menu_story_thumbnail_right_small)?.isChecked == true) binding.groupThumbnailPreview.check(binding.btnThumbnailPreviewRightSmall.id)
-        if (menu.findItem(R.id.menu_story_thumbnail_right_large)?.isChecked == true) binding.groupThumbnailPreview.check(binding.btnThumbnailPreviewRightLarge.id)
-
         if (menu.findItem(R.id.menu_list_style_list)?.isChecked == true) binding.groupListStyle.check(binding.btnListStyleList.id)
         if (menu.findItem(R.id.menu_list_style_grid_c)?.isChecked == true) binding.groupListStyle.check(binding.btnListStyleGridC.id)
         if (menu.findItem(R.id.menu_list_style_grid_m)?.isChecked == true) binding.groupListStyle.check(binding.btnListStyleGridM.id)
         if (menu.findItem(R.id.menu_list_style_grid_f)?.isChecked == true) binding.groupListStyle.check(binding.btnListStyleGridF.id)
 
-
-        if (menu.findItem(R.id.menu_spacing_compact)?.isChecked == true) binding.groupSpacing.check(binding.btnSpacingCompact.id)
-        if (menu.findItem(R.id.menu_spacing_comfortable)?.isChecked == true) binding.groupSpacing.check(binding.btnSpacingComfortable.id)
 
     }
 
@@ -273,10 +212,7 @@ class ItemListMenuPopup(
         listOf(
             binding.groupOrder to listOf(binding.btnOrderNewest, binding.btnOrderOldest),
             binding.groupReadFilter to listOf(binding.btnReadFilterAll, binding.btnReadFilterUnread),
-            binding.groupContentPreview to listOf(binding.btnContentPreviewNone, binding.btnContentPreviewSmall, binding.btnContentPreviewMedium, binding.btnContentPreviewLarge),
-            binding.groupThumbnailPreview to listOf(binding.btnThumbnailPreviewNone, binding.btnThumbnailPreviewLeftSmall, binding.btnThumbnailPreviewLeftLarge, binding.btnThumbnailPreviewRightSmall, binding.btnThumbnailPreviewRightLarge),
             binding.groupListStyle to listOf(binding.btnListStyleList, binding.btnListStyleGridC, binding.btnListStyleGridM, binding.btnListStyleGridF),
-            binding.groupSpacing to listOf(binding.btnSpacingCompact, binding.btnSpacingComfortable),
         ).forEach { (group, buttons) ->
             styleToggleGroup(group, buttons, palette)
         }
@@ -339,22 +275,14 @@ class ItemListMenuPopup(
         listOf(
             binding.textSectionOrder,
             binding.textSectionReadFilter,
-            binding.textSectionContentPreview,
-            binding.textSectionThumbnailPreview,
             binding.textSectionListStyle,
-            binding.textSectionTextSize,
-            binding.textSectionSpacing,
             binding.textSectionTheme,
         ).forEach { it.setTextColor(textColor) }
 
         listOf(
             binding.iconSectionOrder,
             binding.iconSectionReadFilter,
-            binding.iconSectionContentPreview,
-            binding.iconSectionThumbnailPreview,
             binding.iconSectionListStyle,
-            binding.iconSectionTextSize,
-            binding.iconSectionSpacing,
             binding.iconSectionTheme,
         ).forEach { it.setColorFilter(accessoryColor) }
     }
@@ -404,11 +332,7 @@ class ItemListMenuPopup(
         listOf(
             binding.sectionOrder,
             binding.sectionReadFilter,
-            binding.sectionContentPreview,
-            binding.sectionThumbnailPreview,
             binding.sectionListStyle,
-            binding.sectionTextSize,
-            binding.sectionSpacing,
             binding.sectionTheme,
         ).forEach { it.visibility = visibility }
     }

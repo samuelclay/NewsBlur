@@ -19,12 +19,12 @@ class Test_StoryTitleSettingsMenu {
         val menu = mockk<Menu>()
         every { menu.findItem(any()) } returns null
         every { menu.findItem(R.id.menu_theme) } returns mockk { every { isVisible } returns true }
-        every { menu.findItem(R.id.menu_text_size) } returns mockk { every { isVisible } returns true }
-        assertTrue("Story-title settings must expose theme and font size even without feed-specific actions", ItemListMenuPopup.hasVisibleActions(menu))
+        every { menu.findItem(R.id.menu_reader_style) } returns mockk { every { isVisible } returns true }
+        assertTrue("Story-title settings must expose theme and Style even without feed-specific actions", ItemListMenuPopup.hasVisibleActions(menu))
     }
     @Test fun test_all_site_stories_has_shared_controls_without_feed_only_actions() {
         val menu = mockk<Menu>()
-        val expected = listOf(R.id.menu_mark_all_as_read, R.id.menu_mark_story_read, R.id.menu_text_size, R.id.menu_theme)
+        val expected = listOf(R.id.menu_mark_all_as_read, R.id.menu_mark_story_read, R.id.menu_reader_style, R.id.menu_theme)
         every { menu.findItem(any()) } answers {
             if (firstArg<Int>() in expected) mockk { every { isVisible } returns true } else null
         }
