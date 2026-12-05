@@ -205,11 +205,23 @@ def lock_folder_change(member):
     )
     if not team or not seat or not seat.can_edit_folders(team):
         return None, None, "not_allowed"
-    if team.status != Team.STATUS_ACTIVE or not team.owner_id:
-        return None, None, "team_inactive"
-    if team_moving(team):
-        return None, None, "team_moving"
+    refusal = team_change_refusal(team)
+    if refusal:
+        return None, None, refusal
     return team, seat, None
+
+
+def team_change_refusal(team):
+    """Why no change of the team's folders can be made now, whoever asks: "team_inactive" while the team is not
+    active or has no owner, "team_moving" while a hand over is moving its state (team_moving), or None. Free on a
+    team row in hand but for team_moving's one query. lock_folder_change asks it of the row it locks, and what a client
+    is told of whether a reorganization can be undone asks it without the lock (apps/team/reorganize.py
+    standing_undo)."""
+    if team.status != Team.STATUS_ACTIVE or not team.owner_id:
+        return "team_inactive"
+    if team_moving(team):
+        return "team_moving"
+    return None
 
 
 def _locked_folder_change(member, *team_folders):

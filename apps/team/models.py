@@ -1442,11 +1442,11 @@ class TeamReorganization(models.Model):
     told of whether a reorganization can be undone, in the team's proposal and its Activity, is one query of the team's
     newest record not undone (apps/team/reorganize.py standing_undo).
 
-    The hourly team task deletes each record once it is past expire_date (apps/team/tasks.py TeamProGrants,
-    apps/team/reorganize.py delete_expired_reorganizations), in one DELETE that reads no row, since nothing references
-    this table. Its Activity entries stay, without Undo. Work still left on it (pending_work) goes with it, after seven
-    days of the hourly task queueing it again, and an apply's proposal left applying is moved on by the record first.
-    """
+    The hourly team task deletes each record once it is past expire_date and holds no work (pending_work), or work
+    left more than seven days before (apps/team/tasks.py TeamProGrants, apps/team/reorganize.py
+    delete_expired_reorganizations), in one DELETE that reads no row, since nothing references this table. Its Activity
+    entries stay, without Undo. A proposal that still reads its state from the record, left applying by an apply or
+    applied by an undo whose process ended, is moved on by the record first."""
 
     # models.py: the same 7 days a bulk mark keeps its undo (TeamReadUndo.KEEP_DAYS), not the 30 a person's own
     # proposal keeps (apps/reorganize/apply.py UNDO_DAYS).

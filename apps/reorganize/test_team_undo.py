@@ -63,10 +63,12 @@ from apps.monitor.tests import ReorganizeGauges
 from apps.reader.models import MFolderAutoMarkRead, UserSubscription
 from apps.reorganize.models import APPLIED, APPLYING, UNDONE, MReorganizeProposal
 from apps.reorganize.plan import SITE_LIMIT, WOULD_CYCLE
+from apps.reorganize.team_scope import NOT_ALLOWED
 from apps.reorganize.test_apply import add, dead_site, icon_entry, move, op
 from apps.reorganize.test_team_apply import TeamApplyMixin
 from apps.rss_feeds.models import Feed, MFetchHistory, merge_feeds
 from apps.team import reorganize, sites
+from apps.team import tasks as team_tasks
 from apps.team.folders import visible_team_site_ids
 from apps.team.models import (
     Team,
@@ -1256,6 +1258,80 @@ class Test_TeamUndoOffered(TeamUndoMixin, ReorganizeGauges, TestCase):
         )
         self.assertEqual(self.activity_offers(self.marta), {record.pk: (False, None)})
         self.assertEqual(TeamFolder.objects.get(pk=self.city_hall.pk).title, "Civic")
+
+    def test_an_undo_whose_process_ended_after_its_commit_leaves_its_proposal_undone_when_the_record_goes(
+        self,
+    ):
+        class ProcessGone(BaseException):
+            """apps/reorganize/test_team_undo.py: the process ends here, so nothing after it runs."""
+
+        proposal, record = self.applied(ops=[op("o1", "rename", ["City Hall"], name="Civic")])
+        with patch.object(reorganize._TeamUndo, "finish", side_effect=ProcessGone):
+            with self.assertRaises(ProcessGone):
+                self.undo(self.owner, record)
+        record.refresh_from_db()
+        self.assertEqual(self.stored(proposal).status, APPLIED)
+        # apps/reorganize/test_team_undo.py: the record runs out before anyone reads the team's proposals.
+        TeamReorganization.objects.filter(pk=record.pk).update(expire_date=datetime.datetime.now() - SECOND)
+
+        TeamProGrants()
+
+        self.assertFalse(TeamReorganization.objects.filter(pk=record.pk).exists())
+        stored = self.stored(proposal)
+        self.assertEqual(stored.status, UNDONE)
+        self.assertAlmostEqual(
+            stored.undone_date, record.undone_date, delta=datetime.timedelta(milliseconds=1)
+        )
+        self.assertEqual(self.team_status(self.marta)["proposal"]["status"], UNDONE)
+
+    def test_a_record_past_its_days_keeps_the_work_an_undo_left_just_before_until_its_task_takes_it(self):
+        stale = self.site("stale")
+        self.add_sites(self.city_hall, stale)
+        _, record = self.applied(dead=[dead_site("d1", stale.pk, "unsubscribe")])
+        queued = []
+        self.patch(SetUpTeamSites, "delay", side_effect=lambda **kwargs: queued.append(kwargs))
+        # apps/reorganize/test_team_undo.py: the undo comes just before the record runs out, and the setup task it
+        # queued is still waiting when the hourly task runs.
+        self.assertEqual(self.counts(self.undo(self.owner, record)), (1, 0, 0))
+        TeamReorganization.objects.filter(pk=record.pk).update(expire_date=datetime.datetime.now() - SECOND)
+
+        TeamProGrants()
+
+        self.assertTrue(TeamReorganization.objects.filter(pk=record.pk).exists())
+        self.assertEqual(self.undo(self.marta, record)["reason"], reorganize.ALREADY_UNDONE)
+        set_up = []
+        with patch.object(
+            team_tasks,
+            "set_up_team_sites",
+            side_effect=lambda started, fetch_now=True: set_up.append([feed.pk for feed, _, _ in started]),
+        ):
+            for kwargs in queued:
+                SetUpTeamSites.apply(kwargs=kwargs).get()
+        self.assertEqual((queued, set_up), ([{"reorganization_id": record.pk}], [[stale.pk]]))
+
+        TeamProGrants()
+
+        self.assertFalse(TeamReorganization.objects.filter(pk=record.pk).exists())
+
+    def test_a_lapsed_teams_activity_offers_no_undo_and_its_undo_is_refused(self):
+        _, record = self.applied(ops=[op("o1", "rename", ["City Hall"], name="Civic")])
+        Team.objects.filter(pk=self.team.pk).update(status=Team.STATUS_INACTIVE)
+
+        self.assertEqual(self.activity_offers(self.owner), {record.pk: (False, None)})
+        # apps/reorganize/test_team_undo.py: the dialog shows a lapsed team's proposal to nobody.
+        self.assertEqual(self.team_status(self.owner)["reason"], NOT_ALLOWED)
+        self.assertEqual(self.undo(self.owner, record)["reason"], "team_inactive")
+
+    def test_a_team_being_handed_over_is_offered_no_undo_in_activity_or_the_dialog(self):
+        proposal, record = self.applied(ops=[op("o1", "rename", ["City Hall"], name="Civic")])
+        Team.objects.filter(pk=self.team.pk).update(state_user_id=self.tomas.pk)
+
+        self.assertEqual(self.activity_offers(self.marta), {record.pk: (False, None)})
+        self.assertEqual(self.offered(self.marta), (False, None))
+        self.assertEqual(self.dialog_undo(self.owner, proposal.id)["reason"], "team_moving")
+        # apps/reorganize/test_team_undo.py: once the hand over has moved the team, the same reorganization is offered.
+        Team.objects.filter(pk=self.team.pk).update(state_user_id=None)
+        self.assertEqual(self.activity_offers(self.marta), {record.pk: (True, str(record.expire_date))})
 
     def test_the_monitor_counts_a_teams_apply_and_undo_with_a_persons_own(self):
         def readers():

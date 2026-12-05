@@ -189,11 +189,14 @@ def _settle_claim(team_id, proposal_id, claim):
         )
         if record is None:
             return bool(release_team_apply(proposal_id, claim))
+        moved = {"set__status": UNDONE if record[1] else APPLIED, "set__reorganization_id": record[0]}
+        if record[1]:
+            # team_proposals.py: undone at the record's date, as _settle_applying moves an applied proposal, so
+            # /monitor/reorganize counts the undo.
+            moved["set__undone_date"] = record[1]
         return bool(
             MReorganizeProposal.objects(id=proposal_id, status=APPLYING, apply_claim=claim).update_one(
-                set__status=UNDONE if record[1] else APPLIED,
-                set__reorganization_id=record[0],
-                set__updated_date=datetime.datetime.now(),
+                set__updated_date=datetime.datetime.now(), **moved
             )
         )
 

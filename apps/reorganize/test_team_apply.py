@@ -57,6 +57,7 @@ from apps.reorganize.models import (
     APPLYING,
     PROPOSAL_EXPIRED,
     READY,
+    UNDONE,
     MReorganizeProposal,
 )
 from apps.reorganize.plan import (
@@ -804,6 +805,28 @@ class Test_TeamApply(TeamApplyMixin, TestCase):
             (APPLIED, record.pk, 1),
         )
         self.assertEqual(self.team_tree(), [self.harbor.pk, {"Civic": [self.city.pk]}])
+
+        # apps/reorganize/test_team_apply.py: another apply left applying after its commit, whose record an undo
+        # marks undone through the team's undo, the undo's process ending too before it moves the proposal on, is
+        # undone at the record's date by the next read.
+        later = self.proposal_ready(ops=[op("o1", "rename", ["Civic"], name="Town")])
+        with patch.object(reorganize._TeamApply, "finish", side_effect=ProcessGone), self.assertRaises(
+            ProcessGone
+        ):
+            self.apply(self.owner, later)
+        later_record = TeamReorganization.objects.get(proposal_id=str(later.id))
+        with patch.object(reorganize._TeamUndo, "finish", side_effect=ProcessGone), self.assertRaises(
+            ProcessGone
+        ):
+            self.post(self.owner, "undo_reorganize", team_id=self.team.pk, reorganization_id=later_record.pk)
+        self.assertEqual(self.stored(later).status, APPLYING)
+        self.assertEqual(self.team_status(self.marta)["proposal"]["status"], UNDONE)
+        later_record.refresh_from_db()
+        undone_date = later_record.undone_date
+        self.assertEqual(
+            self.stored(later).undone_date,
+            undone_date.replace(microsecond=undone_date.microsecond // 1000 * 1000),
+        )
 
 
 class Test_TeamApplyClaims(TeamApplyMixin, TestCase):

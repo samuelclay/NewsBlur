@@ -116,6 +116,7 @@ from apps.team.sites import (
     lock_folder_change,
     personal_site_reason,
     sites_left,
+    team_change_refusal,
 )
 from utils import log as logging
 
@@ -145,6 +146,10 @@ KEPT_FOR_TEAMMATES = "kept_for_teammates"
 # team's hourly task queues it again (finish_left_reorganization_work), as apps/team/folders.py PATH_MOVES_LEFT_AFTER
 # waits for a path move.
 WORK_LEFT_AFTER = datetime.timedelta(minutes=10)
+# reorganize.py: how long work left on a record is tried for, from when it was left (pending_work's "since"), before a
+# record past its days goes with it (delete_expired_reorganizations): the seven days a record keeps the work its apply
+# left, so work an undo leaves late in the record's days is tried by the hourly task as long as an apply's.
+WORK_TRIED_FOR = datetime.timedelta(days=TeamReorganization.KEEP_DAYS)
 # reorganize.py: the dates among SUBSCRIPTION_FIELDS, kept in `before` as ISO text.
 MOMENT_FIELDS = ("mute_expires_at", "last_read_date", "mark_read_date", "oldest_unread_story_date")
 # reorganize.py: the title a folder holds for a moment inside the apply's transaction, when two folders trade titles
@@ -924,13 +929,15 @@ def _kept_refusal(record, team_owner_id, now):
 def standing_undo(team):
     """The reorganization of `team`'s folders an undo would take now, or None: the team's newest reorganization not
     undone, the only one an undo takes (SUPERSEDED), while it is within its days and the team has the owner it had at
-    the apply (_kept_refusal). So an applied reorganization can be undone exactly when it is this one, by the owner or
-    a manager, which the caller asks.
+    the apply (_kept_refusal), and while the team takes any change of its folders: active, with an owner, and no hand
+    over moving it (apps/team/sites.py team_change_refusal, which lock_folder_change asks first). So an applied
+    reorganization can be undone exactly when it is this one, by the owner or a manager, which the caller asks.
 
-    reorganize.py: one query, made without the team row lock, so it is advice for what a client offers: the undo asks
-    again under the lock. It reads the record's columns a client is shown (created_date, expire_date, owner and actor
-    with the actor's username, None for an account deleted since) and never before or changes
-    (TeamReorganization in apps/team/models.py)."""
+    reorganize.py: one query, and one more for a hand over under way (team_moving) only when there is a reorganization
+    to offer. It is made without the team row lock, so it is advice for what a client offers: the undo asks again
+    under the lock. `team` is the team's row as the caller's request read it. It reads the record's columns a client
+    is shown (created_date, expire_date, owner and actor with the actor's username, None for an account deleted since)
+    and never before or changes (TeamReorganization in apps/team/models.py)."""
     record = (
         TeamReorganization.objects.filter(team_id=team.pk, undone_date__isnull=True)
         .select_related("actor")
@@ -939,6 +946,8 @@ def standing_undo(team):
         .first()
     )
     if record is None or _kept_refusal(record, team.owner_id, datetime.datetime.now()):
+        return None
+    if team_change_refusal(team):
         return None
     return record
 
@@ -1830,44 +1839,72 @@ def finish_left_reorganization_work(now=None):
 
 
 def delete_expired_reorganizations(now):
-    """Delete every team reorganization record past its expire_date at `now`, which no undo takes any more
-    (UNDO_EXPIRED). The team's hourly task calls it (apps/team/tasks.py TeamProGrants). The Activity entries of the
-    apply and its undo stay, and the listing offers no Undo on one whose record is gone (apps/team/views.py activity).
+    """Delete each team reorganization record past its expire_date at `now`, which no undo takes any more
+    (UNDO_EXPIRED), once it holds no work for after a commit or the work it holds was left more than WORK_TRIED_FOR
+    ago. The team's hourly task calls it (apps/team/tasks.py TeamProGrants). The Activity entries of the apply and its
+    undo stay, and the listing offers no Undo on one whose record is gone (apps/team/views.py activity).
 
-    reorganize.py: the delete is one DELETE that reads no row: nothing references the table and nothing listens for its
-    deletes, so Django deletes it without collecting rows. Before it, one query reads the expired records' proposal ids,
-    and an apply's proposal still left applying, whose process ended after the commit and which no request has read
-    since, is moved on to applied, or undone, by its record, as settle() would (apps/reorganize/team_proposals.py
-    _settle_claim): without the record, settle() would take it for an apply that rolled back and make it ready again.
-    No lock is needed for that: a proposal whose apply committed a record is never made ready, so it is claimed by no
-    other apply.
+    reorganize.py: one query reads the expired records' ids, proposal ids, undone dates and work, never before or
+    changes; one Mongo query finds their proposals that still read their state from them (_settle_before_deleting);
+    and one DELETE takes the records that go without reading a row: nothing references the table and nothing listens
+    for its deletes, so Django deletes it without collecting rows.
 
-    Work an apply or undo left on a record (pending_work) that is still there when the record runs out goes with it:
-    the hourly task has queued it again every hour for the seven days (finish_left_reorganization_work), and it runs
-    after the deletion, so it queues no task for a record about to go. Dropping it is right because it is upkeep the
-    sites get anyway, a week late at worst: a site whose recount is lost keeps the owner in its stored counts until
-    something next recounts it, which only keeps it fetched as often as before, and a site whose setup is lost is
-    queued for a fetch, and recounted while it has no active subscriber, by the next feed list of the owner's or a
-    teammate's that loads it (load_feeds in apps/reader/views.py, Feed.schedule_feed_fetches_immediately). Keeping a
-    record for work that never queues would keep its before, hundreds of KB, and its retries forever."""
-    expired = TeamReorganization.objects.filter(expire_date__lte=now)
-    records = {
-        proposal_id: (reorganization_id, undone_date)
-        for proposal_id, reorganization_id, undone_date in expired.values_list(
-            "proposal_id", "pk", "undone_date"
-        )
-    }
-    if not records:
+    A record past its days whose work is newer stays, refused to any undo as out of days and offered by no listing
+    (standing_undo), while the hourly task queues its work again (finish_left_reorganization_work), which it runs after
+    this, so it queues no task for a record that has just gone. That is work an undo left late in the record's days,
+    whose setup task may still be waiting to take it. Work still there after WORK_TRIED_FOR goes with the record.
+    Dropping it is right because it is upkeep the sites get anyway, a week late at worst: a site whose recount is lost
+    keeps the owner in its stored counts until something next recounts it, which only keeps it fetched as often as
+    before, and a site whose setup is lost is queued for a fetch, and recounted while it has no active subscriber, by
+    the next feed list of the owner's or a teammate's that loads it (load_feeds in apps/reader/views.py,
+    Feed.schedule_feed_fetches_immediately). Keeping a record for work that never queues would keep its before,
+    hundreds of KB, and its retries forever."""
+    work_cutoff = now - WORK_TRIED_FOR
+    going = {}
+    for reorganization_id, proposal_id, undone_date, work in TeamReorganization.objects.filter(
+        expire_date__lte=now
+    ).values_list("pk", "proposal_id", "undone_date", "pending_work"):
+        since = _moment((work or {}).get("since"))
+        if since is not None and since > work_cutoff:
+            continue
+        going[proposal_id] = (reorganization_id, undone_date)
+    if not going:
         return
-    left_applying = MReorganizeProposal.objects(id__in=list(records), status=APPLYING).scalar("id")
-    for proposal_id in list(left_applying):
-        reorganization_id, undone_date = records[str(proposal_id)]
-        MReorganizeProposal.objects(id=proposal_id, status=APPLYING).update_one(
-            set__status=UNDONE if undone_date else APPLIED,
-            set__reorganization_id=reorganization_id,
-            set__updated_date=datetime.datetime.now(),
-        )
-    expired.delete()
+    _settle_before_deleting(going)
+    TeamReorganization.objects.filter(
+        pk__in=[reorganization_id for reorganization_id, _ in going.values()]
+    ).delete()
+
+
+def _settle_before_deleting(records):
+    """Move each proposal that still reads its state from one of `records`, {proposal id: (record id, undone_date)},
+    to the state its record gives, as settle() would (apps/reorganize/team_proposals.py _settle_applying), since once
+    the record is gone nothing could:
+    - one an apply left applying, its process ended after the commit, goes to applied with the record's id, or to
+      undone with the record's undone_date when an undo of the record (POST /team/undo_reorganize) has committed since:
+      without the record, settle() would take it for an apply that rolled back and make it ready again;
+    - one left applied whose record an undo marked undone, its process ended before it moved the proposal on, goes to
+      undone with the record's undone_date: without the record, it would stay applied for good.
+    An applied proposal whose record is not undone, and an undone one, already say what the record says. No lock is
+    needed: a proposal whose apply committed a record is never made ready again, so no other apply claims it.
+    """
+    now = datetime.datetime.now()
+    left = MReorganizeProposal.objects(id__in=list(records), status__in=[APPLYING, APPLIED]).scalar(
+        "id", "status", "reorganization_id"
+    )
+    for proposal_id, status, reorganization_id in list(left):
+        record_id, undone_date = records[str(proposal_id)]
+        if status == APPLYING:
+            moved = {"set__status": UNDONE if undone_date else APPLIED, "set__reorganization_id": record_id}
+            if undone_date:
+                moved["set__undone_date"] = undone_date
+            MReorganizeProposal.objects(id=proposal_id, status=APPLYING).update_one(
+                set__updated_date=now, **moved
+            )
+        elif undone_date and reorganization_id == record_id:
+            MReorganizeProposal.objects(
+                id=proposal_id, status=APPLIED, reorganization_id=record_id
+            ).update_one(set__status=UNDONE, set__undone_date=undone_date, set__updated_date=now)
 
 
 def _within(places, folder_id, ancestor_id):
