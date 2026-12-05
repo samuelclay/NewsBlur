@@ -6035,12 +6035,17 @@ class Test_MergeFeedsQueuedKey(TestCase):
             captured["properties"] = dict(message.properties)
             captured["body"] = message.body
 
-        with patch.object(app.amqp, "send_task_message", side_effect=fake_send):
-            self.assertTrue(
-                feed_models.queue_merge_feeds_once(
-                    self.original_id, self.duplicate_id, "https://news.example.com/rss"
+        previous_always_eager = app.conf.task_always_eager
+        app.conf.task_always_eager = False
+        try:
+            with patch.object(app.amqp, "send_task_message", side_effect=fake_send):
+                self.assertTrue(
+                    feed_models.queue_merge_feeds_once(
+                        self.original_id, self.duplicate_id, "https://news.example.com/rss"
+                    )
                 )
-            )
+        finally:
+            app.conf.task_always_eager = previous_always_eager
         token = captured["headers"]["queued_token"]
         self.assertEqual(self.r.get(self.key), "queued:%s" % token)
 
