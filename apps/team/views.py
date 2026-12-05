@@ -58,7 +58,9 @@ from apps.team.reads import (
     sites_seen_by,
     undo_bulk_read,
 )
-from apps.team.reorganize import UNDONE_CODE, undo_team_reorganization
+from apps.team.reorganize import ACTION as REORGANIZED
+from apps.team.reorganize import UNDO_ACTION as REORGANIZATION_UNDONE
+from apps.team.reorganize import UNDONE_CODE, standing_undo, undo_team_reorganization
 from apps.team.sites import (
     add_team_site,
     move_team_site,
@@ -596,11 +598,45 @@ def activity(request):
         for entry in entries:
             if entry["action"] in UNDOABLE_ACTIONS:
                 entry["undoable"] = entry["details"]["undo_id"] in undoable
+    if membership.is_manager:
+        _reorganization_entries(entries, membership.team)
     return {
         "code": 1,
         "activities": entries,
         "has_more": len(activities) > TeamActivity.PAGE_SIZE,
     }
+
+
+def _reorganization_entries(entries, team):
+    """views.py: what the owner and managers are shown of the page's Reorganize with AI entries (apps/team/reorganize.py
+    ACTION and UNDO_ACTION), which nobody else lists.
+
+    Each apply's entry gets "undoable", whether an undo of it would go through now, and "undo_until", when its record
+    runs out while it is undoable, else None, from the one reorganization an undo would take (standing_undo), read in
+    one query for the whole page and without the record's before or changes. made_by in an apply's details and
+    applied_by in an undo's, kept as user ids, are named {user_id, username} in one query for the page, or None for an
+    account deleted since. A page without either entry costs nothing."""
+    applies = [entry for entry in entries if entry["action"] == REORGANIZED]
+    undos = [entry for entry in entries if entry["action"] == REORGANIZATION_UNDONE]
+    if not applies and not undos:
+        return
+    standing = standing_undo(team) if applies else None
+    for entry in applies:
+        undoable = standing is not None and entry["details"].get("reorganization_id") == standing.pk
+        entry["undoable"] = undoable
+        entry["undo_until"] = standing.expire_date if undoable else None
+    people = {entry["details"].get("made_by") for entry in applies}
+    people |= {entry["details"].get("applied_by") for entry in undos}
+    people.discard(None)
+    names = dict(User.objects.filter(pk__in=people).values_list("pk", "username")) if people else {}
+
+    def named(user_id):
+        return {"user_id": user_id, "username": names[user_id]} if user_id in names else None
+
+    for entry in applies:
+        entry["details"] = dict(entry["details"], made_by=named(entry["details"].get("made_by")))
+    for entry in undos:
+        entry["details"] = dict(entry["details"], applied_by=named(entry["details"].get("applied_by")))
 
 
 @required_params(team_id=int, undo_id=int)
@@ -643,12 +679,18 @@ def undo_reorganize(request):
         return _failure("not_found")
     undone = undo_team_reorganization(membership, request.POST["reorganization_id"])
     if undone["code"] != UNDONE_CODE:
-        reason = undone["code"]
-        if reason in ("not_allowed", "team_inactive", "team_moving"):
-            # views.py: the refusals of any change to the team's folders, told as the folder changes tell them.
-            return folder_failure(reason)
-        return _failure(reason)
+        return reorganization_undo_refused(undone["code"])
     return {"code": 1, **undone["outcome"]}
+
+
+def reorganization_undo_refused(reason):
+    """views.py: the answer to a refused undo of a reorganization of the team's folders, {"code": -1, "reason",
+    "message"}, for undo_reorganize and for POST /reorganize/undo of a team's proposal (apps/reorganize/views.py
+    undo_proposal), so both answer alike."""
+    if reason in ("not_allowed", "team_inactive", "team_moving"):
+        # views.py: the refusals of any change to the team's folders, told as the folder changes tell them.
+        return folder_failure(reason)
+    return _failure(reason)
 
 
 # ============

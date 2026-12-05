@@ -60,7 +60,7 @@ from django.test.utils import CaptureQueriesContext
 from apps.monitor.models import MLLMCost
 from apps.reader.models import MFolderIcon, UserSubscription
 from apps.reorganize import generate, tasks, team_scope, usage
-from apps.reorganize.apply import NOT_FOUND, TEAM_PROPOSAL
+from apps.reorganize.apply import NOT_FOUND
 from apps.reorganize.generate import NOTHING_TO_ORGANIZE
 from apps.reorganize.models import (
     APPLIED,
@@ -100,6 +100,7 @@ from apps.reorganize.test_team_runs import TeamRunMixin, alike, places_naming
 from apps.rss_feeds.models import Feed
 from apps.search.models import SearchFeed
 from apps.team.models import Team, TeamFolder, TeamMember
+from apps.team.reorganize import UNDO_NOT_FOUND
 from utils import json_functions as json
 
 # apps/reorganize/test_team_proposals.py: the upper half of apps/reorganize/test_team_runs.py's block of ids, whose
@@ -218,14 +219,15 @@ class Test_TeamProposalBounds(TeamProposalMixin, TestCase):
             (expired["id"], expired["status"], expired["error"]), (made["id"], FAILED, PROPOSAL_EXPIRED)
         )
         # apps/reorganize/test_team_proposals.py: an applied team proposal the owner started, whose renames the owner's
-        # own undo could carry out on the owner's own folders.
+        # own undo could carry out on the owner's own folders. The dialog's undo hands it to the team's undo of its
+        # record, and the team keeps none for it (apps/reorganize/test_team_undo.py undoes team proposals).
         applied = self.team_proposal_on(
             self.owner, status=APPLIED, applied_date=usage.clock(), undo={"folders": json.encode([])}
         )
 
         refused_undo = self.reorganize(self.owner, "undo", proposal_id=str(applied.id))["reason"]
 
-        self.assertEqual((refused_apply, refused_undo), (DECISIONS_CHANGED, TEAM_PROPOSAL))
+        self.assertEqual((refused_apply, refused_undo), (DECISIONS_CHANGED, UNDO_NOT_FOUND))
         applied.reload()
         self.assertEqual(applied.status, APPLIED)
         self.assertEqual(self.own_folders_of(self.owner), own_folders)

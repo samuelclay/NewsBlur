@@ -35,17 +35,32 @@ Ways this can fail, listed before the code, numbered as the team reorganization 
 - 45: the undo's answer or Activity entry miscounts what was put back, replaced or left, or a member lists the entry;
 - 46: an undo that fails partway leaves some items put back, a path move recorded, or the record marked undone;
 - the proposal of a record undone stays applied, the team's other managers are not told, or a process that ends
-  after the undo commits leaves it applied for good."""
+  after the undo commits leaves it applied for good;
+- 47: a member's Activity lists a team reorganization or its undo, or anything offers them its Undo;
+- 48: Activity offers Undo on an entry that is not the newest reorganization not undone, is undone, ran out or was
+  applied before a hand over, or none on the one an undo would take, or names the wrong reorganization, or reads a
+  record whole to say so;
+- the dialog's undo of a team's proposal acts as a person's own undo, or a person's own undo as the team's;
+- a team proposal's can_undo is true where the undo refuses or false where it would go through, its undo_until counts
+  down to an undo that will be refused, or the status's superseded_undo names a reorganization an apply would leave
+  undoable, or none where an apply would end one's undo;
+- an account on no team, or a member, pays a query for any of it;
+- a record is deleted while it can still be undone or kept after it ran out, its deletion makes a proposal left
+  applying ready again, or work left on it queues a task for a record that is gone;
+- /monitor/reorganize leaves out a team's apply or undo."""
 
+import contextlib
 import datetime
 from unittest.mock import patch
 
-from django.db import DatabaseError
+from django.db import DatabaseError, connection
 from django.test import TestCase, TransactionTestCase
+from django.test.utils import CaptureQueriesContext
 
 from apps.analyzer.models import MClassifierTitle
+from apps.monitor.tests import ReorganizeGauges
 from apps.reader.models import MFolderAutoMarkRead, UserSubscription
-from apps.reorganize.models import APPLIED, UNDONE, MReorganizeProposal
+from apps.reorganize.models import APPLIED, APPLYING, UNDONE, MReorganizeProposal
 from apps.reorganize.plan import SITE_LIMIT, WOULD_CYCLE
 from apps.reorganize.test_apply import add, dead_site, icon_entry, move, op
 from apps.reorganize.test_team_apply import TeamApplyMixin
@@ -60,11 +75,28 @@ from apps.team.models import (
     TeamReorganization,
     TeamSiteMute,
 )
+from apps.team.tasks import SetUpTeamSites, TeamProGrants
 from utils import json_functions as json
 
 # apps/reorganize/test_team_undo.py: a block of its own in apps/reorganize/test_team_runs.py's range, whose documents
 # TeamRunMixin deletes.
 UNDO_IDS = (("auth_user", 939800), ("feeds", 993009800), ("team_team", 939800))
+# apps/reorganize/test_team_undo.py: a user id in this block no account holds, as an account deleted since leaves one.
+GONE_USER_ID = 939999
+SECOND = datetime.timedelta(seconds=1)
+# apps/reorganize/test_team_undo.py: how apps/reorganize/views.py writes a date in a proposal's summary.
+ISO = "%Y-%m-%dT%H:%M:%SZ"
+
+
+def folder_titles(folders):
+    """apps/reorganize/test_team_undo.py: every folder title in a feed list's folders, at any depth."""
+    titles = []
+    for item in folders:
+        if isinstance(item, dict):
+            for title, inside in item.items():
+                titles.append(title)
+                titles.extend(folder_titles(inside))
+    return titles
 
 
 class TeamUndoMixin(TeamApplyMixin):
@@ -746,14 +778,25 @@ class Test_TeamUndo(TeamUndoMixin, TestCase):
                 },
             ),
         )
-        listed = {
-            user.username: [
-                item["action"] for item in self.get(user, "activity", team_id=self.team.pk)["activities"]
-            ]
+        entries = {
+            user.username: self.get(user, "activity", team_id=self.team.pk)["activities"]
             for user in (self.marta, self.rosa)
         }
+        listed = {username: [item["action"] for item in items] for username, items in entries.items()}
         self.assertIn(reorganize.UNDO_ACTION, listed["marta"])
         self.assertNotIn(reorganize.UNDO_ACTION, listed["rosa"])
+        # apps/reorganize/test_team_undo.py: a member lists neither entry, so nothing offers them its Undo or names
+        # who made or applied a reorganization (failure 47).
+        self.assertNotIn(reorganize.ACTION, listed["rosa"])
+        self.assertEqual(
+            [
+                item
+                for item in entries["rosa"]
+                if "undo_until" in item
+                or {"made_by", "applied_by", "reorganization_id"} & set(item["details"])
+            ],
+            [],
+        )
 
     def test_an_undo_that_fails_partway_changes_nothing_and_can_be_tried_again(self):
         quiet = self.site("quiet")
@@ -793,6 +836,328 @@ class Test_TeamUndo(TeamUndoMixin, TestCase):
 
         self.assertEqual(shown["status"], UNDONE)
         self.assertEqual(TeamFolder.objects.get(pk=self.city_hall.pk).title, "City Hall")
+
+
+class Test_TeamUndoOffered(TeamUndoMixin, ReorganizeGauges, TestCase):
+    """apps/reorganize/test_team_undo.py: what a client reads about a team's undo: the dialog's undo of a team's
+    proposal, can_undo, undo_until and superseded_undo, Activity's Undo and names, the hourly deletion of records that
+    ran out, and /monitor/reorganize."""
+
+    def dialog_undo(self, user, proposal_id):
+        return self.reorganize(user, "undo", proposal_id=str(proposal_id))
+
+    def offered(self, user):
+        """(can_undo, undo_until) of the team's proposal as `user`'s dialog shows it."""
+        shown = self.team_status(user)["proposal"]
+        return shown["can_undo"], shown["undo_until"]
+
+    def activity_offers(self, user):
+        """{reorganization id: (undoable, undo_until)} of each apply's entry in `user`'s Activity."""
+        return {
+            item["details"]["reorganization_id"]: (item["undoable"], item["undo_until"])
+            for item in self.get(user, "activity", team_id=self.team.pk)["activities"]
+            if item["action"] == reorganize.ACTION
+        }
+
+    @contextlib.contextmanager
+    def records_read_whole(self):
+        """The ids of the TeamReorganization rows the ORM builds holding before or changes while the block runs. A
+        row read with values() is never built, and one read with only() or defer() is built without them. The SQL a
+        test captures can't tell, since NewsBlur's query log writes every column list as *."""
+        whole = []
+        build = TeamReorganization.from_db.__func__
+
+        def counted(cls, db, field_names, values):
+            record = build(cls, db, field_names, values)
+            if {"before", "changes"} & set(field_names):
+                whole.append(record.pk)
+            return record
+
+        with patch.object(TeamReorganization, "from_db", classmethod(counted)):
+            yield whole
+
+    def test_the_dialogs_undo_of_a_teams_proposal_is_the_teams_undo_and_a_persons_own_stays_their_own(self):
+        self.own_folders(self.marta, [{"Inbox": [self.weather.pk]}])
+        own_id = self.proposal_on(self.marta, ops=[op("o1", "rename", "e0", name="Mail")])
+        self.assertEqual(self.reorganize(self.marta, "apply", proposal_id=own_id)["code"], 1)
+        proposal, record = self.applied(ops=[op("o1", "rename", ["City Hall"], name="Civic")])
+        owners_own = self.own_folders_of(self.owner)
+
+        # apps/reorganize/test_team_undo.py: marta's own undo puts back only her own folders, and the team's
+        # reorganization stands.
+        own_undone = self.dialog_undo(self.marta, own_id)
+        self.assertEqual(own_undone["code"], 1, own_undone)
+        self.assertNotIn("put_back", own_undone)
+        self.assertEqual(self.own_folders_of(self.marta), [{"Inbox": [self.weather.pk]}])
+        record.refresh_from_db()
+        self.assertIsNone(record.undone_date)
+        self.assertEqual(TeamFolder.objects.get(pk=self.city_hall.pk).title, "Civic")
+
+        # apps/reorganize/test_team_undo.py: marta, a manager who did not apply it, undoes the team's proposal from
+        # the dialog.
+        undone = self.dialog_undo(self.marta, proposal.id)
+
+        self.assertEqual(
+            {
+                key: undone.get(key)
+                for key in ("code", "put_back", "replaced", "left", "left_items", "renamed")
+            },
+            {"code": 1, "put_back": 1, "replaced": 0, "left": 0, "left_items": [], "renamed": []},
+        )
+        shown = undone["proposal"]
+        self.assertEqual(
+            (shown["id"], shown["status"], shown["can_undo"], shown["undo_until"]),
+            (str(proposal.id), UNDONE, False, None),
+        )
+        self.assertIn("City Hall", folder_titles(undone["folders"]))
+        self.assertNotIn("Civic", folder_titles(undone["folders"]))
+        self.assertEqual(TeamFolder.objects.get(pk=self.city_hall.pk).title, "City Hall")
+        record.refresh_from_db()
+        self.assertEqual(record.undone_by, self.marta)
+        self.assertEqual(self.own_folders_of(self.owner), owners_own)
+        self.assertEqual(self.own_folders_of(self.marta), [{"Inbox": [self.weather.pk]}])
+
+        again = self.dialog_undo(self.owner, proposal.id)
+        never_applied = self.dialog_undo(self.owner, self.proposal_ready().id)
+        self.assertEqual(
+            [
+                (answer["code"], answer["reason"], bool(answer["message"]))
+                for answer in (again, never_applied)
+            ],
+            [(-1, reorganize.ALREADY_UNDONE, True), (-1, reorganize.UNDO_NOT_FOUND, True)],
+        )
+
+    def test_a_team_proposal_offers_its_undo_exactly_while_the_undo_would_go_through(self):
+        proposal, record = self.applied(
+            applier=self.marta, ops=[op("o1", "rename", ["City Hall"], name="Civic")]
+        )
+        until = record.expire_date.strftime(ISO)
+        self.assertEqual([self.offered(user) for user in (self.owner, self.marta)], [(True, until)] * 2)
+        state = self.folder_state()
+
+        def refused_while(**changed):
+            """What marta's dialog offers and what the owner's undo answers while the record is changed so."""
+            kept = {field: getattr(record, field) for field in changed}
+            TeamReorganization.objects.filter(pk=record.pk).update(**changed)
+            seen = (self.offered(self.marta), self.dialog_undo(self.owner, proposal.id)["reason"])
+            TeamReorganization.objects.filter(pk=record.pk).update(**kept)
+            return seen
+
+        refused = {
+            "out of days": refused_while(expire_date=datetime.datetime.now() - SECOND),
+            "handed over": refused_while(owner=self.marta),
+        }
+        # apps/reorganize/test_team_undo.py: a later reorganization of the team's, standing.
+        later = TeamReorganization.objects.create(
+            team=self.team,
+            actor=self.owner,
+            owner=self.owner,
+            proposal_id="0" * 24,
+            created_date=record.created_date + SECOND,
+            expire_date=record.expire_date + SECOND,
+        )
+        refused["superseded"] = (
+            self.offered(self.marta),
+            self.dialog_undo(self.owner, proposal.id)["reason"],
+        )
+        later.delete()
+
+        self.assertEqual(
+            refused,
+            {
+                "out of days": ((False, None), reorganize.UNDO_EXPIRED),
+                "handed over": ((False, None), reorganize.HANDED_OVER),
+                "superseded": ((False, None), reorganize.SUPERSEDED),
+            },
+        )
+        self.assertEqual(self.folder_state(), state)
+        self.assertEqual(self.offered(self.marta), (True, until))
+        self.assertEqual(self.dialog_undo(self.owner, proposal.id)["code"], 1)
+        self.assertEqual(self.offered(self.marta), (False, None))
+
+        # apps/reorganize/test_team_undo.py: another apply, whose record then goes, as the hourly task deletes one.
+        second, gone = self.applied(ops=[op("o1", "rename", ["City Hall"], name="Town")])
+        self.assertEqual(self.offered(self.marta), (True, gone.expire_date.strftime(ISO)))
+        gone.delete()
+        self.assertEqual(
+            (self.offered(self.marta), self.dialog_undo(self.owner, second.id)["reason"]),
+            ((False, None), reorganize.UNDO_NOT_FOUND),
+        )
+
+    def test_activity_offers_undo_only_on_the_reorganization_an_undo_would_take_and_names_who_made_and_applied_it(
+        self,
+    ):
+        first_proposal = self.proposal_ready(
+            starter=self.marta, ops=[op("o1", "rename", ["City Hall"], name="Civic")]
+        )
+        self.assertEqual(self.apply(self.marta, first_proposal)["code"], 1)
+        first = TeamReorganization.objects.get(proposal_id=str(first_proposal.id))
+        _, second = self.applied(ops=[op("o1", "rename", ["Civic"], name="Town")])
+
+        # apps/reorganize/test_team_undo.py: only the newest reorganization not undone, for the owner and managers alike.
+        self.assertEqual(
+            [self.activity_offers(user) for user in (self.owner, self.marta)],
+            [{first.pk: (False, None), second.pk: (True, str(second.expire_date))}] * 2,
+        )
+        self.assertEqual(self.counts(self.undo(self.marta, second)), (1, 0, 0))
+        # apps/reorganize/test_team_undo.py: with the newer one undone, the older one is the one an undo takes.
+        self.assertEqual(
+            self.activity_offers(self.marta),
+            {first.pk: (True, str(first.expire_date)), second.pk: (False, None)},
+        )
+        TeamReorganization.objects.filter(pk=first.pk).update(expire_date=datetime.datetime.now() - SECOND)
+        ran_out = self.activity_offers(self.marta)
+        TeamReorganization.objects.filter(pk=first.pk).update(expire_date=first.expire_date, owner=self.marta)
+        handed_over = self.activity_offers(self.marta)
+        self.assertEqual((ran_out, handed_over), ({first.pk: (False, None), second.pk: (False, None)},) * 2)
+
+        listed = self.get(self.marta, "activity", team_id=self.team.pk)["activities"]
+        made_by = {
+            item["details"]["reorganization_id"]: item["details"]["made_by"]
+            for item in listed
+            if item["action"] == reorganize.ACTION
+        }
+        [undone] = [item for item in listed if item["action"] == reorganize.UNDO_ACTION]
+        self.assertEqual(
+            (made_by, undone["details"]["applied_by"]),
+            (
+                {
+                    first.pk: {"user_id": self.marta.pk, "username": "marta"},
+                    second.pk: {"user_id": self.owner.pk, "username": "owner"},
+                },
+                {"user_id": self.owner.pk, "username": "owner"},
+            ),
+        )
+        # apps/reorganize/test_team_undo.py: the entries keep ids, so one naming an account deleted since names nobody.
+        entry = TeamActivity.objects.get(pk=undone["id"])
+        entry.details["applied_by"] = GONE_USER_ID
+        entry.save()
+        [undone] = [
+            item
+            for item in self.get(self.marta, "activity", team_id=self.team.pk)["activities"]
+            if item["action"] == reorganize.UNDO_ACTION
+        ]
+        self.assertIsNone(undone["details"]["applied_by"])
+
+    def test_whether_an_undo_is_offered_reads_no_record_whole_and_costs_a_member_nothing(self):
+        self.applied(applier=self.marta, ops=[op("o1", "rename", ["City Hall"], name="Civic")])
+        self.applied(ops=[op("o1", "rename", ["Civic"], name="Town")])
+
+        def reads(user, path, **data):
+            """(queries of the team's reorganization records, the records read whole, queries naming people by id) a
+            request makes."""
+            with CaptureQueriesContext(connection) as queries, self.records_read_whole() as whole:
+                response = self.client_for(user).get(path, data)
+            self.assertEqual(response.status_code, 200)
+            records = [query["sql"] for query in queries if '"team_teamreorganization"' in query["sql"]]
+            naming = [query["sql"] for query in queries if '"auth_user"."id" IN' in query["sql"]]
+            return len(records), whole, len(naming)
+
+        self.assertEqual(reads(self.marta, "/team/activity", team_id=self.team.pk), (1, [], 1))
+        self.assertEqual(reads(self.rosa, "/team/activity", team_id=self.team.pk), (0, [], 0))
+        self.assertEqual(reads(self.marta, "/reorganize/status", scope="team")[1], [])
+
+    def test_the_status_names_the_reorganization_an_apply_would_end_the_undo_of(self):
+        _, record = self.applied(applier=self.marta, ops=[op("o1", "rename", ["City Hall"], name="Civic")])
+        named = {"user_id": self.marta.pk, "username": "marta"}
+        date = record.created_date.strftime(ISO)
+
+        def superseded():
+            return self.team_status(self.owner)["superseded_undo"]
+
+        # apps/reorganize/test_team_undo.py: while the team's proposal is the applied one, no apply can come.
+        seen = [superseded()]
+        self.proposal_ready(ops=[op("o1", "rename", ["Civic"], name="Town")])
+        seen.append(superseded())
+        TeamReorganization.objects.filter(pk=record.pk).update(actor=None)
+        seen.append(superseded())
+        TeamReorganization.objects.filter(pk=record.pk).update(
+            actor=self.marta, expire_date=datetime.datetime.now() - SECOND
+        )
+        seen.append(superseded())
+        TeamReorganization.objects.filter(pk=record.pk).update(expire_date=record.expire_date)
+        self.assertEqual(self.counts(self.undo(self.owner, record)), (1, 0, 0))
+        seen.append(superseded())
+
+        self.assertEqual(
+            seen,
+            [
+                None,
+                {"applied_by": named, "date": date},
+                {"applied_by": None, "date": date},
+                None,
+                None,
+            ],
+        )
+
+    def test_the_hourly_task_deletes_the_records_that_ran_out_and_keeps_the_rest_and_their_activity(self):
+        class ProcessGone(BaseException):
+            """apps/reorganize/test_team_undo.py: the process ends here, so nothing after it runs."""
+
+        proposal = self.proposal_ready(ops=[op("o1", "rename", ["City Hall"], name="Civic")])
+        with patch.object(reorganize._TeamApply, "finish", side_effect=ProcessGone):
+            with self.assertRaises(ProcessGone):
+                self.apply(self.owner, proposal)
+        record = TeamReorganization.objects.get(proposal_id=str(proposal.id))
+
+        with patch.object(SetUpTeamSites, "delay") as set_up:
+            TeamProGrants()
+            self.assertTrue(TeamReorganization.objects.filter(pk=record.pk).exists())
+            self.assertEqual(self.stored(proposal).status, APPLYING)
+            # apps/reorganize/test_team_undo.py: it runs out, with a site's setup still left on it since a week ago.
+            TeamReorganization.objects.filter(pk=record.pk).update(
+                expire_date=datetime.datetime.now() - SECOND,
+                pending_work={
+                    "since": (datetime.datetime.now() - datetime.timedelta(days=8)).isoformat(),
+                    "set_up": [[self.harbor.pk, False, False]],
+                },
+            )
+            with CaptureQueriesContext(connection) as queries, self.records_read_whole() as whole:
+                TeamProGrants()
+
+        self.assertFalse(TeamReorganization.objects.filter(pk=record.pk).exists())
+        set_up.assert_not_called()
+        # apps/reorganize/test_team_undo.py: one DELETE, which reads no record whole.
+        deletes = [
+            query["sql"] for query in queries if 'DELETE FROM "team_teamreorganization"' in query["sql"]
+        ]
+        self.assertEqual((len(deletes), whole), (1, []))
+        # apps/reorganize/test_team_undo.py: the proposal its apply left applying is applied, not made ready again,
+        # and its Activity entry stays, without Undo.
+        shown = self.team_status(self.marta)["proposal"]
+        self.assertEqual(
+            (
+                shown["id"],
+                shown["status"],
+                shown["reorganization_id"],
+                shown["can_undo"],
+                shown["undo_until"],
+            ),
+            (str(proposal.id), APPLIED, record.pk, False, None),
+        )
+        self.assertEqual(self.activity_offers(self.marta), {record.pk: (False, None)})
+        self.assertEqual(TeamFolder.objects.get(pk=self.city_hall.pk).title, "Civic")
+
+    def test_the_monitor_counts_a_teams_apply_and_undo_with_a_persons_own(self):
+        def readers():
+            """The Archive or Pro readers /monitor/reorganize counts as having applied and undone in the last day."""
+            gauges = self.gauges(now=datetime.datetime.now() + datetime.timedelta(minutes=1))
+            return [
+                self.value(gauges, metric="readers", step=step, plan="archive")
+                for step in ("applied", "undid")
+            ]
+
+        before = readers()
+        proposal, _ = self.applied(applier=self.marta, ops=[op("o1", "rename", ["City Hall"], name="Civic")])
+        applied = readers()
+        self.assertEqual(self.dialog_undo(self.marta, proposal.id)["code"], 1)
+        undone = readers()
+
+        self.assertEqual(
+            [after - earlier for earlier, after in zip(before, applied)]
+            + [after - earlier for earlier, after in zip(applied, undone)],
+            [1, 0, 0, 1],
+        )
 
 
 class Test_TeamUndoAtOnce(TeamUndoMixin, TransactionTestCase):

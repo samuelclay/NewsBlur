@@ -116,7 +116,7 @@ SUPERSEDED = "superseded"  # a later proposal has been applied since
 # apply.py: a team's proposal (apps/reorganize/team_proposals.py). This apply and undo change only the asker's own
 # stored tree and subscriptions, so they refuse one before reading or locking anything, and the run that would make
 # one fails with it too (apps/reorganize/tasks.py). apply_proposal() hands one asked for through the asker's seat on
-# its team to the team's apply instead (apps/team/reorganize.py).
+# its team to the team's apply instead (apps/team/reorganize.py), and undo_proposal() to the team's undo.
 TEAM_PROPOSAL = "team_proposal"
 
 
@@ -248,9 +248,18 @@ def _turned_down(proposal, decisions):
     return sum(1 for entry in proposal.get("adds") or [] if rejected.get(entry.get("id")) is False)
 
 
-def undo_proposal(user, proposal_doc):
+def undo_proposal(user, proposal_doc, seat=None):
     """Unsubscribe from the sites `proposal_doc` added, and put back the tree and folder settings it
-    changed. Returns {"code", "folders"}."""
+    changed. Returns {"code", "folders"}.
+
+    A team's proposal is undone by the team's undo of its record instead (apps/team/reorganize.py undo_team_proposal),
+    through `seat`, the user's seat on its team as their request read it (apps/reorganize/team_proposals.py seat_for),
+    which also answers "outcome". Without a seat it is refused TEAM_PROPOSAL."""
+    if proposal_doc.team_id is not None and seat is not None:
+        # apply.py: imported here, since apps/team/reorganize.py imports this module.
+        from apps.team.reorganize import undo_team_proposal
+
+        return undo_team_proposal(user, seat, proposal_doc)
     refusal = undo_refusal(user, proposal_doc)
     if refusal:
         return {"code": refusal}

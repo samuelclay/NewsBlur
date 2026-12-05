@@ -1438,7 +1438,15 @@ class TeamReorganization(models.Model):
 
     before holds the team's covered folders as they were, every site placed in them included, so at the team's site
     limit it is a few hundred KB, and changes can run long too. Anything that lists rows reads only the columns it
-    shows (values(), or defer("before", "changes")), and only an undo loads a row whole."""
+    shows (values(), only(), or defer("before", "changes")), and only an undo loads a row whole: what a client is
+    told of whether a reorganization can be undone, in the team's proposal and its Activity, is one query of the team's
+    newest record not undone (apps/team/reorganize.py standing_undo).
+
+    The hourly team task deletes each record once it is past expire_date (apps/team/tasks.py TeamProGrants,
+    apps/team/reorganize.py delete_expired_reorganizations), in one DELETE that reads no row, since nothing references
+    this table. Its Activity entries stay, without Undo. Work still left on it (pending_work) goes with it, after seven
+    days of the hourly task queueing it again, and an apply's proposal left applying is moved on by the record first.
+    """
 
     # models.py: the same 7 days a bulk mark keeps its undo (TeamReadUndo.KEEP_DAYS), not the 30 a person's own
     # proposal keeps (apps/reorganize/apply.py UNDO_DAYS).

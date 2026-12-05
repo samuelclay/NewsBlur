@@ -302,9 +302,10 @@ class Test_TeamApply(TeamApplyMixin, TestCase):
 
         record = TeamReorganization.objects.get(team=self.team)
         shown = applied["proposal"]
+        # apps/reorganize/test_team_apply.py: the applier's dialog offers its undo until the record runs out.
         self.assertEqual(
             (shown["status"], shown["reorganization_id"], shown["applied_by"]["username"], shown["can_undo"]),
-            (APPLIED, record.pk, "marta", False),
+            (APPLIED, record.pk, "marta", True),
         )
         self.assertEqual(shown["undo_until"], record.expire_date.strftime("%Y-%m-%dT%H:%M:%SZ"))
         self.assertEqual(record.expire_date - record.created_date, datetime.timedelta(days=7))

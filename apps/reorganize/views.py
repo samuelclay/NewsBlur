@@ -50,7 +50,8 @@ from apps.reorganize.models import (
 )
 from apps.reorganize.plan import FolderTree, is_feed_id
 from apps.rss_feeds.models import FeedData
-from apps.team.models import TeamReorganization
+from apps.team.reorganize import standing_undo
+from apps.team.views import reorganization_undo_refused
 from utils import json_functions as json
 from utils import log as logging
 from utils.languages import normalize_language
@@ -94,11 +95,9 @@ def _team_status(user):
     the web's collect_tree() builds a person's (media/js/newsblur/reader/reader_organizer_ai.js), with
     left_out None for a folder a run covers, else why it does not (apps/reorganize/team_scope.py);
     "pinned_feed_ids", the sites in a folder a run does not cover, which no plan changes anywhere;
-    "locks", the team's own; and "proposal", the team's one proposal. "superseded_undo" is None,
-    since apps/reorganize/apply.py undoes no team proposal (TEAM_PROPOSAL), so no reorganization of
-    the team's folders can be undone for an apply to supersede. The team's folders and the user's
-    seat are read at one moment (team_scope.read_team), and while a hand over moves the team's sites
-    the status still shows them."""
+    "locks", the team's own; "proposal", the team's one proposal; and "superseded_undo"
+    (_superseded_undo). The team's folders and the user's seat are read at one moment
+    (team_scope.read_team), and while a hand over moves the team's sites the status still shows them."""
     seat = team_scope.team_run_seat(user)
     if seat is None:
         return {"code": -1, "reason": team_scope.NOT_ALLOWED}
@@ -118,8 +117,29 @@ def _team_status(user):
         "pinned_feed_ids": sorted(scope.pinned),
         "locks": MReorganizeTeamLocks.for_team(seat.team_id),
         "proposal": summary(user, current) if current else None,
-        "superseded_undo": None,
+        "superseded_undo": _superseded_undo(seat, current),
     }
+
+
+def _superseded_undo(seat, current):
+    """{"applied_by": {user_id, username} or None for an account deleted since, "date"} of the team's
+    reorganization an apply of `current`, the team's ready proposal, would make impossible to undo,
+    for the confirm screen to say so: the one an undo would take now (apps/team/reorganize.py
+    standing_undo), which an apply leaves no longer the newest. None when there is none, and when
+    `current` is not ready, since only a ready proposal is applied.
+
+    views.py: one query, and only while the team's proposal is ready. The applied proposal's
+    can_undo (_team_undo) needs the same query only while it is applied, so a status makes it once at
+    most."""
+    if current is None or current.status != READY:
+        return None
+    standing = standing_undo(seat.team)
+    if standing is None:
+        return None
+    applied_by = (
+        {"user_id": standing.actor_id, "username": standing.actor.username} if standing.actor else None
+    )
+    return {"applied_by": applied_by, "date": _iso(standing.created_date)}
 
 
 def _team_tree(scope):
@@ -347,19 +367,29 @@ def apply_proposal(request):
 @require_http_methods(["POST"])
 @json.json_view
 def undo_proposal(request):
-    """Put back what an applied proposal changed. A team's proposal is refused by
-    apps/reorganize/apply.py, which undoes only a person's own (TEAM_PROPOSAL)."""
+    """Put back what an applied proposal changed. A team's proposal is undone by its owner or any manager through
+    the team's undo of its record (apps/team/reorganize.py undo_team_proposal), which answers as POST
+    /team/undo_reorganize does: a refusal with its message (apps/team/views.py reorganization_undo_refused), and once
+    undone the counts it adds to the proposal and the folders (put_back, replaced, left, left_items, renamed).
+    """
     user = request.user
-    proposal_doc, _, refusal = _asked_proposal(request)
+    proposal_doc, seat, refusal = _asked_proposal(request)
     if refusal:
         return {"code": -1, "reason": refusal}
 
-    undone = apply.undo_proposal(user, proposal_doc)
+    undone = apply.undo_proposal(user, proposal_doc, seat=seat)
     if undone["code"] != apply.UNDONE_CODE:
+        if seat is not None:
+            return reorganization_undo_refused(undone["code"])
         return {"code": -1, "reason": undone["code"]}
     proposal_doc.reload()
     logging.user(request, "~FBReorganize: undid a ~SB%s~SN proposal" % proposal_doc.level)
-    return {"code": 1, "proposal": summary(user, proposal_doc), "folders": undone["folders"]}
+    return {
+        "code": 1,
+        "proposal": summary(user, proposal_doc),
+        "folders": undone["folders"],
+        **undone.get("outcome", {}),
+    }
 
 
 @ajax_login_required
@@ -419,17 +449,16 @@ def summary(user, proposal_doc):
         if can_undo:
             data["undo_until"] = _iso(proposal_doc.applied_date + datetime.timedelta(days=apply.UNDO_DAYS))
     if proposal_doc.team_id is not None:
-        data.update(_team_fields(proposal_doc))
+        data.update(_team_fields(user, proposal_doc))
     return data
 
 
-def _team_fields(proposal_doc):
+def _team_fields(user, proposal_doc):
     """What a team's proposal adds to its summary: scope and team_id; made_by, {user_id, username}
     of its starter; revised_by and revised_date, who asked for a revision and when, None for a first
     proposal; decided_by, who saved a choice on it last; decisions_version; applied_by;
-    reorganization_id; and undo_until, when the team's record of its apply runs out
-    (TeamReorganization.expire_date in apps/team/models.py), read in one query of its own, or None
-    before it is applied. Each person is named in one query, or None for an account deleted since."""
+    reorganization_id; and can_undo and undo_until (_team_undo). Each person is named in one query,
+    or None for an account deleted since."""
     revised = proposal_doc.revises is not None
     user_ids = {
         proposal_doc.started_by,
@@ -442,6 +471,7 @@ def _team_fields(proposal_doc):
     def named(user_id):
         return {"user_id": user_id, "username": names[user_id]} if user_id in names else None
 
+    undo_until = _team_undo(user, proposal_doc)
     return {
         "scope": team_scope.TEAM_SCOPE,
         "team_id": proposal_doc.team_id,
@@ -452,19 +482,33 @@ def _team_fields(proposal_doc):
         "decisions_version": proposal_doc.decisions_version or 0,
         "applied_by": named(proposal_doc.applied_by),
         "reorganization_id": proposal_doc.reorganization_id,
-        "undo_until": _iso(_record_runs_out(proposal_doc)),
+        "can_undo": undo_until is not None,
+        "undo_until": _iso(undo_until),
     }
 
 
-def _record_runs_out(proposal_doc):
-    """When the team's record of `proposal_doc`'s apply runs out, or None without one."""
-    if proposal_doc.reorganization_id is None:
+def _team_undo(user, proposal_doc):
+    """When the team's record of `proposal_doc`'s apply runs out (TeamReorganization.expire_date in
+    apps/team/models.py) while `user` could undo it now, or None. That is while it is applied, `user`
+    holds the owner's or a manager's seat on its team, and its record is the reorganization an undo of
+    the team's folders would take (apps/team/reorganize.py standing_undo): kept, not undone, within its
+    days, the team's newest not undone, and applied under the team's owner now. So once it is undone,
+    out of days, superseded by a later apply, applied before a hand over or its record is deleted,
+    can_undo is false and undo_until None, and a client never offers an Undo the undo would refuse or
+    counts down to one. It is advice, read without the team row lock: the undo asks again under it.
+
+    views.py: one query, and only for an applied proposal with a record. The seat is the one the
+    request has read (team_scope.team_run_seat), which every request that shows a team's proposal
+    reads first, and the team's owner comes with it."""
+    if proposal_doc.reorganization_id is None or proposal_doc.status not in (APPLYING, APPLIED):
         return None
-    return (
-        TeamReorganization.objects.filter(pk=proposal_doc.reorganization_id, team_id=proposal_doc.team_id)
-        .values_list("expire_date", flat=True)
-        .first()
-    )
+    seat = team_scope.team_run_seat(user)
+    if seat is None or seat.team_id != proposal_doc.team_id:
+        return None
+    standing = standing_undo(seat.team)
+    if standing is None or standing.pk != proposal_doc.reorganization_id:
+        return None
+    return standing.expire_date
 
 
 def _failed_revision(proposal_doc):

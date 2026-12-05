@@ -244,6 +244,13 @@ def TeamProGrants():
     # tasks.py: a bulk read of team sites can be undone for 7 days (apps/team/reads.py), and its record goes after.
     TeamReadUndo.objects.filter(expire_date__lte=now).delete()
 
+    # tasks.py: so can a Reorganize with AI apply of the team's folders, and its record goes after too, before the work
+    # left on the records still kept is queued again below (apps/team/reorganize.py, imported here as SetUpTeamSites
+    # imports it).
+    from apps.team.reorganize import delete_expired_reorganizations
+
+    delete_expired_reorganizations(now)
+
     # tasks.py: a lapse's or a revival's sites still waiting to be set aside or brought back some minutes after the
     # last step lost their task (apps/team/lifecycle.py).
     finish_left_parking(now)
