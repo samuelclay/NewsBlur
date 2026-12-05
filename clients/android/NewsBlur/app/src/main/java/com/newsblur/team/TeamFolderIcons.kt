@@ -7,12 +7,16 @@ import com.newsblur.domain.CustomIcon
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.util.Base64
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 
 /**
  * TeamFolderIcons.kt: a team folder's icon in the shape the server takes and gives (apps/reader/views.py
@@ -859,13 +863,14 @@ class TeamIconChooserReturns<P : Any>(
         if (kept != null && kept != savedCopy) copies.forget(kept)
     }
 
-    /** The chooser to bring back, from the dialog's saved state (onCreate), null when none was open. */
+    /**
+     * The chooser to bring back, from the dialog's saved state (onCreate), null when none was open. The copy it names
+     * is held, so no dialog's sweep removes it while this process has a use for it (TeamIconPhotoCopies.hold).
+     */
     fun restore(saved: TeamIconChooserReturn<P>?) {
         waiting = saved
+        saved?.keptPhoto?.let { copies.hold(it) }
     }
-
-    /** The copy the chooser still to come back names, which the dialog's sweep leaves (TeamIconPhotoCopies.sweep). */
-    val named: String? get() = waiting?.keptPhoto
 
     /**
      * The photo picker answered with no chooser open to take it: the photo is held for the chooser coming back when the
@@ -1016,23 +1021,36 @@ class TeamIconChooserPhotos<P : Any>(
 
 /**
  * TeamFolderIcons.kt: the copies of icon choosers' photos, in a folder of the app's own cache (dir), which no other
- * app reads and backups leave out, since a photo of up to 256 by 256 is too big for a dialog's saved state. Every file
- * operation runs on io, never on the thread that asks: keep and read are suspended until it is done, forget and sweep
- * are handed to scope, which outlives the dialog. Each copy has a name of its own, so a copy reaches only the chooser
- * whose state names it, and a dialog removes a copy it does not name only once no dialog has asked for it for
- * ABANDONED_AFTER_MS: every saved state that names a copy brings its time up to now (touch), so the day counts from
- * the last time the app said it still wanted it, not from the pick.
+ * app reads and backups leave out, since a photo of up to 256 by 256 is too big for a dialog's saved state.
  *
- * What stays possible, as a choice: a dialog whose state was last saved more than a day before another team dialog
- * is made (the app closed by the system meanwhile, say) can find its copy removed by that dialog's sweep, and comes
- * back without the photo, saying the image couldn't be read. Which dialogs could still be brought back is not
- * tracked, since that would have to outlast the app being closed.
+ * Every file operation on the folder (keep's write, read, forget, touch, sweep) runs on queue, one at a time and in the
+ * order it was asked, never on the thread that asks: keep and read are suspended until theirs is done, the others are
+ * handed to it and not waited on. The app makes every TeamIconPhotoCopies with inCache, which gives them all the
+ * process's one queue (processQueue), so two dialogs' work is ordered too: a sweep asked after a touch sees the time
+ * the touch set, one asked after a write sees the whole file, and a forget asked after a write removes it. Reading
+ * and decoding a picked photo is not on it (TeamFolderIconChooser.kt runs that on Dispatchers.IO), so a slow photo
+ * never holds up another dialog's copies: the longest thing on it is writing or reading one copy, at most about
+ * 260 KB, or a sweep of the folder's few files.
+ *
+ * Each copy has a name of its own, so a copy reaches only the chooser whose state names it. A sweep never removes a
+ * copy this process still has a use for (held: each copy it wrote, and each one a dialog was made again from, until
+ * it is forgotten), whatever order its dialogs were made and saved in. Of the rest, copies left by an app the system
+ * closed, it removes those no saved state has named for ABANDONED_AFTER_MS: every saved state that names a copy
+ * brings its time up to now (touch), so the day counts from the last time the app said it still wanted it.
+ *
+ * What stays possible, as a choice: once the system has closed the app, a dialog brought back more than a day after
+ * its state last named its copy, and only after another team dialog was made, finds the copy removed by that
+ * dialog's sweep and comes back without the photo, saying the image couldn't be read. Which dialogs could still be
+ * brought back is not tracked, since that would have to outlast the app being closed.
  */
 class TeamIconPhotoCopies(
     private val dir: File,
-    private val scope: CoroutineScope,
-    private val io: CoroutineDispatcher,
+    internal val queue: CoroutineDispatcher,
 ) {
+    // TeamFolderIcons.kt: forget, touch, hold and sweep are handed to the queue and not waited on. Nothing cancels this
+    // scope, so a removal asked as a dialog goes still runs.
+    private val handedOver = CoroutineScope(SupervisorJob() + queue)
+
     /**
      * png written as a new copy; its name once the copy is whole, or null when it could not be written (a file cut
      * short is removed). A copy whose writer was given up (its coroutine cancelled) is forgotten, never named.
@@ -1040,11 +1058,12 @@ class TeamIconPhotoCopies(
     suspend fun keep(png: ByteArray): String? {
         val name = "icon-${UUID.randomUUID()}.png"
         try {
-            return withContext(io) {
+            return withContext(queue) {
                 val file = File(dir, name)
                 try {
                     dir.mkdirs()
                     file.writeBytes(png)
+                    held += name
                     name
                 } catch (_: IOException) {
                     file.delete()
@@ -1059,7 +1078,7 @@ class TeamIconPhotoCopies(
 
     /** The copy named, read; null when it is gone or can't be read. */
     suspend fun read(name: String): ByteArray? =
-        withContext(io) {
+        withContext(queue) {
             try {
                 ours(name)?.readBytes()
             } catch (_: IOException) {
@@ -1067,9 +1086,12 @@ class TeamIconPhotoCopies(
             }
         }
 
-    /** The copy named is removed. */
+    /** The copy named is removed, and this process has no more use for it. */
     fun forget(name: String) {
-        scope.launch(io) { ours(name)?.delete() }
+        handedOver.launch {
+            held -= name
+            ours(name)?.delete()
+        }
     }
 
     /**
@@ -1078,21 +1100,25 @@ class TeamIconPhotoCopies(
      */
     fun touch(name: String) {
         val now = System.currentTimeMillis()
-        scope.launch(io) { ours(name)?.setLastModified(now) }
+        handedOver.launch { ours(name)?.setLastModified(now) }
     }
 
     /**
-     * Every copy in the folder that the dialog being made does not name (named) and whose time (when it was written, or
-     * when a saved state last named it) is more than ABANDONED_AFTER_MS before now is removed; another dialog's copy,
-     * named more recently, is left alone.
+     * A dialog was made again from a state that names this copy (TeamIconChooserReturns.restore), which may have been
+     * written before the app was last closed: this process has a use for it until it is forgotten.
      */
-    fun sweep(
-        named: Set<String>,
-        now: Long = System.currentTimeMillis(),
-    ) {
-        scope.launch(io) {
+    fun hold(name: String) {
+        handedOver.launch { held += name }
+    }
+
+    /**
+     * Every copy in the folder this process has no use for (not held) and whose time (when it was written, or when a
+     * saved state last named it) is more than ABANDONED_AFTER_MS before now is removed.
+     */
+    fun sweep(now: Long = System.currentTimeMillis()) {
+        handedOver.launch {
             dir.listFiles()?.forEach { file ->
-                if (file.name !in named && now - file.lastModified() > ABANDONED_AFTER_MS) file.delete()
+                if (file.name !in held && now - file.lastModified() > ABANDONED_AFTER_MS) file.delete()
             }
         }
     }
@@ -1102,6 +1128,21 @@ class TeamIconPhotoCopies(
 
     companion object {
         const val ABANDONED_AFTER_MS = 24L * 60 * 60 * 1000
+        private const val FOLDER = "team_icon_photos"
         private val COPY_NAME = Regex("icon-[0-9a-f-]+\\.png")
+
+        /**
+         * The process's one queue for the copies' file work: a single thread, which runs what it is given one at a
+         * time in the order given (Executors.newSingleThreadExecutor). A daemon, so it never keeps a JVM running.
+         */
+        val processQueue: CoroutineDispatcher =
+            Executors.newSingleThreadExecutor { work -> Thread(work, "team-icon-copies").apply { isDaemon = true } }.asCoroutineDispatcher()
+
+        // TeamFolderIcons.kt: the copies this process still has a use for, which no sweep removes. Only the queue's
+        // work changes it, so it changes in the order it was asked too.
+        private val held: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+        /** The copies as the app makes them for every team dialog: the folder in the app's cache, on processQueue. */
+        fun inCache(cacheDir: File) = TeamIconPhotoCopies(File(cacheDir, FOLDER), processQueue)
     }
 }

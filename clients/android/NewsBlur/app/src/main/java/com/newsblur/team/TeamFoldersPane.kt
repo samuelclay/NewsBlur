@@ -11,7 +11,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import androidx.annotation.StringRes
 import androidx.core.os.BundleCompat
-import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
@@ -22,9 +21,7 @@ import com.newsblur.domain.CustomIcon
 import com.newsblur.network.APIConstants
 import com.newsblur.team.TeamActivityText.Sentence
 import com.newsblur.util.UIUtils
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import java.io.File
 
 /**
  * TeamFoldersPane.kt: the team dialog's Folders and Coverage tabs (TeamDialogActivity.kt), the web's reader_team.js
@@ -126,13 +123,11 @@ class TeamFoldersPane(
     private var membersEditPending: Boolean? = null
     private var iconChooser: TeamFolderIconChooser? = null
 
-    // TeamFoldersPane.kt: the copies of icon choosers' photos in a folder of the app's cache, written, read and
-    // removed on Dispatchers.IO, a removal in the app process's own scope so it outlives the dialog; and the chooser
-    // that was open when the dialog was made again, until the folders are read. Made on first use, from onCreate, once
-    // the dialog has its cache folder.
-    private val iconCopies by lazy {
-        TeamIconPhotoCopies(File(activity.cacheDir, ICON_PHOTO_COPIES), ProcessLifecycleOwner.get().lifecycleScope, Dispatchers.IO)
-    }
+    // TeamFoldersPane.kt: the copies of icon choosers' photos in a folder of the app's cache, their file work on the
+    // process's one ordered queue that every team dialog shares (TeamIconPhotoCopies.inCache); and the chooser that
+    // was open when the dialog was made again, until the folders are read. Made on first use, from onCreate, once the
+    // dialog has its cache folder.
+    private val iconCopies by lazy { TeamIconPhotoCopies.inCache(activity.cacheDir) }
     private val iconReturns by lazy { TeamIconChooserReturns<Uri>(iconCopies) }
     private var feedListStale = false
 
@@ -1283,12 +1278,12 @@ class TeamFoldersPane(
 
     /**
      * The icon chooser to open again once the team's folders are read, from the dialog's saved state (onCreate). Every
-     * dialog made calls it, with a chooser to bring back or none, and sweeps the folder of copies off the main thread:
-     * a copy this dialog does not name goes only once it is abandoned (TeamIconPhotoCopies.sweep).
+     * dialog made calls it, with a chooser to bring back or none, and sweeps the folder of copies off the main thread,
+     * after the copy its state names is held: a copy goes only once it is abandoned (TeamIconPhotoCopies.sweep).
      */
     fun restoreIconChooser(saved: Bundle?) {
         iconReturns.restore(saved?.takeIf { it.containsKey(STATE_ICON_TEAM) }?.let { readIconChooser(it) })
-        iconCopies.sweep(setOfNotNull(iconReturns.named))
+        iconCopies.sweep()
     }
 
     private fun readIconChooser(state: Bundle): TeamIconChooserReturn<Uri> {
@@ -1967,9 +1962,5 @@ class TeamFoldersPane(
         private const val STATE_ICON_COLOR = "team_icon_color"
         private const val STATE_ICON_SET = "team_icon_set"
         private const val NO_FOLDER = -1L
-
-        // TeamFoldersPane.kt: the folder of the app's cache that holds the copies of choosers' photos
-        // (TeamIconPhotoCopies), its own so nothing else is swept with it.
-        private const val ICON_PHOTO_COPIES = "team_icon_photos"
     }
 }

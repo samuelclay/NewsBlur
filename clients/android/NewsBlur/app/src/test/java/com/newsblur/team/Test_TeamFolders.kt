@@ -17,6 +17,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import okio.Buffer
@@ -24,12 +25,18 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.util.Base64
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.thread
 import kotlin.coroutines.CoroutineContext
 
 // Test_TeamFolders.kt: the team dialog's Folders tab and a folder's settings (TeamFolderRules.kt, the web's
@@ -55,8 +62,7 @@ class Test_TeamFolders {
 
     private val ownIcon = TeamFolderIcon("preset", "landmark", "#1e88e5", "lucide")
 
-    private fun copies(io: CoroutineDispatcher = Dispatchers.Unconfined) =
-        TeamIconPhotoCopies(copiesDir, CoroutineScope(Dispatchers.Unconfined), io)
+    private fun copies(queue: CoroutineDispatcher = Dispatchers.Unconfined) = TeamIconPhotoCopies(copiesDir, queue)
 
     private fun files(): List<String> = copiesDir.list()?.sorted().orEmpty()
 
@@ -76,7 +82,7 @@ class Test_TeamFolders {
         val copies = copies()
         val returns = returns(copies)
         returns.restore(state)
-        copies.sweep(setOfNotNull(returns.named))
+        copies.sweep()
         val reopen = returns.foldersRead(1, "active", listing()) ?: return null
         return photos(copies = copies, picked = reopen.icon, kept = reopen.keptPhoto).also { runBlocking { it.keptBack() } }
     }
@@ -756,8 +762,7 @@ class Test_TeamFolders {
         assertNull(back.reading)
         // Test_TeamFolders.kt: a copy that can't be written still lets the photo be saved, and the saved state carries
         // the photo itself to be read again.
-        val notAFolder =
-            TeamIconPhotoCopies(temporaryFolder.newFile("not_a_folder"), CoroutineScope(Dispatchers.Unconfined), Dispatchers.Unconfined)
+        val notAFolder = TeamIconPhotoCopies(temporaryFolder.newFile("not_a_folder"), Dispatchers.Unconfined)
         val unwritable = photos(mapOf("photo" to byteArrayOf(1, 2)), notAFolder)
         assertEquals(TeamFolderIconDraft.PhotoOutcome.APPLIED, runBlocking { unwritable.read("photo") })
         assertTrue(unwritable.draft.changed)
@@ -863,8 +868,11 @@ class Test_TeamFolders {
             }
         }
         // Test_TeamFolders.kt: the app was killed with a chooser open and that dialog never came back a day later:
-        // its copy goes. Another dialog's, an hour old, stays, and so does the one this dialog names, however old.
-        copies().sweep(setOf("icon-named.png"), now)
+        // its copy goes. Another dialog's, an hour old, stays, and so does the one the dialog being made from its saved
+        // state names, however old (TeamFoldersPane.restoreIconChooser).
+        val copies = copies()
+        returns(copies).restore(TeamIconChooserReturn(1, 2, "LIST", null, "icon-named.png", null, photoOut = false))
+        copies.sweep(now)
         assertEquals(listOf("icon-named.png", "icon-other-dialog.png"), files())
     }
 
@@ -898,7 +906,7 @@ class Test_TeamFolders {
             writeBytes(byteArrayOf(1))
             setLastModified(0)
         }
-        copies.sweep(emptySet())
+        copies.sweep()
         assertEquals(listOf("icon-old.png"), files())
         io.runAll()
         assertEquals(listOf<String>(), files())
@@ -971,7 +979,7 @@ class Test_TeamFolders {
         // chooser comes back with photo A, Save on.
         val again = returns()
         again.restore(state)
-        copies().sweep(setOfNotNull(again.named))
+        copies().sweep()
         val reopen = requireNotNull(again.foldersRead(1, "active", listing()))
         val back = photos(kept = reopen.keptPhoto, release = again::release)
         assertTrue(runBlocking { back.keptBack() })
@@ -1037,7 +1045,7 @@ class Test_TeamFolders {
         // another team dialog is made: that dialog's sweep leaves the copy the state named, and removes the one no state
         // has named since it was written two days ago.
         returns().save(TeamIconChooserReturn(1, 2, "LIST", null, named, null, photoOut = false))
-        copies().sweep(emptySet(), System.currentTimeMillis() + hour)
+        copies().sweep(System.currentTimeMillis() + hour)
         assertEquals(listOf(named), files())
         // Test_TeamFolders.kt: a state that names a copy gone by then does not bring it back.
         returns().save(TeamIconChooserReturn(1, 2, "LIST", null, notNamed, null, photoOut = false))
@@ -1071,10 +1079,102 @@ class Test_TeamFolders {
             assertEquals(what, listOf<String>(), files())
         }
     }
+
+    @Test
+    fun test_a_sweep_asked_while_another_dialogs_touch_is_pending_runs_after_it_on_the_queue_every_dialog_shares() {
+        val name = "icon-0000000d.png"
+        copiesDir.mkdirs()
+        val copy =
+            File(copiesDir, name).apply {
+                writeBytes(byteArrayOf(1))
+                setLastModified(System.currentTimeMillis() - 48 * 60 * 60 * 1000L)
+            }
+        val twoDaysOld = copy.lastModified()
+        // Test_TeamFolders.kt: two dialogs' copies, made as the app makes them, share the process's one queue.
+        val saving = TeamIconPhotoCopies.inCache(temporaryFolder.root)
+        val made = TeamIconPhotoCopies.inCache(temporaryFolder.root)
+        assertSame(TeamIconPhotoCopies.processQueue, saving.queue)
+        assertSame(saving.queue, made.queue)
+        // Test_TeamFolders.kt: with the queue still busy, one dialog's saved state names the copy, two days old, and
+        // another dialog made just after asks for its sweep while that touch is still pending.
+        val busy = CountDownLatch(1)
+        try {
+            CoroutineScope(TeamIconPhotoCopies.processQueue).launch { busy.await() }
+            saving.touch(name)
+            made.sweep()
+            assertEquals(twoDaysOld, copy.lastModified())
+        } finally {
+            busy.countDown()
+        }
+        // Test_TeamFolders.kt: once both have run, in the order they were asked, the copy is still there.
+        runBlocking { withContext(TeamIconPhotoCopies.processQueue) {} }
+        assertEquals(listOf(name), files())
+    }
+
+    @Test
+    fun test_the_processs_queue_runs_what_it_is_given_one_at_a_time_in_the_order_given() {
+        val askers = 4
+        val each = 500
+        val ran = ConcurrentLinkedQueue<Pair<Int, Int>>()
+        val running = AtomicInteger()
+        val overlaps = AtomicInteger()
+        val done = CountDownLatch(askers * each)
+        val go = CountDownLatch(1)
+        // Test_TeamFolders.kt: four threads, as four dialogs would, hand the queue 500 pieces of work each, all at once.
+        val threads =
+            (0 until askers).map { asker ->
+                thread {
+                    go.await()
+                    val scope = CoroutineScope(TeamIconPhotoCopies.processQueue)
+                    repeat(each) { piece ->
+                        scope.launch {
+                            if (running.incrementAndGet() != 1) overlaps.incrementAndGet()
+                            ran += asker to piece
+                            Thread.yield()
+                            running.decrementAndGet()
+                            done.countDown()
+                        }
+                    }
+                }
+            }
+        go.countDown()
+        threads.forEach { it.join() }
+        assertTrue(done.await(30, TimeUnit.SECONDS))
+        // Test_TeamFolders.kt: never two at once, and each thread's work in the order it gave it.
+        assertEquals(0, overlaps.get())
+        for (asker in 0 until askers) {
+            assertEquals((0 until each).toList(), ran.filter { it.first == asker }.map { it.second })
+        }
+    }
+
+    @Test
+    fun test_a_copy_this_app_still_has_a_use_for_is_never_swept_whatever_order_its_dialogs_were_made_in() {
+        val twoDaysAgo = System.currentTimeMillis() - 48 * 60 * 60 * 1000L
+        // Test_TeamFolders.kt: a dialog shows a photo it copied two days ago and has been on screen since, its state
+        // not saved again. Another team dialog made over it sweeps before the first is stopped and saves its state
+        // (Android creates the new dialog first), so that touch comes after the sweep: the copy stays.
+        val shown = photos(mapOf("a" to byteArrayOf(1))).also { runBlocking { it.read("a") } }
+        val copy = requireNotNull(shown.kept)
+        File(copiesDir, copy).setLastModified(twoDaysAgo)
+        copies().sweep()
+        returns().save(TeamIconChooserReturn(1, 2, "LIST", null, copy, null, photoOut = false))
+        assertEquals(listOf(copy), files())
+        // Test_TeamFolders.kt: the app started again, a dialog made from a state that names a copy written before it
+        // was closed, two days old, and another dialog made over it before it saves: that copy stays too.
+        val restored = "icon-0000000c.png"
+        File(copiesDir, restored).apply {
+            writeBytes(byteArrayOf(2))
+            setLastModified(twoDaysAgo)
+        }
+        returns().restore(TeamIconChooserReturn(1, 2, "LIST", null, restored, null, photoOut = false))
+        copies().sweep()
+        assertEquals(listOf(copy, restored).sorted(), files())
+    }
 }
 
-// Test_TeamFolders.kt: a stand in for Dispatchers.IO that runs nothing until the test lets it, so a test sees which
-// file work waits for it and that none is done in the thread that asks.
+// Test_TeamFolders.kt: a stand in for the copies' queue (TeamIconPhotoCopies.processQueue), which holds what it is
+// given in order and runs nothing until the test lets it, so a test sees which file work waits for it and that none
+// is done in the thread that asks.
 private class HeldWork : CoroutineDispatcher() {
     private val held = ArrayDeque<Runnable>()
 
