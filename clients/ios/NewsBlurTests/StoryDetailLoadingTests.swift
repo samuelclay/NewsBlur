@@ -1572,11 +1572,15 @@ import XCTest
         feed.events.removeAll()
         feed.eventTimes.removeAll()
         let titleStart = table.contentOffset.y
+        // StoryDetailLoadingTests.swift: where the fourth title is drawn before Next, partly visible at the bottom.
+        let cellStart = try XCTUnwrap(titles.lastFrameCell, "The fourth title must be drawn before Next")
         let pagerEnd = pages.scrollView.contentOffset.x + pages.scrollView.bounds.width
         let titlesFinished = expectation(description: "The native title reveal animation completes")
         var titleOffsetAtCompletion: CGFloat?
+        var titlesCompletedAt: CFTimeInterval?
         feed.titleScrollDidFinish = {
             titleOffsetAtCompletion = table.contentOffset.y
+            titlesCompletedAt = CACurrentMediaTime()
             titlesFinished.fulfill()
         }
         let articleFinished = expectation(description: "The native article scroll animation completes")
@@ -1606,6 +1610,12 @@ import XCTest
             let finalArticlePosition = articlePages[0].view.convert(CGPoint.zero, to: window).x
             return abs(titleOffset - table.contentOffset.y) < 0.5 &&
                 abs(articlePosition - finalArticlePosition) < 0.5 && pages.currentPage.pageIndex == 3
+        }
+        // StoryDetailLoadingTests.swift reads the fourth title from a frame drawn after UIKit said the reveal ended, however
+        // long a busy runner takes to draw one, so a stall can't leave its last sample from the middle of the reveal.
+        await waitForState("A frame is drawn after the title reveal completes") {
+            guard let completed = titlesCompletedAt, let drawn = titles.sampleTimes.last else { return false }
+            return drawn > completed
         }
         titles.stop()
         motion.stop()
@@ -1637,6 +1647,12 @@ import XCTest
         for (earlier, later) in zip(titles.cellPositions, titles.cellPositions.dropFirst()) {
             XCTAssertLessThanOrEqual(later, earlier + 0.5, "The drawn fourth cell must continuously move up into view")
         }
+        // StoryDetailLoadingTests.swift: the reveal leaves the drawn fourth title where the table carried it, its starting
+        // place less the distance the table scrolled. That holds when a runner draws only the start and the end, and fails
+        // when the cell stays put on screen or stops being drawn: a last frame without it fails here, never passes.
+        let cellEnd = try XCTUnwrap(titles.lastFrameCell, "The fourth title must be drawn once its reveal completes")
+        XCTAssertEqual(cellEnd, cellStart - (table.contentOffset.y - titleStart), accuracy: 0.5,
+                       "The fourth title must be drawn where the table's scroll carried it")
         // StoryDetailLoadingTests.swift checks what a cut or a jump looks like, not how many frames were drawn:
         // UIScrollView moves on the main thread by the clock, so a stalled runner draws a sound animation as its start
         // and its end alone (StorySelectionFrameRecorder.motionFailures).
@@ -3871,6 +3887,9 @@ private final class NextButtonReadingStories: StoriesCollection {
     private var frameObserver: StoryPresentationFrameObserver?
     private(set) var offsets: [CGFloat] = []
     private(set) var cellPositions: [CGFloat] = []
+    /// Where the latest frame drew the target cell, nil when that frame drew none: no cell for the row, or one hidden
+    /// or transparent.
+    private(set) var lastFrameCell: CGFloat?
     private(set) var sampleTimes: [CFTimeInterval] = []
     init(table: UITableView, window: UIWindow, target: IndexPath) {
         self.table = table
@@ -3887,9 +3906,12 @@ private final class NextButtonReadingStories: StoriesCollection {
         guard let presentation = table.layer.presentation(), let root = window.layer.presentation() else { return }
         offsets.append(presentation.bounds.origin.y)
         sampleTimes.append(now)
-        if let cell = table.cellForRow(at: target)?.layer.presentation() {
+        lastFrameCell = nil
+        if let cell = table.cellForRow(at: target)?.layer.presentation(), !cell.isHidden, cell.opacity > 0.01 {
             // StoryDetailLoadingTests.swift measures the actual cell through all animated ancestors, not only UITableView's model offset.
-            cellPositions.append(cell.convert(CGPoint.zero, to: root).y)
+            let position = cell.convert(CGPoint.zero, to: root).y
+            cellPositions.append(position)
+            lastFrameCell = position
         }
     }
 }
