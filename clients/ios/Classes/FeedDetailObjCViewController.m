@@ -5590,6 +5590,9 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
 }
 
 - (NSString *)storyHeightListKeyForTableView:(UITableView *)tableView {
+    // Daily Briefing rows skip dropStoryRowHeightsIfLayoutChangedForTableView:, so nothing would drop a kept
+    // key when their table changes width. Their key is built each time, as it was before it was shared.
+    if (storiesCollection.isDailyBriefing) return [self buildStoryHeightListKeyForTableView:tableView];
     if (!self.storyHeightListKey) self.storyHeightListKey = [self buildStoryHeightListKeyForTableView:tableView];
     return self.storyHeightListKey;
 }
