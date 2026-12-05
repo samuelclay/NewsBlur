@@ -125,7 +125,7 @@ public class ItemSetFragment extends NbFragment {
     private final static int GRID_SPACING_DP = 5;
     private int gridSpacingPx;
 
-    private GridLayoutManager layoutManager;
+    private StoryGridLayoutManager layoutManager;
     private StoryViewAdapter adapter;
     // an optional pending scroll state to restore.
     private Parcelable gridState;
@@ -137,9 +137,7 @@ public class ItemSetFragment extends NbFragment {
     // rarely thereafter
     private boolean fleuronResized = false;
 
-    // track the last auto-marked story by hash so unread-only list shrinkage doesn't renumber us
-    @Nullable
-    private String lastAutoMarkStoryHash;
+    private boolean scrollingToAddedStory;
 
     public int indexOfLastUnread = -1;
     public boolean fullFlingComplete = false;
@@ -156,10 +154,6 @@ public class ItemSetFragment extends NbFragment {
     // Where they went: the list's top or end, or null for a list in relevance order, where each joined its group.
     @Nullable
     private RealtimeUpdates.NewStories.Placement pendingNewStoryPlacement;
-    // ItemSetFragment.java brings the first story placed in a list in relevance order into view; the stories that
-    // scroll passes stay unread, as the reader skipped them rather than read them (held until the scroll ends or the
-    // reader takes over).
-    private boolean holdScrollMarkRead = false;
     @Nullable
     private NewStoriesEntrance newStoriesEntrance;
     @Nullable
@@ -274,7 +268,7 @@ public class ItemSetFragment extends NbFragment {
         StoryListStyle listStyle = prefsRepo.getStoryListStyle(getFeedSet());
 
         calcColumnCount(listStyle);
-        layoutManager = new StoryGridLayoutManager(requireContext(), columnCount);
+        layoutManager = new StoryGridLayoutManager(requireContext(), columnCount, this::firstMarkablePosition);
         binding.itemgridfragmentGrid.setLayoutManager(layoutManager);
         binding.itemgridfragmentGrid.setItemAnimator(new com.newsblur.view.StoryEntranceItemAnimator());
         setupAnimSpeeds();
@@ -500,7 +494,7 @@ public class ItemSetFragment extends NbFragment {
             // (BlurDatabaseHelper.java pins them), with any it held back since the last resume just below.
             scrollToTop();
         } else {
-            holdScrollMarkRead = pendingNewStoryPlacement == null;
+            scrollingToAddedStory = true;
             binding.itemgridfragmentGrid.smoothScrollToPosition(adapter.getDisplayPositionForStoryIndex(firstIndex));
         }
         // NewStoriesEntrance.kt slides them in during the frame that first lays them out.
@@ -795,8 +789,8 @@ public class ItemSetFragment extends NbFragment {
         if (adapter != null) adapter.onStoryListScrollStateChanged(newState);
         int oldState = storyListScrollState;
         storyListScrollState = newState;
-        if (newState == RecyclerView.SCROLL_STATE_DRAGGING || newState == RecyclerView.SCROLL_STATE_IDLE) {
-            holdScrollMarkRead = false;
+        if (newState != RecyclerView.SCROLL_STATE_SETTLING || !layoutManager.isSmoothScrolling()) {
+            scrollingToAddedStory = false;
         }
 
         if (newState == RecyclerView.SCROLL_STATE_DRAGGING) {
@@ -1189,37 +1183,33 @@ public class ItemSetFragment extends NbFragment {
             indexOfLastUnread = -1;
         }
 
-        if (prefsRepo.isMarkReadOnFeedScroll()) {
-            // Mark a story as read either when it has fully scrolled off the top, or when
-            // it's the topmost partially-visible row and its vertical midpoint has crossed
-            // the bottom of the feed bar (the top edge of the RecyclerView). The halfway
-            // threshold lets users actually see the unread-to-read transition instead of
-            // missing it.
-            int firstVisible = layoutManager.findFirstVisibleItemPosition();
-            int storyCount = adapter.getStoryCount();
-            int lastAutoMarkPosition = getLastAutoMarkPosition();
-            boolean topRowHalfwayPastFold = isTopRowHalfwayPastFold(firstVisible, storyCount);
-            int markEnd = AutoMarkReadRangeDecider.findMarkEnd(firstVisible, topRowHalfwayPastFold, storyCount);
-            if (holdScrollMarkRead && markEnd > lastAutoMarkPosition) {
-                // ItemSetFragment.java: the scroll to a placed new story passes these unread; later scrolling starts after them.
-                Story passed = adapter.getStory(markEnd);
-                if (passed != null) lastAutoMarkStoryHash = passed.storyHash;
-            } else if (markEnd > lastAutoMarkPosition) {
-                // mark all stories between the previous mark position and the new one
-                for (int i = lastAutoMarkPosition + 1; i <= markEnd; i++) {
-                    Story story = adapter.getStory(i);
-                    if (story != null) {
-                        lastAutoMarkStoryHash = story.storyHash;
-                        feedUtils.markStoryAsRead(story, requireContext());
-                    }
-                }
+        int markStart = layoutManager.getFirstMarkableBeforeScroll();
+        if (markStart != RecyclerView.NO_POSITION) {
+            int markLimit = firstPositionBelowFold();
+            for (int i = markStart; i < markLimit; i++) {
+                Story story = adapter.getStory(i);
+                if (story != null && !story.read) feedUtils.markStoryAsRead(story, requireContext());
             }
         }
     }
 
-    private int getLastAutoMarkPosition() {
-        if (lastAutoMarkStoryHash == null) return -1;
-        return adapter.getDisplayPositionForStoryHash(lastAutoMarkStoryHash);
+    int firstMarkablePosition() {
+        if (!dataSeenYet || adapter == null || !prefsRepo.isMarkReadOnFeedScroll() || adapter.isFollowingReadingStory()) {
+            return RecyclerView.NO_POSITION;
+        }
+        // Keep the new-stories jump excluded through its final deceleration after the target comes into view.
+        if (scrollingToAddedStory && (layoutManager.isSmoothScrolling() || storyListScrollState == RecyclerView.SCROLL_STATE_SETTLING)) {
+            return RecyclerView.NO_POSITION;
+        }
+        return firstPositionBelowFold();
+    }
+
+    private int firstPositionBelowFold() {
+        int firstVisible = layoutManager.findFirstVisibleItemPosition();
+        if (firstVisible == RecyclerView.NO_POSITION) return RecyclerView.NO_POSITION;
+        int storyCount = adapter.getStoryCount();
+        boolean halfway = isTopRowHalfwayPastFold(firstVisible, storyCount);
+        return AutoMarkReadRangeDecider.findMarkEnd(firstVisible, halfway, storyCount) + 1;
     }
 
     /**

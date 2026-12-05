@@ -283,7 +283,11 @@ def check_back_lands_on_story(ctx):
     ctx.wait(300)
     ctx.tap_story(0)
     for _ in range(6):
-        ctx.touch.swipe(width - 60, 600, 60, 610, steps=10)
+        # page_scroll.py tests where Back lands. Start on the headline so an embedded audio
+        # player can't take the swipe as a drag on its controls.
+        headline = page.locator(".NB-mobile-story-page-current .NB-feed-story-title").first.bounding_box()
+        y = headline["y"] + headline["height"] / 2
+        ctx.touch.swipe(width - 60, y, 60, y, steps=10)
         ctx.wait(900)
     # The browser's own back, as Safari's edge swipe is: the history moves and nothing slides.
     page.evaluate("window.history.back()")
