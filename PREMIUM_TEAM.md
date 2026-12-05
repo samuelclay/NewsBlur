@@ -1159,7 +1159,7 @@ Core:
   - [x] Server: what a team run covers and the team's room, the team's one proposal, making and revising it, the apply for everyone, the 7 day undo, and what the dialog and Activity are told of both
   - [x] Web: the Reorganize dialog for a team (the choice beside "My folders", the review, the second manager's screens, confirm, applied and Undo)
   - [x] Web: the reorganization and its undo in the team dialog's Activity, with Undo
-  - [ ] iOS and macOS: the reorganization and its undo in Activity, with Undo
+  - [x] iOS and macOS: the reorganization and its undo in Activity, with Undo
   - [ ] Android: the reorganization and its undo in Activity, with Undo
 - [ ] 4. Shared dialog pieces from Preferences, the team dialog with Members and Billing tabs, the join screen, the upgrade dialog row and callouts (web, iOS, Android)
   - [x] Web: the shared dialog pieces, the team dialog with Members, Activity and Billing tabs, the staff Team section, Team in the settings menu and the dashboard list
