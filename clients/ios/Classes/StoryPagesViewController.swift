@@ -53,6 +53,8 @@ private extension UserDefaults {
 /// Manages story pages, containing the previous, current, and next stories.
 class StoryPagesViewController: StoryPagesObjCViewController {
     private var markReadObservation: NSKeyValueObservation?
+    private var widgetReloadWorkItem: DispatchWorkItem?
+    private var backgroundObserver: NSObjectProtocol?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -67,6 +69,13 @@ class StoryPagesViewController: StoryPagesObjCViewController {
         }
     }
 
+    deinit {
+        widgetReloadWorkItem?.cancel()
+        if let backgroundObserver {
+            NotificationCenter.default.removeObserver(backgroundObserver)
+        }
+    }
+
     /// Convenience initializer to load a new instance of this class from the XIB.
     convenience init() {
         self.init(nibName: "StoryPagesViewController", bundle: nil)
@@ -74,8 +83,34 @@ class StoryPagesViewController: StoryPagesObjCViewController {
         self.appDelegate = NewsBlurAppDelegate.shared()
     }
     
-    /// Reload the widget timeline.
+    /// Reload the widget timeline, coalescing rapid scroll-read updates into a single WidgetKit IPC call.
     @objc func reloadWidget() {
+        ensureBackgroundObserver()
+        widgetReloadWorkItem?.cancel()
+        let workItem = DispatchWorkItem { [weak self] in
+            self?.widgetReloadWorkItem = nil
+            WidgetCenter.shared.reloadAllTimelines()
+        }
+        widgetReloadWorkItem = workItem
+        // StoryPagesViewController.swift coalesces bursts of mark-as-read calls so scrolling does not hit chronod per row.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0, execute: workItem)
+    }
+
+    private func ensureBackgroundObserver() {
+        guard backgroundObserver == nil else { return }
+        backgroundObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.didEnterBackgroundNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.flushPendingWidgetReload()
+        }
+    }
+
+    private func flushPendingWidgetReload() {
+        guard let workItem = widgetReloadWorkItem else { return }
+        workItem.cancel()
+        widgetReloadWorkItem = nil
         WidgetCenter.shared.reloadAllTimelines()
     }
     

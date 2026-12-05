@@ -88,6 +88,8 @@
 - (void)transferStoriesFromCollection:(StoriesCollection *)fromCollection;
 
 - (BOOL)isStoryUnread:(NSDictionary *)story;
+- (NSInteger)loadedStoryUnreadStateForHash:(NSString *)storyHash;
+- (NSDictionary *)activeFeedStoryWithHash:(NSString *)storyHash;
 - (void)calculateStoryLocations;
 - (NSInteger)indexOfNextUnreadStory;
 - (NSInteger)locationOfNextUnreadStory;

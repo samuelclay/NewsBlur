@@ -782,6 +782,8 @@ static BOOL NBBoolPreferenceValue(id value) {
     // perform these only if coming from the feed detail view
     if (appDelegate.inFeedDetail) {
         appDelegate.inFeedDetail = NO;
+        self.needsDeferredFeedTitlesReload = NO;
+        self.needsDeferredFeedCountRefresh = NO;
         // Pull-up next unread navigation can mark several feeds read before returning here.
         [self calculateFeedLocations];
         [self reloadFeedTitlesTable];
@@ -793,6 +795,8 @@ static BOOL NBBoolPreferenceValue(id value) {
         if (self.notifier.pendingHide) {
             [self hideNotifier];
         }
+    } else {
+        [self flushDeferredFeedListUpdatesIfNeeded];
     }
     
     if (self.searchFeedIds) {
@@ -3110,12 +3114,32 @@ static BOOL NBBoolPreferenceValue(id value) {
 }
 
 - (void)reloadFeedTitlesTable {
+    self.needsDeferredFeedTitlesReload = NO;
+    self.needsDeferredFeedCountRefresh = NO;
     [self cancelFaviconPrefetch];
     [self resetRowHeights];
     [appDelegate.folderCountCache removeAllObjects];
     [self.feedTitlesTable reloadData];
     [self highlightSelection];
     [self prepareVisibleFeedFavicons];
+}
+
+// FeedsObjCViewController.m flushes realtime reloads or count updates deferred while off-screen or while scrolling story titles.
+- (void)flushDeferredFeedListUpdatesIfNeeded {
+    if (self.feedTitlesTable.window == nil) {
+        return;
+    }
+    if (self.needsDeferredFeedTitlesReload) {
+        self.needsDeferredFeedTitlesReload = NO;
+        self.needsDeferredFeedCountRefresh = NO;
+        [self reloadFeedTitlesTable];
+        [self refreshHeaderCounts];
+    } else if (self.needsDeferredFeedCountRefresh) {
+        self.needsDeferredFeedCountRefresh = NO;
+        [self refreshVisibleFeedCounts];
+        [self refreshFolderCounts];
+        [self refreshHeaderCounts];
+    }
 }
 
 // FeedsObjCViewController.m keys entrances by feed identity so count refreshes never replay them.
@@ -4716,12 +4740,54 @@ heightForHeaderInSection:(NSInteger)section {
 - (void)finishRefreshingFeedList:(NSDictionary *)results feedId:(NSString *)feedId loadFavicons:(BOOL)loadFavicons {
     NSUInteger accountGeneration = self.feedListAccountGeneration;
     NSInteger intelligenceLevel = self.appDelegate.selectedIntelligence;
+    BOOL isRealtimeUpdate = [feedId isKindOfClass:[NSString class]] && [feedId isEqualToString:@"realtime"];
     // FeedsObjCViewController.m computes visibility on snapshots, then publishes on main
     // only if authentication has not replaced the account while this work was queued.
-    NSDictionary *previousCounts = [[NSDictionary alloc] initWithDictionary:self.appDelegate.dictUnreadCounts ?: @{} copyItems:YES];
-    NSArray *folderNames = [self.appDelegate.dictFoldersArray copy];
-    NSDictionary *folderFeeds = [[NSDictionary alloc] initWithDictionary:self.appDelegate.dictFolders ?: @{} copyItems:YES];
-    NSDictionary *activeLocations = [[NSDictionary alloc] initWithDictionary:self.activeFeedLocations ?: @{} copyItems:YES];
+    NSDictionary *previousCounts;
+    NSArray *folderNames = nil;
+    NSDictionary *folderFeeds = nil;
+    NSDictionary *activeLocations = nil;
+    if (isRealtimeUpdate) {
+        // Realtime updates typically carry a few changed feeds; snapshot only those keys instead of deep-copying every subscription.
+        NSMutableDictionary *subset = [NSMutableDictionary dictionary];
+        NSDictionary *allCounts = self.appDelegate.dictUnreadCounts;
+        BOOL needsFolderSnapshot = NO;
+        NSDictionary *incomingFeeds = [results[@"feeds"] isKindOfClass:[NSDictionary class]] ? results[@"feeds"] : nil;
+        for (id key in incomingFeeds) {
+            NSString *feedIdStr = [key isKindOfClass:[NSString class]] ? key : [NSString stringWithFormat:@"%@", key];
+            NSDictionary *existing = allCounts[feedIdStr];
+            if (![existing isKindOfClass:[NSDictionary class]]) continue;
+            subset[feedIdStr] = [existing copy];
+            if (!needsFolderSnapshot) {
+                NSDictionary *incoming = incomingFeeds[key];
+                if ([incoming isKindOfClass:[NSDictionary class]] &&
+                    ((intelligenceLevel > 0 && [existing[@"ps"] intValue] > 0 && [incoming[@"ps"] intValue] == 0) ||
+                     (intelligenceLevel == 0 && ([existing[@"ps"] intValue] > 0 || [existing[@"nt"] intValue] > 0) &&
+                      [incoming[@"ps"] intValue] == 0 && [incoming[@"nt"] intValue] == 0))) {
+                    needsFolderSnapshot = YES;
+                }
+            }
+        }
+        NSDictionary *incomingSocial = [results[@"social_feeds"] isKindOfClass:[NSDictionary class]] ? results[@"social_feeds"] : nil;
+        for (id key in incomingSocial) {
+            NSString *feedIdStr = [key isKindOfClass:[NSString class]] ? key : [NSString stringWithFormat:@"%@", key];
+            NSDictionary *existing = allCounts[feedIdStr];
+            if ([existing isKindOfClass:[NSDictionary class]]) {
+                subset[feedIdStr] = [existing copy];
+            }
+        }
+        previousCounts = subset;
+        if (needsFolderSnapshot) {
+            folderNames = [self.appDelegate.dictFoldersArray copy];
+            folderFeeds = [[NSDictionary alloc] initWithDictionary:self.appDelegate.dictFolders ?: @{} copyItems:YES];
+            activeLocations = [[NSDictionary alloc] initWithDictionary:self.activeFeedLocations ?: @{} copyItems:YES];
+        }
+    } else {
+        previousCounts = [[NSDictionary alloc] initWithDictionary:self.appDelegate.dictUnreadCounts ?: @{} copyItems:YES];
+        folderNames = [self.appDelegate.dictFoldersArray copy];
+        folderFeeds = [[NSDictionary alloc] initWithDictionary:self.appDelegate.dictFolders ?: @{} copyItems:YES];
+        activeLocations = [[NSDictionary alloc] initWithDictionary:self.activeFeedLocations ?: @{} copyItems:YES];
+    }
     dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT,
                                              (unsigned long)NULL), ^(void) {
         if (accountGeneration != self.feedListAccountGeneration) return;
@@ -4795,8 +4861,18 @@ heightForHeaderInSection:(NSInteger)section {
             }
             [self.stillVisibleFeeds addEntriesFromDictionary:visibleUpdates];
             [self.appDelegate.folderCountCache removeAllObjects];
-            [self reloadFeedTitlesTable];
-            [self refreshHeaderCounts];
+            UITableView *titlesTable = self.appDelegate.feedDetailViewController.storyTitlesTable;
+            BOOL titlesOnScreen = titlesTable.window != nil;
+            BOOL readerOnScreen = titlesOnScreen || self.appDelegate.storyPagesViewController.viewIfLoaded.window != nil;
+            BOOL hiddenBehindReader = readerOnScreen && self.feedTitlesTable.window == nil;
+            BOOL storyTitlesScrolling = titlesOnScreen && (titlesTable.dragging || titlesTable.decelerating);
+            if (isRealtimeUpdate && (hiddenBehindReader || storyTitlesScrolling)) {
+                // FeedsObjCViewController.m avoids full off-screen or mid-scroll sidebar reloads during realtime count bursts.
+                self.needsDeferredFeedTitlesReload = YES;
+            } else {
+                [self reloadFeedTitlesTable];
+                [self refreshHeaderCounts];
+            }
             if (!feedId) {
                 [self.appDelegate startOfflineQueue];
             }

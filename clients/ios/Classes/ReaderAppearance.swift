@@ -108,12 +108,68 @@ class ReaderAppearance: NSObject {
     ]
 
     private static var defaults: UserDefaults { UserDefaults.standard }
+    private static let cacheLock = NSLock()
+    private static var cacheGeneration: UInt64 = 0
+    private static var cachedValues: [String: String] = [:]
+    private static var cachedFonts: [String: UIFont] = [:]
+    private static let defaultsObserver: NSObjectProtocol = NotificationCenter.default.addObserver(
+        forName: UserDefaults.didChangeNotification,
+        object: UserDefaults.standard,
+        queue: nil
+    ) { _ in
+        invalidateCache()
+    }
+
+    private static func invalidateCache() {
+        cacheLock.lock()
+        cacheGeneration &+= 1
+        cachedValues.removeAll(keepingCapacity: true)
+        cachedFonts.removeAll(keepingCapacity: true)
+        cacheLock.unlock()
+    }
+
+    private static func cachedFont(named name: String, size: CGFloat, fallbackWeight: UIFont.Weight) -> UIFont {
+        _ = defaultsObserver
+        let cacheKey = "\(name)|\(size)|\(fallbackWeight.rawValue)"
+        cacheLock.lock()
+        if let existing = cachedFonts[cacheKey] {
+            cacheLock.unlock()
+            return existing
+        }
+        let generation = cacheGeneration
+        cacheLock.unlock()
+        let font = UIFont(name: name, size: size) ?? UIFont.systemFont(ofSize: size, weight: fallbackWeight)
+        cacheLock.lock()
+        if cacheGeneration == generation {
+            cachedFonts[cacheKey] = font
+        }
+        cacheLock.unlock()
+        return font
+    }
 
     // MARK: - Reading and writing
 
     /// The reader's choice for a setting, or its default.
     @objc(choiceForKey:)
     static func value(_ key: String) -> String {
+        _ = defaultsObserver
+        cacheLock.lock()
+        if let cached = cachedValues[key] {
+            cacheLock.unlock()
+            return cached
+        }
+        let generation = cacheGeneration
+        cacheLock.unlock()
+        let resolved = uncachedValue(key)
+        cacheLock.lock()
+        if cacheGeneration == generation {
+            cachedValues[key] = resolved
+        }
+        cacheLock.unlock()
+        return resolved
+    }
+
+    private static func uncachedValue(_ key: String) -> String {
         if let stored = defaults.string(forKey: key), !stored.isEmpty {
             // Weight and size were one choice before they were two: Quiet was semibold, Larger was bold.
             if key == "st_title", let weight = ["quiet": "semibold", "larger": "bold"][stored] {
@@ -186,6 +242,7 @@ class ReaderAppearance: NSObject {
         pinInherited(for: key)
         pinLegacy(before: key)
         defaults.set(newValue, forKey: key)
+        invalidateCache()
         NotificationCenter.default.post(name: didChangeNotification, object: key)
         shareWithWidget()
     }
@@ -325,7 +382,7 @@ class ReaderAppearance: NSObject {
         if strong {
             weight = ["regular": "medium", "medium": "semibold"][weight] ?? "bold"
         }
-        return UIFont(name: fontName(weight: weight), size: size) ?? UIFont.systemFont(ofSize: size)
+        return cachedFont(named: fontName(weight: weight), size: size, fallbackWeight: .regular)
     }
 
     /// An unread count's font (UnreadCountView.m): the system face at the chosen weight, scaled with the badge.
@@ -414,14 +471,14 @@ class ReaderAppearance: NSObject {
             }
         }
         let scaled = (size * titleScale * 2).rounded() / 2
-        return UIFont(name: name, size: scaled) ?? UIFont.systemFont(ofSize: scaled, weight: .semibold)
+        return cachedFont(named: name, size: scaled, fallbackWeight: .semibold)
     }
 
     @objc(previewFontWithSize:)
     static func previewFont(size: CGFloat) -> UIFont {
         let scale = textScale("st_psize")
         let scaled = scale == 1 ? size : (size * scale * 2).rounded() / 2
-        return UIFont(name: fontName("st_pweight"), size: scaled) ?? UIFont.systemFont(ofSize: scaled)
+        return cachedFont(named: fontName("st_pweight"), size: scaled, fallbackWeight: .regular)
     }
 
     /// Whether a row has a byline at all: the site shows only where stories from several sites are mixed.
@@ -482,6 +539,8 @@ class ReaderAppearance: NSObject {
 
     @objc(mixColor:withColor:amount:)
     static func mix(_ first: UIColor, _ second: UIColor, amount: CGFloat) -> UIColor {
+        if amount <= 0 { return first }
+        if amount >= 1 { return second }
         var r1: CGFloat = 0, g1: CGFloat = 0, b1: CGFloat = 0, a1: CGFloat = 0
         var r2: CGFloat = 0, g2: CGFloat = 0, b2: CGFloat = 0, a2: CGFloat = 0
         first.getRed(&r1, green: &g1, blue: &b1, alpha: &a1)
@@ -639,6 +698,7 @@ class ReaderAppearance: NSObject {
         for key in presetKeys(for: area) {
             defaults.set(presetValue(preset, key: key, standard: all.first), forKey: key)
         }
+        invalidateCache()
         NotificationCenter.default.post(name: didChangeNotification, object: nil)
         shareWithWidget()
     }

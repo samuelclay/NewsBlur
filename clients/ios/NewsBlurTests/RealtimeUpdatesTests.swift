@@ -629,6 +629,50 @@ import XCTest
         let url = try XCTUnwrap(controller.requestedURLs.first)
         XCTAssertTrue(url.contains("f=1&f=2"), url)
     }
+
+    func test_subscriptionFeedIdsExcludesInactiveAndSortsSocialFeeds() {
+        let app = NewsBlurAppDelegate()
+        app.dictFeeds = NSMutableDictionary(dictionary: [
+            "10": ["id": 10, "active": 1],
+            "2": ["id": 2, "active": 1],
+            "3": ["id": 3, "active": 0],
+            "4": ["id": 4, "active": 1],
+        ])
+        app.dictInactiveFeeds = NSMutableDictionary(dictionary: [
+            "4": ["id": 4, "active": 0],
+        ])
+        app.dictSocialFeeds = [
+            "social:9": ["id": "social:9"],
+            "social:1": ["id": "social:1"],
+            "ignored": ["id": "ignored"],
+        ]
+
+        XCTAssertEqual(RealtimeUpdates.subscriptionFeedIds(app), ["10", "2", "social:1", "social:9"])
+    }
+
+    func test_loadedStoryUnreadStateTracksReadTransitionsInObjectiveC() {
+        let app = NewsBlurAppDelegate()
+        app.recentlyReadStories = NSMutableDictionary()
+        app.unreadStoryHashes = NSMutableDictionary()
+        let collection = StoriesCollection()
+        collection.appDelegate = app
+        collection.setStories([
+            ["story_hash": "1:unread", "read_status": 0, "story_feed_id": 1],
+            ["story_hash": "1:read", "read_status": 1, "story_feed_id": 1],
+        ])
+
+        XCTAssertEqual(collection.loadedStoryUnreadState(forHash: "1:missing"), -1)
+        XCTAssertEqual(collection.loadedStoryUnreadState(forHash: "1:unread"), 1)
+        XCTAssertEqual(collection.loadedStoryUnreadState(forHash: "1:read"), 0)
+
+        let unread = collection.activeFeedStory(withHash: "1:unread")!
+        collection.markStoryRead(unread)
+        XCTAssertEqual(collection.loadedStoryUnreadState(forHash: "1:unread"), 0)
+
+        let nowRead = collection.activeFeedStory(withHash: "1:unread")!
+        collection.markStoryUnread(nowRead)
+        XCTAssertEqual(collection.loadedStoryUnreadState(forHash: "1:unread"), 1)
+    }
 }
 
 /// RealtimeUpdatesTests.swift records the list's page requests instead of sending them.

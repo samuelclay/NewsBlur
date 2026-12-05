@@ -3487,7 +3487,15 @@
     [appDelegate.feedDetailViewController doOpenMarkReadMenu:self.usesVerticalReaderToolbar ? self.verticalMarkReadButton : markReadBarButton];
 }
 
+- (void)flushPendingNextPreviousButtonsIfNeeded {
+    if (!self.needsNextPreviousButtonsUpdate) {
+        return;
+    }
+    [self setNextPreviousButtons];
+}
+
 - (void)setNextPreviousButtons {
+    self.needsNextPreviousButtonsUpdate = NO;
     BOOL horizontal = self.isHorizontal;
     self.lastVerticalPagingWasHorizontal = horizontal;
     // Previous button enabled state
@@ -3515,8 +3523,8 @@
     self.verticalNextButton.accessibilityLabel = self.verticalNextButton.title;
     self.verticalNextButton.image = [UIImage systemImageNamed:hasMoreUnread ? (horizontal ? @"chevron.forward" : @"chevron.down") : @"checkmark"];
 
-    // Progress indicator
-    float unreads = (float)[appDelegate unreadCount];
+    // Progress indicator (reuses unreadCount above instead of scanning every feed a second time).
+    float unreads = (float)unreadCount;
     float total = [appDelegate originalStoryCount];
     float progress = (total - unreads) / total;
     [self.traverseBar updateProgress:progress];

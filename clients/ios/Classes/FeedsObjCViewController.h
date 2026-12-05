@@ -159,7 +159,11 @@ UIGestureRecognizerDelegate, UITextFieldDelegate> {
 - (void)fadeFeed:(NSString *)feedId;
 - (IBAction)tapAddSite:(id)sender;
 
+@property (nonatomic) BOOL needsDeferredFeedTitlesReload;
+@property (nonatomic) BOOL needsDeferredFeedCountRefresh;
+
 - (void)reloadFeedTitlesTable;
+- (void)flushDeferredFeedListUpdatesIfNeeded;
 - (void)refreshVisibleFeedCounts;
 - (void)refreshFolderCounts;
 - (void)resetToolbar;

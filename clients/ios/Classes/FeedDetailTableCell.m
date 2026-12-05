@@ -19,6 +19,36 @@
 
 static UIFont *textFont = nil;
 static UIFont *indicatorFont = nil;
+static NSMutableDictionary<NSString *, UIImage *> *preparedCellIcons = nil;
+
+// FeedDetailTableCell.m rasterizes small SVG/asset-catalog icons once at their exact drawn point size
+// so Core Graphics does not decompress 450x450 Deepmap2/LZFSE tiles and downsample them on every row draw.
+static UIImage *NBPreparedCellIcon(NSString *name, CGSize pointSize, UITraitCollection *traits) {
+    if (!name.length || pointSize.width <= 0 || pointSize.height <= 0) return nil;
+    CGFloat scale = traits.displayScale > 0 ? traits.displayScale : UIScreen.mainScreen.scale;
+    NSString *theme = ThemeManager.shared.effectiveTheme ?: @"";
+    NSString *key = [NSString stringWithFormat:@"%@|%.1fx%.1f|%.1f|%ld|%@",
+                     name, pointSize.width, pointSize.height, scale, (long)traits.userInterfaceStyle, theme];
+    if (!preparedCellIcons) {
+        preparedCellIcons = [NSMutableDictionary dictionary];
+    }
+    UIImage *cached = preparedCellIcons[key];
+    if (cached) return cached;
+    UIImage *source = [UIImage imageNamed:name inBundle:nil compatibleWithTraitCollection:traits] ?: [UIImage imageNamed:name];
+    if (!source) return nil;
+    UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat preferredFormat];
+    format.scale = scale;
+    format.opaque = NO;
+    UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:pointSize format:format];
+    UIImage *prepared = [renderer imageWithActions:^(__unused UIGraphicsImageRendererContext *rendererContext) {
+        [source drawInRect:CGRectMake(0, 0, pointSize.width, pointSize.height)];
+    }];
+    if (preparedCellIcons.count > 64) {
+        [preparedCellIcons removeAllObjects];
+    }
+    preparedCellIcons[key] = prepared ?: source;
+    return prepared ?: source;
+}
 
 @class FeedDetailViewController;
 
@@ -451,8 +481,8 @@ static UIFont *indicatorFont = nil;
         CGFloat contentY = CGRectGetMinY(clusterRect) + comfortMargin;
         CGFloat contentHeight = CGRectGetHeight(clusterRect) - comfortMargin * 2;
         NSString *indicatorImageName = [StoryClusterDisplayDecision indicatorImageNameForScore:cell.storyScore];
-        UIImage *indicatorImage = [UIImage imageNamed:indicatorImageName];
         CGFloat indicatorSize = cell.storyScore == 0 ? 10.0 : 12.0;
+        UIImage *indicatorImage = NBPreparedCellIcon(indicatorImageName, CGSizeMake(indicatorSize, indicatorSize), self.traitCollection);
         CGFloat indicatorX = CGRectGetMinX(clusterRect) + 11.0;
         CGFloat indicatorY = contentY + (contentHeight - indicatorSize) / 2.0;
         [indicatorImage drawInRect:[self nb_directionalRect:CGRectMake(indicatorX, indicatorY, indicatorSize, indicatorSize) within:r]
@@ -777,12 +807,12 @@ static UIFont *indicatorFont = nil;
     }
     int storyTitleX = leftMargin;
     if (cell.isSaved) {
-        UIImage *savedIcon = [UIImage imageNamed:@"saved-stories"];
+        UIImage *savedIcon = NBPreparedCellIcon(@"saved-stories", CGSizeMake(16, 16), self.traitCollection);
         [savedIcon drawInRect:[self nb_directionalRect:CGRectMake(storyTitleX, storyTitleY - 1, 16, 16) within:r] blendMode:0 alpha:1];
         storyTitleX += 22;
     }
     if (cell.isShared) {
-        UIImage *savedIcon = [UIImage imageNamed:@"menu_icn_share"];
+        UIImage *savedIcon = NBPreparedCellIcon(@"menu_icn_share", CGSizeMake(16, 16), self.traitCollection);
         [savedIcon drawInRect:[self nb_directionalRect:CGRectMake(storyTitleX, storyTitleY - 1, 16, 16) within:r] blendMode:0 alpha:1];
         storyTitleX += 22;
     }
@@ -941,12 +971,12 @@ static UIFont *indicatorFont = nil;
     UIImage *unreadIcon;
     CGFloat size = 12;
     if (cell.storyScore == -1) {
-        unreadIcon = [UIImage imageNamed:@"indicator-hidden"];
+        unreadIcon = NBPreparedCellIcon(@"indicator-hidden", CGSizeMake(size, size), self.traitCollection);
     } else if (cell.storyScore == 1) {
-        unreadIcon = [UIImage imageNamed:@"indicator-focus"];
+        unreadIcon = NBPreparedCellIcon(@"indicator-focus", CGSizeMake(size, size), self.traitCollection);
     } else {
-        unreadIcon = [UIImage imageNamed:@"indicator-unread"];
         size = 10;
+        unreadIcon = NBPreparedCellIcon(@"indicator-unread", CGSizeMake(size, size), self.traitCollection);
     }
     
     [unreadIcon drawInRect:[self nb_directionalRect:CGRectMake(storyIndicatorX, storyIndicatorY - (size / 2) + 1, size, size) within:r] blendMode:0 alpha:(cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.15] : 1)];

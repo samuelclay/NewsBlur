@@ -594,6 +594,78 @@ import QuartzCore
         XCTAssertLessThan(fixture.controller.tableView(fixture.table, heightForRowAt: path), initialHeight)
     }
 
+    func test_markingStoryReadReusesCachedRowHeightUnlessWeightStyleIsActive() throws {
+        let originalReadStyle = defaults.object(forKey: "st_read")
+        defer {
+            if let originalReadStyle { defaults.set(originalReadStyle, forKey: "st_read") }
+            else { defaults.removeObject(forKey: "st_read") }
+        }
+
+        defaults.set("fade", forKey: "st_read")
+        let fixture = makeFixture(storyCount: 40)
+        let path = try XCTUnwrap(fixture.controller.indexPath(forStoryLocation: 5))
+        let unreadHeight = fixture.controller.tableView(fixture.table, heightForRowAt: path)
+        let story = try XCTUnwrap(fixture.controller.getStoryAtLocation(5))
+        fixture.controller.storiesCollection.markStoryRead(story)
+        fixture.resetMeasurements()
+
+        let readHeight = fixture.controller.tableView(fixture.table, heightForRowAt: path)
+        XCTAssertEqual(readHeight, unreadHeight)
+        XCTAssertEqual(fixture.heights.lookups, 0, "Fade read style uses the same title font and must keep cached row height.")
+
+        defaults.set("weight", forKey: "st_read")
+        let weightFixture = makeFixture(storyCount: 40)
+        let weightPath = try XCTUnwrap(weightFixture.controller.indexPath(forStoryLocation: 5))
+        _ = weightFixture.controller.tableView(weightFixture.table, heightForRowAt: weightPath)
+        let weightStory = try XCTUnwrap(weightFixture.controller.getStoryAtLocation(5))
+        weightFixture.controller.storiesCollection.markStoryRead(weightStory)
+        weightFixture.resetMeasurements()
+
+        _ = weightFixture.controller.tableView(weightFixture.table, heightForRowAt: weightPath)
+        XCTAssertGreaterThan(weightFixture.heights.lookups, 0, "Weight read style changes the title font and must separate read heights.")
+    }
+
+    func test_estimatedRowHeightAdaptsToMeasuredAverage() throws {
+        let fixture = makeFixture(storyCount: 60)
+        var measured: [CGFloat] = []
+        for location in 0..<8 {
+            let path = try XCTUnwrap(fixture.controller.indexPath(forStoryLocation: location))
+            measured.append(fixture.controller.tableView(fixture.table, heightForRowAt: path))
+        }
+        let expectedAverage = (measured.reduce(0, +) / CGFloat(measured.count)).rounded()
+        let unmeasuredPath = try XCTUnwrap(fixture.controller.indexPath(forStoryLocation: 50))
+        let estimate = fixture.controller.tableView(fixture.table, estimatedHeightForRowAt: unmeasuredPath)
+        XCTAssertEqual(estimate, expectedAverage, accuracy: 1.0)
+    }
+
+    func test_updateBottomNextFeedControlSkipsAllocationBeforePageFinishes() {
+        let fixture = makeFixture(storyCount: 20)
+        fixture.controller.pageFinished = false
+        fixture.controller.scrollViewDidScroll(fixture.table)
+        XCTAssertNil(fixture.controller.value(forKey: "bottomNextFeedControl"))
+    }
+
+    func test_cachedAppearanceAndLocalizationInvalidateOnUserDefaultsWrite() {
+        let originalTitle = defaults.object(forKey: "st_title")
+        let originalLanguage = defaults.object(forKey: NBLocalization.preferenceKey)
+        defer {
+            if let originalTitle { defaults.set(originalTitle, forKey: "st_title") }
+            else { defaults.removeObject(forKey: "st_title") }
+            if let originalLanguage { defaults.set(originalLanguage, forKey: NBLocalization.preferenceKey) }
+            else { defaults.removeObject(forKey: NBLocalization.preferenceKey) }
+        }
+
+        defaults.set("regular", forKey: "st_title")
+        XCTAssertEqual(ReaderAppearance.value("st_title"), "regular")
+        defaults.set("bold", forKey: "st_title")
+        XCTAssertEqual(ReaderAppearance.value("st_title"), "bold")
+
+        defaults.set("en", forKey: NBLocalization.preferenceKey)
+        XCTAssertEqual(NBLocalization.resolvedLanguage, "en")
+        defaults.set("fr", forKey: NBLocalization.preferenceKey)
+        XCTAssertEqual(NBLocalization.resolvedLanguage, "fr")
+    }
+
     private func showPaginationFixture(_ fixture: PaginationFixture) throws -> UIWindow {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)

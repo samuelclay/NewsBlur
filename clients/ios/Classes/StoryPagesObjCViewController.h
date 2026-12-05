@@ -102,6 +102,7 @@
 @property (nonatomic, readonly) BOOL isHorizontal;
 @property (nonatomic, strong) UIPanGestureRecognizer *fullScreenPopGesture;
 @property (nonatomic) BOOL temporarilyMarkedUnread;
+@property (nonatomic) BOOL needsNextPreviousButtonsUpdate;
 @property (nonatomic) CGFloat navBarFadeAccumulator;
 @property (nonatomic) CGFloat traverseFadeAccumulator;
 @property (nonatomic) CGFloat traverseUpwardAccumulator;
@@ -121,6 +122,7 @@
 - (BOOL)isCustomToolbarActive;
 - (CGFloat)topInsetForNavigationBarAlpha:(CGFloat)alpha;
 - (void)updateUITestTraverseFadeProbe;
+- (void)flushPendingNextPreviousButtonsIfNeeded;
 
 //- (void)transitionFromFeedDetail;
 - (void)resetPages;
