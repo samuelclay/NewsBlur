@@ -797,6 +797,20 @@ static void NBRegisterStoriesDefaultsObserver(void) {
     return index != NSNotFound ? [self.activeFeedStories objectAtIndex:(NSUInteger)index] : nil;
 }
 
+// StoriesCollection.m serializes read and unread SQLite writes across local actions and realtime updates
+// so a delayed unread_hashes delete can never overtake a later unread insert.
++ (dispatch_queue_t)readStateDatabaseQueue {
+    static dispatch_queue_t queue = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        dispatch_queue_attr_t attr = dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL,
+                                                                            QOS_CLASS_DEFAULT,
+                                                                            0);
+        queue = dispatch_queue_create("com.newsblur.read-state-db", attr);
+    });
+    return queue;
+}
+
 // StoriesCollection.m lets RealtimeUpdates.swift check read state without bridging NSDictionary elements to Swift.
 - (NSInteger)loadedStoryUnreadStateForHash:(NSString *)storyHash {
     if (!storyHash.length) return -1;
@@ -912,8 +926,7 @@ static void NBRegisterStoriesDefaultsObserver(void) {
         }
         [appDelegate.dictUnreadCounts setObject:newUnreadCounts forKey:feedIdStr];
         
-        dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT,
-                                                 (unsigned long)NULL), ^(void) {
+        dispatch_async([StoriesCollection readStateDatabaseQueue], ^(void) {
             [self.appDelegate.database inTransaction:^(FMDatabase *db, BOOL *rollback) {
                 NSString *storyHash = [newStory objectForKey:@"story_hash"];
                 [db executeUpdate:@"UPDATE stories SET story_json = ? WHERE story_hash = ?",
@@ -1041,8 +1054,7 @@ static void NBRegisterStoriesDefaultsObserver(void) {
     if (newUnreadCounts) {
         [appDelegate.dictUnreadCounts setObject:newUnreadCounts forKey:feedIdStr];
 
-        dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT,
-                                                 (unsigned long)NULL), ^(void) {
+        dispatch_async([StoriesCollection readStateDatabaseQueue], ^(void) {
             [self.appDelegate.database inTransaction:^(FMDatabase *db, BOOL *rollback) {
                 NSString *storyHash = [newStory objectForKey:@"story_hash"];
                 [db executeUpdate:@"UPDATE stories SET story_json = ? WHERE story_hash = ?",

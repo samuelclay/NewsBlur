@@ -673,6 +673,108 @@ import XCTest
         collection.markStoryUnread(nowRead)
         XCTAssertEqual(collection.loadedStoryUnreadState(forHash: "1:unread"), 1)
     }
+
+    func test_remoteReadFollowedImmediatelyByUnreadKeepsHashInDatabase() throws {
+        let dbURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("nb-realtime-order-\(UUID().uuidString).sqlite")
+        defer { try? FileManager.default.removeItem(at: dbURL) }
+        let database = try XCTUnwrap(FMDatabaseQueue(path: dbURL.path))
+        defer { database.close() }
+
+        database.inDatabase { db in
+            db?.executeUpdate("CREATE TABLE stories (story_hash TEXT PRIMARY KEY, story_json TEXT)", withArgumentsIn: [])
+            db?.executeUpdate("CREATE TABLE unread_hashes (story_hash TEXT, story_feed_id TEXT, story_timestamp INTEGER)", withArgumentsIn: [])
+            db?.executeUpdate("CREATE TABLE unread_counts (feed_id TEXT PRIMARY KEY, ps INTEGER, nt INTEGER, ng INTEGER)", withArgumentsIn: [])
+            db?.executeUpdate("INSERT INTO unread_hashes (story_hash, story_feed_id, story_timestamp) VALUES (?, ?, ?)",
+                              withArgumentsIn: ["1:race", "1", 100])
+            db?.executeUpdate("INSERT INTO unread_counts (feed_id, ps, nt, ng) VALUES (?, ?, ?, ?)",
+                              withArgumentsIn: ["1", 0, 0, 0])
+        }
+
+        let app = NewsBlurAppDelegate()
+        app.database = database
+        app.recentlyReadStories = NSMutableDictionary()
+        app.unreadStoryHashes = NSMutableDictionary(dictionary: ["1:race": true])
+        app.dictFeeds = NSMutableDictionary(dictionary: ["1": ["id": 1, "active": 1]])
+        app.dictUnreadCounts = NSMutableDictionary(dictionary: ["1": ["ps": 0, "nt": 0, "ng": 0]])
+        let collection = StoriesCollection()
+        collection.appDelegate = app
+        collection.setStories([])
+        app.storiesCollection = collection
+
+        let updates = RealtimeUpdates(socket: NewsBlurSocketClient(serverURLProvider: { nil }))
+        let holdStarted = expectation(description: "db busy")
+        let releaseHold = DispatchSemaphore(value: 0)
+        DispatchQueue.global(qos: .userInitiated).async {
+            database.inDatabase { _ in
+                holdStarted.fulfill()
+                _ = releaseHold.wait(timeout: .now() + 2)
+            }
+        }
+        wait(for: [holdStarted], timeout: 2)
+
+        updates.applyRemoteReadState(storyHash: "1:race", read: true, appDelegate: app)
+        let story: [AnyHashable: Any] = [
+            "story_hash": "1:race",
+            "story_feed_id": 1,
+            "story_timestamp": 100,
+            "read_status": 1,
+            "intelligence": ["feed": 0, "title": 0, "tags": 0, "author": 0],
+        ]
+        collection.markStoryUnread(story, feed: ["id": 1])
+        releaseHold.signal()
+
+        StoriesCollection.readStateDatabaseQueue().sync {}
+        var remaining = 0
+        database.inDatabase { db in
+            if let rs = db?.executeQuery("SELECT COUNT(*) FROM unread_hashes WHERE story_hash = ?", withArgumentsIn: ["1:race"]),
+               rs.next() {
+                remaining = Int(rs.int(forColumnIndex: 0))
+                rs.close()
+            }
+        }
+        XCTAssertEqual(remaining, 1, "Queued remote DELETE must finish before a subsequent markStoryUnread INSERT.")
+    }
+
+    func test_feedIdsOutsideOpenListFiltersFolderBatchUsingActiveMembership() {
+        final class OpenListFeedDetail: FeedDetailViewController {
+            let stubView = UIView()
+            override var viewIfLoaded: UIView? { stubView }
+        }
+        final class OpenListAppDelegate: NewsBlurAppDelegate {
+            var stubFeedDetail: FeedDetailViewController?
+            override var feedDetailViewController: FeedDetailViewController? { stubFeedDetail }
+        }
+
+        let app = OpenListAppDelegate()
+        app.isPremium = true
+        app.dictFeeds = NSMutableDictionary(dictionary: [
+            "1": ["id": 1, "active": 1],
+            "2": ["id": 2, "active": 1],
+            "3": ["id": 3, "active": 0],
+            "9": ["id": 9, "active": 1],
+        ])
+        app.dictFolders = ["Tech": [1, 2, 3]]
+        let collection = StoriesCollection()
+        collection.appDelegate = app
+        collection.isRiverView = true
+        collection.activeFolder = "Tech"
+        app.storiesCollection = collection
+
+        let window = UIWindow(frame: .zero)
+        let feedDetail = OpenListFeedDetail()
+        feedDetail.appDelegate = app
+        feedDetail.storiesCollection = collection
+        window.addSubview(feedDetail.stubView)
+        defer { feedDetail.stubView.removeFromSuperview() }
+        app.stubFeedDetail = feedDetail
+
+        let updates = RealtimeUpdates(socket: NewsBlurSocketClient(serverURLProvider: { nil }))
+        XCTAssertEqual(
+            updates.feedIdsOutsideOpenList(["1", "9", "2", "3", "social:5"], appDelegate: app),
+            ["9", "3", "social:5"]
+        )
+    }
 }
 
 /// RealtimeUpdatesTests.swift records the list's page requests instead of sending them.

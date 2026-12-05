@@ -732,6 +732,49 @@ struct RealtimeNewStoryBuffer {
         return true
     }
 
+    private static func folderMemberIds(for folder: String, appDelegate: NewsBlurAppDelegate) -> Set<String>? {
+        guard let folders = appDelegate.value(forKey: "dictFolders") as? NSDictionary,
+              let members = folders.object(forKey: folder) as? NSArray else { return nil }
+        var memberIds = Set<String>()
+        memberIds.reserveCapacity(members.count)
+        for member in members {
+            memberIds.insert(member as? String ?? "\(member)")
+        }
+        return memberIds
+    }
+
+    /// Returns incoming feed IDs outside the currently open story list, building a folder's membership set
+    /// once per batch instead of scanning the folder array once per feed ID.
+    func feedIdsOutsideOpenList(_ feedIds: [String], appDelegate overrideAppDelegate: NewsBlurAppDelegate? = nil) -> [String] {
+        guard !feedIds.isEmpty,
+              let appDelegate = overrideAppDelegate ?? self.appDelegate,
+              let collection = appDelegate.storiesCollection,
+              let feedDetail = appDelegate.feedDetailViewController,
+              canReceiveRealtimeStoryListUpdates(appDelegate, collection: collection, feedDetail: feedDetail) else {
+            return feedIds
+        }
+        guard collection.isRiverView else {
+            let activeId = collection.activeFeedIdStr
+            return feedIds.filter { $0 != activeId }
+        }
+        switch collection.activeFolder {
+        case "everything":
+            return feedIds.filter { !Self.isActiveSubscriptionFeed($0, appDelegate: appDelegate) }
+        case "infrequent":
+            let threshold = UserDefaults.standard.integer(forKey: "infrequent_stories_per_month")
+            return feedIds.filter { feedId in
+                guard Self.isActiveSubscriptionFeed(feedId, appDelegate: appDelegate),
+                      let feed = appDelegate.dictFeeds?.object(forKey: feedId) as? NSDictionary else { return true }
+                return ((feed.object(forKey: "average_stories_per_month") as? NSNumber)?.intValue ?? 0) > threshold
+            }
+        case let folder?:
+            guard let memberIds = Self.folderMemberIds(for: folder, appDelegate: appDelegate) else { return feedIds }
+            return feedIds.filter { !(memberIds.contains($0) && Self.isActiveSubscriptionFeed($0, appDelegate: appDelegate)) }
+        case nil:
+            return feedIds
+        }
+    }
+
     /// Checks whether a feed belongs to the currently open story list without enumerating all subscriptions.
     private func openStoryListContains(feedId: String) -> Bool {
         guard let appDelegate, let collection = appDelegate.storiesCollection,
@@ -776,7 +819,7 @@ struct RealtimeNewStoryBuffer {
         case .feedCounts(let feedIds):
             // Like the web, the open list's feeds are left to story:read and story:unread, which keeps our own
             // reads' echoes from racing the reads still on their way to the server.
-            let outsideOpenList = feedIds.filter { !openStoryListContains(feedId: $0) }
+            let outsideOpenList = feedIdsOutsideOpenList(feedIds)
             countRefreshQueue.enqueue(outsideOpenList, delay: Self.userUpdateDebounce)
         case .socialCounts(let feedId):
             guard appDelegate?.storiesCollection.activeFeedIdStr != feedId else { return }
@@ -831,8 +874,9 @@ struct RealtimeNewStoryBuffer {
     // MARK: - Read state from other devices
 
     /// Apply a read or unread from another device to this one without telling the server, which already knows.
-    private func applyRemoteReadState(storyHash: String, read: Bool) {
-        guard let appDelegate, let collection = appDelegate.storiesCollection else { return }
+    func applyRemoteReadState(storyHash: String, read: Bool, appDelegate overrideAppDelegate: NewsBlurAppDelegate? = nil) {
+        guard let appDelegate = overrideAppDelegate ?? self.appDelegate,
+              let collection = appDelegate.storiesCollection else { return }
         updateBufferedReadState(storyHash: storyHash, read: read)
 
         // RealtimeUpdates.swift checks loaded story state in Objective-C first so own-device scroll-read echoes
@@ -873,8 +917,9 @@ struct RealtimeNewStoryBuffer {
                                               fields: ["read_status"], account: account, host: appDelegate.url)
         }
         if read, let database = appDelegate.database {
-            // RealtimeUpdates.swift keeps SQLite deletes off the main thread so scroll frames never wait on FMDatabaseQueue.
-            DispatchQueue.global(qos: .utility).async {
+            // RealtimeUpdates.swift shares StoriesCollection's serial read-state queue so scroll frames never wait
+            // on SQLite while preserving strict FIFO ordering with subsequent markStoryUnread: inserts.
+            StoriesCollection.readStateDatabaseQueue().async {
                 database.inDatabase { db in
                     db?.executeUpdate("DELETE FROM unread_hashes WHERE story_hash = ?", withArgumentsIn: [storyHash])
                 }
@@ -996,13 +1041,7 @@ struct RealtimeNewStoryBuffer {
                 return (feed.object(forKey: "average_stories_per_month") as? NSNumber)?.intValue ?? 0 <= threshold
             }
         case let folder?:
-            guard let folders = appDelegate.value(forKey: "dictFolders") as? NSDictionary,
-                  let members = folders.object(forKey: folder) as? NSArray else { return nil }
-            var memberIds = Set<String>()
-            memberIds.reserveCapacity(members.count)
-            for member in members {
-                memberIds.insert(member as? String ?? "\(member)")
-            }
+            guard let memberIds = Self.folderMemberIds(for: folder, appDelegate: appDelegate) else { return nil }
             return memberIds.intersection(activeFeeds)
         case nil:
             return nil
