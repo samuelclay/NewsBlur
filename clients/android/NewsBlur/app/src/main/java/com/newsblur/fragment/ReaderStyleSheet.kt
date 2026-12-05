@@ -10,6 +10,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -563,9 +564,15 @@ private fun Pill(
             Modifier
                 .clip(PILL_SHAPE)
                 .background(if (isSelected) colors.chipSelected else colors.chip)
-                .clickable(role = role, onClick = onClick)
-                .semantics {
-                    selected = isSelected
+                // ReaderStyleSheet.kt: an on and off pill is a switch to a screen reader, which hears whether it
+                // is on. A pill that is one choice of several is selected or not.
+                .then(
+                    if (role == Role.Switch) {
+                        Modifier.toggleable(value = isSelected, role = Role.Switch, onValueChange = { onClick() })
+                    } else {
+                        Modifier.clickable(role = role, onClick = onClick).semantics { selected = isSelected }
+                    },
+                ).semantics {
                     // A pill drawn as its glyph alone still says its name to a screen reader.
                     if (isGlyphOnly) contentDescription = title
                 }.testTag(tag)

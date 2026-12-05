@@ -76,7 +76,7 @@ object ReaderSheetPalette {
                     siteLink = Color(0xFFA3C3ED),
                     inputBackground = Color(0xFF3A3A3A),
                     chip = Color(0x14FFFFFF),
-                    chipSelected = Color(0xFF4F86D6),
+                    chipSelected = Color(0xFF3F6FBF),
                     rule = Color(0x1FFFFFFF),
                 )
 
@@ -90,7 +90,7 @@ object ReaderSheetPalette {
                     siteLink = Color(0xFFA3C3ED),
                     inputBackground = Color(0xFF222222),
                     chip = Color(0x1FFFFFFF),
-                    chipSelected = Color(0xFF4F86D6),
+                    chipSelected = Color(0xFF3F6FBF),
                     rule = Color(0x29FFFFFF),
                 )
 
