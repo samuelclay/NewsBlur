@@ -543,13 +543,15 @@ extension NewsBlurSocketClient: URLSessionWebSocketDelegate {
     }
 
     func urlSession(_ session: URLSession, didReceive challenge: URLAuthenticationChallenge, completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
-        #if DEBUG
+        // NewsBlurSocketClient.swift: a simulator build pointed at a local stack accepts its self-signed certificate, as
+        // the API calls do (DevelopmentServerTrust.swift). The app target never defines DEBUG, so a `#if DEBUG` here left
+        // the socket unable to connect to a local stack, and every live update there came only from polling.
         if challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust,
+           DevelopmentServerTrust.allowsUntrustedCertificates(forHost: challenge.protectionSpace.host),
            let serverTrust = challenge.protectionSpace.serverTrust {
             completionHandler(.useCredential, URLCredential(trust: serverTrust))
             return
         }
-        #endif
         completionHandler(.performDefaultHandling, nil)
     }
 }

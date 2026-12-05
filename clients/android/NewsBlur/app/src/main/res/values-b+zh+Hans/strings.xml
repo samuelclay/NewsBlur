@@ -397,6 +397,7 @@
     <string name="menu_shortcuts">快捷键…</string>
     <string name="main_menu_preferences">偏好设置</string>
     <string name="main_menu_mute_sites">屏蔽网站</string>
+    <string name="main_menu_organize_sites">整理网站</string>
     <string name="main_menu_widget_sites">小组件网站</string>
     <string name="main_menu_notifications">通知</string>
     <string name="main_menu_interactions">互动</string>
@@ -1588,4 +1589,506 @@
     <plurals name="new_stories_pill">
         <item quantity="other">%d 篇新文章</item>
     </plurals>
+    <string name="organize_sites_title">整理网站</string>
+    <string name="organize_tab_ai">使用 AI 重新整理</string>
+    <string name="organize_tab_manual">手动整理</string>
+    <string name="organize_ai_checking">正在检查你的文件夹锁定状态和最新提案…</string>
+    <string name="organize_ai_load_failed">无法加载“使用 AI 重新整理”。</string>
+    <string name="organize_ai_try_again">重试</string>
+    <string name="organize_ai_step_setup">设置</string>
+    <string name="organize_ai_step_review">审核</string>
+    <string name="organize_ai_step_apply">应用</string>
+    <string name="organize_ai_propose">提出更改</string>
+    <string name="organize_ai_proposing">正在生成提议…</string>
+    <string name="organize_ai_lock_title">锁定 AI 不应更改的文件夹</string>
+    <string name="organize_ai_locked_folders">已锁定的文件夹：%1$s</string>
+    <string name="organize_ai_how_much">更改幅度</string>
+    <string name="organize_ai_level_tidy">整理</string>
+    <string name="organize_ai_level_tidy_text">将网站归入现有文件夹。</string>
+    <string name="organize_ai_level_reorganize">重新整理</string>
+    <string name="organize_ai_level_reorganize_text">还可以添加、重命名、合并、嵌套和移除文件夹。</string>
+    <string name="organize_ai_level_fresh">从头开始</string>
+    <string name="organize_ai_level_fresh_text">提出一套新的文件夹方案。锁定的文件夹仍会保留。</string>
+    <string name="organize_ai_also_look_for">也查找</string>
+    <string name="organize_ai_find_dead">查找已停止发布或持续出错的失效网站</string>
+    <string name="organize_ai_find_sites">建议添加网站</string>
+    <string name="organize_ai_amount_none">无</string>
+    <string name="organize_ai_amount_few">少量</string>
+    <string name="organize_ai_amount_some">部分</string>
+    <string name="organize_ai_amount_many">很多</string>
+    <plurals name="organize_ai_amount_per_folder">
+        <item quantity="other">每个文件夹 %1$s 个</item>
+    </plurals>
+    <string name="organize_ai_instructions_title">有什么需要告诉 AI 的</string>
+    <string name="organize_ai_instructions_hint">将个人博客放在一起。把科技类拆分到更小的文件夹中。</string>
+    <string name="organize_ai_folder_size">文件夹大小</string>
+    <plurals name="organize_ai_split_over">
+        <item quantity="other">拆分包含超过 %1$s 个网站的文件夹</item>
+    </plurals>
+    <string name="organize_ai_no_split">不要按文件夹大小拆分</string>
+    <string name="organize_ai_largest_folder">你最大的文件夹有 %1$s 个网站。</string>
+    <string name="organize_ai_none_over">现在没有文件夹超过 %1$s。</string>
+    <plurals name="organize_ai_folders_over">
+        <item quantity="other">%1$s 个文件夹现在超过了 %2$s：</item>
+    </plurals>
+    <plurals name="organize_ai_more">
+        <item quantity="other">再显示 %1$s 个</item>
+    </plurals>
+    <string name="organize_ai_folder_with_count">%1$s（%2$s）</string>
+    <string name="organize_ai_two_parts">%1$s %2$s</string>
+    <plurals name="organize_ai_sends">
+        <item quantity="other">会将 %1$s 个网站的名称、地址和近期标题发送给 AI 模型。只有在你批准后才会进行更改。</item>
+    </plurals>
+    <string name="organize_ai_propose_replaces">再次生成方案会替换你正在查看的方案。</string>
+    <string name="organize_ai_propose_ends_undo">再次提出方案后，你将无法撤销上一次重新整理。</string>
+    <string name="organize_ai_loading">正在加载…</string>
+    <string name="organize_ai_month_used_date">你已经用过本月的提案。下一个提案将于 %1$s 提供。</string>
+    <string name="organize_ai_month_used">你本月的建议已生成。</string>
+    <plurals name="organize_ai_day_used_date">
+        <item quantity="other">你在过去一天内已提交 %1$s 个提案。下一个提案可于 %2$s 提交。</item>
+    </plurals>
+    <plurals name="organize_ai_day_used">
+        <item quantity="other">你在过去一天内提交了 %1$s 个提案。</item>
+    </plurals>
+    <string name="organize_ai_nothing_sent">所有网站都在你未选中的文件夹中。打开一个文件夹，让 AI 查看其中的网站。</string>
+    <string name="organize_ai_one_a_month">你每月可提出一个建议。应用建议需要高级归档版。</string>
+    <plurals name="organize_ai_n_a_month">
+        <item quantity="other">你每月可获得 %1$s 条提议。应用提议需要高级归档版。</item>
+    </plurals>
+    <string name="organize_ai_locked_with_parent">随上级锁定</string>
+    <string name="organize_ai_locked">已锁定</string>
+    <string name="organize_ai_locked_hint">AI 不会更改此文件夹及其中的网站。</string>
+    <string name="organize_ai_lock_this">锁定此文件夹</string>
+    <string name="organize_ai_revising_title">AI 正在修改提案</string>
+    <string name="organize_ai_working_title">AI 正在浏览你的网站</string>
+    <string name="organize_ai_progress">进度</string>
+    <plurals name="organize_ai_step_reading">
+        <item quantity="other">正在读取 %1$s 个网站</item>
+    </plurals>
+    <string name="organize_ai_step_making_change">正在进行更改</string>
+    <string name="organize_ai_step_sketching">正在规划文件夹</string>
+    <string name="organize_ai_step_sorting">将网站分类到文件夹</string>
+    <string name="organize_ai_step_dead">正在检查失效网站</string>
+    <string name="organize_ai_step_finding_sites">正在查找要添加的网站</string>
+    <string name="organize_ai_step_choosing_sites">为每个文件夹选择网站</string>
+    <string name="organize_ai_step_icons">选择文件夹图标</string>
+    <string name="organize_ai_step_assembling">正在整理提案</string>
+    <string name="organize_ai_top_level">顶层</string>
+    <string name="organize_ai_a_folder">一个文件夹</string>
+    <string name="organize_ai_view_folders">按文件夹</string>
+    <string name="organize_ai_view_list">所有移动记录</string>
+    <string name="organize_ai_view_preview">最终预览</string>
+    <string name="organize_ai_filter_all">全部</string>
+    <string name="organize_ai_filter_open">待决定</string>
+    <string name="organize_ai_filter_no">拒绝</string>
+    <string name="organize_ai_filter_both">位于两个文件夹中</string>
+    <string name="organize_ai_filter_suggested">推荐</string>
+    <string name="organize_ai_icon_new">新图标</string>
+    <string name="organize_ai_icon_skipped">已跳过图标</string>
+    <string name="organize_ai_stale">过时的 %1$s</string>
+    <string name="organize_ai_no_stories">没有文章</string>
+    <string name="organize_ai_dead_intro">每个网站都会先采用一个推荐选项。</string>
+    <string name="organize_ai_dead_sites">失效网站</string>
+    <plurals name="organize_ai_subscribers">
+        <item quantity="other">%1$s 位订阅者</item>
+    </plurals>
+    <plurals name="organize_ai_stories_month">
+        <item quantity="other">每月 %1$s 篇文章</item>
+    </plurals>
+    <string name="organize_ai_group_failing">获取失败</string>
+    <string name="organize_ai_group_quiet">没有新文章</string>
+    <string name="organize_ai_keep">保留</string>
+    <string name="organize_ai_mute">屏蔽</string>
+    <string name="organize_ai_unsubscribe">取消订阅</string>
+    <string name="organize_ai_no_stories_since">自 %1$s 起没有新文章。</string>
+    <string name="organize_ai_never_story">它从未发布过文章。</string>
+    <string name="organize_ai_moves_legend">这些网站将保留在原文件夹中，也会被推荐放入一个新文件夹。请选择每个网站的归属。</string>
+    <string name="organize_ai_route_move">移动</string>
+    <string name="organize_ai_route_both">两个都选</string>
+    <string name="organize_ai_route_stay">保持原位</string>
+    <string name="organize_ai_new_folder">新建文件夹</string>
+    <string name="organize_ai_rename_detail">“%1$s”将更改为“%2$s”</string>
+    <string name="organize_ai_renamed">已重命名</string>
+    <string name="organize_ai_skip_icon">跳过此图标</string>
+    <string name="organize_ai_no_longer_in">不再位于 %1$s 中</string>
+    <string name="organize_ai_muted">已屏蔽</string>
+    <string name="organize_ai_suggested_mark">建议</string>
+    <string name="organize_ai_turn_down">降低此更改的优先级</string>
+    <string name="organize_ai_declined_add">已跳过</string>
+    <string name="organize_ai_declined_dead">已保留</string>
+    <string name="organize_ai_declined_move">保持原位</string>
+    <string name="organize_ai_copy_from">从 %1$s 复制</string>
+    <string name="organize_ai_from">来自 %1$s</string>
+    <string name="organize_ai_tally_approved">已批准</string>
+    <string name="organize_ai_tally_rejected">已拒绝</string>
+    <string name="organize_ai_tally_open">待决定</string>
+    <string name="organize_ai_revise_hint">把摄影博客放在一起。按国家拆分新闻。</string>
+    <string name="organize_ai_revise">修改提案</string>
+    <string name="organize_ai_revising">正在修改…</string>
+    <string name="organize_ai_your_decisions">你的决定</string>
+    <string name="organize_ai_filter">筛选</string>
+    <string name="organize_ai_suggested_sites">建议的网站</string>
+    <string name="organize_ai_folders_after">整理后的文件夹</string>
+    <string name="organize_ai_ask_revise">请 AI 修改</string>
+    <string name="organize_ai_overview">概览</string>
+    <plurals name="organize_ai_section_suggested">
+        <item quantity="other">建议的 %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_flagged">
+        <item quantity="other">%1$s 个已标记</item>
+    </plurals>
+    <string name="organize_ai_nothing_matches">没有符合此筛选条件的项目。</string>
+    <string name="organize_ai_nothing_found">AI 没有发现需要更改的内容。</string>
+    <string name="organize_ai_pill_chosen">你的选择</string>
+    <string name="organize_ai_show_move_in">在 %1$s 中显示此移动</string>
+    <string name="organize_ai_pill_both">在两个文件夹中</string>
+    <string name="organize_ai_do_not_put">不要放在这里</string>
+    <string name="organize_ai_copy_offered_to">已将副本添加到 %1$s</string>
+    <string name="organize_ai_to">移至 %1$s</string>
+    <string name="organize_ai_choose_another">选择其他文件夹</string>
+    <string name="organize_ai_choose_folder_for">为 %1$s 选择文件夹</string>
+    <string name="organize_ai_proposed">已建议</string>
+    <string name="organize_ai_also_in">也在 %1$s 中</string>
+    <string name="organize_ai_copy_undecided">复制未决定项</string>
+    <string name="organize_ai_no_copy">不复制</string>
+    <string name="organize_ai_keep_here">保留在这里</string>
+    <string name="organize_ai_merge_reason">合并时会随 %1$s 一起移动。</string>
+    <string name="organize_ai_locked_keep">该文件夹已锁定，以保留其中的网站。</string>
+    <string name="organize_ai_remove_reason">完成其他更改后，此文件夹中已没有剩余内容。</string>
+    <string name="organize_ai_op_rename">重命名</string>
+    <string name="organize_ai_op_nest">嵌套</string>
+    <string name="organize_ai_op_merge">合并</string>
+    <string name="organize_ai_op_remove">移除</string>
+    <string name="organize_ai_reject">拒绝</string>
+    <string name="organize_ai_inside">位于 %1$s 内</string>
+    <string name="organize_ai_goes_inside">移入 %1$s</string>
+    <string name="organize_ai_merge_into">移入 %1$s，然后移除</string>
+    <string name="organize_ai_blocked_child">保留，因为其中的一个文件夹会保留。</string>
+    <plurals name="organize_ai_blocked_sites">
+        <item quantity="other">保留，因为其中仍有 %1$s 个网站。</item>
+    </plurals>
+    <string name="organize_ai_blocked_empty">没有内容会移入此文件夹，因此不会创建它。</string>
+    <string name="organize_ai_blocked_name">那里已有另一个文件夹使用此名称。</string>
+    <string name="organize_ai_blocked_rejected">此操作需要一个你拒绝创建的新文件夹。</string>
+    <string name="organize_ai_blocked_other">此更改与你的其他选择不兼容。</string>
+    <string name="organize_ai_skip_site">跳过此网站</string>
+    <plurals name="organize_ai_failing_count">
+        <item quantity="other">无法获取 %1$s 个网站</item>
+    </plurals>
+    <plurals name="organize_ai_quiet_count">
+        <item quantity="other">%1$s 没有新文章</item>
+    </plurals>
+    <plurals name="organize_ai_sites">
+        <item quantity="other">%1$s 个网站</item>
+    </plurals>
+    <plurals name="organize_ai_set_keep">
+        <item quantity="other">%1$s 个设为保留</item>
+    </plurals>
+    <plurals name="organize_ai_set_mute">
+        <item quantity="other">将 %1$s 个网站设为屏蔽</item>
+    </plurals>
+    <plurals name="organize_ai_set_unsubscribe">
+        <item quantity="other">将 %1$s 个网站设为取消订阅</item>
+    </plurals>
+    <plurals name="organize_ai_set_add">
+        <item quantity="other">设置了 %1$s 项待添加</item>
+    </plurals>
+    <plurals name="organize_ai_set_skip">
+        <item quantity="other">已将 %1$s 设为跳过</item>
+    </plurals>
+    <string name="organize_ai_no_room">你的套餐没有更多网站名额，因此不会添加这些网站。</string>
+    <plurals name="organize_ai_room">
+        <item quantity="other">你的套餐还可添加 %1$s 个网站。</item>
+    </plurals>
+    <plurals name="organize_ai_left_out">
+        <item quantity="other">将不包含 %1$s 个建议网站。</item>
+    </plurals>
+    <string name="organize_ai_note_skip_locked">已排除。此文件夹中的内容不会更改。</string>
+    <string name="organize_ai_note_keep_locked">此文件夹中的内容都不会移出。</string>
+    <plurals name="organize_ai_note_others">
+        <item quantity="other">此处还有 %1$s 个网站不受任何更改影响。</item>
+    </plurals>
+    <plurals name="organize_ai_note_none">
+        <item quantity="other">此处有 %1$s 个网站，均未涉及任何变更。</item>
+    </plurals>
+    <plurals name="organize_ai_count_change">
+        <item quantity="other">%1$s → %2$s 个网站</item>
+    </plurals>
+    <plurals name="organize_ai_arriving">
+        <item quantity="other">即将到达 %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_leaving">
+        <item quantity="other">正在离开 %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_copies">
+        <item quantity="other">在其他位置以副本形式提供 %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_let_go">
+        <item quantity="other">移动这 %1$s 个网站</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_add_all">
+        <item quantity="other">添加这 %1$s 个网站</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_skip_all">
+        <item quantity="other">跳过这 %1$s 个网站</item>
+    </plurals>
+    <string name="organize_ai_bulk_accept">全部接受</string>
+    <string name="organize_ai_bulk_reject">全部拒绝</string>
+    <string name="organize_ai_bulk_keep">全部保留在此处</string>
+    <string name="organize_ai_bulk_decline">拒绝所有副本</string>
+    <string name="organize_ai_no_changes">没有更改</string>
+    <string name="organize_ai_outline_in">+%1$s</string>
+    <string name="organize_ai_outline_out">−%1$s</string>
+    <string name="organize_ai_revised_as">已按你的要求修改：“%1$s”</string>
+    <plurals name="organize_ai_still_open">
+        <item quantity="other">还有 %1$s 项待决定。未决定的项目将保持不变。</item>
+    </plurals>
+    <string name="organize_ai_needs_archive">应用更改需要高级归档版。你的决定已保存，升级后仍可在此查看。</string>
+    <string name="organize_ai_upgrade">升级到高级归档版</string>
+    <plurals name="organize_ai_apply_count">
+        <item quantity="other">应用 %1$s 项更改</item>
+    </plurals>
+    <plurals name="organize_ai_revisions_day_date">
+        <item quantity="other">你在过去一天内进行了 %1$s 次修改。下次可修改时间为 %2$s。</item>
+    </plurals>
+    <plurals name="organize_ai_revisions_day">
+        <item quantity="other">你在过去一天内修改了 %1$s 次。</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_title">
+        <item quantity="other">应用 %1$s 项更改？</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_open">
+        <item quantity="other">还有 %1$s 个网站尚未决定，保持原样。</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_undo_days">
+        <item quantity="other">系统会先保存你当前的文件夹，因此可以在 %1$s 天内撤销。</item>
+    </plurals>
+    <plurals name="organize_ai_will_move">
+        <item quantity="other">%1$s 个网站将移至其他文件夹</item>
+    </plurals>
+    <plurals name="organize_ai_will_copy">
+        <item quantity="other">%1$s 个网站会添加到第二个文件夹</item>
+    </plurals>
+    <plurals name="organize_ai_will_create">
+        <item quantity="other">将新增 %1$s 个文件夹</item>
+    </plurals>
+    <plurals name="organize_ai_will_rename">
+        <item quantity="other">%1$s 个文件夹将被重命名</item>
+    </plurals>
+    <plurals name="organize_ai_will_nest">
+        <item quantity="other">%1$s 个文件夹将移入其他文件夹</item>
+    </plurals>
+    <plurals name="organize_ai_will_merge">
+        <item quantity="other">%1$s 个文件夹将合并到其他文件夹中</item>
+    </plurals>
+    <plurals name="organize_ai_will_remove">
+        <item quantity="other">%1$s 个空文件夹将被移除</item>
+    </plurals>
+    <plurals name="organize_ai_will_mute">
+        <item quantity="other">%1$s 个失效网站已屏蔽</item>
+    </plurals>
+    <plurals name="organize_ai_will_unsubscribe">
+        <item quantity="other">你将取消订阅 %1$s 个失效网站</item>
+    </plurals>
+    <plurals name="organize_ai_will_add">
+        <item quantity="other">你订阅了 %1$s 个新网站</item>
+    </plurals>
+    <plurals name="organize_ai_will_icons">
+        <item quantity="other">%1$s 个文件夹将更换图标</item>
+    </plurals>
+    <string name="organize_ai_nothing_changes">没有任何更改。</string>
+    <plurals name="organize_ai_unsubscribe_warning">
+        <item quantity="other">取消订阅 %1$s 个失效网站后将无法撤销。撤销操作会还原你的文件夹，但不会重新订阅这些网站。</item>
+    </plurals>
+    <string name="organize_ai_back_to_review">返回审核</string>
+    <string name="organize_ai_applying">正在应用…</string>
+    <string name="organize_ai_apply_changes">应用更改</string>
+    <string name="organize_ai_applied_on">已于 %1$s 应用。</string>
+    <string name="organize_ai_stopped_on">应用到 %1$s 时中途停止，因此部分文件夹可能已发生变化。</string>
+    <string name="organize_ai_stopped">应用更改时中途停止，因此部分文件夹可能已更改。</string>
+    <string name="organize_ai_folders_updated">文件夹已更新</string>
+    <string name="organize_ai_didnt_finish">此次整理未能完成</string>
+    <string name="organize_ai_undo_puts_back">撤销后，文件夹会恢复到操作开始前的状态。</string>
+    <string name="organize_ai_nothing_changed">没有任何更改。</string>
+    <plurals name="organize_ai_did_move">
+        <item quantity="other">%1$s 个网站已移至其他文件夹</item>
+    </plurals>
+    <plurals name="organize_ai_did_copy">
+        <item quantity="other">已将 %1$s 个网站添加到第二个文件夹</item>
+    </plurals>
+    <plurals name="organize_ai_did_create">
+        <item quantity="other">已添加 %1$s 个文件夹</item>
+    </plurals>
+    <plurals name="organize_ai_did_change">
+        <item quantity="other">%1$s 个文件夹已重命名或移动</item>
+    </plurals>
+    <plurals name="organize_ai_did_merge">
+        <item quantity="other">%1$s 个文件夹已合并到其他文件夹</item>
+    </plurals>
+    <plurals name="organize_ai_did_remove">
+        <item quantity="other">已移除 %1$s 个空文件夹</item>
+    </plurals>
+    <plurals name="organize_ai_did_mute">
+        <item quantity="other">已屏蔽 %1$s 个失效网站</item>
+    </plurals>
+    <plurals name="organize_ai_did_unsubscribe">
+        <item quantity="other">已取消订阅 %1$s 个失效网站</item>
+    </plurals>
+    <plurals name="organize_ai_did_add">
+        <item quantity="other">已订阅 %1$s 个新网站</item>
+    </plurals>
+    <plurals name="organize_ai_did_icons">
+        <item quantity="other">%1$s 个文件夹已更换图标</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_site_limit">
+        <item quantity="other">有 %1$s 个建议的网站未添加，因为你的套餐无法再容纳更多网站。</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_already_subscribed">
+        <item quantity="other">未添加 %1$s 个推荐网站，因为你已经关注了它们。</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_unavailable">
+        <item quantity="other">由于已无法订阅，未添加 %1$s 个建议网站。</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_locked">
+        <item quantity="other">由于文件夹已锁定，未能添加 %1$s 个推荐网站。</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_folder_changed">
+        <item quantity="other">有 %1$s 个建议的网站未添加，因为它们所在的文件夹已不存在。</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_count">
+        <item quantity="other">无法完成 %1$s 项更改。</item>
+    </plurals>
+    <string name="organize_ai_show_them">显示这些网站</string>
+    <string name="organize_ai_hide_them">隐藏它们</string>
+    <string name="organize_ai_skipped_move">将 %1$s 移至 %2$s</string>
+    <string name="organize_ai_skipped_create">添加文件夹 %1$s</string>
+    <string name="organize_ai_skipped_rename">将“%1$s”重命名为“%2$s”</string>
+    <string name="organize_ai_skipped_nest">将 %1$s 放入 %2$s</string>
+    <string name="organize_ai_skipped_merge">将 %1$s 合并到 %2$s</string>
+    <string name="organize_ai_skipped_remove">移除文件夹 %1$s</string>
+    <string name="organize_ai_skipped_unsubscribe">取消订阅 %1$s</string>
+    <string name="organize_ai_skipped_mute">屏蔽 %1$s</string>
+    <string name="organize_ai_skipped_add">将 %1$s 添加到 %2$s</string>
+    <string name="organize_ai_skipped_other">其中一项拟议更改</string>
+    <string name="organize_ai_gone_site">你已不再关注的网站</string>
+    <string name="organize_ai_reason_invalid">方案中的描述无法应用。</string>
+    <string name="organize_ai_reason_folder_changed">创建建议后，所需的文件夹被重命名、移动或删除了。</string>
+    <string name="organize_ai_reason_feed_not_in_folder">该网站已不在提案预期的位置。</string>
+    <string name="organize_ai_reason_locked">其中涉及你已锁定的文件夹。</string>
+    <string name="organize_ai_reason_name_taken">那里已有另一个文件夹使用此名称。</string>
+    <string name="organize_ai_reason_would_cycle">这样会导致文件夹嵌套在自身之中。</string>
+    <string name="organize_ai_reason_not_empty">该文件夹中仍有网站或文件夹，因此未将其移除。</string>
+    <string name="organize_ai_reason_folder_rejected">需要新建一个你已拒绝的文件夹。</string>
+    <string name="organize_ai_reason_already_subscribed">你已经关注了这个网站。</string>
+    <string name="organize_ai_reason_other">无法进行此更改。</string>
+    <string name="organize_ai_undo_until">你可以在 %1$s 之前撤销此操作。</string>
+    <string name="organize_ai_cannot_undo">无法再撤销此次整理。</string>
+    <string name="organize_ai_undo_start">撤销此次重新整理</string>
+    <string name="organize_ai_reorganize_again">再次整理</string>
+    <string name="organize_ai_done">完成</string>
+    <string name="organize_ai_undo_title">要撤销此次整理吗？</string>
+    <string name="organize_ai_undo_folders_back">你的文件夹将恢复到重新整理前的状态。</string>
+    <string name="organize_ai_undo_new_sites_stay">此后你订阅的网站会保留。</string>
+    <string name="organize_ai_undo_unmuted">已取消屏蔽被屏蔽的失效网站。</string>
+    <string name="organize_ai_undo_not_back">已取消订阅的网站不会恢复。</string>
+    <plurals name="organize_ai_undo_not_back_count">
+        <item quantity="other">已取消订阅的 %1$s 个失效网站不会恢复。</item>
+    </plurals>
+    <string name="organize_ai_keep_new">保留新文件夹</string>
+    <string name="organize_ai_undo">撤销</string>
+    <string name="organize_ai_undoing">正在撤销…</string>
+    <string name="organize_ai_restored">你的文件夹已恢复到整理前的状态。</string>
+    <string name="organize_ai_error_archive_required">应用更改需要高级归档版。</string>
+    <string name="organize_ai_error_apply_not_ready">此建议尚不能应用。</string>
+    <string name="organize_ai_error_apply_failed">无法应用这些更改。请重试。</string>
+    <string name="organize_ai_error_not_applied">尚未应用此整理，因此无需撤销。</string>
+    <plurals name="organize_ai_error_expired">
+        <item quantity="other">已超过 %1$s 天，无法再撤销此次整理。</item>
+    </plurals>
+    <string name="organize_ai_error_superseded">已应用后续整理方案，因此无法撤销此次操作。</string>
+    <string name="organize_ai_error_undo_failed">无法撤销此次重新整理。请重试。</string>
+    <string name="organize_ai_error_no_api_key">AI 暂时无法使用，请稍后重试。</string>
+    <string name="organize_ai_error_nothing_to_organize">AI 没有可整理的内容。打开更多文件夹，或选择“重新整理”以便添加文件夹。</string>
+    <string name="organize_ai_error_model_declined">AI 无法为你的网站完成提案。请重试。</string>
+    <string name="organize_ai_error_model_failed">AI 暂时无法回答，请重试。</string>
+    <string name="organize_ai_error_run_failed">生成提案时出了点问题。请重试。</string>
+    <string name="organize_ai_error_unchanged">这没有改变方案，请换种说法。</string>
+    <string name="organize_ai_error_stalled">生成建议超时并已停止。请重试。</string>
+    <string name="organize_ai_error_already_applied">此提议已应用。</string>
+    <string name="organize_ai_error_already_running">已有提案正在生成。</string>
+    <string name="organize_ai_error_daily_cap">你已达到今天的提案上限。</string>
+    <string name="organize_ai_error_unknown_level">选择更改幅度，然后重试。</string>
+    <string name="organize_ai_error_unknown_site_amount">选择要查找的新网站数量，然后重试。</string>
+    <string name="organize_ai_error_unknown_folder_size">选择文件夹可容纳的网站数量，然后重试。</string>
+    <string name="organize_ai_error_locks_failed">无法保存你锁定的文件夹，请重试。</string>
+    <string name="organize_ai_error_decisions_failed">无法保存你上次的选择，因此此处显示的是已保存的选择。请重试。</string>
+    <string name="organize_ai_error_replaced">此提案已被更新的提案替代。</string>
+    <string name="organize_ai_error_not_ready">现在无法更改此提案。</string>
+    <string name="organize_ai_error_not_found">找不到此提案。</string>
+    <string name="organize_ai_error_empty_request">说明你希望 AI 做哪些更改，然后重试。</string>
+    <string name="organize_ai_error_generic">出了点问题，请重试。</string>
+    <string name="organize_prompt_title">让 NewsBlur 整理你的网站</string>
+    <plurals name="organize_prompt_body">
+        <item quantity="other">为你的 %1$s 个网站生成一组建议的文件夹，然后逐项接受或拒绝更改。</item>
+    </plurals>
+    <string name="organize_prompt_cta">查看提议</string>
+    <string name="organize_prompt_later">稍后再说</string>
+    <string name="organize_prompt_close">关闭</string>
+    <string name="organize_manual_sort">排序</string>
+    <string name="organize_manual_sort_name">名称</string>
+    <string name="organize_manual_sort_subscribers">订阅者</string>
+    <string name="organize_manual_sort_frequency">频率</string>
+    <string name="organize_manual_sort_recency">时间近远</string>
+    <string name="organize_manual_sort_opens">打开</string>
+    <string name="organize_manual_select">选择</string>
+    <string name="organize_manual_select_all">全部</string>
+    <string name="organize_manual_select_none">无</string>
+    <plurals name="organize_manual_selected">
+        <item quantity="other">已选择 %s 项</item>
+    </plurals>
+    <string name="organize_manual_show_folders">显示文件夹</string>
+    <string name="organize_manual_nested">嵌套</string>
+    <string name="organize_manual_flat">平铺</string>
+    <string name="organize_manual_top_level">顶层</string>
+    <string name="organize_manual_move_to_folder">移至文件夹</string>
+    <string name="organize_manual_add_folder">添加文件夹</string>
+    <string name="organize_manual_new_folder_hint">新文件夹名称…</string>
+    <string name="organize_manual_move">移动</string>
+    <plurals name="organize_manual_move_sites">
+        <item quantity="other">移动 %s 个网站</item>
+    </plurals>
+    <string name="organize_manual_moving">正在移动…</string>
+    <string name="organize_manual_moved">已移动！</string>
+    <string name="organize_manual_move_error">抱歉，移动订阅源时出了点问题。</string>
+    <string name="organize_manual_delete_sites">删除网站</string>
+    <string name="organize_manual_delete">删除</string>
+    <plurals name="organize_manual_delete_sites_button">
+        <item quantity="other">删除 %s 个网站</item>
+    </plurals>
+    <plurals name="organize_manual_delete_confirm">
+        <item quantity="other">要删除 %s 个网站吗？</item>
+    </plurals>
+    <string name="organize_manual_deleting">正在删除…</string>
+    <string name="organize_manual_deleted">已删除！</string>
+    <string name="organize_manual_delete_error">抱歉，删除订阅源时出了点问题。</string>
+    <string name="organize_manual_jump_to_folder">跳转到文件夹</string>
+    <plurals name="organize_manual_subscribers">
+        <item quantity="other">%s 位订阅者</item>
+    </plurals>
+    <plurals name="organize_manual_stories_per_month">
+        <item quantity="other">每月 %s 篇文章</item>
+    </plurals>
+    <plurals name="organize_manual_opens">
+        <item quantity="other">%s 次打开</item>
+    </plurals>
+    <plurals name="organize_manual_minutes_ago">
+        <item quantity="other">%s 分钟前</item>
+    </plurals>
+    <plurals name="organize_manual_hours_ago">
+        <item quantity="other">%s 小时前</item>
+    </plurals>
+    <plurals name="organize_manual_days_ago">
+        <item quantity="other">%s 天前</item>
+    </plurals>
+    <string name="organize_manual_never">从不</string>
 </resources>

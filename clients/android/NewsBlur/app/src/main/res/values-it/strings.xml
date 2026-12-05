@@ -403,6 +403,7 @@ le persone per parlare del mondo.</string>
     <string name="menu_shortcuts">Scorciatoie…</string>
     <string name="main_menu_preferences">Preferenze</string>
     <string name="main_menu_mute_sites">Silenzia siti</string>
+    <string name="main_menu_organize_sites">Organizza i siti</string>
     <string name="main_menu_widget_sites">Siti dei widget</string>
     <string name="main_menu_notifications">Notifiche</string>
     <string name="main_menu_interactions">Interazioni</string>
@@ -1686,4 +1687,668 @@ le persone per parlare del mondo.</string>
         <item quantity="one">%d nuovo articolo</item>
         <item quantity="other">%d nuovi articoli</item>
     </plurals>
+    <string name="organize_sites_title">Organizza i siti</string>
+    <string name="organize_tab_ai">Riorganizza con l\'IA</string>
+    <string name="organize_tab_manual">Organizza manualmente</string>
+    <string name="organize_ai_checking">Controllo dei blocchi delle cartelle e dell\'ultima proposta…</string>
+    <string name="organize_ai_load_failed">Impossibile caricare Riorganizza con l\'AI.</string>
+    <string name="organize_ai_try_again">Riprova</string>
+    <string name="organize_ai_step_setup">Configurazione</string>
+    <string name="organize_ai_step_review">Rivedi</string>
+    <string name="organize_ai_step_apply">Applica</string>
+    <string name="organize_ai_propose">Proponi modifiche</string>
+    <string name="organize_ai_proposing">Proposta in corso…</string>
+    <string name="organize_ai_lock_title">Blocca le cartelle che l\'IA deve lasciare inalterate</string>
+    <string name="organize_ai_locked_folders">Cartelle bloccate: %1$s</string>
+    <string name="organize_ai_how_much">Entità delle modifiche</string>
+    <string name="organize_ai_level_tidy">Riordina</string>
+    <string name="organize_ai_level_tidy_text">Organizza i siti nelle cartelle che hai già.</string>
+    <string name="organize_ai_level_reorganize">Riorganizza</string>
+    <string name="organize_ai_level_reorganize_text">Puoi anche aggiungere, rinominare, unire, annidare e rimuovere cartelle.</string>
+    <string name="organize_ai_level_fresh">Riparti da zero</string>
+    <string name="organize_ai_level_fresh_text">Proponi un nuovo insieme di cartelle. Le cartelle bloccate restano invariate.</string>
+    <string name="organize_ai_also_look_for">Cerca anche</string>
+    <string name="organize_ai_find_dead">Siti inattivi che hanno smesso di pubblicare o continuano a non funzionare</string>
+    <string name="organize_ai_find_sites">Suggerisci nuovi siti</string>
+    <string name="organize_ai_amount_none">Nessuno</string>
+    <string name="organize_ai_amount_few">Alcuni</string>
+    <string name="organize_ai_amount_some">Alcuni</string>
+    <string name="organize_ai_amount_many">Molti</string>
+    <plurals name="organize_ai_amount_per_folder">
+        <item quantity="many">%1$s per cartella</item>
+        <item quantity="one">%1$s per cartella</item>
+        <item quantity="other">%1$s per cartella</item>
+    </plurals>
+    <string name="organize_ai_instructions_title">C\'è qualcosa che l\'IA dovrebbe sapere?</string>
+    <string name="organize_ai_instructions_hint">Raggruppa i blog personali. Dividi Tecnologia in cartelle più piccole.</string>
+    <string name="organize_ai_folder_size">Dimensione della cartella</string>
+    <plurals name="organize_ai_split_over">
+        <item quantity="many">Dividi le cartelle con più di %1$s siti</item>
+        <item quantity="one">Dividi le cartelle che contengono più di %1$s sito</item>
+        <item quantity="other">Suddividi le cartelle con più di %1$s siti</item>
+    </plurals>
+    <string name="organize_ai_no_split">Non dividere le cartelle in base alle dimensioni</string>
+    <string name="organize_ai_largest_folder">La tua cartella più grande contiene %1$s.</string>
+    <string name="organize_ai_none_over">Nessuna delle tue cartelle supera più %1$s.</string>
+    <plurals name="organize_ai_folders_over">
+        <item quantity="many">Queste %1$s cartelle sono già oltre %2$s:</item>
+        <item quantity="one">La cartella %1$s supera %2$s ora:</item>
+        <item quantity="other">%1$s cartelle superano %2$s al momento:</item>
+    </plurals>
+    <plurals name="organize_ai_more">
+        <item quantity="many">%1$s altri</item>
+        <item quantity="one">Un altro %1$s</item>
+        <item quantity="other">Altri %1$s</item>
+    </plurals>
+    <string name="organize_ai_folder_with_count">%1$s (%2$s)</string>
+    <string name="organize_ai_two_parts">%1$s %2$s</string>
+    <plurals name="organize_ai_sends">
+        <item quantity="many">Invia al modello IA i nomi, gli indirizzi e i titoli recenti di %1$s siti. Non cambia nulla finché non approvi.</item>
+        <item quantity="one">Invia al modello AI i nomi, gli indirizzi e i titoli recenti di %1$s sito. Non verrà modificato nulla finché non approvi.</item>
+        <item quantity="other">Invia al modello IA i nomi, gli indirizzi e i titoli recenti di %1$s siti. Non cambia nulla finché non approvi.</item>
+    </plurals>
+    <string name="organize_ai_propose_replaces">Se proponi di nuovo, la proposta che stai esaminando verrà sostituita.</string>
+    <string name="organize_ai_propose_ends_undo">Quando farai una nuova proposta, non potrai più annullare l\'ultima riorganizzazione.</string>
+    <string name="organize_ai_loading">Caricamento…</string>
+    <string name="organize_ai_month_used_date">Hai già ricevuto la proposta di questo mese. La prossima sarà disponibile il %1$s.</string>
+    <string name="organize_ai_month_used">Hai già ricevuto la proposta di questo mese.</string>
+    <plurals name="organize_ai_day_used_date">
+        <item quantity="many">Hai fatto %1$s proposte nell\'ultimo giorno. La prossima sarà disponibile il %2$s.</item>
+        <item quantity="one">Hai fatto %1$s proposta nell\'ultimo giorno. La prossima sarà disponibile il %2$s.</item>
+        <item quantity="other">Hai fatto %1$s proposte nell\'ultimo giorno. La prossima sarà disponibile il %2$s.</item>
+    </plurals>
+    <plurals name="organize_ai_day_used">
+        <item quantity="many">Hai inviato %1$s proposte nell\'ultimo giorno.</item>
+        <item quantity="one">Hai fatto %1$s proposta nell\'ultimo giorno.</item>
+        <item quantity="other">Hai creato %1$s proposte nell\'ultimo giorno.</item>
+    </plurals>
+    <string name="organize_ai_nothing_sent">Tutti i siti si trovano in cartelle che hai escluso. Apri una cartella perché l\'IA possa esaminare i siti.</string>
+    <string name="organize_ai_one_a_month">Hai una proposta al mese. Per applicarla serve Premium Archive.</string>
+    <plurals name="organize_ai_n_a_month">
+        <item quantity="many">Ricevi %1$s proposte al mese. Per applicarne una serve Premium Archive.</item>
+        <item quantity="one">Ricevi %1$s proposta al mese. Per applicarla serve Premium Archive.</item>
+        <item quantity="other">Hai %1$s proposte al mese. Per applicarne una serve Premium Archive.</item>
+    </plurals>
+    <string name="organize_ai_locked_with_parent">Bloccato insieme alla cartella superiore</string>
+    <string name="organize_ai_locked">Bloccato</string>
+    <string name="organize_ai_locked_hint">L’IA lascia invariati questa cartella e i siti al suo interno.</string>
+    <string name="organize_ai_lock_this">Blocca questa cartella</string>
+    <string name="organize_ai_revising_title">L\'IA sta rivedendo la proposta</string>
+    <string name="organize_ai_working_title">L\'AI sta esaminando i tuoi siti</string>
+    <string name="organize_ai_progress">Avanzamento</string>
+    <plurals name="organize_ai_step_reading">
+        <item quantity="many">Lettura di %1$s siti</item>
+        <item quantity="one">Lettura del sito %1$s</item>
+        <item quantity="other">Lettura di %1$s siti</item>
+    </plurals>
+    <string name="organize_ai_step_making_change">Applicazione della modifica</string>
+    <string name="organize_ai_step_sketching">Bozza delle cartelle in corso</string>
+    <string name="organize_ai_step_sorting">Organizzazione dei siti in cartelle</string>
+    <string name="organize_ai_step_dead">Ricerca di siti inattivi</string>
+    <string name="organize_ai_step_finding_sites">Ricerca dei siti da aggiungere</string>
+    <string name="organize_ai_step_choosing_sites">Scelta dei siti per ogni cartella</string>
+    <string name="organize_ai_step_icons">Scelta delle icone delle cartelle</string>
+    <string name="organize_ai_step_assembling">Preparazione della proposta</string>
+    <string name="organize_ai_top_level">Livello superiore</string>
+    <string name="organize_ai_a_folder">una cartella</string>
+    <string name="organize_ai_view_folders">Per cartella</string>
+    <string name="organize_ai_view_list">Tutti gli spostamenti</string>
+    <string name="organize_ai_view_preview">Anteprima finale</string>
+    <string name="organize_ai_filter_all">Tutto</string>
+    <string name="organize_ai_filter_open">Da decidere</string>
+    <string name="organize_ai_filter_no">Rifiutato</string>
+    <string name="organize_ai_filter_both">In due cartelle</string>
+    <string name="organize_ai_filter_suggested">Suggeriti</string>
+    <string name="organize_ai_icon_new">Nuova icona</string>
+    <string name="organize_ai_icon_skipped">Icona ignorata</string>
+    <string name="organize_ai_stale">Inattivo %1$s</string>
+    <string name="organize_ai_no_stories">Nessun articolo</string>
+    <string name="organize_ai_dead_intro">Per ogni sito è preselezionata un’opzione suggerita.</string>
+    <string name="organize_ai_dead_sites">Siti inattivi</string>
+    <plurals name="organize_ai_subscribers">
+        <item quantity="many">%1$s iscritti</item>
+        <item quantity="one">%1$s iscritto</item>
+        <item quantity="other">%1$s iscritti</item>
+    </plurals>
+    <plurals name="organize_ai_stories_month">
+        <item quantity="many">%1$s articoli al mese</item>
+        <item quantity="one">%1$s articolo al mese</item>
+        <item quantity="other">%1$s articoli al mese</item>
+    </plurals>
+    <string name="organize_ai_group_failing">Errore durante il recupero</string>
+    <string name="organize_ai_group_quiet">Nessun nuovo articolo</string>
+    <string name="organize_ai_keep">Mantieni</string>
+    <string name="organize_ai_mute">Silenzia</string>
+    <string name="organize_ai_unsubscribe">Annulla l\'iscrizione</string>
+    <string name="organize_ai_no_stories_since">Nessun articolo da %1$s.</string>
+    <string name="organize_ai_never_story">Non ha mai pubblicato articoli.</string>
+    <string name="organize_ai_moves_legend">Questi siti sono impostati per restare nella cartella attuale e vengono proposti anche per una nuova cartella. Scegli dove spostare ciascuno.</string>
+    <string name="organize_ai_route_move">Sposta</string>
+    <string name="organize_ai_route_both">Entrambi</string>
+    <string name="organize_ai_route_stay">Rimani</string>
+    <string name="organize_ai_new_folder">Nuova cartella</string>
+    <string name="organize_ai_rename_detail">“%1$s” diventa “%2$s”</string>
+    <string name="organize_ai_renamed">Rinominato</string>
+    <string name="organize_ai_skip_icon">Salta questa icona</string>
+    <string name="organize_ai_no_longer_in">Non più in %1$s</string>
+    <string name="organize_ai_muted">Silenziato</string>
+    <string name="organize_ai_suggested_mark">Suggerito</string>
+    <string name="organize_ai_turn_down">Rifiuta questa modifica</string>
+    <string name="organize_ai_declined_add">Ignorato</string>
+    <string name="organize_ai_declined_dead">Mantenuto</string>
+    <string name="organize_ai_declined_move">Rimane</string>
+    <string name="organize_ai_copy_from">Copia da %1$s</string>
+    <string name="organize_ai_from">Da %1$s</string>
+    <string name="organize_ai_tally_approved">approvato</string>
+    <string name="organize_ai_tally_rejected">rifiutato</string>
+    <string name="organize_ai_tally_open">da decidere</string>
+    <string name="organize_ai_revise_hint">Raggruppa i blog fotografici. Dividi le notizie per paese.</string>
+    <string name="organize_ai_revise">Rivedi la proposta</string>
+    <string name="organize_ai_revising">Revisione…</string>
+    <string name="organize_ai_your_decisions">Le tue decisioni</string>
+    <string name="organize_ai_filter">Filtra</string>
+    <string name="organize_ai_suggested_sites">Siti suggeriti</string>
+    <string name="organize_ai_folders_after">Cartelle dopo</string>
+    <string name="organize_ai_ask_revise">Chiedi all\'IA di rivedere</string>
+    <string name="organize_ai_overview">Panoramica</string>
+    <plurals name="organize_ai_section_suggested">
+        <item quantity="many">%1$s suggeriti</item>
+        <item quantity="one">%1$s suggerito</item>
+        <item quantity="other">%1$s suggeriti</item>
+    </plurals>
+    <plurals name="organize_ai_flagged">
+        <item quantity="many">%1$s contrassegnati</item>
+        <item quantity="one">%1$s segnalato</item>
+        <item quantity="other">%1$s segnalati</item>
+    </plurals>
+    <string name="organize_ai_nothing_matches">Nessun risultato corrisponde a questo filtro.</string>
+    <string name="organize_ai_nothing_found">L\'IA non ha trovato nulla da modificare.</string>
+    <string name="organize_ai_pill_chosen">La tua scelta</string>
+    <string name="organize_ai_show_move_in">Mostra questo spostamento in %1$s</string>
+    <string name="organize_ai_pill_both">In entrambe le cartelle</string>
+    <string name="organize_ai_do_not_put">Non metterlo qui</string>
+    <string name="organize_ai_copy_offered_to">Copia proposta a %1$s</string>
+    <string name="organize_ai_to">A %1$s</string>
+    <string name="organize_ai_choose_another">Scegli un\'altra cartella</string>
+    <string name="organize_ai_choose_folder_for">Scegli una cartella per %1$s</string>
+    <string name="organize_ai_proposed">Proposto</string>
+    <string name="organize_ai_also_in">Anche in %1$s</string>
+    <string name="organize_ai_copy_undecided">Copia non decisa</string>
+    <string name="organize_ai_no_copy">Nessuna copia</string>
+    <string name="organize_ai_keep_here">Lascialo qui</string>
+    <string name="organize_ai_merge_reason">Viene spostato insieme a %1$s durante l’unione.</string>
+    <string name="organize_ai_locked_keep">La sua cartella è bloccata per conservarne i siti.</string>
+    <string name="organize_ai_remove_reason">Dopo le altre modifiche, questa cartella resterà vuota.</string>
+    <string name="organize_ai_op_rename">Rinomina</string>
+    <string name="organize_ai_op_nest">Annida</string>
+    <string name="organize_ai_op_merge">Unisci</string>
+    <string name="organize_ai_op_remove">Rimuovi</string>
+    <string name="organize_ai_reject">Rifiuta</string>
+    <string name="organize_ai_inside">Dentro %1$s</string>
+    <string name="organize_ai_goes_inside">Va all\'interno di %1$s</string>
+    <string name="organize_ai_merge_into">In %1$s, poi rimosso</string>
+    <string name="organize_ai_blocked_child">Rimane, perché al suo interno c\'è una cartella che rimane.</string>
+    <plurals name="organize_ai_blocked_sites">
+        <item quantity="many">Rimane, perché contiene %1$s siti che resteranno al suo interno.</item>
+        <item quantity="one">Resta, perché contiene %1$s sito.</item>
+        <item quantity="other">Resta, perché contiene %1$s siti.</item>
+    </plurals>
+    <string name="organize_ai_blocked_empty">Non viene aggiunto nulla a questa cartella, quindi non verrà creata.</string>
+    <string name="organize_ai_blocked_name">Esiste già un’altra cartella con questo nome.</string>
+    <string name="organize_ai_blocked_rejected">Serve una nuova cartella che hai rifiutato.</string>
+    <string name="organize_ai_blocked_other">Questa modifica non è compatibile con le altre tue scelte.</string>
+    <string name="organize_ai_skip_site">Salta questo sito</string>
+    <plurals name="organize_ai_failing_count">
+        <item quantity="many">Impossibile recuperare %1$s</item>
+        <item quantity="one">Impossibile recuperare %1$s</item>
+        <item quantity="other">Impossibile recuperare %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_quiet_count">
+        <item quantity="many">Nessun nuovo articolo %1$s</item>
+        <item quantity="one">Nessun nuovo articolo %1$s</item>
+        <item quantity="other">Nessun nuovo articolo %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_sites">
+        <item quantity="many">%1$s siti</item>
+        <item quantity="one">%1$s sito</item>
+        <item quantity="other">%1$s siti</item>
+    </plurals>
+    <plurals name="organize_ai_set_keep">
+        <item quantity="many">%1$s impostati per essere mantenuti</item>
+        <item quantity="one">%1$s impostato da conservare</item>
+        <item quantity="other">%1$s impostato da mantenere</item>
+    </plurals>
+    <plurals name="organize_ai_set_mute">
+        <item quantity="many">%1$s impostati per essere silenziati</item>
+        <item quantity="one">%1$s impostato per essere silenziato</item>
+        <item quantity="other">%1$s impostati per essere silenziati</item>
+    </plurals>
+    <plurals name="organize_ai_set_unsubscribe">
+        <item quantity="many">%1$s impostato per annullare l\'iscrizione</item>
+        <item quantity="one">%1$s da cui annullare l\'iscrizione</item>
+        <item quantity="other">%1$s impostati per annullare l\'iscrizione</item>
+    </plurals>
+    <plurals name="organize_ai_set_add">
+        <item quantity="many">%1$s da aggiungere</item>
+        <item quantity="one">%1$s insieme da aggiungere</item>
+        <item quantity="other">%1$s impostati per essere aggiunti</item>
+    </plurals>
+    <plurals name="organize_ai_set_skip">
+        <item quantity="many">%1$s impostati per essere ignorati</item>
+        <item quantity="one">%1$s impostati per essere ignorati</item>
+        <item quantity="other">%1$s impostato per saltare</item>
+    </plurals>
+    <string name="organize_ai_no_room">Il tuo piano non ha spazio per altri siti, quindi questi non verranno aggiunti.</string>
+    <plurals name="organize_ai_room">
+        <item quantity="many">Il tuo piano consente di aggiungere altri %1$s siti.</item>
+        <item quantity="one">Il tuo piano può ospitare altri %1$s sito.</item>
+        <item quantity="other">Il tuo piano può contenere altri %1$s siti.</item>
+    </plurals>
+    <plurals name="organize_ai_left_out">
+        <item quantity="many">%1$s siti suggeriti verranno esclusi.</item>
+        <item quantity="one">%1$s sito suggerito verrà escluso.</item>
+        <item quantity="other">%1$s siti suggeriti verranno esclusi.</item>
+    </plurals>
+    <string name="organize_ai_note_skip_locked">Escluso. Nulla in questa cartella cambia.</string>
+    <string name="organize_ai_note_keep_locked">Niente uscirà da questa cartella.</string>
+    <plurals name="organize_ai_note_others">
+        <item quantity="many">Altri %1$s siti qui non sono interessati da alcuna modifica.</item>
+        <item quantity="one">%1$s altro sito qui non è interessato da modifiche.</item>
+        <item quantity="other">Altri %1$s siti qui non sono interessati da alcuna modifica.</item>
+    </plurals>
+    <plurals name="organize_ai_note_none">
+        <item quantity="many">%1$s siti qui, nessuno coinvolto in modifiche.</item>
+        <item quantity="one">%1$s sito qui, nessuno coinvolto in modifiche.</item>
+        <item quantity="other">%1$s siti qui, nessuno coinvolto in modifiche.</item>
+    </plurals>
+    <plurals name="organize_ai_count_change">
+        <item quantity="many">%1$s → %2$s siti</item>
+        <item quantity="one">%1$s → %2$s sito</item>
+        <item quantity="other">%1$s → %2$s siti</item>
+    </plurals>
+    <plurals name="organize_ai_arriving">
+        <item quantity="many">In arrivo %1$s</item>
+        <item quantity="one">In arrivo: %1$s</item>
+        <item quantity="other">In arrivo %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_leaving">
+        <item quantity="many">Rimozione di %1$s</item>
+        <item quantity="one">Uscita da %1$s</item>
+        <item quantity="other">Uscita da %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_copies">
+        <item quantity="many">Proposti altrove come copie %1$s</item>
+        <item quantity="one">Proposta altrove come copia %1$s</item>
+        <item quantity="other">Proposti altrove come copie %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_let_go">
+        <item quantity="many">Sposta questi %1$s siti</item>
+        <item quantity="one">Sposta questo sito %1$s</item>
+        <item quantity="other">Sposta questi %1$s siti</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_add_all">
+        <item quantity="many">Aggiungi questi %1$s siti</item>
+        <item quantity="one">Aggiungi questo sito %1$s</item>
+        <item quantity="other">Aggiungi questi %1$s siti</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_skip_all">
+        <item quantity="many">Ignora questi %1$s siti</item>
+        <item quantity="one">Salta questo sito %1$s</item>
+        <item quantity="other">Ignora questi %1$s siti</item>
+    </plurals>
+    <string name="organize_ai_bulk_accept">Accetta tutto</string>
+    <string name="organize_ai_bulk_reject">Rifiuta tutto</string>
+    <string name="organize_ai_bulk_keep">Mantieni tutto qui</string>
+    <string name="organize_ai_bulk_decline">Rifiuta tutte le copie</string>
+    <string name="organize_ai_no_changes">Nessuna modifica</string>
+    <string name="organize_ai_outline_in">+%1$s</string>
+    <string name="organize_ai_outline_out">−%1$s</string>
+    <string name="organize_ai_revised_as">Modificato come hai chiesto: “%1$s”</string>
+    <plurals name="organize_ai_still_open">
+        <item quantity="many">%1$s ancora da decidere. Tutto ciò che resta in sospeso rimane com’è.</item>
+        <item quantity="one">%1$s ancora da decidere. Tutto ciò che resta in sospeso rimane com\'è.</item>
+        <item quantity="other">%1$s ancora da decidere. Tutto ciò che resta in sospeso rimane com\'è.</item>
+    </plurals>
+    <string name="organize_ai_needs_archive">Per applicare le modifiche serve Premium Archive. Le tue decisioni sono salvate e saranno disponibili qui dopo che passerai a questo piano.</string>
+    <string name="organize_ai_upgrade">Passa a Premium Archive</string>
+    <plurals name="organize_ai_apply_count">
+        <item quantity="many">Applica %1$s modifiche</item>
+        <item quantity="one">Applica %1$s modifica</item>
+        <item quantity="other">Applica %1$s modifiche</item>
+    </plurals>
+    <plurals name="organize_ai_revisions_day_date">
+        <item quantity="many">Hai apportato %1$s revisioni nell\'ultimo giorno. La prossima sarà disponibile il %2$s.</item>
+        <item quantity="one">Hai fatto %1$s revisione nell\'ultimo giorno. La prossima sarà disponibile il %2$s.</item>
+        <item quantity="other">Hai effettuato %1$s revisioni nell\'ultimo giorno. La prossima sarà disponibile il %2$s.</item>
+    </plurals>
+    <plurals name="organize_ai_revisions_day">
+        <item quantity="many">Hai effettuato %1$s revisioni nell\'ultimo giorno.</item>
+        <item quantity="one">Hai fatto %1$s revisione nell\'ultimo giorno.</item>
+        <item quantity="other">Hai effettuato %1$s revisioni nell\'ultimo giorno.</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_title">
+        <item quantity="many">Applicare %1$s modifiche?</item>
+        <item quantity="one">Applicare %1$s modifica?</item>
+        <item quantity="other">Applicare %1$s modifiche?</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_open">
+        <item quantity="many">%1$s siti sono ancora senza decisione e resteranno invariati.</item>
+        <item quantity="one">Il sito %1$s non ha ancora una decisione e resta com\'è.</item>
+        <item quantity="other">%1$s siti non hanno ancora una decisione e restano invariati.</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_undo_days">
+        <item quantity="many">Prima vengono salvate le cartelle attuali, così potrai annullare l\'operazione per %1$s giorni.</item>
+        <item quantity="one">Prima vengono salvate le cartelle attuali, così puoi annullare l\'operazione per %1$s giorno.</item>
+        <item quantity="other">Le cartelle attuali vengono salvate prima, così puoi annullare l’operazione per %1$s giorni.</item>
+    </plurals>
+    <plurals name="organize_ai_will_move">
+        <item quantity="many">%1$s siti vengono spostati in un\'altra cartella</item>
+        <item quantity="one">%1$s sito viene spostato in un\'altra cartella</item>
+        <item quantity="other">%1$s siti vengono spostati in un\'altra cartella</item>
+    </plurals>
+    <plurals name="organize_ai_will_copy">
+        <item quantity="many">%1$s siti vengono aggiunti a una seconda cartella</item>
+        <item quantity="one">%1$s sito viene aggiunto a una seconda cartella</item>
+        <item quantity="other">%1$s siti vengono aggiunti a una seconda cartella</item>
+    </plurals>
+    <plurals name="organize_ai_will_create">
+        <item quantity="many">Aggiunte %1$s cartelle</item>
+        <item quantity="one">Viene aggiunta %1$s cartella</item>
+        <item quantity="other">Vengono aggiunte %1$s cartelle</item>
+    </plurals>
+    <plurals name="organize_ai_will_rename">
+        <item quantity="many">%1$s cartelle verranno rinominate</item>
+        <item quantity="one">La cartella %1$s verrà rinominata</item>
+        <item quantity="other">%1$s cartelle verranno rinominate</item>
+    </plurals>
+    <plurals name="organize_ai_will_nest">
+        <item quantity="many">%1$s cartelle vengono spostate all\'interno di altre</item>
+        <item quantity="one">%1$s cartella spostata all\'interno di un\'altra</item>
+        <item quantity="other">%1$s cartelle verranno inserite in altre</item>
+    </plurals>
+    <plurals name="organize_ai_will_merge">
+        <item quantity="many">%1$s cartelle vengono unite ad altre</item>
+        <item quantity="one">%1$s cartella viene unita a un’altra</item>
+        <item quantity="other">%1$s cartelle vengono unite ad altre</item>
+    </plurals>
+    <plurals name="organize_ai_will_remove">
+        <item quantity="many">Rimosse %1$s cartelle vuote</item>
+        <item quantity="one">Viene rimossa %1$s cartella vuota</item>
+        <item quantity="other">%1$s cartelle vuote vengono rimosse</item>
+    </plurals>
+    <plurals name="organize_ai_will_mute">
+        <item quantity="many">%1$s siti inattivi vengono silenziati</item>
+        <item quantity="one">%1$s sito inattivo è silenziato</item>
+        <item quantity="other">%1$s siti inattivi vengono silenziati</item>
+    </plurals>
+    <plurals name="organize_ai_will_unsubscribe">
+        <item quantity="many">Annulli l\'iscrizione a %1$s siti inattivi</item>
+        <item quantity="one">Annulli l\'iscrizione a %1$s sito inattivo</item>
+        <item quantity="other">Annullerai l\'iscrizione a %1$s siti inattivi</item>
+    </plurals>
+    <plurals name="organize_ai_will_add">
+        <item quantity="many">Ti iscrivi a %1$s nuovi siti</item>
+        <item quantity="one">Ti iscrivi a %1$s nuovo sito</item>
+        <item quantity="other">Ti iscriverai a %1$s nuovi siti</item>
+    </plurals>
+    <plurals name="organize_ai_will_icons">
+        <item quantity="many">Nuova icona per %1$s cartelle</item>
+        <item quantity="one">Nuova icona per %1$s cartella</item>
+        <item quantity="other">%1$s cartelle avranno una nuova icona</item>
+    </plurals>
+    <string name="organize_ai_nothing_changes">Non cambia nulla.</string>
+    <plurals name="organize_ai_unsubscribe_warning">
+        <item quantity="many">L\'annullamento dell\'iscrizione a %1$s siti inattivi non può essere annullato. Annullare l\'operazione ripristina le cartelle, ma non ti iscrive di nuovo ai siti.</item>
+        <item quantity="one">L\'iscrizione al sito inattivo %1$s non può essere annullata. Annulla ripristina le tue cartelle, ma non ti iscrive di nuovo.</item>
+        <item quantity="other">L\'annullamento dell\'iscrizione a %1$s siti inattivi non può essere annullato. Annullare l\'operazione ripristina le cartelle, ma non ti iscrive di nuovo ai siti.</item>
+    </plurals>
+    <string name="organize_ai_back_to_review">Torna alla revisione</string>
+    <string name="organize_ai_applying">Applicazione…</string>
+    <string name="organize_ai_apply_changes">Applica le modifiche</string>
+    <string name="organize_ai_applied_on">Applicata il %1$s.</string>
+    <string name="organize_ai_stopped_on">L\'applicazione delle modifiche a %1$s si è interrotta a metà, quindi alcune cartelle potrebbero essere cambiate.</string>
+    <string name="organize_ai_stopped">L\'applicazione si è interrotta a metà, quindi alcune cartelle potrebbero essere state modificate.</string>
+    <string name="organize_ai_folders_updated">Cartelle aggiornate</string>
+    <string name="organize_ai_didnt_finish">Questa riorganizzazione non è stata completata</string>
+    <string name="organize_ai_undo_puts_back">Annulla per ripristinare le cartelle com’erano prima dell’inizio.</string>
+    <string name="organize_ai_nothing_changed">Non è cambiato nulla.</string>
+    <plurals name="organize_ai_did_move">
+        <item quantity="many">%1$s siti spostati in un\'altra cartella</item>
+        <item quantity="one">%1$s sito spostato in un’altra cartella</item>
+        <item quantity="other">%1$s siti spostati in un\'altra cartella</item>
+    </plurals>
+    <plurals name="organize_ai_did_copy">
+        <item quantity="many">%1$s siti aggiunti a una seconda cartella</item>
+        <item quantity="one">Aggiunto %1$s sito a una seconda cartella</item>
+        <item quantity="other">Aggiunti %1$s siti a una seconda cartella</item>
+    </plurals>
+    <plurals name="organize_ai_did_create">
+        <item quantity="many">Aggiunte %1$s cartelle</item>
+        <item quantity="one">Aggiunta %1$s cartella</item>
+        <item quantity="other">Aggiunte %1$s cartelle</item>
+    </plurals>
+    <plurals name="organize_ai_did_change">
+        <item quantity="many">Rinominate o spostate %1$s cartelle</item>
+        <item quantity="one">%1$s cartella rinominata o spostata</item>
+        <item quantity="other">%1$s cartelle rinominate o spostate</item>
+    </plurals>
+    <plurals name="organize_ai_did_merge">
+        <item quantity="many">%1$s cartelle unite ad altre</item>
+        <item quantity="one">%1$s cartella unita a un\'altra</item>
+        <item quantity="other">%1$s cartelle unite ad altre</item>
+    </plurals>
+    <plurals name="organize_ai_did_remove">
+        <item quantity="many">Rimosse %1$s cartelle vuote</item>
+        <item quantity="one">Rimossa %1$s cartella vuota</item>
+        <item quantity="other">%1$s cartelle vuote rimosse</item>
+    </plurals>
+    <plurals name="organize_ai_did_mute">
+        <item quantity="many">Silenziati %1$s siti inattivi</item>
+        <item quantity="one">%1$s sito inattivo silenziato</item>
+        <item quantity="other">%1$s siti inattivi silenziati</item>
+    </plurals>
+    <plurals name="organize_ai_did_unsubscribe">
+        <item quantity="many">Annullata l\'iscrizione a %1$s siti inattivi</item>
+        <item quantity="one">Annullata l\'iscrizione a %1$s sito inattivo</item>
+        <item quantity="other">Iscrizione annullata a %1$s siti inattivi</item>
+    </plurals>
+    <plurals name="organize_ai_did_add">
+        <item quantity="many">Iscrizione a %1$s nuovi siti</item>
+        <item quantity="one">Iscrizione a %1$s nuovo sito completata</item>
+        <item quantity="other">Iscrizione a %1$s nuovi siti</item>
+    </plurals>
+    <plurals name="organize_ai_did_icons">
+        <item quantity="many">%1$s cartelle hanno una nuova icona</item>
+        <item quantity="one">Nuova icona per %1$s cartella</item>
+        <item quantity="other">Nuova icona per %1$s cartelle</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_site_limit">
+        <item quantity="many">%1$s siti suggeriti non sono stati aggiunti perché il tuo piano non consente altri siti.</item>
+        <item quantity="one">Il sito suggerito %1$s non è stato aggiunto perché il tuo piano non ha spazio per altri siti.</item>
+        <item quantity="other">%1$s siti suggeriti non sono stati aggiunti perché il tuo piano non consente di aggiungere altri siti.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_already_subscribed">
+        <item quantity="many">%1$s siti suggeriti non sono stati aggiunti perché li segui già.</item>
+        <item quantity="one">%1$s sito suggerito non è stato aggiunto perché lo segui già.</item>
+        <item quantity="other">%1$s siti suggeriti non sono stati aggiunti perché li segui già.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_unavailable">
+        <item quantity="many">%1$s siti suggeriti non sono stati aggiunti perché non è più possibile iscriversi.</item>
+        <item quantity="one">Il sito suggerito %1$s non è stato aggiunto perché non è più possibile iscriversi.</item>
+        <item quantity="other">%1$s siti suggeriti non sono stati aggiunti perché non è più possibile iscriversi.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_locked">
+        <item quantity="many">%1$s siti suggeriti non sono stati aggiunti perché le relative cartelle sono bloccate.</item>
+        <item quantity="one">%1$s sito suggerito non è stato aggiunto perché la relativa cartella è bloccata.</item>
+        <item quantity="other">%1$s siti suggeriti non sono stati aggiunti perché le relative cartelle sono bloccate.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_folder_changed">
+        <item quantity="many">%1$s siti suggeriti non sono stati aggiunti perché le relative cartelle non esistono più.</item>
+        <item quantity="one">Il sito suggerito %1$s non è stato aggiunto perché la sua cartella non esiste più.</item>
+        <item quantity="other">%1$s siti suggeriti non sono stati aggiunti perché le relative cartelle non esistono più.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_count">
+        <item quantity="many">Non è stato possibile applicare %1$s modifiche.</item>
+        <item quantity="one">Non è stato possibile apportare %1$s modifica.</item>
+        <item quantity="other">Non è stato possibile apportare %1$s modifiche.</item>
+    </plurals>
+    <string name="organize_ai_show_them">Mostrali</string>
+    <string name="organize_ai_hide_them">Nascondili</string>
+    <string name="organize_ai_skipped_move">Sposta %1$s in %2$s</string>
+    <string name="organize_ai_skipped_create">Aggiungi la cartella %1$s</string>
+    <string name="organize_ai_skipped_rename">Rinomina “%1$s” in “%2$s”</string>
+    <string name="organize_ai_skipped_nest">Inserisci %1$s in %2$s</string>
+    <string name="organize_ai_skipped_merge">Unisci %1$s a %2$s</string>
+    <string name="organize_ai_skipped_remove">Rimuovi la cartella %1$s</string>
+    <string name="organize_ai_skipped_unsubscribe">Annulla l\'iscrizione a %1$s</string>
+    <string name="organize_ai_skipped_mute">Silenzia %1$s</string>
+    <string name="organize_ai_skipped_add">Aggiungi %1$s a %2$s</string>
+    <string name="organize_ai_skipped_other">Una delle modifiche proposte</string>
+    <string name="organize_ai_gone_site">un sito che non segui più</string>
+    <string name="organize_ai_reason_invalid">La proposta era descritta in modo tale da non poter essere applicata.</string>
+    <string name="organize_ai_reason_folder_changed">Una cartella necessaria è stata rinominata, spostata o eliminata dopo la creazione della proposta.</string>
+    <string name="organize_ai_reason_feed_not_in_folder">Il sito non si trovava più nella posizione prevista dalla proposta.</string>
+    <string name="organize_ai_reason_locked">Coinvolge una cartella che hai bloccato.</string>
+    <string name="organize_ai_reason_name_taken">Un\'altra cartella ha già questo nome.</string>
+    <string name="organize_ai_reason_would_cycle">Avrebbe inserito una cartella al suo interno.</string>
+    <string name="organize_ai_reason_not_empty">La cartella conteneva ancora siti o cartelle, quindi è rimasta.</string>
+    <string name="organize_ai_reason_folder_rejected">Serve una nuova cartella che hai rifiutato.</string>
+    <string name="organize_ai_reason_already_subscribed">Segui già questo sito.</string>
+    <string name="organize_ai_reason_other">Non è stato possibile applicare questa modifica.</string>
+    <string name="organize_ai_undo_until">Puoi annullare questa operazione fino alle %1$s.</string>
+    <string name="organize_ai_cannot_undo">Questa riorganizzazione non può più essere annullata.</string>
+    <string name="organize_ai_undo_start">Annulla questa riorganizzazione</string>
+    <string name="organize_ai_reorganize_again">Riorganizza di nuovo</string>
+    <string name="organize_ai_done">Fatto</string>
+    <string name="organize_ai_undo_title">Annullare questa riorganizzazione?</string>
+    <string name="organize_ai_undo_folders_back">Le tue cartelle tornano com\'erano prima di questa riorganizzazione.</string>
+    <string name="organize_ai_undo_new_sites_stay">I siti a cui ti iscrivi da quel momento resteranno.</string>
+    <string name="organize_ai_undo_unmuted">I siti inattivi silenziati sono stati riattivati.</string>
+    <string name="organize_ai_undo_not_back">I siti da cui hai annullato l\'iscrizione non vengono ripristinati.</string>
+    <plurals name="organize_ai_undo_not_back_count">
+        <item quantity="many">I %1$s siti inattivi da cui è stata annullata l\'iscrizione non verranno ripristinati.</item>
+        <item quantity="one">Il sito inattivo %1$s a cui è stata annullata l\'iscrizione non verrà ripristinato.</item>
+        <item quantity="other">I %1$s siti inattivi da cui hai annullato l\'iscrizione non verranno ripristinati.</item>
+    </plurals>
+    <string name="organize_ai_keep_new">Mantieni le nuove cartelle</string>
+    <string name="organize_ai_undo">Annulla</string>
+    <string name="organize_ai_undoing">Annullamento…</string>
+    <string name="organize_ai_restored">Le tue cartelle sono tornate com\'erano prima della riorganizzazione.</string>
+    <string name="organize_ai_error_archive_required">Per applicare le modifiche serve Premium Archive.</string>
+    <string name="organize_ai_error_apply_not_ready">Questa proposta non è pronta per essere applicata.</string>
+    <string name="organize_ai_error_apply_failed">Non è stato possibile applicare le modifiche. Riprova.</string>
+    <string name="organize_ai_error_not_applied">Questa riorganizzazione non è stata applicata, quindi non c\'è nulla da annullare.</string>
+    <plurals name="organize_ai_error_expired">
+        <item quantity="many">Sono passati più di %1$s giorni, quindi non è più possibile annullare questa riorganizzazione.</item>
+        <item quantity="one">È passato più di %1$s giorno, quindi non è più possibile annullare questa riorganizzazione.</item>
+        <item quantity="other">Sono passati più di %1$s giorni, quindi non è più possibile annullare questa riorganizzazione.</item>
+    </plurals>
+    <string name="organize_ai_error_superseded">È stata applicata una riorganizzazione successiva, quindi questa non può più essere annullata.</string>
+    <string name="organize_ai_error_undo_failed">Non è stato possibile annullare la riorganizzazione. Riprova.</string>
+    <string name="organize_ai_error_no_api_key">L\'IA non è disponibile al momento. Riprova più tardi.</string>
+    <string name="organize_ai_error_nothing_to_organize">L’IA non aveva nulla da organizzare. Apri altre cartelle oppure scegli Riorganizza per consentirle di aggiungerne.</string>
+    <string name="organize_ai_error_model_declined">L\'IA non è riuscita a completare una proposta per i tuoi siti. Riprova.</string>
+    <string name="organize_ai_error_model_failed">L\'IA ha avuto difficoltà a rispondere. Riprova.</string>
+    <string name="organize_ai_error_run_failed">Si è verificato un errore durante la creazione della proposta. Riprova.</string>
+    <string name="organize_ai_error_unchanged">La proposta non è cambiata. Prova a formularlo in un altro modo.</string>
+    <string name="organize_ai_error_stalled">La proposta ha impiegato troppo tempo ed è stata interrotta. Riprova.</string>
+    <string name="organize_ai_error_already_applied">Questa proposta è già stata applicata.</string>
+    <string name="organize_ai_error_already_running">È già in corso la creazione di una proposta.</string>
+    <string name="organize_ai_error_daily_cap">Hai raggiunto il limite giornaliero di proposte.</string>
+    <string name="organize_ai_error_unknown_level">Scegli quanto modificare, poi riprova.</string>
+    <string name="organize_ai_error_unknown_site_amount">Scegli quanti nuovi siti cercare, poi riprova.</string>
+    <string name="organize_ai_error_unknown_folder_size">Scegli quanti siti può contenere una cartella, poi riprova.</string>
+    <string name="organize_ai_error_locks_failed">Non è stato possibile salvare le cartelle bloccate. Riprova.</string>
+    <string name="organize_ai_error_decisions_failed">Non è stato possibile salvare la tua ultima scelta, quindi qui sono mostrate le scelte salvate. Riprova.</string>
+    <string name="organize_ai_error_replaced">Questa proposta è stata sostituita da una più recente.</string>
+    <string name="organize_ai_error_not_ready">Al momento non è possibile modificare questa proposta.</string>
+    <string name="organize_ai_error_not_found">Impossibile trovare questa proposta.</string>
+    <string name="organize_ai_error_empty_request">Indica cosa deve cambiare l’IA, poi riprova.</string>
+    <string name="organize_ai_error_generic">Si è verificato un errore. Riprova.</string>
+    <string name="organize_prompt_title">Consenti a NewsBlur di organizzare i tuoi siti</string>
+    <plurals name="organize_prompt_body">
+        <item quantity="many">Ottieni una proposta di cartelle per i tuoi %1$s siti, quindi approva o rifiuta ogni modifica.</item>
+        <item quantity="one">Ottieni una proposta di cartelle per il tuo %1$s sito, poi approva o rifiuta ogni modifica.</item>
+        <item quantity="other">Ottieni una proposta di cartelle per i tuoi %1$s siti, quindi approva o rifiuta ogni modifica.</item>
+    </plurals>
+    <string name="organize_prompt_cta">Vedi una proposta</string>
+    <string name="organize_prompt_later">Magari più tardi</string>
+    <string name="organize_prompt_close">Chiudi</string>
+    <string name="organize_manual_sort">Ordina</string>
+    <string name="organize_manual_sort_name">Nome</string>
+    <string name="organize_manual_sort_subscribers">Iscritti</string>
+    <string name="organize_manual_sort_frequency">Frequenza</string>
+    <string name="organize_manual_sort_recency">Recenza</string>
+    <string name="organize_manual_sort_opens">Aperture</string>
+    <string name="organize_manual_select">Seleziona</string>
+    <string name="organize_manual_select_all">Tutti</string>
+    <string name="organize_manual_select_none">Nessuna</string>
+    <plurals name="organize_manual_selected">
+        <item quantity="many">%s selezionati</item>
+        <item quantity="one">%s selezionati</item>
+        <item quantity="other">%s selezionati</item>
+    </plurals>
+    <string name="organize_manual_show_folders">Mostra cartelle</string>
+    <string name="organize_manual_nested">Annidato</string>
+    <string name="organize_manual_flat">Piatto</string>
+    <string name="organize_manual_top_level">Livello principale</string>
+    <string name="organize_manual_move_to_folder">Sposta nella cartella</string>
+    <string name="organize_manual_add_folder">Aggiungi cartella</string>
+    <string name="organize_manual_new_folder_hint">Nome della nuova cartella…</string>
+    <string name="organize_manual_move">Sposta</string>
+    <plurals name="organize_manual_move_sites">
+        <item quantity="many">Sposta %s siti</item>
+        <item quantity="one">Sposta %s sito</item>
+        <item quantity="other">Sposta %s siti</item>
+    </plurals>
+    <string name="organize_manual_moving">Spostamento…</string>
+    <string name="organize_manual_moved">Spostato!</string>
+    <string name="organize_manual_move_error">Si è verificato un problema durante lo spostamento dei feed.</string>
+    <string name="organize_manual_delete_sites">Elimina siti</string>
+    <string name="organize_manual_delete">Elimina</string>
+    <plurals name="organize_manual_delete_sites_button">
+        <item quantity="many">Elimina %s siti</item>
+        <item quantity="one">Elimina %s sito</item>
+        <item quantity="other">Elimina %s siti</item>
+    </plurals>
+    <plurals name="organize_manual_delete_confirm">
+        <item quantity="many">Eliminare %s siti?</item>
+        <item quantity="one">Eliminare il sito %s?</item>
+        <item quantity="other">Eliminare %s siti?</item>
+    </plurals>
+    <string name="organize_manual_deleting">Eliminazione…</string>
+    <string name="organize_manual_deleted">Eliminato!</string>
+    <string name="organize_manual_delete_error">Si è verificato un problema durante l\'eliminazione dei feed.</string>
+    <string name="organize_manual_jump_to_folder">Vai alla cartella</string>
+    <plurals name="organize_manual_subscribers">
+        <item quantity="many">%s iscritti</item>
+        <item quantity="one">%s iscritto</item>
+        <item quantity="other">%s iscritti</item>
+    </plurals>
+    <plurals name="organize_manual_stories_per_month">
+        <item quantity="many">%s articoli al mese</item>
+        <item quantity="one">%s articolo al mese</item>
+        <item quantity="other">%s articoli al mese</item>
+    </plurals>
+    <plurals name="organize_manual_opens">
+        <item quantity="many">%s aperture</item>
+        <item quantity="one">%s aperto</item>
+        <item quantity="other">%s aperture</item>
+    </plurals>
+    <plurals name="organize_manual_minutes_ago">
+        <item quantity="many">%s minuti fa</item>
+        <item quantity="one">%s minuto fa</item>
+        <item quantity="other">%s minuti fa</item>
+    </plurals>
+    <plurals name="organize_manual_hours_ago">
+        <item quantity="many">%s ore fa</item>
+        <item quantity="one">%s ora fa</item>
+        <item quantity="other">%s ore fa</item>
+    </plurals>
+    <plurals name="organize_manual_days_ago">
+        <item quantity="many">%s giorni fa</item>
+        <item quantity="one">%s giorno fa</item>
+        <item quantity="other">%s giorni fa</item>
+    </plurals>
+    <string name="organize_manual_never">Mai</string>
 </resources>

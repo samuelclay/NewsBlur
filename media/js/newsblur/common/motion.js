@@ -66,8 +66,15 @@ NEWSBLUR.motion = (function () {
         return play(element, [{ opacity: 1, transform: 'translateY(0)' },
             { opacity: 0, transform: 'translateY(-8px)' }], 220, 0, complete);
     }
+    // motion.js draws a departing copy on <body> at z-index 1100, above jquery.simplemodal's overlay
+    // (1001) and dialog (1002). Under an open dialog, such as a dashboard river reloading behind
+    // Organize sites, the copy would flash across the dialog, and the overlay hides the fade anyway.
+    function under_dialog(element) {
+        var dialog = document.getElementById('simplemodal-container');
+        return !!dialog && !dialog.contains(element);
+    }
     function depart(element, options) {
-        if (!animations_enabled() || !element || !element.getClientRects().length) return;
+        if (!animations_enabled() || !element || !element.getClientRects().length || under_dialog(element)) return;
         var rect = element.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
         // motion.js clips the outgoing drawing to the original scroll viewport.

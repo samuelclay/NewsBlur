@@ -403,6 +403,7 @@
     <string name="menu_shortcuts">קיצורי דרך…</string>
     <string name="main_menu_preferences">העדפות</string>
     <string name="main_menu_mute_sites">השתקת אתרים</string>
+    <string name="main_menu_organize_sites">ארגון אתרים</string>
     <string name="main_menu_widget_sites">אתרי ווידג׳טים</string>
     <string name="main_menu_notifications">התראות</string>
     <string name="main_menu_interactions">אינטראקציות</string>
@@ -1686,4 +1687,668 @@
         <item quantity="other">%d כתבות חדשות</item>
         <item quantity="two">%d כתבות חדשות</item>
     </plurals>
+    <string name="organize_sites_title">ארגון אתרים</string>
+    <string name="organize_tab_ai">ארגון מחדש בעזרת AI</string>
+    <string name="organize_tab_manual">ארגון ידני</string>
+    <string name="organize_ai_checking">בודקים את נעילות התיקיות שלך ואת ההצעה האחרונה…</string>
+    <string name="organize_ai_load_failed">טעינת הארגון מחדש בעזרת AI נכשלה.</string>
+    <string name="organize_ai_try_again">נסו שוב</string>
+    <string name="organize_ai_step_setup">הגדרה</string>
+    <string name="organize_ai_step_review">סקירה</string>
+    <string name="organize_ai_step_apply">החלה</string>
+    <string name="organize_ai_propose">הצעת שינויים</string>
+    <string name="organize_ai_proposing">גיבוש הצעה…</string>
+    <string name="organize_ai_lock_title">נעילת התיקיות שהבינה המלאכותית צריכה להשאיר ללא שינוי</string>
+    <string name="organize_ai_locked_folders">תיקיות נעולות: %1$s</string>
+    <string name="organize_ai_how_much">היקף השינוי</string>
+    <string name="organize_ai_level_tidy">סידור</string>
+    <string name="organize_ai_level_tidy_text">ארגון האתרים בתיקיות הקיימות שלך.</string>
+    <string name="organize_ai_level_reorganize">ארגון מחדש</string>
+    <string name="organize_ai_level_reorganize_text">אפשר גם להוסיף, לשנות שם, למזג, לקנן ולהסיר תיקיות.</string>
+    <string name="organize_ai_level_fresh">להתחיל מחדש</string>
+    <string name="organize_ai_level_fresh_text">הצעת מבנה חדש של תיקיות. התיקיות הנעולות יישארו במקומן.</string>
+    <string name="organize_ai_also_look_for">לחפש גם</string>
+    <string name="organize_ai_find_dead">אתרים לא פעילים שהפסיקו לפרסם או שהגישה אליהם נכשלת שוב ושוב</string>
+    <string name="organize_ai_find_sites">הצעת אתרים חדשים</string>
+    <string name="organize_ai_amount_none">ללא</string>
+    <string name="organize_ai_amount_few">כמה</string>
+    <string name="organize_ai_amount_some">חלק מהאתרים</string>
+    <string name="organize_ai_amount_many">רבים</string>
+    <plurals name="organize_ai_amount_per_folder">
+        <item quantity="one">%1$s לכל תיקייה</item>
+        <item quantity="other">%1$s לכל תיקייה</item>
+        <item quantity="two">%1$s לכל תיקייה</item>
+    </plurals>
+    <string name="organize_ai_instructions_title">מידע נוסף שה-AI צריך לדעת</string>
+    <string name="organize_ai_instructions_hint">לרכז בלוגים אישיים יחד. לפצל את תחום הטכנולוגיה לתיקיות קטנות יותר.</string>
+    <string name="organize_ai_folder_size">גודל התיקייה</string>
+    <plurals name="organize_ai_split_over">
+        <item quantity="one">פיצול תיקיות עם יותר מאתר %1$s</item>
+        <item quantity="other">פיצול תיקיות עם יותר מ־%1$s אתרים</item>
+        <item quantity="two">פיצול תיקיות עם יותר מ־%1$s אתרים</item>
+    </plurals>
+    <string name="organize_ai_no_split">אין לפצל תיקיות לפי גודלן</string>
+    <string name="organize_ai_largest_folder">התיקייה הגדולה ביותר שלך מכילה %1$s.</string>
+    <string name="organize_ai_none_over">אף אחת מהתיקיות שלך לא חורגת עכשיו מ־%1$s.</string>
+    <plurals name="organize_ai_folders_over">
+        <item quantity="one">תיקיית %1$s חורגת מ־%2$s כעת:</item>
+        <item quantity="other">%1$s תיקיות חורגות מ־%2$s כעת:</item>
+        <item quantity="two">%1$s תיקיות חורגות כעת מ־%2$s:</item>
+    </plurals>
+    <plurals name="organize_ai_more">
+        <item quantity="one">עוד %1$s</item>
+        <item quantity="other">עוד %1$s</item>
+        <item quantity="two">עוד %1$s</item>
+    </plurals>
+    <string name="organize_ai_folder_with_count">%1$s (%2$s)</string>
+    <string name="organize_ai_two_parts">%1$s %2$s</string>
+    <plurals name="organize_ai_sends">
+        <item quantity="one">שולח למודל ה-AI את השמות, הכתובות והכותרות האחרונות של %1$s אתר. שום דבר לא משתנה עד לאישור שלך.</item>
+        <item quantity="other">שמות האתרים, הכתובות שלהם והכותרות האחרונות של %1$s אתרים יישלחו למודל AI. לא יחולו שינויים עד לאישור שלך.</item>
+        <item quantity="two">שולח למודל ה־AI את השמות, הכתובות והכותרות האחרונות של %1$s אתרים. שום דבר לא ישתנה עד לאישור שלך.</item>
+    </plurals>
+    <string name="organize_ai_propose_replaces">הצעה מחדש תחליף את ההצעה שבה אתם מעיינים.</string>
+    <string name="organize_ai_propose_ends_undo">ברגע שתציעו שוב, לא יהיה אפשר לבטל את הארגון מחדש האחרון.</string>
+    <string name="organize_ai_loading">בטעינה…</string>
+    <string name="organize_ai_month_used_date">קיבלת את ההצעה לחודש הזה. ההצעה הבאה תהיה זמינה ב־%1$s.</string>
+    <string name="organize_ai_month_used">כבר קיבלת את ההצעה של החודש.</string>
+    <plurals name="organize_ai_day_used_date">
+        <item quantity="one">יצרת הצעה אחת %1$s ביממה האחרונה. ההצעה הבאה תהיה זמינה ב־%2$s.</item>
+        <item quantity="other">הגשת %1$s הצעות ביממה האחרונה. ההצעה הבאה תהיה זמינה ב־%2$s.</item>
+        <item quantity="two">הגשת %1$s הצעות במהלך היום האחרון. ההצעה הבאה תהיה זמינה ב־%2$s.</item>
+    </plurals>
+    <plurals name="organize_ai_day_used">
+        <item quantity="one">הגשת הצעה %1$s במהלך היממה האחרונה.</item>
+        <item quantity="other">הצעת %1$s הצעות ביממה האחרונה.</item>
+        <item quantity="two">הגשת %1$s הצעות ביום האחרון.</item>
+    </plurals>
+    <string name="organize_ai_nothing_sent">כל אתר נמצא בתיקייה שלא כללת. פתחו תיקייה כדי של-AI יהיו אתרים שיוכל לבדוק.</string>
+    <string name="organize_ai_one_a_month">אפשר לקבל הצעה אחת בחודש. כדי להחיל הצעה נדרש Premium Archive.</string>
+    <plurals name="organize_ai_n_a_month">
+        <item quantity="one">מקבלים הצעה אחת בחודש (%1$s). כדי להחיל אותה דרוש Premium Archive.</item>
+        <item quantity="other">אפשר לקבל %1$s הצעות בחודש. כדי להחיל הצעה דרוש Premium Archive.</item>
+        <item quantity="two">מקבלים %1$s הצעות בחודש. כדי להחיל הצעה נדרש Premium Archive.</item>
+    </plurals>
+    <string name="organize_ai_locked_with_parent">נעול יחד עם תיקיית האב</string>
+    <string name="organize_ai_locked">נעול</string>
+    <string name="organize_ai_locked_hint">הבינה המלאכותית לא משנה את התיקייה הזו ואת האתרים שבה.</string>
+    <string name="organize_ai_lock_this">נעילת התיקייה הזו</string>
+    <string name="organize_ai_revising_title">הבינה המלאכותית עורכת את ההצעה</string>
+    <string name="organize_ai_working_title">הבינה המלאכותית עוברת על האתרים שלך</string>
+    <string name="organize_ai_progress">התקדמות</string>
+    <plurals name="organize_ai_step_reading">
+        <item quantity="one">קריאת אתר %1$s</item>
+        <item quantity="other">קריאת %1$s אתרים</item>
+        <item quantity="two">קריאת %1$s אתרים</item>
+    </plurals>
+    <string name="organize_ai_step_making_change">ביצוע השינוי</string>
+    <string name="organize_ai_step_sketching">יצירת סקיצה של תיקיות</string>
+    <string name="organize_ai_step_sorting">מיון אתרים לתיקיות</string>
+    <string name="organize_ai_step_dead">בדיקת אתרים לא פעילים</string>
+    <string name="organize_ai_step_finding_sites">איתור אתרים להוספה</string>
+    <string name="organize_ai_step_choosing_sites">בחירת אתרים לכל תיקייה</string>
+    <string name="organize_ai_step_icons">בחירת סמלי תיקיות</string>
+    <string name="organize_ai_step_assembling">גיבוש ההצעה</string>
+    <string name="organize_ai_top_level">הרמה העליונה</string>
+    <string name="organize_ai_a_folder">תיקייה</string>
+    <string name="organize_ai_view_folders">לפי תיקייה</string>
+    <string name="organize_ai_view_list">כל ההעברות</string>
+    <string name="organize_ai_view_preview">תצוגה מקדימה סופית</string>
+    <string name="organize_ai_filter_all">הכול</string>
+    <string name="organize_ai_filter_open">להחלטה</string>
+    <string name="organize_ai_filter_no">נדחה</string>
+    <string name="organize_ai_filter_both">בשתי תיקיות</string>
+    <string name="organize_ai_filter_suggested">מוצעים</string>
+    <string name="organize_ai_icon_new">סמל חדש</string>
+    <string name="organize_ai_icon_skipped">הסמל לא נכלל</string>
+    <string name="organize_ai_stale">מיושן: %1$s</string>
+    <string name="organize_ai_no_stories">אין כתבות</string>
+    <string name="organize_ai_dead_intro">לכל אתר מוגדרת בחירה מומלצת.</string>
+    <string name="organize_ai_dead_sites">אתרים לא פעילים</string>
+    <plurals name="organize_ai_subscribers">
+        <item quantity="one">%1$s מנויים</item>
+        <item quantity="other">%1$s מנויים</item>
+        <item quantity="two">%1$s מנויים</item>
+    </plurals>
+    <plurals name="organize_ai_stories_month">
+        <item quantity="one">%1$s כתבה בחודש</item>
+        <item quantity="other">%1$s כתבות בחודש</item>
+        <item quantity="two">%1$s כתבות בחודש</item>
+    </plurals>
+    <string name="organize_ai_group_failing">השליפה נכשלה</string>
+    <string name="organize_ai_group_quiet">אין כתבות חדשות</string>
+    <string name="organize_ai_keep">השארה</string>
+    <string name="organize_ai_mute">השתקה</string>
+    <string name="organize_ai_unsubscribe">הסרה מרשימת התפוצה</string>
+    <string name="organize_ai_no_stories_since">אין כתבות מאז %1$s.</string>
+    <string name="organize_ai_never_story">מעולם לא הייתה בו כתבה.</string>
+    <string name="organize_ai_moves_legend">האתרים האלה מוגדרים להישאר בתיקייה הישנה שלהם, והם מוצעים גם לתיקייה חדשה. בחרו היכן למקם כל אחד מהם.</string>
+    <string name="organize_ai_route_move">העברה</string>
+    <string name="organize_ai_route_both">שניהם</string>
+    <string name="organize_ai_route_stay">להישאר</string>
+    <string name="organize_ai_new_folder">תיקייה חדשה</string>
+    <string name="organize_ai_rename_detail">״%1$s״ יהפוך ל״%2$s״</string>
+    <string name="organize_ai_renamed">השם שונה</string>
+    <string name="organize_ai_skip_icon">דילוג על הסמל הזה</string>
+    <string name="organize_ai_no_longer_in">כבר לא בתוך %1$s</string>
+    <string name="organize_ai_muted">מושתק</string>
+    <string name="organize_ai_suggested_mark">הצעה</string>
+    <string name="organize_ai_turn_down">דחיית השינוי הזה</string>
+    <string name="organize_ai_declined_add">דולג</string>
+    <string name="organize_ai_declined_dead">נשארו</string>
+    <string name="organize_ai_declined_move">נשארים במקום</string>
+    <string name="organize_ai_copy_from">העתקה מ־%1$s</string>
+    <string name="organize_ai_from">מ־%1$s</string>
+    <string name="organize_ai_tally_approved">אושרו</string>
+    <string name="organize_ai_tally_rejected">נדחו</string>
+    <string name="organize_ai_tally_open">להחלטה</string>
+    <string name="organize_ai_revise_hint">השאירו את בלוגי הצילום יחד. פצלו את החדשות לפי מדינה.</string>
+    <string name="organize_ai_revise">עריכת ההצעה</string>
+    <string name="organize_ai_revising">מתבצעת עריכה מחדש…</string>
+    <string name="organize_ai_your_decisions">ההחלטות שלך</string>
+    <string name="organize_ai_filter">סינון</string>
+    <string name="organize_ai_suggested_sites">אתרים שהוצעו</string>
+    <string name="organize_ai_folders_after">תיקיות לאחר מכן</string>
+    <string name="organize_ai_ask_revise">בקשו מה-AI לשנות</string>
+    <string name="organize_ai_overview">סקירה כללית</string>
+    <plurals name="organize_ai_section_suggested">
+        <item quantity="one">מומלץ %1$s</item>
+        <item quantity="other">%1$s שהוצעו</item>
+        <item quantity="two">%1$s מוצעים</item>
+    </plurals>
+    <plurals name="organize_ai_flagged">
+        <item quantity="one">%1$s סומן</item>
+        <item quantity="other">%1$s סומנו</item>
+        <item quantity="two">%1$s סומנו</item>
+    </plurals>
+    <string name="organize_ai_nothing_matches">אין תוצאות התואמות למסנן הזה.</string>
+    <string name="organize_ai_nothing_found">הבינה המלאכותית לא מצאה מה לשנות.</string>
+    <string name="organize_ai_pill_chosen">הבחירה שלך</string>
+    <string name="organize_ai_show_move_in">הצגת ההעברה הזו ב־%1$s</string>
+    <string name="organize_ai_pill_both">בשתי התיקיות</string>
+    <string name="organize_ai_do_not_put">לא להעביר לכאן</string>
+    <string name="organize_ai_copy_offered_to">עותק הוצע ל־%1$s</string>
+    <string name="organize_ai_to">אל %1$s</string>
+    <string name="organize_ai_choose_another">בחירת תיקייה אחרת</string>
+    <string name="organize_ai_choose_folder_for">בחירת תיקייה עבור %1$s</string>
+    <string name="organize_ai_proposed">הוצעו</string>
+    <string name="organize_ai_also_in">גם ב־%1$s</string>
+    <string name="organize_ai_copy_undecided">העתקת הפריטים שטרם הוחלט לגביהם</string>
+    <string name="organize_ai_no_copy">ללא העתקה</string>
+    <string name="organize_ai_keep_here">להשאיר כאן</string>
+    <string name="organize_ai_merge_reason">עובר יחד עם %1$s בזמן המיזוג.</string>
+    <string name="organize_ai_locked_keep">התיקייה נעולה כדי לשמור על האתרים שבה.</string>
+    <string name="organize_ai_remove_reason">אחרי שאר השינויים, לא יישאר דבר בתיקייה הזו.</string>
+    <string name="organize_ai_op_rename">שינוי שם</string>
+    <string name="organize_ai_op_nest">הפיכה לתת־תיקייה</string>
+    <string name="organize_ai_op_merge">מיזוג</string>
+    <string name="organize_ai_op_remove">הסרה</string>
+    <string name="organize_ai_reject">דחייה</string>
+    <string name="organize_ai_inside">בתוך %1$s</string>
+    <string name="organize_ai_goes_inside">נכנס לתוך %1$s</string>
+    <string name="organize_ai_merge_into">לתוך %1$s, ואז הוסרה</string>
+    <string name="organize_ai_blocked_child">נשארת, כי תיקייה שבתוכה נשארת.</string>
+    <plurals name="organize_ai_blocked_sites">
+        <item quantity="one">נשארת, כי אתר %1$s נשאר בתוכה.</item>
+        <item quantity="other">נשארת, כי %1$s אתרים נשארים בה.</item>
+        <item quantity="two">נשארת, כי %1$s אתרים נשארים בה.</item>
+    </plurals>
+    <string name="organize_ai_blocked_empty">לא יתווסף דבר לתיקייה הזו, לכן היא לא תיווצר.</string>
+    <string name="organize_ai_blocked_name">כבר קיימת שם תיקייה אחרת בשם הזה.</string>
+    <string name="organize_ai_blocked_rejected">נדרשת תיקייה חדשה שדחית.</string>
+    <string name="organize_ai_blocked_other">השינוי הזה לא תואם לבחירות האחרות שלך.</string>
+    <string name="organize_ai_skip_site">דילוג על האתר הזה</string>
+    <plurals name="organize_ai_failing_count">
+        <item quantity="one">נכשל אחזור %1$s</item>
+        <item quantity="other">כשל באחזור %1$s</item>
+        <item quantity="two">נכשל איסוף הנתונים מ־%1$s אתרים</item>
+    </plurals>
+    <plurals name="organize_ai_quiet_count">
+        <item quantity="one">לא פורסמו כתבות חדשות במשך %1$s</item>
+        <item quantity="other">אין כתבות חדשות %1$s</item>
+        <item quantity="two">אין כתבות חדשות %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_sites">
+        <item quantity="one">אתר אחד: %1$s</item>
+        <item quantity="other">%1$s אתרים</item>
+        <item quantity="two">%1$s אתרים</item>
+    </plurals>
+    <plurals name="organize_ai_set_keep">
+        <item quantity="one">%1$s סומן להשארה</item>
+        <item quantity="other">%1$s יישארו</item>
+        <item quantity="two">%1$s סומנו להשארה</item>
+    </plurals>
+    <plurals name="organize_ai_set_mute">
+        <item quantity="one">%1$s הוגדר להשתקה</item>
+        <item quantity="other">%1$s הוגדרו להשתקה</item>
+        <item quantity="two">הגדרה להשתקה: %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_set_unsubscribe">
+        <item quantity="one">%1$s סומן להסרה</item>
+        <item quantity="other">%1$s יוסרו</item>
+        <item quantity="two">%1$s שנקבעו להסרה</item>
+    </plurals>
+    <plurals name="organize_ai_set_add">
+        <item quantity="one">%1$s שנקבע להוספה</item>
+        <item quantity="other">%1$s הוגדרו להוספה</item>
+        <item quantity="two">%1$s הוגדרו להוספה</item>
+    </plurals>
+    <plurals name="organize_ai_set_skip">
+        <item quantity="one">%1$s הוגדרו לדילוג</item>
+        <item quantity="other">%1$s יסומנו לדילוג</item>
+        <item quantity="two">%1$s הוגדרו לדילוג</item>
+    </plurals>
+    <string name="organize_ai_no_room">אין מקום לאתרים נוספים בתוכנית שלך, ולכן האתרים האלה לא יתווספו.</string>
+    <plurals name="organize_ai_room">
+        <item quantity="one">התוכנית שלך מאפשרת להוסיף עוד %1$s אתר.</item>
+        <item quantity="other">בתוכנית שלך יש מקום לעוד %1$s אתרים.</item>
+        <item quantity="two">בתוכנית שלך יש מקום לעוד %1$s אתרים.</item>
+    </plurals>
+    <plurals name="organize_ai_left_out">
+        <item quantity="one">אתר אחד שהוצע, %1$s, יישאר בחוץ.</item>
+        <item quantity="other">%1$s האתרים שהוצעו יושארו בחוץ.</item>
+        <item quantity="two">%1$s אתרים מומלצים יושארו בחוץ.</item>
+    </plurals>
+    <string name="organize_ai_note_skip_locked">הושארו בחוץ. שום דבר בתיקייה הזאת לא משתנה.</string>
+    <string name="organize_ai_note_keep_locked">שום דבר לא יוצא מהתיקייה הזו.</string>
+    <plurals name="organize_ai_note_others">
+        <item quantity="one">אתר נוסף אחד, %1$s, אינו חלק משינוי כלשהו.</item>
+        <item quantity="other">%1$s אתרים אחרים כאן אינם חלק משינוי כלשהו.</item>
+        <item quantity="two">%1$s אתרים אחרים כאן אינם חלק מאף שינוי.</item>
+    </plurals>
+    <plurals name="organize_ai_note_none">
+        <item quantity="one">אתר %1$s כאן, אף אחד מהם אינו חלק מאף שינוי.</item>
+        <item quantity="other">%1$s אתרים כאן, ואף אחד מהם אינו חלק משינוי כלשהו.</item>
+        <item quantity="two">%1$s אתרים כאן, אף אחד מהם אינו חלק משינוי.</item>
+    </plurals>
+    <plurals name="organize_ai_count_change">
+        <item quantity="one">%1$s → %2$s אתר</item>
+        <item quantity="other">%1$s → %2$s אתרים</item>
+        <item quantity="two">%1$s → %2$s אתרים</item>
+    </plurals>
+    <plurals name="organize_ai_arriving">
+        <item quantity="one">מגיעים %1$s</item>
+        <item quantity="other">מגיעים %1$s</item>
+        <item quantity="two">נוספים %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_leaving">
+        <item quantity="one">הסרה של %1$s</item>
+        <item quantity="other">הסרה של %1$s</item>
+        <item quantity="two">הוצאה מ־%1$s</item>
+    </plurals>
+    <plurals name="organize_ai_copies">
+        <item quantity="one">הוצע במקום אחר כעותק %1$s</item>
+        <item quantity="other">מוצעים במקומות אחרים כהעתקים %1$s</item>
+        <item quantity="two">הוצעו במקום אחר כעותקים של %1$s</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_let_go">
+        <item quantity="one">העברת אתר %1$s זה</item>
+        <item quantity="other">העברת אתרים אלה: %1$s</item>
+        <item quantity="two">העברת %1$s האתרים האלה</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_add_all">
+        <item quantity="one">הוספת אתר %1$s זה</item>
+        <item quantity="other">הוספת %1$s האתרים האלה</item>
+        <item quantity="two">הוספת %1$s האתרים האלה</item>
+    </plurals>
+    <plurals name="organize_ai_bulk_skip_all">
+        <item quantity="one">דילוג על אתר %1$s זה</item>
+        <item quantity="other">דילוג על %1$s האתרים האלה</item>
+        <item quantity="two">דילוג על %1$s האתרים האלה</item>
+    </plurals>
+    <string name="organize_ai_bulk_accept">אישור הכול</string>
+    <string name="organize_ai_bulk_reject">דחיית הכול</string>
+    <string name="organize_ai_bulk_keep">השארת כל האתרים כאן</string>
+    <string name="organize_ai_bulk_decline">דחיית כל העותקים</string>
+    <string name="organize_ai_no_changes">אין שינויים</string>
+    <string name="organize_ai_outline_in">+%1$s</string>
+    <string name="organize_ai_outline_out">−%1$s</string>
+    <string name="organize_ai_revised_as">הנוסח עודכן לפי בקשתך: ״%1$s״</string>
+    <plurals name="organize_ai_still_open">
+        <item quantity="one">נותר להחליט לגבי %1$s. כל מה שלא יוכרע יישאר כפי שהוא.</item>
+        <item quantity="other">%1$s עדיין ממתינים להחלטה. כל מה שיישאר ללא החלטה יישאר כפי שהוא.</item>
+        <item quantity="two">נותרו %1$s להחלטה. כל מה שיישאר ללא החלטה יישאר כפי שהוא.</item>
+    </plurals>
+    <string name="organize_ai_needs_archive">החלת השינויים דורשת Premium Archive. ההחלטות שלך נשמרות ויהיו כאן לאחר השדרוג.</string>
+    <string name="organize_ai_upgrade">שדרוג ל־Premium Archive</string>
+    <plurals name="organize_ai_apply_count">
+        <item quantity="one">החלת %1$s שינוי</item>
+        <item quantity="other">החלת %1$s שינויים</item>
+        <item quantity="two">החלת %1$s שינויים</item>
+    </plurals>
+    <plurals name="organize_ai_revisions_day_date">
+        <item quantity="one">ביצעת %1$s שינוי ביממה האחרונה. השינוי הבא יהיה זמין ב־%2$s.</item>
+        <item quantity="other">ביצעת %1$s תיקונים במהלך היום האחרון. התיקון הבא יהיה זמין ב־%2$s.</item>
+        <item quantity="two">ביצעת %1$s שינויים ביממה האחרונה. השינוי הבא יהיה זמין ב־%2$s.</item>
+    </plurals>
+    <plurals name="organize_ai_revisions_day">
+        <item quantity="one">יצרת גרסה אחת %1$s ביממה האחרונה.</item>
+        <item quantity="other">ביצעת %1$s שינויים ביום האחרון.</item>
+        <item quantity="two">ביצעת %1$s תיקונים ביממה האחרונה.</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_title">
+        <item quantity="one">להחיל את השינוי %1$s?</item>
+        <item quantity="other">להחיל %1$s שינויים?</item>
+        <item quantity="two">להחיל %1$s שינויים?</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_open">
+        <item quantity="one">עדיין אין החלטה לגבי אתר %1$s, והוא יישאר כפי שהוא.</item>
+        <item quantity="other">%1$s אתרים עדיין ללא החלטה, ויישארו כפי שהם.</item>
+        <item quantity="two">ל־%1$s אתרים עדיין אין החלטה, והם נשארים כפי שהם.</item>
+    </plurals>
+    <plurals name="organize_ai_confirm_undo_days">
+        <item quantity="one">התיקיות הנוכחיות שלך נשמרות תחילה, כך שניתן יהיה לבטל את הפעולה למשך %1$s יום.</item>
+        <item quantity="other">התיקיות הנוכחיות שלך יישמרו תחילה, כך שניתן יהיה לבטל את השינוי במשך %1$s ימים.</item>
+        <item quantity="two">התיקיות הנוכחיות שלך נשמרות תחילה, כך שאפשר לבטל את הפעולה במשך %1$s ימים.</item>
+    </plurals>
+    <plurals name="organize_ai_will_move">
+        <item quantity="one">%1$s אתר יעבור לתיקייה אחרת</item>
+        <item quantity="other">%1$s אתרים עוברים לתיקייה אחרת</item>
+        <item quantity="two">%1$s אתרים יעברו לתיקייה אחרת</item>
+    </plurals>
+    <plurals name="organize_ai_will_copy">
+        <item quantity="one">האתר %1$s נוסף לתיקייה נוספת</item>
+        <item quantity="other">%1$s אתרים יתווספו לתיקייה שנייה</item>
+        <item quantity="two">%1$s אתרים יתווספו לתיקייה נוספת</item>
+    </plurals>
+    <plurals name="organize_ai_will_create">
+        <item quantity="one">תתווסף תיקייה אחת: %1$s</item>
+        <item quantity="other">%1$s תיקיות יתווספו</item>
+        <item quantity="two">נוספו %1$s תיקיות</item>
+    </plurals>
+    <plurals name="organize_ai_will_rename">
+        <item quantity="one">תיקייה %1$s תשונה שמה</item>
+        <item quantity="other">שונה השם של %1$s תיקיות</item>
+        <item quantity="two">%1$s תיקיות ישנו את שמן</item>
+    </plurals>
+    <plurals name="organize_ai_will_nest">
+        <item quantity="one">%1$s תיקייה תועבר לתוך תיקייה אחרת</item>
+        <item quantity="other">%1$s תיקיות יועברו לתוך תיקיות אחרות</item>
+        <item quantity="two">%1$s תיקיות עוברות לתוך תיקיות אחרות</item>
+    </plurals>
+    <plurals name="organize_ai_will_merge">
+        <item quantity="one">%1$s תיקייה מוזגת לתוך תיקייה אחרת</item>
+        <item quantity="other">%1$s תיקיות ימוזגו לתוך תיקיות אחרות</item>
+        <item quantity="two">%1$s תיקיות ימוזגו לתיקיות אחרות</item>
+    </plurals>
+    <plurals name="organize_ai_will_remove">
+        <item quantity="one">הוסרה %1$s תיקייה ריקה</item>
+        <item quantity="other">%1$s תיקיות ריקות יוסרו</item>
+        <item quantity="two">%1$s תיקיות ריקות יוסרו</item>
+    </plurals>
+    <plurals name="organize_ai_will_mute">
+        <item quantity="one">%1$s אתר לא פעיל מושתק</item>
+        <item quantity="other">%1$s אתרים לא פעילים יושתקו</item>
+        <item quantity="two">%1$s אתרים לא פעילים מושתקים</item>
+    </plurals>
+    <plurals name="organize_ai_will_unsubscribe">
+        <item quantity="one">הסרה מרשימת התפוצה של %1$s אתר לא פעיל</item>
+        <item quantity="other">תבוטל ההרשמה שלך ל־%1$s אתרים לא פעילים</item>
+        <item quantity="two">ההרשמה שלך ל־%1$s אתרים לא פעילים תבוטל</item>
+    </plurals>
+    <plurals name="organize_ai_will_add">
+        <item quantity="one">תירשם ל־%1$s אתר חדש</item>
+        <item quantity="other">תירשם ל־%1$s אתרים חדשים</item>
+        <item quantity="two">נרשמת לעדכונים מ־%1$s אתרים חדשים</item>
+    </plurals>
+    <plurals name="organize_ai_will_icons">
+        <item quantity="one">לתיקייה %1$s יתווסף סמל חדש</item>
+        <item quantity="other">%1$s תיקיות יקבלו סמל חדש</item>
+        <item quantity="two">%1$s תיקיות יקבלו סמל חדש</item>
+    </plurals>
+    <string name="organize_ai_nothing_changes">לא יחולו שינויים.</string>
+    <plurals name="organize_ai_unsubscribe_warning">
+        <item quantity="one">אי אפשר לבטל את ההרשמה לאתר הלא פעיל %1$s. הביטול משחזר את התיקיות שלך, אבל לא מחדש את ההרשמה לאתר.</item>
+        <item quantity="other">אי אפשר לבטל את ההסרה של %1$s אתרים לא פעילים. הביטול משחזר את התיקיות שלך, אבל לא מחזיר את ההרשמה לאתרים.</item>
+        <item quantity="two">אי אפשר לבטל את ההרשמה מ־%1$s אתרים לא פעילים. ביטול הפעולה יחזיר את התיקיות שלך, אך לא ירשום אותך אליהם מחדש.</item>
+    </plurals>
+    <string name="organize_ai_back_to_review">חזרה לבדיקה</string>
+    <string name="organize_ai_applying">החלה…</string>
+    <string name="organize_ai_apply_changes">החלת שינויים</string>
+    <string name="organize_ai_applied_on">הוחל ב־%1$s.</string>
+    <string name="organize_ai_stopped_on">החלת השינויים ב־%1$s נעצרה באמצע, ולכן ייתכן שחלק מהתיקיות שלך השתנו.</string>
+    <string name="organize_ai_stopped">ההחלה נעצרה באמצע, ולכן ייתכן שחלק מהתיקיות שלך השתנו.</string>
+    <string name="organize_ai_folders_updated">התיקיות עודכנו</string>
+    <string name="organize_ai_didnt_finish">הארגון מחדש לא הושלם</string>
+    <string name="organize_ai_undo_puts_back">ביטול הפעולה יחזיר את התיקיות למצב שבו היו לפני תחילתה.</string>
+    <string name="organize_ai_nothing_changed">לא חל שינוי.</string>
+    <plurals name="organize_ai_did_move">
+        <item quantity="one">%1$s אתר הועבר לתיקייה אחרת</item>
+        <item quantity="other">%1$s אתרים הועברו לתיקייה אחרת</item>
+        <item quantity="two">%1$s אתרים הועברו לתיקייה אחרת</item>
+    </plurals>
+    <plurals name="organize_ai_did_copy">
+        <item quantity="one">אתר %1$s נוסף לתיקייה שנייה</item>
+        <item quantity="other">%1$s אתרים נוספו לתיקייה שנייה</item>
+        <item quantity="two">%1$s אתרים נוספו לתיקייה שנייה</item>
+    </plurals>
+    <plurals name="organize_ai_did_create">
+        <item quantity="one">נוספה תיקייה %1$s</item>
+        <item quantity="other">נוספו %1$s תיקיות</item>
+        <item quantity="two">נוספו %1$s תיקיות</item>
+    </plurals>
+    <plurals name="organize_ai_did_change">
+        <item quantity="one">שונה השם של התיקייה %1$s או שהיא הועברה</item>
+        <item quantity="other">שונו שמותיהן או הועברו %1$s תיקיות</item>
+        <item quantity="two">%1$s תיקיות שונו שמן או הועברו</item>
+    </plurals>
+    <plurals name="organize_ai_did_merge">
+        <item quantity="one">תיקיית %1$s מוזגה לתוך תיקייה אחרת</item>
+        <item quantity="other">%1$s תיקיות אוחדו עם תיקיות אחרות</item>
+        <item quantity="two">%1$s תיקיות מוזגו לתיקיות אחרות</item>
+    </plurals>
+    <plurals name="organize_ai_did_remove">
+        <item quantity="one">הוסרה תיקייה ריקה אחת (%1$s)</item>
+        <item quantity="other">הוסרו %1$s תיקיות ריקות</item>
+        <item quantity="two">הוסרו %1$s תיקיות ריקות</item>
+    </plurals>
+    <plurals name="organize_ai_did_mute">
+        <item quantity="one">האתר המת כבר מושתק %1$s</item>
+        <item quantity="other">הושתקו %1$s אתרים לא פעילים</item>
+        <item quantity="two">הושתקו %1$s אתרים לא פעילים</item>
+    </plurals>
+    <plurals name="organize_ai_did_unsubscribe">
+        <item quantity="one">בוטלה ההרשמה לאתר לא פעיל %1$s</item>
+        <item quantity="other">בוטלה ההרשמה ל־%1$s אתרים לא פעילים</item>
+        <item quantity="two">הוסרה ההרשמה מ־%1$s אתרים לא פעילים</item>
+    </plurals>
+    <plurals name="organize_ai_did_add">
+        <item quantity="one">נוספת לאתר חדש אחד: %1$s</item>
+        <item quantity="other">נרשמת ל־%1$s אתרים חדשים</item>
+        <item quantity="two">נרשמת ל־%1$s אתרים חדשים</item>
+    </plurals>
+    <plurals name="organize_ai_did_icons">
+        <item quantity="one">לתיקייה %1$s נוסף סמל חדש</item>
+        <item quantity="other">ל־%1$s תיקיות הוגדר סמל חדש</item>
+        <item quantity="two">ל־%1$s תיקיות הוגדר סמל חדש</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_site_limit">
+        <item quantity="one">האתר שהוצע (%1$s) לא נוסף כי אין מקום לאתרים נוספים בתוכנית שלך.</item>
+        <item quantity="other">%1$s אתרים שהוצעו לא נוספו כי אין מקום לאתרים נוספים במינוי שלך.</item>
+        <item quantity="two">האתרים המוצעים %1$s לא נוספו כי אין בתוכנית שלך מקום לאתרים נוספים.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_already_subscribed">
+        <item quantity="one">האתר המוצע %1$s לא נוסף כי כבר יש לך מעקב אחריו.</item>
+        <item quantity="other">%1$s האתרים המוצעים לא נוספו, כי כבר יש לך מעקב אחריהם.</item>
+        <item quantity="two">%1$s אתרים מוצעים לא נוספו כי כבר יש לך מעקב אחריהם.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_unavailable">
+        <item quantity="one">האתר שהוצע על ידי %1$s לא נוסף כי כבר אי אפשר להירשם אליו.</item>
+        <item quantity="other">%1$s אתרים שהוצעו לא נוספו כי כבר אי אפשר להירשם אליהם.</item>
+        <item quantity="two">%1$s האתרים שהוצעו לא נוספו, כי כבר אי אפשר להירשם אליהם.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_locked">
+        <item quantity="one">%1$s אתר שהוצע לא נוסף כי התיקייה שלו נעולה.</item>
+        <item quantity="other">%1$s אתרים מוצעים לא נוספו כי התיקיות שלהם נעולות.</item>
+        <item quantity="two">%1$s אתרים שהוצעו לא נוספו כי התיקיות שלהם נעולות.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_folder_changed">
+        <item quantity="one">האתר המוצע %1$s לא נוסף כי התיקייה שלו כבר לא קיימת.</item>
+        <item quantity="other">%1$s אתרים שהוצעו לא נוספו כי התיקיות שלהם כבר אינן קיימות.</item>
+        <item quantity="two">%1$s האתרים המוצעים לא נוספו כי התיקיות שלהם כבר לא קיימות.</item>
+    </plurals>
+    <plurals name="organize_ai_skipped_count">
+        <item quantity="one">לא ניתן היה לבצע %1$s שינוי</item>
+        <item quantity="other">לא ניתן היה לבצע %1$s שינויים.</item>
+        <item quantity="two">לא ניתן היה לבצע %1$s שינויים.</item>
+    </plurals>
+    <string name="organize_ai_show_them">הצגה שלהם</string>
+    <string name="organize_ai_hide_them">הסתרה</string>
+    <string name="organize_ai_skipped_move">העברת %1$s אל %2$s</string>
+    <string name="organize_ai_skipped_create">הוספת התיקייה %1$s</string>
+    <string name="organize_ai_skipped_rename">שינוי השם מ־״%1$s״ ל־״%2$s״</string>
+    <string name="organize_ai_skipped_nest">יש למקם את %1$s בתוך %2$s</string>
+    <string name="organize_ai_skipped_merge">מיזוג %1$s לתוך %2$s</string>
+    <string name="organize_ai_skipped_remove">הסרת התיקייה %1$s</string>
+    <string name="organize_ai_skipped_unsubscribe">ביטול ההרשמה מ־%1$s</string>
+    <string name="organize_ai_skipped_mute">השתקת %1$s</string>
+    <string name="organize_ai_skipped_add">הוספת %1$s אל %2$s</string>
+    <string name="organize_ai_skipped_other">אחד השינויים המוצעים</string>
+    <string name="organize_ai_gone_site">אתר שכבר אינך עוקב/ת אחריו</string>
+    <string name="organize_ai_reason_invalid">ההצעה תיארה זאת באופן שלא ניתן היה ליישם.</string>
+    <string name="organize_ai_reason_folder_changed">תיקייה שנדרשת להצעה שינתה שם, הועברה או נמחקה לאחר יצירת ההצעה.</string>
+    <string name="organize_ai_reason_feed_not_in_folder">האתר כבר לא נמצא במקום שבו ההצעה ציפתה למצוא אותו.</string>
+    <string name="organize_ai_reason_locked">השינוי נוגע לתיקייה שנעלת.</string>
+    <string name="organize_ai_reason_name_taken">כבר קיימת שם תיקייה אחרת בשם הזה.</string>
+    <string name="organize_ai_reason_would_cycle">הפעולה הייתה מכניסה תיקייה לתוך עצמה.</string>
+    <string name="organize_ai_reason_not_empty">התיקייה עדיין הכילה אתרים או תיקיות, ולכן היא נשארה.</string>
+    <string name="organize_ai_reason_folder_rejected">נדרשת תיקייה חדשה שנדחתה.</string>
+    <string name="organize_ai_reason_already_subscribed">כבר יש לך מעקב אחרי האתר הזה.</string>
+    <string name="organize_ai_reason_other">לא ניתן היה לבצע את השינוי הזה.</string>
+    <string name="organize_ai_undo_until">אפשר לבטל את הפעולה עד %1$s.</string>
+    <string name="organize_ai_cannot_undo">אי אפשר עוד לבטל את הארגון מחדש הזה.</string>
+    <string name="organize_ai_undo_start">ביטול הארגון מחדש הזה</string>
+    <string name="organize_ai_reorganize_again">ארגון מחדש</string>
+    <string name="organize_ai_done">סיום</string>
+    <string name="organize_ai_undo_title">לבטל את הארגון מחדש?</string>
+    <string name="organize_ai_undo_folders_back">התיקיות שלך יחזרו למצבן לפני הארגון מחדש הזה.</string>
+    <string name="organize_ai_undo_new_sites_stay">אתרים שנרשמת אליהם מאז נשארים.</string>
+    <string name="organize_ai_undo_unmuted">האתרים הלא פעילים שהושתקו בוטלה ההשתקה שלהם.</string>
+    <string name="organize_ai_undo_not_back">אתרים שהוסרת אותך מרשימת התפוצה שלהם לא יוחזרו.</string>
+    <plurals name="organize_ai_undo_not_back_count">
+        <item quantity="one">האתר הלא פעיל %1$s שההרשמה אליו בוטלה לא יוחזר.</item>
+        <item quantity="other">%1$s האתרים הלא פעילים שהוסרת מהם את ההרשמה לא יוחזרו.</item>
+        <item quantity="two">%1$s האתרים הלא פעילים שהוסרו מרשימת התפוצה שלך לא יוחזרו.</item>
+    </plurals>
+    <string name="organize_ai_keep_new">שמירה על התיקיות החדשות</string>
+    <string name="organize_ai_undo">ביטול</string>
+    <string name="organize_ai_undoing">מתבצע ביטול…</string>
+    <string name="organize_ai_restored">התיקיות שלך חזרו למצבן לפני הארגון מחדש.</string>
+    <string name="organize_ai_error_archive_required">החלת השינויים דורשת Premium Archive.</string>
+    <string name="organize_ai_error_apply_not_ready">ההצעה הזו עדיין לא מוכנה להחלה.</string>
+    <string name="organize_ai_error_apply_failed">לא ניתן להחיל את השינויים. נסו שוב.</string>
+    <string name="organize_ai_error_not_applied">הארגון מחדש הזה לא הוחל, ולכן אין מה לבטל.</string>
+    <plurals name="organize_ai_error_expired">
+        <item quantity="one">עבר יותר מיום אחד מאז %1$s, ולכן אי אפשר עוד לבטל את הארגון מחדש.</item>
+        <item quantity="other">עברו יותר מ־%1$s ימים, ולכן כבר אי אפשר לבטל את הארגון מחדש הזה.</item>
+        <item quantity="two">עברו יותר מ־%1$s ימים, ולכן כבר אי אפשר לבטל את הארגון מחדש הזה.</item>
+    </plurals>
+    <string name="organize_ai_error_superseded">הוחל ארגון מחדש מאוחר יותר, ולכן אי אפשר עוד לבטל את הארגון הזה.</string>
+    <string name="organize_ai_error_undo_failed">לא ניתן לבטל את ארגון מחדש. נסו שוב.</string>
+    <string name="organize_ai_error_no_api_key">הבינה המלאכותית אינה זמינה כרגע. נסו שוב מאוחר יותר.</string>
+    <string name="organize_ai_error_nothing_to_organize">לא היה מה לארגן בעזרת AI. פתחו עוד תיקיות, או בחרו ״ארגון מחדש״ כדי לאפשר לו להוסיף תיקיות.</string>
+    <string name="organize_ai_error_model_declined">ה-AI לא הצליח להכין הצעה לאתרים שלך. אפשר לנסות שוב.</string>
+    <string name="organize_ai_error_model_failed">המודל התקשה לענות. נסו שוב.</string>
+    <string name="organize_ai_error_run_failed">משהו השתבש ביצירת ההצעה. נסו שוב.</string>
+    <string name="organize_ai_error_unchanged">ההצעה לא השתנתה. נסו לנסח זאת אחרת.</string>
+    <string name="organize_ai_error_stalled">ההצעה ארכה יותר מדי זמן והופסקה. נסו שוב.</string>
+    <string name="organize_ai_error_already_applied">ההצעה הזו כבר יושמה.</string>
+    <string name="organize_ai_error_already_running">כבר מתגבשת הצעה.</string>
+    <string name="organize_ai_error_daily_cap">הגעת למכסת ההצעות להיום.</string>
+    <string name="organize_ai_error_unknown_level">בחרו כמה לשנות, ואז נסו שוב.</string>
+    <string name="organize_ai_error_unknown_site_amount">בחרו כמה אתרים חדשים לחפש, ואז נסו שוב.</string>
+    <string name="organize_ai_error_unknown_folder_size">בחרו כמה אתרים יכולה תיקייה להכיל, ואז נסו שוב.</string>
+    <string name="organize_ai_error_locks_failed">לא ניתן לשמור את התיקיות הנעולות שלך. נסו שוב.</string>
+    <string name="organize_ai_error_decisions_failed">לא ניתן לשמור את הבחירה האחרונה שלך, לכן מוצגות כאן הבחירות שנשמרו. נסו שוב.</string>
+    <string name="organize_ai_error_replaced">ההצעה הזו הוחלפה בהצעה חדשה יותר.</string>
+    <string name="organize_ai_error_not_ready">אי אפשר לשנות את ההצעה הזו כרגע.</string>
+    <string name="organize_ai_error_not_found">לא ניתן למצוא את ההצעה.</string>
+    <string name="organize_ai_error_empty_request">כתבו מה הבינה המלאכותית צריכה לשנות, ואז נסו שוב.</string>
+    <string name="organize_ai_error_generic">משהו השתבש. נסו שוב.</string>
+    <string name="organize_prompt_title">תנו ל־NewsBlur לארגן את האתרים שלך</string>
+    <plurals name="organize_prompt_body">
+        <item quantity="one">קבלת הצעה לקבוצת תיקיות עבור האתר %1$s, ולאחר מכן אישור או דחייה של כל שינוי.</item>
+        <item quantity="other">קבלת הצעה למערך תיקיות עבור %1$s האתרים שלך, ואז אישור או דחייה של כל שינוי.</item>
+        <item quantity="two">קבלת הצעה למערך תיקיות עבור %1$s האתרים שלך, ואז אישור או דחייה של כל שינוי.</item>
+    </plurals>
+    <string name="organize_prompt_cta">הצגת הצעה</string>
+    <string name="organize_prompt_later">אולי מאוחר יותר</string>
+    <string name="organize_prompt_close">סגירה</string>
+    <string name="organize_manual_sort">מיון</string>
+    <string name="organize_manual_sort_name">שם</string>
+    <string name="organize_manual_sort_subscribers">מנויים</string>
+    <string name="organize_manual_sort_frequency">תדירות</string>
+    <string name="organize_manual_sort_recency">עדכניות</string>
+    <string name="organize_manual_sort_opens">פתיחות</string>
+    <string name="organize_manual_select">בחירה</string>
+    <string name="organize_manual_select_all">הכול</string>
+    <string name="organize_manual_select_none">ללא</string>
+    <plurals name="organize_manual_selected">
+        <item quantity="one">%s נבחרו</item>
+        <item quantity="other">נבחרו %s</item>
+        <item quantity="two">%s נבחרו</item>
+    </plurals>
+    <string name="organize_manual_show_folders">הצגת תיקיות</string>
+    <string name="organize_manual_nested">מקונן</string>
+    <string name="organize_manual_flat">שטוח</string>
+    <string name="organize_manual_top_level">רמה עליונה</string>
+    <string name="organize_manual_move_to_folder">העברה לתיקייה</string>
+    <string name="organize_manual_add_folder">הוספת תיקייה</string>
+    <string name="organize_manual_new_folder_hint">שם תיקייה חדשה…</string>
+    <string name="organize_manual_move">העברה</string>
+    <plurals name="organize_manual_move_sites">
+        <item quantity="one">העברת אתר %s</item>
+        <item quantity="other">העברת %s אתרים</item>
+        <item quantity="two">העברת %s אתרים</item>
+    </plurals>
+    <string name="organize_manual_moving">ההעברה מתבצעת…</string>
+    <string name="organize_manual_moved">הועבר!</string>
+    <string name="organize_manual_move_error">מצטערים, אירעה בעיה בהעברת הפידים.</string>
+    <string name="organize_manual_delete_sites">מחיקת אתרים</string>
+    <string name="organize_manual_delete">מחיקה</string>
+    <plurals name="organize_manual_delete_sites_button">
+        <item quantity="one">מחיקת אתר %s</item>
+        <item quantity="other">מחיקת %s אתרים</item>
+        <item quantity="two">מחיקת %s אתרים</item>
+    </plurals>
+    <plurals name="organize_manual_delete_confirm">
+        <item quantity="one">למחוק את האתר %s?</item>
+        <item quantity="other">למחוק %s אתרים?</item>
+        <item quantity="two">למחוק %s אתרים?</item>
+    </plurals>
+    <string name="organize_manual_deleting">מתבצעת מחיקה…</string>
+    <string name="organize_manual_deleted">נמחק!</string>
+    <string name="organize_manual_delete_error">מצטערים, אירעה בעיה במחיקת הפידים.</string>
+    <string name="organize_manual_jump_to_folder">מעבר לתיקייה</string>
+    <plurals name="organize_manual_subscribers">
+        <item quantity="one">%s מנוי</item>
+        <item quantity="other">%s מנויים</item>
+        <item quantity="two">%s מנויים</item>
+    </plurals>
+    <plurals name="organize_manual_stories_per_month">
+        <item quantity="one">%s כתבה בחודש</item>
+        <item quantity="other">%s כתבות בחודש</item>
+        <item quantity="two">%s כתבות בחודש</item>
+    </plurals>
+    <plurals name="organize_manual_opens">
+        <item quantity="one">%s פתיחות</item>
+        <item quantity="other">%s פתיחות</item>
+        <item quantity="two">%s נפתחו</item>
+    </plurals>
+    <plurals name="organize_manual_minutes_ago">
+        <item quantity="one">לפני %s דקה</item>
+        <item quantity="other">לפני %s דקות</item>
+        <item quantity="two">לפני %s דקות</item>
+    </plurals>
+    <plurals name="organize_manual_hours_ago">
+        <item quantity="one">לפני %s שעה</item>
+        <item quantity="other">%s שעות לפני כן</item>
+        <item quantity="two">לפני %s שעות</item>
+    </plurals>
+    <plurals name="organize_manual_days_ago">
+        <item quantity="one">לפני %s יום</item>
+        <item quantity="other">לפני %s ימים</item>
+        <item quantity="two">לפני %s ימים</item>
+    </plurals>
+    <string name="organize_manual_never">אף פעם</string>
 </resources>
