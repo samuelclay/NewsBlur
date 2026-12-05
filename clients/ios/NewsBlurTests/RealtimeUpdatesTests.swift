@@ -701,6 +701,10 @@ import XCTest
                 lock.unlock()
             }
 
+            func unrecordedInDatabase(_ block: @escaping (FMDatabase?) -> Void) {
+                super.inDatabase(block)
+            }
+
             override func inDatabase(_ block: ((FMDatabase?) -> Void)!) {
                 recordQueue()
                 super.inDatabase(block)
@@ -765,11 +769,10 @@ import XCTest
         collection.markStoryUnread(story, feed: ["id": 1])
 
         writerQueue.sync {}
-        database.setRecording(false)
 
         var ops: [String] = []
         var timestamps: [Int] = []
-        database.inDatabase { db in
+        database.unrecordedInDatabase { db in
             if let rs = db?.executeQuery("SELECT op FROM audit ORDER BY seq ASC", withArgumentsIn: []) {
                 while rs.next() {
                     ops.append(rs.string(forColumnIndex: 0) ?? "")
@@ -783,8 +786,9 @@ import XCTest
                 rs.close()
             }
         }
+        database.setRecording(false)
         let recorded = database.recordedQueues()
-        XCTAssertFalse(recorded.isEmpty, "Expected database mutations to be recorded.")
+        XCTAssertGreaterThanOrEqual(recorded.count, 2, "Expected both remote DELETE and local INSERT database calls to be recorded.")
         XCTAssertTrue(recorded.allSatisfy { $0 }, "All remote DELETE and local markStoryUnread INSERT calls must run on readStateDatabaseQueue.")
         XCTAssertEqual(ops, ["delete", "insert"], "Remote DELETE must execute before the subsequent markStoryUnread INSERT.")
         XCTAssertEqual(timestamps, [200], "Inserted unread hash must remain on disk with its new timestamp.")
