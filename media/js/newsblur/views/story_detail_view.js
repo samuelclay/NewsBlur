@@ -150,6 +150,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.toggle_read_status();
         this.toggle_intelligence();
         this.generate_gradients();
+        this.mark_lead_image();
         this.render_comments();
         this.render_cluster_stories();
         this.render_briefing_admin_badge();
@@ -301,6 +302,15 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             story: this.model,
             feed: show_feed_title && this.feed,
             tag: _.first(this.model.get("story_tags")),
+            // story_detail_view.js: what the header styles draw beyond title, date, author and tags
+            // (css/reader/story_detail/headers.css): the site inside the header, in every view, the
+            // other date forms, the reading time and the lead image.
+            site_feed: this.feed,
+            site_domain: this.site_domain(),
+            site_color: this.feed && this.feed.get('favicon_color'),
+            header_dates: this.model.header_dates(),
+            reading_minutes: this.model.reading_minutes(),
+            lead_image: this.model.image_url(0),
             title: this.make_story_title(),
             authors_score: this.classifiers &&
                 this.classifiers.authors[this.model.get('story_authors')],
@@ -325,6 +335,22 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             listen_queue_state: NEWSBLUR.app.media_player ? NEWSBLUR.app.media_player.listen_queue_state(this.model.get('story_hash')) : null,
             sharing_services: NEWSBLUR.assets.third_party_sharing_services,
         };
+    },
+
+    // story_detail_view.js: the site's address without its scheme or www, for the Terminal header.
+    site_domain: function () {
+        var link = this.feed && (this.feed.get('feed_link') || this.feed.get('feed_address')) || '';
+        return link.replace(/^[a-z]+:\/\//i, '').replace(/^www\./i, '').split(/[\/?#]/)[0];
+    },
+
+    // story_detail_view.js: the story's own copy of the image a header style draws as its lead
+    // is marked, so headers.css can leave it out of the text instead of showing it twice.
+    mark_lead_image: function () {
+        var lead = this.model.image_url(0);
+        if (!lead) return;
+        this.$('.NB-feed-story-content img').filter(function () {
+            return this.getAttribute('src') == lead;
+        }).first().addClass('NB-feed-story-lead-copy');
     },
 
     get_url_match: function () {
@@ -403,11 +429,31 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                     <div class="NB-feedlist-manage-icon" role="button"></div>\
                     <%= $.favicon_html(feed) %>\
                     <span class="NB-feed-story-header-title" dir="auto"><%= feed.get("feed_title") %></span>\
+                    <span class="NB-feed-story-feed-date" dir="auto"><%= story.formatted_long_date() %></span>\
                 </div>\
             <% } %>\
         </div>\
-        <div class="NB-feed-story-header">\
+        <div class="NB-feed-story-header <% if (lead_image) { %>NB-has-lead<% } %>" style="<% if (site_color) { %>--sd-site: #<%- site_color %>;<% } %><% if (lead_image) { %>--sd-lead: url(&quot;<%- lead_image.replace(/["() ]/g, escape) %>&quot;);<% } %>">\
             <div class="NB-feed-story-header-info">\
+                <div class="NB-feed-story-preface">\
+                    <% if (site_feed) { %>\
+                        <div class="NB-feed-story-site">\
+                            <span class="NB-feed-story-site-mark">\
+                                <%= $.favicon_html(site_feed) %>\
+                                <span class="NB-feed-story-site-name NB-feed-story-header-title" dir="auto"><%= site_feed.get("feed_title") %></span>\
+                            </span>\
+                            <span class="NB-feed-story-site-ago" dir="auto"><%- header_dates.relative %></span>\
+                        </div>\
+                    <% } %>\
+                    <% if (tag || site_feed) { %>\
+                        <div class="NB-feed-story-kicker" dir="auto"><%= tag || site_feed.get("feed_title") %></div>\
+                    <% } %>\
+                    <div class="NB-feed-story-leaf" dir="auto">\
+                        <span class="NB-feed-story-leaf-month"><%- header_dates.month %></span>\
+                        <span class="NB-feed-story-leaf-day"><%- header_dates.day %></span>\
+                        <span class="NB-feed-story-leaf-weekday"><%- header_dates.weekday %></span>\
+                    </div>\
+                </div>\
                 <div class="NB-feed-story-title-container">\
                     <div class="NB-feed-story-sentiment"></div>\
                     <div class="NB-feed-story-manage-icon"></div>\
@@ -422,8 +468,19 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                             <span class="NB-middot">&middot;</span>\
                         </div>\
                     <% } %>\
+                    <% if (site_feed) { %>\
+                        <div class="NB-feed-story-site-inline">\
+                            <%= $.favicon_html(site_feed) %>\
+                            <span class="NB-feed-story-site-name NB-feed-story-header-title" dir="auto"><%= site_feed.get("feed_title") %></span>\
+                            <span class="NB-feed-story-site-domain" dir="ltr"><%- site_domain %></span>\
+                        </div>\
+                    <% } %>\
                     <div class="NB-feed-story-date" dir="auto">\
-                        <%= story.formatted_long_date() %>\
+                        <span class="NB-feed-story-date-long"><%= story.formatted_long_date() %></span>\
+                        <span class="NB-feed-story-date-short"><%- header_dates.short_date %></span>\
+                        <span class="NB-feed-story-date-ago"><%- header_dates.relative %></span>\
+                        <span class="NB-feed-story-date-sortable"><%- header_dates.sortable %></span>\
+                        <span class="NB-feed-story-date-time"><%- header_dates.time %></span>\
                     </div>\
                     <% if (story.story_authors()) { %>\
                         <div class="NB-feed-story-author-wrapper">\
@@ -434,6 +491,9 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                             </span>\
                         </div>\
                     <% } %>\
+                    <div class="NB-feed-story-readtime">\
+                        <%- interpolate(ngettext("%(count)s min read", "%(count)s min read", reading_minutes), { count: reading_minutes }, true) %>\
+                    </div>\
                     <% if (story.get("story_tags", []).length) { %>\
                         <div class="NB-feed-story-tags">\
                             <span class="NB-middot">&middot;</span>\
@@ -471,7 +531,9 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                         <span class="NB-date" dir="auto"><%= story.get("starred_date") %></span>\
                     </div >\
                 <% } %>\
+                <div class="NB-feed-story-lead NB-feed-story-lead-inside"></div>\
             </div>\
+            <div class="NB-feed-story-lead NB-feed-story-lead-below"></div>\
         </div>\
     '),
 

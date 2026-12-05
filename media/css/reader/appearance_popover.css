@@ -208,6 +208,28 @@
     display: inline;
 }
 
+/* Presets in families (the Story menu): a heading with Custom beside it, then a row for each family. */
+.NB-appearance-preset-groups .NB-appearance-group-title {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.NB-appearance-preset-groups .NB-appearance-custom {
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.NB-appearance-preset-group + .NB-appearance-preset-group {
+    margin-top: 2px;
+    padding-top: 5px;
+    border-top: 1px dashed var(--ap-rule);
+}
+
+.NB-appearance-preset-group .NB-appearance-label {
+    color: var(--ap-meta);
+}
+
 .NB-appearance-note {
     margin-top: 10px;
     color: var(--ap-meta);

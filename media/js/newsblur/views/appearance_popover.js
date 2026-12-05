@@ -147,6 +147,56 @@ NEWSBLUR.Appearance = {
         // Story titles have their own size and spacing; until a reader sets them they follow the feed list's.
         var title_size = _.extend({}, feed_size, { pref: 'story_title_size', inherit: 'feed_size' });
         var title_density = _.extend({}, density, { pref: 'story_title_density', inherit: 'density' });
+        // How an open story's header is built (css/reader/story_detail/headers.css): where the site
+        // lives, what the header sits on, how the byline is laid out, and whether the lead image and
+        // the reading time take part. Each has a preset of the same name that also sets its text.
+        var headers = [
+            ['standard', gettext('Standard')], ['reader', gettext('Reader')], ['emblem', gettext('Emblem')],
+            ['front', gettext('Front Page')], ['cover', gettext('Cover')], ['tinted', gettext('Tinted')],
+            ['poster', gettext('Poster')], ['gazette', gettext('Gazette')], ['ledger', gettext('Ledger')],
+            ['margin', gettext('Margin')], ['section', gettext('Section')], ['card', gettext('Card')],
+            ['terminal', gettext('Terminal')], ['spine', gettext('Spine')], ['byline', gettext('Byline')],
+            ['dateline', gettext('Dateline')], ['quiet', gettext('Quiet')], ['band', gettext('Band')],
+            ['longform', gettext('Longform')], ['night', gettext('Night')]
+        ];
+        var header_text = {
+            reader: { sd_tsize: 'xl', sd_tweight: 'bold', sd_meta: 'author', sd_tags: 'hash' },
+            emblem: { sd_tsize: 'xl', sd_tweight: 'bold', sd_meta: 'author', sd_tags: 'outline' },
+            front: { sd_tsize: 'xl', sd_tweight: 'bold', sd_meta: 'caps', sd_tags: 'caps' },
+            cover: { sd_tsize: 'l', sd_tweight: 'bold', sd_meta: 'author' },
+            tinted: { sd_tsize: 'l', sd_tags: 'outline' },
+            poster: { sd_tsize: 'l', sd_tweight: 'bold', sd_meta: 'author' },
+            gazette: { sd_tsize: 'xl', sd_tweight: 'bold', sd_meta: 'caps', sd_tags: 'caps' },
+            ledger: { sd_tsize: 's', sd_msize: 's', sd_tags: 'hash', sd_tagsat: 'inline' },
+            margin: { sd_tsize: 'l', sd_tweight: 'bold', sd_msize: 's', sd_tags: 'caps' },
+            section: { sd_tsize: 'l', sd_tweight: 'bold', sd_tags: 'link' },
+            card: {},
+            terminal: { sd_tweight: 'medium', sd_msize: 's', sd_tags: 'hash' },
+            spine: { sd_tsize: 'l', sd_tweight: 'bold', sd_tags: 'outline' },
+            byline: { sd_tsize: 'l', sd_tweight: 'bold', sd_tags: 'outline' },
+            dateline: { sd_tsize: 'l', sd_tweight: 'bold', sd_tags: 'hash' },
+            quiet: { sd_tsize: 'xl', sd_tweight: 'regular', sd_tcolor: 'dark', sd_msize: 's', sd_mcolor: 'lighter', sd_showtags: 'off' },
+            band: { sd_tsize: 'l', sd_meta: 'author' },
+            longform: { sd_tsize: 'xl', sd_tweight: 'bold', sd_meta: 'author', sd_tags: 'caps' },
+            night: { sd_tsize: 'l', sd_tweight: 'bold', sd_meta: 'author', sd_tags: 'outline' }
+        };
+        // The Story presets come in families, each a labelled row of the menu: the reader's own look,
+        // plain reading layouts, ones borrowed from print, ones led by the site's color, and ones led
+        // by the story's image.
+        var story_preset_groups = [
+            ['newsblur', 'NewsBlur'], ['plain', gettext('Plain')], ['print', gettext('Print')],
+            ['color', gettext('Site color')], ['picture', gettext('Picture')]
+        ];
+        var header_groups = {
+            band: 'newsblur',
+            reader: 'plain', emblem: 'plain', byline: 'plain', ledger: 'plain', quiet: 'plain', terminal: 'plain',
+            front: 'print', gazette: 'print', section: 'print', margin: 'print', dateline: 'print',
+            tinted: 'color', poster: 'color', spine: 'color', night: 'color',
+            cover: 'picture', card: 'picture', longform: 'picture'
+        };
+        var header_presets = _.map(_.rest(headers), function (header) {
+            return { name: header[0], label: header[1], group: header_groups[header[0]], set: _.extend({ sd_header: header[0] }, header_text[header[0]]) };
+        });
         this._areas = {
             feeds: {
                 label: gettext('Feeds'),
@@ -227,13 +277,18 @@ NEWSBLUR.Appearance = {
                 label: gettext('Story'),
                 prefix: 'sd',
                 presets: [
-                    { name: 'standard', label: gettext('Standard'), set: {} },
-                    { name: 'bold', label: gettext('Bold'), set: { sd_tsize: 'l', sd_tweight: 'bold', sd_meta: 'author', sd_tags: 'hash', sd_actionsize: 'regular', sd_actionrest: 'full' } },
-                    { name: 'magazine', label: gettext('Magazine'), set: { sd_tsize: 'xl', sd_tweight: 'bold', sd_meta: 'caps', sd_tags: 'caps', sd_lede: 'on', sd_actions: 'pill', sd_actionsize: 'regular', sd_actionrest: 'faded' } },
-                    { name: 'minimal', label: gettext('Minimal'), set: { sd_tsize: 'l', sd_tweight: 'medium', sd_showtags: 'off', sd_actions: 'pill', sd_labels: 'off' } }
-                ],
+                    { name: 'standard', label: gettext('Standard'), group: 'newsblur', set: {} }
+                ].concat(header_presets, [
+                    { name: 'bold', label: gettext('Bold'), group: 'newsblur', set: { sd_tsize: 'l', sd_tweight: 'bold', sd_meta: 'author', sd_tags: 'hash', sd_actionsize: 'regular', sd_actionrest: 'full' } },
+                    { name: 'magazine', label: gettext('Magazine'), group: 'newsblur', set: { sd_tsize: 'xl', sd_tweight: 'bold', sd_meta: 'caps', sd_tags: 'caps', sd_lede: 'on', sd_actions: 'pill', sd_actionsize: 'regular', sd_actionrest: 'faded' } },
+                    { name: 'minimal', label: gettext('Minimal'), group: 'newsblur', set: { sd_tsize: 'l', sd_tweight: 'medium', sd_showtags: 'off', sd_actions: 'pill', sd_labels: 'off' } }
+                ]),
+                preset_groups: story_preset_groups,
                 note: this.premium_note(),
                 groups: [
+                    { title: gettext('Header'), controls: [
+                        { key: 'header', def: 'standard', label: gettext('Layout'), icon: 'title', wraps: true, options: headers }
+                    ] },
                     { title: gettext('Story text'), controls: [
                         { pref: 'story_styling', update: 'update_font_family', label: gettext('Font'), icon: 'font', wraps: true, options: [['sans-serif', 'Helvetica'], ['serif', 'Palatino'], ['gotham', 'Gotham Narrow', null, true], ['sentinel', 'Sentinel', null, true], ['whitney', 'Whitney', null, true], ['chronicle', 'Chronicle', null, true]] },
                         { pref: 'story_size', update: 'update_story_font_size', label: gettext('Size'), icon: 'size', options: sizes },
@@ -437,16 +492,35 @@ NEWSBLUR.Appearance = {
             ]);
         };
         var $root = $.make('div', { className: 'NB-appearance NB-appearance-' + area_name });
-        var $presets = row(gettext('Preset'), 'preset', $.make('div', { className: 'NB-appearance-options NB-appearance-presets' },
-            _.map(area.presets, function (preset) {
+        var preset_options = function (presets) {
+            return $.make('div', { className: 'NB-appearance-options NB-appearance-presets' }, _.map(presets, function (preset) {
                 return $.make('div', { className: 'NB-appearance-option NB-appearance-preset', role: 'button' }, preset.label).attr({ 'data-preset': preset.name, 'tabindex': 0 });
-            })));
-        // "Custom" sits beside the word Preset, so it never pushes the presets onto a second line.
-        $presets.find('.NB-appearance-label').append($.make('span', { className: 'NB-appearance-custom' }, gettext('Custom')));
-        // The presets are the longest row by far and nothing else shares their rule, so they wrap onto a
-        // second line instead of setting the menu's width (appearance_popover.css .NB-appearance-measure).
-        $presets.addClass('NB-appearance-control-wraps');
-        $root.append($presets);
+            }));
+        };
+        var $custom = $.make('span', { className: 'NB-appearance-custom' }, gettext('Custom'));
+        if (area.preset_groups) {
+            // Presets in families: a heading, then one row for each family under its own name. The
+            // NewsBlur family leads with Standard and ends with the layouts drawn from it.
+            var $families = $.make('div', { className: 'NB-appearance-preset-groups' }, [
+                $.make('div', { className: 'NB-appearance-group-title' }, [$.make('span', gettext('Presets')), $custom])
+            ]);
+            _.each(area.preset_groups, function (group) {
+                var presets = _.sortBy(_.where(area.presets, { group: group[0] }), function (preset) {
+                    return preset.set.sd_header ? 1 : 0;
+                });
+                var $family = row(group[1], 'preset', preset_options(presets));
+                $families.append($family.addClass('NB-appearance-control-wraps NB-appearance-preset-group'));
+            });
+            $root.append($families);
+        } else {
+            var $presets = row(gettext('Preset'), 'preset', preset_options(area.presets));
+            // "Custom" sits beside the word Preset, so it never pushes the presets onto a second line.
+            $presets.find('.NB-appearance-label').append($custom);
+            // The presets are the longest row by far and nothing else shares their rule, so they wrap onto a
+            // second line instead of setting the menu's width (appearance_popover.css .NB-appearance-measure).
+            $presets.addClass('NB-appearance-control-wraps');
+            $root.append($presets);
+        }
         _.each(area.groups, function (group) {
             var $group = $.make('div', { className: 'NB-appearance-group' + (group.layout ? ' NB-appearance-group-layout-' + group.layout : '') }, [
                 $.make('div', { className: 'NB-appearance-group-title' }, group.title)

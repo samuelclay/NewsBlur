@@ -1,0 +1,986 @@
+/* story_detail/headers.css: the Header layouts of the Style menu (views/appearance_popover.js
+ * `headers`), one body class each: NB-sd-header-<name>. Standard is today's header and has no rules
+ * here. A layout decides structure: where the site lives, what the header sits on, how the byline
+ * is laid out, which form the date takes, and whether the reading time and lead image show. Size,
+ * weight, color, byline order and tag style stay with their own settings (header.css), which each
+ * layout's preset sets to suit it.
+ *
+ * views/story_detail_view.js story_header_template draws every piece these layouts use. The ones
+ * Standard has no use for are hidden first, and each layout shows what it needs:
+ *   .NB-feed-story-preface     above the title: the site, a section label, a calendar leaf
+ *   .NB-feed-story-site-inline the site inside the byline
+ *   .NB-feed-story-date-*      the date written long, short, as time ago, sortable, or time alone
+ *   .NB-feed-story-readtime    minutes to read
+ *   .NB-feed-story-lead        the lead image, inside the header or under it
+ * The header carries the site's color as --sd-site and the lead image as --sd-lead.
+ */
+
+/* ---- Shared pieces ---- */
+
+body .NB-feed-story {
+    --sd-site: #6f6e68;
+    --sd-serif: "Palatino Linotype", "Palatino", "URW Palladio L", "Nimbus Roman No9 L", Georgia, serif;
+    --sd-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+body .NB-feed-story .NB-feed-story-header {
+    --sd-site-ink: color-mix(in srgb, var(--sd-site) 72%, #000);
+    --sd-night: #1d1c1a;
+}
+
+.NB-dark .NB-feed-story .NB-feed-story-header {
+    --sd-site-ink: color-mix(in srgb, var(--sd-site) 58%, #fff);
+    --sd-night: #0f0f0e;
+}
+
+.NB-sepia .NB-feed-story .NB-feed-story-header {
+    --sd-site-ink: color-mix(in srgb, var(--sd-site) 70%, #2b2318);
+    --sd-night: #2b2318;
+}
+
+body .NB-feed-story :is(.NB-feed-story-preface,
+    .NB-feed-story-preface > *,
+    .NB-feed-story-site-ago,
+    .NB-feed-story-site-inline,
+    .NB-feed-story-site-domain,
+    .NB-feed-story-date-short,
+    .NB-feed-story-date-ago,
+    .NB-feed-story-date-sortable,
+    .NB-feed-story-date-time,
+    .NB-feed-story-readtime,
+    .NB-feed-story-lead,
+    .NB-feed-story-feed-date) {
+    display: none;
+}
+
+/* The preface sits where the reader's Story position puts the title (reader.css
+ * .NB-pref-story-position-*). */
+.NB-pref-story-position-center .NB-feed-story .NB-feed-story-preface {
+    margin-left: auto;
+    margin-right: auto;
+    max-width: 700px;
+}
+
+.NB-pref-story-position-right .NB-feed-story .NB-feed-story-preface {
+    margin-left: auto;
+    max-width: 700px;
+}
+
+body .NB-feed-story {
+    & .NB-feed-story-site {
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        line-height: 1.3;
+    }
+
+    & .NB-feed-story-site-mark,
+    & .NB-feed-story-site-inline {
+        align-items: center;
+        gap: 7px;
+        min-width: 0;
+    }
+
+    & .NB-feed-story-site-mark {
+        display: inline-flex;
+    }
+
+    & .NB-feed-story-site-name {
+        cursor: pointer;
+    }
+
+    & :is(.NB-feed-story-preface, .NB-feed-story-site-inline) .feed_favicon {
+        position: static;
+        flex: none;
+        width: 16px;
+        height: 16px;
+    }
+
+    & .NB-feed-story-readtime {
+        color: inherit;
+        white-space: nowrap;
+    }
+
+    & .NB-feed-story-readtime::before {
+        content: "\00b7";
+        padding: 0 7px;
+        opacity: 0.6;
+    }
+
+    & .NB-feed-story-lead {
+        background: var(--sd-fill) var(--sd-lead) center / cover no-repeat;
+    }
+
+    /* A byline that leads with the author has nothing to put a dot after when there is none. */
+    & .NB-feed-story-date-line:not(:has(.NB-feed-story-author-wrapper)) .NB-feed-story-date::before {
+        content: none;
+    }
+}
+
+body.NB-sd-meta-caps .NB-feed-story .NB-feed-story-readtime {
+    text-transform: uppercase;
+}
+
+/* Every layout but Standard and Band puts the site in the header, so the site bar goes. */
+body:is(.NB-sd-header-reader, .NB-sd-header-emblem, .NB-sd-header-front, .NB-sd-header-cover, .NB-sd-header-tinted,
+    .NB-sd-header-poster, .NB-sd-header-gazette, .NB-sd-header-ledger, .NB-sd-header-margin, .NB-sd-header-section,
+    .NB-sd-header-card, .NB-sd-header-terminal, .NB-sd-header-spine, .NB-sd-header-byline, .NB-sd-header-dateline,
+    .NB-sd-header-quiet, .NB-sd-header-longform, .NB-sd-header-night) .NB-feed-story .NB-feed-story-header-feed {
+    display: none;
+}
+
+/* The header on the story's own ground instead of a panel. */
+body:is(.NB-sd-header-reader, .NB-sd-header-emblem, .NB-sd-header-front, .NB-sd-header-gazette, .NB-sd-header-ledger,
+    .NB-sd-header-margin, .NB-sd-header-section, .NB-sd-header-terminal, .NB-sd-header-spine, .NB-sd-header-byline,
+    .NB-sd-header-dateline, .NB-sd-header-quiet, .NB-sd-header-band, .NB-sd-header-longform) .NB-feed-story .NB-feed-story-header-info {
+    background-color: transparent !important;
+}
+
+/* The preface, shown. */
+body:is(.NB-sd-header-reader, .NB-sd-header-emblem, .NB-sd-header-front, .NB-sd-header-cover, .NB-sd-header-tinted,
+    .NB-sd-header-poster, .NB-sd-header-gazette, .NB-sd-header-margin, .NB-sd-header-section, .NB-sd-header-card,
+    .NB-sd-header-spine, .NB-sd-header-dateline, .NB-sd-header-longform, .NB-sd-header-night) .NB-feed-story .NB-feed-story-preface {
+    display: block;
+}
+
+/* The site above the title. */
+body:is(.NB-sd-header-reader, .NB-sd-header-emblem, .NB-sd-header-front, .NB-sd-header-cover, .NB-sd-header-tinted,
+    .NB-sd-header-poster, .NB-sd-header-gazette, .NB-sd-header-margin, .NB-sd-header-card, .NB-sd-header-spine,
+    .NB-sd-header-longform, .NB-sd-header-night) .NB-feed-story .NB-feed-story-site {
+    display: flex;
+}
+
+/* The site in capitals. */
+body:is(.NB-sd-header-reader, .NB-sd-header-cover, .NB-sd-header-gazette, .NB-sd-header-spine, .NB-sd-header-longform,
+    .NB-sd-header-night) .NB-feed-story .NB-feed-story-site,
+body.NB-sd-header-section .NB-feed-story .NB-feed-story-kicker {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+/* The site named without its icon. */
+body:is(.NB-sd-header-gazette, .NB-sd-header-margin, .NB-sd-header-spine, .NB-sd-header-longform) .NB-feed-story .NB-feed-story-preface .feed_favicon,
+body:is(.NB-sd-header-terminal, .NB-sd-header-quiet) .NB-feed-story .NB-feed-story-site-inline .feed_favicon {
+    display: none;
+}
+
+/* The site in the byline. It comes first, so the date after it takes a dot, and when the byline
+ * leads with the author the site takes one too. */
+body:is(.NB-sd-header-ledger, .NB-sd-header-section, .NB-sd-header-terminal, .NB-sd-header-dateline, .NB-sd-header-quiet) .NB-feed-story {
+    & .NB-feed-story-site-inline {
+        display: inline-flex;
+    }
+
+    & .NB-feed-story-date-line .NB-feed-story-date::before {
+        content: "\00b7";
+        padding: 0 7px;
+        opacity: 0.6;
+    }
+}
+
+body.NB-sd-meta-author:is(.NB-sd-header-ledger, .NB-sd-header-section, .NB-sd-header-dateline, .NB-sd-header-quiet) .NB-feed-story .NB-feed-story-date-line:has(.NB-feed-story-author-wrapper) .NB-feed-story-site-inline::before {
+    content: "\00b7";
+    padding: 0 0 0 7px;
+    opacity: 0.6;
+}
+
+body:is(.NB-sd-header-ledger, .NB-sd-header-section, .NB-sd-header-dateline) .NB-feed-story .NB-feed-story-site-inline .NB-feed-story-site-name {
+    color: var(--sd-ink);
+    font-weight: 600;
+}
+
+/* The date, short. */
+body:is(.NB-sd-header-reader, .NB-sd-header-emblem, .NB-sd-header-cover, .NB-sd-header-poster, .NB-sd-header-margin,
+    .NB-sd-header-section, .NB-sd-header-byline, .NB-sd-header-quiet, .NB-sd-header-longform, .NB-sd-header-night) .NB-feed-story {
+    & .NB-feed-story-date-long {
+        display: none;
+    }
+
+    & .NB-feed-story-date-short {
+        display: inline;
+    }
+}
+
+/* The date as time ago. */
+body:is(.NB-sd-header-ledger, .NB-sd-header-card) .NB-feed-story {
+    & .NB-feed-story-date-long {
+        display: none;
+    }
+
+    & .NB-feed-story-date-ago {
+        display: inline;
+    }
+}
+
+/* Minutes to read. */
+body:is(.NB-sd-header-reader, .NB-sd-header-emblem, .NB-sd-header-front, .NB-sd-header-cover, .NB-sd-header-poster,
+    .NB-sd-header-gazette, .NB-sd-header-ledger, .NB-sd-header-margin, .NB-sd-header-terminal, .NB-sd-header-byline,
+    .NB-sd-header-band, .NB-sd-header-longform, .NB-sd-header-night) .NB-feed-story .NB-feed-story-readtime {
+    display: block;
+}
+
+/* The story's own copy of the lead image, when the header draws it. */
+body:is(.NB-sd-header-front, .NB-sd-header-cover, .NB-sd-header-card, .NB-sd-header-longform) .NB-feed-story .NB-feed-story-lead-copy {
+    display: none;
+}
+
+/* White text, for a header on an image or a dark or site colored ground. */
+body:is(.NB-sd-header-cover, .NB-sd-header-poster, .NB-sd-header-night) .NB-feed-story .NB-feed-story-header {
+    --sd-tag-plain-ink: rgba(255, 255, 255, 0.88);
+    --sd-tag-plain-fill: rgba(255, 255, 255, 0.18);
+    --sd-tag-plain-line: rgba(255, 255, 255, 0.32);
+
+    & .NB-feed-story-title {
+        color: #fff !important;
+    }
+
+    & :is(.NB-feed-story-date-line, .NB-feed-story-date, .NB-feed-story-author, .NB-feed-story-readtime) {
+        color: rgba(255, 255, 255, 0.8) !important;
+    }
+
+    & .NB-feed-story-site {
+        color: rgba(255, 255, 255, 0.92);
+    }
+}
+
+/* ---- Reader: the site as a quiet capital line over the title, on white, closed by a hairline. ---- */
+
+body.NB-sd-header-reader .NB-feed-story {
+    & .NB-feed-story-header-info {
+        padding-top: 30px !important;
+        border-bottom: 1px solid var(--sd-rule);
+    }
+
+    & .NB-feed-story-preface {
+        margin-bottom: 12px;
+        color: var(--sd-meta);
+    }
+}
+
+/* ---- Emblem: a large round site icon and the site name, the title, then a short rule. ---- */
+
+body.NB-sd-header-emblem .NB-feed-story {
+    & .NB-feed-story-header-info {
+        padding-top: 30px !important;
+    }
+
+    & .NB-feed-story-header-info::after {
+        content: "";
+        display: block;
+        width: 44px;
+        margin-top: 22px;
+        border-bottom: 2px solid var(--sd-rule-strong);
+    }
+
+    & .NB-feed-story-preface {
+        margin-bottom: 16px;
+    }
+
+    & .NB-feed-story-site-mark {
+        gap: 10px;
+        color: var(--sd-ink);
+        font-size: 13.5px;
+        font-weight: 600;
+    }
+
+    & .NB-feed-story-preface .feed_favicon {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+    }
+}
+
+/* ---- Front Page: the site as a wordmark over a rule with the story's age, a byline of capitals,
+ * and the lead image from edge to edge under the header. ---- */
+
+body.NB-sd-header-front .NB-feed-story {
+    & .NB-feed-story-preface {
+        margin-bottom: 16px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--sd-rule);
+    }
+
+    & .NB-feed-story-site-mark {
+        color: var(--sd-site-ink);
+        font-size: 15px;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+    }
+
+    & .NB-feed-story-site-ago {
+        display: block;
+        flex: none;
+        color: var(--sd-meta);
+        font-size: 12px;
+    }
+
+    & .NB-feed-story-date-line {
+        gap: 2px 14px;
+    }
+
+    & .NB-feed-story-date,
+    & .NB-feed-story-author-wrapper .NB-middot,
+    & .NB-feed-story-readtime::before {
+        display: none;
+    }
+
+    & .NB-has-lead .NB-feed-story-lead-below {
+        display: block;
+        aspect-ratio: 16 / 7;
+    }
+}
+
+/* ---- Cover: the title on the lead image under a dark fade, or on the site's color when the
+ * story has no image. ---- */
+
+body.NB-sd-header-cover .NB-feed-story {
+    & .NB-feed-story-header-info {
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        min-height: 300px;
+        padding-top: 70px !important;
+        background-color: #222 !important;
+        background-image: linear-gradient(transparent 10%, rgba(0, 0, 0, 0.8)),
+            var(--sd-lead, linear-gradient(135deg, color-mix(in srgb, var(--sd-site) 70%, #000), color-mix(in srgb, var(--sd-site) 35%, #000)));
+        background-position: center;
+        background-size: cover;
+    }
+
+    & .NB-feed-story-header-info > * {
+        width: 100%;
+    }
+
+    & .NB-feed-story-preface {
+        margin-bottom: 10px;
+    }
+
+    & .NB-feed-story-title {
+        text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35);
+    }
+}
+
+/* ---- Tinted: the header washed in the site's color under a solid rule of it. ---- */
+
+body.NB-sd-header-tinted .NB-feed-story {
+    & .NB-feed-story-header {
+        --sd-tag-plain-ink: var(--sd-site-ink);
+        --sd-tag-plain-fill: color-mix(in srgb, var(--sd-site) 16%, transparent);
+        --sd-tag-plain-line: color-mix(in srgb, var(--sd-site) 40%, transparent);
+    }
+
+    & .NB-feed-story-header-info {
+        border-top: 3px solid var(--sd-site);
+        background-color: color-mix(in srgb, var(--sd-site) 11%, var(--sd-paper)) !important;
+    }
+
+    & .NB-feed-story-preface {
+        margin-bottom: 10px;
+    }
+
+    & .NB-feed-story-site-mark {
+        color: var(--sd-site-ink);
+        font-size: 13px;
+        font-weight: 700;
+    }
+}
+
+/* ---- Poster: the whole header in white on a solid block of the site's color. ---- */
+
+body.NB-sd-header-poster .NB-feed-story {
+    & .NB-feed-story-header-info {
+        padding-top: 24px !important;
+        padding-bottom: 24px !important;
+        background-color: color-mix(in srgb, var(--sd-site) 74%, #000) !important;
+    }
+
+    & .NB-feed-story-preface {
+        margin-bottom: 12px;
+    }
+
+    & .NB-feed-story-site-mark {
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    & .NB-feed-story-preface .feed_favicon {
+        padding: 1px;
+        background: #fff;
+    }
+}
+
+/* ---- Gazette: a double rule, the site in spaced capitals, a serif headline whatever the story
+ * font, and the dateline and tags between hairlines. ---- */
+
+body.NB-sd-header-gazette .NB-feed-story {
+    & .NB-feed-story-preface {
+        margin-bottom: 14px;
+        padding-top: 14px;
+        border-top: 4px double var(--sd-ink);
+        color: var(--sd-ink);
+    }
+
+    & .NB-feed-story-site {
+        font-size: 10.5px;
+        letter-spacing: 0.2em;
+    }
+
+    & .NB-feed-story-title {
+        font-family: var(--sd-serif);
+    }
+
+    & .NB-feed-story-date-line {
+        margin-top: 16px !important;
+        padding-top: 7px;
+        border-top: 1px solid var(--sd-ink);
+    }
+
+    & .NB-feed-story-date-line:not(:has(.NB-feed-story-tags)) {
+        padding-bottom: 7px;
+        border-bottom: 1px solid var(--sd-ink);
+    }
+
+    & .NB-feed-story-tags {
+        margin-top: 7px !important;
+        padding-top: 8px;
+        border-top: 1px solid var(--sd-ink);
+    }
+}
+
+/* ---- Ledger: dense and plain. One line carries the site, author, age and tags over a hairline. ---- */
+
+body.NB-sd-header-ledger .NB-feed-story {
+    & .NB-feed-story-header-info {
+        padding-top: 16px !important;
+        padding-bottom: 14px !important;
+        border-bottom: 1px solid var(--sd-rule);
+    }
+
+    & .NB-feed-story-date-line {
+        margin-top: 7px !important;
+    }
+}
+
+/* ---- Margin: the site, date, author, reading time and tags stacked in a narrow column beside the
+ * title. In a narrow pane the column folds back under the title. ---- */
+
+body.NB-sd-header-margin .NB-feed-story {
+    & .NB-feed-story-header {
+        container-type: inline-size;
+    }
+
+    & .NB-feed-story-header-info {
+        border-bottom: 1px solid var(--sd-rule);
+    }
+
+    & .NB-feed-story-preface {
+        margin-bottom: 8px;
+    }
+
+    & .NB-feed-story-site-mark {
+        color: var(--sd-site-ink);
+        font-size: 12.5px;
+        font-weight: 700;
+    }
+
+    & .NB-feed-story-author {
+        color: var(--sd-ink);
+        font-weight: 600;
+    }
+}
+
+@container (min-width: 560px) {
+    body.NB-sd-header-margin .NB-feed-story {
+        & .NB-feed-story-header-info {
+            display: grid;
+            grid-template-columns: 150px minmax(0, 1fr);
+            grid-template-rows: auto 1fr;
+            column-gap: 30px;
+        }
+
+        & .NB-feed-story-header-info > * {
+            grid-column: 2;
+        }
+
+        & .NB-feed-story-title-container {
+            grid-row: 1 / span 2;
+            align-self: start;
+        }
+
+        & .NB-feed-story-preface,
+        & .NB-feed-story-date-line {
+            grid-column: 1;
+            max-width: none;
+            margin-left: 0;
+            margin-right: 0;
+            padding-inline-end: 20px;
+            border-inline-end: 1px solid var(--sd-rule-strong);
+            text-align: end;
+        }
+
+        & .NB-feed-story-preface {
+            grid-row: 1;
+            margin-bottom: 0;
+        }
+
+        & .NB-feed-story-site {
+            justify-content: flex-end;
+        }
+
+        & .NB-feed-story-date-line {
+            grid-row: 2;
+            flex-direction: column;
+            flex-wrap: nowrap;
+            align-items: flex-end;
+            gap: 3px;
+            margin-top: 0 !important;
+            padding-top: 4px;
+        }
+
+        /* reader.css starts the date and author at the row's top edge; in the column they end it. */
+        & .NB-feed-story-date,
+        & .NB-feed-story-author-wrapper {
+            align-self: flex-end;
+        }
+
+        & .NB-feed-story-date {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 3px;
+        }
+
+        & .NB-feed-story-date-time {
+            display: block;
+        }
+
+        & .NB-feed-story-date-line .NB-middot,
+        & .NB-feed-story-date::before,
+        & .NB-feed-story-readtime::before {
+            display: none;
+        }
+
+        & .NB-feed-story-tags {
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 1px;
+            flex-basis: auto;
+        }
+    }
+}
+
+/* ---- Section: the first tag as a label in the site's color above the title, and a ruled footer
+ * for the site, author, date and the other tags. ---- */
+
+body.NB-sd-header-section .NB-feed-story {
+    & .NB-feed-story-preface {
+        margin-bottom: 10px;
+    }
+
+    & .NB-feed-story-kicker {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--sd-site-ink);
+    }
+
+    & .NB-feed-story-kicker::before {
+        content: "";
+        flex: none;
+        width: 9px;
+        height: 9px;
+        background: var(--sd-site);
+    }
+
+    & .NB-feed-story-date-line {
+        margin-top: 16px !important;
+        padding: 10px 0;
+        border-top: 1px solid var(--sd-rule);
+        border-bottom: 2px solid var(--sd-ink);
+    }
+
+    & .NB-feed-story-tags {
+        flex-basis: auto;
+        margin-top: 0 !important;
+        margin-inline-start: auto !important;
+    }
+
+    & .NB-feed-story-tag:first-of-type {
+        display: none;
+    }
+}
+
+/* ---- Card: a rounded card set in from the edges, the lead image a square beside the title. ---- */
+
+body.NB-sd-header-card .NB-feed-story {
+    & .NB-feed-story-header-info {
+        margin: 16px 16px 0;
+        padding: 18px 20px 18px 22px !important;
+        border-left-width: 0;
+        border-radius: 14px;
+    }
+
+    & .NB-has-lead .NB-feed-story-header-info {
+        min-height: 148px;
+        padding-inline-end: 152px !important;
+    }
+
+    & .NB-has-lead .NB-feed-story-lead-inside {
+        display: block;
+        position: absolute;
+        top: 18px;
+        inset-inline-end: 18px;
+        width: 112px;
+        height: 112px;
+        border-radius: 10px;
+    }
+
+    & .NB-feed-story-preface {
+        margin-bottom: 8px;
+        color: var(--sd-meta);
+        font-size: 12.5px;
+        font-weight: 600;
+    }
+
+    & .NB-feed-story-date-line {
+        margin-top: 9px !important;
+    }
+}
+
+/* ---- Terminal: one fixed width line of facts under the title (the site's address, a sortable
+ * date, the author and the minutes) over a dashed rule. ---- */
+
+body.NB-sd-header-terminal .NB-feed-story {
+    & .NB-feed-story-header-info {
+        padding-top: 20px !important;
+        padding-bottom: 16px !important;
+        border-bottom: 1px dashed var(--sd-rule-strong);
+    }
+
+    & .NB-feed-story-date-line {
+        gap: 2px 16px;
+        margin-top: 10px !important;
+        font-family: var(--sd-mono);
+        font-size: 12px;
+    }
+
+    & .NB-feed-story-site-inline {
+        display: inline-flex;
+        color: var(--sd-site-ink);
+        font-weight: 600;
+    }
+
+    & .NB-feed-story-site-inline .NB-feed-story-site-name {
+        display: none;
+    }
+
+    & .NB-feed-story-site-domain {
+        display: inline;
+    }
+
+    & .NB-feed-story-date-long {
+        display: none;
+    }
+
+    & .NB-feed-story-date-sortable {
+        display: inline;
+    }
+
+    & .NB-feed-story-date-line .NB-middot,
+    & .NB-feed-story-date-line .NB-feed-story-date::before,
+    & .NB-feed-story-readtime::before {
+        display: none;
+    }
+
+    & .NB-feed-story-tag {
+        font-family: var(--sd-mono);
+    }
+}
+
+/* ---- Spine: the story list's site color bar standing beside the header, as tall as it is. ---- */
+
+body.NB-sd-header-spine .NB-feed-story {
+    & .NB-feed-story-header-info {
+        border-bottom: 1px solid var(--sd-rule);
+        border-inline-start: 6px solid var(--sd-site) !important;
+    }
+
+    & .NB-feed-story-preface {
+        margin-bottom: 8px;
+        color: var(--sd-site-ink);
+    }
+}
+
+/* ---- Byline: who wrote it comes first. A round site icon beside the author, with the site, date
+ * and reading time under the name, then the title. ---- */
+
+body.NB-sd-header-byline .NB-feed-story {
+    & .NB-feed-story-header-info {
+        display: flex;
+        flex-direction: column;
+        border-bottom: 1px solid var(--sd-rule);
+    }
+
+    & .NB-feed-story-header-info > * {
+        width: 100%;
+    }
+
+    & .NB-feed-story-title-container {
+        margin-top: 18px;
+    }
+
+    & .NB-feed-story-date-line {
+        order: -1;
+        display: grid;
+        grid-template-columns: 36px repeat(3, max-content) minmax(0, 1fr);
+        align-items: center;
+        gap: 1px 12px;
+        margin-top: 0 !important;
+        font-size: 12.5px;
+    }
+
+    & .NB-feed-story-date-line > * {
+        grid-column: 2 / -1;
+    }
+
+    & .NB-feed-story-site-inline {
+        display: contents;
+    }
+
+    & .NB-feed-story-site-inline .feed_favicon {
+        grid-column: 1;
+        grid-row: 1 / span 2;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+    }
+
+    & .NB-feed-story-author-wrapper {
+        grid-row: 1;
+        font-size: 14.5px !important;
+    }
+
+    & .NB-feed-story-author {
+        color: var(--sd-ink);
+        font-weight: 600;
+    }
+
+    & .NB-feed-story-site-inline .NB-feed-story-site-name,
+    & .NB-feed-story-date,
+    & .NB-feed-story-readtime {
+        grid-column: auto;
+        grid-row: 2;
+    }
+
+    /* With no author the site's name takes the first line. */
+    & .NB-feed-story-date-line:not(:has(.NB-feed-story-author-wrapper)) .NB-feed-story-site-name {
+        grid-column: 2 / -1;
+        grid-row: 1;
+        color: var(--sd-ink);
+        font-size: 14.5px;
+        font-weight: 600;
+    }
+
+    & .NB-feed-story-tags {
+        grid-row: 3;
+        margin-top: 6px !important;
+    }
+
+    & .NB-feed-story-date-line .NB-middot,
+    & .NB-feed-story-date-line .NB-feed-story-date::before,
+    & .NB-feed-story-readtime::before {
+        display: none;
+    }
+}
+
+/* ---- Dateline: the day as a small calendar leaf beside the title. ---- */
+
+body.NB-sd-header-dateline .NB-feed-story {
+    & .NB-feed-story-header-info {
+        display: grid;
+        grid-template-columns: 58px minmax(0, 1fr);
+        column-gap: 26px;
+        border-bottom: 1px solid var(--sd-rule);
+    }
+
+    & .NB-feed-story-header-info > * {
+        grid-column: 2;
+    }
+
+    & .NB-feed-story-preface {
+        grid-column: 1;
+        grid-row: 1 / span 3;
+        max-width: none;
+        margin: 0;
+    }
+
+    & .NB-feed-story-leaf {
+        display: block;
+        padding: 7px 0 8px;
+        border: 1px solid var(--sd-rule-strong);
+        border-radius: 9px;
+        line-height: 1;
+        text-align: center;
+    }
+
+    & .NB-feed-story-leaf > span {
+        display: block;
+    }
+
+    & .NB-feed-story-leaf-month {
+        color: var(--sd-site-ink);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+    }
+
+    & .NB-feed-story-leaf-day {
+        margin: 4px 0 3px;
+        color: var(--sd-ink);
+        font-size: 27px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+
+    & .NB-feed-story-leaf-weekday {
+        color: var(--sd-meta);
+        font-size: 10.5px;
+    }
+
+    & .NB-feed-story-date-long {
+        display: none;
+    }
+
+    & .NB-feed-story-date-time {
+        display: inline;
+    }
+
+    & .NB-feed-story-date-line {
+        margin-top: 9px !important;
+    }
+}
+
+/* ---- Quiet: a large light title with air above it and one faint line under it. ---- */
+
+body.NB-sd-header-quiet .NB-feed-story {
+    & .NB-feed-story-header-info {
+        padding-top: 44px !important;
+        padding-bottom: 8px !important;
+    }
+
+    & .NB-feed-story-date-line {
+        margin-top: 14px !important;
+    }
+}
+
+/* ---- Band: the site bar grown into a flat band of the site's color that also carries the date. ---- */
+
+body.NB-sd-header-band .NB-feed-story {
+    & .NB-feed-story-header-feed {
+        padding-top: 9px;
+        padding-bottom: 9px;
+        background-image: none !important;
+    }
+
+    & .NB-feed-story-feed {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 14px;
+    }
+
+    & .NB-feed-story-feed-date {
+        display: block;
+        flex: none;
+        font-size: 12px;
+        opacity: 0.9;
+    }
+
+    & .NB-feed-story-header-info {
+        border-bottom: 1px solid var(--sd-rule);
+    }
+
+    & .NB-feed-story-author {
+        color: var(--sd-ink);
+        font-weight: 600;
+    }
+
+    /* The band carries the date, so the byline leaves it out wherever there is a band. */
+    & .NB-feed-story-header-feed:has(.NB-feed-story-feed) + .NB-feed-story-header {
+        & .NB-feed-story-date,
+        & .NB-feed-story-author-wrapper .NB-middot {
+            display: none;
+        }
+
+        & .NB-feed-story-date-line:not(:has(.NB-feed-story-author-wrapper)) .NB-feed-story-readtime::before {
+            display: none;
+        }
+    }
+}
+
+/* ---- Longform: an opening page. The site in spaced capitals, the largest title of the set, then
+ * the lead image with rounded corners. ---- */
+
+body.NB-sd-header-longform.NB-sd-tsize-xl .NB-feed-story {
+    --sd-title-size: 2.4em;
+    --sd-title-leading: 1.06;
+}
+
+body.NB-sd-header-longform .NB-feed-story {
+    & .NB-feed-story-header-info {
+        padding-top: 38px !important;
+        padding-bottom: 24px !important;
+    }
+
+    & .NB-feed-story-preface {
+        margin-bottom: 14px;
+        color: var(--sd-site-ink);
+    }
+
+    & .NB-feed-story-site {
+        letter-spacing: 0.16em;
+    }
+
+    & .NB-feed-story-date-line {
+        margin-top: 16px !important;
+    }
+
+    & .NB-has-lead .NB-feed-story-lead-below {
+        display: block;
+        margin: 0 28px 8px;
+        aspect-ratio: 16 / 8;
+        border-radius: 12px;
+    }
+}
+
+/* ---- Night: the header always dark, in every theme, with the site in a pale tone of its color
+ * and a short rule of it under the title. ---- */
+
+body.NB-sd-header-night .NB-feed-story {
+    & .NB-feed-story-header-info {
+        padding-top: 26px !important;
+        padding-bottom: 24px !important;
+        background-color: var(--sd-night) !important;
+    }
+
+    & .NB-feed-story-preface {
+        margin-bottom: 10px;
+    }
+
+    & .NB-feed-story-site {
+        color: color-mix(in srgb, var(--sd-site) 55%, #fff);
+    }
+
+    & .NB-feed-story-title-container::after {
+        content: "";
+        display: block;
+        width: 46px;
+        height: 3px;
+        margin-top: 16px;
+        background: var(--sd-site);
+    }
+}

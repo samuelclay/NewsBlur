@@ -8,6 +8,7 @@ Saves nothing: the requests that would store a preference or a read story are an
     theme=light,dark     themes (default: light)
     folder=Tech          folder to open
     set=st_bar:none,fl_counts:round   preferences to change before shooting (named <name>-set.png)
+    detail=reader,cover  Story presets to shoot the story pane in (named detail-<preset>.png)
 """
 
 import json
@@ -80,6 +81,27 @@ def run(ctx):
                 ctx.evaluate("(() => { $('#story_titles').scrollTop(0); })()")
                 shot(ctx, f"preset-{layout}-{preset}")
         ctx.evaluate("NEWSBLUR.Appearance.choose_preset('titles', 'standard')")
+        ctx.check_no_page_errors()
+        return
+
+    if "detail" in options:
+        # Each Story preset, on a story that has an image and tags when the folder holds one.
+        ctx.evaluate(
+            "(() => { var s = NEWSBLUR.assets.stories.find(function (s) { return s.image_url(0) && (s.get('story_tags') || []).length; })"
+            " || NEWSBLUR.assets.stories.at(1); NEWSBLUR.assets.stories.each(function (o) { o.set('selected', false); }); s.set('selected', true); })()"
+        )
+        ctx.wait(2500)
+        for theme in options.get("theme", ["light"]):
+            suffix = "" if theme == "light" else "-" + theme
+            ctx.evaluate(f"NEWSBLUR.reader.switch_theme('{theme}')")
+            ctx.wait(800)
+            for preset in options["detail"]:
+                ctx.evaluate(f"NEWSBLUR.Appearance.choose_preset('detail', '{preset}')")
+                ctx.wait(1200)
+                path = ctx.out / f"detail-{preset}{suffix}.png"
+                ctx.page.locator("#story_pane >> visible=true").first.screenshot(path=str(path))
+                print(f"shot {path.name}")
+        ctx.evaluate("NEWSBLUR.Appearance.choose_preset('detail', 'standard')")
         ctx.check_no_page_errors()
         return
 
