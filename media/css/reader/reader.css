@@ -39884,6 +39884,99 @@ body.NB-mobile .NB-relevance-why-body {
     padding-top: 14px;
 }
 
+/* My folders and Team folders, above the screens for an owner or manager of a team
+   (reader_organizer_ai.js make_scope_switch): the view switch's two parts, Team folders with its
+   team's name under it. */
+.NB-modal-organizer .NB-organizer-ai-switch.NB-organizer-ai-scope-switch {
+    display: flex;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 480px;
+    margin: 0 0 12px;
+    border-radius: 5px;
+}
+
+/* For a member and an account on no team it takes no room at all, so their tab is as it was. */
+.NB-modal-organizer .NB-organizer-ai-switch.NB-organizer-ai-scope-switch.NB-hidden {
+    display: none;
+}
+
+.NB-modal-organizer .NB-organizer-ai-scope-switch .NB-organizer-ai-scope-option {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 34px;
+    padding: 5px 10px;
+    font-size: 13px;
+    line-height: 16px;
+    text-align: center;
+    overflow-wrap: break-word;
+}
+
+.NB-modal-organizer .NB-organizer-ai-scope-switch .NB-organizer-ai-scope-option:not(.NB-active):not(:disabled):hover {
+    background-color: var(--nb-reorg-hover);
+    color: var(--nb-reorg-text-soft);
+}
+
+.NB-modal-organizer .NB-organizer-ai-scope-switch .NB-organizer-ai-scope-option.NB-active {
+    box-shadow: inset 0 -3px 0 var(--nb-reorg-accent);
+}
+
+.NB-modal-organizer .NB-organizer-ai-scope-switch .NB-organizer-ai-scope-option:disabled {
+    cursor: default;
+    opacity: .6;
+}
+
+.NB-modal-organizer .NB-organizer-ai-scope-switch .NB-organizer-ai-scope-option:focus-visible {
+    outline-offset: -2px;
+}
+
+.NB-modal-organizer .NB-organizer-ai-scope-detail {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 11px;
+    font-weight: normal;
+    line-height: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--nb-reorg-text-muted);
+}
+
+/* The team's review says who made its proposal above the decisions, and its progress screen who
+   started the run. */
+.NB-modal-organizer .NB-organizer-ai-review-byline {
+    margin: 0 0 10px;
+}
+
+.NB-modal-organizer .NB-organizer-ai-progress-by {
+    margin-top: -6px;
+}
+
+/* A team folder no run covers says why in its lock's place, which can be longer than "Locked with
+   parent", so it may wrap. */
+.NB-modal-organizer .NB-organizer-ai-left-out-note {
+    flex: 0 1 auto;
+    max-width: 48%;
+    white-space: normal;
+}
+
+/* The question before the team's ready proposal is set aside, under the Propose button. */
+.NB-modal-organizer .NB-organizer-ai-set-aside {
+    margin: 10px 0 0;
+}
+
+.NB-modal-organizer .NB-organizer-ai-question .NB-organizer-ai-question-plain,
+.NB-modal-organizer .NB-organizer-ai-set-aside .NB-organizer-ai-question-text {
+    padding-inline-start: 0;
+}
+
+.NB-modal-organizer .NB-organizer-ai-undo-renamed {
+    margin-top: 6px;
+}
+
 /* Setup: locks on the left, the run's options on the right */
 
 /* As on review (.NB-organizer-ai-review): the folder list is as tall as the options beside it, up to

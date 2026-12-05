@@ -9129,6 +9129,10 @@
                 this.socket.removeAllListeners('reorganize:error');
                 this.socket.on('reorganize:error', _.bind(this.handle_reorganize_event, this, 'error'));
 
+                // reader.js: another owner or manager changed the team's proposal (apps/reorganize/team_proposals.py).
+                this.socket.removeAllListeners('reorganize:changed');
+                this.socket.on('reorganize:changed', _.bind(this.handle_reorganize_event, this, 'changed'));
+
                 // Describe feed search streaming listeners (apps/describe/tasks.py via node/describe.coffee)
                 _.each(['start', 'phase', 'queries', 'candidates', 'verdicts', 'remove', 'complete', 'error', 'usage'], _.bind(function (event_type) {
                     this.socket.removeAllListeners('describe:' + event_type);
@@ -9323,6 +9327,11 @@
                     // dialog then reads the folders again once that change is in.
                     if (NEWSBLUR.team_dialog && NEWSBLUR.team_dialog.folders_changed) {
                         NEWSBLUR.team_dialog.folders_changed();
+                    }
+                    // reader.js: an open review of the team's proposal reads it again, since the team's folders it is
+                    // drawn on may have changed (reader_organizer_ai.js folders_changed).
+                    if (NEWSBLUR.organizer && NEWSBLUR.organizer.ai && NEWSBLUR.organizer.ai.folders_changed) {
+                        NEWSBLUR.organizer.ai.folders_changed();
                     }
                 } else if (_.string.startsWith(message, 'briefing:')) {
                     try {

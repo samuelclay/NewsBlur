@@ -2116,34 +2116,44 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
     },
 
     // Reorganize with AI (apps/reorganize/views.py), for the Organize sites dialog's AI tab in
-    // reader_organizer_ai.js. Each refusal reaches error_callback as {code: -1, reason}.
+    // reader_organizer_ai.js. Each refusal reaches error_callback as {code: -1, reason}. A `scope` of
+    // "team" asks about the team's folders, for an owner or manager of a team; without it, a request
+    // is the reader's own, sent exactly as it always was.
 
-    reorganize_status: function (callback, error_callback) {
-        this.make_request('/reorganize/status', {}, callback, error_callback, {
+    reorganize_status: function (callback, error_callback, scope) {
+        this.make_request('/reorganize/status', scope == 'team' ? { 'scope': 'team' } : {}, callback, error_callback, {
             request_type: 'GET',
             ajax_group: 'rapid'
         });
     },
 
-    reorganize_save_locks: function (keep, skip, callback, error_callback) {
-        this.make_request('/reorganize/locks', {
+    // Both lists always go out, since the server reads a missing one as empty and clears it.
+    reorganize_save_locks: function (keep, skip, callback, error_callback, scope) {
+        var data = {
             'keep': $.toJSON(keep),
             'skip': $.toJSON(skip)
-        }, callback, error_callback);
+        };
+        if (scope == 'team') data.scope = 'team';
+        this.make_request('/reorganize/locks', data, callback, error_callback);
     },
 
     // `options.find_sites` asks for new sites that fit the reader's folders too, `options.site_amount`
     // ("few", "some" or "many") of them for each folder. `options.max_folder_sites` is how many sites
-    // a folder may hold before the AI splits it, or 0 for no limit.
+    // a folder may hold before the AI splits it, or 0 for no limit. `options.scope` "team" starts the
+    // team's run, and `options.set_aside` names the team's ready proposal the reader was shown and
+    // agreed to set aside.
     reorganize_propose: function (options, callback, error_callback) {
-        this.make_request('/reorganize/propose', {
+        var data = {
             'level': options.level,
             'find_dead': options.find_dead ? 'true' : 'false',
             'find_sites': options.find_sites ? 'true' : 'false',
             'site_amount': options.site_amount,
             'max_folder_sites': options.max_folder_sites,
             'instructions': options.instructions
-        }, callback, error_callback);
+        };
+        if (options.scope == 'team') data.scope = 'team';
+        if (options.scope == 'team' && options.set_aside) data.set_aside = options.set_aside;
+        this.make_request('/reorganize/propose', data, callback, error_callback);
     },
 
     // `site_amount`, when given, is the review's Suggested sites level to save with the decisions.
@@ -2165,10 +2175,12 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
 
     // An apply or undo rewrites every folder at once and can take a while on a large account. It is
     // never sent twice: a second apply would be refused, so a lost answer is found out from status.
-    reorganize_apply: function (proposal_id, callback, error_callback) {
-        this.make_request('/reorganize/apply', {
-            'proposal_id': proposal_id
-        }, callback, error_callback, {
+    // `decisions_version` is the version of the choices the screen shows, which a team's proposal
+    // needs: the server applies only the choices of that version. A reader's own proposal sends none.
+    reorganize_apply: function (proposal_id, callback, error_callback, decisions_version) {
+        var data = { 'proposal_id': proposal_id };
+        if (_.isNumber(decisions_version)) data.decisions_version = decisions_version;
+        this.make_request('/reorganize/apply', data, callback, error_callback, {
             timeout: 60000,
             retry: false
         });

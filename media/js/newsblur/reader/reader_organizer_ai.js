@@ -7,10 +7,24 @@
 //
 // The tab shows one screen at a time, picked from the current proposal's status by current_screen():
 // setup, progress, review, confirm or applied. Each screen is built by its own make_*_screen method.
+//
+// An owner or manager of a team also gets the team's run: "My folders" and "Team folders" above the
+// screens (make_scope_switch). Team folders is the same dialog on the team's tree, its locks and the
+// team's one proposal, which any owner or manager can open, revise, apply and undo. Its requests
+// carry scope=team, and a member or an account on no team is never sent one (reader_organizer_ai.js
+// switch_scope, common/assetmodel.js reorganize_*).
 
 NEWSBLUR.ReaderOrganizerAI = function (organizer) {
     this.organizer = organizer;
     this.model = NEWSBLUR.assets;
+    // Whose folders the tab is on: "personal" or "team". team_run is the status's {team_id,
+    // team_name}, set only for an owner or manager of an active team. scope_count goes up at every
+    // switch, so an answer to a request sent before it is dropped.
+    this.scope = 'personal';
+    this.team_run = null;
+    this.scope_count = 0;
+    // The team's status beside its proposal: {tree, pinned_feed_ids, superseded_undo}.
+    this.team_status = null;
     this.limits = null;
     this.locks = { keep: [], skip: [] };
     this.proposal = null;
@@ -51,6 +65,18 @@ NEWSBLUR.ReaderOrganizerAI = function (organizer) {
     this.revise_refusal = null;
     this.revise_failed = false;
     this.revising = false;
+    // The version of the team proposal's choices the screen shows, taken only together with those
+    // choices from one answer (adopt_decisions), and sent with the apply.
+    this.decisions_version = null;
+    // The team's ready proposal the reader is asked about setting aside before a new one starts.
+    this.set_aside_offer = null;
+    // The team's status loaded quietly after a teammate's change, at most once every
+    // QUIET_LOAD_INTERVAL (quiet_team_load).
+    this.quiet_load_at = 0;
+    this.quiet_load_timer = null;
+    // What the last team undo answered ({put_back, replaced, left, left_items, renamed}), for the
+    // undone screen.
+    this.undo_outcome = null;
 
     // Applying and undoing: the confirm screen, the requests in flight, and the applied screen's state.
     this.confirming = false;
@@ -62,10 +88,12 @@ NEWSBLUR.ReaderOrganizerAI = function (organizer) {
     this.review_scroll = 0;
 
     this.$steps = this.make_steps();
+    this.$scope_switch = this.make_scope_switch();
     this.$notice = $.make('div', { className: 'NB-organizer-ai-notice NB-hidden' });
     this.$screen = $.make('div', { className: 'NB-organizer-ai-screen' });
     this.$tab = $.make('div', { className: 'NB-tab NB-tab-ai NB-organizer-ai' }, [
         this.$steps,
+        this.$scope_switch,
         this.$notice,
         this.$screen
     ]);
@@ -88,6 +116,46 @@ _.extend(NEWSBLUR.ReaderOrganizerAI, {
 
     // UNDO_DAYS in apps/reorganize/apply.py: how long an applied proposal can be undone.
     UNDO_DAYS: 30,
+
+    // How long the team's record of an apply is kept for its undo (apps/team/reorganize.py), which the
+    // confirm screen promises before there is a record. Once applied, the proposal's own undo_until
+    // says when, never this.
+    TEAM_UNDO_DAYS: 7,
+
+    // How long a ready team proposal waits for its choices before it expires
+    // (apps/reorganize/team_proposals.py), which its expired sentence names.
+    TEAM_PROPOSAL_DAYS: 7,
+
+    // The least time between two quiet loads of the team's status after a teammate's change
+    // (quiet_team_load).
+    QUIET_LOAD_INTERVAL: 2000,
+
+    // The codes of contract section 4 that a team request can be refused with, and the errors a team
+    // run can fail with (section 5): each has a sentence of its own (error_message, run_error_message).
+    TEAM_REFUSALS: ['not_allowed', 'not_found', 'team_inactive', 'team_moving', 'already_running',
+        'proposal_waiting', 'nothing_to_organize', 'unknown_level', 'unknown_site_amount', 'unknown_folder_size',
+        'monthly_limit', 'daily_cap', 'daily_revisions', 'run_failed', 'empty_request', 'invalid_locks',
+        'invalid_decisions', 'proposal_expired', 'replaced', 'not_ready', 'already_applied', 'decisions_changed',
+        'proposal_outdated', 'undo_not_found', 'already_undone', 'undo_expired', 'superseded', 'handed_over'],
+    TEAM_RUN_ERRORS: ['model_declined', 'model_failed', 'run_failed', 'stalled', 'no_api_key', 'nothing_to_organize',
+        'proposal_expired', 'not_started', 'not_queued', 'not_found', 'not_allowed', 'team_inactive', 'team_moving'],
+
+    // The reasons a team undo leaves something as it is (left_items in apps/team/reorganize.py).
+    UNDO_LEFT_REASONS: ['not_covered', 'left_team', 'folder_gone', 'site_limit', 'kept_for_teammates', 'would_cycle'],
+
+    // Milliseconds since the epoch of a date the server sends, read as UTC in both of its forms:
+    // every /reorganize/ date is ISO with a zone ("2026-12-12T20:57:35Z"), and Activity's
+    // (GET /team/activity) is naive UTC with a space and microseconds ("2026-12-12 20:57:35.129915"),
+    // which `new Date` would read as local time, or refuse. NaN for anything else.
+    parse_date: function (value) {
+        if (!_.isString(value)) return NaN;
+        var naive = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?$/.exec(value);
+        if (naive) {
+            var milliseconds = naive[7] ? parseInt((naive[7] + '00').slice(0, 3), 10) : 0;
+            return Date.UTC(+naive[1], +naive[2] - 1, +naive[3], +naive[4], +naive[5], +naive[6], milliseconds);
+        }
+        return Date.parse(value);
+    },
 
     // SITES_PER_FOLDER in apps/reorganize/generate.py: how many new sites a proposal suggests for each
     // folder at each amount the reader can pick, in the order the setup screen offers them.
@@ -1275,35 +1343,59 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         } else if (!options.quiet) {
             this.set_loading(true);
         }
+        var scope_count = this.scope_count;
         this.model.reorganize_status(_.bind(function (data) {
+            if (scope_count != this.scope_count) return;
             this.set_loading(false);
             this.update(data);
-        }, this), _.bind(function () {
+        }, this), _.bind(function (data) {
+            if (scope_count != this.scope_count) return;
             this.set_loading(false);
+            // The team's status refuses a reader who no longer owns or manages the team.
+            if (this.scope == 'team' && this.is_team_refusal(data)) {
+                this.leave_team_run(data.reason);
+                return;
+            }
             if (this.screen) {
                 this.update_polling();
             } else {
                 this.show_status_error();
             }
-        }, this));
+        }, this), this.scope);
     },
 
     // Takes the response of status, propose, revise, apply or undo, using whichever of limits,
-    // locks and proposal it carries.
+    // locks and proposal it carries. A status says whether the reader may run the team's
+    // reorganization (team_run), and the team's status gives the team's tree beside its proposal.
     update: function (data) {
         if (this.closed) return;
+        if (_.has(data, 'team_run')) this.team_run = _.isObject(data.team_run) ? data.team_run : null;
+        if (data.scope == 'team') {
+            this.team_status = {
+                tree: _.isArray(data.tree) ? data.tree : [],
+                pinned_feed_ids: _.isArray(data.pinned_feed_ids) ? data.pinned_feed_ids : [],
+                superseded_undo: _.isObject(data.superseded_undo) ? data.superseded_undo : null
+            };
+        }
         if (data.limits) this.limits = data.limits;
         if (data.locks && !this.pending_lock_saves) {
-            this.locks = this.read_locks(data.locks);
-            // A "keep" lock from the old three-choice menu is saved back as "skip" once, so the
-            // folder is locked on the server the way the toggle shows it. Once per dialog, so a
-            // failing save, which loads the status again, never repeats itself.
-            if (_.isArray(data.locks.keep) && data.locks.keep.length && !this.folded_keep_locks) {
-                this.folded_keep_locks = true;
-                this.save_locks();
+            if (this.scope == 'team') {
+                // The team's locks are kept as the server holds them, a "keep" lock included, since
+                // they are every owner's and manager's (read_team_locks).
+                this.locks = this.read_team_locks(data.locks);
+            } else {
+                this.locks = this.read_locks(data.locks);
+                // A "keep" lock from the old three-choice menu is saved back as "skip" once, so the
+                // folder is locked on the server the way the toggle shows it. Once per dialog, so a
+                // failing save, which loads the status again, never repeats itself.
+                if (_.isArray(data.locks.keep) && data.locks.keep.length && !this.folded_keep_locks) {
+                    this.folded_keep_locks = true;
+                    this.save_locks();
+                }
             }
         }
         if (_.has(data, 'proposal')) this.set_proposal(data.proposal);
+        this.fill_scope_switch();
         this.render();
     },
 
@@ -1365,6 +1457,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         if (status == 'working') return 'progress';
         if (status == 'ready' && !this.revisiting_setup) return this.confirming ? 'confirm' : 'review';
         if ((status == 'applying' || status == 'applied') && !this.revisiting_setup) return 'applied';
+        // The team's undone proposal says what its undo did, for every owner and manager, where a
+        // reader's own goes back to Set up.
+        if (status == 'undone' && this.is_team_proposal() && !this.revisiting_setup) return 'undone';
         return 'setup';
     },
 
@@ -1386,7 +1481,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             'progress': this.make_progress_screen,
             'review': this.make_review_screen,
             'confirm': this.make_confirm_screen,
-            'applied': this.make_applied_screen
+            'applied': this.make_applied_screen,
+            'undone': this.make_undone_screen
         };
         this.screen = screen;
         // An open folder chooser belongs to the screen it was opened on.
@@ -1509,8 +1605,10 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // = Polling =
     // ===========
 
+    // A team's apply still "applying" is settled by the next read of its status, so it is polled too.
     update_polling: function () {
-        if (!this.closed && this.proposal && this.proposal.status == 'working') {
+        var status = this.proposal && this.proposal.status;
+        if (!this.closed && (status == 'working' || (status == 'applying' && this.is_team_proposal()))) {
             this.start_polling();
         } else {
             this.stop_polling();
@@ -1534,9 +1632,22 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // = Socket =
     // ==========
 
-    // Events from reader.js for the proposal on screen. Events for any other proposal are ignored.
+    // Events from reader.js for the proposal on screen. Events for any other proposal are ignored,
+    // except on the team's run: every owner and manager hears the team's events, so one about
+    // another proposal (a run a teammate started, or one that set this aside) and `changed` (a
+    // teammate saved a choice, revised, applied or undid it, or it expired) load the team's status
+    // quietly, keeping choices not yet saved (refresh_review_from_server).
     handle_event: function (event_type, data) {
-        if (this.closed || !data || !this.proposal || data.proposal_id != this.proposal.id) return;
+        if (this.closed || !data) return;
+        if (this.scope == 'team') {
+            var on_screen = this.proposal && data.proposal_id == this.proposal.id;
+            if (event_type == 'changed' || !on_screen) {
+                if (event_type == 'changed') this.note_team_change(data.by);
+                this.quiet_team_load();
+                return;
+            }
+        }
+        if (!this.proposal || data.proposal_id != this.proposal.id) return;
 
         if (event_type == 'progress') {
             this.proposal.progress = this.newer_progress(this.proposal.progress, {
@@ -1558,6 +1669,174 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         if (!current) return incoming || null;
         if (!incoming) return current;
         return incoming.done >= current.done ? incoming : current;
+    },
+
+    // ============
+    // = Team run =
+    // ============
+
+    // "My folders" and "Team folders" above the screens, for an owner or manager of an active team
+    // (team_run in the status). Team folders names the team under it. Hidden for everyone else, who
+    // sees the tab as it always was.
+    make_scope_switch: function () {
+        return $.make('div', {
+            className: 'NB-organizer-ai-switch NB-organizer-ai-scope-switch NB-hidden',
+            role: 'group',
+            'aria-label': gettext('Whose folders to reorganize')
+        });
+    },
+
+    fill_scope_switch: function () {
+        var team_name = this.team_run && this.team_run.team_name;
+        this.$scope_switch.toggleClass('NB-hidden', !this.team_run);
+        if (!this.team_run) return;
+        var locked = this.applying || this.undoing || this.proposing || this.revising;
+        var option = _.bind(function (scope, label, detail) {
+            var pressed = this.scope == scope;
+            return $.make('button', {
+                type: 'button',
+                className: 'NB-organizer-ai-switch-option NB-organizer-ai-scope-option' + (pressed ? ' NB-active' : ''),
+                'data-ai-action': 'scope-' + scope,
+                'aria-pressed': pressed ? 'true' : 'false',
+                disabled: locked && !pressed ? 'disabled' : null
+            }, [
+                $.make('span', { className: 'NB-organizer-ai-scope-label' }, label),
+                detail && $.make('bdi', { className: 'NB-organizer-ai-scope-detail' }).text(detail)
+            ]);
+        }, this);
+        this.$scope_switch.empty().append([
+            option('personal', gettext('My folders')),
+            option('team', gettext('Team folders'), team_name)
+        ]);
+    },
+
+    // Moves the tab to the reader's own folders or the team's, which loads that status and starts
+    // over from its screens. Nothing moves while an apply, undo, start or revision is answering.
+    switch_scope: function (scope) {
+        if (scope == this.scope || this.applying || this.undoing || this.proposing || this.revising) return;
+        if (scope == 'team' && !this.team_run) return;
+        this.scope = scope;
+        this.reset_run();
+        this.clear_notice();
+        this.load_status();
+    },
+
+    // Everything that belongs to one scope's proposal goes, and the next status brings the other's.
+    // Requests still out for the old one are dropped as they answer (scope_count).
+    reset_run: function () {
+        this.scope_count += 1;
+        this.stop_polling();
+        clearTimeout(this.quiet_load_timer);
+        this.quiet_load_timer = null;
+        this.close_folder_chooser(false);
+        this.cancel_save_waiters();
+        this.proposal = null;
+        this.team_status = null;
+        this.locks = { keep: [], skip: [] };
+        this.pending_lock_saves = 0;
+        this.form = _.extend({}, this.form, { instructions: '' });
+        this.error_code = null;
+        this.revisiting_setup = false;
+        this.review = null;
+        this.decisions = null;
+        this.decisions_for = null;
+        this.decisions_version = null;
+        this.pending_changes = null;
+        this.suggest_level = null;
+        this.pending_suggest_level = null;
+        this.saving_decisions = false;
+        this.review_error = null;
+        this.revise_text = '';
+        this.set_revise_error(null);
+        this.confirming = false;
+        this.confirm_plan = null;
+        this.asking_undo = false;
+        this.showing_skipped = false;
+        this.set_aside_offer = null;
+        this.undo_outcome = null;
+        this.screen = null;
+        this.fill_scope_switch();
+    },
+
+    // Whether the proposal on screen is the team's (its summary's scope).
+    is_team_proposal: function () {
+        return !!(this.proposal && this.proposal.scope == 'team');
+    },
+
+    // A refusal that means the reader can no longer run the team's reorganization: they hold no
+    // owner or manager seat on it now, or its plan ended.
+    is_team_refusal: function (data) {
+        var reason = this.refusal_reason(data);
+        return reason == 'not_allowed' || reason == 'team_inactive';
+    },
+
+    // The reader was made a member, left the team, or the team's plan ended while the tab was open:
+    // it says so and goes to their own folders, whose status says whether the choice still shows.
+    leave_team_run: function (reason) {
+        var text = this.error_message(reason);
+        this.team_run = null;
+        this.scope = 'personal';
+        this.reset_run();
+        this.show_notice(text, 'error');
+        this.load_status();
+    },
+
+    // A load of the team's status after a teammate's change, at most once every
+    // QUIET_LOAD_INTERVAL: one asked for sooner waits for the rest of it, and more asked for
+    // meanwhile wait with it.
+    quiet_team_load: function () {
+        if (this.closed || this.scope != 'team' || this.quiet_load_timer) return;
+        var wait = this.quiet_load_at + NEWSBLUR.ReaderOrganizerAI.QUIET_LOAD_INTERVAL - Date.now();
+        if (wait > 0) {
+            this.quiet_load_timer = setTimeout(_.bind(function () {
+                this.quiet_load_timer = null;
+                this.quiet_team_load();
+            }, this), wait);
+            return;
+        }
+        this.quiet_load_at = Date.now();
+        this.load_status({ quiet: true });
+    },
+
+    // Who changed the team's proposal (`by` in the changed event), above the screen.
+    note_team_change: function (by) {
+        if (!_.isObject(by) || !by.username || this.is_me(by) || this.applying || this.undoing) return;
+        this.show_notice(interpolate(gettext('%(name)s changed this proposal.'), { name: by.username }, true));
+    },
+
+    // The feed list loaded again after a change to the folders (reader.js reload:feeds). The team's
+    // review is drawn on the team's tree, which may have changed, so it reads the team's status
+    // again. The tab's own apply and undo load the folders themselves.
+    folders_changed: function () {
+        if (this.closed || this.scope != 'team' || this.screen != 'review' || this.applying || this.undoing) return;
+        this.quiet_team_load();
+    },
+
+    // Whether a person in a summary ({user_id, username}) is the reader.
+    is_me: function (person) {
+        return _.isObject(person) && person.user_id == NEWSBLUR.Globals.user_id;
+    },
+
+    // The team's locks as the dialog holds them: each list as the server has it, since a "keep" lock
+    // there may be one another owner or manager relies on. The toggle shows both as locked, and
+    // locking adds a "skip" lock.
+    read_team_locks: function (locks) {
+        locks = locks || {};
+        var paths = function (list) { return _.filter(_.isArray(list) ? list : [], _.isArray); };
+        return { keep: paths(locks.keep), skip: paths(locks.skip) };
+    },
+
+    // The team's folders as [{path, feed_ids, left_out}], paths below the team's top level folder,
+    // from its status.
+    team_tree: function () {
+        return this.team_status ? this.team_status.tree : [];
+    },
+
+    // The left out folder at `path` or above it: "audience" for one shared with chosen teammates,
+    // "read_mode" for one read personally or with read receipts, or null.
+    left_out_reason: function (path) {
+        var entry = _.find(this.team_tree(), function (folder) { return _.isEqual(folder.path, path); });
+        return entry && entry.left_out ? entry.left_out : null;
     },
 
     // =========
@@ -1613,7 +1892,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     },
 
     update_steps: function () {
-        var current = { 'setup': 'setup', 'progress': 'setup', 'review': 'review', 'confirm': 'apply', 'applied': 'apply' }[this.screen];
+        var current = { 'setup': 'setup', 'progress': 'setup', 'review': 'review', 'confirm': 'apply', 'applied': 'apply', 'undone': 'apply' }[this.screen];
         $('.NB-organizer-ai-step', this.$steps).each(_.bind(function (i, button) {
             var step = $(button).data('step');
             var is_current = step == current;
@@ -1635,7 +1914,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         if (this.applying || this.undoing) return false;
         if (step == 'setup') {
             return (is_ready && (this.screen == 'review' || this.screen == 'confirm')) ||
-                (is_applied && this.screen == 'applied');
+                (is_applied && this.screen == 'applied') ||
+                (status == 'undone' && this.screen == 'undone');
         }
         if (step == 'review') return is_ready && (this.screen == 'setup' || this.screen == 'confirm');
         if (step == 'apply') return is_applied && this.screen == 'setup';
@@ -1920,9 +2200,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // What the line under the slider says for `sites` (0 is no limit), naming at most `shown`
     // folders, as {head, head_nodes, names, listed, text}, or null for nothing to say. It counts the
     // folders as the lock list does: the sites directly in each, as they are now, leaving out locked
-    // folders and those inside them, since the AI won't touch them.
+    // folders and those inside them, and a team's folders no run covers, since the AI won't touch them.
     folder_size_context: function (sites, shown) {
-        var open = _.reject(this.folder_rows || [], _.bind(function (row) { return this.lock_for(row.path); }, this));
+        var open = _.reject(this.folder_rows || [], _.bind(function (row) { return row.left_out || this.lock_for(row.path); }, this));
         open = _.sortBy(open, function (row) { return -row.site_count; });
         if (!open.length) return null;
 
@@ -2060,8 +2340,10 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
 
         var error = this.setup_error_code();
         if (error) {
-            notes.push($.make('div', { className: 'NB-organizer-ai-error', role: 'alert' }).text(this.error_message(error)));
+            notes.push($.make('div', { className: 'NB-organizer-ai-error', role: 'alert' }).text(this.setup_error_text(error)));
         }
+        var asking = this.scope == 'team' && this.set_aside_offer;
+        if (asking) notes.push(this.make_set_aside_question(this.set_aside_offer));
         if (refusal) {
             notes.push($.make('p', { className: 'NB-organizer-ai-note NB-organizer-ai-note-limit' }).text(refusal));
         } else {
@@ -2073,18 +2355,21 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         if (this.limits && !limits.can_apply && !refusal) {
             notes.push($.make('p', { className: 'NB-organizer-ai-note' }).text(this.monthly_limit_sentence(limits.limit)));
         }
-        if (this.proposal && this.proposal.status == 'ready') {
+        // On the team's run, a new start asks before the ready proposal is set aside, and an applied
+        // one keeps its undo in the team's Activity.
+        if (this.scope != 'team' && this.proposal && this.proposal.status == 'ready') {
             notes.push($.make('p', { className: 'NB-organizer-ai-note' }, gettext('Proposing again replaces the proposal you are reviewing.')));
         }
         // The dialog shows only the latest proposal (MReorganizeProposal.current in
         // apps/reorganize/models.py), so a new one takes the applied screen and its undo with it.
-        if (this.proposal && this.proposal.status == 'applied' && this.proposal.can_undo) {
+        if (this.scope != 'team' && this.proposal && this.proposal.status == 'applied' && this.proposal.can_undo) {
             notes.push($.make('p', { className: 'NB-organizer-ai-note' }, gettext('Once you propose again, your last reorganization can no longer be undone.')));
         }
 
         this.$setup_notes.empty().append(notes);
-        this.$propose.toggleClass('NB-disabled', !!refusal || this.proposing)
-            .prop('disabled', !!refusal || this.proposing)
+        var held = !!refusal || this.proposing || !!asking;
+        this.$propose.toggleClass('NB-disabled', held)
+            .prop('disabled', held)
             .text(this.proposing ? gettext('Proposing...') : gettext('Propose changes'));
     },
 
@@ -2094,10 +2379,23 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         return null;
     },
 
+    // The setup screen's error: a run of the team's that failed says why in words of its own
+    // (run_error_message), any other code as error_message says it.
+    setup_error_text: function (code) {
+        var proposal = this.proposal;
+        if (!this.error_code && this.is_team_proposal() && proposal.status == 'failed') return this.run_error_message(code, proposal);
+        return this.error_message(code);
+    },
+
     // Why a proposal can't be started now, as a sentence, or null.
     propose_refusal: function (site_count) {
         var limits = this.limits;
         if (!limits) return gettext('Loading...');
+        // A manager's own status counts the team run they started as theirs (limits.running), while
+        // their own proposal isn't working: that run is the team's, and shows under Team folders.
+        if (limits.running && this.scope != 'team' && this.team_run && !(this.proposal && this.proposal.status == 'working')) {
+            return gettext('Your team proposal is being made. You can follow it under Team folders.');
+        }
         if (limits.running) return this.error_message('already_running');
         if (limits.remaining <= 0) {
             var next_date = limits.next_date && this.format_date(limits.next_date, limits.period == 'day');
@@ -2130,36 +2428,126 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             limit), { count: Inflector.commas(limit) }, true);
     },
 
-    propose: function () {
+    // On the team's run, a ready proposal waits for the team, so a new start first asks before it is
+    // set aside (ask_set_aside), and names it only once the reader has said yes to that one.
+    propose: function (set_aside) {
         if (this.proposing || this.propose_refusal(this.count_sites())) return;
+        if (this.scope == 'team' && !set_aside && this.proposal && this.proposal.status == 'ready') {
+            this.ask_set_aside(this.proposal);
+            return;
+        }
         this.proposing = true;
         this.error_code = null;
+        this.set_aside_offer = null;
         this.clear_notice();
         this.update_setup_notes();
+        this.fill_scope_switch();
 
         var form = this.form;
-        this.model.reorganize_propose({
+        var scope_count = this.scope_count;
+        var options = {
             level: form.level,
             find_dead: form.find_dead,
             instructions: form.instructions,
             find_sites: form.find_sites,
             site_amount: form.site_amount,
             max_folder_sites: form.max_folder_sites
-        }, _.bind(function (data) {
+        };
+        if (this.scope == 'team') {
+            options.scope = 'team';
+            if (set_aside) options.set_aside = set_aside;
+        }
+        this.model.reorganize_propose(options, _.bind(function (data) {
+            if (scope_count != this.scope_count) return;
             this.proposing = false;
             this.update(data);
         }, this), _.bind(function (data) {
+            if (scope_count != this.scope_count) return;
             this.proposing = false;
+            this.fill_scope_switch();
             if (this.closed) return;
             if (data && data.limits) this.limits = data.limits;
-            if (data && data.reason == 'already_running') {
+            var reason = this.refusal_reason(data);
+            if (this.scope == 'team' && this.is_team_refusal(data)) {
+                this.leave_team_run(reason);
+                return;
+            }
+            if (reason == 'already_running') {
+                // The team's run someone else started shows on its progress screen, with who.
+                if (data.running_by && !this.is_me(data.running_by)) {
+                    this.show_notice(this.running_by_sentence(data.running_by));
+                }
                 this.load_status();
                 return;
             }
+            // A ready proposal of the team's the reader hasn't seen here: shown, with the question.
+            if (this.scope == 'team' && reason == 'proposal_waiting' && _.isObject(data.proposal)) {
+                this.set_proposal(data.proposal);
+                this.revisiting_setup = true;
+                this.ask_set_aside(data.proposal);
+                return;
+            }
             // A refusal the fresh limits already explain, like this month's proposal being used, shows once.
-            this.error_code = this.propose_refusal(this.count_sites()) ? null : ((data && data.reason) || 'request_failed');
+            this.error_code = this.propose_refusal(this.count_sites()) ? null : (reason || 'request_failed');
             this.update_setup_notes();
         }, this));
+    },
+
+    // "Start a new proposal?" on the setup screen, naming the team's ready proposal `proposal` and
+    // who made it. Only a yes sends its id as set_aside (confirm_set_aside).
+    ask_set_aside: function (proposal) {
+        this.set_aside_offer = proposal;
+        if (this.screen == 'setup') {
+            this.update_setup_notes();
+        } else {
+            this.render();
+        }
+    },
+
+    confirm_set_aside: function () {
+        var offer = this.set_aside_offer;
+        if (!offer) return;
+        this.propose(offer.id);
+    },
+
+    cancel_set_aside: function () {
+        this.set_aside_offer = null;
+        this.update_setup_notes();
+    },
+
+    set_aside_question: function (proposal) {
+        var made_by = proposal.made_by;
+        if (this.is_me(made_by)) {
+            return gettext('Start a new proposal? The one you made, with the choices made on it, will be set aside.');
+        }
+        if (_.isObject(made_by) && made_by.username) {
+            return interpolate(gettext('Start a new proposal? The one %(name)s made, with the choices made on it, will be set aside.'),
+                { name: made_by.username }, true);
+        }
+        return gettext('Start a new proposal? The one waiting, with the choices made on it, will be set aside.');
+    },
+
+    make_set_aside_question: function (proposal) {
+        return $.make('div', { className: 'NB-organizer-ai-question NB-organizer-ai-set-aside', role: 'group' }, [
+            $.make('p', { className: 'NB-organizer-ai-question-text NB-organizer-ai-set-aside-text' }).text(this.set_aside_question(proposal)),
+            $.make('div', { className: 'NB-organizer-ai-buttons' }, [
+                $.make('button', {
+                    type: 'button',
+                    className: 'NB-modal-submit-button NB-modal-submit-grey',
+                    'data-ai-action': 'review-waiting'
+                }, gettext('Review it')),
+                $.make('button', {
+                    type: 'button',
+                    className: 'NB-modal-submit-button NB-modal-submit-green',
+                    'data-ai-action': 'set-aside'
+                }, gettext('Start a new proposal'))
+            ])
+        ]);
+    },
+
+    // Who is making the team's proposal, from `running_by` or the summary's made_by or revised_by.
+    running_by_sentence: function (person) {
+        return interpolate(gettext('%(name)s is making a proposal.'), { name: person.username }, true);
     },
 
     // =========
@@ -2173,6 +2561,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     },
 
     make_folder_row: function (folder, index) {
+        if (folder.left_out) return this.make_left_out_row(folder, index);
         var own_lock = this.own_lock(folder.path);
         var parent_lock = this.lock_for(folder.path.slice(0, -1));
         var lock = parent_lock || own_lock;
@@ -2187,8 +2576,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         var team_lock = !parent_lock && this.is_team_path(folder.path) ? 'skip' : null;
         lock = lock || team_lock;
 
+        // A team's "keep" lock shows as locked, like the "skip" lock the toggle makes.
         var $row = $.make('div', {
-            className: 'NB-organizer-ai-folder' + (lock ? ' NB-organizer-ai-folder-' + lock : ''),
+            className: 'NB-organizer-ai-folder' + (lock ? ' NB-organizer-ai-folder-skip' : ''),
             'data-index': index
         }, [
             $.make('span', { className: 'NB-organizer-ai-folder-icon-wrap' }, [$icon]),
@@ -2203,6 +2593,45 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         ]);
         $row.css({ 'padding-inline-start': (8 + folder.depth * 22) + 'px' });
         return $row;
+    },
+
+    // A team folder no run covers (`left_out` in the team's status), in its place: shown as left
+    // alone, with why instead of a lock, since it takes none.
+    make_left_out_row: function (folder, index) {
+        var why = this.left_out_text(folder.left_out);
+        var $row = $.make('div', {
+            className: 'NB-organizer-ai-folder NB-organizer-ai-folder-skip NB-organizer-ai-folder-left-out',
+            'data-index': index,
+            title: why.title
+        }, [
+            $.make('span', { className: 'NB-organizer-ai-folder-icon-wrap' }, [$.favicon_el('river:' + folder.title, {
+                image_class: 'NB-organizer-ai-folder-icon',
+                emoji_class: 'NB-organizer-ai-folder-icon NB-folder-emoji',
+                colored_class: 'NB-organizer-ai-folder-icon NB-folder-icon-colored'
+            })]),
+            $.make('span', { className: 'NB-organizer-ai-folder-title', dir: 'auto' }).text(folder.title),
+            $.make('span', { className: 'NB-organizer-ai-folder-count' }).text(Inflector.commas(folder.site_count)),
+            $.make('span', { className: 'NB-organizer-ai-locked-with-parent NB-organizer-ai-left-out-note' }, [
+                $.make('span', { className: 'NB-organizer-ai-lock-icon' }),
+                why.note
+            ])
+        ]);
+        $row.css({ 'padding-inline-start': (8 + folder.depth * 22) + 'px' });
+        return $row;
+    },
+
+    // Why a team folder is left out, short for its row and in full for its title.
+    left_out_text: function (reason) {
+        if (reason == 'audience') {
+            return {
+                note: gettext('Shared with chosen teammates'),
+                title: gettext('Shared with chosen teammates, so the AI leaves this folder and its sites alone.')
+            };
+        }
+        return {
+            note: gettext('Read personally or with read receipts'),
+            title: gettext('Read personally or with read receipts, so the AI leaves this folder and its sites alone.')
+        };
     },
 
     // A folder's lock, on the setup screen's folder list and on the review screen's cards: one button
@@ -2242,6 +2671,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // [{title, path, depth, site_count}], where path lists folder names from the top. A folder of the
     // reader's own counts the sites the AI is sent (count_sites), so a team site filed in it doesn't count.
     collect_folders: function () {
+        if (this.scope == 'team') return this.collect_team_folders();
         var rows = [];
         var self = this;
         var lang = document.documentElement.lang || undefined;
@@ -2267,9 +2697,38 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         return rows;
     },
 
+    // The team's folders below its top level, in the same order, from the team's status, each with
+    // its own sites and, for one no run covers, why (`left_out`).
+    collect_team_folders: function () {
+        var collator = new Intl.Collator(document.documentElement.lang || undefined, { sensitivity: 'base', numeric: true });
+        var folders = _.filter(this.team_tree(), function (folder) { return _.isArray(folder.path) && folder.path.length; });
+        folders.sort(function (a, b) { return NEWSBLUR.ReaderOrganizerAI.Rules.compare_places(collator, a.path, b.path); });
+        return _.map(folders, function (folder) {
+            return {
+                title: String(_.last(folder.path)),
+                path: folder.path.slice(),
+                depth: folder.path.length - 1,
+                site_count: _.isArray(folder.feed_ids) ? folder.feed_ids.length : 0,
+                left_out: folder.left_out || null
+            };
+        });
+    },
+
     // Sites the AI is sent, counted as apps/reorganize/derive.py does: every site with a place
-    // outside the folders left out, and no team site (apps/reorganize/teams.py).
+    // outside the folders left out, and no team site (apps/reorganize/teams.py). On the team's run,
+    // every site with a place in a covered folder that isn't locked, less the pinned ones, which sit
+    // in a folder no run covers.
     count_sites: function () {
+        if (this.scope == 'team') {
+            var pinned = {};
+            _.each(this.team_status ? this.team_status.pinned_feed_ids : [], function (feed_id) { pinned[feed_id] = true; });
+            var sent = {};
+            _.each(this.team_tree(), _.bind(function (folder) {
+                if (folder.left_out || this.lock_for(folder.path)) return;
+                _.each(folder.feed_ids, function (feed_id) { if (!pinned[feed_id]) sent[feed_id] = true; });
+            }, this));
+            return _.size(sent);
+        }
         var counted = {};
         var self = this;
         var walk = function (collection, path) {
@@ -2286,27 +2745,32 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     },
 
     // The lock on the folder at `path`, as lock_for in apps/reorganize/plan.py: a lock covers every
-    // folder inside it. The dialog holds only "skip" locks (read_locks).
+    // folder inside it. The dialog holds only "skip" locks (read_locks), and on the team's run the
+    // team's "keep" locks too (read_team_locks).
     lock_for: function (path) {
         if (!path.length) return null;
         if (this.is_team_path(path)) return 'skip';
         var covers = function (locked_path) {
             return locked_path.length <= path.length && _.isEqual(path.slice(0, locked_path.length), locked_path);
         };
-        return _.any(this.locks.skip, covers) ? 'skip' : null;
+        if (_.any(this.locks.skip, covers)) return 'skip';
+        return _.any(this.locks.keep, covers) ? 'keep' : null;
     },
 
     // Whether the folder at `path` is the team's top level folder or one inside it. The server keeps
     // team folders out of the reader's own folders, so the AI never sees, counts or changes one
-    // (apps/reorganize/teams.py), and the dialog shows each as locked.
+    // (apps/reorganize/teams.py), and the dialog shows each as locked. On the team's run every path
+    // is below the team's top level, so none is.
     is_team_path: function (path) {
+        if (this.scope == 'team') return false;
         var root_title = this.model.team_root_title();
         return !!root_title && path.length > 0 && path[0] === root_title;
     },
 
     own_lock: function (path) {
         var is_path = function (locked_path) { return _.isEqual(locked_path, path); };
-        return _.any(this.locks.skip, is_path) ? 'skip' : null;
+        if (_.any(this.locks.skip, is_path)) return 'skip';
+        return _.any(this.locks.keep, is_path) ? 'keep' : null;
     },
 
     // The server's locks (apps/reorganize/views.py) as the dialog holds them. A folder is locked or
@@ -2330,7 +2794,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     },
 
     // The locks with the folder at `path` locked or unlocked. Locking a folder also drops the locks
-    // inside it, since its own lock now covers them.
+    // inside it, since its own lock now covers them. Unlocking takes off its lock of either kind;
+    // only the team's run holds "keep" locks.
     locks_with: function (path, is_locked) {
         var keeps = function (locked_path) {
             var is_inside = locked_path.length >= path.length && _.isEqual(locked_path.slice(0, path.length), path);
@@ -2338,7 +2803,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         };
         var skip = _.filter(this.locks.skip, keeps);
         if (is_locked) skip.push(path);
-        return { keep: [], skip: skip };
+        return { keep: _.filter(this.locks.keep, keeps), skip: skip };
     },
 
     // Locks changed, by the reader or by the server's answer: redraw whichever screen shows them.
@@ -2353,14 +2818,19 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // Saves run in order, and only the answer to the latest one is shown, so quick changes never flicker.
     save_locks: function () {
         var save_number = ++this.lock_save_count;
+        var scope_count = this.scope_count;
+        var is_team = this.scope == 'team';
         this.pending_lock_saves += 1;
-        // Every lock the dialog saves is "skip", so the "keep" list always goes out empty.
-        this.model.reorganize_save_locks([], this.locks.skip, _.bind(function (data) {
+        // Every lock the dialog saves is "skip", so the "keep" list always goes out empty. The team's
+        // keeps the "keep" locks it holds, since the server clears a list sent empty.
+        var keep = is_team ? this.locks.keep : [];
+        this.model.reorganize_save_locks(keep, this.locks.skip, _.bind(function (data) {
+            if (scope_count != this.scope_count) return;
             this.pending_lock_saves -= 1;
             if (this.closed || save_number != this.lock_save_count) return;
             var had_error = this.error_code == 'locks_failed';
             if (had_error) this.error_code = null;
-            var locks = this.read_locks(data.locks);
+            var locks = is_team ? this.read_team_locks(data.locks) : this.read_locks(data.locks);
             if (!_.isEqual(locks, this.locks)) {
                 this.locks = locks;
                 this.refresh_locks();
@@ -2368,12 +2838,17 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 this.update_setup_notes();
                 this.update_review_error();
             }
-        }, this), _.bind(function () {
+        }, this), _.bind(function (data) {
+            if (scope_count != this.scope_count) return;
             this.pending_lock_saves -= 1;
             if (this.closed || save_number != this.lock_save_count) return;
+            if (is_team && this.is_team_refusal(data)) {
+                this.leave_team_run(data.reason);
+                return;
+            }
             this.error_code = 'locks_failed';
             this.load_status();
-        }, this));
+        }, this), is_team ? 'team' : null);
     },
 
     // Rebuilt in place, keeping the scroll position and the keyboard focus on the row it was in.
@@ -2399,10 +2874,13 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
 
     make_progress_screen: function () {
         this.progress_id = this.proposal.id;
+        var is_team = this.is_team_proposal();
+        var starter = is_team && this.progress_starter();
         var $screen = $.make('div', { className: 'NB-organizer-ai-center NB-organizer-ai-progress' }, [
             $.make('h3', { className: 'NB-organizer-ai-center-title' }, this.proposal.revises
                 ? gettext('AI is revising the proposal')
-                : gettext('AI is looking through your sites')),
+                : (is_team ? gettext("AI is looking through the team's sites") : gettext('AI is looking through your sites'))),
+            starter && this.write_text($.make('p', { className: 'NB-organizer-ai-center-text NB-organizer-ai-progress-by' }), starter),
             $.make('div', {
                 className: 'NB-organizer-ai-progress-track',
                 role: 'progressbar',
@@ -2419,6 +2897,25 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
 
     update_progress: function () {
         this.fill_progress(this.$screen);
+    },
+
+    // Who started the team's run on screen, or who asked for its revision and what they asked for,
+    // as [message, names] for write_text, or null for an account deleted since.
+    progress_starter: function () {
+        var proposal = this.proposal;
+        if (proposal.revises) {
+            var reviser = proposal.revised_by;
+            var request = proposal.revision_request || '';
+            if (this.is_me(reviser)) return [gettext('You asked for this change: “%(request)s”'), { request: request }];
+            if (_.isObject(reviser) && reviser.username) {
+                return [gettext('%(name)s asked for this change: “%(request)s”'), { name: reviser.username, request: request }];
+            }
+            return null;
+        }
+        var made_by = proposal.made_by;
+        if (this.is_me(made_by)) return gettext('You started this proposal.');
+        if (_.isObject(made_by) && made_by.username) return [gettext('%(name)s started this proposal.'), { name: made_by.username }];
+        return null;
     },
 
     fill_progress: function ($screen) {
@@ -2538,7 +3035,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         var Rules = NEWSBLUR.ReaderOrganizerAI.Rules;
         if (this.decisions_for != proposal.id) {
             this.decisions_for = proposal.id;
-            this.decisions = Rules.merge_decisions(proposal.decisions, {}, proposal.proposal);
+            this.decisions_version = null;
+            this.adopt_decisions(Rules.merge_decisions(proposal.decisions, {}, proposal.proposal), proposal.decisions_version);
             this.pending_changes = null;
             this.review_view = 'folders';
             this.review_filter = 'all';
@@ -2647,6 +3145,12 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // folders, so a site the client no longer has is left out. The team's folders are left out too,
     // as the stored tree the server applies to never holds them (apps/reorganize/teams.py).
     collect_tree: function () {
+        // The team's run is drawn on the team's tree as its status gives it, in the same shape.
+        if (this.scope == 'team') {
+            return _.map(this.team_tree(), function (folder) {
+                return { path: folder.path.slice(), feed_ids: _.isArray(folder.feed_ids) ? folder.feed_ids.slice() : [] };
+            });
+        }
         var self = this;
         var tree = [{ path: [], feed_ids: [] }];
         var by_path = { '[]': tree[0] };
@@ -3866,8 +4370,10 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         }, gettext('Revise proposal'));
         this.$revise_notes = $.make('div', { className: 'NB-organizer-ai-revise-notes' });
         this.$review_apply = $.make('div', { className: 'NB-organizer-ai-apply' });
+        var byline = this.is_team_proposal() && this.made_by_sentence(this.proposal);
 
         return $.make('div', { className: 'NB-organizer-ai-review-side' }, [
+            byline && $.make('p', { className: 'NB-organizer-ai-note NB-organizer-ai-review-byline' }).text(byline),
             $.make('div', { className: 'NB-organizer-sidebar-title' }, gettext('Your decisions')),
             this.$review_tally,
             $.make('div', { className: 'NB-organizer-sidebar-title NB-organizer-ai-filters-title', id: 'NB-organizer-ai-filters-title' }, gettext('Filter')),
@@ -3886,6 +4392,34 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             ]),
             this.$review_apply
         ]);
+    },
+
+    // Who made the team's proposal and when, and who revised it and when: "Made by devon on
+    // December 3, 2026." The summary of a revision dates only the revision (revised_date), so its
+    // line dates that. A date today is a time. Someone who has left the team is still named; an
+    // account deleted since is left out.
+    made_by_sentence: function (proposal) {
+        var made_by = _.isObject(proposal.made_by) && proposal.made_by.username;
+        var revised_by = _.isObject(proposal.revised_by) && proposal.revised_by.username;
+        if (proposal.revises && revised_by) {
+            var revised = proposal.revised_date || proposal.created_date;
+            var revised_today = this.is_today(revised);
+            if (made_by) {
+                return interpolate(revised_today
+                    ? gettext('Made by %(name)s, revised by %(reviser)s at %(time)s.')
+                    : gettext('Made by %(name)s, revised by %(reviser)s on %(date)s.'),
+                    { name: made_by, reviser: revised_by, time: this.format_time(revised), date: this.format_date(revised) }, true);
+            }
+            return interpolate(revised_today
+                ? gettext('Revised by %(reviser)s at %(time)s.')
+                : gettext('Revised by %(reviser)s on %(date)s.'),
+                { reviser: revised_by, time: this.format_time(revised), date: this.format_date(revised) }, true);
+        }
+        if (!made_by || !proposal.created_date) return null;
+        return interpolate(this.is_today(proposal.created_date)
+            ? gettext('Made by %(name)s at %(time)s.')
+            : gettext('Made by %(name)s on %(date)s.'),
+            { name: made_by, time: this.format_time(proposal.created_date), date: this.format_date(proposal.created_date) }, true);
     },
 
     // The Dead sites module: a row for each group with its icon, name, count and a segmented control
@@ -4070,16 +4604,32 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     },
 
     // The server's proposal or locks arrived again for the proposal on screen. Decisions the server
-    // holds replace the screen's, unless some of the screen's are still being sent.
+    // holds replace the screen's, unless some of the screen's are still being sent, or, on the
+    // team's proposal, the screen already shows a later version of them (adopt_decisions).
     refresh_review_from_server: function () {
         if (!this.saving_decisions && !this.pending_changes && !this.pending_suggest_level) {
-            this.decisions = NEWSBLUR.ReaderOrganizerAI.Rules.merge_decisions(this.proposal.decisions, {}, this.review.all_data);
-            this.set_suggest_level(this.suggest_level_from(this.proposal));
+            var decisions = NEWSBLUR.ReaderOrganizerAI.Rules.merge_decisions(this.proposal.decisions, {}, this.review.all_data);
+            if (this.adopt_decisions(decisions, this.proposal.decisions_version)) {
+                this.set_suggest_level(this.suggest_level_from(this.proposal));
+            }
         }
         this.review.tree = this.collect_tree();
         this.refresh_review();
         this.update_review_error();
         this.update_steps();
+    },
+
+    // Takes `decisions` and their `version` together, from one answer (a status or a save's), as the
+    // choices the screen shows and the version an apply sends, and says whether it did. On the team's
+    // proposal an answer older than the pair held (a status sent before a save, answering after it)
+    // is left out, so the pair never mixes one answer's version with another's choices. A reader's
+    // own proposal has no version, and every answer is taken.
+    adopt_decisions: function (decisions, version) {
+        var held = this.decisions_version;
+        if (_.isNumber(held) && _.isNumber(version) && version < held) return false;
+        this.decisions = decisions;
+        this.decisions_version = _.isNumber(version) ? version : null;
+        return true;
     },
 
     // Writes a move row and returns whether it is shown.
@@ -4984,8 +5534,16 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             notes.push($.make('div', { className: 'NB-organizer-ai-error', role: 'alert' }).text(this.revise_error_text()));
         }
         if (proposal.revision_request) {
+            // On the team's proposal, a teammate may have asked for it, or an account deleted since.
+            var reviser = proposal.revised_by;
+            var message = gettext('Revised as you asked: “%(request)s”');
+            if (this.is_team_proposal() && !this.is_me(reviser)) {
+                message = _.isObject(reviser) && reviser.username
+                    ? gettext('Revised as %(name)s asked: “%(request)s”')
+                    : gettext('Revised as asked: “%(request)s”');
+            }
             notes.push($.make('p', { className: 'NB-organizer-ai-note NB-organizer-ai-revise-last' },
-                this.sentence(gettext('Revised as you asked: “%(request)s”'), { request: proposal.revision_request })));
+                this.sentence(message, { name: _.isObject(reviser) ? reviser.username : '', request: proposal.revision_request })));
         }
         this.$revise_notes.empty().append(notes);
         this.$revise_button.prop('disabled', this.revising).toggleClass('NB-disabled', this.revising)
@@ -5383,7 +5941,9 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.pending_changes = null;
         this.pending_suggest_level = null;
         this.saving_decisions = true;
+        var scope_count = this.scope_count;
         this.model.reorganize_save_decisions(proposal_id, changes, _.bind(function (data) {
+            if (scope_count != this.scope_count) return;
             this.saving_decisions = false;
             if (this.closed || proposal_id != this.decisions_for) return;
             if (this.review_error) {
@@ -5395,19 +5955,24 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 return;
             }
             var saved = NEWSBLUR.ReaderOrganizerAI.Rules.merge_decisions(data.decisions, {}, this.review ? this.review.all_data : {});
-            if (!_.isEqual(saved, this.decisions)) {
-                this.decisions = saved;
+            var shown = this.decisions;
+            if (this.adopt_decisions(saved, data.decisions_version) && !_.isEqual(saved, shown)) {
                 this.refresh_review();
             }
             this.run_save_waiters();
         }, this), _.bind(function (data) {
+            if (scope_count != this.scope_count) return;
             this.saving_decisions = false;
             this.pending_changes = null;
             this.pending_suggest_level = null;
             this.cancel_save_waiters();
             if (this.closed || proposal_id != this.decisions_for) return;
+            if (this.scope == 'team' && this.is_team_refusal(data)) {
+                this.leave_team_run(data.reason);
+                return;
+            }
             var reason = data && data.reason;
-            this.review_error = _.contains(['replaced', 'already_applied', 'not_ready', 'not_found'], reason)
+            this.review_error = _.contains(['replaced', 'already_applied', 'not_ready', 'not_found', 'proposal_expired', 'invalid_decisions'], reason)
                 ? reason
                 : 'decisions_failed';
             this.update_review_error();
@@ -5984,23 +6549,43 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.revising = true;
         this.set_revise_error(null);
         this.fill_revise_box();
+        this.fill_scope_switch();
+        var scope_count = this.scope_count;
         this.after_saves(_.bind(function () {
             this.model.reorganize_revise(this.proposal.id, request, _.bind(function (data) {
+                if (scope_count != this.scope_count) return;
                 this.revising = false;
                 this.update(data);
             }, this), _.bind(function (data) {
+                if (scope_count != this.scope_count) return;
                 this.revising = false;
+                this.fill_scope_switch();
                 if (this.closed) return;
                 if (data && data.limits) this.limits = data.limits;
-                if (data && data.reason == 'already_running') {
+                var reason = data && data.reason;
+                if (this.scope == 'team' && this.is_team_refusal(data)) {
+                    this.leave_team_run(reason);
+                    return;
+                }
+                if (reason == 'already_running') {
+                    if (this.scope == 'team' && data.running_by && !this.is_me(data.running_by)) {
+                        this.show_notice(this.running_by_sentence(data.running_by));
+                    }
                     this.load_status();
                     return;
                 }
-                this.set_revise_error((data && data.reason) || 'request_failed', data);
+                // The team's proposal ran out of its days or stopped being ready: its status shows
+                // what it is now, with the reason above it.
+                if (this.scope == 'team' && _.contains(['proposal_expired', 'replaced', 'already_applied', 'not_ready', 'not_found'], reason)) {
+                    this.show_server_state(this.proposal.id, reason);
+                    return;
+                }
+                this.set_revise_error(reason || 'request_failed', data);
                 this.fill_revise_box();
             }, this));
         }, this), _.bind(function () {
             this.revising = false;
+            this.fill_scope_switch();
             this.fill_revise_box();
         }, this));
     },
@@ -6072,6 +6657,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         var tally = this.confirm_tally(this.confirm_plan || this.review.plan);
         var can_apply = !this.limits || this.limits.can_apply;
         var undo_days = NEWSBLUR.ReaderOrganizerAI.UNDO_DAYS;
+        var is_team = this.is_team_proposal();
         var lines = [
             ['move', tally.moved, ngettext('%(count)s site moves to another folder', '%(count)s sites move to another folder', tally.moved)],
             ['copy', tally.copied, ngettext('%(count)s site is added to a second folder', '%(count)s sites are added to a second folder', tally.copied)],
@@ -6081,11 +6667,19 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             ['folder', tally.merged, ngettext('%(count)s folder is merged into another', '%(count)s folders are merged into others', tally.merged)],
             ['folder', tally.removed, ngettext('%(count)s empty folder is removed', '%(count)s empty folders are removed', tally.removed)],
             ['mute', tally.muted, ngettext('%(count)s dead site is muted', '%(count)s dead sites are muted', tally.muted)],
-            ['unsubscribe', tally.unsubscribed, ngettext('You unsubscribe from %(count)s dead site', 'You unsubscribe from %(count)s dead sites', tally.unsubscribed)],
-            ['add', tally.added, ngettext('You subscribe to %(count)s new site', 'You subscribe to %(count)s new sites', tally.added)],
+            // The team follows sites for everyone on it, not the reader alone.
+            ['unsubscribe', tally.unsubscribed, is_team
+                ? ngettext('The team stops following %(count)s dead site', 'The team stops following %(count)s dead sites', tally.unsubscribed)
+                : ngettext('You unsubscribe from %(count)s dead site', 'You unsubscribe from %(count)s dead sites', tally.unsubscribed)],
+            ['add', tally.added, is_team
+                ? ngettext('The team starts following %(count)s new site', 'The team starts following %(count)s new sites', tally.added)
+                : ngettext('You subscribe to %(count)s new site', 'You subscribe to %(count)s new sites', tally.added)],
             ['folder', tally.icons, ngettext('%(count)s folder gets a new icon', '%(count)s folders get a new icon', tally.icons)]
         ];
         var room_text = this.suggest_room_sentence(this.suggest_room(), tally.added);
+        // On the team's run the changes are everyone's, and their undo is the team's: no copy of the
+        // reader's own folders is saved, and a team undo follows unsubscribed sites again.
+        var team_lines = is_team ? this.confirm_team_lines() : [];
 
         this.$confirm_back = $.make('button', {
             type: 'button',
@@ -6106,13 +6700,15 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 '%(count)s site still has no decision and stays as it is.',
                 '%(count)s sites still have no decision and stay as they are.',
                 tally.open), { count: Inflector.commas(tally.open) }, true)),
-            $.make('p', { className: 'NB-organizer-ai-center-text' }).text(interpolate(ngettext(
+            is_team ? _.map(team_lines, function (line, index) {
+                return $.make('p', { className: 'NB-organizer-ai-center-text' + (index ? ' NB-organizer-ai-warning' : '') }).text(line);
+            }) : $.make('p', { className: 'NB-organizer-ai-center-text' }).text(interpolate(ngettext(
                 'Your current folders are saved first, so this can be undone for %(count)s day.',
                 'Your current folders are saved first, so this can be undone for %(count)s days.',
                 undo_days), { count: Inflector.commas(undo_days) }, true)),
             this.make_summary(lines, gettext('Nothing changes.')),
             room_text && $.make('p', { className: 'NB-organizer-ai-center-text' }).text(room_text),
-            tally.unsubscribed && $.make('p', { className: 'NB-organizer-ai-warning' }).text(interpolate(ngettext(
+            !is_team && tally.unsubscribed && $.make('p', { className: 'NB-organizer-ai-warning' }).text(interpolate(ngettext(
                 "Unsubscribing from %(count)s dead site can't be undone. Undo puts your folders back, but doesn't subscribe you again.",
                 "Unsubscribing from %(count)s dead sites can't be undone. Undo puts your folders back, but doesn't subscribe you again.",
                 tally.unsubscribed), { count: Inflector.commas(tally.unsubscribed) }, true)),
@@ -6123,6 +6719,32 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         ]);
         this.fill_confirm_buttons();
         return $screen;
+    },
+
+    // What the confirm screen says before the team's proposal is applied: that it is everyone's on the
+    // team, with the team's undo, and, when the team status names a reorganization this apply would
+    // end the undo of (superseded_undo), which one.
+    confirm_team_lines: function () {
+        var team = this.team_name() || '';
+        var days = NEWSBLUR.ReaderOrganizerAI.TEAM_UNDO_DAYS;
+        var lines = [interpolate(ngettext(
+            "These changes apply for everyone on %(team)s. You or any manager can undo them from the team's Activity for %(count)s day.",
+            "These changes apply for everyone on %(team)s. You or any manager can undo them from the team's Activity for %(count)s days.",
+            days), { team: team, count: Inflector.commas(days) }, true)];
+        var superseded = this.team_status && this.team_status.superseded_undo;
+        if (superseded) {
+            var date = superseded.date ? this.format_date(superseded.date) : '';
+            var applied_by = superseded.applied_by;
+            if (this.is_me(applied_by)) {
+                lines.push(interpolate(gettext('Once this is applied, your reorganization from %(date)s can no longer be undone.'), { date: date }, true));
+            } else if (_.isObject(applied_by) && applied_by.username) {
+                lines.push(interpolate(gettext("Once this is applied, %(name)s's reorganization from %(date)s can no longer be undone."),
+                    { name: applied_by.username, date: date }, true));
+            } else {
+                lines.push(interpolate(gettext('Once this is applied, the reorganization from %(date)s can no longer be undone.'), { date: date }, true));
+            }
+        }
+        return lines;
     },
 
     // The review's tally, with the folder changes that happen counted by kind.
@@ -6181,8 +6803,11 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.applying = true;
         this.clear_notice();
         this.fill_confirm_buttons();
+        this.fill_scope_switch();
         this.set_loading(true);
         this.start_folder_change();
+        // The team's proposal is applied only with the choices of the version the screen shows.
+        var version = this.is_team_proposal() ? this.decisions_version : null;
         this.model.reorganize_apply(proposal.id, _.bind(function (data) {
             // The applied screen shows only the server's answer, so it goes up as soon as the apply
             // answers, and the folders load behind it.
@@ -6192,7 +6817,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             this.update(data);
         }, this), _.bind(function (data) {
             this.apply_failed(proposal.id, data);
-        }, this));
+        }, this), version);
     },
 
     // A refusal changed nothing, except already_applied, where another client may have applied it.
@@ -6203,13 +6828,52 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.applying = false;
         this.set_loading(false);
         this.finish_folder_change(!reason || reason == 'already_applied');
+        this.fill_scope_switch();
         if (this.closed) return;
         if (data && data.limits) this.limits = data.limits;
         if (reason == 'archive_required') {
             this.render();
             return;
         }
+        if (this.scope == 'team') {
+            if (this.is_team_refusal(data)) {
+                this.leave_team_run(reason);
+                return;
+            }
+            // A teammate changed the choices since the screen drew them: the review is drawn again
+            // from the proposal as it is now, with its choices and their version.
+            if (reason == 'decisions_changed' && _.isObject(data.proposal)) {
+                this.redraw_changed_choices(data.proposal);
+                return;
+            }
+            // A hand over is moving the team's sites: nothing changed, and it can be tried again.
+            if (reason == 'team_moving') {
+                this.show_notice(this.error_message(reason), 'error');
+                this.fill_confirm_buttons();
+                return;
+            }
+        }
         this.show_server_state(proposal_id, reason == 'not_ready' ? 'apply_not_ready' : (reason || 'apply_failed'));
+    },
+
+    // The apply was refused because the choices changed since the screen drew them: the review comes
+    // back drawn from `proposal`, the summary the refusal carries, and says who changed them.
+    redraw_changed_choices: function (proposal) {
+        this.set_proposal(proposal);
+        // The choices and their version come from this one answer, whatever the screen held.
+        this.decisions_for = proposal.id;
+        this.decisions_version = null;
+        this.adopt_decisions(NEWSBLUR.ReaderOrganizerAI.Rules.merge_decisions(proposal.decisions, {}, proposal.proposal), proposal.decisions_version);
+        this.pending_changes = null;
+        this.pending_suggest_level = null;
+        this.suggest_level = this.suggest_level_from(proposal);
+        this.confirming = false;
+        this.revisiting_setup = false;
+        var decided_by = proposal.decided_by;
+        this.show_notice(_.isObject(decided_by) && decided_by.username && !this.is_me(decided_by)
+            ? interpolate(gettext('%(name)s changed some choices since you looked. Check them and apply again.'), { name: decided_by.username }, true)
+            : gettext('Some choices changed since you looked. Check them and apply again.'), 'error');
+        this.render();
     },
 
     // The reason in a refusal from apps/reorganize/views.py, or null for a request that failed.
@@ -6220,26 +6884,36 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // After a refusal or a failed request, shows the proposal as the server has it now, with `code`
     // explained above it. A failed request that went through after all needs no explaining: the
     // applied screen, or the restored line, says what happened.
-    show_server_state: function (proposal_id, code) {
+    // `message`, when given, says it instead: a team undo's refusal carries a sentence of its own.
+    show_server_state: function (proposal_id, code, message) {
+        var scope_count = this.scope_count;
         this.set_loading(true);
         this.model.reorganize_status(_.bind(function (data) {
+            if (scope_count != this.scope_count) return;
             this.set_loading(false);
             if (this.closed) return;
             var proposal = data.proposal;
             var same = proposal && proposal.id == proposal_id;
             if (same && code == 'apply_failed' && proposal.status != 'ready') code = null;
             if (same && code == 'undo_failed' && proposal.status == 'undone') {
-                this.show_notice(gettext('Your folders are back to how they were before the reorganization.'), 'done');
+                if (this.scope != 'team') {
+                    this.show_notice(gettext('Your folders are back to how they were before the reorganization.'), 'done');
+                }
                 code = null;
             }
-            if (code) this.show_notice(this.error_message(code), 'error');
+            if (code) this.show_notice(message || this.error_message(code), 'error');
             this.update(data);
-        }, this), _.bind(function () {
+        }, this), _.bind(function (data) {
+            if (scope_count != this.scope_count) return;
             this.set_loading(false);
             if (this.closed) return;
-            this.show_notice(this.error_message(code), 'error');
+            if (this.scope == 'team' && this.is_team_refusal(data)) {
+                this.leave_team_run(data.reason);
+                return;
+            }
+            this.show_notice(message || this.error_message(code), 'error');
             this.render();
-        }, this));
+        }, this), this.scope);
     },
 
     // ===============
@@ -6297,6 +6971,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         var finished = proposal.status == 'applied';
         var date = proposal.applied_date && this.format_date(proposal.applied_date, true);
         var $text;
+        if (this.is_team_proposal()) return this.make_team_applied_screen();
         if (finished) {
             $text = date && $.make('p', { className: 'NB-organizer-ai-center-text' }).text(
                 interpolate(gettext('Applied on %(date)s.'), { date: date }, true));
@@ -6317,6 +6992,43 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             $text,
             !finished && proposal.can_undo && $.make('p', { className: 'NB-organizer-ai-center-text' },
                 gettext('Undo puts your folders back as they were before it started.')),
+            finished && this.make_summary(this.result_lines(proposal.result || {}).concat(this.skipped_add_lines(skipped.adds)),
+                gettext('Nothing changed.')),
+            finished && this.make_skipped(skipped.others),
+            this.$applied_actions
+        ]);
+        this.fill_applied_actions();
+        return $screen;
+    },
+
+    // The team's applied proposal: what it did, who applied it and when, and Undo while the server
+    // says it can be undone (can_undo), until undo_until. One still "applying" is either under way or
+    // stopped, which the next read of the team's status settles, so it says only that.
+    make_team_applied_screen: function () {
+        var proposal = this.proposal;
+        var finished = proposal.status == 'applied';
+        var date = proposal.applied_date && this.format_date(proposal.applied_date, true);
+        var applied_by = proposal.applied_by;
+        var applied_text = null;
+        if (finished && date) {
+            if (this.is_me(applied_by)) {
+                applied_text = interpolate(gettext('You applied it on %(date)s.'), { date: date }, true);
+            } else if (_.isObject(applied_by) && applied_by.username) {
+                applied_text = interpolate(gettext('Applied by %(name)s on %(date)s.'), { name: applied_by.username, date: date }, true);
+            } else {
+                applied_text = interpolate(gettext('Applied on %(date)s.'), { date: date }, true);
+            }
+        }
+        this.$skipped_list = null;
+        this.$applied_actions = $.make('div', { className: 'NB-organizer-ai-applied-actions' });
+        var skipped = this.split_skipped((proposal.result || {}).skipped);
+        var $screen = $.make('div', { className: 'NB-organizer-ai-center NB-organizer-ai-applied' }, [
+            $.make('h3', { className: 'NB-organizer-ai-center-title' }, finished
+                ? gettext('Team folders updated')
+                : gettext('The changes are being applied')),
+            finished
+                ? applied_text && $.make('p', { className: 'NB-organizer-ai-center-text' }).text(applied_text)
+                : $.make('p', { className: 'NB-organizer-ai-center-text' }, gettext("This shows what changed once it's done.")),
             finished && this.make_summary(this.result_lines(proposal.result || {}).concat(this.skipped_add_lines(skipped.adds)),
                 gettext('Nothing changed.')),
             finished && this.make_skipped(skipped.others),
@@ -6380,11 +7092,17 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
                 "%(count)s suggested sites weren't added because %(team)s has no room for more sites.", counts.site_limit),
                 { team: team }];
         }
+        var followed_line = ['skipped', counts.already_subscribed, ngettext(
+            "%(count)s suggested site wasn't added because you already follow it.",
+            "%(count)s suggested sites weren't added because you already follow them.", counts.already_subscribed)];
+        if (this.is_team_proposal()) {
+            followed_line = ['skipped', counts.already_subscribed, ngettext(
+                "%(count)s suggested site wasn't added because it's already in one of the team's folders.",
+                "%(count)s suggested sites weren't added because they're already in the team's folders.", counts.already_subscribed)];
+        }
         return [
             site_limit_line,
-            ['skipped', counts.already_subscribed, ngettext(
-                "%(count)s suggested site wasn't added because you already follow it.",
-                "%(count)s suggested sites weren't added because you already follow them.", counts.already_subscribed)],
+            followed_line,
             ['skipped', counts.unavailable, ngettext(
                 "%(count)s suggested site wasn't added because it can no longer be subscribed to.",
                 "%(count)s suggested sites weren't added because they can no longer be subscribed to.", counts.unavailable)],
@@ -6503,10 +7221,12 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
 
     skipped_site_title: function (feed_id) {
         var feed = this.model.get_feed(feed_id);
-        return feed ? this.site_title(feed) : gettext('a site you no longer follow');
+        if (feed) return this.site_title(feed);
+        return this.is_team_proposal() ? gettext('a site the team no longer follows') : gettext('a site you no longer follow');
     },
 
-    // Why plan.py skipped an item, from its reason code.
+    // Why plan.py skipped an item, from its reason code. The team's apply skips for the reasons of
+    // the contract's section 7, some of them said of the team rather than the reader.
     skip_reason: function (reason) {
         var reasons = {
             'invalid': gettext("The proposal described it in a way that couldn't be applied."),
@@ -6517,8 +7237,18 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             'would_cycle': gettext('It would have put a folder inside itself.'),
             'not_empty': gettext('The folder still had sites or folders in it, so it stayed.'),
             'folder_rejected': gettext('It needs a new folder you rejected.'),
-            'already_subscribed': gettext('You already follow this site.')
+            'already_subscribed': gettext('You already follow this site.'),
+            'site_limit': gettext('Your plan has no room for more sites.'),
+            'unavailable': gettext('The site can no longer be subscribed to.')
         };
+        if (this.is_team_proposal()) {
+            _.extend(reasons, {
+                'locked': gettext('It involves a locked folder.'),
+                'folder_rejected': gettext('It needs a new folder that was turned down.'),
+                'already_subscribed': gettext("The site is already in one of the team's folders."),
+                'site_limit': interpolate(gettext('%(team)s has no room for another active site.'), { team: this.team_name() || '' }, true)
+            });
+        }
         return reasons[reason] || gettext("This change couldn't be made.");
     },
 
@@ -6537,6 +7267,8 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         var note = proposal.can_undo
             ? undo_until && interpolate(gettext('You can undo this until %(date)s.'), { date: undo_until }, true)
             : gettext('This reorganization can no longer be undone.');
+        // The team's apply still under way has no undo yet, and nothing to say about one.
+        if (this.is_team_proposal() && proposal.status == 'applying') note = null;
         this.$applied_actions.append(
             $.make('div', { className: 'NB-organizer-ai-buttons' }, [
                 proposal.can_undo && $.make('button', {
@@ -6567,6 +7299,7 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
     // What an undo does, as undo_proposal in apps/reorganize/apply.py does it. Without a result, as
     // after an apply that stopped partway, every line that could apply is said.
     make_undo_question: function () {
+        if (this.is_team_proposal()) return this.make_team_undo_question();
         var result = this.proposal.result;
         var lines = [
             gettext('Your folders go back to how they were before this reorganization.'),
@@ -6587,6 +7320,32 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             $.make('ul', { className: 'NB-organizer-ai-question-text' }, _.map(lines, function (line) {
                 return $.make('li').text(line);
             })),
+            $.make('div', { className: 'NB-organizer-ai-buttons' }, [
+                $.make('button', {
+                    type: 'button',
+                    className: 'NB-modal-submit-button NB-modal-submit-grey NB-organizer-ai-undo-cancel' + (disabled ? ' NB-disabled' : ''),
+                    'data-ai-action': 'cancel-undo',
+                    disabled: disabled
+                }, gettext('Keep the new folders')),
+                $.make('button', {
+                    type: 'button',
+                    className: 'NB-modal-submit-button NB-modal-submit-red' + (disabled ? ' NB-disabled' : ''),
+                    'data-ai-action': 'undo',
+                    disabled: disabled
+                }, this.undoing ? gettext('Undoing...') : gettext('Undo'))
+            ])
+        ]);
+    },
+
+    // The team's undo puts back what the run changed for everyone, over a teammate's later change too
+    // (apps/team/reorganize.py).
+    make_team_undo_question: function () {
+        var disabled = this.undoing ? 'disabled' : null;
+        return $.make('div', { className: 'NB-organizer-ai-question', role: 'group', 'aria-labelledby': 'NB-organizer-ai-undo-title' }, [
+            $.make('div', { className: 'NB-organizer-ai-question-title', id: 'NB-organizer-ai-undo-title' }).text(interpolate(
+                gettext('Undo this reorganization for everyone on %(team)s?'), { team: this.team_name() || '' }, true)),
+            $.make('p', { className: 'NB-organizer-ai-question-text NB-organizer-ai-question-plain' },
+                gettext('The folders and sites it changed go back to how they were before it, also where teammates changed them since.')),
             $.make('div', { className: 'NB-organizer-ai-buttons' }, [
                 $.make('button', {
                     type: 'button',
@@ -6625,28 +7384,130 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
         this.undoing = true;
         this.clear_notice();
         this.fill_applied_actions();
+        this.fill_scope_switch();
         this.set_loading(true);
         this.start_folder_change();
+        var is_team = this.is_team_proposal();
         this.model.reorganize_undo(proposal.id, _.bind(function (data) {
             this.finish_folder_change(true, _.bind(function () {
                 this.undoing = false;
                 this.set_loading(false);
+                this.fill_scope_switch();
                 if (this.closed) return;
-                this.show_notice(gettext('Your folders are back to how they were before the reorganization.'), 'done');
+                if (is_team) {
+                    // The undone screen says what the team's undo put back and what it left.
+                    this.undo_outcome = _.extend({ proposal_id: proposal.id }, _.pick(data, 'put_back', 'replaced', 'left', 'left_items', 'renamed'));
+                } else {
+                    this.show_notice(gettext('Your folders are back to how they were before the reorganization.'), 'done');
+                }
                 this.update(data);
             }, this));
         }, this), _.bind(function (data) {
-            // A refusal changed nothing, except not_applied, where another client may have undone it.
-            // A request that failed may have undone it.
+            // A refusal changed nothing, except not_applied, where another client may have undone it,
+            // and on a team already_undone, where another manager may have been first. A request that
+            // failed may have undone it.
             var reason = this.refusal_reason(data);
-            this.finish_folder_change(!reason || reason == 'not_applied', _.bind(function () {
+            var changed = !reason || reason == 'not_applied' || (is_team && reason == 'already_undone');
+            this.finish_folder_change(changed, _.bind(function () {
                 this.undoing = false;
                 this.asking_undo = false;
                 this.set_loading(false);
+                this.fill_scope_switch();
                 if (this.closed) return;
-                this.show_server_state(proposal.id, reason || 'undo_failed');
+                // A team's undo refused for the reader's seat says so and leaves the team's run. Any
+                // other refusal of the team's undo carries a sentence of its own (`message`).
+                if (is_team && reason == 'not_allowed' && !(data && data.message)) {
+                    this.leave_team_run(reason);
+                    return;
+                }
+                this.show_server_state(proposal.id, reason || 'undo_failed', is_team && data && _.isString(data.message) ? data.message : null);
             }, this));
         }, this));
+    },
+
+    // ================
+    // = Undone screen =
+    // ================
+
+    // The team's undone proposal. Right after the reader's own undo, what it put back, how much of
+    // that went back over a teammate's later change, and what it left, each reason in a sentence of
+    // its own (UNDO_LEFT_REASONS), and the folders that came back under a numbered title.
+    make_undone_screen: function () {
+        var outcome = this.undo_outcome && this.undo_outcome.proposal_id == this.proposal.id ? this.undo_outcome : null;
+        var $screen = $.make('div', { className: 'NB-organizer-ai-center NB-organizer-ai-applied NB-organizer-ai-undone' }, [
+            $.make('h3', { className: 'NB-organizer-ai-center-title' }, gettext('Reorganization undone')),
+            $.make('p', { className: 'NB-organizer-ai-center-text' },
+                gettext("The team's folders and sites it changed are back to how they were before it.")),
+            outcome && this.make_summary(this.undo_lines(outcome), gettext('Nothing needed putting back.')),
+            outcome && _.map(outcome.renamed || [], _.bind(function (folder) {
+                return $.make('p', { className: 'NB-organizer-ai-center-text NB-organizer-ai-undo-renamed' },
+                    this.sentence(gettext('A folder came back as “%(title)s”, since its old name is taken now.'), { title: folder.title || '' }));
+            }, this)),
+            $.make('div', { className: 'NB-organizer-ai-buttons' }, [
+                $.make('button', {
+                    type: 'button',
+                    className: 'NB-modal-submit-button NB-modal-submit-grey',
+                    'data-ai-action': 'reorganize-again'
+                }, gettext('Reorganize again')),
+                $.make('button', {
+                    type: 'button',
+                    className: 'NB-modal-submit-button NB-modal-submit-green',
+                    'data-ai-action': 'done'
+                }, gettext('Done'))
+            ])
+        ]);
+        return $screen;
+    },
+
+    // What the team's undo answered, as make_summary lines: how much went back, how much of that
+    // replaced a teammate's later change, and what was left, one line for each reason.
+    undo_lines: function (outcome) {
+        var count = function (value) { return _.isNumber(value) ? value : 0; };
+        var left = _.countBy(_.isArray(outcome.left_items) ? outcome.left_items : [], 'reason');
+        var lines = [
+            ['folder', count(outcome.put_back), ngettext(
+                '%(count)s folder or site went back to how it was',
+                '%(count)s folders and sites went back to how they were', count(outcome.put_back))],
+            ['skipped', count(outcome.replaced), ngettext(
+                '%(count)s of them went back over a change a teammate made since',
+                '%(count)s of them went back over changes teammates made since', count(outcome.replaced))]
+        ];
+        _.each(NEWSBLUR.ReaderOrganizerAI.UNDO_LEFT_REASONS, _.bind(function (reason) {
+            lines.push(['skipped', left[reason] || 0, this.undo_left_sentence(reason, left[reason] || 0)]);
+        }, this));
+        // A reason this dialog doesn't know still counts as left.
+        var known = _.reduce(NEWSBLUR.ReaderOrganizerAI.UNDO_LEFT_REASONS, function (sum, reason) { return sum + (left[reason] || 0); }, 0);
+        var other = Math.max(0, count(outcome.left) - known);
+        lines.push(['skipped', other, ngettext(
+            "%(count)s change couldn't be undone",
+            "%(count)s changes couldn't be undone", other)]);
+        return lines;
+    },
+
+    // Why a team undo left something as it is (left_items' reason), with how many, as a message whose
+    // %(count)s make_summary fills.
+    undo_left_sentence: function (reason, count) {
+        var sentences = {
+            'not_covered': ngettext(
+                '%(count)s stayed as it is, since its folder is shared with chosen teammates or read personally or with read receipts now',
+                '%(count)s stayed as they are, since their folders are shared with chosen teammates or read personally or with read receipts now', count),
+            'left_team': ngettext(
+                "%(count)s site wasn't put back, since the team stopped following it or it is gone",
+                "%(count)s sites weren't put back, since the team stopped following them or they are gone", count),
+            'folder_gone': ngettext(
+                "%(count)s wasn't put back, since the folder it was in is gone",
+                "%(count)s weren't put back, since the folders they were in are gone", count),
+            'site_limit': ngettext(
+                '%(count)s site stays muted, since the team has no room to make it active again',
+                '%(count)s sites stay muted, since the team has no room to make them active again', count),
+            'kept_for_teammates': ngettext(
+                '%(count)s folder the reorganization made stays, since it holds what a teammate put there',
+                '%(count)s folders the reorganization made stay, since they hold what teammates put there', count),
+            'would_cycle': ngettext(
+                "%(count)s folder stays where it is, since the folder it was in is inside it now",
+                "%(count)s folders stay where they are, since the folders they were in are inside them now", count)
+        };
+        return sentences[reason] || null;
     },
 
     // ==========
@@ -6688,6 +7549,15 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             this.visit_step('setup');
         } else if (action == 'done') {
             this.organizer.close();
+        } else if (action == 'scope-personal') {
+            this.switch_scope('personal');
+        } else if (action == 'scope-team') {
+            this.switch_scope('team');
+        } else if (action == 'set-aside') {
+            this.confirm_set_aside();
+        } else if (action == 'review-waiting') {
+            this.set_aside_offer = null;
+            this.visit_step('review');
         }
     },
 
@@ -6732,7 +7602,73 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
             'not_found': gettext("This proposal couldn't be found."),
             'empty_request': gettext('Say what the AI should change, then try again.')
         };
+        // The team's run (contract section 4): what a team request can be refused with that a
+        // reader's own never is, and the codes whose sentence speaks of the team instead.
+        var team = this.team_name() || '';
+        var team_days = NEWSBLUR.ReaderOrganizerAI.TEAM_UNDO_DAYS;
+        _.extend(messages, {
+            'not_allowed': gettext("Only the team's owner and managers can reorganize the team's folders."),
+            'team_inactive': interpolate(gettext("The plan for %(team)s has ended, so the team's folders can't be reorganized."), { team: team }, true),
+            'team_moving': interpolate(gettext('%(team)s is being handed over to a new owner. Try again in a few minutes.'), { team: team }, true),
+            'proposal_waiting': gettext('A proposal for the team is waiting to be reviewed.'),
+            'daily_revisions': gettext("You've reached today's limit on revisions."),
+            'invalid_decisions': gettext("Your last choice couldn't be saved. Please try again."),
+            'proposal_expired': interpolate(ngettext(
+                'This proposal expired after %(count)s day without being applied. Start a new one.',
+                'This proposal expired after %(count)s days without being applied. Start a new one.',
+                NEWSBLUR.ReaderOrganizerAI.TEAM_PROPOSAL_DAYS), { count: Inflector.commas(NEWSBLUR.ReaderOrganizerAI.TEAM_PROPOSAL_DAYS) }, true),
+            'decisions_changed': gettext('Some choices changed since you looked. Check them and apply again.'),
+            'proposal_outdated': gettext('This proposal was made before a change to how proposals are kept, so it can no longer be applied. Start a new one.'),
+            'undo_not_found': gettext("This reorganization can't be found, so it can't be undone."),
+            'already_undone': gettext('This reorganization was already undone.'),
+            'undo_expired': interpolate(ngettext(
+                "It's been more than %(count)s day, so this reorganization can no longer be undone.",
+                "It's been more than %(count)s days, so this reorganization can no longer be undone.",
+                team_days), { count: Inflector.commas(team_days) }, true),
+            'handed_over': gettext('The team has had a new owner since this was applied, so it can no longer be undone.')
+        });
+        if (this.scope == 'team') {
+            _.extend(messages, {
+                'superseded': gettext("A later reorganization of the team's folders was applied, so this one can no longer be undone."),
+                'nothing_to_organize': gettext("There was nothing for the AI to organize. Every team folder is locked or left out, or holds no sites."),
+                'already_running': gettext('A proposal for the team is already being made.')
+            });
+        }
         return messages[code] || gettext('Something went wrong. Please try again.');
+    },
+
+    // Why the team's run failed (its proposal's `error`, contract section 5). A run that never began
+    // says nothing was used up, and one that ran out of its days says whose it was and when it was
+    // made; its settings are back on the setup screen (prefill_form).
+    run_error_message: function (code, proposal) {
+        var days = NEWSBLUR.ReaderOrganizerAI.TEAM_PROPOSAL_DAYS;
+        if (code == 'proposal_expired') {
+            var made_by = proposal && proposal.made_by;
+            var date = proposal && proposal.created_date ? this.format_date(proposal.created_date) : '';
+            var names = { date: date, count: Inflector.commas(days) };
+            if (this.is_me(made_by)) {
+                return interpolate(ngettext(
+                    'Your proposal from %(date)s expired after %(count)s day without being applied.',
+                    'Your proposal from %(date)s expired after %(count)s days without being applied.', days), names, true);
+            }
+            if (_.isObject(made_by) && made_by.username) {
+                return interpolate(ngettext(
+                    "%(name)s's proposal from %(date)s expired after %(count)s day without being applied.",
+                    "%(name)s's proposal from %(date)s expired after %(count)s days without being applied.", days),
+                    _.extend(names, { name: made_by.username }), true);
+            }
+            return interpolate(ngettext(
+                'The proposal from %(date)s expired after %(count)s day without being applied.',
+                'The proposal from %(date)s expired after %(count)s days without being applied.', days), names, true);
+        }
+        var sentences = {
+            'not_started': gettext("The proposal never started, so nothing was used up. Please try again."),
+            'not_queued': gettext("The proposal couldn't be started, so nothing was used up. Please try again in a few minutes."),
+            'not_allowed': gettext('The proposal stopped before it began, since whoever started it is no longer an owner or manager of the team. Nothing was used up.'),
+            'team_inactive': gettext("The proposal stopped before it began, since the team's plan ended. Nothing was used up."),
+            'team_moving': gettext('The proposal stopped before it began, since the team was being handed over. Nothing was used up. Please try again in a few minutes.')
+        };
+        return sentences[code] || this.error_message(code);
     },
 
     // A translated sentence with names in it, such as folder and site names or the reader's own
@@ -6760,10 +7696,22 @@ NEWSBLUR.ReaderOrganizerAI.prototype = {
 
     // An ISO date from the server ("...Z") in the reader's language and time zone.
     format_date: function (iso_date, with_time) {
-        var date = new Date(iso_date);
+        var date = new Date(NEWSBLUR.ReaderOrganizerAI.parse_date(iso_date));
         var lang = document.documentElement.lang || undefined;
         if (with_time) return date.toLocaleString(lang, { dateStyle: 'long', timeStyle: 'short' });
         return date.toLocaleDateString(lang, { dateStyle: 'long' });
+    },
+
+    // A server date's time of day, in the reader's language and time zone.
+    format_time: function (iso_date) {
+        var lang = document.documentElement.lang || undefined;
+        return new Date(NEWSBLUR.ReaderOrganizerAI.parse_date(iso_date)).toLocaleTimeString(lang, { timeStyle: 'short' });
+    },
+
+    // Whether a server date falls on today in the reader's time zone.
+    is_today: function (iso_date) {
+        var date = new Date(NEWSBLUR.ReaderOrganizerAI.parse_date(iso_date));
+        return date.toDateString() == new Date().toDateString();
     },
 
     // ==========

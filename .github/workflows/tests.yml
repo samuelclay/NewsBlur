@@ -61,8 +61,8 @@ jobs:
       - name: Test what the team code sends and how it takes the answers
         run: node --test node/tests/team_requests.test.js
 
-      - name: Test Reorganize with AI's room sentence and the relay of changes to a team's proposal
-        run: node --test node/tests/reorganize_room.test.js node/tests/reorganize_relay.test.js
+      - name: Test Reorganize with AI's room sentence, the relay of changes to a team's proposal and the team's dialog
+        run: node --test node/tests/reorganize_room.test.js node/tests/reorganize_relay.test.js node/tests/reorganize_team.test.js
 
       - name: Test More like this and Less like this
         run: node --test node/tests/relevance_press.test.js
