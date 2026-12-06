@@ -1082,6 +1082,11 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     [self showPremiumDialogScrollTo:@"pro"];
 }
 
+// NewsBlurAppDelegate.m opens the premium screen with its "For teams" row in view (TeamCallouts.swift).
+- (void)showPremiumDialogForTeams {
+    [self showPremiumDialogScrollTo:@"teams"];
+}
+
 - (void)showPremiumDialogScrollTo:(NSString *)section {
     if (self.premiumNavigationController == nil) {
         self.premiumNavigationController = [[UINavigationController alloc]
@@ -1091,7 +1096,8 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
 
     BOOL scrollToArchive = [section isEqualToString:@"archive"];
     BOOL scrollToPro = [section isEqualToString:@"pro"];
-    [self.premiumViewController configureScrollToArchive:scrollToArchive scrollToPro:scrollToPro];
+    BOOL scrollToTeams = [section isEqualToString:@"teams"];
+    [self.premiumViewController configureScrollToArchive:scrollToArchive scrollToPro:scrollToPro scrollToTeams:scrollToTeams];
 
     [self.splitViewController dismissViewControllerAnimated:NO completion:nil];
     premiumNavigationController.modalPresentationStyle = UIModalPresentationPageSheet;

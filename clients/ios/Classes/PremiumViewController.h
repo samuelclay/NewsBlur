@@ -17,12 +17,13 @@
 @property (nonatomic) IBOutlet UITableView *premiumTable;  // Legacy, hidden - now using SwiftUI
 @property (nonatomic) BOOL scrollToArchive;
 @property (nonatomic) BOOL scrollToPro;
+@property (nonatomic) BOOL scrollToTeams;
 
 - (IBAction)closeDialog:(id)sender;
 - (IBAction)restorePurchase:(id)sender;
 
 - (void)loadedProducts;
 - (void)finishedTransaction;
-- (void)configureScrollToArchive:(BOOL)scrollToArchive scrollToPro:(BOOL)scrollToPro;
+- (void)configureScrollToArchive:(BOOL)scrollToArchive scrollToPro:(BOOL)scrollToPro scrollToTeams:(BOOL)scrollToTeams;
 
 @end

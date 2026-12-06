@@ -7407,6 +7407,16 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
         [self openRenameSite];
     }];
     
+    // FeedDetailObjCViewController.m offers an account on no team the way to the team plans on a folder of its own
+    // (TeamCallouts.swift).
+    if (appDelegate.storiesCollection.isRiverView &&
+        [TeamCallouts showsInManageMenuForFolder:storiesCollection.activeFolder app:appDelegate]) {
+        [viewController addTitle:TeamCallouts.folderTitle iconImage:TeamCallouts.menuImage destructive:NO
+                selectionShouldDismiss:YES handler:^{
+            [TeamCallouts openTeamPlans:self.appDelegate];
+        }];
+    }
+
     if (!appDelegate.storiesCollection.isRiverView) {
         BOOL isMuted = ![[storiesCollection.activeFeed objectForKey:@"active"] boolValue];
         if (isMuted) {

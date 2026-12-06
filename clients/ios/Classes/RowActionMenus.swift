@@ -247,6 +247,12 @@ extension FeedsViewController: UIContextMenuInteractionDelegate {
                 self?.confirmMenuDeletion(title: title, path: "/reader/delete_folder",
                                          parameters: ["folder_to_delete": title, "in_folder": parent, "feed_id": feedIDs])
             }]
+            // RowActionMenus.swift offers an account on no team the way to the team plans where an owner or manager
+            // has Move to team (TeamCallouts.swift).
+            if TeamCallouts.inFolderMenu(feedID: feedID, folder: folder, viewer: TeamPlanViewer(profile: app.dictUserProfile),
+                                         teamInFeedList: TeamFeedList.shared.isOnTeam) {
+                organize.append(TeamCallouts.folderAction(app: app))
+            }
         }
         return TeamMenuActions.addingMoveToTeam([reading, tools, organize, deletion].filter { !$0.isEmpty },
                                                 feedID: feedID, folder: folder, source: source, in: team)

@@ -670,6 +670,78 @@ import UIKit
                                            ["rename", "mute"], ["delete"]])
     }
 
+    /// Rule: an account the last feed list said is on no team (TeamCallouts.swift) has "Share this folder with a team",
+    /// with "See Premium Team" under it, beside Rename in the menu of a folder of its own, and it opens the premium screen
+    /// at the team plans. A site, a row that is no folder, an account whose feed list hasn't said yet, one on a team
+    /// plan, and one whose feed list names a team, where an editor has Move to team instead, get no such item.
+    func test_aPersonsOwnFolderOffersTheTeamPlansToAnAccountOnNoTeam_andNoOtherRowDoes() throws {
+        let (app, controller) = feedFixture()
+        let plans = "https://localhost:8586/?next=premium&plan=teams"
+        let ids = { (feedID: String?, folder: String) in
+            controller.feedActions(feedID: feedID, folder: folder, source: UIView()).map { $0.map(\.id) }
+        }
+        XCTAssertEqual(ids(nil, "Tech"), [["mark-read"], ["rename"], ["delete"]], "Nothing before a feed list says")
+
+        app.dictUserProfile = ["team_plans_url": plans]
+        XCTAssertEqual(ids(nil, "Tech"), [["mark-read"], ["rename", "team-callout"], ["delete"]])
+        let callout = try XCTUnwrap(controller.feedActions(feedID: nil, folder: "Tech", source: UIView())
+            .joined().first { $0.id == "team-callout" })
+        XCTAssertEqual(callout.title, "Share this folder with a team")
+        XCTAssertEqual(callout.subtitle, "See Premium Team")
+        callout.perform()
+        XCTAssertEqual(app.openedTeamPlans, 1, "It opens the premium screen at the team plans")
+        XCTAssertFalse(ids("42", "Tech").joined().contains("team-callout"), "A site is no folder")
+        for row in ["everything", "infrequent", "saved_stories", "river_blurblogs", "daily_briefing"] {
+            XCTAssertFalse(ids(nil, row).joined().contains("team-callout"), row)
+        }
+        for role in ["owner", "manager", "member"] {
+            app.dictUserProfile = ["team_plans_url": plans, "team_plan": "team", "team_role": role]
+            XCTAssertFalse(ids(nil, "Tech").joined().contains("team-callout"), role)
+        }
+
+        app.dictUserProfile = ["team_plans_url": plans]
+        defer { TeamFeedList.shared.update(fromFeedList: nil) }
+        TeamFeedList.shared.update(fromFeedList: [
+            "user_id": 24,
+            "team_folders": ["Harbor Dispatch": ["id": 1, "path": ["Harbor Dispatch"], "root": true, "team_id": 1,
+                                                 "team_name": "Harbor Dispatch", "can_edit": true]],
+        ])
+        XCTAssertEqual(ids(nil, "Tech"), [["mark-read"], ["rename", "team-move_to_team"], ["delete"]],
+                       "An editor whose feed list names a team has Move to team, never both")
+    }
+
+    /// Rule: the story list's Manage this folder has "Share this folder with a team" for a folder of the person's own,
+    /// for an account on no team, and it opens the premium screen at the team plans; on a team, or before the feed list
+    /// says, it has not.
+    func test_manageThisFolderOffersTheTeamPlansToAnAccountOnNoTeam() throws {
+        let (app, _) = feedFixture()
+        app.storiesCollection.activeFolder = "Tech"
+        app.storiesCollection.isRiverView = true
+        let feed = FeedDetailViewController()
+        feed.appDelegate = app
+        feed.storiesCollection = app.storiesCollection
+        func manageMenu() throws -> [[String: Any]] {
+            let navigation = UINavigationController(rootViewController: UIViewController())
+            let selector = NSSelectorFromString("manageSite:manageText:everything:")
+            typealias Manage = @convention(c) (AnyObject, Selector, UINavigationController, NSString, Bool) -> Void
+            unsafeBitCast(feed.method(for: selector), to: Manage.self)(feed, selector, navigation, "Manage this folder…", false)
+            let menu = try XCTUnwrap(navigation.topViewController as? MenuViewController)
+            return try XCTUnwrap(menu.value(forKey: "items") as? [[String: Any]])
+        }
+        let callout = "Share this folder with a team"
+        XCTAssertFalse(try manageMenu().contains { $0["title"] as? String == callout }, "Nothing before a feed list says")
+
+        app.dictUserProfile = ["team_plans_url": "https://localhost:8586/?next=premium&plan=teams"]
+        let item = try XCTUnwrap(try manageMenu().first { $0["title"] as? String == callout })
+        typealias Handler = @convention(block) () -> Void
+        unsafeBitCast(try XCTUnwrap(item["handler"] as AnyObject?), to: Handler.self)()
+        XCTAssertEqual(app.openedTeamPlans, 1, "It opens the premium screen at the team plans")
+
+        app.dictUserProfile = ["team_plans_url": "https://localhost:8586/?next=premium&plan=teams", "team_plan": "team",
+                               "team_role": "member"]
+        XCTAssertFalse(try manageMenu().contains { $0["title"] as? String == callout }, "A teammate")
+    }
+
     func test_foldersAcceptNumericFeedIDsAndSpecialRowsCannotBeDeleted() {
         let (_, controller) = feedFixture()
         let folder = controller.feedActions(feedID: nil, folder: "Tech", source: UIView())
@@ -864,6 +936,8 @@ import UIKit
 }
 
 @MainActor private final class RowMenuTestApp: NewsBlurAppDelegate {
+    var openedTeamPlans = 0
+    override func showPremiumDialogForTeams() { openedTeamPlans += 1 }
     var askedStory: [AnyHashable: Any]?
     var sharedStory: [AnyHashable: Any]?
     var shareType: String?
