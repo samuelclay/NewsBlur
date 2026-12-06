@@ -1653,8 +1653,8 @@ import XCTest
                 index, time - nextTappedAt))
             if time > completedAt { break }
         }
-        for (earlier, later) in zip(titles.cellPositions, titles.cellPositions.dropFirst()) {
-            guard let earlier, let later else { continue }
+        let drawnCells = titles.cellPositions.compactMap { $0 }
+        for (earlier, later) in zip(drawnCells, drawnCells.dropFirst()) {
             XCTAssertLessThanOrEqual(later, earlier + 0.5, "The drawn fourth cell must continuously move up into view")
         }
         // StoryDetailLoadingTests.swift: the reveal leaves the drawn fourth title where the table carried it, its starting
