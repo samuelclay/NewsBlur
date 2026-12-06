@@ -20,7 +20,8 @@ from apps.team.accounts import site_accounts
 
 
 def feed_notifications(accounts):
-    """The feed list's notification settings, {feed id: {"notification_types", "notification_filter"}}
+    """The feed list's notification settings, {feed id: {"notification_types", "notification_filter",
+    "notification_frequency"}}
     (MUserFeedNotification.feeds_for_user): the person's own, and for a teammate the team's on each team site they
     see in place of their own. One query, and one more for a teammate who sees team sites."""
     own = MUserFeedNotification.feeds_for_user(accounts.user_id)
@@ -64,7 +65,8 @@ def team_deliveries(notification, usersub, recipients):
     """[(setting, subscription)] that send the team's setting for a site, notification on the owner's subscription
     usersub, to each of recipients: the owner's own, and for each teammate a copy of both that is never saved, read as
     theirs, so what is sent and checked is theirs: their devices (user_id), their email, plan and language
-    (usersub.user) and their record of what they have been sent."""
+    (usersub.user), their record of what they have been sent, and their own window and held stories of the setting's
+    frequency (apps/notifications/frequency.py)."""
     deliveries = []
     for recipient in recipients:
         if recipient.pk == notification.user_id:

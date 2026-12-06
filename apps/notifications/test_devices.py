@@ -169,9 +169,9 @@ class Test_NotificationDevices(TestCase):
             {"device_id": "shared-phone"},
             {
                 "$set": {
-                    "last_sent_date": datetime.datetime.now(),
-                    "last_failure": {"date": datetime.datetime.now(), "reason": "unregistered"},
-                    "last_ack_date": datetime.datetime.now(),
+                    "last_sent_date": datetime.datetime.utcnow(),
+                    "last_failure": {"date": datetime.datetime.utcnow(), "reason": "unregistered"},
+                    "last_ack_date": datetime.datetime.utcnow(),
                 }
             },
         )
@@ -236,7 +236,7 @@ class Test_NotificationDevices(TestCase):
         collection = MNotificationDevice._get_collection()
         collection.update_one(
             {"device_id": "ben-old-phone"},
-            {"$set": {"reported_date": datetime.datetime.now() - datetime.timedelta(days=400)}},
+            {"$set": {"reported_date": datetime.datetime.utcnow() - datetime.timedelta(days=400)}},
         )
         for number in range(MAX_DEVICES):
             self.report(self.ana, "ana-%s" % number)
@@ -245,7 +245,7 @@ class Test_NotificationDevices(TestCase):
                 {"device_id": "ana-%s" % number},
                 {
                     "$set": {
-                        "reported_date": datetime.datetime.now()
+                        "reported_date": datetime.datetime.utcnow()
                         - datetime.timedelta(hours=MAX_DEVICES - number)
                     }
                 },

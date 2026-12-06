@@ -1,23 +1,31 @@
 """A team site's notification setting is one for the team (apps/team/notifications.py): kept on the team owner's
 account, changed by any teammate who sees the site, given to each of them in the feed list, and sent to everyone who
 sees the site, each through their own devices, email and browser and each at most once a story. A teammate's own
-setting for a team site rests, and a site in no team folder sends as it always has."""
+setting for a team site rests, and a site in no team folder sends as it always has.
+
+The ways a team site's notification frequency (apps/notifications/frequency.py) can fail, listed before the code:
+- the team's frequency reaches the owner and not every teammate, or one window serves them all;
+- a teammate the site has left since a story was held for them is still sent its summary."""
 
 import datetime
+import time
 from types import SimpleNamespace
 from unittest.mock import patch
 
 from django.core import mail
 from django.test import TestCase
 
+from apps.notifications import frequency
 from apps.notifications import models as notification_models
 from apps.notifications.models import (
     MUserAndroidTokens,
+    MUserClassifierNotification,
     MUserFeedNotification,
     MUserNotificationTokens,
 )
+from apps.notifications.tasks import FlushHeldNotifications
 from apps.profile.models import Profile
-from apps.team.models import TeamMember
+from apps.team.models import TeamFolder, TeamMember
 from apps.team.sites import remove_team_site
 from apps.team.test_team_saves import TeamSavesMixin
 
@@ -119,6 +127,123 @@ class TeamNotificationsMixin(TeamSavesMixin):
         return {username: sorted(kinds) for username, kinds in sent.items()}
 
 
+class FrequencyMixin(TeamNotificationsMixin):
+    """apps/team/test_team_notifications.py: TeamNotificationsMixin with a clock for notification windows
+    (apps/notifications/frequency.py), a set of pending summaries of the test's own, since the dev server and other
+    test runs share the real one, and what every notification said, by the username it went to."""
+
+    def setUp(self):
+        super().setUp()
+        self.clock = time.time()
+        self.patch(frequency, "now", side_effect=lambda: self.clock)
+        flush_key = "notify_flush:test:%s" % self.owner.pk
+        self.patch(frequency, "FLUSH_KEY", new=flush_key)
+        self.addCleanup(self.r.delete, flush_key)
+        self.stories = {}
+        self.titles = {}
+        self.arrived = 0
+        self.said = []
+        self.ios_payloads = []
+        self.android_data = []
+        # apps/team/test_team_notifications.py: run once at the next iPhone push, as something else would meanwhile.
+        self.on_push = None
+        test = self
+
+        class SayingAPNSClient:
+            MODE_DEV, MODE_PROD = "dev", "prod"
+
+            def __init__(self, **kwargs):
+                pass
+
+            def push(self, notification, device_token):
+                if test.on_push:
+                    meanwhile, test.on_push = test.on_push, None
+                    meanwhile()
+                payload = notification.payload.to_dict()
+                test.ios_payloads.append(payload)
+                test.said.append(
+                    (device_token.split("-", 1)[1], "iphone: %s" % payload["aps"]["alert"]["body"])
+                )
+
+            def close(self):
+                pass
+
+        def fcm_post(url, json, timeout):
+            data = json["message"]["data"]
+            test.android_data.append(data)
+            if data.get("type") == "summary":
+                said = "android: %s new, newest %s" % (data["count"], test.titles[data["story_hash"]])
+            else:
+                said = "android: %s" % test.titles[data["story_hash"]]
+            test.said.append((json["message"]["token"].split("-", 1)[1], said))
+            return SimpleNamespace(status_code=200)
+
+        self.patch(notification_models, "APNSClient", new=SayingAPNSClient)
+        self.patch(notification_models, "fcm_session", return_value=SimpleNamespace(post=fcm_post))
+
+    def set_frequency(self, user, feed, notification_frequency, *types):
+        """Notifications of a site set with a frequency, as a setting made a week ago, so today's stories are newer
+        than its last notification."""
+        response = self.client_for(user).post(
+            "/notifications/feed/",
+            {
+                "feed_id": feed.pk,
+                "notification_types": list(types),
+                "notification_filter": "unread",
+                "notification_frequency": notification_frequency,
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        MUserFeedNotification.objects(feed_id=feed.pk).update(
+            last_notification_date=datetime.datetime.now() - WEEK_AGO
+        )
+        return response.json()
+
+    def arrive(self, feed, *titles):
+        """New stories on a site, each newer than the one before, as the fetcher reports them to both kinds of
+        notification, with what each person was sent then."""
+        for title in titles:
+            self.arrived += 1
+            story = self.story(feed, title, days_ago=(10000 - self.arrived) / (24 * 60.0))
+            self.stories[title] = story
+            self.titles[story.story_hash] = title
+
+        def fetched():
+            MUserFeedNotification.push_feed_notifications(feed.pk, new_stories=len(titles))
+            MUserClassifierNotification.push_classifier_notifications(feed.pk, len(titles))
+
+        return self.sending(fetched)
+
+    def flush(self, minutes):
+        """What each person was sent by the summaries' task, so many minutes later."""
+        self.clock += minutes * 60
+        return self.sending(FlushHeldNotifications)
+
+    def sending(self, run):
+        """{username: [what they were sent]} while run() ran: "browser: " and what an open page shows, "email: " and the
+        subject, and "iphone: " or "android: " and what the phone shows."""
+        self.messages.clear()
+        self.said.clear()
+        mail.outbox.clear()
+        run()
+        sent = {}
+        for channel, message in self.messages:
+            if message.startswith("notification:"):
+                sent.setdefault(channel, []).append("browser: %s" % message.split(",", 1)[1])
+        for message in mail.outbox:
+            sent.setdefault(message.to[0].split(" ")[0], []).append("email: %s" % message.subject)
+        for username, said in self.said:
+            sent.setdefault(username, []).append(said)
+        return {username: sorted(said) for username, said in sent.items()}
+
+    def held_keys(self, user):
+        """What is held for the person: held stories, their count, a run's finished channels and pending summaries."""
+        held = self.r.keys("notify_held*:%s:*" % user.pk) + self.r.keys("notify_flush_done:%s:*" % user.pk)
+        return held + [
+            pair for pair in self.r.zrange(frequency.FLUSH_KEY, 0, -1) if pair.startswith("%s:" % user.pk)
+        ]
+
+
 class Test_TeamNotificationSettings(TeamNotificationsMixin, TestCase):
     def test_a_member_sets_the_teams_notifications_for_a_team_site_and_everyone_who_sees_it_has_them(self):
         self.own_setting(self.rosa, self.harbor, "email")
@@ -212,3 +337,45 @@ class Test_TeamNotificationSending(TeamNotificationsMixin, TestCase):
         self.own_setting(self.owner, self.weather, "web", "android")
 
         self.assertEqual(self.push(self.weather), {"owner": ["android", "browser"]})
+
+
+class Test_TeamNotificationFrequency(FrequencyMixin, TestCase):
+    def test_the_teams_frequency_gives_every_teammate_their_own_window_summary_and_read_check(self):
+        ferry = self.site("ferry")
+        self.team_folder("Ferries", read_mode=TeamFolder.MODE_PERSONAL, feeds=[ferry])
+        self.set_frequency(self.rosa, ferry, "hour_1", "web")
+        everyone = ("owner", "marta", "rosa", "tomas")
+
+        self.assertEqual(
+            self.arrive(ferry, "Ferry schedule"),
+            {username: ["browser: Ferry schedule"] for username in everyone},
+        )
+        self.assertEqual(self.arrive(ferry, "Ferry fares", "Ferry strike"), {})
+        self.mark_read(self.rosa, self.stories["Ferry strike"])
+
+        self.assertEqual(
+            self.flush(minutes=61),
+            {
+                "owner": ["browser: 2 new stories"],
+                "marta": ["browser: 2 new stories"],
+                "rosa": ["browser: Ferry fares"],
+                "tomas": ["browser: 2 new stories"],
+            },
+        )
+
+    def test_a_teammate_whose_site_left_the_team_is_sent_nothing_that_was_held_for_them(self):
+        # test_team_notifications.py: marta follows the site on her own too, so it stays hers once it leaves the team.
+        self.follow(self.marta, self.harbor)
+        self.set_frequency(self.rosa, self.harbor, "hour_1", "web")
+        self.arrive(self.harbor, "Harbor fair")
+        self.assertEqual(self.arrive(self.harbor, "Harbor dredging", "Harbor ferry"), {})
+
+        # test_team_notifications.py: the owner's own Desk places the site too, so it stays the owner's own site,
+        # with the same setting, once it leaves the team.
+        self.own_folders(self.owner, [{"Desk": [self.weather.pk, self.harbor.pk]}])
+        owner_seat = TeamMember.objects.get(team=self.team, user=self.owner)
+        self.assertIsNone(remove_team_site(owner_seat, None, self.harbor))
+
+        self.assertEqual(self.flush(minutes=61), {"owner": ["browser: 2 new stories"]})
+        for teammate in (self.marta, self.rosa, self.tomas):
+            self.assertEqual(self.held_keys(teammate), [])

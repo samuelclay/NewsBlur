@@ -776,6 +776,12 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": datetime.timedelta(hours=1),
         "options": {"queue": "cron_queue"},
     },
+    # Sends the summary of each notification window that ended (apps/notifications/frequency.py).
+    "notifications-flush-held": {
+        "task": "notifications-flush-held",
+        "schedule": datetime.timedelta(minutes=5),
+        "options": {"queue": "cron_queue"},
+    },
     # Turns the reads waiting for each relevance profile into signals and mirrors its saves and shares
     # (apps/relevance/tasks.py).
     "relevance-collect-signals": {

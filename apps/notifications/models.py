@@ -27,7 +27,7 @@ from django.contrib.sites.models import Site
 from django.core.mail import EmailMultiAlternatives
 from django.template.loader import render_to_string
 from django.utils.text import format_lazy
-from django.utils.translation import pgettext_lazy
+from django.utils.translation import npgettext, pgettext_lazy
 from google.auth import exceptions as google_auth_exceptions
 from google.auth.transport.requests import AuthorizedSession
 from google.oauth2 import service_account
@@ -330,13 +330,15 @@ class MUserFeedNotification(mongo.Document):
 
     @classmethod
     def settings_by_feed(cls, notifications):
-        """{feed id: {"notification_types", "notification_filter"}} of these settings, as the feed list gives them."""
+        """{feed id: {"notification_types", "notification_filter", "notification_frequency"}} of these settings, as the
+        feed list gives them. A setting with no frequency stored is sent immediately."""
         notifications_by_feed = {}
 
         for feed in notifications:
             notifications_by_feed[feed.feed_id] = {
                 "notification_types": [],
                 "notification_filter": "focus" if feed.is_focus else "unread",
+                "notification_frequency": (feed.frequency or NotificationFrequency.immediately).name,
             }
             if feed.is_email:
                 notifications_by_feed[feed.feed_id]["notification_types"].append("email")
@@ -469,7 +471,13 @@ class MUserFeedNotification(mongo.Document):
                 sent = False
                 for delivery, delivery_usersub in deliveries:
                     sent = (
-                        delivery.push_story_notification(story, classifiers, delivery_usersub, force=force)
+                        delivery.push_story_notification(
+                            story,
+                            classifiers,
+                            delivery_usersub,
+                            force=force,
+                            holder_id=user_feed_notification.user_id,
+                        )
                         or sent
                     )
                 if sent:
@@ -537,7 +545,10 @@ class MUserFeedNotification(mongo.Document):
 
         return title, subtitle, body
 
-    def push_story_notification(self, story, classifiers, usersub, force=False):
+    def push_story_notification(self, story, classifiers, usersub, force=False, holder_id=None):
+        """Send a story on this setting's channels. holder_id is the account holding the setting, the team owner's
+        for a teammate's copy of a team site's setting (apps/team/notifications.py); this setting's own by default.
+        Returns whether it was sent now: a story held for its window's summary is not."""
         story_score = self.story_score(story, classifiers)
         if self.is_focus and story_score <= 0:
             if settings.DEBUG:
@@ -546,6 +557,14 @@ class MUserFeedNotification(mongo.Document):
         elif story_score < 0:
             if settings.DEBUG:
                 logging.debug("Is unread, but story is hidden")
+            return False
+
+        # models.py: a setting with a frequency other than immediately sends the first story of a quiet window and
+        # holds the rest for one summary when the window ends (apps/notifications/frequency.py). frequency.py imports
+        # this module.
+        from apps.notifications import frequency
+
+        if not force and frequency.holds_story(self, story, holder_id or self.user_id):
             return False
 
         user = User.objects.get(pk=self.user_id)
@@ -603,6 +622,38 @@ class MUserFeedNotification(mongo.Document):
         if not self.is_ios:
             return
 
+        notification_title_only = is_true(user.profile.preference_value("notification_title_only"))
+        title, subtitle, body = self.title_and_body(story, usersub, notification_title_only)
+        image_url = None
+        if len(story["image_urls"]):
+            image_url = story["image_urls"][0]
+
+        alert = IOSPayloadAlert(title=title, subtitle=subtitle, body=body)
+        custom_data = {
+            "story_hash": story["story_hash"],
+            "story_feed_id": story["story_feed_id"],
+        }
+        if image_url:
+            custom_data["image_url"] = image_url
+        if usersub.feed.is_daily_briefing:
+            custom_data["is_daily_briefing"] = True
+
+        payload = IOSPayload(
+            alert=alert,
+            custom=custom_data,
+            category="STORY_CATEGORY",
+            mutable_content=True,
+        )
+        self.send_apns(
+            user,
+            payload,
+            "~BMStory notification by iOS: ~FY~SB%s~SN~BM~FY/~SB%s"
+            % (story["story_title"][:50], usersub.feed.feed_title[:50]),
+        )
+
+    def send_apns(self, user, payload, log_line):
+        """Push an iOS payload to each of this setting's account's devices, logging log_line for each, and drop the
+        tokens APNs refused."""
         tokens = MUserNotificationTokens.get_tokens_for_user(self.user_id)
         # Using APNS with Token-based authentication (recommended by Apple):
         # 1. Go to Apple Developer Portal -> Certificates, Identifiers & Profiles -> Keys
@@ -630,12 +681,6 @@ class MUserFeedNotification(mongo.Document):
         # Using token-based authentication (modern method with pyapns-client)
         key_file_path = "/srv/newsblur/config/certificates/apns_key.p8"
 
-        notification_title_only = is_true(user.profile.preference_value("notification_title_only"))
-        title, subtitle, body = self.title_and_body(story, usersub, notification_title_only)
-        image_url = None
-        if len(story["image_urls"]):
-            image_url = story["image_urls"][0]
-
         # Create APNS client
         apns = APNSClient(
             mode=APNSClient.MODE_DEV if tokens.use_sandbox else APNSClient.MODE_PROD,
@@ -647,29 +692,8 @@ class MUserFeedNotification(mongo.Document):
 
         confirmed_ios_tokens = []
         for token in tokens.ios_tokens:
-            logging.user(
-                user,
-                "~BMStory notification by iOS: ~FY~SB%s~SN~BM~FY/~SB%s"
-                % (story["story_title"][:50], usersub.feed.feed_title[:50]),
-            )
+            logging.user(user, log_line)
 
-            # Create payload using helper classes
-            alert = IOSPayloadAlert(title=title, subtitle=subtitle, body=body)
-            custom_data = {
-                "story_hash": story["story_hash"],
-                "story_feed_id": story["story_feed_id"],
-            }
-            if image_url:
-                custom_data["image_url"] = image_url
-            if usersub.feed.is_daily_briefing:
-                custom_data["is_daily_briefing"] = True
-
-            payload = IOSPayload(
-                alert=alert,
-                custom=custom_data,
-                category="STORY_CATEGORY",
-                mutable_content=True,
-            )
             notification = IOSNotification(payload=payload, topic="com.newsblur.NewsBlur")
 
             try:
@@ -706,6 +730,22 @@ class MUserFeedNotification(mongo.Document):
         if not self.is_android:
             return
 
+        # models.py: a data-only message, with no notification block, so the app wakes, fetches the story and draws
+        # its own notification. FCM rejects data values that are not strings.
+        self.send_fcm(
+            user,
+            {
+                "story_hash": story["story_hash"],
+                "story_feed_id": str(story["story_feed_id"]),
+                "user_id": str(self.user_id),
+            },
+            "~BMStory notification by Android: ~FY~SB%s~SN~BM~FY/~SB%s"
+            % (story["story_title"][:50], story["story_hash"]),
+        )
+
+    def send_fcm(self, user, data, log_line):
+        """Send an FCM data message to each of this setting's account's Android devices, logging log_line for each,
+        and drop the tokens FCM says can never work again."""
         # models.py: Android pushes stay off until the Firebase service account key is in settings.
         if not settings.FCM_SERVICE_ACCOUNT_INFO:
             return
@@ -726,21 +766,11 @@ class MUserFeedNotification(mongo.Document):
 
         dead_tokens = []
         for token in tokens.android_tokens:
-            logging.user(
-                user,
-                "~BMStory notification by Android: ~FY~SB%s~SN~BM~FY/~SB%s"
-                % (story["story_title"][:50], story["story_hash"]),
-            )
+            logging.user(user, log_line)
 
-            # models.py: a data-only message, with no notification block, so the app wakes, fetches the story
-            # and draws its own notification. FCM rejects data values that are not strings.
             message = {
                 "token": token,
-                "data": {
-                    "story_hash": story["story_hash"],
-                    "story_feed_id": str(story["story_feed_id"]),
-                    "user_id": str(self.user_id),
-                },
+                "data": data,
                 "android": {"priority": "HIGH", "ttl": "172800s"},
             }
 
@@ -785,29 +815,11 @@ class MUserFeedNotification(mongo.Document):
             logging.user(usersub.user, "~BMSkipping Story notification by email: ~FRno email address")
             return
 
-        # Increment the daily email counter for this user
-        r = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
-        emails_sent_date_key = f"emails_sent:{datetime.datetime.now().strftime('%Y%m%d')}"
-        r.hincrby(emails_sent_date_key, usersub.user_id, 1)
-        r.expire(emails_sent_date_key, 60 * 60 * 24)  # Keep for a day
-        count = int(r.hget(emails_sent_date_key, usersub.user_id) or 0)
-        if count > settings.MAX_EMAILS_SENT_PER_DAY_PER_USER:
-            logging.user(
-                usersub.user,
-                "~BMSent too many email Story notifications by email: ~FR~SB%s~SN~FR emails" % (count),
-            )
+        if not self.count_email(usersub):
             return
 
         feed = usersub.feed
         story_content = self.sanitize_story(story["story_content"])
-
-        # models.py: Use briefing.svg icon for daily briefing feeds (no MFeedIcon data)
-        if feed.is_daily_briefing:
-            favicon_url = "https://%s/media/img/icons/nouns/briefing.svg" % (
-                Site.objects.get_current().domain,
-            )
-        else:
-            favicon_url = feed.favicon_url_fqdn
 
         params = {
             "story": story,
@@ -815,7 +827,7 @@ class MUserFeedNotification(mongo.Document):
             "feed": feed,
             "feed_title": usersub.user_title or feed.feed_title,
             "favicon_border": feed.favicon_color,
-            "favicon_url": favicon_url,
+            "favicon_url": self.email_favicon_url(feed),
             "classifier_match_desc": classifier_match_desc,
         }
         from_address = "notifications@newsblur.com"
@@ -841,6 +853,142 @@ class MUserFeedNotification(mongo.Document):
             usersub.user,
             "~BMStory notification by email: ~FY~SB%s~SN~BM~FY/~SB%s"
             % (story["story_title"][:50], usersub.feed.feed_title[:50]),
+        )
+
+    def count_email(self, usersub):
+        """Count one more notification email to usersub's account today, and whether it may still go out under
+        settings.MAX_EMAILS_SENT_PER_DAY_PER_USER."""
+        # Increment the daily email counter for this user
+        r = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
+        emails_sent_date_key = f"emails_sent:{datetime.datetime.now().strftime('%Y%m%d')}"
+        r.hincrby(emails_sent_date_key, usersub.user_id, 1)
+        r.expire(emails_sent_date_key, 60 * 60 * 24)  # Keep for a day
+        count = int(r.hget(emails_sent_date_key, usersub.user_id) or 0)
+        if count > settings.MAX_EMAILS_SENT_PER_DAY_PER_USER:
+            logging.user(
+                usersub.user,
+                "~BMSent too many email Story notifications by email: ~FR~SB%s~SN~FR emails" % (count),
+            )
+            return False
+        return True
+
+    def email_favicon_url(self, feed):
+        # models.py: Use briefing.svg icon for daily briefing feeds (no MFeedIcon data)
+        if feed.is_daily_briefing:
+            return "https://%s/media/img/icons/nouns/briefing.svg" % (Site.objects.get_current().domain,)
+        return feed.favicon_url_fqdn
+
+    def summary_text(self, usersub, count):
+        """(title, body) of a summary of count held stories: the site's title as the reader named it, and how many
+        new stories, in the language of the account it goes to (apps/notifications/frequency.py)."""
+        with account_translation(usersub.user.profile):
+            body = npgettext(
+                "notification summary", "%(count)d new story", "%(count)d new stories", count
+            ) % {"count": count}
+        return usersub.user_title or usersub.feed.feed_title, body
+
+    def send_summary_web(self, stories, count, user, usersub):
+        """A summary for an open NewsBlur tab, which shows it as it shows a story's notification: the site's title
+        over "5 new stories", opening the newest held story of the site when clicked (reader.js push_notification).
+        """
+        if not self.is_web:
+            return
+
+        _, body = self.summary_text(usersub, count)
+        r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
+        r.publish(user.username, "notification:%s,%s" % (stories[0]["story_hash"], body))
+
+    def send_summary_ios(self, stories, count, user, usersub):
+        """A summary as an ordinary iOS alert: the site's title over "5 new stories". Opening it opens the site at its
+        newest held story. It carries no story category, so it offers no story's actions."""
+        if not self.is_ios:
+            return
+
+        title, body = self.summary_text(usersub, count)
+        custom_data = {
+            "type": "summary",
+            "story_feed_id": self.feed_id,
+            "story_hash": stories[0]["story_hash"],
+            "count": count,
+        }
+        if usersub.feed.is_daily_briefing:
+            custom_data["is_daily_briefing"] = True
+        payload = IOSPayload(
+            alert=IOSPayloadAlert(title=title, body=body), custom=custom_data, mutable_content=True
+        )
+        self.send_apns(
+            user, payload, "~BMSummary notification by iOS: ~FY~SB%s~SN~BM~FY/~SB%s" % (count, title[:50])
+        )
+
+    def send_summary_android(self, stories, count, user):
+        """A summary as an Android data message of type "summary", with the newest held story's hash. FCM rejects
+        data values that are not strings."""
+        if not self.is_android:
+            return
+
+        self.send_fcm(
+            user,
+            {
+                "type": "summary",
+                "story_feed_id": str(self.feed_id),
+                "count": str(count),
+                "story_hash": stories[0]["story_hash"],
+                "user_id": str(self.user_id),
+            },
+            "~BMSummary notification by Android: ~FY~SB%s~SN~BM~FY/~SB%s" % (count, self.feed_id),
+        )
+
+    def send_summary_email(self, stories, count, usersub):
+        """One email of the held stories, these listed newest first and the rest counted, counted once against the
+        day's email limit."""
+        if not self.is_email:
+            return
+
+        # models.py: An account can have no email address (made through Sign in with Apple), as in send_email.
+        if not usersub.user.email:
+            logging.user(usersub.user, "~BMSkipping summary notification by email: ~FRno email address")
+            return
+
+        if not self.count_email(usersub):
+            return
+
+        feed = usersub.feed
+        feed_title, headline = self.summary_text(usersub, count)
+        more = count - len(stories)
+        with account_translation(usersub.user.profile):
+            more_line = (
+                npgettext(
+                    "notification summary email",
+                    "And %(count)d more story.",
+                    "And %(count)d more stories.",
+                    more,
+                )
+                % {"count": more}
+                if more > 0
+                else ""
+            )
+            params = {
+                "stories": stories,
+                "headline": headline,
+                "more_line": more_line,
+                "feed": feed,
+                "feed_title": feed_title,
+                "favicon_border": feed.favicon_color,
+                "favicon_url": self.email_favicon_url(feed),
+            }
+            text = render_to_string("mail/email_story_notification_summary.txt", params)
+            html = render_to_string("mail/email_story_notification_summary.xhtml", params)
+        subject = ("%s: %s" % (feed_title, headline)).replace("\n", " ")
+        from_address = "notifications@newsblur.com"
+        to_address = "%s <%s>" % (usersub.user.username, usersub.user.email)
+        msg = EmailMultiAlternatives(
+            subject, text, from_email="NewsBlur <%s>" % from_address, to=[to_address]
+        )
+        msg.attach_alternative(html, "text/html")
+        msg.send()
+        logging.user(
+            usersub.user,
+            "~BMSummary notification by email: ~FY~SB%s~SN~BM~FY/~SB%s" % (count, feed.feed_title[:50]),
         )
 
     def sanitize_story(self, story_content):

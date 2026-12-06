@@ -12,6 +12,7 @@ from apps.notifications.models import (
     MUserClassifierNotification,
     MUserFeedNotification,
     MUserNotificationTokens,
+    NotificationFrequency,
 )
 from apps.rss_feeds.models import Feed
 from apps.team.accounts import site_accounts
@@ -41,6 +42,11 @@ def set_notifications_for_feed(request):
         "notification_types[]"
     )
     notification_filter = request.POST.get("notification_filter")
+    # views.py: a request without notification_frequency leaves the stored one, so an app that never sends it never
+    # resets it, and an unknown one changes nothing (apps/notifications/frequency.py).
+    frequency = request.POST.get("notification_frequency")
+    if frequency is not None and frequency not in NotificationFrequency.__members__:
+        return {"code": -1, "reason": "invalid_frequency"}
     # views.py: a team site's setting is the team's, kept on the team owner's account and changed by anyone who
     # sees the site (apps/team/notifications.py).
     accounts = site_accounts(user)
@@ -61,6 +67,8 @@ def set_notifications_for_feed(request):
     notification.is_ios = bool("ios" in notification_types)
     notification.is_android = bool("android" in notification_types)
     notification.is_web = bool("web" in notification_types)
+    if frequency is not None:
+        notification.frequency = NotificationFrequency[frequency]
     notification.save()
 
     if (

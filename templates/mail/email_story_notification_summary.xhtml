@@ -1,0 +1,45 @@
+{% extends "mail/email_base.xhtml" %}
+{% load i18n social_tags utils_tags %}
+
+{% block header_color %}#{{ favicon_border }}{% endblock %}
+{% block header %}{% endblock %}
+
+{% block body %}
+
+    <h2 style="color: #282F33; font-size: 18px; font-weight: bold;">
+        <img src="{{ favicon_url }}" style="width: 16px;height: 16px;vertical-align: middle; "> <a href="{{ feed.feed_link }}" style="color: #303050;text-decoration: none;">{{ feed_title }}</a>
+    </h2>
+
+    <p dir="auto" style="color: #8C8C8C;">{{ headline }}</p>
+
+    <hr>
+
+    {% for story in stories %}
+    <h3 dir="auto"><a href="https://{% current_domain %}/site/{{ feed.pk }}/{{ feed_title|slugify }}?story={{ story.story_hash }}" style="color: #404070;text-decoration: none;">{{ story.story_title }}</a></h3>
+    {% endfor %}
+
+    {% if more_line %}
+    <p dir="auto">{{ more_line }}</p>
+    {% endif %}
+
+    <hr>
+
+{% endblock %}
+
+
+{% block footer %}
+{% current_domain as domain %}
+<tr>
+    <td class="comment_body_td content-td content-td-footer" style="-webkit-background-clip: padding-box; -webkit-border-radius: 0 0 3px 3px; background: white; background-clip: padding-box; border-radius: 0 0 3px 3px; box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05); color: #525252; font-family: 'Helvetica Neue',Arial,sans-serif; font-size: 15px; line-height: 22px; overflow: hidden; padding: 0 40px 12px;" bgcolor="white">
+        <p style="font-size:12px;text-align: center;">
+            {% if feed.is_daily_briefing %}
+                {% blocktrans trimmed %}You received this because you have <a href="https://{{ domain }}/briefing?next=briefing-notifications" style="text-decoration:none;">email notifications for {{ feed_title }}</a>.{% endblocktrans %}
+            {% else %}
+                {% blocktrans trimmed with feed_id=feed.pk feed_slug=feed_title|slugify %}You received this because you have <a href="https://{{ domain }}/site/{{ feed_id }}/{{ feed_slug }}?next=notifications" style="text-decoration:none;">email notifications for {{ feed_title }}</a>.{% endblocktrans %}
+            {% endif %}
+        </p>
+    </td>
+</tr>
+{% endblock footer %}
+
+{% block optout %}{% endblock %}

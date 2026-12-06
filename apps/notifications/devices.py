@@ -73,7 +73,8 @@ def report_device(user, values):
         "permission": permission,
         "app_on": _app_on(values.get("app_on")),
         "push_kind": push["kind"],
-        "reported_date": datetime.datetime.now(),
+        # devices.py: in UTC, as every date step 10 stores, which the answer writes with a Z.
+        "reported_date": datetime.datetime.utcnow(),
     }
     if push.get("token"):
         document["push_token"] = push["token"]
