@@ -3250,8 +3250,12 @@ class FakeStripeBilling:
             side_effect=AssertionError("a test reached Stripe's API"),
         )
         # tests.py: the price a lookup key found is kept in a cache of this test's own, so nothing another test or
-        # the dev server cached reaches it.
-        test.patch(rates, "cache", new=LocMemCache("team-rates-%s" % id(self), {}))
+        # the dev server cached reaches it. LocMemCache keeps its entries in the process under its name after the
+        # cache object is gone, and an earlier test's fake, once freed, can leave this one its address and so its
+        # id(), so the cache is emptied first, as TeamClientMixin empties its credits cache.
+        rates_cache = LocMemCache("team-rates-%s" % id(self), {})
+        rates_cache.clear()
+        test.patch(rates, "cache", new=rates_cache)
         test.patch(stripe.Customer, "retrieve", side_effect=self._customer)
         test.patch(
             stripe.Customer,
