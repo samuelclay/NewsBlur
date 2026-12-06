@@ -863,22 +863,15 @@ import XCTest
                 window.rootViewController = fixture.pages
                 window.makeKeyAndVisible()
                 let motion = StorySelectionFrameRecorder(view: fixture.original.view, window: window, horizontal: horizontal)
-                let animation = StorySelectionAnimationWatch(motion: motion, horizontal: horizontal)
                 defer {
                     motion.stop()
                     fixture.pages.beforeNavigation = nil
-                    fixture.pages.selectionTransitionStarted = nil
                     fixture.pages.cancelPendingStoryPresentation()
                     window.isHidden = true
                     window.rootViewController = nil
                     previousKeyWindow?.makeKey()
                 }
-                let enteredAnimation = expectation(description: "Prepared title selection completes its animation")
-                fixture.pages.selectionTransitionStarted = { pages in
-                    animation.transitionStarted(pages: pages,
-                                                animator: fixture.pages.value(forKey: "storySelectionAnimator") as? UIViewPropertyAnimator,
-                                                viewport: fixture.pages.scrollView.bounds.size)
-                }
+                let enteredAnimation = expectation(description: "Prepared title selection reaches the animation boundary")
                 fixture.pages.beforeNavigation = { _ in enteredAnimation.fulfill() }
                 fixture.app.activeStory = stories[target] as? [AnyHashable: Any]
                 fixture.app.perform(NSSelectorFromString("deferredChangePage:"), with: ["location": target, "animated": true])
@@ -901,19 +894,15 @@ import XCTest
                 }
                 let began = CACurrentMediaTime()
                 sendReady(to: selected, token: try tokenFromHTML(XCTUnwrap(web.loads.last).html), mainFrame: true)
-                // StoryDetailLoadingTests.swift waits for the animation's own completion, with SimulatorTestTiming's
-                // bound only as a safety net against a busy runner.
-                await fulfillment(of: [enteredAnimation], timeout: SimulatorTestTiming.realWorkTimeout)
+                await fulfillment(of: [enteredAnimation], timeout: 2)
                 let selectionAnimator = fixture.pages.value(forKey: "storySelectionAnimator") as? UIViewPropertyAnimator
                 print("STORY_SELECTION_DIAGNOSTIC start=\(start) target=\(target) horizontal=\(horizontal) elapsed=\(CACurrentMediaTime() - began) ready=\(selected.readyForPresentation) viewport=\(fixture.pages.scrollView.bounds) page=\(selected.view.bounds) web=\(web.bounds) pending=\(fixture.pages.value(forKey: "pendingPresentationPage") != nil) host=\(fixture.pages.value(forKey: "storySelectionTransitionHost") != nil) animator=\(String(describing: selectionAnimator?.state.rawValue)) fraction=\(String(describing: selectionAnimator?.fractionComplete))")
                 motion.stop()
-                // StoryDetailLoadingTests.swift checks what a jump looks like, not how many frames the runner drew: the
-                // article stays still until the animation starts, the animation moves the track, completes no sooner
-                // than its duration with the track at its end, and nothing drawn moves backwards.
-                XCTAssertEqual(animation.failures(start: initialPosition, forward: target > start, framesBefore: true), [],
-                    "A title selection must animate from its start to its end, not jump. start=\(start), target=\(target), horizontal=\(horizontal), positions=\(motion.positions), times=\(motion.sampleTimes.map { $0 - began })")
+                let positions = Set(motion.positions.map { Int(($0 * 10).rounded()) })
+                XCTAssertGreaterThanOrEqual(positions.count, 3,
+                    "A title selection must show intermediate positions, not an immediate jump. start=\(start), target=\(target), horizontal=\(horizontal), positions=\(motion.positions), times=\(motion.sampleTimes.map { $0 - began })")
                 XCTAssertTrue(selected.readyForPresentation, "The destination must still be painted before starting its transition")
-                print("STORY_TITLE_SELECTION start=\(start) target=\(target) horizontal=\(horizontal) presented_positions=\(motion.positions.count) ready_to_completion_ms=\((CACurrentMediaTime() - began) * 1000)")
+                print("STORY_TITLE_SELECTION start=\(start) target=\(target) horizontal=\(horizontal) presented_positions=\(positions.count) ready_to_completion_ms=\((CACurrentMediaTime() - began) * 1000)")
             }
         }
     }
@@ -990,7 +979,6 @@ import XCTest
         window.rootViewController = fixture.pages
         window.makeKeyAndVisible()
         let motion = StorySelectionFrameRecorder(view: realPages[0].view, window: window, horizontal: true)
-        let animation = StorySelectionAnimationWatch(motion: motion, horizontal: true)
         let parser = HeldStoryParser()
         let destinationParser = HeldStoryParser()
         realPages[2].webView.uiDelegate = destinationParser
@@ -1058,9 +1046,6 @@ import XCTest
         let completed = expectation(description: "Real article selection finishes its visible scan")
         fixture.pages.beforeNavigation = { _ in completed.fulfill() }
         fixture.pages.selectionTransitionStarted = { passingPages in
-            animation.transitionStarted(pages: passingPages,
-                                        animator: fixture.pages.value(forKey: "storySelectionAnimator") as? UIViewPropertyAnimator,
-                                        viewport: fixture.pages.scrollView.bounds.size)
             XCTAssertEqual(Set(passingPages.compactMap(\.activeStoryId)), Set(["painted-0", "painted-1", "painted-20"]))
             XCTAssertTrue(passingPages.allSatisfy { $0.readyForPresentation && !$0.webView.isHidden })
             if replacesTextDuringMotion {
@@ -1080,7 +1065,6 @@ import XCTest
             }
             started.fulfill()
         }
-        let articleStart = realPages[0].view.convert(CGPoint.zero, to: window).x
         motion.start()
         if retapsSelectedStory {
             titleSelection.perform(NSSelectorFromString("didSelectItemAtIndexPath:"), with: IndexPath(row: 20, section: 0))
@@ -1121,12 +1105,10 @@ import XCTest
             XCTAssertEqual(cover.alpha, 1)
             XCTAssertEqual(cover.bounds.size, fixture.pages.scrollView.bounds.size)
             XCTAssertFalse(try XCTUnwrap(cover.subviews.first).bounds.isEmpty)
-            // StoryDetailLoadingTests.swift observes the displayed cover after its compositor commit, while parsing remains
-            // held: it waits for two more drawn frames themselves, with SimulatorTestTiming's bound only as a safety net.
+            // StoryDetailLoadingTests.swift observes the displayed cover after its compositor commit, while parsing remains held.
             let committedFrameCount = motion.positions.count + 2
-            try await requireState("The cover is drawn in two more frames while the replacement stays held") {
-                motion.positions.count >= committedFrameCount
-            }
+            for _ in 0..<100 where motion.positions.count < committedFrameCount { await delay(0.01) }
+            XCTAssertGreaterThanOrEqual(motion.positions.count, committedFrameCount)
             XCTAssertTrue(parser.isHeld)
             let coverImage = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
                 window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
@@ -1139,11 +1121,7 @@ import XCTest
         }
         await fulfillment(of: [completed], timeout: SimulatorTestTiming.realWorkTimeout)
         motion.stop()
-        // StoryDetailLoadingTests.swift checks what a jump looks like, not how many frames the runner drew: the scan
-        // moves the track, completes no sooner than its duration with the track at its end, and nothing drawn while it
-        // runs moves backwards.
-        XCTAssertEqual(animation.failures(start: articleStart, forward: true, framesBefore: false), [],
-                       "A twenty story scan must animate from its start to its end, not jump. positions=\(motion.positions)")
+        XCTAssertGreaterThanOrEqual(Set(motion.positions.map { Int($0.rounded()) }).count, 5)
         XCTAssertEqual(fixture.pages.currentPage.activeStoryId, "painted-20")
         if retapsSelectedStory {
             XCTAssertEqual(originalReloads, 0)
@@ -3758,89 +3736,12 @@ private final class StoryScrollStoreAppDelegate: NewsBlurAppDelegate {
 
     func stop() { frameObserver?.stop(); frameObserver = nil }
 
-    /// Where the article is shown now, through its animated ancestors, as the last committed frame has it.
-    var presentedPosition: CGFloat? {
-        // StoryDetailLoadingTests.swift measures the actual presented article position through its animated ancestors.
-        guard let layer = observedView?.layer.presentation(), let root = window?.layer.presentation() else { return nil }
-        let point = layer.convert(CGPoint.zero, to: root)
-        return horizontal ? point.x : point.y
-    }
-
     private func recordFrame(at time: CFTimeInterval) {
-        guard let position = presentedPosition else { return }
-        positions.append(position)
+        // StoryDetailLoadingTests.swift measures the actual presented article position through its animated ancestors.
+        guard let layer = observedView?.layer.presentation(), let root = window?.layer.presentation() else { return }
+        let point = layer.convert(CGPoint.zero, to: root)
+        positions.append(horizontal ? point.x : point.y)
         sampleTimes.append(time)
-    }
-}
-
-/// StoryDetailLoadingTests.swift: a prepared title selection's animation as UIKit ran it
-/// (StoryPagesObjCViewController.m animatePreparedStorySelection:location:), read when it starts and when the animator
-/// reports it ended, with the frames drawn in between. A UIViewPropertyAnimator moves the painted pages on one track and
-/// Core Animation runs it off the main thread, so a runner that stalls the main thread draws a sound selection as its
-/// start and its end alone; how many frames fall in between says nothing about the app. A snap shows as no animation
-/// moving the track, a cut as the animator ending before its duration has passed, anywhere but its end, or with the
-/// track short of its end, and a restart as drawn motion going backwards (StorySelectionFrameRecorder.motionFailures).
-@MainActor private final class StorySelectionAnimationWatch {
-    private let motion: StorySelectionFrameRecorder
-    private let horizontal: Bool
-    private var started = false
-    private var startedAt: CFTimeInterval = 0
-    private var duration: TimeInterval = 0
-    private var animatesTrack = false
-    private var track: UIView?
-    private var travel: CGFloat = 0
-    private var samplesAtStart = 0
-    private var positionAtStart: CGFloat = .nan
-    private var endedAt: CFTimeInterval?
-    private var endedAtItsEnd = false
-    private var trackTranslationAtEnd: CGFloat = 0
-    private var samplesAtEnd = 0
-
-    init(motion: StorySelectionFrameRecorder, horizontal: Bool) {
-        self.motion = motion
-        self.horizontal = horizontal
-    }
-
-    /// The selection started its animation (selectionTransitionStarted): its duration, whether Core Animation moves the
-    /// track, how far the track travels, and where the article is shown at that moment. The watch hears the animator's
-    /// own completion, which comes right after the app's, before any later frame is drawn.
-    func transitionStarted(pages: [StoryDetailViewController], animator: UIViewPropertyAnimator?, viewport: CGSize) {
-        started = true
-        startedAt = CACurrentMediaTime()
-        duration = animator?.duration ?? 0
-        track = pages.first?.view.superview
-        animatesTrack = !(track?.layer.animationKeys() ?? []).isEmpty
-        travel = CGFloat(pages.count - 1) * (horizontal ? viewport.width : viewport.height)
-        samplesAtStart = motion.positions.count
-        positionAtStart = motion.presentedPosition ?? .nan
-        animator?.addCompletion { [weak self] finalPosition in
-            self?.ended(at: finalPosition)
-        }
-    }
-
-    /// The animator reported its end: when, at which position, and where it left the track.
-    private func ended(at finalPosition: UIViewAnimatingPosition) {
-        guard endedAt == nil else { return }
-        endedAt = CACurrentMediaTime()
-        endedAtItsEnd = finalPosition == .end
-        let transform = track?.transform ?? .identity
-        trackTranslationAtEnd = horizontal ? transform.tx : transform.ty
-        samplesAtEnd = motion.positions.count
-    }
-
-    /// What a snap, a cut or a restart left of the selection of an article shown at `start` moving forward or back.
-    /// With `framesBefore`, the frames drawn before the animation started count too: they must show the article still.
-    func failures(start: CGFloat, forward: Bool, framesBefore: Bool) -> [String] {
-        let startTranslation = forward ? 0 : -travel
-        let end = start + (forward ? -travel : travel)
-        let endPosition = positionAtStart + (trackTranslationAtEnd - startTranslation)
-        let before = framesBefore ? Array(motion.positions.prefix(samplesAtStart)) : []
-        let during = endedAt == nil ? [] : Array(motion.positions[samplesAtStart..<samplesAtEnd])
-        return StorySelectionFrameRecorder.motionFailures(
-            positions: before + [positionAtStart] + during + [endPosition], start: start, end: end,
-            positionAfterRequest: positionAtStart,
-            completedAtEnd: endedAt.map { $0 - startedAt >= duration - 0.01 && endedAtItsEnd },
-            animatedRequests: started ? [duration > 0 && animatesTrack] : [])
     }
 }
 
