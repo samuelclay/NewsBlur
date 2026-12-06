@@ -44,6 +44,7 @@ import com.newsblur.BuildConfig
 import com.newsblur.R
 import com.newsblur.database.ReadingAdapter
 import com.newsblur.databinding.ActivityReadingBinding
+import com.newsblur.delegate.ReaderStyleButton
 import com.newsblur.design.ListenPalette
 import com.newsblur.di.IconLoader
 import com.newsblur.domain.Story
@@ -71,6 +72,7 @@ import com.newsblur.util.MarkStoryReadBehavior
 import com.newsblur.util.PendingTransitionUtils
 import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.ReadTimeTracker
+import com.newsblur.util.ReaderAppearanceArea
 import com.newsblur.util.ReaderTargetLoader
 import com.newsblur.util.StateFilter
 import com.newsblur.util.StoryButton
@@ -647,6 +649,8 @@ abstract class Reading :
         if (toolbarVisibleFraction == 0f) appBar.setExpanded(false, false)
 
         findViewById<View>(R.id.toolbar_settings_button)?.setOnClickListener { openStorySettingsMenu(it) }
+        // Reading.kt: the app bar's Style button restyles the open story; the story menu's Style row does the same.
+        ReaderStyleButton.bind(binding.includeToolbar.toolbarStyleButton, this, ReaderAppearanceArea.DETAIL)
         binding.includeToolbar.toolbarFullscreenButton.setOnClickListener {
             if (StorySplitView.setReaderFullscreen(this, !prefsRepo.isReaderFullscreenEnabled())) {
                 updateReaderFullscreenButton()

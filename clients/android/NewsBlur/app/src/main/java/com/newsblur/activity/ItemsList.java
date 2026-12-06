@@ -57,6 +57,7 @@ import com.newsblur.databinding.ActivityItemslistBinding;
 import com.newsblur.delegate.ItemListContextMenuDelegate;
 import com.newsblur.delegate.ItemListContextMenuDelegateImpl;
 import com.newsblur.delegate.ItemListMenuPopup;
+import com.newsblur.delegate.ReaderStyleButton;
 import com.newsblur.fragment.ItemSetFragment;
 import com.newsblur.fragment.ReaderStyleSheet;
 import com.newsblur.service.SyncServiceState;
@@ -278,6 +279,8 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
         if (toolbarSettingsButton != null) {
             toolbarSettingsButton.setOnClickListener(this::showItemListSettingsPopup);
         }
+        // ItemsList.java: the app bar's Style button restyles the story titles; the settings menu's Style row does the same.
+        ReaderStyleButton.bind(findViewById(R.id.toolbar_style_button), this, ReaderAppearanceArea.TITLES);
 
         FragmentManager fragmentManager = getSupportFragmentManager();
         itemSetFragment = (ItemSetFragment) fragmentManager.findFragmentByTag(ItemSetFragment.class.getName());
