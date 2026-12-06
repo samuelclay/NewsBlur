@@ -875,6 +875,14 @@ YOUTUBE_API_KEY = "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
 SCRAPENINJA_API_KEY = "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
 SCRAPINGBEE_API_KEY = "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
 
+# Text view (apps/rss_feeds/text_importer.py) can retry an article that loads but builds its text in
+# JavaScript by rendering it through WebRouter. Off by default; needs `pip install webrouter` (Python
+# 3.11+). obscura is a headless browser on this server (its binary on PATH or in OBSCURA_PATH), so no
+# story URL leaves it. Any other WebRouter extract backend can be named, with its key in the config.
+ORIGINAL_TEXT_RENDERED_FETCH = False
+ORIGINAL_TEXT_RENDERED_FETCH_PROVIDER = "obscura"
+ORIGINAL_TEXT_RENDERED_FETCH_PROVIDER_CONFIG = None
+
 # Listen (apps/listen) reads stories aloud with ElevenLabs. Without a real key the feature reports itself
 # unavailable. The node stream server (node/listen.coffee) reads the same key from node/.env.
 ELEVENLABS_API_KEY = "sk_XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"

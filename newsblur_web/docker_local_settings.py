@@ -175,6 +175,13 @@ WEBFEED_MODEL = "openai"  # Options: anthropic, openai, google, xai
 # BRIEFING_MODELS = {"local": LOCAL_MODEL}
 # ASK_AI_MODEL = BRIEFING_MODEL = WEBFEED_MODEL = "local"
 
+# Text view can render articles whose text is built in JavaScript (the plain fetch finds an empty
+# page). Install webrouter (Python 3.11+) and the obscura binary, then turn it on. A hosted backend
+# that renders pages works too: name it and pass its key, e.g. {"firecrawl": {"api_key": "..."}}.
+# ORIGINAL_TEXT_RENDERED_FETCH = True
+# ORIGINAL_TEXT_RENDERED_FETCH_PROVIDER = "obscura"
+# ORIGINAL_TEXT_RENDERED_FETCH_PROVIDER_CONFIG = None
+
 # ===========
 # = Logging =
 # ===========
