@@ -639,7 +639,7 @@ class ReaderAppearance(
                 "inbox" to
                     mapOf(
                         "st_title" to "medium", "st_place" to "above", "st_meta" to "time", "st_bar" to "none", "st_author" to "off",
-                        PREVIEW_TEXT to "medium", PREVIEW_IMAGE to "none",
+                        "st_image" to "square", PREVIEW_TEXT to "medium", PREVIEW_IMAGE to "small_right",
                     ),
                 "timeline" to
                     mapOf(
@@ -650,12 +650,12 @@ class ReaderAppearance(
                     mapOf(
                         "st_title" to "medium", "st_size" to "l", "st_place" to "between", "st_meta" to "quiet", "st_msize" to "s",
                         "st_mcolor" to "lighter", "st_bar" to "none", "st_dot" to "off", "st_author" to "off", "st_read" to "soft",
-                        PREVIEW_TEXT to "title", PREVIEW_IMAGE to "none",
+                        "st_image" to "square", PREVIEW_TEXT to "title", PREVIEW_IMAGE to "small_right",
                     ),
                 "terminal" to
                     mapOf(
                         "st_title" to "medium", "st_place" to "above", "st_meta" to "quiet", "st_msize" to "s", "st_bar" to "none",
-                        "st_dot" to "off", PREVIEW_TEXT to "title", PREVIEW_IMAGE to "none",
+                        "st_dot" to "off", "st_image" to "square", PREVIEW_TEXT to "title", PREVIEW_IMAGE to "small_right",
                     ),
                 "front" to
                     mapOf(
@@ -665,18 +665,22 @@ class ReaderAppearance(
                 "gazette" to
                     mapOf(
                         "st_title" to "bold", "st_size" to "l", "st_psize" to "m", "st_meta" to "caps", "st_msize" to "s",
-                        "st_mcolor" to "black", "st_bar" to "none", "st_dot" to "off", PREVIEW_TEXT to "medium", PREVIEW_IMAGE to "none",
+                        "st_mcolor" to "black", "st_bar" to "none", "st_dot" to "off", PREVIEW_TEXT to "medium", PREVIEW_IMAGE to "large_right",
                     ),
                 "section" to
                     mapOf(
                         "st_title" to "bold", "st_bar" to "none", "st_dot" to "off", "st_author" to "off", "st_image" to "square",
                         PREVIEW_TEXT to "medium", PREVIEW_IMAGE to "small_right",
                     ),
-                "dateline" to mapOf("st_bar" to "none", "st_dot" to "off", PREVIEW_TEXT to "medium", PREVIEW_IMAGE to "none"),
+                "dateline" to
+                    mapOf(
+                        "st_bar" to "none", "st_dot" to "off", "st_image" to "square", PREVIEW_TEXT to "medium",
+                        PREVIEW_IMAGE to "small_right",
+                    ),
                 "index" to
                     mapOf(
                         "st_title" to "bold", "st_place" to "between", "st_bar" to "none", "st_dot" to "off", "st_author" to "off",
-                        PREVIEW_TEXT to "title", PREVIEW_IMAGE to "none",
+                        "st_image" to "square", PREVIEW_TEXT to "title", PREVIEW_IMAGE to "small_right",
                     ),
                 "tinted" to
                     mapOf(
@@ -688,7 +692,10 @@ class ReaderAppearance(
                         "st_place" to "above", "st_meta" to "time", "st_bar" to "none", "st_author" to "off", "st_image" to "square",
                         PREVIEW_TEXT to "medium", PREVIEW_IMAGE to "small_right",
                     ),
-                "block" to mapOf("st_dot" to "off", PREVIEW_TEXT to "short", PREVIEW_IMAGE to "none"),
+                "block" to
+                    mapOf(
+                        "st_dot" to "off", "st_image" to "square", PREVIEW_TEXT to "short", PREVIEW_IMAGE to "small_right",
+                    ),
                 "cover" to
                     mapOf(
                         "st_title" to "bold", "st_bar" to "none", "st_dot" to "off", "st_author" to "off", PREVIEW_TEXT to "title",

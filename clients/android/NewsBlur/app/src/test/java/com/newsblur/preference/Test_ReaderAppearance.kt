@@ -11,6 +11,7 @@ import com.newsblur.util.StoryRowLayout
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -159,6 +160,22 @@ class Test_ReaderAppearance {
 
         appearance.applyPreset("minimal", ReaderAppearanceArea.TITLES)
         assertEquals("standard", appearance.value("st_row"))
+    }
+
+    @Test
+    fun test_every_stacked_story_title_preset_shows_an_image_preview() {
+        // Test_ReaderAppearance.kt: switching out of text-only minimal restores an image preview on every other story-title preset.
+        ReaderAppearance.presets(ReaderAppearanceArea.TITLES).forEach { preset ->
+            appearance.applyPreset("minimal", ReaderAppearanceArea.TITLES)
+            assertEquals("none", appearance.value(ReaderAppearance.PREVIEW_IMAGE))
+
+            appearance.applyPreset(preset.name, ReaderAppearanceArea.TITLES)
+            if (preset.name == "minimal") {
+                assertEquals("none", appearance.value(ReaderAppearance.PREVIEW_IMAGE))
+            } else {
+                assertNotEquals("${preset.name} should show an image preview", "none", appearance.value(ReaderAppearance.PREVIEW_IMAGE))
+            }
+        }
     }
 
     @Test
