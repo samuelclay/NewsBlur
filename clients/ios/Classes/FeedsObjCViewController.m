@@ -1136,11 +1136,14 @@ static BOOL NBBoolPreferenceValue(id value) {
 - (void)updateMacIntelligenceControlForWidth:(CGFloat)toolbarWidth {
     NSArray<NSString *> *titles = @[[NBLocalization text:@"All"], [NBLocalization text:@"Unread"],
                                     [NBLocalization text:@"Focus"], [NBLocalization text:@"Saved"]];
-    NSArray<UIImage *> *icons = @[[UIImage imageNamed:@"unread_yellow_icn.png"],
-                                  [Utilities imageNamed:@"indicator-focus" sized:14],
-                                  [Utilities imageNamed:@"unread_blue_icn.png" sized:14]];
     NSInteger selected = self.intelligenceControl.selectedSegmentIndex;
     if (selected < 0 || selected >= titles.count) selected = 1;
+    // FeedsObjCViewController.m uses semantically tinted vector icons from IntelligenceFilterCalloutView.swift.
+    NSArray<UIImage *> *icons = @[
+        [IntelligenceFilterCalloutView toolbarIconForSegment:1 active:(selected == 1) size:14] ?: [UIImage imageNamed:@"unread_yellow_icn.png"],
+        [IntelligenceFilterCalloutView toolbarIconForSegment:2 active:(selected == 2) size:14] ?: [Utilities imageNamed:@"indicator-focus" sized:14],
+        [IntelligenceFilterCalloutView toolbarIconForSegment:3 active:(selected == 3) size:14] ?: [Utilities imageNamed:@"unread_blue_icn.png" sized:14]
+    ];
     UIFont *font = [UIFont systemFontOfSize:13];
     UIColor *textColor = UIColorFromLightSepiaMediumDarkRGB(0x555555, 0x6A5A4A, 0xAAAAAA, 0xAAAAAA);
     CGFloat allTextWidth = ceil([titles[0] sizeWithAttributes:@{NSFontAttributeName: font}].width);
@@ -1249,13 +1252,15 @@ static BOOL NBBoolPreferenceValue(id value) {
     [self.intelligenceControl setTitle:allTitle forSegmentAtIndex:0];
     self.intelligenceControlWidthConstraint.constant = controlWidth;
 
+    NSInteger selectedSegment = self.intelligenceControl.selectedSegmentIndex;
     UIImage *unreadImage;
     UIImage *focusImage;
     UIImage *savedImage;
     if (useCompactIcons) {
-        unreadImage = [UIImage imageNamed:@"unread_yellow_icn.png"];
-        focusImage = [Utilities imageNamed:@"indicator-focus" sized:14];
-        savedImage = [Utilities imageNamed:@"unread_blue_icn.png" sized:14];
+        // FeedsObjCViewController.m renders semantic tints as original artwork so iOS 26/27 Liquid Glass keeps dots distinct.
+        unreadImage = [IntelligenceFilterCalloutView toolbarIconForSegment:1 active:(selectedSegment == 1) size:14] ?: [UIImage imageNamed:@"unread_yellow_icn.png"];
+        focusImage = [IntelligenceFilterCalloutView toolbarIconForSegment:2 active:(selectedSegment == 2) size:14] ?: [Utilities imageNamed:@"indicator-focus" sized:14];
+        savedImage = [IntelligenceFilterCalloutView toolbarIconForSegment:3 active:(selectedSegment == 3) size:14] ?: [Utilities imageNamed:@"unread_blue_icn.png" sized:14];
 
         CGFloat segmentScale = controlWidth / (localizedToolbar ? firstSegmentWidth + 120 : 165);
         [self.intelligenceControl setWidth:(localizedToolbar ? firstSegmentWidth : 45) * segmentScale forSegmentAtIndex:0];
@@ -2480,6 +2485,7 @@ static BOOL NBBoolPreferenceValue(id value) {
     
     [[ThemeManager themeManager] updateSegmentedControl:self.intelligenceControl];
     [self updateIntelligenceControlAppearance];
+    [self updateIntelligenceControlForOrientation:UIInterfaceOrientationUnknown];
     
 #if TARGET_OS_MACCATALYST
     UIImage *addImage = [self macFeedToolbarImageNamed:@"nav_icn_add.png"];
@@ -3325,6 +3331,26 @@ static BOOL NBBoolPreferenceValue(id value) {
         [ReaderMotion presentFeedRows:self.feedTitlesTable owner:self];
         self.feedMotionPresentationScheduled = NO;
     });
+}
+
+// FeedsObjCViewController.m stops feed-list row entrances once the reader scrolls, matching FeedDetailObjCViewController.m.
+- (void)scrollViewWillBeginDragging:(UIScrollView *)scrollView {
+    if (scrollView == self.feedTitlesTable) {
+        [[ReaderMotion session:self] stopEntrances];
+    }
+}
+
+- (void)scrollViewDidScroll:(UIScrollView *)scrollView {
+    if (scrollView == self.feedTitlesTable && (scrollView.dragging || scrollView.decelerating)) {
+        [[ReaderMotion session:self] stopEntrances];
+    }
+}
+
+- (BOOL)scrollViewShouldScrollToTop:(UIScrollView *)scrollView {
+    if (scrollView == self.feedTitlesTable) {
+        [[ReaderMotion session:self] stopEntrances];
+    }
+    return YES;
 }
 
 - (void)refreshFolderCounts {
@@ -4414,6 +4440,17 @@ heightForHeaderInSection:(NSInteger)section {
     [self.feedTitlesTable reloadSections:[NSIndexSet indexSetWithIndex:NewsBlurTopSectionAllStories]
                         withRowAnimation:UITableViewRowAnimationNone];
     [self.feedTitlesTable endUpdates];
+
+    if (!shouldCollapse) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            NSMutableArray *rows = [NSMutableArray array];
+            for (UITableViewCell *cell in self.feedTitlesTable.visibleCells) {
+                NSIndexPath *path = [self.feedTitlesTable indexPathForCell:cell];
+                if (path && [sectionsToReload containsIndex:path.section]) [rows addObject:cell.contentView];
+            }
+            [ReaderMotion cascade:rows];
+        });
+    }
 }
 
 - (void)updateAllStoriesCollapseButton {
@@ -4506,9 +4543,7 @@ heightForHeaderInSection:(NSInteger)section {
     NSInteger previousSegmentIndex = self.viewShowingAllFeeds ? 0 : appDelegate.selectedIntelligence + 1;
     if (selectedSegmentIndex == previousSegmentIndex) return;
     [self updateVerticalFeedToolbarSelection];
-#if TARGET_OS_MACCATALYST
     [self updateIntelligenceControlForOrientation:UIInterfaceOrientationUnknown];
-#endif
     NSIndexPath *topRow = self.feedTitlesTable.indexPathsForVisibleRows.firstObject;
     self.stillVisibleFeeds = [NSMutableDictionary dictionary];
     
@@ -4539,6 +4574,10 @@ heightForHeaderInSection:(NSInteger)section {
         [appDelegate setSelectedIntelligence:2];
     }
     
+    if (self.feedTitlesTable.decelerating) {
+        // FeedsObjCViewController.m halts residual scroll momentum so an explicit filter switch still cascades.
+        [self.feedTitlesTable setContentOffset:self.feedTitlesTable.contentOffset animated:NO];
+    }
     [[ReaderMotion session:self] reset];
     [self calculateFeedLocations];
     [self reloadFeedTitlesTable];
@@ -4560,6 +4599,7 @@ heightForHeaderInSection:(NSInteger)section {
         [cell setNeedsDisplay];
     }
     [ReaderMotion presentFeedRows:self.feedTitlesTable owner:self];
+    [self presentIntelligenceFilterCalloutForSegment:selectedSegmentIndex previousSegment:previousSegmentIndex];
     [self showExplainerOnEmptyFeedlist];
     
 //    if (!self.isPhone) {
@@ -4571,6 +4611,45 @@ heightForHeaderInSection:(NSInteger)section {
 //        [storiesModule.storiesCollection calculateStoryLocations];
 //        [storiesModule reloadData];
 //    }
+}
+
+- (void)presentIntelligenceFilterCalloutForSegment:(NSInteger)segment previousSegment:(NSInteger)previousSegment {
+    // FeedsObjCViewController.m announces the active filter with IntelligenceFilterCalloutView.swift (Liquid Ink Stamp + live count).
+    NSString *title;
+    NSString *countText = nil;
+    if (segment == 0) {
+        title = [NBLocalization text:@"All Site Stories"];
+        NSInteger siteCount = appDelegate.dictActiveFeeds.count > 0 ? appDelegate.dictActiveFeeds.count : appDelegate.dictFeeds.count;
+        if (siteCount > 0 || appDelegate.dictFeeds != nil) {
+            NSString *word = [[NBLocalization text:(siteCount == 1 ? @"Site" : @"Sites")] localizedLowercaseString];
+            countText = [NSString stringWithFormat:@"%@ %@", [NBLocalization formattedCount:siteCount], word];
+        }
+    } else if (segment == 1) {
+        title = [NBLocalization text:@"Unread Stories"];
+        if (appDelegate.dictUnreadCounts != nil) {
+            UnreadCounts *counts = [appDelegate splitUnreadCountForFolder:@"everything"];
+            NSInteger totalUnread = MAX(0, counts.nt) + MAX(0, counts.ps);
+            countText = [NBLocalization formattedCount:totalUnread];
+        }
+    } else if (segment == 2) {
+        title = [NBLocalization text:@"Focus Stories"];
+        if (appDelegate.dictUnreadCounts != nil) {
+            UnreadCounts *counts = [appDelegate splitUnreadCountForFolder:@"everything"];
+            countText = [NBLocalization formattedCount:MAX(0, counts.ps)];
+        }
+    } else {
+        title = [NBLocalization text:@"Saved Stories"];
+        if (appDelegate.savedStoriesCount > 0 || appDelegate.dictSavedStoryTags != nil) {
+            countText = [NBLocalization formattedCount:MAX(0, appDelegate.savedStoriesCount)];
+        }
+    }
+    [IntelligenceFilterCalloutView presentSegment:segment
+                                  previousSegment:previousSegment
+                                            title:title
+                                        countText:countText
+                                           inView:self.view
+                                    anchorControl:self.intelligenceControl
+                                          toolbar:self.feedViewToolbar];
 }
 
 - (void)showExplainerOnEmptyFeedlist {
