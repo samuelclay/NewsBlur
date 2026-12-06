@@ -33,13 +33,15 @@ const settle = async () => {
 // service worker registered for /, with a subscription of its own: getRegistration('/push/') answers it, as browsers
 // answer the longest matching scope, whenever the push worker has no registration. state.lookup_fails and
 // state.subscription_lookup_fails make getRegistration and getSubscription fail; state.register_fails, 'reject' or
-// 'throw', makes registering a worker fail that way.
+// 'throw', makes registering a worker fail that way, and 'nothing' makes it answer no registration at all.
 //
 // Registering a worker goes as in a browser: register answers the registration while the new worker is still
 // installing, and the worker of before, if any, stays active until the new one has installed and activated, each
 // step a turn of the event loop later with its statechange. state.install says how the installation goes:
-// 'activate' (the default), 'fail' (the new worker turns redundant and the one of before stays active), or 'hold' (it
-// stays installing).
+// 'activate' (the default), 'fail' (the new worker turns redundant and the one of before stays active), 'hold' (it
+// stays installing until the test calls state.resume), or 'fail_at_once' (it failed before the page looked, so
+// register answers a registration with no new worker in it). Asked for the address its newest worker already has, it
+// installs nothing, as a browser does.
 function browser(options = {}) {
     const state = {
         permission: options.permission || 'default',
@@ -143,30 +145,43 @@ function browser(options = {}) {
                 getRegistration: () => (state.lookup_fails ? Promise.reject(new Error('lookup')) : Promise.resolve(state.registration || state.root || undefined)),
                 register(url, register_options) {
                     if (state.register_fails == 'throw') throw new Error('register');
+                    if (state.register_fails == 'nothing') return Promise.resolve(undefined);
                     if (state.register_fails) return Promise.reject(new Error('register'));
                     state.registered.push({ url, scope: register_options.scope });
                     if (!state.registration) state.registration = registration(null);
                     const registered = state.registration;
-                    const replacement = worker(url, 'installing');
-                    registered.installing = replacement;
-                    const install = state.install;
-                    // web_push.test.js: activation comes a few turns after the installation, as it does in a browser
-                    // that first lets the worker of before finish what it is doing.
-                    const later = (turns, step) => (turns ? setImmediate(() => later(turns - 1, step)) : step());
-                    if (install != 'hold') {
-                        later(1, () => {
-                            registered.installing = null;
-                            if (install == 'fail') return replacement.become('redundant');
-                            registered.waiting = replacement;
-                            replacement.become('installed');
-                            later(4, () => {
-                                registered.waiting = null;
-                                registered.active = replacement;
-                                replacement.become('activating');
-                                replacement.become('activated');
-                            });
-                        });
+                    // web_push.test.js: a browser asked for the address its newest worker already has answers the
+                    // registration and installs nothing.
+                    const newest = registered.installing || registered.waiting || registered.active;
+                    if (newest && newest.state != 'redundant' && newest.scriptURL == new URL(url, ORIGIN + '/').href) {
+                        return Promise.resolve(registered);
                     }
+                    const replacement = worker(url, 'installing');
+                    const install = state.install;
+                    if (install == 'fail_at_once') {
+                        replacement.state = 'redundant';
+                        return Promise.resolve(registered);
+                    }
+                    registered.installing = replacement;
+                    // web_push.test.js: activation comes a few turns after the installation, as it does in a browser
+                    // that first lets the worker of before finish what it is doing. Each step makes the worker it
+                    // replaces redundant before the slots change, in the browser's order.
+                    const later = (turns, step) => (turns ? setImmediate(() => later(turns - 1, step)) : step());
+                    const installed = () => {
+                        if (registered.installing !== replacement) return;
+                        if (install == 'fail') {
+                            registered.installing = null;
+                            return replacement.become('redundant');
+                        }
+                        const waited = registered.waiting;
+                        if (waited) waited.become('redundant');
+                        registered.waiting = replacement;
+                        registered.installing = null;
+                        replacement.become('installed');
+                        later(4, () => state.promote(replacement));
+                    };
+                    if (install == 'hold') state.resume = () => later(1, installed);
+                    else later(1, installed);
                     return Promise.resolve(registered);
                 },
                 addEventListener() {},
@@ -210,6 +225,20 @@ function browser(options = {}) {
         timer.fn();
     };
     state.listeners_left = () => state.workers.reduce((count, made) => count + made.listeners.length, 0);
+    // web_push.test.js: a worker of the registration becomes its active worker, in the browser's order: the active
+    // worker it replaces turns redundant first, then the slots change, then it activates.
+    state.promote = promoted => {
+        const registered = state.registration;
+        const replaced = registered.active;
+        if (replaced && replaced !== promoted) replaced.become('redundant');
+        if (registered.waiting === promoted) registered.waiting = null;
+        if (registered.installing === promoted) registered.installing = null;
+        registered.active = promoted;
+        promoted.become('activating');
+        promoted.become('activated');
+    };
+    // web_push.test.js: a worker put in a slot of the push registration as the test sets it up.
+    state.worker_at = (url, worker_state) => worker(url, worker_state);
     return { w, state };
 }
 
@@ -787,8 +816,12 @@ test('a replacement that never leaves installing is given up after WORKER_WAIT, 
     assert.equal(b.state.unsubscribed, 1);
     assert.deepEqual(loaded.reports().map(request => [request.data.device_id, request.data.push]), [['this-browser', '']]);
 
-    b.state.install = 'activate';
-    await loaded.web_push.sync();
+    // web_push.test.js: the next sync asks again; the browser answers with the installation still held, as its newest
+    // worker has the address, and the wait follows it until it finishes.
+    const next = loaded.web_push.sync();
+    await settle();
+    b.state.resume();
+    await next;
     assert.equal(loaded.reports().at(-1).active_worker, ORIGIN + worker_now);
     assert.equal(JSON.parse(loaded.reports().at(-1).data.push).endpoint, 'https://push.example/1');
 });
@@ -827,6 +860,88 @@ test("a sync whose worker never finishes activating gives it up after WORKER_WAI
     await started;
     assert.equal(loaded.reports().length, 0);
     assert.equal(b.state.unsubscribed, 0);
+});
+
+test("a wait answers when this account's activating worker activates, while an update at the same address stays installing", async function () {
+    const b = browser_activating();
+    b.state.registration.installing = b.state.worker_at(worker_now, 'installing');
+    const loaded = page(b, { available: true });
+    const started = loaded.web_push.start();
+    await settle();
+    assert.equal(loaded.reports().length, 0, 'nothing while it activates');
+    b.state.registration.active.become('activated');
+    await settle();
+    assert.deepEqual(loaded.reports().map(request => JSON.parse(request.data.push).endpoint), ['https://push.example/held']);
+    assert.deepEqual(b.state.pending(loaded.NEWSBLUR.WebPush.WORKER_WAIT), [], 'answered on the change, not at the bound');
+    assert.equal(b.state.listeners_left(), 0);
+    await started;
+});
+
+test("a wait answers when this account's activating worker activates, while another address installs", async function () {
+    const b = browser_activating();
+    b.state.registration.installing = b.state.worker_at(worker_before, 'installing');
+    const loaded = page(b, { available: true });
+    const started = loaded.web_push.start();
+    await settle();
+    b.state.registration.active.become('activated');
+    await started;
+    assert.deepEqual(loaded.reports().map(request => JSON.parse(request.data.push).endpoint), ['https://push.example/held']);
+});
+
+test("a wait that starts with this account's worker waiting, installed, takes over once it activates", async function () {
+    const b = browser_left_by(worker_before);
+    b.state.registration.waiting = b.state.worker_at(worker_now, 'installed');
+    const loaded = page(b, { available: true });
+    const started = loaded.web_push.start();
+    await settle();
+    assert.deepEqual(b.state.registered.map(registered => registered.url), [worker_now], 'asked once, and nothing new installed');
+    assert.equal(loaded.reports().length, 0);
+    b.state.promote(b.state.registration.waiting);
+    await started;
+    assert.equal(b.state.unsubscribed, 0);
+    assert.deepEqual(loaded.reports().map(request => [request.active_worker, JSON.parse(request.data.push).endpoint]),
+        [[ORIGIN + worker_now, 'https://push.example/held']]);
+});
+
+test("a wait with this account's worker waiting and an update at the same address installing goes on when the update fails, and takes over when the waiting one activates", async function () {
+    const b = browser_left_by(worker_before);
+    const waiting = b.state.worker_at(worker_now, 'installed');
+    const update = b.state.worker_at(worker_now, 'installing');
+    b.state.registration.waiting = waiting;
+    b.state.registration.installing = update;
+    const loaded = page(b, { available: true });
+    const started = loaded.web_push.start();
+    await settle();
+    b.state.registration.installing = null;
+    update.become('redundant');
+    await settle();
+    assert.equal(loaded.reports().length, 0, 'still waiting on the worker that waits');
+    b.state.promote(waiting);
+    await started;
+    assert.equal(b.state.unsubscribed, 0);
+    assert.deepEqual(loaded.reports().map(request => [request.active_worker, JSON.parse(request.data.push).endpoint]),
+        [[ORIGIN + worker_now, 'https://push.example/held']]);
+});
+
+test('a wait with no worker at the address that can still be registered fails at once, without waiting for the bound', async function () {
+    const setups = {
+        'the installation failed before the page looked': () => {},
+        'the only worker at the address is redundant': registration => {
+            registration.waiting = { scriptURL: ORIGIN + worker_now, state: 'redundant', addEventListener() {}, removeEventListener() {} };
+        },
+        'the browser answers no registration': (registration, state) => { state.register_fails = 'nothing'; },
+    };
+    for (const [name, set_up] of Object.entries(setups)) {
+        const b = browser_left_by(worker_before);
+        b.state.install = 'fail_at_once';
+        set_up(b.state.registration, b.state);
+        const loaded = page(b, { available: true });
+        loaded.web_push.start();
+        await settle();
+        assert.equal(b.state.unsubscribed, 1, name);
+        assert.deepEqual(loaded.reports().map(request => request.data.push), [''], name);
+        assert.deepEqual(b.state.pending(loaded.NEWSBLUR.WebPush.WORKER_WAIT), [], name);
+    }
 });
 
 test('a wait that ends with the worker registered leaves no listener on it and no timer pending', async function () {

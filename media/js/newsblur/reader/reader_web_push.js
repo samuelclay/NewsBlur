@@ -168,6 +168,14 @@ _.extend(NEWSBLUR.WebPush, {
         return !!active && active.scriptURL == wanted && active.state == 'activated';
     },
 
+    // reader_web_push.js: the workers of a registration at the address wanted that can still be the registered one:
+    // in any of its three slots, and not redundant.
+    workers_at: function (registration, wanted) {
+        return _.filter([registration.active, registration.waiting, registration.installing], function (worker) {
+            return worker && worker.scriptURL == wanted && worker.state != 'redundant';
+        });
+    },
+
     worker_url: function (user_id, plain) {
         return NEWSBLUR.WebPush.WORKER_URL + '?user_id=' + encodeURIComponent(user_id) + '&plain=' + encodeURIComponent(plain);
     },
@@ -490,25 +498,28 @@ _.extend(NEWSBLUR.WebPush.prototype, {
     },
 
     // reader_web_push.js: asks for the registration (ask: the browser's register, or the registration at hand), then
-    // answers once its worker at the address wanted is registered (is_registered), following that worker through
-    // installing, waiting and activating. Rejects when the browser throws or rejects, when no worker of the
-    // registration has that address, when the worker turns redundant (its installation failed, another replaced it, or
-    // the registration ended) before it is registered, and when WORKER_WAIT runs out. However the wait ends, it ends
-    // once: the statechange listener is removed and the timer cleared, and a registration answered after the wait ran
-    // out is not watched.
+    // answers once its worker at the address wanted is registered (is_registered), whichever worker's change brings
+    // that about. It listens to every worker of the registration at that address (workers_at: active, waiting and
+    // installing) and looks again on any change of theirs, picking up any other worker at the address then in a slot.
+    // Rejects when the browser throws or rejects, when none of them can still be registered (each slot empty, at
+    // another address, or holding a worker turned redundant: its installation failed, another replaced it, or the
+    // registration ended), and when WORKER_WAIT runs out. However the wait ends, it ends once: every listener it
+    // attached is removed and the timer cleared, and a registration answered after the wait ran out is not watched.
     when_active: function (ask, wanted) {
         var w = this.window;
         var WebPush = NEWSBLUR.WebPush;
         return new Promise(function (resolve, reject) {
             var registration = null;
-            var watched = null;
+            var watched = [];
             var ended = false;
             var timer = null;
             var end = function (error) {
                 if (ended) return;
                 ended = true;
                 if (timer !== null) w.clearTimeout(timer);
-                if (watched) watched.removeEventListener('statechange', check);
+                _.each(watched, function (worker) {
+                    worker.removeEventListener('statechange', check);
+                });
                 if (error) reject(error);
                 else resolve(registration);
             };
@@ -519,13 +530,13 @@ _.extend(NEWSBLUR.WebPush.prototype, {
                 if (ended) return;
                 try {
                     if (WebPush.is_registered(registration, wanted)) return end(null);
-                    if (watched && watched.state == 'redundant') return fail(new Error('reader_web_push.js: the push worker turned redundant'));
-                    if (watched) return;
-                    watched = _.find([registration.installing, registration.waiting, registration.active], function (worker) {
-                        return worker && worker.scriptURL == wanted && worker.state != 'redundant';
-                    }) || null;
-                    if (!watched) return fail(new Error('reader_web_push.js: no push worker at the address asked for'));
-                    watched.addEventListener('statechange', check);
+                    var candidates = WebPush.workers_at(registration, wanted);
+                    if (!candidates.length) return fail(new Error('reader_web_push.js: no push worker at the address asked for can be registered'));
+                    _.each(candidates, function (worker) {
+                        if (_.contains(watched, worker)) return;
+                        watched.push(worker);
+                        worker.addEventListener('statechange', check);
+                    });
                 } catch (e) {
                     fail(e);
                 }
