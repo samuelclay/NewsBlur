@@ -451,18 +451,11 @@ struct PremiumView: View {
     private var proTeamLine: some View {
         let see = NBLocalization.text("See Premium Team")
         let format = NBLocalization.text("Reading with coworkers? %@")
-        let pieces = format.components(separatedBy: "%@")
-        var line = AttributedString(pieces.first ?? "")
-        var words = AttributedString(see)
-        words.foregroundColor = PremiumColors.newsblurGreen
-        words.font = .system(size: 15, weight: .semibold)
-        line.append(words)
-        line.append(AttributedString(pieces.dropFirst().joined(separator: "%@")))
         let sentence = String(format: format, see)
         return Button {
             teamScrolls += 1
         } label: {
-            Text(line)
+            Text(Self.teamLine(format: format, words: see))
                 .font(.system(size: 15))
                 .foregroundColor(PremiumColors.textSecondary)
                 .multilineTextAlignment(.center)
@@ -471,6 +464,17 @@ struct PremiumView: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: sentence))
         .teamDrawn(sentence, isButton: true)
+    }
+
+    /// PremiumView.swift: the line's visible words, formatted as its accessibility label is, so a translation's
+    /// placeholder of any form (%@ or %1$@) takes the button's words, which are then styled where they landed.
+    static func teamLine(format: String, words: String) -> AttributedString {
+        var line = AttributedString(String(format: format, words))
+        if let range = line.range(of: words) {
+            line[range].foregroundColor = PremiumColors.newsblurGreen
+            line[range].font = .system(size: 15, weight: .semibold)
+        }
+        return line
     }
 
     /// PremiumView.swift: the "For teams" row after the plans of one's own, in this screen's colors (TeamPlansView.swift).
@@ -1034,14 +1038,26 @@ class PremiumViewModel: ObservableObject {
         teamViewer = TeamPlanViewer(profile: appDelegate.dictUserProfile)
         teamInFeedList = TeamFeedList.shared.isOnTeam
 
-        premiumProduct = appDelegate.premiumManager.premiumProduct
-        archiveProduct = appDelegate.premiumManager.premiumArchiveProduct
-        archiveExtraProduct = appDelegate.premiumManager.premiumArchiveExtraProduct
-        proProduct = appDelegate.premiumManager.premiumProProduct
+        let store = Self.storeManager(appDelegate)
+        premiumProduct = store.premiumProduct
+        archiveProduct = store.premiumArchiveProduct
+        archiveExtraProduct = store.premiumArchiveExtraProduct
+        proProduct = store.premiumProProduct
+    }
+
+    /// PremiumView.swift: the App Store manager the premium screen sells through. The first feed list makes it
+    /// (FeedsObjCViewController.m finishLoadingFeedListWithDict), but the screen can open before one has arrived: the
+    /// settings menu offers it right after a sign in, while that account's first /reader/feeds is still loading or
+    /// has failed. The screen makes it then, and the feed list keeps the same one.
+    private static func storeManager(_ appDelegate: NewsBlurAppDelegate) -> PremiumManager {
+        if let store = appDelegate.premiumManager { return store }
+        let store = PremiumManager()
+        appDelegate.premiumManager = store
+        return store
     }
 
     func loadProducts() {
-        appDelegate?.premiumManager.loadProducts()
+        if let appDelegate { Self.storeManager(appDelegate).loadProducts() }
         // PremiumView.swift asks the App Store how the plan of one's own it bills stands, for the team row's notes
         // (TeamPlansView.swift). It reads, and buys nothing.
         MainActor.assumeIsolated {
@@ -1056,11 +1072,11 @@ class PremiumViewModel: ObservableObject {
     }
 
     func purchase(_ product: SKProduct) {
-        appDelegate?.premiumManager.purchase(product)
+        if let appDelegate { Self.storeManager(appDelegate).purchase(product) }
     }
 
     func restore() {
-        appDelegate?.premiumManager.restorePurchase()
+        if let appDelegate { Self.storeManager(appDelegate).restorePurchase() }
     }
 }
 
