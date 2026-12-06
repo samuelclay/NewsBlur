@@ -177,6 +177,9 @@ final class StoryDetailHighlightTests: XCTestCase {
                 getElementsByClassName: function() {
                     return [];
                 },
+                querySelector: function() {
+                    return null;
+                },
                 elementFromPoint: function() {
                     return null;
                 }
