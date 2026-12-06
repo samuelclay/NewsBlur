@@ -78,6 +78,7 @@ class Test_RealtimeUpdates {
         every { android.util.Log.d(any(), any()) } returns 0
         every { db.getUntriedActionCount() } returns 0
         every { db.isStoryInReadingSession(any()) } returns false
+        every { db.getReadingSessionStoryHashes() } returns emptySet()
         every { db.isStoryRead(any()) } returns false
         every { db.getFeed(any()) } returns null
         every { prefs.getStateFilter() } returns StateFilter.SOME
@@ -894,7 +895,7 @@ class Test_RealtimeUpdates {
     fun test_catch_up_single_feed_with_no_new_stories_skips_story_fetch() =
         runTest {
             val nowSec = EPOCH / 1000
-            every { db.isStoryInReadingSession("1:already") } returns true
+            every { db.getReadingSessionStoryHashes() } returns setOf("1:already")
             coEvery { storyApi.getUnreadStoryHashes(listOf("1"), any()) } returns
                 UnreadStoryHashesResponse().apply {
                     unreadHashes = mapOf("1" to listOf(arrayOf("1:already", (nowSec - 20).toString())))
@@ -913,24 +914,26 @@ class Test_RealtimeUpdates {
         }
 
     @Test
-    fun test_catch_up_does_not_false_prune_buffered_story_older_than_500_hash_limit() =
+    fun test_catch_up_does_not_false_prune_buffered_story_older_than_or_tied_with_500_hash_limit() =
         runTest {
-            // Test_RealtimeUpdates.kt: unread_story_hashes caps each feed at 500 newest hashes, so buffered items below minSec stay.
+            // Test_RealtimeUpdates.kt: unread_story_hashes caps each feed at 500 newest hashes, so buffered items
+            // strictly older than or tied at minSec remain buffered while strictly newer omitted hashes are pruned.
             val nowSec = EPOCH / 1000
+            val boundaryAgo = RealtimeUpdates.UNREAD_HASHES_FEED_LIMIT.toLong()
             coEvery { storyApi.getStoriesByHash(any()) } returns
                 StoriesResponse().apply {
                     stories =
                         arrayOf(
                             story("1:older_unread", secondsAgo = 2_000),
+                            story("1:tied_at_min", secondsAgo = boundaryAgo),
                             story("1:in_window_read", secondsAgo = 10),
                         )
                 }
             val serverWindow =
                 (1..RealtimeUpdates.UNREAD_HASHES_FEED_LIMIT).map { i ->
-                    val hash = "1:win$i"
-                    every { db.isStoryInReadingSession(hash) } returns true
-                    arrayOf(hash, (nowSec - i).toString())
+                    arrayOf("1:win$i", (nowSec - i).toString())
                 }
+            every { db.getReadingSessionStoryHashes() } returns serverWindow.mapTo(HashSet()) { it[0] }
             coEvery { storyApi.getUnreadStoryHashes(listOf("1"), any()) } returns
                 UnreadStoryHashesResponse().apply {
                     unreadHashes = mapOf("1" to serverWindow)
@@ -940,16 +943,50 @@ class Test_RealtimeUpdates {
             val feed = FeedSet.singleFeed("1")
             realtime.setOpenStoryList(feed)
             realtime.send("feed:story:new", "1:story", "1:older_unread,${nowSec - 2_000}")
+            realtime.send("feed:story:new", "1:story", "1:tied_at_min,${nowSec - boundaryAgo}")
             realtime.send("feed:story:new", "1:story", "1:in_window_read,${nowSec - 10}")
             settle()
-            assertEquals(listOf("1:in_window_read", "1:older_unread"), realtime.newStories.value.storyHashes)
+            assertEquals(
+                listOf("1:in_window_read", "1:tied_at_min", "1:older_unread"),
+                realtime.newStories.value.storyHashes,
+            )
 
             realtime.onLiveChanged(false)
             advanceTimeBy(45_000L)
             realtime.onLiveChanged(true)
             runCurrent()
 
-            assertEquals(NewStories(feed, listOf("1:older_unread"), NewStories.Placement.TOP), realtime.newStories.value)
+            assertEquals(
+                NewStories(feed, listOf("1:tied_at_min", "1:older_unread"), NewStories.Placement.TOP),
+                realtime.newStories.value,
+            )
+            verify(exactly = 1) { db.getReadingSessionStoryHashes() }
+        }
+
+    @Test
+    fun test_catch_up_checks_empty_reading_session_once_across_many_unread_hashes() =
+        runTest {
+            // Test_RealtimeUpdates.kt: an empty reading session has no timestamp cutoff, so catch-up must load
+            // session hashes once instead of issuing one SQLite query per unread hash.
+            val nowSec = EPOCH / 1000
+            every { db.getReadingSessionTimestampBounds() } returns null
+            every { db.getReadingSessionStoryHashes() } returns emptySet()
+            val manyHashes = (1..120).map { i -> arrayOf("1:u$i", (nowSec - i).toString()) }
+            coEvery { storyApi.getUnreadStoryHashes(listOf("1"), any()) } returns
+                UnreadStoryHashesResponse().apply {
+                    unreadHashes = mapOf("1" to manyHashes)
+                }
+            coEvery { storyApi.getStoriesByHash(any()) } returns null
+
+            val realtime = realtime()
+            realtime.setOpenStoryList(FeedSet.singleFeed("1"))
+            realtime.onLiveChanged(false)
+            advanceTimeBy(45_000L)
+            realtime.onLiveChanged(true)
+            runCurrent()
+
+            verify(exactly = 1) { db.getReadingSessionStoryHashes() }
+            verify(exactly = 0) { db.isStoryInReadingSession(any()) }
         }
 
     @Test

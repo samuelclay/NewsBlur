@@ -1604,6 +1604,28 @@ public class BlurDatabaseHelper {
         }
     }
 
+    /** RealtimeUpdates.kt reads all open-session hashes once per reconnect catch-up to avoid per-hash queries. */
+    @NonNull
+    public Set<String> getReadingSessionStoryHashes() {
+        Set<String> hashes = new HashSet<>();
+        Cursor c = dbRO.query(DatabaseConstants.READING_SESSION_TABLE,
+                new String[]{DatabaseConstants.READING_SESSION_STORY_HASH},
+                null, null, null, null, null);
+        try {
+            if (c != null) {
+                while (c.moveToNext()) {
+                    String hash = c.getString(0);
+                    if (!TextUtils.isEmpty(hash)) {
+                        hashes.add(hash);
+                    }
+                }
+            }
+        } finally {
+            closeQuietly(c);
+        }
+        return hashes;
+    }
+
     /** RealtimeUpdates.kt uses the open reading session's [oldestMs, newestMs] bounds during reconnect catch-up. */
     @Nullable
     public long[] getReadingSessionTimestampBounds() {

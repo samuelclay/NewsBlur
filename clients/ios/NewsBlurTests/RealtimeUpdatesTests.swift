@@ -1304,6 +1304,90 @@ import XCTest
         XCTAssertTrue(harness.app.requests.isEmpty, "Disabled setting must suppress catch-up")
     }
 
+    // RealtimeUpdatesTests.swift: capped 500-hash responses can split equal-timestamp stories across the page
+    // boundary, so omitted hashes tied with minTimestamp (newest) or maxTimestamp (oldest) must stay buffered.
+    func test_catchUpKeepsBufferedStoriesTiedAt500HashBoundaryInBothSortOrders() async {
+        let defaults = UserDefaults.standard
+        let previous = defaults.object(forKey: RealtimeNewStories.settingKey)
+        defaults.removeObject(forKey: RealtimeNewStories.settingKey)
+        defer { defaults.set(previous, forKey: RealtimeNewStories.settingKey) }
+
+        // Newest-first: 500 entries in 1600...2099 omitting 1601 and duplicating boundary 1600.
+        let newestHarness = CatchUpTestHarness(
+            feedIds: ["2"],
+            isRiver: false,
+            order: "newest",
+            listedStories: [story("2:listed", 1_000, feedId: 2)]
+        )
+        defer { newestHarness.tearDown() }
+        newestHarness.now = Date(timeIntervalSince1970: 10_000)
+
+        await newestHarness.connectSocket()
+        await newestHarness.reconnectSocket()
+        newestHarness.popRequest()?.succeed([
+            "unread_feed_story_hashes": [
+                "2": [["2:tiedAtMin", 1_600], ["2:insideMin", 1_601]],
+            ],
+        ])
+        newestHarness.popRequest()?.succeed([
+            "stories": [
+                story("2:tiedAtMin", 1_600, feedId: 2),
+                story("2:insideMin", 1_601, feedId: 2),
+            ],
+        ])
+        XCTAssertEqual(hashes(newestHarness.updates.bufferedNewStories), ["2:insideMin", "2:tiedAtMin"])
+
+        var newestEntries: [[Any]] = [["2:dupMin", 1_600]]
+        for ts in 1_600...2_099 where ts != 1_601 {
+            newestEntries.append(["2:n\(ts)", ts])
+        }
+        XCTAssertEqual(newestEntries.count, RealtimeUpdates.unreadHashesPerFeedLimit)
+
+        newestHarness.now = newestHarness.now.addingTimeInterval(RealtimeUpdates.storyCatchUpCooldown + 1)
+        await newestHarness.reconnectSocket()
+        newestHarness.popRequest()?.succeed(["unread_feed_story_hashes": ["2": newestEntries]])
+        XCTAssertEqual(hashes(newestHarness.updates.bufferedNewStories), ["2:tiedAtMin"],
+                       "Newest-first catch-up must keep omitted hash tied at minTimestamp and prune strictly newer hash")
+
+        // Oldest-first: 500 entries in 1600...2099 omitting 2098 and duplicating boundary 2099.
+        let oldestHarness = CatchUpTestHarness(
+            feedIds: ["2"],
+            isRiver: false,
+            order: "oldest",
+            listedStories: [story("2:listed", 1_000, feedId: 2)]
+        )
+        defer { oldestHarness.tearDown() }
+        oldestHarness.feedDetail.pageFinished = true
+        oldestHarness.now = Date(timeIntervalSince1970: 10_000)
+
+        await oldestHarness.connectSocket()
+        await oldestHarness.reconnectSocket()
+        oldestHarness.popRequest()?.succeed([
+            "unread_feed_story_hashes": [
+                "2": [["2:insideMax", 2_098], ["2:tiedAtMax", 2_099]],
+            ],
+        ])
+        oldestHarness.popRequest()?.succeed([
+            "stories": [
+                story("2:insideMax", 2_098, feedId: 2),
+                story("2:tiedAtMax", 2_099, feedId: 2),
+            ],
+        ])
+        XCTAssertEqual(hashes(oldestHarness.updates.bufferedNewStories), ["2:insideMax", "2:tiedAtMax"])
+
+        var oldestEntries: [[Any]] = [["2:dupMax", 2_099]]
+        for ts in 1_600...2_099 where ts != 2_098 {
+            oldestEntries.append(["2:o\(ts)", ts])
+        }
+        XCTAssertEqual(oldestEntries.count, RealtimeUpdates.unreadHashesPerFeedLimit)
+
+        oldestHarness.now = oldestHarness.now.addingTimeInterval(RealtimeUpdates.storyCatchUpCooldown + 1)
+        await oldestHarness.reconnectSocket()
+        oldestHarness.popRequest()?.succeed(["unread_feed_story_hashes": ["2": oldestEntries]])
+        XCTAssertEqual(hashes(oldestHarness.updates.bufferedNewStories), ["2:tiedAtMax"],
+                       "Oldest-first catch-up must keep omitted hash tied at maxTimestamp and prune strictly older hash")
+    }
+
     private func story(_ hash: String, _ timestamp: Int, feedId: Int, readStatus: Int = 0,
                        feedScore: Int = 0, tagScore: Int = 0) -> [String: Any] {
         [

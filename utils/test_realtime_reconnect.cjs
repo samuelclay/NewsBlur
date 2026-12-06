@@ -488,6 +488,103 @@ test('catch-up prunes buffered stories read elsewhere while respecting 500-hash 
     assert.ok(h.reader.realtime_new_stories.buffered['34:below_500'], 'Story below 500-hash window not false-pruned');
 });
 
+test('catch-up keeps buffered stories tied at the 500-hash boundary in both sort orders', () => {
+    const base_ts = 1_700_000_000;
+
+    // Newest-first: 500 hashes spanning base_ts..base_ts-499, omitting base_ts-498 while duplicating base_ts-499.
+    const newest_h = make_harness({
+        start_ms: base_ts * 1000,
+        view_settings: { order: 'newest', read_filter: 'unread' },
+        listed: [{ story_hash: '34:base', story_feed_id: 34, story_timestamp: base_ts - 10_000 }],
+    });
+    newest_h.reader.setup_socket_realtime_unread_counts();
+    newest_h.socket.connected = true;
+    newest_h.socket.emit_local('connect');
+    const newest_list = newest_h.reader.realtime_new_story_list();
+    newest_h.reader.clear_realtime_new_stories(newest_list.key);
+    newest_h.reader.realtime_new_stories.buffered['34:tied_min'] = {
+        story_hash: '34:tied_min', story_feed_id: 34, story_timestamp: base_ts - 499, read_status: 0, intelligence: {},
+    };
+    newest_h.reader.realtime_new_stories.buffered['34:inside_min'] = {
+        story_hash: '34:inside_min', story_feed_id: 34, story_timestamp: base_ts - 498, read_status: 0, intelligence: {},
+    };
+    const newest_page = [];
+    for (let i = 0; i < 498; i++) newest_page.push([`34:n${i}`, base_ts - i]);
+    newest_page.push(['34:n498', base_ts - 499], ['34:n499', base_ts - 499]);
+    assert.equal(newest_page.length, 500);
+    newest_h.reader.reconcile_catch_up_unread_hashes(
+        { unread_feed_story_hashes: { '34': newest_page } },
+        newest_h.reader.realtime_new_stories.generation
+    );
+    assert.ok(newest_h.reader.realtime_new_stories.buffered['34:tied_min'], 'Newest-first: tied min_ts story stays buffered');
+    assert.equal(newest_h.reader.realtime_new_stories.buffered['34:inside_min'], undefined, 'Newest-first: strictly newer omitted story pruned');
+
+    // Oldest-first: 500 hashes spanning base_ts..base_ts+499, omitting base_ts+498 while duplicating base_ts+499.
+    const oldest_h = make_harness({
+        start_ms: (base_ts + 1000) * 1000,
+        view_settings: { order: 'oldest', read_filter: 'unread' },
+        no_more_stories: true,
+        listed: [{ story_hash: '34:base', story_feed_id: 34, story_timestamp: base_ts - 10_000 }],
+    });
+    oldest_h.reader.setup_socket_realtime_unread_counts();
+    oldest_h.socket.connected = true;
+    oldest_h.socket.emit_local('connect');
+    const oldest_list = oldest_h.reader.realtime_new_story_list();
+    oldest_h.reader.clear_realtime_new_stories(oldest_list.key);
+    oldest_h.reader.realtime_new_stories.buffered['34:tied_max'] = {
+        story_hash: '34:tied_max', story_feed_id: 34, story_timestamp: base_ts + 499, read_status: 0, intelligence: {},
+    };
+    oldest_h.reader.realtime_new_stories.buffered['34:inside_max'] = {
+        story_hash: '34:inside_max', story_feed_id: 34, story_timestamp: base_ts + 498, read_status: 0, intelligence: {},
+    };
+    const oldest_page = [];
+    for (let i = 0; i < 498; i++) oldest_page.push([`34:o${i}`, base_ts + i]);
+    oldest_page.push(['34:o498', base_ts + 499], ['34:o499', base_ts + 499]);
+    assert.equal(oldest_page.length, 500);
+    oldest_h.reader.reconcile_catch_up_unread_hashes(
+        { unread_feed_story_hashes: { '34': oldest_page } },
+        oldest_h.reader.realtime_new_stories.generation
+    );
+    assert.ok(oldest_h.reader.realtime_new_stories.buffered['34:tied_max'], 'Oldest-first: tied max_ts story stays buffered');
+    assert.equal(oldest_h.reader.realtime_new_stories.buffered['34:inside_max'], undefined, 'Oldest-first: strictly older omitted story pruned');
+});
+
+test('reconcile_catch_up_unread_hashes indexes loaded stories once instead of scanning per unread hash', () => {
+    const base_ts = 1_700_000_000;
+    const h = make_harness({
+        start_ms: base_ts * 1000,
+        listed: [
+            { story_hash: '12:oldest', story_feed_id: 12, story_timestamp: base_ts - 1000 },
+            { story_hash: '12:loaded', story_feed_id: 12, story_timestamp: base_ts - 100 },
+        ],
+    });
+    let get_by_hash_calls = 0;
+    let each_calls = 0;
+    const orig_each = h.reader.model.stories.each;
+    h.reader.model.stories.get_by_story_hash = () => {
+        get_by_hash_calls += 1;
+        return null;
+    };
+    h.reader.model.stories.each = fn => {
+        each_calls += 1;
+        return orig_each(fn);
+    };
+
+    const list = h.reader.realtime_new_story_list();
+    h.reader.clear_realtime_new_stories(list.key);
+    const entries = [['12:loaded', base_ts - 100], ['12:fresh', base_ts + 10]];
+    for (let i = 1; i <= 200; i++) entries.push([`12:old_${i}`, base_ts - 2000 - i]);
+
+    h.reader.reconcile_catch_up_unread_hashes(
+        { unread_feed_story_hashes: { '12': entries } },
+        h.reader.realtime_new_stories.generation
+    );
+    assert.equal(get_by_hash_calls, 0, 'Must not call get_by_story_hash per unread hash');
+    assert.equal(each_calls, 1, 'Must scan loaded stories exactly once to build hash set and bounds');
+    assert.equal(h.requests.length, 1);
+    assert.deepEqual(h.requests[0].data.h, ['12:fresh']);
+});
+
 test('Focus view only shows verified Focus stories and never counts unverified neutral unreads as overflow', () => {
     const base_ts = 1_700_000_000;
     const h = make_harness({

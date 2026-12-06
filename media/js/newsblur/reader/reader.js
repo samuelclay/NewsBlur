@@ -8376,7 +8376,8 @@
                 if (_.has(info.hashes, story_hash)) return false;
                 if (info.count < limit) return true;
                 if (isNaN(ts)) return false;
-                return list.oldest_first ? ts <= info.max_ts : ts >= info.min_ts;
+                // reader.js: use strict bounds so equal-timestamp stories split across the 500-hash cap stay buffered.
+                return list.oldest_first ? ts < info.max_ts : ts > info.min_ts;
             };
 
             _.each(_.keys(state.buffered), function (story_hash) {
@@ -8448,29 +8449,31 @@
             this.prune_buffered_unread_stories(per_feed, list);
 
             var max_future_ts = Date.now() / 1000 + this.constants.REALTIME_NEW_STORY_FUTURE_TOLERANCE;
-            var oldest = this.model.stories.min(function (story) {
-                return parseInt(story.get('story_timestamp'), 10);
+            // reader.js: index loaded story hashes and timestamp bounds in one pass before scanning unread hashes.
+            var loaded_hashes = Object.create(null);
+            var oldest_listed = null;
+            var newest_listed = null;
+            this.model.stories.each(function (story) {
+                var story_hash = story.get('story_hash');
+                if (story_hash) loaded_hashes[story_hash] = true;
+                var ts = parseInt(story.get('story_timestamp'), 10);
+                if (!isNaN(ts)) {
+                    if (oldest_listed === null || ts < oldest_listed) oldest_listed = ts;
+                    if (newest_listed === null || ts > newest_listed) newest_listed = ts;
+                }
             });
-            var oldest_ts = (oldest && oldest !== Infinity) ? parseInt(oldest.get('story_timestamp'), 10) : NaN;
-            var oldest_listed = isNaN(oldest_ts) ? null : oldest_ts;
-            var newest = this.model.stories.max(function (story) {
-                return parseInt(story.get('story_timestamp'), 10);
-            });
-            var newest_ts = (newest && newest !== -Infinity) ? parseInt(newest.get('story_timestamp'), 10) : NaN;
-            var newest_listed = isNaN(newest_ts) ? null : newest_ts;
 
             var candidates = [];
             _.each(per_feed, function (info) {
                 _.each(info.hashes, function (ts, story_hash) {
-                    if (isNaN(ts)) return;
-                    if (this.model.stories.get_by_story_hash(story_hash) ||
+                    if (isNaN(ts) || ts > max_future_ts) return;
+                    if (!list.oldest_first && oldest_listed !== null && ts < oldest_listed) return;
+                    if (loaded_hashes[story_hash] ||
                         state.buffered[story_hash] ||
                         state.overflow[story_hash] ||
                         _.has(state.pending_at, story_hash) ||
                         state.rejected_catch_up[story_hash] ||
                         state.read_elsewhere[story_hash]) return;
-                    if (ts > max_future_ts) return;
-                    if (!list.oldest_first && oldest_listed !== null && ts < oldest_listed) return;
                     candidates.push({ story_hash: story_hash, timestamp: ts, is_candidate: true });
                 }, this);
             }, this);

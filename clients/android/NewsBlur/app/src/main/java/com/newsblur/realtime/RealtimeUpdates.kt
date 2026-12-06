@@ -905,8 +905,9 @@ class RealtimeUpdates internal constructor(
                             info == null || hash !in info.hashes
                         } else {
                             // StoryApiImpl.kt leaves order unset, so apps/reader/views.py unread_story_hashes
-                            // defaults to order="newest" and caps each feed at its newest 500 hashes (>= minSec).
-                            hash !in info.hashes && tsSec != null && tsSec >= info.minSec
+                            // defaults to order="newest" and caps each feed at its newest 500 hashes; keep
+                            // stories tied at minSec because Redis can split equal timestamps across the cap.
+                            hash !in info.hashes && tsSec != null && tsSec > info.minSec
                         }
                     if (readElsewhere) hash else null
                 }
@@ -923,13 +924,16 @@ class RealtimeUpdates internal constructor(
 
         val maxAllowedSec = nowMs / 1000L + FUTURE_STORY_SECONDS
         val candidates = LinkedHashMap<String, Long>()
+        // RealtimeUpdates.kt loads reading-session membership once per catch-up instead of querying per hash.
+        var sessionHashes: Set<String>? = null
         for ((feedId, hash, tsSec) in unreadEntries) {
             if (!NewStoryRules.listAccepts(fs, feedId, subscribed)) continue
             if (tsSec > maxAllowedSec) continue
             // RealtimeUpdates.kt skips unread stories older than the loaded window so page-2 items stay out of the pill.
             if (newestFirst && oldestSec != null && tsSec < oldestSec) continue
             if (hash in knownHashes || hash in candidates) continue
-            if (dbHelper.isStoryInReadingSession(hash)) continue
+            val inSession = sessionHashes ?: dbHelper.getReadingSessionStoryHashes().also { sessionHashes = it }
+            if (hash in inSession) continue
             candidates[hash] = tsSec
         }
 
@@ -981,10 +985,12 @@ class RealtimeUpdates internal constructor(
             return
         }
         if (!writeForAccount(account) { dbHelper.insertStories(storiesResp, filters.stateFilter, false) }) return
+        val freshSessionHashes =
+            if (stories.isNotEmpty()) dbHelper.getReadingSessionStoryHashes() else emptySet()
         val accepted =
             stories.filter { story ->
                 story.storyHash in toFetchSet && showsInList(story, fs, filters, subscribed) &&
-                    !dbHelper.isStoryInReadingSession(story.storyHash)
+                    story.storyHash !in freshSessionHashes
             }
         val acceptedHashes = accepted.mapTo(HashSet()) { it.storyHash }
         synchronized(lock) {

@@ -293,7 +293,8 @@ enum RealtimeNewStories {
     }
 
     /// Buffered hashes in `list.feedIds` that `summaries` prove were read elsewhere. When a feed hits the server's
-    /// per-feed cap (`perFeedLimit`), only missing hashes whose timestamp falls inside the returned window are pruned.
+    /// per-feed cap (`perFeedLimit`), only missing hashes whose timestamp falls strictly inside the returned window
+    /// are pruned so equal-timestamp stories split across the cap remain buffered.
     static func provenReadHashes(in buffer: RealtimeNewStoryBuffer,
                                  summaries: [String: RealtimeUnreadFeedSummary],
                                  list: RealtimeStoryList,
@@ -309,11 +310,12 @@ enum RealtimeNewStories {
             if summary.count < perFeedLimit {
                 provenRead.insert(hash)
             } else if let timestamp = buffer.timestamp(for: hash) {
+                // RealtimeUpdates.swift: strict inequalities keep hashes tied at the 500-hash page boundary.
                 if list.oldestFirst {
-                    if let maxTimestamp = summary.maxTimestamp, timestamp <= maxTimestamp {
+                    if let maxTimestamp = summary.maxTimestamp, timestamp < maxTimestamp {
                         provenRead.insert(hash)
                     }
-                } else if let minTimestamp = summary.minTimestamp, timestamp >= minTimestamp {
+                } else if let minTimestamp = summary.minTimestamp, timestamp > minTimestamp {
                     provenRead.insert(hash)
                 }
             }
