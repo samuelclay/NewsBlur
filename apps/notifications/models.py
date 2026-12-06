@@ -842,8 +842,9 @@ class MUserFeedNotification(mongo.Document):
     @staticmethod
     def push_apns(user, pushes, log_line, use_sandbox=False):
         """Push each (token, payload) of pushes through APNs, logging log_line for each, and answer {token: outcome}:
-        PUSH_ACCEPTED, or "refused:<reason>" for a push APNs refused or that failed on the way. The story senders and
-        a test notification (apps/notifications/checkups.py) both push through here."""
+        PUSH_ACCEPTED, or "refused:<reason>" for a push APNs refused or that failed on the way, the client failing to
+        be built included. The story senders and a test notification (apps/notifications/checkups.py) both push
+        through here."""
         # Using APNS with Token-based authentication (recommended by Apple):
         # 1. Go to Apple Developer Portal -> Certificates, Identifiers & Profiles -> Keys
         # 2. Create a new key with APNS enabled
@@ -871,13 +872,21 @@ class MUserFeedNotification(mongo.Document):
         key_file_path = "/srv/newsblur/config/certificates/apns_key.p8"
 
         # Create APNS client
-        apns = APNSClient(
-            mode=APNSClient.MODE_DEV if use_sandbox else APNSClient.MODE_PROD,
-            root_cert_path=None,
-            auth_key_path=key_file_path,
-            auth_key_id=settings.APNS_KEY_ID,
-            team_id=settings.APNS_TEAM_ID,
-        )
+        try:
+            apns = APNSClient(
+                mode=APNSClient.MODE_DEV if use_sandbox else APNSClient.MODE_PROD,
+                root_cert_path=None,
+                auth_key_path=key_file_path,
+                auth_key_id=settings.APNS_KEY_ID,
+                team_id=settings.APNS_TEAM_ID,
+            )
+        except Exception as e:
+            # models.py: a client that cannot be built, such as one whose key file cannot be read, refuses every push
+            # of this call as "refused:error", which keeps each token (APNS_DEAD_TOKEN_OUTCOMES), so the story's
+            # other channels still go. The log names the failure's class only; the error monitor gets the failure.
+            logging.user(user, "~BMiOS notification client not built: ~FR%s" % type(e).__name__)
+            capture_exception(e)
+            return {token: "refused:error" for token, _ in pushes}
 
         outcomes = {}
         for token, payload in pushes:

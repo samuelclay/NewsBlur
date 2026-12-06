@@ -27,6 +27,7 @@ Ways this can fail, listed before the code:
 - a delivery's failure writes its message, which may hold an address, to the log;
 - a new token or subscription inherits the records of the one it replaced;
 - a failure of APNs itself drops a token, or reads as a token that is gone;
+- an APNs client that cannot be built stops a story's other channels, or drops the tokens;
 - a token or key is in the answer, or another person's health is answered."""
 
 import datetime
@@ -497,6 +498,31 @@ class Test_NotificationCheckups(TestCase):
                 for channel in ("ios", "android", "email")
             ],
             ["1", "1", "1"],
+        )
+
+    def test_an_apns_client_that_cannot_be_built_is_a_refused_send_and_the_story_goes_on(self):
+        self.two_phones(self.ana, "ana")
+        self.register_the_old_way(self.ana, "ABCD01", ["fcm:ana-pixel"])
+        story = self.a_story()
+        sender = MUserFeedNotification(
+            user_id=self.ana.pk, feed_id=FEED_ID, is_ios=True, is_android=True, is_email=True
+        )
+        self.apns_broken = True
+
+        self.assertTrue(sender.send_story_now(story, self.own_site(self.ana)))
+
+        self.assertEqual([token for token, _ in self.pushes], ["fcm:ana-pixel"])
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(self.device("ana-iphone")["last_failure"]["reason"], "error")
+        self.assertEqual(MUserNotificationTokens.objects.get(user_id=self.ana.pk).ios_tokens, ["ABCD01"])
+        self.assertEqual(
+            [
+                self.r.get(
+                    MUserClassifierNotification.story_sent_key(self.ana.pk, story["story_hash"], channel)
+                )
+                for channel in ("android", "email")
+            ],
+            ["1", "1"],
         )
 
     def test_a_failure_of_a_delivery_is_logged_by_its_class_never_its_message(self):

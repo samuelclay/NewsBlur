@@ -80,6 +80,7 @@ from apps.analyzer.models import (
     load_scoped_classifiers,
     sort_classifiers_by_feed,
 )
+from apps.notifications.devices import forget_at_sign_out
 from apps.profile.models import MCustomStyling, MDashboardRiver, MGiftCode, MRedeemedCode, MReferral, Profile
 from apps.reader.folders import (
     ANY_PARENT,
@@ -545,6 +546,9 @@ def signup(request):
 @never_cache
 def logout(request):
     logging.user(request, "~FG~BBLogout~FW")
+    # views.py: the device a client names as device_id is forgotten while the login still holds
+    # (apps/notifications/devices.py forget_at_sign_out); the sign out goes on whatever happens there.
+    forget_at_sign_out(request)
     logout_user(request)
 
     if request.GET.get("api"):

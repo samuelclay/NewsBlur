@@ -20,7 +20,8 @@ Ways this can fail, listed before the code:
 - a run that lost a pair's lease records a channel finished, so a later batch skips that channel;
 - a summary makes a round trip to Redis for each story's claim or mark;
 - one pair's failure stops the run, or loses that pair, or writes its message, which may hold an address, to the log;
-- a summary nothing was handed over for opens a window that holds the next story."""
+- a summary nothing was handed over for opens a window that holds the next story;
+- a pair whose source is not a holder's user id stops the run, or is left held for good."""
 
 import smtplib
 
@@ -450,6 +451,28 @@ class Test_NotificationFrequency(FrequencyMixin, TestCase):
             },
         )
         self.assertEqual(len(round_trips), 2 * 4)
+
+    def test_a_pair_of_a_source_this_release_does_not_send_for_is_dropped_and_the_run_goes_on(self):
+        self.set_frequency(self.solo, self.weather, "hour_1", "web")
+        self.arrive(self.weather, "Rain")
+        self.arrive(self.weather, "Wind", "Hail")
+        setting = MUserFeedNotification.objects.get(user_id=self.solo.pk, feed_id=self.weather.pk)
+        for title in ("Rain", "Wind"):
+            story = self.stories[title]
+            frequency.holds_story(
+                setting, {"story_hash": story.story_hash, "story_date": story.story_date}, "r7"
+            )
+        unknown = frequency.pair_name(self.solo.pk, self.weather.pk, "r7")
+
+        self.assertEqual(self.flush(minutes=61), {"solo": ["browser: 2 new stories"]})
+
+        self.assertIsNone(self.r.zscore(frequency.FLUSH_KEY, unknown))
+        self.assertEqual(
+            self.r.keys("notify_held*:%s" % unknown)
+            + self.r.keys("notify_taking*:%s" % unknown)
+            + self.r.keys("notify_lease:%s" % unknown),
+            [],
+        )
 
     def test_a_summary_that_fails_is_logged_by_its_pair_channel_and_class_never_its_message(self):
         self.set_frequency(self.solo, self.weather, "hour_1", "web", "email")

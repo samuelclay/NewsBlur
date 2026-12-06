@@ -22,6 +22,7 @@ from django.shortcuts import render
 from django.utils.translation import gettext
 from mongoengine.queryset import NotUniqueError
 
+from apps.notifications.devices import forget_at_sign_out
 from apps.profile.models import Profile
 from apps.reader.folders import own_folder_leaf, own_top_level_title, team_root_title
 from apps.reader.forms import LoginForm, SignupForm
@@ -91,6 +92,9 @@ def signup(request):
 def logout(request):
     code = 1
     logging.user(request, "~FG~BBAPI Logout~FW")
+    # views.py: the device a client names as device_id is forgotten while the login still holds
+    # (apps/notifications/devices.py forget_at_sign_out); the sign out goes on whatever happens there.
+    forget_at_sign_out(request)
     logout_user(request)
 
     return dict(code=code)

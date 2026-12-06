@@ -11,8 +11,9 @@ once.
 
 The rules, each kept here:
 - Each person has their own window and held stories for each setting that reaches them, a team site's teammates
-  included (apps/team/notifications.py team_deliveries), so a pair is (recipient, site, the account holding the
-  setting).
+  included (apps/team/notifications.py team_deliveries), so a pair is (recipient, site, the source of the setting).
+  The source is the user id of the account holding the setting. A pair whose source is anything else is dropped
+  when it is taken (_pair_parts), so a source this release does not know never stops the run.
 - The count is every story held, kept apart from the newest HELD_KEPT hashes the summary is made from.
 - When the window ends, a held story the recipient has read is left out, by the reader's own read check of their
   read state of the site (apps/reader/models.py UserSubscription.unread_story_hashes_for_story_hashes, which serves
@@ -41,7 +42,7 @@ The rules, each kept here:
   clock hour ends (hold_until): the pair is due no sooner than that and no sooner than its own window's end, and is
   never taken before the hour ends, whatever else made it due. Its summary is then sent as any other.
 
-Redis (REDIS_STORY_HASH_POOL, beside the story claims), each per pair "<recipient>:<site>:<holder>":
+Redis (REDIS_STORY_HASH_POOL, beside the story claims), each per pair "<recipient>:<site>:<source>":
 - notify_window:<pair>, the end of the open window, living as long as the window;
 - notify_held:<pair>, the newest HELD_KEPT held story hashes, scored by story date;
 - notify_held_count:<pair>, how many stories were held in all;
@@ -302,8 +303,18 @@ def flush_held():
     return taken
 
 
-def pair_name(recipient_id, feed_id, holder_id):
-    return "%s:%s:%s" % (recipient_id, feed_id, holder_id)
+def pair_name(recipient_id, feed_id, source):
+    """The pair of a recipient, a site and the source of the setting reaching them: today the user id of the account
+    holding it."""
+    return "%s:%s:%s" % (recipient_id, feed_id, source)
+
+
+def _pair_parts(pair):
+    """(recipient id, site id, holder id) of a pair whose source is a holder's user id, or None for any other pair."""
+    parts = pair.split(":")
+    if len(parts) != 3 or not all(part.isdigit() for part in parts):
+        return None
+    return tuple(int(part) for part in parts)
 
 
 def window_key(pair):
@@ -366,9 +377,9 @@ def _flush_pair(r, pair):
     if not taken:
         return False
     token, hashes, count, done = taken
-    recipient_id, feed_id, holder_id = (int(part) for part in pair.split(":"))
-
-    delivery = _delivery(recipient_id, feed_id, holder_id)
+    parts = _pair_parts(pair)
+    # frequency.py: a pair of a source this release does not send for is dropped with what it held.
+    delivery = _delivery(*parts) if parts else None
     sent = False
     length = 0
     if delivery:

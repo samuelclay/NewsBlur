@@ -23,7 +23,11 @@ Ways this can fail, listed before the code:
 - a cleanup of those lists that failed is never done again;
 - a forget that fails between its two writes leaves the token in the account's lists for good;
 - a token a report gives the device while a forget runs is left in the account's lists;
-- a page on another port or scheme of the same host is taken, or the site's own page with its default port refused."""
+- a page on another port or scheme of the same host is taken, or the site's own page with its default port refused;
+- a sign out that names its device leaves it, on either route or in the query string or a form body;
+- a sign out that names another account's device forgets it, or a malformed one stops the sign out;
+- a sign out fails because its forget did;
+- a link from another site's page forgets a device through the sign out."""
 
 import base64
 import datetime
@@ -517,6 +521,58 @@ class Test_NotificationDevices(TestCase):
 
         self.assertIsNone(self.stored("ana-iphone"))
         self.assertEqual(self.pushed_to(self.ana), [])
+
+    def signed_in(self, client):
+        """Whether this client's login still holds, asked of an endpoint that needs one."""
+        return client.get("/notifications/health").status_code == 200
+
+    def test_a_sign_out_that_names_its_device_forgets_it_on_either_route(self):
+        self.register_the_old_way(self.ana, apns_token="ABCD1234", android_token="fcm:pixel")
+        self.report(self.ana, "ana-iphone", push="abcd1234")
+        self.report(self.ana, "ana-pixel", platform="android", push="fcm:pixel")
+        iphone, pixel = self.client_for(self.ana), self.client_for(self.ana)
+
+        signed_out = iphone.get("/reader/logout", {"api": 1, "device_id": "ana-iphone"})
+        pixel.post("/api/logout", {"device_id": "ana-pixel"})
+
+        self.assertEqual(json.decode(signed_out.content)["code"], 1)
+        self.assertEqual((self.stored("ana-iphone"), self.stored("ana-pixel")), (None, None))
+        self.assertEqual(self.pushed_to(self.ana), [])
+        self.assertEqual((self.signed_in(iphone), self.signed_in(pixel)), (False, False))
+
+    def test_a_sign_out_naming_another_accounts_device_or_a_malformed_one_only_signs_out(self):
+        self.register_the_old_way(self.ben, apns_token="ABCD1234")
+        self.report(self.ben, "ben-iphone", push="abcd1234")
+        others, malformed = self.client_for(self.ana), self.client_for(self.ana)
+
+        others.get("/reader/logout", {"device_id": "ben-iphone"})
+        malformed.get("/reader/logout", {"device_id": "not a device"})
+
+        self.assertIsNotNone(self.stored("ben-iphone"))
+        self.assertEqual(self.pushed_to(self.ben), ["ABCD1234"])
+        self.assertEqual((self.signed_in(others), self.signed_in(malformed)), (False, False))
+
+    def test_a_sign_out_whose_forget_fails_still_signs_out(self):
+        self.register_the_old_way(self.ana, apns_token="ABCD1234")
+        self.report(self.ana, "ana-iphone", push="abcd1234")
+        self.patch(devices, "_pull_native_token", side_effect=ConnectionError("the database went away"))
+        client = self.client_for(self.ana)
+
+        signed_out = client.get("/reader/logout", {"api": 1, "device_id": "ana-iphone"})
+
+        self.assertEqual((signed_out.status_code, self.signed_in(client)), (200, False))
+        self.assertIsNotNone(self.stored("ana-iphone"))
+
+    def test_a_link_from_another_sites_page_signs_out_and_forgets_nothing(self):
+        self.report(self.ana, "ana-iphone", push="abcd1234")
+        client = self.client_for(self.ana)
+
+        client.get(
+            "/reader/logout", {"device_id": "ana-iphone"}, HTTP_REFERER="https://elsewhere.example/page"
+        )
+
+        self.assertIsNotNone(self.stored("ana-iphone"))
+        self.assertFalse(self.signed_in(client))
 
     def test_a_page_on_another_port_or_scheme_of_the_same_host_is_refused(self):
         other_pages = {

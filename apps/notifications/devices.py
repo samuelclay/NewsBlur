@@ -21,7 +21,9 @@ or subscription it held is dropped. The rules, each kept here:
 - A Web Push subscription is checked before it is stored (_web_subscription), so the sender never has to refuse one on
   its shape alone: its endpoint is an https address on the standard port that resolves to public addresses only.
 - An answer names only the asker's own device, and no refusal says whether a device_id is another account's.
-- Only a request from one of the site's own pages or from an app is taken (origins.py, views.py)."""
+- Only a request from one of the site's own pages or from an app is taken (origins.py, views.py).
+- A sign out that names its device_id forgets it before the login is cleared (forget_at_sign_out), so a client that
+  signs out never depends on a separate forget arriving first."""
 
 import base64
 import binascii
@@ -31,6 +33,7 @@ import urllib.parse
 
 from cryptography.hazmat.primitives.asymmetric import ec
 from pymongo.errors import DuplicateKeyError
+from sentry_sdk import capture_exception
 
 from apps.notifications import web_push
 from apps.notifications.models import (
@@ -38,7 +41,9 @@ from apps.notifications.models import (
     MUserAndroidTokens,
     MUserNotificationTokens,
 )
+from apps.notifications.origins import from_this_site
 from utils import json_functions as json
+from utils import log as logging
 from utils.url_safety import UnsafeUrlError, validate_public_url
 
 # devices.py: the refusals of a report and a forget.
@@ -142,6 +147,25 @@ def forget_device(user, device_id):
         if deleted.deleted_count:
             return None
     raise RuntimeError("Device %s could not be forgotten after %s attempts" % (device_id, REPORT_ATTEMPTS))
+
+
+def forget_at_sign_out(request):
+    """The sign out's own forget (apps/reader/views.py logout, apps/api/views.py logout), called before the login is
+    cleared: the device the client names as device_id, in the query string or a form body, stops being one of the
+    signed in account's devices, as POST /notifications/device/forget does (forget_device). Only that account's own
+    device is forgotten, and only for a request from one of the site's own pages or from an app (origins.py), so a link
+    from elsewhere signs out as a sign out always has and forgets nothing. A missing, malformed or unknown id changes
+    nothing, and a failure is logged and reported: the sign out goes on either way."""
+    device_id = request.POST.get("device_id") or request.GET.get("device_id")
+    user = request.user
+    if not device_id or not user.is_authenticated or not from_this_site(request):
+        return
+    try:
+        forget_device(user, device_id)
+    except Exception as e:
+        # devices.py: the sign out must never fail because its forget did; the log names the failure's class only.
+        logging.user(user, "~FRSign out did not forget its device: %s" % type(e).__name__)
+        capture_exception(e)
 
 
 def _push(platform, value):
