@@ -126,6 +126,22 @@ Decided on 2026-11-26:
 - [x] In relevance order the intelligence slider never fades a row. Each group header can mark its group as read. Relevance can be the default order in Preferences. In a list that mixes private and team sites, team stories carry the small team mark (2026-11-29, from the prototype)
 - [x] Relevance is built on the AI credits work once that is on main. The ranking that needs no AI call is built first. The personalized Discovery work stays parked, and its vote store and interest learning are rebuilt for relevance (2026-11-29)
 
+Decided on 2026-11-30:
+
+- [x] "Stories matching team training" means Focus under the team's training, so a rule notifies about every new story or about Focus stories, and liking a whole site makes every story of it Focus
+- [x] A rule names its channels. On an optional rule each teammate can drop any of them or turn the whole rule off for themselves, and a new optional rule starts on for everyone it reaches
+- [x] Anyone on the team can make a required rule optional again or delete it. The rule shows who made it required and who changed it, and the Activity log keeps both
+- [x] A team folder or site has at most one rule. The nearest rule wins: a site's own rule, or else the nearest folder's, and a rule set to Off quiets the ones above it
+- [x] Everyone on the team sees the checkup for the folders they see, like Coverage, and members see each teammate's states and reasons but not their devices
+- [x] Anyone on the team sends a test to any teammate or to everyone, at most one every 5 minutes from each sender, 5 an hour to any one person and 20 a day for the team
+- [x] Web Push is for every account with Browser on, and a browser's permission is asked only in a click that says what it is for
+- [x] NewsBlur's Slack app posts as a bot and may post to any public channel without an invite. A private channel needs /invite @NewsBlur
+- [x] A rule's emails count against each teammate's 20 notification emails a day
+- [x] The owner sets the team's notification limits in the Notifications tab, each up to twice NewsBlur's default
+- [x] A webhook is https only, to a public host that is not NewsBlur's own, and redirects are never followed
+- [x] An app released before rules shows what rules send in its notification settings and cannot turn a rule off
+- [x] A channel that keeps failing is paused at once on a permanent refusal, or after 3 days of failures
+
 Decided on 2026-12-02:
 
 - [x] Team plans are billed by use, for every team: a monthly base plus an amount for each other teammate who was active that month. Premium Team is $29 a month plus $6 for each other active teammate. Premium Team Enterprise is $49 a month plus $9. This replaces the two flat prices for 10 seats (the two bases were replaced on 2026-12-03, below)
@@ -193,7 +209,7 @@ Decided on 2026-12-06:
 - [x] Channel addresses and credentials are encrypted with a key of their own that the owner adds to the secrets, and channels are unavailable until it is there
 - [x] Posts to a channel follow their rule's "How often": every story for Immediately, and a summary for each window otherwise
 - [x] A post to a channel holds the story's title, its site, the first 200 characters of its text, its image, and links to the story and to NewsBlur
-- [x] A channel that keeps failing is paused, with an entry in Activity, a notice on the channel list and an email to the owner and managers
+- [x] A paused channel is told with an entry in Activity, a notice on the channel list and an email to the owner and managers
 - [x] Anyone on the team may connect, change and remove channels
 
 Still open. Each has a recommendation further down under "Open decisions":
@@ -362,7 +378,7 @@ The upgrade dialog (`media/js/newsblur/reader/reader_premium_upgrade.js`) has th
 - [ ] A teammate's own setting and a team rule on the same site produce one notification, not two
 - [ ] Rules set by a manager show "Set by your team" in the teammate's notifications dialog, with a lock if required
 - [ ] A checkup grid of teammates and folders that shows whose notifications are working and whose are not
-- [ ] Problems are spelled out: no device registered, notifications turned off on the phone, email bouncing, not seen in 90 days
+- [ ] Problems are spelled out: no device registered, notifications turned off on the phone, not seen in 90 days
 - [ ] Send a test notification to one teammate or the whole team and see who received it
 
 **Screenshots**
@@ -375,7 +391,7 @@ The upgrade dialog (`media/js/newsblur/reader/reader_premium_upgrade.js`) has th
 ### 6. Slack, Microsoft Teams and webhooks
 
 - [ ] Post new stories to a Slack channel
-- [ ] Post new stories to a Microsoft Teams channel
+- [ ] Post new stories to a Microsoft Teams channel (with the Teams app of section 19, decided on 2026-12-06)
 - [ ] Send new stories to any webhook
 - [ ] One post per story in a channel, however many teammates follow the folder
 - [ ] Choose the channel per folder
@@ -385,7 +401,7 @@ The upgrade dialog (`media/js/newsblur/reader/reader_premium_upgrade.js`) has th
 
 - [ ] The channels list in the team dialog
 - [ ] A story posted in Slack
-- [ ] A story posted in Microsoft Teams
+- [ ] A story posted in Microsoft Teams (with the Teams app of section 19)
 
 ### 7. Training
 
@@ -787,7 +803,7 @@ All of them are built from the redesigned Preferences dialog's pieces (`media/js
 A manager creates a rule on a team folder or a single site:
 
 - **What:** every new story, Focus stories, or stories matching team training
-- **Where:** each teammate's phone, email and browser, plus a Slack channel, a Teams channel or a webhook
+- **Where:** each teammate's phone, email and browser, plus a Slack channel or a webhook, and a Teams channel once the Teams app of section 19 exists
 - **Who:** everyone with the folder, the assigned teammates, or named people
 - **Control:** teammates can turn it off, or it is required
 
@@ -795,7 +811,7 @@ The checkup grid has a row per teammate and a column per folder. Each cell is gr
 
 - Green: the rule applies and at least one device has received a notification recently
 - Yellow: the rule applies but nothing has been delivered yet
-- Red, with the reason: no device registered, notifications turned off in the phone's settings, email unverified or bouncing, teammate not seen in 90 days
+- Red, with the reason: no device registered, notifications turned off in the phone's settings, teammate not seen in 90 days
 
 ### Single sign-on and provisioning
 
@@ -820,8 +836,8 @@ All new tables, which the migration rules treat as always safe. Nothing is added
 - [ ] `TeamFolder`: team, parent, title, position, read_mode, audience (everyone or chosen members)
 - [ ] `TeamFeed`: team_folder, feed, position, added_by
 - [ ] `TeamFolderMember`: team_folder, user, kind (audience or assigned)
-- [ ] `TeamNotificationRule`: team_folder or feed, trigger, channels, audience, required
-- [ ] `TeamChannel`: team, kind (slack, teams, webhook), URL or credentials
+- [ ] `TeamNotificationRule`: one for a team folder or a site; trigger, audience, phone, browser, email, how often, and required with who made it so and when
+- [ ] `TeamChannel`: team, kind (slack, webhook), its address or credentials encrypted, and `TeamSlackWorkspace` for the Slack app's encrypted token
 - [ ] Every channel and webhook URL is checked with `validate_public_url` when it is saved and again when it is sent, and is posted with a short timeout, so a manager cannot point task servers at an internal address or hang a worker
 - [ ] Channel URLs and the OIDC client secret are credentials: stored encrypted, never logged, and never returned whole by an endpoint
 - [ ] `TeamDomain`: team, domain, verification token, verified_at, require_sso
@@ -977,9 +993,7 @@ This is the riskiest integration in the plan. That code handles Stripe, PayPal, 
 
 ### Notifications
 
-- [ ] Team rules become ordinary `MUserFeedNotification` rows, one per teammate and feed, tagged with the rule that created them
-- [ ] A teammate's previous setting is kept and restored when the rule is removed
-- [ ] New fields on that Mongo document are added in one deploy and written in the next
+- [ ] Team rules are read from their own tables when a story arrives. A rule never writes a teammate's own setting, and no field is added to `MUserFeedNotification`
 - [ ] Channel posts run once per story from the feed fetcher hook that calls `push_feed_notifications`, scored only with the team folder's classifiers
 
 ### Single sign-on and SCIM
@@ -1240,7 +1254,7 @@ Core:
   - [x] A4. Android: a new story placed in its group in an open list
 - [ ] 10. Web Push and the other notification groundwork
 - [ ] 11. Team notification rules, the checkup grid, test notifications (web, iOS, Android)
-- [ ] 12. Slack, Microsoft Teams and webhook channels
+- [ ] 12. Slack and webhook channels (Microsoft Teams comes with its app in step 25)
 - [ ] 13. Team training and notifications on team training (web, iOS, Android)
 - [ ] 14. Single sign-on: domains, SAML, OIDC, account linking, require SSO, sessions
 - [ ] 15. SCIM provisioning
