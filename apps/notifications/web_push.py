@@ -46,7 +46,7 @@ from apps.notifications.models import (
     record_device_sends,
 )
 from utils import log as logging
-from utils.url_safety import PublicAddressAdapter
+from utils.url_safety import PublicAddressAdapter, public_session
 
 # web_push.py: the outcomes of a browser push beside PUSH_ACCEPTED.
 WEB_PUSH_UNAVAILABLE = "skipped:web_push_unavailable"
@@ -244,25 +244,13 @@ def _library():
 
 
 def _session():
-    """A session for pushes: it follows no redirect, ignores the environment's proxies, and connects only to public
-    addresses (_adapter)."""
-    session = _NoRedirectSession()
-    session.trust_env = False
-    session.mount("https://", _adapter())
-    session.mount("http://", _adapter())
-    return session
+    """A session for pushes (utils/url_safety.py public_session): it follows no redirect, ignores the environment's
+    proxies, and connects only to public addresses, through _adapter."""
+    return public_session(_adapter())
 
 
 def _adapter():
     return PublicAddressAdapter()
-
-
-class _NoRedirectSession(requests.Session):
-    """web_push.py: a session that never follows a redirect, whatever its caller asks."""
-
-    def request(self, method, url, **kwargs):
-        kwargs["allow_redirects"] = False
-        return super().request(method, url, **kwargs)
 
 
 def _encoded(payload):

@@ -239,6 +239,29 @@ class PublicAddressAdapter(HTTPAdapter):
         }
 
 
+class _NoRedirectSession(requests.Session):
+    """A session that never follows a redirect, whatever its caller asks. utils/url_safety.py"""
+
+    def request(self, method, url, **kwargs):
+        kwargs["allow_redirects"] = False
+        return super().request(method, url, **kwargs)
+
+
+def public_session(adapter=None):
+    """A requests session for posting to an address someone supplied (apps/notifications/web_push.py): it follows no
+    redirect, a redirect being answered as it came; it ignores the environment's proxies
+    (trust_env False); and every connection on either scheme goes through PublicAddressAdapter, so nothing is sent to
+    an address that is not public when the connection is made. adapter is the transport in place of a new
+    PublicAddressAdapter: a test hands it a fake service, and every other caller passes none. utils/url_safety.py
+    """
+    session = _NoRedirectSession()
+    session.trust_env = False
+    adapter = adapter or PublicAddressAdapter()
+    session.mount("https://", adapter)
+    session.mount("http://", adapter)
+    return session
+
+
 def _validate_public_ip(address):
     mapped_address = getattr(address, "ipv4_mapped", None)
     if mapped_address:
