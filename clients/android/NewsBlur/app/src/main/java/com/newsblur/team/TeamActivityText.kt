@@ -114,6 +114,15 @@ object TeamActivityText {
         team: TeamPayload,
     ): Boolean = reorganizationId(entry) != null && entry.undoable == true && TeamDialogRules.sections(team).fullActivity
 
+    /**
+     * Whether entries hold the undo of that reorganization (a folders_reorganization_undone entry whose
+     * details.reorganization_id is it), which tells an Undo whose answer was lost that it went through.
+     */
+    fun showsReorganizationUndone(
+        entries: List<TeamActivityEntry>,
+        reorganizationId: Long,
+    ): Boolean = entries.any { it.action == REORGANIZATION_UNDONE && it.details?.long("reorganization_id") == reorganizationId }
+
     /** The last moment that entry can be undone, from undo_until, an Activity date read as UTC; null when it has none. */
     fun reorganizeUndoUntil(entry: TeamActivityEntry): Long? = TeamDialogRules.parseDate(entry.undoUntil)
 

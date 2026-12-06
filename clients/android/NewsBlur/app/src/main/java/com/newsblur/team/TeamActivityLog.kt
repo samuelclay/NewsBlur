@@ -12,8 +12,10 @@ import com.google.gson.JsonObject
  * a pull to refresh, the dialog coming back), and so does showing the tab. A read that fails is offered again for its
  * own page, so a failed refresh of the first page is tried again as the first page, never skipped past.
  *
- * reorganizeOutcome is what the last Undo of the team's reorganization answered, shown over the entries until another
- * is sent, and dropped with everything else for another team or role.
+ * What the last Undo of the team's reorganization answered belongs to the team and role it was asked for: once it was
+ * undone, what that undo put back and left shows over the entries (reorganizeOutcome) and its entry offers Undo no more;
+ * once it was refused, or its answer was lost, a note says so under its entry (reorganizeNote). Both last until another
+ * Undo is sent, and go with everything else for another team or role.
  */
 data class TeamActivityLog(
     val entries: List<TeamActivityEntry> = emptyList(),
@@ -28,6 +30,10 @@ data class TeamActivityLog(
     val readFor: Pair<Long, String>? = null,
     val read: Int = 0,
     val reorganizeOutcome: TeamReorganizeOutcome? = null,
+    val reorganizeNote: TeamReorganizeNote? = null,
+    // TeamActivityLog.kt: the feed list is to be read again, once, since a read showed that an Undo whose answer was
+    // lost went through and changed the team's folders (feedsRead).
+    val feedsToRead: Boolean = false,
 ) {
     /** The log after GET /team/ answered with this team. */
     fun afterTeam(team: TeamPayload): TeamActivityLog {
@@ -51,6 +57,7 @@ data class TeamActivityLog(
     /**
      * The log after a read answered: loaded is the page, or null with the error to show. An answer to a read that a
      * newer one, or a change of team or role, has replaced since is dropped. Show more leaves out entries already shown.
+     * Entries that show the undo of a reorganization whose Undo lost its answer settle it (lostUndoSettled).
      */
     fun answered(
         read: Int,
@@ -66,7 +73,53 @@ data class TeamActivityLog(
             page = page,
             entries = if (page == 1) loaded.activities else entries + loaded.activities.filter { it.id !in shown },
             hasMore = loaded.hasMore,
-        )
+        ).lostUndoSettled()
+    }
+
+    /** Undo of the team's reorganization is sent: what the last one answered goes. */
+    fun reorganizeSent(): TeamActivityLog = copy(reorganizeOutcome = null, reorganizeNote = null)
+
+    /**
+     * The log after Undo of the team's reorganization answered, asked by the team and role in askedFor. An answer for
+     * another team or role than the log's now changes nothing, and the log itself is given back. Undone: what it put back
+     * and left shows, and its entry offers Undo no more, even before the log is read again or when that read fails.
+     * Refused or lost: a note says so under its entry.
+     */
+    fun reorganizeAnswered(
+        askedFor: Pair<Long, String>,
+        reorganizationId: Long,
+        undo: TeamReorganizeUndo,
+    ): TeamActivityLog {
+        if (askedFor != readFor) return this
+        return when (undo) {
+            is TeamReorganizeUndo.Undone ->
+                copy(
+                    reorganizeOutcome = undo.outcome,
+                    reorganizeNote = null,
+                    entries =
+                        entries.map { entry ->
+                            if (TeamActivityText.reorganizationId(entry) == reorganizationId) {
+                                entry.copy(undoable = false, undoUntil = null)
+                            } else {
+                                entry
+                            }
+                        },
+                )
+            is TeamReorganizeUndo.Refused -> copy(reorganizeNote = TeamReorganizeNote(reorganizationId, undo.message, lost = false))
+            TeamReorganizeUndo.NoAnswer -> copy(reorganizeNote = TeamReorganizeNote(reorganizationId, null, lost = true))
+        }
+    }
+
+    /** The feed list was asked to be read again (feedsToRead). */
+    fun feedsRead(): TeamActivityLog = copy(feedsToRead = false)
+
+    // TeamActivityLog.kt: an Undo whose answer was lost went through once the entries show that reorganization undone
+    // (TeamActivityText.showsReorganizationUndone): its note goes and the feed list is read again, as after an answer
+    // that came. A refusal stays as the server said it.
+    private fun lostUndoSettled(): TeamActivityLog {
+        val lost = reorganizeNote?.takeIf { it.lost } ?: return this
+        if (!TeamActivityText.showsReorganizationUndone(entries, lost.reorganizationId)) return this
+        return copy(reorganizeNote = null, feedsToRead = true)
     }
 
     /** The page the button under the entries reads: the one whose read failed, again, or the next while there is one. */
@@ -117,6 +170,16 @@ data class TeamReorganizeOutcome(
     }
 }
 
+/**
+ * TeamActivityLog.kt: what Undo of the team's reorganization says under its entry when it wasn't known to be undone:
+ * refused, with the server's sentence (message, null when it sent none), or lost, when no answer came.
+ */
+data class TeamReorganizeNote(
+    val reorganizationId: Long,
+    val message: String?,
+    val lost: Boolean,
+)
+
 /** TeamActivityLog.kt: what Undo of the team's reorganization came to (POST /team/undo_reorganize). */
 sealed interface TeamReorganizeUndo {
     data class Undone(
@@ -128,7 +191,10 @@ sealed interface TeamReorganizeUndo {
         val message: String?,
     ) : TeamReorganizeUndo
 
-    /** No answer came, so nothing is known to have changed and Undo stays to be pressed again. */
+    /**
+     * No answer came, so nothing is known to have changed and Undo stays to be pressed again, until a read of the log
+     * shows it went through (TeamActivityLog.answered).
+     */
     data object NoAnswer : TeamReorganizeUndo
 
     companion object {

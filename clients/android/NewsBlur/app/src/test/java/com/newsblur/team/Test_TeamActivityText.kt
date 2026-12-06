@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
@@ -49,6 +50,39 @@ class Test_TeamActivityText {
     )
 
     private fun team(role: String) = TeamPayload(id = 1, name = "Harbor Dispatch", status = "active", role = role, members = members)
+
+    // Test_TeamActivityText.kt: a log as the Activity tab holds it, read for a team (TeamActivityLog.kt), and read again.
+    private fun log(
+        team: TeamPayload,
+        vararg entries: TeamActivityEntry,
+    ): TeamActivityLog = read(TeamActivityLog().afterTeam(team), *entries)
+
+    private fun read(
+        log: TeamActivityLog,
+        vararg entries: TeamActivityEntry,
+    ): TeamActivityLog {
+        val reading = requireNotNull(log.begin(1))
+        return reading.answered(reading.read, 1, TeamActivityPage(entries.toList()), null)
+    }
+
+    // Test_TeamActivityText.kt: maya's apply of reorganization 1143 as the server lists it while it can be undone, and once
+    // it can't, and an undo of a reorganization by devon.
+    private val applied =
+        entry(
+            TeamActivityText.REORGANIZED,
+            """{"reorganization_id": 1143, "moved": 3}""",
+            undoable = true,
+            undoUntil = "2026-12-12 20:57:35.129915",
+        )
+    private val appliedUndone = entry(TeamActivityText.REORGANIZED, """{"reorganization_id": 1143, "moved": 3}""", undoable = false)
+
+    private fun undoneOf(reorganizationId: Long) =
+        entry(
+            TeamActivityText.REORGANIZATION_UNDONE,
+            """{"reorganization_id": $reorganizationId, "applied_by": {"user_id": 23, "username": "maya"}, "put_back": 12}""",
+            actor = "devon",
+            actorId = 24,
+        )
 
     private fun said(
         action: String,
@@ -397,5 +431,100 @@ class Test_TeamActivityText {
         )
         assertEquals(listOf("1 change couldn't be undone"), lines("""{"left": 1, "left_items": []}"""))
         assertEquals(emptyList<String>(), lines("{}"))
+    }
+
+    // Test_TeamActivityText.kt: the ways an answer to Undo of the team's reorganization can show wrongly, listed before
+    // its code: an answer that comes after the team changed, or after the role changed to member, still shows its outcome,
+    // a pill or a note; an answer for the same team and role, after a mere reload, is dropped; a lost answer followed by a
+    // log that shows that reorganization undone keeps its note or doesn't read the feed list again; a lost answer
+    // followed by a log that doesn't show it, a failed read, or an undo of another reorganization, clears the note or
+    // takes Undo away; a refusal is cleared as if it were lost; after an undone answer the entry still offers Undo while
+    // the read is out or after it fails; and a change of team or role no longer drops everything.
+
+    @Test
+    fun test_an_answer_to_undo_of_the_teams_reorganization_shows_nothing_once_the_team_or_the_role_changed_before_it_came() {
+        val manager = team("manager")
+        val asked = manager.id to manager.role
+        val outcome = TeamReorganizeOutcome(putBack = 18)
+        val refusal = "That change was already undone."
+        val answers = listOf(TeamReorganizeUndo.Undone(outcome), TeamReorganizeUndo.Refused(refusal), TeamReorganizeUndo.NoAnswer)
+        val sent = log(manager, applied).reorganizeSent()
+        // Test_TeamActivityText.kt: the team read again meanwhile for the same team and role: the answer is the log's.
+        val reread = sent.afterTeam(manager)
+        assertEquals(outcome, reread.reorganizeAnswered(asked, 1143, answers[0]).reorganizeOutcome)
+        assertEquals(TeamReorganizeNote(1143, refusal, lost = false), reread.reorganizeAnswered(asked, 1143, answers[1]).reorganizeNote)
+        // Test_TeamActivityText.kt: made a member, or on another team, before it came: nothing of any answer shows, and the
+        // log is given back as it was.
+        val otherTeam = TeamPayload(id = 2, name = "Bayport Desk", status = "active", role = "manager", members = members)
+        for (now in listOf(team("member"), otherTeam)) {
+            val changed = sent.afterTeam(now)
+            for (answer in answers) {
+                val after = changed.reorganizeAnswered(asked, 1143, answer)
+                assertSame("${now.id} ${now.role} $answer", changed, after)
+                assertNull(after.reorganizeOutcome)
+                assertNull(after.reorganizeNote)
+            }
+        }
+        // Test_TeamActivityText.kt: a change of team or role still drops all of it.
+        val holding =
+            reread
+                .reorganizeAnswered(asked, 1143, answers[0])
+                .copy(reorganizeNote = TeamReorganizeNote(1143, null, lost = true), feedsToRead = true)
+        val dropped = holding.afterTeam(team("member"))
+        assertNull(dropped.reorganizeOutcome)
+        assertNull(dropped.reorganizeNote)
+        assertFalse(dropped.feedsToRead)
+        assertTrue(dropped.entries.isEmpty())
+    }
+
+    @Test
+    fun test_a_lost_answer_to_undo_of_the_teams_reorganization_goes_once_a_read_of_the_log_shows_that_reorganization_undone() {
+        val manager = team("manager")
+        val asked = manager.id to manager.role
+        val lost = log(manager, applied).reorganizeSent().reorganizeAnswered(asked, 1143, TeamReorganizeUndo.NoAnswer)
+        val note = TeamReorganizeNote(1143, null, lost = true)
+        assertEquals(note, lost.reorganizeNote)
+        // Test_TeamActivityText.kt: read again and not undone, the read failing, or showing an undo of another
+        // reorganization: the note stays, Undo stays to be pressed, and the feed list isn't asked for.
+        val reading = requireNotNull(lost.begin(1))
+        for ((how, after) in listOf(
+            "not undone" to read(lost, applied),
+            "read failed" to reading.answered(reading.read, 1, null, "That didn't work. Please try again."),
+            "another undone" to read(lost, undoneOf(1142), applied),
+        )) {
+            assertEquals(how, note, after.reorganizeNote)
+            assertFalse(how, after.feedsToRead)
+            assertTrue(how, TeamActivityText.offersReorganizeUndo(after.entries.last(), manager))
+        }
+        // Test_TeamActivityText.kt: the read shows that reorganization undone: the note goes, and the feed list is to be
+        // read again, once.
+        val settled = read(lost, undoneOf(1143), appliedUndone)
+        assertNull(settled.reorganizeNote)
+        assertTrue(settled.feedsToRead)
+        assertFalse(settled.feedsRead().feedsToRead)
+        // Test_TeamActivityText.kt: a refusal stays as the server said it, whatever the log shows.
+        val refused = lost.reorganizeSent().reorganizeAnswered(asked, 1143, TeamReorganizeUndo.Refused("That change was already undone."))
+        val stays = read(refused, undoneOf(1143), appliedUndone)
+        assertEquals(TeamReorganizeNote(1143, "That change was already undone.", lost = false), stays.reorganizeNote)
+        assertFalse(stays.feedsToRead)
+    }
+
+    @Test
+    fun test_undo_of_the_teams_reorganization_is_no_longer_offered_once_its_answer_says_it_was_undone_before_the_log_is_read_again() {
+        val manager = team("manager")
+        val outcome = TeamReorganizeOutcome(putBack = 18)
+        val undone =
+            log(manager, applied)
+                .reorganizeSent()
+                .reorganizeAnswered(manager.id to manager.role, 1143, TeamReorganizeUndo.Undone(outcome))
+        assertFalse(TeamActivityText.offersReorganizeUndo(undone.entries.single(), manager))
+        // Test_TeamActivityText.kt: while the log is read again, and after that read failed, the entry still shown offers
+        // no Undo and no last day, and what the undo did stays over it.
+        val reading = requireNotNull(undone.begin(1))
+        assertFalse(TeamActivityText.offersReorganizeUndo(reading.entries.single(), manager))
+        val failed = reading.answered(reading.read, 1, null, "That didn't work. Please try again.")
+        assertFalse(TeamActivityText.offersReorganizeUndo(failed.entries.single(), manager))
+        assertNull(TeamActivityText.reorganizeUndoUntil(failed.entries.single()))
+        assertEquals(outcome, failed.reorganizeOutcome)
     }
 }

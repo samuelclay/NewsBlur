@@ -1085,15 +1085,18 @@ class TeamDialogActivity : NbActivity() {
 
     // TeamDialogActivity.kt: Undo of the team's AI reorganization, on the one entry the server says can be undone and
     // only for the owner and managers (TeamActivityText.offersReorganizeUndo), with its last day under it, asked first in
-    // the web's words. A refusal shows under the entry whether or not it still offers Undo once the log is read again.
+    // the web's words. A refusal or a lost answer shows under the entry whether or not it still offers Undo once the log
+    // is read again (TeamActivityLog.reorganizeNote).
     private fun renderReorganizeUndo(
         row: LinearLayout,
         team: TeamPayload,
         entry: TeamActivityEntry,
     ) {
-        val key = "reorganize:${TeamActivityText.reorganizationId(entry)}"
+        val reorganizationId = TeamActivityText.reorganizationId(entry) ?: return
+        val key = "reorganize:$reorganizationId"
+        val note = activity.reorganizeNote?.takeIf { it.reorganizationId == reorganizationId }?.let(::reorganizeNoteText)
         if (!TeamActivityText.offersReorganizeUndo(entry, team)) {
-            errors[key]?.let { row.addView(views.error(it)) }
+            note?.let { row.addView(views.error(it)) }
             return
         }
         if (confirming == key) {
@@ -1102,23 +1105,37 @@ class TeamDialogActivity : NbActivity() {
                 views.sentence(TeamActivityText.reorganizeUndoQuestion(team)),
                 getString(if (key in busy) R.string.team_working else R.string.team_undo),
                 busy = key in busy,
-                error = errors[key],
+                error = note,
                 destructive = false,
                 onAction = { undoReorganize(team, entry, key) },
                 onCancel = {
                     confirming = null
-                    errors.remove(key)
+                    activity = activity.copy(reorganizeNote = null)
                     render()
                 },
             )
             return
         }
-        views.buttons(row, views.button(getString(R.string.team_undo), enabled = key !in busy) { askAbout(key, key) })
+        views.buttons(
+            row,
+            views.button(getString(R.string.team_undo), enabled = key !in busy) {
+                activity = activity.copy(reorganizeNote = null)
+                askAbout(key, key)
+            },
+        )
         TeamActivityText.reorganizeUndoUntil(entry)?.let { until ->
             row.addView(views.secondary(getString(R.string.team_activity_reorganize_undo_until, views.moment(until))))
         }
-        errors[key]?.let { row.addView(views.error(it)) }
+        note?.let { row.addView(views.error(it)) }
     }
+
+    // TeamDialogActivity.kt: a note under the entry: the server's refusal as it is, or the app's own words when it sent
+    // none, or that no answer came.
+    private fun reorganizeNoteText(note: TeamReorganizeNote): String =
+        when {
+            note.lost -> getString(R.string.team_undo_no_answer)
+            else -> note.message ?: getString(R.string.team_undo_refused)
+        }
 
     // TeamDialogActivity.kt: what the last Undo of the team's reorganization answered, over the entries
     // (reader_team.js make_reorganize_outcome), said aloud by TalkBack as it appears.
@@ -1134,33 +1151,36 @@ class TeamDialogActivity : NbActivity() {
     }
 
     // TeamDialogActivity.kt: Undo of the team's reorganization (POST /team/undo_reorganize). An earlier answer goes as
-    // another is sent. Once it is undone its answer shows over the log and the feed list is read again, as after any
-    // change of the team's folders; a refusal shows the server's words under the entry, and no answer says it didn't
-    // go through and leaves Undo to be pressed again. The log is read again either way, so Undo moves to the entry
-    // that can be undone now, if any.
+    // another is sent. The answer belongs to the team and role it was asked by: once GET /team/ has answered with
+    // another, it shows nothing (TeamActivityLog.reorganizeAnswered), though the feed list is still read again when it
+    // was undone, since the team's folders changed. Otherwise, once it is undone its answer shows over the log, its
+    // entry offers Undo no more, the pill says so and the feed list is read again, as after any change of the team's
+    // folders; a refusal shows the server's words under the entry, and no answer says it didn't go through and leaves
+    // Undo to be pressed again until a read shows it went through (loadActivity). The log is read again either way, so
+    // Undo moves to the entry that can be undone now, if any.
     private fun undoReorganize(
         team: TeamPayload,
         entry: TeamActivityEntry,
         key: String,
     ) {
         val request = TeamDialogRequests.undoReorganize(team, entry) ?: return
+        val reorganizationId = TeamActivityText.reorganizationId(entry) ?: return
         if (key in busy) return
+        val askedFor = team.id to team.role
         busy += key
-        errors.remove(key)
-        activity = activity.copy(reorganizeOutcome = null)
+        activity = activity.reorganizeSent()
         render()
         lifecycleScope.launch {
             val undo = TeamReorganizeUndo.from(send(request))
             busy -= key
-            confirming = null
-            when (undo) {
-                is TeamReorganizeUndo.Undone -> {
-                    activity = activity.copy(reorganizeOutcome = undo.outcome)
-                    pill = getString(R.string.team_undone_short)
-                    reloadFeeds()
-                }
-                is TeamReorganizeUndo.Refused -> errors[key] = undo.message ?: getString(R.string.team_undo_refused)
-                TeamReorganizeUndo.NoAnswer -> errors[key] = getString(R.string.team_undo_no_answer)
+            if (confirming == key) confirming = null
+            val answered = activity.reorganizeAnswered(askedFor, reorganizationId, undo)
+            // TeamDialogActivity.kt: the log gives itself back for an answer it doesn't take.
+            val taken = answered !== activity
+            activity = answered
+            if (undo is TeamReorganizeUndo.Undone) {
+                if (taken) pill = getString(R.string.team_undone_short)
+                reloadFeeds()
             }
             loadActivity(1)
         }
@@ -1176,6 +1196,11 @@ class TeamDialogActivity : NbActivity() {
             val answer = send(TeamDialogRequests.activity(team, page))
             val loaded = TeamActivityPage.from(answer.body)?.takeIf { answer.ok }
             activity = activity.answered(read, page, loaded, answer.message ?: getString(R.string.team_menu_refused))
+            // TeamDialogActivity.kt: the read showed that an Undo whose answer was lost went through.
+            if (activity.feedsToRead) {
+                activity = activity.feedsRead()
+                reloadFeeds()
+            }
             render()
         }
     }
