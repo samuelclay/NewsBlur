@@ -293,6 +293,49 @@ class Test_RedListenMonitor(TestCase):
         )
 
 
+class Test_XApiMonitor(TestCase):
+    """The /monitor/x-api Prometheus endpoint in apps/monitor/views/newsblur_x_api.py."""
+
+    def test_exports_budget_spend_by_kind_projection_and_cached_credits(self):
+        import datetime
+
+        from apps.rss_feeds.fake_redis import FakeRedis
+        from utils.x_api import XApiBudget
+
+        ten_days_left = datetime.datetime(2026, 11, 21)
+        fake_redis = FakeRedis()
+        with self.settings(X_API_MONTHLY_BUDGET_CENTS=5000, X_API_BACKGROUND_SHARE=0.90), patch(
+            "utils.x_api.utcnow", return_value=ten_days_left
+        ):
+            budget = XApiBudget(r=fake_redis)
+            fake_redis.hset(
+                budget.usage_key(), mapping={"mills": 1200, "posts": 200, "users": 20, "requests": 40}
+            )
+            fake_redis.hset(
+                budget.spend_key(),
+                mapping={
+                    "scheduled_mills": 50,
+                    "scheduled_posts": 10,
+                    "one_off_mills": 100,
+                    "one_off_posts": 20,
+                },
+            )
+            budget.save_cached_credits({"total_balance": 48.25})
+
+            with patch("apps.monitor.views.newsblur_x_api.redis.Redis", return_value=fake_redis):
+                response = self.client.get("/monitor/x-api")
+
+        body = response.content.decode()
+        lines = [line.strip() for line in body.splitlines()]
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('x_api{metric="cents_used"} 120.0', lines)
+        self.assertIn('x_api{metric="cents_limit"} 5000.0', lines)
+        self.assertIn('x_api{metric="cents_background_cap"} 4500.0', lines)
+        self.assertIn('x_api{metric="today_cents",kind="one_off"} 10.0', lines)
+        self.assertIn('x_api{metric="projected_month_cents"} 270.0', lines)
+        self.assertIn('x_api{metric="credit_balance_usd"} 48.2500', lines)
+
+
 # The moment the Reorganize with AI tests read the gauges at, years from any document another test
 # module writes to the shared test MongoDB, so only this class's runs fall inside its windows.
 REORGANIZE_NOW = datetime.datetime(2031, 3, 15, 12, 0)
