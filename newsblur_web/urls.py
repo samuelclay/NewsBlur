@@ -7,6 +7,7 @@ from django.contrib.sitemaps.views import sitemap
 from django.views.generic import RedirectView
 
 from apps.mcp import views as mcp_views
+from apps.notifications import views as notification_views
 from apps.profile import views as profile_views
 from apps.profile import web_social_auth
 from apps.profile.language import (
@@ -77,6 +78,8 @@ urlpatterns = [
     url(r"^oauth/", include("apps.oauth.urls")),
     url(r"^mobile/", include("apps.mobile.urls")),
     url(r"^m/", include("apps.mobile.urls")),
+    # urls.py: the Web Push service worker, served from the site's root so it can be registered for its own scope.
+    url(r"^push_worker\.js$", notification_views.push_worker, name="push-worker"),
     url(r"^push/", include("apps.push.urls")),
     url(r"^newsletters/", include("apps.newsletters.urls")),
     url(r"^categories/", include("apps.categories.urls")),

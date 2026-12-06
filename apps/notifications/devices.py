@@ -14,7 +14,8 @@ or subscription it held is dropped. The rules, each kept here:
   senders read (models.py MUserNotificationTokens and MUserAndroidTokens). The device records that this cleanup is
   owed in the same write that stores it, until the cleanup is done, so a report after a failed cleanup does it again.
   A forget takes the device's token out of the forgetting account's own lists before it deletes the device, so a
-  retried forget finishes. So the senders stop sending a phone the notifications of an account it no longer reports
+  retried forget finishes, and deletes it only while it holds the token it took out, so a token a report gave it
+  meanwhile is taken out too. So the senders stop sending a phone the notifications of an account it no longer reports
   as.
 - At most MAX_DEVICES per account. A report past it drops the account's device reported longest ago.
 - A Web Push subscription is checked before it is stored (_web_subscription), so the sender never has to refuse one on
@@ -111,20 +112,33 @@ def report_device(user, values):
 
 def forget_device(user, device_id):
     """Delete `user`'s device `device_id`, as on signing out, after taking its token out of `user`'s own lists the
-    senders read, so a forget that fails between the two finds the device again when it is retried. Returns a refusal,
-    or None, the same whether the device was `user`'s, another account's or none at all."""
+    senders read, so a forget that fails between the two finds the device again when it is retried. The device is
+    deleted only as it was read, with the same token and push kind, so a report that changed its token meanwhile makes
+    the forget read it again and take that token out too; a device that keeps changing raises, as a fault. Returns a
+    refusal, or None, the same whether the device was `user`'s, another account's or none at all."""
     if not DEVICE_ID_PATTERN.fullmatch(device_id or ""):
         return INVALID_DEVICE
     collection = MNotificationDevice._get_collection()
-    forgotten = collection.find_one(
-        {"device_id": device_id, "user_id": user.pk}, {"push_kind": 1, "push_token": 1}
-    )
-    if not forgotten:
-        return None
-    if forgotten.get("push_token") and forgotten.get("push_kind") in ("apns", "fcm"):
-        _pull_native_token(forgotten["push_kind"], forgotten["push_token"], {"user_id": user.pk})
-    collection.delete_one({"_id": forgotten["_id"], "user_id": user.pk})
-    return None
+    for _ in range(REPORT_ATTEMPTS):
+        forgotten = collection.find_one(
+            {"device_id": device_id, "user_id": user.pk}, {"push_kind": 1, "push_token": 1}
+        )
+        if not forgotten:
+            return None
+        if forgotten.get("push_token") and forgotten.get("push_kind") in ("apns", "fcm"):
+            _pull_native_token(forgotten["push_kind"], forgotten["push_token"], {"user_id": user.pk})
+        # devices.py: a missing token or kind is matched as missing, so a token reported meanwhile is noticed too.
+        deleted = collection.delete_one(
+            {
+                "_id": forgotten["_id"],
+                "user_id": user.pk,
+                "push_kind": forgotten.get("push_kind"),
+                "push_token": forgotten.get("push_token"),
+            }
+        )
+        if deleted.deleted_count:
+            return None
+    raise RuntimeError("Device %s could not be forgotten after %s attempts" % (device_id, REPORT_ATTEMPTS))
 
 
 def _push(platform, value):

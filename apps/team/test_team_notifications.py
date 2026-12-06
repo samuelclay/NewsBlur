@@ -17,6 +17,8 @@ The ways the team's notification budget (apps/notifications/budget.py) can fail,
   recipient's own limit;
 - a large team's story is sent in one task, or a sub task or its parent run twice send a recipient a story twice;
 - a sub task sends to someone the setting no longer reaches, or a batch the broker did not take is lost;
+- a sub task loads the whole audience to send its own batch;
+- a forced send, which skips the claims, is spread over sub tasks the broker could run twice;
 - a refused team email uses up room the pool gains later, or a story that reached nobody uses a slot of the hour."""
 
 import datetime
@@ -27,6 +29,7 @@ from unittest.mock import patch
 
 import redis
 from django.conf import settings
+from django.contrib.auth.models import User
 from django.core import mail
 from django.test import TestCase
 from kombu.exceptions import OperationalError
@@ -647,6 +650,38 @@ class Test_TeamNotificationBudget(FrequencyMixin, TestCase):
         self.assertEqual(
             self.sending(lambda: [SendTeamNotifications(*args) for args in offered]),
             {username: ["browser: Harbor fair"] for username in ("owner", "marta", "rosa")},
+        )
+
+    def test_a_sub_task_loads_only_the_people_of_its_own_batch(self):
+        queued = self.queue_sub_tasks()
+        self.set_frequency(self.rosa, self.harbor, "immediately", "web")
+        self.arrive(self.harbor, "Harbor fair")
+        from_db = User.from_db
+        loaded = []
+
+        def loading(model, db, field_names, values):
+            user = from_db.__func__(model, db, field_names, values)
+            loaded.append(user.pk)
+            return user
+
+        self.patch(User, "from_db", new=classmethod(loading))
+
+        for args in queued:
+            loaded.clear()
+            SendTeamNotifications(*args)
+            self.assertLessEqual(set(loaded), set(args[4]) | {self.owner.pk}, args[4])
+
+    def test_a_forced_send_is_never_spread_over_sub_tasks_and_reaches_everyone_once(self):
+        queued = self.queue_sub_tasks()
+        self.set_frequency(self.rosa, self.harbor, "immediately", "web")
+        self.story(self.harbor, "Harbor fair", days_ago=0)
+
+        sent = self.sending(
+            lambda: MUserFeedNotification.push_feed_notifications(self.harbor.pk, new_stories=1, force=True)
+        )
+
+        self.assertEqual(
+            (sent, queued), ({username: ["browser: Harbor fair"] for username in self.everyone}, [])
         )
 
     def test_a_refused_team_email_takes_nothing_from_a_pool_that_grows_later_in_the_day(self):

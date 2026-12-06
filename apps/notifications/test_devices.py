@@ -22,6 +22,7 @@ Ways this can fail, listed before the code:
   a changed token leaves its token in them, or an upper or mixed case entry there is missed;
 - a cleanup of those lists that failed is never done again;
 - a forget that fails between its two writes leaves the token in the account's lists for good;
+- a token a report gives the device while a forget runs is left in the account's lists;
 - a page on another port or scheme of the same host is taken, or the site's own page with its default port refused."""
 
 import base64
@@ -50,8 +51,13 @@ from apps.notifications.models import (
 from utils import json_functions as json
 from utils.url_safety import validate_public_url
 
-# test_devices.py: a public key for the server, which is all web_push.available() asks of the settings.
-WEB_PUSH_ON = override_settings(WEB_PUSH_VAPID_PUBLIC_KEY="BTestPublicKeyForDeviceReports")
+# test_devices.py: the server's key pair and contact, as web_push.available() asks of the settings, for reports only:
+# nothing is ever signed with them.
+WEB_PUSH_ON = override_settings(
+    WEB_PUSH_VAPID_PUBLIC_KEY="BTestPublicKeyForDeviceReports",
+    WEB_PUSH_VAPID_PRIVATE_KEY="TestPrivateKeyForDeviceReports",
+    WEB_PUSH_CONTACT="mailto:notifications@example.com",
+)
 
 
 def base64url(data):
@@ -485,6 +491,27 @@ class Test_NotificationDevices(TestCase):
         self.patch(devices, "_pull_native_token", new=failing_once)
         self.forget(self.ana, "ana-iphone", expect=500)
         self.assertIsNotNone(self.stored("ana-iphone"))
+
+        self.forget(self.ana, "ana-iphone")
+
+        self.assertIsNone(self.stored("ana-iphone"))
+        self.assertEqual(self.pushed_to(self.ana), [])
+
+    def test_a_token_reported_while_a_forget_runs_is_taken_out_too(self):
+        self.register_the_old_way(self.ana, apns_token="ABCD1234")
+        self.report(self.ana, "ana-iphone", push="abcd1234")
+        pull_native_token = devices._pull_native_token
+        test = self
+
+        def new_token_reported_after_the_first_pull(*args):
+            # test_devices.py: the app reports a new token, also registered the old way, after the forget read the
+            # device and took its first token out.
+            pull_native_token(*args)
+            devices._pull_native_token = pull_native_token
+            test.register_the_old_way(test.ana, apns_token="EEEE5555")
+            test.report(test.ana, "ana-iphone", push="eeee5555")
+
+        self.patch(devices, "_pull_native_token", new=new_token_reported_after_the_first_pull)
 
         self.forget(self.ana, "ana-iphone")
 

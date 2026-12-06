@@ -17,6 +17,8 @@ Ways this can fail, listed before the code:
 - a story a classifier notification sent early in a daily window is in the window's late summary;
 - a story claimed by another notification meanwhile is in a summary, or one a summary sent is sent again;
 - a pair is leased from when its run started, or a run that lost a pair's lease finishes it;
+- a run that lost a pair's lease records a channel finished, so a later batch skips that channel;
+- a summary makes a round trip to Redis for each story's claim or mark;
 - one pair's failure stops the run, or loses that pair;
 - a summary nothing was handed over for opens a window that holds the next story."""
 
@@ -396,6 +398,56 @@ class Test_NotificationFrequency(FrequencyMixin, TestCase):
         self.assertEqual(self.r.get(frequency.lease_key(pair)), second_token)
         self.assertEqual(self.r.zcard(frequency.taking_key(pair)), 2)
         self.assertTrue(frequency.finish_pair(self.r, pair, second_token, True, 60 * 60))
+
+    def test_a_run_that_lost_its_lease_records_no_channel_as_finished(self):
+        self.set_frequency(self.solo, self.weather, "hour_1", "web", "ios", "android")
+        self.arrive(self.weather, "Rain")
+        self.arrive(self.weather, "Wind", "Hail")
+
+        def another_run_takes_over():
+            # test_frequency.py: this run's iPhone push takes past its lease, and another run sends the pair meanwhile.
+            self.clock += (frequency.LEASE_SECONDS // 60 + 1) * 60
+            FlushHeldNotifications()
+
+        self.on_push = another_run_takes_over
+        self.flush(minutes=61)
+        self.assertEqual(self.arrive(self.weather, "Fog", "Sleet"), {})
+
+        self.assertEqual(
+            self.flush(minutes=61),
+            {"solo": ["android: 2 new, newest Sleet", "browser: 2 new stories", "iphone: 2 new stories"]},
+        )
+
+    def test_a_summary_claims_and_marks_its_stories_in_one_round_trip_a_channel(self):
+        self.set_frequency(self.solo, self.weather, "hour_1", "web", "email", "ios", "android")
+        self.arrive(self.weather, "Rain")
+        self.arrive(self.weather, *["Update %s" % number for number in range(1, 21)])
+        send_packed_command = redis.connection.Connection.send_packed_command
+        round_trips = []
+
+        def counting(connection, command, *args, **kwargs):
+            packet = command.encode() if isinstance(command, str) else command
+            packet = b"".join(packet) if isinstance(packet, (list, tuple)) else packet
+            if b"story_notified:" in packet:
+                round_trips.append(packet)
+            return send_packed_command(connection, command, *args, **kwargs)
+
+        self.patch(redis.connection.Connection, "send_packed_command", new=counting)
+
+        sent = self.flush(minutes=61)
+
+        self.assertEqual(
+            sent,
+            {
+                "solo": [
+                    "android: 20 new, newest Update 20",
+                    "browser: 20 new stories",
+                    "email: weather: 20 new stories",
+                    "iphone: 20 new stories",
+                ]
+            },
+        )
+        self.assertEqual(len(round_trips), 2 * 4)
 
     def test_a_pair_whose_sending_fails_is_tried_again_later_and_the_run_goes_on(self):
         desk = self.site("solo-desk")

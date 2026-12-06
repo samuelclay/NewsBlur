@@ -30,9 +30,11 @@ The rules, each kept here:
   that pair is taken), however many runs overlap, and only the run that still holds the lease finishes it. Its batch
   is frozen when it is first leased, so stories that arrive afterwards wait for the next batch. A run that dies
   after taking a pair leaves the lease to run out: the pair is then due again, and the next run sends the frozen
-  batch to the channels the dead one had not finished (each finished channel is recorded as it is sent). A channel
-  sent in the moment between its send and that record is sent a second time; that is the price of never losing a
-  summary silently. A pair whose sending fails is reported and left leased, and the run goes on with the next pair.
+  batch to the channels the dead one had not finished (each finished channel is recorded as it is sent, only while
+  the run still holds the lease, so a slow run never marks a later batch's channel finished). A channel sent in the
+  moment between its send and that record is sent a second time; that is the price of never losing a summary
+  silently. A channel's claims, and then its marks, each take one round trip, however many stories it has. A pair
+  whose sending fails is reported and left leased, and the run goes on with the next pair.
 - A summary an email limit refused is dropped with its batch, as every channel tried is: the day's limit is the
   reader's protection, and the stories are still unread in the reader.
 - A team source past its hour's budget (apps/notifications/budget.py) holds a story for each recipient until the
@@ -203,6 +205,17 @@ end
 return 1
 """
 
+# frequency.py: a channel a run sent is recorded finished (ARGV[2] into KEYS[2]) only while the run, its token ARGV[1],
+# still holds the pair's lease (KEYS[1]). 0 for a run whose lease another run holds now, or that ran out.
+RECORD_DONE_SCRIPT = """
+if redis.call('GET', KEYS[1]) ~= ARGV[1] then
+    return 0
+end
+redis.call('SADD', KEYS[2], ARGV[2])
+redis.call('EXPIRE', KEYS[2], ARGV[3])
+return 1
+"""
+
 
 def now():
     """The time windows are measured in, as a Unix time."""
@@ -347,7 +360,7 @@ def _flush_pair(r, pair):
     length = 0
     if delivery:
         setting, usersub, recipient, team_source = delivery
-        sent = _send(r, pair, setting, usersub, recipient, hashes, count, done, team_source)
+        sent = _send(r, pair, token, setting, usersub, recipient, hashes, count, done, team_source)
         length = window_seconds(setting)
     finish_pair(r, pair, token, sent, length)
     return True
@@ -407,12 +420,14 @@ def _delivery(recipient_id, feed_id, holder_id):
     return setting, usersub, recipient, budget.team_source(site_accounts(holder).team_id, "site", feed_id)
 
 
-def _send(r, pair, setting, usersub, recipient, hashes, count, done, team_source):
+def _send(r, pair, token, setting, usersub, recipient, hashes, count, done, team_source):
     """Send each channel of the setting that this pair has not finished: the one story left on it as itself, two or
-    more as a summary, or nothing when none is left. Each story is claimed on the channel first, as any notification
-    of it is (models.py MUserClassifierNotification.claim_story_channels), so one already sent or being sent on it is
-    left out; the stories a send handed over are then marked sent on it, and a send that handed nothing over releases
-    them. Returns whether any channel handed something over."""
+    more as a summary, or nothing when none is left. A channel's stories are claimed on it first, all in one round trip,
+    as any notification of them is (models.py MUserClassifierNotification.claim_stories_on_channel), so one already
+    sent or being sent on it is left out; the stories a send handed over are then marked sent on it, also in one, and a
+    send that handed nothing over releases them. Each channel is recorded finished only while this run, `token`, still
+    holds the pair's lease (RECORD_DONE_SCRIPT); a run that lost it stops there and records nothing, so the run that
+    took the pair over decides what is left. Returns whether any channel handed something over."""
     stories = _unread_stories(recipient, hashes)
     # frequency.py: the stories held past the kept ones, unread and unsent as far as anything can tell.
     beyond_kept = count - len(hashes)
@@ -424,8 +439,14 @@ def _send(r, pair, setting, usersub, recipient, hashes, count, done, team_source
         if channel not in done
     ]
     sent = False
+    record_done = r.register_script(RECORD_DONE_SCRIPT)
     for channel in channels:
-        claimed = [story for story in stories if _claim(recipient, story, channel)]
+        claimed_hashes = set(
+            MUserClassifierNotification.claim_stories_on_channel(
+                recipient.pk, [story["story_hash"] for story in stories], channel
+            )
+        )
+        claimed = [story for story in stories if story["story_hash"] in claimed_hashes]
         if claimed:
             total = len(claimed) + beyond_kept
             if total == 1:
@@ -436,15 +457,19 @@ def _send(r, pair, setting, usersub, recipient, hashes, count, done, team_source
                 )
             claimed_hashes = [story["story_hash"] for story in claimed]
             if delivered:
-                for story_hash in claimed_hashes:
-                    MUserClassifierNotification.mark_story_sent(
-                        recipient.pk, story_hash, **{"is_%s" % channel: True}
-                    )
+                MUserClassifierNotification.mark_stories_sent_on_channel(
+                    recipient.pk, claimed_hashes, channel
+                )
             else:
                 MUserClassifierNotification.release_story_claims(recipient.pk, claimed_hashes, channel)
             sent = delivered or sent
-        r.sadd(done_key(pair), channel)
-        r.expire(done_key(pair), 2 * LEASE_SECONDS)
+        if not int(
+            record_done(keys=[lease_key(pair), done_key(pair)], args=[token, channel, 2 * LEASE_SECONDS])
+        ):
+            logging.user(
+                recipient, "~FCHeld notifications: ~FRanother run took pair ~SB%s~SN, this one stops" % pair
+            )
+            break
     if sent:
         logging.user(
             recipient,
@@ -471,15 +496,6 @@ def _unread_stories(recipient, hashes):
     return stories
 
 
-def _claim(recipient, story, channel):
-    """Whether this story is claimed on this channel for this summary: no notification of it was sent or is being
-    sent on it (the story_notified claims and marks of MUserClassifierNotification)."""
-    claimed = MUserClassifierNotification.claim_story_channels(
-        recipient.pk, story["story_hash"], **{"is_%s" % channel: True}
-    )
-    return claimed.get(channel, False)
-
-
 def _sender(recipient, feed_id, channel):
     """A setting that is never saved, with only this channel on, to send through."""
     return MUserFeedNotification(user_id=recipient.pk, feed_id=feed_id, **{"is_%s" % channel: True})
@@ -491,7 +507,7 @@ def _send_story(recipient, usersub, feed_id, story, channel, team_source):
     sender = _sender(recipient, feed_id, channel)
     return any(
         [
-            sender.send_web(story, recipient),
+            sender.send_web(story, recipient, usersub, team_source=team_source),
             sender.send_ios(story, recipient, usersub, team_source=team_source),
             sender.send_android(story, recipient, team_source=team_source),
             sender.send_email(story, usersub, team_source=team_source),
@@ -505,7 +521,7 @@ def _send_summary(recipient, usersub, feed_id, stories, count, channel, team_sou
     sender = _sender(recipient, feed_id, channel)
     return any(
         [
-            sender.send_summary_web(stories, count, recipient, usersub),
+            sender.send_summary_web(stories, count, recipient, usersub, team_source=team_source),
             sender.send_summary_ios(stories, count, recipient, usersub, team_source=team_source),
             sender.send_summary_android(stories, count, recipient, team_source=team_source),
             sender.send_summary_email(stories, count, usersub, team_source=team_source),

@@ -4,8 +4,11 @@ from urllib.parse import urljoin, urlparse
 
 import httpx
 import requests
+from requests.adapters import HTTPAdapter
 from requests.structures import CaseInsensitiveDict
 from requests.utils import get_encoding_from_headers
+from urllib3.connection import HTTPConnection, HTTPSConnection
+from urllib3.connectionpool import HTTPConnectionPool, HTTPSConnectionPool
 
 BLOCKED_PRIVATE_URL_MESSAGE = "This address points to a private or reserved network."
 HTTP_SCHEMES = ("http", "https")
@@ -189,6 +192,51 @@ def _resolve_hostname(hostname, port):
     if not addresses:
         raise UnsafeUrlError("Could not resolve URL hostname.")
     return addresses
+
+
+def _public_socket(sock):
+    """The connected socket `sock`, when the address it reached is public, or UnsafeUrlError with the socket closed,
+    before anything is sent on it, the TLS handshake included."""
+    try:
+        _validate_public_ip(ipaddress.ip_address(sock.getpeername()[0]))
+    except (UnsafeUrlError, ValueError, OSError) as e:
+        sock.close()
+        raise UnsafeUrlError("%s %s" % (BLOCKED_PRIVATE_URL_MESSAGE, e)) from e
+    return sock
+
+
+class _PublicHTTPConnection(HTTPConnection):
+    def _new_conn(self):
+        return _public_socket(super()._new_conn())
+
+
+class _PublicHTTPSConnection(HTTPSConnection):
+    def _new_conn(self):
+        return _public_socket(super()._new_conn())
+
+
+class _PublicHTTPConnectionPool(HTTPConnectionPool):
+    ConnectionCls = _PublicHTTPConnection
+
+
+class _PublicHTTPSConnectionPool(HTTPSConnectionPool):
+    ConnectionCls = _PublicHTTPSConnection
+
+
+class PublicAddressAdapter(HTTPAdapter):
+    """A requests adapter that checks each connection as it is made: the address the socket reached must be public,
+    or the socket is closed before anything is sent on it and UnsafeUrlError raised. validate_public_url checks what a
+    name resolves to before a request, and the request resolves it again when it connects, so a name that answers
+    with a public address to the check and a private one to the connection passes the check alone; through this
+    adapter it does not. Mount it on a session that ignores the environment's proxies (trust_env False), since through
+    a proxy the address checked would be the proxy's. utils/url_safety.py"""
+
+    def init_poolmanager(self, *args, **kwargs):
+        super().init_poolmanager(*args, **kwargs)
+        self.poolmanager.pool_classes_by_scheme = {
+            "http": _PublicHTTPConnectionPool,
+            "https": _PublicHTTPSConnectionPool,
+        }
 
 
 def _validate_public_ip(address):

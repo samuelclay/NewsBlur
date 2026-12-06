@@ -715,7 +715,7 @@ class MUserFeedNotification(mongo.Document):
             self.is_android = channels_to_send.get("android", False)
 
             delivered = [
-                self.send_web(story, user),
+                self.send_web(story, user, usersub, team_source=team_source),
                 self.send_ios(story, user, usersub, team_source=team_source),
                 self.send_android(story, user, team_source=team_source),
                 self.send_email(story, usersub, team_source=team_source),
@@ -734,13 +734,38 @@ class MUserFeedNotification(mongo.Document):
 
         return any(delivered)
 
-    def send_web(self, story, user):
-        """Publish a story to the account's open NewsBlur tabs. Returns whether it was published."""
+    def send_web(self, story, user, usersub, team_source=None):
+        """Publish a story to the account's open NewsBlur tabs, then push it to each of the account's browsers with a
+        Web Push subscription (apps/notifications/web_push.py): {type: "story", story_hash, story_feed_id, user_id,
+        title, body, icon}, with the title and body the iOS alert has and the site's icon. A team source's push skips
+        a browser past its day's budget. Returns whether either handed it over."""
         if not self.is_web:
             return False
 
         r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
         r.publish(user.username, "notification:%s,%s" % (story["story_hash"], story["story_title"]))
+        # models.py: web_push.py imports this module.
+        from apps.notifications import web_push
+
+        devices = web_push.subscribed_devices(user)
+        if devices:
+            title, _, body = self.title_and_body(story, usersub)
+            web_push.send_to_devices(
+                user,
+                devices,
+                {
+                    "type": "story",
+                    "story_hash": story["story_hash"],
+                    "story_feed_id": story["story_feed_id"],
+                    "user_id": self.user_id,
+                    "title": title,
+                    "body": body,
+                    "icon": self.email_favicon_url(usersub.feed),
+                },
+                "~BMStory notification by Web Push: ~FY~SB%s~SN~BM~FY/~SB%s"
+                % (story["story_title"][:50], usersub.feed.feed_title[:50]),
+                team_source=team_source,
+            )
         return True
 
     def send_ios(self, story, user, usersub, team_source=None):
@@ -1067,16 +1092,38 @@ class MUserFeedNotification(mongo.Document):
             ) % {"count": count}
         return usersub.user_title or usersub.feed.feed_title, body
 
-    def send_summary_web(self, stories, count, user, usersub):
+    def send_summary_web(self, stories, count, user, usersub, team_source=None):
         """A summary for an open NewsBlur tab, which shows it as it shows a story's notification: the site's title
         over "5 new stories", opening the newest held story of the site when clicked (reader.js push_notification).
-        Returns whether it was published."""
+        Then the same to each of the account's browsers with a Web Push subscription (apps/notifications/web_push.py):
+        {type: "summary", story_feed_id, story_hash, count, title, body, user_id}, story_hash the newest held story's.
+        A team source's push skips a browser past its day's budget. Returns whether either handed it over."""
         if not self.is_web:
             return False
 
-        _, body = self.summary_text(usersub, count)
+        title, body = self.summary_text(usersub, count)
         r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
         r.publish(user.username, "notification:%s,%s" % (stories[0]["story_hash"], body))
+        # models.py: web_push.py imports this module.
+        from apps.notifications import web_push
+
+        devices = web_push.subscribed_devices(user)
+        if devices:
+            web_push.send_to_devices(
+                user,
+                devices,
+                {
+                    "type": "summary",
+                    "story_feed_id": self.feed_id,
+                    "story_hash": stories[0]["story_hash"],
+                    "count": count,
+                    "title": title,
+                    "body": body,
+                    "user_id": self.user_id,
+                },
+                "~BMSummary notification by Web Push: ~FY~SB%s~SN~BM~FY/~SB%s" % (count, title[:50]),
+                team_source=team_source,
+            )
         return True
 
     def send_summary_ios(self, stories, count, user, usersub, team_source=None):
@@ -1360,6 +1407,25 @@ class MUserClassifierNotification(mongo.Document):
         r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
         for channel in cls.active_channels(is_email, is_web, is_ios, is_android):
             r.setex(cls.story_sent_key(user_id, story_hash, channel), cls.story_sent_ttl(), 1)
+
+    @classmethod
+    def mark_stories_sent_on_channel(cls, user_id, story_hashes, channel):
+        """mark_story_sent for many stories on one channel, in one round trip to Redis."""
+        pipe = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL).pipeline(transaction=False)
+        for story_hash in story_hashes:
+            pipe.setex(cls.story_sent_key(user_id, story_hash, channel), cls.story_sent_ttl(), 1)
+        pipe.execute()
+
+    @classmethod
+    def claim_stories_on_channel(cls, user_id, story_hashes, channel):
+        """claim_story_channels for many stories on one channel, in one round trip to Redis: the hashes claimed, in
+        their order. A story already sent or being sent on the channel is not claimed."""
+        pipe = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL).pipeline(transaction=False)
+        for story_hash in story_hashes:
+            pipe.set(
+                cls.story_sent_key(user_id, story_hash, channel), "sending", nx=True, ex=cls.story_claim_ttl()
+            )
+        return [story_hash for story_hash, claimed in zip(story_hashes, pipe.execute()) if claimed]
 
     @classmethod
     def active_channels(cls, is_email=False, is_web=False, is_ios=False, is_android=False):
@@ -1727,7 +1793,7 @@ class MUserClassifierNotification(mongo.Document):
                     is_ios=channels_to_send.get("ios", False),
                     is_android=channels_to_send.get("android", False),
                 )
-                sender.send_web(story, user)
+                sender.send_web(story, user, usersub)
                 sender.send_ios(story, user, usersub)
                 sender.send_android(story, user)
                 sender.send_email(story, usersub, classifier_match_desc=match_desc)

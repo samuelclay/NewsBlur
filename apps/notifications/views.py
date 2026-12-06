@@ -1,14 +1,16 @@
 """Notification views: manage push notification settings and device token registration."""
 
+import os
+
 import redis
 from django.conf import settings
 from django.contrib.admin.views.decorators import staff_member_required
-from django.http import HttpResponseForbidden
+from django.http import Http404, HttpResponse, HttpResponseForbidden
 from django.utils.translation import gettext
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
-from apps.notifications import checkups, devices
+from apps.notifications import checkups, devices, web_push
 from apps.notifications.models import (
     MUserAndroidTokens,
     MUserClassifierNotification,
@@ -300,6 +302,37 @@ def health(request):
     """How notifications reach the asker, and only the asker (apps/notifications/checkups.py notification_health):
     {code: 1, health: {channels, devices}}."""
     return {"code": 1, "health": checkups.notification_health(get_user(request))}
+
+
+@ajax_login_required
+@require_http_methods(["GET"])
+@json.json_view
+def web_push_key(request):
+    """Whether browsers can subscribe to Web Push here (apps/notifications/web_push.py available), and the key to
+    subscribe with: {code: 1, available: false}, or {code: 1, available: true, public_key}, public_key as
+    PushManager.subscribe takes it as applicationServerKey."""
+    if not web_push.available():
+        return {"code": 1, "available": False}
+    return {"code": 1, "available": True, "public_key": web_push.public_key()}
+
+
+# views.py: the service worker the web client registers for Web Push, written beside the reader's other scripts.
+PUSH_WORKER_PATH = os.path.join(settings.MEDIA_ROOT, "js", "newsblur", "push_worker.js")
+
+
+@require_http_methods(["GET"])
+def push_worker(request):
+    """GET /push_worker.js: the service worker served from the site's own origin, as a worker must be, to anyone, with
+    no login and nothing set: no cookie, and checked again on every registration (no-cache). 404 until the file is
+    there."""
+    try:
+        with open(PUSH_WORKER_PATH, "rb") as worker:
+            script = worker.read()
+    except FileNotFoundError:
+        raise Http404
+    response = HttpResponse(script, content_type="application/javascript")
+    response["Cache-Control"] = "no-cache"
+    return response
 
 
 @required_params(feed_id=int)

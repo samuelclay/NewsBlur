@@ -62,13 +62,21 @@ def team_recipients(user, feed_id):
     the team owner's setting on a team site, the Users who see the site in a team folder, the owner among them, each
     with their profile. Nothing is read for an account without Premium Pro, which every teammate has; an account with
     it pays its seat lookup, and the owner of a team site one cache read and one query for the teammates."""
+    viewer_ids = team_recipient_ids(user, feed_id)
+    if not viewer_ids:
+        return viewer_ids
+    return list(User.objects.select_related("profile").filter(pk__in=viewer_ids).order_by("pk"))
+
+
+def team_recipient_ids(user, feed_id):
+    """team_recipients as user ids, read without loading anyone: None, [], or the ids of those who see the team site in
+    a team folder."""
     accounts = site_accounts(user)
     if not accounts.team_id or not accounts.is_team_site(feed_id):
         return None
     if not accounts.is_owner:
         return []
-    viewer_ids = accounts.site_map()["viewers"].get(int(feed_id), [])
-    return list(User.objects.select_related("profile").filter(pk__in=viewer_ids).order_by("pk"))
+    return list(accounts.site_map()["viewers"].get(int(feed_id), []))
 
 
 def team_deliveries(notification, usersub, recipients):
@@ -110,9 +118,10 @@ def send_team_story(setting, owner, deliveries, story, classifiers, force=False)
     own frequency then holds the story or sends it at once, and the story counts once against the hour if it is sent at
     once to anyone; past the budget it is held for every recipient until the hour ends
     (apps/notifications/frequency.py hold_until). With more than budget.TEAM_SEND_BATCH recipients the sending is
-    spread over SendTeamNotifications sub tasks, which only send. Returns whether the story was handed over at once to
-    anyone (models.py send_story_now), or to sub tasks to be. A story sent here that reached nobody gives its slot back;
-    one spread over sub tasks keeps it."""
+    spread over SendTeamNotifications sub tasks, which only send. A forced send, the staff's own resend that skips the
+    claims, is never spread: it is sent here to everyone, so no broker can make it reach anyone twice. Returns whether
+    the story was handed over at once to anyone (models.py send_story_now), or to sub tasks to be. A story sent here
+    that reached nobody gives its slot back; one spread over sub tasks keeps it."""
     # notifications.py: frequency.py and tasks.py import this module.
     from apps.notifications import frequency
     from apps.notifications.tasks import SendTeamNotifications
@@ -136,7 +145,7 @@ def send_team_story(setting, owner, deliveries, story, classifiers, force=False)
             for delivery, delivery_usersub in deliveries
             if not frequency.holds_story(delivery, story, setting.user_id)
         ]
-    if len(deliveries) > budget.TEAM_SEND_BATCH and send_now:
+    if len(deliveries) > budget.TEAM_SEND_BATCH and send_now and not force:
         for start in range(0, len(send_now), budget.TEAM_SEND_BATCH):
             batch = send_now[start : start + budget.TEAM_SEND_BATCH]
             arguments = (
@@ -170,7 +179,8 @@ def deliver_team_story(feed_id, story_hash, holder_id, team_id, recipient_ids, f
     at once to these recipients, as send_team_story decided. It decides nothing again about the story, and each
     recipient's claims keep it to once a channel however often it runs. Who it reaches is read again when it runs: the
     holder must still hold the team's setting for the site, and each recipient must still be one of the site's readers
-    on that team (team_recipients); anyone else is sent nothing."""
+    on that team (team_recipient_ids); anyone else is sent nothing. Only the people of its own batch who are still
+    readers are loaded, never the whole audience."""
     setting = MUserFeedNotification.objects(user_id=holder_id, feed_id=feed_id).first()
     usersub = (
         UserSubscription.objects.filter(user_id=holder_id, feed_id=feed_id).select_related("feed").first()
@@ -181,10 +191,12 @@ def deliver_team_story(feed_id, story_hash, holder_id, team_id, recipient_ids, f
         return
     if site_accounts(holder).team_id != team_id:
         return
-    readers = {reader.pk: reader for reader in team_recipients(holder, feed_id) or []}
-    recipients = [
-        readers[recipient_id] for recipient_id in sorted(set(recipient_ids)) if recipient_id in readers
-    ]
+    readers = set(team_recipient_ids(holder, feed_id) or [])
+    recipients = list(
+        User.objects.select_related("profile")
+        .filter(pk__in=sorted(readers & set(recipient_ids)))
+        .order_by("pk")
+    )
     story = Feed.format_stories([found])[0]
     story["story_content"] = html.unescape(story["story_content"])
     source = budget.team_source(team_id, "site", feed_id)

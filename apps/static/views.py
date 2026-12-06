@@ -180,10 +180,11 @@ def tos(request):
 
 
 def webmanifest(request):
-    filename = settings.MEDIA_ROOT + "/extensions/edge/manifest.json"
-    manifest = open(filename).read()
-
-    return HttpResponse(manifest, content_type="application/manifest+json")
+    """The web app manifest (templates/base.html links it), which lets a browser add NewsBlur to a Home Screen or
+    install it, as an iPhone or iPad must before Safari gives it Web Push. Its icons are the site's own app icons
+    under media/img."""
+    with open(settings.MEDIA_ROOT + "/extensions/edge/manifest.json") as manifest:
+        return HttpResponse(manifest.read(), content_type="application/manifest+json")
 
 
 def apple_app_site_assoc(request):
