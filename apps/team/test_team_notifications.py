@@ -5,17 +5,29 @@ setting for a team site rests, and a site in no team folder sends as it always h
 
 The ways a team site's notification frequency (apps/notifications/frequency.py) can fail, listed before the code:
 - the team's frequency reaches the owner and not every teammate, or one window serves them all;
-- a teammate the site has left since a story was held for them is still sent its summary."""
+- a teammate the site has left since a story was held for them is still sent its summary.
+
+The ways the team's notification budget (apps/notifications/budget.py) can fail, listed before the code:
+- a busy team site sends more than its budget of stories in an hour, or the thirteenth is sent at once to anyone;
+- the thirteenth is lost, or the hour's summary is sent before the hour ends, or twice;
+- a new clock hour does not start a new count;
+- a destination past its day's pushes is still sent to, one under it is cut, or its cut stops anything else;
+- a team's emails pass the team's pool, or stop its pushes;
+- a person at their own email limit uses up the team's pool, or a team email is not counted against its
+  recipient's own limit;
+- a large team's story is sent in one task, or a sub task or its parent run twice send a recipient a story twice."""
 
 import datetime
 import time
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import redis
+from django.conf import settings
 from django.core import mail
 from django.test import TestCase
 
-from apps.notifications import frequency
+from apps.notifications import budget, frequency
 from apps.notifications import models as notification_models
 from apps.notifications.models import (
     MUserAndroidTokens,
@@ -23,8 +35,9 @@ from apps.notifications.models import (
     MUserFeedNotification,
     MUserNotificationTokens,
 )
-from apps.notifications.tasks import FlushHeldNotifications
+from apps.notifications.tasks import FlushHeldNotifications, SendTeamNotifications
 from apps.profile.models import Profile
+from apps.social.models import MSocialServices
 from apps.team.models import TeamFolder, TeamMember
 from apps.team.sites import remove_team_site
 from apps.team.test_team_saves import TeamSavesMixin
@@ -128,17 +141,25 @@ class TeamNotificationsMixin(TeamSavesMixin):
 
 
 class FrequencyMixin(TeamNotificationsMixin):
-    """apps/team/test_team_notifications.py: TeamNotificationsMixin with a clock for notification windows
-    (apps/notifications/frequency.py), a set of pending summaries of the test's own, since the dev server and other
-    test runs share the real one, and what every notification said, by the username it went to."""
+    """apps/team/test_team_notifications.py: TeamNotificationsMixin with one clock for notification windows and the
+    team's notification budget (apps/notifications/frequency.py, budget.py), a set of pending summaries of the test's
+    own, since the dev server and other test runs share the real one, and what every notification said, by the
+    username it went to."""
 
     def setUp(self):
         super().setUp()
-        self.clock = time.time()
+        self.clock = self.started = time.time()
         self.patch(frequency, "now", side_effect=lambda: self.clock)
+        self.patch(budget, "now", side_effect=lambda: self.clock)
         flush_key = "notify_flush:test:%s" % self.owner.pk
         self.patch(frequency, "FLUSH_KEY", new=flush_key)
         self.addCleanup(self.r.delete, flush_key)
+        self.addCleanup(self.delete_budget_state)
+        # test_team_notifications.py: a feed list makes each account's social services record, and the next class to
+        # reuse these ids must find none.
+        self.addCleanup(
+            lambda: MSocialServices.objects(user_id__in=[person.pk for person in self.people]).delete()
+        )
         self.stories = {}
         self.titles = {}
         self.arrived = 0
@@ -180,6 +201,31 @@ class FrequencyMixin(TeamNotificationsMixin):
 
         self.patch(notification_models, "APNSClient", new=SayingAPNSClient)
         self.patch(notification_models, "fcm_session", return_value=SimpleNamespace(post=fcm_post))
+
+    def delete_budget_state(self):
+        """The budget's counts of these people's devices and of this team's emails, which name no id of the tests
+        (apps/notifications/budget.py)."""
+        digests = [
+            budget.destination_digest("iphone-%s" % person.username, apple=True) for person in self.people
+        ]
+        digests += [budget.destination_digest("android-%s" % person.username) for person in self.people]
+        # test_team_notifications.py: every day the tests' clock can reach from where it started.
+        days = {
+            time.strftime("%Y%m%d", time.gmtime(self.started + days_later * budget.DAY_SECONDS))
+            for days_later in range(3)
+        }
+        keys = []
+        for day in days:
+            for digest in digests:
+                keys += [
+                    budget.destination_pushes_key(digest, day),
+                    "notify_destination_cut:%s:%s" % (digest, day),
+                ]
+            keys += [
+                budget.team_emails_key(self.team.pk, day),
+                "notify_team_emails_cut:%s:%s" % (self.team.pk, day),
+            ]
+        self.r.delete(*keys)
 
     def set_frequency(self, user, feed, notification_frequency, *types):
         """Notifications of a site set with a frequency, as a setting made a week ago, so today's stories are newer
@@ -379,3 +425,145 @@ class Test_TeamNotificationFrequency(FrequencyMixin, TestCase):
         self.assertEqual(self.flush(minutes=61), {"owner": ["browser: 2 new stories"]})
         for teammate in (self.marta, self.rosa, self.tomas):
             self.assertEqual(self.held_keys(teammate), [])
+
+
+class Test_TeamNotificationBudget(FrequencyMixin, TestCase):
+    """The team's setting for harbor, a site everyone on the team sees, as a team source of
+    apps/notifications/budget.py."""
+
+    everyone = ("owner", "marta", "rosa", "tomas")
+
+    def setUp(self):
+        super().setUp()
+        # test_team_notifications.py: a minute into a clock hour, so a test's stories share one hour's budget.
+        self.clock = budget.hour_start(self.clock) + 60
+
+    def a_full_hour(self):
+        """Twelve stories on harbor, three a fetch as fetches send them, each sent at once to everyone."""
+        for fetch in range(4):
+            titles = ["Harbor %s" % (fetch * 3 + number) for number in (1, 2, 3)]
+            self.assertEqual(
+                self.arrive(self.harbor, *titles),
+                {username: sorted("browser: %s" % title for title in titles) for username in self.everyone},
+            )
+
+    def emails_sent_today(self, user, count):
+        """The person's own notification emails today, as models.py count_email counts them."""
+        statistics = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
+        statistics.hset("emails_sent:%s" % datetime.datetime.now().strftime("%Y%m%d"), user.pk, count)
+
+    def emailed(self, sent):
+        return sorted(
+            username for username, said in sent.items() if any(s.startswith("email: ") for s in said)
+        )
+
+    def team_pool_left(self, left):
+        people = TeamMember.objects.filter(team=self.team, status=TeamMember.STATUS_ACTIVE).count()
+        self.r.set(
+            budget.team_emails_key(self.team.pk, budget.today()),
+            budget.TEAM_EMAILS_PER_PERSON_PER_DAY * people - left,
+        )
+
+    def test_a_busy_team_site_sends_twelve_stories_an_hour_at_once_and_not_the_thirteenth(self):
+        self.set_frequency(self.rosa, self.harbor, "immediately", "web")
+
+        self.a_full_hour()
+
+        self.assertEqual(self.arrive(self.harbor, "Harbor 13"), {})
+
+    def test_the_hours_held_stories_come_as_one_summary_once_the_hour_ends_and_only_then(self):
+        self.set_frequency(self.rosa, self.harbor, "immediately", "web")
+        self.a_full_hour()
+        self.assertEqual(self.arrive(self.harbor, "Harbor 13", "Harbor 14"), {})
+
+        self.assertEqual(self.flush(minutes=30), {})
+        self.assertEqual(
+            self.flush(minutes=30), {username: ["browser: 2 new stories"] for username in self.everyone}
+        )
+        self.assertEqual(self.flush(minutes=5), {})
+
+    def test_a_new_clock_hour_starts_a_new_count(self):
+        self.set_frequency(self.rosa, self.harbor, "immediately", "web")
+        self.a_full_hour()
+
+        self.clock = budget.hour_start(self.clock) + budget.HOUR_SECONDS + 60
+
+        self.assertEqual(
+            self.arrive(self.harbor, "Harbor next"),
+            {username: ["browser: Harbor next"] for username in self.everyone},
+        )
+
+    def test_a_destination_past_two_hundred_team_pushes_a_day_is_skipped_and_nothing_else_is(self):
+        self.set_frequency(self.rosa, self.harbor, "immediately", "web", "ios")
+        rosas_iphone = budget.destination_pushes_key(
+            budget.destination_digest("iphone-rosa", apple=True), budget.today()
+        )
+        self.r.set(rosas_iphone, budget.PUSHES_PER_DESTINATION_PER_DAY - 1)
+
+        self.assertEqual(
+            self.arrive(self.harbor, "Harbor fair")["rosa"], ["browser: Harbor fair", "iphone: Harbor fair"]
+        )
+        sent = self.arrive(self.harbor, "Harbor ferry")
+
+        self.assertEqual(sent["rosa"], ["browser: Harbor ferry"])
+        self.assertEqual(sent["marta"], ["browser: Harbor ferry", "iphone: Harbor ferry"])
+
+    def test_a_teams_emails_stop_at_its_pool_for_the_day_and_its_pushes_go_on(self):
+        self.set_frequency(self.rosa, self.harbor, "immediately", "email", "ios")
+        self.team_pool_left(1)
+
+        sent = self.arrive(self.harbor, "Harbor fair")
+
+        self.assertEqual(self.emailed(sent), ["owner"])
+        self.assertEqual(
+            sorted(username for username, said in sent.items() if "iphone: Harbor fair" in said),
+            sorted(self.everyone),
+        )
+
+    def test_a_person_at_their_own_email_limit_takes_nothing_from_the_teams_pool(self):
+        self.set_frequency(self.rosa, self.harbor, "immediately", "email")
+        self.team_pool_left(1)
+        for person in (self.owner, self.marta, self.rosa):
+            self.emails_sent_today(person, settings.MAX_EMAILS_SENT_PER_DAY_PER_USER)
+
+        self.assertEqual(self.emailed(self.arrive(self.harbor, "Harbor fair")), ["tomas"])
+
+    def test_a_team_email_counts_against_its_recipients_own_limit(self):
+        self.set_frequency(self.rosa, self.harbor, "immediately", "email")
+        self.emails_sent_today(self.rosa, settings.MAX_EMAILS_SENT_PER_DAY_PER_USER - 1)
+
+        self.assertIn("rosa", self.emailed(self.arrive(self.harbor, "Harbor fair")))
+        self.assertEqual(self.emailed(self.arrive(self.harbor, "Harbor ferry")), ["marta", "owner", "tomas"])
+
+    def queue_sub_tasks(self):
+        """SendTeamNotifications as queued, with sub tasks of at most 3, so four recipients need two."""
+        queued = []
+        self.patch(budget, "TEAM_SEND_BATCH", new=3)
+        self.patch(SendTeamNotifications, "delay", side_effect=lambda *args: queued.append(args))
+        return queued
+
+    def test_a_large_teams_story_is_sent_in_sub_tasks_of_at_most_the_batch(self):
+        queued = self.queue_sub_tasks()
+        self.set_frequency(self.rosa, self.harbor, "immediately", "web")
+
+        self.assertEqual(self.arrive(self.harbor, "Harbor fair"), {})
+        self.assertEqual([len(args[4]) for args in queued], [3, 1])
+
+        self.assertEqual(
+            self.sending(lambda: [SendTeamNotifications(*args) for args in queued]),
+            {username: ["browser: Harbor fair"] for username in self.everyone},
+        )
+
+    def test_a_sub_task_or_its_parent_run_twice_send_each_recipient_a_story_once(self):
+        queued = self.queue_sub_tasks()
+        self.set_frequency(self.rosa, self.harbor, "immediately", "web")
+        self.arrive(self.harbor, "Harbor fair")
+
+        sent = self.sending(lambda: [SendTeamNotifications(*args) for args in queued + queued])
+        queued.clear()
+        again = self.sending(
+            lambda: MUserFeedNotification.push_feed_notifications(self.harbor.pk, new_stories=1)
+        )
+
+        self.assertEqual(sent, {username: ["browser: Harbor fair"] for username in self.everyone})
+        self.assertEqual((again, queued), ({}, []))

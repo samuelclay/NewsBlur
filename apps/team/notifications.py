@@ -8,14 +8,22 @@ and browser and with their own checks: not seen in 90 days, their own plan, thei
 record of what they have been sent, so nobody is sent one story twice. A teammate's own setting for a site rests while
 the site is a team site for them, so it never sends beside the team's, and it sends again once the site is no team
 site of theirs. A setting on a site in no team folder, and every setting of an account on no team, sends as it always
-has."""
+has.
+
+The team's setting for a site is a team source, which the team's notification budget counts and bounds
+(apps/notifications/budget.py, send_team_story): stories an hour, pushes a day to each device, and the team's emails
+a day."""
+
+import html
 
 import redis
 from django.conf import settings
 from django.contrib.auth.models import User
 
+from apps.notifications import budget
 from apps.notifications.models import MUserFeedNotification
 from apps.reader.models import UserSubscription
+from apps.rss_feeds.models import Feed, MStory
 from apps.team.accounts import site_accounts
 
 
@@ -91,3 +99,74 @@ def team_deliveries(notification, usersub, recipients):
         )
         deliveries.append((reader_notification, reader_subscription))
     return deliveries
+
+
+def send_team_story(setting, owner, deliveries, story, classifiers, force=False):
+    """Send one new story of the team's setting for a site, setting on its owner's account, to everyone deliveries
+    (team_deliveries) reaches, deciding once for all of them. The story passes the setting's test once, with the
+    team's classifiers. Within the source's budget for the clock hour (apps/notifications/budget.py), each recipient's
+    own frequency then holds the story or sends it at once, and the story counts once against the hour if it is sent at
+    once to anyone; past the budget it is held for every recipient until the hour ends
+    (apps/notifications/frequency.py hold_until). With more than budget.TEAM_SEND_BATCH recipients the sending is
+    spread over SendTeamNotifications sub tasks, which only send. Returns whether the story was sent at once to anyone,
+    or handed to sub tasks to be."""
+    # notifications.py: frequency.py and tasks.py import this module.
+    from apps.notifications import frequency
+    from apps.notifications.tasks import SendTeamNotifications
+
+    if not setting.passes_score(story, classifiers):
+        return False
+    team_id = site_accounts(owner).team_id
+    source = budget.team_source(team_id, "site", setting.feed_id)
+    hour = None
+    if force:
+        send_now = deliveries
+    else:
+        hour = budget.take_story_slot(source)
+        if hour is None:
+            until = budget.hour_start() + budget.HOUR_SECONDS
+            for delivery, _ in deliveries:
+                frequency.hold_until(delivery, story, setting.user_id, until)
+            return False
+        send_now = [
+            (delivery, delivery_usersub)
+            for delivery, delivery_usersub in deliveries
+            if not frequency.holds_story(delivery, story, setting.user_id)
+        ]
+    if len(deliveries) > budget.TEAM_SEND_BATCH and send_now:
+        for start in range(0, len(send_now), budget.TEAM_SEND_BATCH):
+            batch = send_now[start : start + budget.TEAM_SEND_BATCH]
+            SendTeamNotifications.delay(
+                setting.feed_id,
+                story["story_hash"],
+                setting.user_id,
+                team_id,
+                [delivery.user_id for delivery, _ in batch],
+                force,
+            )
+        return True
+    sent = False
+    for delivery, delivery_usersub in send_now:
+        sent = delivery.send_story_now(story, delivery_usersub, force=force, team_source=source) or sent
+    if not sent and hour is not None:
+        budget.give_back_story_slot(source, hour)
+    return sent
+
+
+def deliver_team_story(feed_id, story_hash, holder_id, team_id, recipient_ids, force=False):
+    """A SendTeamNotifications sub task: send one story of the team's setting for a site, kept on holder_id's account,
+    at once to these recipients, as send_team_story decided. It decides nothing again, and each recipient's claims keep
+    it to once a channel however often it runs."""
+    setting = MUserFeedNotification.objects(user_id=holder_id, feed_id=feed_id).first()
+    usersub = (
+        UserSubscription.objects.filter(user_id=holder_id, feed_id=feed_id).select_related("feed").first()
+    )
+    found = MStory.objects(story_hash=story_hash).first()
+    if not setting or not usersub or not found:
+        return
+    story = Feed.format_stories([found])[0]
+    story["story_content"] = html.unescape(story["story_content"])
+    source = budget.team_source(team_id, "site", feed_id)
+    recipients = list(User.objects.select_related("profile").filter(pk__in=recipient_ids).order_by("pk"))
+    for delivery, delivery_usersub in team_deliveries(setting, usersub, recipients):
+        delivery.send_story_now(story, delivery_usersub, force=force, team_source=source)

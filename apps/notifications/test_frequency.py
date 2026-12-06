@@ -240,10 +240,10 @@ class Test_NotificationFrequency(FrequencyMixin, TestCase):
         self.arrive(self.weather, "Wind", "Hail")
         send_summary_ios = MUserFeedNotification.send_summary_ios
 
-        def dying(sender, *args):
+        def dying(sender, *args, **kwargs):
             # test_frequency.py: the worker stops partway, here as it starts the iPhone summary, and only once.
             if not sender.is_ios:
-                return send_summary_ios(sender, *args)
+                return send_summary_ios(sender, *args, **kwargs)
             MUserFeedNotification.send_summary_ios = send_summary_ios
             raise SystemExit("worker stopped")
 

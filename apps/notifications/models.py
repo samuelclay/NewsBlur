@@ -52,6 +52,7 @@ from apps.analyzer.models import (
     MClassifierTitle,
     compute_story_score,
 )
+from apps.notifications import budget
 from apps.reader.folders import resolve_folders
 from apps.reader.models import UserSubscription
 
@@ -395,7 +396,11 @@ class MUserFeedNotification(mongo.Document):
     @classmethod
     def push_feed_notifications(cls, feed_id, new_stories, force=False):
         # models.py: apps/team/notifications.py imports this module.
-        from apps.team.notifications import team_deliveries, team_recipients
+        from apps.team.notifications import (
+            send_team_story,
+            team_deliveries,
+            team_recipients,
+        )
 
         feed = Feed.get_by_id(feed_id)
         notifications = MUserFeedNotification.users_for_feed(feed.pk)
@@ -467,6 +472,16 @@ class MUserFeedNotification(mongo.Document):
                     user_feed_notification.save()
 
                 story["story_content"] = html.unescape(story["story_content"])
+
+                if recipients is not None:
+                    # models.py: a team site's setting is a team source, which the team's budget counts and which
+                    # decides once for every teammate it reaches (apps/team/notifications.py send_team_story).
+                    if send_team_story(
+                        user_feed_notification, user, deliveries, story, classifiers, force=force
+                    ):
+                        sent_count += 1
+                        total_sent_count += 1
+                    continue
 
                 sent = False
                 for delivery, delivery_usersub in deliveries:
@@ -549,14 +564,7 @@ class MUserFeedNotification(mongo.Document):
         """Send a story on this setting's channels. holder_id is the account holding the setting, the team owner's
         for a teammate's copy of a team site's setting (apps/team/notifications.py); this setting's own by default.
         Returns whether it was sent now: a story held for its window's summary is not."""
-        story_score = self.story_score(story, classifiers)
-        if self.is_focus and story_score <= 0:
-            if settings.DEBUG:
-                logging.debug("Is focus, but story is hidden")
-            return False
-        elif story_score < 0:
-            if settings.DEBUG:
-                logging.debug("Is unread, but story is hidden")
+        if not self.passes_score(story, classifiers):
             return False
 
         # models.py: a setting with a frequency other than immediately sends the first story of a quiet window and
@@ -567,6 +575,25 @@ class MUserFeedNotification(mongo.Document):
         if not force and frequency.holds_story(self, story, holder_id or self.user_id):
             return False
 
+        return self.send_story_now(story, usersub, force=force)
+
+    def passes_score(self, story, classifiers):
+        """Whether the story passes this setting's test: shown by the classifiers, and in Focus for a Focus setting."""
+        story_score = self.story_score(story, classifiers)
+        if self.is_focus and story_score <= 0:
+            if settings.DEBUG:
+                logging.debug("Is focus, but story is hidden")
+            return False
+        elif story_score < 0:
+            if settings.DEBUG:
+                logging.debug("Is unread, but story is hidden")
+            return False
+        return True
+
+    def send_story_now(self, story, usersub, force=False, team_source=None):
+        """Send a story on each of this setting's channels that claims it, at most once a channel for the account.
+        team_source is the apps/notifications/budget.py source of a team's setting, whose pushes and emails its
+        budget counts. Returns whether any channel was sent."""
         user = User.objects.get(pk=self.user_id)
         channels_to_send = MUserClassifierNotification.claim_story_channels(
             self.user_id,
@@ -582,8 +609,7 @@ class MUserFeedNotification(mongo.Document):
 
         logging.user(
             user,
-            "~FCSending push notification: %s/%s (score: %s)"
-            % (story["story_title"][:40], story["story_hash"], story_score),
+            "~FCSending push notification: %s/%s" % (story["story_title"][:40], story["story_hash"]),
         )
 
         original_channels = (self.is_email, self.is_web, self.is_ios, self.is_android)
@@ -594,9 +620,9 @@ class MUserFeedNotification(mongo.Document):
             self.is_android = channels_to_send.get("android", False)
 
             self.send_web(story, user)
-            self.send_ios(story, user, usersub)
-            self.send_android(story, user)
-            self.send_email(story, usersub)
+            self.send_ios(story, user, usersub, team_source=team_source)
+            self.send_android(story, user, team_source=team_source)
+            self.send_email(story, usersub, team_source=team_source)
 
             MUserClassifierNotification.mark_story_sent(
                 self.user_id,
@@ -618,7 +644,7 @@ class MUserFeedNotification(mongo.Document):
         r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
         r.publish(user.username, "notification:%s,%s" % (story["story_hash"], story["story_title"]))
 
-    def send_ios(self, story, user, usersub):
+    def send_ios(self, story, user, usersub, team_source=None):
         if not self.is_ios:
             return
 
@@ -649,11 +675,13 @@ class MUserFeedNotification(mongo.Document):
             payload,
             "~BMStory notification by iOS: ~FY~SB%s~SN~BM~FY/~SB%s"
             % (story["story_title"][:50], usersub.feed.feed_title[:50]),
+            team_source=team_source,
         )
 
-    def send_apns(self, user, payload, log_line):
+    def send_apns(self, user, payload, log_line, team_source=None):
         """Push an iOS payload to each of this setting's account's devices, logging log_line for each, and drop the
-        tokens APNs refused."""
+        tokens APNs refused. A team source's push skips a device past its day's budget (apps/notifications/budget.py).
+        """
         tokens = MUserNotificationTokens.get_tokens_for_user(self.user_id)
         # Using APNS with Token-based authentication (recommended by Apple):
         # 1. Go to Apple Developer Portal -> Certificates, Identifiers & Profiles -> Keys
@@ -692,6 +720,10 @@ class MUserFeedNotification(mongo.Document):
 
         confirmed_ios_tokens = []
         for token in tokens.ios_tokens:
+            if team_source and not budget.take_destination_push(token, user, apple=True):
+                # models.py: a push not sent says nothing of the token, so it is kept.
+                confirmed_ios_tokens.append(token)
+                continue
             logging.user(user, log_line)
 
             notification = IOSNotification(payload=payload, topic="com.newsblur.NewsBlur")
@@ -726,7 +758,7 @@ class MUserFeedNotification(mongo.Document):
             tokens.ios_tokens = confirmed_ios_tokens
             tokens.save()
 
-    def send_android(self, story, user):
+    def send_android(self, story, user, team_source=None):
         if not self.is_android:
             return
 
@@ -741,11 +773,13 @@ class MUserFeedNotification(mongo.Document):
             },
             "~BMStory notification by Android: ~FY~SB%s~SN~BM~FY/~SB%s"
             % (story["story_title"][:50], story["story_hash"]),
+            team_source=team_source,
         )
 
-    def send_fcm(self, user, data, log_line):
+    def send_fcm(self, user, data, log_line, team_source=None):
         """Send an FCM data message to each of this setting's account's Android devices, logging log_line for each,
-        and drop the tokens FCM says can never work again."""
+        and drop the tokens FCM says can never work again. A team source's message skips a device past its day's
+        budget (apps/notifications/budget.py)."""
         # models.py: Android pushes stay off until the Firebase service account key is in settings.
         if not settings.FCM_SERVICE_ACCOUNT_INFO:
             return
@@ -766,6 +800,8 @@ class MUserFeedNotification(mongo.Document):
 
         dead_tokens = []
         for token in tokens.android_tokens:
+            if team_source and not budget.take_destination_push(token, user):
+                continue
             logging.user(user, log_line)
 
             message = {
@@ -805,7 +841,7 @@ class MUserFeedNotification(mongo.Document):
             # flight (set_android_token in views.py) is not overwritten.
             MUserAndroidTokens.objects(user_id=self.user_id).update(pull_all__android_tokens=dead_tokens)
 
-    def send_email(self, story, usersub, classifier_match_desc=None):
+    def send_email(self, story, usersub, classifier_match_desc=None, team_source=None):
         if not self.is_email:
             return
 
@@ -815,7 +851,7 @@ class MUserFeedNotification(mongo.Document):
             logging.user(usersub.user, "~BMSkipping Story notification by email: ~FRno email address")
             return
 
-        if not self.count_email(usersub):
+        if not self.count_email(usersub, team_source=team_source):
             return
 
         feed = usersub.feed
@@ -855,9 +891,11 @@ class MUserFeedNotification(mongo.Document):
             % (story["story_title"][:50], usersub.feed.feed_title[:50]),
         )
 
-    def count_email(self, usersub):
+    def count_email(self, usersub, team_source=None):
         """Count one more notification email to usersub's account today, and whether it may still go out under
-        settings.MAX_EMAILS_SENT_PER_DAY_PER_USER."""
+        settings.MAX_EMAILS_SENT_PER_DAY_PER_USER and, for a team source's email, the team's pool
+        (apps/notifications/budget.py). The account's own limit is asked first, so an account at it takes nothing from
+        the pool, and an email the pool refuses is not counted against the account."""
         # Increment the daily email counter for this user
         r = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
         emails_sent_date_key = f"emails_sent:{datetime.datetime.now().strftime('%Y%m%d')}"
@@ -869,6 +907,9 @@ class MUserFeedNotification(mongo.Document):
                 usersub.user,
                 "~BMSent too many email Story notifications by email: ~FR~SB%s~SN~FR emails" % (count),
             )
+            return False
+        if team_source and not budget.take_team_email(team_source):
+            r.hincrby(emails_sent_date_key, usersub.user_id, -1)
             return False
         return True
 
@@ -898,7 +939,7 @@ class MUserFeedNotification(mongo.Document):
         r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
         r.publish(user.username, "notification:%s,%s" % (stories[0]["story_hash"], body))
 
-    def send_summary_ios(self, stories, count, user, usersub):
+    def send_summary_ios(self, stories, count, user, usersub, team_source=None):
         """A summary as an ordinary iOS alert: the site's title over "5 new stories". Opening it opens the site at its
         newest held story. It carries no story category, so it offers no story's actions."""
         if not self.is_ios:
@@ -917,10 +958,13 @@ class MUserFeedNotification(mongo.Document):
             alert=IOSPayloadAlert(title=title, body=body), custom=custom_data, mutable_content=True
         )
         self.send_apns(
-            user, payload, "~BMSummary notification by iOS: ~FY~SB%s~SN~BM~FY/~SB%s" % (count, title[:50])
+            user,
+            payload,
+            "~BMSummary notification by iOS: ~FY~SB%s~SN~BM~FY/~SB%s" % (count, title[:50]),
+            team_source=team_source,
         )
 
-    def send_summary_android(self, stories, count, user):
+    def send_summary_android(self, stories, count, user, team_source=None):
         """A summary as an Android data message of type "summary", with the newest held story's hash. FCM rejects
         data values that are not strings."""
         if not self.is_android:
@@ -936,9 +980,10 @@ class MUserFeedNotification(mongo.Document):
                 "user_id": str(self.user_id),
             },
             "~BMSummary notification by Android: ~FY~SB%s~SN~BM~FY/~SB%s" % (count, self.feed_id),
+            team_source=team_source,
         )
 
-    def send_summary_email(self, stories, count, usersub):
+    def send_summary_email(self, stories, count, usersub, team_source=None):
         """One email of the held stories, these listed newest first and the rest counted, counted once against the
         day's email limit."""
         if not self.is_email:
@@ -949,7 +994,7 @@ class MUserFeedNotification(mongo.Document):
             logging.user(usersub.user, "~BMSkipping summary notification by email: ~FRno email address")
             return
 
-        if not self.count_email(usersub):
+        if not self.count_email(usersub, team_source=team_source):
             return
 
         feed = usersub.feed

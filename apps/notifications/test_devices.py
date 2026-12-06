@@ -17,7 +17,9 @@ Ways this can fail, listed before the code:
   senders, or a forget takes its token from another account's lists;
 - a subscription to a private address or another port is stored;
 - the ceiling removes a device that reported again, or moved to another account, after it was chosen;
-- an Apple token that is not whole bytes in hex is stored, or one token written in two cases is held twice."""
+- an Apple token that is not whole bytes in hex is stored, or one token written in two cases is held twice;
+- a report that repeats what the device held reads the other accounts' token lists, or a new device, a moved one or
+  a changed token leaves its token in them, or an upper case entry there is missed."""
 
 import base64
 import datetime
@@ -405,6 +407,39 @@ class Test_NotificationDevices(TestCase):
 
         self.assertEqual(self.pushed_to(self.ana), [])
         self.assertEqual(self.pushed_to(self.ben), ["ABCD1234", "fcm:pixel"])
+
+    def test_a_report_that_repeats_what_the_device_held_reads_neither_token_list(self):
+        self.report(self.ana, "ana-iphone", push="abcd1234")
+        self.report(self.ana, "ana-pixel", platform="android", push="fcm:pixel")
+
+        with patch.object(devices, "_pull_native_token", wraps=devices._pull_native_token) as pulled:
+            self.report(self.ana, "ana-iphone", push="ABCD1234", name="Ana's iPhone")
+            self.report(self.ana, "ana-pixel", platform="android", push="fcm:pixel", app_on="true")
+
+        self.assertEqual(pulled.call_count, 0)
+
+    def test_a_device_that_moves_to_another_account_takes_its_token_from_the_earlier_ones(self):
+        self.report(self.ana, "shared-iphone", push="abcd1234")
+        self.register_the_old_way(self.ana, apns_token="ABCD1234")
+
+        self.report(self.ben, "shared-iphone", push="abcd1234")
+
+        self.assertEqual(self.pushed_to(self.ana), [])
+
+    def test_a_device_that_now_holds_another_token_takes_it_from_the_other_accounts(self):
+        self.report(self.ben, "ben-iphone", push="1111aaaa")
+        self.register_the_old_way(self.ana, apns_token="2222BBBB")
+
+        self.report(self.ben, "ben-iphone", push="2222bbbb")
+
+        self.assertEqual(self.pushed_to(self.ana), [])
+
+    def test_an_upper_case_entry_in_another_accounts_list_is_taken_by_a_lower_case_report(self):
+        self.register_the_old_way(self.ana, apns_token="ABCD1234")
+
+        self.report(self.ben, "ben-iphone", push="abcd1234")
+
+        self.assertEqual(self.pushed_to(self.ana), [])
 
     def test_a_subscription_on_another_port_is_refused(self):
         endpoints = {

@@ -26,12 +26,17 @@ The rules, each kept here:
   after taking a pair leaves the lease to run out: the pair is then due again, and the next run sends the channels
   the dead one had not finished (each finished channel is recorded as it is sent). A channel sent in the moment
   between its send and that record is sent a second time; that is the price of never losing a summary silently.
+- A team source past its hour's budget (apps/notifications/budget.py) holds a story for each recipient until the
+  clock hour ends (hold_until): the pair is due no sooner than that and no sooner than its own window's end, and is
+  never taken before the hour ends, whatever else made it due. Its summary is then sent as any other.
 
 Redis (REDIS_STORY_HASH_POOL, beside the story claims), each per pair "<recipient>:<site>:<holder>":
 - notify_window:<pair>, the end of the open window, living as long as the window;
 - notify_held:<pair>, the newest HELD_KEPT held story hashes, scored by story date;
 - notify_held_count:<pair>, how many stories were held in all;
 - notify_flush_done:<pair>, the channels a run has finished, while a summary is being sent;
+- notify_held_until:<pair>, the end of the clock hour a team's budget held a story for, which no run takes the pair
+  before, living as long as the held stories;
 - FLUSH_KEY, every pair with something held, scored by when it is due: its window's end, or the end of the lease of
   the run sending it."""
 
@@ -42,6 +47,7 @@ import redis
 from django.conf import settings
 from django.contrib.auth.models import User
 
+from apps.notifications import budget
 from apps.notifications.models import (
     MUserClassifierNotification,
     MUserFeedNotification,
@@ -92,11 +98,45 @@ end
 return 1
 """
 
+# frequency.py: a story a team's budget holds until the clock hour ends (ARGV[4]), whatever the pair's window: the pair
+# is due no sooner than the hour's end, its own window's end or when it was due already, and is not taken before the
+# hour's end.
+BUDGET_HOLD_SCRIPT = """
+local hour_end = tonumber(ARGV[4])
+local due = hour_end
+local window_end = redis.call('GET', KEYS[5])
+if window_end and tonumber(window_end) > due then
+    due = tonumber(window_end)
+end
+local pending = redis.call('ZSCORE', KEYS[3], ARGV[1])
+if pending and tonumber(pending) > due then
+    due = tonumber(pending)
+end
+if redis.call('ZADD', KEYS[1], 'NX', ARGV[3], ARGV[2]) == 1 then
+    redis.call('INCR', KEYS[2])
+end
+redis.call('ZREMRANGEBYRANK', KEYS[1], 0, -(tonumber(ARGV[5]) + 1))
+redis.call('EXPIRE', KEYS[1], ARGV[6])
+redis.call('EXPIRE', KEYS[2], ARGV[6])
+redis.call('ZADD', KEYS[3], due, ARGV[1])
+local held_until = redis.call('GET', KEYS[4])
+if not held_until or tonumber(held_until) < hour_end then
+    redis.call('SET', KEYS[4], hour_end, 'EX', ARGV[6])
+end
+return 1
+"""
+
 # frequency.py: a due pair is leased to this run, and what is held is read, not removed, so a run that dies leaves it
-# for the next. Nothing for a pair that is not due, or that another run has leased.
+# for the next. Nothing for a pair that is not due, that another run has leased, or that a team's budget holds until
+# a later hour's end, which it is made due at.
 TAKE_SCRIPT = """
 local due = redis.call('ZSCORE', KEYS[1], ARGV[1])
 if not due or tonumber(due) > tonumber(ARGV[2]) then
+    return false
+end
+local held_until = redis.call('GET', KEYS[5])
+if held_until and tonumber(held_until) > tonumber(ARGV[2]) then
+    redis.call('ZADD', KEYS[1], held_until, ARGV[1])
     return false
 end
 redis.call('ZADD', KEYS[1], ARGV[3], ARGV[1])
@@ -169,6 +209,24 @@ def holds_story(setting, story, holder_id):
     return bool(int(held))
 
 
+def hold_until(setting, story, holder_id, until):
+    """Hold a story that passed the setting's test for its recipient until `until`, the end of the clock hour a team's
+    budget is spent for (apps/notifications/budget.py), however the setting's frequency would send it. setting and
+    holder_id are as holds_story takes them."""
+    pair = pair_name(setting.user_id, setting.feed_id, holder_id)
+    _redis().register_script(BUDGET_HOLD_SCRIPT)(
+        keys=[held_key(pair), count_key(pair), FLUSH_KEY, held_until_key(pair), window_key(pair)],
+        args=[
+            pair,
+            story["story_hash"],
+            int(time.mktime(story["story_date"].timetuple())),
+            int(until),
+            HELD_KEPT,
+            window_seconds(setting) + HELD_GRACE_SECONDS,
+        ],
+    )
+
+
 def flush_held():
     """Send the summary of every pair whose window has ended, at most FLUSH_BATCH of them. Returns how many were
     taken."""
@@ -201,6 +259,10 @@ def done_key(pair):
     return "notify_flush_done:%s" % pair
 
 
+def held_until_key(pair):
+    return "notify_held_until:%s" % pair
+
+
 def _redis():
     return redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
 
@@ -212,7 +274,8 @@ def _text(value):
 def _flush_pair(r, pair, at):
     """Lease one due pair and send its channels. Returns whether this run took it."""
     taken = r.register_script(TAKE_SCRIPT)(
-        keys=[FLUSH_KEY, held_key(pair), count_key(pair), done_key(pair)], args=[pair, at, at + LEASE_SECONDS]
+        keys=[FLUSH_KEY, held_key(pair), count_key(pair), done_key(pair), held_until_key(pair)],
+        args=[pair, at, at + LEASE_SECONDS],
     )
     if not taken:
         return False
@@ -225,8 +288,8 @@ def _flush_pair(r, pair, at):
     sent = False
     length = 0
     if delivery:
-        setting, usersub, recipient = delivery
-        sent = _send(r, pair, setting, usersub, recipient, hashes, count, done)
+        setting, usersub, recipient, team_source = delivery
+        sent = _send(r, pair, setting, usersub, recipient, hashes, count, done, team_source)
         length = window_seconds(setting)
     r.register_script(FINISH_SCRIPT)(
         keys=[FLUSH_KEY, held_key(pair), count_key(pair), done_key(pair), window_key(pair)],
@@ -236,9 +299,10 @@ def _flush_pair(r, pair, at):
 
 
 def _delivery(recipient_id, feed_id, holder_id):
-    """(the setting as it reaches the recipient now, the subscription to send it on, the recipient), or None when the
-    setting, the subscription or the recipient is gone, or the setting reaches the recipient no more: the site is no
-    team site of theirs now, or another setting holds it for them."""
+    """(the setting as it reaches the recipient now, the subscription to send it on, the recipient, the team source it
+    sends as or None for a person's own setting), or None when the setting, the subscription or the recipient is gone,
+    or the setting reaches the recipient no more: the site is no team site of theirs now, or another setting holds it
+    for them."""
     recipient = User.objects.select_related("profile").filter(pk=recipient_id).first()
     if not recipient:
         return None
@@ -259,12 +323,12 @@ def _delivery(recipient_id, feed_id, holder_id):
     if not usersub:
         return None
     if readers is None:
-        return setting, usersub, recipient
+        return setting, usersub, recipient, None
     setting, usersub = team_deliveries(setting, usersub, [recipient])[0]
-    return setting, usersub, recipient
+    return setting, usersub, recipient, budget.team_source(site_accounts(holder).team_id, "site", feed_id)
 
 
-def _send(r, pair, setting, usersub, recipient, hashes, count, done):
+def _send(r, pair, setting, usersub, recipient, hashes, count, done, team_source):
     """Send each channel of the setting that this pair has not finished: the one story left on it as itself, two or
     more as a summary, or nothing when none is left. Returns whether anything was sent."""
     stories = _unread_stories(recipient, hashes)
@@ -284,9 +348,9 @@ def _send(r, pair, setting, usersub, recipient, hashes, count, done):
         if left:
             total = len(left) + beyond_kept
             if total == 1:
-                sent = _send_story(recipient, usersub, setting.feed_id, left[0], channel) or sent
+                sent = _send_story(recipient, usersub, setting.feed_id, left[0], channel, team_source) or sent
             else:
-                _send_summary(recipient, usersub, setting.feed_id, left, total, channel)
+                _send_summary(recipient, usersub, setting.feed_id, left, total, channel, team_source)
                 sent = True
         r.sadd(done_key(pair), channel)
         r.expire(done_key(pair), 2 * LEASE_SECONDS)
@@ -331,26 +395,26 @@ def _sender(recipient, feed_id, channel):
     return MUserFeedNotification(user_id=recipient.pk, feed_id=feed_id, **{"is_%s" % channel: True})
 
 
-def _send_story(recipient, usersub, feed_id, story, channel):
+def _send_story(recipient, usersub, feed_id, story, channel, team_source):
     """The one story left on a channel, sent as an ordinary notification of it and claimed as one, as the first story
-    of a window is. Returns whether it was sent."""
+    of a window is, within a team source's budget. Returns whether it was sent."""
     flags = {"is_%s" % channel: True}
     claimed = MUserClassifierNotification.claim_story_channels(recipient.pk, story["story_hash"], **flags)
     if not claimed.get(channel):
         return False
     sender = _sender(recipient, feed_id, channel)
     sender.send_web(story, recipient)
-    sender.send_ios(story, recipient, usersub)
-    sender.send_android(story, recipient)
-    sender.send_email(story, usersub)
+    sender.send_ios(story, recipient, usersub, team_source=team_source)
+    sender.send_android(story, recipient, team_source=team_source)
+    sender.send_email(story, usersub, team_source=team_source)
     MUserClassifierNotification.mark_story_sent(recipient.pk, story["story_hash"], **flags)
     return True
 
 
-def _send_summary(recipient, usersub, feed_id, stories, count, channel):
-    """One summary of count stories on a channel, made from these, the newest first."""
+def _send_summary(recipient, usersub, feed_id, stories, count, channel, team_source):
+    """One summary of count stories on a channel, made from these, the newest first, within a team source's budget."""
     sender = _sender(recipient, feed_id, channel)
     sender.send_summary_web(stories, count, recipient, usersub)
-    sender.send_summary_ios(stories, count, recipient, usersub)
-    sender.send_summary_android(stories, count, recipient)
-    sender.send_summary_email(stories, count, usersub)
+    sender.send_summary_ios(stories, count, recipient, usersub, team_source=team_source)
+    sender.send_summary_android(stories, count, recipient, team_source=team_source)
+    sender.send_summary_email(stories, count, usersub, team_source=team_source)

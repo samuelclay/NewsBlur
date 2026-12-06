@@ -92,8 +92,10 @@ def report_device(user, values):
         document["push_token"] = push["token"]
     if push.get("keys"):
         document["web_keys"] = push["keys"]
-    _store(device_id, document)
-    if push.get("token") and push["kind"] in ("apns", "fcm"):
+    took_token = _store(device_id, document)
+    # devices.py: the other accounts' lists have no index on their tokens, so they are read only when this report
+    # changed something, never for a report that repeats what the device already held.
+    if took_token and push.get("token") and push["kind"] in ("apns", "fcm"):
         _pull_native_token(push["kind"], push["token"], {"user_id": {"$ne": user.pk}})
     drop_chosen(choose_over_ceiling(user.pk, device_id))
     return _answer(device_id, document), None
@@ -203,7 +205,8 @@ def _store(device_id, document):
     """Write `document` as the device `device_id`: over the same account's own, keeping what the senders recorded on
     it, or in place of another account's, keeping nothing of it. A token it names is taken from any other device first.
     Each write names what it read, so a report from another account meanwhile, or another device taking the same
-    token, makes it read again. A device that keeps losing raises, as a fault."""
+    token, makes it read again. A device that keeps losing raises, as a fault. Returns whether the device took its
+    token anew: it is new, it moved from another account, or it holds a token it did not hold before."""
     collection = MNotificationDevice._get_collection()
     token = document.get("push_token")
     for _ in range(REPORT_ATTEMPTS):
@@ -212,11 +215,11 @@ def _store(device_id, document):
                 {"push_token": token, "device_id": {"$ne": device_id}},
                 {"$set": {"push_kind": "none"}, "$unset": {"push_token": "", "web_keys": ""}},
             )
-        held = collection.find_one({"device_id": device_id}, {"user_id": 1})
+        held = collection.find_one({"device_id": device_id}, {"user_id": 1, "push_token": 1})
         try:
             if held is None:
                 collection.insert_one(dict(document, device_id=device_id))
-                return
+                return True
             if held.get("user_id") == document["user_id"]:
                 unset = {field: "" for field in ("push_token", "web_keys") if field not in document}
                 update = {"$set": document}
@@ -230,16 +233,17 @@ def _store(device_id, document):
         except DuplicateKeyError:
             continue
         if result.matched_count:
-            return
+            return held.get("user_id") != document["user_id"] or held.get("push_token") != token
     raise RuntimeError("Device %s could not be stored after %s attempts" % (device_id, REPORT_ATTEMPTS))
 
 
 def _pull_native_token(kind, token, accounts):
     """Take an APNs or FCM token out of the lists the iOS and Android senders read (models.py MUserNotificationTokens
     and MUserAndroidTokens) of the accounts the filter `accounts` names. Those lists keep an Apple token as the app sent
-    it, so it is matched whatever its case. Only the values of the lists change."""
+    it, so it is matched in the two spellings an app writes, all lower case and all upper case, as exact values. Only
+    the values of the lists change."""
     if kind == "apns":
-        same_token = {"$regex": "^%s$" % re.escape(token), "$options": "i"}
+        same_token = {"$in": [token.lower(), token.upper()]}
         MUserNotificationTokens._get_collection().update_many(
             dict(accounts, ios_tokens=same_token), {"$pull": {"ios_tokens": same_token}}
         )
