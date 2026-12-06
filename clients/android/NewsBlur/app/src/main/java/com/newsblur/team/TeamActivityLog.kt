@@ -15,7 +15,8 @@ import com.google.gson.JsonObject
  * What the last Undo of the team's reorganization answered belongs to the team and role it was asked for: once it was
  * undone, what that undo put back and left shows over the entries (reorganizeOutcome) and its entry offers Undo no more;
  * once it was refused, or its answer was lost, a note says so under its entry (reorganizeNote). Both last until another
- * Undo is sent, and go with everything else for another team or role.
+ * Undo is sent, and go with everything else for another team or role. The question Undo asks first (reorganizeAsking)
+ * opens and closes without touching either, so a read that shows a lost Undo went through still settles it.
  */
 data class TeamActivityLog(
     val entries: List<TeamActivityEntry> = emptyList(),
@@ -31,6 +32,8 @@ data class TeamActivityLog(
     val read: Int = 0,
     val reorganizeOutcome: TeamReorganizeOutcome? = null,
     val reorganizeNote: TeamReorganizeNote? = null,
+    // TeamActivityLog.kt: the reorganization whose Undo question is open, asked in place under its entry.
+    val reorganizeAsking: Long? = null,
     // TeamActivityLog.kt: the feed list is to be read again, once, since a read showed that an Undo whose answer was
     // lost went through and changed the team's folders (feedsRead).
     val feedsToRead: Boolean = false,
@@ -76,14 +79,23 @@ data class TeamActivityLog(
         ).lostUndoSettled()
     }
 
-    /** Undo of the team's reorganization is sent: what the last one answered goes. */
+    /**
+     * Undo of that reorganization was pressed: its question opens. What the last answer said stays, under the entry and
+     * in the question, until another Undo is sent (reorganizeSent).
+     */
+    fun reorganizeAsked(reorganizationId: Long): TeamActivityLog = copy(reorganizeAsking = reorganizationId)
+
+    /** The question closed without sending (Cancel, back, another tab or question): what the last answer said stays. */
+    fun reorganizeAskClosed(): TeamActivityLog = copy(reorganizeAsking = null)
+
+    /** Undo of the team's reorganization is sent: what the last one answered goes; the question stays while it is out. */
     fun reorganizeSent(): TeamActivityLog = copy(reorganizeOutcome = null, reorganizeNote = null)
 
     /**
      * The log after Undo of the team's reorganization answered, asked by the team and role in askedFor. An answer for
      * another team or role than the log's now changes nothing, and the log itself is given back. Undone: what it put back
      * and left shows, and its entry offers Undo no more, even before the log is read again or when that read fails.
-     * Refused or lost: a note says so under its entry.
+     * Refused or lost: a note says so under its entry. Either way the question closes.
      */
     fun reorganizeAnswered(
         askedFor: Pair<Long, String>,
@@ -91,9 +103,10 @@ data class TeamActivityLog(
         undo: TeamReorganizeUndo,
     ): TeamActivityLog {
         if (askedFor != readFor) return this
+        val closed = copy(reorganizeAsking = null)
         return when (undo) {
             is TeamReorganizeUndo.Undone ->
-                copy(
+                closed.copy(
                     reorganizeOutcome = undo.outcome,
                     reorganizeNote = null,
                     entries =
@@ -105,8 +118,8 @@ data class TeamActivityLog(
                             }
                         },
                 )
-            is TeamReorganizeUndo.Refused -> copy(reorganizeNote = TeamReorganizeNote(reorganizationId, undo.message, lost = false))
-            TeamReorganizeUndo.NoAnswer -> copy(reorganizeNote = TeamReorganizeNote(reorganizationId, null, lost = true))
+            is TeamReorganizeUndo.Refused -> closed.copy(reorganizeNote = TeamReorganizeNote(reorganizationId, undo.message, lost = false))
+            TeamReorganizeUndo.NoAnswer -> closed.copy(reorganizeNote = TeamReorganizeNote(reorganizationId, null, lost = true))
         }
     }
 

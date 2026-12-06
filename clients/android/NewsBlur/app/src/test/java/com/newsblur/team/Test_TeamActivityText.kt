@@ -509,6 +509,35 @@ class Test_TeamActivityText {
         assertFalse(stays.feedsToRead)
     }
 
+    // Test_TeamActivityText.kt: and opening the Undo question, or opening and cancelling it, drops a lost answer's note,
+    // so a read that shows the undo went through no longer settles it and the feed list is never read again; or the
+    // question stays open after its answer.
+    @Test
+    fun test_opening_or_cancelling_the_undo_question_keeps_a_lost_answers_note_so_a_read_that_shows_the_undo_still_settles_it() {
+        val manager = team("manager")
+        val note = TeamReorganizeNote(1143, null, lost = true)
+        val lost =
+            log(manager, applied)
+                .reorganizeAsked(1143)
+                .reorganizeSent()
+                .reorganizeAnswered(manager.id to manager.role, 1143, TeamReorganizeUndo.NoAnswer)
+        // Test_TeamActivityText.kt: the answer closed the question it was sent from.
+        assertNull(lost.reorganizeAsking)
+        val opened = lost.reorganizeAsked(1143)
+        assertEquals(1143L, opened.reorganizeAsking)
+        for ((how, asking) in listOf("opened" to opened, "opened and cancelled" to opened.reorganizeAskClosed())) {
+            // Test_TeamActivityText.kt: the note stays, in the question while it is open and under the entry after, and a
+            // read that shows that reorganization undone settles it and asks for the feed list.
+            assertEquals(how, note, asking.reorganizeNote)
+            val settled = read(asking, undoneOf(1143), appliedUndone)
+            assertNull(how, settled.reorganizeNote)
+            assertTrue(how, settled.feedsToRead)
+        }
+        assertNull(opened.reorganizeAskClosed().reorganizeAsking)
+        // Test_TeamActivityText.kt: only sending another Undo drops it.
+        assertNull(opened.reorganizeSent().reorganizeNote)
+    }
+
     @Test
     fun test_undo_of_the_teams_reorganization_is_no_longer_offered_once_its_answer_says_it_was_undone_before_the_log_is_read_again() {
         val manager = team("manager")

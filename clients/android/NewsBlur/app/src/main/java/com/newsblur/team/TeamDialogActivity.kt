@@ -138,8 +138,8 @@ class TeamDialogActivity : NbActivity() {
     // TeamDialogActivity.kt: back closes a question asked in place first, then whatever the Folders and Coverage tabs
     // have open, then the dialog.
     private fun stepBack() {
-        if (confirming != null) {
-            confirming = null
+        if (confirming != null || activity.reorganizeAsking != null) {
+            closeQuestions()
             render()
             return
         }
@@ -273,7 +273,7 @@ class TeamDialogActivity : NbActivity() {
         read: Boolean,
     ) {
         tab = chosen
-        confirming = null
+        closeQuestions()
         if (read) {
             pane.tabShown(chosen)
             render()
@@ -387,7 +387,7 @@ class TeamDialogActivity : NbActivity() {
                             return@setOnClickListener
                         }
                         tab = each
-                        confirming = null
+                        closeQuestions()
                         if (tab == Tab.ACTIVITY) {
                             activity = activity.shown()
                             loadActivity(1)
@@ -893,9 +893,17 @@ class TeamDialogActivity : NbActivity() {
         question: String,
         key: String,
     ) {
+        activity = activity.reorganizeAskClosed()
         confirming = question
         errors.remove(key)
         render()
+    }
+
+    // TeamDialogActivity.kt: one question asked in place at a time: the dialog's own (confirming), or the Undo question
+    // of the team's reorganization, which the Activity log holds with that Undo's last answer (TeamActivityLog.kt).
+    private fun closeQuestions() {
+        confirming = null
+        activity = activity.reorganizeAskClosed()
     }
 
     private fun renderHandOver(
@@ -1099,7 +1107,9 @@ class TeamDialogActivity : NbActivity() {
             note?.let { row.addView(views.error(it)) }
             return
         }
-        if (confirming == key) {
+        // TeamDialogActivity.kt: the question opens and closes in the log (TeamActivityLog.reorganizeAsked), which keeps
+        // what the last answer said, so a lost answer's note shows in the question too and a later read still settles it.
+        if (activity.reorganizeAsking == reorganizationId) {
             views.confirm(
                 row,
                 views.sentence(TeamActivityText.reorganizeUndoQuestion(team)),
@@ -1109,8 +1119,7 @@ class TeamDialogActivity : NbActivity() {
                 destructive = false,
                 onAction = { undoReorganize(team, entry, key) },
                 onCancel = {
-                    confirming = null
-                    activity = activity.copy(reorganizeNote = null)
+                    activity = activity.reorganizeAskClosed()
                     render()
                 },
             )
@@ -1119,8 +1128,9 @@ class TeamDialogActivity : NbActivity() {
         views.buttons(
             row,
             views.button(getString(R.string.team_undo), enabled = key !in busy) {
-                activity = activity.copy(reorganizeNote = null)
-                askAbout(key, key)
+                confirming = null
+                activity = activity.reorganizeAsked(reorganizationId)
+                render()
             },
         )
         TeamActivityText.reorganizeUndoUntil(entry)?.let { until ->
@@ -1173,7 +1183,6 @@ class TeamDialogActivity : NbActivity() {
         lifecycleScope.launch {
             val undo = TeamReorganizeUndo.from(send(request))
             busy -= key
-            if (confirming == key) confirming = null
             val answered = activity.reorganizeAnswered(askedFor, reorganizationId, undo)
             // TeamDialogActivity.kt: the log gives itself back for an answer it doesn't take.
             val taken = answered !== activity
