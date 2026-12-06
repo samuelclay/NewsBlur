@@ -508,6 +508,13 @@ class Test_TwitterFetcherV2(TestCase):
         self.assertTrue(locked_fetcher.fetch_skipped)
         mock_get.assert_not_called()
 
+        # Releasing a lock via a real-Redis-like eval uses atomic compare-and-delete.
+        eval_redis = MagicMock()
+        TwitterFetcher(feed, client=self.api_client, r=eval_redis)._release_feed_lock(feed.pk, "tok-1")
+        eval_redis.eval.assert_called_once()
+        self.assertEqual(eval_redis.eval.call_args.args[2:], (FEED_LOCK_KEY % feed.pk, "tok-1"))
+        eval_redis.delete.assert_not_called()
+
     @patch("utils.feed_fetcher.validate_public_url")
     def test_cursor_commits_only_after_process_feed_succeeds_and_is_monotonic(self, _mock_validate):
         feed = Feed.objects.create(
@@ -516,6 +523,7 @@ class Test_TwitterFetcherV2(TestCase):
         self.fake_redis.set("xapi:feed:%s" % feed.pk, '{"enabled": true, "since_id": "100"}')
         responses = [
             _make_response(200, _sample_user_body(username="deferred")),
+            _make_response(200, {"data": [_sample_tweet("120")]}),
             _make_response(200, {"data": [_sample_tweet("120")]}),
             _make_response(200, {"data": [_sample_tweet("120")]}),
         ]
@@ -542,7 +550,19 @@ class Test_TwitterFetcherV2(TestCase):
                 disp.run_jobs()
             self.assertIn('"since_id": "100"', self.fake_redis.get("xapi:feed:%s" % feed.pk))
 
-            # Retry sends since_id=100 again; ProcessFeed returns FEED_OK -> cursor advances to 120.
+            # Second run: partial Mongo write error (FEED_OK with error=1) -> cursor still stays at 100.
+            def _error_process(pfeed_self):
+                pfeed_self.feed = feed
+                pfeed_self.lease_lost = False
+                return FEED_OK, {"new": 0, "updated": 0, "same": 0, "error": 1}
+
+            with patch.object(ProcessFeed, "process", autospec=True, side_effect=_error_process):
+                disp_err = Dispatcher(dict(opts), 1)
+                disp_err.add_jobs([[feed.pk]])
+                disp_err.run_jobs()
+            self.assertIn('"since_id": "100"', self.fake_redis.get("xapi:feed:%s" % feed.pk))
+
+            # Retry sends since_id=100 again; ProcessFeed returns clean FEED_OK -> cursor advances to 120.
             def _ok_process(pfeed_self):
                 pfeed_self.feed = feed
                 pfeed_self.lease_lost = False
@@ -554,9 +574,22 @@ class Test_TwitterFetcherV2(TestCase):
                 disp2.run_jobs()
 
         self.assertEqual(mock_get.call_args_list[2].kwargs["params"]["since_id"], "100")
+        self.assertEqual(mock_get.call_args_list[3].kwargs["params"]["since_id"], "100")
         self.assertIn('"since_id": "120"', self.fake_redis.get("xapi:feed:%s" % feed.pk))
-        # A slower worker committing an older cursor cannot move since_id backward.
-        commit_x_feed_state(feed.pk, {"since_id": "110", "enabled": True}, r=self.fake_redis)
+        # A slower worker with stale expected cursor/token cannot overwrite pagination progress.
+        self.assertFalse(
+            commit_x_feed_state(
+                feed.pk,
+                {
+                    "since_id": "110",
+                    "pending_next_token": "stale_tok",
+                    "expected_since_id": "100",
+                    "expected_next_token": None,
+                },
+                r=self.fake_redis,
+            )
+        )
+        self.assertNotIn("stale_tok", self.fake_redis.get("xapi:feed:%s" % feed.pk))
         self.assertIn('"since_id": "120"', self.fake_redis.get("xapi:feed:%s" % feed.pk))
 
     def test_two_page_timeline_drains_and_resumes_across_daily_cap_without_drops(self):
@@ -885,23 +918,42 @@ class Test_XSubscriptionGating(TestCase):
         self.assertTrue(sub0.active)
         self.assertFalse(sub1.active)
 
-        # Expired timed mute on acct1 stays muted while acct0 + acct2 fill the 2-feed cap.
+        # Expired timed mute on acct1 locks the user row and stays muted at the 2-feed cap.
+        folder_ids_initial = "[%s, %s, %s]" % (feeds[0].pk, feeds[1].pk, feeds[2].pk)
+        usf, _ = UserSubscriptionFolders.objects.get_or_create(
+            user=self.archive_user, defaults={"folders": folder_ids_initial}
+        )
         sub1.mute_expires_at = datetime.datetime.now() - datetime.timedelta(minutes=5)
         sub1.save()
-        self.client.get("/reader/feeds")
+        with patch.object(
+            User.objects, "select_for_update", wraps=User.objects.select_for_update
+        ) as lock_user:
+            r_feeds = self.client.get("/reader/feeds")
+            r_flat = self.client.get("/reader/feeds?flat=true")
+        self.assertEqual(r_feeds.status_code, 200)
+        self.assertEqual(r_flat.status_code, 200)
+        self.assertEqual(lock_user.call_count, 2)
         sub1.refresh_from_db()
         self.assertFalse(sub1.active)
 
-        # auto_activate also respects the 2-feed X cap when all subscriptions are inactive.
+        # Freeing one X slot allows the expired timed mute to auto-unmute on load.
+        sub0.active = False
+        sub0.save()
+        self.assertEqual(self.client.get("/reader/feeds").status_code, 200)
+        sub1.refresh_from_db()
+        self.assertTrue(sub1.active)
+
+        # auto_activate respects the X cap and does not let skipped X feeds consume max_feed_limit.
+        rss_feed = Feed.objects.create(feed_address="https://example.com/after-x.xml")
+        rss_sub = UserSubscription.objects.create(user=self.archive_user, feed=rss_feed, active=False)
         UserSubscription.objects.filter(user=self.archive_user).update(active=False)
-        usf, _ = UserSubscriptionFolders.objects.get_or_create(
-            user=self.archive_user,
-            defaults={"folders": "[%s, %s, %s]" % (feeds[0].pk, feeds[1].pk, feeds[2].pk)},
-        )
-        usf.folders = "[%s, %s, %s]" % (feeds[0].pk, feeds[1].pk, feeds[2].pk)
+        usf.folders = "[%s, %s, %s, %s]" % (feeds[0].pk, feeds[1].pk, feeds[2].pk, rss_feed.pk)
         usf.save()
-        usf.auto_activate()
-        self.assertEqual(UserSubscription.objects.filter(user=self.archive_user, active=True).count(), 2)
+        with patch.object(type(self.archive_user.profile), "max_feed_limit", property(lambda _s: 3)):
+            usf.auto_activate()
+        rss_sub.refresh_from_db()
+        self.assertTrue(rss_sub.active)
+        self.assertEqual(UserSubscription.objects.filter(user=self.archive_user, active=True).count(), 3)
         self.assertIsNotNone(sub2)
 
     @patch("apps.rss_feeds.models.validate_public_url")

@@ -110,6 +110,22 @@ FEED_DAY_POSTS_TTL = 60 * 60 * 48  # 48 hours
 FEED_LOCK_KEY = "xapi:feed_lock:%s"  # feed pk -> lock token while fetching
 FEED_LOCK_TTL = 60  # seconds
 
+RELEASE_LOCK_LUA = """
+if redis.call('GET', KEYS[1]) == ARGV[1] then
+    return redis.call('DEL', KEYS[1])
+end
+return 0
+"""
+
+COMMIT_STATE_CAS_LUA = """
+local current = redis.call('GET', KEYS[1])
+if current ~= ARGV[1] and not (current == false and ARGV[1] == '') then
+    return 0
+end
+redis.call('SET', KEYS[1], ARGV[2], 'EX', tonumber(ARGV[3]))
+return 1
+"""
+
 # Per-feed fetch bounds and scheduling backoff (minutes).
 FIRST_FETCH_LIMIT = 10  # $0.05 on initial subscribe (X minimum is 5)
 MAX_RESULTS_PER_FETCH = 20  # page size for incremental polls
@@ -396,46 +412,79 @@ def _settle_daily_posts(r, feed_id, today, reserved, actual):
         pipe.execute()
 
 
-def commit_x_feed_state(feed_id, pending_commit, r=None):
-    """Commit an X feed's cursor monotonically after stories have been persisted.
+def _apply_state_commit(state, pending_commit):
+    """Return updated state dict or None if expected starting cursor/token changed."""
+    if "expected_since_id" in pending_commit:
+        if (state.get("since_id") or None) != (pending_commit.get("expected_since_id") or None):
+            return None
+    if "expected_next_token" in pending_commit:
+        if (state.get("pending_next_token") or None) != (pending_commit.get("expected_next_token") or None):
+            return None
 
-    Reloads current Redis state so an earlier response cannot move since_id backward.
-    Called from utils/feed_fetcher.py only once ProcessFeed.process() returns FEED_OK
-    without losing its lease. See utils/twitter_fetcher.py.
-    """
-    if not feed_id or not pending_commit:
-        return
-    conn = r or redis.Redis(connection_pool=settings.REDIS_FEED_UPDATE_POOL)
-    state = _load_feed_state(conn, feed_id)
+    updated = dict(state)
     if pending_commit.get("enabled"):
-        state["enabled"] = True
+        updated["enabled"] = True
     if "quiet" in pending_commit:
-        state["quiet"] = int(pending_commit["quiet"])
+        updated["quiet"] = int(pending_commit["quiet"])
 
     new_since = pending_commit.get("since_id")
     if new_since and NUMERIC_ID_RE.match(str(new_since)):
-        existing = state.get("since_id")
+        existing = updated.get("since_id")
         existing_int = int(existing) if (existing and NUMERIC_ID_RE.match(str(existing))) else 0
         if int(new_since) >= existing_int:
-            state["since_id"] = str(new_since)
-        state.pop("skip_story_since_id", None)
+            updated["since_id"] = str(new_since)
+        updated.pop("skip_story_since_id", None)
 
     if pending_commit.get("clear_pending"):
-        state.pop("pending_next_token", None)
-        state.pop("pending_since_id", None)
+        updated.pop("pending_next_token", None)
+        updated.pop("pending_since_id", None)
     elif pending_commit.get("pending_next_token"):
-        state["pending_next_token"] = str(pending_commit["pending_next_token"])
+        updated["pending_next_token"] = str(pending_commit["pending_next_token"])
         pending_since = pending_commit.get("pending_since_id")
         if pending_since and NUMERIC_ID_RE.match(str(pending_since)):
-            existing_pending = state.get("pending_since_id")
+            existing_pending = updated.get("pending_since_id")
             existing_p_int = (
                 int(existing_pending)
                 if (existing_pending and NUMERIC_ID_RE.match(str(existing_pending)))
                 else 0
             )
-            state["pending_since_id"] = str(max(existing_p_int, int(pending_since)))
+            updated["pending_since_id"] = str(max(existing_p_int, int(pending_since)))
+    return updated
 
-    _save_feed_state(conn, feed_id, state)
+
+def commit_x_feed_state(feed_id, pending_commit, r=None):
+    """Atomically commit an X feed's cursor/pagination token after stories are persisted.
+
+    Checks that starting since_id and pending_next_token still match via a Redis CAS Lua
+    script (falling back to direct check on FakeRedis) so overlapping workers cannot
+    overwrite newer pagination progress or move since_id backward. Returns True if written.
+    Called from utils/feed_fetcher.py only once ProcessFeed.process() returns FEED_OK with
+    no entry errors and no lease loss. See utils/twitter_fetcher.py.
+    """
+    if not feed_id or not pending_commit:
+        return False
+    conn = r or redis.Redis(connection_pool=settings.REDIS_FEED_UPDATE_POOL)
+    key = FEED_STATE_KEY % feed_id
+    for _ in range(3):
+        raw = conn.get(key)
+        try:
+            state = json.loads(raw) if raw else {}
+            if not isinstance(state, dict):
+                state = {}
+        except ValueError:
+            state = {}
+        updated = _apply_state_commit(state, pending_commit)
+        if updated is None:
+            return False
+        serialized = json.dumps(updated)
+        if hasattr(conn, "eval"):
+            expected_raw = raw if raw is not None else ""
+            if conn.eval(COMMIT_STATE_CAS_LUA, 1, key, expected_raw, serialized, str(FEED_STATE_TTL)):
+                return True
+            continue
+        conn.set(key, serialized, ex=FEED_STATE_TTL)
+        return True
+    return False
 
 
 def mark_x_feed_enabled(feed_id, r=None):
@@ -558,7 +607,9 @@ class TwitterFetcher:
         if not feed_id or not token:
             return
         key = FEED_LOCK_KEY % feed_id
-        if self.r.get(key) == token:
+        if hasattr(self.r, "eval"):
+            self.r.eval(RELEASE_LOCK_LUA, 1, key, token)
+        elif self.r.get(key) == token:
             self.r.delete(key)
 
     def _resolve_requesting_user(self):
@@ -745,7 +796,9 @@ class TwitterFetcher:
         seen_tweet_ids = set()
         media_by_key = {}
 
-        next_token = state.get("pending_next_token") if since_id else None
+        starting_state_since = state.get("since_id") or None
+        starting_state_token = state.get("pending_next_token") or None
+        next_token = starting_state_token if since_id else None
         pending_since_raw = state.get("pending_since_id") if next_token else None
         interval_high_water = (
             int(pending_since_raw)
@@ -868,6 +921,8 @@ class TwitterFetcher:
                 "since_id": since_id,
                 "pending_next_token": stopped_with_token,
                 "pending_since_id": str(interval_high_water) if interval_high_water else None,
+                "expected_since_id": starting_state_since,
+                "expected_next_token": starting_state_token,
             }
         else:
             self.pending_state_commit = {
@@ -875,6 +930,8 @@ class TwitterFetcher:
                 "quiet": 0,
                 "since_id": str(interval_high_water) if interval_high_water else None,
                 "clear_pending": True,
+                "expected_since_id": starting_state_since,
+                "expected_next_token": starting_state_token,
             }
 
         return self._build_atom_feed(profile, all_tweets, media_by_key)

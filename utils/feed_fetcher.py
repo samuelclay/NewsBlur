@@ -2172,7 +2172,12 @@ class FeedFetcherWorker:
                     pfeed = ProcessFeed(feed_id, fetched_feed, self.options, raw_feed=raw_feed)
                     ret_feed, ret_entries = pfeed.process()
                     feed = pfeed.feed
-                    if ffeed.x_pending_commit and ret_feed == FEED_OK and not pfeed.lease_lost:
+                    if (
+                        ffeed.x_pending_commit
+                        and ret_feed == FEED_OK
+                        and not pfeed.lease_lost
+                        and not (ret_entries or {}).get("error")
+                    ):
                         commit_x_feed_state(feed.pk, ffeed.x_pending_commit)
                     feed_process_duration = time.time() - start_duration
 

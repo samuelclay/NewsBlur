@@ -3547,8 +3547,10 @@ class UserSubscriptionFolders(models.Model):
 
         x_limit = user_x_feed_limit(self.user) if getattr(settings, "X_API_BEARER_TOKEN", None) else 0
         x_activated = 0
-        feeds_to_activate = all_feeds[:max_feed_limit]
-        for feed in feeds_to_activate:
+        activated = 0
+        for feed in all_feeds:
+            if activated >= max_feed_limit:
+                break
             try:
                 sub = UserSubscription.objects.select_related("feed").get(user=self.user, feed=feed)
             except UserSubscription.DoesNotExist:
@@ -3559,6 +3561,7 @@ class UserSubscriptionFolders(models.Model):
                 x_activated += 1
             sub.active = True
             sub.save()
+            activated += 1
             if sub.feed.active_subscribers <= 0:
                 sub.feed.count_subscribers()
 
