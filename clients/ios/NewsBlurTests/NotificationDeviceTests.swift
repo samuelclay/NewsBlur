@@ -3,52 +3,69 @@ import XCTest
 
 @testable import NewsBlur
 
-/// NotificationDeviceTests.swift checks how the app reports itself as a device notifications can reach and forgets it on
-/// sign out (NotificationDevice.swift, POST /notifications/device and /notifications/device/forget in
-/// apps/notifications/views.py), with the server and the system answered by the test. The ways it can go wrong: the
-/// wrong platform from a Mac; a permission word the server refuses; a device id that changes or that the server
-/// refuses; no report after the permission prompt; a report on every return to the foreground with nothing changed;
-/// a new token not reported, or reported in a case or form the server keeps apart; a report at launch that drops the
-/// token the server holds; an older server's 404 asked again on every foreground, or a failed report never sent again;
-/// a forget sent once the login is gone, or never; a report during sign out that gives the device back to the account
-/// signing out; a sign out held up by a forget that hangs.
+/// NotificationDeviceTests.swift checks how the app reports itself as a device notifications can reach, registers its
+/// token for story pushes and forgets the device on sign out (NotificationDevice.swift, POST /notifications/device,
+/// /notifications/apns_token/ and /notifications/device/forget in apps/notifications/views.py), with the server and the
+/// system answered by the test and the install's store in a folder of the test's own. The ways it can go wrong: the
+/// wrong platform from a Mac or from an iPad app on a Mac; a permission word the server refuses; a device id that
+/// changes or that the server refuses; an id or token a backup carries to another phone; no report after the
+/// permission prompt; a report on every return to the foreground with nothing changed; a new token not reported, or
+/// reported in a case or form the server keeps apart; a token Apple changed never learned because one is remembered; a
+/// report at launch that drops the token the server holds; an older server's 404 asked again on every foreground, or a
+/// failed report never sent again; a forget sent once the login is gone, or never; a forget the server takes before a
+/// report still on its way; a report during sign out that gives the device back to the account signing out; a sign
+/// out held up by a forget that hangs; the token left out of the account's list after signing out and in again.
 @MainActor final class Test_NotificationDevice: XCTestCase {
-    private var defaults: UserDefaults!
-    private var suiteName = ""
+    private var folder: URL!
     private var clock = Date(timeIntervalSince1970: 1_796_500_000)
     private var requests: DeviceRequests!
     private var system: DeviceSystem!
 
     override func setUp() {
         super.setUp()
-        suiteName = "NotificationDeviceTests-\(UUID().uuidString)"
-        defaults = UserDefaults(suiteName: suiteName)
+        folder = FileManager.default.temporaryDirectory.appendingPathComponent("NotificationDeviceTests-\(UUID().uuidString)")
         requests = DeviceRequests()
         system = DeviceSystem()
     }
 
     override func tearDown() {
-        defaults.removePersistentDomain(forName: suiteName)
+        try? FileManager.default.removeItem(at: folder)
         super.tearDown()
     }
 
-    private func makeDevice(forgetDeadline: TimeInterval = 5) -> NotificationDevice {
-        NotificationDevice(requests: requests, system: system, defaults: defaults, now: { [unowned self] in self.clock },
-                           forgetDeadline: forgetDeadline)
+    /// A store at this install's file, read afresh as a new launch reads it.
+    private func installStore(_ name: String = "device.plist", legacy: UserDefaults? = nil) -> InstallOnlyStore {
+        InstallOnlyStore(url: folder.appendingPathComponent(name), legacyDefaults: legacy)
+    }
+
+    /// The app as one launch of this install has it.
+    private func makeDevice(forgetDeadline: TimeInterval = 5, store: InstallOnlyStore? = nil) -> NotificationDevice {
+        NotificationDevice(requests: requests, system: system, store: store ?? installStore(),
+                           now: { [unowned self] in self.clock }, forgetDeadline: forgetDeadline)
     }
 
     private var reports: [[String: String]] {
         requests.sent.filter { $0.path == NotificationDevice.reportPath }.map(\.parameters)
     }
 
-    /// Rule: a Mac reports platform "mac" and an iPhone or iPad "ios", with a device id the server takes, made once and
-    /// kept by every later launch.
+    private var tokenRegistrations: [[String: String]] {
+        requests.sent.filter { $0.path == NotificationDevice.tokenPath }.map(\.parameters)
+    }
+
+    /// The server answers every request still out, and any each answer leads to.
+    private func answerAll() {
+        while let open = requests.sent.first(where: { !$0.answered }) { open.done(.answered) }
+    }
+
+    /// Rule: Mac Catalyst and an iPhone and iPad app running on a Mac report platform "mac", an iPhone or iPad "ios",
+    /// with a device id the server takes, made once and kept by every later launch.
     func test_aReportSaysMacFromAMacAndIOSOtherwise_withTheSameDeviceIdEveryLaunch() throws {
-        for isMac in [false, true] {
-            system.isMac = isMac
+        for (catalyst, iOSAppOnMac, platform) in [(false, false, "ios"), (true, false, "mac"), (false, true, "mac")] {
+            system.isMacCatalystApp = catalyst
+            system.isiOSAppOnMac = iOSAppOnMac
             makeDevice().signedIn()
             let report = try XCTUnwrap(reports.last)
-            XCTAssertEqual(report["platform"], isMac ? "mac" : "ios")
+            XCTAssertEqual(report["platform"], platform, "Catalyst \(catalyst), an iOS app on a Mac \(iOSAppOnMac)")
             let id = try XCTUnwrap(report["device_id"])
             XCTAssertNotNil(id.range(of: "^[A-Za-z0-9._:-]{1,64}$", options: .regularExpression), id)
         }
@@ -118,7 +135,7 @@ import XCTest
         device.signedIn()
         requests.sent.last?.done(.answered)
         XCTAssertEqual(reports.last?["push"], "", "Before the token comes, the report says there is none")
-        XCTAssertEqual(system.tokenRequests, 1, "An allowed device without a token asks for one")
+        XCTAssertEqual(system.tokenRequests, 1, "An allowed device asks the system for its token")
 
         device.tokenArrived(Data([0xAB, 0x01, 0xFF, 0x7C]))
         XCTAssertEqual(reports.count, 2)
@@ -142,9 +159,8 @@ import XCTest
         XCTAssertEqual(reports.count, 1, "A 404 is not asked again on every foreground")
 
         let failing = DeviceRequests()
-        let retried = NotificationDevice(requests: failing, system: system, defaults: UserDefaults(suiteName: "\(suiteName)-failed")!,
+        let retried = NotificationDevice(requests: failing, system: system, store: installStore("failed.plist"),
                                          now: { [unowned self] in self.clock })
-        defer { UserDefaults().removePersistentDomain(forName: "\(suiteName)-failed") }
         retried.signedIn()
         failing.sent.last?.done(.failed)
         retried.report()
@@ -187,25 +203,148 @@ import XCTest
         hung.forget { signedOut.fulfill() }
         wait(for: [signedOut], timeout: SimulatorTestTiming.realWorkTimeout)
     }
+
+    /// Rule: a forget never goes while a report is out, so the server cannot take it before that report; it goes once
+    /// the report answered. When the report hangs past the sign out's bound, sign out goes on, and no forget follows
+    /// once the login is gone.
+    func test_theForgetWaitsForAReportStillOut_andSignOutGoesOnWhenItHangs() throws {
+        let device = makeDevice()
+        device.signedIn()
+        let report = try XCTUnwrap(requests.sent.last)
+        var signedOut = 0
+        device.forget { signedOut += 1 }
+        XCTAssertFalse(requests.sent.contains { $0.path == NotificationDevice.forgetPath }, "The forget waits for the report")
+        report.done(.answered)
+        let forget = try XCTUnwrap(requests.sent.last)
+        XCTAssertEqual(forget.path, NotificationDevice.forgetPath, "and goes once it answered")
+        XCTAssertEqual(signedOut, 0)
+        forget.done(.answered)
+        XCTAssertEqual(signedOut, 1)
+
+        let hangingRequests = DeviceRequests()
+        let hanging = NotificationDevice(requests: hangingRequests, system: system, store: installStore("hanging.plist"),
+                                         now: { [unowned self] in self.clock }, forgetDeadline: 0.2)
+        hanging.signedIn()
+        let signedOutAnyway = expectation(description: "signed out although the report never answered")
+        hanging.forget { signedOutAnyway.fulfill() }
+        wait(for: [signedOutAnyway], timeout: SimulatorTestTiming.realWorkTimeout)
+        hangingRequests.sent.first?.done(.answered)
+        XCTAssertFalse(hangingRequests.sent.contains { $0.path == NotificationDevice.forgetPath },
+                       "No forget once the login is gone")
+    }
+
+    /// Rule: the forget takes this install's token out of the account's list on the server, so signing in again, to
+    /// the same account or another, registers it again although the system hands back the same token. A second launch
+    /// as the same account does not register it again.
+    func test_signingOutAndInAgainRegistersTheTokenAgain_butASecondLaunchDoesNot() {
+        system.status = .authorized
+        let token = Data([0xAB, 0x01, 0xFF, 0x7C])
+        let device = makeDevice()
+        device.signedIn()
+        device.tokenArrived(token)
+        answerAll()
+        XCTAssertEqual(tokenRegistrations, [["apns_token": "AB01FF7C"]])
+
+        for (account, registrations) in [("priya", 2), ("maya", 3)] {
+            device.forget {}
+            answerAll()
+            system.account = account
+            device.signedIn()
+            device.tokenArrived(token)
+            answerAll()
+            XCTAssertEqual(tokenRegistrations.count, registrations, "Signed out and in again as \(account)")
+        }
+
+        let secondLaunch = makeDevice()
+        secondLaunch.signedIn()
+        secondLaunch.tokenArrived(token)
+        answerAll()
+        XCTAssertEqual(tokenRegistrations.count, 3, "A second launch as the same account does not register it again")
+    }
+
+    /// Rule: the install's id and token live in a store a backup leaves out. A fresh store makes a new id and reports
+    /// no token until the system hands one over, whatever user defaults held; an id user defaults held is carried over
+    /// once, and the token they held is dropped.
+    func test_theIdAndTokenLiveOutsideBackups_andAnOlderIdIsCarriedOverOnce() throws {
+        let suite = "NotificationDeviceTests-legacy-\(UUID().uuidString)"
+        let legacy = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { legacy.removePersistentDomain(forName: suite) }
+        legacy.set("3F2A9C1E-OLD", forKey: NotificationDevice.deviceIdKey)
+        legacy.set("deadbeef", forKey: NotificationDevice.tokenKey)
+
+        let carried = installStore(legacy: legacy)
+        makeDevice(store: carried).signedIn()
+        XCTAssertEqual(reports.last?["device_id"], "3F2A9C1E-OLD", "The id this install had is kept")
+        XCTAssertEqual(reports.last?["push"], "", "A token user defaults held may be another phone's")
+        XCTAssertNil(legacy.object(forKey: NotificationDevice.deviceIdKey))
+        XCTAssertNil(legacy.object(forKey: NotificationDevice.tokenKey))
+        legacy.set("5B7D-LATER", forKey: NotificationDevice.deviceIdKey)
+        XCTAssertEqual(makeDevice(store: installStore(legacy: legacy)).deviceId, "3F2A9C1E-OLD", "Carried over once")
+        let saved = try carried.url.resourceValues(forKeys: [.isExcludedFromBackupKey])
+        XCTAssertEqual(saved.isExcludedFromBackup, true, "A backup leaves the store out")
+
+        let fresh = makeDevice(store: installStore("fresh.plist"))
+        fresh.signedIn()
+        XCTAssertNotEqual(reports.last?["device_id"], "3F2A9C1E-OLD", "A fresh store makes its own id")
+        XCTAssertEqual(reports.last?["push"], "")
+        answerAll()
+        fresh.tokenArrived(Data([0x0C, 0xA7]))
+        XCTAssertEqual(reports.last?["push"], "0ca7", "The token the system handed over is reported")
+    }
+
+    /// Rule: while notifications are allowed, each launch asks the system for its token once, a token remembered or
+    /// not, so a token Apple changed is learned; the changed token is reported at once.
+    func test_eachLaunchAsksForTheTokenOnceEvenWithOneRemembered_andAChangedTokenIsReported() {
+        system.status = .authorized
+        let first = makeDevice()
+        first.signedIn()
+        first.tokenArrived(Data([0xAB, 0x01]))
+        answerAll()
+        XCTAssertEqual(system.tokenRequests, 1)
+
+        let next = makeDevice()
+        next.signedIn()
+        answerAll()
+        next.report()
+        XCTAssertEqual(system.tokenRequests, 2, "The next launch asks once, with a token remembered")
+        next.tokenArrived(Data([0xCD, 0x02]))
+        XCTAssertEqual(reports.last?["push"], "cd02", "A changed token is reported at once")
+    }
 }
 
 @MainActor private final class DeviceRequests: NotificationDeviceRequesting {
-    struct Sent {
+    @MainActor final class Sent {
         let path: String
         let parameters: [String: String]
-        let done: (NotificationDeviceAnswer) -> Void
+        private let handler: (NotificationDeviceAnswer) -> Void
+        private(set) var answered = false
+
+        init(path: String, parameters: [String: String], handler: @escaping (NotificationDeviceAnswer) -> Void) {
+            self.path = path
+            self.parameters = parameters
+            self.handler = handler
+        }
+
+        /// The server's answer, given once.
+        func done(_ answer: NotificationDeviceAnswer) {
+            guard !answered else { return }
+            answered = true
+            handler(answer)
+        }
     }
 
     var sent: [Sent] = []
 
     func post(_ path: String, _ parameters: [String: String], done: @escaping (NotificationDeviceAnswer) -> Void) {
-        sent.append(Sent(path: path, parameters: parameters, done: done))
+        sent.append(Sent(path: path, parameters: parameters, handler: done))
     }
 }
 
 @MainActor private final class DeviceSystem: NotificationDeviceSystem {
     var account: String? = "priya"
-    var isMac = false
+    var server: String? = "https://localhost:8586"
+    var isMacCatalystApp = false
+    var isiOSAppOnMac = false
     var name = "iPhone"
     var appVersion = "17.3 (361)"
     var status = UNAuthorizationStatus.notDetermined

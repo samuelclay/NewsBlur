@@ -731,31 +731,9 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
 }
 
 -(void)application:(UIApplication *)application didRegisterForRemoteNotificationsWithDeviceToken:(NSData *)deviceToken {
-    // NewsBlurAppDelegate.m reports a new token with this device (NotificationDevice.swift).
+    // NewsBlurAppDelegate.m hands the token to NotificationDevice.swift, which registers it in the signed in account's
+    // list unless the server already took it for that account, and reports a new one with this device.
     [NotificationDevice.shared tokenArrived:deviceToken];
-    const char *data = [deviceToken bytes];
-    NSMutableString *token = [NSMutableString string];
-    static NSMutableString *seenToken = nil;
-    
-    for (NSUInteger i = 0; i < [deviceToken length]; i++) {
-        [token appendFormat:@"%02.2hhX", data[i]];
-    }
-    
-    if (seenToken && [seenToken isEqualToString:token]) {
-        NSLog(@" -> Already registered APNS token: %@", token);
-        return;
-    }
-    
-    NSLog(@" -> Registering APNS token: %@", token);
-    seenToken = token;
-    NSString *url = [NSString stringWithFormat:@"%@/notifications/apns_token/", self.url];
-    NSMutableDictionary *params = [NSMutableDictionary dictionary];
-    [params setObject:token forKey:@"apns_token"];
-    [self POST:url parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
-        NSLog(@" -> APNS: %@", responseObject);
-    } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
-        NSLog(@"Failed to set APNS token");
-    }];
 }
 
 - (void)application:(UIApplication *)application didFailToRegisterForRemoteNotificationsWithError:(NSError *)error {
