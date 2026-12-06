@@ -5,9 +5,10 @@ from django.conf import settings
 from django.contrib.admin.views.decorators import staff_member_required
 from django.http import HttpResponseForbidden
 from django.utils.translation import gettext
+from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
-from apps.notifications import devices
+from apps.notifications import checkups, devices
 from apps.notifications.models import (
     MUserAndroidTokens,
     MUserClassifierNotification,
@@ -21,6 +22,7 @@ from apps.team.accounts import site_accounts
 from apps.team.notifications import announce_setting, feed_notifications
 from utils import json_functions as json
 from utils import log as logging
+from utils.ratelimit import ratelimit
 from utils.user_functions import ajax_login_required, get_user
 from utils.view_functions import required_params
 
@@ -241,6 +243,54 @@ def forget_device(request):
     if refusal:
         return {"code": -1, "reason": refusal}
     return {"code": 1}
+
+
+@ajax_login_required
+@require_http_methods(["POST"])
+@json.json_view
+def send_test_notification(request):
+    """Send a test notification to the asker's own devices and email (apps/notifications/checkups.py), at most once a
+    minute. Answers {code: 1, test_id}, {code: -1, reason: "too_soon"}, and 403 to another site's page
+    (apps/notifications/origins.py)."""
+    if not from_this_site(request):
+        return HttpResponseForbidden()
+    user = get_user(request)
+    if not checkups.take_test_start(user):
+        return {"code": -1, "reason": checkups.TOO_SOON}
+    return {"code": 1, "test_id": checkups.send_test(user, user)}
+
+
+# views.py: the iOS extension that acknowledges a test has no login, so the signed ack is the only proof, and the
+# limit is per address (utils/ratelimit.py).
+@csrf_exempt
+@ratelimit(minutes=1, requests=30, use_path=True)
+@require_http_methods(["POST"])
+@json.json_view
+def test_ack(request):
+    """A device acknowledges a test's push: test_id, device_id, ack and shown ("true" or "false"). Answers {code: 1},
+    also when it was acknowledged before, or {code: -1, reason: "unknown_test" | "bad_ack" | "expired"}."""
+    shown = request.POST.get("shown")
+    refusal = checkups.acknowledge(
+        request.POST.get("test_id"),
+        request.POST.get("device_id"),
+        request.POST.get("ack"),
+        True if shown in ("true", "1") else False if shown in ("false", "0") else None,
+    )
+    if refusal:
+        return {"code": -1, "reason": refusal}
+    return {"code": 1}
+
+
+@ajax_login_required
+@require_http_methods(["GET"])
+@json.json_view
+def test_status(request, test_id):
+    """A test and how each of its deliveries went, for its sender or its recipient. Anyone else is answered as for a
+    test that does not exist: {code: -1, reason: "unknown_test"}."""
+    found = checkups.test_status(get_user(request), test_id)
+    if not found:
+        return {"code": -1, "reason": checkups.UNKNOWN_TEST}
+    return {"code": 1, "test": found}
 
 
 @required_params(feed_id=int)

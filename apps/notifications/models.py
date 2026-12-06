@@ -5,7 +5,8 @@ at what frequency. MUserClassifierNotification configures which individual
 classifiers (title, author, tag, text, url, and Natural Language AI prompts)
 trigger push notifications. MUserNotificationTokens stores iOS APNS push tokens
 and MUserAndroidTokens stores Android push tokens for delivering notifications.
-MNotificationDevice is each app install or browser as it reports itself.
+MNotificationDevice is each app install or browser as it reports itself, and MNotificationTest one test notification
+and how each of its deliveries went.
 """
 
 import datetime
@@ -86,6 +87,9 @@ FCM_TIMEOUT_SECONDS = 10
 # mean the token can never work again. 400 INVALID_ARGUMENT is left out on purpose: FCM also answers it for a
 # malformed request, so pruning on it could wipe every user's tokens after a payload bug.
 FCM_DEAD_TOKEN_ERRORS = {(404, "UNREGISTERED"), (403, "SENDER_ID_MISMATCH")}
+# notifications/models.py: the outcome of a push APNs or FCM took (push_apns, push_fcm); any other is
+# "refused:<reason>".
+PUSH_ACCEPTED = "accepted"
 
 
 @functools.lru_cache(maxsize=None)
@@ -96,6 +100,20 @@ def fcm_session():
         settings.FCM_SERVICE_ACCOUNT_INFO, scopes=[FCM_SCOPE]
     )
     return AuthorizedSession(credentials)
+
+
+def fcm_connection(user):
+    """notifications/models.py: (the FCM session, the send URL), or None when Android pushes are off until the
+    Firebase service account key is in settings, or when the key cannot be read, which is logged for user."""
+    if not settings.FCM_SERVICE_ACCOUNT_INFO:
+        return None
+    try:
+        return fcm_session(), FCM_SEND_URL % settings.FCM_SERVICE_ACCOUNT_INFO["project_id"]
+    except (KeyError, ValueError) as e:
+        # models.py: google-auth raises ValueError for a key it cannot read. It is logged, not raised, so
+        # the email, web and iOS channels that push_story_notification sends alongside still go out.
+        logging.user(user, "~BMAndroid notification key error: ~FR~SB%s" % e)
+        return None
 
 
 def fcm_error_code(response):
@@ -265,6 +283,33 @@ class MNotificationDevice(mongo.Document):
                 "unique": True,
                 "partialFilterExpression": {"push_token": {"$exists": True}},
             },
+        ],
+        "allow_inheritance": False,
+        "strict": False,
+    }
+
+
+class MNotificationTest(mongo.Document):
+    """One test notification sent to one person's devices and email (apps/notifications/checkups.py): who sent it, to
+    whom, for which team (None for a test sent to oneself; step 11 sends to teammates), when (UTC), and each delivery as
+    it went: [{device_id, name, platform, channel ("push" or "email"), outcome, sent_date, acked_date, shown}]. An
+    outcome is "sending", "accepted", "refused:<reason>" or "skipped:<reason>"; acked_date and shown are a device's
+    acknowledgement. Nothing secret is kept on it.
+
+    notifications/models.py loads it without strict checking, as MNotificationDevice, and a TTL index removes it 7 days
+    after it was made."""
+
+    sent_by = mongo.IntField()
+    recipient = mongo.IntField()
+    team_id = mongo.IntField(null=True)
+    created_date = mongo.DateTimeField()
+    deliveries = mongo.ListField(mongo.DictField())
+
+    meta = {
+        "collection": "notification_tests",
+        "indexes": [
+            {"fields": ["created_date"], "expireAfterSeconds": 7 * 24 * 60 * 60},
+            "recipient",
         ],
         "allow_inheritance": False,
         "strict": False,
@@ -683,6 +728,27 @@ class MUserFeedNotification(mongo.Document):
         tokens APNs refused. A team source's push skips a device past its day's budget (apps/notifications/budget.py).
         """
         tokens = MUserNotificationTokens.get_tokens_for_user(self.user_id)
+        kept, pushes = [], []
+        for token in tokens.ios_tokens:
+            if team_source and not budget.take_destination_push(token, user, apple=True):
+                # models.py: a push not sent says nothing of the token, so it is kept.
+                kept.append(token)
+                continue
+            pushes.append((token, payload))
+        outcomes = self.push_apns(user, pushes, log_line, use_sandbox=tokens.use_sandbox)
+
+        confirmed_ios_tokens = [
+            token for token in tokens.ios_tokens if token in kept or outcomes.get(token) == PUSH_ACCEPTED
+        ]
+        if len(confirmed_ios_tokens) < len(tokens.ios_tokens):
+            tokens.ios_tokens = confirmed_ios_tokens
+            tokens.save()
+
+    @staticmethod
+    def push_apns(user, pushes, log_line, use_sandbox=False):
+        """Push each (token, payload) of pushes through APNs, logging log_line for each, and answer {token: outcome}:
+        PUSH_ACCEPTED, or "refused:<reason>" for a push APNs refused or that failed on the way. The story senders and
+        a test notification (apps/notifications/checkups.py) both push through here."""
         # Using APNS with Token-based authentication (recommended by Apple):
         # 1. Go to Apple Developer Portal -> Certificates, Identifiers & Profiles -> Keys
         # 2. Create a new key with APNS enabled
@@ -711,52 +777,47 @@ class MUserFeedNotification(mongo.Document):
 
         # Create APNS client
         apns = APNSClient(
-            mode=APNSClient.MODE_DEV if tokens.use_sandbox else APNSClient.MODE_PROD,
+            mode=APNSClient.MODE_DEV if use_sandbox else APNSClient.MODE_PROD,
             root_cert_path=None,
             auth_key_path=key_file_path,
             auth_key_id=settings.APNS_KEY_ID,
             team_id=settings.APNS_TEAM_ID,
         )
 
-        confirmed_ios_tokens = []
-        for token in tokens.ios_tokens:
-            if team_source and not budget.take_destination_push(token, user, apple=True):
-                # models.py: a push not sent says nothing of the token, so it is kept.
-                confirmed_ios_tokens.append(token)
-                continue
+        outcomes = {}
+        for token, payload in pushes:
             logging.user(user, log_line)
 
             notification = IOSNotification(payload=payload, topic="com.newsblur.NewsBlur")
 
             try:
                 apns.push(notification=notification, device_token=token)
-                confirmed_ios_tokens.append(token)
+                outcomes[token] = PUSH_ACCEPTED
                 if settings.DEBUG:
-                    logging.user(
-                        user,
-                        "~BMiOS token good: ~FB~SB%s / %s" % (token[:50], len(confirmed_ios_tokens)),
-                    )
+                    logging.user(user, "~BMiOS token good: ~FB~SB%s / %s" % (token[:50], len(outcomes)))
             except UnregisteredException as e:
+                outcomes[token] = "refused:unregistered"
                 logging.user(
                     user,
                     "~BMiOS token unregistered: ~FR~SB%s (since %s)" % (token[:50], e.timestamp_datetime),
                 )
             except APNSDeviceException as e:
+                outcomes[token] = "refused:invalid_token"
                 logging.user(user, "~BMiOS token invalid: ~FR~SB%s" % (token[:50]))
             except APNSServerException as e:
+                outcomes[token] = "refused:apns_server"
                 logging.user(user, "~BMiOS notification server error: ~FR~SB%s - %s" % (token[:50], str(e)))
             except APNSProgrammingException as e:
+                outcomes[token] = "refused:apns_programming"
                 logging.user(
                     user, "~BMiOS notification programming error: ~FR~SB%s - %s" % (token[:50], str(e))
                 )
             except Exception as e:
+                outcomes[token] = "refused:error"
                 logging.user(user, "~BMiOS notification error: ~FR~SB%s - %s" % (token[:50], str(e)))
             finally:
                 apns.close()
-
-        if len(confirmed_ios_tokens) < len(tokens.ios_tokens):
-            tokens.ios_tokens = confirmed_ios_tokens
-            tokens.save()
+        return outcomes
 
     def send_android(self, story, user, team_source=None):
         if not self.is_android:
@@ -789,19 +850,36 @@ class MUserFeedNotification(mongo.Document):
         if not tokens or not tokens.android_tokens:
             return
 
-        try:
-            session = fcm_session()
-            send_url = FCM_SEND_URL % settings.FCM_SERVICE_ACCOUNT_INFO["project_id"]
-        except (KeyError, ValueError) as e:
-            # models.py: google-auth raises ValueError for a key it cannot read. It is logged, not raised, so
-            # the email, web and iOS channels that push_story_notification sends alongside still go out.
-            logging.user(user, "~BMAndroid notification key error: ~FR~SB%s" % e)
+        connection = fcm_connection(user)
+        if connection is None:
             return
+        pushes = [
+            (token, data)
+            for token in tokens.android_tokens
+            if not (team_source and not budget.take_destination_push(token, user))
+        ]
+        _, dead_tokens = self.push_fcm(user, pushes, log_line, connection=connection)
 
+        if dead_tokens:
+            # models.py: pull only the dead tokens, so a token the app registered while this push was in
+            # flight (set_android_token in views.py) is not overwritten.
+            MUserAndroidTokens.objects(user_id=self.user_id).update(pull_all__android_tokens=dead_tokens)
+
+    @staticmethod
+    def push_fcm(user, pushes, log_line, connection=None):
+        """Send each (token, data) of pushes as an FCM data message, logging log_line for each, and answer
+        ({token: outcome}, [the tokens FCM says can never work again]): PUSH_ACCEPTED, or "refused:<reason>" for a
+        message FCM refused or that failed on the way. None when Android pushes are off or their key cannot be read
+        (fcm_connection). The story senders and a test notification (apps/notifications/checkups.py) both send
+        through here."""
+        connection = connection or fcm_connection(user)
+        if connection is None:
+            return None
+        session, send_url = connection
+
+        outcomes = {}
         dead_tokens = []
-        for token in tokens.android_tokens:
-            if team_source and not budget.take_destination_push(token, user):
-                continue
+        for token, data in pushes:
             logging.user(user, log_line)
 
             message = {
@@ -815,15 +893,18 @@ class MUserFeedNotification(mongo.Document):
             except (requests.RequestException, google_auth_exceptions.GoogleAuthError) as e:
                 # models.py: a timeout, a dropped connection or a failed OAuth token refresh says nothing
                 # about the token, so the token is kept for the next story.
+                outcomes[token] = "refused:unreachable"
                 logging.user(user, "~BMAndroid notification error: ~FR~SB%s - %s" % (token[:50], e))
                 continue
 
             if response.status_code == 200:
+                outcomes[token] = PUSH_ACCEPTED
                 if settings.DEBUG:
                     logging.user(user, "~BMAndroid token good: ~FB~SB%s" % token[:50])
                 continue
 
             error_code = fcm_error_code(response)
+            outcomes[token] = "refused:%s" % str(error_code or response.status_code).lower()
             if (response.status_code, error_code) in FCM_DEAD_TOKEN_ERRORS:
                 # models.py: FCM answers UNREGISTERED once the app is uninstalled, and SENDER_ID_MISMATCH for
                 # a token that belongs to another Firebase project, so the token is dropped.
@@ -835,11 +916,7 @@ class MUserFeedNotification(mongo.Document):
                     "~BMAndroid notification failed: ~FR~SB%s - %s %s"
                     % (token[:50], response.status_code, error_code),
                 )
-
-        if dead_tokens:
-            # models.py: pull only the dead tokens, so a token the app registered while this push was in
-            # flight (set_android_token in views.py) is not overwritten.
-            MUserAndroidTokens.objects(user_id=self.user_id).update(pull_all__android_tokens=dead_tokens)
+        return outcomes, dead_tokens
 
     def send_email(self, story, usersub, classifier_match_desc=None, team_source=None):
         if not self.is_email:

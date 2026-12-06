@@ -27,6 +27,15 @@ def QueueClassifierNotifications(feed_id, new_stories):
     MUserClassifierNotification.push_classifier_notifications(feed_id, new_stories)
 
 
+# tasks.py: one test notification's pushes and email (apps/notifications/checkups.py send_test).
+@app.task()
+def SendTestNotification(test_id):
+    # tasks.py: checkups.py loads when the task runs, as frequency.py does.
+    from apps.notifications import checkups
+
+    checkups.deliver_test(test_id)
+
+
 # tasks.py: every 5 minutes, the summaries of the windows that ended (apps/notifications/frequency.py).
 @app.task(name="notifications-flush-held")
 def FlushHeldNotifications():
