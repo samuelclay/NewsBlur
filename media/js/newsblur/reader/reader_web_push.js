@@ -144,6 +144,19 @@ _.extend(NEWSBLUR.WebPush, {
         return !!last && String(last.user_id) === String(user_id) && last.push_kind == 'web' && permission == 'allowed';
     },
 
+    // reader_web_push.js: the account a push worker was registered for, read from its address (worker_url), or '' for
+    // an address that names none.
+    worker_account: function (registration) {
+        var worker = registration && (registration.active || registration.waiting || registration.installing);
+        var match = worker && worker.scriptURL && /[?&]user_id=([^&#]*)/.exec(worker.scriptURL);
+        if (!match) return '';
+        try {
+            return decodeURIComponent(match[1]);
+        } catch (e) {
+            return '';
+        }
+    },
+
     worker_url: function (user_id, plain) {
         return NEWSBLUR.WebPush.WORKER_URL + '?user_id=' + encodeURIComponent(user_id) + '&plain=' + encodeURIComponent(plain);
     },
@@ -317,9 +330,12 @@ _.extend(NEWSBLUR.WebPush.prototype, {
         if (!device_id) return Promise.resolve();
         var permission = WebPush.permission_word(w);
 
-        return this.check_available().then(function (available) {
-            if (available.state == 'unknown') return { state: 'unknown' };
-            return self.subscription_now(available, permission, options);
+        return this.take_over_worker().then(function (taken) {
+            if (taken) return taken;
+            return self.check_available().then(function (available) {
+                if (available.state == 'unknown') return { state: 'unknown' };
+                return self.subscription_now(available, permission, options);
+            });
         }).then(function (read) {
             if (read.state == 'unknown' && permission == 'allowed') return;
             var push = '';
@@ -333,6 +349,30 @@ _.extend(NEWSBLUR.WebPush.prototype, {
             };
             if (!WebPush.should_report(self.last_report(), user_id, fields, Date.now())) return;
             return self.report(user_id, fields);
+        });
+    },
+
+    // reader_web_push.js: a push worker another account left in this browser (its address names another account, or
+    // none) is registered for the account signed in before anything else is read, whatever the server's Web Push
+    // answer. When that works, the subscription under it is this account's to report. When it fails, the worker still
+    // running is the other account's, so the subscription under it is ended, and the answer is 'none': this browser is
+    // reported for the account signed in with no push, which gives the device to this account on the server and ends
+    // the other account's push there too. The next sync registers the worker again and, once that works, makes a
+    // subscription for this account. null when there is nothing to take over, or when the registration cannot be read,
+    // since then whose worker it is cannot be told.
+    take_over_worker: function () {
+        var self = this;
+        return this.registration().then(function (found) {
+            if (found.state != 'found') return null;
+            var registration = found.registration;
+            if (NEWSBLUR.WebPush.worker_account(registration) === String(NEWSBLUR.Globals.user_id)) return null;
+            return self.register(registration).then(function () {
+                return null;
+            }, function () {
+                return self.end_subscription_of(registration, false).then(function () {
+                    return { state: 'none' };
+                });
+            });
         });
     },
 
@@ -369,10 +409,10 @@ _.extend(NEWSBLUR.WebPush.prototype, {
 
     // reader_web_push.js: the push subscription for /push/, as one of three. 'held', with it. 'none' when the browser
     // holds none, or cannot hold one here (Web Push not offered, or no push manager). 'unknown' when reading it failed.
-    // A subscription made with another key than the server's is ended and read as none. The worker of a registration
-    // that holds one is registered again when the account or the reader's language changed; when that fails, the
-    // registration still runs the worker of before, which shows another account's stories only as its plain sentence,
-    // so the subscription reads as 'unknown' and is not reported until the worker is this account's.
+    // A subscription made with another key than the server's is ended and read as none. By now the worker is this
+    // account's (take_over_worker), and the worker of a registration that holds one is registered again when the
+    // reader's language changed; when that fails, the worker still running is this account's, so the subscription
+    // reads as 'unknown' and is not reported, which keeps the one the server holds, and the next sync tries again.
     read_subscription: function (available) {
         var self = this;
         var WebPush = NEWSBLUR.WebPush;
@@ -533,23 +573,27 @@ _.extend(NEWSBLUR.WebPush.prototype, {
         });
     },
 
-    // reader_web_push.js: ends the push worker's subscription, and with unregister, the worker too. The subscription is
-    // read and ended in a step of its own, so whatever that does (no push manager, a throw, a rejection) the worker is
-    // still unregistered when asked.
+    // reader_web_push.js: ends the push worker's subscription, and with unregister, the worker too.
     end_subscription: function (unregister) {
+        var self = this;
         return this.registration().then(function (found) {
             if (found.state != 'found') return null;
-            var registration = found.registration;
-            var ended = new Promise(function (resolve) {
-                resolve(registration.pushManager.getSubscription());
-            }).then(function (subscription) {
-                return subscription && subscription.unsubscribe();
-            }).then(null, function () {
-                return null;
-            });
-            return ended.then(function () {
-                return unregister && registration.unregister();
-            });
+            return self.end_subscription_of(found.registration, unregister);
+        });
+    },
+
+    // reader_web_push.js: the subscription of a registration is read and ended in a step of its own, so whatever that
+    // does (no push manager, a throw, a rejection) the worker is still unregistered when asked, and the answer settles.
+    end_subscription_of: function (registration, unregister) {
+        var ended = new Promise(function (resolve) {
+            resolve(registration.pushManager.getSubscription());
+        }).then(function (subscription) {
+            return subscription && subscription.unsubscribe();
+        }).then(null, function () {
+            return null;
+        });
+        return ended.then(function () {
+            return unregister && registration.unregister();
         }).then(null, function () {
             return null;
         });

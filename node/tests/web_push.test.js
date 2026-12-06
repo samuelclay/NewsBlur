@@ -573,35 +573,89 @@ test('another service worker registered for / is never taken for the push worker
     assert.equal(b.state.root_unregistered, 0);
 });
 
-// web_push.test.js: the push worker as the account before left it in this browser (user 31), whose address names
-// that account, as reader_web_push.js worker_url does.
+// web_push.test.js: push workers as reader_web_push.js worker_url names them: the one the account before (user 31) left
+// in this browser, and this account's (user 23) registered while the reader used another language.
 const worker_before = '/push_worker.js?user_id=31&plain=New%20stories%20on%20NewsBlur';
+const worker_other_language = '/push_worker.js?user_id=23&plain=Nouvelles%20histoires';
+const worker_now = '/push_worker.js?user_id=23&plain=New%20stories%20on%20NewsBlur';
 
-test('a held subscription whose worker cannot be registered again for this account is not reported, the tab shows the story, and the next sync reports it', async function () {
+// web_push.test.js: a browser holding a subscription under the worker at address, with its last report the one the
+// account before had the server take, under the browser's one device_id.
+function browser_left_by(address) {
     const b = browser({ permission: 'granted' });
-    b.state.registration = b.state.registration_at(worker_before);
+    b.state.storage.set('NB:notification_device_id', 'this-browser');
+    b.state.registration = b.state.registration_at(address);
     b.state.subscription = b.state.subscription_at('https://push.example/held');
-    const before = JSON.stringify({ user_id: 31, fingerprint: 'the account before', date: Date.now(), push_kind: 'web' });
+    b.state.storage.set('NB:notification_device_report', JSON.stringify({ user_id: 31, fingerprint: 'the account before', date: Date.now(), push_kind: 'web' }));
+    return b;
+}
+
+test("another account's worker that cannot be registered for this account: its subscription ends, the browser is reported for this account with no push, and a later sync restores push", async function () {
+    for (const address of [worker_before, '/push_worker.js']) {
+        const b = browser_left_by(address);
+        b.state.register_fails = 'reject';
+        const loaded = page(b, { available: true });
+        await loaded.web_push.start();
+        assert.equal(b.state.unsubscribed, 1, address);
+        assert.deepEqual(loaded.reports().map(request => [request.data.device_id, request.data.push]), [['this-browser', '']], address);
+        const kept = JSON.parse(b.state.storage.get('NB:notification_device_report'));
+        assert.deepEqual([kept.user_id, kept.push_kind], [23, 'none'], address);
+        loaded.reader.push_notification('285:abc123', 'A story');
+        assert.deepEqual(loaded.shown, [{ title: 'Site 285', body: 'A story' }], address);
+
+        b.state.register_fails = false;
+        await loaded.web_push.sync();
+        assert.deepEqual(b.state.registered.map(registered => registered.url), [worker_now], address);
+        assert.equal(b.state.subscribed.length, 1, address);
+        assert.equal(JSON.parse(loaded.reports().at(-1).data.push).endpoint, 'https://push.example/1', address);
+    }
+});
+
+test("another account's worker that can be registered for this account keeps its subscription, reported for this account", async function () {
+    const b = browser_left_by(worker_before);
+    const loaded = page(b, { available: true });
+    await loaded.web_push.start();
+    assert.equal(b.state.unsubscribed, 0);
+    assert.equal(b.state.subscribed.length, 0);
+    assert.deepEqual(b.state.registered.map(registered => registered.url), [worker_now]);
+    assert.deepEqual(loaded.reports().map(request => [request.data.device_id, JSON.parse(request.data.push).endpoint]),
+        [['this-browser', 'https://push.example/held']]);
+});
+
+test("a failed Web Push check while another account's worker runs, and cannot be registered for this account, still ends that account's push here", async function () {
+    const b = browser_left_by(worker_before);
+    b.state.register_fails = 'reject';
+    const loaded = page(b, { answers: { '/notifications/web_push': () => ({ failure: { status: 502 } }) } });
+    await loaded.web_push.start();
+    assert.equal(b.state.unsubscribed, 1);
+    assert.deepEqual(loaded.reports().map(request => [request.data.device_id, request.data.push]), [['this-browser', '']]);
+});
+
+test("this account's worker that cannot be registered again for a new language is not reported, so the server keeps its subscription, and the next sync reports it", async function () {
+    const b = browser({ permission: 'granted' });
+    b.state.registration = b.state.registration_at(worker_other_language);
+    b.state.subscription = b.state.subscription_at('https://push.example/held');
+    const before = JSON.stringify({ user_id: 23, fingerprint: 'reported a day ago', date: Date.now() - DAY, push_kind: 'web' });
     b.state.storage.set('NB:notification_device_report', before);
     b.state.register_fails = 'reject';
     const loaded = page(b, { available: true });
     await loaded.web_push.start();
     assert.equal(loaded.reports().length, 0);
     assert.equal(b.state.storage.get('NB:notification_device_report'), before, 'nothing kept');
-    loaded.reader.push_notification('285:abc123', 'A story');
-    assert.deepEqual(loaded.shown, [{ title: 'Site 285', body: 'A story' }]);
+    assert.equal(b.state.unsubscribed, 0);
+    assert.equal(loaded.web_push.worker_shows(), true, "this account's worker still shows its stories");
 
     b.state.register_fails = false;
     await loaded.web_push.sync();
-    assert.deepEqual(b.state.registered.map(registered => registered.url), ['/push_worker.js?user_id=23&plain=New%20stories%20on%20NewsBlur']);
+    assert.deepEqual(b.state.registered.map(registered => registered.url), [worker_now]);
     assert.equal(b.state.subscribed.length, 0, 'the subscription held is kept, not made again');
     assert.equal(JSON.parse(loaded.reports()[0].data.push).endpoint, 'https://push.example/held');
 });
 
-test('no subscription is made on a worker that cannot be registered for this account, and the browser is reported without one', async function () {
+test('no subscription is made on a worker that cannot be registered again, and the browser is reported without one', async function () {
     for (const failing of ['reject', 'throw']) {
         const b = browser({ permission: 'granted' });
-        b.state.registration = b.state.registration_at(worker_before);
+        b.state.registration = b.state.registration_at(worker_other_language);
         b.state.register_fails = failing;
         const loaded = page(b, { available: true });
         await loaded.web_push.start();
