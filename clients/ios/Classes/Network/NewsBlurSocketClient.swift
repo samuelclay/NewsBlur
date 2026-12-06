@@ -39,6 +39,11 @@ import Foundation
     /// NewsBlurSocketClient.swift keeps retrying after a long outage at this interval, since the Mac app
     /// stays connected for as long as it runs.
     private let maximumReconnectDelay: TimeInterval = 60
+    /// NewsBlurSocketClient.swift treats an open socket silent past `serverPingInterval` plus this grace
+    /// as dead after system sleep or a silent NAT drop.
+    static let staleActivityGrace: TimeInterval = 15
+    /// NewsBlurSocketClient.swift restarts a handshake that stays in flight past this timeout.
+    static let stuckConnectingTimeout: TimeInterval = 15
 
     /// Incremented on each connection attempt to ignore stale callbacks
     private var connectionGeneration: Int = 0
@@ -50,6 +55,9 @@ import Foundation
     /// Set by `connect` and cleared by `disconnect`, so a drop only reconnects a socket someone still wants.
     private var shouldReconnect = false
     private var sid: String?
+    /// Wall-clock timestamps used by NewsBlurSocketClient.swift so sleep duration counts toward staleness.
+    private var lastActivityDate: Date?
+    private var connectStartedAt: Date?
 
     /// Server-provided ping settings from Engine.IO open packet
     private var serverPingInterval: TimeInterval = 30.0
@@ -64,9 +72,15 @@ import Foundation
     /// subscription is sent, and with `false` when an established connection drops or is closed.
     var onConnectionChange: ((Bool) -> Void)?
     private let serverURLProvider: () -> String?
+    private let nowProvider: () -> Date
+    private let webSocketConnector: ((URL, Int) -> Void)?
 
-    init(serverURLProvider: @escaping () -> String? = { NewsBlurAppDelegate.shared()?.url }) {
+    init(serverURLProvider: @escaping () -> String? = { NewsBlurAppDelegate.shared()?.url },
+         nowProvider: @escaping () -> Date = Date.init,
+         webSocketConnector: ((URL, Int) -> Void)? = nil) {
         self.serverURLProvider = serverURLProvider
+        self.nowProvider = nowProvider
+        self.webSocketConnector = webSocketConnector
         super.init()
     }
 
@@ -126,8 +140,59 @@ import Foundation
             self.tearDownConnection()
             self.isConnected = false
             self.isConnecting = false
+            self.connectStartedAt = nil
+            self.lastActivityDate = nil
             self.reconnectAttempts = 0
             if wasConnected { self.notifyConnectionChange(false) }
+        }
+    }
+
+    /// NewsBlurSocketClient.swift checks socket health on foreground return, activation, or wake from sleep:
+    /// stale open sockets reconnect immediately without backoff, fresh open sockets get a WebSocket ping,
+    /// and pending backoff timers or stuck handshakes reconnect right away.
+    func reconnectIfNeeded() {
+        queue.async { [weak self] in
+            guard let self, self.shouldReconnect, self.username != nil else { return }
+            let now = self.nowProvider()
+            if self.isConnected {
+                if let lastActivityDate = self.lastActivityDate,
+                   now.timeIntervalSince(lastActivityDate) > self.serverPingInterval + Self.staleActivityGrace {
+                    NSLog("NewsBlurSocketClient: Socket silent for \(Int(now.timeIntervalSince(lastActivityDate)))s, reconnecting immediately")
+                    self.cancelReconnectTimer()
+                    self.tearDownConnection()
+                    self.isConnected = false
+                    self.isConnecting = false
+                    self.connectStartedAt = nil
+                    self.lastActivityDate = nil
+                    self.reconnectAttempts = 0
+                    self.notifyConnectionChange(false)
+                    self.isConnecting = true
+                    self.connectWebSocket()
+                } else if let task = self.webSocketTask {
+                    let generation = self.connectionGeneration
+                    task.sendPing { [weak self] error in
+                        guard let error, let self else { return }
+                        NSLog("NewsBlurSocketClient: Active ping failed: \(error.localizedDescription)")
+                        self.queue.async { [weak self] in
+                            guard let self,
+                                  generation == self.connectionGeneration,
+                                  self.isConnected || self.isConnecting else { return }
+                            self.handleDisconnect()
+                        }
+                    }
+                }
+            } else {
+                let isStuckConnecting = self.connectStartedAt.map {
+                    now.timeIntervalSince($0) > Self.stuckConnectingTimeout
+                } ?? false
+                if self.reconnectTimer != nil || !self.isConnecting || isStuckConnecting {
+                    NSLog("NewsBlurSocketClient: Reconnecting immediately on return")
+                    self.cancelReconnectTimer()
+                    self.reconnectAttempts = 0
+                    self.isConnecting = true
+                    self.connectWebSocket()
+                }
+            }
         }
     }
 
@@ -199,6 +264,8 @@ import Foundation
 
         connectionGeneration += 1
         let generation = connectionGeneration
+        connectStartedAt = nowProvider()
+        lastActivityDate = nil
 
         var urlComponents = URLComponents(string: baseURL)!
         urlComponents.queryItems = [
@@ -209,6 +276,12 @@ import Foundation
         guard let url = urlComponents.url else {
             NSLog("NewsBlurSocketClient: Invalid WebSocket URL")
             isConnecting = false
+            connectStartedAt = nil
+            return
+        }
+
+        if let webSocketConnector {
+            webSocketConnector(url, generation)
             return
         }
 
@@ -264,6 +337,7 @@ import Foundation
     private func handleMessage(_ message: String, generation: Int) {
         // Must be called on self.queue
         guard !message.isEmpty, generation == connectionGeneration else { return }
+        lastActivityDate = nowProvider()
 
         // Engine.IO v4 packet types:
         // 0 - open, 1 - close, 2 - ping (server→client), 3 - pong, 4 - message, 6 - noop
@@ -377,6 +451,8 @@ import Foundation
         // Must be called on self.queue
         isConnecting = false
         isConnected = true
+        connectStartedAt = nil
+        lastActivityDate = nowProvider()
         reconnectAttempts = 0
         cancelReconnectTimer()
 
@@ -411,10 +487,17 @@ import Foundation
     // MARK: - Sending Messages
 
     private func sendRawMessage(_ message: String) {
-        // Can be called from self.queue; the send is async
-        webSocketTask?.send(.string(message)) { error in
-            if let error = error {
-                NSLog("NewsBlurSocketClient: Send error: \(error.localizedDescription)")
+        // Must be called on self.queue; the send completion runs async on URLSession's delegate queue.
+        let generation = connectionGeneration
+        webSocketTask?.send(.string(message)) { [weak self] error in
+            guard let error else { return }
+            NSLog("NewsBlurSocketClient: Send error: \(error.localizedDescription)")
+            guard let self else { return }
+            self.queue.async { [weak self] in
+                guard let self,
+                      generation == self.connectionGeneration,
+                      self.isConnected || self.isConnecting else { return }
+                self.handleDisconnect()
             }
         }
     }
@@ -444,6 +527,8 @@ import Foundation
         let wasConnected = isConnected
         isConnected = false
         isConnecting = false
+        connectStartedAt = nil
+        lastActivityDate = nil
         tearDownConnection()
 
         if wasConnected {
@@ -493,7 +578,9 @@ import Foundation
         // Must be called on self.queue
         cancelPingTimeoutTimer()
         let timer = DispatchSource.makeTimerSource(queue: queue)
-        timer.schedule(deadline: .now() + serverPingInterval + serverPingTimeout)
+        // NewsBlurSocketClient.swift schedules with wallDeadline so waking from sleep triggers immediately
+        // instead of pausing the deadline while the machine or device sleeps.
+        timer.schedule(wallDeadline: .now() + serverPingInterval + serverPingTimeout)
         timer.setEventHandler { [weak self] in
             guard let self = self else { return }
             NSLog("NewsBlurSocketClient: Ping timeout - no server ping received in \(self.serverPingInterval + self.serverPingTimeout)s")

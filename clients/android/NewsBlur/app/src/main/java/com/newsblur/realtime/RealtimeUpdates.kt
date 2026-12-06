@@ -21,6 +21,7 @@ import com.newsblur.util.FeedSet
 import com.newsblur.util.FeedUtils
 import com.newsblur.util.Log
 import com.newsblur.util.ReadFilter
+import com.newsblur.util.StateFilter
 import com.newsblur.util.StoryOrder
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -146,6 +147,13 @@ class RealtimeUpdates internal constructor(
     private var lastSubscription: List<String> = emptyList()
     private var liveSince: Long? = null
     private var countsCurrentWhileLive = false
+    private var hasBeenLive = false
+    private var needsStoryListCatchUp = false
+    private var openListLoadedAt = 0L
+    private var lastStoryListCatchUpAt = 0L
+    private var storyCatchUpJob: Job? = null
+    private var listGeneration = 0L
+    private val rejectedCatchUpHashes = mutableSetOf<String>()
     private var lifecycleJobs: List<Job> = emptyList()
 
     private val countBatcher = UnreadCountBatcher()
@@ -178,10 +186,18 @@ class RealtimeUpdates internal constructor(
     // ===== Lifecycle =====
 
     fun onAppForeground() {
-        synchronized(lock) {
-            if (foreground) return
-            foreground = true
-            startLocked()
+        val alreadyForeground =
+            synchronized(lock) {
+                if (foreground) {
+                    true
+                } else {
+                    foreground = true
+                    startLocked()
+                    false
+                }
+            }
+        if (alreadyForeground) {
+            socketClient.reconnectIfStale()
         }
     }
 
@@ -224,6 +240,10 @@ class RealtimeUpdates internal constructor(
         synchronized(lock) {
             subscribedFeedIds = emptySet()
             openList = null
+            hasBeenLive = false
+            needsStoryListCatchUp = false
+            openListLoadedAt = 0L
+            lastStoryListCatchUpAt = 0L
             deferredForOpenList.clear()
             pendingReads.clear()
             readFlushJob?.cancel()
@@ -251,7 +271,12 @@ class RealtimeUpdates internal constructor(
             flushAt = Long.MAX_VALUE
             newStoryFetchJob?.cancel()
             newStoryFetchJob = null
-            pendingNewStories.clear()
+            storyCatchUpJob?.cancel()
+            storyCatchUpJob = null
+            // RealtimeUpdates.kt keeps buffered and pending new stories across backgrounding and reconciles on return.
+            if (openList != null || hasBeenLive) {
+                needsStoryListCatchUp = true
+            }
         }
         // The catch-up after the next connection covers every count this batch would have refreshed.
         countBatcher.clear()
@@ -279,27 +304,46 @@ class RealtimeUpdates internal constructor(
         synchronized(accountLock) {
             if (account != accountGeneration || accountChanging) return
             socketClient.connect(username, feeds)
+            socketClient.reconnectIfStale()
         }
     }
 
     internal fun onLiveChanged(live: Boolean) {
+        val shouldCatchUpCounts: Boolean
         synchronized(lock) {
             if (!live) {
                 if (liveSince != null) Log.i(this, "realtime disconnected")
+                if (hasBeenLive || liveSince != null) {
+                    needsStoryListCatchUp = true
+                }
                 liveSince = null
                 countsCurrentWhileLive = false
+                storyCatchUpJob?.cancel()
+                storyCatchUpJob = null
                 return
             }
             if (liveSince != null) return
             liveSince = clock()
+            hasBeenLive = true
             Log.i(this, "realtime live")
             // SyncService.kt just loaded the feed list with counts, so there is nothing to catch up on.
             if (clock() - prefsRepo.getLastSyncTime() < FRESH_SYNC_MILLIS) {
                 countsCurrentWhileLive = true
-                return
+                shouldCatchUpCounts = false
+            } else {
+                shouldCatchUpCounts = true
+            }
+            // RealtimeUpdates.kt catches up an open story list independently of FRESH_SYNC_MILLIS because a
+            // metadata sync updates feed counts without reloading the story list on screen.
+            if (needsStoryListCatchUp) {
+                needsStoryListCatchUp = false
+                storyCatchUpJob?.cancel()
+                storyCatchUpJob = scope.launch { catchUpNewStories() }
             }
         }
-        scope.launch { catchUpCounts() }
+        if (shouldCatchUpCounts) {
+            scope.launch { catchUpCounts() }
+        }
     }
 
     /**
@@ -517,6 +561,8 @@ class RealtimeUpdates internal constructor(
             synchronized(lock) {
                 if (openList == fs) return
                 openList = fs
+                openListLoadedAt = clock()
+                needsStoryListCatchUp = false
                 clearNewStoriesLocked()
                 deferredForOpenList.toList().also { deferredForOpenList.clear() }
             }
@@ -528,6 +574,8 @@ class RealtimeUpdates internal constructor(
             synchronized(lock) {
                 if (openList != fs) return
                 openList = null
+                openListLoadedAt = 0L
+                needsStoryListCatchUp = false
                 clearNewStoriesLocked()
                 deferredForOpenList.toList().also { deferredForOpenList.clear() }
             }
@@ -544,7 +592,11 @@ class RealtimeUpdates internal constructor(
     /** ItemsList.java restarted the list with new filters, so buffered stories may no longer belong. */
     fun resetNewStories(fs: FeedSet) {
         synchronized(lock) {
-            if (openList == fs) clearNewStoriesLocked()
+            if (openList == fs) {
+                openListLoadedAt = clock()
+                needsStoryListCatchUp = false
+                clearNewStoriesLocked()
+            }
         }
     }
 
@@ -680,12 +732,317 @@ class RealtimeUpdates internal constructor(
             (filters.readFilter == ReadFilter.ALL || !story.read)
 
     private fun clearNewStoriesLocked() {
+        listGeneration++
+        storyCatchUpJob?.cancel()
+        storyCatchUpJob = null
+        rejectedCatchUpHashes.clear()
         newStoryFetchJob?.cancel()
         newStoryFetchJob = null
         pendingNewStories.clear()
         unfetchedNewStories.clear()
         newStoryTimestamps.clear()
         _newStories.value = NewStories.NONE
+    }
+
+    private fun isCatchUpEligible(fs: FeedSet): Boolean =
+        fs.searchQuery == null &&
+            !fs.isFilterSaved &&
+            !fs.isForWidget &&
+            (fs.singleFeed != null || fs.multipleFeeds?.isNotEmpty() == true || fs.isAllNormal)
+
+    private fun knownNewStoryHashesLocked(fs: FeedSet): Set<String> =
+        buildSet {
+            _newStories.value.takeIf { it.feedSet == fs }?.storyHashes?.let(::addAll)
+            addAll(pendingNewStories.keys)
+            addAll(unfetchedNewStories.keys)
+            addAll(rejectedCatchUpHashes)
+        }
+
+    private fun resumePendingNewStoriesLocked(fs: FeedSet) {
+        if (pendingNewStories.isNotEmpty() && newStoryFetchJob?.isActive != true) {
+            newStoryFetchJob = scope.launch { fetchNewStories(fs) }
+        }
+    }
+
+    private fun mergeAcceptedNewStoriesLocked(
+        fs: FeedSet,
+        accepted: List<com.newsblur.domain.Story>,
+        placement: NewStories.Placement,
+        overflowCandidates: Map<String, Long>,
+    ) {
+        accepted.forEach { story ->
+            pendingNewStories.remove(story.storyHash)
+            unfetchedNewStories.remove(story.storyHash)
+            newStoryTimestamps[story.storyHash] = story.timestamp
+        }
+        val shown = _newStories.value
+        val current = if (shown.feedSet == fs) shown.storyHashes else emptyList()
+        val merged = (current + accepted.map { it.storyHash }).distinct()
+        val newestFirst = placement == NewStories.Placement.TOP
+        val dates = merged.associateWith { (newStoryTimestamps[it] ?: 0L) / 1000L }
+        val ordered = NewStoryRules.pickForTap(dates, NEW_STORIES_CAP, newestFirst)
+        val orderedSet = ordered.toSet()
+        (merged - orderedSet).forEach { evicted ->
+            unfetchedNewStories[evicted] = dates.getValue(evicted)
+            newStoryTimestamps.remove(evicted)
+        }
+        if (accepted.isNotEmpty() || ordered.isNotEmpty()) {
+            overflowCandidates.forEach { (hash, tsSec) ->
+                if (hash !in orderedSet && hash !in pendingNewStories) {
+                    unfetchedNewStories.putIfAbsent(hash, tsSec)
+                }
+            }
+        }
+        if (ordered.isNotEmpty() || unfetchedNewStories.isNotEmpty()) {
+            _newStories.value = NewStories(fs, ordered, placement, unfetchedNewStories.size)
+        } else if (shown.feedSet == fs) {
+            _newStories.value = NewStories.NONE
+        }
+    }
+
+    private data class FeedUnreadWindow(
+        val hashes: Set<String>,
+        val count: Int,
+        val minSec: Long,
+    )
+
+    private suspend fun catchUpNewStories() {
+        if (!prefsRepo.isNewStoriesPillEnabled()) return
+        val fs: FeedSet
+        val gen: Long
+        val subscribed: Set<String>
+        val nowMs: Long
+        synchronized(lock) {
+            fs = openList ?: return
+            gen = listGeneration
+            subscribed = subscribedFeedIds
+            nowMs = clock()
+        }
+        if (!isCatchUpEligible(fs)) return
+        val filters = CursorFilters(prefsRepo, fs)
+        val placement = NewStoryRules.placement(filters.storyOrder, syncServiceState.isFeedSetExhausted(fs)) ?: return
+        synchronized(lock) {
+            if (openList != fs || listGeneration != gen) return
+            val ref = maxOf(lastStoryListCatchUpAt, openListLoadedAt)
+            if (ref > 0L && nowMs - ref < STORY_CATCH_UP_COOLDOWN_MILLIS) {
+                resumePendingNewStoriesLocked(fs)
+                return
+            }
+            lastStoryListCatchUpAt = nowMs
+        }
+        val account = currentAccount()
+        // BlurDatabaseHelper.java stores story timestamps in milliseconds; guard length for relaxed mocks.
+        val bounds = dbHelper.getReadingSessionTimestampBounds()?.takeIf { it.size >= 2 }
+        val oldestSec = bounds?.get(0)?.div(1000L)
+        val newestSec = bounds?.get(1)?.div(1000L)
+        if (filters.readFilter == ReadFilter.UNREAD) {
+            catchUpUnreadStories(fs, gen, account, filters, placement, subscribed, nowMs, oldestSec, newestSec)
+        } else {
+            catchUpAllStories(fs, gen, account, filters, placement, subscribed, nowMs, oldestSec)
+        }
+    }
+
+    private suspend fun catchUpUnreadStories(
+        fs: FeedSet,
+        gen: Long,
+        account: Long,
+        filters: CursorFilters,
+        placement: NewStories.Placement,
+        subscribed: Set<String>,
+        nowMs: Long,
+        oldestSec: Long?,
+        newestSec: Long?,
+    ) {
+        val multipleFeeds = fs.multipleFeeds
+        val requestedFeeds: List<String>? =
+            when {
+                fs.singleFeed != null -> listOf(fs.singleFeed)
+                multipleFeeds != null && multipleFeeds.size <= MAX_FEED_IDS_FOR_HASH_QUERY -> multipleFeeds.sorted()
+                else -> null
+            }
+        val response = storyApi.getUnreadStoryHashes(requestedFeeds)
+        val rawUnread = response.unreadHashes
+        if (response.isError || rawUnread == null) return
+        if (currentAccount() != account) return
+
+        val feedWindows = HashMap<String, FeedUnreadWindow>(rawUnread.size)
+        val unreadEntries = mutableListOf<Triple<String, String, Long>>()
+        for ((feedId, pairs) in rawUnread) {
+            val hashes = HashSet<String>(pairs?.size ?: 0)
+            var count = 0
+            var minSec = Long.MAX_VALUE
+            if (pairs != null) {
+                for (pair in pairs) {
+                    if (pair == null || pair.size < 2) continue
+                    val hash = pair[0]
+                    if (hash.isNullOrBlank()) continue
+                    val tsSec = pair[1]?.toDoubleOrNull()?.toLong() ?: 0L
+                    hashes += hash
+                    count++
+                    if (tsSec < minSec) minSec = tsSec
+                    unreadEntries += Triple(feedId, hash, tsSec)
+                }
+            }
+            feedWindows[feedId] = FeedUnreadWindow(hashes, count, minSec)
+        }
+
+        val newestFirst = placement == NewStories.Placement.TOP
+        val provenRead =
+            synchronized(lock) {
+                if (openList != fs || listGeneration != gen) return
+                val bufferedTimestamps = LinkedHashMap<String, Long?>()
+                _newStories.value.takeIf { it.feedSet == fs }?.storyHashes?.forEach { hash ->
+                    bufferedTimestamps[hash] = newStoryTimestamps[hash]?.div(1000L)
+                }
+                pendingNewStories.forEach { (hash, tsSec) -> bufferedTimestamps.putIfAbsent(hash, tsSec) }
+                unfetchedNewStories.forEach { (hash, tsSec) -> bufferedTimestamps.putIfAbsent(hash, tsSec) }
+                bufferedTimestamps.entries.mapNotNull { (hash, tsSec) ->
+                    val feedId = hash.substringBefore(':')
+                    if (!NewStoryRules.listAccepts(fs, feedId, subscribed)) return@mapNotNull null
+                    val info = feedWindows[feedId]
+                    val readElsewhere =
+                        if (info == null || info.count < UNREAD_HASHES_FEED_LIMIT) {
+                            info == null || hash !in info.hashes
+                        } else {
+                            // StoryApiImpl.kt leaves order unset, so apps/reader/views.py unread_story_hashes
+                            // defaults to order="newest" and caps each feed at its newest 500 hashes (>= minSec).
+                            hash !in info.hashes && tsSec != null && tsSec >= info.minSec
+                        }
+                    if (readElsewhere) hash else null
+                }
+            }
+        dropReadFromNewStories(provenRead, refill = false)
+
+        val knownHashes: Set<String>
+        val loadedSeconds: Map<String, Long>
+        synchronized(lock) {
+            if (openList != fs || listGeneration != gen) return
+            knownHashes = knownNewStoryHashesLocked(fs)
+            loadedSeconds = loadedSecondsLocked(fs)
+        }
+
+        val maxAllowedSec = nowMs / 1000L + FUTURE_STORY_SECONDS
+        val candidates = LinkedHashMap<String, Long>()
+        for ((feedId, hash, tsSec) in unreadEntries) {
+            if (!NewStoryRules.listAccepts(fs, feedId, subscribed)) continue
+            if (tsSec > maxAllowedSec) continue
+            // RealtimeUpdates.kt skips unread stories older than the loaded window so page-2 items stay out of the pill.
+            if (newestFirst && oldestSec != null && tsSec < oldestSec) continue
+            if (hash in knownHashes || hash in candidates) continue
+            if (dbHelper.isStoryInReadingSession(hash)) continue
+            candidates[hash] = tsSec
+        }
+
+        if (candidates.isEmpty()) {
+            synchronized(lock) {
+                if (openList != fs || listGeneration != gen) return
+                refillLocked(fs, newestFirst)
+                resumePendingNewStoriesLocked(fs)
+            }
+            return
+        }
+
+        val picked = NewStoryRules.pickForTap(loadedSeconds + candidates, NEW_STORIES_CAP, newestFirst)
+        val toFetch = picked.filter { it in candidates }
+        val toFetchSet = toFetch.toSet()
+        val isFocus = filters.stateFilter == StateFilter.BEST
+        val overflowCandidates =
+            if (isFocus) {
+                emptyMap()
+            } else {
+                candidates.filter { (hash, tsSec) ->
+                    hash !in toFetchSet && (newestSec == null || tsSec > newestSec)
+                }
+            }
+
+        if (toFetch.isEmpty()) {
+            synchronized(lock) {
+                if (openList != fs || listGeneration != gen) return
+                val current = _newStories.value
+                if (current.feedSet == fs && current.storyHashes.isNotEmpty() && overflowCandidates.isNotEmpty()) {
+                    overflowCandidates.forEach { (hash, tsSec) -> unfetchedNewStories.putIfAbsent(hash, tsSec) }
+                    publishUnfetchedLocked(fs)
+                }
+                refillLocked(fs, newestFirst)
+                resumePendingNewStoriesLocked(fs)
+            }
+            return
+        }
+
+        val storiesResp = storyApi.getStoriesByHash(toFetch)
+        val stories = storiesResp?.stories
+        if (storiesResp == null || storiesResp.isError || stories == null) {
+            Log.w(this, "couldn't fetch ${toFetch.size} catch-up stories")
+            synchronized(lock) {
+                if (openList == fs && listGeneration == gen) {
+                    resumePendingNewStoriesLocked(fs)
+                }
+            }
+            return
+        }
+        if (!writeForAccount(account) { dbHelper.insertStories(storiesResp, filters.stateFilter, false) }) return
+        val accepted =
+            stories.filter { story ->
+                story.storyHash in toFetchSet && showsInList(story, fs, filters, subscribed) &&
+                    !dbHelper.isStoryInReadingSession(story.storyHash)
+            }
+        val acceptedHashes = accepted.mapTo(HashSet()) { it.storyHash }
+        synchronized(lock) {
+            if (openList != fs || listGeneration != gen) return
+            toFetch.forEach { hash -> if (hash !in acceptedHashes) rejectedCatchUpHashes += hash }
+            mergeAcceptedNewStoriesLocked(fs, accepted, placement, overflowCandidates)
+            refillLocked(fs, newestFirst)
+            resumePendingNewStoriesLocked(fs)
+        }
+    }
+
+    private suspend fun catchUpAllStories(
+        fs: FeedSet,
+        gen: Long,
+        account: Long,
+        filters: CursorFilters,
+        placement: NewStories.Placement,
+        subscribed: Set<String>,
+        nowMs: Long,
+        oldestSec: Long?,
+    ) {
+        val response =
+            storyApi.getLatestStoriesForCatchUp(
+                fs = fs,
+                filter = ReadFilter.ALL,
+                infrequentCutoff = prefsRepo.getInfrequentCutoff(),
+                limit = NEW_STORIES_CAP,
+            )
+        val stories = response?.stories
+        if (response == null || response.isError || stories == null) return
+        if (currentAccount() != account) return
+        val knownHashes =
+            synchronized(lock) {
+                if (openList != fs || listGeneration != gen) return
+                knownNewStoryHashesLocked(fs)
+            }
+        // RealtimeUpdates.kt persists page-1 stories so read flags on already-buffered items update in SQLite.
+        if (!writeForAccount(account) { dbHelper.insertStories(response, filters.stateFilter, false) }) return
+        val newestFirst = placement == NewStories.Placement.TOP
+        val maxAllowedSec = nowMs / 1000L + FUTURE_STORY_SECONDS
+        val candidates =
+            stories.filter { story ->
+                val hash = story.storyHash ?: return@filter false
+                val tsSec = story.timestamp / 1000L
+                if (hash in knownHashes) return@filter false
+                if (tsSec > maxAllowedSec) return@filter false
+                if (newestFirst && oldestSec != null && tsSec < oldestSec) return@filter false
+                !dbHelper.isStoryInReadingSession(hash)
+            }
+        val (accepted, rejected) = candidates.partition { showsInList(it, fs, filters, subscribed) }
+        synchronized(lock) {
+            if (openList != fs || listGeneration != gen) return
+            rejected.forEach { rejectedCatchUpHashes += it.storyHash }
+            if (accepted.isNotEmpty()) {
+                mergeAcceptedNewStoriesLocked(fs, accepted, placement, overflowCandidates = emptyMap())
+            }
+            resumePendingNewStoriesLocked(fs)
+        }
     }
 
     /** The loaded stories waiting for the open list, each with its date in seconds. */
@@ -855,18 +1212,23 @@ class RealtimeUpdates internal constructor(
         }
     }
 
-    private fun dropReadFromNewStories(readHashes: List<String>) {
+    private fun dropReadFromNewStories(
+        readHashes: List<String>,
+        refill: Boolean = true,
+    ) {
         if (readHashes.isEmpty()) return
         synchronized(lock) {
             val current = _newStories.value
-            val fs = current.feedSet ?: return
+            val fs = current.feedSet ?: openList ?: return
             // A story read elsewhere no longer belongs in an unread-only list's pill.
             if (CursorFilters(prefsRepo, fs).readFilter != ReadFilter.UNREAD) return
             val read = readHashes.toSet()
-            val remaining = current.storyHashes - read
             pendingNewStories.keys.removeAll(read)
+            newStoryTimestamps.keys.removeAll(read)
             val unfetchedBefore = unfetchedNewStories.size
             unfetchedNewStories.keys.removeAll(read)
+            if (current.feedSet != fs) return
+            val remaining = current.storyHashes - read
             if (remaining.size == current.storyHashes.size && unfetchedNewStories.size == unfetchedBefore) return
             _newStories.value =
                 if (remaining.isEmpty() && unfetchedNewStories.isEmpty()) {
@@ -874,7 +1236,7 @@ class RealtimeUpdates internal constructor(
                 } else {
                     current.copy(storyHashes = remaining, unfetchedCount = unfetchedNewStories.size)
                 }
-            if (_newStories.value.feedSet == fs) refillLocked(fs, current.placement == NewStories.Placement.TOP)
+            if (refill && _newStories.value.feedSet == fs) refillLocked(fs, current.placement == NewStories.Placement.TOP)
         }
     }
 
@@ -945,6 +1307,9 @@ class RealtimeUpdates internal constructor(
         internal const val MAX_SKIPPED_SYNC_MILLIS = 60L * 60L * 1000L
         internal const val FUTURE_STORY_SECONDS = 60L * 60L
         internal const val MAX_HASHES_PER_FETCH = 100
+        internal const val STORY_CATCH_UP_COOLDOWN_MILLIS = 30_000L
+        internal const val UNREAD_HASHES_FEED_LIMIT = 500
+        internal const val MAX_FEED_IDS_FOR_HASH_QUERY = 100
 
         // How many waiting stories the pill keeps loaded: the newest (oldest, for an oldest-first list), the ones a tap
         // past the cap shows. The rest are only counted.

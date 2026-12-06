@@ -372,6 +372,8 @@ public class BlurDatabaseHelper {
         vacuum();
     }
 
+    private static final int FEED_QUERY_BATCH_SIZE = 500;
+
     @Nullable
     public Feed getFeed(@Nullable String feedId) {
         if (feedId == null) return null;
@@ -381,6 +383,54 @@ public class BlurDatabaseHelper {
             result = Feed.fromCursor(c);
         }
         c.close();
+        return result;
+    }
+
+    /**
+     * BlurDatabaseHelper.java fetches each requested feed's link (or address fallback) in batched
+     * parameterized IN queries so StoryViewAdapter.kt avoids one lookup per distinct site in Terminal.
+     */
+    @NonNull
+    public Map<String, String> getFeedLinks(@NonNull Collection<String> feedIds) {
+        if (feedIds.isEmpty()) return Collections.emptyMap();
+        List<String> ids = new ArrayList<>(feedIds.size());
+        for (String feedId : feedIds) {
+            if (feedId != null && !feedId.isEmpty()) {
+                ids.add(feedId);
+            }
+        }
+        if (ids.isEmpty()) return Collections.emptyMap();
+        Map<String, String> result = new HashMap<>(ids.size());
+        String[] columns = new String[]{
+                DatabaseConstants.FEED_ID,
+                DatabaseConstants.FEED_LINK,
+                DatabaseConstants.FEED_ADDRESS
+        };
+        for (int start = 0; start < ids.size(); start += FEED_QUERY_BATCH_SIZE) {
+            int end = Math.min(start + FEED_QUERY_BATCH_SIZE, ids.size());
+            int count = end - start;
+            String[] args = new String[count];
+            StringBuilder placeholders = new StringBuilder(count * 2 - 1);
+            for (int i = 0; i < count; i++) {
+                if (i > 0) placeholders.append(',');
+                placeholders.append('?');
+                args[i] = ids.get(start + i);
+            }
+            String selection = DatabaseConstants.FEED_ID + " IN (" + placeholders + ")";
+            Cursor c = dbRO.query(DatabaseConstants.FEED_TABLE, columns, selection, args, null, null, null);
+            try {
+                while (c.moveToNext()) {
+                    String id = c.getString(0);
+                    String link = c.getString(1);
+                    String address = c.getString(2);
+                    if (id != null) {
+                        result.put(id, (link != null && !link.isEmpty()) ? link : (address != null ? address : ""));
+                    }
+                }
+            } finally {
+                closeQuietly(c);
+            }
+        }
         return result;
     }
 
@@ -1549,6 +1599,24 @@ public class BlurDatabaseHelper {
                 null, null, null, "1");
         try {
             return c.moveToFirst();
+        } finally {
+            closeQuietly(c);
+        }
+    }
+
+    /** RealtimeUpdates.kt uses the open reading session's [oldestMs, newestMs] bounds during reconnect catch-up. */
+    @Nullable
+    public long[] getReadingSessionTimestampBounds() {
+        String sql = "SELECT MIN(s." + DatabaseConstants.STORY_TIMESTAMP + "), MAX(s." + DatabaseConstants.STORY_TIMESTAMP + ")"
+                + " FROM " + DatabaseConstants.READING_SESSION_TABLE + " rs"
+                + " INNER JOIN " + DatabaseConstants.STORY_TABLE + " s"
+                + " ON rs." + DatabaseConstants.READING_SESSION_STORY_HASH + " = s." + DatabaseConstants.STORY_HASH;
+        Cursor c = dbRO.rawQuery(sql, null);
+        try {
+            if (c == null || !c.moveToFirst() || c.isNull(0) || c.isNull(1)) {
+                return null;
+            }
+            return new long[]{c.getLong(0), c.getLong(1)};
         } finally {
             closeQuietly(c);
         }

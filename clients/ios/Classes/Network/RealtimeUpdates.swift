@@ -150,6 +150,21 @@ struct RealtimeStoryList: Equatable {
     let loadedLastPage: Bool
 }
 
+/// Per-feed summary parsed from `/reader/unread_story_hashes?include_timestamps=true` in RealtimeUpdates.swift.
+struct RealtimeUnreadFeedSummary {
+    let hashes: Set<String>
+    let count: Int
+    let minTimestamp: TimeInterval?
+    let maxTimestamp: TimeInterval?
+}
+
+/// An unread story candidate returned by `/reader/unread_story_hashes` in RealtimeUpdates.swift.
+struct RealtimeCatchUpCandidate: Equatable {
+    let hash: String
+    let feedId: String
+    let timestamp: TimeInterval
+}
+
 /// Decides which stories that arrived over the socket join the open list.
 enum RealtimeNewStories {
     /// The web ignores stories dated more than an hour ahead (media/js/newsblur/views/dashboard_river_view.js).
@@ -231,10 +246,123 @@ enum RealtimeNewStories {
         story["story_feed_id"].map { "\($0)" } ?? ""
     }
 
+    static func feedId(fromStoryHash hash: String) -> String? {
+        guard let colon = hash.firstIndex(of: ":"), colon > hash.startIndex else { return nil }
+        return String(hash[..<colon])
+    }
+
+    static func isRead(_ story: [String: Any]) -> Bool {
+        intValue(story["read_status"]) != 0
+    }
+
+    static func optionalTimestamp(_ value: Any?) -> TimeInterval? {
+        if let number = value as? NSNumber { return number.doubleValue }
+        if let text = value as? String { return TimeInterval(text) }
+        return nil
+    }
+
     static func timestamp(of story: [String: Any]) -> TimeInterval {
-        if let number = story["story_timestamp"] as? NSNumber { return number.doubleValue }
-        if let text = story["story_timestamp"] as? String { return TimeInterval(text) ?? 0 }
-        return 0
+        optionalTimestamp(story["story_timestamp"]) ?? 0
+    }
+
+    /// Parses `unread_feed_story_hashes` entries (`[hash, timestamp]`) into per-feed summaries and candidates
+    /// for reconnect catch-up in RealtimeUpdates.swift.
+    static func parseUnreadFeedHashes(_ rawFeeds: [String: [Any]]) -> (summaries: [String: RealtimeUnreadFeedSummary],
+                                                                      candidates: [RealtimeCatchUpCandidate]) {
+        var summaries: [String: RealtimeUnreadFeedSummary] = [:]
+        summaries.reserveCapacity(rawFeeds.count)
+        var candidates: [RealtimeCatchUpCandidate] = []
+        for (feedId, rawEntries) in rawFeeds {
+            var hashes = Set<String>()
+            hashes.reserveCapacity(rawEntries.count)
+            var minTimestamp: TimeInterval?
+            var maxTimestamp: TimeInterval?
+            for item in rawEntries {
+                guard let pair = item as? [Any], pair.count >= 2,
+                      let hash = pair[0] as? String,
+                      let timestamp = optionalTimestamp(pair[1]) else { continue }
+                hashes.insert(hash)
+                minTimestamp = minTimestamp.map { min($0, timestamp) } ?? timestamp
+                maxTimestamp = maxTimestamp.map { max($0, timestamp) } ?? timestamp
+                candidates.append(RealtimeCatchUpCandidate(hash: hash, feedId: feedId, timestamp: timestamp))
+            }
+            summaries[feedId] = RealtimeUnreadFeedSummary(hashes: hashes, count: rawEntries.count,
+                                                          minTimestamp: minTimestamp, maxTimestamp: maxTimestamp)
+        }
+        return (summaries, candidates)
+    }
+
+    /// Buffered hashes in `list.feedIds` that `summaries` prove were read elsewhere. When a feed hits the server's
+    /// per-feed cap (`perFeedLimit`), only missing hashes whose timestamp falls inside the returned window are pruned.
+    static func provenReadHashes(in buffer: RealtimeNewStoryBuffer,
+                                 summaries: [String: RealtimeUnreadFeedSummary],
+                                 list: RealtimeStoryList,
+                                 perFeedLimit: Int) -> Set<String> {
+        var provenRead = Set<String>()
+        for hash in buffer.knownHashes {
+            guard let feedId = feedId(fromStoryHash: hash), list.feedIds.contains(feedId) else { continue }
+            guard let summary = summaries[feedId] else {
+                provenRead.insert(hash)
+                continue
+            }
+            guard !summary.hashes.contains(hash) else { continue }
+            if summary.count < perFeedLimit {
+                provenRead.insert(hash)
+            } else if let timestamp = buffer.timestamp(for: hash) {
+                if list.oldestFirst {
+                    if let maxTimestamp = summary.maxTimestamp, timestamp <= maxTimestamp {
+                        provenRead.insert(hash)
+                    }
+                } else if let minTimestamp = summary.minTimestamp, timestamp >= minTimestamp {
+                    provenRead.insert(hash)
+                }
+            }
+        }
+        return provenRead
+    }
+
+    /// Ranks existing buffered stories with unseen catch-up candidates to choose up to `cap` candidates to fetch.
+    /// Overflow past `cap` is only kept outside Focus and strictly newer than `newestListed`, so older hidden stories
+    /// between the list's oldest and newest entries or neutral unreads in Focus never inflate the pill count.
+    static func planUnreadCatchUp(existingStories: [[String: Any]],
+                                  candidates: [RealtimeCatchUpCandidate],
+                                  list: RealtimeStoryList,
+                                  newestListed: TimeInterval?,
+                                  cap: Int = prefetchCap) -> (toFetch: [RealtimeCatchUpCandidate],
+                                                              overflow: [RealtimeCatchUpCandidate]) {
+        guard !candidates.isEmpty else { return ([], []) }
+        let sortedCandidates = candidates.sorted { first, second in
+            if first.timestamp != second.timestamp {
+                return list.oldestFirst ? first.timestamp < second.timestamp : first.timestamp > second.timestamp
+            }
+            return first.hash < second.hash
+        }
+        var ranked: [(hash: String, timestamp: TimeInterval, isExisting: Bool)] = existingStories.compactMap { story in
+            guard let hash = story["story_hash"] as? String else { return nil }
+            return (hash, timestamp(of: story), true)
+        }
+        ranked += sortedCandidates.map { ($0.hash, $0.timestamp, false) }
+        let topHashes = Set(ranked.sorted { first, second in
+            if first.timestamp != second.timestamp {
+                return list.oldestFirst ? first.timestamp < second.timestamp : first.timestamp > second.timestamp
+            }
+            if first.isExisting != second.isExisting {
+                return first.isExisting
+            }
+            return first.hash < second.hash
+        }.prefix(cap).map(\.hash))
+
+        var toFetch: [RealtimeCatchUpCandidate] = []
+        var overflow: [RealtimeCatchUpCandidate] = []
+        let allowOverflow = list.intelligence <= 0
+        for candidate in sortedCandidates {
+            if topHashes.contains(candidate.hash) {
+                toFetch.append(candidate)
+            } else if allowOverflow && (newestListed == nil || candidate.timestamp > newestListed!) {
+                overflow.append(candidate)
+            }
+        }
+        return (toFetch, overflow)
     }
 
     private static func intValue(_ value: Any?) -> Int {
@@ -286,6 +414,51 @@ struct RealtimeNewStoryBuffer {
     var knownHashes: Set<String> {
         Set(pendingHashes).union(unfetchedHashes).union(inFlightHashes)
             .union(stories.compactMap { $0["story_hash"] as? String })
+    }
+
+    /// Known publish timestamp for a buffered hash, whether already fetched or waiting in RealtimeUpdates.swift.
+    func timestamp(for hash: String) -> TimeInterval? {
+        if let story = stories.first(where: { $0["story_hash"] as? String == hash }) {
+            return RealtimeNewStories.optionalTimestamp(story["story_timestamp"])
+        }
+        return announcedTimestamps[hash]
+    }
+
+    /// Records verified-eligible overflow catch-up candidates as counted-only without queuing a fetch.
+    mutating func addOverflow(_ candidates: [RealtimeCatchUpCandidate], list: RealtimeStoryList) {
+        guard !candidates.isEmpty else { return }
+        oldestFirst = list.oldestFirst
+        var existing = knownHashes
+        for candidate in candidates where !existing.contains(candidate.hash) {
+            existing.insert(candidate.hash)
+            announcedTimestamps[candidate.hash] = candidate.timestamp
+            if arrivals[candidate.hash] == nil {
+                arrivals[candidate.hash] = nextArrival
+                nextArrival += 1
+            }
+            unfetchedHashes.append(candidate.hash)
+        }
+    }
+
+    /// Drops buffered hashes proven read during unread catch-up in one pass before refilling from remaining
+    /// counted stories, so a proven-read counted story is never promoted into `pendingHashes` mid-loop.
+    mutating func pruneRead(_ hashes: Set<String>, list: RealtimeStoryList) {
+        guard !hashes.isEmpty else { return }
+        oldestFirst = list.oldestFirst
+        for hash in hashes where inFlightHashes.contains(hash) {
+            readOverrides[hash] = true
+        }
+        stories.removeAll { hashes.contains($0["story_hash"] as? String ?? "") }
+        if list.unreadOnly {
+            unfetchedHashes.removeAll { hashes.contains($0) }
+            pendingHashes.removeAll { hashes.contains($0) }
+            refillingHashes.subtract(hashes)
+            for hash in hashes where !inFlightHashes.contains(hash) {
+                announcedTimestamps[hash] = nil
+                readOverrides[hash] = nil
+            }
+        }
+        refillFromCounted()
     }
 
     /// Takes an announcement `RealtimeNewStories.shouldFetch` accepted. Returns whether it should be fetched: it ranks
@@ -504,11 +677,18 @@ struct RealtimeNewStoryBuffer {
     static let maximumNewStoryDelay: TimeInterval = 10
     /// A catch-up after a reconnect is skipped when a full count refresh started this recently.
     static let catchUpGrace: TimeInterval = 30
+    /// Open-story-list catch-up on reconnect waits this long after the list loaded or last caught up.
+    static let storyCatchUpCooldown: TimeInterval = 30
+    /// Server cap per feed for `/reader/unread_story_hashes` (`apps/reader/models.py` `story_hashes` default).
+    static let unreadHashesPerFeedLimit = 500
     /// Saved counts and feed list reloads asked for this close together share one request.
     static let starredCountsDebounce: TimeInterval = 2
     static let feedListReloadDebounce: TimeInterval = 5
 
     private let socket: NewsBlurSocketClient
+    private let appDelegateProvider: @MainActor () -> NewsBlurAppDelegate?
+    private let nowProvider: () -> Date
+    private let onPillUpdate: ((Int, Bool) -> Void)?
     private var registeredHandlers = false
     private var wantsConnection = false
     private var username: String?
@@ -516,8 +696,18 @@ struct RealtimeNewStoryBuffer {
     private var isConnected = false
     private var connectedSince: Date?
     private var needsCatchUp = false
+    /// Kept separate from `needsCatchUp` because `feedListDidLoad()` reloads feed counts without reloading
+    /// the open story list (RealtimeUpdates.swift).
+    private var needsStoryListCatchUp = false
     private var lastFullCountRefresh: Date?
     private var feedListLoadedAt: Date?
+    private var storyListLoadedAt: Date?
+    private var lastStoryListCatchUpAt: Date?
+    private var storyCatchUpGeneration = 0
+    private var catchUpInFlightListKey: String?
+    private var catchUpInFlightHashes: Set<String> = []
+    private var catchUpReadOverrides: [String: Bool] = [:]
+    private var rejectedCatchUpHashes: Set<String> = []
     private var isInBackground = false
 
     private lazy var countRefreshQueue = RealtimeCountRefreshQueue { [weak self] feedIds in
@@ -533,13 +723,19 @@ struct RealtimeNewStoryBuffer {
     private var newStoryFetchGeneration = 0
     private var newStories = RealtimeNewStoryBuffer()
 
-    init(socket: NewsBlurSocketClient = .shared) {
+    init(socket: NewsBlurSocketClient = .shared,
+         appDelegateProvider: @escaping @MainActor () -> NewsBlurAppDelegate? = { NewsBlurAppDelegate.shared() },
+         nowProvider: @escaping () -> Date = Date.init,
+         onPillUpdate: ((Int, Bool) -> Void)? = nil) {
         self.socket = socket
+        self.appDelegateProvider = appDelegateProvider
+        self.nowProvider = nowProvider
+        self.onPillUpdate = onPillUpdate
         super.init()
     }
 
 
-    private var appDelegate: NewsBlurAppDelegate? { NewsBlurAppDelegate.shared() }
+    private var appDelegate: NewsBlurAppDelegate? { appDelegateProvider() }
 
     /// Every event is logged at debug level, which costs nothing unless someone streams it:
     /// `log stream --level debug --predicate 'subsystem == "com.newsblur.NewsBlur" AND category == "Realtime"'`.
@@ -565,14 +761,18 @@ struct RealtimeNewStoryBuffer {
         guard let appDelegate, let username = appDelegate.activeUsername, !username.isEmpty else { return }
         registerHandlersIfNeeded()
         if self.username != username {
+            needsStoryListCatchUp = false
+            storyListLoadedAt = nil
+            lastStoryListCatchUpAt = nil
             clearNewStories()
             countRefreshQueue.cancelAll()
         }
         self.username = username
         subscribedFeeds = Self.subscriptionFeedIds(appDelegate)
-        feedListLoadedAt = Date()
+        feedListLoadedAt = nowProvider()
         wantsConnection = true
         // FeedsObjCViewController.m refreshes every count after a feed list load, so this connection starts current.
+        // RealtimeUpdates.swift does not clear `needsStoryListCatchUp` here because the open story list was not reloaded.
         needsCatchUp = false
         connectIfWanted()
     }
@@ -583,7 +783,10 @@ struct RealtimeNewStoryBuffer {
         username = nil
         subscribedFeeds = []
         needsCatchUp = false
+        needsStoryListCatchUp = false
         connectedSince = nil
+        storyListLoadedAt = nil
+        lastStoryListCatchUpAt = nil
         countRefreshQueue.cancelAll()
         starredCountsWork?.cancel()
         feedListReloadWork?.cancel()
@@ -593,7 +796,7 @@ struct RealtimeNewStoryBuffer {
 
     /// FeedsObjCViewController.m notes every full count refresh, which a catch-up then doesn't repeat.
     func noteFullCountRefresh() {
-        lastFullCountRefresh = Date()
+        lastFullCountRefresh = nowProvider()
     }
 
     /// Whether the socket has been connected without a break since `date`, so nothing was missed.
@@ -626,6 +829,8 @@ struct RealtimeNewStoryBuffer {
                            name: UIApplication.didEnterBackgroundNotification, object: nil)
         center.addObserver(self, selector: #selector(applicationWillEnterForeground),
                            name: UIApplication.willEnterForegroundNotification, object: nil)
+        center.addObserver(self, selector: #selector(applicationDidBecomeActive),
+                           name: UIApplication.didBecomeActiveNotification, object: nil)
     }
 
     private func connectIfWanted() {
@@ -638,32 +843,60 @@ struct RealtimeNewStoryBuffer {
     func applicationDidEnterBackground() {
         isInBackground = true
         guard !Self.keepsConnectionInBackground, wantsConnection else { return }
+        // RealtimeUpdates.swift marks both flags even if the socket was already down before backgrounding,
+        // and pauses only the fetch debounce timer so already-buffered pill stories survive backgrounding.
+        needsCatchUp = true
+        needsStoryListCatchUp = true
+        newStoryFetchWork?.cancel()
+        newStoryFetchWork = nil
+        newStoryFetchDate = nil
         socket.disconnect()
-        clearNewStories()
     }
 
     func applicationWillEnterForeground() {
         isInBackground = false
+        guard wantsConnection else { return }
         connectIfWanted()
+        socket.reconnectIfNeeded()
+    }
+
+    func applicationDidBecomeActive() {
+        // RealtimeUpdates.swift clears isInBackground on activation so Mac Catalyst focus return
+        // cannot stay stuck skipping reconnectIfNeeded() when willEnterForeground is skipped.
+        isInBackground = false
+        guard wantsConnection else { return }
+        socket.reconnectIfNeeded()
     }
 
     private func connectionChanged(_ connected: Bool) {
         isConnected = connected
         guard connected else {
             connectedSince = nil
-            if wantsConnection { needsCatchUp = true }
+            if wantsConnection {
+                needsCatchUp = true
+                needsStoryListCatchUp = true
+            }
             return
         }
-        connectedSince = Date()
-        guard needsCatchUp, wantsConnection else { return }
-        needsCatchUp = false
-        if let lastFullCountRefresh, Date().timeIntervalSince(lastFullCountRefresh) < Self.catchUpGrace {
-            Self.log("reconnected; a full count refresh already started \(Int(Date().timeIntervalSince(lastFullCountRefresh)))s ago")
-            return
+        let now = nowProvider()
+        connectedSince = now
+        guard wantsConnection else { return }
+        if needsCatchUp {
+            needsCatchUp = false
+            if let lastFullCountRefresh, now.timeIntervalSince(lastFullCountRefresh) < Self.catchUpGrace {
+                Self.log("reconnected; a full count refresh already started \(Int(now.timeIntervalSince(lastFullCountRefresh)))s ago")
+            } else {
+                // RealtimeUpdates.swift missed whatever happened while the socket was closed, so it counts everything once.
+                Self.log("reconnected; catching up with a full count refresh")
+                appDelegate?.feedsViewController?.refreshFeedList()
+            }
         }
-        // RealtimeUpdates.swift missed whatever happened while the socket was closed, so it counts everything once.
-        Self.log("reconnected; catching up with a full count refresh")
-        appDelegate?.feedsViewController.refreshFeedList()
+        if needsStoryListCatchUp {
+            needsStoryListCatchUp = false
+            catchUpOpenStoryList()
+        } else {
+            resumePendingNewStoryFetchIfNeeded()
+        }
     }
 
     /// Active subscriptions plus blurblogs, the list the web subscribes with (reader.js send_socket_active_feeds).
@@ -993,7 +1226,7 @@ struct RealtimeNewStoryBuffer {
 
     private func scheduleFeedListReload() {
         feedListReloadWork?.cancel()
-        let requestedAt = Date()
+        let requestedAt = nowProvider()
         let work = DispatchWorkItem { [weak self] in
             MainActor.assumeIsolated {
                 guard let self, self.wantsConnection else { return }
@@ -1102,12 +1335,18 @@ struct RealtimeNewStoryBuffer {
     private func receiveNewStory(storyHash: String, feedId: String, timestamp: TimeInterval, list: RealtimeStoryList,
                                  listedHashes: Set<String>, listedTimestamps: [TimeInterval]) {
         guard RealtimeNewStories.isEnabled() else { return }
-        if newStoryListKey != list.key { clearNewStories(keepingKey: list.key) }
+        if newStoryListKey != list.key {
+            let switchedList = newStoryListKey != nil
+            clearNewStories(keepingKey: list.key)
+            if switchedList {
+                lastStoryListCatchUpAt = nil
+            }
+        }
         let knownHashes = listedHashes.union(newStories.knownHashes)
         guard RealtimeNewStories.shouldFetch(storyHash: storyHash, feedId: feedId, timestamp: timestamp, list: list,
                                              knownHashes: knownHashes,
                                              listedTimestamps: listedTimestamps,
-                                             now: Date()) else { return }
+                                             now: nowProvider()) else { return }
         guard newStories.announce(storyHash, timestamp: timestamp, list: list) else {
             Self.log("feed:story:new \(storyHash) counted without fetching, the pill holds enough")
             showNewStoriesPill(list: list)
@@ -1120,9 +1359,283 @@ struct RealtimeNewStoryBuffer {
         scheduleNewStoryFetch(after: Self.newStoryBatchDelay + Double.random(in: 0...max(spread, 0)))
     }
 
+    /// Reconciles buffered pill stories and pulls missed new stories for the open list after a socket reconnect.
+    func catchUpOpenStoryList() {
+        guard RealtimeNewStories.isEnabled() else { return }
+        guard let list = openStoryList() else { return }
+        let now = nowProvider()
+        if newStoryListKey != list.key {
+            let switchedList = newStoryListKey != nil
+            clearNewStories(keepingKey: list.key)
+            if switchedList {
+                lastStoryListCatchUpAt = nil
+            }
+        }
+        if let reference = [lastStoryListCatchUpAt, storyListLoadedAt].compactMap({ $0 }).max(),
+           now.timeIntervalSince(reference) < Self.storyCatchUpCooldown {
+            Self.log("skipping open story list catch-up; refreshed \(Int(now.timeIntervalSince(reference)))s ago")
+            resumePendingNewStoryFetchIfNeeded()
+            return
+        }
+        if list.oldestFirst && !list.loadedLastPage { return }
+        guard catchUpInFlightListKey != list.key else { return }
+        guard let appDelegate, let host = appDelegate.url, let collection = appDelegate.storiesCollection else { return }
+
+        lastStoryListCatchUpAt = now
+        catchUpInFlightListKey = list.key
+        storyCatchUpGeneration += 1
+        let catchUpGen = storyCatchUpGeneration
+        let fetchGen = newStoryFetchGeneration
+
+        if list.unreadOnly {
+            catchUpUnreadStoryList(list: list, host: host, appDelegate: appDelegate,
+                                   catchUpGen: catchUpGen, fetchGen: fetchGen)
+        } else {
+            catchUpAllStoryList(list: list, collection: collection, host: host, appDelegate: appDelegate,
+                                catchUpGen: catchUpGen, fetchGen: fetchGen)
+        }
+    }
+
+    private func catchUpUnreadStoryList(list: RealtimeStoryList, host: String, appDelegate: NewsBlurAppDelegate,
+                                        catchUpGen: Int, fetchGen: Int) {
+        var parameters: [String: Any] = [
+            "include_timestamps": "true",
+            "order": list.oldestFirst ? "oldest" : "newest",
+        ]
+        if list.feedIds.count <= RealtimeCountRefreshQueue.maximumFeedsPerRequest {
+            parameters["feed_id"] = list.feedIds.sorted()
+        }
+        appDelegate.get("\(host)/reader/unread_story_hashes", parameters: parameters, success: { [weak self] _, response in
+            MainActor.assumeIsolated {
+                guard let self, catchUpGen == self.storyCatchUpGeneration else { return }
+                guard fetchGen == self.newStoryFetchGeneration,
+                      self.openStoryList()?.key == list.key,
+                      let appDelegate = self.appDelegate,
+                      let collection = appDelegate.storiesCollection,
+                      let results = response as? [String: Any],
+                      let rawFeeds = results["unread_feed_story_hashes"] as? [String: [Any]] else {
+                    self.clearCatchUpInFlight(generation: catchUpGen)
+                    return
+                }
+                self.reconcileUnreadCatchUp(rawFeeds: rawFeeds, list: list, host: host,
+                                            appDelegate: appDelegate, collection: collection,
+                                            catchUpGen: catchUpGen, fetchGen: fetchGen)
+            }
+        }, failure: { [weak self] _, _ in
+            MainActor.assumeIsolated {
+                self?.clearCatchUpInFlight(generation: catchUpGen)
+            }
+        })
+    }
+
+    private func reconcileUnreadCatchUp(rawFeeds: [String: [Any]], list: RealtimeStoryList, host: String,
+                                        appDelegate: NewsBlurAppDelegate, collection: StoriesCollection,
+                                        catchUpGen: Int, fetchGen: Int) {
+        let parsed = RealtimeNewStories.parseUnreadFeedHashes(rawFeeds)
+        let readHashes = RealtimeNewStories.provenReadHashes(
+            in: newStories,
+            summaries: parsed.summaries,
+            list: list,
+            perFeedLimit: Self.unreadHashesPerFeedLimit
+        )
+        if !readHashes.isEmpty {
+            newStories.pruneRead(readHashes, list: list)
+        }
+
+        let listed = Self.listedStoryHashesAndTimestamps(from: collection)
+        var seen = listed.hashes.union(newStories.knownHashes).union(rejectedCatchUpHashes)
+        let now = nowProvider()
+        var candidates: [RealtimeCatchUpCandidate] = []
+        for candidate in parsed.candidates {
+            guard RealtimeNewStories.shouldFetch(storyHash: candidate.hash, feedId: candidate.feedId,
+                                                 timestamp: candidate.timestamp, list: list,
+                                                 knownHashes: seen, listedTimestamps: listed.timestamps,
+                                                 now: now) else { continue }
+            seen.insert(candidate.hash)
+            candidates.append(candidate)
+        }
+
+        guard !candidates.isEmpty else {
+            clearCatchUpInFlight(generation: catchUpGen)
+            resumePendingNewStoryFetchIfNeeded()
+            showNewStoriesPill(list: list)
+            return
+        }
+
+        let plan = RealtimeNewStories.planUnreadCatchUp(
+            existingStories: newStories.stories,
+            candidates: candidates,
+            list: list,
+            newestListed: listed.timestamps.max()
+        )
+        guard !plan.toFetch.isEmpty else {
+            clearCatchUpInFlight(generation: catchUpGen)
+            if RealtimeNewStories.visibleCount(newStories.stories, list: list) > 0 {
+                newStories.addOverflow(plan.overflow, list: list)
+            }
+            resumePendingNewStoryFetchIfNeeded()
+            showNewStoriesPill(list: list)
+            return
+        }
+
+        // RealtimeUpdates.swift withholds overflow and pill updates until river_stories verifies the top batch
+        // against Focus and negative classifiers.
+        let hashesToFetch = plan.toFetch.map(\.hash)
+        catchUpInFlightHashes = Set(hashesToFetch)
+        catchUpReadOverrides = [:]
+        appDelegate.get("\(host)/reader/river_stories",
+                        parameters: ["h": hashesToFetch, "include_hidden": "true"],
+                        success: { [weak self] _, response in
+            MainActor.assumeIsolated {
+                guard let self, catchUpGen == self.storyCatchUpGeneration else { return }
+                let readOverrides = self.catchUpReadOverrides
+                self.clearCatchUpInFlight(generation: catchUpGen)
+                guard fetchGen == self.newStoryFetchGeneration,
+                      self.openStoryList()?.key == list.key,
+                      let collection = self.appDelegate?.storiesCollection,
+                      let results = response as? [String: Any] else { return }
+                let listedHashes = Self.listedStoryHashesAndTimestamps(from: collection).hashes
+                let fetchedStories = RealtimeNewStories.applying(
+                    readOverrides,
+                    to: results["stories"] as? [[String: Any]] ?? []
+                )
+                let profiles = results["user_profiles"] as? [Any] ?? []
+                let beforeKnown = self.newStories.knownHashes
+                let kept = self.newStories.addFetched(fetchedStories, userProfiles: profiles,
+                                                      list: list, listedHashes: listedHashes)
+                let afterKnown = self.newStories.knownHashes
+                for hash in hashesToFetch where !afterKnown.contains(hash) && !beforeKnown.contains(hash)
+                    && !listedHashes.contains(hash) && readOverrides[hash] != true {
+                    self.rejectedCatchUpHashes.insert(hash)
+                }
+                if kept > 0 || RealtimeNewStories.visibleCount(self.newStories.stories, list: list) > 0 {
+                    self.newStories.addOverflow(plan.overflow, list: list)
+                }
+                self.fetchRefilledStories()
+                self.showNewStoriesPill(list: list)
+            }
+        }, failure: { [weak self] _, _ in
+            MainActor.assumeIsolated {
+                self?.clearCatchUpInFlight(generation: catchUpGen)
+            }
+        })
+    }
+
+    private func catchUpAllStoryList(list: RealtimeStoryList, collection: StoriesCollection, host: String,
+                                     appDelegate: NewsBlurAppDelegate, catchUpGen: Int, fetchGen: Int) {
+        let handleSuccess: (URLSessionDataTask?, Any?) -> Void = { [weak self] _, response in
+            MainActor.assumeIsolated {
+                guard let self, catchUpGen == self.storyCatchUpGeneration else { return }
+                self.clearCatchUpInFlight(generation: catchUpGen)
+                guard fetchGen == self.newStoryFetchGeneration,
+                      self.openStoryList()?.key == list.key,
+                      let collection = self.appDelegate?.storiesCollection,
+                      let results = response as? [String: Any] else { return }
+                let returnedStories = results["stories"] as? [[String: Any]] ?? []
+                let profiles = results["user_profiles"] as? [Any] ?? []
+                let existingKnown = self.newStories.knownHashes
+                for story in returnedStories {
+                    guard let hash = story["story_hash"] as? String, existingKnown.contains(hash) else { continue }
+                    self.newStories.setReadState(storyHash: hash, read: RealtimeNewStories.isRead(story), list: list)
+                }
+                let listed = Self.listedStoryHashesAndTimestamps(from: collection)
+                let excluded = listed.hashes.union(self.newStories.knownHashes).union(self.rejectedCatchUpHashes)
+                let now = self.nowProvider()
+                let candidateStories = returnedStories.filter { story in
+                    guard let hash = story["story_hash"] as? String else { return false }
+                    return RealtimeNewStories.shouldFetch(
+                        storyHash: hash,
+                        feedId: RealtimeNewStories.feedId(of: story),
+                        timestamp: RealtimeNewStories.timestamp(of: story),
+                        list: list,
+                        knownHashes: excluded,
+                        listedTimestamps: listed.timestamps,
+                        now: now
+                    )
+                }
+                if !candidateStories.isEmpty {
+                    let beforeKnown = self.newStories.knownHashes
+                    _ = self.newStories.addFetched(candidateStories, userProfiles: profiles,
+                                                   list: list, listedHashes: listed.hashes)
+                    let afterKnown = self.newStories.knownHashes
+                    for story in candidateStories {
+                        if let hash = story["story_hash"] as? String,
+                           !afterKnown.contains(hash), !beforeKnown.contains(hash), !listed.hashes.contains(hash) {
+                            self.rejectedCatchUpHashes.insert(hash)
+                        }
+                    }
+                }
+                self.resumePendingNewStoryFetchIfNeeded()
+                self.showNewStoriesPill(list: list)
+            }
+        }
+        let handleFailure: (URLSessionDataTask?, Error?) -> Void = { [weak self] _, _ in
+            MainActor.assumeIsolated {
+                self?.clearCatchUpInFlight(generation: catchUpGen)
+            }
+        }
+
+        if !collection.isRiverView && !appDelegate.isPremium {
+            guard let feedId = collection.activeFeedIdStr, !feedId.isEmpty else {
+                clearCatchUpInFlight(generation: catchUpGen)
+                return
+            }
+            let parameters: [String: Any] = [
+                "page": "1",
+                "order": "newest",
+                "read_filter": "all",
+                "include_hidden": "true",
+            ]
+            appDelegate.get("\(host)/reader/feed/\(feedId)", parameters: parameters,
+                            success: handleSuccess, failure: handleFailure)
+            return
+        }
+
+        // RealtimeUpdates.swift sends "feeds" (never "f[]", which apps/reader/views.py ignores) and omits it
+        // for "everything" so the server resolves all subscribed feeds directly.
+        var parameters: [String: Any] = [
+            "page": "1",
+            "order": "newest",
+            "read_filter": "all",
+            "include_hidden": "true",
+            "dashboard": "true",
+            "limit": "\(RealtimeNewStories.prefetchCap)",
+        ]
+        if collection.isRiverView && collection.activeFolder == "everything" {
+            appDelegate.get("\(host)/reader/river_stories", parameters: parameters,
+                            success: handleSuccess, failure: handleFailure)
+            return
+        }
+        if collection.isRiverView && collection.activeFolder == "infrequent" {
+            let threshold = UserDefaults.standard.integer(forKey: "infrequent_stories_per_month")
+            parameters["infrequent"] = "\(threshold)"
+        }
+        let sortedFeedIds = list.feedIds.sorted()
+        parameters["feeds"] = sortedFeedIds
+        if sortedFeedIds.count > RealtimeCountRefreshQueue.maximumFeedsPerRequest {
+            appDelegate.post("\(host)/reader/river_stories", parameters: parameters,
+                             success: handleSuccess, failure: handleFailure)
+        } else {
+            appDelegate.get("\(host)/reader/river_stories", parameters: parameters,
+                            success: handleSuccess, failure: handleFailure)
+        }
+    }
+
+    private func clearCatchUpInFlight(generation: Int) {
+        guard generation == storyCatchUpGeneration else { return }
+        catchUpInFlightListKey = nil
+        catchUpInFlightHashes = []
+        catchUpReadOverrides = [:]
+    }
+
+    private func resumePendingNewStoryFetchIfNeeded() {
+        guard newStoryFetchWork == nil, !newStories.pendingHashes.isEmpty else { return }
+        scheduleNewStoryFetch(after: 0)
+    }
+
     /// Fetches the pending announcements in one batch after `delay`, unless a batch is due sooner.
     private func scheduleNewStoryFetch(after delay: TimeInterval) {
-        let fetchDate = Date().addingTimeInterval(delay)
+        let fetchDate = nowProvider().addingTimeInterval(delay)
         if let newStoryFetchDate, newStoryFetchDate <= fetchDate { return }
         newStoryFetchWork?.cancel()
         newStoryFetchDate = fetchDate
@@ -1180,6 +1693,9 @@ struct RealtimeNewStoryBuffer {
     }
 
     private func updateBufferedReadState(storyHash: String, read: Bool) {
+        if catchUpInFlightHashes.contains(storyHash) {
+            catchUpReadOverrides[storyHash] = read
+        }
         // RealtimeUpdates.swift skips openStoryList() unless this hash is actually held in the new-stories buffer.
         guard !newStories.isEmpty, newStories.knownHashes.contains(storyHash) else { return }
         let list = openStoryList()
@@ -1200,6 +1716,7 @@ struct RealtimeNewStoryBuffer {
         } else {
             feedDetail.hideNewStoriesPill()
         }
+        onPillUpdate?(count, list.oldestFirst)
     }
 
     /// FeedDetailViewController.swift's pill was tapped: put the waiting stories into the list, which
@@ -1293,8 +1810,25 @@ struct RealtimeNewStoryBuffer {
         newStories.pillCount(list: list) + newStories.announcedPendingCount
     }
 
+    /// The count currently offered by the pill for `list` (fetched visible stories plus counted overflow).
+    func newStoriesPillCount(for list: RealtimeStoryList) -> Int {
+        newStories.pillCount(list: list)
+    }
+
+    /// Fetched stories currently buffered for the pill. Used by RealtimeUpdatesTests.swift.
+    var bufferedNewStories: [[String: Any]] { newStories.stories }
+
+    /// Overflow hashes currently counted without being fetched. Used by RealtimeUpdatesTests.swift.
+    var bufferedUnfetchedHashes: [String] { newStories.unfetchedHashes }
+
     /// Whether a batch of announced stories is waiting to be fetched.
     var isNewStoryFetchScheduled: Bool { newStoryFetchWork != nil }
+
+    /// Whether an open-story-list catch-up is pending for the next socket connect.
+    var pendingStoryListCatchUp: Bool { needsStoryListCatchUp }
+
+    /// Whether a full feed-count catch-up is pending for the next socket connect.
+    var pendingCountCatchUp: Bool { needsCatchUp }
 
     /// PreferencesView.swift turned "Show new stories as they arrive" on or off. Off hides the pill and drops what
     /// it held; on, the next stories to arrive raise it again.
@@ -1305,9 +1839,12 @@ struct RealtimeNewStoryBuffer {
 
     /// The open list loaded its first page again, or another list opened.
     func storyListDidReload() {
+        needsStoryListCatchUp = false
+        storyListLoadedAt = nowProvider()
+        lastStoryListCatchUpAt = nil
         appDelegate?.feedDetailViewController?.cancelNewStoriesArrival()
         appDelegate?.feedDetailViewController?.cancelNewestStories()
-        clearNewStories()
+        clearNewStories(keepingKey: openStoryList()?.key)
     }
 
     private func clearNewStories(keepingKey key: String? = nil) {
@@ -1316,6 +1853,11 @@ struct RealtimeNewStoryBuffer {
         newStoryFetchWork = nil
         newStoryFetchDate = nil
         newStoryFetchGeneration += 1
+        storyCatchUpGeneration += 1
+        catchUpInFlightListKey = nil
+        catchUpInFlightHashes = []
+        catchUpReadOverrides = [:]
+        rejectedCatchUpHashes = []
         newStories = RealtimeNewStoryBuffer()
         appDelegate?.feedDetailViewController?.hideNewStoriesPill()
     }

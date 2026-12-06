@@ -14,6 +14,7 @@ import com.newsblur.network.NewsBlurSocketClient
 import com.newsblur.network.StoryApi
 import com.newsblur.network.domain.StoriesResponse
 import com.newsblur.network.domain.UnreadCountResponse
+import com.newsblur.network.domain.UnreadStoryHashesResponse
 import com.newsblur.preference.PrefsRepo
 import com.newsblur.realtime.RealtimeUpdates.NewStories
 import com.newsblur.service.NbSyncManager.UPDATE_METADATA
@@ -803,6 +804,330 @@ class Test_RealtimeUpdates {
             // SyncService.kt still reloads the feed list every hour in case publishing silently stopped.
             advanceTimeBy(60 * 60 * 1000L)
             assertFalse(realtime.keepsCountsCurrent(lastSync))
+        }
+
+    @Test
+    fun test_reconnecting_after_a_gap_catches_up_unread_stories_for_open_folder_and_prunes_read() =
+        runTest {
+            // Test_RealtimeUpdates.kt: returning after a disconnect queries unread hashes for the open folder,
+            // prunes previously buffered stories read elsewhere, fetches unseen edge stories, and shows the pill.
+            coEvery { feedApi.refreshFeedCounts() } returns UnreadCountResponse()
+            every { prefs.getUserName() } returns "sam"
+            every { prefs.hasCookie() } returns true
+            every { db.getAllActiveFeeds() } returns setOf("1", "2")
+            val nowSec = EPOCH / 1000
+            coEvery { storyApi.getStoriesByHash(listOf("1:buffered_read")) } returns
+                StoriesResponse().apply { stories = arrayOf(story("1:buffered_read", secondsAgo = 30)) }
+            coEvery { storyApi.getStoriesByHash(listOf("2:missed")) } returns
+                StoriesResponse().apply { stories = arrayOf(story("2:missed", secondsAgo = 5)) }
+            coEvery { storyApi.getUnreadStoryHashes(listOf("1", "2"), any()) } returns
+                com.newsblur.network.domain.UnreadStoryHashesResponse().apply {
+                    unreadHashes =
+                        mapOf(
+                            "1" to emptyList(),
+                            "2" to listOf(arrayOf("2:missed", (nowSec + 55).toString())),
+                        )
+                }
+
+            val realtime = realtime()
+            val folder = FeedSet.folder("Tech", setOf("1", "2"))
+            realtime.setOpenStoryList(folder)
+            realtime.refreshSubscription()
+            realtime.send("feed:story:new", "1:story", "1:buffered_read,${nowSec - 30}")
+            settle()
+            assertEquals(listOf("1:buffered_read"), realtime.newStories.value.storyHashes)
+
+            realtime.onLiveChanged(false)
+            advanceTimeBy(60_000L)
+            realtime.onLiveChanged(true)
+            runCurrent()
+
+            assertEquals(NewStories(folder, listOf("2:missed"), NewStories.Placement.TOP), realtime.newStories.value)
+        }
+
+    @Test
+    fun test_catch_up_skips_older_page_two_unread_stories_below_session_bounds() =
+        runTest {
+            // Test_RealtimeUpdates.kt: unread stories older than the loaded reading session belong to later pages, not the pill.
+            val nowSec = EPOCH / 1000
+            every { db.getReadingSessionTimestampBounds() } returns
+                longArrayOf((nowSec - 600) * 1000L, (nowSec - 60) * 1000L)
+            coEvery { storyApi.getUnreadStoryHashes(listOf("1"), any()) } returns
+                UnreadStoryHashesResponse().apply {
+                    unreadHashes =
+                        mapOf(
+                            "1" to
+                                listOf(
+                                    arrayOf("1:page2", (nowSec - 900).toString()),
+                                    arrayOf("1:in_window", (nowSec - 300).toString()),
+                                    arrayOf("1:newer", (nowSec - 10).toString()),
+                                ),
+                        )
+                }
+            val fetched = mutableListOf<List<String>>()
+            coEvery { storyApi.getStoriesByHash(any()) } answers {
+                val hashes = firstArg<List<String>>()
+                fetched += hashes
+                StoriesResponse().apply {
+                    stories =
+                        hashes
+                            .map { hash ->
+                                val ago = if (hash == "1:newer") 10L else 300L
+                                story(hash, secondsAgo = ago)
+                            }.toTypedArray()
+                }
+            }
+
+            val realtime = realtime()
+            val feed = FeedSet.singleFeed("1")
+            realtime.setOpenStoryList(feed)
+            realtime.onLiveChanged(false)
+            advanceTimeBy(45_000L)
+            realtime.onLiveChanged(true)
+            runCurrent()
+
+            assertEquals(listOf(listOf("1:newer", "1:in_window")), fetched)
+            assertEquals(NewStories(feed, listOf("1:newer", "1:in_window"), NewStories.Placement.TOP), realtime.newStories.value)
+        }
+
+    @Test
+    fun test_catch_up_single_feed_with_no_new_stories_skips_story_fetch() =
+        runTest {
+            val nowSec = EPOCH / 1000
+            every { db.isStoryInReadingSession("1:already") } returns true
+            coEvery { storyApi.getUnreadStoryHashes(listOf("1"), any()) } returns
+                UnreadStoryHashesResponse().apply {
+                    unreadHashes = mapOf("1" to listOf(arrayOf("1:already", (nowSec - 20).toString())))
+                }
+
+            val realtime = realtime()
+            realtime.setOpenStoryList(FeedSet.singleFeed("1"))
+            realtime.onLiveChanged(false)
+            advanceTimeBy(45_000L)
+            realtime.onLiveChanged(true)
+            runCurrent()
+
+            coVerify(exactly = 1) { storyApi.getUnreadStoryHashes(listOf("1"), any()) }
+            coVerify(exactly = 0) { storyApi.getStoriesByHash(any()) }
+            assertEquals(NewStories.NONE, realtime.newStories.value)
+        }
+
+    @Test
+    fun test_catch_up_does_not_false_prune_buffered_story_older_than_500_hash_limit() =
+        runTest {
+            // Test_RealtimeUpdates.kt: unread_story_hashes caps each feed at 500 newest hashes, so buffered items below minSec stay.
+            val nowSec = EPOCH / 1000
+            coEvery { storyApi.getStoriesByHash(any()) } returns
+                StoriesResponse().apply {
+                    stories =
+                        arrayOf(
+                            story("1:older_unread", secondsAgo = 2_000),
+                            story("1:in_window_read", secondsAgo = 10),
+                        )
+                }
+            val serverWindow =
+                (1..RealtimeUpdates.UNREAD_HASHES_FEED_LIMIT).map { i ->
+                    val hash = "1:win$i"
+                    every { db.isStoryInReadingSession(hash) } returns true
+                    arrayOf(hash, (nowSec - i).toString())
+                }
+            coEvery { storyApi.getUnreadStoryHashes(listOf("1"), any()) } returns
+                UnreadStoryHashesResponse().apply {
+                    unreadHashes = mapOf("1" to serverWindow)
+                }
+
+            val realtime = realtime()
+            val feed = FeedSet.singleFeed("1")
+            realtime.setOpenStoryList(feed)
+            realtime.send("feed:story:new", "1:story", "1:older_unread,${nowSec - 2_000}")
+            realtime.send("feed:story:new", "1:story", "1:in_window_read,${nowSec - 10}")
+            settle()
+            assertEquals(listOf("1:in_window_read", "1:older_unread"), realtime.newStories.value.storyHashes)
+
+            realtime.onLiveChanged(false)
+            advanceTimeBy(45_000L)
+            realtime.onLiveChanged(true)
+            runCurrent()
+
+            assertEquals(NewStories(feed, listOf("1:older_unread"), NewStories.Placement.TOP), realtime.newStories.value)
+        }
+
+    @Test
+    fun test_catch_up_focus_with_25_neutral_unread_stories_shows_none_and_zero_overflow() =
+        runTest {
+            every { prefs.getStateFilter() } returns StateFilter.BEST
+            val nowSec = EPOCH / 1000
+            every { db.getReadingSessionTimestampBounds() } returns
+                longArrayOf((nowSec - 1_000) * 1000L, (nowSec - 500) * 1000L)
+            val neutralHashes = (1..25).map { i -> arrayOf("1:n$i", (nowSec - 100 + i).toString()) }
+            coEvery { storyApi.getUnreadStoryHashes(listOf("1"), any()) } returns
+                UnreadStoryHashesResponse().apply {
+                    unreadHashes = mapOf("1" to neutralHashes)
+                }
+            val fetchedBatches = mutableListOf<List<String>>()
+            coEvery { storyApi.getStoriesByHash(any()) } answers {
+                val hashes = firstArg<List<String>>()
+                fetchedBatches += hashes
+                StoriesResponse().apply {
+                    stories = hashes.map { story(it, score = 0) }.toTypedArray()
+                }
+            }
+
+            val realtime = realtime()
+            realtime.setOpenStoryList(FeedSet.singleFeed("1"))
+            realtime.onLiveChanged(false)
+            advanceTimeBy(45_000L)
+            realtime.onLiveChanged(true)
+            runCurrent()
+
+            assertEquals(listOf(RealtimeUpdates.NEW_STORIES_CAP), fetchedBatches.map { it.size })
+            assertEquals(NewStories.NONE, realtime.newStories.value)
+            assertEquals(0, realtime.newStories.value.unfetchedCount)
+
+            // Rejected hashes are remembered for this session, so the next catch-up does not re-fetch those 20.
+            realtime.onLiveChanged(false)
+            advanceTimeBy(45_000L)
+            realtime.onLiveChanged(true)
+            runCurrent()
+
+            assertEquals(listOf(20, 5), fetchedBatches.map { it.size })
+            assertEquals(NewStories.NONE, realtime.newStories.value)
+        }
+
+    @Test
+    fun test_catch_up_all_filter_accepts_new_read_stories_and_rejects_hidden() =
+        runTest {
+            every { prefs.getReadFilter(any()) } returns ReadFilter.ALL
+            every { prefs.getInfrequentCutoff() } returns 30
+            val feed = FeedSet.singleFeed("1")
+            coEvery {
+                storyApi.getLatestStoriesForCatchUp(feed, ReadFilter.ALL, 30, RealtimeUpdates.NEW_STORIES_CAP)
+            } returns
+                StoriesResponse().apply {
+                    stories =
+                        arrayOf(
+                            story("1:read_ok", score = 0, read = true, secondsAgo = 15),
+                            story("1:hidden", score = -1, read = false, secondsAgo = 5),
+                        )
+                }
+
+            val realtime = realtime()
+            realtime.setOpenStoryList(feed)
+            realtime.onLiveChanged(false)
+            advanceTimeBy(45_000L)
+            realtime.onLiveChanged(true)
+            runCurrent()
+
+            coVerify(exactly = 0) { storyApi.getUnreadStoryHashes(any(), any()) }
+            verify(exactly = 1) { db.insertStories(any(), StateFilter.SOME, false) }
+            assertEquals(NewStories(feed, listOf("1:read_ok"), NewStories.Placement.TOP), realtime.newStories.value)
+        }
+
+    @Test
+    fun test_catch_up_respects_cooldown_and_pill_enabled_setting() =
+        runTest {
+            val subscribed = MutableStateFlow(true)
+            every { socket.subscribed } returns subscribed
+            val nowSec = EPOCH / 1000
+            coEvery { storyApi.getUnreadStoryHashes(listOf("1"), any()) } returns
+                UnreadStoryHashesResponse().apply { unreadHashes = mapOf("1" to emptyList()) }
+            coEvery { storyApi.getStoriesByHash(listOf("1:pending")) } returns
+                StoriesResponse().apply { stories = arrayOf(story("1:pending", secondsAgo = 10)) }
+
+            val realtime = realtime()
+            realtime.onAppForeground()
+            runCurrent()
+            val feed = FeedSet.singleFeed("1")
+            realtime.setOpenStoryList(feed)
+
+            // Queue a live announcement and drop before its 1s throttle fires; reconnect inside 30s cooldown skips
+            // unread_story_hashes but resumes the interrupted pending fetch.
+            realtime.send("feed:story:new", "1:story", "1:pending,$nowSec")
+            realtime.onAppBackground()
+            advanceTimeBy(10_000L)
+            realtime.onLiveChanged(true)
+            runCurrent()
+            coVerify(exactly = 0) { storyApi.getUnreadStoryHashes(any(), any()) }
+            assertEquals(listOf("1:pending"), realtime.newStories.value.storyHashes)
+
+            // Past 30s from setOpenStoryList: catch-up runs once.
+            realtime.onLiveChanged(false)
+            advanceTimeBy(25_000L)
+            realtime.onLiveChanged(true)
+            runCurrent()
+            coVerify(exactly = 1) { storyApi.getUnreadStoryHashes(listOf("1"), any()) }
+
+            // Inside 30s of the previous catch-up: suppressed.
+            realtime.onLiveChanged(false)
+            advanceTimeBy(15_000L)
+            realtime.onLiveChanged(true)
+            runCurrent()
+            coVerify(exactly = 1) { storyApi.getUnreadStoryHashes(listOf("1"), any()) }
+
+            // Past 30s, but pill disabled: suppressed.
+            every { prefs.isNewStoriesPillEnabled() } returns false
+            realtime.onLiveChanged(false)
+            advanceTimeBy(35_000L)
+            realtime.onLiveChanged(true)
+            runCurrent()
+            coVerify(exactly = 1) { storyApi.getUnreadStoryHashes(listOf("1"), any()) }
+        }
+
+    @Test
+    fun test_background_preserves_buffered_stories_and_foreground_reconnect_reconciles_despite_fresh_sync() =
+        runTest {
+            val subscribed = MutableStateFlow(true)
+            every { socket.subscribed } returns subscribed
+            every { socket.disconnect() } answers { subscribed.value = false }
+            every { prefs.getUserName() } returns "sam"
+            every { prefs.hasCookie() } returns true
+            every { db.getAllActiveFeeds() } returns setOf("1")
+            every { db.getAllSocialFeeds() } returns emptyList()
+            val nowSec = EPOCH / 1000
+            coEvery { storyApi.getStoriesByHash(listOf("1:still_unread", "1:read_away")) } returns
+                StoriesResponse().apply {
+                    stories =
+                        arrayOf(
+                            story("1:still_unread", secondsAgo = 40),
+                            story("1:read_away", secondsAgo = 20),
+                        )
+                }
+            coEvery { storyApi.getStoriesByHash(listOf("1:missed")) } returns
+                StoriesResponse().apply { stories = arrayOf(story("1:missed", secondsAgo = 5)) }
+            coEvery { storyApi.getUnreadStoryHashes(listOf("1"), any()) } returns
+                UnreadStoryHashesResponse().apply {
+                    unreadHashes =
+                        mapOf(
+                            "1" to
+                                listOf(
+                                    arrayOf("1:still_unread", (nowSec - 40).toString()),
+                                    arrayOf("1:missed", (nowSec + 10).toString()),
+                                ),
+                        )
+                }
+
+            val realtime = realtime()
+            realtime.onAppForeground()
+            runCurrent()
+            val feed = FeedSet.singleFeed("1")
+            realtime.setOpenStoryList(feed)
+            realtime.send("feed:story:new", "1:story", "1:still_unread,${nowSec - 40}")
+            realtime.send("feed:story:new", "1:story", "1:read_away,${nowSec - 20}")
+            settle()
+            assertEquals(listOf("1:read_away", "1:still_unread"), realtime.newStories.value.storyHashes)
+
+            realtime.onAppBackground()
+            assertEquals(listOf("1:read_away", "1:still_unread"), realtime.newStories.value.storyHashes)
+
+            advanceTimeBy(45_000L)
+            realtime.onAppForeground()
+            runCurrent()
+            subscribed.value = true
+            runCurrent()
+
+            // realtime() keeps prefs.getLastSyncTime() == clock(), so counts stay fresh while the open list still catches up.
+            coVerify(exactly = 0) { feedApi.refreshFeedCounts() }
+            assertEquals(NewStories(feed, listOf("1:missed", "1:still_unread"), NewStories.Placement.TOP), realtime.newStories.value)
         }
 
     private companion object {
