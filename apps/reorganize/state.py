@@ -127,15 +127,17 @@ class _Entry:
     document: object = None
 
 
-def plan_folder_state(user, path_changes, folders_before, folders_after):
+def plan_folder_state(user, path_changes, folders_before, folders_after, team_names=()):
     """Work out how this user's folder-keyed entries follow `path_changes`, without changing any.
 
     `path_changes` is ApplyResult.path_changes from apps/reorganize/plan.py, and the two folder
-    lists are the stored tree before and after the reorganization. Returns `carried`, with one item
-    per entry that moves, naming its store and the entry's old and new key, plus the document id
-    for Mongo stores. write_folder_state() makes the moves.
+    lists are the stored tree before and after the reorganization. `team_names` are the own names of
+    the user's team folders (plan.team_names()), which are never in the stored tree: an entry keyed
+    by one of them names a team folder too, so it stays where it is. Returns `carried`, with one
+    item per entry that moves, naming its store and the entry's old and new key, plus the document
+    id for Mongo stores. write_folder_state() makes the moves.
     """
-    renames = _renames(path_changes, folders_before, folders_after)
+    renames = _renames(path_changes, folders_before, folders_after, team_names)
     carried = []
     for store in DOCUMENT_STORES:
         store_renames = _prefixed(renames[store.keyed_by], store.prefix)
@@ -166,10 +168,10 @@ def write_folder_state(user, carried):
     return written
 
 
-def carry_folder_state(user, path_changes, folders_before, folders_after):
+def carry_folder_state(user, path_changes, folders_before, folders_after, team_names=()):
     """plan_folder_state() and write_folder_state() in one call. Returns the items of `carried`
     written."""
-    carried = plan_folder_state(user, path_changes, folders_before, folders_after)
+    carried = plan_folder_state(user, path_changes, folders_before, folders_after, team_names)
     return write_folder_state(user, carried)
 
 
@@ -196,13 +198,15 @@ def revert_folder_state(user, carried, reverted=None):
     return reverted
 
 
-def carried_keys(keys, path_changes, folders_before, folders_after):
+def carried_keys(keys, path_changes, folders_before, folders_after, team_names=()):
     """`keys`, the folder titles a store that holds both kinds of key (BY_EITHER) names folders by,
     as plan_folder_state() would leave them once `path_changes` apply: each that would move under
     its new key and the rest as they are. Nothing is read or written, so apps/reorganize/icons.py
     can tell which folders will show an icon before a proposal is applied."""
     keys = [key for key in keys if isinstance(key, str)]
-    moves = _settled_renames(keys, _renames(path_changes, folders_before, folders_after)[BY_EITHER])
+    moves = _settled_renames(
+        keys, _renames(path_changes, folders_before, folders_after, team_names)[BY_EITHER]
+    )
     return {moves.get(key, key) for key in keys}
 
 
@@ -224,10 +228,11 @@ def _briefing_records(records):
     return [record for record in records if record["store"] == BRIEFING_SOURCES]
 
 
-def _renames(path_changes, folders_before, folders_after):
-    """{BY_NAME: {old: new}, BY_PATH: {...}, BY_EITHER: {...}}, the keys each kind of store moves."""
-    names_before = _folder_name_counts(folders_before)
-    names_after = _folder_name_counts(folders_after)
+def _renames(path_changes, folders_before, folders_after, team_names=()):
+    """{BY_NAME: {old: new}, BY_PATH: {...}, BY_EITHER: {...}}, the keys each kind of store moves.
+    A name one of `team_names` holds is shared with a team folder, so nothing keyed by it moves."""
+    names_before = _folder_name_counts(folders_before) + Counter(team_names)
+    names_after = _folder_name_counts(folders_after) + Counter(team_names)
     by_path, by_name, nested_paths = {}, {}, {}
     for change in path_changes or []:
         old, new = (change.get("old"), change.get("new")) if isinstance(change, dict) else (None, None)

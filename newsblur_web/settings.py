@@ -488,6 +488,8 @@ INSTALLED_APPS = (
     "apps.archive_extension",
     "apps.mcp",
     "apps.archive_assistant",
+    "apps.team",
+    "apps.relevance",
     "apps.monitor",
     "utils",  # missing models so no migrations
     "vendor",
@@ -505,6 +507,9 @@ INSTALLED_APPS = (
 
 STRIPE_SECRET = "YOUR-SECRET-API-KEY"
 STRIPE_PUBLISHABLE = "YOUR-PUBLISHABLE-API-KEY"
+# The signing secret of the Stripe webhook endpoint, which vendor/zebra/views.py checks each event against. Outside
+# development, each event that arrives while it is empty reports an error.
+STRIPE_WEBHOOK_SECRET = ""
 ZEBRA_ENABLE_APP = True
 
 # Usage billing for AI credits past a plan's monthly ones, charged at 1 cent each to the card
@@ -517,6 +522,9 @@ STRIPE_PRICE_IMAGE_CLASSIFICATION = ""
 
 PAYPAL_API_CLIENTID = "YOUR-PAYPAL-API-CLIENTID"
 PAYPAL_API_SECRET = "YOUR-PAYPAL-API-SECRET"
+# The id of the PayPal webhook, which apps/profile/views.py paypal_webhooks asks PayPal to verify each notification
+# against. Outside development, each notification that arrives while it is empty reports an error.
+PAYPAL_WEBHOOK_ID = ""
 
 GOOGLE_PLAY_PACKAGE_NAME = "com.newsblur"
 GOOGLE_PLAY_SERVICE_ACCOUNT_INFO = None
@@ -644,6 +652,8 @@ CELERY_IMPORTS = (
     "apps.archive_assistant.tasks",
     "apps.briefing.tasks",
     "apps.clustering.tasks",
+    "apps.team.tasks",
+    "apps.relevance.tasks",
 )
 CELERY_TASK_IGNORE_RESULT = True
 CELERY_TASK_ACKS_LATE = True  # Retry if task fails
@@ -744,6 +754,58 @@ CELERY_BEAT_SCHEDULE = {
     },
     "premium-expire": {
         "task": "premium-expire",
+        "schedule": datetime.timedelta(hours=24),
+        "options": {"queue": "cron_queue"},
+    },
+    # Lapses teams past their paid period, puts back teammates' overwritten Pro flags and deletes the undo records of
+    # bulk reads of team sites older than 7 days (apps/team/tasks.py).
+    "team-pro-grants": {
+        "task": "team-pro-grants",
+        "schedule": datetime.timedelta(hours=1),
+        "options": {"queue": "cron_queue"},
+    },
+    # Finishes a Move to team whose read state and training a crash left unmoved (apps/team/move_to_team.py).
+    "team-finish-moves": {
+        "task": "team-finish-moves",
+        "schedule": datetime.timedelta(hours=1),
+        "options": {"queue": "cron_queue"},
+    },
+    # Applies a team folder rename's or move's path moves whose task a crash lost (apps/team/folders.py).
+    "team-finish-path-moves": {
+        "task": "team-finish-path-moves",
+        "schedule": datetime.timedelta(hours=1),
+        "options": {"queue": "cron_queue"},
+    },
+    # Sends the summary of each notification window that ended (apps/notifications/frequency.py).
+    "notifications-flush-held": {
+        "task": "notifications-flush-held",
+        "schedule": datetime.timedelta(minutes=5),
+        "options": {"queue": "cron_queue"},
+    },
+    # Turns the reads waiting for each relevance profile into signals and mirrors its saves and shares
+    # (apps/relevance/tasks.py).
+    "relevance-collect-signals": {
+        "task": "relevance-collect-signals",
+        "schedule": datetime.timedelta(hours=1),
+        "options": {"queue": "cron_queue"},
+    },
+    # Queues the relevance profile rebuilds that presses and collections asked for, once they are due
+    # (apps/relevance/tasks.py).
+    "relevance-refresh-requested": {
+        "task": "relevance-refresh-requested",
+        "schedule": datetime.timedelta(minutes=1),
+        "options": {"queue": "cron_queue"},
+    },
+    # Queues the rescorings of relevance scores that changes to training asked for, once they are due
+    # (apps/relevance/tasks.py).
+    "relevance-rescore-requested": {
+        "task": "relevance-rescore-requested",
+        "schedule": datetime.timedelta(minutes=1),
+        "options": {"queue": "cron_queue"},
+    },
+    # Rebuilds every relevance profile used in the last 30 days (apps/relevance/tasks.py).
+    "relevance-refresh-used": {
+        "task": "relevance-refresh-used",
         "schedule": datetime.timedelta(hours=24),
         "options": {"queue": "cron_queue"},
     },

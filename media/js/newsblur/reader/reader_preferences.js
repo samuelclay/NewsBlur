@@ -16,7 +16,9 @@ NEWSBLUR.ReaderPreferences = function (options) {
 NEWSBLUR.ReaderPreferences.prototype = new NEWSBLUR.Modal;
 NEWSBLUR.ReaderPreferences.prototype.constructor = NEWSBLUR.ReaderPreferences;
 
-_.extend(NEWSBLUR.ReaderPreferences.prototype, {
+// reader_preferences.js: the tabs, groups, rows, cards, chips and the pill come from
+// common/settings_dialog.js, which the team dialog (reader_team.js) is built from too.
+_.extend(NEWSBLUR.ReaderPreferences.prototype, NEWSBLUR.SettingsDialog, {
 
     runner: function () {
         var self = this;
@@ -63,13 +65,7 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
         ];
 
         this.$modal = $.make('div', { className: 'NB-modal-preferences NB-modal' }, [
-            // reader_preferences.js: nothing to press to save or close. The pill ahead of the tabs
-            // says when a change has been saved (set_status).
-            $.make('div', { className: 'NB-modal-tabs' }, [
-                $.make('div', { className: 'NB-preferences-status', role: 'status' })
-            ].concat(_.map(tabs, function (tab, i) {
-                return $.make('div', { className: 'NB-modal-tab NB-modal-tab-' + tab[0] + (i ? '' : ' NB-active') }, tab[1]);
-            }))),
+            this.make_tabs(tabs, 'general'),
             $.make('div', { className: 'NB-modal-loading' }),
             $.make('h2', { className: 'NB-modal-title' }, [
                 $.make('div', { className: 'NB-icon' }),
@@ -90,84 +86,10 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
     // = Building =
     // ============
 
-    // reader_preferences.js: a tab is a list of groups, a group is a titled panel of rows, and a row
-    // is one preference: its name and a line of explanation on the left, its control on the right.
-    make_tab: function (name, groups) {
-        return $.make('div', { className: 'NB-tab NB-tab-' + name + (name == 'general' ? ' NB-active' : '') }, _.compact(groups));
-    },
-
-    make_group: function (title, rows) {
-        return $.make('div', { className: 'NB-preference-group' }, [
-            $.make('div', { className: 'NB-preference-group-title' }, title),
-            $.make('div', { className: 'NB-preference-group-rows' }, _.compact(rows))
-        ]);
-    },
-
-    make_row: function (class_name, title, hint, controls, label_extras) {
-        return $.make('div', { className: 'NB-preference ' + class_name }, [
-            $.make('div', { className: 'NB-preference-label' }, _.compact([
-                $.make('div', { className: 'NB-preference-title' }, title),
-                hint && $.make('div', { className: 'NB-preference-sublabel' }, hint)
-            ].concat(label_extras || []))),
-            $.make('div', { className: 'NB-preference-options' }, _.compact(_.flatten([controls])))
-        ]);
-    },
-
-    make_art: function (name) {
-        return $.make('span', { className: 'NB-pref-art' }).html(NEWSBLUR.PreferencesArt.draw(name));
-    },
-
-    // reader_preferences.js: radio buttons drawn as cards, each a small picture of what the choice
-    // does over a short name. The inputs keep the names and values that select_preferences and
-    // serialize_preferences read, so a card is only a different face on the same field.
-    make_cards: function (name, options, disabled) {
-        return $.make('div', { className: 'NB-pref-cards', role: 'radiogroup' }, _.map(options, function (option, i) {
-            var id = 'NB-preference-' + name + '-' + i;
-            var attrs = { className: 'NB-pref-card', 'for': id };
-            if (option.tip) attrs['data-tip'] = option.tip;
-            return $.make('label', attrs, [
-                $.make('input', { type: 'radio', id: id, name: name, value: option.value, disabled: !!disabled }),
-                this.make_art(option.art),
-                $.make('span', { className: 'NB-pref-caption' }, option.caption)
-            ]);
-        }, this));
-    },
-
-    // reader_preferences.js: cards for a choice that is not a plain radio group. Each card carries
-    // data- attributes saying what picking it means, handle_click applies that to fields kept out of
-    // sight, and update_field_cards marks the card that matches those fields.
-    make_field_cards: function (options, class_name) {
-        return $.make('div', { className: 'NB-pref-cards ' + (class_name || ''), role: 'radiogroup' }, _.map(options, function (option) {
-            var attrs = _.extend({ className: 'NB-pref-card NB-pref-field-card ' + (option.class_name || ''), role: 'radio', tabindex: '0' }, option.data);
-            if (option.tip) attrs['data-tip'] = option.tip;
-            return $.make('div', attrs, [
-                this.make_art(option.art),
-                $.make('span', { className: 'NB-pref-caption' }, option.caption)
-            ]);
-        }, this));
-    },
-
-    // reader_preferences.js: an on or off preference stored as a checkbox, shown as two cards.
-    make_toggle_cards: function (name, on, off) {
-        return [
-            $.make('input', { type: 'checkbox', name: name, className: 'NB-pref-hidden', tabindex: '-1' }),
-            this.make_field_cards([
-                _.extend({ data: { 'data-field': name, 'data-checked': 'true' } }, on),
-                _.extend({ data: { 'data-field': name, 'data-checked': 'false' } }, off)
-            ])
-        ];
-    },
-
-    // reader_preferences.js: checkboxes drawn as chips, for lists where any number can be on.
-    make_chips: function (items) {
-        return $.make('div', { className: 'NB-pref-chips' }, _.map(items, function (item) {
-            return $.make('div', { className: 'NB-pref-chip' }, [
-                $.make('input', { type: 'checkbox', id: item.id, name: item.name }),
-                $.make('label', { 'for': item.id }, item.label)
-            ]);
-        }));
-    },
-
+    // reader_preferences.js: a card's radio button keeps the name and value that select_preferences
+    // and serialize_preferences read. Field cards (make_field_cards) stand for fields kept out of
+    // sight: handle_click applies the card picked to them, and update_field_cards marks the card
+    // that matches them.
     make_override_links: function (type, hint) {
         return [
             $.make('div', { className: 'NB-preference-sublabel' }, hint),
@@ -236,7 +158,7 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
                     $.make('div', { className: 'NB-preference-email-status' }, gettext('You are unsubscribed from all NewsBlur emails')).toggle(!NEWSBLUR.assets.preference('send_emails'))
                 ])
             ])
-        ]);
+        ], true);
     },
 
     make_feeds_tab: function () {
@@ -286,7 +208,13 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
                         ]),
                         $.make('li', { className: 'NB-pref-card NB-preference-view-setting-order-oldest', role: 'radio', tabindex: '0', 'data-tip': gettext('The oldest stories come first') }, [
                             this.make_art('sort-oldest'), $.make('span', { className: 'NB-pref-caption' }, gettext('Oldest first'))
-                        ])
+                        ]),
+                        // reader_preferences.js: Relevance as the default order, for an account with the plan
+                        // (common/relevance_order.js default_orders). Lists that don't offer it stay Newest first.
+                        (_.contains(NEWSBLUR.relevance_order.default_orders(NEWSBLUR.Globals), 'relevance') &&
+                            $.make('li', { className: 'NB-pref-card NB-preference-view-setting-order-relevance', role: 'radio', tabindex: '0', 'data-tip': gettext('The most relevant stories come first, in five groups') }, [
+                                this.make_art('sort-relevance'), $.make('span', { className: 'NB-pref-caption' }, gettext('Relevance'))
+                            ]))
                     ])
                 ], this.make_override_links('order', gettext('You can override this on a per-site and per-folder basis.'))),
                 this.make_row('NB-preference-view-setting NB-preference-read-filter', gettext('Stories shown'), null, [
@@ -340,6 +268,13 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
             email: gettext('Email'), save: gettext('Save'), train: gettext('Train'), share: gettext('Share'),
             related: gettext('Related'), ask_ai: gettext('Ask AI'), listen: gettext('Listen')
         };
+        // reader_preferences.js: More and Less sit after Train in the story (views/story_detail_view.js
+        // relevance_buttons), for an account with relevance only (common/relevance_press.js has_plan).
+        if (NEWSBLUR.relevance_press && NEWSBLUR.relevance_press.has_plan(NEWSBLUR.Globals)) {
+            sideoptions = _.object(_.flatten(_.map(sideoptions, function (label, key) {
+                return key == 'train' ? [[key, label], ['relevance', gettext('More and Less')]] : [[key, label]];
+            }), true));
+        }
 
         return this.make_tab('stories', [
             this.make_group(gettext('Reading'), [
@@ -742,22 +677,6 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
         return $folders;
     },
 
-    resize_modal: function (old_height) {
-        var $scroll = $('.NB-tab.NB-active', this.$modal);
-        var $modal = this.$modal;
-        var $modal_container = $modal.closest('.simplemodal-container');
-
-        if ($modal.height() == old_height) {
-            console.log(['Modal resize doing nothing, escaping']);
-            return;
-        }
-        if ($modal.height() > $modal_container.height() - 24) {
-            $scroll.height($scroll.height() - 5);
-            if (!$scroll.height()) return;
-            this.resize_modal($modal.height());
-        }
-    },
-
     // reader_preferences.js: mark the card that matches each field kept out of sight (make_field_cards).
     update_field_cards: function () {
         var $modal = this.$modal;
@@ -1010,6 +929,8 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
             var sideoption_name = "show_sideoption_" + sideoption;
             $('input#NB-preference-story-sideoption-' + sideoption, $modal).prop('checked', NEWSBLUR.Preferences[sideoption_name]);
         });
+        // reader_preferences.js: on until it is turned off, so it needs no default in templates/base.html.
+        $('input#NB-preference-story-sideoption-relevance', $modal).prop('checked', NEWSBLUR.Preferences.show_sideoption_relevance !== false);
         $('input[name=highlights]', $modal).each(function () {
             if ($(this).val() == "" + NEWSBLUR.Preferences.highlights) {
                 $(this).prop('checked', true);
@@ -1039,8 +960,7 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
 
         var order = NEWSBLUR.Preferences['default_order'];
         var read_filter = NEWSBLUR.Preferences['default_read_filter'];
-        $('.NB-preference-view-setting-order-oldest', $modal).toggleClass('NB-active', order == 'oldest');
-        $('.NB-preference-view-setting-order-newest', $modal).toggleClass('NB-active', order != 'oldest');
+        this.show_default_order(order, $modal);
         $('.NB-preference-view-setting-read-filter-unread', $modal).toggleClass('NB-active', read_filter == 'unread');
         $('.NB-preference-view-setting-read-filter-all', $modal).toggleClass('NB-active', read_filter != 'unread');
 
@@ -1340,7 +1260,7 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
         $('input[type=hidden]', this.$modal).each(function () {
             preferences[$(this).attr('name')] = $(this).val();
         });
-        preferences['default_order'] = $('.NB-preference-view-setting-order li.NB-active', this.$modal).hasClass('NB-preference-view-setting-order-oldest') ? 'oldest' : 'newest';
+        preferences['default_order'] = this.chosen_default_order($('.NB-preference-view-setting-order li.NB-active', this.$modal));
         preferences['default_read_filter'] = $('.NB-preference-view-setting-read-filter li.NB-active', this.$modal).hasClass('NB-preference-view-setting-read-filter-unread') ? 'unread' : 'all';
 
         // Handle days_of_unread: check which option is selected
@@ -1450,16 +1370,6 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
         }
     },
 
-    set_status: function (status) {
-        var messages = {
-            'saving': gettext('Saving...'),
-            'saved': gettext('Saved'),
-            'error': gettext('That change could not be saved')
-        };
-        $('.NB-preferences-status', this.$modal).text(messages[status]).addClass('NB-visible')
-            .toggleClass('NB-saved', status == 'saved').toggleClass('NB-error', status == 'error');
-    },
-
     close_and_load_account: function () {
         this.close(function () {
             NEWSBLUR.reader.open_account_modal();
@@ -1492,10 +1402,26 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
         }, 600);
     },
 
+    // reader_preferences.js: the default story order's cards. Relevance shows as chosen only where its card is drawn;
+    // an account that lost the plan with Relevance as its default sees Newest first, as its lists do.
+    show_default_order: function (order, $modal) {
+        var $cards = $('.NB-preference-view-setting-order', $modal || this.$modal);
+        var $relevance = $cards.find('.NB-preference-view-setting-order-relevance');
+        if (order == 'relevance' && !$relevance.length) order = 'newest';
+        $cards.find('.NB-preference-view-setting-order-oldest').toggleClass('NB-active', order == 'oldest');
+        $cards.find('.NB-preference-view-setting-order-newest').toggleClass('NB-active', order != 'oldest' && order != 'relevance');
+        $relevance.toggleClass('NB-active', order == 'relevance');
+    },
+
+    chosen_default_order: function ($card) {
+        if ($card.hasClass('NB-preference-view-setting-order-oldest')) return 'oldest';
+        if ($card.hasClass('NB-preference-view-setting-order-relevance')) return 'relevance';
+        return 'newest';
+    },
+
     change_view_setting: function (view, setting) {
         if (view == 'order') {
-            $('.NB-preference-view-setting-order-oldest').toggleClass('NB-active', setting == 'oldest');
-            $('.NB-preference-view-setting-order-newest').toggleClass('NB-active', setting != 'oldest');
+            this.show_default_order(setting);
         } else if (view == 'read_filter') {
             $('.NB-preference-view-setting-read-filter-unread').toggleClass('NB-active', setting == 'unread');
             $('.NB-preference-view-setting-read-filter-all').toggleClass('NB-active', setting != 'unread');
@@ -1575,8 +1501,7 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
         });
         $.targetIs(e, { tagSelector: '.NB-preference-view-setting-order li' }, function ($t, $p) {
             e.preventDefault();
-            var order = $t.hasClass('NB-preference-view-setting-order-oldest') ? 'oldest' : 'newest';
-            self.change_view_setting('order', order);
+            self.change_view_setting('order', self.chosen_default_order($t));
         });
         $.targetIs(e, { tagSelector: '.NB-preference-view-setting-read-filter li' }, function ($t, $p) {
             e.preventDefault();
@@ -1627,6 +1552,7 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
                 $(this).click();
             }
         });
+        this.keep_keys_in_dialog();
         this.watch_system_theme();
         // reader_preferences.js: a card's tooltip (reader_utils.js show_tip) would be left behind
         // when the tab scrolls its card away.

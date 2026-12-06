@@ -9,6 +9,7 @@ import calendar
 import datetime
 import functools
 import json as python_json
+import numbers
 import re
 from urllib.parse import urlencode
 
@@ -25,13 +26,20 @@ from django.contrib.auth.models import User
 from django.contrib.sites.models import Site
 from django.core.cache import cache
 from django.core.mail import mail_admins
+from django.db.models import Q
 from django.db.models.aggregates import Sum
-from django.http import HttpResponse, HttpResponseForbidden, HttpResponseRedirect, JsonResponse
+from django.http import (
+    HttpResponse,
+    HttpResponseForbidden,
+    HttpResponseRedirect,
+    JsonResponse,
+)
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.utils.translation import gettext, gettext_lazy
 from django.views.decorators.csrf import csrf_exempt, csrf_protect, ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
+from kombu.exceptions import OperationalError
 from paypal.standard.forms import PayPalPaymentsForm
 from paypal.standard.ipn.views import ipn as paypal_standard_ipn
 
@@ -64,10 +72,33 @@ from apps.profile.models import (
     Profile,
     RNewUserQueue,
 )
+from apps.profile.tasks import TIER_NAMES, EmailStaffNotification
 from apps.reader.forms import LoginForm, SignupForm
 from apps.reader.models import RUserStory, UserSubscription, UserSubscriptionFolders
-from apps.rss_feeds.models import MStarredStory, MStarredStoryCounts
-from apps.social.models import MActivity, MSharedStory, MSocialProfile, MSocialServices, MSocialSubscription
+from apps.relevance import forgetting
+from apps.relevance.signals import note_saves_and_shares
+from apps.rss_feeds.models import MStarredStoryCounts
+from apps.social.models import (
+    MActivity,
+    MSharedStory,
+    MSocialProfile,
+    MSocialServices,
+    MSocialSubscription,
+)
+from apps.team.client_billing import next_invoice_terms
+from apps.team.lifecycle import account_deletion_refusal, kept_account_refusal
+from apps.team.models import Team, TeamCharge
+from apps.team.payments import receipt_amount, team_receipt
+from apps.team.renewals import refunded_sale_user
+from apps.team.saves import own_saves, saved_stories
+from apps.team.sites import owned_team_site
+from apps.team.stripe_billing import (
+    TEAM_PLANS,
+    switch_team_plan,
+    team_checkout,
+    team_purchase_refusal,
+)
+from apps.team.view_settings import team_view_settings
 from utils import json_functions as json
 from utils import log as logging
 from utils.languages import normalize_language
@@ -307,6 +338,25 @@ def set_account_settings(request):
     return dict(code=code, message=message, payload=payload)
 
 
+# views.py: the relevance order's five groups, highest first, as set_view_setting keeps which of them a person has
+# collapsed in a site or folder, and the word it keeps for every group open.
+RELEVANCE_TIERS = ("2", "1", "0", "-1", "-2")
+RELEVANCE_ALL_OPEN = "none"
+
+
+def relevance_collapsed_setting(value):
+    """What set_view_setting keeps as a place's "t" view setting from feed_relevance_collapsed_setting: the relevance
+    groups the person keeps collapsed there, their tiers among 2 to -2 comma separated, highest first, or "none" when
+    every group is open, as media/js/newsblur/common/relevance_order.js reads it. None for anything else: a tier outside
+    the five, one given twice, or no tier at all."""
+    if value == RELEVANCE_ALL_OPEN:
+        return value
+    parts = value.split(",")
+    if len(set(parts)) != len(parts) or not all(part in RELEVANCE_TIERS for part in parts):
+        return None
+    return ",".join(tier for tier in RELEVANCE_TIERS if tier in parts)
+
+
 @ajax_login_required
 @require_POST
 @json.json_view
@@ -319,9 +369,22 @@ def set_view_setting(request):
     feed_layout_setting = request.POST.get("feed_layout_setting")
     feed_dashboard_count_setting = request.POST.get("feed_dashboard_count_setting")
     feed_stories_discover_setting = request.POST.get("feed_stories_discover_setting")
+    feed_relevance_collapsed_setting = request.POST.get("feed_relevance_collapsed_setting")
+    relevance_collapsed = None
+    if feed_relevance_collapsed_setting:
+        relevance_collapsed = relevance_collapsed_setting(feed_relevance_collapsed_setting)
+        if relevance_collapsed is None:
+            return dict(
+                code=-1,
+                message=gettext("Choose which relevance groups to collapse, from 2 to -2, or none."),
+            )
     view_settings = json.decode(request.user.profile.view_settings)
+    # views.py: a team site's or team folder's setting is the team's, kept for the team and changed by anyone who sees
+    # it (apps/team/view_settings.py), so only the kinds of setting asked for are set on it.
+    team_views = team_view_settings(request.user)
+    team_key = team_views.team_key(feed_id)
 
-    setting = view_settings.get(feed_id, {})
+    setting = {} if team_key else view_settings.get(feed_id, {})
     if isinstance(setting, str):
         setting = {"v": setting}
     if feed_view_setting:
@@ -337,16 +400,31 @@ def set_view_setting(request):
     if feed_stories_discover_setting:
         setting["s"] = feed_stories_discover_setting
 
-    view_settings[feed_id] = setting
-    request.user.profile.view_settings = json.encode(view_settings)
-    request.user.profile.save()
+    if team_key:
+        # views.py: which relevance groups a person keeps collapsed is theirs, on a team site or team folder too, so
+        # it is kept with their own setting for the place, under the team's, and a request that sets only that
+        # leaves the team's setting alone.
+        if setting or relevance_collapsed is None:
+            team_views.save(team_key, setting, request.user)
+        if relevance_collapsed is not None:
+            own_setting = team_views.own(view_settings, feed_id)
+            own_setting["t"] = relevance_collapsed
+            view_settings[feed_id] = own_setting
+            request.user.profile.view_settings = json.encode(view_settings)
+            request.user.profile.save()
+    else:
+        if relevance_collapsed is not None:
+            setting["t"] = relevance_collapsed
+        view_settings[feed_id] = setting
+        request.user.profile.view_settings = json.encode(view_settings)
+        request.user.profile.save()
 
     logging.user(
         request,
         "~FMView settings: %s/%s/%s/%s"
         % (feed_view_setting, feed_order_setting, feed_read_filter_setting, feed_layout_setting),
     )
-    response = dict(code=code, view_settings=view_settings)
+    response = dict(code=code, view_settings=team_views.merged(view_settings))
     return response
 
 
@@ -378,7 +456,11 @@ def clear_view_setting(request):
     request.user.profile.save()
 
     logging.user(request, "~FMClearing view settings: %s (found %s)" % (view_setting_type, removed))
-    response = dict(code=code, view_settings=view_settings, removed=removed)
+    # views.py: only the person's own are cleared; the team's for its sites and folders stay
+    # (apps/team/view_settings.py).
+    response = dict(
+        code=code, view_settings=team_view_settings(request.user).merged(view_settings), removed=removed
+    )
     return response
 
 
@@ -388,6 +470,8 @@ def get_view_setting(request):
     code = 1
     feed_id = request.POST["feed_id"]
     view_settings = json.decode(request.user.profile.view_settings)
+    # views.py: a team site's or team folder's is the team's over the person's own (apps/team/view_settings.py).
+    view_settings = team_view_settings(request.user).merged(view_settings)
 
     response = dict(code=code, payload=view_settings.get(feed_id))
     return response
@@ -518,6 +602,37 @@ def find_paypal_user(data, custom_field="custom_id"):
     return None
 
 
+def _sent_by_paypal(request, data):
+    """views.py: with settings.PAYPAL_WEBHOOK_ID set, a notification is acted on only once PayPal's
+    verify-webhook-signature API confirms, from its transmission headers, that PayPal sent this event to that
+    webhook. Without it the notification is acted on as sent, and outside development and tests each one reports an
+    error, so a missing id is noticed."""
+    webhook_id = getattr(settings, "PAYPAL_WEBHOOK_ID", "")
+    if not webhook_id:
+        if not (settings.DEBUG or getattr(settings, "TEST_DEBUG", False)):
+            # views.py: one fixed message, without the notification, so Sentry keeps every report in one issue.
+            logging.error("PayPal webhook id is not configured, so a PayPal notification was not verified")
+        return True
+    headers = request.META
+    try:
+        response = Profile.paypal_app_api().post(
+            "/v1/notifications/verify-webhook-signature",
+            {
+                "auth_algo": headers.get("HTTP_PAYPAL_AUTH_ALGO", ""),
+                "cert_url": headers.get("HTTP_PAYPAL_CERT_URL", ""),
+                "transmission_id": headers.get("HTTP_PAYPAL_TRANSMISSION_ID", ""),
+                "transmission_sig": headers.get("HTTP_PAYPAL_TRANSMISSION_SIG", ""),
+                "transmission_time": headers.get("HTTP_PAYPAL_TRANSMISSION_TIME", ""),
+                "webhook_id": webhook_id,
+                "webhook_event": data,
+            },
+        )
+    except (paypalrestsdk.exceptions.ConnectionError, requests.exceptions.RequestException) as e:
+        logging.user(request, f" ---> Paypal webhook not verified, PayPal couldn't be asked: {e}")
+        return False
+    return response.get("verification_status") == "SUCCESS"
+
+
 def paypal_webhooks(request):
     try:
         data = json.decode(request.body)
@@ -534,6 +649,10 @@ def paypal_webhooks(request):
     if not data.get("event_type"):
         logging.user(request, f" ---> Paypal webhooks missing event_type, ignoring: {data}")
         return HttpResponse("OK")
+
+    if not _sent_by_paypal(request, data):
+        logging.user(request, f" ---> Paypal webhook refused, PayPal didn't verify it: {data['event_type']}")
+        return HttpResponse("Invalid signature.", status=400)
 
     logging.user(request, f" ---> Paypal webhooks {data['event_type']} data: {data}")
 
@@ -570,12 +689,16 @@ def paypal_webhooks(request):
             # users switching to PayPal — their active_provider was already "stripe",
             # so the cancel was skipped and the old Stripe sub kept auto-renewing.
             is_fresh_activation = data["event_type"] == "BILLING.SUBSCRIPTION.ACTIVATED" and is_active_status
-            if is_fresh_activation:
+            # views.py: while the account owns a team that is paid for, a plan bought meanwhile is recorded beneath
+            # the team's (apps/team/grants.py), so the team's Stripe subscription and the account's older
+            # subscriptions are left as they are, without the refunds and cancellations here.
+            owns_paid_team = Team.paid_for(datetime.datetime.now()).filter(owner_id=user.pk).exists()
+            if is_fresh_activation and not owns_paid_team:
                 if user.profile.stripe_id:
                     user.profile.refund_prorated_stripe_payment()
                 user.profile.cancel_premium_stripe()
             user.profile.setup_premium_history()
-            if data["event_type"] == "BILLING.SUBSCRIPTION.ACTIVATED":
+            if data["event_type"] == "BILLING.SUBSCRIPTION.ACTIVATED" and not owns_paid_team:
                 user.profile.cancel_and_prorate_existing_paypal_subscriptions(data)
             if lower_plan_switch:
                 # Last, once the older subscription is suspended: the history sync above can still read it
@@ -587,6 +710,11 @@ def paypal_webhooks(request):
             user.profile.setup_premium_history()
     elif data["event_type"] == "PAYMENT.CAPTURE.REFUNDED":
         user = find_paypal_user(data, custom_field="custom_id")
+        if user:
+            user.profile.setup_premium_history()
+    elif data["event_type"] in ["PAYMENT.SALE.REFUNDED", "PAYMENT.SALE.REVERSED"]:
+        # views.py: these name only the sale, so whose it is comes from PayPal's record of the sale.
+        user = refunded_sale_user(data["resource"])
         if user:
             user.profile.setup_premium_history()
     elif data["event_type"] in ["BILLING.SUBSCRIPTION.CANCELLED", "BILLING.SUBSCRIPTION.SUSPENDED"]:
@@ -605,14 +733,43 @@ def find_google_play_user(purchase_token):
         return None
 
 
-def find_google_play_user_by_order(order_id):
+# views.py: every product NewsBlur sells on Google Play, the plans of an account's own. Team plans are sold through
+# Stripe on the web alone (apps/team/stripe_billing.py), so a purchase or notification of any other product starts
+# nothing.
+GOOGLE_PLAY_PRODUCTS = (
+    "nb.premium.36",
+    "nb.premium.archive.99",
+    "nb.premium.archive.extra.159",
+    "nb.premium.pro.299",
+)
+# views.py: the notices from Google Play after which the plan runs on: RECOVERED, RENEWED, PURCHASED and RESTARTED.
+GOOGLE_PLAY_PAID_NOTIFICATIONS = (1, 2, 4, 7)
+# views.py: those that take a payment. RESTARTED turns renewal back on before the paid period ends and charges nothing.
+GOOGLE_PLAY_CHARGE_NOTIFICATIONS = (1, 2, 4)
+
+
+def google_play_order_accounts(order_id):
+    """The ids of the accounts an order from Google Play is on record for, from every Android plan's payments.
+    Google numbers a subscription's renewals GPA.1234..0, GPA.1234..1 and so on after the purchase GPA.1234, so a
+    renewal is on record for an account that has the purchase it renews, or an earlier renewal of it."""
     if not order_id:
+        return []
+    purchase_order_id = order_id.split("..")[0]
+    payments = PaymentHistory.objects.filter(payment_provider__startswith="android-").filter(
+        Q(payment_identifier=order_id)
+        | Q(payment_identifier=purchase_order_id)
+        | Q(payment_identifier__startswith=purchase_order_id + "..")
+    )
+    return sorted(set(payments.values_list("user_id", flat=True)))
+
+
+def find_google_play_user_by_order(order_id):
+    """The one account an order from Google Play is on record for. None when no account has it, and also when two
+    do, as when one purchase was filed from two accounts: whose subscription it is isn't guessed at."""
+    user_ids = google_play_order_accounts(order_id)
+    if len(user_ids) != 1:
         return None
-    payment = PaymentHistory.objects.filter(
-        payment_identifier=order_id,
-        payment_provider="android-subscription",
-    ).first()
-    return payment.user if payment else None
+    return User.objects.get(pk=user_ids[0])
 
 
 def get_google_play_subscription(purchase_token):
@@ -673,7 +830,7 @@ def handle_google_play_notification(user, notification_type, purchase_token, sub
     type_name = NOTIFICATION_NAMES.get(notification_type, "UNKNOWN(%s)" % notification_type)
     logging.user(user, "~BM~FBGoogle Play RTDN: %s for %s" % (type_name, subscription_id))
 
-    if notification_type in (1, 2, 4, 7):
+    if notification_type in GOOGLE_PLAY_PAID_NOTIFICATIONS:
         # RECOVERED, RENEWED, PURCHASED, RESTARTED -> activate/record payment
         order_id_for_payment = None
         subscription_info = get_google_play_subscription(purchase_token)
@@ -742,10 +899,16 @@ def google_play_rtdn(request):
         % (notification_type, subscription_id, purchase_token[:20])
     )
 
+    if subscription_id and subscription_id not in GOOGLE_PLAY_PRODUCTS:
+        logging.debug(" ---> Google Play RTDN for a product NewsBlur doesn't sell: %s" % subscription_id)
+        return HttpResponse("OK")
+
     # Look up user by purchase token
     user = find_google_play_user(purchase_token)
 
-    # Fallback: call Google Play API to get order ID and match against PaymentHistory
+    # Fallback: call Google Play API to get order ID and match against PaymentHistory. The token is stored once the
+    # account is found, so its later notifications find it directly.
+    latest_order_id = ""
     if not user:
         subscription_info = get_google_play_subscription(purchase_token)
         if subscription_info:
@@ -760,6 +923,34 @@ def google_play_rtdn(request):
 
     if not user:
         logging.debug(" ---> Google Play RTDN user not found for token=%s..." % purchase_token[:20])
+        # views.py: Google took a payment for an order that no one account here has on record, so staff hear of it,
+        # once an order, and can find whose it is in the Play Console.
+        unmatched_key = "google_play_order_unmatched:%s" % latest_order_id
+        if (
+            latest_order_id
+            and notification_type in GOOGLE_PLAY_CHARGE_NOTIFICATIONS
+            and cache.add(unmatched_key, True, 60 * 60 * 24 * 30)
+        ):
+            account_ids = google_play_order_accounts(latest_order_id)
+            if account_ids:
+                on_record = "%s accounts have it on record (ids %s), so it isn't known whose it is" % (
+                    len(account_ids),
+                    ", ".join(str(account_id) for account_id in account_ids),
+                )
+            else:
+                on_record = "no account has that order or the purchase it renews on record"
+            try:
+                EmailStaffNotification.delay(
+                    event_type="google_play_order_unmatched",
+                    subject="Google Play payment with no one account: %s" % latest_order_id,
+                    body="Google Play reports a payment for %s, order %s, and %s. No plan was extended. The Play "
+                    "Console shows who the order belongs to."
+                    % (subscription_id or "a subscription", latest_order_id, on_record),
+                )
+            except OperationalError:
+                # views.py: the message never left, so the next delivery of this notice tries again.
+                cache.delete(unmatched_key)
+                raise
         return HttpResponse("OK")
 
     handle_google_play_notification(user, notification_type, purchase_token, subscription_id)
@@ -797,8 +988,9 @@ def paypal_form(request):
     return HttpResponse(form.render(), content_type="text/html")
 
 
-# The plans a payment return page can wait for. "trial" is the premium trial.
-PAYMENT_RETURN_PLANS = ("trial", "premium", "archive", "archive_extra", "pro")
+# The plans a payment return page can wait for. "trial" is the premium trial, and a team plan's page waits for
+# the team (apps/team/billing.py record_team_payment starts it).
+PAYMENT_RETURN_PLANS = ("trial", "premium", "archive", "archive_extra", "pro") + TEAM_PLANS
 # How many of the account's sites the return page shows.
 PAYMENT_RETURN_SITES = 100
 # The poll on which the return page reads the account's subscriptions from the payment provider, and
@@ -826,13 +1018,15 @@ def render_payment_return(request, plan=None):
     (templates/reader/payment_return.xhtml). It polls profile_is_premium until the plan is on."""
     if plan not in PAYMENT_RETURN_PLANS:
         plan = None
+    switched = is_true(request.GET.get("switched"))
     return render(
         request,
         "reader/payment_return.xhtml",
         {
             "user_profile": request.user.profile,
             "plan": plan,
-            "switched": is_true(request.GET.get("switched")),
+            "switched": switched,
+            "team_plan": plan in TEAM_PLANS,
             "sites": payment_return_sites(request.user),
         },
     )
@@ -874,6 +1068,10 @@ def activate_premium_trial(request):
 
 def payment_return_plan_active(profile, plan):
     """Whether the account holds at least the plan its return page is waiting for."""
+    if plan in TEAM_PLANS:
+        # views.py: a team plan is on once the account owns an active team on it, and Enterprise covers Team.
+        team = Team.objects.filter(owner_id=profile.user_id, status=Team.STATUS_ACTIVE).first()
+        return bool(team) and (plan == Team.PLAN_TEAM or team.plan == Team.PLAN_TEAM_ENTERPRISE)
     if plan == "pro":
         return bool(profile.is_pro)
     if plan == "archive_extra":
@@ -932,6 +1130,8 @@ def profile_is_premium(request):
                 "archive": "Premium archive",
                 "archive_extra": "Premium archive extra",
                 "pro": "Premium pro",
+                "team": "Premium team",
+                "team_enterprise": "Premium team enterprise",
             }
             subject = "%s activation failed: %s (%s/%s)" % (
                 plan_names.get(plan, "Premium"),
@@ -945,7 +1145,8 @@ def profile_is_premium(request):
                 request.user.email,
             )
             mail_admins(subject, message)
-            if not profile.is_premium:
+            # views.py: a team plan's payment starts a team, never a plan of the account's own.
+            if plan not in TEAM_PLANS and not profile.is_premium:
                 profile.activate_premium()
                 profile = Profile.objects.get(user=request.user)
                 plan_active = payment_return_plan_active(profile, plan)
@@ -965,23 +1166,55 @@ def profile_is_premium(request):
     }
 
 
+# views.py: the products an app may post as a product id and a transaction id, and what starts each. Any other product
+# starts nothing.
+IOS_RECEIPT_ACTIVATIONS = {
+    "newsblur_premium_auto_renew_24": "activate_ios_premium",
+    "newsblur_premium_auto_renew_36": "activate_ios_premium",
+    "newsblur_premium_archive": "activate_ios_archive",
+    "newsblur_premium_archive_extra": "activate_ios_archive_extra",
+    "newsblur_premium_pro": "activate_ios_pro",
+}
+# views.py: why an App Store purchase the app posted didn't change the account's plan (save_ios_receipt).
+IOS_PURCHASE_MESSAGES = {
+    "unknown_product": gettext_lazy("That isn't a NewsBlur plan, so your plan hasn't changed."),
+    "not_verified": gettext_lazy(
+        "The App Store couldn't confirm this purchase, so your plan hasn't changed."
+    ),
+    "verify_later": gettext_lazy(
+        "The App Store couldn't be reached to confirm this purchase. Try again shortly."
+    ),
+    "other_account": gettext_lazy("This purchase belongs to another NewsBlur account."),
+    "ended": gettext_lazy("This purchase has ended or was refunded, so your plan hasn't changed."),
+}
+
+
+def _ios_purchase_response(user, reason=None):
+    """views.py: the account's plan, as the iOS and Android apps read it after a purchase, with code -1 and why when
+    the purchase didn't change it."""
+    response = dict(Profile.objects.get(user=user).canonical(), code=1)
+    if reason:
+        response.update(code=-1, reason=reason, message=str(IOS_PURCHASE_MESSAGES[reason]))
+    return response
+
+
 @ajax_login_required
 @json.json_view
 def save_ios_receipt(request):
+    signed_transaction = request.POST.get("signed_transaction")
+    if signed_transaction:
+        return _save_signed_ios_purchase(request, signed_transaction)
     receipt = request.POST.get("receipt")
     product_identifier = request.POST.get("product_identifier")
     transaction_identifier = request.POST.get("transaction_identifier")
 
     logging.user(request, "~BM~FBSaving iOS Receipt: %s %s" % (product_identifier, transaction_identifier))
 
-    if product_identifier == "newsblur_premium_pro":
-        paid = request.user.profile.activate_ios_pro(transaction_identifier)
-    elif product_identifier == "newsblur_premium_archive_extra":
-        paid = request.user.profile.activate_ios_archive_extra(transaction_identifier)
-    elif product_identifier == "newsblur_premium_archive":
-        paid = request.user.profile.activate_ios_archive(transaction_identifier)
-    else:
-        paid = request.user.profile.activate_ios_premium(transaction_identifier)
+    activation = IOS_RECEIPT_ACTIVATIONS.get(product_identifier)
+    if not activation:
+        logging.user(request, "~BM~FRNot saving iOS Receipt for an unknown product: %s" % product_identifier)
+        return _ios_purchase_response(request.user, "unknown_product")
+    paid = getattr(request.user.profile, activation)(transaction_identifier)
     if paid:
         logging.user(
             request, "~BM~FBSending iOS Receipt email: %s %s" % (product_identifier, transaction_identifier)
@@ -1014,6 +1247,28 @@ def save_ios_receipt(request):
     return request.user.profile
 
 
+def _save_signed_ios_purchase(request, signed_transaction):
+    """views.py: a purchase posted as the transaction StoreKit signed, verified as Apple's before it changes anything
+    (apps/profile/apple_notifications.py process_apple_purchase)."""
+    from appstoreserverlibrary.signed_data_verifier import (
+        VerificationException,
+        VerificationStatus,
+    )
+
+    from apps.profile.apple_notifications import process_apple_purchase
+
+    try:
+        reason = process_apple_purchase(request.user, signed_transaction)
+    except VerificationException as exc:
+        # Never log signed receipts or secrets from requests in apps/profile/views.py.
+        retryable = exc.status == VerificationStatus.RETRYABLE_VERIFICATION_FAILURE
+        reason = "verify_later" if retryable else "not_verified"
+    except ValueError:
+        reason = "not_verified"
+    logging.user(request, "~BM~FBSaving signed iOS purchase: %s" % (reason or "applied"))
+    return _ios_purchase_response(request.user, reason)
+
+
 @ajax_login_required
 @json.json_view
 def save_android_receipt(request):
@@ -1026,6 +1281,11 @@ def save_android_receipt(request):
         "~BM~FBSaving Android Receipt: %s %s (token: %s)"
         % (product_id, order_id, "yes" if purchase_token else "no"),
     )
+
+    # views.py: a product NewsBlur doesn't sell on Google Play starts nothing.
+    if product_id and product_id not in GOOGLE_PLAY_PRODUCTS:
+        logging.user(request, "~BM~FRNot saving Android Receipt for an unknown product: %s" % product_id)
+        return _ios_purchase_response(request.user, "unknown_product")
 
     if purchase_token:
         request.user.profile.store_google_play_ids(
@@ -1178,6 +1438,20 @@ def switch_stripe_subscription(request):
     elif plan == "change_paypal":
         paypal_url = request.user.profile.paypal_change_billing_details_url()
         return HttpResponseRedirect(paypal_url)
+    if plan in TEAM_PLANS:
+        refusal = team_purchase_refusal(request.user)
+        if refusal:
+            return _team_purchase_refused(request, refusal)
+        # views.py: the switch posts the rate version of the rates the owner was shown (billing.rates.version).
+        switch = switch_team_plan(request.user.profile, plan, request.POST.get("agreed_rate_version"))
+        if switch.refusal:
+            return _team_purchase_refused(request, switch.refusal)
+        if switch.switched:
+            logging.user(request, "~FCSwitching team plan to ~SB%s~SN~FC at once" % plan)
+            return HttpResponseRedirect("%s?%s" % (reverse("stripe-return"), urlencode({"plan": plan})))
+        # views.py: with no team of theirs billed by Stripe, a team plan is a new subscription from Stripe Checkout,
+        # anchored to the 1st (apps/team/stripe_billing.py team_checkout).
+        return stripe_checkout(request)
 
     # The plan before the switch, so the return page can say when the account moved down to a lower plan.
     profile = request.user.profile
@@ -1200,6 +1474,19 @@ def switch_stripe_subscription(request):
     # No subscription to switch, so this is a new checkout, which stripe_checkout refuses for a plan below
     # the account's own.
     return stripe_checkout(request)
+
+
+def _team_purchase_refused(request, reason, retry_at=None):
+    """views.py: the reader opens the team dialog with the reason (apps/team/stripe_billing.py
+    team_purchase_refusal, team_checkout and switch_team_plan), and for "month_turning" the Unix time to try again
+    from. The page it lands on says why in the server's words (apps/team/templatetags/team_tags.py
+    team_purchase_refusal)."""
+    logging.user(request, "~BR~FRTeam purchase refused: %s" % reason)
+    domain = Site.objects.get_current().domain
+    params = {"next": "team", "team_purchase": reason}
+    if retry_at:
+        params["retry_at"] = retry_at
+    return HttpResponseRedirect("https://%s%s?%s" % (domain, reverse("index"), urlencode(params)))
 
 
 def _refuse_lower_plan_sale(request, plan):
@@ -1227,6 +1514,11 @@ def switch_paypal_subscription(request):
     elif plan == "change_paypal":
         paypal_url = request.user.profile.paypal_change_billing_details_url()
         return HttpResponseRedirect(paypal_url)
+    if plan in TEAM_PLANS:
+        # views.py: team plans are sold through Stripe alone (stripe_checkout), so PayPal isn't asked for one and the
+        # upgrade dialog opens again.
+        logging.user(request, "~FRNot selling ~SB%s~SN through PayPal" % plan)
+        return HttpResponseRedirect(reverse("index") + "?next=premium")
 
     profile = request.user.profile
     # Only a PayPal subscription that carries the account's plan can be replaced by a lower one
@@ -1265,6 +1557,21 @@ def stripe_checkout(request):
             return_url="https://%s%s?next=payments" % (domain, reverse("index")),
         )
         return HttpResponseRedirect(checkout_session.url, status=303)
+
+    if plan in TEAM_PLANS:
+        # views.py: the team dialog posts the rates its owner agreed to and the maximum team size they chose.
+        checkout = team_checkout(
+            request.user,
+            plan,
+            agreed_plan=request.POST.get("agreed_plan"),
+            agreed_rate_version=request.POST.get("agreed_rate_version"),
+            seat_limit=request.POST.get("seat_limit"),
+            success_url="https://%s%s?%s" % (domain, reverse("stripe-return"), urlencode({"plan": plan})),
+            cancel_url="https://%s%s" % (domain, reverse("index")),
+        )
+        if checkout.refusal:
+            return _team_purchase_refused(request, checkout.refusal, checkout.retry_at)
+        return HttpResponseRedirect(checkout.url, status=303)
 
     refusal = _refuse_lower_plan_sale(request, plan)
     if refusal:
@@ -1329,6 +1636,37 @@ def _usage_billing_app_error(message, status=200):
     return JsonResponse({"code": -1, "message": message}, status=status)
 
 
+def _team_billing_refusal(request):
+    """views.py: The refusal a teammate on an active team gets from every request that changes usage billing, or
+    None for anyone who manages their own. A team's natural language classifiers spend the owner's credits, and
+    usage billing past them is the owner's (Profile.credits_profile), so only the owner turns it on or off, sets its
+    limit or changes its card."""
+    if request.user.profile.credits_profile.user_id == request.user.pk:
+        return None
+    logging.user(request, "~BR~FRUsage billing change refused: the team's owner manages it")
+    return {
+        "code": -1,
+        "reason": "team_owner_only",
+        "message": gettext(
+            "On a team, natural language classifiers use the team owner's credits. "
+            "Only the owner manages usage billing."
+        ),
+    }
+
+
+def _refuse_team_billing_change(request, app_platform, domain):
+    """views.py: _team_billing_refusal for the requests the web posts as a form and the apps post with a platform:
+    JSON for the apps, and for the web a redirect to the credits tab, which says who manages usage billing."""
+    refusal = _team_billing_refusal(request)
+    if not refusal:
+        return None
+    if app_platform:
+        return JsonResponse(refusal)
+    return HttpResponseRedirect(
+        "https://%s%s?next=ai_credits&usage_billing=team_owner_only" % (domain, reverse("index"))
+    )
+
+
 def _usage_billing_login_required(view_func):
     """views.py: login_required for the web. The apps get a JSON 403 instead of a
     redirect to the login page, which their HTTP clients can't follow."""
@@ -1355,6 +1693,10 @@ def setup_usage_billing(request):
         if app_platform:
             return _usage_billing_app_error(gettext("Usage-based billing isn't available right now."))
         return HttpResponseRedirect(reverse("index"))
+
+    refused = _refuse_team_billing_change(request, app_platform, domain)
+    if refused:
+        return refused
 
     profile = request.user.profile
     if ai_credits.has_usage_billing(profile):
@@ -1419,6 +1761,10 @@ def manage_usage_billing(request):
     domain = Site.objects.get_current().domain
     app_platform = _usage_billing_app_platform(request)
 
+    refused = _refuse_team_billing_change(request, app_platform, domain)
+    if refused:
+        return refused
+
     if not request.user.profile.stripe_id:
         if app_platform:
             return _usage_billing_app_error(gettext("No usage billing set up."))
@@ -1455,6 +1801,10 @@ def cancel_usage_billing(request):
     a charge that's due, or can't say yet what became of an invoice a failed charge left pending,
     usage billing stays on so the monthly charge still collects or settles it.
     """
+    refused = _team_billing_refusal(request)
+    if refused:
+        return refused
+    # views.py: past the refusal the account spends its own credits, so its state is its own.
     profile = request.user.profile
     if profile.is_usage_billing:
         ai_credits.charge_unbilled(profile, ai_credits.MINIMUM_CHARGE_CREDITS)
@@ -1467,12 +1817,12 @@ def cancel_usage_billing(request):
             return {
                 "code": -1,
                 "message": gettext("Couldn't reach Stripe to charge what's due. Please try again."),
-                "ai_credits": ai_credits.state(profile),
+                "ai_credits": profile.ai_credits_state(profile),
             }
         profile.is_usage_billing = False
         profile.save()
         logging.user(request, "~BC~FBTurned off usage billing for AI credits")
-    return {"code": 0, "ai_credits": ai_credits.state(profile)}
+    return {"code": 0, "ai_credits": profile.ai_credits_state(profile)}
 
 
 @require_GET
@@ -1513,16 +1863,23 @@ def _usage_invoice_lines(invoice, usage_price_ids):
 @json.json_view
 def usage_billing_history(request):
     """This month's AI credits (apps/analyzer/ai_credits.py state) and the reader's charges for
-    AI credits past their plan's."""
+    AI credits past their plan's.
+
+    views.py: a teammate on an active team gets the team's credits, which are the owner's
+    (Profile.credits_profile), and no charges: those are the owner's own invoices.
+    """
     profile = request.user.profile
+    credits_profile = profile.credits_profile
     response = {
         "code": 0,
-        "ai_credits": ai_credits.state(profile),
+        "ai_credits": profile.ai_credits_state(credits_profile),
         "invoices": [],
         # Charges come from invoices now, so there's no subscription invoice coming;
         # ai_credits["unbilled_usd"] is what's waiting. Kept for app builds that read it.
         "upcoming_invoice": None,
     }
+    if credits_profile.user_id != profile.user_id:
+        return response
     if not profile.stripe_id or not ai_credits.is_billing_available():
         return response
 
@@ -1560,6 +1917,10 @@ def save_usage_billing_limit(request):
     """
     from decimal import Decimal, InvalidOperation
 
+    refused = _team_billing_refusal(request)
+    if refused:
+        return refused
+    # views.py: past the refusal the account spends its own credits, so its state is its own.
     profile = request.user.profile
     limit_str = request.POST.get("limit", "").strip().lstrip("$")
 
@@ -1567,7 +1928,7 @@ def save_usage_billing_limit(request):
         profile.usage_billing_limit = None
         profile.save()
         logging.user(request, "~BC~FBCleared AI credit monthly limit")
-        return {"code": 1, "limit": None, "ai_credits": ai_credits.state(profile)}
+        return {"code": 1, "limit": None, "ai_credits": profile.ai_credits_state(profile)}
 
     try:
         limit = Decimal(limit_str)
@@ -1584,7 +1945,7 @@ def save_usage_billing_limit(request):
     return {
         "code": 1,
         "limit": float(profile.usage_billing_limit),
-        "ai_credits": ai_credits.state(profile),
+        "ai_credits": profile.ai_credits_state(profile),
     }
 
 
@@ -1647,17 +2008,28 @@ def payment_history(request):
                 next_invoice = dict(
                     payment_date=datetime.datetime.fromtimestamp(lines.period.start),
                     payment_amount=invoice.amount_due / 100.0,
+                    # views.py: the same amount in cents, as the team's figures beside it are.
+                    payment_amount_cents=invoice.amount_due,
                     payment_provider="(scheduled)",
                     scheduled=True,
                 )
                 break
         except stripe.error.InvalidRequestError:
             pass
+        if next_invoice:
+            # views.py: a team owner's next invoice is the team's base, and the 1st adds this month's teammates, which
+            # are an estimate until the month ends (apps/team/client_billing.py next_invoice_terms).
+            next_invoice.update(next_invoice_terms(user) or {})
 
     if paypal_api and not next_invoice and user.profile.premium_renewal and len(history):
+        # views.py: when PayPal says it bills next, which a payment's amount can't tell for a monthly plan or a
+        # prorated charge. A year after the last payment for a subscription PayPal can't read.
+        next_billing = Profile._parse_paypal_next_billing(user.profile.paypal_subscription_detail())
         next_invoice = dict(
-            payment_date=history[0].payment_date + dateutil.relativedelta.relativedelta(years=1),
+            payment_date=next_billing
+            or history[0].payment_date + dateutil.relativedelta.relativedelta(years=1),
             payment_amount=history[0].payment_amount,
+            payment_amount_cents=history[0].payment_amount * 100,
             payment_provider="(scheduled)",
             scheduled=True,
         )
@@ -1692,6 +2064,26 @@ def invoice(request, payment_id):
     # Calculate coverage period (1 year from payment date)
     coverage_start = payment.payment_date
     coverage_end = coverage_start + dateutil.relativedelta.relativedelta(years=1)
+    # views.py: what Stripe or PayPal said the payment was for, where the history sync recorded it
+    # (Profile.setup_premium_history). A payment it couldn't say names no plan.
+    plan_name = TIER_NAMES.get(payment.plan)
+    if payment.period_end:
+        coverage_end = payment.period_end
+    # views.py: a team's Stripe charge lists its invoice's lines in cents, its base, its teammates and any account
+    # credit, which add up to what Stripe charged (apps/team/payments.py team_receipt).
+    team_charge = TeamCharge.objects.filter(payment=payment).first()
+    receipt_lines = None
+    total = "$%s.00" % payment.payment_amount
+    # views.py: a team's charge staff refunded the unused share of says how much of it went back, while a payment
+    # refunded whole keeps the plain sentence (apps/team/stripe_billing.py refund_unused_share).
+    refunded_part = None
+    if team_charge:
+        receipt_lines = [
+            dict(line, plan_name=TIER_NAMES.get(line.get("plan"))) for line in team_receipt(team_charge)
+        ]
+        total = receipt_amount(team_charge.charged_cents)
+        if payment.refunded and 0 < (team_charge.refunded_cents or 0) < team_charge.charged_cents:
+            refunded_part = receipt_amount(team_charge.refunded_cents)
 
     return render(
         request,
@@ -1703,6 +2095,10 @@ def invoice(request, payment_id):
             "user": payment.user,
             "coverage_start": coverage_start,
             "coverage_end": coverage_end,
+            "plan_name": plan_name,
+            "receipt_lines": receipt_lines,
+            "total": total,
+            "refunded_part": refunded_part,
         },
     )
 
@@ -1732,7 +2128,11 @@ def refund_premium(request):
     except PayPalAPIResponseError as e:
         refunded = e
 
-    return {"code": 1 if type(refunded) == int else -1, "refunded": refunded}
+    # views.py: the dollars refunded are a success whatever their type, as the cents of a team charge's unused share
+    # make them a fraction (apps/team/stripe_billing.py refund_unused_share), and 0 when nothing was left to refund.
+    # False, None and an error are not.
+    succeeded = isinstance(refunded, numbers.Real) and not isinstance(refunded, bool)
+    return {"code": 1 if succeeded else -1, "refunded": refunded}
 
 
 @staff_member_required
@@ -1784,9 +2184,16 @@ def delete_account(request):
         form = DeleteAccountForm(request.POST, user=request.user)
         if form.is_valid():
             logging.user(request.user, "~SK~BC~FRDeleting ~SB%s~SN's account." % request.user.username)
-            request.user.profile.delete_user(confirm=True)
-            logout_user(request)
-            return HttpResponseRedirect(reverse("index"))
+            # views.py: the owner of a team others are on keeps their account (apps/team/lifecycle.py), and is told why,
+            # also when a teammate joined or a hand over began between this check and the deletion.
+            refusal = account_deletion_refusal(request.user)
+            if refusal:
+                form.add_error(None, refusal["message"])
+            elif request.user.profile.delete_user(confirm=True) is False:
+                form.add_error(None, kept_account_refusal(request.user)["message"])
+            else:
+                logout_user(request)
+                return HttpResponseRedirect(reverse("index"))
         else:
             logging.user(
                 request.user, "~BC~FRFailed attempt to delete ~SB%s~SN's account." % request.user.username
@@ -1859,12 +2266,24 @@ def delete_starred_stories(request):
         delete_date = datetime.datetime.fromtimestamp(int(timestamp))
     else:
         delete_date = datetime.datetime.now()
-    starred_stories = MStarredStory.objects.filter(user_id=request.user.pk, starred_date__lte=delete_date)
+    # views.py: the person's own saves, never one made for a team, which their account may keep (apps/team/saves.py).
+    starred_stories = own_saves(request.user, starred_date__lte=delete_date)
     stories_deleted = starred_stories.count()
     starred_stories.delete()
+    if stories_deleted:
+        # views.py: the person's own saves are gone, some of them of stories their team saved too, so the counts
+        # teammates keep of the team's saves are counted again (apps/team/saves.py own_saves_removed). First, so the
+        # relevance hook below shares the seat lookup a Pro account makes here.
+        saved_stories(request.user).own_saves_removed()
+        # views.py: unsaved stories stop teaching relevance at the next hourly collection of every profile the
+        # person teaches (apps/relevance/signals.py note_saves_and_shares). An account without relevance is asked
+        # nothing.
+        note_saves_and_shares(request.user)
 
     MStarredStoryCounts.count_for_user(request.user.pk, total_only=True)
     starred_counts, starred_count = MStarredStoryCounts.user_counts(request.user.pk, include_total=True)
+    # views.py: a teammate's hold the team's saves on the team sites they see, which stay (apps/team/saves.py).
+    starred_counts, starred_count = saved_stories(request.user).counts(starred_counts, starred_count)
 
     logging.user(
         request.user,
@@ -1885,7 +2304,8 @@ def count_starred_stories(request):
         delete_date = datetime.datetime.fromtimestamp(int(timestamp))
     else:
         delete_date = datetime.datetime.now()
-    count = MStarredStory.objects.filter(user_id=request.user.pk, starred_date__lte=delete_date).count()
+    # views.py: what delete_starred_stories would delete, the person's own saves alone, none made for a team.
+    count = own_saves(request.user, starred_date__lte=delete_date).count()
     return dict(code=1, count=count)
 
 
@@ -1922,8 +2342,14 @@ def delete_shared_stories(request):
         socialsub.save()
 
     # Delete each story (triggers cleanup: removes from Redis, removes activity)
+    unshared_hashes = []
     for story in shared_stories:
+        unshared_hashes.append(story.story_hash)
         story.delete()
+    # views.py: unshared stories stop teaching relevance at the next hourly collection (apps/relevance/signals.py
+    # note_saves_and_shares). An account without relevance is asked nothing.
+    if unshared_hashes:
+        note_saves_and_shares(request.user, unshared_hashes)
 
     # Update shared stories count in profile
     try:
@@ -1998,6 +2424,12 @@ def delete_classifiers(request):
         % (total_deleted, ", ".join("%s: %s" % (k, v) for k, v in deleted_counts.items())),
     )
 
+    # views.py: every rule of these kinds the account held is gone, its own and, for a team owner, the team's, so
+    # the relevance scores kept from them are forgotten (apps/relevance/forgetting.py), decided first from the
+    # profile the line above has read.
+    if total_deleted:
+        forgetting.forget_trained_scores(request.user, everything=True)
+
     return dict(code=1, total_deleted=total_deleted, deleted_counts=deleted_counts)
 
 
@@ -2010,7 +2442,8 @@ def delete_all_sites(request):
         )
     )
 
-    subs = UserSubscription.objects.filter(user=request.user)
+    # views.py: the sites of a team this person owns are the team's, not theirs to delete (apps/team/sites.py).
+    subs = UserSubscription.objects.filter(user=request.user).exclude(owned_team_site(request.user.pk))
     sub_count = subs.count()
     subs.delete()
 
@@ -2080,7 +2513,10 @@ def email_optout_token(request, username, secret):
 @require_POST
 @json.json_view
 def ios_subscription_status(request):
-    from appstoreserverlibrary.signed_data_verifier import VerificationException, VerificationStatus
+    from appstoreserverlibrary.signed_data_verifier import (
+        VerificationException,
+        VerificationStatus,
+    )
 
     from apps.profile.apple_notifications import process_apple_notification
 

@@ -126,8 +126,12 @@ class RGlobalSharedStory:
         cls._redis().set(cls.REFRESH_TIMESTAMP_KEY, int(timestamp))
 
     @classmethod
-    def get_story_hashes(cls, offset=0, limit=12, order="newest", read_filter="all", user_id=None):
-        """Page through the river, optionally dropping stories this user has read."""
+    def get_story_hashes(
+        cls, offset=0, limit=12, order="newest", read_filter="all", user_id=None, read_user_id=None
+    ):
+        """Page through the river, optionally dropping stories this user has read. read_user_id, a story hash's account
+        (apps/team/accounts.py SiteAccounts.read_user_id), names the account whose read state a story is read with,
+        the team owner's for a team site the person sees; without it every story is read with user_id's."""
         r = cls._redis()
 
         if read_filter != "unread" or not user_id:
@@ -145,7 +149,7 @@ class RGlobalSharedStory:
         r2 = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
         pipe = r2.pipeline()
         for story_hash in candidates:
-            pipe.sismember(f"RS:{user_id}", story_hash)
+            pipe.sismember(f"RS:{read_user_id(story_hash) if read_user_id else user_id}", story_hash)
         read_states = pipe.execute()
         unread = [story_hash for story_hash, is_read in zip(candidates, read_states) if not is_read]
 

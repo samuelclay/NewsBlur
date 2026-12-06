@@ -1,0 +1,1192 @@
+"""Team views: teams, members, roles, invites and join links (apps/team/models.py), and the team's folders and
+their sites (apps/team/folder_edits.py, apps/team/sites.py)."""
+
+import datetime
+import re
+from urllib.parse import urlencode
+
+from django.contrib.admin.views.decorators import staff_member_required
+from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
+from django.http import HttpResponseRedirect
+from django.urls import reverse
+from django.utils.translation import gettext, gettext_lazy, ngettext
+
+from apps.reader.folders import resolve_folders
+from apps.reader.subscription_batch import team_site_refusals
+from apps.reader.views import BANNED_URLS, _clean_icon_payload, _process_icon_upload
+from apps.rss_feeds.models import Feed
+from apps.team.billing import (
+    accept_comped_transfer,
+    comp_refusal,
+    comp_team,
+    end_comp,
+    start_comp_team,
+)
+from apps.team.coverage import set_stale_days, team_coverage
+from apps.team.folder_edits import (
+    create_team_folder,
+    delete_team_folder,
+    folder_failure,
+    move_team_folder,
+    rename_team_folder,
+    set_folder_assignees,
+    set_folder_audience,
+    set_folder_icon,
+    set_folder_read_mode,
+)
+from apps.team.folders import team_folder_listing, visible_team_site_ids
+from apps.team.grants import own_plan_on_join
+from apps.team.models import (
+    Team,
+    TeamActivity,
+    TeamFeed,
+    TeamFolder,
+    TeamInvite,
+    TeamMember,
+    TeamReadUndo,
+)
+from apps.team.move_to_team import MoveRequest
+from apps.team.move_to_team import move_to_team as make_move_to_team
+from apps.team.move_to_team import preview_move
+from apps.team.reads import (
+    BULK_ACTIONS,
+    UNDOABLE_ACTIONS,
+    as_seen_by_member,
+    bulk_changes_seen_by,
+    sites_seen_by,
+    undo_bulk_read,
+)
+from apps.team.reorganize import ACTION as REORGANIZED
+from apps.team.reorganize import UNDO_ACTION as REORGANIZATION_UNDONE
+from apps.team.reorganize import UNDONE_CODE, standing_undo, undo_team_reorganization
+from apps.team.sites import (
+    add_team_site,
+    move_team_site,
+    personal_site_reason,
+    remove_team_site,
+)
+from utils import json_functions as json
+from utils.folder_paths import InvalidFolderPath, validate_folder_path
+from utils.url_safety import UnsafeUrlError, validate_public_url
+from utils.user_functions import ajax_login_required, get_user
+from utils.view_functions import is_true, required_params
+
+# views.py: expected outcomes are answered with a reason and a message, never raised or sent to Sentry.
+FAILURE_MESSAGES = {
+    "not_found": gettext_lazy("That team or teammate wasn't found."),
+    "not_allowed": gettext_lazy("Your role on this team can't do that."),
+    "invalid_name": gettext_lazy("Give the team a name of up to 100 characters."),
+    "invalid_plan": gettext_lazy("That plan isn't available."),
+    "invalid_role": gettext_lazy("Teammates can be invited as a manager or a member."),
+    "invalid_email": gettext_lazy("Check the email addresses and try again."),
+    "invite_limit": gettext_lazy("This team has sent a lot of invites today. Try again tomorrow."),
+    # views.py: what someone joining a team at its maximum size is told when it has no owner to name (accept_invite).
+    "seat_limit": gettext_lazy("This team is at its maximum size. Ask the team's owner to raise it."),
+    # views.py: what someone inviting past the team's maximum size is told, with how many more it has room for
+    # (_team_full).
+    "team_full": gettext_lazy("This team is at its maximum size. The team's owner can raise it."),
+    "invite_not_found": gettext_lazy("This invite isn't valid. Ask the team for a new one."),
+    "invite_expired": gettext_lazy("This invite has expired. Ask the team for a new one."),
+    "invite_revoked": gettext_lazy("This invite was cancelled. Ask the team for a new one."),
+    "invite_used": gettext_lazy("This invite has already been used. Ask the team for a new one."),
+    "already_member": gettext_lazy("You're already on this team."),
+    "already_on_team": gettext_lazy("You can only be on one team at a time. Leave your current team first."),
+    "already_owns_team": gettext_lazy("You already have a team. Each account can own one team."),
+    "removed_by_team": gettext_lazy("You were removed from this team. Ask a manager for a new invite."),
+    "owner_cannot_leave": gettext_lazy("Transfer ownership to a teammate before you leave the team."),
+    "team_moving": gettext_lazy(
+        "The team is moving to its new owner's account, which takes a few minutes. Try again once it's done."
+    ),
+    "team_inactive": gettext_lazy("This team's plan has ended, so it can't take new teammates right now."),
+    "on_team": gettext_lazy("You can only be on one team at a time. Leave your current team first."),
+    "no_transfer": gettext_lazy("That request to take over the team isn't open anymore."),
+    "transfer_needs_payment": gettext_lazy("To take over this team, buy its plan."),
+    # views.py: what staff are told in the User Admin dialog (media/js/newsblur/reader/reader_admin.js).
+    "account_not_found": gettext_lazy("That account doesn't exist."),
+    # views.py: what the owner or staff setting the team's maximum size are told (seat_limit, staff_seat_limit).
+    "invalid_seat_limit": gettext_lazy("Give the maximum team size as a whole number of at least 1."),
+    "seat_limit_below_seats": gettext_lazy("The team has more teammates than that. Remove some first."),
+    "plan_follows_payments": gettext_lazy(
+        "This team's plan follows what it pays for. Only a comped team's plan can be changed here."
+    ),
+    "comp_not_owner": gettext_lazy(
+        "This account is on a team it doesn't own. Comp it from the owner's account."
+    ),
+    "already_comped": gettext_lazy("This team is comped already."),
+    "team_billed": gettext_lazy("A subscription pays for this team. Cancel it first, then comp the team."),
+    "not_comped": gettext_lazy("This team isn't comped."),
+    # views.py: what someone undoing a mark as read of team sites is told (undo_mark_read).
+    "undo_not_found": gettext_lazy("That change wasn't found."),
+    "already_undone": gettext_lazy("That change was already undone."),
+    "undo_expired": gettext_lazy("That change is more than 7 days old, so it can't be undone."),
+    # views.py: what someone undoing a reorganization of the team's folders is told (undo_reorganize), besides the
+    # three above and the folder changes' own refusals (apps/team/folder_edits.py).
+    "superseded": gettext_lazy(
+        "The team's folders were reorganized again since, so only the newest reorganization can be undone."
+    ),
+    "handed_over": gettext_lazy(
+        "The team has changed owners since this reorganization, so it can't be undone."
+    ),
+    # views.py: what the owner or a manager setting when Coverage calls out a folder is told (coverage_stale_days).
+    "invalid_stale_days": gettext_lazy("Choose a number of days from 1 to 90."),
+}
+
+
+def _failure(reason, **extra):
+    response = {"code": -1, "reason": reason, "message": str(FAILURE_MESSAGES[reason])}
+    response.update(extra)
+    return response
+
+
+def _team_full(team, user):
+    """views.py: an email invite past the team's maximum size (Team.invite_by_email), with how many more people it has
+    room for counting the invites still waiting, and who can raise it: the inviter when they own the team."""
+    team = Team.objects.get(pk=team.pk)
+    places_left = team.places_left()
+    if places_left:
+        room = ngettext(
+            "This team has room for %(count)s more person, counting the invites still waiting.",
+            "This team has room for %(count)s more people, counting the invites still waiting.",
+            places_left,
+        ) % {"count": places_left}
+    else:
+        room = gettext("This team is at its maximum size, counting the invites still waiting.")
+    if team.owner_id == user.pk:
+        who_raises = gettext("You can raise the team's maximum size.")
+    else:
+        who_raises = gettext("The team's owner can raise its maximum size.")
+    return _failure("team_full", message="%s %s" % (room, who_raises), places_left=places_left)
+
+
+def _join_refused(team_invite, reason):
+    """views.py: why someone couldn't join, naming the team's owner when it is at its maximum size, as the owner is the
+    one who can raise it."""
+    if reason != "seat_limit":
+        return _failure(reason)
+    owner = Team.objects.filter(pk=team_invite.team_id).values_list("owner__username", flat=True).first()
+    if not owner:
+        return _failure(reason)
+    message = gettext("This team is at its maximum size. Ask %(owner)s, its owner, to raise it.") % {
+        "owner": owner
+    }
+    return _failure(reason, message=message)
+
+
+def _membership(user, team_id):
+    return (
+        TeamMember.objects.select_related("team")
+        .filter(team_id=team_id, user=user, status=TeamMember.STATUS_ACTIVE)
+        .first()
+    )
+
+
+def _team_response(user, team_id):
+    membership = _membership(user, team_id)
+    return {"code": 1, "team": membership.team.canonical(membership)}
+
+
+def _clean_name(name):
+    # views.py: one line only, since the name goes into email subjects.
+    name = name.strip()
+    if not name or len(name) > Team.NAME_MAX_LENGTH or len(name.splitlines()) > 1:
+        return None
+    return name
+
+
+def _emails_from(post):
+    """A list of addresses, or one string of them separated by commas, spaces or new lines, without
+    repeats."""
+    values = post.getlist("emails") or post.getlist("emails[]")
+    emails = []
+    for value in values:
+        for email in re.split(r"[\s,;]+", value):
+            email = email.strip().lower()
+            if email and email not in emails:
+                emails.append(email)
+    return emails
+
+
+def _is_valid_email(email):
+    try:
+        validate_email(email)
+    except ValidationError:
+        return False
+    return True
+
+
+@ajax_login_required
+@json.json_view
+def load_team(request):
+    user = get_user(request)
+    membership = TeamMember.active_membership(user)
+    return {"code": 1, "team": membership.team.canonical(membership) if membership else None}
+
+
+@required_params("name")
+@ajax_login_required
+@json.json_view
+def create_team(request):
+    # views.py: staff only until teams can be bought. A team started here is a comp (apps/team/billing.py).
+    user = get_user(request)
+    if not user.is_staff:
+        return _failure("not_allowed")
+    name = _clean_name(request.POST["name"])
+    if not name:
+        return _failure("invalid_name")
+    plan = request.POST.get("plan", Team.PLAN_TEAM)
+    if plan not in dict(Team.PLAN_CHOICES):
+        return _failure("invalid_plan")
+
+    team, reason = start_comp_team(user, name, plan)
+    if reason:
+        return _failure(reason)
+    return _team_response(user, team.pk)
+
+
+@required_params("name", team_id=int)
+@ajax_login_required
+@json.json_view
+def rename_team(request):
+    user = get_user(request)
+    membership = _membership(user, request.POST["team_id"])
+    if not membership:
+        return _failure("not_found")
+    if membership.role != TeamMember.ROLE_OWNER:
+        return _failure("not_allowed")
+    name = _clean_name(request.POST["name"])
+    if not name:
+        return _failure("invalid_name")
+
+    membership.team.rename(user, name)
+    return _team_response(user, membership.team_id)
+
+
+@required_params("allowed", team_id=int)
+@ajax_login_required
+@json.json_view
+def members_edit_folders(request):
+    """views.py: the owner or a manager lets the team's members change its folders as they do, with allowed "true", or
+    stops them with "false" (Team.set_members_edit_folders), answered with the team as it is after, which carries the
+    setting. A member is refused before what they sent is read."""
+    user = get_user(request)
+    membership = _membership(user, request.POST["team_id"])
+    if not membership:
+        return _failure("not_found")
+    if not membership.is_manager:
+        return _failure("not_allowed")
+
+    reason = membership.team.set_members_edit_folders(membership, is_true(request.POST["allowed"]))
+    if reason:
+        return _failure(reason)
+    return _team_response(user, membership.team_id)
+
+
+@required_params("seat_limit", team_id=int)
+@ajax_login_required
+@json.json_view
+def seat_limit(request):
+    """views.py: the owner sets the team's maximum size, the most people who may hold a seat on it, owner included, up
+    with no ceiling or down to the seats held (Team.set_seat_limit), answered with the team as it is after."""
+    user = get_user(request)
+    membership = _membership(user, request.POST["team_id"])
+    if not membership:
+        return _failure("not_found")
+    if membership.role != TeamMember.ROLE_OWNER:
+        return _failure("not_allowed")
+
+    reason = membership.team.set_seat_limit(user, request.POST["seat_limit"], as_owner=True)
+    if reason:
+        return _failure(reason)
+    return _team_response(user, membership.team_id)
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def invite(request):
+    user = get_user(request)
+    membership = _membership(user, request.POST["team_id"])
+    if not membership:
+        return _failure("not_found")
+    if not membership.is_manager:
+        return _failure("not_allowed")
+    role = request.POST.get("role", TeamMember.ROLE_MEMBER)
+    if role not in (TeamMember.ROLE_MANAGER, TeamMember.ROLE_MEMBER):
+        return _failure("invalid_role")
+    if role == TeamMember.ROLE_MANAGER and membership.role != TeamMember.ROLE_OWNER:
+        return _failure("not_allowed")
+    emails = _emails_from(request.POST)
+    invalid_emails = [email for email in emails if not _is_valid_email(email)]
+    if not emails or invalid_emails:
+        return _failure("invalid_email", invalid_emails=invalid_emails)
+
+    reason = membership.team.invite_by_email(user, emails, role)
+    if reason == "team_full":
+        return _team_full(membership.team, user)
+    if reason:
+        return _failure(reason)
+    return _team_response(user, membership.team_id)
+
+
+@required_params(team_id=int, invite_id=int)
+@ajax_login_required
+@json.json_view
+def revoke_invite(request):
+    user = get_user(request)
+    membership = _membership(user, request.POST["team_id"])
+    if not membership:
+        return _failure("not_found")
+    if not membership.is_manager:
+        return _failure("not_allowed")
+    pending_invite = membership.team.pending_invites().filter(pk=request.POST["invite_id"]).first()
+    if not pending_invite:
+        return _failure("not_found")
+
+    pending_invite.revoke(user)
+    return _team_response(user, membership.team_id)
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def create_join_link(request):
+    user = get_user(request)
+    membership = _membership(user, request.POST["team_id"])
+    if not membership:
+        return _failure("not_found")
+    if not membership.is_manager:
+        return _failure("not_allowed")
+
+    reason = membership.team.create_join_link(user)
+    if reason:
+        return _failure(reason)
+    return _team_response(user, membership.team_id)
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def revoke_join_link(request):
+    user = get_user(request)
+    membership = _membership(user, request.POST["team_id"])
+    if not membership:
+        return _failure("not_found")
+    if not membership.is_manager:
+        return _failure("not_allowed")
+
+    membership.team.revoke_join_link(user)
+    return _team_response(user, membership.team_id)
+
+
+@required_params("token", method="GET")
+@json.json_view
+def invite_preview(request):
+    # views.py: open to anyone holding the token, so the join screen can show it before signup or login.
+    team_invite = (
+        TeamInvite.objects.select_related("team", "created_by").filter(token=request.GET["token"]).first()
+    )
+    if not team_invite:
+        return _failure("invite_not_found")
+    reason = team_invite.refusal_reason()
+    if reason:
+        return _failure(reason)
+    preview = team_invite.preview()
+    # views.py: request.user, not get_user, which stands the homepage account in for a logged out visitor.
+    if request.user.is_authenticated:
+        preview["own_plan"] = own_plan_on_join(request.user)
+        preview["sent_to_other_email"] = team_invite.sent_to_other_email(request.user)
+        preview["relation"] = team_invite.relation_of(request.user)
+    return {"code": 1, "invite": preview}
+
+
+def join(request, token):
+    """views.py: where an invite's link leads (TeamInvite.join_url). The apps open this path themselves, and the web
+    sends every visitor, signed in or not, on to its join screen with the token, which asks invite_preview what the
+    token is. A token that doesn't exist is sent on the same way."""
+    query = urlencode({"next": "team_join", "team_invite": token})
+    return HttpResponseRedirect("%s?%s" % (reverse("index"), query))
+
+
+@required_params("token")
+@ajax_login_required
+@json.json_view
+def accept_invite(request):
+    user = get_user(request)
+    team_invite = TeamInvite.objects.filter(token=request.POST["token"]).first()
+    if not team_invite:
+        return _failure("invite_not_found")
+
+    # views.py: read before joining, since the join settles the person's own plan once it commits.
+    own_plan = own_plan_on_join(user)
+    reason = team_invite.accept(user)
+    if reason:
+        return _join_refused(team_invite, reason)
+    response = _team_response(user, team_invite.team_id)
+    response["own_plan"] = own_plan
+    return response
+
+
+@required_params("role", team_id=int, user_id=int)
+@ajax_login_required
+@json.json_view
+def change_role(request):
+    user = get_user(request)
+    membership = _membership(user, request.POST["team_id"])
+    if not membership:
+        return _failure("not_found")
+    if membership.role != TeamMember.ROLE_OWNER:
+        return _failure("not_allowed")
+    member = _membership(request.POST["user_id"], membership.team_id)
+    if not member:
+        return _failure("not_found")
+    if member.role == TeamMember.ROLE_OWNER:
+        return _failure("not_allowed")
+    role = request.POST["role"]
+    if role not in (TeamMember.ROLE_MANAGER, TeamMember.ROLE_MEMBER):
+        return _failure("invalid_role")
+
+    reason = membership.team.change_role(membership, member, role)
+    if reason:
+        return _failure(reason)
+    return _team_response(user, membership.team_id)
+
+
+@required_params(team_id=int, user_id=int)
+@ajax_login_required
+@json.json_view
+def remove_member(request):
+    user = get_user(request)
+    membership = _membership(user, request.POST["team_id"])
+    if not membership:
+        return _failure("not_found")
+    if not membership.is_manager:
+        return _failure("not_allowed")
+    member = _membership(request.POST["user_id"], membership.team_id)
+    if not member:
+        return _failure("not_found")
+    if not membership.can_remove(member):
+        return _failure("not_allowed")
+
+    reason = membership.team.remove_member(membership, member)
+    if reason:
+        return _failure(reason)
+    return _team_response(user, membership.team_id)
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def leave_team(request):
+    user = get_user(request)
+    membership = _membership(user, request.POST["team_id"])
+    if not membership:
+        return _failure("not_found")
+
+    reason = membership.leave()
+    if reason:
+        return _failure(reason)
+    return {"code": 1}
+
+
+@required_params(team_id=int, user_id=int)
+@ajax_login_required
+@json.json_view
+def transfer_ownership(request):
+    """views.py: the owner asks a teammate to take the team over (Team.request_transfer)."""
+    user = get_user(request)
+    membership = _membership(user, request.POST["team_id"])
+    if not membership:
+        return _failure("not_found")
+    if membership.role != TeamMember.ROLE_OWNER:
+        return _failure("not_allowed")
+    member = _membership(request.POST["user_id"], membership.team_id)
+    if not member:
+        return _failure("not_found")
+
+    reason = membership.team.request_transfer(membership, member)
+    if reason:
+        return _failure(reason)
+    return _team_response(user, membership.team_id)
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def cancel_transfer(request):
+    user = get_user(request)
+    membership = _membership(user, request.POST["team_id"])
+    if not membership:
+        return _failure("not_found")
+
+    reason = membership.team.cancel_transfer(user)
+    if reason:
+        return _failure(reason)
+    return _team_response(user, membership.team_id)
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def decline_transfer(request):
+    user = get_user(request)
+    membership = _membership(user, request.POST["team_id"])
+    if not membership:
+        return _failure("not_found")
+
+    reason = membership.team.decline_transfer(user)
+    if reason:
+        return _failure(reason)
+    return _team_response(user, membership.team_id)
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def accept_transfer(request):
+    """views.py: the teammate asked takes over a comped team, which has nothing to pay. A team that is paid for is
+    taken over by buying its plan (apps/team/billing.py record_team_payment)."""
+    user = get_user(request)
+    membership = _membership(user, request.POST["team_id"])
+    if not membership:
+        return _failure("not_found")
+
+    reason = accept_comped_transfer(user, membership.team_id)
+    if reason:
+        return _failure(reason)
+    return _team_response(user, membership.team_id)
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def activity(request):
+    user = get_user(request)
+    membership = _membership(user, request.GET["team_id"])
+    if not membership:
+        return _failure("not_found")
+    try:
+        page = max(int(request.GET.get("page", 1)), 1)
+    except ValueError:
+        page = 1
+
+    offset = (page - 1) * TeamActivity.PAGE_SIZE
+    listed = TeamActivity.objects.filter(team_id=membership.team_id)
+    if not membership.is_manager:
+        # views.py: a member lists only the team's bulk marks of sites they see, which anyone on the team can undo
+        # (apps/team/reads.py), each counting only those sites.
+        seen_changes = bulk_changes_seen_by(membership)
+        listed = listed.filter(action__in=BULK_ACTIONS, details__undo_id__in=list(seen_changes))
+    activities = list(
+        listed.select_related("actor").order_by("-created_date", "-pk")[
+            offset : offset + TeamActivity.PAGE_SIZE + 1
+        ]
+    )
+    entries = [entry.canonical() for entry in activities[: TeamActivity.PAGE_SIZE]]
+    if not membership.is_manager:
+        entries = [as_seen_by_member(entry, seen_changes[entry["details"]["undo_id"]]) for entry in entries]
+    # views.py: a bulk read or unread of team sites (apps/team/reads.py) can be undone from here while its undo
+    # record lasts, read for the whole page in one query.
+    undo_ids = {entry["details"]["undo_id"] for entry in entries if entry["action"] in UNDOABLE_ACTIONS}
+    if undo_ids:
+        undoable = set(
+            TeamReadUndo.objects.filter(
+                pk__in=undo_ids, undone_date__isnull=True, expire_date__gt=datetime.datetime.now()
+            ).values_list("pk", flat=True)
+        )
+        for entry in entries:
+            if entry["action"] in UNDOABLE_ACTIONS:
+                entry["undoable"] = entry["details"]["undo_id"] in undoable
+    if membership.is_manager:
+        _reorganization_entries(entries, membership.team)
+    return {
+        "code": 1,
+        "activities": entries,
+        "has_more": len(activities) > TeamActivity.PAGE_SIZE,
+    }
+
+
+def _reorganization_entries(entries, team):
+    """views.py: what the owner and managers are shown of the page's Reorganize with AI entries (apps/team/reorganize.py
+    ACTION and UNDO_ACTION), which nobody else lists.
+
+    Each apply's entry gets "undoable", whether an undo of it would go through now, and "undo_until", when its record
+    runs out while it is undoable, else None, from the one reorganization an undo would take (standing_undo), read in
+    one query for the whole page and without the record's before or changes. made_by in an apply's details and
+    applied_by in an undo's, kept as user ids, are named {user_id, username} in one query for the page, or None for an
+    account deleted since. A page without either entry costs nothing."""
+    applies = [entry for entry in entries if entry["action"] == REORGANIZED]
+    undos = [entry for entry in entries if entry["action"] == REORGANIZATION_UNDONE]
+    if not applies and not undos:
+        return
+    standing = standing_undo(team) if applies else None
+    for entry in applies:
+        undoable = standing is not None and entry["details"].get("reorganization_id") == standing.pk
+        entry["undoable"] = undoable
+        entry["undo_until"] = standing.expire_date if undoable else None
+    people = {entry["details"].get("made_by") for entry in applies}
+    people |= {entry["details"].get("applied_by") for entry in undos}
+    people.discard(None)
+    names = dict(User.objects.filter(pk__in=people).values_list("pk", "username")) if people else {}
+
+    def named(user_id):
+        return {"user_id": user_id, "username": names[user_id]} if user_id in names else None
+
+    for entry in applies:
+        entry["details"] = dict(entry["details"], made_by=named(entry["details"].get("made_by")))
+    for entry in undos:
+        entry["details"] = dict(entry["details"], applied_by=named(entry["details"].get("applied_by")))
+
+
+@required_params(team_id=int, undo_id=int)
+@ajax_login_required
+@json.json_view
+def undo_mark_read(request):
+    """Put back a bulk read or unread of team sites (apps/team/reads.py undo_bulk_read), for anyone holding a seat on
+    the team, whoever made it, within 7 days. A site whose read date someone moved since, or that has left the team's
+    folders, is left as it is."""
+    user = get_user(request)
+    membership = _membership(user, request.POST["team_id"])
+    if not membership:
+        return _failure("not_found")
+    undo = TeamReadUndo.objects.filter(pk=request.POST["undo_id"], team_id=membership.team_id).first()
+    if not undo:
+        return _failure("undo_not_found")
+    refusal, restored, left = undo_bulk_read(undo, membership, user)
+    if refusal:
+        return _failure(refusal)
+    if not membership.is_manager:
+        # views.py: a member isn't told of a team site in a folder they don't see.
+        _, hidden = sites_seen_by(membership)
+        restored = [feed_id for feed_id in restored if feed_id not in hidden]
+        left = [feed_id for feed_id in left if feed_id not in hidden]
+    return {"code": 1, "restored_feed_ids": restored, "unchanged_feed_ids": left}
+
+
+@required_params(team_id=int, reorganization_id=int)
+@ajax_login_required
+@json.json_view
+def undo_reorganize(request):
+    """Undo a Reorganize with AI apply of the team's folders (apps/team/reorganize.py undo_team_reorganization), for
+    the team's owner or any manager, whoever applied it, within 7 days, while it is the team's newest reorganization
+    still standing and the team has the owner it had then. Answers {code: 1, put_back, replaced, left, left_items:
+    [{kind: "folder" or "site", folder_id or feed_id, reason}], renamed: [{folder_id, title}]}, or a refusal with its
+    reason and message."""
+    user = get_user(request)
+    membership = _membership(user, request.POST["team_id"])
+    if not membership:
+        return _failure("not_found")
+    undone = undo_team_reorganization(membership, request.POST["reorganization_id"])
+    if undone["code"] != UNDONE_CODE:
+        return reorganization_undo_refused(undone["code"])
+    return {"code": 1, **undone["outcome"]}
+
+
+def reorganization_undo_refused(reason):
+    """views.py: the answer to a refused undo of a reorganization of the team's folders, {"code": -1, "reason",
+    "message"}, for undo_reorganize and for POST /reorganize/undo of a team's proposal (apps/reorganize/views.py
+    undo_proposal), so both answer alike."""
+    if reason in ("not_allowed", "team_inactive", "team_moving"):
+        # views.py: the refusals of any change to the team's folders, told as the folder changes tell them.
+        return folder_failure(reason)
+    return _failure(reason)
+
+
+# ============
+# = Coverage =
+# ============
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def coverage(request):
+    """views.py: the team's Coverage tab (apps/team/coverage.py team_coverage), for anyone holding a seat, for the
+    folders they see. An account on no team is answered after its seat lookup alone."""
+    membership = _membership(get_user(request), request.GET["team_id"])
+    if not membership:
+        return _failure("not_found")
+    response = {"code": 1}
+    response.update(team_coverage(membership.team, membership))
+    return response
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def coverage_stale_days(request):
+    """views.py: someone who may change the team's folders (TeamMember.can_edit_folders) sets how many days Coverage
+    waits before calling out a folder nobody has read (apps/team/coverage.py set_stale_days), answered with Coverage as
+    it is after. Anyone else is refused before what they sent is read."""
+    membership = _membership(get_user(request), request.POST["team_id"])
+    if not membership:
+        return _failure("not_found")
+    if not membership.can_edit_folders():
+        return _failure("not_allowed")
+    try:
+        days = int(request.POST.get("days", ""))
+    except ValueError:
+        return _failure("invalid_stale_days")
+    reason = set_stale_days(membership, days)
+    if reason:
+        return _failure(reason)
+    response = {"code": 1}
+    response.update(team_coverage(Team.objects.get(pk=membership.team_id), membership))
+    return response
+
+
+# ================
+# = Team folders =
+# ================
+
+# views.py: the team's folders, for the team dialog's Folders tab and the folder dialog. Anyone holding a seat reads
+# the folders they see in their feed list, and the owner and managers read every folder and change them. Members
+# change the folders they see while the team lets them (TeamMember.can_edit_folders). Each change answers with the
+# folders as they are after it, as the other team endpoints answer with the team, so the dialog redraws from that. A
+# request that names no folder means the team's top level folder.
+
+
+def _folders_response(membership, **extra):
+    team = Team.objects.get(pk=membership.team_id)
+    response = {"code": 1}
+    response.update(team_folder_listing(team, membership))
+    response.update(extra)
+    return response
+
+
+def _folder_id(value):
+    """views.py: a folder id a request sent, or None when it sent none. Anything but a number names no folder, so
+    the change is refused as not_found."""
+    if value in (None, ""):
+        return None
+    return int(value) if str(value).isdigit() else 0
+
+
+def _user_ids(post):
+    """views.py: the teammates a request names, or None when one isn't a number."""
+    values = post.getlist("user_ids") or post.getlist("user_ids[]")
+    if not all(str(value).isdigit() for value in values):
+        return None
+    return [int(value) for value in values]
+
+
+def _folder_editor_membership(request, params=None):
+    """views.py: (membership, None) for someone who may change the folders of the team the request names, in params or
+    else its POST (TeamMember.can_edit_folders, asked of the team read with the seat), or (None, the failure response).
+    Each change reads the seat and the team again under the team row lock (apps/team/sites.py lock_folder_change);
+    this answers a teammate who may not before anything is looked up for them."""
+    params = request.POST if params is None else params
+    membership = _membership(get_user(request), params["team_id"])
+    if not membership:
+        return None, _failure("not_found")
+    if not membership.can_edit_folders():
+        return None, folder_failure("not_allowed")
+    return membership, None
+
+
+def _team_folder(membership, folder_id):
+    """views.py: (folder, None) for the team folder a site request names, where folder is None when it names none:
+    the change reads that as the team's top level folder once it holds the team row lock and has checked the change
+    may be made (apps/team/sites.py). (None, "not_found") when the team has no such folder."""
+    if folder_id is None:
+        return None, None
+    folder = TeamFolder.objects.filter(pk=folder_id, team_id=membership.team_id).first()
+    return (folder, None) if folder else (None, "not_found")
+
+
+def _site_from(post, user):
+    """views.py: (feed, None) for the site a request names by feed_id or by its address in url, found the way the
+    reader's add_url finds one, or (None, failure reason)."""
+    if post.get("feed_id"):
+        feed = Feed.get_by_id(int(post["feed_id"])) if str(post["feed_id"]).isdigit() else None
+        return (feed, None) if feed else (None, "site_not_found")
+    url = post.get("url", "").strip()
+    if not url:
+        return None, "missing_site"
+    if any(banned_url in url for banned_url in BANNED_URLS):
+        return None, "site_banned"
+    try:
+        validate_public_url(url)
+    except UnsafeUrlError:
+        return None, "private_address"
+    feed = Feed.get_feed_from_url(url, user=user)
+    return (feed, None) if feed else (None, "site_not_found")
+
+
+@required_params(team_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def folders(request):
+    """views.py: the team's folders as the person asking may see them (apps/team/folders.py team_folder_listing)."""
+    membership = _membership(get_user(request), request.GET["team_id"])
+    if not membership:
+        return _failure("not_found")
+    return _folders_response(membership)
+
+
+@required_params("title", team_id=int)
+@ajax_login_required
+@json.json_view
+def create_folder(request):
+    membership, refusal = _folder_editor_membership(request)
+    if refusal:
+        return refusal
+    folder, reason = create_team_folder(
+        membership, _folder_id(request.POST.get("parent_id")), request.POST["title"]
+    )
+    if reason:
+        return folder_failure(reason)
+    return _folders_response(membership, folder_id=folder.pk)
+
+
+@required_params("title", team_id=int, folder_id=int)
+@ajax_login_required
+@json.json_view
+def rename_folder(request):
+    membership, refusal = _folder_editor_membership(request)
+    if refusal:
+        return refusal
+    reason = rename_team_folder(membership, int(request.POST["folder_id"]), request.POST["title"])
+    if reason:
+        return folder_failure(reason)
+    return _folders_response(membership)
+
+
+@required_params(team_id=int, folder_id=int)
+@ajax_login_required
+@json.json_view
+def move_folder(request):
+    membership, refusal = _folder_editor_membership(request)
+    if refusal:
+        return refusal
+    reason = move_team_folder(
+        membership, int(request.POST["folder_id"]), _folder_id(request.POST.get("parent_id"))
+    )
+    if reason:
+        return folder_failure(reason)
+    return _folders_response(membership)
+
+
+@required_params(team_id=int, folder_id=int)
+@ajax_login_required
+@json.json_view
+def delete_folder(request):
+    membership, refusal = _folder_editor_membership(request)
+    if refusal:
+        return refusal
+    reason = delete_team_folder(membership, int(request.POST["folder_id"]))
+    if reason:
+        return folder_failure(reason)
+    return _folders_response(membership)
+
+
+@required_params("audience", team_id=int, folder_id=int)
+@ajax_login_required
+@json.json_view
+def folder_audience(request):
+    """views.py: audience is "everyone", or "chosen" with the teammates in user_ids."""
+    membership, refusal = _folder_editor_membership(request)
+    if refusal:
+        return refusal
+    user_ids = _user_ids(request.POST)
+    if user_ids is None:
+        return folder_failure("not_teammate")
+    reason = set_folder_audience(
+        membership, int(request.POST["folder_id"]), request.POST["audience"], user_ids
+    )
+    if reason:
+        return folder_failure(reason)
+    return _folders_response(membership)
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def folder_assignees(request):
+    """views.py: the teammates in user_ids become the folder's assignees. Sending none leaves it unassigned."""
+    membership, refusal = _folder_editor_membership(request)
+    if refusal:
+        return refusal
+    user_ids = _user_ids(request.POST)
+    if user_ids is None:
+        return folder_failure("not_teammate")
+    reason = set_folder_assignees(membership, _folder_id(request.POST.get("folder_id")), user_ids)
+    if reason:
+        return folder_failure(reason)
+    return _folders_response(membership)
+
+
+@required_params("read_mode", team_id=int)
+@ajax_login_required
+@json.json_view
+def folder_read_mode(request):
+    """views.py: read_mode is "shared", "receipts" or "personal", for folder_id or, with none, the team's top level
+    folder (apps/team/folder_edits.py set_folder_read_mode)."""
+    membership, refusal = _folder_editor_membership(request)
+    if refusal:
+        return refusal
+    reason = set_folder_read_mode(
+        membership, _folder_id(request.POST.get("folder_id")), request.POST["read_mode"]
+    )
+    if reason:
+        return folder_failure(reason)
+    return _folders_response(membership)
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def folder_icon(request):
+    """views.py: the payload a personal folder's icon takes (apps/reader/views.py save_folder_icon), or an image in
+    photo, as apps/reader/views.py upload_folder_icon takes one."""
+    membership, refusal = _folder_editor_membership(request)
+    if refusal:
+        return refusal
+    photo = request.FILES.get("photo")
+    if photo:
+        icon_data, error_message = _process_icon_upload(photo)
+        icon = {"icon_type": "upload", "icon_data": icon_data, "icon_color": None, "icon_set": None}
+    else:
+        icon, error_message = _clean_icon_payload(
+            request.POST.get("icon_type", "none"),
+            request.POST.get("icon_data"),
+            request.POST.get("icon_color"),
+            request.POST.get("icon_set", "lucide"),
+        )
+    if error_message:
+        return folder_failure("invalid_icon")
+    reason = set_folder_icon(membership, _folder_id(request.POST.get("folder_id")), icon)
+    if reason:
+        return folder_failure(reason)
+    return _folders_response(membership)
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def add_site(request):
+    """views.py: a site, named by feed_id or by its address in url, joins a team folder for everyone who sees it
+    (apps/team/sites.py add_team_site)."""
+    membership, refusal = _folder_editor_membership(request)
+    if refusal:
+        return refusal
+    feed, reason = _site_from(request.POST, membership.user)
+    if reason:
+        return folder_failure(reason)
+    # views.py: a site named by its id passes the checks for that (apps/reader/subscription_batch.py
+    # team_site_refusals), after the reasons any site stays in its follower's own folders (add_team_site).
+    if request.POST.get("feed_id") and not personal_site_reason(feed):
+        team_feed_ids = set(
+            TeamFeed.objects.filter(team_id=membership.team_id, feed=feed).values_list("feed_id", flat=True)
+        )
+        if not membership.is_manager:
+            # views.py: a member counts only the team sites they see, so a site in a folder they don't see is asked
+            # what any other site is, and its answer says nothing of that folder.
+            team_feed_ids &= visible_team_site_ids(get_user(request))
+        if team_site_refusals(membership.user, team_feed_ids, {feed.pk: feed}, BANNED_URLS):
+            return folder_failure("not_by_id")
+    team_folder, reason = _team_folder(membership, _folder_id(request.POST.get("folder_id")))
+    if reason:
+        return folder_failure(reason)
+    reason = add_team_site(membership, team_folder, feed)
+    if reason:
+        return folder_failure(reason, team_id=membership.team_id)
+    return _folders_response(membership, feed_id=feed.pk)
+
+
+@required_params(team_id=int, feed_id=int)
+@ajax_login_required
+@json.json_view
+def remove_site(request):
+    membership, refusal = _folder_editor_membership(request)
+    if refusal:
+        return refusal
+    team_folder, reason = _team_folder(membership, _folder_id(request.POST.get("folder_id")))
+    feed = Feed.get_by_id(int(request.POST["feed_id"]))
+    if reason or not feed:
+        return folder_failure("not_found")
+    reason = remove_team_site(membership, team_folder, feed)
+    if reason:
+        return folder_failure(reason)
+    return _folders_response(membership)
+
+
+@required_params(team_id=int, feed_id=int)
+@ajax_login_required
+@json.json_view
+def move_site(request):
+    """views.py: a site moves from the team folder from_folder_id to to_folder_id."""
+    membership, refusal = _folder_editor_membership(request)
+    if refusal:
+        return refusal
+    from_folder, from_reason = _team_folder(membership, _folder_id(request.POST.get("from_folder_id")))
+    to_folder, to_reason = _team_folder(membership, _folder_id(request.POST.get("to_folder_id")))
+    feed = Feed.get_by_id(int(request.POST["feed_id"]))
+    if from_reason or to_reason or not feed:
+        return folder_failure("not_found")
+    reason = move_team_site(membership, from_folder, to_folder, feed)
+    if reason:
+        return folder_failure(reason)
+    return _folders_response(membership)
+
+
+def _move_request(params):
+    """views.py: (the MoveRequest a Move to team sends, None), or (None, the failure response). folder_path is one of
+    the person's own folders as a JSON list of its titles from their top level down, the way the personal folder
+    endpoints take one, or feed_id one of their own sites. to_folder_id is a team folder to put it in, or title and
+    parent_id a new one (apps/team/move_to_team.py MoveRequest)."""
+    folder_path = None
+    if params.get("folder_path"):
+        try:
+            folder_path = validate_folder_path(json.decode(params["folder_path"]))
+        except (ValueError, TypeError, InvalidFolderPath):
+            return None, folder_failure("folder_changed")
+        # views.py: an empty path is the person's top level, which is no folder of theirs to move.
+        if not folder_path:
+            return None, folder_failure("folder_changed")
+    feed_id = None
+    if params.get("feed_id"):
+        feed_id = int(params["feed_id"]) if str(params["feed_id"]).isdigit() else 0
+    move_request = MoveRequest(
+        folder_path=folder_path,
+        feed_id=feed_id,
+        to_folder_id=_folder_id(params.get("to_folder_id")),
+        title=params.get("title") or None,
+        parent_id=_folder_id(params.get("parent_id")),
+    )
+    return move_request, None
+
+
+def move_to_team_preview(request):
+    """views.py: what moving one of the person's own folders or sites to the team would do, site by site and folder
+    by folder, with nothing changed (apps/team/move_to_team.py MovePlan.preview). A move that would be refused still
+    shows its sites, with the refusal as its problem. The web asks with a GET, which it sends as a POST once its
+    parameters run past 2,000 characters (media/js/newsblur/common/assetmodel.js make_request), as the path of a
+    deeply nested folder can, so the parameters are read from whichever of the two the request is."""
+    method = "POST" if request.method == "POST" else "GET"
+    return required_params(team_id=int, method=method)(_move_to_team_preview)(request)
+
+
+@ajax_login_required
+@json.json_view
+def _move_to_team_preview(request):
+    params = request.POST if request.method == "POST" else request.GET
+    membership, refusal = _folder_editor_membership(request, params)
+    if refusal:
+        return refusal
+    move_request, refusal = _move_request(params)
+    if refusal:
+        return refusal
+    return preview_move(membership, move_request)
+
+
+@required_params(team_id=int)
+@ajax_login_required
+@json.json_view
+def move_to_team(request):
+    """views.py: one of the person's own folders or sites leaves their own folders for the team's
+    (apps/team/move_to_team.py). It answers with the person's folders as the personal folder endpoints do, their own
+    and the team's merged, which the feed list redraws from, and the team's folders as the Folders tab lists them.
+    """
+    membership, refusal = _folder_editor_membership(request)
+    if refusal:
+        return refusal
+    move_request, refusal = _move_request(request.POST)
+    if refusal:
+        return refusal
+    moved, refusal = make_move_to_team(membership, move_request)
+    if refusal:
+        return refusal
+    team = Team.objects.get(pk=membership.team_id)
+    response = {"code": 1, "folders": resolve_folders(request.user).tree}
+    response["team_folder_listing"] = team_folder_listing(team, membership)
+    response.update(moved)
+    return response
+
+
+def _staff_response(user):
+    """views.py: the team this account is on for the staff User Admin dialog (Team.staff_canonical), or None, and
+    whether staff can comp a team for it (apps/team/billing.py comp_refusal)."""
+    membership = TeamMember.active_membership(user)
+    return {
+        "code": 1,
+        "team": membership.team.staff_canonical(user.pk) if membership else None,
+        "can_comp": comp_refusal(user) is None,
+    }
+
+
+def _staff_team_action(request, action):
+    """views.py: runs action(team) on the team the account user_id is on, and answers with its failure reason or the
+    team as staff see it now."""
+    user = User.objects.filter(pk=request.POST["user_id"]).first()
+    if not user:
+        return _failure("account_not_found")
+    membership = TeamMember.active_membership(user)
+    if not membership:
+        return _failure("not_found")
+    reason = action(membership.team)
+    if reason:
+        return _failure(reason)
+    return _staff_response(user)
+
+
+@staff_member_required
+@required_params(user_id=int, method="GET")
+@ajax_login_required
+@json.json_view
+def staff_team(request):
+    """views.py: staff only, as the other User Admin dialog endpoints are (apps/profile/views.py refund_premium)."""
+    user = User.objects.filter(pk=request.GET["user_id"]).first()
+    if not user:
+        return _failure("account_not_found")
+    return _staff_response(user)
+
+
+@staff_member_required
+@required_params("seat_limit", user_id=int)
+@ajax_login_required
+@json.json_view
+def staff_seat_limit(request):
+    """views.py: staff set the team's maximum size as its owner does (seat_limit)."""
+    return _staff_team_action(
+        request, lambda team: team.set_seat_limit(request.user, request.POST["seat_limit"])
+    )
+
+
+@staff_member_required
+@required_params("plan", user_id=int)
+@ajax_login_required
+@json.json_view
+def staff_plan(request):
+    plan = request.POST["plan"]
+    if plan not in dict(Team.PLAN_CHOICES):
+        return _failure("invalid_plan")
+    return _staff_team_action(request, lambda team: team.set_comped_plan(request.user, plan))
+
+
+@staff_member_required
+@required_params("plan", user_id=int)
+@ajax_login_required
+@json.json_view
+def staff_comp(request):
+    """views.py: staff comp a team for the account, with no payment and no lapse date (apps/team/billing.py
+    comp_team)."""
+    plan = request.POST["plan"]
+    if plan not in dict(Team.PLAN_CHOICES):
+        return _failure("invalid_plan")
+    user = User.objects.filter(pk=request.POST["user_id"]).first()
+    if not user:
+        return _failure("account_not_found")
+    _, reason = comp_team(user, plan, request.user)
+    if reason:
+        return _failure(reason)
+    return _staff_response(user)
+
+
+@staff_member_required
+@required_params(user_id=int)
+@ajax_login_required
+@json.json_view
+def staff_end_comp(request):
+    return _staff_team_action(request, lambda team: end_comp(team, request.user))

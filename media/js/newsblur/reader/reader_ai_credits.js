@@ -199,7 +199,18 @@ NEWSBLUR.AICredits = {
                     (cost_line ? ' ' + cost_line : '');
             }
         }
+        // reader_ai_credits.js: on a team the credits are the owner's, and only the owner turns usage billing on or
+        // changes its limit (apps/profile/views.py _team_billing_refusal), so a teammate reads who does instead.
+        if (state.is_managed_by_team_owner && description.action) {
+            description.action = null;
+            description.action_note = null;
+            description.lines.push(this.team_owner_text());
+        }
         return description;
+    },
+
+    team_owner_text: function () {
+        return gettext("Your team's owner manages usage billing for the team's credits.");
     },
 
     make_action: function (description) {
@@ -322,7 +333,9 @@ NEWSBLUR.AICredits = {
         ]);
 
         var $billing = state.is_billing_available && this.make_billing_preference(state, description);
-        var $invoices = state.is_usage_billing && this.make_invoices_preference(history);
+        // reader_ai_credits.js: a teammate's charges are the team owner's own (apps/profile/views.py
+        // usage_billing_history), so there's no list of them to show.
+        var $invoices = state.is_usage_billing && !state.is_managed_by_team_owner && this.make_invoices_preference(history);
 
         return $.make('div', { className: 'NB-ai-credits-settings' }, [$month, $billing, $invoices]);
     },
@@ -352,7 +365,11 @@ NEWSBLUR.AICredits = {
     make_billing_preference: function (state, description) {
         var cost_line = this.forecast_cost_text(state);
         var $options;
-        if (state.is_usage_billing) {
+        if (state.is_managed_by_team_owner) {
+            $options = $.make('div', { className: 'NB-preference-options' }, [
+                $.make('div', { className: 'NB-ai-credits-line' }).text(this.team_owner_text())
+            ]);
+        } else if (state.is_usage_billing) {
             $options = $.make('div', { className: 'NB-preference-options' }, [
                 _.map(this.describe(_.extend({}, state, { pause_reason: null, is_paused: false })).lines, function (line) {
                     return $.make('div', { className: 'NB-ai-credits-line' }).text(line);

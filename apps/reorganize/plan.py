@@ -75,12 +75,18 @@ class ApplyResult:
     a site the apply unsubscribes as dead. `redirected` counts those of them made into a folder the
     reader chose instead of the proposal's.
     `path_changes` lists {"old", "new"} for every existing folder whose path ended up different,
-    `merged` lists {"old", "into"} and `removed` lists old paths. `added` holds (add id, feed_id,
+    `merged` lists {"old", "into", "into_key"} and `removed` lists old paths, each in the order the
+    plan made them, which is not one a folder inside another comes first in. A merge's "into" is the
+    path of the folder it went into, as the new tree has it or as that folder was when it left in
+    turn, and "into_key" names that folder whatever became of it, keyed as `final_paths` keys it,
+    or "root". `added` holds (add id, feed_id,
     to_path) for each site added, in proposal order. `skipped` lists {"id", "reason"}.
     `final_paths` maps the key of every folder the new tree has to its path there: "eN" as
     FolderTree.folder_keys() names the folder in the tree before, "nN" for a folder the proposal
     created. `icons` holds (icon id, path) for each approved icon whose folder the new tree has,
     open, with its path there.
+    `team_sites` holds the team sites the plan leaves alone (team_sites()), which the caller leaves
+    alone too when it reaches one of them through another id, such as a merged duplicate's.
     """
 
     folders: list
@@ -97,6 +103,7 @@ class ApplyResult:
     redirected: int = 0
     final_paths: dict = field(default_factory=dict)
     icons: list = field(default_factory=list)
+    team_sites: frozenset = frozenset()
 
 
 class _Folder:
@@ -258,13 +265,52 @@ def _lock_paths(locks, mode):
     return [list(path) for path in paths if _valid_path(path)]
 
 
+def team_sites(locks):
+    """The team sites `locks` leaves alone (apps/reorganize/teams.py with_team), which no proposal
+    moves, mutes, unsubscribes from or adds: an empty set for an account on no team."""
+    sites = _as_dict(_as_dict(locks).get("team")).get("sites")
+    return (
+        frozenset(site for site in sites if is_feed_id(site))
+        if isinstance(sites, (list, tuple))
+        else frozenset()
+    )
+
+
+def team_names(locks):
+    """The own names of the team folders the person sees (apps/reorganize/teams.py with_team), which
+    apps/reorganize/state.py carries no folder setting from or to and apps/reorganize/icons.py gives
+    no icon under: an empty set for an account on no team."""
+    names = _as_dict(_as_dict(locks).get("team")).get("names")
+    return (
+        frozenset(name for name in names if isinstance(name, str))
+        if isinstance(names, (list, tuple))
+        else frozenset()
+    )
+
+
+def team_root(locks):
+    """The title of the team's top level folder in the person's feed list, which none of their own
+    top level folders may take (apps/reorganize/teams.py with_team), or None on no team."""
+    root = _as_dict(_as_dict(locks).get("team")).get("root")
+    return root if isinstance(root, str) and root.strip() else None
+
+
+def team_title_limit(locks):
+    """The most characters a folder's name may have in the tree `locks` go with, for a team's own
+    folders (apps/reorganize/team_scope.py TeamRunScope.locks), whose names are also one line, or
+    None for a person's own folders, whose names have no such limit (clean_folder_name)."""
+    limit = _as_dict(_as_dict(locks).get("team")).get("title_limit")
+    return limit if isinstance(limit, int) and not isinstance(limit, bool) and limit > 0 else None
+
+
 def resolve_decisions(proposal, decisions, folders, locks):
     """What the user's decisions mean for each item, before checking it against the tree.
 
     Moves resolve to "move", "both" (copy), "ask" (nothing until the user accepts a copy) or "stay".
     Ops resolve to True unless rejected. Dead sites resolve to "keep", "mute", "unsubscribe" or None.
     Adds resolve as _add_outcome() says: True, False when rejected, or None when they cannot happen.
-    Icons resolve to True unless rejected.
+    Icons resolve to True unless rejected. A move of one of the team sites `locks` names (team_sites())
+    stays, and a dead site or an add of one resolves to None, as one in a locked folder does.
     """
     proposal = _as_dict(proposal)
     decisions = _as_dict(decisions)
@@ -287,8 +333,12 @@ def resolve_decisions(proposal, decisions, folders, locks):
         for entry in _entries(proposal, "ops", unique=True)
         if entry.get("type") in ("remove", "merge") and ops[entry["id"]]
     }
+    pinned = team_sites(locks)
     moves = {}
     for entry in _entries(proposal, "moves", unique=True):
+        if entry.get("feed_id") in pinned:
+            moves[entry["id"]] = "stay"
+            continue
         decision = _as_dict(move_decisions.get(entry["id"]))
         chosen = chosen_folder(entry, decision)
         if chosen is not None:
@@ -310,14 +360,16 @@ def resolve_decisions(proposal, decisions, folders, locks):
     locked_feeds = _feeds_in_locked_folders(FolderTree.from_list(folders), locks)
     dead = {}
     for entry in _entries(proposal, "dead", unique=True):
-        if entry.get("feed_id") in locked_feeds:
+        if entry.get("feed_id") in locked_feeds or entry.get("feed_id") in pinned:
             dead[entry["id"]] = None
         else:
             dead[entry["id"]] = _dead_action(entry, dead_decisions.get(entry["id"]))
 
     adds = {
-        entry["id"]: _add_outcome(
-            entry, add_decisions.get(entry["id"]), rejected_folders, folder_entries, locks
+        entry["id"]: (
+            None
+            if entry.get("feed_id") in pinned
+            else _add_outcome(entry, add_decisions.get(entry["id"]), rejected_folders, folder_entries, locks)
         )
         for entry in _entries(proposal, "adds", unique=True)
     }
@@ -481,7 +533,7 @@ def sanitize_proposal(proposal, folders, locks):
     only for an open folder the run keeps, once per folder.
     """
     tree = FolderTree.from_list(folders)
-    clean = _normalized_proposal(proposal)
+    clean = _normalized_proposal(proposal, team_title_limit(locks))
     _point_matching_creates_at_existing_folders(clean, tree)
 
     while True:
@@ -513,8 +565,9 @@ def sanitize_proposal(proposal, folders, locks):
     return clean
 
 
-def _normalized_proposal(proposal):
-    """Well-formed entries only: string ids unique within a section, int feed ids, clean folder names."""
+def _normalized_proposal(proposal, title_limit=None):
+    """Well-formed entries only: string ids unique within a section, int feed ids, folder names
+    clean_folder_name() lets through with `title_limit` (team_title_limit())."""
     proposal = _as_dict(proposal)
 
     folders = {}
@@ -523,7 +576,7 @@ def _normalized_proposal(proposal):
         if _is_existing_key(key) and _valid_path(entry.get("path")):
             folders[key] = dict(entry, path=list(entry["path"]))
         elif _is_new_key(key):
-            name = clean_folder_name(entry.get("name"))
+            name = clean_folder_name(entry.get("name"), title_limit)
             if name is not None and isinstance(entry.get("parent"), str):
                 folders[key] = dict(entry, name=name)
 
@@ -533,7 +586,7 @@ def _normalized_proposal(proposal):
             continue
         entry = dict(entry)
         if entry["type"] == "rename":
-            entry["name"] = clean_folder_name(entry.get("name"))
+            entry["name"] = clean_folder_name(entry.get("name"), title_limit)
             if entry["name"] is None:
                 continue
         ops.append(entry)
@@ -706,6 +759,12 @@ class _Applier:
         self.dead_decisions = _as_dict(decisions.get("dead"))
 
         self.feeds_before = self.tree.feed_ids()
+        # The team sites this apply leaves where they are, and the title of the team's top level folder,
+        # which no top level folder of the person's own may take (apps/reorganize/teams.py).
+        self.team_sites = team_sites(locks)
+        self.team_root = team_root(locks)
+        # plan.py: the longest name a team's own folder may have, or None for a person's own folders.
+        self.title_limit = team_title_limit(locks)
         self.original_paths = {folder: folder.path() for folder in self.tree._folders()}
         self.locked = {}  # locked folder -> (lock mode, original path, original contents)
         for folder, path in self.original_paths.items():
@@ -750,6 +809,7 @@ class _Applier:
 
     def result(self):
         unsubscribed = set(self.unsubscribe)
+        keys = self._keys()
         return ApplyResult(
             folders=self.tree.to_list(),
             moved=[
@@ -773,7 +833,10 @@ class _Applier:
                 for folder, old_path in self.original_paths.items()
                 if self.attached(folder) and folder.path() != old_path
             ],
-            merged=[{"old": old_path, "into": self._final_path(into)} for old_path, into in self.merged],
+            merged=[
+                {"old": old_path, "into": self._final_path(into), "into_key": keys[into]}
+                for old_path, into in self.merged
+            ],
             removed=list(self.removed),
             mute_feed_ids=list(self.mute),
             unsubscribe_feed_ids=list(self.unsubscribe),
@@ -784,10 +847,21 @@ class _Applier:
             skipped=[{"id": entry_id, "reason": reason} for _, entry_id, reason in self.skipped],
             final_paths=self._final_paths(),
             icons=[(entry_id, folder.path()) for entry_id, folder in self.icons],
+            team_sites=self.team_sites,
         )
 
     def attached(self, folder):
         return folder.top() is self.tree.root
+
+    def _keys(self):
+        """{folder: its key} for every folder this plan has had, the top level, each in the tree before and each
+        the proposal created, whether the new tree has it or not, keyed as ApplyResult.final_paths keys them.
+        """
+        keys = {self.tree.root: ROOT_KEY}
+        # plan.py: original_paths follows the tree's document order, which FolderTree.folder_keys() numbers.
+        keys.update({folder: "e%d" % index for index, folder in enumerate(self.original_paths)})
+        keys.update({folder: key for key, folder in self.created_folders})
+        return keys
 
     def _final_paths(self):
         """{folder key: path} for every folder left in the tree, keyed as ApplyResult describes."""
@@ -867,6 +941,15 @@ class _Applier:
         """Locked itself, or changing it would change the path of a locked folder inside it."""
         return any(locked.is_within(folder) for locked in self.locked)
 
+    def _takes_team_root(self, parent, name):
+        """Whether a folder called `name` in `parent` would be a top level folder titled as the team's,
+        compared as apps/reader/folders.py own_top_level_title compares them."""
+        return (
+            self.team_root is not None
+            and parent is self.tree.root
+            and name.strip().lower() == self.team_root.strip().lower()
+        )
+
     def _final_path(self, folder):
         return folder.path() if self.attached(folder) else folder.dropped_path
 
@@ -907,7 +990,7 @@ class _Applier:
 
     def _place_new_folder(self, key, visiting):
         entry = self.folder_entries[key]
-        name = clean_folder_name(entry.get("name"))
+        name = clean_folder_name(entry.get("name"), self.title_limit)
         if name is None:
             return None, INVALID
         parent_key = entry.get("parent")
@@ -921,6 +1004,8 @@ class _Applier:
             return None, reason
         if self._is_locked(parent):
             return None, LOCKED
+        if self._takes_team_root(parent, name):
+            return None, NAME_TAKEN
         sibling = parent.subfolder_named(name, ignore_case=True)
         if sibling is not None:
             # The folder exists already, so arrivals go there, as add_object_to_folder in
@@ -961,6 +1046,10 @@ class _Applier:
             source, source_reason = self._node(source_key)
             if not is_feed_id(feed_id) or _is_new_key(source_key) or source_reason == INVALID:
                 self._skip("moves", entry, INVALID)
+                continue
+            if feed_id in self.team_sites:
+                # plan.py: a team site stays wherever the person files it, as a site in a locked folder does.
+                self._skip("moves", entry, LOCKED)
                 continue
             if removes:
                 destination, destination_reason = None, None
@@ -1091,7 +1180,7 @@ class _Applier:
     def _apply_renames(self):
         for entry in self._ops("rename"):
             folder, reason = self._existing_node(entry.get("folder"))
-            name = clean_folder_name(entry.get("name"))
+            name = clean_folder_name(entry.get("name"), self.title_limit)
             if folder is None:
                 self._skip("ops", entry, reason)
             elif name is None:
@@ -1100,7 +1189,9 @@ class _Applier:
                 self._skip("ops", entry, LOCKED)
             elif name == folder.name:
                 self.no_ops.add(("ops", entry["id"]))
-            elif folder.parent.subfolder_named(name, ignore_case=True, excluding=folder) is not None:
+            elif folder.parent.subfolder_named(
+                name, ignore_case=True, excluding=folder
+            ) is not None or self._takes_team_root(folder.parent, name):
                 self._skip("ops", entry, NAME_TAKEN)
             else:
                 folder.name = name
@@ -1117,7 +1208,9 @@ class _Applier:
                 self._skip("ops", entry, WOULD_CYCLE)
             elif parent is folder.parent:
                 self.no_ops.add(("ops", entry["id"]))
-            elif parent.subfolder_named(folder.name, ignore_case=True) is not None:
+            elif parent.subfolder_named(folder.name, ignore_case=True) is not None or self._takes_team_root(
+                parent, folder.name
+            ):
                 self._skip("ops", entry, NAME_TAKEN)
             else:
                 folder.detach()
@@ -1155,7 +1248,9 @@ class _Applier:
         if len(names) != len(set(names)):
             return True
         return any(
-            into.subfolder_named(name, ignore_case=True, excluding=folder) is not None for name in names
+            into.subfolder_named(name, ignore_case=True, excluding=folder) is not None
+            or self._takes_team_root(into, name)
+            for name in names
         )
 
     def _apply_removes(self):
@@ -1277,7 +1372,7 @@ def _recorded_path(folder_entries, key):
     return []
 
 
-def clean_folder_name(name):
+def clean_folder_name(name, title_limit=None):
     """The name with surrounding spaces removed, or None if it breaks the folder name limits.
 
     apps/reader/views.py add_folder and rename_folder refuse an empty name, and add_folder strips
@@ -1285,6 +1380,10 @@ def clean_folder_name(name):
     name also never holds " - ", which joins folder names into the paths that folder classifiers
     in apps/analyzer/models.py are stored under, is never "Top Level", the name the folder
     pickers give the top of the tree, and is never one of RESERVED_FOLDER_NAMES.
+
+    With `title_limit`, for a team's own folders (team_title_limit()), the name is also one line of
+    at most that many characters, as clean_folder_title in apps/team/folder_edits.py takes a team
+    folder's title.
     """
     if not isinstance(name, str):
         return None
@@ -1292,6 +1391,8 @@ def clean_folder_name(name):
     if not name or "river:" in name or " - " in name or name.lower() == "top level":
         return None
     if name in RESERVED_FOLDER_NAMES:
+        return None
+    if title_limit is not None and (len(name) > title_limit or len(name.splitlines()) > 1):
         return None
     return name
 

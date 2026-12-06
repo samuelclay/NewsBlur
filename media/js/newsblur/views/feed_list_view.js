@@ -143,6 +143,9 @@ NEWSBLUR.Views.FeedList = Backbone.View.extend({
             var refreshed_from_cache = NEWSBLUR.assets.flags['feed_list_refreshed_from_cache'];
             _.defer(_.bind(function () {
                 if (!refreshed_from_cache) NEWSBLUR.reader.open_dialog_after_feeds_loaded();
+                // feed_list_view.js: this browser is reported as a notification device once a page, with the
+                // sites' Web channels known (reader_web_push.js start).
+                if (NEWSBLUR.web_push) NEWSBLUR.web_push.start();
                 NEWSBLUR.reader.toggle_focus_in_slider();
                 this.scroll_to_selected();
                 if (NEWSBLUR.reader.socket) {
@@ -417,7 +420,9 @@ NEWSBLUR.Views.FeedList = Backbone.View.extend({
         } else if (next == 'chooser' || next == 'feedchooser') {
             NEWSBLUR.reader.open_feedchooser_modal();
         } else if (next == 'premium' || next == 'renew') {
-            NEWSBLUR.reader.open_premium_upgrade_modal();
+            // feed_list_view.js: plan=team, team_enterprise or teams lands on the upgrade dialog's "For teams" row
+            // (reader_premium_upgrade.js show_team_row), where the team callouts lead.
+            NEWSBLUR.reader.open_premium_upgrade_modal({ plan: $.getQueryString('plan') || undefined });
         } else if (next == 'password') {
             NEWSBLUR.reader.open_account_modal({ 'change_password': true });
         } else if (next == 'notifications') {
@@ -435,6 +440,43 @@ NEWSBLUR.Views.FeedList = Backbone.View.extend({
             NEWSBLUR.reader.open_referrals_modal({ tab: 'refer' });
         } else if (next == 'gift') {
             NEWSBLUR.reader.open_referrals_modal({ tab: 'gift' });
+        } else if (next == 'team') {
+            // feed_list_view.js: where a team purchase ends up, and where the server sends one it refused, with
+            // the reason in team_purchase (apps/profile/views.py _team_purchase_refused). team_tab opens a tab of
+            // the team dialog (reader_team.js tabs), and team_folder one team folder's settings in its Folders tab.
+            var team_folder = parseInt($.getQueryString('team_folder'), 10);
+            var team_purchase = $.getQueryString('team_purchase');
+            if (NEWSBLUR.team_plans.refusal_dialog(team_purchase) == 'upgrade') {
+                // feed_list_view.js: a switch between the team plans sent back because the team's rates changed goes
+                // back to the team row of the upgrade dialog, which reads the rates again and asks again
+                // (reader_premium_upgrade.js take_team_purchase).
+                NEWSBLUR.reader.open_premium_upgrade_modal({ plan: 'teams', team_purchase: team_purchase });
+            } else {
+                NEWSBLUR.reader.open_team_modal({
+                    team_purchase: team_purchase,
+                    tab: team_folder ? 'folders' : $.getQueryString('team_tab') || undefined,
+                    folder_id: team_folder || undefined
+                });
+            }
+        } else if (next == 'relevance') {
+            // feed_list_view.js: "What relevance has learned" (reader_relevance.js). relevance_tab opens a tab
+            // (interests, votes, taught or sites) and relevance_scope=team the team's profile, as team_tab opens a
+            // tab of the team dialog. An account without relevance opens nothing (reader.js open_relevance_modal).
+            NEWSBLUR.reader.open_relevance_modal({
+                tab: $.getQueryString('relevance_tab') || undefined,
+                scope: $.getQueryString('relevance_scope') || undefined
+            });
+        } else if (next == NEWSBLUR.team_join.NEXT) {
+            // feed_list_view.js: an invite link (apps/team/models.py TeamInvite.join_url) opens the join screen. A
+            // visitor who isn't signed in is on the welcome page, which keeps the invite until they are
+            // (reader_team_join.js open_from_link).
+            NEWSBLUR.ReaderTeamJoin.open_from_link($.getQueryString('team_invite'));
+        } else if (next == 'team_joined') {
+            NEWSBLUR.reader.show_team_joined();
+        } else if (NEWSBLUR.Globals.is_authenticated) {
+            // feed_list_view.js: an invite opened before logging in or signing up waits in the browser
+            // (common/team_join.js remember_token) and opens here once, whichever way the visitor came back.
+            NEWSBLUR.ReaderTeamJoin.open_saved();
         }
 
         var gift_redeemed = $.getQueryString('gift_redeemed');

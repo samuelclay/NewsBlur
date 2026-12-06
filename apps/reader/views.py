@@ -47,17 +47,17 @@ from django.shortcuts import get_object_or_404, render
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import feedgenerator
+from django.utils.crypto import constant_time_compare
 from django.utils.encoding import smart_str
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext, gettext_lazy, ngettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET
 from mongoengine.queryset import NotUniqueError, OperationError
-from pymongo import ReadPreference
 from pymongo.errors import PyMongoError
 
 from apps.analyzer.models import (
-    SCOPED_CLASSIFIER_CLASSES,
     MClassifierAuthor,
     MClassifierFeed,
     MClassifierPrompt,
@@ -76,14 +76,19 @@ from apps.analyzer.models import (
     apply_classifier_url_regex,
     apply_classifier_urls,
     classifier_title_matches,
-    classifier_write_lock,
     get_classifiers_for_user,
     load_scoped_classifiers,
-    move_classifier,
     sort_classifiers_by_feed,
 )
-from apps.notifications.models import MUserFeedNotification
 from apps.profile.models import MCustomStyling, MDashboardRiver, MGiftCode, MRedeemedCode, MReferral, Profile
+from apps.reader.folders import (
+    ANY_PARENT,
+    flatten_tree,
+    iter_tree_paths,
+    move_folder_path,
+    resolve_folders,
+    tree_feed_ids,
+)
 from apps.reader.forms import FeatureForm, LoginForm, SignupForm
 from apps.reader.metrics import (
     READER_LOAD_PHASE_DURATION,
@@ -100,13 +105,29 @@ from apps.reader.models import (
     RUserUnreadStory,
     UserSubscription,
     UserSubscriptionFolders,
+    team_window_user,
 )
 from apps.recommendations.models import RecommendedFeed
+from apps.relevance.feedback import attach_relevance_votes
+from apps.relevance.order import relevance_list
+from apps.relevance.signals import note_reads, note_saves_and_shares
 from apps.rss_feeds.models import MFeedIcon, MSavedSearch, MStarredStoryCounts
 from apps.search.models import MUserSearch, SearchStory
 from apps.statistics.models import MAnalyticsLoader, MStatistics
 from apps.statistics.rstats import RStats
 from apps.statistics.rtrending import RTrendingStory
+from apps.team.accounts import site_accounts
+from apps.team.folder_requests import TeamFolderRequest, is_top_level
+from apps.team.folders import team_folders_stamp, visible_team_site_ids
+from apps.team.models import TeamReadUndo, TeamSiteMute
+from apps.team.notifications import feed_notifications
+from apps.team.read_rows import team_row_of
+from apps.team.reads import TeamBulkRead
+from apps.team.saves import save_values, saved_stories
+from apps.team.site_settings import mute_team_site, rename_team_site, unmute_team_site, unmute_team_sites
+from apps.team.sites import TeamSites, owned_team_site
+from apps.team.training import TeamTraining
+from apps.team.view_settings import team_view_settings
 
 # from apps.search.models import SearchStarredStory
 try:
@@ -363,7 +384,8 @@ def index(request, **kwargs):
 
 def dashboard(request, **kwargs):
     user = request.user
-    feed_count = UserSubscription.objects.filter(user=request.user).count()
+    # views.py: a teammate's count takes in the team sites they see (apps/team/accounts.py).
+    feed_count = site_accounts(request.user).site_count()
     # recommended_feeds = RecommendedFeed.objects.filter(is_public=True,
     #                                                    approved_date__lte=datetime.datetime.now()
     #                                                    ).select_related('feed')[:2]
@@ -501,8 +523,12 @@ def signup(request):
             if not new_user.is_active:
                 url = "https://%s%s" % (Site.objects.get_current().domain, reverse("stripe-form"))
                 return HttpResponseRedirect(url)
-            else:
-                return HttpResponseRedirect(reverse("index"))
+            # views.py: the welcome page's form names where to go next, as its login form does, so someone who
+            # signs up from a team invite lands back on the join screen. Only a page of this site is followed.
+            next_url = request.POST.get("next", "")
+            if url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+                return HttpResponseRedirect(next_url)
+            return HttpResponseRedirect(reverse("index"))
 
     # GET: show signup form, with referrer/gift context if present
     referrer_username = request.GET.get("ref") or request.COOKIES.get("nb_referrer")
@@ -587,6 +613,53 @@ def dev_autologin(request, username=None):
     return HttpResponseRedirect(reverse("index"))
 
 
+def _unmute_expired_mutes(request, user, user_subs, now):
+    """Timed mutes that have run out come back on as far as the account's own site limit allows, and for a
+    teammate the team's shared limit (apps/team/sites.py). A site the team has no room for stays muted for good, so
+    it isn't tried again on every load. user_subs are the subscriptions the feed list shows, a teammate's team sites
+    among them as their team owner's (apps/team/accounts.py), so the team's own timed mutes run out on whichever
+    teammate's load comes first. Run before the feed list is built, and leaves user_subs as it saved them, so the
+    list shows and schedules only the sites that came back. A teammate's own read state of a team site shows the team's
+    mute, which runs out on the team's subscription (apps/team/read_rows.py team_row_of)."""
+    expired_subs = {}
+    listed = {}
+    for sub in user_subs:
+        held = team_row_of(sub)
+        if not held.active and held.mute_expires_at and held.mute_expires_at <= now:
+            expired_subs[held.pk] = held
+            listed.setdefault(held.pk, []).append(sub)
+    if not expired_subs:
+        return
+    expired_mute_ids = list(expired_subs)
+    if not user.profile.is_premium:
+        active_count = UserSubscription.objects.filter(user=user, active=True).count()
+        remaining = max(0, 64 - active_count)
+        expired_mute_ids = expired_mute_ids[:remaining]
+    with transaction.atomic():
+        team_sites = expired_mute_ids and TeamSites.lock_for(user)
+        if team_sites:
+            expired = {expired_subs[pk].feed_id: pk for pk in expired_mute_ids}
+            fitting = [expired[feed_id] for feed_id in team_sites.fitting(list(expired))]
+            muted_for_good = set(expired_mute_ids) - set(fitting)
+            UserSubscription.objects.filter(pk__in=muted_for_good).update(mute_expires_at=None)
+            for pk in muted_for_good:
+                for sub in listed[pk] + [expired_subs[pk]]:
+                    sub.mute_expires_at = None
+            expired_mute_ids = fitting
+            if fitting:
+                # views.py: a team site whose timed mute ran out is back for the team, so nobody muted it now.
+                TeamSiteMute.objects.filter(
+                    team_id=team_sites.team_id, feed_id__in=[expired_subs[pk].feed_id for pk in fitting]
+                ).delete()
+        if expired_mute_ids:
+            UserSubscription.objects.filter(pk__in=expired_mute_ids).update(active=True, mute_expires_at=None)
+            logging.user(request, "~BB~FWAuto-unmuted ~SB%s~SN expired feeds" % len(expired_mute_ids))
+    for pk in expired_mute_ids:
+        for sub in listed[pk] + [expired_subs[pk]]:
+            sub.active = True
+            sub.mute_expires_at = None
+
+
 @ratelimit(minutes=1, requests=60)
 @never_cache
 @json.json_view
@@ -620,29 +693,32 @@ def load_feeds(request):
     try:
         folders = UserSubscriptionFolders.objects.get(user=user)
     except UserSubscriptionFolders.DoesNotExist:
-        data = dict(feeds=[], folders=[])
-        return data
+        folders = None
     except UserSubscriptionFolders.MultipleObjectsReturned:
         UserSubscriptionFolders.objects.filter(user=user)[1:].delete()
         folders = UserSubscriptionFolders.objects.get(user=user)
+    # views.py: the team's folders are merged in at read time (apps/reader/folders.py), so a teammate who has
+    # no folders of their own still gets the team's.
+    resolved_folders = resolve_folders(user, usf=folders or False)
+    if not folders and not resolved_folders.team:
+        data = dict(feeds=[], folders=[])
+        return data
 
-    user_subs = UserSubscription.objects.select_related("feed").filter(user=user)
-    notifications = MUserFeedNotification.feeds_for_user(user.pk)
+    # views.py: a teammate's team sites are their team owner's subscriptions, with the owner's counts, title and mute
+    # (apps/team/accounts.py).
+    accounts = site_accounts(user)
+    user_subs = accounts.subscriptions(select_feed=True)
+    # views.py: a team site's notification setting is the team's (apps/team/notifications.py).
+    notifications = feed_notifications(accounts)
 
     now = datetime.datetime.now()
     day_ago = now - datetime.timedelta(days=1)
     scheduled_feeds = []
-    expired_mute_ids = []
+    _unmute_expired_mutes(request, user, user_subs, now)
     for sub in user_subs:
-        # Auto-unmute expired timed mutes inline (no extra query)
-        if not sub.active and sub.mute_expires_at and sub.mute_expires_at <= now:
-            sub.active = True
-            sub.mute_expires_at = None
-            expired_mute_ids.append(sub.pk)
-
         pk = sub.feed_id
         if update_counts and sub.needs_unread_recalc:
-            sub.calculate_feed_scores(silent=True)
+            _recount(user, sub)
         feeds[pk] = sub.canonical(include_favicon=include_favicons)
 
         if not sub.active:
@@ -656,15 +732,6 @@ def load_feeds(request):
         elif sub.feed.next_scheduled_update < day_ago:
             scheduled_feeds.append(sub.feed.pk)
 
-    if expired_mute_ids:
-        if not user.profile.is_premium:
-            active_count = UserSubscription.objects.filter(user=user, active=True).count()
-            remaining = max(0, 64 - active_count)
-            expired_mute_ids = expired_mute_ids[:remaining]
-        if expired_mute_ids:
-            UserSubscription.objects.filter(pk__in=expired_mute_ids).update(active=True, mute_expires_at=None)
-            logging.user(request, "~BB~FWAuto-unmuted ~SB%s~SN expired feeds" % len(expired_mute_ids))
-
     if len(scheduled_feeds) > 0 and request.user.is_authenticated:
         logging.user(
             request,
@@ -675,6 +742,8 @@ def load_feeds(request):
     starred_counts, starred_count = MStarredStoryCounts.user_counts(user.pk, include_total=True)
     if not starred_count and len(starred_counts):
         starred_count = MStarredStory.objects(user_id=user.pk).count()
+    # views.py: a teammate's count holds the team's saves on the team sites they see (apps/team/saves.py).
+    starred_counts, starred_count = saved_stories(user).counts(starred_counts, starred_count)
 
     saved_searches = MSavedSearch.user_searches(user.pk)
 
@@ -693,13 +762,12 @@ def load_feeds(request):
         categories = MCategory.serialize()
 
     folder_icons = MFolderIcon.get_folder_icons_for_user(user.pk)
-    folder_icons_dict = {fi.folder_title: fi.to_json() for fi in folder_icons}
+    folder_icons_dict = resolved_folders.folder_icons({fi.folder_title: fi.to_json() for fi in folder_icons})
 
-    feed_icons = MCustomFeedIcon.get_feed_icons_for_user(user.pk)
-    feed_icons_dict = {str(fi.feed_id): fi.to_json() for fi in feed_icons}
-
-    folder_auto_mark_read = MFolderAutoMarkRead.get_folder_settings_for_user(user.pk)
-    folder_auto_mark_read_dict = {fs.folder_title: fs.to_json() for fs in folder_auto_mark_read}
+    # views.py: a team site's icon and a team folder's auto mark read setting are the team's (apps/team/accounts.py).
+    feed_icons_dict = accounts.feed_icons()
+    folder_auto_mark_read_dict = accounts.folder_auto_mark_read(resolved_folders)
+    _add_team_mutes(accounts, feeds, user_subs)
 
     from apps.media_player.models import MMediaPlaybackState
 
@@ -719,7 +787,7 @@ def load_feeds(request):
         "user_profile": user.profile,
         "is_staff": user.is_staff,
         "user_id": user.pk,
-        "folders": json.decode(folders.folders),
+        "folders": resolved_folders.tree,
         "folder_paths_supported": True,
         "starred_count": starred_count,
         "starred_counts": starred_counts,
@@ -732,7 +800,54 @@ def load_feeds(request):
         "playback_state": playback_state,
         "share_ext_token": user.profile.secret_token,
     }
+    data.update(_team_folder_keys(resolved_folders))
+    if resolved_folders.team:
+        # views.py: how the team opens its sites and folders, over the person's own (apps/team/view_settings.py).
+        data["team_view_settings"] = team_view_settings(user, resolved_folders).payload(
+            json.decode(user.profile.view_settings)
+        )
     return data
+
+
+def _add_team_mutes(accounts, feeds, user_subs):
+    """Give each muted team site in a feed list's feeds team_muted_by, who muted it for the team and when
+    ({"user_id", "username", "date"}), when a teammate did (apps/team/site_settings.py). One query, made only when a
+    team site in the list is muted."""
+    muted_team_sites = [
+        sub.feed_id for sub in user_subs if not sub.active and accounts.is_team_site(sub.feed_id)
+    ]
+    if not muted_team_sites:
+        return
+    for feed_id, muted_by in accounts.site_mutes(muted_team_sites).items():
+        if feed_id in feeds:
+            feeds[feed_id]["team_muted_by"] = muted_by
+
+
+def _recount(user, sub):
+    """Count a subscription listed for this User again. A team site's subscription is its team owner's
+    (apps/team/accounts.py), counted as the owner even when the owner hasn't been seen for longer than their unread
+    window, since teammates read it."""
+    sub.calculate_feed_scores(silent=True, force=sub.user_id != user.pk)
+
+
+def _team_folder_keys(resolved_folders):
+    """The feed list's team keys for a teammate, each team folder by flat path, the team sites this person can see
+    with their most shared read mode, for each of those in a shared folder everyone whose read state of it is the
+    team's, through folders this person can't see too, so a client can say how many teammates a mark as read
+    reaches, and for each in a read receipts folder everyone whose reads of it the team records, so a story list can
+    say how many of them read a story, "3 of 5 read" (apps/team/folders.py TeamOverlay). A site in a personal folder
+    alone is in none of them. team_site_modes names every team site this person sees in any mode, a site in personal
+    folders alone among them, with its mode, for whatever asks whether a site is the team's for its training, mutes,
+    settings and relevance. An account on no team gets none of them."""
+    if not resolved_folders.team:
+        return {}
+    return {
+        "team_folders": resolved_folders.team.folders,
+        "team_sites": resolved_folders.team.site_modes,
+        "team_site_readers": resolved_folders.team.site_readers,
+        "team_site_receivers": resolved_folders.team.site_receivers,
+        "team_site_modes": resolved_folders.team.every_site_mode(),
+    }
 
 
 @json.json_view
@@ -741,8 +856,7 @@ def load_feed_favicons(request):
     feed_ids = request.GET.getlist("feed_ids") or request.GET.getlist("feed_ids[]")
 
     if not feed_ids:
-        user_subs = UserSubscription.objects.select_related("feed").filter(user=user, active=True)
-        feed_ids = [sub["feed__pk"] for sub in user_subs.values("feed__pk")]
+        feed_ids = site_accounts(user).subscribed_feed_ids(active=True)
 
     feed_icons = dict([(i.feed_id, i.data) for i in MFeedIcon.objects(feed_id__in=feed_ids)])
 
@@ -777,31 +891,34 @@ def load_feeds_flat(request):
         folders = UserSubscriptionFolders.objects.get(user=user)
     except UserSubscriptionFolders.DoesNotExist:
         folders = []
+    resolved_folders = resolve_folders(user, usf=folders or False)
+    # views.py: a teammate's team sites are their team owner's subscriptions (apps/team/accounts.py).
+    accounts = site_accounts(user)
 
     # Include expired muted feeds alongside active feeds so they get auto-unmuted
-    user_subs = (
-        UserSubscription.objects.select_related("feed")
-        .filter(user=user)
-        .filter(Q(active=True) | Q(active=False, mute_expires_at__isnull=False, mute_expires_at__lte=now))
-    )
-    notifications = MUserFeedNotification.feeds_for_user(user.pk)
-    if not user_subs and folders:
+    expired_mutes = Q(active=False, mute_expires_at__isnull=False, mute_expires_at__lte=now)
+    active_or_expired = Q(active=True) | expired_mutes
+    user_subs = accounts.subscriptions(active_or_expired, select_feed=True)
+    # views.py: a team site's notification setting is the team's (apps/team/notifications.py).
+    notifications = feed_notifications(accounts)
+    # views.py: only the person's own sites come back on when none of theirs are active, whatever their team
+    # follows. The team's rows are read again with their expired mutes, which are still muted here.
+    if folders and not any(sub.user_id == user.pk and team_row_of(sub) is sub for sub in user_subs):
         folders.auto_activate()
-        user_subs = UserSubscription.objects.select_related("feed").filter(user=user, active=True)
-    if include_inactive:
-        inactive_subs = UserSubscription.objects.select_related("feed").filter(user=user, active=False)
+        user_subs = accounts.subscriptions(active_or_expired, select_feed=True)
 
-    expired_mute_ids = []
+    _unmute_expired_mutes(request, user, user_subs, now)
+    # views.py: read once the expired mutes are lifted, so a site that came back on is listed only as active.
+    if include_inactive:
+        inactive_subs = accounts.subscriptions(select_feed=True, active=False)
     for sub in user_subs:
-        # Auto-unmute expired timed mutes inline
-        if not sub.active and sub.mute_expires_at and sub.mute_expires_at <= now:
-            sub.active = True
-            sub.mute_expires_at = None
-            expired_mute_ids.append(sub.pk)
+        # views.py: an expired mute the limit had no room for stays muted, so it isn't listed with the active sites.
+        if not sub.active:
+            continue
 
         pk = sub.feed_id
         if update_counts and sub.needs_unread_recalc:
-            sub.calculate_feed_scores(silent=True)
+            _recount(user, sub)
         feeds[pk] = sub.canonical(include_favicon=include_favicons)
         if not sub.feed.active and not sub.feed.has_feed_exception:
             scheduled_feeds.append(sub.feed.pk)
@@ -811,15 +928,6 @@ def load_feeds_flat(request):
             scheduled_feeds.append(sub.feed.pk)
         if pk in notifications:
             feeds[pk].update(notifications[pk])
-
-    if expired_mute_ids:
-        if not user.profile.is_premium:
-            active_count = UserSubscription.objects.filter(user=user, active=True).count()
-            remaining = max(0, 64 - active_count)
-            expired_mute_ids = expired_mute_ids[:remaining]
-        if expired_mute_ids:
-            UserSubscription.objects.filter(pk__in=expired_mute_ids).update(active=True, mute_expires_at=None)
-            logging.user(request, "~BB~FWAuto-unmuted ~SB%s~SN expired feeds" % len(expired_mute_ids))
 
     if include_inactive:
         for sub in inactive_subs:
@@ -834,9 +942,11 @@ def load_feeds_flat(request):
 
     flat_folders = []
     flat_folders_with_inactive = []
-    if folders:
-        flat_folders = folders.flatten_folders(feeds=feeds)
-        flat_folders_with_inactive = folders.flatten_folders(feeds=feeds, inactive_feeds=inactive_feeds)
+    if folders or resolved_folders.team:
+        flat_folders = resolved_folders.flatten_folders(feeds=feeds)
+        flat_folders_with_inactive = resolved_folders.flatten_folders(
+            feeds=feeds, inactive_feeds=inactive_feeds
+        )
 
     social_params = {
         "user_id": user.pk,
@@ -849,6 +959,8 @@ def load_feeds_flat(request):
     starred_counts, starred_count = MStarredStoryCounts.user_counts(user.pk, include_total=True)
     if not starred_count and len(starred_counts):
         starred_count = MStarredStory.objects(user_id=user.pk).count()
+    # views.py: a teammate's count holds the team's saves on the team sites they see (apps/team/saves.py).
+    starred_counts, starred_count = saved_stories(user).counts(starred_counts, starred_count)
 
     categories = None
     if not user_subs:
@@ -858,13 +970,13 @@ def load_feeds_flat(request):
     dashboard_rivers = MDashboardRiver.get_user_rivers(user.pk)
 
     folder_icons = MFolderIcon.get_folder_icons_for_user(user.pk)
-    folder_icons_dict = {fi.folder_title: fi.to_json() for fi in folder_icons}
+    folder_icons_dict = resolved_folders.folder_icons({fi.folder_title: fi.to_json() for fi in folder_icons})
 
-    feed_icons = MCustomFeedIcon.get_feed_icons_for_user(user.pk)
-    feed_icons_dict = {str(fi.feed_id): fi.to_json() for fi in feed_icons}
-
-    folder_auto_mark_read = MFolderAutoMarkRead.get_folder_settings_for_user(user.pk)
-    folder_auto_mark_read_dict = {fs.folder_title: fs.to_json() for fs in folder_auto_mark_read}
+    # views.py: a team site's icon and a team folder's auto mark read setting are the team's (apps/team/accounts.py).
+    feed_icons_dict = accounts.feed_icons()
+    folder_auto_mark_read_dict = accounts.folder_auto_mark_read(resolved_folders)
+    if include_inactive:
+        _add_team_mutes(accounts, inactive_feeds, inactive_subs)
 
     from apps.media_player.models import MMediaPlaybackState
 
@@ -908,6 +1020,7 @@ def load_feeds_flat(request):
         "playback_state": playback_state,
         "share_ext_token": user.profile.secret_token,
     }
+    data.update(_team_folder_keys(resolved_folders))
     return data
 
 
@@ -935,6 +1048,7 @@ def refresh_feeds(request):
 
     feeds = {}
     if feed_ids or (not social_feed_ids and not feed_ids):
+        # views.py: a teammate's team sites too, counted on their team owner's subscriptions (apps/team/accounts.py).
         feeds = UserSubscription.feeds_with_updated_counts(
             user, feed_ids=feed_ids, check_fetch_status=check_fetch_status
         )
@@ -954,8 +1068,7 @@ def refresh_feeds(request):
                 feeds[feed_id]["favicon_color"] = feed_icons[feed_id].color
                 feeds[feed_id]["favicon_fetching"] = feed.get("favicon_fetching")
 
-    user_subs = UserSubscription.objects.filter(user=user, active=True).only("feed")
-    sub_feed_ids = [s.feed_id for s in user_subs]
+    sub_feed_ids = site_accounts(user).subscribed_feed_ids(active=True)
 
     if favicons_fetching:
         moved_feed_ids = [f for f in favicons_fetching if f not in sub_feed_ids]
@@ -1056,14 +1169,13 @@ def refresh_feed(request, feed_id):
     feed = get_object_or_404(Feed, pk=feed_id)
 
     feed = feed.update(force=True, compute_scores=False)
-    try:
-        usersub = UserSubscription.objects.get(user=user, feed=feed)
-    except UserSubscription.DoesNotExist:
-        # An unsubscribed user can still refresh a feed, there are just no scores to
-        # recalculate. load_single_feed below already handles a missing subscription.
-        usersub = None
+    # An unsubscribed user can still refresh a feed, there are just no scores to
+    # recalculate. load_single_feed below already handles a missing subscription.
+    # views.py: a team site's subscription is the team owner's (apps/team/accounts.py), counted as the owner, or the
+    # person's own read state of it in a read receipts or personal folder, counted with the team's training.
+    usersub = site_accounts(user).read_subscription(feed)
     if usersub:
-        usersub.calculate_feed_scores(silent=False)
+        usersub.calculate_feed_scores(silent=False, force=usersub.user_id != user.pk)
 
     logging.user(request, "~FBRefreshing feed: %s" % feed)
     MAnalyticsLoader.add(page_load=time.time() - start)
@@ -1071,8 +1183,16 @@ def refresh_feed(request, feed_id):
     return load_single_feed(request, feed_id)
 
 
-def get_prompt_scores_or_queue(user, stories, feed_ids, folder_feed_ids=None):
+def get_prompt_scores_or_queue(
+    user, stories, feed_ids, folder_feed_ids=None, include_global=True, sent_folder_paths=None
+):
     """Read cached AI prompt classifier scores (cache-read-only).
+
+    user is the account whose prompts score these stories: for a team's sites the team owner, whose global prompts
+    score none of them (include_global=False, apps/analyzer/models.py ClassifierContext). sent_folder_paths are then
+    the team folders the reader sees, the only folders a story's details may name: a folder prompt on another of the
+    team's folders still scores the story, so its score agrees with the site's count, and is left out of its details,
+    as the classifiers payload leaves it out (get_classifiers_for_user).
 
     Classification happens at FeedFetch time, not at read time.
     This function only reads from Redis cache and returns whatever
@@ -1109,7 +1229,7 @@ def get_prompt_scores_or_queue(user, stories, feed_ids, folder_feed_ids=None):
     # prompts whose folder holds the feed). Keyed by the stories' own feed ids, which the
     # fetcher caches scores under, even when the request named a duplicate feed id.
     prompts_by_feed = MClassifierPrompt.get_prompts_by_feed(
-        user.pk, list(stories_by_feed.keys()), folder_feed_ids=folder_feed_ids
+        user.pk, list(stories_by_feed.keys()), folder_feed_ids=folder_feed_ids, include_global=include_global
     )
     if not prompts_by_feed:
         return empty_result
@@ -1123,6 +1243,7 @@ def get_prompt_scores_or_queue(user, stories, feed_ids, folder_feed_ids=None):
 
         for prompt in prompts_by_feed.get(feed_id, []):
             prompt_id = str(prompt.id)
+            sent = sent_folder_paths is None or prompt.feed_id or prompt.folder_id in sent_folder_paths
             cached = MClassifierPrompt.get_cached_scores(user.pk, prompt_id, feed_id, story_hashes)
 
             for sh in story_hashes:
@@ -1142,19 +1263,48 @@ def get_prompt_scores_or_queue(user, stories, feed_ids, folder_feed_ids=None):
                         # like and a hidden match is a dislike, and as with any other pair of
                         # classifiers the like wins, so the story keeps the strongest score.
                         prompt_scores[sh] = max(prompt_scores.get(sh, effective_score), effective_score)
-                        prompt_details[sh].append(
-                            {
-                                "prompt": prompt.prompt,
-                                "score": effective_score,
-                                "include_images": prompt.include_images,
-                            }
-                        )
+                        if sent:
+                            prompt_details[sh].append(
+                                {
+                                    "prompt": prompt.prompt,
+                                    "score": effective_score,
+                                    "include_images": prompt.include_images,
+                                }
+                            )
 
     return {"scores": prompt_scores, "details": dict(prompt_details)}
 
 
+def prompt_scores_by_context(contexts, stories, feed_ids):
+    """get_prompt_scores_or_queue for a river's stories, each read with the prompts of the training that scores it
+    (apps/team/accounts.py ClassifierContexts): the person's own, or for team sites the team owner's."""
+    prompt_data = {"scores": {}, "details": {}}
+    for context, context_feed_ids in contexts.groups(feed_ids):
+        context_stories = [story for story in stories if contexts.for_feed(story["story_feed_id"]) is context]
+        context_data = get_prompt_scores_or_queue(
+            context.user,
+            context_stories,
+            feed_ids=context_feed_ids,
+            folder_feed_ids=context.folder_feed_ids,
+            include_global=not context.team,
+            sent_folder_paths=context.sent_folder_paths,
+        )
+        prompt_data["scores"].update(context_data["scores"])
+        prompt_data["details"].update(context_data["details"])
+    return prompt_data
+
+
+def read_window_profile(user, usersub):
+    """The profile whose unread window a site is read with for user: that of the account its subscription belongs
+    to, the team owner's for a teammate's team site (apps/team/accounts.py), the team's for a teammate's own read state
+    of one (apps/reader/models.py team_window_user), or user's own."""
+    window_user = team_window_user(usersub, user.pk) if usersub else None
+    return window_user.profile if window_user is not None else user.profile
+
+
 def single_feed_unread_hashes(user, usersub):
-    default_cutoff = user.profile.unread_cutoff
+    # views.py: a team site's unread stories are the team owner's, read with the owner's unread window.
+    default_cutoff = read_window_profile(user, usersub).unread_cutoff
     auto_cutoff = usersub.get_auto_mark_read_cutoff()
     return UserSubscription.story_hashes(
         user.pk,
@@ -1223,10 +1373,29 @@ def load_single_feed(request, feed_id):
     if not feed:
         raise Http404
 
-    try:
-        usersub = UserSubscription.objects.get(user=user, feed=feed)
-    except UserSubscription.DoesNotExist:
-        usersub = None
+    # views.py: a team site in a team folder the person sees is read through the team owner's subscription
+    # (apps/team/accounts.py), with the owner's read state, unread window and training. Any other site is the
+    # person's own, followed or not.
+    accounts = site_accounts(user)
+    usersub = accounts.read_subscription(feed)
+    # views.py: the account whose unread window this site is read with.
+    window_profile = read_window_profile(user, usersub)
+    # views.py: order=relevance (apps/relevance/order.py) for an account with the plan, on a site it reads. Anyone
+    # else, a search, saved stories and a filter view are served the order they would be without it, Newest first.
+    relevance = relevance_list(
+        user,
+        order,
+        request.GET,
+        [feed.pk],
+        "feed",
+        ignored=bool(
+            not usersub
+            or query
+            or read_filter == "starred"
+            or (classifier_filter_type and classifier_filter_value)
+        ),
+    )
+    order = relevance.order
 
     if feed.is_newsletter and not usersub:
         # User must be subscribed to a newsletter in order to read it
@@ -1283,11 +1452,11 @@ def load_single_feed(request, feed_id):
 
         # Auto-switch from unread to all if date filter extends beyond unread cutoff
         read_filter = adjust_read_filter_for_date_range(
-            read_filter, date_filter_start_utc, date_filter_end_start_utc, user.profile.unread_cutoff
+            read_filter, date_filter_start_utc, date_filter_end_start_utc, window_profile.unread_cutoff
         )
 
         # Calculate cutoff date based on auto_mark_read_days setting (for archive users)
-        default_cutoff = user.profile.unread_cutoff
+        default_cutoff = window_profile.unread_cutoff
         if usersub:
             auto_mark_read_cutoff = usersub.get_auto_mark_read_cutoff()
             # Use the more restrictive (newer) cutoff date
@@ -1299,11 +1468,29 @@ def load_single_feed(request, feed_id):
             cutoff_date = default_cutoff
 
         if read_filter == "starred":
-            mstories = MStarredStory.objects(user_id=user.pk, story_feed_id=feed_id).order_by(
-                "%sstarred_date" % ("-" if order == "newest" else "")
-            )[offset : offset + effective_limit]
+            # views.py: on a team site, the team's saves beside the person's own (apps/team/saves.py).
+            mstories = (
+                saved_stories(user)
+                .objects(distinct=True, story_feed_id=feed_id)
+                .order_by("%sstarred_date" % ("-" if order == "newest" else ""))[
+                    offset : offset + effective_limit
+                ]
+            )
             stories = Feed.format_stories(mstories)
             has_more = len(stories) >= effective_limit
+        elif relevance.served:
+            _, _, mstories, has_more = relevance.page(
+                [usersub],
+                [usersub.feed_id],
+                read_filter,
+                date_filter_start_utc,
+                date_filter_end_utc,
+                limit,
+                accounts,
+                "feed_request",
+                read_states=False,
+            )
+            stories = Feed.format_stories(mstories)
         elif usersub and read_filter == "unread":
             stories = usersub.get_stories(
                 order=order,
@@ -1314,6 +1501,7 @@ def load_single_feed(request, feed_id):
                 date_filter_start=date_filter_start_utc,
                 date_filter_end=date_filter_end_utc,
                 metrics_source="feed_request",
+                accounts=accounts,
             )
             has_more = len(stories) >= effective_limit
         else:
@@ -1340,59 +1528,15 @@ def load_single_feed(request, feed_id):
 
     checkpoint2 = time.time()
 
-    # Get intelligence classifier for user
-
-    has_scoped = user.profile.is_archive and user.profile.has_scoped_classifiers
-    if usersub and usersub.is_trained:
-        classifier_feeds = list(MClassifierFeed.objects(user_id=user.pk, feed_id=feed_id, social_user_id=0))
-        classifier_authors = list(MClassifierAuthor.objects(user_id=user.pk, feed_id=feed_id))
-        classifier_titles = list(MClassifierTitle.objects(user_id=user.pk, feed_id=feed_id))
-        classifier_tags = list(MClassifierTag.objects(user_id=user.pk, feed_id=feed_id))
-        classifier_texts = list(MClassifierText.objects(user_id=user.pk, feed_id=feed_id))
-        classifier_urls = list(MClassifierUrl.objects(user_id=user.pk, feed_id=feed_id))
-    elif has_scoped:
-        classifier_feeds = []
-        classifier_authors = []
-        classifier_titles = []
-        classifier_tags = []
-        classifier_texts = []
-        classifier_urls = []
-    else:
-        classifier_feeds = []
-        classifier_authors = []
-        classifier_titles = []
-        classifier_tags = []
-        classifier_texts = []
-        classifier_urls = []
-
-    # Load global/folder classifiers for Pro users with scoped classifiers
-    folder_feed_ids = None
-    if has_scoped:
-        scoped = load_scoped_classifiers(user.pk)
-        classifier_titles.extend(scoped["titles"])
-        classifier_texts.extend(scoped["texts"])
-        classifier_urls.extend(scoped["urls"])
-        classifier_authors.extend(scoped["authors"])
-        classifier_tags.extend(scoped["tags"])
-        # Build folder_feed_ids map for folder-scoped classifiers
-        try:
-            usf = UserSubscriptionFolders.objects.get(user=user)
-            flat_folders = usf.flatten_folders()
-            folder_feed_ids = {name: set(fids) for name, fids in flat_folders.items()}
-        except UserSubscriptionFolders.DoesNotExist:
-            folder_feed_ids = {}
-
-    classifiers = get_classifiers_for_user(
-        user,
-        feed_id=feed_id,
-        classifier_feeds=classifier_feeds,
-        classifier_authors=classifier_authors,
-        classifier_titles=classifier_titles,
-        classifier_tags=classifier_tags,
-        classifier_texts=classifier_texts,
-        classifier_urls=classifier_urls,
-        folder_feed_ids=folder_feed_ids,
+    # Get intelligence classifier for user. views.py: a team site's is the team's, read on the team owner's account
+    # (apps/team/accounts.py classifier_contexts), the training its count is scored with. The site training and,
+    # with folder or global training, the scoped classifiers and the folders they need (Premium Archive).
+    contexts = accounts.classifier_contexts(
+        [], [feed.pk], feed_id=feed_id if usersub and usersub.is_trained else None
     )
+    context = contexts.for_feed(feed.pk)
+    folder_feed_ids = context.folder_feed_ids
+    classifiers = context.classifiers_for_feed(feed_id)
     checkpoint3 = time.time()
 
     story_read_filter = "all" if query else read_filter
@@ -1401,9 +1545,11 @@ def load_single_feed(request, feed_id):
         if story_read_filter == "all" and usersub:
             unread_story_hashes = single_feed_unread_hashes(user, usersub)
         story_hashes = [story["story_hash"] for story in stories if story["story_hash"]]
-        starred_stories = MStarredStory.objects(
-            user_id=user.pk, story_feed_id=feed.pk, story_hash__in=story_hashes
-        ).hint([("user_id", 1), ("story_hash", 1)])
+        starred_stories = (
+            saved_stories(user)
+            .objects(story_feed_id=feed.pk, story_hash__in=story_hashes)
+            .hint([("user_id", 1), ("story_hash", 1)])
+        )
         shared_story_hashes = MSharedStory.check_shared_story_hashes(user.pk, story_hashes)
         shared_stories = []
         if shared_story_hashes:
@@ -1412,13 +1558,14 @@ def load_single_feed(request, feed_id):
                 .hint([("story_hash", 1)])
                 .only("story_hash", "shared_date", "comments")
             )
-        starred_stories = dict([(story.story_hash, story) for story in starred_stories])
+        starred_stories = saved_stories(user).by_hash(starred_stories)
         shared_stories = dict(
             [
                 (story.story_hash, dict(shared_date=story.shared_date, comments=story.comments))
                 for story in shared_stories
             ]
         )
+        saved_stories(user).attach_saved_by(stories, saved_stories(user).saved_by(starred_stories.values()))
 
     checkpoint4 = time.time()
 
@@ -1426,53 +1573,21 @@ def load_single_feed(request, feed_id):
     user_preferences = json.decode(user.profile.preferences)
     youtube_captions_enabled = user_preferences.get("youtube_captions", False)
 
-    user_is_pro = user.profile.is_pro
-
     # AI prompt classifiers (cached in Redis, async classification for uncached)
     prompt_data = get_prompt_scores_or_queue(
-        user, stories, feed_ids=[feed_id], folder_feed_ids=folder_feed_ids
+        context.user,
+        stories,
+        feed_ids=[feed_id],
+        folder_feed_ids=folder_feed_ids,
+        include_global=not context.team,
+        sent_folder_paths=context.sent_folder_paths,
     )
 
     for story in stories:
         # Calculate intelligence BEFORE deleting story content (text classifier needs it)
-        story["intelligence"] = {
-            "feed": apply_classifier_feeds(classifier_feeds, feed),
-            "author": apply_classifier_authors(classifier_authors, story, folder_feed_ids=folder_feed_ids),
-            "author_regex": (
-                apply_classifier_author_regex(classifier_authors, story, folder_feed_ids=folder_feed_ids)
-                if user_is_pro
-                else 0
-            ),
-            "tags": apply_classifier_tags(classifier_tags, story, folder_feed_ids=folder_feed_ids),
-            "title": apply_classifier_titles(classifier_titles, story, folder_feed_ids=folder_feed_ids),
-            "title_regex": (
-                apply_classifier_title_regex(classifier_titles, story, folder_feed_ids=folder_feed_ids)
-                if user_is_pro
-                else 0
-            ),
-            "text": (
-                apply_classifier_texts(classifier_texts, story, folder_feed_ids=folder_feed_ids)
-                if user.profile.premium_available_text_classifiers
-                else 0
-            ),
-            "text_regex": (
-                apply_classifier_text_regex(classifier_texts, story, folder_feed_ids=folder_feed_ids)
-                if user_is_pro and user.profile.premium_available_text_classifiers
-                else 0
-            ),
-            "url": apply_classifier_urls(
-                classifier_urls,
-                story,
-                user_is_premium=user.profile.is_premium,
-                folder_feed_ids=folder_feed_ids,
-            ),
-            "url_regex": (
-                apply_classifier_url_regex(classifier_urls, story, folder_feed_ids=folder_feed_ids)
-                if user_is_pro
-                else 0
-            ),
-            "prompt": prompt_data["scores"].get(story["story_hash"], 0),
-        }
+        story["intelligence"] = context.intelligence(
+            story, prompt_score=prompt_data["scores"].get(story["story_hash"], 0), feed=feed
+        )
         story["prompt_classifiers"] = prompt_data["details"].get(story["story_hash"], [])
         story["score"] = UserSubscription.score_story(story["intelligence"])
 
@@ -1488,7 +1603,7 @@ def load_single_feed(request, feed_id):
         story["long_parsed_date"] = format_story_link_date__long(story_date, nowtz)
         if usersub:
             story["read_status"] = 1
-            if not user.profile.is_archive and story["story_date"] < user.profile.unread_cutoff:
+            if not window_profile.is_archive and story["story_date"] < window_profile.unread_cutoff:
                 story["read_status"] = 1
             elif story_read_filter == "all":
                 story["read_status"] = 1 if story["story_hash"] not in unread_story_hashes else 0
@@ -1514,6 +1629,14 @@ def load_single_feed(request, feed_id):
                 )
         else:
             story["read_status"] = 1
+
+    # views.py: who on the team read each story of a team site and when (apps/team/reads.py), for a teammate, and
+    # the names of those readers who have left the team, whom the feed list no longer names.
+    former_readers = accounts.attach_team_reads(stories)
+    # views.py: the More like this or Less like this on each story, under the taste that ranks its site
+    # (apps/relevance/feedback.py), for an account with relevance, and in relevance order the page's stories marked
+    # served in their groups, in the same round trip (apps/relevance/order.py RelevanceList.shown_marks).
+    attach_relevance_votes(user, stories, also=relevance.shown_marks(stories))
 
     # Intelligence
     feed_tags = json.decode(feed.data.popular_tags) if feed.data.popular_tags else []
@@ -1608,7 +1731,8 @@ def load_single_feed(request, feed_id):
         hidden_stories_removed = 0
         new_stories = []
         for story in stories:
-            if story["score"] >= 0:
+            # views.py: relevance order hides nothing; a story training hides is in its bottom tier.
+            if story["score"] >= 0 or relevance.served:
                 new_stories.append(story)
             else:
                 hidden_stories_removed += 1
@@ -1624,26 +1748,21 @@ def load_single_feed(request, feed_id):
             if not clustering_reads_disabled:
                 from apps.clustering.models import apply_clustering_to_stories
 
-                classifiers_context = {
-                    "classifier_feeds": classifier_feeds,
-                    "classifier_authors": classifier_authors,
-                    "classifier_titles": classifier_titles,
-                    "classifier_tags": classifier_tags,
-                    "classifier_texts": classifier_texts,
-                    "classifier_urls": classifier_urls,
-                    "folder_feed_ids": folder_feed_ids,
-                    "user_is_pro": user_is_pro,
-                    "unread_feed_story_hashes": unread_story_hashes,
-                    "read_filter": read_filter,
-                }
+                classifiers_context = dict(
+                    unread_feed_story_hashes=unread_story_hashes,
+                    read_filter=read_filter,
+                )
                 include_expanded = user_prefs.get("cluster_preview_style") == "expanded"
                 cluster_mode = user_prefs.get("cluster_mode", "related")
+                # views.py: a story of another site in a cluster with one on the page is scored with the training of
+                # its own site, as in the river: the team's for a team site, the person's own for any other.
                 stories = apply_clustering_to_stories(
                     stories,
                     user,
                     classifiers_context=classifiers_context,
                     include_expanded_data=include_expanded,
                     cluster_mode=cluster_mode,
+                    member_classifiers=lambda site_id: contexts.serving(site_id).clustering_context(),
                 )
 
     data = dict(
@@ -1665,6 +1784,9 @@ def load_single_feed(request, feed_id):
         data["feeds"] = feeds
     if not include_hidden:
         data["hidden_stories_removed"] = hidden_stories_removed
+    if former_readers:
+        data["team_former_readers"] = former_readers
+    relevance.respond(data)
     if dupe_feed_id:
         data["dupe_feed_id"] = dupe_feed_id
     if not usersub:
@@ -1822,6 +1944,8 @@ def load_starred_stories(request):
     order_by = "-" if order == "newest" else ""
     if page:
         offset = limit * (page - 1)
+    # views.py: a teammate's saved stories hold the team's saves on the team sites they see (apps/team/saves.py).
+    saves = saved_stories(user)
 
     # Normalize date filters from user timezone to UTC
     date_filter_start_utc, date_filter_end_utc, date_filter_end_start_utc = normalize_date_filters(
@@ -1846,14 +1970,15 @@ def load_starred_stories(request):
                 order=order,
                 date_filter_start=date_filter_start_utc,
                 date_filter_end=date_filter_end_utc,
+                whose=saves.whose(),
             )
         else:
             stories = []
             message = "You must be a premium subscriber to search."
     elif highlights:
         if user.profile.is_premium:
-            mstories_query = MStarredStory.objects(
-                user_id=user.pk, highlights__exists=True, __raw__={"$where": "this.highlights.length > 0"}
+            mstories_query = saves.objects(
+                distinct=True, highlights__exists=True, __raw__={"$where": "this.highlights.length > 0"}
             )
             if date_filter_start_utc:
                 mstories_query = mstories_query.filter(starred_date__gte=date_filter_start_utc)
@@ -1866,7 +1991,7 @@ def load_starred_stories(request):
             message = "You must be a premium subscriber to read through saved story highlights."
     elif tag:
         if user.profile.is_premium:
-            mstories_query = MStarredStory.objects(user_id=user.pk, user_tags__contains=tag)
+            mstories_query = saves.objects(distinct=True, user_tags__contains=tag)
             if date_filter_start_utc:
                 mstories_query = mstories_query.filter(starred_date__gte=date_filter_start_utc)
             if date_filter_end_utc:
@@ -1878,7 +2003,7 @@ def load_starred_stories(request):
             message = "You must be a premium subscriber to read saved stories by tag."
     elif story_hashes:
         limit = 100
-        mstories_query = MStarredStory.objects(user_id=user.pk, story_hash__in=story_hashes)
+        mstories_query = saves.objects(distinct=True, story_hash__in=story_hashes)
         if date_filter_start_utc:
             mstories_query = mstories_query.filter(starred_date__gte=date_filter_start_utc)
         if date_filter_end_utc:
@@ -1886,7 +2011,7 @@ def load_starred_stories(request):
         mstories = mstories_query.order_by("%sstarred_date" % order_by)[offset : offset + limit]
         stories = Feed.format_stories(mstories)
     else:
-        mstories_query = MStarredStory.objects(user_id=user.pk)
+        mstories_query = saves.objects(distinct=True)
         if date_filter_start_utc:
             mstories_query = mstories_query.filter(starred_date__gte=date_filter_start_utc)
         if date_filter_end_utc:
@@ -1895,13 +2020,14 @@ def load_starred_stories(request):
         stories = Feed.format_stories(mstories)
 
     stories, user_profiles = MSharedStory.stories_with_comments_and_profiles(stories, user.pk, check_all=True)
+    saves.attach_saved_by(stories, saves.saved_by_for(stories))
 
+    # views.py: the team sites in team folders the person sees are theirs to read, through the team owner's
+    # subscriptions and read state (apps/team/accounts.py).
+    accounts = site_accounts(user)
     story_hashes = [story["story_hash"] for story in stories]
     story_feed_ids = list(set(s["story_feed_id"] for s in stories))
-    usersub_ids = UserSubscription.objects.filter(user__pk=user.pk, feed__pk__in=story_feed_ids).values(
-        "feed__pk"
-    )
-    usersub_ids = [us["feed__pk"] for us in usersub_ids]
+    usersub_ids = accounts.subscribed_feed_ids(feed__pk__in=story_feed_ids)
     unsub_feed_ids = list(set(story_feed_ids).difference(set(usersub_ids)))
     unsub_feeds = Feed.objects.filter(pk__in=unsub_feed_ids)
     unsub_feeds = dict((feed.pk, feed.canonical(include_favicon=False)) for feed in unsub_feeds)
@@ -1943,14 +2069,13 @@ def load_starred_stories(request):
         ]
     )
 
-    # Look up actual read status for starred stories from Redis
+    # Look up actual read status for starred stories from Redis, a team site's in the team's read state
     r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
-    read_stories_key = "RS:%s" % user.pk
     story_hash_list = [s["story_hash"] for s in stories]
     if story_hash_list:
         pipeline = r.pipeline()
         for sh in story_hash_list:
-            pipeline.sismember(read_stories_key, sh)
+            pipeline.sismember("RS:%s" % accounts.read_user_id(sh), sh)
         read_results = pipeline.execute()
         read_story_hashes = {sh for sh, is_read in zip(story_hash_list, read_results) if is_read}
     else:
@@ -1999,8 +2124,10 @@ def starred_story_hashes(request):
     user = get_user(request)
     include_timestamps = is_true(request.GET.get("include_timestamps", False))
 
+    # views.py: a teammate's hold the team's saves on the team sites they see (apps/team/saves.py).
     mstories = (
-        MStarredStory.objects(user_id=user.pk)
+        saved_stories(user)
+        .objects(distinct=True)
         .only("story_hash", "starred_date", "starred_updated")
         .order_by("-starred_date")
     )
@@ -2024,13 +2151,35 @@ def starred_stories_rss_feed(request, user_id, secret_token):
     return starred_stories_rss_feed_tag(request, user_id, secret_token, tag_slug=None)
 
 
-def starred_stories_rss_feed_tag(request, user_id, secret_token, tag_slug):
+def feed_address_account(user_id, secret_token):
+    """The account a feed address was made for, with its profile: the address carries the account's id and the
+    token its feed addresses are made with (Profile.secret_token). Any other address is not found."""
     try:
-        user = User.objects.get(pk=user_id)
+        user = User.objects.select_related("profile").get(pk=user_id)
     except User.DoesNotExist:
         raise Http404
+    token = user.profile.secret_token
+    if not token or not constant_time_compare(secret_token or "", token):
+        raise Http404
+    return user
 
-    if tag_slug:
+
+def starred_stories_rss_feed_tag(request, user_id, secret_token, tag_slug):
+    user = feed_address_account(user_id, secret_token)
+    # views.py: a teammate's feeds list the saves they see when the feed is fetched, their own and the team's on the
+    # team sites they see, as their saved list does, and a tag's feed is the one at the address their counts give
+    # that tag, the team's tags among them (apps/team/saves.py). Every other account's list its own saves.
+    saves = saved_stories(user)
+
+    if saves.through_team:
+        starred_counts, starred_count = saves.counts(
+            *MStarredStoryCounts.user_counts(user.pk, include_total=True)
+        )
+        if tag_slug:
+            tag_counts = saves.feed_count(starred_counts, tag_slug)
+            if tag_counts is None:
+                raise Http404
+    elif tag_slug:
         try:
             tag_counts = MStarredStoryCounts.objects.get(user_id=user_id, slug=tag_slug)
         except MStarredStoryCounts.MultipleObjectsReturned:
@@ -2069,7 +2218,15 @@ def starred_stories_rss_feed_tag(request, user_id, secret_token, tag_slug):
     )
     rss = feedgenerator.Atom1Feed(**data)
 
-    if not tag_slug or not tag_counts.tag:
+    if saves.through_team:
+        if tag_slug and tag_counts.is_highlights:
+            filters = dict(highlights__exists=True, __raw__={"$where": "this.highlights.length > 0"})
+        elif tag_slug:
+            filters = dict(user_tags__contains=tag_counts.tag)
+        else:
+            filters = {}
+        starred_stories = saves.objects(distinct=True, **filters).order_by("-starred_date").limit(25)
+    elif not tag_slug or not tag_counts.tag:
         starred_stories = MStarredStory.objects(user_id=user.pk).order_by("-starred_date").limit(25)
     elif tag_counts.is_highlights:
         starred_stories = (
@@ -2115,25 +2272,30 @@ def starred_stories_rss_feed_tag(request, user_id, secret_token, tag_slug):
 
 @ratelimit_by_url_user(minutes=1, requests=30)
 def folder_rss_feed(request, user_id, secret_token, unread_filter, folder_slug):
-    # Check cache first (60 second TTL)
-    cache_key = f"folder_rss:{user_id}:{folder_slug}:{unread_filter}"
+    # views.py: the profile comes with the account, so the team folder checks below cost no query of their own.
+    user = feed_address_account(user_id, secret_token)
+
+    # Check cache first (60 second TTL). The key carries the team folders the account sees now
+    # (apps/team/folders.py), so a copy made from a team folder is not served once it is no longer theirs to see.
+    cache_key = f"folder_rss:{user_id}:{folder_slug}:{unread_filter}:{team_folders_stamp(user)}"
     cached_response = cache.get(cache_key)
     if cached_response:
         return HttpResponse(cached_response, content_type="application/rss+xml")
 
     domain = Site.objects.get_current().domain
     date_hack_2023 = datetime.datetime.now() > datetime.datetime(2023, 7, 1)
-    try:
-        user = User.objects.get(pk=user_id)
-    except User.DoesNotExist:
-        raise Http404
 
-    user_sub_folders = get_object_or_404(UserSubscriptionFolders, user=user)
-    feed_ids, folder_title = user_sub_folders.feed_ids_under_folder_slug(folder_slug)
+    resolved_folders = resolve_folders(user)
+    if not resolved_folders.personal and not resolved_folders.team:
+        raise Http404
+    feed_ids, folder_title = resolved_folders.feed_ids_under_folder_slug(folder_slug)
     if not folder_title:
         raise Http404
 
-    usersubs = UserSubscription.subs_for_feeds(user.pk, feed_ids=feed_ids)
+    # views.py: the sites of a team folder are read through the team owner's subscriptions, with the team's read
+    # state and training (apps/team/accounts.py).
+    accounts = site_accounts(user)
+    usersubs = UserSubscription.subs_for_feeds(user.pk, feed_ids=feed_ids, accounts=accounts)
     if feed_ids and ((user.profile.is_archive and date_hack_2023) or (not date_hack_2023)):
         params = {
             "user_id": user.pk,
@@ -2143,6 +2305,7 @@ def folder_rss_feed(request, user_id, secret_token, unread_filter, folder_slug):
             "order": "newest",
             "read_filter": "all",
             "cache_prefix": "RSS:",
+            "accounts": accounts,
         }
         story_hashes, unread_feed_story_hashes = UserSubscription.feed_stories(**params)
     else:
@@ -2155,104 +2318,11 @@ def folder_rss_feed(request, user_id, secret_token, unread_filter, folder_slug):
     found_feed_ids = list(set([story["story_feed_id"] for story in stories]))
     trained_feed_ids = [sub.feed_id for sub in usersubs if sub.is_trained]
     found_trained_feed_ids = list(set(trained_feed_ids) & set(found_feed_ids))
-    has_scoped = user.profile.is_archive and user.profile.has_scoped_classifiers
-    if found_trained_feed_ids or has_scoped:
-        if found_trained_feed_ids:
-            classifier_feeds = list(
-                MClassifierFeed.objects(user_id=user.pk, feed_id__in=found_trained_feed_ids, social_user_id=0)
-            )
-            classifier_authors = list(
-                MClassifierAuthor.objects(user_id=user.pk, feed_id__in=found_trained_feed_ids)
-            )
-            classifier_titles = list(
-                MClassifierTitle.objects(user_id=user.pk, feed_id__in=found_trained_feed_ids)
-            )
-            classifier_tags = list(
-                MClassifierTag.objects(user_id=user.pk, feed_id__in=found_trained_feed_ids)
-            )
-            classifier_texts = list(
-                MClassifierText.objects(user_id=user.pk, feed_id__in=found_trained_feed_ids)
-            )
-            classifier_urls = list(
-                MClassifierUrl.objects(user_id=user.pk, feed_id__in=found_trained_feed_ids)
-            )
-        else:
-            classifier_feeds = []
-            classifier_authors = []
-            classifier_titles = []
-            classifier_tags = []
-            classifier_texts = []
-            classifier_urls = []
-    else:
-        classifier_feeds = []
-        classifier_authors = []
-        classifier_titles = []
-        classifier_tags = []
-        classifier_texts = []
-        classifier_urls = []
-
-    # Load global/folder classifiers for Pro users
-    folder_feed_ids = None
-    if has_scoped:
-        scoped = load_scoped_classifiers(user.pk)
-        classifier_titles.extend(scoped["titles"])
-        classifier_texts.extend(scoped["texts"])
-        classifier_urls.extend(scoped["urls"])
-        classifier_authors.extend(scoped["authors"])
-        classifier_tags.extend(scoped["tags"])
-        flat_folders = user_sub_folders.flatten_folders()
-        folder_feed_ids = {name: set(fids) for name, fids in flat_folders.items()}
-
-    sort_classifiers_by_feed(
-        user=user,
-        feed_ids=found_feed_ids,
-        classifier_feeds=classifier_feeds,
-        classifier_authors=classifier_authors,
-        classifier_titles=classifier_titles,
-        classifier_tags=classifier_tags,
-        classifier_texts=classifier_texts,
-        classifier_urls=classifier_urls,
-        folder_feed_ids=folder_feed_ids,
+    contexts = accounts.classifier_contexts(
+        found_trained_feed_ids, found_feed_ids, resolved_folders=resolved_folders
     )
-    user_is_pro = user.profile.is_pro
     for story in stories:
-        story["intelligence"] = {
-            "feed": apply_classifier_feeds(classifier_feeds, story["story_feed_id"]),
-            "author": apply_classifier_authors(classifier_authors, story, folder_feed_ids=folder_feed_ids),
-            "author_regex": (
-                apply_classifier_author_regex(classifier_authors, story, folder_feed_ids=folder_feed_ids)
-                if user_is_pro
-                else 0
-            ),
-            "tags": apply_classifier_tags(classifier_tags, story, folder_feed_ids=folder_feed_ids),
-            "title": apply_classifier_titles(classifier_titles, story, folder_feed_ids=folder_feed_ids),
-            "title_regex": (
-                apply_classifier_title_regex(classifier_titles, story, folder_feed_ids=folder_feed_ids)
-                if user_is_pro
-                else 0
-            ),
-            "text": (
-                apply_classifier_texts(classifier_texts, story, folder_feed_ids=folder_feed_ids)
-                if user.profile.premium_available_text_classifiers
-                else 0
-            ),
-            "text_regex": (
-                apply_classifier_text_regex(classifier_texts, story, folder_feed_ids=folder_feed_ids)
-                if user_is_pro and user.profile.premium_available_text_classifiers
-                else 0
-            ),
-            "url": apply_classifier_urls(
-                classifier_urls,
-                story,
-                user_is_premium=user.profile.is_premium,
-                folder_feed_ids=folder_feed_ids,
-            ),
-            "url_regex": (
-                apply_classifier_url_regex(classifier_urls, story, folder_feed_ids=folder_feed_ids)
-                if user_is_pro
-                else 0
-            ),
-        }
+        story["intelligence"] = contexts.for_feed(story["story_feed_id"]).intelligence(story)
         story["score"] = UserSubscription.score_story(story["intelligence"])
         if unread_filter == "focus" and story["score"] >= 1:
             filtered_stories.append(story)
@@ -2290,12 +2360,10 @@ def folder_rss_feed(request, user_id, secret_token, unread_filter, folder_slug):
     for story in stories:
         feed = Feed.get_by_id(story["story_feed_id"])
         feed_title = feed.feed_title if feed else ""
-        try:
-            usersub = UserSubscription.objects.get(user=user, feed=feed)
-            if usersub.user_title:
-                feed_title = usersub.user_title
-        except UserSubscription.DoesNotExist:
-            usersub = None
+        # views.py: a team site carries the title the team gave it, on the team owner's subscription.
+        usersub = accounts.subscription(feed)
+        if usersub and usersub.user_title:
+            feed_title = usersub.user_title
 
         story_content = """%s<br><br><img src="//%s/rss_feeds/icon/%s" width="16" height="16"> %s""" % (
             smart_str(story["story_content"]),
@@ -2384,6 +2452,9 @@ def load_read_stories(request):
     # Optional feed_id filtering
     feed_ids = request.GET.getlist("feed_id") or request.GET.getlist("feed_id[]")
     feed_ids = [int(f) for f in feed_ids if f]
+    # views.py: the person's own read stories, which include stories of the team sites they read, held on the team
+    # owner's account (apps/team/accounts.py).
+    accounts = site_accounts(user)
 
     if query:
         if user.profile.is_premium:
@@ -2392,8 +2463,7 @@ def load_read_stories(request):
             # Search ES for matching stories across the user's subscribed feeds
             search_feed_ids = feed_ids
             if not search_feed_ids:
-                usersubs = UserSubscription.objects.filter(user__pk=user.pk).only("feed")
-                search_feed_ids = [sub.feed_id for sub in usersubs]
+                search_feed_ids = accounts.subscribed_feed_ids()
             search_stories = Feed.find_feed_stories(search_feed_ids, query, order=order, offset=0, limit=200)
             # Intersect search results with read story hashes
             read_story_hashes_set = set(
@@ -2431,10 +2501,7 @@ def load_read_stories(request):
 
     story_hashes = [story["story_hash"] for story in stories]
     story_feed_ids = list(set(s["story_feed_id"] for s in stories))
-    usersub_ids = UserSubscription.objects.filter(user__pk=user.pk, feed__pk__in=story_feed_ids).values(
-        "feed__pk"
-    )
-    usersub_ids = [us["feed__pk"] for us in usersub_ids]
+    usersub_ids = accounts.subscribed_feed_ids(feed__pk__in=story_feed_ids)
     unsub_feed_ids = list(set(story_feed_ids).difference(set(usersub_ids)))
     unsub_feeds = Feed.objects.filter(pk__in=unsub_feed_ids)
     unsub_feeds = [feed.canonical(include_favicon=False) for feed in unsub_feeds]
@@ -2450,10 +2517,10 @@ def load_read_stories(request):
             for story in shared_stories
         ]
     )
-    starred_stories = MStarredStory.objects(user_id=user.pk, story_hash__in=story_hashes).hint(
-        [("user_id", 1), ("story_hash", 1)]
-    )
-    starred_stories = dict([(story.story_hash, story) for story in starred_stories])
+    saves = saved_stories(user)
+    starred_stories = saves.objects(story_hash__in=story_hashes).hint([("user_id", 1), ("story_hash", 1)])
+    starred_stories = saves.by_hash(starred_stories)
+    saves.attach_saved_by(stories, saves.saved_by(starred_stories.values()))
 
     nowtz = localtime_for_timezone(now, user.profile.timezone)
     for story in stories:
@@ -2496,7 +2563,10 @@ def load_read_stories(request):
     }
 
 
-def prune_missing_river_story_hashes(user_id, story_hashes):
+def prune_missing_river_story_hashes(user_id, story_hashes, accounts=None):
+    """Drop story hashes whose stories are gone from the site's indexes and from the unread caches they were read
+    from: user_id's, or for a team site the team owner's, whose subscription the river read it through (accounts,
+    the request's apps/team/accounts.py SiteAccounts)."""
     if not story_hashes:
         return
 
@@ -2517,15 +2587,24 @@ def prune_missing_river_story_hashes(user_id, story_hashes):
         feed_id = story_hash.split(":", 1)[0]
         pipeline.srem(f"F:{feed_id}", story_hash)
         pipeline.zrem(f"zF:{feed_id}", story_hash)
-        pipeline.zrem(f"zU:{user_id}:{feed_id}", story_hash)
-        pipeline.zrem(f"uU:{user_id}:{feed_id}", story_hash)
-        pipeline.zrem(f"uU:{user_id}", story_hash)
+        # views.py: the account whose subscription holds the site, and the person's own read state of it where they
+        # keep one in a read receipts or personal folder, whichever the river read (apps/team/accounts.py).
+        if accounts is None:
+            read_user_ids = [user_id]
+        else:
+            read_user_ids = list(
+                dict.fromkeys([accounts.state_user_id(story_hash), accounts.read_user_id(story_hash)])
+            )
+        for read_user_id in read_user_ids:
+            pipeline.zrem(f"zU:{read_user_id}:{feed_id}", story_hash)
+            pipeline.zrem(f"uU:{read_user_id}:{feed_id}", story_hash)
+            pipeline.zrem(f"uU:{read_user_id}", story_hash)
 
     pipeline.execute()
 
 
 def load_existing_mstories(
-    user_id, story_hashes, unread_feed_story_hashes, story_date_order, limit, fetch_more=None
+    user_id, story_hashes, unread_feed_story_hashes, story_date_order, limit, fetch_more=None, accounts=None
 ):
     if not story_hashes:
         return story_hashes, unread_feed_story_hashes, []
@@ -2544,7 +2623,7 @@ def load_existing_mstories(
         ]
 
         if missing_story_hashes:
-            prune_missing_river_story_hashes(user_id, missing_story_hashes)
+            prune_missing_river_story_hashes(user_id, missing_story_hashes, accounts=accounts)
 
         if (
             len(mstories) >= limit
@@ -2574,6 +2653,9 @@ def load_river_stories__redis(request):
     limit = max(int_or_default(get_post.get("limit", 12), 12), 1)
     start = time.time()
     user = get_user(request)
+    # views.py: the team sites among the river's sites, those in team folders the person sees, are read through the
+    # team owner's subscriptions (apps/team/accounts.py), with the owner's read state, window and training.
+    accounts = site_accounts(user)
     message = None
     feed_ids = get_post.getlist("feeds") or get_post.getlist("feeds[]")
     feed_ids = int_feed_ids(feed_ids)
@@ -2613,6 +2695,21 @@ def load_river_stories__redis(request):
         get_post.get("classifier_filter_scope"),
     )
     classifier_filter_source_story = (get_post.get("classifier_filter_source_story") or "").strip()
+    # views.py: order=relevance (apps/relevance/order.py) for an account with the plan. Anyone else, a search, saved
+    # stories and a filter view are served the order they would be without it, Newest first for relevance. Stories
+    # asked for by hash with a snapshot are new arrivals in it.
+    relevance = relevance_list(
+        user,
+        order,
+        get_post,
+        feed_ids,
+        "river",
+        ignored=bool(
+            query or read_filter == "starred" or (classifier_filter_type and classifier_filter_value)
+        ),
+        by_hash=bool(story_hashes),
+    )
+    order = relevance.order
     # Folder/global scopes are a Premium Archive feature (mirrors classifier
     # scoping in apps/analyzer/models.py). Silently coerce anyone else.
     if classifier_filter_scope != "feed" and not (user.is_authenticated and user.profile.is_archive):
@@ -2678,6 +2775,7 @@ def load_river_stories__redis(request):
                 data["feeds"] = []
             if not include_hidden:
                 data["hidden_stories_removed"] = 0
+            relevance.respond(data)
             return data
         limit = min(limit, 3)
         log_free_river_access("limited", effective_limit=limit)
@@ -2749,7 +2847,9 @@ def load_river_stories__redis(request):
         if user.profile.is_premium:
             user_search = MUserSearch.get_user(user.pk)
             user_search.touch_search_date()
-            usersubs = UserSubscription.subs_for_feeds(user.pk, feed_ids=feed_ids, read_filter="all")
+            usersubs = UserSubscription.subs_for_feeds(
+                user.pk, feed_ids=feed_ids, read_filter="all", accounts=accounts
+            )
             feed_ids = [sub.feed_id for sub in usersubs]
             feed_ids = Feed.exclude_briefing_feeds(feed_ids)
             if infrequent:
@@ -2764,6 +2864,7 @@ def load_river_stories__redis(request):
                 order=order,
                 cutoff_date=user.profile.unread_cutoff,
                 metrics_source="river_request",
+                accounts=accounts,
             )
         else:
             stories = []
@@ -2802,8 +2903,9 @@ def load_river_stories__redis(request):
 
             if indexed_tag_story_hashes is not None:
                 story_hashes = include_indexed_tag_source_story(indexed_tag_story_hashes, feed_ids)
-                mstories = MStarredStory.objects(
-                    user_id=user.pk,
+                # views.py: on team sites, the team's saves beside the person's own (apps/team/saves.py).
+                mstories = saved_stories(user).objects(
+                    distinct=True,
                     story_feed_id__in=feed_ids,
                     story_hash__in=story_hashes,
                 )
@@ -2814,9 +2916,13 @@ def load_river_stories__redis(request):
                 mstories = mstories.order_by(story_date_order)
                 has_more = len(indexed_tag_story_hashes) >= limit
             else:
-                mstories = MStarredStory.objects(user_id=user.pk, story_feed_id__in=feed_ids).order_by(
-                    "%sstarred_date" % ("-" if order == "newest" else "")
-                )[offset : offset + effective_limit]
+                mstories = (
+                    saved_stories(user)
+                    .objects(distinct=True, story_feed_id__in=feed_ids)
+                    .order_by("%sstarred_date" % ("-" if order == "newest" else ""))[
+                        offset : offset + effective_limit
+                    ]
+                )
                 has_more = len(mstories) >= effective_limit
             stories = Feed.format_stories(mstories)
             unread_feed_story_hashes = None
@@ -2824,12 +2930,18 @@ def load_river_stories__redis(request):
             requested_feed_ids = list(feed_ids)
             if read_filter == "unread":
                 cache_usersubs = UserSubscription.subs_for_feeds(
-                    user.pk, feed_ids=requested_feed_ids, read_filter="all"
+                    user.pk, feed_ids=requested_feed_ids, read_filter="all", accounts=accounts
                 )
                 cache_feed_ids = [sub.feed_id for sub in cache_usersubs]
             else:
                 cache_feed_ids = []
-            usersubs = UserSubscription.subs_for_feeds(user.pk, feed_ids=feed_ids, read_filter=read_filter)
+            usersubs = UserSubscription.subs_for_feeds(
+                user.pk,
+                feed_ids=feed_ids,
+                read_filter=read_filter,
+                accounts=accounts,
+                hidden_unread=relevance.served,
+            )
             feed_ids = [sub.feed_id for sub in usersubs]
             if not cache_feed_ids:
                 cache_feed_ids = [sub.feed_id for sub in usersubs]
@@ -2858,6 +2970,7 @@ def load_river_stories__redis(request):
                     story_hashes,
                     usersubs=usersubs,
                     cutoff_date=user.profile.unread_cutoff,
+                    accounts=accounts,
                 )
                 if read_filter == "unread":
                     unread_story_hashes = set(unread_feed_story_hashes)
@@ -2872,6 +2985,18 @@ def load_river_stories__redis(request):
                 if date_filter_end_utc:
                     mstories = mstories.filter(story_date__lt=date_filter_end_utc)
                 mstories = mstories.order_by(story_date_order)
+            elif relevance.served:
+                story_hashes, unread_feed_story_hashes, mstories, has_more = relevance.page(
+                    usersubs,
+                    feed_ids,
+                    read_filter,
+                    date_filter_start_utc,
+                    date_filter_end_utc,
+                    limit,
+                    accounts,
+                    "river_request",
+                    readable=cache_feed_ids,
+                )
             elif feed_ids:
                 params = {
                     "user_id": user.pk,
@@ -2888,6 +3013,7 @@ def load_river_stories__redis(request):
                     "date_filter_end": date_filter_end_utc,
                     "use_lazy_merge": user.pk in RIVER_SLOWDOWN_USERS,
                     "metrics_source": "river_request",
+                    "accounts": accounts,
                 }
                 story_hashes, unread_feed_story_hashes = UserSubscription.feed_stories(**params)
                 has_more = len(story_hashes) >= effective_limit
@@ -2904,6 +3030,7 @@ def load_river_stories__redis(request):
                     story_date_order,
                     effective_limit,
                     fetch_more=fetch_more_story_hashes,
+                    accounts=accounts,
                 )
             else:
                 story_hashes = []
@@ -2925,7 +3052,9 @@ def load_river_stories__redis(request):
     checkpoint2 = time.time()
 
     if not usersubs:
-        usersubs = UserSubscription.subs_for_feeds(user.pk, feed_ids=found_feed_ids, read_filter=read_filter)
+        usersubs = UserSubscription.subs_for_feeds(
+            user.pk, feed_ids=found_feed_ids, read_filter=read_filter, accounts=accounts
+        )
 
     trained_feed_ids = [sub.feed_id for sub in usersubs if sub.is_trained]
     found_trained_feed_ids = list(set(trained_feed_ids) & set(found_feed_ids))
@@ -2938,7 +3067,10 @@ def load_river_stories__redis(request):
             starred_stories = mstories
         else:
             story_hashes = [s["story_hash"] for s in stories]
-            starred_stories = MStarredStory.objects(user_id=user.pk, story_hash__in=story_hashes)
+            starred_stories = saved_stories(user).objects(story_hash__in=story_hashes)
+        # views.py: one save a story, the person's own ahead of the team's, and who on the team saved it.
+        starred_stories = saved_stories(user).by_hash(starred_stories).values()
+        team_saved_by = saved_stories(user).saved_by(starred_stories)
         starred_stories = dict(
             [
                 (
@@ -2955,71 +3087,16 @@ def load_river_stories__redis(request):
         )
     else:
         starred_stories = {}
+        team_saved_by = {}
+    saved_stories(user).attach_saved_by(stories, team_saved_by)
 
-    # Intelligence classifiers for all feeds involved
-    has_scoped = user.profile.is_archive and user.profile.has_scoped_classifiers
-    if found_trained_feed_ids or has_scoped:
-        if found_trained_feed_ids:
-            classifier_feeds = list(
-                MClassifierFeed.objects(user_id=user.pk, feed_id__in=found_trained_feed_ids, social_user_id=0)
-            )
-            classifier_authors = list(
-                MClassifierAuthor.objects(user_id=user.pk, feed_id__in=found_trained_feed_ids)
-            )
-            classifier_titles = list(
-                MClassifierTitle.objects(user_id=user.pk, feed_id__in=found_trained_feed_ids)
-            )
-            classifier_tags = list(
-                MClassifierTag.objects(user_id=user.pk, feed_id__in=found_trained_feed_ids)
-            )
-            classifier_texts = list(
-                MClassifierText.objects(user_id=user.pk, feed_id__in=found_trained_feed_ids)
-            )
-            classifier_urls = list(
-                MClassifierUrl.objects(user_id=user.pk, feed_id__in=found_trained_feed_ids)
-            )
-        else:
-            classifier_feeds = []
-            classifier_authors = []
-            classifier_titles = []
-            classifier_tags = []
-            classifier_texts = []
-            classifier_urls = []
-    else:
-        classifier_feeds = []
-        classifier_authors = []
-        classifier_titles = []
-        classifier_tags = []
-        classifier_texts = []
-        classifier_urls = []
-
-    # Load global/folder classifiers for Pro users
-    folder_feed_ids = None
-    if has_scoped:
-        scoped = load_scoped_classifiers(user.pk)
-        classifier_titles.extend(scoped["titles"])
-        classifier_texts.extend(scoped["texts"])
-        classifier_urls.extend(scoped["urls"])
-        classifier_authors.extend(scoped["authors"])
-        classifier_tags.extend(scoped["tags"])
-        try:
-            usf = UserSubscriptionFolders.objects.get(user=user)
-            flat_folders = usf.flatten_folders()
-            folder_feed_ids = {name: set(fids) for name, fids in flat_folders.items()}
-        except UserSubscriptionFolders.DoesNotExist:
-            folder_feed_ids = {}
-
-    classifiers = sort_classifiers_by_feed(
-        user=user,
-        feed_ids=found_feed_ids,
-        classifier_feeds=classifier_feeds,
-        classifier_authors=classifier_authors,
-        classifier_titles=classifier_titles,
-        classifier_tags=classifier_tags,
-        classifier_texts=classifier_texts,
-        classifier_urls=classifier_urls,
-        folder_feed_ids=folder_feed_ids,
-    )
+    # Intelligence classifiers for all feeds involved. views.py: the person's own for their sites, and for team sites
+    # the team's, read on the team owner's account (apps/team/accounts.py classifier_contexts), the training their
+    # counts are scored with.
+    contexts = accounts.classifier_contexts(found_trained_feed_ids, found_feed_ids)
+    classifiers = {}
+    for context, context_feed_ids in contexts.groups(found_feed_ids):
+        classifiers.update(context.classifiers_by_feed(context_feed_ids))
     checkpoint3 = time.time()
 
     # Just need to format stories
@@ -3029,22 +3106,18 @@ def load_river_stories__redis(request):
     user_preferences = json.decode(user.profile.preferences)
     youtube_captions_enabled = user_preferences.get("youtube_captions", False)
 
-    user_is_pro = user.profile.is_pro
-
     # AI prompt classifiers (cached in Redis, async classification for uncached)
-    prompt_data = get_prompt_scores_or_queue(
-        user, stories, feed_ids=found_feed_ids, folder_feed_ids=folder_feed_ids
-    )
+    prompt_data = prompt_scores_by_context(contexts, stories, found_feed_ids)
 
-    # Look up actual read status for starred stories from Redis
+    # Look up actual read status for starred stories from Redis. views.py: a team site's read state is the team
+    # owner's (apps/team/accounts.py read_user_id).
     if read_filter == "starred":
         r2 = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
-        read_stories_key = "RS:%s" % user.pk
         story_hash_list = [s["story_hash"] for s in stories]
         if story_hash_list:
             pipeline = r2.pipeline()
             for sh in story_hash_list:
-                pipeline.sismember(read_stories_key, sh)
+                pipeline.sismember("RS:%s" % accounts.read_user_id(sh), sh)
             read_results = pipeline.execute()
             starred_read_hashes = {sh for sh, is_read in zip(story_hash_list, read_results) if is_read}
         else:
@@ -3071,44 +3144,9 @@ def load_river_stories__redis(request):
             story["user_tags"] = starred_stories[story["story_hash"]]["user_tags"]
             story["user_notes"] = starred_stories[story["story_hash"]]["user_notes"]
             story["highlights"] = starred_stories[story["story_hash"]]["highlights"]
-        story["intelligence"] = {
-            "feed": apply_classifier_feeds(classifier_feeds, story["story_feed_id"]),
-            "author": apply_classifier_authors(classifier_authors, story, folder_feed_ids=folder_feed_ids),
-            "author_regex": (
-                apply_classifier_author_regex(classifier_authors, story, folder_feed_ids=folder_feed_ids)
-                if user_is_pro
-                else 0
-            ),
-            "tags": apply_classifier_tags(classifier_tags, story, folder_feed_ids=folder_feed_ids),
-            "title": apply_classifier_titles(classifier_titles, story, folder_feed_ids=folder_feed_ids),
-            "title_regex": (
-                apply_classifier_title_regex(classifier_titles, story, folder_feed_ids=folder_feed_ids)
-                if user_is_pro
-                else 0
-            ),
-            "text": (
-                apply_classifier_texts(classifier_texts, story, folder_feed_ids=folder_feed_ids)
-                if user.profile.premium_available_text_classifiers
-                else 0
-            ),
-            "text_regex": (
-                apply_classifier_text_regex(classifier_texts, story, folder_feed_ids=folder_feed_ids)
-                if user_is_pro and user.profile.premium_available_text_classifiers
-                else 0
-            ),
-            "url": apply_classifier_urls(
-                classifier_urls,
-                story,
-                user_is_premium=user.profile.is_premium,
-                folder_feed_ids=folder_feed_ids,
-            ),
-            "url_regex": (
-                apply_classifier_url_regex(classifier_urls, story, folder_feed_ids=folder_feed_ids)
-                if user_is_pro
-                else 0
-            ),
-            "prompt": prompt_data["scores"].get(story["story_hash"], 0),
-        }
+        story["intelligence"] = contexts.for_feed(story["story_feed_id"]).intelligence(
+            story, prompt_score=prompt_data["scores"].get(story["story_hash"], 0)
+        )
         story["prompt_classifiers"] = prompt_data["details"].get(story["story_hash"], [])
         story["score"] = UserSubscription.score_story(story["intelligence"])
 
@@ -3124,11 +3162,20 @@ def load_river_stories__redis(request):
         hidden_stories_removed = 0
         new_stories = []
         for story in stories:
-            if story["score"] >= 0:
+            # views.py: relevance order hides nothing; a story training hides is in its bottom tier.
+            if story["score"] >= 0 or relevance.served:
                 new_stories.append(story)
             else:
                 hidden_stories_removed += 1
         stories = new_stories
+
+    # views.py: who on the team read each story of a team site and when (apps/team/reads.py), for a teammate, and
+    # the names of those readers who have left the team, whom the feed list no longer names.
+    former_readers = accounts.attach_team_reads(stories)
+    # views.py: the More like this or Less like this on each story, under the taste that ranks its site
+    # (apps/relevance/feedback.py), for an account with relevance, and in relevance order the page's stories marked
+    # served in their groups, in the same round trip (apps/relevance/order.py RelevanceList.shown_marks).
+    attach_relevance_votes(user, stories, also=relevance.shown_marks(stories))
 
     # Apply story clustering for authenticated users who have it enabled
     if request.user.is_authenticated:
@@ -3139,26 +3186,21 @@ def load_river_stories__redis(request):
             if not clustering_reads_disabled:
                 from apps.clustering.models import apply_clustering_to_stories
 
-                classifiers_context = {
-                    "classifier_feeds": classifier_feeds,
-                    "classifier_authors": classifier_authors,
-                    "classifier_titles": classifier_titles,
-                    "classifier_tags": classifier_tags,
-                    "classifier_texts": classifier_texts,
-                    "classifier_urls": classifier_urls,
-                    "folder_feed_ids": folder_feed_ids,
-                    "user_is_pro": user_is_pro,
-                    "unread_feed_story_hashes": unread_feed_story_hashes,
-                    "read_filter": read_filter,
-                }
+                classifiers_context = dict(
+                    unread_feed_story_hashes=unread_feed_story_hashes,
+                    read_filter=read_filter,
+                )
                 include_expanded = user_preferences.get("cluster_preview_style") == "expanded"
                 cluster_mode = user_preferences.get("cluster_mode", "related")
+                # views.py: a story in a cluster with one on the page is scored with the training of its own site,
+                # as the page's stories are: the team's for a team site, the person's own for any other.
                 stories = apply_clustering_to_stories(
                     stories,
                     user,
                     classifiers_context=classifiers_context,
                     include_expanded_data=include_expanded,
                     cluster_mode=cluster_mode,
+                    member_classifiers=lambda feed_id: contexts.serving(feed_id).clustering_context(),
                 )
 
     checkpoint4 = time.time()
@@ -3243,6 +3285,10 @@ def load_river_stories__redis(request):
             seconds = time.time() - request.start_time
             RStats.add("page_load", duration=seconds)
 
+    # views.py: new stories asked for by hash in a relevance order join it while they still hold their text, which the
+    # relevance scorer's text training reads, and only on sites the person reads now (apps/relevance/order.py).
+    relevance.arrive(stories, usersubs)
+
     if not include_story_content:
         # views.py drops content only now, after clustering has read it for member previews.
         for story in stories:
@@ -3265,6 +3311,9 @@ def load_river_stories__redis(request):
         data["feeds"] = feeds
     if not include_hidden:
         data["hidden_stories_removed"] = hidden_stories_removed
+    if former_readers:
+        data["team_former_readers"] = former_readers
+    relevance.respond(data)
 
     # Cache result briefly for any waiting duplicate Android requests
     if deduper:
@@ -3393,7 +3442,11 @@ def complete_river(request):
         infrequent = request.POST.get("infrequent")
     stories_truncated = 0
 
-    usersubs = UserSubscription.subs_for_feeds(user.pk, feed_ids=feed_ids, read_filter=read_filter)
+    # views.py: the same sites the river read, team sites included (apps/team/accounts.py), so its page caches,
+    # which are the person's own, are the ones truncated.
+    usersubs = UserSubscription.subs_for_feeds(
+        user.pk, feed_ids=feed_ids, read_filter=read_filter, accounts=site_accounts(user)
+    )
     feed_ids = [sub.feed_id for sub in usersubs]
     # Apply infrequent filter to match load_river_stories() behavior
     if infrequent:
@@ -3422,6 +3475,8 @@ def unread_story_hashes(request):
     order = request.GET.get("order", "newest")
     read_filter = request.GET.get("read_filter", "unread")
 
+    # views.py: the apps' offline sync, team sites included with the team's read state and the team owner's unread
+    # window (apps/team/accounts.py).
     story_hashes = UserSubscription.story_hashes(
         user.pk,
         feed_ids=feed_ids,
@@ -3430,6 +3485,7 @@ def unread_story_hashes(request):
         include_timestamps=include_timestamps,
         group_by_feed=True,
         cutoff_date=user.profile.unread_cutoff,
+        accounts=site_accounts(user),
     )
 
     logging.user(
@@ -3445,28 +3501,35 @@ def unread_story_hashes(request):
 @require_GET
 @json.json_view
 def story_read_status(request):
-    """Read back the originating view's state. Single-feed and Blurblog contexts use the all-stories list."""
+    """Read back the originating view's state. Single-feed and Blurblog contexts use the all-stories list.
+
+    A team site's read state is the team owner's (apps/team/accounts.py read_user_id), so a teammate's story of one is
+    read back where the team reads it, on the owner's read markers and subscription with the owner's unread window,
+    as the views that listed it read it. A blurblog's read state is the reader's own."""
     story_hash = request.GET.get("story_hash", "")
     if not MStory.RE_STORY_HASH.fullmatch(story_hash):
         raise Http404
     context = request.GET.get("read_context", "feed")
+    accounts = site_accounts(request.user)
     if context == "explicit":
         r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
-        read = r.sismember(f"RS:{request.user.pk}", story_hash)
+        read = r.sismember(f"RS:{accounts.read_user_id(story_hash)}", story_hash)
     elif context == "feed":
-        read = not UserSubscription.unread_story_hashes_for_story_hashes(request.user.pk, [story_hash])
+        read = not UserSubscription.unread_story_hashes_for_story_hashes(
+            request.user.pk, [story_hash], accounts=accounts
+        )
     elif context == "single_feed":
         feed_id, _ = MStory.split_story_hash(story_hash)
-        try:
-            usersub = UserSubscription.objects.get(user=request.user, feed_id=feed_id)
-        except UserSubscription.DoesNotExist:
+        usersub = accounts.read_subscription(feed_id)
+        if not usersub:
             read = True
         else:
             read = story_hash not in single_feed_unread_hashes(request.user, usersub)
-            if not read and not request.user.profile.is_archive:
+            window_profile = read_window_profile(request.user, usersub)
+            if not read and not window_profile.is_archive:
                 # views.py: load_single_feed always marks stories outside this account's unread window read.
                 read = (
-                    MStory.objects(story_hash=story_hash, story_date__lt=request.user.profile.unread_cutoff)
+                    MStory.objects(story_hash=story_hash, story_date__lt=window_profile.unread_cutoff)
                     .only("id")
                     .first()
                     is not None
@@ -3509,19 +3572,46 @@ def mark_all_as_read(request):
         return dict(code=-1, message="Days parameter must be an integer, not: %s" % request.POST.get("days"))
     read_date = datetime.datetime.utcnow() - datetime.timedelta(days=days)
 
-    feeds = UserSubscription.objects.filter(user=request.user)
-
+    # views.py: for a teammate, the team sites they see in shared folders too, held on the team owner's subscriptions
+    # (apps/team/accounts.py). Those are marked read forward only, and the team keeps what changed to undo and is
+    # told (apps/team/reads.py TeamBulkRead).
+    accounts = site_accounts(request.user)
+    bulk = TeamBulkRead(accounts, TeamReadUndo.KIND_READ, days=days)
     infrequent = is_true(request.POST.get("infrequent", False))
-    if infrequent:
-        infrequent = request.POST.get("infrequent")
-        feed_ids = Feed.low_volume_feeds([usersub.feed.pk for usersub in feeds], stories_per_month=infrequent)
-        feeds = UserSubscription.objects.filter(user=request.user, feed_id__in=feed_ids)
+    if accounts.team_id is None:
+        feeds = UserSubscription.objects.filter(user=request.user)
+        if infrequent:
+            infrequent = request.POST.get("infrequent")
+            feed_ids = Feed.low_volume_feeds(
+                [usersub.feed.pk for usersub in feeds], stories_per_month=infrequent
+            )
+            feeds = UserSubscription.objects.filter(user=request.user, feed_id__in=feed_ids)
+    else:
+        # views.py: a team site whose read state the person keeps on their own is marked on theirs, started from the
+        # team's first if it hasn't started (apps/team/read_rows.py).
+        accounts.ensure_read_rows(accounts.own_read_feed_ids)
+        feeds = [
+            usersub
+            for usersub in accounts.subscriptions()
+            if usersub.user_id == request.user.pk or accounts.reads_with_team(usersub.feed_id)
+        ]
+        if infrequent:
+            infrequent = request.POST.get("infrequent")
+            feed_ids = set(
+                Feed.low_volume_feeds([usersub.feed_id for usersub in feeds], stories_per_month=infrequent)
+            )
+            feeds = [usersub for usersub in feeds if usersub.feed_id in feed_ids]
 
     socialsubs = MSocialSubscription.objects.filter(user_id=request.user.pk)
     updated_feed_ids = []
     for subtype in [feeds, socialsubs]:
         for sub in subtype:
-            if days == 0:
+            if isinstance(sub, UserSubscription) and accounts.reads_with_team(sub.feed_id):
+                if days == 0:
+                    bulk.mark_read(sub)
+                else:
+                    bulk.mark_read_since(sub, read_date)
+            elif days == 0:
                 sub.mark_feed_read(force=True)
             else:
                 if sub.mark_read_date < read_date:
@@ -3537,7 +3627,9 @@ def mark_all_as_read(request):
     if request.user.profile.is_archive and updated_feed_ids:
         r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
         read_date_ts = int(read_date.strftime("%s"))
-        if infrequent:
+        # views.py: a team owner's account also holds the manual unreads of team sites, which only the sites above
+        # lose, so the owner's own sites are cleared one by one too.
+        if infrequent or accounts.owner_id == request.user.pk:
             # Infrequent: read entries first, then remove from per-feed and all-feeds keys
             read_pipeline = r_story.pipeline()
             for feed_id in updated_feed_ids:
@@ -3570,7 +3662,7 @@ def mark_all_as_read(request):
             days,
         ),
     )
-    return dict(code=code)
+    return dict(code=code, **bulk.finish())
 
 
 @ajax_login_required
@@ -3582,8 +3674,14 @@ def mark_story_as_read(request):
     except ValueError:
         return dict(code=-1, errors=["You must pass a valid feed_id: %s" % request.POST.get("feed_id")])
 
+    # views.py: a team site's stories are marked on the team owner's subscription, or on the person's own read state
+    # of it in a read receipts or personal folder (apps/team/accounts.py).
+    accounts = site_accounts(request.user)
     try:
-        usersub = UserSubscription.objects.select_related("feed").get(user=request.user, feed=feed_id)
+        if accounts.serves_marks(feed_id):
+            usersub = accounts.marking_subscription(feed_id)
+        else:
+            usersub = UserSubscription.objects.select_related("feed").get(user=request.user, feed=feed_id)
     except Feed.DoesNotExist:
         duplicate_feed = DuplicateFeed.objects.filter(duplicate_feed_id=feed_id)
         if duplicate_feed:
@@ -3598,7 +3696,7 @@ def mark_story_as_read(request):
         usersub = None
 
     if usersub:
-        data = usersub.mark_story_ids_as_read(story_ids, request=request)
+        data = usersub.mark_story_ids_as_read(story_ids, request=request, accounts=accounts)
     else:
         data = dict(code=-1, errors=["User is not subscribed to this feed."])
 
@@ -3621,20 +3719,45 @@ def mark_story_hashes_as_read(request):
     # because trim_read_stories can remove from the feed-specific set when a story is
     # temporarily missing from the feed (e.g. unpublish/republish), creating an
     # inconsistency where the global set says "read" but the feed set doesn't.
+    # views.py: a team site's read state is the team owner's (apps/team/accounts.py read_user_id), so its stories are
+    # checked, marked and announced there.
+    accounts = site_accounts(request.user)
+    # views.py: team_bulk makes a mark of many stories, such as a group of a list in relevance order, one bulk read
+    # for the team: the team stories it turns from unread to read are kept to undo for 7 days, as a mark of whole
+    # sites is (apps/team/reads.py TeamBulkRead.chosen_stories). An account on no team reads only the parameter.
+    team_bulk = is_true(request.POST.get("team_bulk", False)) and accounts.team_id is not None
     if story_hashes:
         rsh = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
-        all_read_key = "RS:%s" % request.user.pk
         p = rsh.pipeline()
         for story_hash in story_hashes:
             feed_id = story_hash.split(":")[0]
-            p.sismember(all_read_key, story_hash)
-            p.sismember("RS:%s:%s" % (request.user.pk, feed_id), story_hash)
+            read_user_id = accounts.read_user_id(story_hash)
+            p.sismember("RS:%s" % read_user_id, story_hash)
+            p.sismember("RS:%s:%s" % (read_user_id, feed_id), story_hash)
         results = p.execute()
         original_count = len(story_hashes)
         # Only skip if read in BOTH global and feed-specific sets
+        already_read = [sh for i, sh in enumerate(story_hashes) if results[i * 2] and results[i * 2 + 1]]
         story_hashes = [
             sh for i, sh in enumerate(story_hashes) if not (results[i * 2] and results[i * 2 + 1])
         ]
+        # views.py: a teammate reading a story the team has read already is one more of the people who read it. A bulk
+        # read is nobody's reading of each story, so in one a team story read already records no reader.
+        if team_bulk:
+            already_read = [
+                story_hash for story_hash in already_read if not accounts.reads_with_team(story_hash)
+            ]
+        # views.py: a story the person hadn't read, or a team story the team read before them, is their reading, which a
+        # team bills a teammate for (apps/team/accounts.py note_reading). It is recorded before anything is marked, so
+        # a failure leaves the stories unread for the client to send again. Of the stories read already, only those
+        # whose readers the team records can be new to the person. A bulk read is nobody's reading.
+        if not team_bulk and story_hashes:
+            accounts.note_reading()
+        elif not team_bulk:
+            accounts.note_reading(
+                story_hash for story_hash in already_read if accounts.records_reads(story_hash)
+            )
+        accounts.record_reads(already_read, last_read=False)
         skipped_count = original_count - len(story_hashes)
         if skipped_count > 0 and not story_hashes:
             logging.user(
@@ -3651,6 +3774,7 @@ def mark_story_hashes_as_read(request):
 
     # Handle read times for trending feeds feature
     read_times_raw = request.POST.get("read_times", "{}")
+    read_times = {}
     try:
         read_times = json.decode(read_times_raw)
         for story_hash, seconds in read_times.items():
@@ -3683,6 +3807,9 @@ def mark_story_hashes_as_read(request):
                 pass
     except (json.JSONDecodeError, AttributeError):
         pass
+    # views.py: reads of a few seconds or more teach relevance the taste of whoever ranks each story's site
+    # (apps/relevance/signals.py note_reads). An account without relevance is asked nothing.
+    note_reads(request.user, read_times)
 
     # Expand story_hashes with cluster members if cluster_mark_read is enabled
     cluster_hashes = []
@@ -3717,12 +3844,29 @@ def mark_story_hashes_as_read(request):
 
                     RClusteringUsage.record_mark_read(len(cluster_hashes))
 
-    feed_ids, friend_ids = RUserStory.mark_story_hashes_read(
-        request.user.pk, story_hashes, username=request.user.username
-    )
-
-    if request.user.profile.is_archive:
-        RUserUnreadStory.mark_read(request.user.pk, story_hashes)
+    # views.py: in a bulk read the team stories are marked as one (apps/team/reads.py TeamBulkRead.mark_stories_read),
+    # and the rest of the stories as always.
+    bulk = TeamBulkRead.chosen_stories(accounts, story_hashes) if team_bulk else None
+    marked_alone = bulk.others if bulk else story_hashes
+    if accounts.team_id:
+        feed_ids, friend_ids = RUserStory.mark_story_hashes_read(
+            request.user.pk, marked_alone, username=request.user.username, accounts=accounts
+        )
+        if bulk:
+            # views.py: each site as a story hash names it, as RUserStory.mark_story_hashes_read gives the rest.
+            bulk_feed_ids = [str(feed_id) for feed_id in bulk.mark_stories_read()]
+            feed_ids += [feed_id for feed_id in bulk_feed_ids if feed_id not in feed_ids]
+            # views.py: and the person's blurblogs that shared one of its stories are recounted below, as always.
+            friend_ids += [friend_id for friend_id in bulk.friend_ids if friend_id not in friend_ids]
+    else:
+        # views.py: an account on no team marks its stories exactly as it always has.
+        feed_ids, friend_ids = RUserStory.mark_story_hashes_read(
+            request.user.pk, story_hashes, username=request.user.username
+        )
+    for read_user_id, read_hashes in accounts.split(marked_alone).items():
+        read_profile = request.user.profile if read_user_id == request.user.pk else accounts.owner.profile
+        if read_profile.is_archive:
+            RUserUnreadStory.mark_read(read_user_id, read_hashes)
 
     if friend_ids:
         socialsubs = MSocialSubscription.objects.filter(
@@ -3736,7 +3880,10 @@ def mark_story_hashes_as_read(request):
 
     # Also count on original subscription
     for feed_id in feed_ids:
-        usersubs = UserSubscription.objects.filter(user=request.user.pk, feed=feed_id)
+        if accounts.serves_marks(feed_id):
+            usersubs = [usersub for usersub in [accounts.marking_subscription(feed_id)] if usersub]
+        else:
+            usersubs = UserSubscription.objects.filter(user=request.user.pk, feed=feed_id)
         if usersubs:
             usersub = usersubs[0]
             usersub.last_read_date = datetime.datetime.now()
@@ -3745,12 +3892,19 @@ def mark_story_hashes_as_read(request):
                 usersub.save(update_fields=["needs_unread_recalc", "last_read_date"])
             else:
                 usersub.save(update_fields=["last_read_date"])
-            r.publish(request.user.username, "feed:%s" % feed_id)
+            for channel in accounts.read_channels([feed_id]):
+                r.publish(channel, "feed:%s" % feed_id)
 
     hash_count = len(story_hashes)
-    # views.py: A reader rechecking now sees the committed marks and rebuilds any affected unread cache.
-    if story_hashes:
-        r.publish(request.user.username, "story:invalidate:" + ",".join(story_hashes))
+    # views.py: A reader rechecking now sees the committed marks and rebuilds any affected unread cache. Everyone told
+    # a team story was read (read_channels) is told this of the stories they were told of, so a teammate's client
+    # rechecks too, where the team reads the story: on the owner's subscription, flagged above.
+    invalidated = {}
+    for story_hash in story_hashes:
+        for channel in accounts.read_channels([story_hash]):
+            invalidated.setdefault(channel, []).append(story_hash)
+    for channel, channel_hashes in invalidated.items():
+        r.publish(channel, "story:invalidate:" + ",".join(channel_hashes))
     logging.user(
         request,
         "~FYRead %s %s: %s %s"
@@ -3762,7 +3916,10 @@ def mark_story_hashes_as_read(request):
         ),
     )
 
-    return dict(code=1, story_hashes=story_hashes, feed_ids=feed_ids, friend_user_ids=friend_ids)
+    # views.py: a bulk read keeps its undo and tells the team once its stories are marked, and answers team_undo_id
+    # and teammates as a mark of whole sites does (apps/team/reads.py TeamBulkRead.finish).
+    undo = bulk.finish() if bulk else {}
+    return dict(code=1, story_hashes=story_hashes, feed_ids=feed_ids, friend_user_ids=friend_ids, **undo)
 
 
 @ajax_login_required
@@ -3772,6 +3929,8 @@ def mark_feed_stories_as_read(request):
     feeds_stories = request.POST.get("feeds_stories", "{}")
     feeds_stories = json.decode(feeds_stories)
     data = {"code": -1, "message": gettext("Nothing was marked as read")}
+    # views.py: a team site's stories are marked on the team owner's subscription (apps/team/accounts.py).
+    accounts = site_accounts(request.user)
 
     for feed_id, story_ids in list(feeds_stories.items()):
         try:
@@ -3779,8 +3938,13 @@ def mark_feed_stories_as_read(request):
         except ValueError:
             continue
         try:
-            usersub = UserSubscription.objects.select_related("feed").get(user=request.user, feed=feed_id)
-            data = usersub.mark_story_ids_as_read(story_ids, request=request)
+            if accounts.serves_marks(feed_id):
+                usersub = accounts.marking_subscription(feed_id)
+                if not usersub:
+                    raise UserSubscription.DoesNotExist
+            else:
+                usersub = UserSubscription.objects.select_related("feed").get(user=request.user, feed=feed_id)
+            data = usersub.mark_story_ids_as_read(story_ids, request=request, accounts=accounts)
         except UserSubscription.DoesNotExist:
             return dict(code=-1, error="You are not subscribed to this feed_id: %d" % feed_id)
         except Feed.DoesNotExist:
@@ -3789,7 +3953,7 @@ def mark_feed_stories_as_read(request):
                 if not duplicate_feed:
                     raise Feed.DoesNotExist
                 usersub = UserSubscription.objects.get(user=request.user, feed=duplicate_feed[0].feed)
-                data = usersub.mark_story_ids_as_read(story_ids, request=request)
+                data = usersub.mark_story_ids_as_read(story_ids, request=request, accounts=accounts)
             except (UserSubscription.DoesNotExist, Feed.DoesNotExist):
                 return dict(code=-1, error="No feed exists for feed_id: %d" % feed_id)
 
@@ -3807,6 +3971,8 @@ def mark_social_stories_as_read(request):
     r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
     users_feeds_stories = request.POST.get("users_feeds_stories", "{}")
     users_feeds_stories = json.decode(users_feeds_stories)
+    # views.py: a team site's story read through a blurblog is read for the team (apps/team/accounts.py).
+    accounts = site_accounts(request.user)
 
     for social_user_id, feeds in list(users_feeds_stories.items()):
         for feed_id, story_ids in list(feeds.items()):
@@ -3815,13 +3981,15 @@ def mark_social_stories_as_read(request):
                 socialsub = MSocialSubscription.objects.get(
                     user_id=request.user.pk, subscription_user_id=social_user_id
                 )
-                data = socialsub.mark_story_ids_as_read(story_ids, feed_id, request=request)
+                data = socialsub.mark_story_ids_as_read(
+                    story_ids, feed_id, request=request, accounts=accounts
+                )
             except OperationError as e:
                 code = -1
                 errors.append("Already read story: %s" % e)
             except MSocialSubscription.DoesNotExist:
                 MSocialSubscription.mark_unsub_story_ids_as_read(
-                    request.user.pk, social_user_id, story_ids, feed_id, request=request
+                    request.user.pk, social_user_id, story_ids, feed_id, request=request, accounts=accounts
                 )
             except Feed.DoesNotExist:
                 duplicate_feed = DuplicateFeed.objects.filter(duplicate_feed_id=feed_id)
@@ -3831,7 +3999,7 @@ def mark_social_stories_as_read(request):
                             user_id=request.user.pk, subscription_user_id=social_user_id
                         )
                         data = socialsub.mark_story_ids_as_read(
-                            story_ids, duplicate_feed[0].feed.pk, request=request
+                            story_ids, duplicate_feed[0].feed.pk, request=request, accounts=accounts
                         )
                     except (UserSubscription.DoesNotExist, Feed.DoesNotExist):
                         code = -1
@@ -3851,9 +4019,16 @@ def mark_social_stories_as_read(request):
 def mark_story_as_unread(request):
     story_id = request.POST.get("story_id", None)
     feed_id = int(request.POST.get("feed_id", 0))
+    # views.py: a team site's story is marked unread on the team owner's subscription (apps/team/accounts.py).
+    accounts = site_accounts(request.user)
 
     try:
-        usersub = UserSubscription.objects.select_related("feed").get(user=request.user, feed=feed_id)
+        if accounts.serves_marks(feed_id):
+            usersub = accounts.marking_subscription(feed_id)
+            if not usersub:
+                raise UserSubscription.DoesNotExist
+        else:
+            usersub = UserSubscription.objects.select_related("feed").get(user=request.user, feed=feed_id)
         feed = usersub.feed
     except UserSubscription.DoesNotExist:
         usersub = None
@@ -3866,6 +4041,10 @@ def mark_story_as_unread(request):
     data = dict(code=0, payload=dict(story_id=story_id))
 
     story, found_original = MStory.find_story(feed_id, story_id)
+    # views.py: a hash of another site finds that site's story, which is not this site's to mark unread on the
+    # account it is read through (apps/team/accounts.py site_story_ids).
+    if story and not accounts.site_story_ids(feed_id, [story.story_hash]):
+        story = None
 
     if not story:
         logging.user(request, "~FY~SBUnread~SN story in feed: %s (NOT FOUND)" % (feed))
@@ -3878,17 +4057,18 @@ def mark_story_as_unread(request):
         return data
 
     if usersub:
-        data = usersub.invert_read_stories_after_unread_story(story, request)
+        data = usersub.invert_read_stories_after_unread_story(story, request, accounts=accounts)
 
     social_subs = MSocialSubscription.mark_dirty_sharing_story(
         user_id=request.user.pk, story_feed_id=feed_id, story_guid_hash=story.guid_hash
     )
     dirty_count = social_subs and social_subs.count()
     dirty_count = ("(%s social_subs)" % dirty_count) if dirty_count else ""
-    RUserStory.mark_story_hash_unread(request.user, story_hash=story.story_hash)
+    RUserStory.mark_story_hash_unread(request.user, story_hash=story.story_hash, accounts=accounts)
 
     r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
-    r.publish(request.user.username, "feed:%s" % feed_id)
+    for channel in accounts.read_channels([feed_id]):
+        r.publish(channel, "feed:%s" % feed_id)
 
     logging.user(request, "~FY~SBUnread~SN story in feed: %s %s" % (feed, dirty_count))
 
@@ -3903,6 +4083,8 @@ def mark_story_hash_as_unread(request):
     story_hashes = request.POST.getlist("story_hash") or request.POST.getlist("story_hash[]")
     is_list = len(story_hashes) > 1
     datas = []
+    # views.py: a team site's story is marked unread on the team owner's subscription (apps/team/accounts.py).
+    accounts = site_accounts(request.user)
     for story_hash in story_hashes:
         feed_id, _ = MStory.split_story_hash(story_hash)
         story, _ = MStory.find_story(feed_id, story_hash)
@@ -3925,16 +4107,20 @@ def mark_story_hash_as_unread(request):
                 datas.append(data)
 
         # Also count on original subscription
-        usersubs = UserSubscription.objects.filter(user=request.user.pk, feed=feed_id)
+        if accounts.serves_marks(feed_id):
+            usersubs = [usersub for usersub in [accounts.marking_subscription(feed_id)] if usersub]
+        else:
+            usersubs = UserSubscription.objects.filter(user=request.user.pk, feed=feed_id)
         if usersubs:
             usersub = usersubs[0]
             if not usersub.needs_unread_recalc:
                 usersub.needs_unread_recalc = True
                 usersub.save(update_fields=["needs_unread_recalc"])
-            data = usersub.invert_read_stories_after_unread_story(story, request)
-            r.publish(request.user.username, "feed:%s" % feed_id)
+            data = usersub.invert_read_stories_after_unread_story(story, request, accounts=accounts)
+            for channel in accounts.read_channels([feed_id]):
+                r.publish(channel, "feed:%s" % feed_id)
 
-        feed_id, friend_ids = RUserStory.mark_story_hash_unread(request.user, story_hash)
+        feed_id, friend_ids = RUserStory.mark_story_hash_unread(request.user, story_hash, accounts=accounts)
 
         if friend_ids:
             socialsubs = MSocialSubscription.objects.filter(
@@ -3981,6 +4167,10 @@ def mark_stories_as_unread(request):
 
     feed_id = request.POST.get("feed_id", None)
     folder = request.POST.get("folder", None)
+    # views.py: a team site's stories are marked unread on the team owner's account, and the team keeps what changed
+    # to undo (apps/team/reads.py TeamBulkRead).
+    accounts = site_accounts(request.user)
+    team = {}
 
     is_async = False
     if feed_id:
@@ -3989,15 +4179,15 @@ def mark_stories_as_unread(request):
         except ValueError:
             return dict(code=-1, message=gettext("Invalid feed_id."))
         feed_ids = [feed_id]
-        total = UserSubscription.mark_stories_as_unread(request.user.pk, feed_ids, days)
+        bulk = TeamBulkRead.unread_days(accounts, days) if accounts.reads_with_team(feed_id) else None
+        total = UserSubscription.mark_stories_as_unread(
+            request.user.pk, feed_ids, days, accounts=accounts, team_bulk=bulk
+        )
+        if bulk:
+            team = bulk.finish()
         logging.user(request, "~FY~SBUnread~SN %s stories in feed %s (%s days)" % (total, feed_id, days))
     elif folder:
-        try:
-            usf = UserSubscriptionFolders.objects.get(user=request.user)
-            flat_folders = usf.flatten_folders()
-            feed_ids = flat_folders.get(folder, [])
-        except UserSubscriptionFolders.DoesNotExist:
-            feed_ids = []
+        feed_ids = resolve_folders(request.user).flatten_folders().get(folder, [])
         if not feed_ids:
             return dict(code=-1, message="No feeds found in folder '%s'." % folder)
         MarkStoriesAsUnread.delay(request.user.pk, feed_ids, days)
@@ -4007,14 +4197,14 @@ def mark_stories_as_unread(request):
             "~FY~SBUnread~SN stories in folder %s (%s feeds, %s days)" % (folder, len(feed_ids), days),
         )
     else:
-        feed_ids = list(UserSubscription.objects.filter(user=request.user).values_list("feed_id", flat=True))
+        feed_ids = accounts.subscribed_feed_ids()
         if not feed_ids:
             return dict(code=-1, message=gettext("No feeds found."))
         MarkStoriesAsUnread.delay(request.user.pk, feed_ids, days)
         is_async = True
         logging.user(request, "~FY~SBUnread~SN stories in all %s feeds (%s days)" % (len(feed_ids), days))
 
-    return dict(code=1, **{"async": is_async})
+    return dict(code=1, **{"async": is_async}, **team)
 
 
 @ajax_login_required
@@ -4023,7 +4213,9 @@ def mark_feed_as_read(request):
     r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
     feed_ids = request.POST.getlist("feed_id") or request.POST.getlist("feed_id[]")
     cutoff_timestamp = int(request.POST.get("cutoff_timestamp", 0))
-    direction = request.POST.get("direction", "older")
+    # views.py: with no direction, a mark as read reads the site through the cutoff, or all of it with no cutoff,
+    # and an empty direction is read as no direction. Only a named other direction reads the stories after it.
+    direction = request.POST.get("direction") or "older"
     infrequent = is_true(request.POST.get("infrequent", False))
     if infrequent:
         infrequent = request.POST.get("infrequent")
@@ -4043,6 +4235,13 @@ def mark_feed_as_read(request):
             % (len(feed_ids), direction, cutoff_timestamp, cutoff_date),
         )
 
+    # views.py: a team site is marked read on the team owner's subscription, forward only, and the team keeps what
+    # changed to undo and is told (apps/team/reads.py TeamBulkRead).
+    accounts = site_accounts(request.user)
+    bulk = TeamBulkRead(
+        accounts, TeamReadUndo.KIND_READ if direction == "older" else TeamReadUndo.KIND_READ_NEWER
+    )
+
     for feed_id in feed_ids:
         if "social:" in feed_id:
             user_id = int(feed_id.replace("social:", ""))
@@ -4057,7 +4256,12 @@ def mark_feed_as_read(request):
         else:
             try:
                 feed = Feed.objects.get(id=feed_id)
-                sub = UserSubscription.objects.get(feed=feed, user=request.user)
+                if accounts.serves_marks(feed.pk):
+                    sub = accounts.marking_subscription(feed)
+                    if not sub:
+                        raise UserSubscription.DoesNotExist(feed.pk)
+                else:
+                    sub = UserSubscription.objects.get(feed=feed, user=request.user)
                 if not multiple:
                     logging.user(request, "~FMMarking feed as read: ~SB%s" % (feed,))
             except (Feed.DoesNotExist, UserSubscription.DoesNotExist) as e:
@@ -4071,8 +4275,13 @@ def mark_feed_as_read(request):
             errors.append("User not subscribed: %s" % feed_id)
             continue
 
+        team_site = isinstance(sub, UserSubscription) and accounts.reads_with_team(sub.feed_id)
         try:
-            if direction == "older":
+            if team_site and direction == "older":
+                marked_read = bulk.mark_read(sub, cutoff_date=cutoff_date)
+            elif team_site:
+                marked_read = bulk.mark_newer_read(sub, cutoff_date=cutoff_date)
+            elif direction == "older":
                 marked_read = sub.mark_feed_read(cutoff_date=cutoff_date, force=True)
             else:
                 marked_read = sub.mark_newer_stories_read(cutoff_date=cutoff_date)
@@ -4089,7 +4298,7 @@ def mark_feed_as_read(request):
     if errors:
         logging.user(request, "~FMMarking read had errors: ~FR%s" % errors)
 
-    return dict(code=code, errors=errors, cutoff_date=cutoff_date, direction=direction)
+    return dict(code=code, errors=errors, cutoff_date=cutoff_date, direction=direction, **bulk.finish())
 
 
 def _parse_user_info(user):
@@ -4114,10 +4323,22 @@ def add_url(request):
     skip_fetch = is_true(request.POST.get("skip_fetch", False))
     feed = None
     folder_path = parse_folder_path(request, "folder_path")
-    if folder_path is not None:
+    named_folder = folder_path if folder_path is not None else folder
+    # views.py: a request that names a folder, or makes one, may name the team's (apps/team/folder_requests.py).
+    team_request = TeamFolderRequest.of(request.user) if named_folder or new_folder else None
+    team_folders = team_request.matches(named_folder) if team_request else None
+    if team_folders is not None:
+        refused = team_request.refused(team_folders)
+        if refused:
+            return refused
+    elif folder_path is not None:
         subscription_folders, _ = UserSubscriptionFolders.objects.get_or_create(user=request.user)
         resolve_folder_path(json.decode(subscription_folders.folders or "[]"), folder_path)
         folder = folder_path
+    if team_request and team_folders is None and new_folder and is_top_level(named_folder):
+        refused = team_request.own_title_refused(new_folder)
+        if refused:
+            return refused
 
     if not url:
         code = -1
@@ -4150,6 +4371,10 @@ def add_url(request):
     if code == -1:
         return dict(code=code, message=message)
 
+    if team_folders is not None:
+        refused, feed = team_request.add_site_by_address(team_folders[0], new_folder, url)
+        return refused or dict(code=1, message="", feed=feed)
+
     if new_folder:
         usf, _ = UserSubscriptionFolders.objects.get_or_create(user=request.user)
         usf.add_folder(folder, new_folder)
@@ -4174,7 +4399,7 @@ def add_feeds(request):
     """Subscribe a discovery selection in one request, using already known feed IDs."""
     from django.http import HttpResponseNotAllowed
 
-    from apps.reader.subscription_batch import add_feed_ids
+    from apps.reader.subscription_batch import add_feed_ids, add_feed_ids_to_team
 
     if request.method == "GET":
         return {"batch_add_supported": True, "max_feeds": 100}
@@ -4190,15 +4415,34 @@ def add_feeds(request):
         return {"code": -1, "message": "Provide between 1 and 100 feed IDs.", "results": []}
     if any(not isinstance(value, (str, int)) for value in feed_ids):
         return {"code": -1, "message": "Invalid feed IDs.", "results": []}
-    return add_feed_ids(
+    folder_path = parse_folder_path(request, "folder_path")
+    folder = request.POST.get("folder", "").replace("river:", "")
+    new_folder = request.POST.get("new_folder", "").strip()
+    named_folder = folder_path if folder_path is not None else folder
+    # views.py: a request that names a folder, or makes one, may name the team's (apps/team/folder_requests.py).
+    team_request = TeamFolderRequest.of(request.user) if named_folder or new_folder else None
+    team_folders = team_request.matches(named_folder) if team_request else None
+    if team_folders is not None:
+        response = add_feed_ids_to_team(
+            team_request, team_folders, feed_ids, new_folder, banned_urls=BANNED_URLS
+        )
+        return dict(response, folders=team_request.tree())
+    if team_request and new_folder and is_top_level(named_folder):
+        refused = team_request.own_title_refused(new_folder, results=[])
+        if refused:
+            return refused
+    response = add_feed_ids(
         request.user,
         feed_ids,
-        folder_path=parse_folder_path(request, "folder_path"),
-        folder=request.POST.get("folder", "").replace("river:", ""),
-        new_folder=request.POST.get("new_folder", "").strip(),
+        folder_path=folder_path,
+        folder=folder,
+        new_folder=new_folder,
         auto_active=is_true(request.POST.get("auto_active", 1)),
         banned_urls=BANNED_URLS,
     )
+    if team_request:
+        response["folders"] = team_request.resolved.with_personal_tree(response["folders"])
+    return response
 
 
 @ajax_login_required
@@ -4216,9 +4460,26 @@ def add_folder(request):
     if folder:
         code = 1
         message = ""
+        # views.py: the parent may be the team's (apps/team/folder_requests.py), and a teammate with no folders of
+        # their own is given none for a folder made there.
+        team_request = TeamFolderRequest.of(request.user)
+        team_folders = team_request.matches(parent_folder) if team_request else None
+        if team_folders is not None:
+            refused = team_request.refused(team_folders) or team_request.create_folder(
+                team_folders[0], folder
+            )
+            if refused:
+                return dict(refused, folders=None)
+            return dict(code=code, message=message, folders=team_request.tree())
+        if team_request and is_top_level(parent_folder):
+            refused = team_request.own_title_refused(folder, folders=None)
+            if refused:
+                return refused
         user_sub_folders_object, _ = UserSubscriptionFolders.objects.get_or_create(user=request.user)
         user_sub_folders_object.add_folder(parent_folder, folder)
         folders = json.decode(user_sub_folders_object.folders)
+        if team_request:
+            folders = team_request.tree_with(user_sub_folders_object)
         r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
         r.publish(request.user.username, "reload:feeds")
     else:
@@ -4241,7 +4502,16 @@ def delete_feed(request):
     if folder_path is not None:
         in_folder = folder_path
 
-    user_sub_folders = get_object_or_404(UserSubscriptionFolders, user=request.user)
+    user_sub_folders = UserSubscriptionFolders.objects.filter(user=request.user).first()
+    # views.py: a teammate with no folders of their own still has the team's (apps/team/folder_requests.py).
+    team_request = TeamFolderRequest.of(request.user, user_sub_folders or False, names=[in_folder])
+    team_folders = team_request.matches(in_folder) if team_request else None
+    if team_folders is not None:
+        feed = Feed.get_by_id(feed_id)
+        refused = team_request.refused(team_folders) or team_request.remove_site(team_folders[0], feed)
+        return refused or dict(code=1, message=team_request.removed_message(feed, team_folders[0]))
+    if not user_sub_folders:
+        raise Http404
     user_sub_folders.delete_feed(feed_id, in_folder)
 
     feed = Feed.objects.filter(pk=feed_id)
@@ -4267,7 +4537,15 @@ def delete_feed_by_url(request):
     logging.user(request.user, "~FBFinding feed (delete_feed_by_url): %s" % url)
     feed = Feed.get_feed_from_url(url, create=False)
     if feed:
-        user_sub_folders = get_object_or_404(UserSubscriptionFolders, user=request.user)
+        user_sub_folders = UserSubscriptionFolders.objects.filter(user=request.user).first()
+        # views.py: a teammate with no folders of their own still has the team's (apps/team/folder_requests.py).
+        team_request = TeamFolderRequest.of(request.user, user_sub_folders or False, names=[in_folder])
+        team_folders = team_request.matches(in_folder) if team_request else None
+        if team_folders is not None:
+            refused = team_request.refused(team_folders) or team_request.remove_site(team_folders[0], feed)
+            return refused or dict(code=1, message="")
+        if not user_sub_folders:
+            raise Http404
         user_sub_folders.delete_feed(feed.pk, in_folder)
         code = 1
         feed = Feed.objects.filter(pk=feed.pk)
@@ -4287,9 +4565,21 @@ def delete_folder(request):
     folder_to_delete = request.POST.get("folder_name") or request.POST.get("folder_to_delete")
     in_folder = request.POST.get("in_folder", None)
     folder_path = parse_folder_path(request, "folder_path")
+    if folder_path is not None and not folder_path:
+        raise InvalidFolderPath("Choose a folder, not Top Level.")
+    # views.py: the folder may be the team's (apps/team/folder_requests.py), named by its path or by its title and
+    # its parent's, where no parent means any.
+    team_request = TeamFolderRequest.of(request.user)
+    team_folders = None
+    if team_request and folder_path is not None:
+        team_folders = team_request.matches(folder_path)
+    elif team_request:
+        team_folders = team_request.matches(folder_to_delete, ANY_PARENT if in_folder is None else in_folder)
+    if team_folders is not None:
+        refused = team_request.refused(team_folders, top_level_allowed=False)
+        refused = refused or team_request.delete_folder(team_folders[0])
+        return refused or dict(code=1, folders=team_request.tree())
     if folder_path is not None:
-        if not folder_path:
-            raise InvalidFolderPath("Choose a folder, not Top Level.")
         folder_to_delete = folder_path[-1]
         in_folder = folder_path[:-1]
         folder_tree = UserSubscriptionFolders.objects.get(user=request.user)
@@ -4308,6 +4598,8 @@ def delete_folder(request):
     user_sub_folders = get_object_or_404(UserSubscriptionFolders, user=request.user)
     user_sub_folders.delete_folder(folder_to_delete, in_folder, feed_ids_in_folder)
     folders = json.decode(user_sub_folders.folders)
+    if team_request:
+        folders = team_request.tree_with(user_sub_folders)
 
     # Clean up folder icon when folder is deleted
     MFolderIcon.delete_folder_icon(
@@ -4325,18 +4617,50 @@ def delete_folder(request):
 @json.json_view
 def delete_feeds_by_folder(request):
     feeds_by_folder = json.decode(request.POST["feeds_by_folder"])
+    # views.py: each site's folder may be the team's (apps/team/folder_requests.py). Every one of those is checked
+    # before anything is deleted, and they are taken out of the team's folders, the rest out of the person's own.
+    team_request = TeamFolderRequest.of(request.user)
+    team_sites = []
+    if team_request:
+        own_sites = []
+        for feed_id, in_folder in feeds_by_folder:
+            team_folders = team_request.matches(in_folder)
+            if team_folders is None:
+                own_sites.append([feed_id, in_folder])
+                continue
+            refused = team_request.refused(team_folders)
+            if refused:
+                return refused
+            team_sites.append((feed_id, team_folders[0]))
+        feeds_by_folder = own_sites
 
-    request.user.profile.send_opml_export_email(
-        reason=gettext_lazy(
-            "You have deleted a number of feeds at once, so here's a backup of all of your subscriptions just in case."
+    if feeds_by_folder or not team_sites:
+        request.user.profile.send_opml_export_email(
+            reason=gettext_lazy(
+                "You have deleted a number of feeds at once, so here's a backup of all of your subscriptions just in case."
+            )
         )
-    )
 
     # Works piss poor with duplicate folder titles, if they are both in the same folder.
     # Deletes all, but only in the same folder parent. But nobody should be doing that, right?
-    user_sub_folders = get_object_or_404(UserSubscriptionFolders, user=request.user)
-    user_sub_folders.delete_feeds_by_folder(feeds_by_folder)
-    folders = json.decode(user_sub_folders.folders)
+    # views.py: a teammate's folder row is read only for sites of their own, since one with no folders of their own
+    # still has the team's.
+    user_sub_folders = None
+    if feeds_by_folder or not team_sites:
+        user_sub_folders = get_object_or_404(UserSubscriptionFolders, user=request.user)
+        user_sub_folders.delete_feeds_by_folder(feeds_by_folder)
+        folders = json.decode(user_sub_folders.folders)
+    if team_request:
+        refusals = [
+            team_request.remove_site(entry, Feed.get_by_id(int(feed_id))) for feed_id, entry in team_sites
+        ]
+        refused = next((refused for refused in refusals if refused), None)
+        if team_sites:
+            folders = team_request.tree(usf=user_sub_folders)
+        else:
+            folders = team_request.tree_with(user_sub_folders)
+        if refused:
+            return dict(refused, folders=folders)
 
     r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
     r.publish(request.user.username, "reload:feeds")
@@ -4353,54 +4677,40 @@ def rename_feed(request):
         return dict(code=-1, message=gettext("Missing feed_id or feed_title"))
 
     feed = get_object_or_404(Feed, pk=int(feed_id))
-    try:
-        user_sub = UserSubscription.objects.get(user=request.user, feed=feed)
-    except UserSubscription.DoesNotExist:
+    # views.py: a team site is renamed for the whole team, on the team owner's subscription to it, by any teammate who
+    # sees it (apps/team/site_settings.py).
+    accounts = site_accounts(request.user)
+    user_sub = accounts.subscription(feed)
+    if not user_sub:
         return dict(code=-1, message=f"You are not subscribed to {feed.feed_title}")
 
     logging.user(request, "~FRRenaming feed '~SB%s~SN' to: ~SB%s" % (feed.feed_title, feed_title))
 
-    user_sub.user_title = feed_title
-    user_sub.save()
+    if accounts.is_team_site(feed.pk):
+        rename_team_site(accounts, user_sub, request.user, feed_title)
+    else:
+        user_sub.user_title = feed_title
+        user_sub.save()
 
     return dict(code=1)
 
 
-def _find_full_folder_path(flat_folders, folder_leaf_name, parent_leaf_name):
-    """Find the full flattened path for a folder given its leaf name and immediate parent name.
-
-    flat_folders is the dict from UserSubscriptionFolders.flatten_folders(), where keys are
-    full paths like "Parent - Child - Grandchild". parent_leaf_name is the immediate parent's
-    leaf name (empty string for top-level folders).
-    """
-    if isinstance(parent_leaf_name, list):
-        candidate = " - ".join(parent_leaf_name + [folder_leaf_name])
-        return candidate if candidate in flat_folders else None
-
-    for path in flat_folders:
-        parts = path.split(" - ")
-        if parts[-1] != folder_leaf_name:
+def _renamed_folder_titles(tree, folder_to_rename, in_folder):
+    """The titles, from the top level down, of the folder UserSubscriptionFolders.rename_folder renames: titled
+    folder_to_rename in the folder in_folder names, by its titles, or by its title alone, "" for the top level. None
+    when there is no such folder."""
+    for path in iter_tree_paths(tree):
+        if path[-1] != folder_to_rename:
             continue
-        if not parent_leaf_name:
-            if len(parts) == 1:
-                return path
-        elif len(parts) >= 2 and parts[-2] == parent_leaf_name:
+        if isinstance(in_folder, list):
+            in_parent = path[:-1] == in_folder
+        elif not in_folder:
+            in_parent = len(path) == 1
+        else:
+            in_parent = len(path) > 1 and path[-2] == in_folder
+        if in_parent:
             return path
     return None
-
-
-def _update_classifiers_for_folder_path_change(user_id, old_path, new_path):
-    with classifier_write_lock(user_id):
-        for model in [*SCOPED_CLASSIFIER_CLASSES, MClassifierPrompt]:
-            field = "folder_id" if model is MClassifierPrompt else "folder_name"
-            lookup = {"user_id": user_id, field + "__startswith": old_path}
-            if model is not MClassifierPrompt:
-                lookup["scope"] = "folder"
-            rules = model.objects(**lookup).read_preference(ReadPreference.PRIMARY)
-            for rule in list(rules):
-                folder = getattr(rule, field)
-                if folder == old_path or folder.startswith(old_path + " - "):
-                    move_classifier(rule, field, new_path + folder[len(old_path) :])
 
 
 @ajax_login_required
@@ -4413,9 +4723,26 @@ def rename_folder(request):
     if "Top Level" in in_folder:
         in_folder = ""
     folder_path = parse_folder_path(request, "folder_path")
+    if folder_path is not None and not folder_path:
+        raise InvalidFolderPath("Choose a folder, not Top Level.")
+    # views.py: the folder may be the team's (apps/team/folder_requests.py), named by its path or by its title and
+    # its parent's.
+    team_request = TeamFolderRequest.of(request.user)
+    if team_request:
+        if folder_path is not None:
+            team_folders = team_request.matches(folder_path)
+        else:
+            team_folders = team_request.matches(folder_to_rename or "", in_folder)
+        if team_folders is not None:
+            refused = team_request.refused(team_folders, top_level_allowed=False)
+            refused = refused or team_request.rename_folder(team_folders[0], new_folder_name)
+            return refused or dict(code=1)
+        top_level = len(folder_path) == 1 if folder_path is not None else not in_folder
+        if top_level:
+            refused = team_request.own_title_refused(new_folder_name)
+            if refused:
+                return refused
     if folder_path is not None:
-        if not folder_path:
-            raise InvalidFolderPath("Choose a folder, not Top Level.")
         folder_to_rename = folder_path[-1]
         in_folder = folder_path[:-1]
         folder_tree = UserSubscriptionFolders.objects.get(user=request.user)
@@ -4426,21 +4753,22 @@ def rename_folder(request):
     # renames all, but only in the same folder parent. But nobody should be doing that, right?
     if folder_to_rename and new_folder_name:
         user_sub_folders = get_object_or_404(UserSubscriptionFolders, user=request.user)
-        # Find the full flattened path before renaming so we can update classifiers
-        old_flat = user_sub_folders.flatten_folders()
-        old_path = _find_full_folder_path(old_flat, folder_to_rename, in_folder)
+        # Find the folder's titles before renaming so what is kept under its place can follow it
+        old_titles = _renamed_folder_titles(
+            json.decode(user_sub_folders.folders), folder_to_rename, in_folder
+        )
 
         user_sub_folders.rename_folder(folder_to_rename, new_folder_name, in_folder)
-        # Update folder icon when folder is renamed
-        icon_old_name = " - ".join(folder_path) if folder_path else folder_to_rename
-        icon_new_name = " - ".join(folder_path[:-1] + [new_folder_name]) if folder_path else new_folder_name
-        MFolderIcon.rename_folder_icon(request.user.pk, icon_old_name, icon_new_name)
-        # Update folder-scoped classifiers using full flattened paths
-        if old_path:
-            parts = list(folder_path) if folder_path else old_path.split(" - ")
-            parts[-1] = new_folder_name
-            new_path = " - ".join(parts)
-            _update_classifiers_for_folder_path_change(request.user.pk, old_path, new_path)
+        # Move its training, icon, folder settings and the rest kept under its place (apps/reader/folders.py)
+        if old_titles:
+            tree = json.decode(user_sub_folders.folders)
+            move_folder_path(
+                request.user.pk,
+                old_titles,
+                old_titles[:-1] + [new_folder_name],
+                profile=request.user.profile,
+                tree=team_request.resolved.with_personal_tree(tree) if team_request else tree,
+            )
         code = 1
     else:
         code = -1
@@ -4463,6 +4791,13 @@ def move_feed_to_folders(request):
             raise InvalidFolderPath("Supply both source and destination folder paths.")
         in_folders, to_folders = in_paths, to_paths
 
+    # views.py: a site moves between team folders on the team's tables, and never between them and the person's
+    # own folders (apps/team/folder_requests.py).
+    team_request = TeamFolderRequest.of(request.user)
+    if team_request:
+        refused = _team_site_move(team_request, feed_id, in_folders, to_folders)
+        if refused is not None:
+            return refused
     user_sub_folders = get_object_or_404(UserSubscriptionFolders, user=request.user)
     user_sub_folders = user_sub_folders.move_feed_to_folders(
         feed_id, in_folders=in_folders, to_folders=to_folders
@@ -4471,7 +4806,32 @@ def move_feed_to_folders(request):
     r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
     r.publish(request.user.username, "reload:feeds")
 
-    return dict(code=1, folders=json.decode(user_sub_folders.folders))
+    folders = json.decode(user_sub_folders.folders)
+    if team_request:
+        folders = team_request.tree_with(user_sub_folders)
+    return dict(code=1, folders=folders)
+
+
+def _team_site_move(team_request, feed_id, in_folders, to_folders):
+    """views.py: the answer to moving a site out of in_folders into to_folders when any of them is a folder of the
+    team's (apps/team/folder_requests.py): the team's change, or its refusal. None when every one of them is the
+    person's own, for the move to be made in their own folders."""
+
+    def named(folder):
+        return team_request.matches(folder.removeprefix("river:") if isinstance(folder, str) else folder)
+
+    from_matches = [named(folder) for folder in in_folders]
+    to_matches = [named(folder) for folder in to_folders]
+    if all(matches is None for matches in from_matches + to_matches):
+        return None
+    refused = team_request.site_moves_refused(from_matches, to_matches)
+    refused = refused or team_request.move_site(
+        Feed.get_by_id(feed_id),
+        [matches[0] for matches in from_matches],
+        [matches[0] for matches in to_matches],
+        banned_urls=BANNED_URLS,
+    )
+    return refused or dict(code=1, folders=team_request.tree())
 
 
 @ajax_login_required
@@ -4481,23 +4841,45 @@ def move_feed_to_folder(request):
     in_folder = request.POST.get("in_folder", "")
     to_folder = request.POST.get("to_folder", "")
 
+    team_request = TeamFolderRequest.of(request.user)
+    if team_request:
+        refused = _team_site_move(team_request, feed_id, [in_folder], [to_folder])
+        if refused is not None:
+            return refused
     user_sub_folders = get_object_or_404(UserSubscriptionFolders, user=request.user)
     user_sub_folders = user_sub_folders.move_feed_to_folder(feed_id, in_folder=in_folder, to_folder=to_folder)
 
     r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
     r.publish(request.user.username, "reload:feeds")
 
-    return dict(code=1, folders=json.decode(user_sub_folders.folders))
+    folders = json.decode(user_sub_folders.folders)
+    if team_request:
+        folders = team_request.tree_with(user_sub_folders)
+    return dict(code=1, folders=folders)
 
 
 @ajax_login_required
 @json.json_view
 def move_folder_to_folder(request):
     folder_name = request.POST.get("folder_name", "")
+    # views.py: a folder moves inside the team's folders on the team's tables, and never between them and the
+    # person's own (apps/team/folder_requests.py). That is settled before the person's own folders are locked, since
+    # a team change takes the team row lock, which comes before theirs (apps/reader/subscription_batch.py).
+    team_request = TeamFolderRequest.of(request.user)
+    if team_request:
+        team_response = _team_folder_move(request, team_request, folder_name)
+        if team_response:
+            return team_response
     with transaction.atomic():
         user_sub_folders = get_object_or_404(
             UserSubscriptionFolders.objects.select_for_update(), user=request.user
         )
+
+        def folders():
+            if team_request:
+                return team_request.tree_with(user_sub_folders)
+            return json.decode(user_sub_folders.folders)
+
         try:
             in_folder = parse_folder_path(request, "in_folder_path")
             to_folder = parse_folder_path(request, "to_folder_path")
@@ -4507,14 +4889,18 @@ def move_folder_to_folder(request):
                 to_folder=to_folder if to_folder is not None else request.POST.get("to_folder", ""),
             )
         except InvalidFolderPath as exc:
-            return dict(code=-1, message=str(exc), folders=json.decode(user_sub_folders.folders))
+            return dict(code=-1, message=str(exc), folders=folders())
 
-        response = dict(code=1, folders=json.decode(user_sub_folders.folders))
+        response = dict(code=1, folders=folders())
         if moved:
             old_path, new_path = moved
             try:
-                _update_classifiers_for_folder_path_change(
-                    request.user.pk, " - ".join(old_path), " - ".join(new_path)
+                move_folder_path(
+                    request.user.pk,
+                    old_path,
+                    new_path,
+                    profile=request.user.profile,
+                    tree=response["folders"],
                 )
             except (OperationError, PyMongoError):
                 response["message"] = gettext(
@@ -4531,6 +4917,35 @@ def move_folder_to_folder(request):
     return response
 
 
+def _team_folder_move(request, team_request, folder_name):
+    """views.py: the answer to move_folder_to_folder when the folder it moves, or the folder it moves it into, is the
+    team's: the team's change, or its refusal. A folder of the person's own moved to their top level under the title
+    of the team's top level folder is refused too. None when the move is one for the person's own folders, or names
+    folders that aren't there, which their own move reports."""
+    try:
+        in_path = parse_folder_path(request, "in_folder_path")
+        to_path = parse_folder_path(request, "to_folder_path")
+    except InvalidFolderPath:
+        return None
+    if in_path is not None:
+        from_matches = team_request.matches(in_path + [folder_name])
+    else:
+        from_matches = team_request.matches(folder_name, request.POST.get("in_folder", ""))
+    to_folder = to_path if to_path is not None else request.POST.get("to_folder", "").removeprefix("river:")
+    to_matches = team_request.matches(to_folder)
+    if from_matches is None and to_matches is None:
+        if is_top_level(to_folder):
+            return team_request.own_title_refused(folder_name, folders=team_request.resolved.tree)
+        return None
+    if from_matches is None or to_matches is None:
+        return dict(team_request.across(), folders=team_request.resolved.tree)
+    refused = team_request.refused(from_matches, top_level_allowed=False) or team_request.refused(to_matches)
+    refused = refused or team_request.move_folder(from_matches[0], to_matches[0])
+    if refused:
+        return dict(refused, folders=team_request.resolved.tree)
+    return dict(code=1, folders=team_request.tree())
+
+
 @required_params("feeds_by_folder", "to_folder")
 @ajax_login_required
 @json.json_view
@@ -4538,6 +4953,13 @@ def move_feeds_by_folder_to_folder(request):
     feeds_by_folder = json.decode(request.POST["feeds_by_folder"])
     to_folder = request.POST["to_folder"]
     new_folder = request.POST.get("new_folder", None)
+    # views.py: sites move between team folders on the team's tables, every one checked before any moves, and never
+    # between them and the person's own folders (apps/team/folder_requests.py).
+    team_request = TeamFolderRequest.of(request.user)
+    if team_request:
+        team_response = _team_sites_move(team_request, feeds_by_folder, to_folder, new_folder)
+        if team_response:
+            return team_response
 
     request.user.profile.send_opml_export_email(
         reason=gettext_lazy(
@@ -4556,7 +4978,34 @@ def move_feeds_by_folder_to_folder(request):
     r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
     r.publish(request.user.username, "reload:feeds")
 
-    return dict(code=1, folders=json.decode(user_sub_folders.folders))
+    folders = json.decode(user_sub_folders.folders)
+    if team_request:
+        folders = team_request.tree_with(user_sub_folders)
+    return dict(code=1, folders=folders)
+
+
+def _team_sites_move(team_request, feeds_by_folder, to_folder, new_folder):
+    """views.py: the answer to move_feeds_by_folder_to_folder when the folder it moves sites into, or one they leave,
+    is the team's: the team's change, or its refusal. A new folder of the person's own made at their top level under
+    the title of the team's top level folder is refused too. None when the move is one for their own folders.
+    """
+    to_matches = team_request.matches(to_folder.removeprefix("river:"))
+    from_matches = [team_request.matches(in_folder) for _, in_folder in feeds_by_folder]
+    if to_matches is None and all(matches is None for matches in from_matches):
+        if new_folder and is_top_level(to_folder):
+            return team_request.own_title_refused(new_folder)
+        return None
+    refused = team_request.site_moves_refused(from_matches, [to_matches])
+    if refused:
+        return refused
+    moves = [
+        (Feed.get_by_id(int(feed_id)), matches[0])
+        for (feed_id, _), matches in zip(feeds_by_folder, from_matches)
+    ]
+    refused = team_request.move_sites(moves, to_matches[0], new_folder)
+    if refused:
+        return dict(refused, folders=team_request.tree())
+    return dict(code=1, folders=team_request.tree())
 
 
 ICON_TYPES = {"upload", "preset", "emoji", "none"}
@@ -4764,12 +5213,16 @@ def save_feed_icon(request):
     icon_color = icon_payload["icon_color"]
     icon_set = icon_payload["icon_set"]
 
+    # views.py: a team site's custom icon is the team's, kept on the team owner's account, and set by any teammate
+    # who sees the site (apps/team/accounts.py).
+    accounts = site_accounts(request.user)
+    icon_user_id = accounts.state_user_id(feed_id)
     if icon_type == "none":
-        MCustomFeedIcon.delete_feed_icon(request.user.pk, feed_id)
+        MCustomFeedIcon.delete_feed_icon(icon_user_id, feed_id)
         logging.user(request, "~FRRemoving feed icon: ~SB%s" % feed_id)
     else:
         MCustomFeedIcon.save_feed_icon(
-            request.user.pk,
+            icon_user_id,
             feed_id,
             icon_type,
             icon_data,
@@ -4777,11 +5230,12 @@ def save_feed_icon(request):
             icon_set,
         )
         logging.user(request, "~FBSaving feed icon: ~SB%s (%s)" % (feed_id, icon_type))
+    if accounts.is_team_site(feed_id):
+        accounts.announce_state([feed_id], "reload:feeds")
 
-    feed_icons = MCustomFeedIcon.get_feed_icons_for_user(request.user.pk)
     return {
         "code": 1,
-        "feed_icons": {str(fi.feed_id): fi.to_json() for fi in feed_icons},
+        "feed_icons": accounts.feed_icons(),
     }
 
 
@@ -4805,8 +5259,10 @@ def upload_feed_icon(request):
         if error_message:
             return {"code": -1, "message": error_message}
 
+        # views.py: a team site's custom icon is the team's, as in save_feed_icon.
+        accounts = site_accounts(request.user)
         MCustomFeedIcon.save_feed_icon(
-            request.user.pk,
+            accounts.state_user_id(feed_id),
             feed_id,
             icon_type="upload",
             icon_data=icon_data,
@@ -4814,12 +5270,13 @@ def upload_feed_icon(request):
         )
 
         logging.user(request, "~FC~BM~SBUploading feed icon: %s" % feed_id)
+        if accounts.is_team_site(feed_id):
+            accounts.announce_state([feed_id], "reload:feeds")
 
-        feed_icons = MCustomFeedIcon.get_feed_icons_for_user(request.user.pk)
         return {
             "code": 1,
             "icon_data": icon_data,
-            "feed_icons": {str(fi.feed_id): fi.to_json() for fi in feed_icons},
+            "feed_icons": accounts.feed_icons(),
         }
     except Exception as e:
         logging.user(request, "~FRFeed icon upload error: %s" % e)
@@ -4924,6 +5381,14 @@ def save_feed_order(request):
         assert folders_list is not None
         logging.user(request, "~FBFeed re-ordering: ~SB%s folders/feeds" % (len(folders_list)))
         user_sub_folders = UserSubscriptionFolders.objects.get(user=request.user)
+        # views.py: the team's folders come back in a client's whole tree, and are kept in the team's tables, never
+        # in anyone's own folders (apps/team/folder_requests.py).
+        top_level_titles = [[title] for item in folders_list if isinstance(item, dict) for title in item]
+        team_request = TeamFolderRequest.of(request.user, user_sub_folders, names=top_level_titles)
+        if team_request:
+            folders_list, refused = team_request.without_team_folders(folders_list)
+            if refused:
+                return refused
 
         # Guard against a stale or truncated client blindly overwriting the whole tree.
         # Re-ordering must preserve feeds; deletions go through delete_feed, not here. If
@@ -4941,9 +5406,18 @@ def save_feed_order(request):
             return ids
 
         incoming_ids = _feed_ids_in_tree(folders_list)
-        subscribed_ids = set(
-            UserSubscription.objects.filter(user=request.user).values_list("feed_id", flat=True)
+        # views.py: the sites of a team this person owns are subscribed for the team and placed in the team's folders,
+        # so one is expected in their own folders only while one of their own folders files it too
+        # (apps/team/sites.py).
+        subscriptions = list(
+            UserSubscription.objects.filter(user=request.user)
+            .annotate(team_site=owned_team_site(request.user.pk))
+            .values_list("feed_id", "team_site")
         )
+        team_site_ids = {feed_id for feed_id, team_site in subscriptions if team_site}
+        if team_site_ids:
+            team_site_ids -= set(tree_feed_ids(json.decode(user_sub_folders.folders)))
+        subscribed_ids = {feed_id for feed_id, _ in subscriptions} - team_site_ids
         missing = subscribed_ids - incoming_ids
         threshold = max(5, int(len(subscribed_ids) * 0.15))
         if subscribed_ids and len(missing) > threshold:
@@ -4958,7 +5432,7 @@ def save_feed_order(request):
                 "Please reload the page and try again." % (len(missing), len(subscribed_ids)),
             )
 
-        user_sub_folders.folders = folders
+        user_sub_folders.folders = json.encode(folders_list)
         user_sub_folders.save()
 
     return {}
@@ -4975,6 +5449,21 @@ def feeds_trainer(request):
         feed = get_object_or_404(Feed, pk=feed_id)
         usersubs = usersubs.filter(feed=feed)
     usersubs = usersubs.select_related("feed").order_by("-feed__stories_last_month")
+    # views.py: a team site's training is the team's, read on the owner's account the way its stories are scored
+    # (apps/team/accounts.py classifier_contexts), and marked as the team's.
+    accounts = site_accounts(user)
+    if accounts.through_owner:
+        usersubs = sorted(
+            accounts.subscriptions(active=True, select_feed=True, feed_ids=[feed.pk] if feed_id else None),
+            key=lambda sub: -sub.feed.stories_last_month,
+        )
+    listed = [us for us in usersubs if (not us.is_trained and us.feed.stories_last_month > 0) or feed_id]
+    team_sites = [us.feed_id for us in listed if accounts.is_team_site(us.feed_id)]
+    team_classifiers = {}
+    if team_sites:
+        team_classifiers = accounts.classifier_contexts(team_sites, team_sites).team.classifiers_by_feed(
+            team_sites
+        )
 
     # Load scoped classifiers once for archive users with folder/global classifiers
     has_scoped = user.profile.is_archive and user.profile.has_scoped_classifiers
@@ -4982,49 +5471,45 @@ def feeds_trainer(request):
     folder_feed_ids = None
     if has_scoped:
         scoped = load_scoped_classifiers(user.pk)
-        try:
-            usf = UserSubscriptionFolders.objects.get(user=user)
-            flat_folders = usf.flatten_folders()
-            folder_feed_ids = {name: set(fids) for name, fids in flat_folders.items()}
-        except UserSubscriptionFolders.DoesNotExist:
-            folder_feed_ids = {}
+        flat_folders = resolve_folders(user).flatten_folders()
+        folder_feed_ids = {name: set(fids) for name, fids in flat_folders.items()}
 
-    for us in usersubs:
-        if (not us.is_trained and us.feed.stories_last_month > 0) or feed_id:
-            classifier = dict()
-            if scoped:
-                classifier_titles = list(MClassifierTitle.objects(user_id=user.pk, feed_id=us.feed.pk))
-                classifier_titles.extend(scoped["titles"])
-                classifier_texts = list(MClassifierText.objects(user_id=user.pk, feed_id=us.feed.pk))
-                classifier_texts.extend(scoped["texts"])
-                classifier_urls = list(MClassifierUrl.objects(user_id=user.pk, feed_id=us.feed.pk))
-                classifier_urls.extend(scoped["urls"])
-                classifier_authors = list(MClassifierAuthor.objects(user_id=user.pk, feed_id=us.feed.pk))
-                classifier_authors.extend(scoped["authors"])
-                classifier_tags = list(MClassifierTag.objects(user_id=user.pk, feed_id=us.feed.pk))
-                classifier_tags.extend(scoped["tags"])
-                classifier["classifiers"] = get_classifiers_for_user(
-                    user,
-                    feed_id=us.feed.pk,
-                    classifier_authors=classifier_authors,
-                    classifier_titles=classifier_titles,
-                    classifier_tags=classifier_tags,
-                    classifier_texts=classifier_texts,
-                    classifier_urls=classifier_urls,
-                    folder_feed_ids=folder_feed_ids,
-                )
-            else:
-                classifier["classifiers"] = get_classifiers_for_user(user, feed_id=us.feed.pk)
-            classifier["feed_id"] = us.feed_id
-            classifier["stories_last_month"] = us.feed.stories_last_month
-            classifier["num_subscribers"] = us.feed.num_subscribers
-            classifier["feed_tags"] = (
-                json.decode(us.feed.data.popular_tags) if us.feed.data.popular_tags else []
+    for us in listed:
+        classifier = dict()
+        if us.feed_id in team_classifiers:
+            classifier["classifiers"] = team_classifiers[us.feed_id]
+            classifier["team"] = True
+        elif scoped:
+            classifier_titles = list(MClassifierTitle.objects(user_id=user.pk, feed_id=us.feed.pk))
+            classifier_titles.extend(scoped["titles"])
+            classifier_texts = list(MClassifierText.objects(user_id=user.pk, feed_id=us.feed.pk))
+            classifier_texts.extend(scoped["texts"])
+            classifier_urls = list(MClassifierUrl.objects(user_id=user.pk, feed_id=us.feed.pk))
+            classifier_urls.extend(scoped["urls"])
+            classifier_authors = list(MClassifierAuthor.objects(user_id=user.pk, feed_id=us.feed.pk))
+            classifier_authors.extend(scoped["authors"])
+            classifier_tags = list(MClassifierTag.objects(user_id=user.pk, feed_id=us.feed.pk))
+            classifier_tags.extend(scoped["tags"])
+            classifier["classifiers"] = get_classifiers_for_user(
+                user,
+                feed_id=us.feed.pk,
+                classifier_authors=classifier_authors,
+                classifier_titles=classifier_titles,
+                classifier_tags=classifier_tags,
+                classifier_texts=classifier_texts,
+                classifier_urls=classifier_urls,
+                folder_feed_ids=folder_feed_ids,
             )
-            classifier["feed_authors"] = (
-                json.decode(us.feed.data.popular_authors) if us.feed.data.popular_authors else []
-            )
-            classifiers.append(classifier)
+        else:
+            classifier["classifiers"] = get_classifiers_for_user(user, feed_id=us.feed.pk)
+        classifier["feed_id"] = us.feed_id
+        classifier["stories_last_month"] = us.feed.stories_last_month
+        classifier["num_subscribers"] = us.feed.num_subscribers
+        classifier["feed_tags"] = json.decode(us.feed.data.popular_tags) if us.feed.data.popular_tags else []
+        classifier["feed_authors"] = (
+            json.decode(us.feed.data.popular_authors) if us.feed.data.popular_authors else []
+        )
+        classifiers.append(classifier)
 
     user.profile.has_trained_intelligence = True
     user.profile.save()
@@ -5044,12 +5529,10 @@ def all_classifiers(request):
     if not user.is_authenticated:
         return {"folders": [], "total_classifiers": 0}
 
-    # Get folder structure for organizing output
-    try:
-        usf = UserSubscriptionFolders.objects.get(user=user)
-        flat_folders = usf.flatten_folders()
-    except UserSubscriptionFolders.DoesNotExist:
-        flat_folders = {" ": []}
+    # Get folder structure for organizing output, the team's folders included. By user id, so the folder row
+    # brings the profile the team check needs (apps/reader/folders.py resolve_folders).
+    resolved_folders = resolve_folders(user.pk)
+    flat_folders = resolved_folders.flatten_folders()
 
     # Get all classifiers for user with non-zero scores
     classifier_titles = list(MClassifierTitle.objects.filter(user_id=user.pk, score__ne=0))
@@ -5059,6 +5542,28 @@ def all_classifiers(request):
     classifier_feeds = list(MClassifierFeed.objects.filter(user_id=user.pk, score__ne=0))
     classifier_urls = list(MClassifierUrl.objects.filter(user_id=user.pk, score__ne=0))
     classifier_prompts = list(MClassifierPrompt.objects.filter(user_id=user.pk))
+
+    # views.py: training on team sites and team folders is the team's, kept on the owner's account, and listed with
+    # each folder under the title the person's feed list gives it and marked as the team's (TeamTraining).
+    team_training = TeamTraining(user, resolved_folders)
+    (
+        classifier_titles,
+        classifier_authors,
+        classifier_tags,
+        classifier_texts,
+        classifier_feeds,
+        classifier_urls,
+        classifier_prompts,
+    ) = team_training.listed(
+        classifier_titles,
+        classifier_authors,
+        classifier_tags,
+        classifier_texts,
+        classifier_feeds,
+        classifier_urls,
+        classifier_prompts,
+    )
+    entry_of = team_training.entry
 
     # Group classifiers by feed_id
     from collections import defaultdict
@@ -5080,66 +5585,81 @@ def all_classifiers(request):
     scoped_classifiers = {"titles": [], "authors": [], "tags": [], "texts": [], "urls": []}
 
     for c in classifier_titles:
-        entry = {
-            "title": c.title,
-            "score": c.score,
-            "is_regex": getattr(c, "is_regex", False),
-            "scope": getattr(c, "scope", "feed"),
-            "folder_name": getattr(c, "folder_name", ""),
-        }
+        entry = entry_of(
+            c,
+            {
+                "title": c.title,
+                "score": c.score,
+                "is_regex": getattr(c, "is_regex", False),
+                "scope": getattr(c, "scope", "feed"),
+                "folder_name": getattr(c, "folder_name", ""),
+            },
+        )
         scope = getattr(c, "scope", "feed")
         if scope != "feed":
             scoped_classifiers["titles"].append(entry)
         else:
             classifiers_by_feed[c.feed_id]["titles"].append(entry)
     for c in classifier_authors:
-        entry = {
-            "author": c.author,
-            "score": c.score,
-            "is_regex": getattr(c, "is_regex", False),
-            "scope": getattr(c, "scope", "feed"),
-            "folder_name": getattr(c, "folder_name", ""),
-        }
+        entry = entry_of(
+            c,
+            {
+                "author": c.author,
+                "score": c.score,
+                "is_regex": getattr(c, "is_regex", False),
+                "scope": getattr(c, "scope", "feed"),
+                "folder_name": getattr(c, "folder_name", ""),
+            },
+        )
         scope = getattr(c, "scope", "feed")
         if scope != "feed":
             scoped_classifiers["authors"].append(entry)
         else:
             classifiers_by_feed[c.feed_id]["authors"].append(entry)
     for c in classifier_tags:
-        entry = {
-            "tag": c.tag,
-            "score": c.score,
-            "scope": getattr(c, "scope", "feed"),
-            "folder_name": getattr(c, "folder_name", ""),
-        }
+        entry = entry_of(
+            c,
+            {
+                "tag": c.tag,
+                "score": c.score,
+                "scope": getattr(c, "scope", "feed"),
+                "folder_name": getattr(c, "folder_name", ""),
+            },
+        )
         scope = getattr(c, "scope", "feed")
         if scope != "feed":
             scoped_classifiers["tags"].append(entry)
         else:
             classifiers_by_feed[c.feed_id]["tags"].append(entry)
     for c in classifier_texts:
-        entry = {
-            "text": c.text,
-            "score": c.score,
-            "is_regex": getattr(c, "is_regex", False),
-            "scope": getattr(c, "scope", "feed"),
-            "folder_name": getattr(c, "folder_name", ""),
-        }
+        entry = entry_of(
+            c,
+            {
+                "text": c.text,
+                "score": c.score,
+                "is_regex": getattr(c, "is_regex", False),
+                "scope": getattr(c, "scope", "feed"),
+                "folder_name": getattr(c, "folder_name", ""),
+            },
+        )
         scope = getattr(c, "scope", "feed")
         if scope != "feed":
             scoped_classifiers["texts"].append(entry)
         else:
             classifiers_by_feed[c.feed_id]["texts"].append(entry)
     for c in classifier_feeds:
-        classifiers_by_feed[c.feed_id]["feeds"].append({"feed_id": c.feed_id, "score": c.score})
+        classifiers_by_feed[c.feed_id]["feeds"].append(entry_of(c, {"feed_id": c.feed_id, "score": c.score}))
     for c in classifier_urls:
-        entry = {
-            "url": c.url,
-            "score": c.score,
-            "is_regex": getattr(c, "is_regex", False),
-            "scope": getattr(c, "scope", "feed"),
-            "folder_name": getattr(c, "folder_name", ""),
-        }
+        entry = entry_of(
+            c,
+            {
+                "url": c.url,
+                "score": c.score,
+                "is_regex": getattr(c, "is_regex", False),
+                "scope": getattr(c, "scope", "feed"),
+                "folder_name": getattr(c, "folder_name", ""),
+            },
+        )
         scope = getattr(c, "scope", "feed")
         if scope != "feed":
             scoped_classifiers["urls"].append(entry)
@@ -5148,23 +5668,27 @@ def all_classifiers(request):
     for c in classifier_prompts:
         score = 1 if c.classifier_type == "focus" else -1
         key = "image_prompts" if c.include_images else "prompts"
-        entry = {
-            "prompt": c.prompt,
-            "score": score,
-        }
+        entry = entry_of(
+            c,
+            {
+                "prompt": c.prompt,
+                "score": score,
+            },
+        )
         classifiers_by_feed[c.feed_id][key].append(entry)
 
     # Batch fetch all feeds with classifiers to avoid N+1 queries
     all_classifier_feed_ids = set(classifiers_by_feed.keys())
     feeds_by_id = {f.pk: f for f in Feed.objects.filter(pk__in=all_classifier_feed_ids)}
 
-    # Fetch user-renamed feed titles so the training UI shows custom names
+    # Fetch user-renamed feed titles so the training UI shows custom names, the team's for a team site
     user_titles = dict(
         UserSubscription.objects.filter(user=user, feed_id__in=all_classifier_feed_ids)
         .exclude(user_title__isnull=True)
         .exclude(user_title="")
         .values_list("feed_id", "user_title")
     )
+    user_titles = team_training.site_titles(user_titles, all_classifier_feed_ids)
 
     # Build response organized by folder structure
     folders_with_classifiers = []
@@ -5178,14 +5702,17 @@ def all_classifiers(request):
                 feed = feeds_by_id.get(feed_id)
                 if feed:
                     folder_feeds.append(
-                        {
-                            "feed_id": feed_id,
-                            "feed_title": user_titles.get(feed_id, feed.feed_title),
-                            "favicon_url": feed.favicon_url,
-                            "favicon_color": feed.favicon_color,
-                            "favicon_fetching": feed.favicon_fetching,
-                            "classifiers": classifiers_by_feed[feed_id],
-                        }
+                        team_training.site_entry(
+                            feed_id,
+                            {
+                                "feed_id": feed_id,
+                                "feed_title": user_titles.get(feed_id, feed.feed_title),
+                                "favicon_url": feed.favicon_url,
+                                "favicon_color": feed.favicon_color,
+                                "favicon_fetching": feed.favicon_fetching,
+                                "classifiers": classifiers_by_feed[feed_id],
+                            },
+                        )
                     )
 
         if folder_feeds:
@@ -5279,27 +5806,74 @@ def save_feed_chooser(request):
                 % (would_mute, len(approved_feeds), total_subs, currently_active),
             )
 
-    for sub in usersubs:
-        try:
-            if sub.feed_id in approved_feeds:
-                activated += 1
-                if not sub.active:
-                    sub.active = True
+    with transaction.atomic():
+        # views.py: a teammate's choice replaces all of their active sites, so it has to fit beside everyone
+        # else's on the team, checked with the team row locked (apps/team/sites.py).
+        team_sites = TeamSites.lock_for(request.user)
+        left_muted = []
+        team_unmuted = []
+        if team_sites:
+            accounts = site_accounts(request.user)
+            active_by_feed = dict(usersubs.values_list("feed_id", "active"))
+            visible = visible_team_site_ids(request.user)
+            # views.py: a team site is muted only from its own menu, for the whole team, so an active one the choice
+            # leaves out stays active: every one of the owner's, and a teammate's own copy of one in a team folder they
+            # see. Those take their room before the sites chosen.
+            kept = sorted(feed_id for feed_id in visible if active_by_feed.get(feed_id))
+            # views.py: a muted team site the choice names comes back for the whole team, on the owner's subscription
+            # to it (apps/team/site_settings.py).
+            chosen_team_sites = [feed_id for feed_id in approved_feeds if feed_id in visible]
+            muted_team_subs = {
+                sub.feed_id: sub
+                for sub in (
+                    accounts.subscriptions(
+                        active=False, select_feed=True, feed_ids=chosen_team_sites, state_rows=True
+                    )
+                    if chosen_team_sites
+                    else []
+                )
+            }
+            chosen = [
+                feed_id
+                for feed_id in approved_feeds
+                if feed_id in active_by_feed or feed_id in muted_team_subs
+            ]
+            fitted = team_sites.fitting(kept + chosen, without_user_id=request.user.pk)
+            approved_feeds = list(dict.fromkeys(kept + fitted))
+            left_muted = set(chosen) - set(approved_feeds)
+            team_unmuted = [
+                muted_team_subs[feed_id] for feed_id in approved_feeds if feed_id in muted_team_subs
+            ]
+            if team_unmuted:
+                unmute_team_sites(accounts, team_unmuted, request.user)
+                activated += len([sub for sub in team_unmuted if sub.user_id != request.user.pk])
+        team_unmuted_rows = {sub.pk for sub in team_unmuted}
+        # views.py: the sites of a team this person owns stay as they are after the team has lapsed too, once the team
+        # is gone from team_sites (apps/team/sites.py owned_team_site).
+        for sub in usersubs.annotate(owned_team_site=owned_team_site(request.user.pk)):
+            try:
+                if sub.feed_id in approved_feeds:
+                    activated += 1
+                    if not sub.active and sub.pk not in team_unmuted_rows:
+                        sub.active = True
+                        sub.save()
+                        if sub.feed.active_subscribers <= 0:
+                            sub.feed.count_subscribers()
+                elif sub.active and not sub.owned_team_site:
+                    sub.active = False
                     sub.save()
-                    if sub.feed.active_subscribers <= 0:
-                        sub.feed.count_subscribers()
-            elif sub.active:
-                sub.active = False
-                sub.save()
-                muted += 1
-        except Feed.DoesNotExist:
-            pass
+                    muted += 1
+            except Feed.DoesNotExist:
+                pass
 
     UserSubscription.queue_new_feeds(request.user)
     UserSubscription.refresh_stale_feeds(request.user, exclude_new=True)
 
-    r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
-    r.publish(request.user.username, "reload:feeds")
+    if team_unmuted:
+        accounts.announce_state([sub.feed_id for sub in team_unmuted], "reload:feeds")
+    else:
+        r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
+        r.publish(request.user.username, "reload:feeds")
 
     logging.user(
         request,
@@ -5307,7 +5881,10 @@ def save_feed_chooser(request):
         % (activated, muted, total_subs),
     )
 
-    return {"activated": activated, "muted": muted}
+    response = {"activated": activated, "muted": muted}
+    if left_muted:
+        response["message"] = team_sites.refusal_message()
+    return response
 
 
 @ajax_login_required
@@ -5330,10 +5907,13 @@ def set_feed_mute(request):
     except (ValueError, TypeError):
         return {"code": -1, "message": gettext("Invalid feed_id")}
 
-    try:
-        sub = UserSubscription.objects.get(user=request.user, feed_id=feed_id)
-    except UserSubscription.DoesNotExist:
+    # views.py: a team site is muted for the whole team, on the team owner's subscription to it, by any teammate who
+    # sees it (apps/team/site_settings.py).
+    accounts = site_accounts(request.user)
+    sub = accounts.subscription(feed_id)
+    if not sub:
         return {"code": -1, "message": gettext("You are not subscribed to this feed")}
+    team_site = accounts.is_team_site(feed_id)
 
     if mute_duration_days:
         try:
@@ -5347,28 +5927,47 @@ def set_feed_mute(request):
         if active_count >= 64:
             return {"code": -1, "message": gettext("Free accounts are limited to 64 active sites.")}
 
+    told_team = False
     if mute:
-        sub.active = False
         if mute_duration_days and mute_duration_days > 0:
-            sub.mute_expires_at = datetime.datetime.now() + datetime.timedelta(days=mute_duration_days)
+            mute_expires_at = datetime.datetime.now() + datetime.timedelta(days=mute_duration_days)
         else:
-            sub.mute_expires_at = None
-        sub.save()
+            mute_expires_at = None
+        if team_site:
+            mute_team_site(accounts, sub, request.user, mute_expires_at, days=mute_duration_days)
+            told_team = True
+        else:
+            sub.active = False
+            sub.mute_expires_at = mute_expires_at
+            sub.save()
         duration_text = (
             "%s days" % mute_duration_days if mute_duration_days and mute_duration_days > 0 else "forever"
         )
         logging.user(request, "~BB~FW~SBMuted feed ~FC%s~FB for %s" % (feed_id, duration_text))
     else:
-        if not sub.active:
-            sub.active = True
-            sub.mute_expires_at = None
-            sub.save()
+        if not sub.active and team_site:
+            refusal = unmute_team_site(accounts, sub, request.user)
+            if refusal:
+                return {"code": -1, "message": refusal}
+            told_team = True
+            logging.user(request, "~BB~FW~SBUnmuted team feed: ~FC%s" % feed_id)
+        elif not sub.active:
+            with transaction.atomic():
+                # views.py: an unmuted site counts against a teammate's shared team limit (apps/team/sites.py).
+                team_sites = TeamSites.lock_for(request.user)
+                if team_sites and not team_sites.fitting([feed_id]):
+                    return {"code": -1, "message": team_sites.refusal_message()}
+                sub.active = True
+                sub.mute_expires_at = None
+                sub.save()
             if sub.feed.active_subscribers <= 0:
                 sub.feed.count_subscribers()
             logging.user(request, "~BB~FW~SBUnmuted feed: ~FC%s" % feed_id)
 
-    r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
-    r.publish(request.user.username, "reload:feeds")
+    # views.py: a team site's mute or unmute was told to everyone who sees it as it was made.
+    if not told_team:
+        r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
+        r.publish(request.user.username, "reload:feeds")
 
     response = {"code": 1, "feed_id": feed_id, "muted": mute}
     if sub.mute_expires_at:
@@ -5447,6 +6046,7 @@ def _mark_story_as_starred(request):
     story_hashes = request.POST.getlist("story_hash") or request.POST.getlist("story_hash[]")
     is_list = len(story_hashes) > 1
     datas = []
+    saved_hashes = []
     if not len(story_hashes):
         story, _ = MStory.find_story(story_feed_id=feed_id, story_id=story_id)
         if story:
@@ -5455,6 +6055,7 @@ def _mark_story_as_starred(request):
     if not len(story_hashes):
         return {"code": -1, "message": gettext("Could not find story to save.")}
 
+    saves = saved_stories(request.user)
     for story_hash in story_hashes:
         story, _ = MStory.find_story(story_hash=story_hash)
         if not story:
@@ -5466,26 +6067,25 @@ def _mark_story_as_starred(request):
 
         feed_id = story and story.story_feed_id
 
-        story_db = dict([(k, v) for k, v in list(story._data.items()) if k is not None and v is not None])
-        # Pop all existing user-specific fields because we don't want to reuse them from the found story
-        # in case MStory.find_story uses somebody else's saved/shared story (because the original is deleted)
-        story_db.pop("user_id", None)
-        story_db.pop("starred_date", None)
-        story_db.pop("id", None)
-        story_db.pop("user_tags", None)
-        story_db.pop("highlights", None)
-        story_db.pop("user_notes", None)
-
-        now = datetime.datetime.now()
-        story_values = dict(
-            starred_date=now, user_tags=user_tags, highlights=highlights, user_notes=user_notes, **story_db
-        )
+        story_values = save_values(story, user_tags, highlights, user_notes)
+        # views.py: a story of a team site the person sees is saved for the team (apps/team/saves.py), unless the
+        # owner's account turns out to hold another save of its guid, when it is saved below as theirs.
+        team_save = saves.save_to_team(story)
+        if team_save:
+            data, created, _ = saves.save_for_team(
+                request, story, story_values, user_tags, user_notes, highlights, team_save[0]
+            )
+            if data is not None:
+                datas.append(data)
+                if created:
+                    saved_hashes.append(story.story_hash)
+                continue
         params = dict(story_guid=story.story_guid, user_id=request.user.pk)
         starred_story = MStarredStory.objects(**params).limit(1)
         created = False
         changed_user_notes = False
         removed_user_tags = []
-        removed_highlights = []
+        highlights_before = []
         if not starred_story:
             params.update(story_values)
             if "story_latest_content_z" in params:
@@ -5502,6 +6102,7 @@ def _mark_story_as_starred(request):
                 continue
 
             created = True
+            saved_hashes.append(starred_story.story_hash)
             RTrendingStory.record_quality_action(story.story_hash, request.user.pk)
             MActivity.new_starred_story(
                 user_id=request.user.pk,
@@ -5510,15 +6111,31 @@ def _mark_story_as_starred(request):
                 story_id=starred_story.story_guid,
             )
             new_user_tags = user_tags
-            new_highlights = highlights
             changed_user_notes = bool(user_notes)
             MStarredStoryCounts.adjust_count(request.user.pk, feed_id=feed_id, amount=1)
         else:
             starred_story = starred_story[0]
+            # views.py: the account's one save of this guid is the save it keeps for a team of another site's story
+            # (apps/team/saves.py), which stays that story's, so this story can't be saved beside it.
+            if starred_story.team_id and starred_story.story_hash != story.story_hash:
+                logging.user(
+                    request,
+                    "~FCStarring ~FRfailed~FC: ~SB%s~SN, its guid is saved for the team"
+                    % story.story_title[:32],
+                )
+                datas.append(
+                    {
+                        "code": -1,
+                        "message": gettext(
+                            "Could not save story. Your team has saved a story from another site with the same id."
+                        ),
+                        "story_hash": story_hash,
+                    }
+                )
+                continue
             new_user_tags = list(set(user_tags) - set(starred_story.user_tags or []))
             removed_user_tags = list(set(starred_story.user_tags or []) - set(user_tags))
-            new_highlights = list(set(highlights) - set(starred_story.highlights or []))
-            removed_highlights = list(set(starred_story.highlights or []) - set(highlights))
+            highlights_before = starred_story.highlights or []
             changed_user_notes = bool(user_notes != starred_story.user_notes)
             starred_story.user_tags = user_tags
             starred_story.highlights = highlights
@@ -5537,10 +6154,7 @@ def _mark_story_as_starred(request):
                 )
                 continue
 
-        if len(highlights) == 1 and len(new_highlights) == 1:
-            MStarredStoryCounts.adjust_count(request.user.pk, highlights=True, amount=1)
-        elif len(highlights) == 0 and len(removed_highlights):
-            MStarredStoryCounts.adjust_count(request.user.pk, highlights=True, amount=-1)
+        MStarredStoryCounts.adjust_highlights_count(request.user.pk, highlights_before, highlights)
 
         for tag in new_user_tags:
             MStarredStoryCounts.adjust_count(request.user.pk, tag=tag, amount=1)
@@ -5553,6 +6167,7 @@ def _mark_story_as_starred(request):
         starred_counts, starred_count = MStarredStoryCounts.user_counts(request.user.pk, include_total=True)
         if not starred_count and len(starred_counts):
             starred_count = MStarredStory.objects(user_id=request.user.pk).count()
+        starred_counts, starred_count = saves.counts(starred_counts, starred_count)
 
         if not changed_user_notes:
             r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
@@ -5578,6 +6193,11 @@ def _mark_story_as_starred(request):
                 "starred_counts": starred_counts,
             }
         )
+
+    # views.py: a new save, the person's own or one they made for the team, teaches relevance at the next hourly
+    # collection (apps/relevance/signals.py note_saves_and_shares). An account without relevance is asked nothing.
+    if saved_hashes:
+        note_saves_and_shares(request.user, saved_hashes)
 
     if len(datas) >= 2:
         return datas
@@ -5606,17 +6226,30 @@ def _mark_story_as_unstarred(request):
     story_hashes = request.POST.getlist("story_hash") or request.POST.getlist("story_hash[]")
     starred_counts = None
     starred_story = None
+    saves = saved_stories(request.user)
     if story_id:
         starred_story = MStarredStory.objects(user_id=request.user.pk, story_guid=story_id)
         if starred_story:
             starred_story = starred_story[0]
             story_hashes = [starred_story.story_hash]
         else:
-            story_hashes = [story_id]
+            story_hashes = [saves.team_story_hash(story_id) or story_id]
 
     datas = []
+    unsaved_for_team = False
+    unsaved_hashes = []
+    # views.py: the sites of the person's own saves this unsaves, for the team's kept counts (apps/team/saves.py).
+    unsaved_feed_ids = []
     for story_hash in story_hashes:
+        # views.py: the team's save of a story of a team site is unsaved for the team, whoever saved it, and the
+        # person's own save of it, from before the site joined the team, goes too (apps/team/saves.py).
+        unsaved_team_save = saves.unsave_for_team(request, story_hash)
+        unsaved_for_team = unsaved_for_team or unsaved_team_save
+        if unsaved_team_save:
+            unsaved_hashes.append(story_hash)
         starred_story = MStarredStory.objects(user_id=request.user.pk, story_hash=story_hash)
+        if unsaved_team_save and not starred_story:
+            continue
         if not starred_story:
             logging.user(request, "~FCUnstarring ~FRfailed~FC: %s not found" % (story_hash))
             datas.append(
@@ -5670,9 +6303,24 @@ def _mark_story_as_unstarred(request):
 
         r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
         r.publish(request.user.username, "story:unstarred:%s" % starred_story.story_hash)
+        unsaved_hashes.append(starred_story.story_hash)
+        unsaved_feed_ids.append(feed_id)
+
+    # views.py: once every save it unsaves is gone, a teammate's kept counts of the team's saves are retired when this
+    # unsaved the team's save or one of the person's own on a team site (apps/team/saves.py unsaves_done). Nothing is
+    # written for an account on no team.
+    saves.unsaves_done(unsaved_for_team, unsaved_feed_ids)
+
+    # views.py: an unsave, of the person's own save or of the team's whoever made it, stops teaching relevance at the
+    # next hourly collection (apps/relevance/signals.py note_saves_and_shares). An account without relevance is asked
+    # nothing.
+    if unsaved_hashes:
+        note_saves_and_shares(request.user, unsaved_hashes)
 
     if not story_hashes:
         datas.append(dict(code=-1, message=f"Failed to find {story_hashes}"))
+    if unsaved_for_team or starred_counts is not None:
+        starred_counts = saves.unsaved_counts(starred_counts)
 
     return {"code": code, "starred_counts": starred_counts, "messages": datas}
 
@@ -5681,6 +6329,8 @@ def _mark_story_as_unstarred(request):
 @json.json_view
 def starred_counts(request):
     starred_counts, starred_count = MStarredStoryCounts.user_counts(request.user.pk, include_total=True)
+    # views.py: a teammate's hold the team's saves on the team sites they see (apps/team/saves.py).
+    starred_counts, starred_count = saved_stories(request.user).counts(starred_counts, starred_count)
     logging.user(
         request,
         "~FCRequesting starred counts: ~SB%s stories (%s tags)"
@@ -5712,6 +6362,8 @@ def rename_starred_tag(request):
 
     if starred_counts is None:
         return {"code": -1, "message": gettext("Failed to rename tag.")}
+    # views.py: a team's owner renames the tag on the team's saves too, which their account holds (apps/team/saves.py).
+    saved_stories(request.user).account_saves_changed()
 
     return {"code": 1, "starred_counts": starred_counts}
 
@@ -5731,6 +6383,9 @@ def delete_starred_tag(request):
 
     if starred_counts is None:
         return {"code": -1, "message": gettext("Failed to delete tag.")}
+    # views.py: a team's owner removes the tag from the team's saves too, which their account holds
+    # (apps/team/saves.py).
+    saved_stories(request.user).account_saves_changed()
 
     return {"code": 1, "starred_counts": starred_counts}
 
@@ -6062,19 +6717,24 @@ def load_trending_stories(request):
     nowtz = now
 
     user_id = user.pk if user.is_authenticated else None
+    # views.py: a story of a team site the person sees is read with the team's read state and scored with the team's
+    # training, read on the team owner's account (apps/team/accounts.py), and every other story as the person's own.
+    accounts = site_accounts(user)
+    list_params = dict(
+        offset=offset,
+        limit=limit,
+        order=order,
+        read_filter=read_filter,
+        user_id=user_id,
+        read_user_id=accounts.read_user_id,
+    )
 
     if trending_type == "good_reads":
-        story_hashes = RTrendingStory.get_good_read_story_hashes(
-            offset=offset, limit=limit, order=order, read_filter=read_filter, user_id=user_id
-        )
+        story_hashes = RTrendingStory.get_good_read_story_hashes(**list_params)
     elif trending_type == "long_reads":
-        story_hashes = RTrendingStory.get_long_read_story_hashes(
-            offset=offset, limit=limit, order=order, read_filter=read_filter, user_id=user_id
-        )
+        story_hashes = RTrendingStory.get_long_read_story_hashes(**list_params)
     else:
-        story_hashes = RTrendingStory.get_well_read_story_hashes(
-            offset=offset, limit=limit, order=order, read_filter=read_filter, user_id=user_id
-        )
+        story_hashes = RTrendingStory.get_well_read_story_hashes(**list_params)
 
     mstories = MStory.objects(story_hash__in=story_hashes).order_by()
     stories = Feed.format_stories(mstories)
@@ -6085,12 +6745,11 @@ def load_trending_stories(request):
 
     # Look up read state from Redis
     r2 = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
-    read_key = "RS:%s" % user.pk if user.is_authenticated else None
     read_hashes = set()
-    if read_key and stories:
+    if user.is_authenticated and stories:
         pipe = r2.pipeline()
         for s in stories:
-            pipe.sismember(read_key, s["story_hash"])
+            pipe.sismember("RS:%s" % accounts.read_user_id(s["story_hash"]), s["story_hash"])
         results = pipe.execute()
         read_hashes = {s["story_hash"] for s, is_read in zip(stories, results) if is_read}
 
@@ -6100,98 +6759,33 @@ def load_trending_stories(request):
 
     # Get feed metadata for stories
     story_feed_ids = list(set(s["story_feed_id"] for s in stories))
-    usersubs = UserSubscription.subs_for_feeds(user.pk, feed_ids=story_feed_ids)
+    usersubs = UserSubscription.subs_for_feeds(user.pk, feed_ids=story_feed_ids, accounts=accounts)
     usersub_ids = [sub.feed_id for sub in usersubs]
     unsub_feed_ids = list(set(story_feed_ids).difference(set(usersub_ids)))
     unsub_feeds = Feed.objects.filter(pk__in=unsub_feed_ids)
     unsub_feeds = [feed.canonical(include_favicon=False) for feed in unsub_feeds]
 
-    # apps/reader/views.py: Load classifiers for every returned feed, including unsubscribed feeds.
-    classic_classifier_feed_ids = story_feed_ids
-    has_scoped = user.profile.is_archive and user.profile.has_scoped_classifiers
-    folder_feed_ids = None
+    # apps/reader/views.py: Load classifiers for every returned feed, including unsubscribed feeds. views.py: the
+    # person's own for their own sites and every other site, and the team's for the team sites they see
+    # (apps/team/accounts.py classifier_contexts).
+    contexts = accounts.classifier_contexts(story_feed_ids, story_feed_ids)
+    classifiers = {}
+    for context, context_feed_ids in contexts.groups(story_feed_ids):
+        classifiers.update(context.classifiers_by_feed(context_feed_ids))
 
-    if classic_classifier_feed_ids or has_scoped:
-        if classic_classifier_feed_ids:
-            classifier_feeds = list(
-                MClassifierFeed.objects(
-                    user_id=user.pk, feed_id__in=classic_classifier_feed_ids, social_user_id=0
-                )
-            )
-            classifier_authors = list(
-                MClassifierAuthor.objects(user_id=user.pk, feed_id__in=classic_classifier_feed_ids)
-            )
-            classifier_titles = list(
-                MClassifierTitle.objects(user_id=user.pk, feed_id__in=classic_classifier_feed_ids)
-            )
-            classifier_tags = list(
-                MClassifierTag.objects(user_id=user.pk, feed_id__in=classic_classifier_feed_ids)
-            )
-            classifier_texts = list(
-                MClassifierText.objects(user_id=user.pk, feed_id__in=classic_classifier_feed_ids)
-            )
-            classifier_urls = list(
-                MClassifierUrl.objects(user_id=user.pk, feed_id__in=classic_classifier_feed_ids)
-            )
-        else:
-            classifier_feeds = []
-            classifier_authors = []
-            classifier_titles = []
-            classifier_tags = []
-            classifier_texts = []
-            classifier_urls = []
-
-        if has_scoped:
-            scoped = load_scoped_classifiers(user.pk)
-            classifier_titles.extend(scoped["titles"])
-            classifier_texts.extend(scoped["texts"])
-            classifier_urls.extend(scoped["urls"])
-            classifier_authors.extend(scoped["authors"])
-            classifier_tags.extend(scoped["tags"])
-            try:
-                usf = UserSubscriptionFolders.objects.get(user=user)
-                flat_folders = usf.flatten_folders()
-                folder_feed_ids = {name: set(fids) for name, fids in flat_folders.items()}
-            except UserSubscriptionFolders.DoesNotExist:
-                folder_feed_ids = {}
-    else:
-        classifier_feeds = []
-        classifier_authors = []
-        classifier_titles = []
-        classifier_tags = []
-        classifier_texts = []
-        classifier_urls = []
-
-    classifiers = sort_classifiers_by_feed(
-        user=user,
-        feed_ids=story_feed_ids,
-        classifier_feeds=classifier_feeds,
-        classifier_authors=classifier_authors,
-        classifier_titles=classifier_titles,
-        classifier_tags=classifier_tags,
-        classifier_texts=classifier_texts,
-        classifier_urls=classifier_urls,
-        folder_feed_ids=folder_feed_ids,
-    )
-
-    user_is_pro = user.profile.is_pro
-    prompt_data = get_prompt_scores_or_queue(
-        user, stories, feed_ids=story_feed_ids, folder_feed_ids=folder_feed_ids
-    )
+    prompt_data = prompt_scores_by_context(contexts, stories, story_feed_ids)
 
     # Look up starred stories
     story_hash_list = [s["story_hash"] for s in stories]
     starred_stories = {}
     shared_stories = {}
     if user.is_authenticated:
-        starred_stories = dict(
-            [
-                (story.story_hash, story)
-                for story in MStarredStory.objects(user_id=user.pk, story_hash__in=story_hash_list).hint(
-                    [("user_id", 1), ("story_hash", 1)]
-                )
-            ]
+        # views.py: the person's saves and, on the team sites they see, the team's (apps/team/saves.py), one a story.
+        saves = saved_stories(user)
+        starred_stories = saves.by_hash(
+            saves.objects(story_hash__in=story_hash_list).hint([("user_id", 1), ("story_hash", 1)])
         )
+        saves.attach_saved_by(stories, saves.saved_by(starred_stories.values()))
         shared_stories = dict(
             [
                 (story.story_hash, dict(shared_date=story.shared_date, comments=story.comments))
@@ -6217,44 +6811,9 @@ def load_trending_stories(request):
             story["shared_comments"] = strip_tags_preserve_blockquote(
                 shared_stories[story["story_hash"]]["comments"]
             )
-        story["intelligence"] = {
-            "feed": apply_classifier_feeds(classifier_feeds, story["story_feed_id"]),
-            "author": apply_classifier_authors(classifier_authors, story, folder_feed_ids=folder_feed_ids),
-            "author_regex": (
-                apply_classifier_author_regex(classifier_authors, story, folder_feed_ids=folder_feed_ids)
-                if user_is_pro
-                else 0
-            ),
-            "tags": apply_classifier_tags(classifier_tags, story, folder_feed_ids=folder_feed_ids),
-            "title": apply_classifier_titles(classifier_titles, story, folder_feed_ids=folder_feed_ids),
-            "title_regex": (
-                apply_classifier_title_regex(classifier_titles, story, folder_feed_ids=folder_feed_ids)
-                if user_is_pro
-                else 0
-            ),
-            "text": (
-                apply_classifier_texts(classifier_texts, story, folder_feed_ids=folder_feed_ids)
-                if user.profile.premium_available_text_classifiers
-                else 0
-            ),
-            "text_regex": (
-                apply_classifier_text_regex(classifier_texts, story, folder_feed_ids=folder_feed_ids)
-                if user_is_pro and user.profile.premium_available_text_classifiers
-                else 0
-            ),
-            "url": apply_classifier_urls(
-                classifier_urls,
-                story,
-                user_is_premium=user.profile.is_premium,
-                folder_feed_ids=folder_feed_ids,
-            ),
-            "url_regex": (
-                apply_classifier_url_regex(classifier_urls, story, folder_feed_ids=folder_feed_ids)
-                if user_is_pro
-                else 0
-            ),
-            "prompt": prompt_data["scores"].get(story["story_hash"], 0),
-        }
+        story["intelligence"] = contexts.for_feed(story["story_feed_id"]).intelligence(
+            story, prompt_score=prompt_data["scores"].get(story["story_hash"], 0)
+        )
         story["prompt_classifiers"] = prompt_data["details"].get(story["story_hash"], [])
         story["score"] = UserSubscription.score_story(story["intelligence"])
 
@@ -6309,11 +6868,12 @@ def save_feed_auto_mark_read(request):
     except (ValueError, TypeError):
         return {"code": -1, "message": gettext("Invalid feed ID")}
 
-    # Get the user subscription
-    try:
-        sub = UserSubscription.objects.get(user=user, feed_id=feed_id)
-    except UserSubscription.DoesNotExist:
+    # Get the user subscription, the team owner's for a team site (apps/team/accounts.py), whose setting is the team's
+    accounts = site_accounts(user)
+    sub = accounts.subscription(feed_id)
+    if not sub:
         return {"code": -1, "message": gettext("Feed not found in subscriptions")}
+    team_site = accounts.is_team_site(feed_id)
 
     # Parse days value
     if days is None or days == "" or days == "null":
@@ -6328,10 +6888,18 @@ def save_feed_auto_mark_read(request):
             return {"code": -1, "message": gettext("Invalid days value")}
 
     sub.needs_unread_recalc = True
-    sub.save()
+    if team_site:
+        sub.save(update_fields=["auto_mark_read_days", "needs_unread_recalc"])
+        # views.py: and every teammate's own read state of the site counts with it (apps/team/read_rows.py).
+        accounts.dirty_read_rows([feed_id])
+    else:
+        sub.save()
 
     # Calculate effective setting for response
     effective_days, source = sub.get_effective_auto_mark_read_days()
+    if team_site:
+        source = _team_setting_source(accounts, source)
+        accounts.announce_state([feed_id], "reload:feeds")
 
     logging.user(
         request,
@@ -6346,6 +6914,18 @@ def save_feed_auto_mark_read(request):
         "effective_days": effective_days,
         "source": source,
     }
+
+
+def _team_setting_source(accounts, source):
+    """Where a team site's auto mark read setting comes from, as get_effective_auto_mark_read_days names it on the
+    team owner's subscription, said to the person asking: a team folder under the title their feed list gives it, and
+    any other folder of the owner's unnamed."""
+    if accounts.is_owner or not source.startswith("folder:"):
+        return source
+    folder_name = source[len("folder:") :]
+    if folder_name not in accounts.owner_team_paths():
+        return "folder"
+    return "folder:%s" % accounts.sent_folder_name(folder_name)
 
 
 @ajax_login_required
@@ -6369,10 +6949,20 @@ def save_folder_auto_mark_read(request):
     if not user.profile.is_archive:
         return {"code": -1, "message": gettext("This feature requires the Archive subscription")}
 
+    # views.py: a team folder's setting is the team's, kept on the team owner's account under the owner's path for
+    # the folder, whatever title this person's feed list gives the team's top level folder (apps/team/accounts.py).
+    accounts = site_accounts(user)
+    resolved_folders = resolve_folders(user)
+    team_folder = accounts.team_folder(folder_title, resolved_folders)
+    if team_folder:
+        setting_user_id, setting_title, folder_path = accounts.owner_id, team_folder.owner, team_folder.reader
+    else:
+        setting_user_id, setting_title, folder_path = user.pk, folder_title, folder_title
+
     # Parse days value
     if days is None or days == "" or days == "null":
         # Delete the setting to inherit from parent
-        MFolderAutoMarkRead.delete_folder_setting(user.pk, folder_title)
+        MFolderAutoMarkRead.delete_folder_setting(setting_user_id, setting_title)
         effective_days = None
         source = "inherited"
     else:
@@ -6380,32 +6970,39 @@ def save_folder_auto_mark_read(request):
             days = int(days)
             if days < 0 or days > 365:
                 return {"code": -1, "message": gettext("Days must be between 0 and 365")}
-            MFolderAutoMarkRead.save_folder_setting(user.pk, folder_title, days)
+            MFolderAutoMarkRead.save_folder_setting(setting_user_id, setting_title, days)
             effective_days = days if days > 0 else None
             source = f"folder:{folder_title}"
         except (ValueError, TypeError):
             return {"code": -1, "message": gettext("Invalid days value")}
 
-    # Trigger recalc for all feeds in this folder
-    try:
-        usf = UserSubscriptionFolders.objects.get(user=user)
-        flat_folders = usf.flatten_folders()
-        affected_feeds = []
+    # Trigger recalc for all feeds in this folder, a team folder included
+    flat_folders = resolved_folders.flatten_folders()
+    affected_feeds = []
 
-        # Collect all feeds that might be affected (this folder and nested folders). The
-        # setting applies to the folder at this full path and to every folder with this own
-        # name, as UserSubscription._resolve_folder_auto_mark_read in apps/reader/models.py
-        # resolves it.
-        for ft, feed_ids in flat_folders.items():
-            if ft == folder_title or ft.startswith(folder_title + " - ") or folder_title in ft.split(" - "):
-                affected_feeds.extend(feed_ids)
+    # Collect all feeds that might be affected (this folder and nested folders). The
+    # setting applies to the folder at this full path and to every folder with this own
+    # name, as UserSubscription._resolve_folder_auto_mark_read in apps/reader/models.py
+    # resolves it. views.py: a team folder's setting is kept under its full path alone, and a setting on a folder of
+    # the person's own reaches only their own folders, even under a team titled "News - Desk" for one named "News".
+    own_paths = None if team_folder else set(flatten_tree(resolved_folders.personal_tree))
+    for ft, feed_ids in flat_folders.items():
+        in_folder = ft == folder_path or ft.startswith(folder_path + " - ")
+        if own_paths is None:
+            reached = in_folder
+        else:
+            reached = ft in own_paths and (in_folder or folder_path in ft.split(" - "))
+        if reached:
+            affected_feeds.extend(feed_ids)
 
-        if affected_feeds:
-            UserSubscription.objects.filter(user=user, feed_id__in=affected_feeds).update(
-                needs_unread_recalc=True
-            )
-    except UserSubscriptionFolders.DoesNotExist:
-        pass
+    if affected_feeds:
+        UserSubscription.objects.filter(user_id=setting_user_id, feed_id__in=affected_feeds).update(
+            needs_unread_recalc=True
+        )
+    if team_folder:
+        # views.py: every teammate's own read state of the folder's sites counts with it too (apps/team/read_rows.py).
+        accounts.dirty_read_rows(affected_feeds)
+        accounts.announce_state(affected_feeds, "reload:feeds")
 
     logging.user(
         request,
@@ -6413,12 +7010,11 @@ def save_folder_auto_mark_read(request):
     )
 
     # Return all folder settings
-    folder_settings = MFolderAutoMarkRead.get_folder_settings_for_user(user.pk)
     return {
         "code": 1,
         "folder_title": folder_title,
         "auto_mark_read_days": days if days != "" and days is not None else None,
-        "folder_auto_mark_read": {fs.folder_title: fs.to_json() for fs in folder_settings},
+        "folder_auto_mark_read": accounts.folder_auto_mark_read(resolved_folders),
     }
 
 
@@ -6432,15 +7028,16 @@ def get_auto_mark_read_settings(request):
     """
     user = request.user
 
-    # Get all folder settings
-    folder_settings = MFolderAutoMarkRead.get_folder_settings_for_user(user.pk)
+    # Get all folder settings, a team folder's the team's (apps/team/accounts.py)
+    accounts = site_accounts(user)
+    folder_settings = accounts.folder_auto_mark_read(resolve_folders(user) if accounts.team_id else None)
 
     # Get site-wide setting
     site_wide_days = user.profile.days_of_unread if user.profile.is_archive else None
 
     return {
         "code": 1,
-        "folder_auto_mark_read": {fs.folder_title: fs.to_json() for fs in folder_settings},
+        "folder_auto_mark_read": folder_settings,
         "site_wide_days": site_wide_days,
         "is_archive": user.profile.is_archive,
     }

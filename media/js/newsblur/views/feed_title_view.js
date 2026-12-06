@@ -155,7 +155,7 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
           <% } %>\
           <%= $.favicon_html(feed, { role: type == "story" ? "button" : null }) %>\
           <span class="feed_title" dir="auto">\
-            <%= feed.get("feed_title") %>\
+            <% if (title_markup) { %><%= title_markup %><% } else { %><%- NEWSBLUR.text_utils.decode_entities(feed.get("feed_title")) %><% } %>\
           </span>\
           <div class="NB-feed-exception-icon"></div>\
           <div class="NB-feed-unfetched-icon"></div>\
@@ -178,6 +178,11 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
         </<%= list_type %>>\
         ', {
             feed: feed,
+            // feed_title_view.js: a site's name is decoded once and drawn as text (common/text_utils.js), a team
+            // site's too, which any teammate can rename for the whole team (apps/team/site_settings.py
+            // rename_team_site). A saved search's title is the reader's own markup, its query and site in bold
+            // (models/saved_searches.js), and is drawn as that markup.
+            title_markup: feed.is_search && feed.is_search() ? feed.get('feed_title') : null,
             read_filter: NEWSBLUR.classifier_filter_utils.read_filter_for_matching_view(
                 NEWSBLUR.assets.view_setting(feed.id, "read_filter"),
                 NEWSBLUR.reader.flags['classifier_filter']
@@ -221,6 +226,15 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
 
         this.$el.replaceWith($feed);
         this.setElement($feed);
+        // feed_title_view.js: a feed bar drawn again keeps the notice after a team mark as read
+        // (reader.js draw_team_mark_notice).
+        if (this.options.type == 'story' && NEWSBLUR.reader && NEWSBLUR.reader.team_mark_notice &&
+            this.$el.closest('.NB-story-titles-header').length) {
+            NEWSBLUR.reader.draw_team_mark_notice();
+        }
+        if (this.options.type == 'feed' && !this.options.feed_chooser && !this.options.organizer) {
+            this.render_team_marks();
+        }
         this.render_counts();
         this.setup_tooltips();
         this.render_updated_time();
@@ -236,6 +250,62 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
         return this;
     },
 
+    // feed_title_view.js: what a team site's row says beyond the reader's own. A site muted for the team says who
+    // muted it on a second line (apps/reader/views.py _add_team_mutes). A private placement of a team site, outside
+    // the team's band, carries a small team dot on its favicon, since saving, training or muting it there is the
+    // team's too in every read mode, and reading it is too where the site's read mode shares it
+    // (assetmodel.js team_site_mode). Rows on no team, and team sites inside the band, show neither.
+    render_team_marks: function () {
+        var feed = this.model;
+        if (!feed.is_feed() || !NEWSBLUR.assets.is_team_site(feed.id)) return;
+
+        var muted_by = !feed.get('active') && feed.get('team_muted_by');
+        if (muted_by) {
+            this.$el.addClass('NB-team-muted');
+            this.$('.feed_title').after($.make('div', { className: 'NB-team-feed-note', dir: 'auto' },
+                interpolate(gettext('Muted for the team by %(username)s'), { username: _.escape(muted_by.username) }, true)));
+        }
+
+        if (this.options.team_folder === false) {
+            var folders = this.team_folder_titles();
+            var mode = NEWSBLUR.assets.team_site_mode(feed.id);
+            var tip;
+            if (mode == 'personal') {
+                tip = ngettext(
+                    'Also in the team folder %(folders)s. Saving, training or muting it here counts for the whole team, and what you read stays your own.',
+                    'Also in the team folders %(folders)s. Saving, training or muting it here counts for the whole team, and what you read stays your own.',
+                    folders.length);
+            } else if (mode == 'receipts') {
+                tip = ngettext(
+                    'Also in the team folder %(folders)s. Saving, training or muting it here counts for the whole team, and your teammates see which stories you read.',
+                    'Also in the team folders %(folders)s. Saving, training or muting it here counts for the whole team, and your teammates see which stories you read.',
+                    folders.length);
+            } else {
+                tip = ngettext(
+                    'Also in the team folder %(folders)s. Reading, saving, training or muting it here counts for the whole team.',
+                    'Also in the team folders %(folders)s. Reading, saving, training or muting it here counts for the whole team.',
+                    folders.length);
+            }
+            // feed_title_view.js: the favicon carries the tooltip, so a click on it still opens the site's menu.
+            this.$('.feed_favicon').eq(0).attr('data-tip', interpolate(tip,
+                { folders: NEWSBLUR.Views.Folder.list_names(folders) }, true)).after(
+                $.make('span', { className: 'NB-team-site-mark', 'aria-hidden': 'true' }, [
+                    $.make('span', { className: 'NB-team-badge' })
+                ])
+            );
+        }
+    },
+
+    // feed_title_view.js: the team folders this site is in, by their titles in the feed list.
+    team_folder_titles: function () {
+        var root_title = NEWSBLUR.assets.team_root_title();
+        return _.uniq(_.compact(_.map(this.model.folders, function (folder_collection) {
+            var titles = folder_collection.parent_folder_names();
+            var path = _.compact(titles).reverse();
+            return path[0] === root_title ? path[path.length - 1] : null;
+        })));
+    },
+
     // feed_title_view.js: Display label for read_filter/order view setting identifiers,
     // which stay untranslated because they are stored preferences and sent to the server.
     setting_label: function (value) {
@@ -245,6 +315,12 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
             newest: gettext("Newest"),
             oldest: gettext("Oldest")
         };
+        // feed_title_view.js: Relevance shows as the order only with the plan; without it the list is served Newest first
+        // (common/relevance_order.js shown_order).
+        if (value == 'relevance') {
+            return NEWSBLUR.relevance_order.shown_order(value, NEWSBLUR.Globals) == 'relevance' ?
+                gettext("Relevance") : labels.newest;
+        }
         return labels[value] || value;
     },
 
@@ -452,7 +528,7 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
         }, this), 500);
 
         if (dblclick_pref == "open_and_read") {
-            NEWSBLUR.reader.mark_feed_as_read(this.model.id);
+            NEWSBLUR.reader.mark_feed_as_read(this.model.id, null, null, { anchor: this.$el });
         }
 
         if (this.model.get('feed_link')) {
@@ -485,7 +561,7 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
 
         var self = this;
         var $container = this.$('.NB-feedbar-mark-feed-read-container');
-        if ($container.length && NEWSBLUR.reader.should_confirm_mark_read('feed')) {
+        if ($container.length && NEWSBLUR.reader.should_confirm_mark_read('feed', [this.model.id])) {
             NEWSBLUR.reader.show_mark_read_confirm($container, function () {
                 NEWSBLUR.reader.mark_feed_as_read(self.model.id, days);
                 $container.fadeOut(400);
@@ -493,8 +569,13 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
             return false;
         }
 
-        NEWSBLUR.reader.mark_feed_as_read(this.model.id, days);
-        $container.fadeOut(400);
+        // feed_title_view.js: a mark that reaches teammates asks in these controls first
+        // (reader.js mark_feeds_as_read), so they fade once it is sent. A feed list row has none and asks beside itself.
+        NEWSBLUR.reader.mark_feed_as_read(this.model.id, days, null, {
+            $container: $container.length ? $container : null,
+            anchor: $container.length ? null : this.$el,
+            on_sent: function () { $container.fadeOut(400); }
+        });
         if (e) {
             return false;
         }

@@ -2161,6 +2161,45 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
         }
     }
 
+    /// Rule: on a team the credits are the owner's and only the owner manages usage billing (apps/profile/views.py
+    /// _team_billing_refusal), so a teammate reads who does in place of every billing control, in the screen and the
+    /// trainer, opens no Stripe and loads no invoices, and a refusal shows the server's words. The owner keeps them all.
+    func test_aTeammateReadsThatTheTeamsOwnerManagesUsageBilling_andTheOwnerKeepsEveryControl() {
+        withEnglishInterface {
+            let team: [String: Any] = ["is_managed_by_team_owner": true]
+            let transport = RecordingAITransport()
+            let teammate = makeModel(transport: transport, credits: credits(billingCredits.merging(team) { $1 }))
+            XCTAssertNil(teammate.stripeAction)
+            XCTAssertFalse(teammate.canEditLimit)
+            XCTAssertFalse(teammate.canTurnOffBilling)
+            teammate.load()
+            XCTAssertTrue(transport.requests(to: "/profile/usage_billing_history").isEmpty, "The owner's invoices aren't a teammate's")
+            XCTAssertEqual(teammate.historyState, .notSetUp)
+
+            let owner = makeModel(transport: RecordingAITransport(), credits: credits(billingCredits))
+            XCTAssertEqual(owner.stripeAction, .manage)
+            XCTAssertTrue(owner.canEditLimit)
+            XCTAssertTrue(owner.canTurnOffBilling)
+
+            for state in [warningCredits, pausedCredits, billingCredits, limitCredits] {
+                let ownersNotice = AICreditsNotice.make(credits(state), offersBilling: true)
+                XCTAssertNotNil(ownersNotice?.button)
+                let notice = AICreditsNotice.make(credits(state.merging(team) { $1 }), offersBilling: true)
+                XCTAssertNil(notice?.button)
+                XCTAssertEqual(notice?.messages.last, "Your team's owner manages usage billing for the team's credits.")
+                XCTAssertEqual(notice?.meter, ownersNotice?.meter, "The teammate still sees the team's month")
+            }
+
+            // AIClassifierTests.swift: an owner's profile from before the hand over still offers Turn off, and the
+            // server's refusal is what the screen says.
+            let refusal = "On a team, natural language classifiers use the team owner's credits. Only the owner manages usage billing."
+            transport.responses["/profile/cancel_usage_billing"] = ["code": -1, "reason": "team_owner_only", "message": refusal]
+            let former = makeModel(transport: transport, credits: credits(billingCredits))
+            former.turnOffUsageBilling()
+            XCTAssertEqual(former.stripeMessage, AICreditsModel.Message(text: refusal, isError: true))
+        }
+    }
+
     /// Rule: a plan without credits is pointed at upgrading, not usage billing, and a server that counts no credits
     /// has nothing to bill.
     func test_aPlanWithoutCreditsOrAServerThatCountsNoneOpensNoStripe() {

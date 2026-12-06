@@ -2306,10 +2306,13 @@ class Feed(models.Model):
         # (i.e., a user has used the Discover feature, triggering index_stories_for_discover).
         if discover_story_ids:
             if self.discover_indexed and self.archive_subscribers and self.archive_subscribers > 0:
+                from apps.relevance.tasks import ScoreFetchedStories
+
                 IndexDiscoverStories.apply_async(
                     kwargs=dict(story_ids=discover_story_ids),
                     queue="discover_indexer",
                     time_limit=settings.MAX_SECONDS_ARCHIVE_FETCH_SINGLE_FEED,
+                    link=ScoreFetchedStories.si(feed_id=self.pk, story_hashes=discover_story_ids),
                 )
             elif not self.discover_indexed:
                 logging.debug(f" ---> ~FBSkipping discover queue for {self}: not discover-indexed")
@@ -5096,6 +5099,10 @@ class MStarredStory(mongo.DynamicDocument):
     user_tags = mongo.ListField(mongo.StringField(max_length=128))
     highlights = mongo.ListField(mongo.StringField(max_length=16384))
     image_urls = mongo.ListField(mongo.StringField(max_length=1024))
+    # models.py: a story saved for a team (apps/team/saves.py) is kept on the team owner's account, user_id, with
+    # the team it was saved for and the teammate who saved it. A save without team_id is its account's own.
+    team_id = mongo.IntField()
+    saved_by = mongo.IntField()
 
     meta = {
         "collection": "starred_stories",
@@ -5141,9 +5148,12 @@ class MStarredStory(mongo.DynamicDocument):
         order="newest",
         date_filter_start=None,
         date_filter_end=None,
+        whose=None,
     ):
+        # models.py: whose, when given, is a Q naming the saves searched in place of user_id's own, a teammate's own
+        # and their team's (apps/team/saves.py SavedStories.whose).
         stories_db = cls.objects(
-            Q(user_id=user_id)
+            (Q(user_id=user_id) if whose is None else whose)
             & (
                 Q(story_title__icontains=query)
                 | Q(story_author_name__icontains=query)
@@ -5570,6 +5580,16 @@ class MStarredStoryCounts(mongo.Document):
             return
         if story_count and story_count.count <= 0:
             story_count.delete()
+
+    @classmethod
+    def adjust_highlights_count(cls, user_id, highlights_before, highlights):
+        """Keep the count of an account's saves that have highlights, the Highlights count, as one save's
+        highlights go from highlights_before ([] for a new save) to highlights: one more when a save with none
+        gains any, however many at once, one fewer when its last ones go, and no change while it keeps some, as
+        when one highlight is replaced by another. A person's own saves (apps/reader/views.py) and a team's
+        (apps/team/saves.py) are both counted this way."""
+        if bool(highlights) != bool(highlights_before):
+            cls.adjust_count(user_id, highlights=True, amount=1 if highlights else -1)
 
     @classmethod
     def switch_feed(cls, original_feed_id, duplicate_feed_id):
@@ -6606,6 +6626,7 @@ def merge_feeds_locked(original_feed_id, duplicate_feed_id, force=False, preserv
     from apps.notifications.models import MUserFeedNotification
     from apps.reader.models import MCustomFeedIcon, UserSubscription
     from apps.social.models import MSharedStory
+    from apps.team.models import TeamFeed
 
     if original_feed_id == duplicate_feed_id:
         logging.info(" ***> Merging the same feed. Ignoring...")
@@ -6695,6 +6716,9 @@ def merge_feeds_locked(original_feed_id, duplicate_feed_id, force=False, preserv
 
     # Switch custom feed icons to the new feed
     MCustomFeedIcon.switch_feed(original_feed.pk, duplicate_feed.pk)
+
+    # Switch the sites in team folders to the new feed, before deleting the duplicate would take them along
+    TeamFeed.switch_feed(original_feed.pk, duplicate_feed.pk)
 
     def delete_story_feed(model, feed_field="feed_id"):
         duplicate_stories = model.objects(**{feed_field: duplicate_feed.pk})

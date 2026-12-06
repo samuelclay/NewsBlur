@@ -12,10 +12,16 @@ import com.newsblur.network.StoryApi
 import com.newsblur.network.domain.UnreadCountResponse
 import com.newsblur.preference.PrefsRepo
 import com.newsblur.service.NBSync
+import com.newsblur.relevance.RelevanceList
+import com.newsblur.relevance.RelevanceLists
+import com.newsblur.relevance.RelevancePress
+import com.newsblur.relevance.RelevanceRules
 import com.newsblur.service.NbSyncManager
 import com.newsblur.service.NbSyncManager.UPDATE_METADATA
 import com.newsblur.service.NbSyncManager.UPDATE_STORY
 import com.newsblur.service.SyncServiceState
+import com.newsblur.team.TeamState
+import com.newsblur.team.TeamStateStore
 import com.newsblur.util.CursorFilters
 import com.newsblur.util.FeedSet
 import com.newsblur.util.FeedUtils
@@ -63,6 +69,7 @@ class RealtimeUpdates internal constructor(
     private val random: Random,
     private val requestSync: () -> Unit,
     private val submitUpdate: (Int) -> Unit,
+    private val team: () -> TeamState? = TeamStateStore::peek,
 ) {
     @Inject
     constructor(
@@ -160,11 +167,20 @@ class RealtimeUpdates internal constructor(
     private var starredJob: Job? = null
     private var reloadJob: Job? = null
 
+    private val teamSiteMessages = TeamSiteFollow.Messages()
+    private val teamGenerations = TeamSiteFollow.Generations()
+    private val pendingTeamSites = LinkedHashSet<String>()
+    private var teamFollowJob: Job? = null
+
     private val pendingNewStories = LinkedHashMap<String, Long>()
     // Announced stories that passed the open list's checks but aren't among the NEW_STORIES_CAP a tap would show, each
     // with its date in seconds. A refill (refillLocked) fetches some while they stay counted here until they land.
     private val unfetchedNewStories = LinkedHashMap<String, Long>()
     private val newStoryTimestamps = HashMap<String, Long>()
+
+    // Counted stories of a list in relevance order that no snapshot could place yet (offerUnplacedLocked); a refill
+    // leaves them be, and a page bringing the snapshot fetches them (relevanceOutcome).
+    private val unplacedNewStories = LinkedHashSet<String>()
     private var newStoryFetchJob: Job? = null
     private val _newStories = MutableStateFlow(NewStories.NONE)
     val newStories: StateFlow<NewStories> = _newStories.asStateFlow()
@@ -173,6 +189,9 @@ class RealtimeUpdates internal constructor(
         for (event in RealtimeMessage.EVENTS) {
             socketClient.subscribeArguments(event) { arguments -> onSocketEvent(event, arguments) }
         }
+        // RealtimeUpdates.kt: each page a list in relevance order takes, or its failed first page, ends the wait of the
+        // new stories held for its snapshot; the list's lock is held when it says so, so the step runs in scope.
+        RelevanceList.pageOutcomes = { key -> scope.launch { relevanceOutcome(key) } }
     }
 
     // ===== Lifecycle =====
@@ -252,6 +271,11 @@ class RealtimeUpdates internal constructor(
             newStoryFetchJob?.cancel()
             newStoryFetchJob = null
             pendingNewStories.clear()
+            // A team site changed while the connection was down is followed by the next sync (UnreadsSubService.kt).
+            teamFollowJob?.cancel()
+            teamFollowJob = null
+            pendingTeamSites.clear()
+            teamGenerations.clear()
         }
         // The catch-up after the next connection covers every count this batch would have refreshed.
         countBatcher.clear()
@@ -366,11 +390,38 @@ class RealtimeUpdates internal constructor(
 
     internal fun handle(message: RealtimeMessage) {
         when (message) {
-            is RealtimeMessage.StoryReadState -> queueRead(message.storyHash, message.read)
-            is RealtimeMessage.CountsChanged -> queueCountsForMessage(message.feedIds, message.skipOpenList)
+            is RealtimeMessage.StoryReadState -> {
+                noteTeamStoryMessage(message)
+                queueRead(message.storyHash, message.read)
+            }
+            is RealtimeMessage.CountsChanged -> {
+                queueCountsForMessage(message.feedIds, message.skipOpenList)
+                // RealtimeUpdates.kt: skipOpenList marks user:update feed: (and social:, never a team site), which a
+                // single read sends too; refresh: is always a change to whole sites.
+                followTeamSites(message.feedIds, feedMessage = message.skipOpenList)
+            }
             is RealtimeMessage.StarredChanged -> onStarredChanged(message)
             RealtimeMessage.InteractionNew -> Unit // No Android screen shows an unread interactions badge.
-            RealtimeMessage.ReloadFeeds -> scheduleFeedListReload()
+            is RealtimeMessage.TeamReader -> onTeamReader(message)
+            // RealtimeUpdates.kt: a teammate's press shows on the story's row and menus; the list doesn't move, as on the
+            // web. A press of this person's still waiting stays what every copy shows, and a failure goes back to theirs.
+            is RealtimeMessage.RelevanceVote -> {
+                val vote = message.vote
+                val held = RelevancePress.Store.Held(vote.value, vote.username)
+                if (!RelevanceLists.presses.heard(vote.storyHash, held)) RelevanceLists.setHeld(vote.storyHash, held)
+                NbSyncManager.submitUpdate(NbSyncManager.UPDATE_STORY)
+            }
+            // RealtimeUpdates.kt: the background ranked what the open list's snapshot left unranked. The list offers
+            // Sort again rather than reordering itself (relevance/RelevanceList.kt heardRanked); a list not open, or
+            // one opened again since with another snapshot, hears nothing.
+            is RealtimeMessage.RelevanceRanked -> {
+                val open = synchronized(lock) { openList }
+                if (RelevanceLists.peek(open)?.heardRanked(message.snapshot) == true) submitUpdate(UPDATE_STORY)
+            }
+            RealtimeMessage.ReloadFeeds -> {
+                followTeamSites(null, feedMessage = false)
+                scheduleFeedListReload()
+            }
             is RealtimeMessage.FeedFetched ->
                 queueCounts(listOf(message.feedId), subscriberJitter(message.feedId, FETCH_JITTER_PER_SUBSCRIBER, FETCH_JITTER_CAP))
             is RealtimeMessage.NewStory -> onNewStory(message)
@@ -420,6 +471,150 @@ class RealtimeUpdates internal constructor(
         if (!applied) return
         dropReadFromNewStories(readHashes)
         submitUpdate(UPDATE_STORY or UPDATE_METADATA)
+    }
+
+    // ===== Team readers =====
+
+    // RealtimeUpdates.kt: a teammate read team stories (TeamReadStatus.kt). Each stored copy lists them as a reader, so
+    // the open list's "Read by" pill and "3 of 5 read", and the open story's "Read by" line, follow at once. Whether the
+    // story turned read is the story:read beside it, for a shared site only. A story not stored here gets its readers
+    // with the story when it is next fetched. team:unread changes nothing: a story keeps who has read it.
+    private fun onTeamReader(message: RealtimeMessage.TeamReader) {
+        if (message.unread) return
+        val account = currentAccount()
+        writeForAccount(account) {
+            if (dbHelper.addStoryTeamReader(message.storyHashes, message.userId, message.timeSeconds)) {
+                submitUpdate(UPDATE_STORY)
+            }
+        }
+    }
+
+    // ===== Team sites changed as a whole =====
+
+    // RealtimeUpdates.kt: a team site's story:read or story:unread, kept so the feed: of the same single read isn't
+    // taken for a change to the whole site (TeamSiteFollow.kt).
+    private fun noteTeamStoryMessage(message: RealtimeMessage.StoryReadState) {
+        val feedId = message.storyHash.substringBefore(':')
+        if (team()?.isTeamSite(feedId) != true) return
+        synchronized(lock) { teamSiteMessages.heardStoryMessage(feedId, clock(), unread = !message.read) }
+        teamGenerations.heardStory(feedId)
+    }
+
+    /**
+     * A team site the open list shows was marked read, marked unread by days or put back by an Undo, by a teammate or
+     * on another device: the server tells feed:, refresh: or reload:feeds (null feedIds), with no message per story. Its
+     * stored stories take the read state the server has now (followTeamSitesNow), so the open list follows the counts.
+     */
+    private fun followTeamSites(
+        feedIds: List<String>?,
+        feedMessage: Boolean,
+    ) {
+        val team = team() ?: return
+        synchronized(lock) {
+            val now = clock()
+            val candidates =
+                if (feedMessage && feedIds != null) {
+                    // Every feed: is noted, even for a site the open list doesn't show, so the next one pairs right.
+                    feedIds.filter { team.isTeamSite(it) && !teamSiteMessages.feedMessageIsSingleRead(it, now) }
+                } else {
+                    feedIds
+                }
+            val open = openList ?: return
+            val sites = TeamSiteFollow.sites(candidates, team) { open.coversApiId(it) }
+            if (sites.isEmpty()) return
+            pendingTeamSites += sites
+            if (teamFollowJob?.isActive == true) return
+            // A refresh: and the feed: beside it, or an Undo's several, are asked about together.
+            teamFollowJob =
+                scope.launch {
+                    delay(USER_UPDATE_DEBOUNCE_MILLIS)
+                    followTeamSitesNow()
+                }
+        }
+    }
+
+    private suspend fun followTeamSitesNow() {
+        val sites =
+            synchronized(lock) {
+                teamFollowJob = null
+                pendingTeamSites.toList().also { pendingTeamSites.clear() }
+            }
+        if (sites.isEmpty() || !isLive()) return
+        if (dbHelper.getUntriedActionCount() > 0) {
+            // RealtimeUpdates.kt: this device's own reads go first, as for counts, so the answer already holds them.
+            synchronized(lock) {
+                pendingTeamSites += sites
+                if (teamFollowJob?.isActive != true) {
+                    teamFollowJob =
+                        scope.launch {
+                            delay(PENDING_ACTION_RETRY_MILLIS)
+                            followTeamSitesNow()
+                        }
+                }
+            }
+            return
+        }
+        val generation = teamGenerations.asking(sites)
+        val account = currentAccount()
+        val requestStartedAt = clock()
+        val listed = unreadHashesOf(sites) ?: return
+        val answered = LinkedHashMap(listed)
+        // RealtimeUpdates.kt: the sites left out of an answer about several (TeamSiteFollow.kt Answer) are asked about
+        // together in one more request, where the server lists every site asked when it has nothing unread to list for
+        // any of them. One left out of that too keeps its stories as they are. Never more than one extra request.
+        val missing = sites.filter { it !in listed }
+        if (missing.isNotEmpty()) {
+            unreadHashesOf(missing)?.let { again -> missing.forEach { site -> again[site]?.let { answered[site] = it } } }
+        }
+        val askAgain = mutableListOf<String>()
+        var stored: List<String> = emptyList()
+        var turnedRead: Set<String> = emptySet()
+        val wrote =
+            writeForAccount(account) {
+                // RealtimeUpdates.kt: whether the answer is still the newest word on each site is decided while holding
+                // the write, so no newer answer can be stored between that check and this write. A story message heard
+                // while the answer was on its way may be newer than the answer, so its site is asked about again and
+                // keeps what the message did meanwhile.
+                stored =
+                    sites.filter { site ->
+                        when (teamGenerations.verdict(generation, site)) {
+                            TeamSiteFollow.Generations.Verdict.STORE -> true
+                            TeamSiteFollow.Generations.Verdict.SUPERSEDED -> false
+                            TeamSiteFollow.Generations.Verdict.ASK_AGAIN -> {
+                                askAgain += site
+                                false
+                            }
+                        }
+                    }
+                val answer = TeamSiteFollow.Answer(stored, answered)
+                // BlurDatabaseHelper.java keeps any story this device changed after the request started, or still has
+                // queued, as this device left it: that change reaches the server after the answer.
+                dbHelper.reconcileServerUnreadHashes(
+                    answer.unread,
+                    requestStartedAt,
+                    { it in stored && it in answered },
+                    { site, millis -> answer.speaksForUnlisted(site, millis) },
+                )
+                turnedRead = answer.turnedRead(dbHelper.getUnreadStoryTimestamps().filterKeys { it.substringBefore(':') in stored })
+                dbHelper.markStoryHashesRead(turnedRead, requestStartedAt)
+            }
+        if (askAgain.isNotEmpty()) followTeamSites(askAgain, feedMessage = false)
+        if (!wrote) return
+        dropReadFromNewStories(turnedRead.toList())
+        submitUpdate(UPDATE_STORY or UPDATE_METADATA)
+        // The open list's own counts follow its story messages, and a site changed as a whole sends none.
+        queueCounts(sites, 0)
+    }
+
+    // RealtimeUpdates.kt: the unread stories of these sites by site, or null when the request failed.
+    private suspend fun unreadHashesOf(sites: List<String>): Map<String, List<Array<String>>>? {
+        val response = storyApi.getUnreadStoryHashes(sites)
+        val listed = response.unreadHashes
+        if (response.isError || !response.authenticated || listed == null) {
+            Log.w(this, "couldn't follow ${sites.size} team sites changed elsewhere")
+            return null
+        }
+        return listed
     }
 
     // ===== Counts =====
@@ -546,6 +741,58 @@ class RealtimeUpdates internal constructor(
         synchronized(lock) {
             if (openList == fs) clearNewStoriesLocked()
         }
+    }
+
+    /**
+     * Whether the pill puts its stories at their places in their groups instead of at the list's edge: a list in
+     * relevance order (NewStoriesPill.kt, placeNewStoriesForTap).
+     */
+    fun placesByRank(fs: FeedSet): Boolean = CursorFilters(prefsRepo, fs).storyOrder == StoryOrder.RELEVANCE
+
+    // RealtimeUpdates.kt: the open list's relevance state while it is in relevance order (relevance/RelevanceLists.kt).
+    private fun relevanceListOf(fs: FeedSet): RelevanceList? = if (placesByRank(fs)) RelevanceLists.peek(fs) else null
+
+    /**
+     * NewStoriesPill.kt's tap on a list in relevance order (the web's insert_relevance_new_stories). Up to the cap each
+     * waiting story joins the open list once, at the place the server gave it in its group, and nothing listed moves:
+     * returns the stories placed. Past the cap, with stories counted but never fetched, it returns null and the list opens
+     * afresh, which sorts every one in. Nothing is placed in a list reloaded, switched or given another snapshot since
+     * (session, and the snapshot the stories were placed in).
+     */
+    fun placeNewStoriesForTap(
+        fs: FeedSet,
+        session: Long,
+    ): List<String>? {
+        val hashes =
+            synchronized(lock) {
+                val current = _newStories.value
+                if (current.feedSet != fs || current.count == 0) return emptyList()
+                clearNewStoriesLocked()
+                if (current.overCap) return null
+                current.storyHashes
+            }
+        val list = relevanceListOf(fs) ?: return null
+        val snapshot = list.snapshot
+        var placed = emptyList<String>()
+        // RealtimeUpdates.kt: the paging lock, then the database's (placeRelevanceMoves), as SyncService.kt's page commits.
+        // A story with no place in the list's opening now (it started again since the story was fetched) has the list
+        // open afresh instead, which sorts it in.
+        synchronized(syncServiceState.pendingFeedMutex) {
+            val waiting = list.arrivalsFor(hashes) ?: return null
+            val arrivals = waiting.filter { it.rank != null && !dbHelper.isStoryInReadingSession(it.hash) }
+            dbHelper.placeRelevanceMoves(
+                session,
+                { list.snapshot == snapshot },
+                {},
+                emptyMap(),
+                arrivals.associate { it.hash to it.rank!! },
+                emptyList(),
+            ) {
+                list.noteStories(arrivals)
+                placed = arrivals.map { it.hash }
+            }
+        }
+        return placed
     }
 
     /**
@@ -679,11 +926,52 @@ class RealtimeUpdates internal constructor(
             story.isStoryVisibleInState(filters.stateFilter) &&
             (filters.readFilter == ReadFilter.ALL || !story.read)
 
+    /**
+     * A list in relevance order took a page or its first page failed (relevance/RelevanceList.kt pageOutcomes, handed on
+     * in scope, since the list's lock is held then). When it is the open list: with its snapshot, the new stories that
+     * waited, and those counted unplaced, are fetched with it; with no snapshot to be had, the waiting ones are counted
+     * unplaced. A list still waiting on its first page keeps its stories waiting.
+     */
+    private fun relevanceOutcome(key: String) {
+        synchronized(lock) {
+            val fs = openList ?: return
+            if (!placesByRank(fs) || RelevanceLists.keyOf(fs) != key) return
+            val list = RelevanceLists.peek(fs)
+            if (list != null && list.answered && list.snapshot != null) {
+                if (unplacedNewStories.isNotEmpty()) {
+                    // RealtimeUpdates.kt: they stay counted while their fetch is out, and its answer takes them out of
+                    // the count (fetchNewStories), so the pill stays up and a tap meanwhile opens the list afresh.
+                    unplacedNewStories.forEach { hash -> unfetchedNewStories[hash]?.let { pendingNewStories[hash] = it } }
+                    unplacedNewStories.clear()
+                }
+                if (pendingNewStories.isNotEmpty() && newStoryFetchJob?.isActive != true) {
+                    newStoryFetchJob = scope.launch { fetchNewStories(fs) }
+                }
+            } else if (list == null || list.failed || list.answered) {
+                offerUnplacedLocked(fs)
+            }
+        }
+    }
+
+    // RealtimeUpdates.kt: new stories a list in relevance order can't place yet are counted, as stories past the cap
+    // are, and the pill's tap opens the list afresh, which sorts them in (placeNewStoriesForTap). They are fetched with
+    // the snapshot if a page of the list brings one first (relevanceOutcome).
+    private fun offerUnplacedLocked(fs: FeedSet) {
+        if (pendingNewStories.isEmpty()) return
+        pendingNewStories.forEach { (hash, seconds) ->
+            unfetchedNewStories.putIfAbsent(hash, seconds)
+            unplacedNewStories += hash
+        }
+        pendingNewStories.clear()
+        publishUnfetchedLocked(fs)
+    }
+
     private fun clearNewStoriesLocked() {
         newStoryFetchJob?.cancel()
         newStoryFetchJob = null
         pendingNewStories.clear()
         unfetchedNewStories.clear()
+        unplacedNewStories.clear()
         newStoryTimestamps.clear()
         _newStories.value = NewStories.NONE
     }
@@ -703,7 +991,7 @@ class RealtimeUpdates internal constructor(
     ) {
         val room = NEW_STORIES_CAP - loadedSecondsLocked(fs).size - pendingNewStories.size
         if (room <= 0) return
-        val counted = unfetchedNewStories.filterKeys { it !in pendingNewStories }
+        val counted = unfetchedNewStories.filterKeys { it !in pendingNewStories && it !in unplacedNewStories }
         if (counted.isEmpty()) return
         NewStoryRules.pickForTap(counted, room, newestFirst).forEach { pendingNewStories[it] = counted.getValue(it) }
         if (newStoryFetchJob?.isActive == true) return
@@ -751,7 +1039,7 @@ class RealtimeUpdates internal constructor(
             // RealtimeUpdates.kt keeps the 20 stories a tap would show loaded. A story that isn't among them, by date in
             // the list's order, is only counted, so a list left open overnight never holds more than 20.
             val held = loadedSecondsLocked(fs).values + pendingNewStories.values
-            if (!NewStoryRules.belongsAmongLoaded(message.timestampSeconds, held, NEW_STORIES_CAP, order == StoryOrder.NEWEST)) {
+            if (!NewStoryRules.belongsAmongLoaded(message.timestampSeconds, held, NEW_STORIES_CAP, order != StoryOrder.OLDEST)) {
                 unfetchedNewStories[message.storyHash] = message.timestampSeconds
                 publishUnfetchedLocked(fs)
                 return
@@ -777,9 +1065,21 @@ class RealtimeUpdates internal constructor(
                     clearNewStoriesLocked()
                     return
                 }
+                // RealtimeUpdates.kt: a list in relevance order asks for its new stories with the snapshot its first page
+                // brings, so they wait, with nothing scheduled, until the list says how that page went
+                // (relevanceOutcome). With no snapshot to be had (the list isn't held, its first page didn't come, or
+                // came without one) they are counted unplaced instead.
+                if (placesByRank(fs)) {
+                    val list = RelevanceLists.peek(fs)
+                    if (list == null || list.failed || (list.answered && list.snapshot == null)) {
+                        offerUnplacedLocked(fs)
+                        return
+                    }
+                    if (!list.answered) return
+                }
                 // Load only those among the 20 a tap would show, with what's loaded already; newer arrivals since may
                 // have pushed some waiting stories out of them, and those are counted instead.
-                val newestFirst = CursorFilters(prefsRepo, fs).storyOrder == StoryOrder.NEWEST
+                val newestFirst = CursorFilters(prefsRepo, fs).storyOrder != StoryOrder.OLDEST
                 val kept = NewStoryRules.pickForTap(loadedSecondsLocked(fs) + pendingNewStories, NEW_STORIES_CAP, newestFirst).toSet()
                 val outside = pendingNewStories.filterKeys { it !in kept }
                 if (outside.isNotEmpty()) {
@@ -796,7 +1096,19 @@ class RealtimeUpdates internal constructor(
         if (requested.isEmpty()) return
         val hashes = requested.keys.toList()
         if (BuildConfig.DEBUG) android.util.Log.d(LOG_TAG, "fetching new stories $hashes")
-        val response = storyApi.getStoriesByHash(hashes)
+        // RealtimeUpdates.kt: a list open in relevance order asks with its snapshot, which places each new story in its
+        // group (relevance/RelevanceList.kt takeArrivals); a list in any other order asks as it always has.
+        val relevance = relevanceListOf(fs)
+        val snapshot = relevance?.snapshot
+        val placing = relevance != null && snapshot != null
+        val response =
+            storyApi.getStoriesByHash(hashes, relevance = if (placing) RelevanceRules.arrivalParams(snapshot!!, fs) else emptyList())
+        if (placing && response?.relevanceReason != null) {
+            // RealtimeUpdates.kt: an order out of date places nothing; the list says so, and its Refresh sorts them in.
+            relevance!!.markStale(snapshot!!)
+            submitUpdate(UPDATE_STORY)
+            return
+        }
         val stories = response?.stories
         if (response == null || response.isError || stories == null) {
             Log.w(this, "couldn't fetch ${hashes.size} new stories")
@@ -814,10 +1126,22 @@ class RealtimeUpdates internal constructor(
         if (!writeForAccount(account) { dbHelper.insertStories(response, filters.stateFilter, false) }) return
         val placement = NewStoryRules.placement(filters.storyOrder, syncServiceState.isFeedSetExhausted(fs)) ?: return
         val subscribed = synchronized(lock) { subscribedFeedIds }
-        val accepted =
+        val shows =
             stories.filter { story ->
                 story.storyHash in hashes && showsInList(story, fs, filters, subscribed) &&
                     !dbHelper.isStoryInReadingSession(story.storyHash)
+            }
+        // RealtimeUpdates.kt: in relevance order the answer's counts hold the new stories, and the pill offers only those
+        // placed above where the list's paging has reached, in a group that is open; paging brings the rest, and a
+        // collapsed group only counts its own. A list opened again since, with another snapshot, takes none of them.
+        val accepted =
+            if (placing) {
+                val places =
+                    relevance!!.takeArrivals(snapshot!!, response.relevanceCounts, response.relevanceHidden, shows.mapNotNull(RelevanceLists::pageStory))
+                submitUpdate(UPDATE_STORY)
+                shows.filter { places?.get(it.storyHash) == RelevanceList.Arrival.INSERT }
+            } else {
+                shows
             }
         if (BuildConfig.DEBUG) {
             android.util.Log.d(LOG_TAG, "fetched ${stories.size} new stories, ${accepted.size} shown by the list's filter")
@@ -867,6 +1191,7 @@ class RealtimeUpdates internal constructor(
             pendingNewStories.keys.removeAll(read)
             val unfetchedBefore = unfetchedNewStories.size
             unfetchedNewStories.keys.removeAll(read)
+            unplacedNewStories.removeAll(read)
             if (remaining.size == current.storyHashes.size && unfetchedNewStories.size == unfetchedBefore) return
             _newStories.value =
                 if (remaining.isEmpty() && unfetchedNewStories.isEmpty()) {

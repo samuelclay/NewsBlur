@@ -1,5 +1,5 @@
-// reader_preferences_art.js: the small drawings on the option cards in Preferences
-// (reader_preferences.js make_cards). Each one is a 120 by 76 sketch of the part of the reader a
+// reader_preferences_art.js: the small drawings on the option cards in Preferences and the team
+// dialog (common/settings_dialog.js make_cards). Each one is a 120 by 76 sketch of the part of the reader a
 // choice changes, drawn from a handful of shapes. Shapes take their colors from the --nb-art-*
 // variables in css/reader/reader.css, so the drawings follow the reader's theme.
 //
@@ -92,6 +92,48 @@ NEWSBLUR.PreferencesArt = (function () {
         return out.join('');
     };
 
+    // A head and shoulders, the head centered on x, y.
+    var person = function (x, y, c) {
+        return C(x, y, 6, c) + P('M' + (x - 10) + ' ' + (y + 19) + 'a10 9 0 0 1 20 0z', c);
+    };
+    // A teammate in a list of them: a small head and a name, with a button at the end.
+    var teammate = function (y, button) {
+        return C(52, y, 5, 'ak') + B(62, y - 2, 26, 'al') + R(94, y - 6, 18, 12, button ? 'aa' : 'al', 6) +
+            (button ? P('M103 ' + (y - 3) + 'v6M100 ' + y + 'h6', 'astroke') : '');
+    };
+    // A small head and shoulders centered on x, the head at y, scaled by s.
+    var head = function (x, y, c, s) {
+        s = s || 1;
+        return C(x, y, 4.2 * s, c) + P('M' + (x - 7 * s) + ' ' + (y + 12 * s) + 'a' + (7 * s) + ' ' + (6.4 * s) + ' 0 0 1 ' + (14 * s) + ' 0z', c);
+    };
+    // Five teammates in a row, those in chosen standing on a bar that says they get the folder.
+    var team_row = function (chosen) {
+        return page() + _.map([16, 38, 60, 82, 104], function (x, i) {
+            var gets = !chosen || _.contains(chosen, i);
+            return head(x, 25, gets ? 'aa' : 'al', 1.15) + (gets && chosen ? R(x - 9, 52, 18, 4, 'aa', 2) : '');
+        }).join('') + (chosen ? '' : R(8, 52, 104, 4, 'aa', 2));
+    };
+    // A team folder's read modes, as media/prototypes/team-core/prototype-art.js drew them. A face in a row of faces,
+    // cut out of the page so overlapping faces stay apart; a read mark; one story row in a narrow column, strong when
+    // unread; and a teammate's own column, their head over their own unread stories.
+    var read_face = function (x, y, c) { return C(x, y, 5, 'ap') + C(x, y, 4, c); };
+    var read_tick = function (x, y) { return C(x, y, 3.6, 'ag') + P('M' + (x - 1.7) + ' ' + y + 'l1.2 1.3l2.3-2.6', 'astroke'); };
+    var read_story = function (x, y, w, unread) {
+        return C(x + 3, y + 2, 2, unread ? 'aa' : 'al') + B(x + 8, y, w - 8, unread ? 'ab' : 'al');
+    };
+    var read_column = function (x, w, c, pattern) {
+        return R(x, 4, w, 68, 'as', 4) + head(x + w / 2, 13, c) + _.map(pattern, function (unread, i) {
+            return read_story(x + 5, 30 + i * 11, w - 10, unread);
+        }).join('');
+    };
+    // A team folder above five teammates, those who edit it in the accent color with a line up to it.
+    var folder_editors = function (editors) {
+        return page() + P('M42 6h14l4 5h18v19h-36z', 'ak') + _.map([16, 38, 60, 82, 104], function (x, i) {
+            var edits = !editors || _.contains(editors, i);
+            return (edits ? P('M' + x + ' 42L60 31', 'aline') : '') + head(x, 50, edits ? 'aa' : 'al', 1.05);
+        }).join('');
+    };
+
     var art = {
 
         // ----- General -----
@@ -130,6 +172,15 @@ NEWSBLUR.PreferencesArt = (function () {
         'layout-magazine': function () { return reader(_.map(_.range(3), function (i) { var y = 5 + i * 23; return R(40, y, 76, 20, 'as', 3) + R(92, y + 3, 20, 14, 'al', 2) + B(44, y + 4, 38, 'ab') + B(44, y + 11, 44, 'al', 3); }).join('')); },
         'sort-newest': function () { return page() + rows(8, 6, 80, 4, { preview: false, h: 14 }) + arrow(104, 12, 104, 64) + C(104, 12, 3, 'aa'); },
         'sort-oldest': function () { return page() + rows(8, 6, 80, 4, { preview: false, h: 14 }) + arrow(104, 64, 104, 12) + C(104, 64, 3, 'aa'); },
+        // reader_preferences_art.js: Relevance (common/relevance_order.js): groups of stories under headers whose four
+        // bars fill by how relevant the group is.
+        'sort-relevance': function () {
+            var group = function (y, level) {
+                var bars = _.map(_.range(4), function (i) { return R(10 + i * 4, y + 9 - (i + 1) * 2, 3, (i + 1) * 2, i < level ? 'aa' : 'al', 1); }).join('');
+                return R(4, y, 112, 12, 'as', 2) + bars + B(30, y + 4, 40, 'ab') + row(8, y + 14, 104, { preview: false, h: 10 });
+            };
+            return page() + group(3, 4) + group(28, 2) + group(53, 0);
+        },
         'filter-all': function () { return page() + row(8, 6, 104, { dot: 'aa', preview: false, h: 14 }) + row(8, 23, 104, { dot: 'al', read: true, preview: false, h: 14 }) + row(8, 40, 104, { dot: 'aa', preview: false, h: 14 }) + row(8, 57, 104, { dot: 'al', read: true, preview: false, h: 14 }); },
         'filter-unread': function () { return page() + row(8, 6, 104, { dot: 'aa', preview: false, h: 14 }) + row(8, 23, 104, { dot: 'aa', preview: false, h: 14 }); },
         'preview-on': function () { return page() + rows(8, 6, 104, 4); },
@@ -198,7 +249,40 @@ NEWSBLUR.PreferencesArt = (function () {
         'keys-scroll': function () { return page() + B(12, 9, 50, 'ab', 5) + text(12, 21, 82, 7) + R(106, 6, 4, 64, 'al', 2) + R(106, 22, 4, 22, 'ak', 2) + arrow(98, 30, 98, 58); },
         'space-bottom': function () { return page() + text(10, 6, 100, 5) + R(0, 44, 120, 2, 'aa', 0) + B(10, 54, 60, 'ab', 5) + text(10, 65, 100, 1); },
         'space-half': function () { return page() + text(10, 6, 100, 3) + R(0, 30, 120, 2, 'aa', 0) + B(10, 40, 60, 'ab', 5) + text(10, 51, 100, 3); },
-        'space-scroll': function () { return page() + B(12, 9, 50, 'ab', 5) + text(12, 21, 82, 7) + R(106, 6, 4, 64, 'al', 2) + R(106, 30, 4, 26, 'ak', 2) + arrow(98, 14, 98, 60); }
+        'space-scroll': function () { return page() + B(12, 9, 50, 'ab', 5) + text(12, 21, 82, 7) + R(106, 6, 4, 64, 'al', 2) + R(106, 30, 4, 26, 'ak', 2) + arrow(98, 14, 98, 60); },
+
+        // ----- Team (reader_team.js) -----
+
+        // A manager looks after the teammates, adding and removing them. A member reads.
+        'role-manager': function () { return page() + R(0, 0, 38, 76, 'as', 0) + person(19, 27, 'aa') + teammate(17, true) + teammate(38) + teammate(59); },
+        'role-member': function () { return page() + R(0, 0, 38, 76, 'as', 0) + person(19, 27, 'ak') + rows(42, 6, 76, 3, { h: 19, gap: 4, read: [1] }); },
+
+        // Who gets a team folder: the whole team, or the teammates picked for it.
+        'team-gets-everyone': function () { return team_row(null); },
+        'team-gets-chosen': function () { return team_row([0, 2]); },
+
+        // How a team folder is read. Shared: three teammates over one list, read once for all of them. Read receipts:
+        // one list, each story with the faces of the teammates who read it. Personal: three teammates, each with their
+        // own unread stories.
+        'team-read-shared': function () {
+            return page() + head(34, 10, 'aa') + head(60, 10, 'ag') + head(86, 10, 'ao') + R(12, 29, 96, 42, 'as', 4) +
+                read_tick(22, 38) + B(30, 36, 62, 'al') + read_tick(22, 50) + B(30, 48, 48, 'al') + C(22, 62, 2.2, 'aa') + B(30, 60, 56, 'ab');
+        },
+        'team-read-receipts': function () {
+            return page() + _.map([['aa', 'ag', 'ao'], ['ag'], ['aa', 'ag', 'ao', 'ar'], []], function (faces, i) {
+                var y = 7 + i * 17;
+                return B(10, y + 1, 52, 'ab') + B(10, y + 8, 38, 'al', 3) + _.map(faces, function (c, j) {
+                    return read_face(106 - j * 8, y + 5, c);
+                }).join('');
+            }).join('');
+        },
+        'team-read-personal': function () {
+            return page() + read_column(5, 34, 'aa', [1, 0, 1]) + read_column(43, 34, 'ag', [0, 0, 1]) + read_column(81, 34, 'ao', [1, 1, 0]);
+        },
+
+        // Who edits the team's folders: everyone on the team, or the owner and managers.
+        'team-folders-everyone': function () { return folder_editors(null); },
+        'team-folders-managers': function () { return folder_editors([0, 1]); }
 
     };
 

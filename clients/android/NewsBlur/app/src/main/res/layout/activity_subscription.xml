@@ -7,7 +7,9 @@
 
     <include layout="@layout/toolbar_newsblur" />
 
-    <androidx.core.widget.NestedScrollView
+    <!-- activity_subscription.xml: a NestedScrollView that says which accessibility actions it took, so the screen
+         can tell a reader's scroll by TalkBack from its own (TeamPlansFollow.kt). -->
+    <com.newsblur.view.AccessibilityActionScrollView
         android:id="@+id/container"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -118,6 +120,31 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp" />
 
+            <!-- activity_subscription.xml: under the Premium Pro card, for an account on no team, the line that brings
+                 the "For teams" row into view (TeamCallouts.kt), drawn in the Play build only. -->
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/text_pro_team_callout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="?attr/selectableItemBackground"
+                android:gravity="center_vertical|start"
+                android:minHeight="48dp"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:textAlignment="viewStart"
+                android:textSize="14sp"
+                android:visibility="gone" />
+
+            <!-- activity_subscription.xml: the "For teams" row (TeamPlansSection.kt), drawn in the Play build only. -->
+            <LinearLayout
+                android:id="@+id/container_team_plans"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="32dp"
+                android:orientation="vertical"
+                android:visibility="gone" />
+
             <androidx.appcompat.widget.AppCompatTextView
                 android:id="@+id/text_no_subscriptions"
                 android:layout_width="match_parent"
@@ -142,6 +169,6 @@
 
         </LinearLayout>
 
-    </androidx.core.widget.NestedScrollView>
+    </com.newsblur.view.AccessibilityActionScrollView>
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

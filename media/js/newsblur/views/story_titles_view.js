@@ -41,6 +41,10 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         "click .NB-classifier-filter-empty-widen": function (e) {
             e.preventDefault();
             this.widen_classifier_filter();
+        },
+        "click .NB-team-folder-banner-settings .NB-team-link": function (e) {
+            e.preventDefault();
+            NEWSBLUR.reader.open_team_folder_settings(parseInt($(e.currentTarget).attr('data-folder-id'), 10));
         }
     },
 
@@ -62,6 +66,8 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
     // ==========
 
     render: function (options) {
+        // story_titles_view.js: a list leaving relevance order takes its groups with it (draw_relevance).
+        if (this.relevance_groups && !this.collection.relevance) this.draw_relevance();
         if (NEWSBLUR.reader.flags.briefing_view && NEWSBLUR.assets.briefing_data && !this.options.on_dashboard) {
             // story_titles_view.js: When triggered by a collection reset event
             // (Backbone passes the collection as first arg), skip re-rendering
@@ -91,6 +97,7 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         // card's feed and handles their clicks itself.
         var feed_model = this.options.feed_model;
         var on_story_click = this.options.on_story_click;
+        if (this.collection.relevance) this.prepare_relevance(story_layout);
         var stories = this.collection.map(function (story) {
             return new NEWSBLUR.Views.StoryTitleView({
                 model: story,
@@ -118,6 +125,8 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         this.$el.html($stories);
         NEWSBLUR.motion.watch(this, stories, this.$story_titles[0], NEWSBLUR.reader.active_feed, { animate_on_scroll: false });
         this.render_explainer();
+        this.render_team_banner();
+        this.draw_relevance(story_layout);
         // console.log(['Rendered story titles', this.$el, $stories]);
         this.end_loading();
         this.fill_out();
@@ -126,6 +135,54 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         this.scroll_to_selected_story(null, options);
 
         return this;
+    },
+
+    // story_titles_view.js: a list the server served in relevance order is drawn in its groups
+    // (views/relevance_groups_view.js), in every story titles layout. The full layout and the dashboard's rivers show
+    // the server's order without groups, so nothing collapses there. Every other list, and every account that never
+    // chooses Relevance, returns at the first line.
+    draw_relevance: function (story_layout) {
+        var state = this.collection.relevance;
+        var grouped = state && !this.options.on_dashboard && !this.options.override_layout && !this.options.in_popover &&
+            !this.options.on_discover_feed && !this.options.on_discover_story && !this.options.on_trending_feed &&
+            !this.options.in_add_site_view;
+        if (!grouped) {
+            if (this.relevance_groups) {
+                this.relevance_groups.remove();
+                this.relevance_groups = null;
+                this.$story_titles.removeClass('NB-relevance-order');
+            }
+            return;
+        }
+        this.prepare_relevance(story_layout);
+        if (!this.relevance_groups) this.relevance_groups = new NEWSBLUR.Views.RelevanceGroups(this);
+        this.$story_titles.addClass('NB-relevance-order');
+        if (this.relevance_read_bound !== this.collection) {
+            this.collection.bind('change:read_status', function () {
+                if (this.relevance_groups) this.relevance_groups.draw();
+            }, this);
+            this.relevance_read_bound = this.collection;
+        }
+        this.relevance_groups.draw();
+    },
+
+    // story_titles_view.js: what the rows of a list in relevance order need before they draw: whether the layout
+    // shows groups (the full layout and a dashboard river don't, so nothing collapses there), and whether the list
+    // mixes the person's own sites and team sites (views/story_title_view.js render_relevance_marks).
+    prepare_relevance: function (story_layout) {
+        var state = this.collection.relevance;
+        story_layout = story_layout || NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout');
+        state.flat = story_layout == 'full' || !!this.options.on_dashboard;
+        if (!this.options.on_dashboard) state.mixed = this.relevance_mixes_team_sites();
+    },
+
+    // story_titles_view.js: whether the open list mixes the person's own sites and team sites, whose team stories
+    // then carry the team's corner mark on their site icon (views/story_title_view.js render_relevance_marks).
+    relevance_mixes_team_sites: function () {
+        if (!NEWSBLUR.assets.team_folders) return false;
+        var feed_ids = NEWSBLUR.reader.open_list_feed_ids();
+        var team = _.filter(feed_ids, function (feed_id) { return NEWSBLUR.assets.is_team_site(feed_id); });
+        return team.length > 0 && team.length < feed_ids.length;
     },
 
     render_explainer: function () {
@@ -154,6 +211,129 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         ]);
 
         this.$el.prepend($explainer);
+    },
+
+    // story_titles_view.js: the team folder or team site whose stories are open, as the banner needs it
+    // (common/team_read_status.js banner), or null. A list that mixes team and private sites, such as All Site
+    // Stories or a folder of one's own holding a team site, has none: its team stories carry their own pills.
+    team_banner_place: function () {
+        var assets = NEWSBLUR.assets;
+        if (!assets.team_folders) return null;
+        var reader = NEWSBLUR.reader;
+        var team = assets.team_root();
+        if (!team) return null;
+        if (reader.flags.river_view) {
+            var folder = reader.active_folder;
+            var entry = folder && folder.team_folder && folder.team_folder();
+            if (!entry) return null;
+            // story_titles_view.js: a folder's river holds the stories of the folders inside it, so it is read as its
+            // sites are, a site that is also in a more shared folder the viewer gets read that way here too
+            // (common/team_read_status.js river_reading).
+            var reading = NEWSBLUR.team_read_status.river_reading(entry, assets.team_folders, reader.open_list_feed_ids(),
+                assets.team_sites, assets.team_site_readers);
+            return { kind: 'folder', entry: entry, team: team, mode: reading.mode, people: reading.people, shared: reading.shared };
+        }
+        var feed_id = reader.active_feed;
+        if (!feed_id || reader.flags.social_view || reader.flags.starred_view) return null;
+        var feed = assets.get_feed(feed_id);
+        var root_title = assets.team_root_title();
+        // story_titles_view.js: the team folder the site is in, by the feed list's folders that hold it, which the
+        // banner names and whose assignees it shows.
+        var placed_in = _.compact(_.map((feed && feed.folders) || [], function (folder_collection) {
+            var path = _.compact(folder_collection.parent_folder_names()).reverse();
+            return path[0] === root_title ? assets.team_folder_for_path(path) : null;
+        }))[0];
+        // story_titles_view.js: the site's read mode for the viewer, personal included (assetmodel.js
+        // team_site_mode). A feed list from before team_site_modes leaves a site in personal folders out of the
+        // team's keys, so there its folder says it.
+        var mode = assets.team_site_modes ? assets.team_site_mode(feed_id) :
+            assets.team_sites[feed_id] || (placed_in && placed_in.read_mode == 'personal' ? 'personal' : null);
+        if (!mode) return null;
+        var site_entry = placed_in || team;
+        var people = mode == 'shared' ? (assets.team_site_readers[feed_id] || []).length :
+            mode == 'receipts' ? ((assets.team_site_receivers || {})[feed_id] || []).length :
+            NEWSBLUR.team_read_status.audience_count(site_entry, team.members);
+        return {
+            kind: 'site',
+            entry: site_entry,
+            team: team,
+            mode: mode,
+            people: people
+        };
+    },
+
+    // story_titles_view.js: the banner above a team folder's or a team site's stories: whose it is, that a story read
+    // by any of them is read for all of them, who is assigned, and for the owner and managers the folder's settings.
+    // It scrolls away with the stories, like the explainer above the curated rivers.
+    render_team_banner: function () {
+        if (this.options.on_dashboard || this.options.on_discover_feed ||
+            this.options.on_discover_story || this.options.on_trending_feed ||
+            this.options.in_trending_view || this.options.in_popover ||
+            this.options.in_add_site_view) {
+            return;
+        }
+        var place = this.team_banner_place();
+        if (!place) return;
+        var entry = place.entry;
+        var team = place.team;
+        var banner = NEWSBLUR.team_read_status.banner({
+            kind: place.kind,
+            entry: entry,
+            mode: place.mode,
+            people: place.people,
+            shared: place.shared,
+            team_name: team.team_name,
+            folder_title: entry.path && entry.path[entry.path.length - 1],
+            members: team.members,
+            viewer_id: NEWSBLUR.Globals.user_id,
+            can_edit: team.can_edit,
+            language: document.documentElement.lang || 'en'
+        });
+        if (!banner) return;
+
+        var assignees = _.compact(_.map(banner.assignee_ids, function (user_id) {
+            return _.find(team.members || [], function (member) { return member.user_id == user_id; });
+        }));
+        var $detail = (banner.assigned || banner.settings) && $.make('div', { className: 'NB-team-folder-banner-assigned' }, _.compact([
+            banner.assigned && assignees.length && $.make('span', { className: 'NB-team-faces' }, _.map(assignees.slice(0, 3), function (member) {
+                return NEWSBLUR.Views.Folder.make_face(member, 'small');
+            })),
+            banner.assigned && $.make('span', { className: 'NB-team-folder-banner-assignees', dir: 'auto' }).text(banner.assigned),
+            banner.settings && $.make('span', { className: 'NB-team-folder-banner-settings' }, [
+                $.make('button', { type: 'button', className: 'NB-team-link', 'data-folder-id': entry.id }, [
+                    $.make('span', { className: 'NB-team-icon NB-team-icon-gear', 'aria-hidden': 'true' }),
+                    gettext('Folder settings')
+                ])
+            ])
+        ]));
+        // story_titles_view.js: in relevance order the team's taste ranks the place, which the banner says in a line
+        // of its own (common/relevance_order.js).
+        var $ranked = this.collection.relevance && $.make('div', { className: 'NB-relevance-team-line' }, [
+            $.make('span', { className: 'NB-relevance-icon NB-relevance-icon-sort', 'aria-hidden': 'true' }),
+            $.make('span', [
+                $.make('b', gettext('Ranked for the team.')),
+                ' ',
+                $.make('span', gettext("One order for everyone here, taught by anyone's More, Less, training and saves.")),
+                ' ',
+                $.make('button', { type: 'button', className: 'NB-relevance-link NB-relevance-action', 'data-action': 'learned' },
+                    gettext('What it has learned'))
+            ])
+        ]);
+        var $banner = $.make('div', { className: 'NB-team-folder-banner' }, [
+            $.make('div', { className: 'NB-team-folder-banner-icon' }, [
+                $.make('span', { className: 'NB-team-icon NB-team-icon-team', 'aria-hidden': 'true' })
+            ]),
+            $.make('div', { className: 'NB-team-folder-banner-text' }, _.compact([
+                $.make('div', { className: 'NB-team-folder-banner-sentence' }, [
+                    $.make('span', { className: 'NB-team-folder-banner-title', dir: 'auto' }).text(banner.title),
+                    ' ',
+                    $.make('span', { className: 'NB-team-folder-banner-detail' }).text(banner.sentences.join(' '))
+                ]),
+                $detail,
+                $ranked
+            ]))
+        ]);
+        this.$el.prepend($banner);
     },
 
     render_briefing: function (options) {
@@ -465,9 +645,73 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
                 var $extras = this.$el.find('.NB-story-title-container .NB-story-title:not(.NB-hidden)').slice(5);
                 $extras.addClass('NB-hidden');
             }
+            if (this.relevance_groups) this.draw_relevance();
         }
         this.end_loading();
         if (!options.inserted) this.fill_out();
+    },
+
+    // story_titles_view.js: where the rows of these stories are drawn now, before a press moves them (reader.js
+    // place_relevance_moves), for their slide. places are each {story_hash}.
+    relevance_row_places: function (places) {
+        var before = new Map();
+        _.each(places, function (place) {
+            var story = this.collection.get_by_story_hash(place.story_hash);
+            var view = story && story.story_title_view;
+            if (view && view.el.parentNode === this.el) before.set(view.el, view.el.getBoundingClientRect());
+        }, this);
+        return before;
+    },
+
+    // story_titles_view.js: after a press in relevance order, the rows it moved go to their new places in the list's
+    // order (stories.js move_by_rank), sliding there from where they were drawn (before, common/motion.js slide), and
+    // the ones named in lit take a short light; the rows of stories that left the list (stories.js remove_moved) go,
+    // torn down as clear() tears down every row, so nothing holds or calls them after. A story that comes back, by a
+    // page or by hash, is a new story in the list and gets a row of its own (add). The group headers are drawn again
+    // around them. With reduced motion the rows are simply in their new places.
+    move_relevance_rows: function (moved, left, before, lit) {
+        _.each(left, function (story) {
+            var view = story.story_title_view;
+            if (!view) return;
+            this.stories = _.without(this.stories, view);
+            view.destroy();
+        }, this);
+        var collection = this.collection;
+        var placing = _.sortBy(_.compact(_.map(moved, function (story) {
+            var view = story.story_title_view;
+            return view && view.el.parentNode === this.el ? view : null;
+        }, this)), function (view) { return -collection.indexOf(view.model); });
+        _.each(placing, function (view) {
+            // story_titles_view.js: before the next story whose row is in this list, as add places inserted rows.
+            var next_el = null;
+            for (var i = collection.indexOf(view.model) + 1; i < collection.length && !next_el; i++) {
+                var next_view = collection.at(i).story_title_view;
+                if (next_view && next_view !== view && next_view.el.parentNode === this.el) next_el = next_view.el;
+            }
+            if (next_el) {
+                this.el.insertBefore(view.el, next_el);
+            } else {
+                this.$el.append(view.el);
+            }
+        }, this);
+        this.stories = _.sortBy(this.stories, function (view) { return collection.indexOf(view.model); });
+        if (this.relevance_groups) this.draw_relevance();
+        if (before) NEWSBLUR.motion.slide(before);
+        this.light_relevance_rows(_.filter(moved, function (story) { return _.contains(lit || [], story.get('story_hash')); }));
+    },
+
+    // story_titles_view.js: rows a press moved, or brought in by hash at their new place, light once (css/reader/
+    // reader.css "Rows a press moved"), unless the reader's motion is off or reduced.
+    light_relevance_rows: function (stories) {
+        if (!NEWSBLUR.motion.duration(1)) return;
+        _.each(stories, function (story) {
+            var view = story.story_title_view;
+            if (!view || !view.$st) return;
+            view.$st.removeClass('NB-relevance-moved');
+            void view.$st[0].offsetWidth;
+            view.$st.addClass('NB-relevance-moved');
+            _.delay(function () { view.$st.removeClass('NB-relevance-moved'); }, 2600);
+        });
     },
 
     depart: function () {
@@ -568,6 +812,13 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         }
 
         options = options || {};
+        // story_titles_view.js: a list in relevance order that has had several pages in a row add nothing waits for
+        // the reader to scroll to its end before it asks again (common/relevance_order.js follow), unless it is too
+        // short to scroll.
+        if (this.collection.relevance && NEWSBLUR.relevance_order.waits(this.collection.relevance)) {
+            var scroller = this.$story_titles && this.$story_titles[0];
+            if (scroller && scroller.scrollHeight > scroller.clientHeight) return;
+        }
         // console.log(['fill out story titles', this.options.on_dashboard ? "dashboard" : "stories", options, NEWSBLUR.assets.flags['no_more_stories'], NEWSBLUR.assets.stories.length, NEWSBLUR.reader.flags.story_titles_closed]);
 
         if (this.collection.page_fill_outs < NEWSBLUR.reader.constants.FILL_OUT_PAGES &&
@@ -694,6 +945,7 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
 
         this.$el.append($end_stories_line);
         NEWSBLUR.motion.enter($end_stories_line.find(".NB-fleuron")[0], 0, 10);
+        if (this.relevance_groups) this.relevance_groups.draw();
     },
 
     show_classifier_filter_empty: function (filter) {
@@ -860,6 +1112,7 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
             if (NEWSBLUR.assets.preference('mark_read_on_scroll_titles')) {
                 this.mark_read_stories_above_scroll(scroll_y);
             }
+            if (this.relevance_groups) this.relevance_groups.page_groups();
             if (this.collection.no_more_stories) return;
         }
 
@@ -893,6 +1146,8 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         var grid = story_layout == 'grid';
         var point = this.$story_titles.offset();
         var offset = grid ? { top: 100, left: 100 } : { top: 30, left: 30 };
+        // story_titles_view.js: in relevance order the row the reader is on sits below the header stuck at the top.
+        if (this.relevance_groups) offset.top += this.relevance_groups.header_height();
         var $story_title = $(document.elementFromPoint(point.left + offset.left,
             point.top + offset.top
         )).closest('.' + NEWSBLUR.Views.StoryTitleView.prototype.className);
@@ -904,6 +1159,13 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
                 unread_stories.push(view.model);
             }
         });
+        // story_titles_view.js: in relevance order it marks what the reader scrolled past, stories training hides
+        // included, and never a story in a collapsed group (common/relevance_order.js scroll_marks).
+        if (this.relevance_groups && this.collection.relevance) {
+            var rows = _.sortBy(this.stories, function (view) { return this.collection.indexOf(view.model); }, this);
+            unread_stories = NEWSBLUR.relevance_order.scroll_marks(this.collection.relevance, _.pluck(rows, 'model'),
+                topstory && topstory.model, reached_bottom);
+        }
         if (!topstory && !reached_bottom) {
             // console.log(['no closest', topstory, $story_title[0], document.elementFromPoint(offset.left + 20, offset.top + 20)]);
             return;

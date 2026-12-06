@@ -170,6 +170,28 @@ object AiCreditsStatus {
         credits: AiCredits?,
         billingEnabled: Boolean = UsageBillingFeature.ENABLED,
     ): AiCreditsAction? {
+        val action = billingAction(credits, billingEnabled)
+        // AiCreditsStatus.kt: on a team only the owner manages usage billing; a teammate reads that instead.
+        return if (action != AiCreditsAction.UPGRADE && credits?.isManagedByTeamOwner == true) null else action
+    }
+
+    /**
+     * Whether the trainer's credit statement ends with the team owner's line, "Your team's owner manages usage billing
+     * for the team's credits.", where the owner would have a usage billing action.
+     */
+    @JvmStatic
+    fun trainerSaysTeamOwner(
+        credits: AiCredits?,
+        billingEnabled: Boolean = UsageBillingFeature.ENABLED,
+    ): Boolean {
+        val action = billingAction(credits, billingEnabled)
+        return action != null && action != AiCreditsAction.UPGRADE && credits?.isManagedByTeamOwner == true
+    }
+
+    private fun billingAction(
+        credits: AiCredits?,
+        billingEnabled: Boolean,
+    ): AiCreditsAction? {
         val stage = stage(credits)
         if (stage == AiCreditsStage.FREE) return AiCreditsAction.UPGRADE
         if (!billingEnabled || credits == null) return null

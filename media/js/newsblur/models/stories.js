@@ -477,11 +477,15 @@ NEWSBLUR.Collections.Stories = Backbone.Collection.extend({
                     var hash = story.get('story_hash');
                     previous = NEWSBLUR.reader.story_read_contexts([hash])[hash];
                 }
+                // stories.js: when this client last changed the story's read state itself, so a list following a
+                // teammate's change of the whole site (reader.js follow_team_bulk_change) leaves it as this client set it.
+                story.local_read_change_at = Date.now();
                 NEWSBLUR.assets.mark_story_hash_as_read(story, null, _.bind(function () {
                     this.store_failed_marked_read_story(story);
                 }, this));
 
                 this.update_read_count(story, { previously_read: previously_read, previous: previous });
+                this.add_own_team_read(story);
             }
         }, this);
 
@@ -514,6 +518,66 @@ NEWSBLUR.Collections.Stories = Backbone.Collection.extend({
         return inserted;
     },
 
+    // stories.js: a team story the viewer reads lists them among its readers at once. The server keeps each
+    // teammate's first read of a team story (apps/team/reads.py), and team_reads is only on stories whose reads it
+    // keeps, so a story without it stays as it is.
+    add_own_team_read: function (story) {
+        if (!_.isArray(story.get('team_reads'))) return;
+        var team_reads = NEWSBLUR.team_read_status.with_reader(story.get('team_reads'), NEWSBLUR.Globals.user_id,
+            Math.floor(Date.now() / 1000));
+        if (team_reads) story.set('team_reads', team_reads);
+    },
+
+    // stories.js: a teammate's read of a loaded team story, heard as it happens (reader.js handle_realtime_update,
+    // team:read), lists them among its readers, which redraws its row's pill and its open story's Read by line. A
+    // story this list hasn't loaded is left alone.
+    add_team_reader: function (story_hash, user_id, time) {
+        var story = this.get_by_story_hash(story_hash);
+        if (!story) return;
+        var team_reads = NEWSBLUR.team_read_status.with_reader(story.get('team_reads'), user_id, time);
+        if (team_reads) story.set('team_reads', team_reads);
+    },
+
+    // stories.js: this list's copy of a story takes a More like this (1) or Less like this (-1) press, or 0 for none
+    // (reader.js press_relevance), with who made it on a team story (relevance_voted_by, null for none; undefined
+    // leaves it alone, as on a person's own site), which redraws its row's arrows and its open story's More and Less.
+    // Its read state and whether it is selected stay as they are. A story this list hasn't loaded is left alone.
+    set_relevance_vote: function (story_hash, value, voted_by) {
+        var story = this.get_by_story_hash(story_hash);
+        if (!story) return;
+        if (voted_by === undefined) {
+            story.set('relevance_vote', value);
+        } else {
+            story.set({ relevance_vote: value, relevance_voted_by: value && voted_by ? voted_by : null });
+        }
+    },
+
+    // stories.js: the open list's copy of a story the server says is read now (reader.js handle_realtime_update, which
+    // then brings every other copy along with NEWSBLUR.reader.apply_story_read_status).
+    mark_read_pubsub: function (story_hash) {
+        var story = this.get_by_story_hash(story_hash);
+        if (!story) return;
+        // stories.js: a story read elsewhere, by a teammate on a team site or on another device, lowers the count of
+        // the site that is open, whose feed: recount reader.js handle_realtime_update skips. One already read here
+        // was counted when it was read.
+        var previously_read = story.get('read_status');
+        story.set('read_status', 1);
+        this.update_read_count(story, { previously_read: previously_read });
+        this.sync_briefing_read_status(story_hash, 1);
+    },
+
+    mark_unread_pubsub: function (story_hash) {
+        var story = this.get_by_story_hash(story_hash);
+        if (!story) return;
+        // stories.js: a story marked unread elsewhere, by a teammate on a team site or on another device, raises the
+        // count of the site that is open, as a read lowers it (mark_read_pubsub). One already unread here, such as
+        // one this client marked unread itself (mark_unread), was counted then.
+        var previously_unread = !story.get('read_status');
+        story.set('read_status', 0);
+        if (!previously_unread) this.update_read_count(story, { unread: true });
+        this.sync_briefing_read_status(story_hash, 0);
+    },
+
     set_story_read_status: function (story_hash, read_status, options, fallback_context) {
         var story = this.get_by_story_hash(story_hash);
         if (!story) return;
@@ -544,6 +608,8 @@ NEWSBLUR.Collections.Stories = Backbone.Collection.extend({
         var story_hash = story.get('story_hash');
         var counts = this.story_read_counts(story);
         var previous = NEWSBLUR.reader.story_read_contexts([story_hash])[story_hash];
+        // stories.js: as mark_read keeps it (reader.js follow_team_bulk_change).
+        story.local_read_change_at = Date.now();
 
         NEWSBLUR.reader.apply_story_read_status(story_hash, 0);
         story.set('read_status', 0);
@@ -665,20 +731,23 @@ NEWSBLUR.Collections.Stories = Backbone.Collection.extend({
     // ==================
 
     visible: function (score) {
-        score = _.isUndefined(score) ? NEWSBLUR.reader.get_unread_view_score() : score;
+        score = _.isUndefined(score) ? this.unread_view_score() : score;
+        var relevance = this.relevance;
 
         return this.select(function (story) {
+            if (relevance && NEWSBLUR.relevance_order.hides(relevance, story)) return false;
             return story.score() >= score || story.get('visible');
         });
     },
 
     last_visible: function (score) {
-        score = _.isUndefined(score) ? NEWSBLUR.reader.get_unread_view_score() : score;
+        score = _.isUndefined(score) ? this.unread_view_score() : score;
         var size = this.size();
         if (!size || size <= 0) return;
 
         for (var i = size - 1; i >= 0; i--) {
             var story = this.at(i);
+            if (this.relevance && NEWSBLUR.relevance_order.hides(this.relevance, story)) continue;
             if (story.score() >= score || story.get('visible')) {
                 return story;
             }
@@ -687,9 +756,12 @@ NEWSBLUR.Collections.Stories = Backbone.Collection.extend({
 
     visible_and_unread: function (score, include_active_story) {
         var active_story_id = this.active_story && this.active_story.id;
-        score = _.isUndefined(score) ? NEWSBLUR.reader.get_unread_view_score() : score;
+        score = _.isUndefined(score) ? this.unread_view_score() : score;
+        var relevance = this.relevance;
 
         return this.select(function (story) {
+            // stories.js: next unread goes group by group in a list in relevance order and skips collapsed groups.
+            if (relevance && NEWSBLUR.relevance_order.hides(relevance, story)) return false;
             var visible = story.score() >= score || story.get('visible');
             var same_story = include_active_story && story.id == active_story_id;
             var read = !!story.get('read_status');
@@ -699,11 +771,61 @@ NEWSBLUR.Collections.Stories = Backbone.Collection.extend({
     },
 
     hidden: function (score) {
-        score = _.isUndefined(score) ? NEWSBLUR.reader.get_unread_view_score() : score;
+        score = _.isUndefined(score) ? this.unread_view_score() : score;
 
         return this.select(function (story) {
             return story.score() < score && !story.get('visible');
         });
+    },
+
+    // stories.js: the intelligence a story needs to be listed. A list in relevance order (common/assetmodel.js
+    // take_relevance_answer), the open list's or a dashboard module's, lists every story: training puts a story in
+    // a group there and hides nothing. Any other list follows the reader's slider.
+    unread_view_score: function () {
+        if (this.relevance) return -2;
+        return NEWSBLUR.reader.get_unread_view_score();
+    },
+
+    // stories.js: stories that join a list in relevance order inside it (an arrival at the top of its group, a page
+    // of a group opened again), each at its place in the server's order. A story the list holds already is left out.
+    // Returns the stories added, for views/story_titles_view.js to draw in place.
+    insert_by_rank: function (stories) {
+        var arriving = _.reject(stories, function (attributes) {
+            return this.get_by_story_hash(attributes.story_hash);
+        }, this);
+        var inserted = _.map(arriving, function (attributes) {
+            var at = NEWSBLUR.relevance_order.rank_index(this.models, attributes.relevance_rank);
+            this.add(attributes, { at: at, silent: true });
+            return this.at(at);
+        }, this);
+        if (inserted.length) this.trigger('add', { added: inserted.length, inserted: inserted });
+        return inserted;
+    },
+
+    // stories.js: stories of a list in relevance order that a press moved take their new group and place, and go to
+    // that place among the stories loaded (reader.js place_relevance_moves). places are each {story_hash, tier, rank}.
+    // Returns the stories moved, in the list's order.
+    move_by_rank: function (places) {
+        var moved = _.compact(_.map(places, function (place) {
+            var story = this.get_by_story_hash(place.story_hash);
+            if (!story) return null;
+            story.set({ relevance_tier: place.tier, relevance_rank: place.rank });
+            this.models.splice(this.models.indexOf(story), 1);
+            this.models.splice(NEWSBLUR.relevance_order.rank_index(this.models, place.rank), 0, story);
+            return story;
+        }, this));
+        return _.sortBy(moved, function (story) { return this.indexOf(story); }, this);
+    },
+
+    // stories.js: stories of a list in relevance order that a press moved below where the list's paging has got to
+    // leave it, for the page that reaches their new place to bring them (reader.js place_relevance_moves). Returns
+    // the stories that left.
+    remove_moved: function (story_hashes) {
+        var left = _.compact(_.map(story_hashes, function (story_hash) {
+            return this.get_by_story_hash(story_hash);
+        }, this));
+        if (left.length) this.remove(left, { silent: true });
+        return left;
     },
 
     limit: function (count) {

@@ -179,6 +179,7 @@ public class APIConstants {
 	public static final String PARAMETER_USER_TAGS = "user_tags";
     public static final String PARAMETER_HIGHLIGHTS = "highlights";
 	public static final String PARAMETER_NOTIFICATION_FILTER = "notification_filter";
+	public static final String PARAMETER_NOTIFICATION_FREQUENCY = "notification_frequency";
     public static final String PARAMETER_TOKEN = "token";
     public static final String PARAMETER_RESET_FETCH = "reset_fetch";
     public static final String PARAMETER_INFREQUENT = "infrequent";

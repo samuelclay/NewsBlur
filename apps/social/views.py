@@ -44,6 +44,7 @@ from apps.analyzer.models import (
 )
 from apps.profile.models import Profile
 from apps.reader.models import UserSubscription
+from apps.relevance.signals import note_saves_and_shares
 from apps.rss_feeds.models import Feed, MStarredStory, MStory
 from apps.social.models import (
     MActivity,
@@ -64,6 +65,7 @@ from apps.social.tasks import (
     UpdateRecalcForSubscription,
 )
 from apps.statistics.rtrending import RTrendingStory
+from apps.team.accounts import site_accounts
 from utils import jennyholzer
 from utils import json_functions as json
 from utils import log as logging
@@ -250,6 +252,9 @@ def load_social_stories(request, user_id, username=None):
     unread_story_hashes = blurblog_unread_hashes(
         socialsub, stories, user.profile.unread_cutoff, story_read_filter
     )
+    # views.py: a story of a team site the person sees shows as the team has read it. The blurblog's unread counts
+    # stay the person's own (apps/social/models.py MSocialSubscription).
+    unread_story_hashes = set(unread_story_hashes) - read_by_team(site_accounts(user), unread_story_hashes)
     story_hashes = [story["story_hash"] for story in stories]
 
     starred_stories = MStarredStory.objects(user_id=user.pk, story_hash__in=story_hashes).only(
@@ -361,18 +366,32 @@ def load_social_stories(request, user_id, username=None):
     }
 
 
-def unread_story_hashes_for_user(user, story_hashes):
-    """Which of these stories the user hasn't read, straight from the read-story set."""
+def unread_story_hashes_for_user(user, story_hashes, accounts):
+    """Which of these stories the user hasn't read, straight from the read-story set: the team's for a story of a team
+    site they see, read on the team owner's account (apps/team/accounts.py read_user_id)."""
     if not story_hashes or not user.is_authenticated:
         return list(story_hashes)
 
     r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
     pipe = r.pipeline()
     for story_hash in story_hashes:
-        pipe.sismember("RS:%s" % user.pk, story_hash)
+        pipe.sismember("RS:%s" % accounts.read_user_id(story_hash), story_hash)
     read_states = pipe.execute()
 
     return [story_hash for story_hash, is_read in zip(story_hashes, read_states) if not is_read]
+
+
+def read_by_team(accounts, story_hashes):
+    """Of these stories, those of team sites the person sees whose read state is the team's, held on the team owner's
+    account (apps/team/accounts.py read_user_id), that the team has read: one Redis round trip, and none for anyone
+    who reads no story through the owner's account."""
+    on_team = [story_hash for story_hash in story_hashes if accounts.reads_through_owner(story_hash)]
+    if not on_team:
+        return set()
+    pipe = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL).pipeline()
+    for story_hash in on_team:
+        pipe.sismember("RS:%s" % accounts.read_user_id(story_hash), story_hash)
+    return {story_hash for story_hash, is_read in zip(on_team, pipe.execute()) if is_read}
 
 
 @json.json_view
@@ -437,6 +456,8 @@ def load_river_blurblog(request):
         read_filter, date_filter_start_utc, date_filter_end_start_utc, user.profile.unread_cutoff
     )
 
+    # views.py: a story of a team site the person sees is read as the team has read it (apps/team/accounts.py).
+    accounts = site_accounts(user)
     if global_feed:
         # apps/social/views.py: The global river is curated hourly rather than followed, so its
         # stories come from the curated list instead of anyone's social subscriptions.
@@ -446,8 +467,9 @@ def load_river_blurblog(request):
             order=order,
             read_filter=read_filter,
             user_id=user.pk if user.is_authenticated else None,
+            read_user_id=accounts.read_user_id,
         )
-        unread_feed_story_hashes = unread_story_hashes_for_user(user, story_hashes)
+        unread_feed_story_hashes = unread_story_hashes_for_user(user, story_hashes, accounts)
         mstories = MStory.find_by_story_hashes(story_hashes)
         story_hashes_to_dates = dict(
             (story.story_hash, int(story.story_date.timestamp())) for story in mstories
@@ -468,6 +490,13 @@ def load_river_blurblog(request):
             date_filter_start=date_filter_start_utc,
             date_filter_end=date_filter_end_utc,
         )
+        # views.py: the blurblogs' unread counts stay the person's own (apps/social/models.py MSocialSubscription),
+        # and a story the team has read shows read.
+        read_by_the_team = read_by_team(accounts, unread_feed_story_hashes)
+        if read_by_the_team:
+            unread_feed_story_hashes = [
+                story_hash for story_hash in unread_feed_story_hashes if story_hash not in read_by_the_team
+            ]
         mstories = MStory.find_by_story_hashes(story_hashes)
         story_hashes_to_dates = dict(list(zip(story_hashes, story_dates)))
         sorted_mstories = reversed(
@@ -1037,6 +1066,9 @@ def mark_story_as_shared(request):
 
     if created_share:
         RTrendingStory.record_quality_action(story.story_hash, request.user.pk)
+        # views.py: a new share teaches relevance at the next hourly collection (apps/relevance/signals.py
+        # note_saves_and_shares). An account without relevance is asked nothing.
+        note_saves_and_shares(request.user, [shared_story.story_hash])
 
     if original_story_found:
         story.count_comments()
@@ -1130,6 +1162,9 @@ def mark_story_as_unshared(request):
         return json.json_response(request, {"code": -1, "message": gettext("Shared story not found.")})
 
     shared_story.unshare_story()
+    # views.py: an unshare stops teaching relevance at the next hourly collection (apps/relevance/signals.py
+    # note_saves_and_shares). An account without relevance is asked nothing.
+    note_saves_and_shares(request.user, [shared_story.story_hash])
 
     if original_story_found:
         story.count_comments()

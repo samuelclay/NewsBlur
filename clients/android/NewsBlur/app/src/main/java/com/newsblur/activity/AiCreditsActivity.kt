@@ -411,6 +411,20 @@ class AiCreditsActivity : NbActivity() {
     private fun renderBilling(credits: AiCredits) {
         binding.billingCard.isVisible = UsageBillingFeature.showsBillingSection(credits)
         if (!binding.billingCard.isVisible) return
+        if (UsageBillingFeature.managedByTeamOwner(credits)) {
+            // AiCreditsActivity.kt: on a team the credits are the owner's, and only the owner manages usage billing,
+            // so a teammate reads that in place of its status, charges, buttons and limit.
+            binding.billingStatus.text = text.teamOwnerManages()
+            listOf(
+                binding.billingForecast,
+                binding.billingDetail,
+                binding.billingButton,
+                binding.billingCancel,
+                binding.limitSection,
+                binding.limitReadOnly,
+            ).forEach { it.isVisible = false }
+            return
+        }
 
         val action = UsageBillingFeature.action(credits)
         val on = credits.isUsageBilling
@@ -454,8 +468,8 @@ class AiCreditsActivity : NbActivity() {
     }
 
     private fun renderHistory(credits: AiCredits) {
-        binding.historyCard.isVisible = credits.isUsageBilling
-        if (!credits.isUsageBilling) return
+        binding.historyCard.isVisible = UsageBillingFeature.showsInvoices(credits)
+        if (!binding.historyCard.isVisible) return
         binding.historyList.removeAllViews()
         val history = history
         if (history == null) {

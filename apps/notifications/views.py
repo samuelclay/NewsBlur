@@ -3,17 +3,26 @@
 import redis
 from django.conf import settings
 from django.contrib.admin.views.decorators import staff_member_required
+from django.http import HttpResponseForbidden
 from django.utils.translation import gettext
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_http_methods
 
+from apps.notifications import checkups, devices
 from apps.notifications.models import (
     MUserAndroidTokens,
     MUserClassifierNotification,
     MUserFeedNotification,
     MUserNotificationTokens,
+    NotificationFrequency,
 )
+from apps.notifications.origins import from_this_site
 from apps.rss_feeds.models import Feed
+from apps.team.accounts import site_accounts
+from apps.team.notifications import announce_setting, feed_notifications
 from utils import json_functions as json
 from utils import log as logging
+from utils.ratelimit import ratelimit
 from utils.user_functions import ajax_login_required, get_user
 from utils.view_functions import required_params
 
@@ -22,7 +31,8 @@ from utils.view_functions import required_params
 @json.json_view
 def notifications_by_feed(request):
     user = get_user(request)
-    notifications_by_feed = MUserFeedNotification.feeds_for_user(user.pk)
+    # views.py: a team site's setting is the team's (apps/team/notifications.py).
+    notifications_by_feed = feed_notifications(site_accounts(user))
 
     return notifications_by_feed
 
@@ -36,12 +46,21 @@ def set_notifications_for_feed(request):
         "notification_types[]"
     )
     notification_filter = request.POST.get("notification_filter")
+    # views.py: a request without notification_frequency leaves the stored one, so an app that never sends it never
+    # resets it, and an unknown one changes nothing (apps/notifications/frequency.py).
+    frequency = request.POST.get("notification_frequency")
+    if frequency is not None and frequency not in NotificationFrequency.__members__:
+        return {"code": -1, "reason": "invalid_frequency"}
+    # views.py: a team site's setting is the team's, kept on the team owner's account and changed by anyone who
+    # sees the site (apps/team/notifications.py).
+    accounts = site_accounts(user)
+    holder_id = accounts.state_user_id(feed_id)
 
     try:
-        notification = MUserFeedNotification.objects.get(user_id=user.pk, feed_id=feed_id)
+        notification = MUserFeedNotification.objects.get(user_id=holder_id, feed_id=feed_id)
     except MUserFeedNotification.DoesNotExist:
         params = {
-            "user_id": user.pk,
+            "user_id": holder_id,
             "feed_id": feed_id,
         }
         notification = MUserFeedNotification.objects.create(**params)
@@ -52,6 +71,8 @@ def set_notifications_for_feed(request):
     notification.is_ios = bool("ios" in notification_types)
     notification.is_android = bool("android" in notification_types)
     notification.is_web = bool("web" in notification_types)
+    if frequency is not None:
+        notification.frequency = NotificationFrequency[frequency]
     notification.save()
 
     if (
@@ -65,8 +86,10 @@ def set_notifications_for_feed(request):
     r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
     if web_was_off and notification.is_web:
         r.publish(user.username, "notification:setup:%s" % feed_id)
+    if accounts.is_team_site(feed_id):
+        announce_setting(accounts, feed_id)
 
-    notifications_by_feed = MUserFeedNotification.feeds_for_user(user.pk)
+    notifications_by_feed = feed_notifications(accounts)
 
     return {"notifications_by_feed": notifications_by_feed}
 
@@ -189,6 +212,94 @@ def set_android_token(request):
         return {"message": gettext("Token saved.")}
 
     return {"message": gettext("Token already saved.")}
+
+
+@ajax_login_required
+@require_http_methods(["POST"])
+@json.json_view
+def device(request):
+    """This app install or browser reports itself, as apps/notifications/devices.py describes: on launch, on coming
+    back to the foreground, after asking for permission and on any change, with `push` on every report. Answers
+    {code: 1, device} with the device as stored, or {code: -1, reason}, and 403 to another site's page
+    (apps/notifications/origins.py)."""
+    if not from_this_site(request):
+        return HttpResponseForbidden()
+    stored, refusal = devices.report_device(get_user(request), request.POST)
+    if refusal:
+        return {"code": -1, "reason": refusal}
+    return {"code": 1, "device": stored}
+
+
+@ajax_login_required
+@require_http_methods(["POST"])
+@json.json_view
+def forget_device(request):
+    """This app install or browser stops being one of the account's devices, as on signing out. Answers {code: 1}
+    whether or not it was, {code: -1, reason} for a malformed device_id, and 403 to another site's page
+    (apps/notifications/origins.py)."""
+    if not from_this_site(request):
+        return HttpResponseForbidden()
+    refusal = devices.forget_device(get_user(request), request.POST.get("device_id"))
+    if refusal:
+        return {"code": -1, "reason": refusal}
+    return {"code": 1}
+
+
+@ajax_login_required
+@require_http_methods(["POST"])
+@json.json_view
+def send_test_notification(request):
+    """Send a test notification to the asker's own devices and email (apps/notifications/checkups.py), at most once a
+    minute. Answers {code: 1, test_id}, {code: -1, reason: "too_soon"}, and 403 to another site's page
+    (apps/notifications/origins.py)."""
+    if not from_this_site(request):
+        return HttpResponseForbidden()
+    user = get_user(request)
+    if not checkups.take_test_start(user):
+        return {"code": -1, "reason": checkups.TOO_SOON}
+    return {"code": 1, "test_id": checkups.send_test(user, user)}
+
+
+# views.py: the iOS extension that acknowledges a test has no login, so the signed ack is the only proof, and the
+# limit is per address (utils/ratelimit.py).
+@csrf_exempt
+@ratelimit(minutes=1, requests=30, use_path=True)
+@require_http_methods(["POST"])
+@json.json_view
+def test_ack(request):
+    """A device acknowledges a test's push: test_id, device_id, ack and shown ("true" or "false"). Answers {code: 1},
+    also when it was acknowledged before, or {code: -1, reason: "unknown_test" | "bad_ack" | "expired"}."""
+    shown = request.POST.get("shown")
+    refusal = checkups.acknowledge(
+        request.POST.get("test_id"),
+        request.POST.get("device_id"),
+        request.POST.get("ack"),
+        True if shown in ("true", "1") else False if shown in ("false", "0") else None,
+    )
+    if refusal:
+        return {"code": -1, "reason": refusal}
+    return {"code": 1}
+
+
+@ajax_login_required
+@require_http_methods(["GET"])
+@json.json_view
+def test_status(request, test_id):
+    """A test and how each of its deliveries went, for its sender or its recipient. Anyone else is answered as for a
+    test that does not exist: {code: -1, reason: "unknown_test"}."""
+    found = checkups.test_status(get_user(request), test_id)
+    if not found:
+        return {"code": -1, "reason": checkups.UNKNOWN_TEST}
+    return {"code": 1, "test": found}
+
+
+@ajax_login_required
+@require_http_methods(["GET"])
+@json.json_view
+def health(request):
+    """How notifications reach the asker, and only the asker (apps/notifications/checkups.py notification_health):
+    {code: 1, health: {channels, devices}}."""
+    return {"code": 1, "health": checkups.notification_health(get_user(request))}
 
 
 @required_params(feed_id=int)

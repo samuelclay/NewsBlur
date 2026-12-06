@@ -3,13 +3,23 @@ package com.newsblur.activity
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
 import android.text.util.Linkify
 import android.transition.AutoTransition
 import android.transition.TransitionManager
+import android.view.KeyEvent
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
+import android.view.ViewGroup
+import android.view.accessibility.AccessibilityEvent
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.compose.runtime.mutableStateOf
@@ -17,7 +27,11 @@ import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
+import androidx.core.view.AccessibilityDelegateCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
+import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.lifecycleScope
 import com.android.billingclient.api.ProductDetails
 import com.newsblur.R
@@ -35,7 +49,12 @@ import com.newsblur.subscription.ArchiveListenHours
 import com.newsblur.subscription.SubscriptionManager
 import com.newsblur.subscription.SubscriptionManagerImpl
 import com.newsblur.subscription.SubscriptionsListener
+import com.newsblur.subscription.TeamPlansColors
+import com.newsblur.subscription.TeamPlansFollow
+import com.newsblur.subscription.TeamPlansSection
 import com.newsblur.subscription.archiveCardPlan
+import com.newsblur.team.TeamCallouts
+import com.newsblur.team.TeamDialogRules
 import com.newsblur.util.AiCreditsStatus
 import com.newsblur.util.AiCreditsText
 import com.newsblur.util.AppConstants
@@ -45,6 +64,7 @@ import com.newsblur.util.ImageLoader
 import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.UIUtils
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Currency
 import java.util.Locale
@@ -98,6 +118,8 @@ private sealed class TierUiState {
         val messageRes: Int,
         val showManage: Boolean,
         val manageProductId: String? = null,
+        // SubscriptionActivity.kt: words of their own in place of messageRes, such as the team plan that includes this one.
+        val messageText: String? = null,
     ) : TierUiState()
 
     data class Purchase(
@@ -119,6 +141,9 @@ class SubscriptionActivity : NbActivity() {
     private lateinit var bindingArchive: ViewSubscriptionTierBinding
     private lateinit var bindingPro: ViewSubscriptionTierBinding
     private lateinit var subscriptionManager: SubscriptionManager
+
+    // SubscriptionActivity.kt: the "For teams" row, which hears what Google Play says of the own plan.
+    private var teamPlans: TeamPlansSection? = null
     private lateinit var palette: SubscriptionPalette
 
     private var billingErrorMessage: String? = null
@@ -186,6 +211,7 @@ class SubscriptionActivity : NbActivity() {
                         quantity = AiCreditsStatus.ARCHIVE_CREDITS,
                     ),
                     SubscriptionFeature(R.string.archive_train_folder, R.drawable.ic_folder, R.color.premium_feature_mint),
+                    SubscriptionFeature(R.string.relevance_archive_feature, R.drawable.ic_arrow_up, R.color.premium_feature_indigo),
                     SubscriptionFeature(R.string.archive_train_globally, R.drawable.ic_world, R.color.premium_feature_indigo),
                     SubscriptionFeature(R.string.archive_daily_briefing, R.drawable.ic_briefing_cutout, R.color.premium_feature_orange),
                     SubscriptionFeature(R.string.archive_story_searchable_forever, R.drawable.ic_cabinet, R.color.premium_feature_purple),
@@ -269,6 +295,11 @@ class SubscriptionActivity : NbActivity() {
 
             override fun onBillingConnectionReady() {
                 subscriptionManager.syncSubscriptionState()
+                // SubscriptionActivity.kt: a read only, so the team row can tell a teammate their own plan still renews.
+                lifecycleScope.launch {
+                    val renews = subscriptionManager.activeSubscriptionRenews()
+                    teamPlans?.ownPlanRead(renews)
+                }
             }
 
             override fun onBillingConnectionError(message: String?) {
@@ -297,6 +328,131 @@ class SubscriptionActivity : NbActivity() {
         populateFeatureRows(bindingPro, proTier.features)
         renderSubscriptionTiers()
         setupBilling()
+        setupTeamPlans()
+        setupProTeamCallout()
+        // SubscriptionActivity.kt: opened from a callout (TeamCallouts.kt), at the "For teams" row.
+        followTeamPlans(
+            TeamPlansFollow(
+                askedForRow = intent.getBooleanExtra(TeamCallouts.EXTRA_SHOW_TEAM_PLANS, false),
+                recreated = savedInstanceState != null,
+                touchSlop = ViewConfiguration.get(this).scaledTouchSlop.toFloat(),
+            ),
+        )
+    }
+
+    /**
+     * Under the Premium Pro card, for an account on no team (TeamCallouts.kt), the line whose last words bring the "For
+     * teams" row into view, as the web's reader_premium_upgrade.js make_pro_team_link. It shows only while that row
+     * does (setupTeamPlans), so it never leads to nothing. The whole line is the button, the size of a touch target.
+     */
+    private fun setupProTeamCallout() {
+        val line = binding.textProTeamCallout
+        line.isVisible =
+            binding.containerTeamPlans.isVisible &&
+            TeamCallouts.shown(prefsRepo.getTeamPlanViewer(), prefsRepo.hasStoredTeamState())
+        if (!line.isVisible) return
+        val button = getString(R.string.team_callout_see_team)
+        val text = getString(R.string.team_callout_pro_line, button)
+        line.text =
+            SpannableString(text).apply {
+                val start = text.indexOf(button)
+                if (start >= 0) {
+                    setSpan(ForegroundColorSpan(palette.primaryText), start, start + button.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    setSpan(StyleSpan(Typeface.BOLD), start, start + button.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+            }
+        line.setTextColor(palette.secondaryText)
+        line.setOnClickListener { binding.container.smoothScrollTo(0, binding.containerTeamPlans.top) }
+    }
+
+    // SubscriptionActivity.kt: whether the screen keeps the "For teams" row at its top while the cards above change
+    // height, which TeamPlansFollow.kt decides from what the reader does; null when nothing asked for the row.
+    private var teamPlansFollow: TeamPlansFollow? = null
+
+    private fun followTeamPlans(follow: TeamPlansFollow) {
+        if (!follow.following) return
+        teamPlansFollow = follow
+        binding.container.setOnScrollChangeListener(NestedScrollView.OnScrollChangeListener { _, _, _, _, _ -> follow.scrolled() })
+        // SubscriptionActivity.kt: a screen reader's scroll, which comes with no touch, wheel or key; the scroll view
+        // still takes and describes every action itself (AccessibilityActionScrollView.kt).
+        binding.container.onAccessibilityAction = { action, accepted -> follow.accessibilityAction(action, accepted) }
+        watchAccessibilityFocus(follow)
+        // SubscriptionActivity.kt: each scroll waits for the layout that moved the row to end.
+        binding.containerTeamPlans.addOnLayoutChangeListener { _, _, top, _, _, _, oldTop, _, _ ->
+            if (top != oldTop) binding.container.post { scrollToTeamPlans(follow) }
+        }
+        binding.containerTeamPlans.doOnLayout { binding.container.post { scrollToTeamPlans(follow) } }
+    }
+
+    /**
+     * Tells TeamPlansFollow.kt where accessibility focus moves on the screen: the focused view's event passes up
+     * through the screen's column, whose child it came through says whether it is in the "For teams" row. The column
+     * is a plain LinearLayout with no accessibility delegate of its own; should it ever have one, this leaves it alone.
+     * Every event goes on up as before.
+     */
+    private fun watchAccessibilityFocus(follow: TeamPlansFollow) {
+        val column = binding.container.getChildAt(0) ?: return
+        if (ViewCompat.hasAccessibilityDelegate(column)) return
+        ViewCompat.setAccessibilityDelegate(
+            column,
+            object : AccessibilityDelegateCompat() {
+                override fun onRequestSendAccessibilityEvent(
+                    host: ViewGroup,
+                    child: View,
+                    event: AccessibilityEvent,
+                ): Boolean {
+                    if (event.eventType == AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED) {
+                        follow.accessibilityFocused(inRow = child === binding.containerTeamPlans)
+                    }
+                    return super.onRequestSendAccessibilityEvent(host, child, event)
+                }
+            },
+        )
+    }
+
+    private fun scrollToTeamPlans(follow: TeamPlansFollow) {
+        val target = follow.correction(binding.containerTeamPlans.top) ?: return
+        binding.container.scrollTo(0, target)
+    }
+
+    // SubscriptionActivity.kt: what the reader does, which TeamPlansFollow.kt tells from the scroll view's own moves:
+    // every touch, a mouse wheel's scroll and the keys that scroll the screen. Each is passed on unchanged.
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        teamPlansFollow?.touch(event.actionMasked, event.rawY)
+        return super.dispatchTouchEvent(event)
+    }
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        teamPlansFollow?.genericMotion(event.actionMasked)
+        return super.dispatchGenericMotionEvent(event)
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        teamPlansFollow?.key(event.action, event.keyCode)
+        return super.dispatchKeyEvent(event)
+    }
+
+    // SubscriptionActivity.kt: the "For teams" row (TeamPlansSection.kt): the team plans' rates and what this account
+    // has with them. Team plans are bought on the web only, so the row sells nothing.
+    private fun setupTeamPlans() {
+        binding.containerTeamPlans.isVisible = true
+        val section =
+            TeamPlansSection(
+                activity = this,
+                container = binding.containerTeamPlans,
+                colors =
+                    TeamPlansColors(
+                        cardBackground = palette.cardBackground,
+                        secondaryBackground = palette.secondaryBackground,
+                        primaryText = palette.primaryText,
+                        secondaryText = palette.secondaryText,
+                        border = palette.border,
+                    ),
+                prefsRepo = prefsRepo,
+                openPlaySubscriptions = { openSubscriptionManagement(null) },
+            )
+        teamPlans = section
+        section.render()
     }
 
     override fun onSaveInstanceState(outState: android.os.Bundle) {
@@ -535,9 +691,11 @@ class SubscriptionActivity : NbActivity() {
         tierBinding.containerPurchase.isVisible = false
         tierBinding.containerActivated.isVisible = true
         tierBinding.imgActiveIcon.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(this, config.gradientStartRes))
-        tierBinding.textActiveMessage.setText(uiState.messageRes)
-        tierBinding.textActiveRenewal.text = activeSubscriptionState.renewalMessage
-        tierBinding.textActiveRenewal.isVisible = !activeSubscriptionState.renewalMessage.isNullOrBlank()
+        tierBinding.textActiveMessage.text = uiState.messageText ?: getString(uiState.messageRes)
+        // SubscriptionActivity.kt: a plan a team includes has no renewal of its own to show.
+        val renewal = activeSubscriptionState.renewalMessage.takeIf { uiState.messageText == null }
+        tierBinding.textActiveRenewal.text = renewal
+        tierBinding.textActiveRenewal.isVisible = !renewal.isNullOrBlank()
         tierBinding.buttonManageSubscription.isVisible = uiState.showManage
         tierBinding.buttonManageSubscription.setOnClickListener(
             if (uiState.showManage) {
@@ -593,8 +751,22 @@ class SubscriptionActivity : NbActivity() {
         tierBinding.buttonManageSubscription.setOnClickListener(null)
     }
 
+    /**
+     * The plans of one's own for someone on a team, which carries Premium Pro: each says the team's plan includes it,
+     * with nothing to manage here (the web's team_plans.personal_card). Null for an account on no team.
+     */
+    private fun teamIncludes(pro: Boolean): TierUiState? {
+        val teamPlan = prefsRepo.getTeamPlanViewer().teamPlan ?: return null
+        val name = getString(TeamDialogRules.planName(teamPlan))
+        return TierUiState.Active(
+            messageRes = R.string.premium_pro_includes_above,
+            showManage = false,
+            messageText = getString(if (pro) R.string.team_plans_pro_included else R.string.team_plans_includes_above, name),
+        )
+    }
+
     private fun premiumUiState(): TierUiState =
-        when {
+        teamIncludes(pro = false) ?: when {
             activeSubscriptionState.isPro ->
                 TierUiState.Active(
                     messageRes = R.string.premium_pro_includes_above,
@@ -624,7 +796,7 @@ class SubscriptionActivity : NbActivity() {
         }
 
     private fun archiveUiState(plan: ArchiveCardPlan): TierUiState =
-        when (plan.status) {
+        teamIncludes(pro = false) ?: when (plan.status) {
             ArchiveCardStatus.OWNED ->
                 TierUiState.Active(
                     messageRes =
@@ -663,7 +835,7 @@ class SubscriptionActivity : NbActivity() {
         }
 
     private fun proUiState(): TierUiState =
-        when {
+        teamIncludes(pro = true) ?: when {
             activeSubscriptionState.isPro ->
                 TierUiState.Active(
                     messageRes = R.string.pro_subscription_active,

@@ -17,6 +17,7 @@ import com.newsblur.R
 import com.newsblur.activity.NbActivity
 import com.newsblur.compose.LanguageChooserDialog
 import com.newsblur.preference.PrefsRepo
+import com.newsblur.push.NotificationDevice
 import com.newsblur.push.PushMessaging
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -81,6 +82,8 @@ object DeviceNotifications {
     ) {
         // An interrupted request comes back empty, which is not an answer.
         if (requestCode != PERMISSION_REQUEST_CODE || grantResults.isEmpty()) return
+        // NotificationDevice.kt reports a permission refused once asked as denied, and one never asked as not_asked.
+        NotificationDevice.markPermissionAsked(activity)
         val granted = grantResults[0] == PackageManager.PERMISSION_GRANTED
         prefsRepo.putBoolean(PrefConstants.ENABLE_NOTIFICATIONS, granted)
         PushMessaging.sync(activity)

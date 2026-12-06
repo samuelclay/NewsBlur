@@ -140,7 +140,8 @@ NEWSBLUR.Modal.prototype = {
                 $('.NB-modal-subtitle', this.$modal).prepend($feed_icon);
             }
         }
-        $('.NB-modal-subtitle .NB-modal-feed-title', this.$modal).html(this.feed.get('feed_title'));
+        // modal.js: a site's name is decoded once and drawn as text (common/text_utils.js).
+        $('.NB-modal-subtitle .NB-modal-feed-title', this.$modal).text(NEWSBLUR.text_utils.decode_entities(this.feed.get('feed_title')));
         // Hide subscriber count for starred/saved tags and social feeds
         if (this.feed.is_starred() || this.feed.is_social()) {
             $('.NB-modal-subtitle .NB-modal-feed-subscribers', this.$modal).hide();

@@ -941,6 +941,7 @@ def apply_clustering_to_stories(
     classifiers_context=None,
     include_expanded_data=False,
     cluster_mode=CLUSTER_TIER_RELATED,
+    member_classifiers=None,
 ):
     """Apply clustering to a list of story dicts from the river view.
 
@@ -955,6 +956,11 @@ def apply_clustering_to_stories(
         classifiers_context: dict with classifier_feeds, classifier_authors,
             classifier_titles, classifier_tags, classifier_texts, classifier_urls,
             folder_feed_ids, user_is_pro, unread_feed_story_hashes, read_filter
+        member_classifiers: for a view whose sites are scored with different
+            training, a team's sites with the team's (apps/team/accounts.py
+            ClassifierContexts.serving), a function from a member's feed id to
+            the classifier lists of classifiers_context its story is scored
+            with. Without it every member is scored with classifiers_context's.
         include_expanded_data: if True, include image_urls, story_content,
             secure_image_thumbnails for expanded cluster preview
         cluster_mode: "title" to read only Tier 1 title-match clusters, or
@@ -973,10 +979,15 @@ def apply_clustering_to_stories(
     # Get the user's subscribed feed IDs so we only show cluster members
     # from feeds the user actually subscribes to.
     from apps.reader.models import UserSubscription
+    from apps.team.accounts import site_accounts
 
     user_feed_ids = set(
         UserSubscription.objects.filter(user=user, active=True).values_list("feed_id", flat=True)
     )
+    # models.py: the team sites the person sees, held on the team owner's account, whose read state and names are the
+    # team's (apps/team/accounts.py site_accounts), are among their sites too, and their own copies rest. The owner's
+    # are read only once a story on the page is in a cluster.
+    accounts = site_accounts(user)
 
     r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
 
@@ -999,6 +1010,9 @@ def apply_clustering_to_stories(
 
     if not hash_to_cluster:
         return stories
+    if accounts.through_owner:
+        user_feed_ids = {feed_id for feed_id in user_feed_ids if not accounts.is_team_site(feed_id)}
+        user_feed_ids.update(accounts.owner_feed_ids(active=True))
 
     # Fetch ALL members for each cluster (including those not on this page).
     # The sorted-set score isn't read here because sibling tier is recomputed
@@ -1055,9 +1069,8 @@ def apply_clustering_to_stories(
             off_page_read_hashes = set()
         else:
             read_pipe = r.pipeline()
-            read_stories_key = "RS:%s" % user.pk
             for h in off_page_hashes:
-                read_pipe.sismember(read_stories_key, h)
+                read_pipe.sismember("RS:%s" % accounts.read_user_id(h), h)
             read_results = read_pipe.execute()
             off_page_read_hashes = {h for h, is_read in zip(off_page_hashes, read_results) if is_read}
 
@@ -1075,12 +1088,7 @@ def apply_clustering_to_stories(
     user_titles = {}
     if all_cluster_feed_ids:
         feeds_by_id = {f.pk: f for f in Feed.objects.filter(pk__in=all_cluster_feed_ids)}
-        user_titles = dict(
-            UserSubscription.objects.filter(user=user, feed_id__in=all_cluster_feed_ids)
-            .exclude(user_title__isnull=True)
-            .exclude(user_title="")
-            .values_list("feed_id", "user_title")
-        )
+        user_titles = accounts.site_titles(all_cluster_feed_ids)
 
     # clustering/models.py: Build a feed-title map so the per-sibling tier
     # computation can strip shared feed-name words before comparing title
@@ -1124,6 +1132,8 @@ def apply_clustering_to_stories(
                 # Compute intelligence score if classifiers are available
                 if classifiers_context:
                     cf = classifiers_context
+                    if member_classifiers:
+                        cf = member_classifiers(story.story_feed_id)
                     story_dict = {
                         "story_feed_id": story.story_feed_id,
                         "story_author_name": story.story_author_name or "",
@@ -1345,13 +1355,13 @@ def attach_cluster_data_to_stories(stories, user, cluster_mode=CLUSTER_TIER_RELA
 
     key_prefix, zkey_prefix = cluster_mode_prefixes(cluster_mode)
 
-    from apps.reader.models import UserSubscription
+    # models.py: the team sites the person sees among their sites, held on the team owner's account, whose names
+    # are the team's (apps/team/accounts.py site_accounts).
+    from apps.team.accounts import site_accounts
 
-    user_subs = UserSubscription.objects.filter(user=user, active=True)
-    user_feed_ids = set(user_subs.values_list("feed_id", flat=True))
-    user_titles = dict(
-        user_subs.exclude(user_title__isnull=True).exclude(user_title="").values_list("feed_id", "user_title")
-    )
+    accounts = site_accounts(user)
+    user_feed_ids = set(accounts.subscribed_feed_ids(active=True))
+    user_titles = accounts.site_titles(active=True)
 
     r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
 

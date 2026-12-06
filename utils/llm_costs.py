@@ -279,10 +279,13 @@ class LLMCostTracker:
             logging.error(f"Failed to record LLM cost to Redis: {e}")
 
         # AI filter requests spend the reader's monthly AI credits (apps/analyzer/ai_credits.py).
+        # llm_costs.py: on an active team they are the owner's credits (Profile.credits_profile), and spend
+        # answers whose it spent.
+        credits_profile = None
         try:
             from apps.analyzer import ai_credits
 
-            ai_credits.spend(user_id, feature, cost_usd)
+            credits_profile = ai_credits.spend(user_id, feature, cost_usd)
         except Exception as e:
             logging.error(f"Failed to spend AI credits: {e}")
 
@@ -290,6 +293,14 @@ class LLMCostTracker:
         try:
             cost_record = MLLMCost(
                 user_id=user_id,
+                # llm_costs.py: a teammate's row keeps the teammate in user_id and the owner whose credits it spent
+                # in billed_user_id. Only a teammate's row carries billed_user_id, which the release that declared
+                # the field can read; every other row spent its user_id's credits, or none.
+                billed_user_id=(
+                    credits_profile.user_id
+                    if credits_profile and credits_profile.user_id != user_id
+                    else None
+                ),
                 provider=provider,
                 model=model,
                 feature=feature,

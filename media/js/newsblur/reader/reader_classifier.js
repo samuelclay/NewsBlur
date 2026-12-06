@@ -516,7 +516,8 @@ var classifier_prototype = {
                     $('.NB-modal-subtitle', this.$modal).prepend($feed_icon);
                 }
             }
-            $('.NB-modal-subtitle .NB-modal-feed-title', this.$modal).html(this.feed.get('feed_title'));
+            // reader_classifier.js: a site's name is decoded once and drawn as text (common/text_utils.js).
+            $('.NB-modal-subtitle .NB-modal-feed-title', this.$modal).text(NEWSBLUR.text_utils.decode_entities(this.feed.get('feed_title')));
             $('.NB-modal-subtitle .NB-modal-feed-subscribers', this.$modal).html(interpolate(ngettext("%(count)s subscriber", "%(count)s subscribers", this.feed.get('num_subscribers')), {count: Inflector.commas(this.feed.get('num_subscribers'))}, true));
         }
     },

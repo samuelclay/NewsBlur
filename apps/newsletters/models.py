@@ -21,6 +21,7 @@ from mongoengine.queryset import NotUniqueError
 from apps.notifications.models import MUserFeedNotification
 from apps.notifications.tasks import QueueNotifications
 from apps.profile.models import MSentEmail, Profile
+from apps.reader.folders import own_top_level_title, team_root_title
 from apps.reader.models import UserSubscription, UserSubscriptionFolders
 from apps.rss_feeds.models import (
     FETCH_LOCK_BLOCKING_SECONDS,
@@ -95,7 +96,11 @@ class EmailNewsletter:
         except UserSubscriptionFolders.DoesNotExist:
             logging.user(user, "~FRUser does not have a USF, ignoring newsletter.")
             return
-        usf.add_folder("", "Newsletters")
+        # models.py: never under the title of the team's top level folder (apps/reader/folders.py).
+        newsletters_folder = own_top_level_title(
+            "Newsletters", team_root_title(user, json.loads(usf.folders or "[]"))
+        )
+        usf.add_folder("", newsletters_folder)
 
         feed = self._find_feed(user, feed_address, sender_name, sender_email)
         if feed and feed.feed_address != feed_address:
@@ -132,7 +137,7 @@ class EmailNewsletter:
             usersub = UserSubscription.objects.get(user=user, feed=feed)
         except UserSubscription.DoesNotExist:
             _, _, usersub = UserSubscription.add_subscription(
-                user=user, feed_address=feed_address, folder="Newsletters"
+                user=user, feed_address=feed_address, folder=newsletters_folder
             )
             r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
             r.publish(user.username, "reload:feeds")

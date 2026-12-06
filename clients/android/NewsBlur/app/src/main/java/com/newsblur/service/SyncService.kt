@@ -33,6 +33,12 @@ import com.newsblur.service.NbSyncManager.UPDATE_STORY
 import com.newsblur.service.NbSyncManager.submitError
 import com.newsblur.service.NbSyncManager.submitUpdate
 import com.newsblur.service.SyncServiceUtil.isStoryResponseGood
+import com.newsblur.relevance.RelevanceIntroPreference
+import com.newsblur.relevance.RelevanceList
+import com.newsblur.relevance.RelevanceLists
+import com.newsblur.util.StoryOrder
+import com.newsblur.team.TeamMarkNotices
+import com.newsblur.team.TeamStateStore
 import com.newsblur.util.AppConstants
 import com.newsblur.util.CursorFilters
 import com.newsblur.util.FeedSet
@@ -426,6 +432,8 @@ open class SyncService :
                 } else {
                     // success!
                     dbHelper.clearAction(id)
+                    // SyncService.kt: a mark as read that reached teammates gets its notice with Undo (TeamMarkNotices.kt).
+                    TeamMarkNotices.offer(ra, response)
                     syncServiceState.addFollowupAction(ra)
                     sendSyncUpdate(response.impactCode)
                 }
@@ -490,6 +498,10 @@ open class SyncService :
         disabledFeedIds.clear()
 
         try {
+            // SyncService.kt: the team store's generation before the request, so a sign out meanwhile drops its team.
+            val teamGeneration = TeamStateStore.generation()
+            // SyncService.kt: this request's number, so its answer can't undo a first run card put away meanwhile.
+            val introAsked = RelevanceIntroPreference.feedListAsked()
             val feedResponse = feedApi.getFolderFeedMapping(true)
             currentCoroutineContext().ensureActive()
 
@@ -526,6 +538,7 @@ open class SyncService :
             prefsRepo.setArchive(feedResponse.isArchive, feedResponse.premiumExpire)
             prefsRepo.setArchiveExtra(feedResponse.isArchiveExtra)
             prefsRepo.setPro(feedResponse.isPro, feedResponse.premiumExpire)
+            prefsRepo.setTeamPlanViewer(feedResponse.teamPlanViewer)
             feedResponse.aiCredits?.let(prefsRepo::setAiCredits)
             prefsRepo.setIsStaff(feedResponse.isStaff)
             prefsRepo.setExtToken(feedResponse.shareExtToken)
@@ -538,6 +551,9 @@ open class SyncService :
             prefsRepo.putBoolean(PrefConstants.CLUSTER_MARK_READ, feedResponse.clusterMarkRead)
             // SyncService.kt brings in the Listen settings and story button toggles saved on other devices.
             listenPreferences.applyServerPreferences(feedResponse.preferences)
+            // SyncService.kt: whether the relevance first run card was put away, on the web or another device; one put
+            // away only on this device is saved to the account first.
+            RelevanceIntroPreference.accountLoaded(prefsRepo, feedResponse.preferences, introAsked) { key, value -> userApi.setPreference(key, value) }
             // SyncService.kt saves a language chosen on this device first; otherwise the account's language wins.
             val localLanguage = LanguageSettings.selected(this)
             if (LanguageSettings.pending(this)) {
@@ -619,6 +635,8 @@ open class SyncService :
             starredCountValues.add(totalStarred.getValues())
 
             dbHelper.setFeedsFolders(folderValues, feedValues, socialFeedValues, starredCountValues, savedSearchesValues)
+            // SyncService.kt keeps the team the feed list describes, or forgets one it no longer does (TeamStateStore.kt).
+            TeamStateStore.replace(feedResponse.teamState, teamGeneration, dbHelper, prefsRepo)
 
             // Store custom icons in memory and SQLite
             dbHelper.setFolderIcons(feedResponse.folderIcons)
@@ -701,6 +719,11 @@ open class SyncService :
 
             syncServiceState.setServiceState(ServiceState.StorySync)
             sendSyncUpdate(UPDATE_STATUS)
+            // SyncService.kt: a list in relevance order pages by its snapshot's cursor (relevance/RelevanceList.kt). A page
+            // asked for before the account changed leaves the next account's relevance state alone (generation).
+            val relevanceGeneration = RelevanceLists.generation
+            val relevanceList =
+                if (cursorFilters.storyOrder == StoryOrder.RELEVANCE) RelevanceLists.list(fs, prefsRepo) else null
 
             while (true) {
                 var needsPage = false
@@ -712,6 +735,7 @@ open class SyncService :
                 currentCoroutineContext().ensureActive()
 
                 pageNumber++
+                if (pageNumber == 1) relevanceList?.restart()
                 var apiResponse =
                     storyApi.getStories(
                         fs,
@@ -719,10 +743,16 @@ open class SyncService :
                         cursorFilters.storyOrder,
                         cursorFilters.readFilter,
                         request.infrequentCutoff,
+                        relevanceList?.pageParams(firstPage = pageNumber == 1).orEmpty(),
                     )
                 currentCoroutineContext().ensureActive()
 
-                if (!isStoryResponseGood(apiResponse)) return
+                if (!isStoryResponseGood(apiResponse)) {
+                    // SyncService.kt: a list in relevance order whose first page didn't come says so, so the new stories
+                    // that wait for its snapshot are counted for the pill to open it afresh (realtime/RealtimeUpdates.kt).
+                    if (pageNumber == 1) relevanceList?.firstPageFailed()
+                    return
+                }
 
                 // SyncService.kt refreshes only a confirmed empty first API page, never an empty SQL cursor.
                 if (TryFeedStoryFetcher.shouldRefresh(fs, pageNumber, apiResponse, tryFeedStore.isTryFeed(fs.getSingleFeed()))) {
@@ -756,10 +786,22 @@ open class SyncService :
                 // SyncService.kt validates and inserts under the same session lock used by resets.
                 if (!commitCurrent(requireReadySession = true) {
                     insertStories(apiResponse!!, fs, cursorFilters.stateFilter)
+                    val inRelevance = RelevanceLists.takePage(relevanceGeneration, relevanceList, apiResponse)
                     syncServiceState.addFeedPagesSeen(fs, pageNumber)
                     totalStoriesSeen += apiResponse.stories.size
                     syncServiceState.addFeedStoriesSeen(fs, totalStoriesSeen)
-                    if (apiResponse.stories.isEmpty()) {
+                    if (relevanceList != null && inRelevance) {
+                        // SyncService.kt: in relevance order only a page without a cursor ends the list, and a page that
+                        // brings nothing with more to come is followed at once a few times before the list waits for the
+                        // reader to scroll (RelevanceList.follow).
+                        if (relevanceList.done) {
+                            syncServiceState.addFeedSetExhausted(fs)
+                            finished = true
+                        } else if (relevanceList.follow(apiResponse.stories.size) == RelevanceList.Follow.WAIT) {
+                            syncServiceState.pendingFeed = null
+                            finished = true
+                        }
+                    } else if (apiResponse.stories.isEmpty()) {
                         syncServiceState.addFeedSetExhausted(fs)
                         finished = true
                     }
@@ -929,7 +971,15 @@ open class SyncService :
                 dbHelper.clearStorySession()
                 // don't just rely on the auto-prepare code when fetching stories, it might be called
                 // after we insert our first page and not trigger
-                dbHelper.prepareReadingSession(fs, cursorFilters.stateFilter, cursorFilters.readFilter)
+                // SyncService.kt: a list in relevance order starts from its first page (FeedUtils.kt prepareReadingSession).
+                // This runs inside the page commit, so the paging is forgotten without starting another session generation.
+                if (cursorFilters.storyOrder != StoryOrder.RELEVANCE) {
+                    dbHelper.prepareReadingSession(fs, cursorFilters.stateFilter, cursorFilters.readFilter)
+                } else {
+                    syncServiceState.removeFeedSetExhausted(fs)
+                    syncServiceState.removeFeedStoriesSeen(fs)
+                    syncServiceState.removeFeedPagesSeen(fs)
+                }
                 // note which feed set we are loading so we can trigger another reset when it changes
                 dbHelper.sessionFeedSet = fs
                 submitUpdate(UPDATE_STORY or UPDATE_STATUS)

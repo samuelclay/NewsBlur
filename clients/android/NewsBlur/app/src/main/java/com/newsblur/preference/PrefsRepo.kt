@@ -23,8 +23,11 @@ import com.newsblur.domain.UserDetails
 import com.newsblur.listen.ListenManager
 import com.newsblur.network.APIConstants
 import com.newsblur.network.domain.AiCredits
+import com.newsblur.push.NotificationDevice
 import com.newsblur.push.PushMessaging
+import com.newsblur.relevance.RelevanceRules
 import com.newsblur.service.SubscriptionSyncService
+import com.newsblur.team.TeamPlanViewer
 import com.newsblur.realtime.RealtimeUpdates
 import com.newsblur.service.SyncService
 import com.newsblur.service.SyncServiceState
@@ -215,6 +218,9 @@ class PrefsRepo(
         context: Context,
         dbHelper: BlurDatabaseHelper,
     ) {
+        // NotificationDevice.kt forgets this install as the account signing out, so it is built before the login goes.
+        NotificationDevice.from(context).forgetOnSignOut()
+
         // PrefsRepo.kt stops Listen first so the signed-out account's story stops playing and its notification goes.
         ListenManager.from(context).stopForAccountChange()
         RealtimeUpdates.from(context).stopForAccountChange()
@@ -317,6 +323,23 @@ class PrefsRepo(
     fun getUserId(): String? = prefs.getString(PrefConstants.USER_ID, null)
 
     fun getUserName(): String? = prefs.getString(PrefConstants.USER_USERNAME, null)
+
+    // PrefsRepo.kt: whether the last feed list described a team that TeamStateStore.kt kept in the database, so an
+    // account on no team never reads the database for one. Cleared with every preference on logout.
+    fun hasStoredTeamState(): Boolean = prefs.getBoolean(PrefConstants.TEAM_STATE_STORED, false)
+
+    fun setHasStoredTeamState(stored: Boolean) {
+        prefs.edit { putBoolean(PrefConstants.TEAM_STATE_STORED, stored) }
+    }
+
+    // PrefsRepo.kt: the team plan this account is on, the rates team plans are sold at and where they are managed on
+    // the web (TeamBilling.kt TeamPlanViewer), from the last feed list, for the premium screen's "For teams" row and
+    // the team dialog's links to the web. Cleared with every preference on logout.
+    fun getTeamPlanViewer(): TeamPlanViewer = TeamPlanViewer.parse(prefs.getString(PrefConstants.TEAM_PLAN_VIEWER, null))
+
+    fun setTeamPlanViewer(viewer: TeamPlanViewer) {
+        prefs.edit { putString(PrefConstants.TEAM_PLAN_VIEWER, viewer.toJson()) }
+    }
 
     fun getUserDetails(): UserDetails =
         UserDetails().apply {
@@ -552,7 +575,15 @@ class PrefsRepo(
         prefs.edit { putString(PrefConstants.FEED_DEFAULT_FEED_VIEW_PREFIX + feedId, newValue.toString()) }
     }
 
-    fun getStoryOrder(fs: FeedSet): StoryOrder {
+    /**
+     * The order a list is asked for and shown in. A saved Relevance counts only for an account with relevance on a list
+     * that offers it (relevance/RelevanceRules.kt activeOrder); otherwise the list is Newest first and the saved order
+     * stays as it is.
+     */
+    fun getStoryOrder(fs: FeedSet): StoryOrder =
+        RelevanceRules.activeOrder(savedStoryOrder(fs), RelevanceRules.hasPlan(this), RelevanceRules.offers(fs))
+
+    private fun savedStoryOrder(fs: FeedSet): StoryOrder {
         if (fs.isAllNormal) {
             return getStoryOrderForFolder(PrefConstants.ALL_STORIES_FOLDER_NAME)
         } else if (fs.singleFeed != null) {

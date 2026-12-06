@@ -15,6 +15,7 @@ from apps.reorganize.models import (
     APPLIED,
     APPLYING,
     FAILED,
+    PROPOSAL_EXPIRED,
     READY,
     REPLACED,
     UNDONE,
@@ -22,6 +23,7 @@ from apps.reorganize.models import (
     MReorganizePromptDay,
     MReorganizeProposal,
 )
+from apps.reorganize.team_scope import NOT_ALLOWED, TEAM_INACTIVE, TEAM_MOVING
 from apps.statistics.models import MStatistics
 from apps.statistics.rllm_costs import RLLMCosts
 from apps.statistics.rscrapingbee import RScrapingBee
@@ -586,6 +588,33 @@ class Test_ReorganizeMonitor(ReorganizeGauges, TestCase):
         self.assertEqual(by_kind("sites_per_run", "proposal", stat="average"), 25)
         self.assertEqual(by_kind("sites_per_run", "revision", stat="average"), 10)
 
+        # A team's run that its task ended before any model call, because its asker is no longer the
+        # team's owner or a manager, the team lapsed, or a hand over moves the team's sites
+        # (apps/reorganize/tasks.py _team_scope), or that no task began before it went stale
+        # (apps/reorganize/usage.py fail_stale_runs), has an outcome for each reason, none of them another error.
+        reasons = (NOT_ALLOWED, TEAM_INACTIVE, TEAM_MOVING, usage.NOT_STARTED)
+        for reason in reasons:
+            self.add_run(
+                self.pro,
+                level="reorganize",
+                status=FAILED,
+                error=reason,
+                team_id=939500,
+                created=ago(hours=2),
+                finished=ago(hours=2) + datetime.timedelta(seconds=1),
+            )
+
+        after = self.gauges()
+
+        self.assertEqual(
+            [self.value(after, metric="runs_by_outcome", outcome=reason) for reason in reasons],
+            [1] * len(reasons),
+        )
+        self.assertEqual(
+            self.value(after, metric="runs_by_outcome", outcome="other_error"),
+            self.value(gauges, metric="runs_by_outcome", outcome="other_error"),
+        )
+
     def test_a_revision_that_changed_nothing_has_an_outcome_of_its_own(self):
         before = self.gauges()
         first = MReorganizeProposal.objects.get(user_id=self.free.pk, status=REPLACED)
@@ -614,6 +643,44 @@ class Test_ReorganizeMonitor(ReorganizeGauges, TestCase):
         # Its 8 seconds are timed as unchanged, and kept out of the failed revisions' times.
         self.assertEqual((seconds(after, "unchanged", "median"), seconds(after, "unchanged", "max")), (8, 8))
         self.assertEqual(seconds(after, "failed", "median"), seconds(before, "failed", "median"))
+
+    def test_a_team_proposal_that_expired_counts_as_a_run_that_made_one(self):
+        before = self.gauges()
+        # The Pro reader also started a team's proposal eight hours ago, made in 90 seconds over three
+        # batches, which expired before anyone applied it (apps/reorganize/team_proposals.py settle).
+        self.add_run(
+            self.pro,
+            level="reorganize",
+            status=FAILED,
+            error=PROPOSAL_EXPIRED,
+            team_id=939500,
+            created=ago(hours=8),
+            finished=ago(hours=8) + datetime.timedelta(seconds=90),
+            stats=run_stats(30, batches=3, skipped_batches=0, input_tokens=600, output_tokens=100, cost=0.02),
+        )
+
+        after = self.gauges()
+
+        def changed(**labels):
+            return self.value(after, **labels) - self.value(before, **labels)
+
+        def proposal_seconds(gauges, outcome):
+            return self.value(gauges, metric="run_seconds", outcome=outcome, kind="proposal", stat="median")
+
+        self.assertEqual(
+            (
+                changed(metric="runs_by_outcome", outcome="ready"),
+                changed(metric="runs_by_outcome", outcome="other_error"),
+            ),
+            (1, 0),
+        )
+        self.assertEqual(changed(metric="batches"), 3)
+        # Its 90 seconds join the 120 and 30 of the proposals made today, and stay out of the 600 of the
+        # run that failed.
+        self.assertEqual((proposal_seconds(before, "ready"), proposal_seconds(after, "ready")), (75, 90))
+        self.assertEqual(proposal_seconds(after, "failed"), 600)
+        # The Pro reader's only other run today failed, so this is the proposal they got.
+        self.assertEqual(changed(metric="readers", step="got", plan=usage.ARCHIVE_PLAN), 1)
 
     def test_tokens_and_cost_by_kind_cover_every_run_that_recorded_them(self):
         before = self.gauges()

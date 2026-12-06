@@ -76,5 +76,17 @@ let package = Package(
             dependencies: ["WidgetTimeline"],
             path: "Tests/WidgetTimelineTests"
         ),
+        .target(
+            name: "NotificationTestAck",
+            path: "Story Notification Service Extension",
+            exclude: ["Info.plist", "Story Notification Service Extension.entitlements",
+                      "NotificationService.h", "NotificationService.m"],
+            sources: ["NotificationTestAck.swift"]
+        ),
+        .testTarget(
+            name: "NotificationTestAckTests",
+            dependencies: ["NotificationTestAck"],
+            path: "Tests/NotificationTestAckTests"
+        ),
     ]
 )

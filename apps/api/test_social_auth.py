@@ -33,6 +33,12 @@ class Test_SocialAuthentication(SimpleTestCase):
     def setUp(self):
         cache.clear()
         self.factory = RequestFactory()
+        # test_social_auth.py: these tests stand in for accounts with mocks, which own no team. The check that keeps
+        # the owner of a team others are on from deleting their account runs against real accounts in
+        # apps/team/test_lifecycle.py.
+        owns_no_team = patch.object(social_auth, "account_deletion_refusal", return_value=None)
+        owns_no_team.start()
+        self.addCleanup(owns_no_team.stop)
         self.key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
         self.claims = dict(
             sub="provider-subject",

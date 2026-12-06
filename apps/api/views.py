@@ -23,11 +23,15 @@ from django.utils.translation import gettext
 from mongoengine.queryset import NotUniqueError
 
 from apps.profile.models import Profile
+from apps.reader.folders import own_folder_leaf, own_top_level_title, team_root_title
 from apps.reader.forms import LoginForm, SignupForm
 from apps.reader.models import RUserStory, UserSubscription, UserSubscriptionFolders
+from apps.relevance.signals import note_saves_and_shares
 from apps.rss_feeds.models import Feed, MStarredStory, MStarredStoryCounts
 from apps.rss_feeds.text_importer import TextImporter
 from apps.social.models import MSharedStory, MSocialProfile, MSocialSubscription
+from apps.team.accounts import site_accounts
+from apps.team.saves import save_by_address
 from utils import json_functions as json
 from utils import log as logging
 from utils.feed_functions import relative_timesince
@@ -141,6 +145,20 @@ def add_site_load_script(request, token):
     )
 
 
+def _own_new_folder(user, folder, new_folder):
+    """Make the bookmarklet's new folder new_folder inside the person's own folder titled folder, and return both
+    titles as made: a folder of the team's they name is one of their own instead, and a new top level folder doesn't
+    take the title of the team's top level folder (apps/reader/folders.py)."""
+    usf, _ = UserSubscriptionFolders.objects.get_or_create(user=user)
+    tree = json.decode(usf.folders)
+    folder = own_folder_leaf(user, tree, folder)
+    if not (folder or "").strip():
+        new_folder = own_top_level_title(new_folder, team_root_title(user, tree))
+    usf.folders = json.encode(tree)
+    usf.add_folder(folder, new_folder)
+    return folder, new_folder
+
+
 def add_site(request, token):
     code = 0
     profile = None
@@ -158,8 +176,7 @@ def add_site(request, token):
         try:
             profile = Profile.objects.get(secret_token=token)
             if new_folder:
-                usf, _ = UserSubscriptionFolders.objects.get_or_create(user=profile.user)
-                usf.add_folder(folder, new_folder)
+                folder, new_folder = _own_new_folder(profile.user, folder, new_folder)
                 folder = new_folder
             code, message, us = UserSubscription.add_subscription(
                 user=profile.user, feed_address=url, folder=folder, bookmarklet=True
@@ -201,8 +218,7 @@ def add_site_authed(request):
         code = -1
     else:
         if new_folder:
-            usf, _ = UserSubscriptionFolders.objects.get_or_create(user=user)
-            usf.add_folder(folder, new_folder)
+            folder, new_folder = _own_new_folder(user, folder, new_folder)
             folder = new_folder
         code, message, us = UserSubscription.add_subscription(
             user=user, feed_address=url, folder=folder, bookmarklet=True
@@ -425,6 +441,9 @@ def share_story(request, token=None):
         .limit(1)
         .first()
     )
+    created_share = not shared_story
+    # views.py: a team site's story is read for the team (apps/team/accounts.py).
+    accounts = site_accounts(profile.user)
     if not shared_story:
         story_db = {
             "story_guid": story_guid,
@@ -437,7 +456,15 @@ def share_story(request, token=None):
             "comments": comments,
             "has_comments": bool(comments),
         }
-        shared_story = MSharedStory.objects.create(**story_db)
+        # views.py: a new share is reading the story, which a team bills a teammate for (apps/team/accounts.py
+        # note_reading). The month is recorded first and the share made with it, in one transaction while the month is
+        # unrecorded (reading_together), so a share refused when it is made rolls the month back, and a month that
+        # can't be recorded makes no share for the next try to find. A share saved before that transaction failed to
+        # commit is recorded by the next try, which finds it (below). Changing an existing share's comments is not
+        # reading.
+        with accounts.reading_together():
+            accounts.note_reading()
+            shared_story = MSharedStory.objects.create(**story_db)
         socialsubs = MSocialSubscription.objects.filter(subscription_user_id=profile.user.pk)
         for socialsub in socialsubs:
             socialsub.needs_unread_recalc = True
@@ -445,6 +472,9 @@ def share_story(request, token=None):
         logging.user(profile.user, "~BM~FYSharing story from site: ~SB%s: %s" % (story_url, comments))
         message = "Sharing story from site: %s: %s" % (story_url, comments)
     else:
+        # views.py: a share made in this span whose record of the month didn't commit is recorded now, and nothing
+        # else about changing a share counts (apps/team/accounts.py note_share_found).
+        accounts.note_share_found(shared_story.shared_date)
         shared_story.story_content = content
         shared_story.story_title = title
         shared_story.comments = comments
@@ -466,10 +496,26 @@ def share_story(request, token=None):
 
     if socialsub:
         socialsub.mark_story_ids_as_read(
-            [shared_story.story_hash], shared_story.story_feed_id, request=request
+            [shared_story.story_hash],
+            shared_story.story_feed_id,
+            request=request,
+            accounts=accounts,
+            notes_reading=False,
         )
     else:
-        RUserStory.mark_read(profile.user.pk, shared_story.story_feed_id, shared_story.story_hash)
+        RUserStory.mark_read(
+            profile.user.pk,
+            shared_story.story_feed_id,
+            shared_story.story_hash,
+            read_user_id=accounts.read_user_id(shared_story.story_feed_id),
+        )
+        accounts.record_reads([shared_story.story_hash])
+        accounts.announce_reads([shared_story.story_hash])
+
+    if created_share:
+        # views.py: a new share teaches relevance at the next hourly collection (apps/relevance/signals.py
+        # note_saves_and_shares). An account without relevance is asked nothing.
+        note_saves_and_shares(profile.user, [shared_story.story_hash])
 
     shared_story.publish_update_to_subscribers()
 
@@ -558,6 +604,31 @@ def save_story(request, token=None):
     if add_user_tag:
         user_tags = user_tags + [tag for tag in add_user_tag.split(",")]
 
+    # views.py: on a team site the person sees, the site's stored story at the address is saved for the team, as the
+    # reader saves it, and one the team has saved already gets these tags and notes (apps/team/saves.py
+    # save_by_address).
+    team_saved = save_by_address(request, profile.user, feed, story_url, user_tags, user_notes, updates=True)
+    if team_saved:
+        answer, created, team_save = team_saved
+        if created:
+            # views.py: the team's saves are logged by their story, never by the address or tags the person sent.
+            logging.user(
+                profile.user, "~BM~FCStarring story from site for the team: ~SB%s" % team_save.story_hash
+            )
+            message = "Saving story from site: %s: %s" % (story_url, user_tags)
+            note_saves_and_shares(profile.user, [team_save.story_hash])
+        elif team_save:
+            message = "Updating saved story from site: %s: %s" % (story_url, user_tags)
+        else:
+            message = answer.get("message")
+        response = HttpResponse(
+            json.encode({"code": answer["code"], "message": message, "story": team_save}),
+            content_type="text/plain",
+        )
+        response["Access-Control-Allow-Origin"] = "*"
+        response["Access-Control-Allow-Methods"] = "POST"
+        return response
+
     starred_story = (
         MStarredStory.objects.filter(user_id=profile.user.pk, story_feed_id=feed_id, story_guid=story_url)
         .limit(1)
@@ -591,6 +662,9 @@ def save_story(request, token=None):
     if created:
         logging.user(profile.user, "~BM~FCStarring story from site: ~SB%s: %s" % (story_url, user_tags))
         message = "Saving story from site: %s: %s" % (story_url, user_tags)
+        # views.py: a new save teaches relevance at the next hourly collection (apps/relevance/signals.py
+        # note_saves_and_shares). An account without relevance is asked nothing.
+        note_saves_and_shares(profile.user, [starred_story.story_hash])
     elif starred_story:
         starred_story.story_content = content
         starred_story.story_title = title

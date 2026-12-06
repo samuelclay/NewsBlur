@@ -29,10 +29,14 @@ from apps.analyzer.models import (
     save_classifier_score,
     validate_regex_pattern,
 )
+from apps.profile.models import Profile
+from apps.reader.folders import resolve_folders
 from apps.reader.models import UserSubscription
+from apps.relevance import forgetting
 from apps.rss_feeds.models import Feed, MStory
 from apps.social.models import MSocialSubscription
 from apps.statistics.rtrending import RTrendingStory
+from apps.team.accounts import site_accounts
 from utils import json_functions as json
 from utils import log as logging
 from utils.ratelimit import ratelimit
@@ -91,6 +95,16 @@ def save_classifier(request):
         % (feed, scope, " folder=%s" % scope_folder_name if scope == "folder" else "", post),
     )
 
+    # views.py: training on a team site, or on a team folder, is the team's, saved on the team owner's account by
+    # whoever on the team trains it, a team folder's under the owner's path for it (apps/team/accounts.py). Global
+    # training and training on anything else stays the person's own.
+    accounts = site_accounts(request.user)
+    trained_user_id = request.user.pk
+    told_feed_ids = [feed_id]
+    # views.py: a folder rule's sites, and the team folder it names when it is the team's.
+    folder_feed_ids = []
+    team_folder = None
+
     # Mark subscription as dirty, so unread counts can be recalculated
     usersub = None
     socialsub = None
@@ -102,31 +116,48 @@ def save_classifier(request):
             socialsub.needs_unread_recalc = True
             socialsub.save()
     elif scope == "feed":
-        try:
-            usersub = UserSubscription.objects.get(user=request.user, feed=feed)
-        except UserSubscription.DoesNotExist:
-            pass
+        usersub = accounts.subscription(feed) if feed else None
+        team_site = bool(feed) and accounts.is_team_site(feed.pk)
+        if team_site:
+            trained_user_id = accounts.state_user_id(feed.pk)
         if usersub and (not usersub.needs_unread_recalc or not usersub.is_trained):
             usersub.needs_unread_recalc = True
             usersub.is_trained = True
-            usersub.save()
+            if team_site:
+                usersub.save(update_fields=["needs_unread_recalc", "is_trained"])
+            else:
+                usersub.save()
+        if team_site:
+            # views.py: every teammate's own read state of the site counts with the team's training too
+            # (apps/team/read_rows.py).
+            accounts.dirty_read_rows([feed.pk])
     elif scope == "global":
         # Mark all user subscriptions as needing recalc
         UserSubscription.objects.filter(user=request.user).update(needs_unread_recalc=True)
     elif scope == "folder":
-        # Mark subscriptions in the folder as needing recalc
-        from apps.reader.models import UserSubscriptionFolders
+        # Mark subscriptions in the folder as needing recalc, a team folder's on the owner's account
+        resolved_folders = resolve_folders(request.user)
+        team_folder = accounts.team_folder(scope_folder_name, resolved_folders)
+        folder_path = team_folder.reader if team_folder else scope_folder_name
+        folder_feed_ids = resolved_folders.flatten_folders().get(folder_path, [])
+        if team_folder:
+            trained_user_id = accounts.owner_id
+            scope_folder_name = team_folder.owner
+            told_feed_ids = told_feed_ids + list(folder_feed_ids)
+        if folder_feed_ids:
+            UserSubscription.objects.filter(user_id=trained_user_id, feed_id__in=folder_feed_ids).update(
+                needs_unread_recalc=True
+            )
+            if team_folder:
+                accounts.dirty_read_rows(folder_feed_ids)
 
-        try:
-            usf = UserSubscriptionFolders.objects.get(user=request.user)
-            flat_folders = usf.flatten_folders()
-            folder_feed_ids = flat_folders.get(scope_folder_name, [])
-            if folder_feed_ids:
-                UserSubscription.objects.filter(user=request.user, feed_id__in=folder_feed_ids).update(
-                    needs_unread_recalc=True
-                )
-        except UserSubscriptionFolders.DoesNotExist:
-            pass
+    def rule_user_id(use_scope, site_id):
+        """The account a rule is saved on: a rule on a folder, the folder's; a global rule, the person's own; a rule
+        on a site, the account _rule_user_id gives for site_id, the site it scores. Every rule a request sent from a
+        blurblog saves is the person's own, folder and global rules too, as trained_user_id stays theirs."""
+        if use_scope:
+            return trained_user_id if scope == "folder" else request.user.pk
+        return _rule_user_id(accounts, social_user_id, site_id)
 
     # Tag and author collections have unique indexes on (user_id, feed_id, social_user_id,
     # value), and every global and folder classifier has feed_id 0, so one tag or author
@@ -134,6 +165,19 @@ def save_classifier(request):
     # the author index predates the current MClassifierAuthor model but still exists in
     # production Mongo. Report the conflict instead of dropping the save.
     scope_conflicts = []
+    # views.py: the sites other than the request's that its site rules name. A request sent from a blurblog names
+    # none: its rules are the person's own and score only in that blurblog (_rule_user_id).
+    named_feed_ids = []
+    # views.py: the sites whose own rules the request changed, and whether it changed a folder or all sites rule, for
+    # the relevance scores kept from them (apps/relevance/forgetting.py).
+    trained_feed_ids = set()
+    scoped_changes = []
+
+    def _changed(use_scope, site_id):
+        if use_scope:
+            scoped_changes.append(scope)
+        elif site_id:
+            trained_feed_ids.add(site_id)
 
     def _save_classifier(ClassifierCls, content_type):
         # Standard classifiers (non-regex)
@@ -178,7 +222,7 @@ def save_classifier(request):
                             continue
 
                     classifier_dict = {
-                        "user_id": request.user.pk,
+                        "user_id": rule_user_id(use_scope, feed_id),
                         "feed_id": 0 if use_scope else (feed_id or 0),
                         "social_user_id": social_user_id or 0,
                     }
@@ -191,9 +235,20 @@ def save_classifier(request):
                         # Add is_regex for title, text, url, and author classifiers
                         if content_type in ("title", "text", "url", "author"):
                             classifier_dict["is_regex"] = is_regex
+                        _changed(use_scope, feed_id)
                     elif content_type == "feed":
                         if not post_content.startswith("social:"):
                             classifier_dict["feed_id"] = post_content
+                            # views.py: a rule on a site names the site it scores, and is saved on the account that
+                            # holds that site's training for the person, whichever site the request was sent from:
+                            # the team owner's for a team site they see, their own for any other. A rule sent from a
+                            # blurblog scores only in that blurblog, so it is the person's own and changes no site's
+                            # training (_rule_user_id).
+                            named_feed_id = _site_id(post_content)
+                            classifier_dict["user_id"] = rule_user_id(use_scope, named_feed_id)
+                            if not social_user_id and named_feed_id and named_feed_id != feed_id:
+                                named_feed_ids.append(named_feed_id)
+                            _changed(use_scope, named_feed_id)
                     try:
                         save_classifier_score(ClassifierCls, classifier_dict, score)
                     except NotUniqueError:
@@ -206,6 +261,8 @@ def save_classifier(request):
     _save_classifier(MClassifierText, "text")
     _save_classifier(MClassifierUrl, "url")
     _save_classifier(MClassifierFeed, "feed")
+    named_feed_ids = list(dict.fromkeys(named_feed_ids))
+    _mark_trained(accounts, named_feed_ids)
 
     # Handle AI prompt classifiers (content and image)
     # Content prompts: like_prompt / dislike_prompt (include_images=False)
@@ -229,24 +286,45 @@ def save_classifier(request):
                     continue
                 use_scope = scope != "feed"
                 MClassifierPrompt.set_training(
-                    user_id=request.user.pk,
+                    user_id=rule_user_id(use_scope, feed_id),
                     feed_id=0 if use_scope else (feed_id or 0),
                     folder_id=scope_folder_name if scope == "folder" else "",
                     prompt=prompt_text,
                     include_images=include_images,
                     classifier_type=classifier_type,
                 )
+                _changed(use_scope, feed_id)
 
     # Prompt classifiers only apply to new stories going forward (no backlog classification)
 
-    # Update has_scoped_classifiers flag on profile
+    # Update has_scoped_classifiers flag on profile, the team owner's for a team folder's training
     if scope != "feed":
-        if not request.user.profile.has_scoped_classifiers:
+        if trained_user_id != request.user.pk:
+            Profile.objects.filter(user_id=trained_user_id, has_scoped_classifiers=False).update(
+                has_scoped_classifiers=True
+            )
+        elif not request.user.profile.has_scoped_classifiers:
             request.user.profile.has_scoped_classifiers = True
             request.user.profile.save()
 
-    r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
-    r.publish(request.user.username, "feed:%s" % feed_id)
+    # views.py: the relevance scores kept from the training this request changed are forgotten, so the next ask
+    # scores those stories with it: a site's in the profile that ranks the site, a team folder's in the team's, and
+    # the person's own folder's or all sites' in their own (apps/relevance/forgetting.py). A rule trained from a
+    # blurblog scores only in that blurblog and forgets nothing.
+    if not social_user_id:
+        folder_changed = "folder" in scoped_changes
+        forgetting.forget_trained_scores(
+            request.user,
+            accounts,
+            sites=sorted(trained_feed_ids),
+            own=folder_feed_ids if folder_changed and not team_folder else ("global" in scoped_changes),
+            team=folder_feed_ids if folder_changed and team_folder else (),
+        )
+
+    # views.py: everyone who sees a team site hears that its training, and so its counts, changed, each told only of
+    # the sites they see, the sites the request's site rules named among them.
+    changed_feed_ids = [site for site in [feed_id] + named_feed_ids if site] if named_feed_ids else [feed_id]
+    accounts.announce_sites(told_feed_ids + named_feed_ids, "feed:%s" % ",".join(map(str, changed_feed_ids)))
 
     story_id = post.get("story_id")
     has_positive_classifier = any(key.startswith("like_") and post.getlist(key) for key in post.keys())
@@ -282,18 +360,31 @@ def save_prompt_classifier(request):
     if classifier_type not in ("focus", "hidden"):
         return {"code": -1, "message": gettext("Invalid classifier_type")}
 
+    # views.py: a prompt on a team site is the team's, saved on the team owner's account with the owner's score caches
+    # by whoever on the team trains it (apps/team/accounts.py). A prompt on no site stays the person's own.
+    accounts = site_accounts(request.user)
+    trained_user_id = accounts.state_user_id(feed_id) if feed_id else request.user.pk
+
     if action == "delete" and prompt_id:
         try:
-            MClassifierPrompt.delete_training_by_id(request.user.pk, prompt_id)
+            deleted = MClassifierPrompt.delete_training_by_id(_prompt_user_id(accounts, prompt_id), prompt_id)
             logging.user(request, "~FGDeleted prompt classifier: ~SB%s" % prompt_id)
         except MClassifierPrompt.DoesNotExist:
             return {"code": -1, "message": gettext("Prompt classifier not found")}
+        # views.py: the relevance scores the prompt's verdicts decided are forgotten (apps/relevance/forgetting.py):
+        # its site's; for a prompt on a folder, its folder's sites in the profile the folder belongs to, the team's for
+        # a team folder, read only once someone uses relevance; and for a prompt on all sites, every score of the
+        # person's own profile and never the team's.
+        if deleted.feed_id:
+            forgetting.forget_trained_scores(request.user, accounts, sites=[deleted.feed_id])
+        else:
+            forgetting.forget_trained_scores(request.user, accounts, folder_prompt=deleted)
     elif action == "save" and prompt:
         if len(prompt) > 500:
             return {"code": -1, "message": gettext("Prompt too long (max 500 characters)")}
 
         MClassifierPrompt.set_training(
-            user_id=request.user.pk,
+            user_id=trained_user_id,
             feed_id=feed_id,
             prompt=prompt,
             classifier_type=classifier_type,
@@ -307,19 +398,28 @@ def save_prompt_classifier(request):
 
         # Mark subscription as needing recalc
         if feed_id:
-            try:
-                usersub = UserSubscription.objects.get(user=request.user, feed_id=feed_id)
+            usersub = accounts.subscription(feed_id)
+            if usersub:
                 usersub.needs_unread_recalc = True
-                usersub.save()
-            except UserSubscription.DoesNotExist:
-                pass
+                if accounts.is_team_site(feed_id):
+                    usersub.save(update_fields=["needs_unread_recalc"])
+                    accounts.dirty_read_rows([feed_id])
+                else:
+                    usersub.save()
+
+        # views.py: the relevance scores kept from the prompt's verdicts on the site, or on all of the person's own
+        # sites for a prompt on none, are forgotten (apps/relevance/forgetting.py).
+        if feed_id:
+            forgetting.forget_trained_scores(request.user, accounts, sites=[feed_id])
+        else:
+            forgetting.forget_trained_scores(request.user, accounts, own=True)
 
         # Prompt classifiers only apply to new stories going forward (no backlog classification)
     else:
         return {"code": -1, "message": gettext("Missing prompt or prompt_id")}
 
     # Return current prompt classifiers for this feed
-    prompts = MClassifierPrompt.objects.filter(user_id=request.user.pk, feed_id=feed_id)
+    prompts = MClassifierPrompt.objects.filter(user_id=trained_user_id, feed_id=feed_id)
     prompt_list = [
         {
             "id": str(p.id),
@@ -330,14 +430,59 @@ def save_prompt_classifier(request):
         for p in prompts
     ]
 
-    r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
-    r.publish(request.user.username, "feed:%s" % feed_id)
+    accounts.announce_sites([feed_id], "feed:%s" % feed_id)
 
     return {
         "code": 0,
         "message": "OK",
         "prompt_classifiers": prompt_list,
     }
+
+
+def _site_id(value):
+    """A site id a training request sends, as an int, or None for anything else."""
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _rule_user_id(accounts, social_user_id, site_id):
+    """The account a rule on a site is saved on, replaced on and removed from, by both training endpoints. A rule
+    trained from a blurblog carries its social_user_id and scores stories only in that blurblog, which is the person's
+    own subscription, so it is the person's own whatever site it names, as on an account on no team. Any other rule
+    is saved on the account that holds site_id's training for the person: the team owner's for a team site they see
+    (apps/team/accounts.py), their own for any other site and for a rule on no site."""
+    if social_user_id or not site_id:
+        return accounts.user_id
+    return accounts.state_user_id(site_id)
+
+
+def _mark_trained(accounts, feed_ids):
+    """Mark trained and due a recount the subscriptions that hold these sites for the person, their own or a team
+    site's owner's row (apps/team/accounts.py), as a save marks the site it was sent for. A site rule naming another
+    site changes that site's scores."""
+    for feed_id in feed_ids:
+        usersub = accounts.subscription(feed_id)
+        if usersub and (not usersub.needs_unread_recalc or not usersub.is_trained):
+            usersub.needs_unread_recalc = True
+            usersub.is_trained = True
+            usersub.save(update_fields=["needs_unread_recalc", "is_trained"])
+    accounts.dirty_read_rows(feed_ids)
+
+
+def _prompt_user_id(accounts, prompt_id):
+    """The account a prompt being deleted is kept on: the person's own, or for the team's training on a team site or
+    a team folder they see, the team owner's. Any other prompt of the owner's is no prompt of theirs to delete.
+    """
+    if not accounts.team_id or accounts.is_owner:
+        return accounts.user_id
+    if MClassifierPrompt.objects.filter(id=prompt_id, user_id=accounts.user_id).count():
+        return accounts.user_id
+    prompt = MClassifierPrompt.objects.filter(id=prompt_id, user_id=accounts.owner_id).first()
+    if prompt and accounts.holds_team_prompt(prompt):
+        return accounts.owner_id
+    return accounts.user_id
 
 
 # views.py: How many of a story's images "Test on this story" judges. Each one is downloaded
@@ -399,7 +544,9 @@ def test_prompt_classifier(request):
     if include_images and not image_urls:
         return {"code": -1, "message": gettext("Story has no images")}
 
-    counted = not ai_credits.can_run(request.user.profile)
+    # views.py: the free tests are each person's own, counted under their own key, while whether their classifiers
+    # run is the answer for the credits they spend, the team owner's on a team (Profile.credits_profile).
+    counted = not ai_credits.can_run(request.user.profile.credits_profile)
     if counted:
         count_key = _test_prompt_count_key(request.user)
         r = redis.Redis(connection_pool=settings.REDIS_POOL)
@@ -495,6 +642,14 @@ def get_classifiers_feed(request, feed_id):
     user = get_user(request)
     code = 0
 
+    # views.py: a team site's training is the team's, read on the owner's account the way its stories are scored
+    # (apps/team/accounts.py classifier_contexts), and marked as the team's.
+    accounts = site_accounts(user)
+    if accounts.is_team_site(int(feed_id)):
+        site = int(feed_id)
+        context = accounts.classifier_contexts([site], [site], feed_id=site).for_feed(site)
+        return dict(code=code, payload=context.classifiers_for_feed(site), team=True)
+
     payload = get_classifiers_for_user(user, feed_id=feed_id)
 
     response = dict(code=code, payload=payload)
@@ -533,6 +688,9 @@ def save_all_classifiers(request):
     logging.user(request, "~FGBulk saving classifiers for ~SB%s~SN feeds" % len(classifiers_by_feed))
 
     feeds_updated = []
+    named_feed_ids = []
+    # views.py: training on a team site is the team's, saved on the team owner's account (apps/team/accounts.py).
+    accounts = site_accounts(request.user)
 
     for feed_id_str, classifier_data in classifiers_by_feed.items():
         feed_id = None
@@ -555,29 +713,51 @@ def save_all_classifiers(request):
             except MSocialSubscription.DoesNotExist:
                 pass
         else:
-            try:
-                usersub = UserSubscription.objects.get(user=request.user, feed_id=feed_id)
-                if not usersub.needs_unread_recalc or not usersub.is_trained:
-                    usersub.needs_unread_recalc = True
-                    usersub.is_trained = True
+            usersub = accounts.subscription(feed_id)
+            if usersub and (not usersub.needs_unread_recalc or not usersub.is_trained):
+                usersub.needs_unread_recalc = True
+                usersub.is_trained = True
+                if accounts.is_team_site(feed_id):
+                    usersub.save(update_fields=["needs_unread_recalc", "is_trained"])
+                else:
                     usersub.save()
-            except UserSubscription.DoesNotExist:
-                pass
+            accounts.dirty_read_rows([feed_id])
 
         # Process each classifier type
-        _save_classifiers_for_feed(request.user.pk, feed_id, social_user_id, classifier_data)
+        trained_user_id = _rule_user_id(accounts, social_user_id, feed_id)
+        for named_feed_id in _save_classifiers_for_feed(
+            trained_user_id, feed_id, social_user_id, classifier_data, accounts
+        ):
+            if named_feed_id not in named_feed_ids:
+                named_feed_ids.append(named_feed_id)
         feeds_updated.append(feed_id_str)
 
-    # Publish update notification
-    r = redis.Redis(connection_pool=settings.REDIS_PUBSUB_POOL)
-    r.publish(request.user.username, "feed:%s" % ",".join(map(str, feeds_updated)))
+    # views.py: a site a rule named that the request sent no training for is marked and told of as save_classifier
+    # marks and tells of it.
+    keyed_feed_ids = {_site_id(feed_id_str) for feed_id_str in feeds_updated}
+    named_feed_ids = [site for site in named_feed_ids if site not in keyed_feed_ids]
+    _mark_trained(accounts, named_feed_ids)
+    told = feeds_updated + [str(site) for site in named_feed_ids]
+
+    # views.py: the relevance scores kept from each site's training are forgotten in the profile that ranks the site
+    # (apps/relevance/forgetting.py). A blurblog's rules, keyed "social:<user id>", score only in that blurblog and
+    # forget nothing.
+    forgetting.forget_trained_scores(
+        request.user, accounts, sites=sorted({site for site in keyed_feed_ids if site} | set(named_feed_ids))
+    )
+
+    # Publish update notification, to everyone who sees a team site among them, each told only of the sites they see
+    accounts.announce_sites(told, "feed:%s" % ",".join(map(str, told)))
 
     return {"code": 0, "message": "OK", "feeds_updated": feeds_updated}
 
 
-def _save_classifiers_for_feed(user_id, feed_id, social_user_id, classifier_data):
+def _save_classifiers_for_feed(user_id, feed_id, social_user_id, classifier_data, accounts):
     """
-    Helper function to save classifiers for a single feed.
+    Helper function to save classifiers for a single feed, on user_id, the account that holds the feed's training.
+    A site rule naming any other site is saved on the account that holds that site's training for the person
+    (accounts, apps/team/accounts.py), as save_classifier saves it. Returns those other sites. A blurblog's rules,
+    sent with its social_user_id, are all the person's own and name no other site (_rule_user_id).
     classifier_data is a dict like:
     {
         "like_author": ["author1"],
@@ -597,6 +777,7 @@ def _save_classifiers_for_feed(user_id, feed_id, social_user_id, classifier_data
 
     # Types that support regex matching
     regex_types = ("title", "text", "url", "author")
+    named_feed_ids = []
 
     # Same opinions as save_classifier, so super-dislikes from Manage Training's site pills save
     classifiers_config = {
@@ -648,11 +829,20 @@ def _save_classifiers_for_feed(user_id, feed_id, social_user_id, classifier_data
                             classifier_dict["is_regex"] = is_regex
                     elif content_type == "feed":
                         if not str(value).startswith("social:"):
-                            try:
-                                classifier_dict["feed_id"] = int(value)
-                            except (ValueError, TypeError):
+                            named_feed_id = _site_id(value)
+                            if named_feed_id is None:
                                 # Skip invalid feed IDs
                                 continue
+                            classifier_dict["feed_id"] = named_feed_id
+                            classifier_dict["user_id"] = _rule_user_id(
+                                accounts, social_user_id, named_feed_id
+                            )
+                            if (
+                                not social_user_id
+                                and named_feed_id != feed_id
+                                and named_feed_id not in named_feed_ids
+                            ):
+                                named_feed_ids.append(named_feed_id)
 
                     try:
                         save_classifier_score(ClassifierCls, classifier_dict, score)
@@ -686,6 +876,8 @@ def _save_classifiers_for_feed(user_id, feed_id, social_user_id, classifier_data
                 include_images=include_images,
                 classifier_type=classifier_type,
             )
+
+    return named_feed_ids
 
 
 def popularity_query(request):
@@ -739,12 +931,13 @@ def get_ai_classifier_usage(request):
 
     views.py: The trainer shows the estimate next to each AI filter section. avg_cost_per_text,
     avg_cost_per_image, current_cycle_spend, usage_billing_limit and is_limit_reached are
-    for iOS and Android builds from before AI credits, which still read them.
+    for iOS and Android builds from before AI credits, which still read them. On a team the
+    credits are the owner's (Profile.ai_credits_state).
     """
     from apps.analyzer import ai_credits
 
     profile = request.user.profile
-    credits = ai_credits.state(profile)
+    credits = profile.ai_credits_state()
     feed_id = int(request.GET.get("feed_id", 0) or request.POST.get("feed_id", 0) or 0)
     stories_per_month = 0
     if feed_id:

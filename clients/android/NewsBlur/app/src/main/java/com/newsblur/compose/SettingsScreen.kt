@@ -142,6 +142,7 @@ import com.newsblur.util.ReadFilter
 import com.newsblur.util.StoryButton
 import com.newsblur.util.StoryClusterDisplayDecision
 import com.newsblur.util.StoryContentPreviewStyle
+import com.newsblur.relevance.RelevanceRules
 import com.newsblur.util.StoryOrder
 import com.newsblur.util.ThemeAppearance
 import com.newsblur.util.ThemeMode
@@ -170,6 +171,8 @@ data class SettingsUiState(
     val enableRowLongReads: Boolean = true,
     val enableRowGoodReads: Boolean = true,
     val defaultStoryOrder: String = StoryOrder.NEWEST.name,
+    // SettingsScreen.kt: whether the account has relevance, which adds Relevance to the default order.
+    val hasRelevance: Boolean = false,
     val defaultReadFilter: String = ReadFilter.ALL.name,
     val markAllReadConfirmation: String = MarkAllReadConfirmation.FOLDER_ONLY.name,
     val confirmMarkRangeRead: Boolean = false,
@@ -249,6 +252,7 @@ fun buildSettingsUiState(
         enableRowLongReads = prefsRepo.isEnableRowLongReads(),
         enableRowGoodReads = prefsRepo.isEnableRowGoodReads(),
         defaultStoryOrder = prefsRepo.getDefaultStoryOrder().name,
+        hasRelevance = RelevanceRules.hasPlan(prefsRepo),
         defaultReadFilter =
             sharedPreferences.getString(
                 PrefConstants.DEFAULT_READ_FILTER,
@@ -343,7 +347,11 @@ fun SettingsScreen(
         listOf(
             ChoiceOption(StoryOrder.NEWEST.name, stringResource(R.string.newest), stringResource(R.string.newest)),
             ChoiceOption(StoryOrder.OLDEST.name, stringResource(R.string.oldest), stringResource(R.string.oldest)),
-        )
+        ) +
+            listOfNotNull(
+                ChoiceOption(StoryOrder.RELEVANCE.name, stringResource(R.string.relevance_order), stringResource(R.string.relevance_order))
+                    .takeIf { StoryOrder.RELEVANCE in RelevanceRules.defaultOrders(state.hasRelevance) },
+            )
     val readFilterOptions =
         listOf(
             ChoiceOption(ReadFilter.ALL.name, stringResource(R.string.all_stories), stringResource(R.string.all_stories)),

@@ -56,12 +56,19 @@ typedef NS_ENUM(NSUInteger, FeedDetailTextSize)
 @property (readwrite) int storyScore;
 @property (nonatomic, readwrite) BOOL isSaved;
 @property (readwrite) BOOL isShared;
+/// FeedDetailTableCell.h: the story's More like this (1) or Less like this (-1) press, 0 for none (RelevancePress.swift).
+@property (nonatomic, readwrite) NSInteger relevanceVote;
 
 @property (nonatomic) NSString *storyTitle;
 @property (nonatomic) NSString *storyAuthor;
 @property (nonatomic) NSString *storyDate;
 @property (nonatomic) NSString *storyContent;
 @property (nonatomic) NSString *storyHash;
+// FeedDetailTableCell.h: who on the team has read a team story, "Read by devon" or "3 of 5 read", drawn after its date
+// (TeamReading.swift), and the names it stands for, for VoiceOver. nil on any other story.
+@property (nonatomic, copy) NSString *teamReadText;
+@property (nonatomic, copy) NSString *teamReadDetail;
+@property (nonatomic) BOOL teamReadIsReceipts;
 @property (nonatomic, copy) NSString *clusterTier;
 @property (nonatomic) UIImage *storyImage;
 @property (nonatomic) NSInteger storyTimestamp;

@@ -9,7 +9,12 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearSmoothScroller
 import androidx.recyclerview.widget.RecyclerView
 import com.newsblur.domain.Story
+import com.newsblur.preference.PrefsRepo
+import com.newsblur.relevance.RelevanceList
+import com.newsblur.relevance.RelevanceLists
+import com.newsblur.relevance.RelevanceRules
 import com.newsblur.util.FeedSet
+import com.newsblur.util.StoryOrder
 import io.mockk.every
 import io.mockk.clearMocks
 import io.mockk.mockk
@@ -63,6 +68,33 @@ class StoryViewAdapterCommitTest {
             adapter.setNewStoriesRow(null)
             assertEquals(0, adapter.getDisplayPositionForStoryIndex(0))
             assertEquals("1:row0", adapter.getStory(0)?.storyHash)
+        }
+    }
+
+    // A list in relevance order lists the "N new stories" row too, above its first run card and its groups, so the
+    // pill stepping aside still leaves the row, whose tap places the stories as the pill's does (view/NewStoriesPill.kt).
+    @Test
+    fun aListInRelevanceOrderStillListsTheNewStoriesRowAboveItsGroups() = runTest {
+        withFixture { fixture ->
+            RelevanceLists.clear()
+            try {
+                val prefs = mockk<PrefsRepo>(relaxed = true)
+                every { prefs.getString(any(), any()) } returns "none"
+                val list = RelevanceLists.list(FeedSet.singleFeed("1"), prefs)!!
+                list.takeAnswer(RelevanceList.Answer("relevance", "snap1", null, mapOf("0" to 3), 0, false, null))
+                list.noteStories((0 until 3).map { RelevanceList.PageStory("1:row$it", 0, 2 * RelevanceRules.TIER_SPAN + 10 - it, false, false) })
+                StoryViewAdapter::class.java.getDeclaredField("storyOrder").apply { isAccessible = true }.set(fixture.adapter, StoryOrder.RELEVANCE)
+                every { fixture.adapter.setNewStoriesRow(any()) } answers { callOriginal() }
+                fixture.submitRows(3)
+                runCurrent()
+                assertTrue(fixture.items.any { it is StoryViewAdapter.DisplayItem.RelevanceHeader })
+
+                fixture.adapter.setNewStoriesRow(StoryViewAdapter.NewStoriesRowState(2, atTop = true))
+                assertTrue(fixture.items.first() is StoryViewAdapter.DisplayItem.NewStoriesRow)
+                assertTrue(fixture.items.any { it is StoryViewAdapter.DisplayItem.RelevanceHeader })
+            } finally {
+                RelevanceLists.clear()
+            }
         }
     }
 

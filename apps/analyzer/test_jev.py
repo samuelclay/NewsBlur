@@ -4,6 +4,7 @@ import base64
 import datetime
 import io
 import socket
+import time
 import uuid
 from contextlib import contextmanager
 from unittest.mock import MagicMock, patch
@@ -61,6 +62,22 @@ class FakeJev:
         return [q["instructions"] for request in self.requests for q in request["questions"].values()]
 
 
+class NoWaitTime:
+    """The time module as apps/analyzer/jev.py sees it in a test, where its retries don't wait.
+
+    test_jev.py: only jev.py's own name for the module is replaced. Patching time.sleep itself
+    would stop it for every thread in the process, and pymongo's monitor threads wait for their
+    next check by calling time.sleep until a deadline, so they would spin, taking the interpreter
+    from the test's requests and recording every call, for as long as the patch lasted.
+    """
+
+    def sleep(self, seconds):
+        pass
+
+    def __getattr__(self, name):
+        return getattr(time, name)
+
+
 @contextmanager
 def fake_jev(describe=None, **kwargs):
     """Route Jev requests to a FakeJev.
@@ -73,7 +90,9 @@ def fake_jev(describe=None, **kwargs):
     # test_jev.py: Cost records go to the shared analytics Mongo, not the test database.
     with override_settings(OPENROUTER_API_KEY="test-openrouter-key"), patch(
         "apps.analyzer.jev.requests.post", side_effect=api.post
-    ), patch("apps.analyzer.jev.time.sleep"), patch("apps.analyzer.jev.LLMCostTracker.record_usage"), patch(
+    ), patch("apps.analyzer.jev.time", NoWaitTime()), patch(
+        "apps.analyzer.jev.LLMCostTracker.record_usage"
+    ), patch(
         "apps.analyzer.jev.describe_filter",
         side_effect=lambda text, *args, **kwargs: descriptions.get(text, text),
     ):
