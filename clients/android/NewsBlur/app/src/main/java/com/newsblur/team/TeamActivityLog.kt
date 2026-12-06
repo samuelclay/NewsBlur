@@ -14,9 +14,11 @@ import com.google.gson.JsonObject
  *
  * What the last Undo of the team's reorganization answered belongs to the team and role it was asked for: once it was
  * undone, what that undo put back and left shows over the entries (reorganizeOutcome) and its entry offers Undo no more;
- * once it was refused, or its answer was lost, a note says so under its entry (reorganizeNote). Both last until another
- * Undo is sent, and go with everything else for another team or role. The question Undo asks first (reorganizeAsking)
- * opens and closes without touching either, so a read that shows a lost Undo went through still settles it.
+ * once it was refused, or its answer was lost, a note says so under its entry (reorganizeNotes, one for each
+ * reorganization, since a read can show a newer one while an older one's Undo is out). The outcome lasts until another
+ * Undo is sent, a note until another Undo of its own reorganization is sent, and both go with everything else for
+ * another team or role. The question Undo asks first (reorganizeAsking) opens and closes without touching either, so a
+ * read that shows a lost Undo went through still settles it; an answer closes only its own reorganization's question.
  */
 data class TeamActivityLog(
     val entries: List<TeamActivityEntry> = emptyList(),
@@ -31,7 +33,7 @@ data class TeamActivityLog(
     val readFor: Pair<Long, String>? = null,
     val read: Int = 0,
     val reorganizeOutcome: TeamReorganizeOutcome? = null,
-    val reorganizeNote: TeamReorganizeNote? = null,
+    val reorganizeNotes: Map<Long, TeamReorganizeNote> = emptyMap(),
     // TeamActivityLog.kt: the reorganization whose Undo question is open, asked in place under its entry.
     val reorganizeAsking: Long? = null,
     // TeamActivityLog.kt: the feed list is to be read again, once, since a read showed that an Undo whose answer was
@@ -88,14 +90,23 @@ data class TeamActivityLog(
     /** The question closed without sending (Cancel, back, another tab or question): what the last answer said stays. */
     fun reorganizeAskClosed(): TeamActivityLog = copy(reorganizeAsking = null)
 
-    /** Undo of the team's reorganization is sent: what the last one answered goes; the question stays while it is out. */
-    fun reorganizeSent(): TeamActivityLog = copy(reorganizeOutcome = null, reorganizeNote = null)
+    /** The note under that reorganization's entry: its last Undo refused, or its answer lost; null when there is none. */
+    fun reorganizeNote(reorganizationId: Long): TeamReorganizeNote? = reorganizeNotes[reorganizationId]
+
+    /**
+     * Undo of that reorganization is sent: what the last Undo answered over the log goes, and so does that
+     * reorganization's own note; another's stays. The question stays while it is out.
+     */
+    fun reorganizeSent(reorganizationId: Long): TeamActivityLog =
+        copy(reorganizeOutcome = null, reorganizeNotes = reorganizeNotes - reorganizationId)
 
     /**
      * The log after Undo of the team's reorganization answered, asked by the team and role in askedFor. An answer for
      * another team or role than the log's now changes nothing, and the log itself is given back. Undone: what it put back
      * and left shows, and its entry offers Undo no more, even before the log is read again or when that read fails.
-     * Refused or lost: a note says so under its entry. Either way the question closes.
+     * Refused or lost: a note says so under its entry. Either way its question closes. What belongs to another
+     * reorganization, such as a newer one a read showed while this Undo was out, stays as it is: its open question, its
+     * note and its entry.
      */
     fun reorganizeAnswered(
         askedFor: Pair<Long, String>,
@@ -103,12 +114,13 @@ data class TeamActivityLog(
         undo: TeamReorganizeUndo,
     ): TeamActivityLog {
         if (askedFor != readFor) return this
-        val closed = copy(reorganizeAsking = null)
+        val closed = if (reorganizeAsking == reorganizationId) copy(reorganizeAsking = null) else this
+        val others = reorganizeNotes - reorganizationId
         return when (undo) {
             is TeamReorganizeUndo.Undone ->
                 closed.copy(
                     reorganizeOutcome = undo.outcome,
-                    reorganizeNote = null,
+                    reorganizeNotes = others,
                     entries =
                         entries.map { entry ->
                             if (TeamActivityText.reorganizationId(entry) == reorganizationId) {
@@ -118,8 +130,14 @@ data class TeamActivityLog(
                             }
                         },
                 )
-            is TeamReorganizeUndo.Refused -> closed.copy(reorganizeNote = TeamReorganizeNote(reorganizationId, undo.message, lost = false))
-            TeamReorganizeUndo.NoAnswer -> closed.copy(reorganizeNote = TeamReorganizeNote(reorganizationId, null, lost = true))
+            is TeamReorganizeUndo.Refused -> {
+                val note = TeamReorganizeNote(reorganizationId, undo.message, lost = false)
+                closed.copy(reorganizeNotes = others + (reorganizationId to note))
+            }
+            TeamReorganizeUndo.NoAnswer -> {
+                val note = TeamReorganizeNote(reorganizationId, null, lost = true)
+                closed.copy(reorganizeNotes = others + (reorganizationId to note))
+            }
         }
     }
 
@@ -130,9 +148,12 @@ data class TeamActivityLog(
     // (TeamActivityText.showsReorganizationUndone): its note goes and the feed list is read again, as after an answer
     // that came. A refusal stays as the server said it.
     private fun lostUndoSettled(): TeamActivityLog {
-        val lost = reorganizeNote?.takeIf { it.lost } ?: return this
-        if (!TeamActivityText.showsReorganizationUndone(entries, lost.reorganizationId)) return this
-        return copy(reorganizeNote = null, feedsToRead = true)
+        val settled =
+            reorganizeNotes.values
+                .filter { it.lost && TeamActivityText.showsReorganizationUndone(entries, it.reorganizationId) }
+                .map { it.reorganizationId }
+        if (settled.isEmpty()) return this
+        return copy(reorganizeNotes = reorganizeNotes - settled.toSet(), feedsToRead = true)
     }
 
     /** The page the button under the entries reads: the one whose read failed, again, or the next while there is one. */

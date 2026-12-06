@@ -448,11 +448,14 @@ class Test_TeamActivityText {
         val outcome = TeamReorganizeOutcome(putBack = 18)
         val refusal = "That change was already undone."
         val answers = listOf(TeamReorganizeUndo.Undone(outcome), TeamReorganizeUndo.Refused(refusal), TeamReorganizeUndo.NoAnswer)
-        val sent = log(manager, applied).reorganizeSent()
+        val sent = log(manager, applied).reorganizeSent(1143)
         // Test_TeamActivityText.kt: the team read again meanwhile for the same team and role: the answer is the log's.
         val reread = sent.afterTeam(manager)
         assertEquals(outcome, reread.reorganizeAnswered(asked, 1143, answers[0]).reorganizeOutcome)
-        assertEquals(TeamReorganizeNote(1143, refusal, lost = false), reread.reorganizeAnswered(asked, 1143, answers[1]).reorganizeNote)
+        assertEquals(
+            TeamReorganizeNote(1143, refusal, lost = false),
+            reread.reorganizeAnswered(asked, 1143, answers[1]).reorganizeNote(1143),
+        )
         // Test_TeamActivityText.kt: made a member, or on another team, before it came: nothing of any answer shows, and the
         // log is given back as it was.
         val otherTeam = TeamPayload(id = 2, name = "Bayport Desk", status = "active", role = "manager", members = members)
@@ -462,17 +465,17 @@ class Test_TeamActivityText {
                 val after = changed.reorganizeAnswered(asked, 1143, answer)
                 assertSame("${now.id} ${now.role} $answer", changed, after)
                 assertNull(after.reorganizeOutcome)
-                assertNull(after.reorganizeNote)
+                assertTrue(after.reorganizeNotes.isEmpty())
             }
         }
         // Test_TeamActivityText.kt: a change of team or role still drops all of it.
         val holding =
             reread
                 .reorganizeAnswered(asked, 1143, answers[0])
-                .copy(reorganizeNote = TeamReorganizeNote(1143, null, lost = true), feedsToRead = true)
+                .copy(reorganizeNotes = mapOf(1143L to TeamReorganizeNote(1143, null, lost = true)), feedsToRead = true)
         val dropped = holding.afterTeam(team("member"))
         assertNull(dropped.reorganizeOutcome)
-        assertNull(dropped.reorganizeNote)
+        assertTrue(dropped.reorganizeNotes.isEmpty())
         assertFalse(dropped.feedsToRead)
         assertTrue(dropped.entries.isEmpty())
     }
@@ -481,9 +484,9 @@ class Test_TeamActivityText {
     fun test_a_lost_answer_to_undo_of_the_teams_reorganization_goes_once_a_read_of_the_log_shows_that_reorganization_undone() {
         val manager = team("manager")
         val asked = manager.id to manager.role
-        val lost = log(manager, applied).reorganizeSent().reorganizeAnswered(asked, 1143, TeamReorganizeUndo.NoAnswer)
+        val lost = log(manager, applied).reorganizeSent(1143).reorganizeAnswered(asked, 1143, TeamReorganizeUndo.NoAnswer)
         val note = TeamReorganizeNote(1143, null, lost = true)
-        assertEquals(note, lost.reorganizeNote)
+        assertEquals(note, lost.reorganizeNote(1143))
         // Test_TeamActivityText.kt: read again and not undone, the read failing, or showing an undo of another
         // reorganization: the note stays, Undo stays to be pressed, and the feed list isn't asked for.
         val reading = requireNotNull(lost.begin(1))
@@ -492,20 +495,23 @@ class Test_TeamActivityText {
             "read failed" to reading.answered(reading.read, 1, null, "That didn't work. Please try again."),
             "another undone" to read(lost, undoneOf(1142), applied),
         )) {
-            assertEquals(how, note, after.reorganizeNote)
+            assertEquals(how, note, after.reorganizeNote(1143))
             assertFalse(how, after.feedsToRead)
             assertTrue(how, TeamActivityText.offersReorganizeUndo(after.entries.last(), manager))
         }
         // Test_TeamActivityText.kt: the read shows that reorganization undone: the note goes, and the feed list is to be
         // read again, once.
         val settled = read(lost, undoneOf(1143), appliedUndone)
-        assertNull(settled.reorganizeNote)
+        assertNull(settled.reorganizeNote(1143))
         assertTrue(settled.feedsToRead)
         assertFalse(settled.feedsRead().feedsToRead)
         // Test_TeamActivityText.kt: a refusal stays as the server said it, whatever the log shows.
-        val refused = lost.reorganizeSent().reorganizeAnswered(asked, 1143, TeamReorganizeUndo.Refused("That change was already undone."))
+        val refused =
+            lost
+                .reorganizeSent(1143)
+                .reorganizeAnswered(asked, 1143, TeamReorganizeUndo.Refused("That change was already undone."))
         val stays = read(refused, undoneOf(1143), appliedUndone)
-        assertEquals(TeamReorganizeNote(1143, "That change was already undone.", lost = false), stays.reorganizeNote)
+        assertEquals(TeamReorganizeNote(1143, "That change was already undone.", lost = false), stays.reorganizeNote(1143))
         assertFalse(stays.feedsToRead)
     }
 
@@ -519,7 +525,7 @@ class Test_TeamActivityText {
         val lost =
             log(manager, applied)
                 .reorganizeAsked(1143)
-                .reorganizeSent()
+                .reorganizeSent(1143)
                 .reorganizeAnswered(manager.id to manager.role, 1143, TeamReorganizeUndo.NoAnswer)
         // Test_TeamActivityText.kt: the answer closed the question it was sent from.
         assertNull(lost.reorganizeAsking)
@@ -528,14 +534,59 @@ class Test_TeamActivityText {
         for ((how, asking) in listOf("opened" to opened, "opened and cancelled" to opened.reorganizeAskClosed())) {
             // Test_TeamActivityText.kt: the note stays, in the question while it is open and under the entry after, and a
             // read that shows that reorganization undone settles it and asks for the feed list.
-            assertEquals(how, note, asking.reorganizeNote)
+            assertEquals(how, note, asking.reorganizeNote(1143))
             val settled = read(asking, undoneOf(1143), appliedUndone)
-            assertNull(how, settled.reorganizeNote)
+            assertNull(how, settled.reorganizeNote(1143))
             assertTrue(how, settled.feedsToRead)
         }
         assertNull(opened.reorganizeAskClosed().reorganizeAsking)
         // Test_TeamActivityText.kt: only sending another Undo drops it.
-        assertNull(opened.reorganizeSent().reorganizeNote)
+        assertNull(opened.reorganizeSent(1143).reorganizeNote(1143))
+    }
+
+    // Test_TeamActivityText.kt: and, while an Undo is out, a read shows a newer reorganization, applied since, whose
+    // question is opened: the older Undo's answer closes that question, takes its note, or marks its entry; or sending
+    // the newer Undo drops the older one's note.
+    @Test
+    fun test_an_answer_to_an_older_undo_closes_only_its_own_question_and_leaves_a_newer_reorganizations_as_they_are() {
+        val manager = team("manager")
+        val asked = manager.id to manager.role
+        val newerApplied =
+            entry(
+                TeamActivityText.REORGANIZED,
+                """{"reorganization_id": 1144, "moved": 2}""",
+                undoable = true,
+                undoUntil = "2026-12-13 09:00:00",
+            )
+        val answers =
+            listOf(
+                TeamReorganizeUndo.Undone(TeamReorganizeOutcome(putBack = 18)),
+                TeamReorganizeUndo.Refused("The team's folders were reorganized again since."),
+                TeamReorganizeUndo.NoAnswer,
+            )
+        // Test_TeamActivityText.kt: Undo of 1143 sent from its question; a read while it is out shows 1144, which can be
+        // undone now, and its question is opened.
+        val out = read(log(manager, applied).reorganizeAsked(1143).reorganizeSent(1143), newerApplied, appliedUndone)
+        val newer = out.reorganizeAsked(1144)
+        for (answer in answers) {
+            val after = newer.reorganizeAnswered(asked, 1143, answer)
+            assertEquals("$answer", 1144L, after.reorganizeAsking)
+            assertTrue("$answer", TeamActivityText.offersReorganizeUndo(after.entries.first(), manager))
+            // Test_TeamActivityText.kt: with its own question still open, the answer closes it.
+            assertNull("$answer", out.reorganizeAnswered(asked, 1143, answer).reorganizeAsking)
+        }
+        // Test_TeamActivityText.kt: the newer Undo's lost answer keeps its note through every answer to the older one, and
+        // the older one's lost answer keeps its note when the newer Undo is sent.
+        val newerLost = newer.reorganizeSent(1144).reorganizeAnswered(asked, 1144, TeamReorganizeUndo.NoAnswer)
+        for (answer in answers) {
+            assertEquals(
+                "$answer",
+                TeamReorganizeNote(1144, null, lost = true),
+                newerLost.reorganizeAnswered(asked, 1143, answer).reorganizeNote(1144),
+            )
+        }
+        val olderLost = out.reorganizeAnswered(asked, 1143, TeamReorganizeUndo.NoAnswer)
+        assertEquals(TeamReorganizeNote(1143, null, lost = true), olderLost.reorganizeAsked(1144).reorganizeSent(1144).reorganizeNote(1143))
     }
 
     @Test
@@ -544,7 +595,7 @@ class Test_TeamActivityText {
         val outcome = TeamReorganizeOutcome(putBack = 18)
         val undone =
             log(manager, applied)
-                .reorganizeSent()
+                .reorganizeSent(1143)
                 .reorganizeAnswered(manager.id to manager.role, 1143, TeamReorganizeUndo.Undone(outcome))
         assertFalse(TeamActivityText.offersReorganizeUndo(undone.entries.single(), manager))
         // Test_TeamActivityText.kt: while the log is read again, and after that read failed, the entry still shown offers

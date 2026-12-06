@@ -1102,7 +1102,7 @@ class TeamDialogActivity : NbActivity() {
     ) {
         val reorganizationId = TeamActivityText.reorganizationId(entry) ?: return
         val key = "reorganize:$reorganizationId"
-        val note = activity.reorganizeNote?.takeIf { it.reorganizationId == reorganizationId }?.let(::reorganizeNoteText)
+        val note = activity.reorganizeNote(reorganizationId)?.let(::reorganizeNoteText)
         if (!TeamActivityText.offersReorganizeUndo(entry, team)) {
             note?.let { row.addView(views.error(it)) }
             return
@@ -1178,7 +1178,7 @@ class TeamDialogActivity : NbActivity() {
         if (key in busy) return
         val askedFor = team.id to team.role
         busy += key
-        activity = activity.reorganizeSent()
+        activity = activity.reorganizeSent(reorganizationId)
         render()
         lifecycleScope.launch {
             val undo = TeamReorganizeUndo.from(send(request))
