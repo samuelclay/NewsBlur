@@ -2135,7 +2135,8 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
 }
 
 - (void)clearNetworkManager {
-    for (NSString *networkOperationIdentifier in self.networkBackgroundTasks) {
+    // NewsBlurAppDelegate.m walks a copy, since ending each operation removes it from networkBackgroundTasks.
+    for (NSString *networkOperationIdentifier in self.networkBackgroundTasks.allKeys) {
         [self endNetworkOperation:networkOperationIdentifier];
     }
     
