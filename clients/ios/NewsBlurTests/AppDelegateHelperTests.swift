@@ -767,7 +767,7 @@ final class AppDelegateHelperTests: XCTestCase {
         let isStyleButton: (UIBarButtonItem) -> Bool = { item in
             item.action == NSSelectorFromString("showFeedListStyle:")
         }
-        for width: CGFloat in [288, 359, 374, 430, 288] {
+        for width: CGFloat in [288, 352, 359, 374, 430, 288] {
             toolbar.frame = CGRect(x: 0, y: 0, width: width, height: 48)
             controller.layout(for: .portrait)
             let segmentWidth = (0..<4).reduce(CGFloat.zero) { $0 + intelligence.widthForSegment(at: $1) }
@@ -781,7 +781,8 @@ final class AppDelegateHelperTests: XCTestCase {
             } else if #available(iOS 26.0, *) {
                 let expectStyle = width >= 358
                 XCTAssertEqual(hasStyle, expectStyle, "width=\(width)")
-                let expected: CGFloat = width >= 396 ? 230 : (expectStyle ? min(165, width - 217) : 165)
+                let labelThreshold: CGFloat = expectStyle ? 396 : 352
+                let expected: CGFloat = width >= labelThreshold ? 230 : (expectStyle ? min(165, width - 217) : 165)
                 XCTAssertEqual(segmentWidth, expected, accuracy: 0.01)
             } else {
                 XCTAssertTrue(hasStyle)
@@ -798,6 +799,67 @@ final class AppDelegateHelperTests: XCTestCase {
                                             "Segment \(index) at width \(width) must remain at least 34pt wide")
             }
         }
+    }
+
+    func test_localizedFeedFilterUsesMeasuredAllTitleAndFreedTwoButtonBudget() {
+        let previousLanguage = defaults.object(forKey: NBLocalization.preferenceKey)
+        defaults.set("fr", forKey: NBLocalization.preferenceKey)
+        defer {
+            if let previousLanguage {
+                defaults.set(previousLanguage, forKey: NBLocalization.preferenceKey)
+            } else {
+                defaults.removeObject(forKey: NBLocalization.preferenceKey)
+            }
+        }
+        let controller = FeedsViewController()
+        controller.appDelegate = NewsBlurAppDelegate()
+        controller.view = UIView(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        let toolbar = UIToolbar()
+        let intelligence = UISegmentedControl(items: ["", "", "", ""])
+        controller.feedViewToolbar = toolbar
+        controller.intelligenceControl = intelligence
+        controller.addBarButton = UIBarButtonItem(barButtonSystemItem: .add, target: nil, action: nil)
+        controller.settingsBarButton = UIBarButtonItem(title: "Settings", style: .plain, target: nil, action: nil)
+
+        let allTitle = NBLocalization.text("All")
+        let firstWidth = max(55, (allTitle as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: 13)]).width + 24)
+        let baseWidth = firstWidth + 120
+        let minControlWidth = ceil(34 * baseWidth / 40)
+        let isStyleButton: (UIBarButtonItem) -> Bool = { $0.action == NSSelectorFromString("showFeedListStyle:") }
+
+        // AppDelegateHelperTests.swift checks narrow 288pt (where hiding Style frees the 2-button width instead of
+        // subtracting 176pt for the absent Style button), SE 359pt, and a wide 430pt toolbar in a non-English locale.
+        for width: CGFloat in [288, 359, 374, 430, 288] {
+            toolbar.frame = CGRect(x: 0, y: 0, width: width, height: 48)
+            controller.layout(for: .portrait)
+            let segmentWidth = (0..<4).reduce(CGFloat.zero) { $0 + intelligence.widthForSegment(at: $1) }
+            let hasStyle = (toolbar.items ?? []).contains(where: isStyleButton)
+            if #available(iOS 27.0, *) {
+                let expectStyle = width - 200 >= minControlWidth
+                XCTAssertEqual(hasStyle, expectStyle, "fr width=\(width)")
+                let available = width - (expectStyle ? 200 : 144)
+                XCTAssertEqual(segmentWidth, min(baseWidth, available), accuracy: 0.01)
+            } else if #available(iOS 26.0, *) {
+                let expectStyle = width - 217 >= minControlWidth
+                XCTAssertEqual(hasStyle, expectStyle, "fr width=\(width)")
+                let available = width - (expectStyle ? 217 : 128)
+                XCTAssertEqual(segmentWidth, min(baseWidth, available), accuracy: 0.01)
+            } else {
+                let expectStyle = width - 176 >= minControlWidth
+                XCTAssertEqual(hasStyle, expectStyle, "fr width=\(width)")
+                let available = width - (expectStyle ? 176 : 128)
+                XCTAssertEqual(segmentWidth, min(baseWidth, available), accuracy: 0.01)
+            }
+            if hasStyle {
+                for index in 1..<4 {
+                    XCTAssertGreaterThanOrEqual(intelligence.widthForSegment(at: index), 34,
+                                                "Localized icon segment \(index) at width \(width) must stay >= 34pt when Style is shown")
+                }
+            }
+        }
+        // At 288pt, hiding Style gives > 112pt (288 - 176) to the localized filter.
+        let narrowTotal = (0..<4).reduce(CGFloat.zero) { $0 + intelligence.widthForSegment(at: $1) }
+        XCTAssertGreaterThan(narrowTotal, 140)
     }
 
     func test_fadeSelectionAfterSelectedFolderIsRemoved() {

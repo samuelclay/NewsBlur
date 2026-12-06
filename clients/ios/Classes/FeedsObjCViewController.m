@@ -541,14 +541,30 @@ static BOOL NBBoolPreferenceValue(id value) {
     return toolbarWidth;
 }
 
-// FeedsObjCViewController.m: require at least 141pt for the 4-way compact control (40 * 141 / 165 >= 34pt per
-// icon segment) before adding Style to the bottom bar; narrower sidebars still reach Style via the gear menu.
+// FeedsObjCViewController.m: shared localized/English "All" segment metrics so Style visibility and
+// updateIntelligenceControlForOrientation: always agree on the compact filter width.
+- (CGFloat)compactIntelligenceBaseWidth:(BOOL *)localizedOut
+                               allTitle:(NSString * _Nullable *)allTitleOut
+                      firstSegmentWidth:(CGFloat *)firstSegmentWidthOut {
+    BOOL localizedToolbar = ![[NBLocalization resolvedLanguage] isEqualToString:@"en"];
+    NSString *allTitle = [NBLocalization text:@"All"];
+    CGFloat firstSegmentWidth = MAX(55, [allTitle sizeWithAttributes:@{NSFontAttributeName: [UIFont systemFontOfSize:13]}].width + 24);
+    if (localizedOut) *localizedOut = localizedToolbar;
+    if (allTitleOut) *allTitleOut = allTitle;
+    if (firstSegmentWidthOut) *firstSegmentWidthOut = firstSegmentWidth;
+    return localizedToolbar ? firstSegmentWidth + 120 : 165;
+}
+
+// FeedsObjCViewController.m: require each 40-weight icon segment to stay >= 34pt before adding Style to the
+// bottom bar; narrower sidebars (or wider localized "All" titles) still reach Style via the gear menu.
 - (BOOL)shouldShowFeedToolbarStyleButtonForWidth:(CGFloat)toolbarWidth {
 #if TARGET_OS_MACCATALYST
     return NO;
 #else
     if (toolbarWidth <= 0) return YES;
-    const CGFloat minCompactControlWidth = 141;
+    BOOL localizedToolbar = NO;
+    CGFloat baseWidth = [self compactIntelligenceBaseWidth:&localizedToolbar allTitle:NULL firstSegmentWidth:NULL];
+    CGFloat minCompactControlWidth = ceil(34.0 * baseWidth / 40.0);
     if (@available(iOS 27.0, *)) {
         const CGFloat threeButtonChrome = 2 * 16 + 3 * 48 + 3 * 8;
         return toolbarWidth - threeButtonChrome >= minCompactControlWidth;
@@ -556,7 +572,7 @@ static BOOL NBBoolPreferenceValue(id value) {
     if (@available(iOS 26.0, *)) {
         return toolbarWidth - 217 >= minCompactControlWidth;
     }
-    return YES;
+    return localizedToolbar ? (toolbarWidth - 176 >= minCompactControlWidth) : YES;
 #endif
 }
 
@@ -1264,17 +1280,28 @@ static BOOL NBBoolPreferenceValue(id value) {
             [self configureFeedToolbarItemsForOrientation:orientation];
         }
     }
+    BOOL localizedToolbar = NO;
+    NSString *allTitle = nil;
+    CGFloat firstSegmentWidth = 55;
+    CGFloat compactBaseWidth = [self compactIntelligenceBaseWidth:&localizedToolbar
+                                                         allTitle:&allTitle
+                                                firstSegmentWidth:&firstSegmentWidth];
     // FeedsObjCViewController.m reserves three buttons (add, Style and settings) when Style fits beside
-    // >= 34pt filter segments, otherwise drops Style to the gear menu and reserves two buttons.
+    // >= 34pt filter segments, otherwise drops Style to the gear menu and uses the two-button flex layout.
     CGFloat labelThreshold = showStyleButton ? 396 : 352;
-    BOOL useCompactIcons = toolbarWidth > 0 ? toolbarWidth < labelThreshold :
-        (!self.appDelegate.detailViewController.isPhoneOrCompact && !UIInterfaceOrientationIsLandscape(orientation));
-    CGFloat controlWidth = useCompactIcons ? 165 : 232;
+    BOOL useCompactIcons = localizedToolbar || (toolbarWidth > 0 ? toolbarWidth < labelThreshold :
+        (!self.appDelegate.detailViewController.isPhoneOrCompact && !UIInterfaceOrientationIsLandscape(orientation)));
+    CGFloat controlWidth = useCompactIcons ? compactBaseWidth : 232;
+    if (localizedToolbar && toolbarWidth > 0) {
+        // FeedsObjCViewController.m avoids English words baked into the wide filter images.
+        CGFloat localizedChrome = showStyleButton ? 176 : 128;
+        controlWidth = MIN(compactBaseWidth, MAX(0, toolbarWidth - localizedChrome));
+    }
     if (@available(iOS 26.0, *)) {
         // FeedsObjCViewController.m: iOS 26 glass draws the add, Style and settings buttons as 48pt circles 13pt
-        // apart inside 14pt margins, which leaves the filter 217pt less than the toolbar on the narrowest phones.
+        // apart inside 14pt margins (217pt total) when Style is shown; when hidden, the two-button flex layout matches main.
         if (showStyleButton && useCompactIcons && toolbarWidth > 0) {
-            controlWidth = MIN(165, toolbarWidth - 217);
+            controlWidth = MIN(compactBaseWidth, MAX(0, toolbarWidth - 217));
         }
     }
 #if !TARGET_OS_MACCATALYST
@@ -1286,18 +1313,10 @@ static BOOL NBBoolPreferenceValue(id value) {
         const CGFloat toolbarButtonGroups = buttonCount * 48;
         const CGFloat toolbarItemSpacing = buttonCount * 8;
         CGFloat availableWidth = MAX(0, toolbarWidth - toolbarInnerMargins - toolbarButtonGroups - toolbarItemSpacing);
-        useCompactIcons = availableWidth < 230;
-        controlWidth = useCompactIcons ? MIN(165, availableWidth) : 230;
+        useCompactIcons = localizedToolbar || availableWidth < 230;
+        controlWidth = useCompactIcons ? MIN(compactBaseWidth, availableWidth) : 230;
     }
 #endif
-    // FeedsObjCViewController.m avoids English words baked into the wide filter images.
-    BOOL localizedToolbar = ![[NBLocalization resolvedLanguage] isEqualToString:@"en"];
-    NSString *allTitle = [NBLocalization text:@"All"];
-    CGFloat firstSegmentWidth = MAX(55, [allTitle sizeWithAttributes:@{NSFontAttributeName: [UIFont systemFontOfSize:13]}].width + 24);
-    if (localizedToolbar) {
-        useCompactIcons = YES;
-        controlWidth = MIN(firstSegmentWidth + 120, MAX(0, toolbarWidth - 176));
-    }
     [self.intelligenceControl setTitle:allTitle forSegmentAtIndex:0];
     self.intelligenceControlWidthConstraint.constant = controlWidth;
 
