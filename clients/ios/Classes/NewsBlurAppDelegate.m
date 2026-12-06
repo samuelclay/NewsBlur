@@ -364,6 +364,8 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
 
 - (void)applicationDidBecomeActive:(UIApplication *)application {
     [self resumeFeedSubscription];
+    // NewsBlurAppDelegate.m reports this device on every return to the foreground (NotificationDevice.swift).
+    [NotificationDevice.shared report];
     (void)StoryFirstPageCache.shared;
     if (self.launchedShortcutItem) {
         [self handleShortcutItem:self.launchedShortcutItem];
@@ -620,13 +622,8 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
 - (void)registerForRemoteNotifications {
     UNUserNotificationCenter *center = [UNUserNotificationCenter currentNotificationCenter];
     center.delegate = self;
-    [center requestAuthorizationWithOptions:(UNAuthorizationOptionSound | UNAuthorizationOptionAlert | UNAuthorizationOptionBadge) completionHandler:^(BOOL granted, NSError * _Nullable error){
-        if(!error){
-            dispatch_async(dispatch_get_main_queue(), ^{
-                [[UIApplication sharedApplication] registerForRemoteNotifications];
-            });
-        }
-    }];
+    // NewsBlurAppDelegate.m asks through NotificationDevice.swift, which registers for the token and reports the answer.
+    [NotificationDevice.shared askPermission];
     
     //    UNNotificationAction *viewAction = [UNNotificationAction actionWithIdentifier:@"VIEW_STORY_IDENTIFIER"
     //                                                                            title:@"View story"
@@ -652,7 +649,10 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     UNUserNotificationCenter *center = [UNUserNotificationCenter currentNotificationCenter];
     center.delegate = self;
     [center requestAuthorizationWithOptions:(UNAuthorizationOptionBadge) completionHandler:^(BOOL granted, NSError * _Nullable error){
-        
+        // NewsBlurAppDelegate.m reports the permission once this prompt is answered too (NotificationDevice.swift).
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [NotificationDevice.shared report];
+        });
     }];
 }
 
@@ -672,7 +672,9 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
 - (void)processNotification:(NSDictionary *)content action:(NSString *)action withCompletionHandler:(void(^)(void))completionHandler {
     void (^handler)(void) = ^{
         NSLog(@"User Info : %@ / %@", content, action);
-        NSString *storyHash = [content objectForKey:@"story_hash"];
+        // NewsBlurAppDelegate.m opens a summary's site, not the newest story it names: with no story hash it is kept
+        // pending as an empty one, which loadFeed opens as the site's story list.
+        NSString *storyHash = [[content objectForKey:@"type"] isEqual:@"summary"] ? nil : [content objectForKey:@"story_hash"];
         NSNumber *storyFeedId = [content objectForKey:@"story_feed_id"];
         NSString *feedIdStr = [NSString stringWithFormat:@"%@", storyFeedId];
         
@@ -729,6 +731,8 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
 }
 
 -(void)application:(UIApplication *)application didRegisterForRemoteNotificationsWithDeviceToken:(NSData *)deviceToken {
+    // NewsBlurAppDelegate.m reports a new token with this device (NotificationDevice.swift).
+    [NotificationDevice.shared tokenArrived:deviceToken];
     const char *data = [deviceToken bytes];
     NSMutableString *token = [NSMutableString string];
     static NSMutableString *seenToken = nil;
@@ -2021,6 +2025,13 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     
     [feed setObject:params[@"notification_types"] forKey:@"notification_types"];
     [feed setObject:params[@"notification_filter"] forKey:@"notification_filter"];
+    // NewsBlurAppDelegate.m keeps How often as chosen (NotificationFrequency.swift). With every channel off the server
+    // deletes the setting, its frequency included, so the site reads Immediately again.
+    if (params[@"notification_frequency"]) {
+        [feed setObject:params[@"notification_frequency"] forKey:@"notification_frequency"];
+    } else if (![params[@"notification_types"] count]) {
+        [feed removeObjectForKey:@"notification_frequency"];
+    }
     
     [self.dictFeeds setObject:feed forKey:feedId];
     
@@ -2056,6 +2067,8 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
         }
     }
 
+    // NewsBlurAppDelegate.m reports this device once the feed list says who is signed in (NotificationDevice.swift).
+    [NotificationDevice.shared signedIn];
     if (hasIOSNotifications) {
         [self registerForRemoteNotifications];
     }
@@ -2516,8 +2529,10 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
        withStory:(NSString *)contentId
       storyTitle:(NSString *)storyTitle
         animated:(BOOL)animated {
+    // NewsBlurAppDelegate.m: a summary notification is pending with an empty story hash and opens with no story.
     BOOL openingNotification = [self.pendingNotificationStory[@"feedId"] isEqualToString:feedId] &&
-                               [self.pendingNotificationStory[@"storyHash"] isEqualToString:contentId];
+                               [self.pendingNotificationStory[@"storyHash"] isEqualToString:contentId ?: @""];
+    if (!contentId.length) contentId = nil;
     if (!openingNotification) self.pendingNotificationStory = nil;
     NSDictionary *feed = [self getFeed:feedId];
     NSLog(@"loadFeed: %@", feed);
@@ -2546,8 +2561,10 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     [self.storiesCollection reset];
     [self prepareWidgetStoryLookup];
     if (openingNotification) {
-        self.storiesCollection.readFilterOverride = @"all";
-        self.storiesCollection.notificationStoryHash = contentId;
+        if (contentId) {
+            self.storiesCollection.readFilterOverride = @"all";
+            self.storiesCollection.notificationStoryHash = contentId;
+        }
         self.pendingNotificationStory = nil;
     }
     
@@ -3000,13 +3017,16 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
 
 - (void)actuallyLogout {
     NSLog(@"Logging out...");
-    NSString *urlString = [NSString stringWithFormat:@"%@/reader/logout?api=1",
-                           self.url];
-    [self GET:urlString parameters:nil success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
-        [MBProgressHUD hideHUDForView:self.view animated:YES];
-        [self showLogin];
-    } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
-        [MBProgressHUD hideHUDForView:self.view animated:YES];
+    // NewsBlurAppDelegate.m forgets this device while the login still holds, then signs out (NotificationDevice.swift).
+    [NotificationDevice.shared forgetThenSignOut:^{
+        NSString *urlString = [NSString stringWithFormat:@"%@/reader/logout?api=1",
+                               self.url];
+        [self GET:urlString parameters:nil success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
+            [MBProgressHUD hideHUDForView:self.view animated:YES];
+            [self showLogin];
+        } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
+            [MBProgressHUD hideHUDForView:self.view animated:YES];
+        }];
     }];
     
     [MBProgressHUD hideHUDForView:self.view animated:YES];

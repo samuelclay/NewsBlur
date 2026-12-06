@@ -138,7 +138,14 @@ viewForHeaderInSection:(NSInteger)section {
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
-    return 118;
+    // NotificationsViewController.m makes room for How often under a site with a channel on (NotificationFrequency.swift).
+    NSDictionary *feed = nil;
+    if (self.feedId && indexPath.section == 0) {
+        feed = [appDelegate.dictFeeds objectForKey:feedId];
+    } else if (indexPath.row < notificationFeedIds.count) {
+        feed = [appDelegate.dictFeeds objectForKey:[NSString stringWithFormat:@"%@", notificationFeedIds[indexPath.row]]];
+    }
+    return [NotificationFrequencyControl rowHeightForFeed:feed width:CGRectGetWidth(tableView.bounds)];
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {

@@ -898,7 +898,7 @@ import XCTest
                 XCTAssertNil(model.reorganizeOutcome, "\(label), \(kind)")
                 XCTAssertNotEqual(model.status, "Undone", "\(label), \(kind)")
                 XCTAssertNil(model.errors[undo.key], "\(label), \(kind)")
-                XCTAssertNil(model.lostReorganizeUndo, "\(label), \(kind)")
+                XCTAssertTrue(model.lostReorganizeUndos.isEmpty, "\(label), \(kind)")
             }
         }
 
@@ -991,6 +991,42 @@ import XCTest
             requests.sent.last?.done(activityJSON([reorganizationUndoneJSON(id: 922965, reorganizationId: 1143)], hasMore: false))
             XCTAssertNil(model.errors[undo.key], cancels ? "opened and cancelled" : "opened")
         }
+    }
+
+    /// Rule: what is kept of a lost answer is kept for its own reorganization. Sending the Undo of another one, and
+    /// that one's answer, leave it, so a later read showing the first undo went through still takes its line back and
+    /// reads the feed list again.
+    func test_sendingTheUndoOfAnotherReorganizationKeepsThatTheFirstOnesAnswerWasLost() throws {
+        let requests = Requests()
+        let model = loadedModel("manager", viewerId: 24, requests: requests)
+        var feedListReads = 0
+        model.feedListChanged = { feedListReads += 1 }
+        model.select(.activity)
+        let newer = reorganizedJSON(id: 922964, reorganizationId: 1143, undoable: true, until: "2026-12-12 20:57:35.129915")
+        let older = reorganizedJSON(id: 922900, reorganizationId: 1142, undoable: true, until: "2026-12-11 09:12:00.000000")
+        requests.sent.last?.done(activityJSON([newer, older], hasMore: false))
+        let first = try XCTUnwrap(model.activity.first { $0.reorganizationId == 1143 }?.reorganizeUndo)
+        let second = try XCTUnwrap(model.activity.first { $0.reorganizationId == 1142 }?.reorganizeUndo)
+
+        model.ask(first)
+        model.confirm()
+        requests.sent.last?.done(nil)
+        let lost = "That didn't go through. Check your connection and try again."
+        XCTAssertEqual(model.errors[first.key], lost)
+        requests.sent.last?.done(activityJSON([newer, older], hasMore: false))
+
+        model.ask(second)
+        model.confirm()
+        XCTAssertEqual(requests.sent.last?.path, "/team/undo_reorganize")
+        requests.sent.last?.done(undoneAnswer)
+        XCTAssertEqual(model.errors[first.key], lost, "The other reorganization's line stays while its undo is unknown")
+
+        requests.sent.last?.done(activityJSON([reorganizationUndoneJSON(id: 922966, reorganizationId: 1142),
+                                               reorganizationUndoneJSON(id: 922965, reorganizationId: 1143),
+                                               newer, older], hasMore: false))
+        XCTAssertNil(model.errors[first.key], "A read showing the first reorganization undone takes its line back")
+        XCTAssertEqual(feedListReads, 1, "and reads the feed list again")
+        XCTAssertFalse(model.activity.contains { model.offersReorganizeUndo($0) })
     }
 
     // MARK: - The join screen

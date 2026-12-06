@@ -72,8 +72,9 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     @Published private(set) var reorganizeOutcome: [TeamSentence]?
     /// The reorganizations an answer to Undo said were undone, which offer no Undo even before the log is read again.
     @Published private(set) var reorganizationsUndone: Set<Int> = []
-    /// The reorganization whose Undo got no answer, until a read of the log shows it undone or another Undo is sent.
-    private(set) var lostReorganizeUndo: Int?
+    /// The reorganizations whose Undo got no answer, each until a read of the log shows it undone or its Undo is sent
+    /// again. Sending the Undo of one leaves what is kept for another.
+    private(set) var lostReorganizeUndos: Set<Int> = []
     /// The team and role each Undo of a reorganization was asked for, by its change's key: an answer that comes once the
     /// dialog holds another team or role shows nowhere.
     private var reorganizeAskedFor: [String: (teamId: Int, role: String)] = [:]
@@ -269,10 +270,11 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         if changesOut > 1 { overlapped = true }
         let sent = changesSent
         // TeamDialogView.swift: what an earlier undo of the team's reorganization said goes once another is sent, and
-        // the answer to this one belongs to the team and role asking.
-        if case .undoReorganize = change {
+        // the answer to this one belongs to the team and role asking. Only this reorganization's lost answer is
+        // forgotten: another's stays until a read of the log shows it undone.
+        if case let .undoReorganize(reorganizationId) = change {
             reorganizeOutcome = nil
-            lostReorganizeUndo = nil
+            lostReorganizeUndos.remove(reorganizationId)
             reorganizeAskedFor[change.key] = (team.id, team.role)
         }
         let request = TeamDialogRules.request(change, teamId: team.id)
@@ -369,7 +371,7 @@ struct TeamDialogQuestion: Identifiable, Equatable {
             guard stillAsking else { break }
             errors[change.key] = message
             let lost = TeamReadStatus.intValue((response as? [String: Any])?["code"]) == nil
-            if lost { lostReorganizeUndo = reorganizationId }
+            if lost { lostReorganizeUndos.insert(reorganizationId) }
         case .done:
             after?(change, response)
             guard stillAsking else { break }
@@ -381,13 +383,15 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     }
 
     /// A read of the log that shows an Undo whose answer was lost went through: the line saying it didn't go away, the
-    /// entry stops offering Undo, and the feed list is read again.
+    /// entry stops offering Undo, and the feed list is read again, once however many it shows.
     private func settleLostReorganizeUndo() {
-        guard let reorganizationId = lostReorganizeUndo,
-              TeamReorganize.showsUndone(activity, reorganizationId: reorganizationId) else { return }
-        lostReorganizeUndo = nil
-        errors[TeamDialogChange.undoReorganize(reorganizationId: reorganizationId).key] = nil
-        reorganizationsUndone.insert(reorganizationId)
+        let settled = lostReorganizeUndos.filter { TeamReorganize.showsUndone(activity, reorganizationId: $0) }
+        guard !settled.isEmpty else { return }
+        for reorganizationId in settled {
+            lostReorganizeUndos.remove(reorganizationId)
+            errors[TeamDialogChange.undoReorganize(reorganizationId: reorganizationId).key] = nil
+            reorganizationsUndone.insert(reorganizationId)
+        }
         feedListChanged?()
     }
 
@@ -395,7 +399,7 @@ struct TeamDialogQuestion: Identifiable, Equatable {
     private func dropReorganizeUndo() {
         reorganizeOutcome = nil
         reorganizationsUndone = []
-        lostReorganizeUndo = nil
+        lostReorganizeUndos = []
         for key in errors.keys where key.hasPrefix("reorganize:") { errors[key] = nil }
     }
 

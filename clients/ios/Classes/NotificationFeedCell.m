@@ -62,6 +62,15 @@
         self.webNotificationTypeButton = [self makeNotificationTypeControlWithTitle:@"Web" offset:&offset];
         self.iOSNotificationTypeButton = [self makeNotificationTypeControlWithTitle:@"iOS" offset:&offset];
         self.androidNotificationTypeButton = [self makeNotificationTypeControlWithTitle:@"Android" offset:&offset];
+
+        // NotificationFeedCell.m saves How often, under the channels, with the channels and filter as they are
+        // (NotificationFrequency.swift).
+        self.frequencyControl = [[NotificationFrequencyControl alloc] initWithFrame:CGRectZero];
+        __weak NotificationFeedCell *weakSelf = self;
+        self.frequencyControl.chosen = ^(NSString *frequency) {
+            [weakSelf saveNotificationsWithFrequency:frequency];
+        };
+        [self.contentView addSubview:self.frequencyControl];
     }
     
     return self;
@@ -172,6 +181,11 @@
     [self updateNotificationTypeButton:self.webNotificationTypeButton forCondition:[notificationTypes containsObject:@"web"]];
     [self updateNotificationTypeButton:self.iOSNotificationTypeButton forCondition:[notificationTypes containsObject:@"ios"]];
     [self updateNotificationTypeButton:self.androidNotificationTypeButton forCondition:[notificationTypes containsObject:@"android"]];
+
+    // NotificationFeedCell.m shows How often for the site as it is now, placed and mirrored like the other controls.
+    [self.frequencyControl showFeed:feed];
+    CGRect frequencyFrame = [NotificationFrequencyControl frameForFeed:feed width:CGRectGetWidth(contentBounds)];
+    self.frequencyControl.frame = [NBLocalization directionalRect:frequencyFrame within:contentBounds rightToLeft:rightToLeft];
 }
 
 - (void)updateNotificationTypeButton:(UIButton *)button forCondition:(BOOL)on {
@@ -186,6 +200,12 @@
 }
 
 - (void)saveNotifications {
+    [self saveNotificationsWithFrequency:nil];
+}
+
+// NotificationFeedCell.m sends notification_frequency only when the reader chose one in How often; a channel change
+// leaves it out, so the server keeps the frequency it holds.
+- (void)saveNotificationsWithFrequency:(NSString *)frequency {
     NSMutableArray *notificationTypes = [NSMutableArray array];
     NSString *notificationFilter = self.filterControl.selectedSegmentIndex == 0 ? @"unread": @"focus";
     
@@ -206,8 +226,15 @@
     [params setObject:self.feedId forKey:@"feed_id"];
     [params setObject:notificationTypes forKey:@"notification_types"];
     [params setObject:notificationFilter forKey:@"notification_filter"];
+    if (frequency) {
+        [params setObject:frequency forKey:@"notification_frequency"];
+    }
     
     [self.appDelegate updateNotifications:params feed:self.feedId];
+
+    // NotificationFeedCell.m redraws How often for the site as it is now, and its row grows or shrinks with it.
+    [self setNeedsLayout];
+    [NotificationFrequencyControl refreshRowHeightAround:self];
 }
 
 @end
