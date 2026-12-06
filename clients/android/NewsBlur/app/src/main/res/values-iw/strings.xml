@@ -42,6 +42,7 @@
     <string name="reader_style_area_story">כתבה</string>
     <string name="reader_style_custom">מותאם אישית</string>
     <string name="reader_style_menu_row">סגנון · %1$s</string>
+    <string name="reader_style_button">סגנון</string>
     <string name="reader_style_preset">הגדרה מוגדרת מראש</string>
     <string name="reader_style_done">בוצע</string>
     <string name="reader_style_preset_standard">רגיל</string>
@@ -115,6 +116,8 @@
     <string name="reader_style_faded">דהוי</string>
     <string name="reader_style_lightly">בעדינות</string>
     <string name="reader_style_regular_weight">עובי רגיל</string>
+    <string name="reader_style_dimmer">עמעום</string>
+    <string name="reader_style_faintest">הכי עדין</string>
     <string name="reader_style_larger_first_paragraph">פסקה ראשונה גדולה יותר</string>
     <string name="reader_style_date_author">תאריך · מחבר</string>
     <string name="reader_style_author_date">מחבר · תאריך</string>
@@ -166,11 +169,37 @@
     <string name="reader_style_header_band">פס</string>
     <string name="reader_style_header_longform">כתבה ארוכה</string>
     <string name="reader_style_header_night">לילה</string>
+    <string name="reader_style_family_structure">מבנה</string>
+    <string name="reader_style_group_story_row">שורת כתבה</string>
+    <string name="reader_style_group_feed_list">רשימת פידים</string>
+    <string name="reader_style_row_inbox">תיבת דואר נכנס</string>
+    <string name="reader_style_row_timeline">ציר זמן</string>
+    <string name="reader_style_row_index">אינדקס</string>
+    <string name="reader_style_row_chip">שבב</string>
+    <string name="reader_style_row_block">בלוק</string>
+    <string name="reader_style_row_banner">כרזה</string>
+    <string name="reader_style_list_airy">מרווח</string>
+    <string name="reader_style_list_mail">דואר</string>
+    <string name="reader_style_list_dots">נקודות</string>
+    <string name="reader_style_list_sidebar">סרגל צד</string>
+    <string name="reader_style_list_cards">כרטיסיות</string>
+    <string name="reader_style_list_tree">עץ</string>
+    <string name="reader_style_list_colordots">נקודות צבע</string>
+    <string name="reader_style_list_tintcounts">ספירות בגוון</string>
+    <plurals name="feed_list_unread_line">
+        <item quantity="one">%d שלא נקראו</item>
+        <item quantity="other">%d כתבות שלא נקראו</item>
+        <item quantity="two">%d לא נקראו</item>
+    </plurals>
+    <string name="feed_list_all_read">הכול נקרא</string>
+    <string name="feed_list_muted">מושתק</string>
     <plurals name="story_header_min_read">
         <item quantity="one">%d דקות קריאה</item>
         <item quantity="other">%d דקות קריאה</item>
         <item quantity="two">%d דקות קריאה</item>
     </plurals>
+    <string name="story_header_lead_image">תמונת הכתבה</string>
+    <string name="story_header_open_lead_image">פתיחת תמונה</string>
     <string name="story_button_email">אימייל</string>
     <string name="story_share_copy_url">העתקת URL</string>
     <string name="story_share_copy_text">העתקת טקסט</string>
@@ -274,6 +303,13 @@
     <string name="title_rename_feed">שינוי שם הפיד %s</string>
     <string name="title_rename_folder">שינוי שם התיקייה %s</string>
     <string name="all_stories_title">כל כתבות האתרים</string>
+    <string name="unread_stories_title">כתבות שלא נקראו</string>
+    <string name="focus_stories_title">כתבות במיקוד</string>
+    <plurals name="filter_site_count">
+        <item quantity="one">%1$s אתר</item>
+        <item quantity="other">%1$s אתרים</item>
+        <item quantity="two">%1$s אתרים</item>
+    </plurals>
     <string name="daily_briefing_title">תדריך יומי</string>
     <string name="infrequent_title">כתבות מאתרים שמתעדכנים לעיתים רחוקות</string>
     <string name="widely_read_stories_title">כתבות שנקראו רבות</string>

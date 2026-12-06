@@ -42,6 +42,7 @@
     <string name="reader_style_area_story">Artikel</string>
     <string name="reader_style_custom">Aangepast</string>
     <string name="reader_style_menu_row">Stijl · %1$s</string>
+    <string name="reader_style_button">Stijl</string>
     <string name="reader_style_preset">Voorinstelling</string>
     <string name="reader_style_done">Klaar</string>
     <string name="reader_style_preset_standard">Standaard</string>
@@ -115,6 +116,8 @@
     <string name="reader_style_faded">Vervaagd</string>
     <string name="reader_style_lightly">Lichtjes</string>
     <string name="reader_style_regular_weight">Normale dikte</string>
+    <string name="reader_style_dimmer">Dimmer</string>
+    <string name="reader_style_faintest">Minst opvallend</string>
     <string name="reader_style_larger_first_paragraph">Grotere eerste alinea</string>
     <string name="reader_style_date_author">Datum · auteur</string>
     <string name="reader_style_author_date">Auteur · datum</string>
@@ -166,10 +169,35 @@
     <string name="reader_style_header_band">Band</string>
     <string name="reader_style_header_longform">Lang artikel</string>
     <string name="reader_style_header_night">Nacht</string>
+    <string name="reader_style_family_structure">Structuur</string>
+    <string name="reader_style_group_story_row">Artikelrij</string>
+    <string name="reader_style_group_feed_list">Feedlijst</string>
+    <string name="reader_style_row_inbox">Postvak IN</string>
+    <string name="reader_style_row_timeline">Tijdlijn</string>
+    <string name="reader_style_row_index">Index</string>
+    <string name="reader_style_row_chip">Chip</string>
+    <string name="reader_style_row_block">Blok</string>
+    <string name="reader_style_row_banner">Banner</string>
+    <string name="reader_style_list_airy">Ruim</string>
+    <string name="reader_style_list_mail">Mail</string>
+    <string name="reader_style_list_dots">Stippen</string>
+    <string name="reader_style_list_sidebar">Zijbalk</string>
+    <string name="reader_style_list_cards">Kaarten</string>
+    <string name="reader_style_list_tree">Boomstructuur</string>
+    <string name="reader_style_list_colordots">Kleurstippen</string>
+    <string name="reader_style_list_tintcounts">Gekleurde aantallen</string>
+    <plurals name="feed_list_unread_line">
+        <item quantity="one">%d ongelezen</item>
+        <item quantity="other">%d ongelezen</item>
+    </plurals>
+    <string name="feed_list_all_read">Alles gelezen</string>
+    <string name="feed_list_muted">Gedempt</string>
     <plurals name="story_header_min_read">
         <item quantity="one">%d min leestijd</item>
         <item quantity="other">%d min leestijd</item>
     </plurals>
+    <string name="story_header_lead_image">Artikelafbeelding</string>
+    <string name="story_header_open_lead_image">Afbeelding openen</string>
     <string name="story_button_email">E-mail</string>
     <string name="story_share_copy_url">URL kopiëren</string>
     <string name="story_share_copy_text">Tekst kopiëren</string>
@@ -273,6 +301,12 @@ om over de wereld te praten.</string>
     <string name="title_rename_feed">Feed %s hernoemen</string>
     <string name="title_rename_folder">Map %s hernoemen</string>
     <string name="all_stories_title">Artikelen van alle sites</string>
+    <string name="unread_stories_title">Ongelezen artikelen</string>
+    <string name="focus_stories_title">Focusartikelen</string>
+    <plurals name="filter_site_count">
+        <item quantity="one">%1$s site</item>
+        <item quantity="other">%1$s sites</item>
+    </plurals>
     <string name="daily_briefing_title">Dagelijkse briefing</string>
     <string name="infrequent_title">Artikelen van weinig actieve sites</string>
     <string name="widely_read_stories_title">Veelgelezen artikelen</string>

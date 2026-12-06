@@ -705,6 +705,16 @@ msgstr[4] "%(count)s ردًا"
 msgstr[5] "%(count)s رد"
 
 #, python-format
+msgid "%(count)s saved"
+msgid_plural "%(count)s saved"
+msgstr[0] "%(count)s محفوظة"
+msgstr[1] "%(count)s محفوظة"
+msgstr[2] "%(count)s محفوظة"
+msgstr[3] "%(count)s محفوظة"
+msgstr[4] "%(count)s محفوظة"
+msgstr[5] "%(count)s محفوظة"
+
+#, python-format
 msgid "%(count)s selected"
 msgid_plural "%(count)s selected"
 msgstr[0] "تم تحديد %(count)s"
@@ -1054,6 +1064,16 @@ msgstr[2] "سيتم استبعاد موقعين مقترحين (%(count)s)."
 msgstr[3] "سيتم استبعاد %(count)s مواقع مقترحة."
 msgstr[4] "سيتم استبعاد %(count)s موقعًا مقترحًا."
 msgstr[5] "سيتم استبعاد %(count)s موقع مقترح."
+
+#, python-format
+msgid "%(count)s unread"
+msgid_plural "%(count)s unread"
+msgstr[0] "%(count)s غير مقروءة"
+msgstr[1] "%(count)s غير مقروءة"
+msgstr[2] "%(count)s غير مقروءة"
+msgstr[3] "%(count)s غير مقروءة"
+msgstr[4] "%(count)s غير مقروءة"
+msgstr[5] "%(count)s غير مقروءة"
 
 #, python-format
 msgid "%(count)s video"
@@ -2066,6 +2086,9 @@ msgctxt "voice filter"
 msgid "Age"
 msgstr "العمر"
 
+msgid "Airy"
+msgstr "واسع"
+
 #, python-format
 msgid "Alert after %(value_1)s day without new stories"
 msgid_plural "Alert after %(value_1)s days without new stories"
@@ -2112,6 +2135,9 @@ msgstr "كل عمليات النقل"
 #, python-format
 msgid "All patterns are case-insensitive by default. Use %(code)s for word boundaries to avoid partial matches."
 msgstr "الأنماط غير حساسة لحالة الأحرف افتراضيًا. استخدم %(code)s لحدود الكلمات لتجنب المطابقات الجزئية."
+
+msgid "All read"
+msgstr "وضع علامة «مقروءة» على الكل"
 
 msgid "All sites"
 msgstr "كل المواقع"
@@ -2585,6 +2611,9 @@ msgstr "أنشئ نسخة احتياطية لمواقعك"
 msgid "Band"
 msgstr "شريط"
 
+msgid "Banner"
+msgstr "لافتة"
+
 msgid "Bar"
 msgstr "شريط"
 
@@ -2614,6 +2643,9 @@ msgstr "نبذة"
 
 msgid "Black"
 msgstr "أسود"
+
+msgid "Block"
+msgstr "حظر"
 
 #, python-format
 msgid "Block %(value_1)s?"
@@ -2832,6 +2864,9 @@ msgstr "بطاقة"
 msgid "Card height"
 msgstr "ارتفاع البطاقة"
 
+msgid "Cards"
+msgstr "بطاقات"
+
 msgid "Categories"
 msgstr "الفئات"
 
@@ -2920,6 +2955,9 @@ msgstr "جارٍ التحقق من أقفال المجلدات وأحدث مقت
 
 msgid "Chinese"
 msgstr "الصينية"
+
+msgid "Chip"
+msgstr "شريحة"
 
 #, python-format
 msgid "Choose %(count)s site"
@@ -3132,6 +3170,9 @@ msgstr "المجلدات المطوية"
 
 msgid "Color"
 msgstr "اللون"
+
+msgid "Color dots"
+msgstr "نقاط ملونة"
 
 msgid "Columns"
 msgstr "الأعمدة"
@@ -3574,6 +3615,9 @@ msgstr "مفصل"
 msgid "Devices"
 msgstr "الأجهزة"
 
+msgid "Dimmer"
+msgstr "التعتيم"
+
 msgid "Disable the highlighter"
 msgstr "تعطيل أداة التمييز"
 
@@ -3684,6 +3728,9 @@ msgstr "تم"
 
 msgid "Done!"
 msgstr "تم!"
+
+msgid "Dots"
+msgstr "نقاط"
 
 msgid "Double-clicking a site"
 msgstr "النقر مرتين على موقع"
@@ -4133,6 +4180,9 @@ msgstr[3] "تعذّر جلب %(count)s مواقع"
 msgstr[4] "تعذّر جلب %(count)s موقعًا"
 msgstr[5] "تعذّر جلب %(count)s موقع"
 
+msgid "Faintest"
+msgstr "الأخفت"
+
 msgid "Fashion"
 msgstr "الموضة"
 
@@ -4179,6 +4229,9 @@ msgstr "أيقونة الخلاصة"
 
 msgid "Feed Push"
 msgstr "دفع الخلاصات"
+
+msgid "Feed list"
+msgstr "قائمة الخلاصات"
 
 msgid "Feed opens:"
 msgstr "مرات فتح الخلاصة:"
@@ -4368,6 +4421,9 @@ msgstr "سرد متدفق يربط القصص في ملخص سهل القراء�
 
 msgid "Focus"
 msgstr "تركيز"
+
+msgid "Focus Stories"
+msgstr "قصص التركيز"
 
 msgid "Focus or hide all stories from this publisher."
 msgstr "إبراز كل القصص من هذا الناشر أو إخفاؤها."
@@ -5110,11 +5166,17 @@ msgctxt "a filter of the review: the sites that would end up in two folders"
 msgid "In two folders"
 msgstr "في مجلدين"
 
+msgid "Inbox"
+msgstr "صندوق الوارد"
+
 msgid "Include read"
 msgstr "تضمين المقروء"
 
 msgid "Independent"
 msgstr "مستقل"
+
+msgid "Index"
+msgstr "فهرس"
 
 msgid "Index feeds for discovery"
 msgstr "فهرسة الخلاصات لاكتشافها"
@@ -5594,6 +5656,9 @@ msgstr "يتطلب الوصول إلى خادم MCP اشتراك Premium Archive
 
 msgid "Magazine"
 msgstr "مجلة"
+
+msgid "Mail"
+msgstr "بريد"
 
 msgid "Making your change"
 msgstr "جارٍ تطبيق التغيير"
@@ -6368,6 +6433,9 @@ msgstr "لا توجد إحالات بعد. شارك رابطك للبدء!"
 msgid "No results found, but you can subscribe directly if you know the subreddit name."
 msgstr "لم يُعثر على نتائج، ولكن يمكنك الاشتراك مباشرةً إذا كنت تعرف اسم المنتدى الفرعي."
 
+msgid "No saved stories"
+msgstr "لا توجد قصص محفوظة"
+
 msgid "No similar stories found"
 msgstr "لم يُعثر على قصص مشابهة"
 
@@ -6761,6 +6829,9 @@ msgstr "افتح عنوان أي مجلد لقراءة جميع خلاصاته �
 msgid "Open clustering preferences"
 msgstr "فتح تفضيلات التجميع"
 
+msgid "Open image"
+msgstr "فتح الصورة"
+
 msgid "Open in Story view"
 msgstr "فتح في عرض القصة"
 
@@ -6775,6 +6846,9 @@ msgstr "فتح في تطبيق البريد الإلكتروني"
 
 msgid "Open in new window"
 msgstr "فتح في نافذة جديدة"
+
+msgid "Open lead image"
+msgstr "فتح الصورة الرئيسية"
 
 msgid "Open links"
 msgstr "فتح الروابط"
@@ -6986,6 +7060,9 @@ msgstr "إعدادات الإشعارات لكل خلاصة"
 
 msgid "Personal blogs about restoring old houses"
 msgstr "مدونات شخصية عن ترميم المنازل القديمة"
+
+msgid "Photo preview"
+msgstr "معاينة الصورة"
 
 msgid "Phrase to match in story text"
 msgstr "عبارة لمطابقتها في نص القصة"
@@ -9011,6 +9088,9 @@ msgstr "قائمة القصص"
 msgid "Story preview"
 msgstr "معاينة القصة"
 
+msgid "Story row"
+msgstr "صف القصة"
+
 msgid "Story shows in Focus view"
 msgstr "تظهر القصة في عرض التركيز"
 
@@ -9034,6 +9114,9 @@ msgstr "لدى Stripe بيانات بطاقتك. ستُفعّل الفوترة �
 
 msgid "Strong match"
 msgstr "تطابق قوي"
+
+msgid "Structure"
+msgstr "البنية"
 
 msgid "Style"
 msgstr "النمط"
@@ -9736,6 +9819,9 @@ msgstr "الوقت على اليمين"
 msgid "Time: %(value_1)s"
 msgstr "الوقت: %(value_1)s"
 
+msgid "Timeline"
+msgstr "الخط الزمني"
+
 msgid "Timezone"
 msgstr "المنطقة الزمنية"
 
@@ -9744,6 +9830,9 @@ msgstr "المنطقة الزمنية:"
 
 msgid "Tinted"
 msgstr "مُلوّن"
+
+msgid "Tinted counts"
+msgstr "أعداد ملوّنة"
 
 msgid "Tips"
 msgstr "نصائح"
@@ -9928,6 +10017,9 @@ msgstr "النقل"
 msgid "Travel"
 msgstr "السفر"
 
+msgid "Tree"
+msgstr "شجري"
+
 msgid "Trending"
 msgstr "الرائج"
 
@@ -10109,6 +10201,9 @@ msgstr "تم إلغاء الكتم"
 
 msgid "Unread"
 msgstr "غير مقروء"
+
+msgid "Unread Stories"
+msgstr "القصص غير المقروءة"
 
 msgid "Unread count"
 msgstr "عدد القصص غير المقروءة"
@@ -11378,11 +11473,17 @@ msgstr "افصل بين العناوين باستخدام الفواصل"
 msgid "show hidden stories"
 msgstr "إظهار القصص المخفية"
 
+msgid "site"
+msgstr "موقع"
+
 msgid "site-wide"
 msgstr "على مستوى الموقع"
 
 msgid "site-wide preference"
 msgstr "تفضيل على مستوى الموقع"
+
+msgid "sites"
+msgstr "مواقع"
 
 msgid "soil health"
 msgstr "صحة التربة"

@@ -42,6 +42,7 @@
     <string name="reader_style_area_story">Artykuł</string>
     <string name="reader_style_custom">Niestandardowy</string>
     <string name="reader_style_menu_row">Styl · %1$s</string>
+    <string name="reader_style_button">Styl</string>
     <string name="reader_style_preset">Ustawienie wstępne</string>
     <string name="reader_style_done">Gotowe</string>
     <string name="reader_style_preset_standard">Standardowy</string>
@@ -115,6 +116,8 @@
     <string name="reader_style_faded">Wyblakłe</string>
     <string name="reader_style_lightly">Lekko</string>
     <string name="reader_style_regular_weight">Zwykła grubość</string>
+    <string name="reader_style_dimmer">Przyciemnienie</string>
+    <string name="reader_style_faintest">Najbledszy</string>
     <string name="reader_style_larger_first_paragraph">Większy pierwszy akapit</string>
     <string name="reader_style_date_author">Data · autor</string>
     <string name="reader_style_author_date">Autor · data</string>
@@ -166,12 +169,39 @@
     <string name="reader_style_header_band">Pas</string>
     <string name="reader_style_header_longform">Dłuższa forma</string>
     <string name="reader_style_header_night">Nocny</string>
+    <string name="reader_style_family_structure">Struktura</string>
+    <string name="reader_style_group_story_row">Wiersz artykułu</string>
+    <string name="reader_style_group_feed_list">Lista kanałów</string>
+    <string name="reader_style_row_inbox">Skrzynka odbiorcza</string>
+    <string name="reader_style_row_timeline">Oś czasu</string>
+    <string name="reader_style_row_index">Indeks</string>
+    <string name="reader_style_row_chip">Kafelek</string>
+    <string name="reader_style_row_block">Blok</string>
+    <string name="reader_style_row_banner">Baner</string>
+    <string name="reader_style_list_airy">Przestronny</string>
+    <string name="reader_style_list_mail">Poczta</string>
+    <string name="reader_style_list_dots">Kropki</string>
+    <string name="reader_style_list_sidebar">Panel boczny</string>
+    <string name="reader_style_list_cards">Karty</string>
+    <string name="reader_style_list_tree">Drzewo</string>
+    <string name="reader_style_list_colordots">Kolorowe kropki</string>
+    <string name="reader_style_list_tintcounts">Kolorowe liczniki</string>
+    <plurals name="feed_list_unread_line">
+        <item quantity="few">%d nieprzeczytane</item>
+        <item quantity="many">%d nieprzeczytanych</item>
+        <item quantity="one">%d nieprzeczytany artykuł</item>
+        <item quantity="other">%d nieprzeczytane</item>
+    </plurals>
+    <string name="feed_list_all_read">Wszystkie przeczytane</string>
+    <string name="feed_list_muted">Wyciszone</string>
     <plurals name="story_header_min_read">
         <item quantity="few">%d min czytania</item>
         <item quantity="many">%d min czytania</item>
         <item quantity="one">%d min czytania</item>
         <item quantity="other">%d min czytania</item>
     </plurals>
+    <string name="story_header_lead_image">Obraz artykułu</string>
+    <string name="story_header_open_lead_image">Otwórz obraz</string>
     <string name="story_button_email">E-mail</string>
     <string name="story_share_copy_url">Kopiuj adres URL</string>
     <string name="story_share_copy_text">Kopiuj tekst</string>
@@ -275,6 +305,14 @@
     <string name="title_rename_feed">Zmień nazwę kanału %s</string>
     <string name="title_rename_folder">Zmień nazwę folderu %s</string>
     <string name="all_stories_title">Wszystkie artykuły z witryn</string>
+    <string name="unread_stories_title">Nieprzeczytane artykuły</string>
+    <string name="focus_stories_title">Wyróżnione artykuły</string>
+    <plurals name="filter_site_count">
+        <item quantity="few">%1$s witryny</item>
+        <item quantity="many">%1$s witryn</item>
+        <item quantity="one">%1$s witryna</item>
+        <item quantity="other">%1$s witryn</item>
+    </plurals>
     <string name="daily_briefing_title">Codzienny przegląd</string>
     <string name="infrequent_title">Rzadko aktualizowane witryny</string>
     <string name="widely_read_stories_title">Najczęściej czytane artykuły</string>

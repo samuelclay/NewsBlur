@@ -424,6 +424,11 @@ msgid_plural "%(count)s replies"
 msgstr[0] "답글 %(count)s개"
 
 #, python-format
+msgid "%(count)s saved"
+msgid_plural "%(count)s saved"
+msgstr[0] "%(count)s개 저장됨"
+
+#, python-format
 msgid "%(count)s selected"
 msgid_plural "%(count)s selected"
 msgstr[0] "%(count)s개 선택됨"
@@ -603,6 +608,11 @@ msgstr[0] "요금제에서 사이트를 더 추가할 수 없어 추천 사이�
 msgid "%(count)s suggested site will be left out."
 msgid_plural "%(count)s suggested sites will be left out."
 msgstr[0] "추천 사이트 %(count)s개가 제외됩니다."
+
+#, python-format
+msgid "%(count)s unread"
+msgid_plural "%(count)s unread"
+msgstr[0] "%(count)s개 읽지 않음"
 
 #, python-format
 msgid "%(count)s video"
@@ -1481,6 +1491,9 @@ msgctxt "voice filter"
 msgid "Age"
 msgstr "나이"
 
+msgid "Airy"
+msgstr "여유로운"
+
 #, python-format
 msgid "Alert after %(value_1)s day without new stories"
 msgid_plural "Alert after %(value_1)s days without new stories"
@@ -1522,6 +1535,9 @@ msgstr "모든 이동"
 #, python-format
 msgid "All patterns are case-insensitive by default. Use %(code)s for word boundaries to avoid partial matches."
 msgstr "기본적으로 모든 패턴은 대소문자를 구분하지 않습니다. 부분 일치를 피하려면 단어 경계에 %(code)s을(를) 사용하세요."
+
+msgid "All read"
+msgstr "모두 읽음"
 
 msgid "All sites"
 msgstr "모든 사이트"
@@ -1934,6 +1950,9 @@ msgstr "사이트 백업"
 msgid "Band"
 msgstr "띠"
 
+msgid "Banner"
+msgstr "배너"
+
 msgid "Bar"
 msgstr "막대"
 
@@ -1963,6 +1982,9 @@ msgstr "소개"
 
 msgid "Black"
 msgstr "검정"
+
+msgid "Block"
+msgstr "블록"
 
 #, python-format
 msgid "Block %(value_1)s?"
@@ -2179,6 +2201,9 @@ msgstr "카드"
 msgid "Card height"
 msgstr "카드 높이"
 
+msgid "Cards"
+msgstr "카드"
+
 msgid "Categories"
 msgstr "카테고리"
 
@@ -2262,6 +2287,9 @@ msgstr "폴더 잠금 상태와 최신 제안 확인 중..."
 
 msgid "Chinese"
 msgstr "중국어"
+
+msgid "Chip"
+msgstr "칩"
 
 #, python-format
 msgid "Choose %(count)s site"
@@ -2459,6 +2487,9 @@ msgstr "접힌 폴더"
 
 msgid "Color"
 msgstr "색상"
+
+msgid "Color dots"
+msgstr "색상 점"
 
 msgid "Columns"
 msgstr "열"
@@ -2890,6 +2921,9 @@ msgstr "자세히"
 msgid "Devices"
 msgstr "기기"
 
+msgid "Dimmer"
+msgstr "어둡게"
+
 msgid "Disable the highlighter"
 msgstr "하이라이터 사용 중지"
 
@@ -3000,6 +3034,9 @@ msgstr "완료"
 
 msgid "Done!"
 msgstr "완료!"
+
+msgid "Dots"
+msgstr "점"
 
 msgid "Double-clicking a site"
 msgstr "사이트를 두 번 클릭"
@@ -3435,6 +3472,9 @@ msgid "Failing to fetch %(count)s"
 msgid_plural "Failing to fetch %(count)s"
 msgstr[0] "가져오기에 실패하는 사이트 %(count)s개"
 
+msgid "Faintest"
+msgstr "가장 흐리게"
+
 msgid "Fashion"
 msgstr "패션"
 
@@ -3481,6 +3521,9 @@ msgstr "피드 아이콘"
 
 msgid "Feed Push"
 msgstr "피드 푸시"
+
+msgid "Feed list"
+msgstr "피드 목록"
 
 msgid "Feed opens:"
 msgstr "피드 열기:"
@@ -3670,6 +3713,9 @@ msgstr "스토리를 읽기 쉬운 요약으로 엮어 주는 자연스러운 �
 
 msgid "Focus"
 msgstr "집중"
+
+msgid "Focus Stories"
+msgstr "집중 스토리"
 
 msgid "Focus or hide all stories from this publisher."
 msgstr "이 게시자의 모든 스토리를 강조하거나 숨깁니다."
@@ -4374,11 +4420,17 @@ msgctxt "a filter of the review: the sites that would end up in two folders"
 msgid "In two folders"
 msgstr "두 폴더에 있음"
 
+msgid "Inbox"
+msgstr "받은 편지함"
+
 msgid "Include read"
 msgstr "읽은 항목 포함"
 
 msgid "Independent"
 msgstr "독립"
+
+msgid "Index"
+msgstr "인덱스"
 
 msgid "Index feeds for discovery"
 msgstr "탐색을 위해 피드 색인"
@@ -4846,6 +4898,9 @@ msgstr "MCP 서버에 액세스하려면 프리미엄 아카이브 또는 프리
 
 msgid "Magazine"
 msgstr "매거진"
+
+msgid "Mail"
+msgstr "메일"
 
 msgid "Making your change"
 msgstr "변경 사항 적용 중"
@@ -5562,6 +5617,9 @@ msgstr "아직 추천 실적이 없습니다. 링크를 공유해 시작하세�
 msgid "No results found, but you can subscribe directly if you know the subreddit name."
 msgstr "검색 결과가 없습니다. 서브레딧 이름을 알고 있다면 직접 구독할 수 있습니다."
 
+msgid "No saved stories"
+msgstr "저장한 스토리가 없습니다"
+
 msgid "No similar stories found"
 msgstr "비슷한 스토리를 찾을 수 없습니다"
 
@@ -5908,6 +5966,9 @@ msgstr "폴더 제목을 열어 폴더 안의 모든 피드를 한 번에 읽으
 msgid "Open clustering preferences"
 msgstr "클러스터링 환경설정 열기"
 
+msgid "Open image"
+msgstr "이미지 열기"
+
 msgid "Open in Story view"
 msgstr "스토리 보기로 열기"
 
@@ -5922,6 +5983,9 @@ msgstr "이메일 클라이언트에서 열기"
 
 msgid "Open in new window"
 msgstr "새 창에서 열기"
+
+msgid "Open lead image"
+msgstr "대표 이미지 열기"
 
 msgid "Open links"
 msgstr "링크 열기"
@@ -6131,6 +6195,9 @@ msgstr "피드별 알림 설정"
 
 msgid "Personal blogs about restoring old houses"
 msgstr "오래된 집을 수리하는 개인 블로그"
+
+msgid "Photo preview"
+msgstr "사진 미리보기"
 
 msgid "Phrase to match in story text"
 msgstr "스토리 본문에서 일치시킬 구문"
@@ -8049,6 +8116,9 @@ msgstr "스토리 목록"
 msgid "Story preview"
 msgstr "스토리 미리보기"
 
+msgid "Story row"
+msgstr "스토리 행"
+
 msgid "Story shows in Focus view"
 msgstr "집중 보기에 스토리가 표시됨"
 
@@ -8072,6 +8142,9 @@ msgstr "Stripe에 카드가 등록되었습니다. 잠시 후 사용량 과금�
 
 msgid "Strong match"
 msgstr "정확히 일치"
+
+msgid "Structure"
+msgstr "구조"
 
 msgid "Style"
 msgstr "스타일"
@@ -8721,6 +8794,9 @@ msgstr "시간 오른쪽"
 msgid "Time: %(value_1)s"
 msgstr "시간: %(value_1)s"
 
+msgid "Timeline"
+msgstr "타임라인"
+
 msgid "Timezone"
 msgstr "시간대"
 
@@ -8729,6 +8805,9 @@ msgstr "시간대:"
 
 msgid "Tinted"
 msgstr "색조 적용"
+
+msgid "Tinted counts"
+msgstr "색조가 적용된 개수"
 
 msgid "Tips"
 msgstr "팁"
@@ -8906,6 +8985,9 @@ msgstr "교통"
 msgid "Travel"
 msgstr "여행"
 
+msgid "Tree"
+msgstr "트리"
+
 msgid "Trending"
 msgstr "인기 급상승"
 
@@ -9082,6 +9164,9 @@ msgstr "음소거 해제됨"
 
 msgid "Unread"
 msgstr "읽지 않음"
+
+msgid "Unread Stories"
+msgstr "읽지 않은 스토리"
 
 msgid "Unread count"
 msgstr "읽지 않은 스토리 수"
@@ -10189,11 +10274,17 @@ msgstr "주소가 여러 개라면 쉼표로 구분하세요"
 msgid "show hidden stories"
 msgstr "숨긴 스토리 표시"
 
+msgid "site"
+msgstr "사이트"
+
 msgid "site-wide"
 msgstr "사이트 전체"
 
 msgid "site-wide preference"
 msgstr "사이트 전체 환경설정"
+
+msgid "sites"
+msgstr "사이트"
 
 msgid "soil health"
 msgstr "토양 건강"

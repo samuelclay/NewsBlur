@@ -480,6 +480,12 @@ msgstr[0] "%(count)s balasan"
 msgstr[1] "%(count)s balasan"
 
 #, python-format
+msgid "%(count)s saved"
+msgid_plural "%(count)s saved"
+msgstr[0] "%(count)s tersimpan"
+msgstr[1] "%(count)s tersimpan"
+
+#, python-format
 msgid "%(count)s selected"
 msgid_plural "%(count)s selected"
 msgstr[0] "%(count)s dipilih"
@@ -697,6 +703,12 @@ msgid "%(count)s suggested site will be left out."
 msgid_plural "%(count)s suggested sites will be left out."
 msgstr[0] "%(count)s situs yang disarankan tidak akan disertakan."
 msgstr[1] "%(count)s situs yang disarankan tidak akan disertakan."
+
+#, python-format
+msgid "%(count)s unread"
+msgid_plural "%(count)s unread"
+msgstr[0] "%(count)s belum dibaca"
+msgstr[1] "%(count)s belum dibaca"
 
 #, python-format
 msgid "%(count)s video"
@@ -1613,6 +1625,9 @@ msgctxt "voice filter"
 msgid "Age"
 msgstr "Usia"
 
+msgid "Airy"
+msgstr "Lapang"
+
 #, python-format
 msgid "Alert after %(value_1)s day without new stories"
 msgid_plural "Alert after %(value_1)s days without new stories"
@@ -1657,6 +1672,9 @@ msgid "All patterns are case-insensitive by default. Use %(code)s for word bound
 msgstr ""
 "Semua pola secara default tidak membedakan huruf besar dan kecil. Gunakan %(code)s untuk menandai batas "
 "kata agar tidak cocok dengan sebagian kata."
+
+msgid "All read"
+msgstr "Semua sudah dibaca"
 
 msgid "All sites"
 msgstr "Semua situs"
@@ -2090,6 +2108,9 @@ msgstr "Cadangkan situs Anda"
 msgid "Band"
 msgstr "Pita"
 
+msgid "Banner"
+msgstr "Spanduk"
+
 msgid "Bar"
 msgstr "Bilah"
 
@@ -2119,6 +2140,9 @@ msgstr "Bio"
 
 msgid "Black"
 msgstr "Hitam"
+
+msgid "Block"
+msgstr "Blok"
 
 #, python-format
 msgid "Block %(value_1)s?"
@@ -2339,6 +2363,9 @@ msgstr "Kartu"
 msgid "Card height"
 msgstr "Tinggi kartu"
 
+msgid "Cards"
+msgstr "Kartu"
+
 msgid "Categories"
 msgstr "Kategori"
 
@@ -2423,6 +2450,9 @@ msgstr "Memeriksa kunci folder dan proposal terbaru Anda..."
 
 msgid "Chinese"
 msgstr "Bahasa Mandarin"
+
+msgid "Chip"
+msgstr "Chip"
 
 #, python-format
 msgid "Choose %(count)s site"
@@ -2625,6 +2655,9 @@ msgstr "Folder yang diciutkan"
 
 msgid "Color"
 msgstr "Warna"
+
+msgid "Color dots"
+msgstr "Titik warna"
 
 msgid "Columns"
 msgstr "Kolom"
@@ -3066,6 +3099,9 @@ msgstr "Terperinci"
 msgid "Devices"
 msgstr "Perangkat"
 
+msgid "Dimmer"
+msgstr "Peredup"
+
 msgid "Disable the highlighter"
 msgstr "Nonaktifkan penyorot"
 
@@ -3176,6 +3212,9 @@ msgstr "Selesai"
 
 msgid "Done!"
 msgstr "Selesai!"
+
+msgid "Dots"
+msgstr "Titik-titik"
 
 msgid "Double-clicking a site"
 msgstr "Klik dua kali pada situs"
@@ -3625,6 +3664,9 @@ msgid_plural "Failing to fetch %(count)s"
 msgstr[0] "%(count)s situs gagal dimuat"
 msgstr[1] "%(count)s situs gagal dimuat"
 
+msgid "Faintest"
+msgstr "Paling samar"
+
 msgid "Fashion"
 msgstr "Mode"
 
@@ -3671,6 +3713,9 @@ msgstr "Ikon Feed"
 
 msgid "Feed Push"
 msgstr "Feed Push"
+
+msgid "Feed list"
+msgstr "Daftar feed"
 
 msgid "Feed opens:"
 msgstr "Feed dibuka:"
@@ -3864,6 +3909,9 @@ msgstr "Narasi mengalir yang menghubungkan artikel menjadi rangkuman yang mudah 
 
 msgid "Focus"
 msgstr "Fokus"
+
+msgid "Focus Stories"
+msgstr "Artikel Fokus"
 
 msgid "Focus or hide all stories from this publisher."
 msgstr "Fokuskan atau sembunyikan semua artikel dari penerbit ini."
@@ -4584,11 +4632,17 @@ msgctxt "a filter of the review: the sites that would end up in two folders"
 msgid "In two folders"
 msgstr "Di dua folder"
 
+msgid "Inbox"
+msgstr "Kotak masuk"
+
 msgid "Include read"
 msgstr "Sertakan yang sudah dibaca"
 
 msgid "Independent"
 msgstr "Independen"
+
+msgid "Index"
+msgstr "Indeks"
 
 msgid "Index feeds for discovery"
 msgstr "Indeks feed untuk penemuan"
@@ -5062,6 +5116,9 @@ msgstr "Akses server MCP memerlukan Premium Archive atau Premium Pro."
 
 msgid "Magazine"
 msgstr "Majalah"
+
+msgid "Mail"
+msgstr "Email"
 
 msgid "Making your change"
 msgstr "Menerapkan perubahan Anda"
@@ -5798,6 +5855,9 @@ msgstr "Belum ada referal. Bagikan tautan Anda untuk memulai!"
 msgid "No results found, but you can subscribe directly if you know the subreddit name."
 msgstr "Tidak ada hasil, tetapi Anda dapat berlangganan langsung jika mengetahui nama subreddit."
 
+msgid "No saved stories"
+msgstr "Tidak ada artikel tersimpan"
+
 msgid "No similar stories found"
 msgstr "Tidak ditemukan artikel serupa"
 
@@ -6165,6 +6225,9 @@ msgstr ""
 msgid "Open clustering preferences"
 msgstr "Buka preferensi pengelompokan"
 
+msgid "Open image"
+msgstr "Buka gambar"
+
 msgid "Open in Story view"
 msgstr "Buka dalam tampilan Artikel"
 
@@ -6179,6 +6242,9 @@ msgstr "Buka di aplikasi email"
 
 msgid "Open in new window"
 msgstr "Buka di jendela baru"
+
+msgid "Open lead image"
+msgstr "Buka gambar utama"
 
 msgid "Open links"
 msgstr "Buka tautan"
@@ -6390,6 +6456,9 @@ msgstr "Pengaturan notifikasi per feed"
 
 msgid "Personal blogs about restoring old houses"
 msgstr "Blog pribadi tentang merestorasi rumah-rumah tua"
+
+msgid "Photo preview"
+msgstr "Pratinjau foto"
 
 msgid "Phrase to match in story text"
 msgstr "Frasa yang cocok dalam teks artikel"
@@ -8351,6 +8420,9 @@ msgstr "Daftar artikel"
 msgid "Story preview"
 msgstr "Pratinjau artikel"
 
+msgid "Story row"
+msgstr "Baris artikel"
+
 msgid "Story shows in Focus view"
 msgstr "Artikel ditampilkan dalam tampilan Fokus"
 
@@ -8374,6 +8446,9 @@ msgstr "Stripe menyimpan kartu Anda. Penagihan berdasarkan penggunaan akan aktif
 
 msgid "Strong match"
 msgstr "Kecocokan kuat"
+
+msgid "Structure"
+msgstr "Struktur"
 
 msgid "Style"
 msgstr "Gaya"
@@ -9066,6 +9141,9 @@ msgstr "Waktu di kanan"
 msgid "Time: %(value_1)s"
 msgstr "Waktu: %(value_1)s"
 
+msgid "Timeline"
+msgstr "Linimasa"
+
 msgid "Timezone"
 msgstr "Zona waktu"
 
@@ -9074,6 +9152,9 @@ msgstr "Zona waktu:"
 
 msgid "Tinted"
 msgstr "Berwarna"
+
+msgid "Tinted counts"
+msgstr "Jumlah berwarna"
 
 msgid "Tips"
 msgstr "Tips"
@@ -9258,6 +9339,9 @@ msgstr "Transportasi"
 msgid "Travel"
 msgstr "Perjalanan"
 
+msgid "Tree"
+msgstr "Pohon"
+
 msgid "Trending"
 msgstr "Sedang tren"
 
@@ -9436,6 +9520,9 @@ msgstr "Tidak lagi dibisukan"
 
 msgid "Unread"
 msgstr "Belum dibaca"
+
+msgid "Unread Stories"
+msgstr "Artikel Belum Dibaca"
 
 msgid "Unread count"
 msgstr "Jumlah belum dibaca"
@@ -10605,11 +10692,17 @@ msgstr "pisahkan beberapa alamat dengan koma"
 msgid "show hidden stories"
 msgstr "tampilkan artikel tersembunyi"
 
+msgid "site"
+msgstr "situs"
+
 msgid "site-wide"
 msgstr "seluruh situs"
 
 msgid "site-wide preference"
 msgstr "preferensi global"
+
+msgid "sites"
+msgstr "situs"
 
 msgid "soil health"
 msgstr "kesehatan tanah"

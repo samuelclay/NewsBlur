@@ -60,6 +60,7 @@
 "%@ stories left" = "%@ लेख बाकी";
 "%@ stories/month" = "%@ स्टोरीज़/माह";
 "%@ subscribers" = "%@ सब्सक्राइबर";
+"%@ unread" = "%@ अपठित";
 "%@ unread stories" = "%@ अपठित खबरें";
 "%@ voice previews left" = "आवाज़ के %@ पूर्वावलोकन बाकी हैं";
 "%@/10" = "%@/10";
@@ -166,6 +167,7 @@
 "Afternoon" = "दोपहर";
 "Afternoon Briefing" = "दोपहर की ब्रीफ़िंग";
 "Age [voice filter]" = "आयु";
+"Airy" = "खुला-खुला";
 "Alert after no new stories for" = "इतने समय तक कोई नया लेख न आने पर अलर्ट करें";
 "All" = "सभी";
 "All Done" = "सब पूरा हुआ";
@@ -176,6 +178,7 @@
 "All done" = "सब पूरा हुआ";
 "All feeds fetched every 5-15 minutes" = "सभी फ़ीड हर 5–15 मिनट में प्राप्त किए जाते हैं";
 "All patterns are case-insensitive by default" = "डिफ़ॉल्ट रूप से सभी पैटर्न में बड़े-छोटे अक्षरों का भेद नहीं होता";
+"All read" = "सभी पढ़े गए";
 "All stories" = "सभी लेख";
 "Alphabetical" = "वर्णमाला के क्रम में";
 "Already have an account? Sign in" = "क्या आपका खाता पहले से है? साइन इन करें";
@@ -222,11 +225,13 @@
 "Back %@ seconds" = "%@ सेकंड पीछे जाएँ";
 "Back to story titles" = "लेख शीर्षकों पर वापस जाएँ";
 "Band" = "पट्टी";
+"Banner" = "बैनर";
 "Bar" = "पट्टी";
 "Based on your interests" = "आपकी रुचियों के आधार पर";
 "Below preview" = "पूर्वावलोकन के नीचे";
 "Bike touring and long-distance cycling trip reports" = "बाइक से लंबी यात्राओं और लंबी दूरी की साइकिलिंग के यात्रा-वृत्तांत";
 "Black" = "काला";
+"Block" = "ब्लॉक";
 "Bold" = "मोटा";
 "Book reviews of new science fiction and fantasy" = "नई साइंस फ़िक्शन और फ़ैंटेसी पुस्तकों की समीक्षाएँ";
 "Bordered" = "किनारे वाला";
@@ -242,8 +247,10 @@
 "Cannot reply to this story" = "इस लेख का जवाब नहीं दिया जा सकता";
 "Capitals" = "बड़े अक्षर";
 "Card" = "कार्ड";
+"Cards" = "कार्ड";
 "Change Story List" = "लेख सूची बदलें";
 "Change limit" = "सीमा बदलें";
+"Chip" = "चिप";
 "Choose Icon" = "आइकन चुनें";
 "Choose Language…" = "भाषा चुनें…";
 "Choose Story List" = "लेख सूची चुनें";
@@ -280,6 +287,7 @@
 "Cluster related stories" = "संबंधित लेखों को समूहित करें";
 "Collapsed" = "समेटा हुआ";
 "Color" = "रंग";
+"Color dots" = "रंगीन बिंदु";
 "Column layout" = "स्तंभों का लेआउट";
 "Columns" = "स्तंभ";
 "Comfortable" = "आरामदायक";
@@ -368,6 +376,7 @@
 "Describe the feeds you’re looking for, like “reviews of new iOS apps with screenshots”" = "जिन फ़ीड को आप ढूँढ़ रहे हैं, उनका वर्णन करें, जैसे “स्क्रीनशॉट वाले नए iOS ऐप की समीक्षाएँ”";
 "Describe what you want to read and NewsBlur finds matching feeds" = "बताएँ कि आप क्या पढ़ना चाहते हैं और NewsBlur मेल खाने वाली फ़ीड ढूँढ़ेगा";
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "आप जिन फ़ीड को चाहते हैं, उनका वर्णन करना Premium Archive की सुविधा है। वर्णन के आधार पर खोजने के लिए अपग्रेड करें।";
+"Dimmer" = "डिमर";
 "Discover" = "खोजें";
 "Discover more to read" = "पढ़ने के लिए और खोजें";
 "Discover related sites" = "संबंधित साइटें खोजें";
@@ -379,6 +388,7 @@
 "Do nothing" = "कुछ न करें";
 "Done" = "हो गया";
 "Done with stories" = "लेख पढ़ना पूरा हुआ";
+"Dots" = "बिंदु";
 "Double tap" = "दो बार टैप करें";
 "Double tap a story" = "किसी लेख पर दो बार टैप करें";
 "Double-click for information about your account." = "अपने खाते की जानकारी के लिए दो बार क्लिक करें।";
@@ -432,6 +442,7 @@
 "Extra small" = "अतिरिक्त छोटा";
 "Faded" = "धुँधला";
 "Failed" = "विफल";
+"Faintest" = "सबसे हल्का";
 "Faster" = "तेज़";
 "Favorited" = "पसंदीदा में जोड़ा गया";
 "Favoriting" = "पसंद किया जा रहा है";
@@ -442,6 +453,7 @@
 "Feed list order" = "फ़ीड सूची का क्रम";
 "Feed source" = "फ़ीड स्रोत";
 "Feeds" = "फ़ीड";
+"Feeds Style" = "फ़ीड शैली";
 "Feeds that support paging are back-filled in for a complete archive" = "पेजिंग का समर्थन करने वाली फ़ीड पूरी संग्रह-सूची के लिए पुराने आइटम भी भर देती हैं";
 "Fetching recent stories..." = "हाल के लेख लाए जा रहे हैं...";
 "Fetching stories from this site..." = "इस साइट से लेख लाए जा रहे हैं...";
@@ -562,11 +574,13 @@
 "In progress" = "प्रगति में";
 "In-app Safari" = "ऐप के भीतर Safari";
 "In-app browser" = "ऐप के अंदर का ब्राउज़र";
+"Inbox" = "इनबॉक्स";
 "Include" = "शामिल करें";
 "Include %@" = "%@ शामिल करें";
 "Include already-read stories" = "पहले से पढ़े गए लेख शामिल करें";
 "Include in bundle" = "बंडल में शामिल करें";
 "Included in bundle" = "बंडल में शामिल";
+"Index" = "सूची";
 "Indie game developers writing about their work in progress" = "स्वतंत्र गेम डेवलपर जो अपने निर्माणाधीन गेम के बारे में लिखते हैं";
 "Infrequent Site Stories" = "कम प्रकाशित होने वाली साइटों के लेख";
 "Infrequent Stories" = "कम प्रकाशित होने वाली साइटों के लेख";
@@ -659,6 +673,7 @@
 "Longform" = "विस्तृत लेख";
 "Lower music while voice speaks" = "आवाज़ बोलते समय संगीत धीमा करें";
 "Magazine" = "पत्रिका";
+"Mail" = "मेल";
 "Manage" = "प्रबंधित करें";
 "Manage Account on the Web" = "वेब पर खाता प्रबंधित करें";
 "Manage Subscription" = "सदस्यता प्रबंधित करें";
@@ -753,6 +768,7 @@
 "Mute Site…" = "साइट म्यूट करें…";
 "Mute site" = "साइट म्यूट करें";
 "Mute this site" = "इस साइट को म्यूट करें";
+"Muted" = "म्यूट किए गए";
 "Muting..." = "म्यूट किया जा रहा है...";
 "My Favorites" = "मेरे पसंदीदा";
 "NEWEST" = "नवीनतम";
@@ -859,6 +875,7 @@
 "Open first story" = "पहला लेख खोलें";
 "Open in Browser" = "ब्राउज़र में खोलें";
 "Open in browser" = "ब्राउज़र में खोलें";
+"Open lead image" = "मुख्य छवि खोलें";
 "Open original story" = "मूल लेख खोलें";
 "Open story trainer" = "लेख ट्रेनर खोलें";
 "Open the next site/folder" = "अगली साइट/फ़ोल्डर खोलें";
@@ -1226,12 +1243,14 @@
 "Story list toolbar position" = "लेख सूची टूलबार की स्थिति";
 "Story options" = "लेख के विकल्प";
 "Story order" = "लेखों का क्रम";
+"Story row" = "लेख पंक्ति";
 "Story settings" = "लेख की सेटिंग";
 "Story text" = "लेख का पाठ";
 "Story title preview" = "लेख के शीर्षक का पूर्वावलोकन";
 "Story titles" = "लेख के शीर्षक";
 "Story titles layout" = "लेख शीर्षक लेआउट";
 "Story view" = "लेख दृश्य";
+"Structure" = "संरचना";
 "Style" = "शैली";
 "Style [voice filter]" = "शैली";
 "Style…" = "शैली…";
@@ -1315,7 +1334,9 @@
 "Thursday" = "गुरुवार";
 "Time" = "समय";
 "Time on right" = "समय दाईं ओर";
+"Timeline" = "टाइमलाइन";
 "Tinted" = "रंगा हुआ";
+"Tinted counts" = "रंगीन गिनतियाँ";
 "Title" = "शीर्षक";
 "Title match only" = "केवल शीर्षक का मिलान";
 "Title match plus related" = "शीर्षक मिलान और संबंधित";
@@ -1343,6 +1364,7 @@
 "Train…" = "ट्रेन करें…";
 "Transcribing..." = "ट्रांसक्राइब किया जा रहा है...";
 "Traverse fade state" = "ट्रैवर्स फ़ेड स्थिति";
+"Tree" = "ट्री";
 "Trending Sites" = "ट्रेंडिंग साइटें";
 "Try" = "आज़माएँ";
 "Try %@" = "%@ आज़माएँ";

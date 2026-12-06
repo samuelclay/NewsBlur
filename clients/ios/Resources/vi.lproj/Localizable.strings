@@ -60,6 +60,7 @@
 "%@ stories left" = "Còn %@ bài viết";
 "%@ stories/month" = "%@ bài/tháng";
 "%@ subscribers" = "%@ người đăng ký";
+"%@ unread" = "%@ chưa đọc";
 "%@ unread stories" = "%@ bài viết chưa đọc";
 "%@ voice previews left" = "Còn %@ lượt nghe thử giọng";
 "%@/10" = "%@/10";
@@ -166,6 +167,7 @@
 "Afternoon" = "Buổi trưa";
 "Afternoon Briefing" = "Bản tin buổi trưa";
 "Age [voice filter]" = "Độ tuổi";
+"Airy" = "Thoáng";
 "Alert after no new stories for" = "Cảnh báo khi không có bài viết mới trong";
 "All" = "Tất cả";
 "All Done" = "Hoàn tất";
@@ -176,6 +178,7 @@
 "All done" = "Hoàn tất";
 "All feeds fetched every 5-15 minutes" = "Tất cả nguồn cấp dữ liệu được tải mỗi 5–15 phút";
 "All patterns are case-insensitive by default" = "Theo mặc định, mọi mẫu đều không phân biệt chữ hoa chữ thường";
+"All read" = "Tất cả đã đọc";
 "All stories" = "Tất cả bài viết";
 "Alphabetical" = "Theo thứ tự bảng chữ cái";
 "Already have an account? Sign in" = "Đã có tài khoản? Đăng nhập";
@@ -222,11 +225,13 @@
 "Back %@ seconds" = "Lùi %@ giây";
 "Back to story titles" = "Quay lại tiêu đề bài viết";
 "Band" = "Dải";
+"Banner" = "Biểu ngữ";
 "Bar" = "Thanh";
 "Based on your interests" = "Dựa trên sở thích của bạn";
 "Below preview" = "Bên dưới phần xem trước";
 "Bike touring and long-distance cycling trip reports" = "Du lịch bằng xe đạp và ký sự những chuyến đạp xe đường dài";
 "Black" = "Đen";
+"Block" = "Khối";
 "Bold" = "Đậm";
 "Book reviews of new science fiction and fantasy" = "Đánh giá sách khoa học viễn tưởng và kỳ ảo mới";
 "Bordered" = "Có viền";
@@ -242,8 +247,10 @@
 "Cannot reply to this story" = "Không thể trả lời bài viết này";
 "Capitals" = "Chữ hoa";
 "Card" = "Thẻ";
+"Cards" = "Thẻ";
 "Change Story List" = "Thay đổi danh sách bài viết";
 "Change limit" = "Thay đổi giới hạn";
+"Chip" = "Nhãn";
 "Choose Icon" = "Chọn biểu tượng";
 "Choose Language…" = "Chọn ngôn ngữ…";
 "Choose Story List" = "Chọn danh sách bài viết";
@@ -280,6 +287,7 @@
 "Cluster related stories" = "Nhóm các bài viết liên quan";
 "Collapsed" = "Đã thu gọn";
 "Color" = "Màu sắc";
+"Color dots" = "Chấm màu";
 "Column layout" = "Bố cục cột";
 "Columns" = "Cột";
 "Comfortable" = "Thoải mái";
@@ -368,6 +376,7 @@
 "Describe the feeds you’re looking for, like “reviews of new iOS apps with screenshots”" = "Mô tả các nguồn cấp bạn đang tìm, chẳng hạn như “đánh giá ứng dụng iOS mới kèm ảnh chụp màn hình”";
 "Describe what you want to read and NewsBlur finds matching feeds" = "Mô tả nội dung bạn muốn đọc và NewsBlur sẽ tìm các nguồn cấp phù hợp";
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "Mô tả nguồn cấp bạn muốn là tính năng của gói Premium Archive. Nâng cấp để tìm kiếm theo mô tả.";
+"Dimmer" = "Làm mờ";
 "Discover" = "Khám phá";
 "Discover more to read" = "Khám phá thêm nội dung để đọc";
 "Discover related sites" = "Khám phá các trang web liên quan";
@@ -379,6 +388,7 @@
 "Do nothing" = "Không làm gì";
 "Done" = "Xong";
 "Done with stories" = "Đã đọc hết bài viết";
+"Dots" = "Chấm";
 "Double tap" = "Chạm hai lần";
 "Double tap a story" = "Nhấn đúp vào một bài viết";
 "Double-click for information about your account." = "Nhấp đúp để xem thông tin tài khoản.";
@@ -432,6 +442,7 @@
 "Extra small" = "Cực nhỏ";
 "Faded" = "Mờ";
 "Failed" = "Thất bại";
+"Faintest" = "Mờ nhất";
 "Faster" = "Nhanh hơn";
 "Favorited" = "Đã yêu thích";
 "Favoriting" = "Đang thêm vào mục yêu thích";
@@ -442,6 +453,7 @@
 "Feed list order" = "Thứ tự danh sách nguồn cấp";
 "Feed source" = "Nguồn cấp dữ liệu";
 "Feeds" = "Nguồn cấp";
+"Feeds Style" = "Kiểu nguồn cấp";
 "Feeds that support paging are back-filled in for a complete archive" = "Các nguồn cấp dữ liệu hỗ trợ phân trang được bổ sung ngược để tạo thành kho lưu trữ đầy đủ";
 "Fetching recent stories..." = "Đang tải các bài viết mới nhất...";
 "Fetching stories from this site..." = "Đang tải bài viết từ trang này...";
@@ -562,11 +574,13 @@
 "In progress" = "Đang xử lý";
 "In-app Safari" = "Safari trong ứng dụng";
 "In-app browser" = "Trình duyệt trong ứng dụng";
+"Inbox" = "Hộp thư đến";
 "Include" = "Bao gồm";
 "Include %@" = "Bao gồm %@";
 "Include already-read stories" = "Bao gồm bài viết đã đọc";
 "Include in bundle" = "Đưa vào gói";
 "Included in bundle" = "Có trong gói";
+"Index" = "Chỉ mục";
 "Indie game developers writing about their work in progress" = "Nhà phát triển game indie viết về các dự án đang thực hiện";
 "Infrequent Site Stories" = "Bài viết từ trang ít cập nhật";
 "Infrequent Stories" = "Bài viết từ trang ít cập nhật";
@@ -659,6 +673,7 @@
 "Longform" = "Bài dài";
 "Lower music while voice speaks" = "Giảm âm lượng nhạc khi giọng nói phát";
 "Magazine" = "Tạp chí";
+"Mail" = "Thư";
 "Manage" = "Quản lý";
 "Manage Account on the Web" = "Quản lý tài khoản trên web";
 "Manage Subscription" = "Quản lý gói đăng ký";
@@ -753,6 +768,7 @@
 "Mute Site…" = "Tắt tiếng trang…";
 "Mute site" = "Tắt tiếng trang web";
 "Mute this site" = "Tắt tiếng trang này";
+"Muted" = "Đã tắt tiếng";
 "Muting..." = "Đang tắt tiếng...";
 "My Favorites" = "Mục yêu thích của tôi";
 "NEWEST" = "MỚI NHẤT";
@@ -859,6 +875,7 @@
 "Open first story" = "Mở bài viết đầu tiên";
 "Open in Browser" = "Mở trong trình duyệt";
 "Open in browser" = "Mở trong trình duyệt";
+"Open lead image" = "Mở ảnh đại diện";
 "Open original story" = "Mở bài viết gốc";
 "Open story trainer" = "Mở công cụ huấn luyện bài viết";
 "Open the next site/folder" = "Mở trang web/thư mục tiếp theo";
@@ -1226,12 +1243,14 @@
 "Story list toolbar position" = "Vị trí thanh công cụ danh sách bài viết";
 "Story options" = "Tùy chọn bài viết";
 "Story order" = "Thứ tự bài viết";
+"Story row" = "Dòng bài viết";
 "Story settings" = "Cài đặt bài viết";
 "Story text" = "Văn bản bài viết";
 "Story title preview" = "Xem trước tiêu đề bài viết";
 "Story titles" = "Tiêu đề bài viết";
 "Story titles layout" = "Bố cục tiêu đề bài viết";
 "Story view" = "Chế độ xem bài viết";
+"Structure" = "Cấu trúc";
 "Style" = "Kiểu";
 "Style [voice filter]" = "Phong cách";
 "Style…" = "Kiểu…";
@@ -1315,7 +1334,9 @@
 "Thursday" = "Thứ Năm";
 "Time" = "Thời gian";
 "Time on right" = "Thời gian bên phải";
+"Timeline" = "Dòng thời gian";
 "Tinted" = "Nhuốm màu";
+"Tinted counts" = "Số lượng có màu";
 "Title" = "Tiêu đề";
 "Title match only" = "Chỉ khớp tiêu đề";
 "Title match plus related" = "Khớp tiêu đề và nội dung liên quan";
@@ -1343,6 +1364,7 @@
 "Train…" = "Huấn luyện…";
 "Transcribing..." = "Đang chuyển thành văn bản...";
 "Traverse fade state" = "Duyệt qua trạng thái mờ dần";
+"Tree" = "Cây";
 "Trending Sites" = "Trang web thịnh hành";
 "Try" = "Thử";
 "Try %@" = "Thử %@";

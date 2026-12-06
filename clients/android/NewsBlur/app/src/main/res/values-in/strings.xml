@@ -42,6 +42,7 @@
     <string name="reader_style_area_story">Artikel</string>
     <string name="reader_style_custom">Kustom</string>
     <string name="reader_style_menu_row">Gaya · %1$s</string>
+    <string name="reader_style_button">Gaya</string>
     <string name="reader_style_preset">Preset</string>
     <string name="reader_style_done">Selesai</string>
     <string name="reader_style_preset_standard">Standar</string>
@@ -115,6 +116,8 @@
     <string name="reader_style_faded">Pudar</string>
     <string name="reader_style_lightly">Sedikit</string>
     <string name="reader_style_regular_weight">Bobot reguler</string>
+    <string name="reader_style_dimmer">Peredup</string>
+    <string name="reader_style_faintest">Paling samar</string>
     <string name="reader_style_larger_first_paragraph">Paragraf pertama lebih besar</string>
     <string name="reader_style_date_author">Tanggal · Penulis</string>
     <string name="reader_style_author_date">Penulis · Tanggal</string>
@@ -166,9 +169,33 @@
     <string name="reader_style_header_band">Pita</string>
     <string name="reader_style_header_longform">Artikel panjang</string>
     <string name="reader_style_header_night">Malam</string>
+    <string name="reader_style_family_structure">Struktur</string>
+    <string name="reader_style_group_story_row">Baris artikel</string>
+    <string name="reader_style_group_feed_list">Daftar feed</string>
+    <string name="reader_style_row_inbox">Kotak masuk</string>
+    <string name="reader_style_row_timeline">Linimasa</string>
+    <string name="reader_style_row_index">Indeks</string>
+    <string name="reader_style_row_chip">Chip</string>
+    <string name="reader_style_row_block">Blok</string>
+    <string name="reader_style_row_banner">Spanduk</string>
+    <string name="reader_style_list_airy">Lapang</string>
+    <string name="reader_style_list_mail">Email</string>
+    <string name="reader_style_list_dots">Titik-titik</string>
+    <string name="reader_style_list_sidebar">Bilah sisi</string>
+    <string name="reader_style_list_cards">Kartu</string>
+    <string name="reader_style_list_tree">Pohon</string>
+    <string name="reader_style_list_colordots">Titik warna</string>
+    <string name="reader_style_list_tintcounts">Jumlah berwarna</string>
+    <plurals name="feed_list_unread_line">
+        <item quantity="other">%d belum dibaca</item>
+    </plurals>
+    <string name="feed_list_all_read">Semua sudah dibaca</string>
+    <string name="feed_list_muted">Dibisukan</string>
     <plurals name="story_header_min_read">
         <item quantity="other">%d menit baca</item>
     </plurals>
+    <string name="story_header_lead_image">Gambar artikel</string>
+    <string name="story_header_open_lead_image">Buka gambar</string>
     <string name="story_button_email">Email</string>
     <string name="story_share_copy_url">Salin URL</string>
     <string name="story_share_copy_text">Salin teks</string>
@@ -272,6 +299,11 @@ orang-orang untuk membicarakan dunia.</string>
     <string name="title_rename_feed">Ganti nama feed %s</string>
     <string name="title_rename_folder">Ganti nama folder %s</string>
     <string name="all_stories_title">Artikel Semua Situs</string>
+    <string name="unread_stories_title">Artikel Belum Dibaca</string>
+    <string name="focus_stories_title">Artikel Fokus</string>
+    <plurals name="filter_site_count">
+        <item quantity="other">%1$s situs</item>
+    </plurals>
     <string name="daily_briefing_title">Ringkasan Harian</string>
     <string name="infrequent_title">Artikel Situs yang Jarang Diperbarui</string>
     <string name="widely_read_stories_title">Artikel yang Banyak Dibaca</string>

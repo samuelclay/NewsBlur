@@ -42,6 +42,7 @@
     <string name="reader_style_area_story">Статья</string>
     <string name="reader_style_custom">Настраиваемый</string>
     <string name="reader_style_menu_row">Стиль · %1$s</string>
+    <string name="reader_style_button">Стиль</string>
     <string name="reader_style_preset">Предустановка</string>
     <string name="reader_style_done">Готово</string>
     <string name="reader_style_preset_standard">Стандартный</string>
@@ -115,6 +116,8 @@
     <string name="reader_style_faded">Блеклый</string>
     <string name="reader_style_lightly">Слегка</string>
     <string name="reader_style_regular_weight">Обычная насыщенность</string>
+    <string name="reader_style_dimmer">Затемнение</string>
+    <string name="reader_style_faintest">Самый бледный</string>
     <string name="reader_style_larger_first_paragraph">Увеличенный первый абзац</string>
     <string name="reader_style_date_author">Дата · автор</string>
     <string name="reader_style_author_date">Автор · дата</string>
@@ -166,12 +169,39 @@
     <string name="reader_style_header_band">Полоса</string>
     <string name="reader_style_header_longform">Лонгрид</string>
     <string name="reader_style_header_night">Ночной</string>
+    <string name="reader_style_family_structure">Структура</string>
+    <string name="reader_style_group_story_row">Строка статьи</string>
+    <string name="reader_style_group_feed_list">Список лент</string>
+    <string name="reader_style_row_inbox">Входящие</string>
+    <string name="reader_style_row_timeline">Хронология</string>
+    <string name="reader_style_row_index">Индекс</string>
+    <string name="reader_style_row_chip">Чип</string>
+    <string name="reader_style_row_block">Блок</string>
+    <string name="reader_style_row_banner">Баннер</string>
+    <string name="reader_style_list_airy">Свободный</string>
+    <string name="reader_style_list_mail">Почта</string>
+    <string name="reader_style_list_dots">Точки</string>
+    <string name="reader_style_list_sidebar">Боковая панель</string>
+    <string name="reader_style_list_cards">Карточки</string>
+    <string name="reader_style_list_tree">Дерево</string>
+    <string name="reader_style_list_colordots">Цветные точки</string>
+    <string name="reader_style_list_tintcounts">Цветные счётчики</string>
+    <plurals name="feed_list_unread_line">
+        <item quantity="few">%d непрочитанные</item>
+        <item quantity="many">%d непрочитанных</item>
+        <item quantity="one">%d непрочитанная статья</item>
+        <item quantity="other">%d непрочитанных</item>
+    </plurals>
+    <string name="feed_list_all_read">Всё прочитано</string>
+    <string name="feed_list_muted">Отключённые</string>
     <plurals name="story_header_min_read">
         <item quantity="few">Чтение — %d мин</item>
         <item quantity="many">%d мин чтения</item>
         <item quantity="one">%d мин чтения</item>
         <item quantity="other">%d мин чтения</item>
     </plurals>
+    <string name="story_header_lead_image">Главное изображение статьи</string>
+    <string name="story_header_open_lead_image">Открыть изображение</string>
     <string name="story_button_email">Электронная почта</string>
     <string name="story_share_copy_url">Копировать URL</string>
     <string name="story_share_copy_text">Копировать текст</string>
@@ -275,6 +305,14 @@
     <string name="title_rename_feed">Переименовать ленту %s</string>
     <string name="title_rename_folder">Переименовать папку %s</string>
     <string name="all_stories_title">Статьи со всех сайтов</string>
+    <string name="unread_stories_title">Непрочитанные статьи</string>
+    <string name="focus_stories_title">Статьи в фокусе</string>
+    <plurals name="filter_site_count">
+        <item quantity="few">%1$s сайта</item>
+        <item quantity="many">%1$s сайтов</item>
+        <item quantity="one">%1$s сайт</item>
+        <item quantity="other">%1$s сайтов</item>
+    </plurals>
     <string name="daily_briefing_title">Ежедневная сводка</string>
     <string name="infrequent_title">Редко обновляемые сайты</string>
     <string name="widely_read_stories_title">Популярные статьи</string>

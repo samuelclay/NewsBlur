@@ -424,6 +424,11 @@ msgid_plural "%(count)s replies"
 msgstr[0] "%(count)s 則回覆"
 
 #, python-format
+msgid "%(count)s saved"
+msgid_plural "%(count)s saved"
+msgstr[0] "%(count)s 篇已儲存文章"
+
+#, python-format
 msgid "%(count)s selected"
 msgid_plural "%(count)s selected"
 msgstr[0] "已選取 %(count)s 個"
@@ -603,6 +608,11 @@ msgstr[0] "因為你的方案沒有足夠空間新增更多網站，未能新增
 msgid "%(count)s suggested site will be left out."
 msgid_plural "%(count)s suggested sites will be left out."
 msgstr[0] "將略過 %(count)s 個建議網站。"
+
+#, python-format
+msgid "%(count)s unread"
+msgid_plural "%(count)s unread"
+msgstr[0] "%(count)s 篇未讀文章"
 
 #, python-format
 msgid "%(count)s video"
@@ -1481,6 +1491,9 @@ msgctxt "voice filter"
 msgid "Age"
 msgstr "年齡"
 
+msgid "Airy"
+msgstr "寬鬆"
+
 #, python-format
 msgid "Alert after %(value_1)s day without new stories"
 msgid_plural "Alert after %(value_1)s days without new stories"
@@ -1522,6 +1535,9 @@ msgstr "所有移動"
 #, python-format
 msgid "All patterns are case-insensitive by default. Use %(code)s for word boundaries to avoid partial matches."
 msgstr "所有模式預設都不區分大小寫。使用 %(code)s 表示字詞邊界，避免部分比對。"
+
+msgid "All read"
+msgstr "全部已讀"
 
 msgid "All sites"
 msgstr "所有網站"
@@ -1934,6 +1950,9 @@ msgstr "備份你的網站"
 msgid "Band"
 msgstr "橫幅"
 
+msgid "Banner"
+msgstr "橫幅"
+
 msgid "Bar"
 msgstr "列"
 
@@ -1963,6 +1982,9 @@ msgstr "個人簡介"
 
 msgid "Black"
 msgstr "黑色"
+
+msgid "Block"
+msgstr "區塊"
 
 #, python-format
 msgid "Block %(value_1)s?"
@@ -2179,6 +2201,9 @@ msgstr "卡片"
 msgid "Card height"
 msgstr "卡片高度"
 
+msgid "Cards"
+msgstr "卡片"
+
 msgid "Categories"
 msgstr "分類"
 
@@ -2262,6 +2287,9 @@ msgstr "正在檢查資料夾鎖定狀態和最新提案…"
 
 msgid "Chinese"
 msgstr "中文"
+
+msgid "Chip"
+msgstr "標籤"
 
 #, python-format
 msgid "Choose %(count)s site"
@@ -2459,6 +2487,9 @@ msgstr "已收合的資料夾"
 
 msgid "Color"
 msgstr "顏色"
+
+msgid "Color dots"
+msgstr "彩色圓點"
 
 msgid "Columns"
 msgstr "欄"
@@ -2886,6 +2917,9 @@ msgstr "詳細"
 msgid "Devices"
 msgstr "裝置"
 
+msgid "Dimmer"
+msgstr "暗化"
+
 msgid "Disable the highlighter"
 msgstr "停用醒目提示"
 
@@ -2996,6 +3030,9 @@ msgstr "完成"
 
 msgid "Done!"
 msgstr "完成！"
+
+msgid "Dots"
+msgstr "圓點"
 
 msgid "Double-clicking a site"
 msgstr "按兩下網站"
@@ -3429,6 +3466,9 @@ msgid "Failing to fetch %(count)s"
 msgid_plural "Failing to fetch %(count)s"
 msgstr[0] "無法擷取 %(count)s 個網站"
 
+msgid "Faintest"
+msgstr "最淡"
+
 msgid "Fashion"
 msgstr "時尚"
 
@@ -3475,6 +3515,9 @@ msgstr "訂閱來源圖示"
 
 msgid "Feed Push"
 msgstr "訂閱來源推送"
+
+msgid "Feed list"
+msgstr "訂閱來源清單"
 
 msgid "Feed opens:"
 msgstr "訂閱來源開啟次數："
@@ -3664,6 +3707,9 @@ msgstr "串聯文章、易於閱讀的流暢摘要"
 
 msgid "Focus"
 msgstr "焦點"
+
+msgid "Focus Stories"
+msgstr "焦點文章"
 
 msgid "Focus or hide all stories from this publisher."
 msgstr "將這個發布者的所有文章設為焦點或隱藏。"
@@ -4366,11 +4412,17 @@ msgctxt "a filter of the review: the sites that would end up in two folders"
 msgid "In two folders"
 msgstr "位於兩個資料夾"
 
+msgid "Inbox"
+msgstr "收件匣"
+
 msgid "Include read"
 msgstr "包含已讀"
 
 msgid "Independent"
 msgstr "獨立"
+
+msgid "Index"
+msgstr "索引"
 
 msgid "Index feeds for discovery"
 msgstr "為探索功能建立訂閱來源索引"
@@ -4838,6 +4890,9 @@ msgstr "MCP 伺服器存取需要 Premium Archive 或 Premium Pro。"
 
 msgid "Magazine"
 msgstr "雜誌"
+
+msgid "Mail"
+msgstr "郵件"
 
 msgid "Making your change"
 msgstr "正在套用變更"
@@ -5554,6 +5609,9 @@ msgstr "目前還沒有推薦紀錄。分享你的連結，開始推薦吧！"
 msgid "No results found, but you can subscribe directly if you know the subreddit name."
 msgstr "找不到結果，但如果你知道 subreddit 名稱，可以直接訂閱。"
 
+msgid "No saved stories"
+msgstr "沒有已儲存的文章"
+
 msgid "No similar stories found"
 msgstr "找不到相似文章"
 
@@ -5900,6 +5958,9 @@ msgstr "開啟任一資料夾標題，即可一次閱讀其中所有訂閱來源
 msgid "Open clustering preferences"
 msgstr "開啟分群偏好設定"
 
+msgid "Open image"
+msgstr "開啟圖片"
+
 msgid "Open in Story view"
 msgstr "在文章檢視中開啟"
 
@@ -5914,6 +5975,9 @@ msgstr "在電子郵件用戶端中開啟"
 
 msgid "Open in new window"
 msgstr "在新視窗中開啟"
+
+msgid "Open lead image"
+msgstr "開啟主圖"
 
 msgid "Open links"
 msgstr "開啟連結"
@@ -6123,6 +6187,9 @@ msgstr "個別訂閱來源通知設定"
 
 msgid "Personal blogs about restoring old houses"
 msgstr "分享老屋修復的個人部落格"
+
+msgid "Photo preview"
+msgstr "相片預覽"
 
 msgid "Phrase to match in story text"
 msgstr "要在文章內文中比對的詞組"
@@ -8041,6 +8108,9 @@ msgstr "文章列表"
 msgid "Story preview"
 msgstr "文章預覽"
 
+msgid "Story row"
+msgstr "文章列"
+
 msgid "Story shows in Focus view"
 msgstr "文章會顯示在焦點檢視中"
 
@@ -8064,6 +8134,9 @@ msgstr "Stripe 已取得你的卡片資料。用量計費即將啟用。"
 
 msgid "Strong match"
 msgstr "高度相符"
+
+msgid "Structure"
+msgstr "結構"
 
 msgid "Style"
 msgstr "風格"
@@ -8711,6 +8784,9 @@ msgstr "時間靠右"
 msgid "Time: %(value_1)s"
 msgstr "時間：%(value_1)s"
 
+msgid "Timeline"
+msgstr "時間軸"
+
 msgid "Timezone"
 msgstr "時區"
 
@@ -8719,6 +8795,9 @@ msgstr "時區："
 
 msgid "Tinted"
 msgstr "染色"
+
+msgid "Tinted counts"
+msgstr "彩色計數"
 
 msgid "Tips"
 msgstr "提示"
@@ -8896,6 +8975,9 @@ msgstr "交通"
 msgid "Travel"
 msgstr "旅遊"
 
+msgid "Tree"
+msgstr "樹狀"
+
 msgid "Trending"
 msgstr "熱門趨勢"
 
@@ -9070,6 +9152,9 @@ msgstr "已取消靜音"
 
 msgid "Unread"
 msgstr "未讀"
+
+msgid "Unread Stories"
+msgstr "未讀文章"
 
 msgid "Unread count"
 msgstr "未讀數量"
@@ -10177,11 +10262,17 @@ msgstr "多個地址請以逗號分隔"
 msgid "show hidden stories"
 msgstr "顯示隱藏的文章"
 
+msgid "site"
+msgstr "網站"
+
 msgid "site-wide"
 msgstr "全站"
 
 msgid "site-wide preference"
 msgstr "全站偏好設定"
+
+msgid "sites"
+msgstr "網站"
 
 msgid "soil health"
 msgstr "土壤健康"

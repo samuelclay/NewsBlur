@@ -60,6 +60,7 @@
 "%@ stories left" = "%@ stories left";
 "%@ stories/month" = "%@ stories/month";
 "%@ subscribers" = "%@ subscribers";
+"%@ unread" = "%@ unread";
 "%@ unread stories" = "%@ unread stories";
 "%@ voice previews left" = "%@ voice previews left";
 "%@/10" = "%@/10";
@@ -166,6 +167,7 @@
 "Afternoon" = "Afternoon";
 "Afternoon Briefing" = "Afternoon Briefing";
 "Age [voice filter]" = "Age";
+"Airy" = "Airy";
 "Alert after no new stories for" = "Alert after no new stories for";
 "All" = "All";
 "All Done" = "All Done";
@@ -176,6 +178,7 @@
 "All done" = "All done";
 "All feeds fetched every 5-15 minutes" = "All feeds fetched every 5-15 minutes";
 "All patterns are case-insensitive by default" = "All patterns are case-insensitive by default";
+"All read" = "All read";
 "All stories" = "All stories";
 "Alphabetical" = "Alphabetical";
 "Already have an account? Sign in" = "Already have an account? Sign in";
@@ -222,11 +225,13 @@
 "Back %@ seconds" = "Back %@ seconds";
 "Back to story titles" = "Back to story titles";
 "Band" = "Band";
+"Banner" = "Banner";
 "Bar" = "Bar";
 "Based on your interests" = "Based on your interests";
 "Below preview" = "Below preview";
 "Bike touring and long-distance cycling trip reports" = "Bike touring and long-distance cycling trip reports";
 "Black" = "Black";
+"Block" = "Block";
 "Bold" = "Bold";
 "Book reviews of new science fiction and fantasy" = "Book reviews of new science fiction and fantasy";
 "Bordered" = "Bordered";
@@ -242,8 +247,10 @@
 "Cannot reply to this story" = "Cannot reply to this story";
 "Capitals" = "Capitals";
 "Card" = "Card";
+"Cards" = "Cards";
 "Change Story List" = "Change Story List";
 "Change limit" = "Change limit";
+"Chip" = "Chip";
 "Choose Icon" = "Choose Icon";
 "Choose Language…" = "Choose Language…";
 "Choose Story List" = "Choose Story List";
@@ -280,6 +287,7 @@
 "Cluster related stories" = "Cluster related stories";
 "Collapsed" = "Collapsed";
 "Color" = "Color";
+"Color dots" = "Color dots";
 "Column layout" = "Column layout";
 "Columns" = "Columns";
 "Comfortable" = "Comfortable";
@@ -368,6 +376,7 @@
 "Describe the feeds you’re looking for, like “reviews of new iOS apps with screenshots”" = "Describe the feeds you’re looking for, like “reviews of new iOS apps with screenshots”";
 "Describe what you want to read and NewsBlur finds matching feeds" = "Describe what you want to read and NewsBlur finds matching feeds";
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description.";
+"Dimmer" = "Dimmer";
 "Discover" = "Discover";
 "Discover more to read" = "Discover more to read";
 "Discover related sites" = "Discover related sites";
@@ -379,6 +388,7 @@
 "Do nothing" = "Do nothing";
 "Done" = "Done";
 "Done with stories" = "Done with stories";
+"Dots" = "Dots";
 "Double tap" = "Double tap";
 "Double tap a story" = "Double tap a story";
 "Double-click for information about your account." = "Double-click for information about your account.";
@@ -432,6 +442,7 @@
 "Extra small" = "Extra small";
 "Faded" = "Faded";
 "Failed" = "Failed";
+"Faintest" = "Faintest";
 "Faster" = "Faster";
 "Favorited" = "Favorited";
 "Favoriting" = "Favoriting";
@@ -442,6 +453,7 @@
 "Feed list order" = "Feed list order";
 "Feed source" = "Feed source";
 "Feeds" = "Feeds";
+"Feeds Style" = "Feeds Style";
 "Feeds that support paging are back-filled in for a complete archive" = "Feeds that support paging are back-filled in for a complete archive";
 "Fetching recent stories..." = "Fetching recent stories...";
 "Fetching stories from this site..." = "Fetching stories from this site...";
@@ -562,11 +574,13 @@
 "In progress" = "In progress";
 "In-app Safari" = "In-app Safari";
 "In-app browser" = "In-app browser";
+"Inbox" = "Inbox";
 "Include" = "Include";
 "Include %@" = "Include %@";
 "Include already-read stories" = "Include already-read stories";
 "Include in bundle" = "Include in bundle";
 "Included in bundle" = "Included in bundle";
+"Index" = "Index";
 "Indie game developers writing about their work in progress" = "Indie game developers writing about their work in progress";
 "Infrequent Site Stories" = "Infrequent Site Stories";
 "Infrequent Stories" = "Infrequent Stories";
@@ -659,6 +673,7 @@
 "Longform" = "Longform";
 "Lower music while voice speaks" = "Lower music while voice speaks";
 "Magazine" = "Magazine";
+"Mail" = "Mail";
 "Manage" = "Manage";
 "Manage Account on the Web" = "Manage Account on the Web";
 "Manage Subscription" = "Manage Subscription";
@@ -753,6 +768,7 @@
 "Mute Site…" = "Mute Site…";
 "Mute site" = "Mute site";
 "Mute this site" = "Mute this site";
+"Muted" = "Muted";
 "Muting..." = "Muting...";
 "My Favorites" = "My Favorites";
 "NEWEST" = "NEWEST";
@@ -859,6 +875,7 @@
 "Open first story" = "Open first story";
 "Open in Browser" = "Open in Browser";
 "Open in browser" = "Open in browser";
+"Open lead image" = "Open lead image";
 "Open original story" = "Open original story";
 "Open story trainer" = "Open story trainer";
 "Open the next site/folder" = "Open the next site/folder";
@@ -1226,12 +1243,14 @@
 "Story list toolbar position" = "Story list toolbar position";
 "Story options" = "Story options";
 "Story order" = "Story order";
+"Story row" = "Story row";
 "Story settings" = "Story settings";
 "Story text" = "Story text";
 "Story title preview" = "Story title preview";
 "Story titles" = "Story titles";
 "Story titles layout" = "Story titles layout";
 "Story view" = "Story view";
+"Structure" = "Structure";
 "Style" = "Style";
 "Style [voice filter]" = "Style";
 "Style…" = "Style…";
@@ -1315,7 +1334,9 @@
 "Thursday" = "Thursday";
 "Time" = "Time";
 "Time on right" = "Time on right";
+"Timeline" = "Timeline";
 "Tinted" = "Tinted";
+"Tinted counts" = "Tinted counts";
 "Title" = "Title";
 "Title match only" = "Title match only";
 "Title match plus related" = "Title match plus related";
@@ -1343,6 +1364,7 @@
 "Train…" = "Train…";
 "Transcribing..." = "Transcribing...";
 "Traverse fade state" = "Traverse fade state";
+"Tree" = "Tree";
 "Trending Sites" = "Trending Sites";
 "Try" = "Try";
 "Try %@" = "Try %@";

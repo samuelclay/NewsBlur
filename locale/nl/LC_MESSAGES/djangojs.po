@@ -482,6 +482,12 @@ msgstr[0] "%(count)s reactie"
 msgstr[1] "%(count)s reacties"
 
 #, python-format
+msgid "%(count)s saved"
+msgid_plural "%(count)s saved"
+msgstr[0] "%(count)s opgeslagen"
+msgstr[1] "%(count)s opgeslagen"
+
+#, python-format
 msgid "%(count)s selected"
 msgid_plural "%(count)s selected"
 msgstr[0] "%(count)s geselecteerd"
@@ -695,6 +701,12 @@ msgid "%(count)s suggested site will be left out."
 msgid_plural "%(count)s suggested sites will be left out."
 msgstr[0] "%(count)s voorgestelde site wordt overgeslagen."
 msgstr[1] "%(count)s voorgestelde sites worden overgeslagen."
+
+#, python-format
+msgid "%(count)s unread"
+msgid_plural "%(count)s unread"
+msgstr[0] "%(count)s ongelezen"
+msgstr[1] "%(count)s ongelezen"
 
 #, python-format
 msgid "%(count)s video"
@@ -1607,6 +1619,9 @@ msgctxt "voice filter"
 msgid "Age"
 msgstr "Leeftijd"
 
+msgid "Airy"
+msgstr "Ruim"
+
 #, python-format
 msgid "Alert after %(value_1)s day without new stories"
 msgid_plural "Alert after %(value_1)s days without new stories"
@@ -1651,6 +1666,9 @@ msgid "All patterns are case-insensitive by default. Use %(code)s for word bound
 msgstr ""
 "Alle patronen zijn standaard hoofdletterongevoelig. Gebruik %(code)s voor woordgrenzen om gedeeltelijke "
 "overeenkomsten te voorkomen."
+
+msgid "All read"
+msgstr "Alles gelezen"
 
 msgid "All sites"
 msgstr "Alle sites"
@@ -2084,6 +2102,9 @@ msgstr "Maak een back-up van je sites"
 msgid "Band"
 msgstr "Band"
 
+msgid "Banner"
+msgstr "Banner"
+
 msgid "Bar"
 msgstr "Balk"
 
@@ -2113,6 +2134,9 @@ msgstr "Biografie"
 
 msgid "Black"
 msgstr "Zwart"
+
+msgid "Block"
+msgstr "Blok"
 
 #, python-format
 msgid "Block %(value_1)s?"
@@ -2333,6 +2357,9 @@ msgstr "Kaart"
 msgid "Card height"
 msgstr "Kaart hoogte"
 
+msgid "Cards"
+msgstr "Kaarten"
+
 msgid "Categories"
 msgstr "Categorieën"
 
@@ -2419,6 +2446,9 @@ msgstr "Je mapvergrendelingen en nieuwste voorstel controleren..."
 
 msgid "Chinese"
 msgstr "Chinees"
+
+msgid "Chip"
+msgstr "Chip"
 
 #, python-format
 msgid "Choose %(count)s site"
@@ -2621,6 +2651,9 @@ msgstr "Ingeklapte mappen"
 
 msgid "Color"
 msgstr "Kleur"
+
+msgid "Color dots"
+msgstr "Kleurstippen"
 
 msgid "Columns"
 msgstr "Kolommen"
@@ -3062,6 +3095,9 @@ msgstr "Gedetailleerd"
 msgid "Devices"
 msgstr "Apparaten"
 
+msgid "Dimmer"
+msgstr "Dimmer"
+
 msgid "Disable the highlighter"
 msgstr "Markeerstift uitschakelen"
 
@@ -3172,6 +3208,9 @@ msgstr "Klaar"
 
 msgid "Done!"
 msgstr "Klaar!"
+
+msgid "Dots"
+msgstr "Stippen"
 
 msgid "Double-clicking a site"
 msgstr "Dubbelklikken op een site"
@@ -3615,6 +3654,9 @@ msgid_plural "Failing to fetch %(count)s"
 msgstr[0] "Ophalen mislukt voor %(count)s"
 msgstr[1] "Ophalen mislukt voor %(count)s"
 
+msgid "Faintest"
+msgstr "Minst opvallend"
+
 msgid "Fashion"
 msgstr "Mode"
 
@@ -3661,6 +3703,9 @@ msgstr "Feedpictogram"
 
 msgid "Feed Push"
 msgstr "Feed Push"
+
+msgid "Feed list"
+msgstr "Feedlijst"
 
 msgid "Feed opens:"
 msgstr "Keer geopend:"
@@ -3852,6 +3897,9 @@ msgstr "Een vloeiend verhaal dat artikelen verbindt tot een prettig leesbaar ove
 
 msgid "Focus"
 msgstr "Focus"
+
+msgid "Focus Stories"
+msgstr "Focusartikelen"
 
 msgid "Focus or hide all stories from this publisher."
 msgstr "Alle artikelen van deze uitgever uitlichten of verbergen."
@@ -4576,11 +4624,17 @@ msgctxt "a filter of the review: the sites that would end up in two folders"
 msgid "In two folders"
 msgstr "In twee mappen"
 
+msgid "Inbox"
+msgstr "Inbox"
+
 msgid "Include read"
 msgstr "Gelezen opnemen"
 
 msgid "Independent"
 msgstr "Onafhankelijk"
+
+msgid "Index"
+msgstr "Index"
 
 msgid "Index feeds for discovery"
 msgstr "Feeds indexeren voor ontdekking"
@@ -5054,6 +5108,9 @@ msgstr "Toegang tot de MCP-server vereist Premium Archive of Premium Pro."
 
 msgid "Magazine"
 msgstr "Tijdschrift"
+
+msgid "Mail"
+msgstr "Mail"
 
 msgid "Making your change"
 msgstr "Wijziging wordt doorgevoerd"
@@ -5792,6 +5849,9 @@ msgstr "Nog geen doorverwijzingen. Deel je link om te beginnen!"
 msgid "No results found, but you can subscribe directly if you know the subreddit name."
 msgstr "Geen resultaten gevonden, maar je kunt je rechtstreeks abonneren als je de naam van de subreddit weet."
 
+msgid "No saved stories"
+msgstr "Geen opgeslagen artikelen"
+
 msgid "No similar stories found"
 msgstr "Geen vergelijkbare artikelen gevonden"
 
@@ -6155,6 +6215,9 @@ msgstr "Open een mapnaam om alle feeds erin tegelijk te lezen. ‘Artikelen van 
 msgid "Open clustering preferences"
 msgstr "Clusteringsvoorkeuren openen"
 
+msgid "Open image"
+msgstr "Afbeelding openen"
+
 msgid "Open in Story view"
 msgstr "Openen in artikelweergave"
 
@@ -6169,6 +6232,9 @@ msgstr "Openen in e-mailprogramma"
 
 msgid "Open in new window"
 msgstr "Openen in nieuw venster"
+
+msgid "Open lead image"
+msgstr "Uitgelichte afbeelding openen"
 
 msgid "Open links"
 msgstr "Links openen"
@@ -6382,6 +6448,9 @@ msgstr "Meldingsinstellingen per feed"
 
 msgid "Personal blogs about restoring old houses"
 msgstr "Persoonlijke blogs over het restaureren van oude huizen"
+
+msgid "Photo preview"
+msgstr "Fotovoorbeeld"
 
 msgid "Phrase to match in story text"
 msgstr "Zin waarop wordt gezocht in de artikeltekst"
@@ -8349,6 +8418,9 @@ msgstr "Artikellijst"
 msgid "Story preview"
 msgstr "Artikelvoorbeeld"
 
+msgid "Story row"
+msgstr "Artikelrij"
+
 msgid "Story shows in Focus view"
 msgstr "Artikel wordt weergegeven in de focusweergave"
 
@@ -8372,6 +8444,9 @@ msgstr "Stripe heeft je kaartgegevens. Betalen op basis van gebruik wordt zo ing
 
 msgid "Strong match"
 msgstr "Sterke overeenkomst"
+
+msgid "Structure"
+msgstr "Structuur"
 
 msgid "Style"
 msgstr "Stijl"
@@ -9063,6 +9138,9 @@ msgstr "Tijd rechts"
 msgid "Time: %(value_1)s"
 msgstr "Tijd: %(value_1)s"
 
+msgid "Timeline"
+msgstr "Tijdlijn"
+
 msgid "Timezone"
 msgstr "Tijdzone"
 
@@ -9071,6 +9149,9 @@ msgstr "Tijdzone:"
 
 msgid "Tinted"
 msgstr "Getint"
+
+msgid "Tinted counts"
+msgstr "Gekleurde aantallen"
 
 msgid "Tips"
 msgstr "Tips"
@@ -9255,6 +9336,9 @@ msgstr "Transport"
 msgid "Travel"
 msgstr "Reizen"
 
+msgid "Tree"
+msgstr "Boomstructuur"
+
 msgid "Trending"
 msgstr "Trending"
 
@@ -9432,6 +9516,9 @@ msgstr "Niet meer gedempt"
 
 msgid "Unread"
 msgstr "Ongelezen"
+
+msgid "Unread Stories"
+msgstr "Ongelezen artikelen"
 
 msgid "Unread count"
 msgstr "Aantal ongelezen"
@@ -10597,11 +10684,17 @@ msgstr "scheid meerdere adressen met komma’s"
 msgid "show hidden stories"
 msgstr "verborgen artikelen tonen"
 
+msgid "site"
+msgstr "site"
+
 msgid "site-wide"
 msgstr "sitebreed"
 
 msgid "site-wide preference"
 msgstr "sitebrede voorkeur"
+
+msgid "sites"
+msgstr "sites"
 
 msgid "soil health"
 msgstr "bodemgezondheid"

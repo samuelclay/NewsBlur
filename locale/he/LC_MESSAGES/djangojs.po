@@ -480,6 +480,12 @@ msgstr[0] "%(count)s תגובה"
 msgstr[1] "%(count)s תגובות"
 
 #, python-format
+msgid "%(count)s saved"
+msgid_plural "%(count)s saved"
+msgstr[0] "%(count)s שמורה"
+msgstr[1] "%(count)s שמורות"
+
+#, python-format
 msgid "%(count)s selected"
 msgid_plural "%(count)s selected"
 msgstr[0] "%(count)s נבחרו"
@@ -693,6 +699,12 @@ msgid "%(count)s suggested site will be left out."
 msgid_plural "%(count)s suggested sites will be left out."
 msgstr[0] "%(count)s אתר מוצע יישאר בחוץ."
 msgstr[1] "%(count)s אתרים מוצעים יישארו בחוץ."
+
+#, python-format
+msgid "%(count)s unread"
+msgid_plural "%(count)s unread"
+msgstr[0] "%(count)s שלא נקראה"
+msgstr[1] "%(count)s שלא נקראו"
 
 #, python-format
 msgid "%(count)s video"
@@ -1601,6 +1613,9 @@ msgctxt "voice filter"
 msgid "Age"
 msgstr "גיל"
 
+msgid "Airy"
+msgstr "מרווח"
+
 #, python-format
 msgid "Alert after %(value_1)s day without new stories"
 msgid_plural "Alert after %(value_1)s days without new stories"
@@ -1645,6 +1660,9 @@ msgid "All patterns are case-insensitive by default. Use %(code)s for word bound
 msgstr ""
 "כברירת מחדל, כל התבניות אינן תלויות באותיות רישיות. השתמשו ב-%(code)s לציון גבולות מילים, כדי למנוע התאמות "
 "חלקיות."
+
+msgid "All read"
+msgstr "הכול נקרא"
 
 msgid "All sites"
 msgstr "כל האתרים"
@@ -2074,6 +2092,9 @@ msgstr "גבה את האתרים שלך"
 msgid "Band"
 msgstr "פס"
 
+msgid "Banner"
+msgstr "כרזה"
+
 msgid "Bar"
 msgstr "סרגל"
 
@@ -2103,6 +2124,9 @@ msgstr "ביוגרפיה"
 
 msgid "Black"
 msgstr "שחור"
+
+msgid "Block"
+msgstr "בלוק"
 
 #, python-format
 msgid "Block %(value_1)s?"
@@ -2321,6 +2345,9 @@ msgstr "כרטיס"
 msgid "Card height"
 msgstr "גובה הכרטיס"
 
+msgid "Cards"
+msgstr "כרטיסים"
+
 msgid "Categories"
 msgstr "קטגוריות"
 
@@ -2405,6 +2432,9 @@ msgstr "בודק את נעילות התיקייה שלך ואת ההצעה הא�
 
 msgid "Chinese"
 msgstr "סינית"
+
+msgid "Chip"
+msgstr "שבב"
 
 #, python-format
 msgid "Choose %(count)s site"
@@ -2605,6 +2635,9 @@ msgstr "תיקיות מכווצות"
 
 msgid "Color"
 msgstr "צבע"
+
+msgid "Color dots"
+msgstr "נקודות צבע"
 
 msgid "Columns"
 msgstr "עמודות"
@@ -3043,6 +3076,9 @@ msgstr "מפורט"
 msgid "Devices"
 msgstr "מכשירים"
 
+msgid "Dimmer"
+msgstr "עמעום"
+
 msgid "Disable the highlighter"
 msgstr "השבת את כלי ההדגשה"
 
@@ -3153,6 +3189,9 @@ msgstr "סיום"
 
 msgid "Done!"
 msgstr "בוצע!"
+
+msgid "Dots"
+msgstr "נקודות"
 
 msgid "Double-clicking a site"
 msgstr "לחיצה כפולה על אתר"
@@ -3590,6 +3629,9 @@ msgid_plural "Failing to fetch %(count)s"
 msgstr[0] "נכשלה טעינת %(count)s"
 msgstr[1] "נכשלה טעינת %(count)s"
 
+msgid "Faintest"
+msgstr "הכי עדין"
+
 msgid "Fashion"
 msgstr "אופנה"
 
@@ -3636,6 +3678,9 @@ msgstr "סמל הפיד"
 
 msgid "Feed Push"
 msgstr "דחיפת פיד"
+
+msgid "Feed list"
+msgstr "רשימת פידים"
 
 msgid "Feed opens:"
 msgstr "פתיחות פיד:"
@@ -3827,6 +3872,9 @@ msgstr "נרטיב זורם שמחבר כתבות לתקציר קריא"
 
 msgid "Focus"
 msgstr "מיקוד"
+
+msgid "Focus Stories"
+msgstr "כתבות במיקוד"
 
 msgid "Focus or hide all stories from this publisher."
 msgstr "התמקד בכל הכתבות מהמפרסם הזה או הסתר אותן."
@@ -4545,11 +4593,17 @@ msgctxt "a filter of the review: the sites that would end up in two folders"
 msgid "In two folders"
 msgstr "בשתי תיקיות"
 
+msgid "Inbox"
+msgstr "תיבת הדואר הנכנס"
+
 msgid "Include read"
 msgstr "לכלול פריטים שנקראו"
 
 msgid "Independent"
 msgstr "עצמאי"
+
+msgid "Index"
+msgstr "אינדקס"
 
 msgid "Index feeds for discovery"
 msgstr "הוספת פידים לאינדקס לצורך גילוי"
@@ -5023,6 +5077,9 @@ msgstr "הגישה לשרת MCP דורשת Premium Archive או Premium Pro."
 
 msgid "Magazine"
 msgstr "מגזין"
+
+msgid "Mail"
+msgstr "דואר"
 
 msgid "Making your change"
 msgstr "ביצוע השינוי"
@@ -5757,6 +5814,9 @@ msgstr "עדיין אין הפניות. שתפו את הקישור שלכם כד
 msgid "No results found, but you can subscribe directly if you know the subreddit name."
 msgstr "לא נמצאו תוצאות, אבל אפשר להירשם ישירות אם ידוע לך שם הסוברדיט."
 
+msgid "No saved stories"
+msgstr "אין כתבות שמורות"
+
 msgid "No similar stories found"
 msgstr "לא נמצאו כתבות דומות"
 
@@ -6114,6 +6174,9 @@ msgstr "פתחו כותרת של תיקייה כדי לקרוא את כל הפי
 msgid "Open clustering preferences"
 msgstr "פתיחת העדפות קיבוץ"
 
+msgid "Open image"
+msgstr "פתיחת תמונה"
+
 msgid "Open in Story view"
 msgstr "פתיחה בתצוגת כתבה"
 
@@ -6128,6 +6191,9 @@ msgstr "פתיחה ביישום הדוא״ל"
 
 msgid "Open in new window"
 msgstr "פתח בחלון חדש"
+
+msgid "Open lead image"
+msgstr "פתיחת תמונת הפתיח"
 
 msgid "Open links"
 msgstr "פתיחת קישורים"
@@ -6341,6 +6407,9 @@ msgstr "הגדרות התראות לכל פיד"
 
 msgid "Personal blogs about restoring old houses"
 msgstr "בלוגים אישיים על שיפוץ בתים ישנים"
+
+msgid "Photo preview"
+msgstr "תצוגה מקדימה של תמונה"
 
 msgid "Phrase to match in story text"
 msgstr "ביטוי להתאמה בטקסט הכתבה"
@@ -8286,6 +8355,9 @@ msgstr "רשימת הכתבות"
 msgid "Story preview"
 msgstr "תצוגה מקדימה של כתבה"
 
+msgid "Story row"
+msgstr "שורת כתבה"
+
 msgid "Story shows in Focus view"
 msgstr "הכתבה מוצגת בתצוגת המיקוד"
 
@@ -8309,6 +8381,9 @@ msgstr "הכרטיס שלך שמור ב-Stripe. החיוב לפי שימוש י�
 
 msgid "Strong match"
 msgstr "התאמה חזקה"
+
+msgid "Structure"
+msgstr "מבנה"
 
 msgid "Style"
 msgstr "סגנון"
@@ -8977,6 +9052,9 @@ msgstr "השעה מימין"
 msgid "Time: %(value_1)s"
 msgstr "תקופה: %(value_1)s"
 
+msgid "Timeline"
+msgstr "ציר זמן"
+
 msgid "Timezone"
 msgstr "אזור זמן"
 
@@ -8985,6 +9063,9 @@ msgstr "אזור זמן:"
 
 msgid "Tinted"
 msgstr "בגוון"
+
+msgid "Tinted counts"
+msgstr "ספירות בגוון"
 
 msgid "Tips"
 msgstr "טיפים"
@@ -9163,6 +9244,9 @@ msgstr "תחבורה"
 msgid "Travel"
 msgstr "נסיעות"
 
+msgid "Tree"
+msgstr "עץ"
+
 msgid "Trending"
 msgstr "במגמת עלייה"
 
@@ -9340,6 +9424,9 @@ msgstr "ההשתקה בוטלה"
 
 msgid "Unread"
 msgstr "לא נקרא"
+
+msgid "Unread Stories"
+msgstr "כתבות שלא נקראו"
 
 msgid "Unread count"
 msgstr "מספר כתבות שלא נקראו"
@@ -10481,11 +10568,17 @@ msgstr "יש להפריד בין כתובות מרובות באמצעות פסי
 msgid "show hidden stories"
 msgstr "הצגת כתבות מוסתרות"
 
+msgid "site"
+msgstr "אתר"
+
 msgid "site-wide"
 msgstr "לכל האתר"
 
 msgid "site-wide preference"
 msgstr "העדפה לכל האתר"
+
+msgid "sites"
+msgstr "אתרים"
 
 msgid "soil health"
 msgstr "בריאות הקרקע"

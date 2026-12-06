@@ -60,6 +60,7 @@
 "%@ stories left" = "%@ haber kaldı";
 "%@ stories/month" = "Ayda %@ haber";
 "%@ subscribers" = "%@ abone";
+"%@ unread" = "%@ okunmamış";
 "%@ unread stories" = "%@ okunmamış haber";
 "%@ voice previews left" = "%@ ses önizlemesi kaldı";
 "%@/10" = "%@/10";
@@ -166,6 +167,7 @@
 "Afternoon" = "Öğleden sonra";
 "Afternoon Briefing" = "Öğleden Sonra Özeti";
 "Age [voice filter]" = "Yaş";
+"Airy" = "Ferah";
 "Alert after no new stories for" = "Şu kadar süre yeni haber gelmezse uyar:";
 "All" = "Tümü";
 "All Done" = "Tamamlandı";
@@ -176,6 +178,7 @@
 "All done" = "Tamamlandı";
 "All feeds fetched every 5-15 minutes" = "Tüm akışlar 5-15 dakikada bir alınır";
 "All patterns are case-insensitive by default" = "Tüm desenler varsayılan olarak büyük/küçük harfe duyarsızdır";
+"All read" = "Tümü okundu";
 "All stories" = "Tüm haberler";
 "Alphabetical" = "Alfabetik";
 "Already have an account? Sign in" = "Zaten hesabınız var mı? Giriş yapın";
@@ -222,11 +225,13 @@
 "Back %@ seconds" = "%@ saniye geri";
 "Back to story titles" = "Haber başlıklarına dön";
 "Band" = "Şerit";
+"Banner" = "Banner";
 "Bar" = "Çubuk";
 "Based on your interests" = "İlgi alanlarınıza göre";
 "Below preview" = "Önizlemenin altında";
 "Bike touring and long-distance cycling trip reports" = "Bisiklet turları ve uzun mesafeli bisiklet gezisi günlükleri";
 "Black" = "Siyah";
+"Block" = "Blok";
 "Bold" = "Kalın";
 "Book reviews of new science fiction and fantasy" = "Yeni bilim kurgu ve fantastik kitap incelemeleri";
 "Bordered" = "Kenarlıklı";
@@ -242,8 +247,10 @@
 "Cannot reply to this story" = "Bu habere yanıt verilemiyor";
 "Capitals" = "Büyük harfler";
 "Card" = "Kart";
+"Cards" = "Kartlar";
 "Change Story List" = "Haber listesini değiştir";
 "Change limit" = "Sınırı değiştir";
+"Chip" = "Çip";
 "Choose Icon" = "Simge seç";
 "Choose Language…" = "Dil seç…";
 "Choose Story List" = "Haber Listesini Seç";
@@ -280,6 +287,7 @@
 "Cluster related stories" = "İlgili haberleri kümelendir";
 "Collapsed" = "Daraltıldı";
 "Color" = "Renk";
+"Color dots" = "Renkli noktalar";
 "Column layout" = "Sütun düzeni";
 "Columns" = "Sütunlar";
 "Comfortable" = "Rahat";
@@ -368,6 +376,7 @@
 "Describe the feeds you’re looking for, like “reviews of new iOS apps with screenshots”" = "Aradığınız akışları “ekran görüntülü yeni iOS uygulama incelemeleri” gibi açıklayın";
 "Describe what you want to read and NewsBlur finds matching feeds" = "Okumak istediklerinizi tarif edin, eşleşen akışları NewsBlur bulsun";
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "İstediğiniz akışları açıklama özelliği Premium Archive'a özeldir. Açıklamaya göre arama yapmak için Premium Archive'a yükseltin.";
+"Dimmer" = "Karartıcı";
 "Discover" = "Keşfet";
 "Discover more to read" = "Okuyacak daha fazla şey keşfedin";
 "Discover related sites" = "İlgili siteleri keşfet";
@@ -379,6 +388,7 @@
 "Do nothing" = "Hiçbir şey yapma";
 "Done" = "Tamam";
 "Done with stories" = "Haberler bitti";
+"Dots" = "Noktalar";
 "Double tap" = "Çift dokunma";
 "Double tap a story" = "Bir habere iki kez dokunun";
 "Double-click for information about your account." = "Hesap bilgileriniz için çift tıklayın.";
@@ -432,6 +442,7 @@
 "Extra small" = "Çok küçük";
 "Faded" = "Soluk";
 "Failed" = "Başarısız";
+"Faintest" = "En soluk";
 "Faster" = "Daha hızlı";
 "Favorited" = "Favorilere eklendi";
 "Favoriting" = "Favorilere ekleniyor";
@@ -442,6 +453,7 @@
 "Feed list order" = "Akış listesi sıralaması";
 "Feed source" = "Akış kaynağı";
 "Feeds" = "Akışlar";
+"Feeds Style" = "Akışların stili";
 "Feeds that support paging are back-filled in for a complete archive" = "Sayfalama özelliğini destekleyen akışlar, eksiksiz bir arşiv oluşturmak için geriye dönük olarak doldurulur";
 "Fetching recent stories..." = "Son haberler alınıyor...";
 "Fetching stories from this site..." = "Bu siteden haberler alınıyor...";
@@ -562,11 +574,13 @@
 "In progress" = "Devam ediyor";
 "In-app Safari" = "Uygulama içi Safari";
 "In-app browser" = "Uygulama içi tarayıcı";
+"Inbox" = "Gelen kutusu";
 "Include" = "Dahil et";
 "Include %@" = "%@ dahil et";
 "Include already-read stories" = "Okunmuş haberleri dahil et";
 "Include in bundle" = "Pakete dahil et";
 "Included in bundle" = "Pakete dâhil";
+"Index" = "Dizin";
 "Indie game developers writing about their work in progress" = "Geliştirme sürecindeki çalışmalarını yazan bağımsız oyun geliştiricileri";
 "Infrequent Site Stories" = "Seyrek Güncellenen Sitelerin Haberleri";
 "Infrequent Stories" = "Seyrek Haberler";
@@ -659,6 +673,7 @@
 "Longform" = "Uzun yazı";
 "Lower music while voice speaks" = "Ses konuşurken müziğin sesini kıs";
 "Magazine" = "Dergi";
+"Mail" = "Posta";
 "Manage" = "Yönet";
 "Manage Account on the Web" = "Hesabınızı web'de yönetin";
 "Manage Subscription" = "Aboneliği Yönet";
@@ -753,6 +768,7 @@
 "Mute Site…" = "Siteyi Sessize Al…";
 "Mute site" = "Siteyi sessize al";
 "Mute this site" = "Bu siteyi sessize al";
+"Muted" = "Sessize alındı";
 "Muting..." = "Sessize alınıyor...";
 "My Favorites" = "Favorilerim";
 "NEWEST" = "EN YENİ";
@@ -859,6 +875,7 @@
 "Open first story" = "İlk haberi aç";
 "Open in Browser" = "Tarayıcıda aç";
 "Open in browser" = "Tarayıcıda aç";
+"Open lead image" = "Öne çıkan görseli aç";
 "Open original story" = "Haberin asıl kaynağını aç";
 "Open story trainer" = "Haber eğiticisini aç";
 "Open the next site/folder" = "Sonraki siteyi/klasörü aç";
@@ -1226,12 +1243,14 @@
 "Story list toolbar position" = "Haber listesi araç çubuğu konumu";
 "Story options" = "Haber seçenekleri";
 "Story order" = "Haber sıralaması";
+"Story row" = "Haber satırı";
 "Story settings" = "Haber ayarları";
 "Story text" = "Haber metni";
 "Story title preview" = "Haber başlığı önizlemesi";
 "Story titles" = "Haber başlıkları";
 "Story titles layout" = "Haber başlıkları düzeni";
 "Story view" = "Haber görünümü";
+"Structure" = "Yapı";
 "Style" = "Stil";
 "Style [voice filter]" = "Tarz";
 "Style…" = "Stil…";
@@ -1315,7 +1334,9 @@
 "Thursday" = "Perşembe";
 "Time" = "Saat";
 "Time on right" = "Saat sağda";
+"Timeline" = "Zaman çizelgesi";
 "Tinted" = "Renkli";
+"Tinted counts" = "Renkli sayılar";
 "Title" = "Başlık";
 "Title match only" = "Yalnızca başlık eşleşmesi";
 "Title match plus related" = "Başlık eşleşmesi ve ilgili içerikler";
@@ -1343,6 +1364,7 @@
 "Train…" = "Eğit…";
 "Transcribing..." = "Metne dönüştürülüyor...";
 "Traverse fade state" = "Solma durumları arasında geçiş yap";
+"Tree" = "Ağaç";
 "Trending Sites" = "Trend Siteler";
 "Try" = "Dene";
 "Try %@" = "%@ dene";

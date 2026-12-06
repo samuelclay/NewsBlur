@@ -482,6 +482,12 @@ msgstr[0] "%(count)s réponse"
 msgstr[1] "%(count)s réponses"
 
 #, python-format
+msgid "%(count)s saved"
+msgid_plural "%(count)s saved"
+msgstr[0] "%(count)s enregistré"
+msgstr[1] "%(count)s enregistrés"
+
+#, python-format
 msgid "%(count)s selected"
 msgid_plural "%(count)s selected"
 msgstr[0] "%(count)s sélectionné"
@@ -695,6 +701,12 @@ msgid "%(count)s suggested site will be left out."
 msgid_plural "%(count)s suggested sites will be left out."
 msgstr[0] "%(count)s site suggéré ne sera pas ajouté."
 msgstr[1] "%(count)s sites suggérés ne seront pas ajoutés."
+
+#, python-format
+msgid "%(count)s unread"
+msgid_plural "%(count)s unread"
+msgstr[0] "%(count)s non lu"
+msgstr[1] "%(count)s non lus"
 
 #, python-format
 msgid "%(count)s video"
@@ -1613,6 +1625,9 @@ msgctxt "voice filter"
 msgid "Age"
 msgstr "Âge"
 
+msgid "Airy"
+msgstr "Aéré"
+
 #, python-format
 msgid "Alert after %(value_1)s day without new stories"
 msgid_plural "Alert after %(value_1)s days without new stories"
@@ -1657,6 +1672,9 @@ msgid "All patterns are case-insensitive by default. Use %(code)s for word bound
 msgstr ""
 "Tous les motifs ne tiennent pas compte de la casse par défaut. Utilisez %(code)s pour délimiter les mots et"
 " éviter les correspondances partielles."
+
+msgid "All read"
+msgstr "Tout est lu"
 
 msgid "All sites"
 msgstr "Tous les sites"
@@ -2096,6 +2114,9 @@ msgstr "Sauvegardez vos sites"
 msgid "Band"
 msgstr "Bande"
 
+msgid "Banner"
+msgstr "Bannière"
+
 msgid "Bar"
 msgstr "Barre"
 
@@ -2125,6 +2146,9 @@ msgstr "Biographie"
 
 msgid "Black"
 msgstr "Noir"
+
+msgid "Block"
+msgstr "Bloc"
 
 #, python-format
 msgid "Block %(value_1)s?"
@@ -2345,6 +2369,9 @@ msgstr "Carte"
 msgid "Card height"
 msgstr "Hauteur de la carte"
 
+msgid "Cards"
+msgstr "Cartes"
+
 msgid "Categories"
 msgstr "Catégories"
 
@@ -2431,6 +2458,9 @@ msgstr "Vérification des verrous de vos dossiers et de la dernière proposition
 
 msgid "Chinese"
 msgstr "Chinois"
+
+msgid "Chip"
+msgstr "Puce"
 
 #, python-format
 msgid "Choose %(count)s site"
@@ -2635,6 +2665,9 @@ msgstr "Dossiers réduits"
 
 msgid "Color"
 msgstr "Couleur"
+
+msgid "Color dots"
+msgstr "Pastilles de couleur"
 
 msgid "Columns"
 msgstr "Colonnes"
@@ -3081,6 +3114,9 @@ msgstr "Détaillé"
 msgid "Devices"
 msgstr "Appareils"
 
+msgid "Dimmer"
+msgstr "Assombrissement"
+
 msgid "Disable the highlighter"
 msgstr "Désactiver le surligneur"
 
@@ -3191,6 +3227,9 @@ msgstr "Terminé"
 
 msgid "Done!"
 msgstr "Terminé !"
+
+msgid "Dots"
+msgstr "Points"
 
 msgid "Double-clicking a site"
 msgstr "Double-cliquer sur un site"
@@ -3641,6 +3680,9 @@ msgid_plural "Failing to fetch %(count)s"
 msgstr[0] "Sites dont le flux ne se charge pas %(count)s"
 msgstr[1] "Sites dont les flux ne se chargent pas %(count)s"
 
+msgid "Faintest"
+msgstr "Le plus discret"
+
 msgid "Fashion"
 msgstr "Mode"
 
@@ -3687,6 +3729,9 @@ msgstr "Icône du flux"
 
 msgid "Feed Push"
 msgstr "Push des flux"
+
+msgid "Feed list"
+msgstr "Liste des flux"
 
 msgid "Feed opens:"
 msgstr "Ouverture des flux :"
@@ -3880,6 +3925,9 @@ msgstr "Récit fluide qui relie les articles pour former un résumé agréable �
 
 msgid "Focus"
 msgstr "Prioritaires"
+
+msgid "Focus Stories"
+msgstr "Articles prioritaires"
 
 msgid "Focus or hide all stories from this publisher."
 msgstr "Mettre en avant ou masquer tous les articles de cet éditeur."
@@ -4610,11 +4658,17 @@ msgctxt "a filter of the review: the sites that would end up in two folders"
 msgid "In two folders"
 msgstr "Dans deux dossiers"
 
+msgid "Inbox"
+msgstr "Boîte de réception"
+
 msgid "Include read"
 msgstr "Inclure les éléments lus"
 
 msgid "Independent"
 msgstr "Indépendant"
+
+msgid "Index"
+msgstr "Index"
 
 msgid "Index feeds for discovery"
 msgstr "Indexer les flux pour les découvrir"
@@ -5088,6 +5142,9 @@ msgstr "L’accès au serveur MCP nécessite Premium Archive ou Premium Pro."
 
 msgid "Magazine"
 msgstr "Magazine"
+
+msgid "Mail"
+msgstr "Courrier"
 
 msgid "Making your change"
 msgstr "Application de votre modification"
@@ -5828,6 +5885,9 @@ msgstr "Aucun parrainage pour le moment. Partagez votre lien pour commencer !"
 msgid "No results found, but you can subscribe directly if you know the subreddit name."
 msgstr "Aucun résultat trouvé, mais vous pouvez vous abonner directement si vous connaissez le nom du subreddit."
 
+msgid "No saved stories"
+msgstr "Aucun article enregistré"
+
 msgid "No similar stories found"
 msgstr "Aucun article similaire trouvé"
 
@@ -6193,6 +6253,9 @@ msgstr ""
 msgid "Open clustering preferences"
 msgstr "Ouvrir les préférences de regroupement"
 
+msgid "Open image"
+msgstr "Ouvrir l’image"
+
 msgid "Open in Story view"
 msgstr "Ouvrir dans la vue Article"
 
@@ -6207,6 +6270,9 @@ msgstr "Ouvrir dans le client de messagerie"
 
 msgid "Open in new window"
 msgstr "Ouvrir dans une nouvelle fenêtre"
+
+msgid "Open lead image"
+msgstr "Ouvrir l’image principale"
 
 msgid "Open links"
 msgstr "Ouvrir les liens"
@@ -6422,6 +6488,9 @@ msgstr "Paramètres de notification par flux"
 
 msgid "Personal blogs about restoring old houses"
 msgstr "Blogs personnels sur la restauration de vieilles maisons"
+
+msgid "Photo preview"
+msgstr "Aperçu de la photo"
 
 msgid "Phrase to match in story text"
 msgstr "Expression à rechercher dans le texte de l’article"
@@ -8403,6 +8472,9 @@ msgstr "Liste d’articles"
 msgid "Story preview"
 msgstr "Aperçu de l’article"
 
+msgid "Story row"
+msgstr "Ligne d’article"
+
 msgid "Story shows in Focus view"
 msgstr "L’article apparaît parmi les articles prioritaires"
 
@@ -8426,6 +8498,9 @@ msgstr "Stripe a enregistré votre carte. La facturation à l’usage sera activ
 
 msgid "Strong match"
 msgstr "Correspondance forte"
+
+msgid "Structure"
+msgstr "Structure"
 
 msgid "Style"
 msgstr "Style"
@@ -9128,6 +9203,9 @@ msgstr "Heure à droite"
 msgid "Time: %(value_1)s"
 msgstr "Période : %(value_1)s"
 
+msgid "Timeline"
+msgstr "Chronologie"
+
 msgid "Timezone"
 msgstr "Fuseau horaire"
 
@@ -9136,6 +9214,9 @@ msgstr "Fuseau horaire :"
 
 msgid "Tinted"
 msgstr "Teinté"
+
+msgid "Tinted counts"
+msgstr "Compteurs teintés"
 
 msgid "Tips"
 msgstr "Conseils"
@@ -9320,6 +9401,9 @@ msgstr "Transport"
 msgid "Travel"
 msgstr "Voyage"
 
+msgid "Tree"
+msgstr "Arborescence"
+
 msgid "Trending"
 msgstr "Tendances"
 
@@ -9498,6 +9582,9 @@ msgstr "Réactivé"
 
 msgid "Unread"
 msgstr "Non lus"
+
+msgid "Unread Stories"
+msgstr "Articles non lus"
 
 msgid "Unread count"
 msgstr "Nombre d’articles non lus"
@@ -10689,11 +10776,17 @@ msgstr "séparez les adresses par des virgules"
 msgid "show hidden stories"
 msgstr "afficher les articles masqués"
 
+msgid "site"
+msgstr "site"
+
 msgid "site-wide"
 msgstr "paramètres généraux"
 
 msgid "site-wide preference"
 msgstr "préférence générale"
+
+msgid "sites"
+msgstr "sites"
 
 msgid "soil health"
 msgstr "santé des sols"

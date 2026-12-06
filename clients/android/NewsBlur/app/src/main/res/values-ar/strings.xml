@@ -42,6 +42,7 @@
     <string name="reader_style_area_story">القصة</string>
     <string name="reader_style_custom">مخصص</string>
     <string name="reader_style_menu_row">النمط · %1$s</string>
+    <string name="reader_style_button">النمط</string>
     <string name="reader_style_preset">إعداد مسبق</string>
     <string name="reader_style_done">تم</string>
     <string name="reader_style_preset_standard">قياسي</string>
@@ -115,6 +116,8 @@
     <string name="reader_style_faded">باهت</string>
     <string name="reader_style_lightly">بخفّة</string>
     <string name="reader_style_regular_weight">سُمك عادي</string>
+    <string name="reader_style_dimmer">التعتيم</string>
+    <string name="reader_style_faintest">الأخف</string>
     <string name="reader_style_larger_first_paragraph">فقرة أولى أكبر</string>
     <string name="reader_style_date_author">التاريخ · الكاتب</string>
     <string name="reader_style_author_date">الكاتب · التاريخ</string>
@@ -166,6 +169,33 @@
     <string name="reader_style_header_band">شريط</string>
     <string name="reader_style_header_longform">مطوّل</string>
     <string name="reader_style_header_night">ليلي</string>
+    <string name="reader_style_family_structure">البنية</string>
+    <string name="reader_style_group_story_row">صف القصة</string>
+    <string name="reader_style_group_feed_list">قائمة الخلاصات</string>
+    <string name="reader_style_row_inbox">صندوق الوارد</string>
+    <string name="reader_style_row_timeline">الخط الزمني</string>
+    <string name="reader_style_row_index">فهرس</string>
+    <string name="reader_style_row_chip">شريحة</string>
+    <string name="reader_style_row_block">كتلة</string>
+    <string name="reader_style_row_banner">شريط</string>
+    <string name="reader_style_list_airy">واسع</string>
+    <string name="reader_style_list_mail">بريد</string>
+    <string name="reader_style_list_dots">نقاط</string>
+    <string name="reader_style_list_sidebar">الشريط الجانبي</string>
+    <string name="reader_style_list_cards">بطاقات</string>
+    <string name="reader_style_list_tree">شجري</string>
+    <string name="reader_style_list_colordots">نقاط ملونة</string>
+    <string name="reader_style_list_tintcounts">أعداد ملوّنة</string>
+    <plurals name="feed_list_unread_line">
+        <item quantity="few">%d غير مقروءة</item>
+        <item quantity="many">%d غير مقروءة</item>
+        <item quantity="one">%d غير مقروءة</item>
+        <item quantity="other">%d غير مقروءة</item>
+        <item quantity="two">%d غير مقروءة</item>
+        <item quantity="zero">%d غير مقروءة</item>
+    </plurals>
+    <string name="feed_list_all_read">الكل مقروء</string>
+    <string name="feed_list_muted">تم الكتم</string>
     <plurals name="story_header_min_read">
         <item quantity="few">قراءة لمدة %d دقيقة</item>
         <item quantity="many">%d دقيقة قراءة</item>
@@ -174,6 +204,8 @@
         <item quantity="two">%d دقيقة قراءة</item>
         <item quantity="zero">قراءة لمدة %d دقيقة</item>
     </plurals>
+    <string name="story_header_lead_image">صورة القصة</string>
+    <string name="story_header_open_lead_image">فتح الصورة</string>
     <string name="story_button_email">البريد الإلكتروني</string>
     <string name="story_share_copy_url">نسخ عنوان URL</string>
     <string name="story_share_copy_text">نسخ النص</string>
@@ -277,6 +309,16 @@
     <string name="title_rename_feed">إعادة تسمية الخلاصة %s</string>
     <string name="title_rename_folder">إعادة تسمية المجلد %s</string>
     <string name="all_stories_title">قصص كل المواقع</string>
+    <string name="unread_stories_title">القصص غير المقروءة</string>
+    <string name="focus_stories_title">قصص التركيز</string>
+    <plurals name="filter_site_count">
+        <item quantity="few">%1$s مواقع</item>
+        <item quantity="many">%1$s مواقع</item>
+        <item quantity="one">%1$s موقع</item>
+        <item quantity="other">%1$s موقعًا</item>
+        <item quantity="two">%1$s موقعين</item>
+        <item quantity="zero">%1$s موقع</item>
+    </plurals>
     <string name="daily_briefing_title">الموجز اليومي</string>
     <string name="infrequent_title">قصص المواقع قليلة التحديث</string>
     <string name="widely_read_stories_title">القصص الأكثر قراءة</string>

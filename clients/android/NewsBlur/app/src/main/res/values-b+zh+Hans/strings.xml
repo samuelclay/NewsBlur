@@ -42,6 +42,7 @@
     <string name="reader_style_area_story">文章</string>
     <string name="reader_style_custom">自定义</string>
     <string name="reader_style_menu_row">样式 · %1$s</string>
+    <string name="reader_style_button">样式</string>
     <string name="reader_style_preset">预设</string>
     <string name="reader_style_done">完成</string>
     <string name="reader_style_preset_standard">标准</string>
@@ -115,6 +116,8 @@
     <string name="reader_style_faded">淡化</string>
     <string name="reader_style_lightly">轻微</string>
     <string name="reader_style_regular_weight">常规字重</string>
+    <string name="reader_style_dimmer">调暗</string>
+    <string name="reader_style_faintest">最浅</string>
     <string name="reader_style_larger_first_paragraph">首段较大</string>
     <string name="reader_style_date_author">日期 · 作者</string>
     <string name="reader_style_author_date">作者 · 日期</string>
@@ -166,9 +169,33 @@
     <string name="reader_style_header_band">横幅</string>
     <string name="reader_style_header_longform">长文</string>
     <string name="reader_style_header_night">夜间</string>
+    <string name="reader_style_family_structure">结构</string>
+    <string name="reader_style_group_story_row">文章行</string>
+    <string name="reader_style_group_feed_list">订阅源列表</string>
+    <string name="reader_style_row_inbox">收件箱</string>
+    <string name="reader_style_row_timeline">时间线</string>
+    <string name="reader_style_row_index">索引</string>
+    <string name="reader_style_row_chip">标签</string>
+    <string name="reader_style_row_block">区块</string>
+    <string name="reader_style_row_banner">横幅</string>
+    <string name="reader_style_list_airy">宽松</string>
+    <string name="reader_style_list_mail">邮件</string>
+    <string name="reader_style_list_dots">圆点</string>
+    <string name="reader_style_list_sidebar">侧边栏</string>
+    <string name="reader_style_list_cards">卡片</string>
+    <string name="reader_style_list_tree">树状</string>
+    <string name="reader_style_list_colordots">彩色圆点</string>
+    <string name="reader_style_list_tintcounts">彩色计数</string>
+    <plurals name="feed_list_unread_line">
+        <item quantity="other">%d 篇未读文章</item>
+    </plurals>
+    <string name="feed_list_all_read">全部已读</string>
+    <string name="feed_list_muted">已屏蔽</string>
     <plurals name="story_header_min_read">
         <item quantity="other">%d 分钟阅读</item>
     </plurals>
+    <string name="story_header_lead_image">文章图片</string>
+    <string name="story_header_open_lead_image">打开图片</string>
     <string name="story_button_email">电子邮件</string>
     <string name="story_share_copy_url">复制 URL</string>
     <string name="story_share_copy_text">复制文本</string>
@@ -272,6 +299,11 @@
     <string name="title_rename_feed">重命名订阅源 %s</string>
     <string name="title_rename_folder">重命名文件夹 %s</string>
     <string name="all_stories_title">所有网站的文章</string>
+    <string name="unread_stories_title">未读文章</string>
+    <string name="focus_stories_title">聚焦文章</string>
+    <plurals name="filter_site_count">
+        <item quantity="other">%1$s 个网站</item>
+    </plurals>
     <string name="daily_briefing_title">每日简报</string>
     <string name="infrequent_title">低频网站文章</string>
     <string name="widely_read_stories_title">广受阅读的文章</string>

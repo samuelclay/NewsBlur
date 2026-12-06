@@ -60,6 +60,7 @@
 "%@ stories left" = "تبقّت %@ قصة";
 "%@ stories/month" = "%@ خبرًا شهريًا";
 "%@ subscribers" = "%@ مشتركًا";
+"%@ unread" = "%@ غير مقروءة";
 "%@ unread stories" = "%@ قصة غير مقروءة";
 "%@ voice previews left" = "تبقّى %@ معاينة صوتية";
 "%@/10" = "%@/10";
@@ -166,6 +167,7 @@
 "Afternoon" = "بعد الظهر";
 "Afternoon Briefing" = "موجز بعد الظهر";
 "Age [voice filter]" = "العمر";
+"Airy" = "واسع";
 "Alert after no new stories for" = "التنبيه عند عدم وصول قصص جديدة لمدة";
 "All" = "الكل";
 "All Done" = "اكتمل";
@@ -176,6 +178,7 @@
 "All done" = "اكتمل كل شيء";
 "All feeds fetched every 5-15 minutes" = "يتم جلب جميع الخلاصات كل 5 إلى 15 دقيقة";
 "All patterns are case-insensitive by default" = "جميع الأنماط غير حساسة لحالة الأحرف افتراضيًا";
+"All read" = "الكل مقروء";
 "All stories" = "كل القصص";
 "Alphabetical" = "أبجديًا";
 "Already have an account? Sign in" = "لديك حساب بالفعل؟ سجّل الدخول";
@@ -222,11 +225,13 @@
 "Back %@ seconds" = "رجوع %@ ثانية";
 "Back to story titles" = "العودة إلى عناوين القصص";
 "Band" = "نطاق";
+"Banner" = "شريط";
 "Bar" = "شريط";
 "Based on your interests" = "بناءً على اهتماماتك";
 "Below preview" = "أسفل المعاينة";
 "Bike touring and long-distance cycling trip reports" = "تقارير عن جولات بالدراجات ورحلات طويلة المسافات";
 "Black" = "أسود";
+"Block" = "حظر";
 "Bold" = "عريض";
 "Book reviews of new science fiction and fantasy" = "مراجعات كتب لأعمال الخيال العلمي والفانتازيا الجديدة";
 "Bordered" = "ذو إطار";
@@ -242,8 +247,10 @@
 "Cannot reply to this story" = "لا يمكن الرد على هذه القصة";
 "Capitals" = "أحرف كبيرة";
 "Card" = "بطاقة";
+"Cards" = "بطاقات";
 "Change Story List" = "تغيير قائمة القصص";
 "Change limit" = "تغيير الحد";
+"Chip" = "شريحة";
 "Choose Icon" = "اختيار أيقونة";
 "Choose Language…" = "اختيار اللغة…";
 "Choose Story List" = "اختر قائمة القصص";
@@ -280,6 +287,7 @@
 "Cluster related stories" = "تجميع القصص المرتبطة";
 "Collapsed" = "مطوي";
 "Color" = "اللون";
+"Color dots" = "نقاط الألوان";
 "Column layout" = "تخطيط الأعمدة";
 "Columns" = "الأعمدة";
 "Comfortable" = "مريح";
@@ -368,6 +376,7 @@
 "Describe the feeds you’re looking for, like “reviews of new iOS apps with screenshots”" = "صِف الخلاصات التي تبحث عنها، مثل «مراجعات لتطبيقات iOS الجديدة مع لقطات شاشة»";
 "Describe what you want to read and NewsBlur finds matching feeds" = "صِف ما تريد قراءته، وسيعثر NewsBlur على الخلاصات المطابقة";
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "يُعد وصف الخلاصات التي تريدها ميزة في Premium Archive. رقِّ للبحث حسب الوصف.";
+"Dimmer" = "خافت";
 "Discover" = "استكشف";
 "Discover more to read" = "اكتشف المزيد لتقرأه";
 "Discover related sites" = "اكتشاف مواقع ذات صلة";
@@ -379,6 +388,7 @@
 "Do nothing" = "لا تفعل شيئًا";
 "Done" = "تم";
 "Done with stories" = "انتهيت من القصص";
+"Dots" = "نقاط";
 "Double tap" = "النقر مرتين";
 "Double tap a story" = "انقر نقرًا مزدوجًا على قصة";
 "Double-click for information about your account." = "انقر نقرًا مزدوجًا لعرض معلومات حسابك.";
@@ -432,6 +442,7 @@
 "Extra small" = "صغير جدًا";
 "Faded" = "باهت";
 "Failed" = "فشل";
+"Faintest" = "الأخف";
 "Faster" = "أسرع";
 "Favorited" = "تمت الإضافة إلى المفضّلة";
 "Favoriting" = "جارٍ الإضافة إلى المفضّلة";
@@ -442,6 +453,7 @@
 "Feed list order" = "ترتيب قائمة الخلاصات";
 "Feed source" = "مصدر الخلاصة";
 "Feeds" = "الخلاصات";
+"Feeds Style" = "نمط الخلاصات";
 "Feeds that support paging are back-filled in for a complete archive" = "تُستكمل أرشفة الخلاصات التي تدعم تقسيم الصفحات لتحصل على أرشيف كامل";
 "Fetching recent stories..." = "جارٍ جلب القصص الأخيرة...";
 "Fetching stories from this site..." = "جارٍ جلب القصص من هذا الموقع...";
@@ -562,11 +574,13 @@
 "In progress" = "قيد التنفيذ";
 "In-app Safari" = "Safari داخل التطبيق";
 "In-app browser" = "المتصفح داخل التطبيق";
+"Inbox" = "صندوق الوارد";
 "Include" = "تضمين";
 "Include %@" = "ضمّن %@";
 "Include already-read stories" = "تضمين القصص المقروءة مسبقًا";
 "Include in bundle" = "تضمين في الحزمة";
 "Included in bundle" = "مضمّن في الحزمة";
+"Index" = "الفهرس";
 "Indie game developers writing about their work in progress" = "مطوّرو ألعاب مستقلون يكتبون عن أعمالهم قيد التطوير";
 "Infrequent Site Stories" = "قصص المواقع قليلة التحديث";
 "Infrequent Stories" = "قصص المواقع قليلة التحديث";
@@ -659,6 +673,7 @@
 "Longform" = "مقال طويل";
 "Lower music while voice speaks" = "خفض مستوى الموسيقى أثناء التحدث";
 "Magazine" = "مجلة";
+"Mail" = "البريد";
 "Manage" = "إدارة";
 "Manage Account on the Web" = "إدارة الحساب عبر الويب";
 "Manage Subscription" = "إدارة الاشتراك";
@@ -753,6 +768,7 @@
 "Mute Site…" = "كتم الموقع…";
 "Mute site" = "كتم الموقع";
 "Mute this site" = "كتم هذا الموقع";
+"Muted" = "تم الكتم";
 "Muting..." = "جارٍ الكتم...";
 "My Favorites" = "مفضلتي";
 "NEWEST" = "الأحدث";
@@ -859,6 +875,7 @@
 "Open first story" = "فتح القصة الأولى";
 "Open in Browser" = "فتح في المتصفح";
 "Open in browser" = "فتح في المتصفح";
+"Open lead image" = "فتح الصورة الرئيسية";
 "Open original story" = "افتح القصة الأصلية";
 "Open story trainer" = "فتح مدرّب القصص";
 "Open the next site/folder" = "فتح الموقع/المجلد التالي";
@@ -1226,12 +1243,14 @@
 "Story list toolbar position" = "موضع شريط أدوات قائمة القصص";
 "Story options" = "خيارات القصة";
 "Story order" = "ترتيب القصص";
+"Story row" = "صف القصة";
 "Story settings" = "إعدادات القصة";
 "Story text" = "نص القصة";
 "Story title preview" = "معاينة عنوان القصة";
 "Story titles" = "عناوين القصص";
 "Story titles layout" = "تخطيط عناوين القصص";
 "Story view" = "عرض القصة";
+"Structure" = "البنية";
 "Style" = "النمط";
 "Style [voice filter]" = "النمط";
 "Style…" = "النمط…";
@@ -1315,7 +1334,9 @@
 "Thursday" = "الخميس";
 "Time" = "الوقت";
 "Time on right" = "الوقت على اليمين";
+"Timeline" = "الخط الزمني";
 "Tinted" = "ملوّن";
+"Tinted counts" = "أعداد ملوّنة";
 "Title" = "العنوان";
 "Title match only" = "مطابقة العنوان فقط";
 "Title match plus related" = "مطابقة العنوان بالإضافة إلى المحتوى ذي الصلة";
@@ -1343,6 +1364,7 @@
 "Train…" = "درّب…";
 "Transcribing..." = "جارٍ التفريغ النصي...";
 "Traverse fade state" = "التنقل بين حالات التلاشي";
+"Tree" = "شجرة";
 "Trending Sites" = "المواقع الرائجة";
 "Try" = "جرّب";
 "Try %@" = "جرّب %@";

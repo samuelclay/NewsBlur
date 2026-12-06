@@ -42,6 +42,7 @@
     <string name="reader_style_area_story">Haber</string>
     <string name="reader_style_custom">Özel</string>
     <string name="reader_style_menu_row">Stil · %1$s</string>
+    <string name="reader_style_button">Stil</string>
     <string name="reader_style_preset">Ön ayar</string>
     <string name="reader_style_done">Bitti</string>
     <string name="reader_style_preset_standard">Standart</string>
@@ -115,6 +116,8 @@
     <string name="reader_style_faded">Soluk</string>
     <string name="reader_style_lightly">Hafifçe</string>
     <string name="reader_style_regular_weight">Normal kalınlık</string>
+    <string name="reader_style_dimmer">Karartma</string>
+    <string name="reader_style_faintest">En soluk</string>
     <string name="reader_style_larger_first_paragraph">İlk paragraf daha büyük</string>
     <string name="reader_style_date_author">Tarih · Yazar</string>
     <string name="reader_style_author_date">Yazar · Tarih</string>
@@ -166,10 +169,35 @@
     <string name="reader_style_header_band">Şerit</string>
     <string name="reader_style_header_longform">Uzun metin</string>
     <string name="reader_style_header_night">Gece</string>
+    <string name="reader_style_family_structure">Yapı</string>
+    <string name="reader_style_group_story_row">Haber satırı</string>
+    <string name="reader_style_group_feed_list">Akış listesi</string>
+    <string name="reader_style_row_inbox">Gelen kutusu</string>
+    <string name="reader_style_row_timeline">Zaman çizelgesi</string>
+    <string name="reader_style_row_index">Dizin</string>
+    <string name="reader_style_row_chip">Etiket</string>
+    <string name="reader_style_row_block">Blok</string>
+    <string name="reader_style_row_banner">Afiş</string>
+    <string name="reader_style_list_airy">Ferah</string>
+    <string name="reader_style_list_mail">Posta</string>
+    <string name="reader_style_list_dots">Noktalar</string>
+    <string name="reader_style_list_sidebar">Kenar çubuğu</string>
+    <string name="reader_style_list_cards">Kartlar</string>
+    <string name="reader_style_list_tree">Ağaç</string>
+    <string name="reader_style_list_colordots">Renkli noktalar</string>
+    <string name="reader_style_list_tintcounts">Renkli sayılar</string>
+    <plurals name="feed_list_unread_line">
+        <item quantity="one">%d okunmamış</item>
+        <item quantity="other">%d okunmamış</item>
+    </plurals>
+    <string name="feed_list_all_read">Tümü okundu</string>
+    <string name="feed_list_muted">Sessize alındı</string>
     <plurals name="story_header_min_read">
         <item quantity="one">%d dk. okuma</item>
         <item quantity="other">%d dk. okuma</item>
     </plurals>
+    <string name="story_header_lead_image">Haber görseli</string>
+    <string name="story_header_open_lead_image">Görseli aç</string>
     <string name="story_button_email">E-posta</string>
     <string name="story_share_copy_url">URL\'yi Kopyala</string>
     <string name="story_share_copy_text">Metni Kopyala</string>
@@ -273,6 +301,12 @@ bir araya getiren kişisel haber okuyucusu.</string>
     <string name="title_rename_feed">%s akışını yeniden adlandır</string>
     <string name="title_rename_folder">%s klasörünü yeniden adlandır</string>
     <string name="all_stories_title">Tüm Sitelerin Haberleri</string>
+    <string name="unread_stories_title">Okunmamış Haberler</string>
+    <string name="focus_stories_title">Odak haberleri</string>
+    <plurals name="filter_site_count">
+        <item quantity="one">%1$s site</item>
+        <item quantity="other">%1$s site</item>
+    </plurals>
     <string name="daily_briefing_title">Günlük Özet</string>
     <string name="infrequent_title">Seyrek Güncellenen Sitelerin Haberleri</string>
     <string name="widely_read_stories_title">Çok Okunan Haberler</string>

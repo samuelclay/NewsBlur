@@ -60,6 +60,7 @@
 "%@ stories left" = "剩下 %@ 篇文章";
 "%@ stories/month" = "每月 %@ 篇文章";
 "%@ subscribers" = "%@ 位訂閱者";
+"%@ unread" = "%@ 篇未讀文章";
 "%@ unread stories" = "%@ 篇未讀文章";
 "%@ voice previews left" = "剩餘 %@ 次語音預覽";
 "%@/10" = "%@/10";
@@ -166,6 +167,7 @@
 "Afternoon" = "下午";
 "Afternoon Briefing" = "下午簡報";
 "Age [voice filter]" = "年齡";
+"Airy" = "寬鬆";
 "Alert after no new stories for" = "多久沒有新文章後發出提醒";
 "All" = "全部";
 "All Done" = "全部完成";
@@ -176,6 +178,7 @@
 "All done" = "全部完成";
 "All feeds fetched every 5-15 minutes" = "所有訂閱來源每 5–15 分鐘擷取一次";
 "All patterns are case-insensitive by default" = "所有模式預設皆不區分大小寫";
+"All read" = "全部已讀";
 "All stories" = "所有文章";
 "Alphabetical" = "按字母排序";
 "Already have an account? Sign in" = "已有帳戶？登入";
@@ -222,11 +225,13 @@
 "Back %@ seconds" = "往回 %@ 秒";
 "Back to story titles" = "返回文章標題";
 "Band" = "橫幅";
+"Banner" = "橫幅";
 "Bar" = "長條";
 "Based on your interests" = "根據你的興趣";
 "Below preview" = "預覽下方";
 "Bike touring and long-distance cycling trip reports" = "單車旅行與長途騎乘遊記";
 "Black" = "黑色";
+"Block" = "區塊";
 "Bold" = "粗體";
 "Book reviews of new science fiction and fantasy" = "新科幻與奇幻作品的書評";
 "Bordered" = "有框線";
@@ -242,8 +247,10 @@
 "Cannot reply to this story" = "無法回覆這則文章";
 "Capitals" = "大寫字母";
 "Card" = "卡片";
+"Cards" = "卡片";
 "Change Story List" = "變更文章清單";
 "Change limit" = "變更上限";
+"Chip" = "標籤";
 "Choose Icon" = "選擇圖示";
 "Choose Language…" = "選擇語言…";
 "Choose Story List" = "選擇文章列表";
@@ -280,6 +287,7 @@
 "Cluster related stories" = "將相關文章分群";
 "Collapsed" = "已收合";
 "Color" = "顏色";
+"Color dots" = "彩色圓點";
 "Column layout" = "分欄版面配置";
 "Columns" = "欄";
 "Comfortable" = "舒適";
@@ -368,6 +376,7 @@
 "Describe the feeds you’re looking for, like “reviews of new iOS apps with screenshots”" = "描述你要找的訂閱來源，例如「附有螢幕截圖的新 iOS App 評測」";
 "Describe what you want to read and NewsBlur finds matching feeds" = "描述你想看的內容，NewsBlur 就會找出相符的訂閱來源";
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "描述你想要的訂閱來源是 Premium Archive 功能。升級即可依描述搜尋。";
+"Dimmer" = "變暗";
 "Discover" = "探索";
 "Discover more to read" = "探索更多閱讀內容";
 "Discover related sites" = "探索相關網站";
@@ -379,6 +388,7 @@
 "Do nothing" = "不執行任何動作";
 "Done" = "完成";
 "Done with stories" = "已看完文章";
+"Dots" = "圓點";
 "Double tap" = "點兩下";
 "Double tap a story" = "點兩下文章";
 "Double-click for information about your account." = "按兩下查看帳戶資訊。";
@@ -432,6 +442,7 @@
 "Extra small" = "特小";
 "Faded" = "淡化";
 "Failed" = "失敗";
+"Faintest" = "最淡";
 "Faster" = "更快";
 "Favorited" = "已加入最愛";
 "Favoriting" = "正在加入最愛";
@@ -442,6 +453,7 @@
 "Feed list order" = "訂閱來源清單排序";
 "Feed source" = "訂閱來源";
 "Feeds" = "訂閱來源";
+"Feeds Style" = "訂閱來源樣式";
 "Feeds that support paging are back-filled in for a complete archive" = "支援分頁的訂閱來源會回填資料，建立完整封存";
 "Fetching recent stories..." = "正在擷取最近的文章…";
 "Fetching stories from this site..." = "正在擷取此網站的文章…";
@@ -562,11 +574,13 @@
 "In progress" = "進行中";
 "In-app Safari" = "App 內 Safari";
 "In-app browser" = "應用程式內瀏覽器";
+"Inbox" = "收件匣";
 "Include" = "包含";
 "Include %@" = "包含 %@";
 "Include already-read stories" = "包含已讀文章";
 "Include in bundle" = "加入套件";
 "Included in bundle" = "已包含在套件中";
+"Index" = "索引";
 "Indie game developers writing about their work in progress" = "撰寫開發進度的獨立遊戲開發者";
 "Infrequent Site Stories" = "不常更新的網站文章";
 "Infrequent Stories" = "不常更新的網站文章";
@@ -659,6 +673,7 @@
 "Longform" = "長篇文章";
 "Lower music while voice speaks" = "語音播放時降低音樂音量";
 "Magazine" = "雜誌";
+"Mail" = "郵件";
 "Manage" = "管理";
 "Manage Account on the Web" = "在網頁上管理帳戶";
 "Manage Subscription" = "管理訂閱";
@@ -753,6 +768,7 @@
 "Mute Site…" = "靜音網站…";
 "Mute site" = "靜音網站";
 "Mute this site" = "靜音此網站";
+"Muted" = "已靜音";
 "Muting..." = "正在靜音…";
 "My Favorites" = "我的最愛";
 "NEWEST" = "最新";
@@ -859,6 +875,7 @@
 "Open first story" = "開啟第一篇文章";
 "Open in Browser" = "在瀏覽器中開啟";
 "Open in browser" = "在瀏覽器中開啟";
+"Open lead image" = "開啟主圖";
 "Open original story" = "開啟原始文章";
 "Open story trainer" = "開啟文章訓練器";
 "Open the next site/folder" = "開啟下一個網站／資料夾";
@@ -1226,12 +1243,14 @@
 "Story list toolbar position" = "文章清單工具列位置";
 "Story options" = "文章選項";
 "Story order" = "文章排序";
+"Story row" = "文章列";
 "Story settings" = "文章設定";
 "Story text" = "文章文字";
 "Story title preview" = "文章標題預覽";
 "Story titles" = "文章標題";
 "Story titles layout" = "文章標題版面";
 "Story view" = "文章檢視";
+"Structure" = "結構";
 "Style" = "風格";
 "Style [voice filter]" = "風格";
 "Style…" = "樣式…";
@@ -1315,7 +1334,9 @@
 "Thursday" = "星期四";
 "Time" = "時間";
 "Time on right" = "時間靠右";
+"Timeline" = "時間軸";
 "Tinted" = "染色";
+"Tinted counts" = "彩色計數";
 "Title" = "標題";
 "Title match only" = "僅比對標題";
 "Title match plus related" = "標題相符及相關內容";
@@ -1343,6 +1364,7 @@
 "Train…" = "訓練…";
 "Transcribing..." = "正在轉錄…";
 "Traverse fade state" = "切換淡出狀態";
+"Tree" = "樹狀";
 "Trending Sites" = "熱門網站";
 "Try" = "試試";
 "Try %@" = "試試 %@";

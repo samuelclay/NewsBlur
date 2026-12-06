@@ -60,6 +60,7 @@
 "%@ stories left" = "还剩 %@ 篇文章";
 "%@ stories/month" = "每月 %@ 篇文章";
 "%@ subscribers" = "%@ 位订阅者";
+"%@ unread" = "%@ 篇未读文章";
 "%@ unread stories" = "%@ 篇未读文章";
 "%@ voice previews left" = "剩余 %@ 次语音试听";
 "%@/10" = "%@/10";
@@ -166,6 +167,7 @@
 "Afternoon" = "下午";
 "Afternoon Briefing" = "下午简报";
 "Age [voice filter]" = "年龄";
+"Airy" = "宽松";
 "Alert after no new stories for" = "在没有新文章时提醒，等待时长：";
 "All" = "全部";
 "All Done" = "全部完成";
@@ -176,6 +178,7 @@
 "All done" = "全部完成";
 "All feeds fetched every 5-15 minutes" = "所有订阅源每 5–15 分钟抓取一次";
 "All patterns are case-insensitive by default" = "所有模式默认不区分大小写";
+"All read" = "全部已读";
 "All stories" = "所有文章";
 "Alphabetical" = "按字母顺序";
 "Already have an account? Sign in" = "已有账户？登录";
@@ -222,11 +225,13 @@
 "Back %@ seconds" = "后退 %@ 秒";
 "Back to story titles" = "返回文章标题";
 "Band" = "横幅";
+"Banner" = "横幅";
 "Bar" = "条形";
 "Based on your interests" = "根据你的兴趣";
 "Below preview" = "预览下方";
 "Bike touring and long-distance cycling trip reports" = "自行车旅行与长途骑行游记";
 "Black" = "黑色";
+"Block" = "块状";
 "Bold" = "粗体";
 "Book reviews of new science fiction and fantasy" = "新科幻与奇幻作品书评";
 "Bordered" = "带边框";
@@ -242,8 +247,10 @@
 "Cannot reply to this story" = "无法回复此文章";
 "Capitals" = "大写字母";
 "Card" = "卡片";
+"Cards" = "卡片";
 "Change Story List" = "更改文章列表";
 "Change limit" = "更改限额";
+"Chip" = "标签";
 "Choose Icon" = "选择图标";
 "Choose Language…" = "选择语言…";
 "Choose Story List" = "选择文章列表";
@@ -280,6 +287,7 @@
 "Cluster related stories" = "将相关文章归类";
 "Collapsed" = "已折叠";
 "Color" = "颜色";
+"Color dots" = "彩色圆点";
 "Column layout" = "分列布局";
 "Columns" = "列";
 "Comfortable" = "舒适";
@@ -368,6 +376,7 @@
 "Describe the feeds you’re looking for, like “reviews of new iOS apps with screenshots”" = "描述你要查找的订阅源，例如“带截图的新 iOS 应用评测”";
 "Describe what you want to read and NewsBlur finds matching feeds" = "描述你想读的内容，NewsBlur 会找到匹配的订阅源";
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "描述你想要的订阅源是高级归档版的一项功能。升级后即可按描述搜索。";
+"Dimmer" = "调暗";
 "Discover" = "发现";
 "Discover more to read" = "发现更多可阅读内容";
 "Discover related sites" = "发现相关网站";
@@ -379,6 +388,7 @@
 "Do nothing" = "不执行任何操作";
 "Done" = "完成";
 "Done with stories" = "文章已读完";
+"Dots" = "圆点";
 "Double tap" = "双击";
 "Double tap a story" = "轻点两下文章";
 "Double-click for information about your account." = "双击，查看账户信息。";
@@ -432,6 +442,7 @@
 "Extra small" = "超小";
 "Faded" = "淡化";
 "Failed" = "失败";
+"Faintest" = "最浅";
 "Faster" = "更快";
 "Favorited" = "已点赞";
 "Favoriting" = "点赞中";
@@ -442,6 +453,7 @@
 "Feed list order" = "订阅源列表顺序";
 "Feed source" = "订阅源";
 "Feeds" = "订阅源";
+"Feeds Style" = "订阅源样式";
 "Feeds that support paging are back-filled in for a complete archive" = "支持分页的订阅源会回填历史内容，形成完整归档";
 "Fetching recent stories..." = "正在获取近期文章…";
 "Fetching stories from this site..." = "正在从此网站获取文章…";
@@ -562,11 +574,13 @@
 "In progress" = "进行中";
 "In-app Safari" = "应用内 Safari";
 "In-app browser" = "应用内浏览器";
+"Inbox" = "收件箱";
 "Include" = "包含";
 "Include %@" = "包含 %@";
 "Include already-read stories" = "包含已读文章";
 "Include in bundle" = "加入合集";
 "Included in bundle" = "已加入合集";
+"Index" = "索引";
 "Indie game developers writing about their work in progress" = "独立游戏开发者分享他们正在开发的作品";
 "Infrequent Site Stories" = "低频网站文章";
 "Infrequent Stories" = "低频更新的文章";
@@ -659,6 +673,7 @@
 "Longform" = "长文";
 "Lower music while voice speaks" = "语音播放时降低音乐音量";
 "Magazine" = "杂志";
+"Mail" = "邮件";
 "Manage" = "管理";
 "Manage Account on the Web" = "在网页上管理账户";
 "Manage Subscription" = "管理订阅";
@@ -753,6 +768,7 @@
 "Mute Site…" = "屏蔽网站…";
 "Mute site" = "屏蔽网站";
 "Mute this site" = "屏蔽此网站";
+"Muted" = "已屏蔽";
 "Muting..." = "正在屏蔽…";
 "My Favorites" = "我的收藏";
 "NEWEST" = "最新";
@@ -859,6 +875,7 @@
 "Open first story" = "打开第一篇文章";
 "Open in Browser" = "在浏览器中打开";
 "Open in browser" = "在浏览器中打开";
+"Open lead image" = "打开主图";
 "Open original story" = "打开原文";
 "Open story trainer" = "打开文章训练器";
 "Open the next site/folder" = "打开下一个网站/文件夹";
@@ -1226,12 +1243,14 @@
 "Story list toolbar position" = "文章列表工具栏位置";
 "Story options" = "文章选项";
 "Story order" = "文章排序";
+"Story row" = "文章行";
 "Story settings" = "文章设置";
 "Story text" = "文章文本";
 "Story title preview" = "文章标题预览";
 "Story titles" = "文章标题";
 "Story titles layout" = "文章标题布局";
 "Story view" = "文章视图";
+"Structure" = "结构";
 "Style" = "风格";
 "Style [voice filter]" = "风格";
 "Style…" = "样式…";
@@ -1315,7 +1334,9 @@
 "Thursday" = "星期四";
 "Time" = "时间";
 "Time on right" = "时间靠右";
+"Timeline" = "时间线";
 "Tinted" = "染色";
+"Tinted counts" = "计数着色";
 "Title" = "标题";
 "Title match only" = "仅匹配标题";
 "Title match plus related" = "标题匹配及相关内容";
@@ -1343,6 +1364,7 @@
 "Train…" = "训练…";
 "Transcribing..." = "正在转录…";
 "Traverse fade state" = "遍历淡出状态";
+"Tree" = "树状";
 "Trending Sites" = "热门网站";
 "Try" = "试读";
 "Try %@" = "试读 %@";

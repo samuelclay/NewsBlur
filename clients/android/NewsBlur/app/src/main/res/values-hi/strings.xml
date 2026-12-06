@@ -42,6 +42,7 @@
     <string name="reader_style_area_story">लेख</string>
     <string name="reader_style_custom">कस्टम</string>
     <string name="reader_style_menu_row">शैली · %1$s</string>
+    <string name="reader_style_button">शैली</string>
     <string name="reader_style_preset">प्रीसेट</string>
     <string name="reader_style_done">हो गया</string>
     <string name="reader_style_preset_standard">मानक</string>
@@ -115,6 +116,8 @@
     <string name="reader_style_faded">धुँधला</string>
     <string name="reader_style_lightly">हल्के से</string>
     <string name="reader_style_regular_weight">सामान्य मोटाई</string>
+    <string name="reader_style_dimmer">डिमर</string>
+    <string name="reader_style_faintest">सबसे हल्का</string>
     <string name="reader_style_larger_first_paragraph">पहला पैराग्राफ़ बड़ा</string>
     <string name="reader_style_date_author">तारीख · लेखक</string>
     <string name="reader_style_author_date">लेखक · तारीख</string>
@@ -166,10 +169,35 @@
     <string name="reader_style_header_band">पट्टी</string>
     <string name="reader_style_header_longform">लंबा लेख</string>
     <string name="reader_style_header_night">रात</string>
+    <string name="reader_style_family_structure">संरचना</string>
+    <string name="reader_style_group_story_row">लेख पंक्ति</string>
+    <string name="reader_style_group_feed_list">फ़ीड सूची</string>
+    <string name="reader_style_row_inbox">इनबॉक्स</string>
+    <string name="reader_style_row_timeline">टाइमलाइन</string>
+    <string name="reader_style_row_index">सूची</string>
+    <string name="reader_style_row_chip">चिप</string>
+    <string name="reader_style_row_block">ब्लॉक</string>
+    <string name="reader_style_row_banner">बैनर</string>
+    <string name="reader_style_list_airy">खुला-खुला</string>
+    <string name="reader_style_list_mail">मेल</string>
+    <string name="reader_style_list_dots">बिंदु</string>
+    <string name="reader_style_list_sidebar">साइडबार</string>
+    <string name="reader_style_list_cards">कार्ड</string>
+    <string name="reader_style_list_tree">ट्री</string>
+    <string name="reader_style_list_colordots">रंगीन बिंदु</string>
+    <string name="reader_style_list_tintcounts">रंगीन गणनाएँ</string>
+    <plurals name="feed_list_unread_line">
+        <item quantity="one">%d अपठित</item>
+        <item quantity="other">%d अपठित</item>
+    </plurals>
+    <string name="feed_list_all_read">सभी पढ़े गए</string>
+    <string name="feed_list_muted">म्यूट किया गया</string>
     <plurals name="story_header_min_read">
         <item quantity="one">%d मिनट में पढ़ें</item>
         <item quantity="other">%d मिनट में पढ़ें</item>
     </plurals>
+    <string name="story_header_lead_image">लेख की छवि</string>
+    <string name="story_header_open_lead_image">छवि खोलें</string>
     <string name="story_button_email">ईमेल</string>
     <string name="story_share_copy_url">URL कॉपी करें</string>
     <string name="story_share_copy_text">टेक्स्ट कॉपी करें</string>
@@ -273,6 +301,12 @@
     <string name="title_rename_feed">फ़ीड %s का नाम बदलें</string>
     <string name="title_rename_folder">फ़ोल्डर %s का नाम बदलें</string>
     <string name="all_stories_title">सभी साइटों के लेख</string>
+    <string name="unread_stories_title">अपठित लेख</string>
+    <string name="focus_stories_title">फ़ोकस लेख</string>
+    <plurals name="filter_site_count">
+        <item quantity="one">%1$s साइट</item>
+        <item quantity="other">%1$s साइटें</item>
+    </plurals>
     <string name="daily_briefing_title">दैनिक ब्रीफ़िंग</string>
     <string name="infrequent_title">कम प्रकाशित होने वाली साइटों के लेख</string>
     <string name="widely_read_stories_title">व्यापक रूप से पढ़े गए लेख</string>

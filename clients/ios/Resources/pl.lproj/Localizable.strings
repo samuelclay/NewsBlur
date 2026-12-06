@@ -60,6 +60,7 @@
 "%@ stories left" = "Pozostało %@ artykułów";
 "%@ stories/month" = "%@ artykułów/miesiąc";
 "%@ subscribers" = "%@ subskrybentów";
+"%@ unread" = "%@ nieprzeczytanych";
 "%@ unread stories" = "%@ nieprzeczytanych artykułów";
 "%@ voice previews left" = "Pozostało podglądów głosu: %@";
 "%@/10" = "%@/10";
@@ -166,6 +167,7 @@
 "Afternoon" = "Popołudnie";
 "Afternoon Briefing" = "Popołudniowy przegląd";
 "Age [voice filter]" = "Wiek";
+"Airy" = "Przestronny";
 "Alert after no new stories for" = "Powiadom, gdy przez ten czas nie pojawią się nowe artykuły";
 "All" = "Wszystkie";
 "All Done" = "Gotowe";
@@ -176,6 +178,7 @@
 "All done" = "Gotowe";
 "All feeds fetched every 5-15 minutes" = "Wszystkie kanały są pobierane co 5–15 minut";
 "All patterns are case-insensitive by default" = "Wszystkie wzorce domyślnie nie rozróżniają wielkości liter";
+"All read" = "Wszystkie przeczytane";
 "All stories" = "Wszystkie artykuły";
 "Alphabetical" = "Alfabetycznie";
 "Already have an account? Sign in" = "Masz już konto? Zaloguj się";
@@ -222,11 +225,13 @@
 "Back %@ seconds" = "Wstecz o %@ sekund";
 "Back to story titles" = "Wróć do tytułów artykułów";
 "Band" = "Pas";
+"Banner" = "Baner";
 "Bar" = "Pasek";
 "Based on your interests" = "Na podstawie Twoich zainteresowań";
 "Below preview" = "Pod podglądem";
 "Bike touring and long-distance cycling trip reports" = "Relacje z wypraw rowerowych i długodystansowych podróży rowerowych";
 "Black" = "Czarny";
+"Block" = "Blok";
 "Bold" = "Pogrubiony";
 "Book reviews of new science fiction and fantasy" = "Recenzje nowych książek science fiction i fantasy";
 "Bordered" = "Z obramowaniem";
@@ -242,8 +247,10 @@
 "Cannot reply to this story" = "Nie można odpowiedzieć na ten artykuł";
 "Capitals" = "Wielkie litery";
 "Card" = "Karta";
+"Cards" = "Karty";
 "Change Story List" = "Zmień listę artykułów";
 "Change limit" = "Zmień limit";
+"Chip" = "Kafelek";
 "Choose Icon" = "Wybierz ikonę";
 "Choose Language…" = "Wybierz język…";
 "Choose Story List" = "Wybierz listę artykułów";
@@ -280,6 +287,7 @@
 "Cluster related stories" = "Grupuj powiązane artykuły";
 "Collapsed" = "Zwinięte";
 "Color" = "Kolor";
+"Color dots" = "Kolorowe kropki";
 "Column layout" = "Układ kolumn";
 "Columns" = "Kolumny";
 "Comfortable" = "Wygodny";
@@ -368,6 +376,7 @@
 "Describe the feeds you’re looking for, like “reviews of new iOS apps with screenshots”" = "Opisz kanały, których szukasz, np. „recenzje nowych aplikacji na iOS ze zrzutami ekranu”";
 "Describe what you want to read and NewsBlur finds matching feeds" = "Opisz, co chcesz czytać, a NewsBlur znajdzie pasujące kanały";
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "Opisywanie kanałów, których szukasz, jest dostępne w planie Premium Archive. Przejdź na Premium Archive, aby wyszukiwać według opisu.";
+"Dimmer" = "Przygaszenie";
 "Discover" = "Odkrywaj";
 "Discover more to read" = "Odkryj więcej do czytania";
 "Discover related sites" = "Odkryj powiązane witryny";
@@ -379,6 +388,7 @@
 "Do nothing" = "Nic nie rób";
 "Done" = "Gotowe";
 "Done with stories" = "Koniec artykułów";
+"Dots" = "Kropki";
 "Double tap" = "Dwukrotne stuknięcie";
 "Double tap a story" = "Stuknij dwukrotnie artykuł";
 "Double-click for information about your account." = "Kliknij dwukrotnie, aby wyświetlić informacje o koncie.";
@@ -432,6 +442,7 @@
 "Extra small" = "Bardzo mały";
 "Faded" = "Wyblakłe";
 "Failed" = "Niepowodzenie";
+"Faintest" = "Najbledsze";
 "Faster" = "Szybciej";
 "Favorited" = "Dodano do ulubionych";
 "Favoriting" = "Dodawanie do ulubionych";
@@ -442,6 +453,7 @@
 "Feed list order" = "Kolejność kanałów";
 "Feed source" = "Źródło kanału";
 "Feeds" = "Kanały";
+"Feeds Style" = "Styl kanałów";
 "Feeds that support paging are back-filled in for a complete archive" = "Kanały obsługujące stronicowanie zostały uzupełnione wstecz, aby utworzyć kompletne archiwum";
 "Fetching recent stories..." = "Pobieranie najnowszych artykułów...";
 "Fetching stories from this site..." = "Pobieranie artykułów z tej witryny...";
@@ -562,11 +574,13 @@
 "In progress" = "W toku";
 "In-app Safari" = "Safari w aplikacji";
 "In-app browser" = "Przeglądarka w aplikacji";
+"Inbox" = "Skrzynka odbiorcza";
 "Include" = "Uwzględnij";
 "Include %@" = "Uwzględnij %@";
 "Include already-read stories" = "Uwzględnij przeczytane artykuły";
 "Include in bundle" = "Uwzględnij w zestawie";
 "Included in bundle" = "W zestawie";
+"Index" = "Indeks";
 "Indie game developers writing about their work in progress" = "Niezależni twórcy gier opisujący prace nad swoimi projektami";
 "Infrequent Site Stories" = "Artykuły z rzadko aktualizowanych witryn";
 "Infrequent Stories" = "Rzadko aktualizowane witryny";
@@ -659,6 +673,7 @@
 "Longform" = "Dłuższe teksty";
 "Lower music while voice speaks" = "Ściszaj muzykę podczas odtwarzania głosu";
 "Magazine" = "Magazyn";
+"Mail" = "Poczta";
 "Manage" = "Zarządzaj";
 "Manage Account on the Web" = "Zarządzaj kontem w internecie";
 "Manage Subscription" = "Zarządzaj subskrypcją";
@@ -753,6 +768,7 @@
 "Mute Site…" = "Wycisz witrynę…";
 "Mute site" = "Wycisz witrynę";
 "Mute this site" = "Wycisz tę witrynę";
+"Muted" = "Wyciszone";
 "Muting..." = "Wyciszanie...";
 "My Favorites" = "Moje ulubione";
 "NEWEST" = "NAJNOWSZE";
@@ -859,6 +875,7 @@
 "Open first story" = "Otwórz pierwszy artykuł";
 "Open in Browser" = "Otwórz w przeglądarce";
 "Open in browser" = "Otwórz w przeglądarce";
+"Open lead image" = "Otwórz główny obraz";
 "Open original story" = "Otwórz oryginalny artykuł";
 "Open story trainer" = "Otwórz trenera artykułów";
 "Open the next site/folder" = "Otwórz następną witrynę/folder";
@@ -1226,12 +1243,14 @@
 "Story list toolbar position" = "Położenie paska narzędzi listy artykułów";
 "Story options" = "Opcje artykułu";
 "Story order" = "Kolejność artykułów";
+"Story row" = "Wiersz artykułu";
 "Story settings" = "Ustawienia artykułu";
 "Story text" = "Tekst artykułu";
 "Story title preview" = "Podgląd tytułu artykułu";
 "Story titles" = "Tytuły artykułów";
 "Story titles layout" = "Układ tytułów artykułów";
 "Story view" = "Widok artykułu";
+"Structure" = "Struktura";
 "Style" = "Styl";
 "Style [voice filter]" = "Styl";
 "Style…" = "Styl…";
@@ -1315,7 +1334,9 @@
 "Thursday" = "Czwartek";
 "Time" = "Godzina";
 "Time on right" = "Godzina po prawej";
+"Timeline" = "Oś czasu";
 "Tinted" = "Barwiony";
+"Tinted counts" = "Przyciemnione liczniki";
 "Title" = "Tytuł";
 "Title match only" = "Dopasowanie tylko do tytułu";
 "Title match plus related" = "Dopasowanie tytułu i powiązane";
@@ -1343,6 +1364,7 @@
 "Train…" = "Trenuj…";
 "Transcribing..." = "Transkrypcja...";
 "Traverse fade state" = "Stan zanikania podczas przewijania";
+"Tree" = "Drzewo";
 "Trending Sites" = "Popularne witryny";
 "Try" = "Wypróbuj";
 "Try %@" = "Wypróbuj %@";

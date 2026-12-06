@@ -424,6 +424,11 @@ msgid_plural "%(count)s replies"
 msgstr[0] "%(count)s câu trả lời"
 
 #, python-format
+msgid "%(count)s saved"
+msgid_plural "%(count)s saved"
+msgstr[0] "%(count)s đã lưu"
+
+#, python-format
 msgid "%(count)s selected"
 msgid_plural "%(count)s selected"
 msgstr[0] "Đã chọn %(count)s"
@@ -603,6 +608,11 @@ msgstr[0] "Không thêm được %(count)s trang web được đề xuất vì g
 msgid "%(count)s suggested site will be left out."
 msgid_plural "%(count)s suggested sites will be left out."
 msgstr[0] "Sẽ bỏ qua %(count)s trang web được đề xuất."
+
+#, python-format
+msgid "%(count)s unread"
+msgid_plural "%(count)s unread"
+msgstr[0] "%(count)s chưa đọc"
 
 #, python-format
 msgid "%(count)s video"
@@ -1491,6 +1501,9 @@ msgctxt "voice filter"
 msgid "Age"
 msgstr "Độ tuổi"
 
+msgid "Airy"
+msgstr "Thoáng"
+
 #, python-format
 msgid "Alert after %(value_1)s day without new stories"
 msgid_plural "Alert after %(value_1)s days without new stories"
@@ -1534,6 +1547,9 @@ msgid "All patterns are case-insensitive by default. Use %(code)s for word bound
 msgstr ""
 "Theo mặc định, mọi mẫu đều không phân biệt chữ hoa chữ thường. Dùng %(code)s để xác định ranh giới từ và "
 "tránh khớp một phần."
+
+msgid "All read"
+msgstr "Tất cả đã đọc"
 
 msgid "All sites"
 msgstr "Tất cả trang web"
@@ -1954,6 +1970,9 @@ msgstr "Sao lưu các trang web của bạn"
 msgid "Band"
 msgstr "Dải"
 
+msgid "Banner"
+msgstr "Biểu ngữ"
+
 msgid "Bar"
 msgstr "Thanh"
 
@@ -1983,6 +2002,9 @@ msgstr "Tiểu sử"
 
 msgid "Black"
 msgstr "Đen"
+
+msgid "Block"
+msgstr "Khối"
 
 #, python-format
 msgid "Block %(value_1)s?"
@@ -2203,6 +2225,9 @@ msgstr "Thẻ"
 msgid "Card height"
 msgstr "Chiều cao thẻ"
 
+msgid "Cards"
+msgstr "Thẻ"
+
 msgid "Categories"
 msgstr "Danh mục"
 
@@ -2286,6 +2311,9 @@ msgstr "Đang kiểm tra khóa thư mục và đề xuất mới nhất của b�
 
 msgid "Chinese"
 msgstr "Tiếng Trung"
+
+msgid "Chip"
+msgstr "Chip"
 
 #, python-format
 msgid "Choose %(count)s site"
@@ -2485,6 +2513,9 @@ msgstr "Thư mục đã thu gọn"
 
 msgid "Color"
 msgstr "Màu sắc"
+
+msgid "Color dots"
+msgstr "Chấm màu"
 
 msgid "Columns"
 msgstr "Cột"
@@ -2925,6 +2956,9 @@ msgstr "Chi tiết"
 msgid "Devices"
 msgstr "Thiết bị"
 
+msgid "Dimmer"
+msgstr "Làm tối"
+
 msgid "Disable the highlighter"
 msgstr "Tắt chức năng tô sáng"
 
@@ -3035,6 +3069,9 @@ msgstr "Xong"
 
 msgid "Done!"
 msgstr "Xong!"
+
+msgid "Dots"
+msgstr "Chấm"
 
 msgid "Double-clicking a site"
 msgstr "Nhấp đúp vào một trang web"
@@ -3478,6 +3515,9 @@ msgid "Failing to fetch %(count)s"
 msgid_plural "Failing to fetch %(count)s"
 msgstr[0] "Không tải được %(count)s"
 
+msgid "Faintest"
+msgstr "Mờ nhất"
+
 msgid "Fashion"
 msgstr "Thời trang"
 
@@ -3524,6 +3564,9 @@ msgstr "Biểu tượng nguồn cấp"
 
 msgid "Feed Push"
 msgstr "Đẩy nguồn cấp"
+
+msgid "Feed list"
+msgstr "Danh sách nguồn cấp"
 
 msgid "Feed opens:"
 msgstr "Mở nguồn cấp dữ liệu:"
@@ -3717,6 +3760,9 @@ msgstr "Lối tường thuật liền mạch kết nối các bài viết thành
 
 msgid "Focus"
 msgstr "Tập trung"
+
+msgid "Focus Stories"
+msgstr "Bài viết Tập trung"
 
 msgid "Focus or hide all stories from this publisher."
 msgstr "Tập trung vào hoặc ẩn tất cả bài viết từ nhà xuất bản này."
@@ -4429,11 +4475,17 @@ msgctxt "a filter of the review: the sites that would end up in two folders"
 msgid "In two folders"
 msgstr "Trong hai thư mục"
 
+msgid "Inbox"
+msgstr "Hộp thư đến"
+
 msgid "Include read"
 msgstr "Gồm cả bài đã đọc"
 
 msgid "Independent"
 msgstr "Độc lập"
+
+msgid "Index"
+msgstr "Chỉ mục"
 
 msgid "Index feeds for discovery"
 msgstr "Lập chỉ mục nguồn cấp dữ liệu để khám phá"
@@ -4905,6 +4957,9 @@ msgstr "Để truy cập máy chủ MCP, cần có Premium Archive hoặc Premiu
 
 msgid "Magazine"
 msgstr "Tạp chí"
+
+msgid "Mail"
+msgstr "Thư"
 
 msgid "Making your change"
 msgstr "Đang áp dụng thay đổi"
@@ -5633,6 +5688,9 @@ msgstr "Chưa có lượt giới thiệu nào. Chia sẻ liên kết của bạn
 msgid "No results found, but you can subscribe directly if you know the subreddit name."
 msgstr "Không tìm thấy kết quả, nhưng bạn có thể đăng ký trực tiếp nếu biết tên subreddit."
 
+msgid "No saved stories"
+msgstr "Không có bài viết đã lưu"
+
 msgid "No similar stories found"
 msgstr "Không tìm thấy bài viết tương tự"
 
@@ -5987,6 +6045,9 @@ msgstr ""
 msgid "Open clustering preferences"
 msgstr "Mở tùy chọn nhóm bài viết"
 
+msgid "Open image"
+msgstr "Mở ảnh"
+
 msgid "Open in Story view"
 msgstr "Mở ở chế độ xem bài viết"
 
@@ -6001,6 +6062,9 @@ msgstr "Mở trong ứng dụng email"
 
 msgid "Open in new window"
 msgstr "Mở trong cửa sổ mới"
+
+msgid "Open lead image"
+msgstr "Mở ảnh đại diện"
 
 msgid "Open links"
 msgstr "Mở liên kết"
@@ -6214,6 +6278,9 @@ msgstr "Cài đặt thông báo cho từng nguồn cấp"
 
 msgid "Personal blogs about restoring old houses"
 msgstr "Blog cá nhân về việc phục dựng những ngôi nhà cổ"
+
+msgid "Photo preview"
+msgstr "Xem trước ảnh"
 
 msgid "Phrase to match in story text"
 msgstr "Cụm từ cần khớp trong nội dung bài viết"
@@ -8152,6 +8219,9 @@ msgstr "Danh sách bài viết"
 msgid "Story preview"
 msgstr "Bản xem trước bài viết"
 
+msgid "Story row"
+msgstr "Dòng bài viết"
+
 msgid "Story shows in Focus view"
 msgstr "Bài viết xuất hiện trong chế độ xem Tập trung"
 
@@ -8175,6 +8245,9 @@ msgstr "Stripe đã lưu thẻ của bạn. Tính phí theo mức sử dụng s�
 
 msgid "Strong match"
 msgstr "Khớp mạnh"
+
+msgid "Structure"
+msgstr "Cấu trúc"
 
 msgid "Style"
 msgstr "Phong cách"
@@ -8852,6 +8925,9 @@ msgstr "Thời gian bên phải"
 msgid "Time: %(value_1)s"
 msgstr "Thời gian: %(value_1)s"
 
+msgid "Timeline"
+msgstr "Dòng thời gian"
+
 msgid "Timezone"
 msgstr "Múi giờ"
 
@@ -8860,6 +8936,9 @@ msgstr "Múi giờ:"
 
 msgid "Tinted"
 msgstr "Nhuộm màu"
+
+msgid "Tinted counts"
+msgstr "Số lượng có màu"
 
 msgid "Tips"
 msgstr "Mẹo"
@@ -9041,6 +9120,9 @@ msgstr "Giao thông"
 msgid "Travel"
 msgstr "Du lịch"
 
+msgid "Tree"
+msgstr "Cây"
+
 msgid "Trending"
 msgstr "Xu hướng"
 
@@ -9217,6 +9299,9 @@ msgstr "Đã bật tiếng"
 
 msgid "Unread"
 msgstr "Chưa đọc"
+
+msgid "Unread Stories"
+msgstr "Bài viết chưa đọc"
 
 msgid "Unread count"
 msgstr "Số bài chưa đọc"
@@ -10358,11 +10443,17 @@ msgstr "phân cách nhiều địa chỉ bằng dấu phẩy"
 msgid "show hidden stories"
 msgstr "hiển thị bài viết đã ẩn"
 
+msgid "site"
+msgstr "trang web"
+
 msgid "site-wide"
 msgstr "cài đặt chung"
 
 msgid "site-wide preference"
 msgstr "tùy chọn chung"
+
+msgid "sites"
+msgstr "trang web"
 
 msgid "soil health"
 msgstr "sức khỏe đất"

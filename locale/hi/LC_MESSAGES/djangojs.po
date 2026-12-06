@@ -480,6 +480,12 @@ msgstr[0] "%(count)s जवाब"
 msgstr[1] "%(count)s जवाब"
 
 #, python-format
+msgid "%(count)s saved"
+msgid_plural "%(count)s saved"
+msgstr[0] "%(count)s सहेजा गया"
+msgstr[1] "%(count)s सहेजे गए"
+
+#, python-format
 msgid "%(count)s selected"
 msgid_plural "%(count)s selected"
 msgstr[0] "%(count)s चयनित"
@@ -693,6 +699,12 @@ msgid "%(count)s suggested site will be left out."
 msgid_plural "%(count)s suggested sites will be left out."
 msgstr[0] "%(count)s सुझाई गई साइट शामिल नहीं होगी।"
 msgstr[1] "%(count)s सुझाई गई साइटें शामिल नहीं होंगी।"
+
+#, python-format
+msgid "%(count)s unread"
+msgid_plural "%(count)s unread"
+msgstr[0] "%(count)s अपठित"
+msgstr[1] "%(count)s अपठित"
 
 #, python-format
 msgid "%(count)s video"
@@ -1603,6 +1615,9 @@ msgctxt "voice filter"
 msgid "Age"
 msgstr "आयु"
 
+msgid "Airy"
+msgstr "खुला-खुला"
+
 #, python-format
 msgid "Alert after %(value_1)s day without new stories"
 msgid_plural "Alert after %(value_1)s days without new stories"
@@ -1647,6 +1662,9 @@ msgid "All patterns are case-insensitive by default. Use %(code)s for word bound
 msgstr ""
 "डिफ़ॉल्ट रूप से सभी पैटर्न में बड़े-छोटे अक्षरों का अंतर नहीं माना जाता। आंशिक मिलान से बचने के लिए "
 "शब्द-सीमाओं हेतु %(code)s का उपयोग करें।"
+
+msgid "All read"
+msgstr "सभी पढ़े गए"
 
 msgid "All sites"
 msgstr "सभी साइटें"
@@ -2082,6 +2100,9 @@ msgstr "अपनी साइटों का बैकअप लें"
 msgid "Band"
 msgstr "पट्टी"
 
+msgid "Banner"
+msgstr "बैनर"
+
 msgid "Bar"
 msgstr "पट्टी"
 
@@ -2111,6 +2132,9 @@ msgstr "परिचय"
 
 msgid "Black"
 msgstr "काला"
+
+msgid "Block"
+msgstr "ब्लॉक"
 
 #, python-format
 msgid "Block %(value_1)s?"
@@ -2331,6 +2355,9 @@ msgstr "कार्ड"
 msgid "Card height"
 msgstr "कार्ड की ऊँचाई"
 
+msgid "Cards"
+msgstr "कार्ड"
+
 msgid "Categories"
 msgstr "श्रेणियाँ"
 
@@ -2415,6 +2442,9 @@ msgstr "आपके फ़ोल्डर लॉक और नवीनतम �
 
 msgid "Chinese"
 msgstr "चीनी"
+
+msgid "Chip"
+msgstr "चिप"
 
 #, python-format
 msgid "Choose %(count)s site"
@@ -2615,6 +2645,9 @@ msgstr "समेटे गए फ़ोल्डर"
 
 msgid "Color"
 msgstr "रंग"
+
+msgid "Color dots"
+msgstr "रंगीन बिंदु"
 
 msgid "Columns"
 msgstr "स्तंभ"
@@ -3055,6 +3088,9 @@ msgstr "विस्तृत"
 msgid "Devices"
 msgstr "डिवाइस"
 
+msgid "Dimmer"
+msgstr "डिमर"
+
 msgid "Disable the highlighter"
 msgstr "हाइलाइटर अक्षम करें"
 
@@ -3165,6 +3201,9 @@ msgstr "पूरा हुआ"
 
 msgid "Done!"
 msgstr "हो गया!"
+
+msgid "Dots"
+msgstr "बिंदु"
 
 msgid "Double-clicking a site"
 msgstr "किसी साइट पर डबल-क्लिक करना"
@@ -3612,6 +3651,9 @@ msgid_plural "Failing to fetch %(count)s"
 msgstr[0] "फ़ीड लोड नहीं हो रही हैं %(count)s"
 msgstr[1] "फ़ीड लोड नहीं हो रही हैं %(count)s"
 
+msgid "Faintest"
+msgstr "सबसे हल्का"
+
 msgid "Fashion"
 msgstr "फ़ैशन"
 
@@ -3658,6 +3700,9 @@ msgstr "फ़ीड आइकन"
 
 msgid "Feed Push"
 msgstr "फ़ीड पुश"
+
+msgid "Feed list"
+msgstr "फ़ीड सूची"
 
 msgid "Feed opens:"
 msgstr "फ़ीड खुलती हैं:"
@@ -3849,6 +3894,9 @@ msgstr "प्रवाहपूर्ण वर्णन जो लेखों
 
 msgid "Focus"
 msgstr "फ़ोकस"
+
+msgid "Focus Stories"
+msgstr "फ़ोकस लेख"
 
 msgid "Focus or hide all stories from this publisher."
 msgstr "इस प्रकाशक के सभी लेखों को फ़ोकस करें या छिपाएँ।"
@@ -4565,11 +4613,17 @@ msgctxt "a filter of the review: the sites that would end up in two folders"
 msgid "In two folders"
 msgstr "दो फ़ोल्डरों में"
 
+msgid "Inbox"
+msgstr "इनबॉक्स"
+
 msgid "Include read"
 msgstr "पढ़ी हुई सामग्री शामिल करें"
 
 msgid "Independent"
 msgstr "स्वतंत्र"
+
+msgid "Index"
+msgstr "सूची"
 
 msgid "Index feeds for discovery"
 msgstr "खोज के लिए फ़ीड अनुक्रमित करें"
@@ -5043,6 +5097,9 @@ msgstr "MCP सर्वर तक पहुँच के लिए Premium Arch
 
 msgid "Magazine"
 msgstr "पत्रिका"
+
+msgid "Mail"
+msgstr "मेल"
 
 msgid "Making your change"
 msgstr "आपका बदलाव किया जा रहा है"
@@ -5779,6 +5836,9 @@ msgstr "अभी तक कोई रेफ़रल नहीं। शुर�
 msgid "No results found, but you can subscribe directly if you know the subreddit name."
 msgstr "कोई नतीजा नहीं मिला, लेकिन अगर आपको सबरेडिट का नाम पता है, तो आप सीधे सदस्यता ले सकते हैं।"
 
+msgid "No saved stories"
+msgstr "कोई सहेजे गए लेख नहीं"
+
 msgid "No similar stories found"
 msgstr "कोई मिलता-जुलता लेख नहीं मिला"
 
@@ -6142,6 +6202,9 @@ msgstr ""
 msgid "Open clustering preferences"
 msgstr "क्लस्टरिंग प्राथमिकताएँ खोलें"
 
+msgid "Open image"
+msgstr "छवि खोलें"
+
 msgid "Open in Story view"
 msgstr "लेख दृश्य में खोलें"
 
@@ -6156,6 +6219,9 @@ msgstr "ईमेल क्लाइंट में खोलें"
 
 msgid "Open in new window"
 msgstr "नई विंडो में खोलें"
+
+msgid "Open lead image"
+msgstr "मुख्य छवि खोलें"
 
 msgid "Open links"
 msgstr "लिंक खोलें"
@@ -6369,6 +6435,9 @@ msgstr "हर फ़ीड के लिए अलग सूचना सेट
 
 msgid "Personal blogs about restoring old houses"
 msgstr "पुराने घरों की मरम्मत करने के बारे में निजी ब्लॉग"
+
+msgid "Photo preview"
+msgstr "फ़ोटो पूर्वावलोकन"
 
 msgid "Phrase to match in story text"
 msgstr "लेख के टेक्स्ट में मिलाने के लिए वाक्यांश"
@@ -8322,6 +8391,9 @@ msgstr "लेख सूची"
 msgid "Story preview"
 msgstr "लेख पूर्वावलोकन"
 
+msgid "Story row"
+msgstr "लेख पंक्ति"
+
 msgid "Story shows in Focus view"
 msgstr "लेख फ़ोकस दृश्य में दिखाई देता है"
 
@@ -8345,6 +8417,9 @@ msgstr "Stripe के पास आपका कार्ड है। उपय
 
 msgid "Strong match"
 msgstr "मज़बूत मेल"
+
+msgid "Structure"
+msgstr "संरचना"
 
 msgid "Style"
 msgstr "शैली"
@@ -9031,6 +9106,9 @@ msgstr "समय दाईं ओर"
 msgid "Time: %(value_1)s"
 msgstr "समय: %(value_1)s"
 
+msgid "Timeline"
+msgstr "टाइमलाइन"
+
 msgid "Timezone"
 msgstr "समय क्षेत्र"
 
@@ -9039,6 +9117,9 @@ msgstr "समय क्षेत्र:"
 
 msgid "Tinted"
 msgstr "रंगीन"
+
+msgid "Tinted counts"
+msgstr "रंगीन गणनाएँ"
 
 msgid "Tips"
 msgstr "सुझाव"
@@ -9221,6 +9302,9 @@ msgstr "परिवहन"
 msgid "Travel"
 msgstr "यात्रा"
 
+msgid "Tree"
+msgstr "ट्री"
+
 msgid "Trending"
 msgstr "रुझान में"
 
@@ -9398,6 +9482,9 @@ msgstr "अनम्यूट किया गया"
 
 msgid "Unread"
 msgstr "अपठित"
+
+msgid "Unread Stories"
+msgstr "अपठित लेख"
 
 msgid "Unread count"
 msgstr "अपठित लेखों की संख्या"
@@ -10559,11 +10646,17 @@ msgstr "कई पते अल्पविराम से अलग करे�
 msgid "show hidden stories"
 msgstr "छिपे हुए लेख दिखाएँ"
 
+msgid "site"
+msgstr "साइट"
+
 msgid "site-wide"
 msgstr "पूरी साइट पर"
 
 msgid "site-wide preference"
 msgstr "पूरी साइट की प्राथमिकता"
+
+msgid "sites"
+msgstr "साइटें"
 
 msgid "soil health"
 msgstr "मिट्टी का स्वास्थ्य"

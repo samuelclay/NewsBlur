@@ -60,6 +60,7 @@
 "%@ stories left" = "残り%@件";
 "%@ stories/month" = "月あたり%@件の記事";
 "%@ subscribers" = "%@人の購読者";
+"%@ unread" = "%@件未読";
 "%@ unread stories" = "%@件の未読記事";
 "%@ voice previews left" = "音声の試聴残り %@ 回";
 "%@/10" = "%@/10";
@@ -166,6 +167,7 @@
 "Afternoon" = "午後";
 "Afternoon Briefing" = "午後のブリーフィング";
 "Age [voice filter]" = "年齢";
+"Airy" = "ゆったり";
 "Alert after no new stories for" = "新しい記事がない状態が続いたら通知";
 "All" = "すべて";
 "All Done" = "完了";
@@ -176,6 +178,7 @@
 "All done" = "完了";
 "All feeds fetched every 5-15 minutes" = "すべてのフィードを5～15分ごとに取得";
 "All patterns are case-insensitive by default" = "すべてのパターンでは、デフォルトで大文字と小文字を区別しません";
+"All read" = "すべて既読";
 "All stories" = "すべての記事";
 "Alphabetical" = "アルファベット順";
 "Already have an account? Sign in" = "アカウントをお持ちですか？ログイン";
@@ -222,11 +225,13 @@
 "Back %@ seconds" = "%@秒戻る";
 "Back to story titles" = "記事タイトルに戻る";
 "Band" = "帯";
+"Banner" = "バナー";
 "Bar" = "バー";
 "Based on your interests" = "興味に基づく";
 "Below preview" = "プレビューの下";
 "Bike touring and long-distance cycling trip reports" = "自転車ツーリングや長距離サイクリングの旅行記";
 "Black" = "黒";
+"Block" = "ブロック";
 "Bold" = "太字";
 "Book reviews of new science fiction and fantasy" = "新作のSF・ファンタジー小説の書評";
 "Bordered" = "枠線付き";
@@ -242,8 +247,10 @@
 "Cannot reply to this story" = "この記事には返信できません";
 "Capitals" = "大文字";
 "Card" = "カード";
+"Cards" = "カード";
 "Change Story List" = "記事一覧を変更";
 "Change limit" = "上限を変更";
+"Chip" = "チップ";
 "Choose Icon" = "アイコンを選択";
 "Choose Language…" = "言語を選択…";
 "Choose Story List" = "記事リストを選択";
@@ -280,6 +287,7 @@
 "Cluster related stories" = "関連記事をまとめる";
 "Collapsed" = "折りたたみ";
 "Color" = "色";
+"Color dots" = "色付きドット";
 "Column layout" = "列のレイアウト";
 "Columns" = "列";
 "Comfortable" = "ゆったり";
@@ -368,6 +376,7 @@
 "Describe the feeds you’re looking for, like “reviews of new iOS apps with screenshots”" = "「スクリーンショット付きの新しい iOS アプリのレビュー」のように、お探しのフィードを説明してください";
 "Describe what you want to read and NewsBlur finds matching feeds" = "読みたい内容を説明すると、NewsBlurが一致するフィードを見つけます";
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "希望するフィードを説明で探す機能は、プレミアムアーカイブの機能です。説明で検索するにはアップグレードしてください。";
+"Dimmer" = "暗め";
 "Discover" = "見つける";
 "Discover more to read" = "もっと読むものを見つける";
 "Discover related sites" = "関連サイトを探す";
@@ -379,6 +388,7 @@
 "Do nothing" = "何もしない";
 "Done" = "完了";
 "Done with stories" = "記事を読み終える";
+"Dots" = "ドット";
 "Double tap" = "ダブルタップ";
 "Double tap a story" = "記事をダブルタップ";
 "Double-click for information about your account." = "アカウント情報を表示するにはダブルクリックしてください。";
@@ -432,6 +442,7 @@
 "Extra small" = "極小";
 "Faded" = "薄く表示";
 "Failed" = "失敗しました";
+"Faintest" = "最も薄い";
 "Faster" = "速く";
 "Favorited" = "お気に入りに追加済み";
 "Favoriting" = "お気に入り登録中";
@@ -442,6 +453,7 @@
 "Feed list order" = "フィード一覧の順序";
 "Feed source" = "フィードのソース";
 "Feeds" = "フィード";
+"Feeds Style" = "フィードのスタイル";
 "Feeds that support paging are back-filled in for a complete archive" = "ページ送りに対応したフィードは、完全なアーカイブを作成できるよう過去分まで取り込まれます";
 "Fetching recent stories..." = "最近の記事を取得中...";
 "Fetching stories from this site..." = "このサイトの記事を取得中...";
@@ -562,11 +574,13 @@
 "In progress" = "進行中";
 "In-app Safari" = "アプリ内Safari";
 "In-app browser" = "アプリ内ブラウザー";
+"Inbox" = "受信トレイ";
 "Include" = "含める";
 "Include %@" = "%@を含める";
 "Include already-read stories" = "既読の記事を含める";
 "Include in bundle" = "バンドルに含める";
 "Included in bundle" = "バンドルに含まれています";
+"Index" = "インデックス";
 "Indie game developers writing about their work in progress" = "インディーゲーム開発者による、制作中のゲームについての記事";
 "Infrequent Site Stories" = "更新頻度の低いサイトの記事";
 "Infrequent Stories" = "更新頻度の低いサイトの記事";
@@ -659,6 +673,7 @@
 "Longform" = "長文";
 "Lower music while voice speaks" = "音声の再生中は音楽の音量を下げる";
 "Magazine" = "マガジン";
+"Mail" = "メール";
 "Manage" = "管理";
 "Manage Account on the Web" = "ウェブでアカウントを管理";
 "Manage Subscription" = "サブスクリプションを管理";
@@ -753,6 +768,7 @@
 "Mute Site…" = "サイトをミュート…";
 "Mute site" = "サイトをミュート";
 "Mute this site" = "このサイトをミュート";
+"Muted" = "ミュート済み";
 "Muting..." = "ミュート中…";
 "My Favorites" = "お気に入り";
 "NEWEST" = "新しい順";
@@ -859,6 +875,7 @@
 "Open first story" = "最初の記事を開く";
 "Open in Browser" = "ブラウザーで開く";
 "Open in browser" = "ブラウザーで開く";
+"Open lead image" = "メイン画像を開く";
 "Open original story" = "元の記事を開く";
 "Open story trainer" = "記事トレーナーを開く";
 "Open the next site/folder" = "次のサイト／フォルダーを開く";
@@ -1226,12 +1243,14 @@
 "Story list toolbar position" = "記事リストのツールバー位置";
 "Story options" = "記事のオプション";
 "Story order" = "記事の順序";
+"Story row" = "記事行";
 "Story settings" = "記事の設定";
 "Story text" = "記事の本文";
 "Story title preview" = "記事タイトルのプレビュー";
 "Story titles" = "記事のタイトル";
 "Story titles layout" = "記事タイトルのレイアウト";
 "Story view" = "記事表示";
+"Structure" = "構造";
 "Style" = "スタイル";
 "Style [voice filter]" = "スタイル";
 "Style…" = "スタイル…";
@@ -1315,7 +1334,9 @@
 "Thursday" = "木曜日";
 "Time" = "時刻";
 "Time on right" = "時刻を右側に表示";
+"Timeline" = "タイムライン";
 "Tinted" = "色付き";
+"Tinted counts" = "色付き件数";
 "Title" = "タイトル";
 "Title match only" = "タイトルのみ一致";
 "Title match plus related" = "タイトル一致＋関連項目";
@@ -1343,6 +1364,7 @@
 "Train…" = "学習…";
 "Transcribing..." = "文字起こし中...";
 "Traverse fade state" = "トラバースのフェード状態";
+"Tree" = "ツリー";
 "Trending Sites" = "人気のサイト";
 "Try" = "試す";
 "Try %@" = "%@を試す";

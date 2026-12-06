@@ -42,6 +42,7 @@
     <string name="reader_style_area_story">Bài viết</string>
     <string name="reader_style_custom">Tùy chỉnh</string>
     <string name="reader_style_menu_row">Kiểu · %1$s</string>
+    <string name="reader_style_button">Kiểu</string>
     <string name="reader_style_preset">Cài đặt sẵn</string>
     <string name="reader_style_done">Xong</string>
     <string name="reader_style_preset_standard">Tiêu chuẩn</string>
@@ -115,6 +116,8 @@
     <string name="reader_style_faded">Mờ</string>
     <string name="reader_style_lightly">Nhẹ</string>
     <string name="reader_style_regular_weight">Độ đậm thông thường</string>
+    <string name="reader_style_dimmer">Làm tối</string>
+    <string name="reader_style_faintest">Mờ nhất</string>
     <string name="reader_style_larger_first_paragraph">Đoạn đầu tiên lớn hơn</string>
     <string name="reader_style_date_author">Ngày · Tác giả</string>
     <string name="reader_style_author_date">Tác giả · Ngày</string>
@@ -166,9 +169,33 @@
     <string name="reader_style_header_band">Dải</string>
     <string name="reader_style_header_longform">Bài dài</string>
     <string name="reader_style_header_night">Ban đêm</string>
+    <string name="reader_style_family_structure">Cấu trúc</string>
+    <string name="reader_style_group_story_row">Hàng bài viết</string>
+    <string name="reader_style_group_feed_list">Danh sách nguồn cấp</string>
+    <string name="reader_style_row_inbox">Hộp thư đến</string>
+    <string name="reader_style_row_timeline">Dòng thời gian</string>
+    <string name="reader_style_row_index">Chỉ mục</string>
+    <string name="reader_style_row_chip">Chip</string>
+    <string name="reader_style_row_block">Khối</string>
+    <string name="reader_style_row_banner">Biểu ngữ</string>
+    <string name="reader_style_list_airy">Thoáng</string>
+    <string name="reader_style_list_mail">Thư</string>
+    <string name="reader_style_list_dots">Chấm</string>
+    <string name="reader_style_list_sidebar">Thanh bên</string>
+    <string name="reader_style_list_cards">Thẻ</string>
+    <string name="reader_style_list_tree">Cây</string>
+    <string name="reader_style_list_colordots">Chấm màu</string>
+    <string name="reader_style_list_tintcounts">Số lượng có màu</string>
+    <plurals name="feed_list_unread_line">
+        <item quantity="other">%d bài chưa đọc</item>
+    </plurals>
+    <string name="feed_list_all_read">Tất cả đã đọc</string>
+    <string name="feed_list_muted">Đã tắt tiếng</string>
     <plurals name="story_header_min_read">
         <item quantity="other">%d phút đọc</item>
     </plurals>
+    <string name="story_header_lead_image">Ảnh bài viết</string>
+    <string name="story_header_open_lead_image">Mở ảnh</string>
     <string name="story_button_email">Email</string>
     <string name="story_share_copy_url">Sao chép URL</string>
     <string name="story_share_copy_text">Sao chép văn bản</string>
@@ -272,6 +299,11 @@ mọi người kết nối để trò chuyện về thế giới.</string>
     <string name="title_rename_feed">Đổi tên nguồn cấp %s</string>
     <string name="title_rename_folder">Đổi tên thư mục %s</string>
     <string name="all_stories_title">Bài viết từ mọi trang web</string>
+    <string name="unread_stories_title">Bài viết chưa đọc</string>
+    <string name="focus_stories_title">Bài viết trong mục Tập trung</string>
+    <plurals name="filter_site_count">
+        <item quantity="other">%1$s trang web</item>
+    </plurals>
     <string name="daily_briefing_title">Bản tin hằng ngày</string>
     <string name="infrequent_title">Bài viết từ trang ít cập nhật</string>
     <string name="widely_read_stories_title">Bài viết được đọc nhiều</string>

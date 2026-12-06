@@ -537,6 +537,13 @@ msgstr[1] "%(count)s відповіді"
 msgstr[2] "%(count)s відповідей"
 
 #, python-format
+msgid "%(count)s saved"
+msgid_plural "%(count)s saved"
+msgstr[0] "%(count)s збережена стаття"
+msgstr[1] "%(count)s збережені статті"
+msgstr[2] "%(count)s збережених статей"
+
+#, python-format
 msgid "%(count)s selected"
 msgid_plural "%(count)s selected"
 msgstr[0] "Вибрано: %(count)s"
@@ -784,6 +791,13 @@ msgid_plural "%(count)s suggested sites will be left out."
 msgstr[0] "%(count)s рекомендований сайт не буде враховано."
 msgstr[1] "%(count)s рекомендовані сайти не буде враховано."
 msgstr[2] "%(count)s рекомендованих сайтів не буде враховано."
+
+#, python-format
+msgid "%(count)s unread"
+msgid_plural "%(count)s unread"
+msgstr[0] "%(count)s непрочитана стаття"
+msgstr[1] "%(count)s непрочитані статті"
+msgstr[2] "%(count)s непрочитаних статей"
 
 #, python-format
 msgid "%(count)s video"
@@ -1728,6 +1742,9 @@ msgctxt "voice filter"
 msgid "Age"
 msgstr "Вік"
 
+msgid "Airy"
+msgstr "Просторий"
+
 #, python-format
 msgid "Alert after %(value_1)s day without new stories"
 msgid_plural "Alert after %(value_1)s days without new stories"
@@ -1773,6 +1790,9 @@ msgid "All patterns are case-insensitive by default. Use %(code)s for word bound
 msgstr ""
 "Усі шаблони за замовчуванням не враховують регістр. Використовуйте %(code)s для позначення меж слів, щоб "
 "уникнути часткових збігів."
+
+msgid "All read"
+msgstr "Усі прочитані"
 
 msgid "All sites"
 msgstr "Усі сайти"
@@ -2217,6 +2237,9 @@ msgstr "Створіть резервну копію своїх сайтів"
 msgid "Band"
 msgstr "Смуга"
 
+msgid "Banner"
+msgstr "Банер"
+
 msgid "Bar"
 msgstr "Смуга"
 
@@ -2246,6 +2269,9 @@ msgstr "Про себе"
 
 msgid "Black"
 msgstr "Чорний"
+
+msgid "Block"
+msgstr "Блок"
 
 #, python-format
 msgid "Block %(value_1)s?"
@@ -2468,6 +2494,9 @@ msgstr "Картка"
 msgid "Card height"
 msgstr "Висота картки"
 
+msgid "Cards"
+msgstr "Картки"
+
 msgid "Categories"
 msgstr "Категорії"
 
@@ -2553,6 +2582,9 @@ msgstr "Перевіряємо блокування папок і останню
 
 msgid "Chinese"
 msgstr "Китайська"
+
+msgid "Chip"
+msgstr "Плашка"
 
 #, python-format
 msgid "Choose %(count)s site"
@@ -2758,6 +2790,9 @@ msgstr "Згорнуті папки"
 
 msgid "Color"
 msgstr "Колір"
+
+msgid "Color dots"
+msgstr "Кольорові крапки"
 
 msgid "Columns"
 msgstr "Колонки"
@@ -3200,6 +3235,9 @@ msgstr "Докладний"
 msgid "Devices"
 msgstr "Пристрої"
 
+msgid "Dimmer"
+msgstr "Затемнення"
+
 msgid "Disable the highlighter"
 msgstr "Вимкнути підсвічування"
 
@@ -3310,6 +3348,9 @@ msgstr "Готово"
 
 msgid "Done!"
 msgstr "Готово!"
+
+msgid "Dots"
+msgstr "Крапки"
 
 msgid "Double-clicking a site"
 msgstr "Подвійне клацання на сайті"
@@ -3761,6 +3802,9 @@ msgstr[0] "Не вдається завантажити %(count)s"
 msgstr[1] "Не вдається завантажити %(count)s"
 msgstr[2] "Не вдається завантажити %(count)s"
 
+msgid "Faintest"
+msgstr "Найменш помітний"
+
 msgid "Fashion"
 msgstr "Мода"
 
@@ -3807,6 +3851,9 @@ msgstr "Значок стрічки"
 
 msgid "Feed Push"
 msgstr "Push-оновлення стрічки"
+
+msgid "Feed list"
+msgstr "Список стрічок"
 
 msgid "Feed opens:"
 msgstr "Відкриттів стрічок:"
@@ -3998,6 +4045,9 @@ msgstr "Зв’язна розповідь, що об’єднує статті 
 
 msgid "Focus"
 msgstr "Фокус"
+
+msgid "Focus Stories"
+msgstr "Статті у фокусі"
 
 msgid "Focus or hide all stories from this publisher."
 msgstr "Виділяти або приховувати всі статті цього видавця."
@@ -4726,11 +4776,17 @@ msgctxt "a filter of the review: the sites that would end up in two folders"
 msgid "In two folders"
 msgstr "У двох папках"
 
+msgid "Inbox"
+msgstr "Вхідні"
+
 msgid "Include read"
 msgstr "Включити прочитані"
 
 msgid "Independent"
 msgstr "Незалежний"
+
+msgid "Index"
+msgstr "Індекс"
 
 msgid "Index feeds for discovery"
 msgstr "Індексувати стрічки для пошуку"
@@ -5206,6 +5262,9 @@ msgstr "Для доступу до сервера MCP потрібен тари�
 
 msgid "Magazine"
 msgstr "Журнал"
+
+msgid "Mail"
+msgstr "Пошта"
 
 msgid "Making your change"
 msgstr "Внесення зміни"
@@ -5952,6 +6011,9 @@ msgstr "Рефералів поки немає. Поділіться своїм 
 msgid "No results found, but you can subscribe directly if you know the subreddit name."
 msgstr "Нічого не знайдено, але ви можете підписатися напряму, якщо знаєте назву сабреддіта."
 
+msgid "No saved stories"
+msgstr "Немає збережених статей"
+
 msgid "No similar stories found"
 msgstr "Схожих статей не знайдено"
 
@@ -6324,6 +6386,9 @@ msgstr ""
 msgid "Open clustering preferences"
 msgstr "Відкрити налаштування групування"
 
+msgid "Open image"
+msgstr "Відкрити зображення"
+
 msgid "Open in Story view"
 msgstr "Відкрити в режимі перегляду статті"
 
@@ -6338,6 +6403,9 @@ msgstr "Відкрити в поштовому клієнті"
 
 msgid "Open in new window"
 msgstr "Відкрити в новому вікні"
+
+msgid "Open lead image"
+msgstr "Відкрити головне зображення"
 
 msgid "Open links"
 msgstr "Відкрити посилання"
@@ -6551,6 +6619,9 @@ msgstr "Налаштування сповіщень для кожної стрі
 
 msgid "Personal blogs about restoring old houses"
 msgstr "Особисті блоги про відновлення старих будинків"
+
+msgid "Photo preview"
+msgstr "Попередній перегляд фото"
 
 msgid "Phrase to match in story text"
 msgstr "Фраза для пошуку в тексті статті"
@@ -8535,6 +8606,9 @@ msgstr "Список статей"
 msgid "Story preview"
 msgstr "Попередній перегляд статті"
 
+msgid "Story row"
+msgstr "Рядок статті"
+
 msgid "Story shows in Focus view"
 msgstr "Стаття відображається в режимі «Фокус»"
 
@@ -8558,6 +8632,9 @@ msgstr "Stripe зберігає дані вашої картки. Оплата �
 
 msgid "Strong match"
 msgstr "Точний збіг"
+
+msgid "Structure"
+msgstr "Структура"
 
 msgid "Style"
 msgstr "Стиль"
@@ -9254,6 +9331,9 @@ msgstr "Час справа"
 msgid "Time: %(value_1)s"
 msgstr "Час: %(value_1)s"
 
+msgid "Timeline"
+msgstr "Часова шкала"
+
 msgid "Timezone"
 msgstr "Часовий пояс"
 
@@ -9262,6 +9342,9 @@ msgstr "Часовий пояс:"
 
 msgid "Tinted"
 msgstr "З тонуванням"
+
+msgid "Tinted counts"
+msgstr "Тоновані лічильники"
 
 msgid "Tips"
 msgstr "Поради"
@@ -9443,6 +9526,9 @@ msgstr "Транспорт"
 msgid "Travel"
 msgstr "Подорожі"
 
+msgid "Tree"
+msgstr "Дерево"
+
 msgid "Trending"
 msgstr "У тренді"
 
@@ -9621,6 +9707,9 @@ msgstr "Показано"
 
 msgid "Unread"
 msgstr "Непрочитане"
+
+msgid "Unread Stories"
+msgstr "Непрочитані статті"
 
 msgid "Unread count"
 msgstr "Кількість непрочитаних"
@@ -10812,11 +10901,17 @@ msgstr "розділяйте кілька адрес комами"
 msgid "show hidden stories"
 msgstr "показати приховані статті"
 
+msgid "site"
+msgstr "сайт"
+
 msgid "site-wide"
 msgstr "загальне налаштування"
 
 msgid "site-wide preference"
 msgstr "загальне налаштування облікового запису"
+
+msgid "sites"
+msgstr "сайти"
 
 msgid "soil health"
 msgstr "здоров’я ґрунту"

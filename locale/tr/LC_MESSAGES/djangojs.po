@@ -426,6 +426,11 @@ msgid_plural "%(count)s replies"
 msgstr[0] "%(count)s yanıt"
 
 #, python-format
+msgid "%(count)s saved"
+msgid_plural "%(count)s saved"
+msgstr[0] "%(count)s kaydedilmiş"
+
+#, python-format
 msgid "%(count)s selected"
 msgid_plural "%(count)s selected"
 msgstr[0] "%(count)s seçildi"
@@ -605,6 +610,11 @@ msgstr[0] "Planınızda daha fazla site için yer olmadığından %(count)s öne
 msgid "%(count)s suggested site will be left out."
 msgid_plural "%(count)s suggested sites will be left out."
 msgstr[0] "%(count)s önerilen site eklenmeyecek."
+
+#, python-format
+msgid "%(count)s unread"
+msgid_plural "%(count)s unread"
+msgstr[0] "%(count)s okunmamış"
 
 #, python-format
 msgid "%(count)s video"
@@ -1493,6 +1503,9 @@ msgctxt "voice filter"
 msgid "Age"
 msgstr "Yaş"
 
+msgid "Airy"
+msgstr "Ferah"
+
 #, python-format
 msgid "Alert after %(value_1)s day without new stories"
 msgid_plural "Alert after %(value_1)s days without new stories"
@@ -1536,6 +1549,9 @@ msgid "All patterns are case-insensitive by default. Use %(code)s for word bound
 msgstr ""
 "Tüm kalıplar varsayılan olarak büyük/küçük harfe duyarsızdır. Kısmi eşleşmeleri önlemek için sözcük "
 "sınırlarında %(code)s kullanın."
+
+msgid "All read"
+msgstr "Tümü okundu"
 
 msgid "All sites"
 msgstr "Tüm siteler"
@@ -1958,6 +1974,9 @@ msgstr "Sitelerinizi yedekleyin"
 msgid "Band"
 msgstr "Şerit"
 
+msgid "Banner"
+msgstr "Afiş"
+
 msgid "Bar"
 msgstr "Çubuk"
 
@@ -1987,6 +2006,9 @@ msgstr "Hakkında"
 
 msgid "Black"
 msgstr "Siyah"
+
+msgid "Block"
+msgstr "Blok"
 
 #, python-format
 msgid "Block %(value_1)s?"
@@ -2207,6 +2229,9 @@ msgstr "Kart"
 msgid "Card height"
 msgstr "Kart yüksekliği"
 
+msgid "Cards"
+msgstr "Kartlar"
+
 msgid "Categories"
 msgstr "Kategoriler"
 
@@ -2290,6 +2315,9 @@ msgstr "Klasör kilitleriniz ve en son teklifiniz kontrol ediliyor..."
 
 msgid "Chinese"
 msgstr "Çince"
+
+msgid "Chip"
+msgstr "Etiket"
 
 #, python-format
 msgid "Choose %(count)s site"
@@ -2491,6 +2519,9 @@ msgstr "Daraltılmış klasörler"
 
 msgid "Color"
 msgstr "Renk"
+
+msgid "Color dots"
+msgstr "Renkli noktalar"
 
 msgid "Columns"
 msgstr "Sütunlar"
@@ -2934,6 +2965,9 @@ msgstr "Ayrıntılı"
 msgid "Devices"
 msgstr "Cihazlar"
 
+msgid "Dimmer"
+msgstr "Karartma"
+
 msgid "Disable the highlighter"
 msgstr "Vurgulayıcıyı devre dışı bırak"
 
@@ -3044,6 +3078,9 @@ msgstr "Bitti"
 
 msgid "Done!"
 msgstr "Tamamlandı!"
+
+msgid "Dots"
+msgstr "Noktalar"
 
 msgid "Double-clicking a site"
 msgstr "Bir siteye çift tıklama"
@@ -3493,6 +3530,9 @@ msgid "Failing to fetch %(count)s"
 msgid_plural "Failing to fetch %(count)s"
 msgstr[0] "Yüklenemeyen %(count)s"
 
+msgid "Faintest"
+msgstr "En soluk"
+
 msgid "Fashion"
 msgstr "Moda"
 
@@ -3539,6 +3579,9 @@ msgstr "Akış simgesi"
 
 msgid "Feed Push"
 msgstr "Feed Push"
+
+msgid "Feed list"
+msgstr "Akış listesi"
 
 msgid "Feed opens:"
 msgstr "Akış açılma sayısı:"
@@ -3732,6 +3775,9 @@ msgstr "Haberleri okunabilir bir özette birbirine bağlayan akıcı anlatım"
 
 msgid "Focus"
 msgstr "Odak"
+
+msgid "Focus Stories"
+msgstr "Odak haberleri"
 
 msgid "Focus or hide all stories from this publisher."
 msgstr "Bu yayıncının tüm haberlerini öne çıkarın veya gizleyin."
@@ -4446,11 +4492,17 @@ msgctxt "a filter of the review: the sites that would end up in two folders"
 msgid "In two folders"
 msgstr "İki klasörde"
 
+msgid "Inbox"
+msgstr "Gelen kutusu"
+
 msgid "Include read"
 msgstr "Okunanları dahil et"
 
 msgid "Independent"
 msgstr "Bağımsız"
+
+msgid "Index"
+msgstr "Dizin"
 
 msgid "Index feeds for discovery"
 msgstr "Keşif için akışları dizine ekle"
@@ -4922,6 +4974,9 @@ msgstr "MCP sunucusuna erişmek için Premium Archive veya Premium Pro gerekir."
 
 msgid "Magazine"
 msgstr "Dergi"
+
+msgid "Mail"
+msgstr "Posta"
 
 msgid "Making your change"
 msgstr "Değişikliğiniz yapılıyor"
@@ -5648,6 +5703,9 @@ msgstr "Henüz davet yok. Başlamak için bağlantınızı paylaşın!"
 msgid "No results found, but you can subscribe directly if you know the subreddit name."
 msgstr "Sonuç bulunamadı; ancak subreddit adını biliyorsanız doğrudan abone olabilirsiniz."
 
+msgid "No saved stories"
+msgstr "Kaydedilmiş haber yok"
+
 msgid "No similar stories found"
 msgstr "Benzer haber bulunamadı"
 
@@ -6002,6 +6060,9 @@ msgstr ""
 msgid "Open clustering preferences"
 msgstr "Kümeleme tercihlerini aç"
 
+msgid "Open image"
+msgstr "Görseli aç"
+
 msgid "Open in Story view"
 msgstr "Haber görünümünde aç"
 
@@ -6016,6 +6077,9 @@ msgstr "E-posta uygulamasında aç"
 
 msgid "Open in new window"
 msgstr "Yeni pencerede aç"
+
+msgid "Open lead image"
+msgstr "Öne çıkan görseli aç"
 
 msgid "Open links"
 msgstr "Bağlantıları aç"
@@ -6231,6 +6295,9 @@ msgstr "Akış bazında bildirim ayarları"
 
 msgid "Personal blogs about restoring old houses"
 msgstr "Eski evleri yenileme üzerine kişisel bloglar"
+
+msgid "Photo preview"
+msgstr "Fotoğraf önizlemesi"
 
 msgid "Phrase to match in story text"
 msgstr "Haber metninde eşleştirilecek ifade"
@@ -8177,6 +8244,9 @@ msgstr "Haber listesi"
 msgid "Story preview"
 msgstr "Haber önizlemesi"
 
+msgid "Story row"
+msgstr "Haber satırı"
+
 msgid "Story shows in Focus view"
 msgstr "Haber Odak görünümünde gösteriliyor"
 
@@ -8200,6 +8270,9 @@ msgstr "Kartınız Stripe'ta kayıtlı. Kullanıma dayalı faturalandırma biraz
 
 msgid "Strong match"
 msgstr "Güçlü eşleşme"
+
+msgid "Structure"
+msgstr "Yapı"
 
 msgid "Style"
 msgstr "Tarz"
@@ -8880,6 +8953,9 @@ msgstr "Saat sağda"
 msgid "Time: %(value_1)s"
 msgstr "Zaman: %(value_1)s"
 
+msgid "Timeline"
+msgstr "Zaman çizelgesi"
+
 msgid "Timezone"
 msgstr "Saat dilimi"
 
@@ -8888,6 +8964,9 @@ msgstr "Saat dilimi:"
 
 msgid "Tinted"
 msgstr "Renkli"
+
+msgid "Tinted counts"
+msgstr "Renkli sayılar"
 
 msgid "Tips"
 msgstr "İpuçları"
@@ -9071,6 +9150,9 @@ msgstr "Ulaşım"
 msgid "Travel"
 msgstr "Seyahat"
 
+msgid "Tree"
+msgstr "Ağaç"
+
 msgid "Trending"
 msgstr "Trendler"
 
@@ -9247,6 +9329,9 @@ msgstr "Sessizden çıkarıldı"
 
 msgid "Unread"
 msgstr "Okunmamış"
+
+msgid "Unread Stories"
+msgstr "Okunmamış Haberler"
 
 msgid "Unread count"
 msgstr "Okunmamış haber sayısı"
@@ -10380,11 +10465,17 @@ msgstr "birden fazla adresi virgülle ayırın"
 msgid "show hidden stories"
 msgstr "gizli haberleri göster"
 
+msgid "site"
+msgstr "site"
+
 msgid "site-wide"
 msgstr "site genelinde"
 
 msgid "site-wide preference"
 msgstr "site genelinde tercih"
+
+msgid "sites"
+msgstr "siteler"
 
 msgid "soil health"
 msgstr "toprak sağlığı"

@@ -42,6 +42,7 @@
     <string name="reader_style_area_story">Article</string>
     <string name="reader_style_custom">Personnalisé</string>
     <string name="reader_style_menu_row">Style · %1$s</string>
+    <string name="reader_style_button">Style</string>
     <string name="reader_style_preset">Préréglage</string>
     <string name="reader_style_done">Terminé</string>
     <string name="reader_style_preset_standard">Standard</string>
@@ -115,6 +116,8 @@
     <string name="reader_style_faded">Estompé</string>
     <string name="reader_style_lightly">Légèrement</string>
     <string name="reader_style_regular_weight">Graisse normale</string>
+    <string name="reader_style_dimmer">Assombrissement</string>
+    <string name="reader_style_faintest">Le plus discret</string>
     <string name="reader_style_larger_first_paragraph">Premier paragraphe plus grand</string>
     <string name="reader_style_date_author">Date · Auteur</string>
     <string name="reader_style_author_date">Auteur · Date</string>
@@ -166,11 +169,37 @@
     <string name="reader_style_header_band">Bande</string>
     <string name="reader_style_header_longform">Format long</string>
     <string name="reader_style_header_night">Nuit</string>
+    <string name="reader_style_family_structure">Structure</string>
+    <string name="reader_style_group_story_row">Ligne d’article</string>
+    <string name="reader_style_group_feed_list">Liste des flux</string>
+    <string name="reader_style_row_inbox">Boîte de réception</string>
+    <string name="reader_style_row_timeline">Chronologie</string>
+    <string name="reader_style_row_index">Index</string>
+    <string name="reader_style_row_chip">Puce</string>
+    <string name="reader_style_row_block">Bloc</string>
+    <string name="reader_style_row_banner">Bannière</string>
+    <string name="reader_style_list_airy">Aéré</string>
+    <string name="reader_style_list_mail">Courrier</string>
+    <string name="reader_style_list_dots">Points</string>
+    <string name="reader_style_list_sidebar">Barre latérale</string>
+    <string name="reader_style_list_cards">Cartes</string>
+    <string name="reader_style_list_tree">Arborescence</string>
+    <string name="reader_style_list_colordots">Pastilles de couleur</string>
+    <string name="reader_style_list_tintcounts">Compteurs teintés</string>
+    <plurals name="feed_list_unread_line">
+        <item quantity="many">%d non lus</item>
+        <item quantity="one">%d non lu</item>
+        <item quantity="other">%d non lus</item>
+    </plurals>
+    <string name="feed_list_all_read">Tout est lu</string>
+    <string name="feed_list_muted">En sourdine</string>
     <plurals name="story_header_min_read">
         <item quantity="many">%d min de lecture</item>
         <item quantity="one">%d min de lecture</item>
         <item quantity="other">%d min de lecture</item>
     </plurals>
+    <string name="story_header_lead_image">Image de l’article</string>
+    <string name="story_header_open_lead_image">Ouvrir l’image</string>
     <string name="story_button_email">E-mail</string>
     <string name="story_share_copy_url">Copier l’URL</string>
     <string name="story_share_copy_text">Copier le texte</string>
@@ -274,6 +303,13 @@ les gens pour parler du monde.</string>
     <string name="title_rename_feed">Renommer le flux %s</string>
     <string name="title_rename_folder">Renommer le dossier %s</string>
     <string name="all_stories_title">Articles de tous les sites</string>
+    <string name="unread_stories_title">Articles non lus</string>
+    <string name="focus_stories_title">Articles prioritaires</string>
+    <plurals name="filter_site_count">
+        <item quantity="many">%1$s sites</item>
+        <item quantity="one">%1$s site</item>
+        <item quantity="other">%1$s sites</item>
+    </plurals>
     <string name="daily_briefing_title">Briefing quotidien</string>
     <string name="infrequent_title">Articles des sites peu actifs</string>
     <string name="widely_read_stories_title">Articles les plus lus</string>

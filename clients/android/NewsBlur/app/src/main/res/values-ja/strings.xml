@@ -42,6 +42,7 @@
     <string name="reader_style_area_story">記事</string>
     <string name="reader_style_custom">カスタム</string>
     <string name="reader_style_menu_row">スタイル・%1$s</string>
+    <string name="reader_style_button">スタイル</string>
     <string name="reader_style_preset">プリセット</string>
     <string name="reader_style_done">完了</string>
     <string name="reader_style_preset_standard">標準</string>
@@ -115,6 +116,8 @@
     <string name="reader_style_faded">薄く表示</string>
     <string name="reader_style_lightly">控えめ</string>
     <string name="reader_style_regular_weight">標準の太さ</string>
+    <string name="reader_style_dimmer">暗さ</string>
+    <string name="reader_style_faintest">最も薄い</string>
     <string name="reader_style_larger_first_paragraph">最初の段落を大きく</string>
     <string name="reader_style_date_author">日付・著者</string>
     <string name="reader_style_author_date">著者・日付</string>
@@ -166,9 +169,33 @@
     <string name="reader_style_header_band">帯</string>
     <string name="reader_style_header_longform">長文</string>
     <string name="reader_style_header_night">夜間</string>
+    <string name="reader_style_family_structure">構造</string>
+    <string name="reader_style_group_story_row">記事行</string>
+    <string name="reader_style_group_feed_list">フィード一覧</string>
+    <string name="reader_style_row_inbox">受信トレイ</string>
+    <string name="reader_style_row_timeline">タイムライン</string>
+    <string name="reader_style_row_index">インデックス</string>
+    <string name="reader_style_row_chip">チップ</string>
+    <string name="reader_style_row_block">ブロック</string>
+    <string name="reader_style_row_banner">バナー</string>
+    <string name="reader_style_list_airy">ゆったり</string>
+    <string name="reader_style_list_mail">メール</string>
+    <string name="reader_style_list_dots">ドット</string>
+    <string name="reader_style_list_sidebar">サイドバー</string>
+    <string name="reader_style_list_cards">カード</string>
+    <string name="reader_style_list_tree">ツリー</string>
+    <string name="reader_style_list_colordots">色付きドット</string>
+    <string name="reader_style_list_tintcounts">色付きカウント</string>
+    <plurals name="feed_list_unread_line">
+        <item quantity="other">%d件の未読記事</item>
+    </plurals>
+    <string name="feed_list_all_read">すべて既読</string>
+    <string name="feed_list_muted">ミュート済み</string>
     <plurals name="story_header_min_read">
         <item quantity="other">%d分で読めます</item>
     </plurals>
+    <string name="story_header_lead_image">記事画像</string>
+    <string name="story_header_open_lead_image">画像を開く</string>
     <string name="story_button_email">メール</string>
     <string name="story_share_copy_url">URLをコピー</string>
     <string name="story_share_copy_text">テキストをコピー</string>
@@ -272,6 +299,11 @@
     <string name="title_rename_feed">フィード %s の名前を変更</string>
     <string name="title_rename_folder">フォルダー %s の名前を変更</string>
     <string name="all_stories_title">すべてのサイトの記事</string>
+    <string name="unread_stories_title">未読記事</string>
+    <string name="focus_stories_title">フォーカス記事</string>
+    <plurals name="filter_site_count">
+        <item quantity="other">%1$s件のサイト</item>
+    </plurals>
     <string name="daily_briefing_title">デイリーブリーフィング</string>
     <string name="infrequent_title">更新頻度の低いサイトの記事</string>
     <string name="widely_read_stories_title">よく読まれている記事</string>

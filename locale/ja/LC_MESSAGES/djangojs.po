@@ -424,6 +424,11 @@ msgid_plural "%(count)s replies"
 msgstr[0] "%(count)s件の返信"
 
 #, python-format
+msgid "%(count)s saved"
+msgid_plural "%(count)s saved"
+msgstr[0] "%(count)s件保存済み"
+
+#, python-format
 msgid "%(count)s selected"
 msgid_plural "%(count)s selected"
 msgstr[0] "%(count)s件を選択中"
@@ -603,6 +608,11 @@ msgstr[0] "プランの上限に達しているため、提案された%(count)s
 msgid "%(count)s suggested site will be left out."
 msgid_plural "%(count)s suggested sites will be left out."
 msgstr[0] "%(count)s件の提案サイトが除外されます。"
+
+#, python-format
+msgid "%(count)s unread"
+msgid_plural "%(count)s unread"
+msgstr[0] "%(count)s件未読"
 
 #, python-format
 msgid "%(count)s video"
@@ -1481,6 +1491,9 @@ msgctxt "voice filter"
 msgid "Age"
 msgstr "年齢"
 
+msgid "Airy"
+msgstr "ゆったり"
+
 #, python-format
 msgid "Alert after %(value_1)s day without new stories"
 msgid_plural "Alert after %(value_1)s days without new stories"
@@ -1522,6 +1535,9 @@ msgstr "すべての移動"
 #, python-format
 msgid "All patterns are case-insensitive by default. Use %(code)s for word boundaries to avoid partial matches."
 msgstr "すべてのパターンはデフォルトで大文字と小文字を区別しません。部分一致を避けるには、単語境界に %(code)s を使用してください。"
+
+msgid "All read"
+msgstr "すべて既読"
 
 msgid "All sites"
 msgstr "すべてのサイト"
@@ -1934,6 +1950,9 @@ msgstr "サイトをバックアップ"
 msgid "Band"
 msgstr "帯"
 
+msgid "Banner"
+msgstr "バナー"
+
 msgid "Bar"
 msgstr "バー"
 
@@ -1963,6 +1982,9 @@ msgstr "自己紹介"
 
 msgid "Black"
 msgstr "黒"
+
+msgid "Block"
+msgstr "ブロック"
 
 #, python-format
 msgid "Block %(value_1)s?"
@@ -2179,6 +2201,9 @@ msgstr "カード"
 msgid "Card height"
 msgstr "カードの高さ"
 
+msgid "Cards"
+msgstr "カード"
+
 msgid "Categories"
 msgstr "カテゴリ"
 
@@ -2262,6 +2287,9 @@ msgstr "フォルダーのロックと最新の提案を確認しています…
 
 msgid "Chinese"
 msgstr "中国語"
+
+msgid "Chip"
+msgstr "チップ"
 
 #, python-format
 msgid "Choose %(count)s site"
@@ -2459,6 +2487,9 @@ msgstr "折りたたまれたフォルダー"
 
 msgid "Color"
 msgstr "色"
+
+msgid "Color dots"
+msgstr "色付きドット"
 
 msgid "Columns"
 msgstr "列"
@@ -2886,6 +2917,9 @@ msgstr "詳細"
 msgid "Devices"
 msgstr "デバイス"
 
+msgid "Dimmer"
+msgstr "暗さ"
+
 msgid "Disable the highlighter"
 msgstr "ハイライトを無効にする"
 
@@ -2996,6 +3030,9 @@ msgstr "完了"
 
 msgid "Done!"
 msgstr "完了！"
+
+msgid "Dots"
+msgstr "ドット"
 
 msgid "Double-clicking a site"
 msgstr "サイトをダブルクリック"
@@ -3429,6 +3466,9 @@ msgid "Failing to fetch %(count)s"
 msgid_plural "Failing to fetch %(count)s"
 msgstr[0] "取得に失敗 %(count)s"
 
+msgid "Faintest"
+msgstr "最も薄い"
+
 msgid "Fashion"
 msgstr "ファッション"
 
@@ -3475,6 +3515,9 @@ msgstr "フィードアイコン"
 
 msgid "Feed Push"
 msgstr "フィードプッシュ"
+
+msgid "Feed list"
+msgstr "フィードリスト"
 
 msgid "Feed opens:"
 msgstr "フィードを開いた回数："
@@ -3664,6 +3707,9 @@ msgstr "記事をつなぎ、読みやすいダイジェストにまとめた流
 
 msgid "Focus"
 msgstr "フォーカス"
+
+msgid "Focus Stories"
+msgstr "フォーカス記事"
 
 msgid "Focus or hide all stories from this publisher."
 msgstr "この配信元のすべての記事に注目するか、非表示にします。"
@@ -4366,11 +4412,17 @@ msgctxt "a filter of the review: the sites that would end up in two folders"
 msgid "In two folders"
 msgstr "2つのフォルダーに分類"
 
+msgid "Inbox"
+msgstr "受信トレイ"
+
 msgid "Include read"
 msgstr "既読を含める"
 
 msgid "Independent"
 msgstr "独立系"
+
+msgid "Index"
+msgstr "インデックス"
 
 msgid "Index feeds for discovery"
 msgstr "おすすめ用にフィードをインデックス化"
@@ -4838,6 +4890,9 @@ msgstr "MCPサーバーへのアクセスにはプレミアムアーカイブま
 
 msgid "Magazine"
 msgstr "マガジン"
+
+msgid "Mail"
+msgstr "メール"
 
 msgid "Making your change"
 msgstr "変更を適用中"
@@ -5554,6 +5609,9 @@ msgstr "まだ紹介はありません。リンクを共有して始めましょ
 msgid "No results found, but you can subscribe directly if you know the subreddit name."
 msgstr "検索結果が見つかりません。サブレディット名がわかる場合は、直接登録できます。"
 
+msgid "No saved stories"
+msgstr "保存した記事はありません"
+
 msgid "No similar stories found"
 msgstr "類似する記事は見つかりませんでした"
 
@@ -5900,6 +5958,9 @@ msgstr "フォルダー名を開くと、その中のすべてのフィードを
 msgid "Open clustering preferences"
 msgstr "クラスタリング設定を開く"
 
+msgid "Open image"
+msgstr "画像を開く"
+
 msgid "Open in Story view"
 msgstr "記事表示で開く"
 
@@ -5914,6 +5975,9 @@ msgstr "メールアプリで開く"
 
 msgid "Open in new window"
 msgstr "新しいウィンドウで開く"
+
+msgid "Open lead image"
+msgstr "メイン画像を開く"
 
 msgid "Open links"
 msgstr "リンクを開く"
@@ -6123,6 +6187,9 @@ msgstr "フィードごとの通知設定"
 
 msgid "Personal blogs about restoring old houses"
 msgstr "古い家の修復について書く個人ブログ"
+
+msgid "Photo preview"
+msgstr "写真プレビュー"
 
 msgid "Phrase to match in story text"
 msgstr "記事本文で一致させるフレーズ"
@@ -8041,6 +8108,9 @@ msgstr "記事一覧"
 msgid "Story preview"
 msgstr "記事のプレビュー"
 
+msgid "Story row"
+msgstr "記事行"
+
 msgid "Story shows in Focus view"
 msgstr "記事がフォーカスビューに表示されます"
 
@@ -8064,6 +8134,9 @@ msgstr "Stripeにカード情報が登録されました。まもなく従量課
 
 msgid "Strong match"
 msgstr "強い一致"
+
+msgid "Structure"
+msgstr "構造"
 
 msgid "Style"
 msgstr "スタイル"
@@ -8713,6 +8786,9 @@ msgstr "時刻を右側に表示"
 msgid "Time: %(value_1)s"
 msgstr "期間：%(value_1)s"
 
+msgid "Timeline"
+msgstr "タイムライン"
+
 msgid "Timezone"
 msgstr "タイムゾーン"
 
@@ -8721,6 +8797,9 @@ msgstr "タイムゾーン："
 
 msgid "Tinted"
 msgstr "色付き"
+
+msgid "Tinted counts"
+msgstr "色付きカウント"
 
 msgid "Tips"
 msgstr "ヒント"
@@ -8898,6 +8977,9 @@ msgstr "交通"
 msgid "Travel"
 msgstr "旅行"
 
+msgid "Tree"
+msgstr "ツリー"
+
 msgid "Trending"
 msgstr "トレンド"
 
@@ -9072,6 +9154,9 @@ msgstr "ミュート解除"
 
 msgid "Unread"
 msgstr "未読"
+
+msgid "Unread Stories"
+msgstr "未読記事"
 
 msgid "Unread count"
 msgstr "未読数"
@@ -10179,11 +10264,17 @@ msgstr "複数のアドレスはカンマで区切ってください"
 msgid "show hidden stories"
 msgstr "非表示の記事を表示"
 
+msgid "site"
+msgstr "サイト"
+
 msgid "site-wide"
 msgstr "全体の設定"
 
 msgid "site-wide preference"
 msgstr "全体の設定"
+
+msgid "sites"
+msgstr "サイト"
 
 msgid "soil health"
 msgstr "土壌の健康"

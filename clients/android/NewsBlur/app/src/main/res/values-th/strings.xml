@@ -42,6 +42,7 @@
     <string name="reader_style_area_story">บทความ</string>
     <string name="reader_style_custom">กำหนดเอง</string>
     <string name="reader_style_menu_row">รูปแบบ · %1$s</string>
+    <string name="reader_style_button">รูปแบบ</string>
     <string name="reader_style_preset">ค่าที่ตั้งไว้ล่วงหน้า</string>
     <string name="reader_style_done">เสร็จสิ้น</string>
     <string name="reader_style_preset_standard">มาตรฐาน</string>
@@ -115,6 +116,8 @@
     <string name="reader_style_faded">จาง</string>
     <string name="reader_style_lightly">เล็กน้อย</string>
     <string name="reader_style_regular_weight">น้ำหนักปกติ</string>
+    <string name="reader_style_dimmer">ตัวหรี่</string>
+    <string name="reader_style_faintest">จางที่สุด</string>
     <string name="reader_style_larger_first_paragraph">ย่อหน้าแรกใหญ่ขึ้น</string>
     <string name="reader_style_date_author">วันที่ · ผู้เขียน</string>
     <string name="reader_style_author_date">ผู้เขียน · วันที่</string>
@@ -166,9 +169,33 @@
     <string name="reader_style_header_band">แถบ</string>
     <string name="reader_style_header_longform">บทความยาว</string>
     <string name="reader_style_header_night">กลางคืน</string>
+    <string name="reader_style_family_structure">โครงสร้าง</string>
+    <string name="reader_style_group_story_row">แถวบทความ</string>
+    <string name="reader_style_group_feed_list">รายการฟีด</string>
+    <string name="reader_style_row_inbox">กล่องจดหมาย</string>
+    <string name="reader_style_row_timeline">ไทม์ไลน์</string>
+    <string name="reader_style_row_index">ดัชนี</string>
+    <string name="reader_style_row_chip">ชิป</string>
+    <string name="reader_style_row_block">บล็อก</string>
+    <string name="reader_style_row_banner">แบนเนอร์</string>
+    <string name="reader_style_list_airy">โปร่ง</string>
+    <string name="reader_style_list_mail">อีเมล</string>
+    <string name="reader_style_list_dots">จุด</string>
+    <string name="reader_style_list_sidebar">แถบด้านข้าง</string>
+    <string name="reader_style_list_cards">การ์ด</string>
+    <string name="reader_style_list_tree">แบบต้นไม้</string>
+    <string name="reader_style_list_colordots">จุดสี</string>
+    <string name="reader_style_list_tintcounts">ตัวเลขสี</string>
+    <plurals name="feed_list_unread_line">
+        <item quantity="other">%d รายการยังไม่อ่าน</item>
+    </plurals>
+    <string name="feed_list_all_read">อ่านแล้วทั้งหมด</string>
+    <string name="feed_list_muted">ปิดเสียง</string>
     <plurals name="story_header_min_read">
         <item quantity="other">ใช้เวลาอ่าน %d นาที</item>
     </plurals>
+    <string name="story_header_lead_image">รูปภาพบทความ</string>
+    <string name="story_header_open_lead_image">เปิดรูปภาพ</string>
     <string name="story_button_email">อีเมล</string>
     <string name="story_share_copy_url">คัดลอก URL</string>
     <string name="story_share_copy_text">คัดลอกข้อความ</string>
@@ -272,6 +299,11 @@
     <string name="title_rename_feed">เปลี่ยนชื่อฟีด %s</string>
     <string name="title_rename_folder">เปลี่ยนชื่อโฟลเดอร์ %s</string>
     <string name="all_stories_title">บทความจากทุกเว็บไซต์</string>
+    <string name="unread_stories_title">บทความที่ยังไม่อ่าน</string>
+    <string name="focus_stories_title">บทความโฟกัส</string>
+    <plurals name="filter_site_count">
+        <item quantity="other">%1$s เว็บไซต์</item>
+    </plurals>
     <string name="daily_briefing_title">สรุปข่าวประจำวัน</string>
     <string name="infrequent_title">บทความจากเว็บไซต์ที่อัปเดตไม่บ่อย</string>
     <string name="widely_read_stories_title">บทความที่มีผู้อ่านมาก</string>

@@ -60,6 +60,7 @@
 "%@ stories left" = "Sisa %@ artikel";
 "%@ stories/month" = "%@ artikel/bulan";
 "%@ subscribers" = "%@ pelanggan";
+"%@ unread" = "%@ belum dibaca";
 "%@ unread stories" = "%@ artikel belum dibaca";
 "%@ voice previews left" = "Sisa pratinjau suara: %@";
 "%@/10" = "%@/10";
@@ -166,6 +167,7 @@
 "Afternoon" = "Siang";
 "Afternoon Briefing" = "Ringkasan Siang";
 "Age [voice filter]" = "Usia";
+"Airy" = "Lapang";
 "Alert after no new stories for" = "Beri peringatan jika tidak ada artikel baru selama";
 "All" = "Semua";
 "All Done" = "Selesai";
@@ -176,6 +178,7 @@
 "All done" = "Selesai";
 "All feeds fetched every 5-15 minutes" = "Semua feed diperbarui setiap 5–15 menit";
 "All patterns are case-insensitive by default" = "Semua pola tidak peka huruf besar-kecil secara default";
+"All read" = "Semua sudah dibaca";
 "All stories" = "Semua artikel";
 "Alphabetical" = "Urut alfabetis";
 "Already have an account? Sign in" = "Sudah punya akun? Masuk";
@@ -222,11 +225,13 @@
 "Back %@ seconds" = "Mundur %@ detik";
 "Back to story titles" = "Kembali ke judul artikel";
 "Band" = "Pita";
+"Banner" = "Banner";
 "Bar" = "Bilah";
 "Based on your interests" = "Berdasarkan minat Anda";
 "Below preview" = "Di bawah pratinjau";
 "Bike touring and long-distance cycling trip reports" = "Tur sepeda dan laporan perjalanan bersepeda jarak jauh";
 "Black" = "Hitam";
+"Block" = "Blok";
 "Bold" = "Tebal";
 "Book reviews of new science fiction and fantasy" = "Ulasan buku fiksi ilmiah dan fantasi terbaru";
 "Bordered" = "Berbingkai";
@@ -242,8 +247,10 @@
 "Cannot reply to this story" = "Tidak dapat membalas artikel ini";
 "Capitals" = "Huruf kapital";
 "Card" = "Kartu";
+"Cards" = "Kartu";
 "Change Story List" = "Ubah Daftar Artikel";
 "Change limit" = "Ubah batas";
+"Chip" = "Lencana";
 "Choose Icon" = "Pilih Ikon";
 "Choose Language…" = "Pilih Bahasa…";
 "Choose Story List" = "Pilih Daftar Artikel";
@@ -280,6 +287,7 @@
 "Cluster related stories" = "Kelompokkan artikel terkait";
 "Collapsed" = "Diciutkan";
 "Color" = "Warna";
+"Color dots" = "Titik warna";
 "Column layout" = "Tata letak kolom";
 "Columns" = "Kolom";
 "Comfortable" = "Nyaman";
@@ -368,6 +376,7 @@
 "Describe the feeds you’re looking for, like “reviews of new iOS apps with screenshots”" = "Deskripsikan feed yang Anda cari, seperti “ulasan aplikasi iOS baru dengan tangkapan layar”";
 "Describe what you want to read and NewsBlur finds matching feeds" = "Jelaskan apa yang ingin Anda baca dan NewsBlur akan menemukan feed yang cocok";
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "Mendeskripsikan feed yang Anda inginkan adalah fitur Premium Archive. Tingkatkan ke Premium Archive untuk mencari berdasarkan deskripsi.";
+"Dimmer" = "Peredup";
 "Discover" = "Temukan";
 "Discover more to read" = "Temukan bacaan lainnya";
 "Discover related sites" = "Temukan situs terkait";
@@ -379,6 +388,7 @@
 "Do nothing" = "Jangan lakukan apa pun";
 "Done" = "Selesai";
 "Done with stories" = "Selesai membaca artikel";
+"Dots" = "Titik-titik";
 "Double tap" = "Ketuk dua kali";
 "Double tap a story" = "Ketuk dua kali sebuah artikel";
 "Double-click for information about your account." = "Klik dua kali untuk melihat informasi akun Anda.";
@@ -432,6 +442,7 @@
 "Extra small" = "Ekstra kecil";
 "Faded" = "Pudar";
 "Failed" = "Gagal";
+"Faintest" = "Paling pudar";
 "Faster" = "Lebih cepat";
 "Favorited" = "Difavoritkan";
 "Favoriting" = "Menambahkan ke favorit";
@@ -442,6 +453,7 @@
 "Feed list order" = "Urutan daftar feed";
 "Feed source" = "Sumber feed";
 "Feeds" = "Feed";
+"Feeds Style" = "Gaya Feed";
 "Feeds that support paging are back-filled in for a complete archive" = "Feed yang mendukung penomoran halaman diisi ulang untuk membuat arsip lengkap";
 "Fetching recent stories..." = "Mengambil artikel terbaru...";
 "Fetching stories from this site..." = "Mengambil artikel dari situs ini...";
@@ -562,11 +574,13 @@
 "In progress" = "Sedang berlangsung";
 "In-app Safari" = "Safari dalam aplikasi";
 "In-app browser" = "Browser dalam aplikasi";
+"Inbox" = "Kotak masuk";
 "Include" = "Sertakan";
 "Include %@" = "Sertakan %@";
 "Include already-read stories" = "Sertakan artikel yang sudah dibaca";
 "Include in bundle" = "Sertakan dalam bundel";
 "Included in bundle" = "Termasuk dalam bundel";
+"Index" = "Indeks";
 "Indie game developers writing about their work in progress" = "Pengembang game indie yang menulis tentang proyek yang sedang mereka kerjakan";
 "Infrequent Site Stories" = "Artikel Situs yang Jarang Diperbarui";
 "Infrequent Stories" = "Artikel yang Jarang Muncul";
@@ -659,6 +673,7 @@
 "Longform" = "Artikel panjang";
 "Lower music while voice speaks" = "Kecilkan volume musik saat suara berbicara";
 "Magazine" = "Majalah";
+"Mail" = "Surat";
 "Manage" = "Kelola";
 "Manage Account on the Web" = "Kelola Akun di Web";
 "Manage Subscription" = "Kelola Langganan";
@@ -753,6 +768,7 @@
 "Mute Site…" = "Bisukan Situs…";
 "Mute site" = "Bisukan situs";
 "Mute this site" = "Bisukan situs ini";
+"Muted" = "Dibisukan";
 "Muting..." = "Membisukan...";
 "My Favorites" = "Favorit Saya";
 "NEWEST" = "TERBARU";
@@ -859,6 +875,7 @@
 "Open first story" = "Buka artikel pertama";
 "Open in Browser" = "Buka di Browser";
 "Open in browser" = "Buka di browser";
+"Open lead image" = "Buka gambar utama";
 "Open original story" = "Buka artikel asli";
 "Open story trainer" = "Buka pelatih artikel";
 "Open the next site/folder" = "Buka situs/folder berikutnya";
@@ -1226,12 +1243,14 @@
 "Story list toolbar position" = "Posisi bilah alat daftar artikel";
 "Story options" = "Opsi artikel";
 "Story order" = "Urutan artikel";
+"Story row" = "Baris artikel";
 "Story settings" = "Pengaturan artikel";
 "Story text" = "Teks artikel";
 "Story title preview" = "Pratinjau judul artikel";
 "Story titles" = "Judul artikel";
 "Story titles layout" = "Tata letak judul artikel";
 "Story view" = "Tampilan artikel";
+"Structure" = "Struktur";
 "Style" = "Gaya";
 "Style [voice filter]" = "Gaya";
 "Style…" = "Gaya…";
@@ -1315,7 +1334,9 @@
 "Thursday" = "Kamis";
 "Time" = "Waktu";
 "Time on right" = "Waktu di kanan";
+"Timeline" = "Linimasa";
 "Tinted" = "Berwarna";
+"Tinted counts" = "Jumlah berwarna";
 "Title" = "Judul";
 "Title match only" = "Hanya cocokkan judul";
 "Title match plus related" = "Cocokkan judul dan terkait";
@@ -1343,6 +1364,7 @@
 "Train…" = "Latih…";
 "Transcribing..." = "Mentranskripsikan...";
 "Traverse fade state" = "Telusuri status pudar";
+"Tree" = "Pohon";
 "Trending Sites" = "Situs yang Sedang Tren";
 "Try" = "Coba";
 "Try %@" = "Coba %@";

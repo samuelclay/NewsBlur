@@ -60,6 +60,7 @@
 "%@ stories left" = "เหลือข่าว %@ รายการ";
 "%@ stories/month" = "%@ เรื่อง/เดือน";
 "%@ subscribers" = "ผู้ติดตาม %@ คน";
+"%@ unread" = "%@ บทความที่ยังไม่อ่าน";
 "%@ unread stories" = "ยังไม่อ่าน %@ เรื่อง";
 "%@ voice previews left" = "เหลือการลองฟังเสียง %@ ครั้ง";
 "%@/10" = "%@/10";
@@ -166,6 +167,7 @@
 "Afternoon" = "ช่วงเที่ยง";
 "Afternoon Briefing" = "สรุปข่าวตอนเที่ยง";
 "Age [voice filter]" = "อายุ";
+"Airy" = "โปร่ง";
 "Alert after no new stories for" = "แจ้งเตือนเมื่อไม่มีบทความใหม่เป็นเวลา";
 "All" = "ทั้งหมด";
 "All Done" = "เสร็จแล้ว";
@@ -176,6 +178,7 @@
 "All done" = "เสร็จเรียบร้อย";
 "All feeds fetched every 5-15 minutes" = "ดึงข้อมูลทุกฟีดทุก 5–15 นาที";
 "All patterns are case-insensitive by default" = "รูปแบบทั้งหมดไม่แยกตัวพิมพ์ใหญ่และตัวพิมพ์เล็กโดยค่าเริ่มต้น";
+"All read" = "อ่านแล้วทั้งหมด";
 "All stories" = "บทความทั้งหมด";
 "Alphabetical" = "ตามตัวอักษร";
 "Already have an account? Sign in" = "มีบัญชีอยู่แล้วใช่ไหม? เข้าสู่ระบบ";
@@ -222,11 +225,13 @@
 "Back %@ seconds" = "ย้อนกลับ %@ วินาที";
 "Back to story titles" = "กลับไปยังชื่อเรื่อง";
 "Band" = "แถบ";
+"Banner" = "แบนเนอร์";
 "Bar" = "แถบ";
 "Based on your interests" = "อิงตามความสนใจของคุณ";
 "Below preview" = "ใต้ตัวอย่าง";
 "Bike touring and long-distance cycling trip reports" = "การท่องเที่ยวด้วยจักรยานและบันทึกการเดินทางระยะไกล";
 "Black" = "สีดำ";
+"Block" = "บล็อก";
 "Bold" = "ตัวหนา";
 "Book reviews of new science fiction and fantasy" = "รีวิวหนังสือแนววิทยาศาสตร์และแฟนตาซีออกใหม่";
 "Bordered" = "มีเส้นขอบ";
@@ -242,8 +247,10 @@
 "Cannot reply to this story" = "ไม่สามารถตอบกลับบทความนี้ได้";
 "Capitals" = "ตัวพิมพ์ใหญ่";
 "Card" = "การ์ด";
+"Cards" = "การ์ด";
 "Change Story List" = "เปลี่ยนรายการบทความ";
 "Change limit" = "เปลี่ยนขีดจำกัด";
+"Chip" = "ชิป";
 "Choose Icon" = "เลือกไอคอน";
 "Choose Language…" = "เลือกภาษา…";
 "Choose Story List" = "เลือกรายการบทความ";
@@ -280,6 +287,7 @@
 "Cluster related stories" = "จัดกลุ่มบทความที่เกี่ยวข้อง";
 "Collapsed" = "ยุบแล้ว";
 "Color" = "สี";
+"Color dots" = "จุดสี";
 "Column layout" = "เค้าโครงคอลัมน์";
 "Columns" = "คอลัมน์";
 "Comfortable" = "สบายตา";
@@ -368,6 +376,7 @@
 "Describe the feeds you’re looking for, like “reviews of new iOS apps with screenshots”" = "อธิบายฟีดที่กำลังมองหา เช่น “รีวิวแอป iOS ใหม่พร้อมภาพหน้าจอ”";
 "Describe what you want to read and NewsBlur finds matching feeds" = "อธิบายสิ่งที่คุณต้องการอ่าน แล้ว NewsBlur จะค้นหาฟีดที่ตรงกัน";
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "การระบุฟีดที่ต้องการเป็นฟีเจอร์ของ Premium Archive อัปเกรดเพื่อค้นหาด้วยคำอธิบาย";
+"Dimmer" = "หรี่";
 "Discover" = "ค้นพบ";
 "Discover more to read" = "ค้นพบเรื่องใหม่น่าอ่าน";
 "Discover related sites" = "ค้นพบเว็บไซต์ที่เกี่ยวข้อง";
@@ -379,6 +388,7 @@
 "Do nothing" = "ไม่ต้องทำอะไร";
 "Done" = "เสร็จสิ้น";
 "Done with stories" = "อ่านบทความครบแล้ว";
+"Dots" = "จุด";
 "Double tap" = "แตะสองครั้ง";
 "Double tap a story" = "แตะบทความสองครั้ง";
 "Double-click for information about your account." = "ดับเบิลคลิกเพื่อดูข้อมูลบัญชีของคุณ";
@@ -432,6 +442,7 @@
 "Extra small" = "เล็กมาก";
 "Faded" = "จาง";
 "Failed" = "ไม่สำเร็จ";
+"Faintest" = "จางที่สุด";
 "Faster" = "เร็วขึ้น";
 "Favorited" = "ถูกใจแล้ว";
 "Favoriting" = "กำลังกดถูกใจ";
@@ -442,6 +453,7 @@
 "Feed list order" = "ลำดับรายการฟีด";
 "Feed source" = "แหล่งฟีด";
 "Feeds" = "ฟีด";
+"Feeds Style" = "รูปแบบฟีด";
 "Feeds that support paging are back-filled in for a complete archive" = "ฟีดที่รองรับการแบ่งหน้าได้รับการเติมย้อนหลัง เพื่อให้มีคลังเนื้อหาครบถ้วน";
 "Fetching recent stories..." = "กำลังดึงบทความล่าสุด...";
 "Fetching stories from this site..." = "กำลังดึงบทความจากเว็บไซต์นี้...";
@@ -562,11 +574,13 @@
 "In progress" = "กำลังดำเนินการ";
 "In-app Safari" = "Safari ในแอป";
 "In-app browser" = "เบราว์เซอร์ในแอป";
+"Inbox" = "กล่องจดหมาย";
 "Include" = "รวม";
 "Include %@" = "รวม %@";
 "Include already-read stories" = "รวมบทความที่อ่านแล้ว";
 "Include in bundle" = "รวมไว้ในชุด";
 "Included in bundle" = "รวมอยู่ในชุด";
+"Index" = "ดัชนี";
 "Indie game developers writing about their work in progress" = "นักพัฒนาเกมอินดี้ที่เขียนเกี่ยวกับผลงานระหว่างพัฒนา";
 "Infrequent Site Stories" = "บทความจากเว็บไซต์ที่อัปเดตไม่บ่อย";
 "Infrequent Stories" = "บทความจากเว็บไซต์ที่อัปเดตไม่บ่อย";
@@ -659,6 +673,7 @@
 "Longform" = "บทความขนาดยาว";
 "Lower music while voice speaks" = "ลดเสียงเพลงขณะเสียงพูด";
 "Magazine" = "นิตยสาร";
+"Mail" = "จดหมาย";
 "Manage" = "จัดการ";
 "Manage Account on the Web" = "จัดการบัญชีบนเว็บ";
 "Manage Subscription" = "จัดการการสมัครสมาชิก";
@@ -753,6 +768,7 @@
 "Mute Site…" = "ปิดเสียงเว็บไซต์…";
 "Mute site" = "ปิดเสียงเว็บไซต์";
 "Mute this site" = "ปิดเสียงเว็บไซต์นี้";
+"Muted" = "ปิดเสียง";
 "Muting..." = "กำลังปิดเสียง...";
 "My Favorites" = "รายการโปรดของฉัน";
 "NEWEST" = "ใหม่ล่าสุด";
@@ -859,6 +875,7 @@
 "Open first story" = "เปิดบทความแรก";
 "Open in Browser" = "เปิดในเบราว์เซอร์";
 "Open in browser" = "เปิดในเบราว์เซอร์";
+"Open lead image" = "เปิดรูปภาพนำ";
 "Open original story" = "เปิดบทความต้นฉบับ";
 "Open story trainer" = "เปิดเครื่องมือฝึกบทความ";
 "Open the next site/folder" = "เปิดเว็บไซต์/โฟลเดอร์ถัดไป";
@@ -1226,12 +1243,14 @@
 "Story list toolbar position" = "ตำแหน่งแถบเครื่องมือรายการบทความ";
 "Story options" = "ตัวเลือกบทความ";
 "Story order" = "ลำดับบทความ";
+"Story row" = "แถวบทความ";
 "Story settings" = "การตั้งค่าบทความ";
 "Story text" = "ข้อความบทความ";
 "Story title preview" = "ตัวอย่างชื่อเรื่อง";
 "Story titles" = "ชื่อเรื่อง";
 "Story titles layout" = "รูปแบบชื่อบทความ";
 "Story view" = "มุมมองบทความ";
+"Structure" = "โครงสร้าง";
 "Style" = "สไตล์";
 "Style [voice filter]" = "สไตล์";
 "Style…" = "รูปแบบ…";
@@ -1315,7 +1334,9 @@
 "Thursday" = "วันพฤหัสบดี";
 "Time" = "เวลา";
 "Time on right" = "เวลาอยู่ด้านขวา";
+"Timeline" = "ไทม์ไลน์";
 "Tinted" = "มีสี";
+"Tinted counts" = "จำนวนที่แต้มสี";
 "Title" = "ชื่อเรื่อง";
 "Title match only" = "ตรงกับชื่อเรื่องเท่านั้น";
 "Title match plus related" = "ตรงกับชื่อเรื่องและเรื่องที่เกี่ยวข้อง";
@@ -1343,6 +1364,7 @@
 "Train…" = "ฝึก…";
 "Transcribing..." = "กำลังถอดเสียง...";
 "Traverse fade state" = "สถานะการเฟดเมื่อเลื่อนดู";
+"Tree" = "แบบต้นไม้";
 "Trending Sites" = "เว็บไซต์ที่กำลังเป็นกระแส";
 "Try" = "ลอง";
 "Try %@" = "ลอง %@";

@@ -60,6 +60,7 @@
 "%@ stories left" = "Осталось %@ публикаций";
 "%@ stories/month" = "%@ статей в месяц";
 "%@ subscribers" = "Подписчиков: %@";
+"%@ unread" = "%@ непрочитанных";
 "%@ unread stories" = "%@ непрочитанных статей";
 "%@ voice previews left" = "Осталось голосовых предпрослушиваний: %@";
 "%@/10" = "%@/10";
@@ -166,6 +167,7 @@
 "Afternoon" = "День";
 "Afternoon Briefing" = "Дневная сводка";
 "Age [voice filter]" = "Возраст";
+"Airy" = "Свободный";
 "Alert after no new stories for" = "Уведомлять, если новых статей нет в течение";
 "All" = "Все";
 "All Done" = "Готово";
@@ -176,6 +178,7 @@
 "All done" = "Готово";
 "All feeds fetched every 5-15 minutes" = "Все ленты обновляются каждые 5–15 минут";
 "All patterns are case-insensitive by default" = "По умолчанию все шаблоны не учитывают регистр";
+"All read" = "Всё прочитано";
 "All stories" = "Все статьи";
 "Alphabetical" = "По алфавиту";
 "Already have an account? Sign in" = "Уже есть аккаунт? Войти";
@@ -222,11 +225,13 @@
 "Back %@ seconds" = "Назад на %@ секунд";
 "Back to story titles" = "Вернуться к заголовкам статей";
 "Band" = "Полоса";
+"Banner" = "Баннер";
 "Bar" = "Полоса";
 "Based on your interests" = "На основе ваших интересов";
 "Below preview" = "Под предпросмотром";
 "Bike touring and long-distance cycling trip reports" = "Велопутешествия и отчёты о дальних поездках на велосипеде";
 "Black" = "Чёрная";
+"Block" = "Блок";
 "Bold" = "Полужирный";
 "Book reviews of new science fiction and fantasy" = "Рецензии на новые книги в жанрах научной фантастики и фэнтези";
 "Bordered" = "С рамкой";
@@ -242,8 +247,10 @@
 "Cannot reply to this story" = "На эту статью нельзя ответить";
 "Capitals" = "Заглавные буквы";
 "Card" = "Карточка";
+"Cards" = "Карточки";
 "Change Story List" = "Изменить список статей";
 "Change limit" = "Изменить лимит";
+"Chip" = "Чип";
 "Choose Icon" = "Выбрать значок";
 "Choose Language…" = "Выбрать язык…";
 "Choose Story List" = "Выбрать список статей";
@@ -280,6 +287,7 @@
 "Cluster related stories" = "Группировать похожие статьи";
 "Collapsed" = "Свёрнуто";
 "Color" = "Цвет";
+"Color dots" = "Цветные точки";
 "Column layout" = "Расположение колонок";
 "Columns" = "Колонки";
 "Comfortable" = "Комфортный";
@@ -368,6 +376,7 @@
 "Describe the feeds you’re looking for, like “reviews of new iOS apps with screenshots”" = "Опишите, какие ленты вы ищете, например: «обзоры новых приложений для iOS со скриншотами»";
 "Describe what you want to read and NewsBlur finds matching feeds" = "Опишите, что вы хотите читать, и NewsBlur найдёт подходящие ленты";
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "Описание нужных вам лент доступно в подписке Premium Archive. Перейдите на Premium Archive, чтобы искать по описанию.";
+"Dimmer" = "Затемнение";
 "Discover" = "Обзор";
 "Discover more to read" = "Найдите, что ещё почитать";
 "Discover related sites" = "Найти похожие сайты";
@@ -379,6 +388,7 @@
 "Do nothing" = "Ничего не делать";
 "Done" = "Готово";
 "Done with stories" = "Просмотр статей завершён";
+"Dots" = "Точки";
 "Double tap" = "Двойное касание";
 "Double tap a story" = "Дважды коснитесь статьи";
 "Double-click for information about your account." = "Дважды щёлкните, чтобы посмотреть информацию об аккаунте.";
@@ -432,6 +442,7 @@
 "Extra small" = "Очень мелкий";
 "Faded" = "Бледный";
 "Failed" = "Не удалось";
+"Faintest" = "Самое светлое";
 "Faster" = "Быстрее";
 "Favorited" = "В избранном";
 "Favoriting" = "Добавление в избранное";
@@ -442,6 +453,7 @@
 "Feed list order" = "Порядок лент";
 "Feed source" = "Источник ленты";
 "Feeds" = "Ленты";
+"Feeds Style" = "Стиль лент";
 "Feeds that support paging are back-filled in for a complete archive" = "Ленты с поддержкой постраничной загрузки заполняются задним числом, формируя полный архив";
 "Fetching recent stories..." = "Загрузка последних статей...";
 "Fetching stories from this site..." = "Загрузка статей с этого сайта...";
@@ -562,11 +574,13 @@
 "In progress" = "Выполняется";
 "In-app Safari" = "Safari внутри приложения";
 "In-app browser" = "Встроенный браузер";
+"Inbox" = "Входящие";
 "Include" = "Включить";
 "Include %@" = "Включить %@";
 "Include already-read stories" = "Включать уже прочитанные статьи";
 "Include in bundle" = "Добавить в подборку";
 "Included in bundle" = "Включено в подборку";
+"Index" = "Индекс";
 "Indie game developers writing about their work in progress" = "Независимые разработчики игр рассказывают о своих проектах в разработке";
 "Infrequent Site Stories" = "Статьи с редко обновляемых сайтов";
 "Infrequent Stories" = "Редко обновляемые сайты";
@@ -659,6 +673,7 @@
 "Longform" = "Лонгрид";
 "Lower music while voice speaks" = "Уменьшать громкость музыки, когда звучит голос";
 "Magazine" = "Журнал";
+"Mail" = "Почта";
 "Manage" = "Управление";
 "Manage Account on the Web" = "Управление аккаунтом в веб-версии";
 "Manage Subscription" = "Управление подпиской";
@@ -753,6 +768,7 @@
 "Mute Site…" = "Отключить сайт…";
 "Mute site" = "Отключить сайт";
 "Mute this site" = "Отключить этот сайт";
+"Muted" = "Отключённые";
 "Muting..." = "Отключение…";
 "My Favorites" = "Избранное";
 "NEWEST" = "СНАЧАЛА НОВЫЕ";
@@ -859,6 +875,7 @@
 "Open first story" = "Открывать первую статью";
 "Open in Browser" = "Открыть в браузере";
 "Open in browser" = "Открыть в браузере";
+"Open lead image" = "Открыть главное изображение";
 "Open original story" = "Открыть оригинал статьи";
 "Open story trainer" = "Открыть обучение по статье";
 "Open the next site/folder" = "Открыть следующий сайт/папку";
@@ -1226,12 +1243,14 @@
 "Story list toolbar position" = "Расположение панели инструментов списка статей";
 "Story options" = "Параметры статьи";
 "Story order" = "Порядок статей";
+"Story row" = "Строка статьи";
 "Story settings" = "Настройки статьи";
 "Story text" = "Текст статьи";
 "Story title preview" = "Предпросмотр заголовка статьи";
 "Story titles" = "Заголовки статей";
 "Story titles layout" = "Отображение заголовков статей";
 "Story view" = "Просмотр статьи";
+"Structure" = "Структура";
 "Style" = "Стиль";
 "Style [voice filter]" = "Стиль";
 "Style…" = "Стиль…";
@@ -1315,7 +1334,9 @@
 "Thursday" = "Четверг";
 "Time" = "Время";
 "Time on right" = "Время справа";
+"Timeline" = "Хронология";
 "Tinted" = "С тонировкой";
+"Tinted counts" = "Цветные счётчики";
 "Title" = "Название";
 "Title match only" = "Совпадение только в заголовке";
 "Title match plus related" = "Совпадение по заголовку и похожие";
@@ -1343,6 +1364,7 @@
 "Train…" = "Обучить…";
 "Transcribing..." = "Расшифровка…";
 "Traverse fade state" = "Состояние затухания при перемещении";
+"Tree" = "Дерево";
 "Trending Sites" = "Популярные сайты";
 "Try" = "Попробовать";
 "Try %@" = "Попробовать %@";

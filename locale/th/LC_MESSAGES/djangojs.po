@@ -424,6 +424,11 @@ msgid_plural "%(count)s replies"
 msgstr[0] "การตอบกลับ %(count)s รายการ"
 
 #, python-format
+msgid "%(count)s saved"
+msgid_plural "%(count)s saved"
+msgstr[0] "%(count)s บทความที่บันทึกไว้"
+
+#, python-format
 msgid "%(count)s selected"
 msgid_plural "%(count)s selected"
 msgstr[0] "เลือกแล้ว %(count)s รายการ"
@@ -603,6 +608,11 @@ msgstr[0] "ไม่ได้เพิ่มเว็บไซต์ที่แ
 msgid "%(count)s suggested site will be left out."
 msgid_plural "%(count)s suggested sites will be left out."
 msgstr[0] "เว็บไซต์ที่แนะนำ %(count)s แห่งจะไม่ถูกเพิ่ม"
+
+#, python-format
+msgid "%(count)s unread"
+msgid_plural "%(count)s unread"
+msgstr[0] "%(count)s บทความที่ยังไม่อ่าน"
 
 #, python-format
 msgid "%(count)s video"
@@ -1487,6 +1497,9 @@ msgctxt "voice filter"
 msgid "Age"
 msgstr "อายุ"
 
+msgid "Airy"
+msgstr "โปร่ง"
+
 #, python-format
 msgid "Alert after %(value_1)s day without new stories"
 msgid_plural "Alert after %(value_1)s days without new stories"
@@ -1530,6 +1543,9 @@ msgid "All patterns are case-insensitive by default. Use %(code)s for word bound
 msgstr ""
 "รูปแบบทั้งหมดไม่แยกตัวพิมพ์เล็กและใหญ่โดยค่าเริ่มต้น ใช้ %(code)s "
 "สำหรับขอบเขตคำเพื่อหลีกเลี่ยงการจับคู่บางส่วน"
+
+msgid "All read"
+msgstr "อ่านแล้วทั้งหมด"
 
 msgid "All sites"
 msgstr "ทุกเว็บไซต์"
@@ -1950,6 +1966,9 @@ msgstr "สำรองข้อมูลเว็บไซต์ของคุ
 msgid "Band"
 msgstr "แถบ"
 
+msgid "Banner"
+msgstr "แบนเนอร์"
+
 msgid "Bar"
 msgstr "แถบ"
 
@@ -1979,6 +1998,9 @@ msgstr "ประวัติส่วนตัว"
 
 msgid "Black"
 msgstr "สีดำ"
+
+msgid "Block"
+msgstr "บล็อก"
 
 #, python-format
 msgid "Block %(value_1)s?"
@@ -2199,6 +2221,9 @@ msgstr "การ์ด"
 msgid "Card height"
 msgstr "ความสูงการ์ด"
 
+msgid "Cards"
+msgstr "การ์ด"
+
 msgid "Categories"
 msgstr "หมวดหมู่"
 
@@ -2282,6 +2307,9 @@ msgstr "กำลังตรวจสอบการล็อกโฟลเด
 
 msgid "Chinese"
 msgstr "ภาษาจีน"
+
+msgid "Chip"
+msgstr "ชิป"
 
 #, python-format
 msgid "Choose %(count)s site"
@@ -2479,6 +2507,9 @@ msgstr "โฟลเดอร์ที่ยุบ"
 
 msgid "Color"
 msgstr "สี"
+
+msgid "Color dots"
+msgstr "จุดสี"
 
 msgid "Columns"
 msgstr "คอลัมน์"
@@ -2916,6 +2947,9 @@ msgstr "ละเอียด"
 msgid "Devices"
 msgstr "อุปกรณ์"
 
+msgid "Dimmer"
+msgstr "ตัวหรี่"
+
 msgid "Disable the highlighter"
 msgstr "ปิดใช้งานตัวเน้นข้อความ"
 
@@ -3026,6 +3060,9 @@ msgstr "เสร็จสิ้น"
 
 msgid "Done!"
 msgstr "เสร็จแล้ว!"
+
+msgid "Dots"
+msgstr "จุด"
 
 msgid "Double-clicking a site"
 msgstr "ดับเบิลคลิกเว็บไซต์"
@@ -3463,6 +3500,9 @@ msgid "Failing to fetch %(count)s"
 msgid_plural "Failing to fetch %(count)s"
 msgstr[0] "ดึงข้อมูลไม่สำเร็จ %(count)s"
 
+msgid "Faintest"
+msgstr "จางที่สุด"
+
 msgid "Fashion"
 msgstr "แฟชั่น"
 
@@ -3509,6 +3549,9 @@ msgstr "ไอคอนฟีด"
 
 msgid "Feed Push"
 msgstr "การพุชฟีด"
+
+msgid "Feed list"
+msgstr "รายการฟีด"
 
 msgid "Feed opens:"
 msgstr "เปิดฟีด:"
@@ -3700,6 +3743,9 @@ msgstr "เรื่องเล่าต่อเนื่องที่เช
 
 msgid "Focus"
 msgstr "โฟกัส"
+
+msgid "Focus Stories"
+msgstr "บทความโฟกัส"
 
 msgid "Focus or hide all stories from this publisher."
 msgstr "เน้นหรือซ่อนบทความทั้งหมดจากผู้เผยแพร่รายนี้"
@@ -4410,11 +4456,17 @@ msgctxt "a filter of the review: the sites that would end up in two folders"
 msgid "In two folders"
 msgstr "อยู่ในสองโฟลเดอร์"
 
+msgid "Inbox"
+msgstr "กล่องจดหมายเข้า"
+
 msgid "Include read"
 msgstr "รวมที่อ่านแล้ว"
 
 msgid "Independent"
 msgstr "อิสระ"
+
+msgid "Index"
+msgstr "ดัชนี"
 
 msgid "Index feeds for discovery"
 msgstr "จัดทำดัชนีฟีดเพื่อค้นหา"
@@ -4884,6 +4936,9 @@ msgstr "การเข้าถึงเซิร์ฟเวอร์ MCP ต�
 
 msgid "Magazine"
 msgstr "นิตยสาร"
+
+msgid "Mail"
+msgstr "อีเมล"
 
 msgid "Making your change"
 msgstr "กำลังทำการเปลี่ยนแปลงของคุณ"
@@ -5606,6 +5661,9 @@ msgstr "ยังไม่มีผู้ที่คุณแนะนำ แ�
 msgid "No results found, but you can subscribe directly if you know the subreddit name."
 msgstr "ไม่พบผลลัพธ์ แต่คุณสมัครรับข้อมูลได้โดยตรงหากทราบชื่อ subreddit"
 
+msgid "No saved stories"
+msgstr "ไม่มีบทความที่บันทึกไว้"
+
 msgid "No similar stories found"
 msgstr "ไม่พบบทความที่คล้ายกัน"
 
@@ -5954,6 +6012,9 @@ msgstr "เปิดชื่อโฟลเดอร์เพื่ออ่า
 msgid "Open clustering preferences"
 msgstr "เปิดการตั้งค่าการจัดกลุ่ม"
 
+msgid "Open image"
+msgstr "เปิดภาพ"
+
 msgid "Open in Story view"
 msgstr "เปิดในมุมมองบทความ"
 
@@ -5968,6 +6029,9 @@ msgstr "เปิดในโปรแกรมอีเมล"
 
 msgid "Open in new window"
 msgstr "เปิดในหน้าต่างใหม่"
+
+msgid "Open lead image"
+msgstr "เปิดรูปภาพนำ"
 
 msgid "Open links"
 msgstr "เปิดลิงก์"
@@ -6179,6 +6243,9 @@ msgstr "ตั้งค่าการแจ้งเตือนแยกตา
 
 msgid "Personal blogs about restoring old houses"
 msgstr "บล็อกส่วนตัวเกี่ยวกับการบูรณะบ้านเก่า"
+
+msgid "Photo preview"
+msgstr "ตัวอย่างภาพ"
 
 msgid "Phrase to match in story text"
 msgstr "วลีที่ตรงกับข้อความในบทความ"
@@ -8109,6 +8176,9 @@ msgstr "รายการบทความ"
 msgid "Story preview"
 msgstr "ตัวอย่างบทความ"
 
+msgid "Story row"
+msgstr "แถวบทความ"
+
 msgid "Story shows in Focus view"
 msgstr "บทความปรากฏในมุมมองโฟกัส"
 
@@ -8132,6 +8202,9 @@ msgstr "Stripe มีข้อมูลบัตรของคุณแล้�
 
 msgid "Strong match"
 msgstr "ตรงกันมาก"
+
+msgid "Structure"
+msgstr "โครงสร้าง"
 
 msgid "Style"
 msgstr "สไตล์"
@@ -8803,6 +8876,9 @@ msgstr "เวลาอยู่ด้านขวา"
 msgid "Time: %(value_1)s"
 msgstr "เวลา: %(value_1)s"
 
+msgid "Timeline"
+msgstr "ไทม์ไลน์"
+
 msgid "Timezone"
 msgstr "เขตเวลา"
 
@@ -8811,6 +8887,9 @@ msgstr "เขตเวลา:"
 
 msgid "Tinted"
 msgstr "แต้มสี"
+
+msgid "Tinted counts"
+msgstr "ตัวเลขสี"
 
 msgid "Tips"
 msgstr "เคล็ดลับ"
@@ -8990,6 +9069,9 @@ msgstr "การขนส่ง"
 msgid "Travel"
 msgstr "ท่องเที่ยว"
 
+msgid "Tree"
+msgstr "แบบต้นไม้"
+
 msgid "Trending"
 msgstr "กำลังมาแรง"
 
@@ -9166,6 +9248,9 @@ msgstr "เลิกปิดเสียงแล้ว"
 
 msgid "Unread"
 msgstr "ยังไม่ได้อ่าน"
+
+msgid "Unread Stories"
+msgstr "บทความที่ยังไม่อ่าน"
 
 msgid "Unread count"
 msgstr "จำนวนที่ยังไม่อ่าน"
@@ -10285,11 +10370,17 @@ msgstr "คั่นที่อยู่อีเมลหลายรายก
 msgid "show hidden stories"
 msgstr "แสดงบทความที่ซ่อนอยู่"
 
+msgid "site"
+msgstr "เว็บไซต์"
+
 msgid "site-wide"
 msgstr "การตั้งค่าส่วนกลาง"
 
 msgid "site-wide preference"
 msgstr "การตั้งค่าส่วนกลาง"
+
+msgid "sites"
+msgstr "เว็บไซต์"
 
 msgid "soil health"
 msgstr "สุขภาพดิน"

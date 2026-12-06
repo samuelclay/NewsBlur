@@ -42,6 +42,7 @@
     <string name="reader_style_area_story">스토리</string>
     <string name="reader_style_custom">사용자 지정</string>
     <string name="reader_style_menu_row">스타일 · %1$s</string>
+    <string name="reader_style_button">스타일</string>
     <string name="reader_style_preset">프리셋</string>
     <string name="reader_style_done">완료</string>
     <string name="reader_style_preset_standard">기본</string>
@@ -115,6 +116,8 @@
     <string name="reader_style_faded">흐리게</string>
     <string name="reader_style_lightly">약하게</string>
     <string name="reader_style_regular_weight">일반 굵기</string>
+    <string name="reader_style_dimmer">어둡게</string>
+    <string name="reader_style_faintest">가장 흐리게</string>
     <string name="reader_style_larger_first_paragraph">첫 문단 더 크게</string>
     <string name="reader_style_date_author">날짜 · 작성자</string>
     <string name="reader_style_author_date">작성자 · 날짜</string>
@@ -166,9 +169,33 @@
     <string name="reader_style_header_band">띠</string>
     <string name="reader_style_header_longform">장문</string>
     <string name="reader_style_header_night">야간</string>
+    <string name="reader_style_family_structure">구조</string>
+    <string name="reader_style_group_story_row">스토리 행</string>
+    <string name="reader_style_group_feed_list">피드 목록</string>
+    <string name="reader_style_row_inbox">받은편지함</string>
+    <string name="reader_style_row_timeline">타임라인</string>
+    <string name="reader_style_row_index">인덱스</string>
+    <string name="reader_style_row_chip">칩</string>
+    <string name="reader_style_row_block">블록</string>
+    <string name="reader_style_row_banner">배너</string>
+    <string name="reader_style_list_airy">여유로운</string>
+    <string name="reader_style_list_mail">메일</string>
+    <string name="reader_style_list_dots">점</string>
+    <string name="reader_style_list_sidebar">사이드바</string>
+    <string name="reader_style_list_cards">카드</string>
+    <string name="reader_style_list_tree">트리</string>
+    <string name="reader_style_list_colordots">색상 점</string>
+    <string name="reader_style_list_tintcounts">색조가 적용된 개수</string>
+    <plurals name="feed_list_unread_line">
+        <item quantity="other">%d개 읽지 않은 스토리</item>
+    </plurals>
+    <string name="feed_list_all_read">모두 읽음</string>
+    <string name="feed_list_muted">음소거됨</string>
     <plurals name="story_header_min_read">
         <item quantity="other">%d분 읽기</item>
     </plurals>
+    <string name="story_header_lead_image">스토리 이미지</string>
+    <string name="story_header_open_lead_image">이미지 열기</string>
     <string name="story_button_email">이메일</string>
     <string name="story_share_copy_url">URL 복사</string>
     <string name="story_share_copy_text">텍스트 복사</string>
@@ -272,6 +299,11 @@
     <string name="title_rename_feed">피드 %s 이름 변경</string>
     <string name="title_rename_folder">폴더 %s 이름 바꾸기</string>
     <string name="all_stories_title">모든 사이트 스토리</string>
+    <string name="unread_stories_title">읽지 않은 스토리</string>
+    <string name="focus_stories_title">집중 스토리</string>
+    <plurals name="filter_site_count">
+        <item quantity="other">%1$s개 사이트</item>
+    </plurals>
     <string name="daily_briefing_title">데일리 브리핑</string>
     <string name="infrequent_title">업데이트가 드문 사이트의 스토리</string>
     <string name="widely_read_stories_title">많이 읽힌 스토리</string>
