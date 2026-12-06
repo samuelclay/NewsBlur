@@ -29,6 +29,11 @@ typedef enum {
 @property (assign, nonatomic) NSInteger ntCount;
 @property (assign, nonatomic) NSInteger blueCount;
 @property (assign, nonatomic) CGRect rect;
+// UnreadCountView.h: for the feed list layouts (FeedListLayout.swift). Tinted counts fills a site's badge with
+// the site's color, and Sidebar's open row draws a bare number in white on its highlight.
+@property (nonatomic) UIColor *siteColor;
+@property (assign, nonatomic) BOOL tintsWithSiteColor;
+@property (assign, nonatomic) BOOL onAccent;
 
 - (void)drawInRect:(CGRect)r ps:(NSInteger)ps nt:(NSInteger)nt listType:(NBFeedListType)listType rightToLeft:(BOOL)rightToLeft;
 - (void)calculateOffsets:(NSInteger)ps nt:(NSInteger)nt;

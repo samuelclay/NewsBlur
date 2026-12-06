@@ -74,7 +74,12 @@ static UIFont *textFont = nil;
     CGRect contentBounds = self.contentView.bounds;
     // FeedTableCell.m measures the stable row, so swiping contentView cannot change its outer margins.
     CGRect rect = [MacSidebarLayout contentRectForView:self bounds:contentBounds];
-    CGFloat indentationOffset = MIN(CGRectGetWidth(rect), self.indentationLevel * self.indentationWidth);
+    // FeedTableCell.m: a feed list layout (FeedListLayout.swift) can flatten the indent, or draw in it, in which
+    // case the content view covers the whole row and moves its own content over.
+    CGFloat indentationOffset = MIN(CGRectGetWidth(rect), [FeedListLayout indentForLevel:self.indentationLevel
+                                                                                   width:self.indentationWidth]);
+    self.contentIndent = [FeedListLayout drawsInIndent] ? indentationOffset : 0;
+    if ([FeedListLayout drawsInIndent]) indentationOffset = 0;
     rect.origin.x += indentationOffset;
     rect.size.width -= indentationOffset;
     cellContent.frame = [self nb_directionalRect:rect within:contentBounds];
@@ -85,7 +90,11 @@ static UIFont *textFont = nil;
     ((FeedTableCellView *)cellContent).cell = self;
     
     CGRect cellRect = rect;
-    CGFloat indentationOffset = self.indentationLevel * self.indentationWidth;
+    // FeedTableCell.m: a feed list layout (FeedListLayout.swift) can flatten the indent, or draw in it, in which
+    // case the content view covers the whole row and moves its own content over.
+    CGFloat indentationOffset = [FeedListLayout indentForLevel:self.indentationLevel width:self.indentationWidth];
+    self.contentIndent = [FeedListLayout drawsInIndent] ? indentationOffset : 0;
+    if ([FeedListLayout drawsInIndent]) indentationOffset = 0;
     rect.origin.x += indentationOffset;
     rect.size.width -= indentationOffset;
     
@@ -220,27 +229,108 @@ static UIFont *textFont = nil;
     self.backgroundColor = backgroundColor;
     cell.backgroundColor = backgroundColor;
     
+    // FeedTableCell.m lays out with left-to-right coordinates and mirrors each frame within the row when the
+    // feed list is right to left, so favicons lead and counts trail on either side.
+    BOOL rightToLeft = self.nb_isRightToLeft;
+
+    // FeedTableCell.m: the feed list layouts (FeedListLayout.swift). What a site has to read under the feed
+    // list's filter decides how several of them draw it.
+    NSInteger intelligence = cell.appDelegate.selectedIntelligence;
+    NSInteger filteredCount = intelligence > 0 ? cell.positiveCount :
+        (intelligence == 0 ? cell.positiveCount + cell.neutralCount
+                           : cell.positiveCount + cell.neutralCount + cell.negativeCount);
+    BOOL hasStories = !cell.isInactive && (filteredCount > 0 || cell.savedStoriesCount > 0);
+    BOOL isPlainSite = !cell.isSocial && !cell.isSaved && !cell.isSearch;
+    BOOL isSidebar = [FeedListLayout isSidebar];
+    BOOL isLarge = [FeedListLayout isLarge] && !cell.isSocial && !cell.isSearch;
+    BOOL countsLead = [FeedListLayout countsLead] && !cell.isSocial;
+
+    // Tree's guides and the edges of a card are drawn across the whole row, then the row's content is moved
+    // inside them. From there `r` is the content's own rect, with its origin at zero as the rest expects.
+    CGRect rowRect = r;
+    CGFloat leadInset = cell.contentIndent;
+    CGFloat trailInset = 0;
+    if ([FeedListLayout isCards] && cell.inCard) {
+        CGFloat margin = FeedListLayout.cardMargin;
+        CGRect card = CGRectMake(rowRect.origin.x + margin, rowRect.origin.y - 1, rowRect.size.width - margin * 2, rowRect.size.height + 2);
+        [FeedListLayout.paperColor setFill];
+        CGContextFillRect(context, card);
+        [FeedListLayout.ruleColor setFill];
+        CGContextFillRect(context, CGRectMake(CGRectGetMinX(card), rowRect.origin.y, 1, rowRect.size.height));
+        CGContextFillRect(context, CGRectMake(CGRectGetMaxX(card) - 1, rowRect.origin.y, 1, rowRect.size.height));
+        leadInset += margin;
+        trailInset += margin;
+    } else if ([FeedListLayout isCards] && !cell.isSocial) {
+        // A site outside any folder sits on the ground between the cards, in line with their contents.
+        leadInset += FeedListLayout.cardMargin;
+        trailInset += FeedListLayout.cardMargin;
+    }
+    if ([FeedListLayout isTree] && cell.indentationLevel > 0 && cell.contentIndent > 0) {
+        [FeedListLayout.ruleColor setFill];
+        for (NSInteger level = 0; level < cell.indentationLevel; level++) {
+            CGRect guide = CGRectMake(level * cell.indentationWidth + 19, rowRect.origin.y, 1, rowRect.size.height);
+            CGContextFillRect(context, [self nb_directionalRect:guide within:rowRect]);
+        }
+        CGRect tick = CGRectMake((cell.indentationLevel - 1) * cell.indentationWidth + 19, CGRectGetMidY(rowRect), 11, 1);
+        CGContextFillRect(context, [self nb_directionalRect:tick within:rowRect]);
+    }
+    if (isSidebar) {
+        // Sidebar: every row is inset, so what is open is a rounded highlight clear of the list's edges.
+        leadInset += 8;
+        trailInset += 8;
+    }
+    if (leadInset > 0 || trailInset > 0) {
+        CGContextTranslateCTM(context, rowRect.origin.x + (rightToLeft ? trailInset : leadInset), 0);
+        r = CGRectMake(0, rowRect.origin.y, MAX(rowRect.size.width - leadInset - trailInset, 40), rowRect.size.height);
+    }
+
     if (isHighlighted) {
         // FeedTableCell.m matches the composited Sepia folder highlight in FolderTitleView.m.
         UIColor *highlightColor = UIColorFromLightSepiaMediumDarkRGB(0xFFFFD2, 0xF5D1A2, 0x304050, 0x000022);
+        CGRect highlightRect = r;
+        CGFloat highlightRadius = 8;
+        if (isSidebar) {
+            highlightColor = FeedListLayout.accentColor;
+            highlightRect = CGRectInset(r, 0, 1);
+            highlightRadius = 7;
+        }
         
         CGContextSetFillColorWithColor(context, highlightColor.CGColor);
-        UIBezierPath *path = [UIBezierPath bezierPathWithRoundedRect:r cornerRadius:8];
+        UIBezierPath *path = [UIBezierPath bezierPathWithRoundedRect:highlightRect cornerRadius:highlightRadius];
         CGContextAddPath(context, path.CGPath);
         CGContextFillPath(context);
     }
     
-    // FeedTableCell.m lays out with left-to-right coordinates and mirrors each frame within the row when the
-    // feed list is right to left, so favicons lead and counts trail on either side.
-    BOOL rightToLeft = self.nb_isRightToLeft;
+    cell.unreadCount.tintsWithSiteColor = [FeedListLayout tintsCounts] && isPlainSite;
+    cell.unreadCount.siteColor = cell.siteColor;
+    cell.unreadCount.onAccent = isSidebar && isHighlighted;
+    NBFeedListType countListType = cell.isSocial ? NBFeedListSocial : cell.isSaved ? NBFeedListSaved : NBFeedListFeed;
     if (cell.isInactive) {
         CGRect imageRect = CGRectMake(CGRectGetMaxX(r) - 25, CGRectGetMidY(r) - 8, 16, 16);
         [[UIImage imageNamed:@"mute_gray.png"] drawInRect:[self nb_directionalRect:imageRect within:r]];
+    } else if (countsLead) {
+        // Ledger: one count a site, in a column before the names and lined up on its inner edge. It is the
+        // unread count, or the focus count under the Focus filter or when focus stories are all the site has.
+        // A site with nothing to read holds its place in the column with a dot.
+        CGRect column = CGRectMake(rightToLeft ? CGRectGetMaxX(r) - 52 : r.origin.x, r.origin.y, 52, r.size.height);
+        if (cell.savedStoriesCount > 0) {
+            [cell.unreadCount drawInRect:column ps:cell.savedStoriesCount nt:0 listType:NBFeedListSaved rightToLeft:rightToLeft];
+        } else {
+            BOOL focusOnly = intelligence > 0 || cell.neutralCount == 0 || cell.isSaved;
+            [cell.unreadCount drawInRect:column ps:(focusOnly ? cell.positiveCount : 0) nt:(focusOnly ? 0 : cell.neutralCount)
+                                listType:countListType rightToLeft:rightToLeft];
+        }
+        if (!hasStories && !cell.isSaved && ![ReaderAppearance is:@"fl_counts" equalTo:@"hidden"]) {
+            UIColor *placeColor = [UIColorFromLightSepiaMediumDarkRGB(0x8B8E86, 0x8B7B6B, 0xA5A39C, 0xA5A39C) colorWithAlphaComponent:0.7];
+            CGRect place = CGRectMake(34, CGRectGetMidY(r) - 1.5, 3, 3);
+            [placeColor setFill];
+            [[UIBezierPath bezierPathWithOvalInRect:[self nb_directionalRect:place within:r]] fill];
+        }
     } else if (cell.savedStoriesCount > 0) {
         [cell.unreadCount drawInRect:r ps:cell.savedStoriesCount nt:0 listType:NBFeedListSaved rightToLeft:rightToLeft];
     } else {
         [cell.unreadCount drawInRect:r ps:cell.positiveCount nt:cell.neutralCount
-                        listType:(cell.isSocial ? NBFeedListSocial : cell.isSaved ? NBFeedListSaved : NBFeedListFeed)
+                        listType:countListType
                      rightToLeft:rightToLeft];
     }
     
@@ -250,15 +340,29 @@ static UIFont *textFont = nil;
                          UIColorFromRGB(NEWSBLUR_BLACK_COLOR):
                          [ReaderAppearance feedColorForKey:@"fl_scolor" base:UIColorFromRGB(0x3A3A3A)
                                                  strongest:UIColorFromRGB(NEWSBLUR_BLACK_COLOR)];
+    if (isSidebar && isHighlighted) {
+        textColor = UIColor.whiteColor;
+    } else if (!isHighlighted && [FeedListLayout graysReadSites]) {
+        // Mail, Dots, Spine and Terminal: a site with nothing to read is gray, one with stories is dark.
+        textColor = [UIColorFromRGB(NEWSBLUR_BLACK_COLOR) colorWithAlphaComponent:(hasStories ? 0.92 : 0.5)];
+    }
     UIFont *font;
     UIFontDescriptor *fontDescriptor = [cell fontDescriptorUsingPreferredSize:UIFontTextStyleFootnote];
     CGFloat siteScale = [ReaderAppearance textScaleForKey:@"fl_ssize"];
-    if (cell.negativeCount || cell.neutralCount || cell.positiveCount) {
+    BOOL siteHasCounts = cell.negativeCount || cell.neutralCount || cell.positiveCount;
+    if (siteHasCounts) {
         UIFontDescriptor *boldFontDescriptor = [fontDescriptor fontDescriptorWithSymbolicTraits:UIFontDescriptorTraitBold];
         font = [UIFont fontWithName:[ReaderAppearance fontNameForKey:@"fl_sweight"]
                                size:round(boldFontDescriptor.pointSize * siteScale * 2) / 2];
     } else {
         font = [UIFont fontWithName:@"WhitneySSm-Book" size:round(fontDescriptor.pointSize * siteScale * 2) / 2];
+    }
+    if ([FeedListLayout usesMono]) {
+        // Terminal: site names in a fixed width face, at the weight chosen for sites with stories.
+        NSDictionary *weights = @{@"medium": @(UIFontWeightMedium), @"semibold": @(UIFontWeightSemibold), @"bold": @(UIFontWeightBold)};
+        NSNumber *weight = siteHasCounts ? weights[[ReaderAppearance choiceForKey:@"fl_sweight"]] : nil;
+        font = [UIFont monospacedSystemFontOfSize:round(font.pointSize * 0.94 * 2) / 2
+                                           weight:(weight ? weight.doubleValue : UIFontWeightRegular)];
     }
     NSInteger titleOffsetY = ((r.size.height - font.pointSize) / 2) - 1;
     NSMutableParagraphStyle *paragraphStyle = [[NSMutableParagraphStyle defaultParagraphStyle] mutableCopy];
@@ -274,19 +378,74 @@ static UIFont *textFont = nil;
     CGFloat iconX = cell.isSocial ? 9.0 : (isPhone ? 9.0 : 12.0);
     CGFloat titleX = cell.isSocial ? (isPhone ? 42.0 : 46.0) : (isPhone ? 34.0 : 36.0);
     CGFloat titleTrim = cell.isSocial ? (isPhone ? 12.0 : 16.0) : 0.0;
+    // FeedTableCell.m: where a feed list layout (FeedListLayout.swift) moves the icon and the name. Ledger
+    // starts them after its column of counts, Large after its tile, and Spine clear of its bar.
+    CGFloat standardTitleX = titleX;
+    if (countsLead) {
+        iconX = 50;
+        titleX = 72;
+    } else if (isLarge) {
+        iconX = 12;
+        titleX = 46;
+    }
+    if ([FeedListLayout drawsSpine] && !cell.isSocial) {
+        UIColor *spineColor = [FeedListLayout markColorForSiteColor:(isPlainSite ? cell.siteColor : nil)];
+        CGRect spine = CGRectMake(0, r.origin.y + 3, 3, MAX(r.size.height - 6, 2));
+        [[spineColor colorWithAlphaComponent:(hasStories ? 1.0 : 0.22)] setFill];
+        [[UIBezierPath bezierPathWithRoundedRect:[self nb_directionalRect:spine within:r] cornerRadius:1.5] fill];
+        iconX += 5;
+        titleX += 5;
+    }
+    titleTrim += titleX - standardTitleX;
     if (!showIcon) {
         titleTrim -= titleX - iconX;
         titleX = iconX;
     }
     if (showIcon) {
-        UIImage *feedIcon = cell.feedFaviconPrepared ? cell.feedFavicon : [Utilities roundCorneredImage:cell.feedFavicon radius:4 convertToSize:faviconSize];
-        [feedIcon drawInRect:[self nb_directionalRect:CGRectMake(iconX, CGRectGetMidY(r)-faviconSize.height/2, faviconSize.width, faviconSize.height) within:r]];
+        CGRect iconRect = CGRectMake(iconX, CGRectGetMidY(r)-faviconSize.height/2, faviconSize.width, faviconSize.height);
+        if (isLarge) {
+            // Large: the icon keeps its own size on a rounded tile tinted with the site's color.
+            [[FeedListLayout tileColorForSiteColor:(isPlainSite ? cell.siteColor : nil)] setFill];
+            [[UIBezierPath bezierPathWithRoundedRect:[self nb_directionalRect:CGRectInset(iconRect, -6, -6) within:r] cornerRadius:7] fill];
+        }
+        if ([FeedListLayout iconsAreColorDots] && isPlainSite) {
+            // Color dots: a dot of the site's own color where its icon was.
+            CGRect dot = CGRectMake(iconX + 3.5, CGRectGetMidY(r) - 4.5, 9, 9);
+            [[[FeedListLayout markColorForSiteColor:cell.siteColor] colorWithAlphaComponent:(cell.isInactive ? 0.5 : 1)] setFill];
+            [[UIBezierPath bezierPathWithOvalInRect:[self nb_directionalRect:dot within:r]] fill];
+        } else {
+            UIImage *feedIcon = cell.feedFaviconPrepared ? cell.feedFavicon : [Utilities roundCorneredImage:cell.feedFavicon radius:4 convertToSize:faviconSize];
+            [feedIcon drawInRect:[self nb_directionalRect:iconRect within:r]];
+        }
     }
     CGFloat titleWidth = r.size.width - ([cell.unreadCount offsetWidth] + 36) - 10 - titleTrim;
+    // Ledger's counts are in their column, so the name runs to the row's end, clear of a muted site's mark.
+    if (countsLead) titleWidth = r.size.width - titleX - 28;
     NSDictionary *titleAttributes = @{NSFontAttributeName: font,
                                       NSForegroundColorAttributeName: textColor,
                                       NSParagraphStyleAttributeName: paragraphStyle};
-    if (twoLines) {
+    // Large: the unread count written out under the name. A saved tag counts stories, not unread ones, and has none.
+    NSString *unreadLine = (isLarge && !cell.isSaved) ? [FeedListLayout unreadLineForCount:filteredCount muted:cell.isInactive] : nil;
+    if (unreadLine.length) {
+        NSMutableParagraphStyle *lineStyle = [paragraphStyle mutableCopy];
+        lineStyle.lineBreakMode = NSLineBreakByTruncatingTail;
+        NSMutableDictionary *nameAttributes = [titleAttributes mutableCopy];
+        nameAttributes[NSParagraphStyleAttributeName] = lineStyle;
+        BOOL lineHasStories = filteredCount > 0 && !cell.isInactive;
+        UIFont *lineFont = [UIFont fontWithName:(lineHasStories ? @"WhitneySSm-Medium" : @"WhitneySSm-Book")
+                                           size:round(font.pointSize * 0.86 * 2) / 2] ?: [UIFont systemFontOfSize:font.pointSize * 0.86];
+        UIColor *lineColor = (isSidebar && isHighlighted) ? [UIColor colorWithWhite:1 alpha:0.88] :
+            lineHasStories ? [FeedListLayout siteInkForSiteColor:(isPlainSite ? cell.siteColor : nil)] :
+            [UIColorFromRGB(NEWSBLUR_BLACK_COLOR) colorWithAlphaComponent:0.5];
+        CGFloat nameHeight = ceil(font.lineHeight);
+        CGFloat lineHeight = ceil(lineFont.lineHeight);
+        CGFloat top = floor(CGRectGetMidY(r) - (nameHeight + lineHeight) / 2);
+        [cell.feedTitle drawInRect:[self nb_directionalRect:CGRectMake(titleX, top, titleWidth, nameHeight) within:r]
+                    withAttributes:nameAttributes];
+        [unreadLine drawInRect:[self nb_directionalRect:CGRectMake(titleX, top + nameHeight, titleWidth, lineHeight) within:r]
+                withAttributes:@{NSFontAttributeName: lineFont, NSForegroundColorAttributeName: lineColor,
+                                 NSParagraphStyleAttributeName: lineStyle}];
+    } else if (twoLines) {
         NSStringDrawingOptions options = NSStringDrawingUsesLineFragmentOrigin | NSStringDrawingTruncatesLastVisibleLine;
         CGFloat maxHeight = ceil(font.lineHeight * 2);
         CGRect measured = [cell.feedTitle boundingRectWithSize:CGSizeMake(titleWidth, maxHeight) options:options

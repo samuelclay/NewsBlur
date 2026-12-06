@@ -41,6 +41,12 @@
 @property (nonatomic) NSString *searchQuery;
 @property (nonatomic) NSString *negativeCountStr;
 @property (nonatomic) UnreadCountView *unreadCount;
+// FeedTableCell.h: what the feed list layouts (FeedListLayout.swift) draw with: the site's own color, whether
+// the row is inside one of Cards' cards, and how far its content is moved over when the row draws in its own
+// indent (Tree's guides, Cards' edges).
+@property (nonatomic) UIColor *siteColor;
+@property (assign, nonatomic) BOOL inCard;
+@property (assign, nonatomic) CGFloat contentIndent;
 
 - (void)setupGestures;
 - (void)redrawUnreadCounts;

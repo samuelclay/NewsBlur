@@ -45,6 +45,32 @@ const int COUNT_HEIGHT = 18;
         return;
     }
     BOOL plain = [style isEqualToString:@"plain"];
+    // UnreadCountView.m: the feed list layouts (FeedListLayout.swift). Dots has no numbers, Terminal writes a
+    // count in brackets, Tinted counts fills a site's badge with the site's color and makes focus stories a
+    // starred number in it, Mail's bare count is as dark as the name beside it, and the open row of Sidebar
+    // draws a bare count in white.
+    BOOL savedCounts = listType == NBFeedListSaved || (listType == NBFeedListFolder && self.blueCount);
+    if ([FeedListLayout countsAreDots] && !savedCounts) {
+        blueCount = 0;
+        psCount = ps;
+        ntCount = nt;
+        [self calculateOffsets:ps nt:nt];
+        BOOL showsUnread = nt > 0 && appDelegate.selectedIntelligence <= 0;
+        if (ps <= 0 && !showsUnread) return;
+        CGFloat trailing = CGRectGetMaxX(r) - 12 - 18 + 20 - (listType == NBFeedListFolder ? 22 : 0);
+        CGRect dot = CGRectMake(trailing - 13, CGRectGetMidY(r) - 4 - (listType == NBFeedListFolder ? 1 : 0), 8, 8);
+        dot = [NBLocalization directionalRect:dot within:r rightToLeft:rightToLeft];
+        CGContextRef dotContext = UIGraphicsGetCurrentContext();
+        CGContextSaveGState(dotContext);
+        CGContextSetAlpha(dotContext, [ReaderAppearance countOpacity]);
+        [(ps > 0 ? UIColorFromFixedRGB(0x6EA74A) : FeedListLayout.neutralColor) setFill];
+        [[UIBezierPath bezierPathWithOvalInRect:dot] fill];
+        CGContextRestoreGState(dotContext);
+        return;
+    }
+    BOOL brackets = [FeedListLayout usesMono];
+    BOOL tinted = self.tintsWithSiteColor && !savedCounts && listType != NBFeedListFolder;
+    BOOL darkName = [[FeedListLayout name] isEqualToString:@"mail"];
     // UnreadCountView.m: a count's size scales the whole badge, its color is how strongly the badge shows and
     // its weight is the number's (ReaderAppearance.swift).
     CGFloat countScale = [ReaderAppearance textScaleForKey:@"fl_csize"];
@@ -93,10 +119,13 @@ const int COUNT_HEIGHT = 18;
         } else {
             [UIColorFromFixedRGB(0x6EA74A) set];
         }
-        if (!plain) [UIView drawRoundRectangleInRect:rr withRadius:radius];
+        BOOL tintedFocus = tinted && !blueCount;
+        if (!plain && !tintedFocus) [UIView drawRoundRectangleInRect:rr withRadius:radius];
         
         
         NSString *psStr = [NSString stringWithFormat:@"%ld", (long)ps];
+        if (brackets) psStr = [NSString stringWithFormat:@"[%@]", psStr];
+        if (tintedFocus) psStr = [psStr stringByAppendingString:@"\u2605"];
         CGSize size = [psStr sizeWithAttributes:@{NSFontAttributeName: countFont}];
         float x_pos = (rr.size.width - size.width) / 2;
         float y_pos = (rr.size.height - size.height) / 2;
@@ -107,9 +136,11 @@ const int COUNT_HEIGHT = 18;
         } else {
             psColor = UIColorFromFixedRGB(0x4E872A);
         }
-        if (plain) {
+        if (plain || tintedFocus) {
             UIColor *plainColor = blueCount ? UIColorFromLightSepiaMediumDarkRGB(0x11448B, 0x11448B, 0x7FA6E0, 0x7FA6E0)
                                             : UIColorFromLightSepiaMediumDarkRGB(0x4F8A2C, 0x4F8A2C, 0x7FC75A, 0x7FC75A);
+            if (tintedFocus) plainColor = [FeedListLayout siteInkForSiteColor:self.siteColor];
+            if (self.onAccent) plainColor = [UIColor colorWithWhite:1 alpha:0.88];
             [psStr drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos)
                 withAttributes:@{NSFontAttributeName: countFont, NSForegroundColorAttributeName: plainColor}];
         } else {
@@ -145,18 +176,31 @@ const int COUNT_HEIGHT = 18;
         }
         rr = [NBLocalization directionalRect:rr within:r rightToLeft:rightToLeft];
         
-        [UIColorFromLightDarkRGB(0xB3B6AD, 0xA3A69D) set];
+        UIColor *badgeColor = UIColorFromLightDarkRGB(0xB3B6AD, 0xA3A69D);
+        BOOL tintedBadge = tinted && self.siteColor != nil;
+        if (tintedBadge) badgeColor = [FeedListLayout markColorForSiteColor:self.siteColor];
+        [badgeColor set];
         if (!plain) [UIView drawRoundRectangleInRect:rr withRadius:radius];
         
         NSString *ntStr = [NSString stringWithFormat:@"%ld", (long)nt];
+        if (brackets) ntStr = [NSString stringWithFormat:@"[%@]", ntStr];
         CGSize size = [ntStr sizeWithAttributes:@{NSFontAttributeName: countFont}];
         float x_pos = (rr.size.width - size.width) / 2;
         float y_pos = (rr.size.height - size.height) / 2;
         
         if (plain) {
+            UIColor *plainColor = UIColorFromLightSepiaMediumDarkRGB(0x8B8E86, 0x8B7B6B, 0xA5A39C, 0xA5A39C);
+            if (darkName) plainColor = UIColorFromRGB(NEWSBLUR_BLACK_COLOR);
+            if (tinted) plainColor = [FeedListLayout siteInkForSiteColor:self.siteColor];
+            if (self.onAccent) plainColor = [UIColor colorWithWhite:1 alpha:0.88];
             [ntStr drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos)
                 withAttributes:@{NSFontAttributeName: countFont,
-                                 NSForegroundColorAttributeName:UIColorFromLightSepiaMediumDarkRGB(0x8B8E86, 0x8B7B6B, 0xA5A39C, 0xA5A39C)}];
+                                 NSForegroundColorAttributeName:plainColor}];
+        } else if (tintedBadge) {
+            // White on the site's color, or dark on a pale one.
+            UIColor *numberColor = [FeedListLayout colorIsLight:badgeColor] ? [UIColor colorWithWhite:0 alpha:0.78] : UIColor.whiteColor;
+            [ntStr drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos)
+                withAttributes:@{NSFontAttributeName: countFont, NSForegroundColorAttributeName: numberColor}];
         } else {
             [ntStr
              drawAtPoint:CGPointMake(rr.origin.x + x_pos, rr.origin.y + y_pos + 1)
@@ -179,6 +223,17 @@ const int COUNT_HEIGHT = 18;
     CGFloat countScale = [ReaderAppearance textScaleForKey:@"fl_csize"];
     psWidth = (NSInteger)round(psWidth * countScale);
     ntWidth = (NSInteger)round(ntWidth * countScale);
+    // UnreadCountView.m: the feed list layouts (FeedListLayout.swift). Terminal's brackets and Tinted counts'
+    // star make a count wider; Dots is one dot, for the strongest kind of story.
+    if ([FeedListLayout usesMono]) {
+        if (psWidth > 0) psWidth += 8;
+        if (ntWidth > 0) ntWidth += 8;
+    }
+    if (self.tintsWithSiteColor && psWidth > 0 && !self.blueCount) psWidth += 10;
+    if ([FeedListLayout countsAreDots] && !self.blueCount) {
+        psWidth = ps > 0 ? 18 : 0;
+        ntWidth = (ps <= 0 && nt > 0) ? 18 : 0;
+    }
     
     psPadding = ps == 0 ? 0 : 2;
     ntPadding = nt == 0 ? 0 : 2;

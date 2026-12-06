@@ -2971,6 +2971,10 @@ static BOOL NBBoolPreferenceValue(id value) {
     
     cell.indentationLevel = isTopLevel ? 0 : folderComponents.count;
     cell.indentationWidth = 28;
+    // FeedsObjCViewController.m: what the feed list layouts (FeedListLayout.swift) draw a site with: its own
+    // color, and whether it is inside one of Cards' cards, which only the reader's own folders are.
+    cell.siteColor = (isSocial || isSaved) ? nil : [FeedListLayout siteColorForHex:[feed[@"favicon_color"] isKindOfClass:[NSString class]] ? feed[@"favicon_color"] : nil];
+    cell.inCard = !isTopLevel && indexPath.section > NewsBlurTopSectionAllStories && [FeedListLayout isUserFolder:folderName];
     
     [cell setupGestures];
     
@@ -3168,7 +3172,43 @@ static BOOL NBBoolPreferenceValue(id value) {
         }
     }
     
-    return height + (font.pointSize * 2) - offset + secondLine;
+    // FeedsObjCViewController.m: Airy's rows are taller and Large's have a second line (FeedListLayout.swift).
+    // The friends rows above the folders have a height of their own.
+    CGFloat layoutExtra = 0;
+    if (![folderName isEqualToString:@"river_blurblogs"] && ![folderName isEqualToString:@"river_global"]) {
+        layoutExtra = [FeedListLayout extraRowHeightForFontSize:font.pointSize compact:[spacing isEqualToString:@"compact"]];
+    }
+    
+    return height + (font.pointSize * 2) - offset + secondLine + layoutExtra;
+}
+
+// FeedsObjCViewController.m: Cards (FeedListLayout.swift). A top folder and the folders inside it are one card,
+// which FolderTitleView.m opens and FeedTableCell.m carries down beside each site. The card is closed under the
+// last section that belongs to the top folder, by that section's footer.
+- (BOOL)sectionClosesCard:(NSInteger)section {
+    NSArray *folders = appDelegate.dictFoldersArray;
+    if (![FeedListLayout isCards] || appDelegate.hasNoSites ||
+        section <= NewsBlurTopSectionAllStories || section >= (NSInteger)folders.count) return NO;
+    NSString *folderName = folders[section];
+    if (![FeedListLayout isUserFolder:folderName]) return NO;
+    NSString *topFolder = [FeedListLayout topFolderOf:folderName];
+    if (section + 1 < (NSInteger)folders.count &&
+        [[FeedListLayout topFolderOf:folders[section + 1]] isEqualToString:topFolder]) return NO;
+    // A card with no heading showing (every site in it is hidden by the filter) has nothing to close.
+    for (NSInteger member = section; member > NewsBlurTopSectionAllStories; member--) {
+        if (![[FeedListLayout topFolderOf:folders[member]] isEqualToString:topFolder]) break;
+        if ([self tableView:self.feedTitlesTable heightForHeaderInSection:member] > 0.01f) return YES;
+    }
+    return NO;
+}
+
+- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
+    return [self sectionClosesCard:section] ? FeedListLayout.cardFootHeight : 0;
+}
+
+- (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
+    if (![self sectionClosesCard:section]) return nil;
+    return [[FeedListCardFootView alloc] initWithFrame:CGRectMake(0, 0, CGRectGetWidth(tableView.bounds), FeedListLayout.cardFootHeight)];
 }
 
 - (void)resetRowHeights {
