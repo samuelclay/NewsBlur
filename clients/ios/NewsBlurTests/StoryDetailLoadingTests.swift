@@ -1560,7 +1560,7 @@ import XCTest
         // can stall the main thread through the whole of both animations (CI has, for a second just after Next), so
         // nothing below depends on how many frames it draws while they run.
         try await requireState("Both panes must draw their starting positions before Next") {
-            !titles.offsets.isEmpty && !titles.cellPositions.isEmpty && !motion.positions.isEmpty
+            !titles.offsets.isEmpty && titles.lastFrameCell != nil && !motion.positions.isEmpty
         }
         XCTAssertEqual(pages.scrollView.layer.presentation()?.bounds.origin.x ?? -1, 2 * 660, accuracy: 0.5)
         XCTAssertEqual(pages.currentPage.pageIndex, 2)
@@ -1644,7 +1644,17 @@ import XCTest
         for (earlier, later) in zip(titles.offsets, titles.offsets.dropFirst()) {
             XCTAssertGreaterThanOrEqual(later + 0.5, earlier, "Title table bounds must not jump backwards")
         }
+        // StoryDetailLoadingTests.swift: the fourth title stays drawn in every frame sampled from Next through the first frame
+        // drawn after UIKit reported the reveal's end, however few frames a busy runner draws in between.
+        let completedAt = try XCTUnwrap(titlesCompletedAt)
+        for (index, time) in titles.sampleTimes.enumerated() where time >= nextTappedAt {
+            XCTAssertNotNil(titles.cellPositions[index], String(
+                format: "The fourth title must be drawn in every frame of its reveal: frame %d, %.3f s after Next, drew none",
+                index, time - nextTappedAt))
+            if time > completedAt { break }
+        }
         for (earlier, later) in zip(titles.cellPositions, titles.cellPositions.dropFirst()) {
+            guard let earlier, let later else { continue }
             XCTAssertLessThanOrEqual(later, earlier + 0.5, "The drawn fourth cell must continuously move up into view")
         }
         // StoryDetailLoadingTests.swift: the reveal leaves the drawn fourth title where the table carried it, its starting
@@ -1659,7 +1669,7 @@ import XCTest
         let body = try await pages.currentPage.webView.evaluateJavaScript("document.querySelector('#NB-story').textContent") as? String
         XCTAssertTrue(body?.contains("Prepared article 4") == true)
         attachPanes("Landscape after Next: fourth title selected and read beside the actual fourth article")
-        print("NEXT_BUTTON_LANDSCAPE reloads=\(table.rowReloads) callbacks=\(feed.events) callback_times=\(feed.eventTimes.map { $0 - nextTappedAt }) times=\(titles.sampleTimes.map { $0 - nextTappedAt }) table=\(titles.offsets) drawn_cell=\(titles.cellPositions) article=\(motion.positions) article_times=\(motion.sampleTimes.map { $0 - nextTappedAt })")
+        print("NEXT_BUTTON_LANDSCAPE reloads=\(table.rowReloads) callbacks=\(feed.events) callback_times=\(feed.eventTimes.map { $0 - nextTappedAt }) times=\(titles.sampleTimes.map { $0 - nextTappedAt }) table=\(titles.offsets) drawn_cell=\(titles.cellPositions.map { $0.map { "\($0)" } ?? "none" }) article=\(motion.positions) article_times=\(motion.sampleTimes.map { $0 - nextTappedAt })")
     }
 
     func test_nativeScrollAnimationSurvivesADelayedMainThreadUpdate() async throws {
@@ -3886,10 +3896,11 @@ private final class NextButtonReadingStories: StoriesCollection {
     let target: IndexPath
     private var frameObserver: StoryPresentationFrameObserver?
     private(set) var offsets: [CGFloat] = []
-    private(set) var cellPositions: [CGFloat] = []
-    /// Where the latest frame drew the target cell, nil when that frame drew none: no cell for the row, or one hidden
-    /// or transparent.
-    private(set) var lastFrameCell: CGFloat?
+    /// Where each sampled frame drew the target cell, one entry for every frame in sampleTimes, nil for a frame that
+    /// drew none: no cell for the row, or one hidden or transparent.
+    private(set) var cellPositions: [CGFloat?] = []
+    /// Where the latest frame drew the target cell, nil when that frame drew none.
+    var lastFrameCell: CGFloat? { cellPositions.last ?? nil }
     private(set) var sampleTimes: [CFTimeInterval] = []
     init(table: UITableView, window: UIWindow, target: IndexPath) {
         self.table = table
@@ -3906,8 +3917,7 @@ private final class NextButtonReadingStories: StoriesCollection {
         guard let presentation = table.layer.presentation(), let root = window.layer.presentation() else { return }
         offsets.append(presentation.bounds.origin.y)
         sampleTimes.append(now)
-        lastFrameCell = drawnCellPosition(root: root)
-        if let position = lastFrameCell { cellPositions.append(position) }
+        cellPositions.append(drawnCellPosition(root: root))
     }
 
     /// StoryDetailLoadingTests.swift: where this frame draws the target cell, nil when it draws none. The cell's layer
