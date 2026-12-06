@@ -85,7 +85,7 @@ Decided on 2026-11-26:
 - [x] Someone whose private feeds push the team past 10,000 sites can still join. Their sites beyond what fits are muted, newest first, and they choose which to keep
 - [x] The core is built on the server and the web first: team folders, read status, assignments and the coverage view. The iOS, macOS and Android screens, and buying a plan from each client, follow for everything at once (2026-11-28)
 - [x] The settings menu and the dashboard's Manage NewsBlur list mirror each other. The dashboard uses shorter names and no subtitles. An item added to one is added to the other, so Team is in both (2026-11-28)
-- [x] Team sites act as one account. In a team folder a read, an unread, a mark as read and a mute by any teammate apply to everyone, and so do training, saved stories, notifications, site names and view settings (2026-11-28)
+- [x] Team sites act as one account. In a team folder a read, an unread, a mark as read and a mute by any teammate apply to everyone, and so do training, saved stories, notifications, site names and view settings (2026-11-28; notifications replaced on 2026-12-06, below)
 - [x] It is built the way it reads: team sites are held on the owner's account, and a teammate reads them straight through it. Nothing of a team site is copied into a teammate's account (2026-11-28)
 - [x] Shared read status is the default for a team folder. A manager can switch a folder to read receipts or personal, where each teammate keeps their own read state and everything else stays the team's. Shared is built first (2026-11-28)
 - [x] When a folder goes from read receipts or personal back to shared, a story read by any teammate who gets the folder is read for the team, so nobody finds stories they already read unread again. From personal, nobody is named as the reader (2026-11-30)
@@ -170,6 +170,31 @@ Decided on 2026-12-05:
 - [x] A reorganization applied before a hand over can no longer be undone once the team has a new owner
 - [x] Once the team's newest reorganization is undone, the one before it can be undone again while it is within its 7 days and the team has the same owner
 - [x] In Reorganize with AI the choice between "My folders" and "Team folders" is a switch that stays above every screen, and on Team folders the sentences speak of the team's folders
+
+Decided on 2026-12-06:
+
+- [x] Web Push is sent with the pywebpush package and signed with a key pair the owner adds to the secrets, with a role address as its contact
+- [x] The web app manifest is served, so Safari on an iPhone or iPad can add NewsBlur to the Home Screen, where its notifications work
+- [x] A notification's "How often" is Immediately, Every hour, Every 6 hours, Every 12 hours or Every day. Past Immediately, the first new story arrives at once and the rest of each window arrives as one summary
+- [x] A team's notification source sends 12 stories an hour as they come, and the rest of that hour as a summary
+- [x] A test email is sent outside the team's email limit
+- [x] Email bounces are left out for now
+- [x] A device reads as working when a push service accepted a send to it or a test was confirmed on it
+- [x] Team notification rules replace the one shared notification setting of a team site. That setting becomes an optional site rule for everyone who sees the site, and each teammate's own setting on a team site works again beside the team's rules
+- [x] Anyone who sees a team folder may make, change and remove its notification rules, required ones included
+- [x] A rule on a team folder covers the folders inside it, each person for the folders they see
+- [x] In a rule, "phone" is one switch for iPhone, iPad, Mac and Android
+- [x] In the checkup a manager sees of a teammate's devices the platform, the name, the state with its reason, and when it last reported and last received something
+- [x] The checkup shows a rule a teammate turned off for themselves as a grey "Turned off by them" cell
+- [x] When an optional rule is made required, teammates' turn offs stop counting and are kept, and count again if it is made optional again
+- [x] Each teammate sees their own row of the checkup in their notifications dialog
+- [x] A Slack channel is connected with "Add to Slack", through a NewsBlur Slack app the owner registers. A Slack address is not pasted
+- [x] Microsoft Teams waits for the Teams app of section 19. Step 12 has Slack and webhooks
+- [x] Channel addresses and credentials are encrypted with a key of their own that the owner adds to the secrets, and channels are unavailable until it is there
+- [x] Posts to a channel follow their rule's "How often": every story for Immediately, and a summary for each window otherwise
+- [x] A post to a channel holds the story's title, its site, the first 200 characters of its text, its image, and links to the story and to NewsBlur
+- [x] A channel that keeps failing is paused, with an entry in Activity, a notice on the channel list and an email to the owner and managers
+- [x] Anyone on the team may connect, change and remove channels
 
 Still open. Each has a recommendation further down under "Open decisions":
 
