@@ -1006,9 +1006,11 @@ class ReaderAppearance(
                                     "st_read",
                                     R.string.reader_style_read_stories,
                                     listOf(
-                                        option("fade", R.string.reader_style_faded),
-                                        option("soft", R.string.reader_style_lightly),
                                         option("weight", R.string.reader_style_regular_weight),
+                                        option("soft", R.string.reader_style_lightly),
+                                        option("fade", R.string.reader_style_faded),
+                                        option("dim", R.string.reader_style_dimmer),
+                                        option("ghost", R.string.reader_style_faintest),
                                     ),
                                 ),
                                 ReaderAppearanceSetting(TITLE_SPACING, R.string.reader_style_spacing, spacingOptions),

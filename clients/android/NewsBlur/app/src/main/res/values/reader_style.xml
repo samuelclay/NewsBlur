@@ -80,6 +80,8 @@
     <string name="reader_style_faded">Faded</string>
     <string name="reader_style_lightly">Lightly</string>
     <string name="reader_style_regular_weight">Regular weight</string>
+    <string name="reader_style_dimmer">Dimmer</string>
+    <string name="reader_style_faintest">Faintest</string>
     <string name="reader_style_larger_first_paragraph">Larger first paragraph</string>
     <string name="reader_style_date_author">Date · Author</string>
     <string name="reader_style_author_date">Author · Date</string>

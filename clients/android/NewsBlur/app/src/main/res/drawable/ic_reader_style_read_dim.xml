@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ic_reader_style_read_dim.xml: the "read-dim" glyph of the web's style menu (media/js/newsblur/views/appearance_popover.js
+     icon()), drawn on the same 16 unit grid for the Style screen (ReaderStyleSheet.kt), which tints it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="16dp"
+    android:height="16dp"
+    android:viewportWidth="16"
+    android:viewportHeight="16">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M3,4h10a1,1 0 0 1 1,1v0.6a1,1 0 0 1 -1,1h-10a1,1 0 0 1 -1,-1v-0.6a1,1 0 0 1 1,-1z" />
+    <path
+        android:fillColor="#FF000000"
+        android:fillAlpha="0.13"
+        android:pathData="M3,9.4h10a1,1 0 0 1 1,1v0.6a1,1 0 0 1 -1,1h-10a1,1 0 0 1 -1,-1v-0.6a1,1 0 0 1 1,-1z" />
+</vector>

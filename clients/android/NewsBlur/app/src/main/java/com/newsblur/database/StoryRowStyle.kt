@@ -136,11 +136,16 @@ class StoryRowStyle(
 
     private fun titleScale(): Float = appearance.titleScale()
 
-    /** How far a read story moves toward the read colors: 1 is fully faded. */
+    /**
+     * How far a read story moves toward the read colors: 1 is fully faded. Dimmer and Faintest go past 1: the
+     * read color itself turns see-through by the overshoot, and images and marks sink with it.
+     */
     fun readBlend(): Float =
         when (appearance.value("st_read")) {
             "soft" -> 0.5f
             "weight" -> 0.15f
+            "dim" -> 1.38f
+            "ghost" -> 1.64f
             else -> 1f
         }
 
@@ -148,13 +153,24 @@ class StoryRowStyle(
         unread: Int,
         read: Int,
         isRead: Boolean,
-    ): Int = if (isRead) ColorUtils.blendARGB(unread, read, readBlend()) else unread
+    ): Int {
+        if (!isRead) return unread
+        val blend = readBlend()
+        if (blend <= 1f) return ColorUtils.blendARGB(unread, read, blend)
+        val alpha = (Color.alpha(read) * (2f - blend).coerceAtLeast(0.1f)).roundToInt()
+        return ColorUtils.setAlphaComponent(read, alpha)
+    }
 
     /** Opacity (0 to 255) for a read story's image, site icon and marks, given the opacity they have when fully faded. */
     fun readAlpha(
         faded: Int,
         isRead: Boolean,
-    ): Int = if (isRead) (255 - (255 - faded) * readBlend()).roundToInt() else 255
+    ): Int {
+        if (!isRead) return 255
+        val blend = readBlend()
+        if (blend <= 1f) return (255 - (255 - faded) * blend).roundToInt()
+        return (faded * (2f - blend)).roundToInt().coerceAtLeast(13)
+    }
 
     /** The three colors a row draws with before any color is chosen: the byline's, the preview's and the title's. */
     class RowColors(

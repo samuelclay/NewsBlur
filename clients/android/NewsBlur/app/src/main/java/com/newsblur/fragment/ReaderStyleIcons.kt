@@ -133,6 +133,8 @@ object ReaderStyleIcons {
                 mapOf(
                     "fade" to R.drawable.ic_reader_style_read_fade,
                     "soft" to R.drawable.ic_reader_style_read_soft,
+                    "dim" to R.drawable.ic_reader_style_read_dim,
+                    "ghost" to R.drawable.ic_reader_style_read_ghost,
                     "weight" to R.drawable.ic_reader_style_read_weight,
                 ),
         )
