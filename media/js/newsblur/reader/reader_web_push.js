@@ -26,6 +26,9 @@ _.extend(NEWSBLUR.WebPush, {
     REPORT_EVERY: 24 * 60 * 60 * 1000,
     // reader_web_push.js: the longest a sign out waits on the forget before it clears the login.
     FORGET_WAIT: 3000,
+    // reader_web_push.js: the longest register waits for the worker asked for to be the active one. Syncs run one
+    // after another, so a wait with no end would hold every later report back for as long as the page is open.
+    WORKER_WAIT: 10000,
 
     blocked_line: function () {
         return gettext("This browser is blocking notifications. Allow them for NewsBlur in the browser's settings to get them when NewsBlur is closed.");
@@ -145,7 +148,8 @@ _.extend(NEWSBLUR.WebPush, {
     },
 
     // reader_web_push.js: the account a push worker was registered for, read from its address (worker_url), or '' for
-    // an address that names none.
+    // an address that names none. The active worker is read first, since it is the one that shows what arrives, also
+    // while a replacement installs or waits; a registration with none active yet is read by the one that will be.
     worker_account: function (registration) {
         var worker = registration && (registration.active || registration.waiting || registration.installing);
         var match = worker && worker.scriptURL && /[?&]user_id=([^&#]*)/.exec(worker.scriptURL);
@@ -457,28 +461,56 @@ _.extend(NEWSBLUR.WebPush.prototype, {
         });
     },
 
-    // reader_web_push.js: the worker at /push_worker.js with this account and sentence, active. A browser that throws
-    // instead of answering is answered as a rejection, like one that rejects.
+    // reader_web_push.js: the worker at /push_worker.js with this account and sentence, answered once it is the
+    // registration's active worker, the one that shows what arrives. During an update the worker of before stays
+    // active until this one has installed and activated, so registering is done only then (when_active). It rejects
+    // when the browser throws or rejects, when the worker asked for turns redundant, and when WORKER_WAIT runs out.
     register: function (registration) {
+        var self = this;
         var WebPush = NEWSBLUR.WebPush;
         var w = this.window;
         var url = WebPush.worker_url(NEWSBLUR.Globals.user_id, WebPush.plain_line());
-        var worker = registration && (registration.active || registration.waiting || registration.installing);
-        if (worker && worker.scriptURL == new w.URL(url, w.location.href).href) return Promise.resolve(registration);
-        try {
-            return w.navigator.serviceWorker.register(url, { scope: WebPush.WORKER_SCOPE }).then(this.when_active);
-        } catch (e) {
-            return Promise.reject(e);
+        var wanted = new w.URL(url, w.location.href).href;
+        if (registration && registration.active && registration.active.scriptURL == wanted) {
+            return Promise.resolve(registration);
         }
+        return new Promise(function (resolve, reject) {
+            w.setTimeout(function () {
+                reject(new Error('reader_web_push.js: the push worker did not become active in time'));
+            }, WebPush.WORKER_WAIT);
+            var asked;
+            try {
+                asked = w.navigator.serviceWorker.register(url, { scope: WebPush.WORKER_SCOPE });
+            } catch (e) {
+                return reject(e);
+            }
+            asked.then(function (registered) {
+                return self.when_active(registered, wanted);
+            }).then(resolve, reject);
+        });
     },
 
-    when_active: function (registration) {
-        var worker = registration.installing || registration.waiting;
-        if (registration.active || !worker) return Promise.resolve(registration);
-        return new Promise(function (resolve) {
-            worker.addEventListener('statechange', function () {
-                if (worker.state == 'activated' || worker.state == 'redundant') resolve(registration);
-            });
+    // reader_web_push.js: answers once the registration's active worker is the one at the address wanted and has
+    // activated, following that worker through installing, waiting and activating. Rejects when it turns redundant (its
+    // installation failed, another replaced it, or the registration ended) without becoming the active one, or when no
+    // worker of the registration has that address.
+    when_active: function (registration, wanted) {
+        return new Promise(function (resolve, reject) {
+            var watched = null;
+            var check = function () {
+                var active = registration.active;
+                if (active && active.scriptURL == wanted && active.state == 'activated') return resolve(registration);
+                if (watched && watched.state == 'redundant') {
+                    return reject(new Error('reader_web_push.js: the push worker turned redundant'));
+                }
+                if (watched) return;
+                watched = _.find([registration.installing, registration.waiting, active], function (worker) {
+                    return worker && worker.scriptURL == wanted && worker.state != 'redundant';
+                });
+                if (!watched) return reject(new Error('reader_web_push.js: no push worker at the address asked for'));
+                watched.addEventListener('statechange', check);
+            };
+            check();
         });
     },
 

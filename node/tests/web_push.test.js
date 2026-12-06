@@ -34,6 +34,12 @@ const settle = async () => {
 // answer the longest matching scope, whenever the push worker has no registration. state.lookup_fails and
 // state.subscription_lookup_fails make getRegistration and getSubscription fail; state.register_fails, 'reject' or
 // 'throw', makes registering a worker fail that way.
+//
+// Registering a worker goes as in a browser: register answers the registration while the new worker is still
+// installing, and the worker of before, if any, stays active until the new one has installed and activated, each
+// step a turn of the event loop later with its statechange. state.install says how the installation goes:
+// 'activate' (the default), 'fail' (the new worker turns redundant and the one of before stays active), or 'hold' (it
+// stays installing).
 function browser(options = {}) {
     const state = {
         permission: options.permission || 'default',
@@ -51,6 +57,7 @@ function browser(options = {}) {
         lookup_fails: false,
         subscription_lookup_fails: false,
         register_fails: false,
+        install: 'activate',
         root: null,
         root_unsubscribed: 0,
         root_unregistered: 0,
@@ -65,9 +72,24 @@ function browser(options = {}) {
             return Promise.resolve(true);
         },
     });
+    const worker = (url, worker_state) => {
+        const listeners = [];
+        return {
+            scriptURL: new URL(url, ORIGIN + '/').href,
+            state: worker_state,
+            addEventListener(type, listener) { if (type == 'statechange') listeners.push(listener); },
+            become(next) {
+                this.state = next;
+                listeners.slice().forEach(listener => listener({ target: this }));
+            },
+        };
+    };
+    // web_push.test.js: a registration for /push/ whose active worker is the one at url, or none.
     const registration = url => ({
         scope: ORIGIN + '/push/',
-        active: { scriptURL: new URL(url, ORIGIN + '/').href },
+        active: url ? worker(url, 'activated') : null,
+        waiting: null,
+        installing: null,
         pushManager: {
             getSubscription: () => (state.subscription_lookup_fails ? Promise.reject(new Error('lookup')) : Promise.resolve(state.subscription)),
             subscribe(subscribe_options) {
@@ -113,8 +135,29 @@ function browser(options = {}) {
                     if (state.register_fails == 'throw') throw new Error('register');
                     if (state.register_fails) return Promise.reject(new Error('register'));
                     state.registered.push({ url, scope: register_options.scope });
-                    state.registration = registration(url);
-                    return Promise.resolve(state.registration);
+                    if (!state.registration) state.registration = registration(null);
+                    const registered = state.registration;
+                    const replacement = worker(url, 'installing');
+                    registered.installing = replacement;
+                    const install = state.install;
+                    // web_push.test.js: activation comes a few turns after the installation, as it does in a browser
+                    // that first lets the worker of before finish what it is doing.
+                    const later = (turns, step) => (turns ? setImmediate(() => later(turns - 1, step)) : step());
+                    if (install != 'hold') {
+                        later(1, () => {
+                            registered.installing = null;
+                            if (install == 'fail') return replacement.become('redundant');
+                            registered.waiting = replacement;
+                            replacement.become('installed');
+                            later(4, () => {
+                                registered.waiting = null;
+                                registered.active = replacement;
+                                replacement.become('activating');
+                                replacement.become('activated');
+                            });
+                        });
+                    }
+                    return Promise.resolve(registered);
                 },
                 addEventListener() {},
                 startMessages() {},
@@ -189,7 +232,13 @@ function page(b, options = {}) {
                 get_feed: id => feeds.find(feed => String(feed.id) === String(id)),
                 set_notifications_for_feed() {},
                 make_request(url, data, callback, error_callback, request_options) {
-                    requests.push({ url, data: JSON.parse(JSON.stringify(data)), method: (request_options && request_options.request_type) || 'POST' });
+                    const active = b.state.registration && b.state.registration.active;
+                    requests.push({
+                        url,
+                        data: JSON.parse(JSON.stringify(data)),
+                        method: (request_options && request_options.request_type) || 'POST',
+                        active_worker: active ? active.scriptURL : null,
+                    });
                     const answer = answers[url] ? answers[url](data) : { failure: { status: 404 } };
                     if (answer === 'hold') return held.push({ url, callback });
                     Promise.resolve().then(() => (answer.answer ? callback(answer.answer) : error_callback(answer.failure)));
@@ -662,6 +711,61 @@ test('no subscription is made on a worker that cannot be registered again, and t
         assert.equal(b.state.subscribed.length, 0, failing);
         assert.deepEqual(loaded.reports().map(request => request.data.push), [''], failing);
     }
+});
+
+test("another account's worker stays active when this account's replacement fails to install, and with the Web Push check failing too, that account's subscription ends and the browser is reported with no push", async function () {
+    const b = browser_left_by(worker_before);
+    b.state.install = 'fail';
+    const loaded = page(b, { answers: { '/notifications/web_push': () => ({ failure: { status: 502 } }) } });
+    await loaded.web_push.start();
+    assert.equal(b.state.registration.active.scriptURL, ORIGIN + worker_before, 'the worker of before is still the active one');
+    assert.equal(b.state.unsubscribed, 1);
+    assert.deepEqual(loaded.reports().map(request => [request.data.device_id, request.data.push]), [['this-browser', '']]);
+});
+
+test("another account's worker is taken over only once this account's replacement is the active worker, and the subscription is reported then", async function () {
+    const b = browser_left_by(worker_before);
+    const loaded = page(b, { available: true });
+    await loaded.web_push.start();
+    assert.deepEqual(loaded.reports().map(request => [request.active_worker, JSON.parse(request.data.push).endpoint]),
+        [[ORIGIN + worker_now, 'https://push.example/held']]);
+    assert.equal(b.state.unsubscribed, 0);
+    assert.equal(b.state.subscribed.length, 0);
+});
+
+test("this account's language update whose replacement fails to install, its worker of before still active, holds the report back as before", async function () {
+    const b = browser({ permission: 'granted' });
+    b.state.registration = b.state.registration_at(worker_other_language);
+    b.state.subscription = b.state.subscription_at('https://push.example/held');
+    const before = JSON.stringify({ user_id: 23, fingerprint: 'reported a day ago', date: Date.now() - DAY, push_kind: 'web' });
+    b.state.storage.set('NB:notification_device_report', before);
+    b.state.install = 'fail';
+    const loaded = page(b, { available: true });
+    await loaded.web_push.start();
+    assert.equal(b.state.registration.active.scriptURL, ORIGIN + worker_other_language);
+    assert.equal(loaded.reports().length, 0);
+    assert.equal(b.state.storage.get('NB:notification_device_report'), before, 'nothing kept');
+    assert.equal(b.state.unsubscribed, 0);
+});
+
+test('a replacement that never leaves installing is given up after WORKER_WAIT, as a failed take over, and the next sync still runs', async function () {
+    const b = browser_left_by(worker_before);
+    b.state.install = 'hold';
+    const loaded = page(b, { available: true });
+    loaded.web_push.start();
+    await settle();
+    assert.equal(loaded.reports().length, 0, 'still waiting for the replacement');
+    const waits = b.state.timers.filter(timer => timer.ms == loaded.NEWSBLUR.WebPush.WORKER_WAIT);
+    assert.equal(waits.length, 1);
+    waits[0].fn();
+    await settle();
+    assert.equal(b.state.unsubscribed, 1);
+    assert.deepEqual(loaded.reports().map(request => [request.data.device_id, request.data.push]), [['this-browser', '']]);
+
+    b.state.install = 'activate';
+    await loaded.web_push.sync();
+    assert.equal(loaded.reports().at(-1).active_worker, ORIGIN + worker_now);
+    assert.equal(JSON.parse(loaded.reports().at(-1).data.push).endpoint, 'https://push.example/1');
 });
 
 test('signing out unregisters the push worker whatever reading its subscription does, and still forgets the browser and finishes', async function () {
