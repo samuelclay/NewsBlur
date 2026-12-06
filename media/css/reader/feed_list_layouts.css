@@ -1,0 +1,708 @@
+/* feed_list_layouts.css: the Layouts of the Feeds menu (views/appearance_popover.js), one body
+ * class each: NB-fl-list-<name>. Standard is the list reader.css draws and has no rules here.
+ *
+ * A layout changes where things sit and what a site's own color does. How large, dark and heavy the
+ * text is and what shape a count has stay with the settings of feed_list_options.css, which the
+ * preset of the same name chooses; rules here only override those where the layout is the point
+ * (Dots has no numbers, Mail and Spine gray out a site with nothing to read).
+ *
+ * Everything is scoped to the sidebar, so the feed chooser and the organizer keep their own list.
+ * #feed_list is the folders and sites; the friends, saved searches and saved stories lists beside
+ * it (.NB-sidebar .NB-feedlist) take a layout's row changes but not its folder structure.
+ */
+
+/* The unread count written out under a site's name (views/feed_title_view.js unread_line). Only
+ * Large shows it. */
+.NB-feed-unread-line {
+    display: none;
+}
+
+.NB-sidebar .NB-feedlist {
+    --fl-rule: color-mix(in srgb, var(--fl-ink) 14%, transparent);
+    --fl-paper: #fff;
+    --fl-accent: #2f72d6;
+    --fl-neutral: #8b8e86;
+}
+
+.NB-dark .NB-sidebar .NB-feedlist {
+    --fl-paper: var(--nb-dark-raised);
+    --fl-accent: #3d84e6;
+    --fl-neutral: #a5a39c;
+}
+
+.NB-sepia .NB-sidebar .NB-feedlist {
+    --fl-paper: color-mix(in srgb, var(--nb-sepia-100) 45%, #fff);
+}
+
+/* Every row knows two things the layouts draw with. --fl-has is 1 while the row has stories to read
+ * under the feed list's filter (Focus, Unread or hidden stories too) and 0 otherwise, mirroring
+ * reader.css's unread_view_* rules. --fl-site is the site's color, set on the row by
+ * views/feed_title_view.js; --fl-site-ink is that color pulled toward the theme's text so it can be
+ * read as text. */
+.NB-sidebar .NB-feedlist .feed {
+    --fl-has: 0;
+    --fl-site-ink: color-mix(in srgb, var(--fl-site, var(--fl-neutral)) 72%, var(--fl-ink));
+}
+
+.unread_view_starred .NB-feedlist .feed.unread_starred,
+.unread_view_positive .NB-feedlist .feed.unread_positive,
+.unread_view_neutral .NB-feedlist .feed:is(.unread_positive, .unread_neutral),
+.unread_view_negative .NB-feedlist .feed:is(.unread_positive, .unread_neutral, .unread_negative) {
+    --fl-has: 1;
+}
+
+.NB-sidebar .NB-feedlist .feed.NB-feed-inactive {
+    --fl-has: 0;
+}
+
+/* A pale site color on a light list, or a deep one on a dark list, needs more of the text color. */
+body:not(.NB-dark) .NB-sidebar .NB-feedlist .feed.NB-fl-site-light,
+body.NB-dark .NB-sidebar .NB-feedlist .feed:not(.NB-fl-site-light) {
+    --fl-site-ink: color-mix(in srgb, var(--fl-site, var(--fl-neutral)) 48%, var(--fl-ink));
+}
+
+/* ---- Shared: a site with nothing to read is gray, one with stories is dark ---- */
+
+body:is(.NB-fl-list-mail, .NB-fl-list-dots, .NB-fl-list-spine, .NB-fl-list-terminal) .NB-sidebar .NB-feedlist .feed:not(.selected):not(.NB-feed-exception):not(.NB-feed-unfetched) .feed_title {
+    color: color-mix(in srgb, var(--fl-ink) calc(50% + 42% * var(--fl-has)), transparent);
+}
+
+/* ---- Shared: folders as headings, with no folder icon ----
+ * The arrow that opens a folder's menu takes the icon's place on hover in reader.css. With no icon
+ * it sits on the right instead, beside the collapse button. */
+
+body:is(.NB-fl-list-airy, .NB-fl-list-ledger, .NB-fl-list-sidebar, .NB-fl-list-large) #feed_list {
+    li.folder .NB-folder-icon {
+        display: none;
+    }
+
+    .folder_title {
+        padding-left: 14px;
+    }
+
+    .folder_title .NB-feedlist-manage-icon {
+        left: auto;
+        right: 28px;
+        top: 2px;
+        background-position: 6px 8px;
+    }
+
+    .folder .folder_title:hover .feed_counts_floater,
+    .folder.NB-showing-menu > .folder_title .feed_counts_floater {
+        margin-right: 46px;
+    }
+}
+
+body:is(.NB-fl-list-airy, .NB-fl-list-sidebar, .NB-fl-list-large) #feed_list ul.NB-root > li.folder {
+    margin-top: 5px;
+}
+
+/* ---- Shared: sites start under their folder's name instead of indented from it ---- */
+
+body:is(.NB-fl-list-airy, .NB-fl-list-ledger, .NB-fl-list-sidebar, .NB-fl-list-large, .NB-fl-list-cards) #feed_list {
+    ul.NB-root > li.folder > ul.folder {
+        padding-left: 0;
+    }
+
+    ul.NB-root > li.folder > ul.folder ul.folder {
+        padding-left: 14px;
+    }
+}
+
+/* ---- Shared: the arrow that opens a site's menu ----
+ * reader.css puts it in the indent beside a site that is inside a folder. These layouts have no
+ * indent to spare, so it takes the icon's place on hover, as it already does outside folders. */
+
+body:is(.NB-fl-list-airy, .NB-fl-list-sidebar, .NB-fl-list-large, .NB-fl-list-cards, .NB-fl-list-tree) #feed_list .feed {
+    .NB-feedlist-manage-icon {
+        left: 3px;
+        opacity: 1;
+        display: none;
+        background-position: 6px 7px;
+    }
+
+    &:hover .NB-feedlist-manage-icon {
+        display: block;
+    }
+
+    &:hover .feed_favicon {
+        display: none;
+    }
+
+    &.NB-no-hover .NB-feedlist-manage-icon {
+        display: none;
+    }
+
+    &.NB-no-hover .feed_favicon {
+        display: block;
+    }
+}
+
+/* ---- Shared: a disclosure arrow in place of the folder icon ---- */
+
+body:is(.NB-fl-list-terminal, .NB-fl-list-tree) #feed_list li.folder {
+    .NB-folder-icon {
+        background: none !important;
+    }
+
+    .NB-folder-icon > * {
+        display: none !important;
+    }
+
+    .NB-folder-icon::before {
+        content: "";
+        position: absolute;
+        left: 3px;
+        top: 5px;
+        border: 5px solid transparent;
+        border-top: 7px solid currentColor;
+        border-bottom: 0;
+        opacity: .55;
+        transition: transform .16s ease-out;
+    }
+
+    &.NB-folder-collapsed > .folder_title .NB-folder-icon::before {
+        transform: rotate(-90deg);
+    }
+}
+
+/* ---- Shared: with site icons off, an emoji or a colored icon goes too ----
+ * feed_list_options.css hides only the favicon image, which leaves a chosen icon sitting under
+ * the name once these two layouts move the name over. */
+
+body.NB-fl-favicons-off:is(.NB-fl-list-ledger, .NB-fl-list-terminal) .NB-sidebar .NB-feedlist .feed .feed_favicon {
+    display: none;
+}
+
+/* ================ */
+/* = Plain: Airy  = */
+/* ================ */
+
+/* Taller rows. The room is a margin, so the Spacing setting still makes them tighter or looser. */
+body.NB-fl-list-airy .NB-sidebar .NB-feedlist .feed {
+    .feed_title {
+        margin: 3px 0;
+    }
+
+    .feed_favicon,
+    .feed_counts,
+    .NB-feedlist-manage-icon,
+    .NB-feed-exception-icon,
+    .NB-feed-unfetched-icon {
+        margin-top: 3px;
+    }
+}
+
+/* ================ */
+/* = Plain: Mail  = */
+/* ================ */
+
+/* Bold for a site with stories is reader.css's own; the gray for one with none is the shared rule
+ * above. A plain count is as dark as the name beside it. */
+body.NB-fl-list-mail.NB-fl-counts-plain .NB-sidebar .NB-feedlist .unread_count_neutral {
+    color: var(--fl-tone-black);
+}
+
+/* ================ */
+/* = Plain: Dots  = */
+/* ================ */
+
+/* No numbers: one dot for the strongest kind of story a site has, green for focus, gray for unread
+ * and red for hidden. Saved stories keep their numbers, which count stories and not unread ones. */
+body.NB-fl-list-dots .NB-sidebar .NB-feedlist:not(.NB-starred-feeds) {
+    .unread_count {
+        box-sizing: border-box;
+        width: 8px;
+        height: 8px;
+        padding: 0;
+        margin: 7px 5px 0;
+        border: 0;
+        border-radius: 50%;
+        font-size: 0;
+        line-height: 0;
+        text-shadow: none;
+        overflow: hidden;
+    }
+
+    .folder_title .unread_count {
+        margin-top: 4px;
+    }
+
+    .unread_count_neutral {
+        background-color: var(--fl-neutral) !important;
+    }
+
+    .unread_count_positive {
+        background-color: #6EA74A !important;
+    }
+
+    .unread_count_negative {
+        background-color: #CC2A2E !important;
+    }
+
+    .unread_count_starred {
+        background-color: #506B9A !important;
+    }
+
+    .unread_positive .unread_count_neutral,
+    .unread_positive .unread_count_negative,
+    .unread_neutral .unread_count_negative {
+        display: none !important;
+    }
+}
+
+/* ================== */
+/* = Plain: Ledger  = */
+/* ================== */
+
+/* Counts in a column before the names, lined up on their right edge. One number a site: its unread
+ * count, or its focus count under the Focus filter or when focus stories are all it has. */
+body.NB-fl-list-ledger .NB-sidebar .NB-feedlist {
+    .feed .feed_counts {
+        right: auto;
+        left: 2px;
+        width: 40px;
+    }
+
+    .feed .feed_title {
+        padding-left: 50px;
+        padding-right: 24px;
+    }
+
+    .feed .feed_favicon {
+        left: 50px;
+    }
+
+    .feed .NB-feedlist-manage-icon {
+        left: -5px;
+        width: 12px;
+        opacity: 1;
+        display: none;
+        background-position: 2px 7px;
+    }
+
+    .feed:hover:not(.NB-no-hover) .NB-feedlist-manage-icon {
+        display: block;
+    }
+
+    /* A site with nothing to read holds its place in the column with a dot. */
+    .feed:not(.NB-feed-inactive):not(.NB-empty) .feed_counts::after {
+        content: "\00b7";
+        position: absolute;
+        right: 6px;
+        top: 0;
+        line-height: 20px;
+        font-weight: bold;
+        color: var(--fl-tone-lighter);
+        opacity: calc(1 - var(--fl-has));
+    }
+}
+
+:is(.unread_view_neutral, .unread_view_negative) :is(body.NB-fl-list-ledger .NB-sidebar .NB-feedlist) :is(.feed, .folder_title) .unread_neutral .unread_count_positive,
+.unread_view_negative :is(body.NB-fl-list-ledger .NB-sidebar .NB-feedlist) :is(.feed, .folder_title) :is(.unread_neutral, .unread_positive) .unread_count_negative {
+    display: none !important;
+}
+
+body.NB-fl-list-ledger:not(.NB-fl-favicons-off) .NB-sidebar .NB-feedlist .feed {
+    .feed_title {
+        padding-left: 72px;
+    }
+
+    &.NB-toplevel:hover .feed_favicon {
+        display: block;
+    }
+}
+
+/* A collapsed folder's count joins the same column. */
+body.NB-fl-list-ledger #feed_list {
+    .folder_title {
+        padding-left: 60px;
+    }
+
+    .folder .folder_title .feed_counts_floater,
+    .folder .folder_title:hover .feed_counts_floater {
+        position: absolute;
+        left: 6px;
+        width: 40px;
+        margin: 0;
+    }
+}
+
+/* ==================== */
+/* = Plain: Terminal  = */
+/* ==================== */
+
+/* Fixed width, folders as paths, counts in brackets. */
+body.NB-fl-list-terminal .NB-sidebar {
+    .NB-feedlist,
+    .NB-feeds-header {
+        font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    .NB-feedlist .folder_title,
+    .NB-feeds-header .NB-feeds-header-title {
+        letter-spacing: 0;
+    }
+
+    .NB-feedlist .feed .feed_title,
+    .NB-feedlist .folder_title .folder_title_text {
+        font-size: .94em;
+    }
+
+    .NB-feedlist .folder_title_text > span::after {
+        content: "/";
+        opacity: .5;
+    }
+
+    /* The count's own markup has a space on each side of the number, a whole character wide in a
+     * fixed width font. Each bracket is pulled in over it. */
+    .NB-feedlist .unread_count_full::before {
+        content: "[";
+        margin-right: -1ch;
+    }
+
+    .NB-feedlist .unread_count_full::after {
+        content: "]";
+        margin-left: -1ch;
+    }
+
+    .NB-feedlist .feed .feed_title {
+        padding-right: calc(40px + 22px * var(--fl-has));
+    }
+}
+
+/* With no icons a site's name starts under its folder's, and one outside any folder lines up with
+ * the folder names. */
+body.NB-fl-list-terminal.NB-fl-favicons-off #feed_list {
+    ul.folder:not(.NB-root) {
+        padding-left: 18px;
+    }
+
+    .feed.NB-toplevel .feed_title {
+        padding-left: 26px;
+    }
+}
+
+/* ====================== */
+/* = Structure: Sidebar = */
+/* ====================== */
+
+/* What is open is an inset, rounded highlight in the accent color. */
+body.NB-fl-list-sidebar .NB-sidebar {
+    --nb-sidebar-sticky-feedlist-selected-background: #2f72d6;
+
+    .NB-feedlist .feed {
+        margin: 1px 8px;
+        border-radius: 7px;
+    }
+
+    .NB-feedlist .feed.selected,
+    .NB-feedlist .feed.NB-selected,
+    .NB-feedlist .folder.NB-selected > .folder_title,
+    .NB-feeds-header.NB-selected {
+        background-color: var(--nb-sidebar-sticky-feedlist-selected-background);
+    }
+
+    .NB-feedlist .feed.selected,
+    .NB-feedlist .feed.NB-selected {
+        border-radius: 7px;
+    }
+
+    .NB-feedlist .feed.selected .feed_title,
+    .NB-feedlist .feed.NB-selected .feed_title,
+    .NB-feedlist .folder.NB-selected > .folder_title,
+    .NB-feeds-header.NB-selected .NB-feeds-header-title {
+        color: #fff;
+        text-shadow: none;
+    }
+
+    .NB-feeds-header.NB-selected .NB-feeds-header-icon {
+        filter: brightness(0) invert(1);
+    }
+}
+
+body.NB-fl-list-sidebar.NB-dark .NB-sidebar {
+    --nb-sidebar-sticky-feedlist-selected-background: #3d84e6;
+}
+
+body.NB-fl-list-sidebar.NB-fl-counts-plain .NB-sidebar .NB-feedlist :is(.feed.selected, .feed.NB-selected, .folder.NB-selected > .folder_title) .unread_count {
+    color: rgba(255, 255, 255, .88);
+}
+
+/* ==================== */
+/* = Structure: Cards = */
+/* ==================== */
+
+/* Each top folder is its own rounded card with its sites inside. `overflow: clip` rounds the card
+ * without making it a scroller, so its title still sticks to the top of the feed list. */
+body.NB-fl-list-cards #feed_list {
+    ul.NB-root > li.folder {
+        margin: 8px;
+        border: 1px solid var(--fl-rule);
+        border-radius: 11px;
+        background-color: var(--fl-paper);
+        overflow: clip;
+        --nb-sidebar-sticky-feedlist-background: var(--fl-paper);
+    }
+
+    ul.NB-root > li.folder:not(.NB-folder-collapsed) > .folder_title {
+        border-bottom-color: var(--fl-rule);
+    }
+
+    ul.NB-root > li.folder > ul.folder {
+        padding-top: 3px;
+        padding-bottom: 4px;
+    }
+
+    ul.NB-root > li.folder .feed:not(.selected):not(.NB-selected) {
+        background-color: transparent;
+    }
+
+    /* A site outside any folder sits on the ground between the cards, in line with their contents. */
+    .feed.NB-toplevel {
+        margin-left: 13px;
+        margin-right: 15px;
+    }
+}
+
+/* =================== */
+/* = Structure: Tree = */
+/* =================== */
+
+/* A guide line runs down from each folder, with a tick out to every site and folder inside it. */
+body.NB-fl-list-tree #feed_list {
+    ul.folder:not(.NB-root) {
+        margin-left: 17px;
+        padding-left: 8px;
+        border-left: 1px solid var(--fl-rule);
+    }
+
+    ul.folder:not(.NB-root) > .feed:not(.NB-empty)::before,
+    ul.folder:not(.NB-root) > li.folder > .folder_title::before {
+        content: "";
+        position: absolute;
+        left: -12px;
+        top: 50%;
+        width: 10px;
+        border-top: 1px solid var(--fl-rule);
+    }
+
+    ul.folder:not(.NB-root) > li.folder > .folder_title::before {
+        left: -8px;
+        width: 14px;
+    }
+}
+
+/* ==================== */
+/* = Structure: Large = */
+/* ==================== */
+
+/* A large rounded tile for each site's icon and its unread count written out under its name. The
+ * icon keeps its own size on a tile tinted with the site's color, since a favicon is too small to
+ * be drawn any larger. Saved searches keep their own rows: their names are two parts that wrap. */
+body.NB-fl-list-large .NB-sidebar .NB-feedlist:not(.NB-searches-feeds) .feed:not(.NB-empty) {
+    .feed_favicon {
+        box-sizing: content-box;
+        top: 50%;
+        left: 6px;
+        margin-top: -14px;
+        padding: 6px;
+        border-radius: 7px;
+        background-color: color-mix(in srgb, var(--fl-site, var(--fl-neutral)) 16%, transparent);
+    }
+
+    /* A colored icon is drawn through a mask, which would cut a tile to the icon's own shape. */
+    .NB-feed-icon-colored {
+        left: 12px;
+        margin-top: -8px;
+        padding: 0;
+    }
+
+    .feed_title {
+        padding: 6px 30px 0 46px;
+    }
+
+    .NB-feed-unread-line:not(:empty) {
+        display: block;
+        padding: 0 30px 6px 46px;
+        font-size: .86em;
+        line-height: 1.35;
+        color: var(--fl-tone-light);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .NB-feed-unread-line > span {
+        display: none;
+    }
+
+    .NB-feed-unread-line > .NB-feed-unread-line-neutral {
+        display: inline;
+    }
+
+    .NB-feed-unread-line-full {
+        color: var(--fl-site-ink);
+        font-weight: 500;
+    }
+
+    /* A saved tag or a search has no second line, so its name is centered on the tile. */
+    .feed_title:has(+ .NB-feed-unread-line:empty),
+    .feed_title:not(:has(+ .NB-feed-unread-line)) {
+        padding-top: 9px;
+        padding-bottom: 9px;
+    }
+
+    .feed_counts,
+    .NB-feed-exception-icon,
+    .NB-feed-unfetched-icon {
+        top: 50%;
+        margin-top: -11px;
+    }
+
+    .NB-feed-exception-icon,
+    .NB-feed-unfetched-icon {
+        margin-top: -8px;
+    }
+
+    .NB-feedlist-manage-icon {
+        left: 10px;
+        top: 50%;
+        margin-top: -11px;
+    }
+}
+
+.unread_view_positive :is(body.NB-fl-list-large .NB-sidebar .NB-feedlist:not(.NB-searches-feeds)) .feed:not(.NB-empty) .NB-feed-unread-line > span,
+.unread_view_negative :is(body.NB-fl-list-large .NB-sidebar .NB-feedlist:not(.NB-searches-feeds)) .feed:not(.NB-empty) .NB-feed-unread-line > span {
+    display: none;
+}
+
+.unread_view_positive :is(body.NB-fl-list-large .NB-sidebar .NB-feedlist:not(.NB-searches-feeds)) .feed:not(.NB-empty) .NB-feed-unread-line > .NB-feed-unread-line-positive,
+.unread_view_negative :is(body.NB-fl-list-large .NB-sidebar .NB-feedlist:not(.NB-searches-feeds)) .feed:not(.NB-empty) .NB-feed-unread-line > .NB-feed-unread-line-negative,
+.unread_view_positive :is(body.NB-fl-list-large .NB-sidebar .NB-feedlist:not(.NB-searches-feeds)) .feed.NB-feed-inactive:not(.NB-empty) .NB-feed-unread-line > span,
+.unread_view_negative :is(body.NB-fl-list-large .NB-sidebar .NB-feedlist:not(.NB-searches-feeds)) .feed.NB-feed-inactive:not(.NB-empty) .NB-feed-unread-line > span {
+    display: inline;
+}
+
+body.NB-fl-list-large.NB-feedlist-density-compact .NB-sidebar .NB-feedlist:not(.NB-searches-feeds) .feed:not(.NB-empty) {
+    .feed_title {
+        padding-top: 4px;
+    }
+
+    .NB-feed-unread-line:not(:empty) {
+        padding-bottom: 4px;
+    }
+}
+
+/* ========================== */
+/* = Site color: Color dots = */
+/* ========================== */
+
+/* Each site is a dot of its own color where its icon was. The icon stays in the row unseen, so the
+ * hover that swaps it for the menu arrow works as before. */
+body.NB-fl-list-colordots:not(.NB-fl-favicons-off) #feed_list .feed:not(.NB-empty) {
+    .feed_favicon {
+        visibility: hidden;
+    }
+
+    &::before {
+        content: "";
+        position: absolute;
+        left: 10px;
+        top: 50%;
+        width: 9px;
+        height: 9px;
+        margin-top: -4.5px;
+        border-radius: 50%;
+        background-color: var(--fl-site, var(--fl-neutral));
+    }
+
+    &.NB-toplevel:hover:not(.NB-no-hover)::before {
+        display: none;
+    }
+
+    &.NB-feed-unfetched::before {
+        opacity: .5;
+    }
+}
+
+/* A dark site color would vanish into a dark feed list. */
+body.NB-dark.NB-fl-list-colordots:not(.NB-fl-favicons-off) #feed_list .feed:not(.NB-empty)::before {
+    background-color: color-mix(in srgb, var(--fl-site, var(--fl-neutral)) 72%, #fff);
+}
+
+/* ============================= */
+/* = Site color: Tinted counts = */
+/* ============================= */
+
+/* The unread badge is filled with the site's color. Focus stories are a starred number in that
+ * color, with no badge behind it. */
+body.NB-fl-list-tintcounts #feed_list .feed {
+    .unread_count_neutral {
+        background-color: var(--fl-site, #B3B6AD);
+        color: #fff;
+        text-shadow: none;
+    }
+
+    &.NB-fl-site-light .unread_count_neutral {
+        color: rgba(0, 0, 0, .78);
+        box-shadow: inset 0 0 0 1px var(--fl-rule);
+    }
+
+    .unread_count_positive {
+        background: none;
+        color: var(--fl-site-ink);
+        text-shadow: none;
+    }
+
+    .unread_count_positive::after {
+        content: "\2605";
+        margin-left: 2px;
+        font-size: .8em;
+    }
+}
+
+/* A focus count and its star are wider than a badge, so the name stops short of them. */
+body.NB-fl-list-tintcounts #feed_list .feed.unread_positive .feed_title {
+    padding-right: 72px;
+}
+
+/* A deep site color would vanish into a dark feed list. */
+body.NB-dark.NB-fl-list-tintcounts #feed_list .feed:not(.NB-fl-site-light) .unread_count_neutral {
+    background-color: color-mix(in srgb, var(--fl-site, #B3B6AD) 76%, #fff);
+}
+
+body.NB-fl-list-tintcounts.NB-fl-counts-plain #feed_list .feed .unread_count_neutral {
+    color: var(--fl-site-ink);
+    box-shadow: none;
+}
+
+/* ===================== */
+/* = Site color: Spine = */
+/* ===================== */
+
+/* The story list's color bar down the edge of each site: solid when it has stories to read, faint
+ * when it has none. */
+body.NB-fl-list-spine #feed_list .feed:not(.NB-empty) {
+    &::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 3px;
+        bottom: 3px;
+        width: 3px;
+        border-radius: 2px;
+        background-color: var(--fl-site, var(--fl-neutral));
+        opacity: calc(.22 + .78 * var(--fl-has));
+    }
+
+    .feed_favicon,
+    .feed_title,
+    &.NB-toplevel .NB-feedlist-manage-icon {
+        margin-left: 5px;
+    }
+}
+
+body.NB-dark.NB-fl-list-spine #feed_list .feed:not(.NB-empty)::before {
+    background-color: color-mix(in srgb, var(--fl-site, var(--fl-neutral)) 72%, #fff);
+}

@@ -63,6 +63,7 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
 
         if (only_counts_changed) {
             this.add_extra_classes();
+            this.$('.NB-feed-unread-line').html(this.unread_line());
             if (!options.instant) this.flash_changes();
         } else if (only_selected_changed) {
             this.select_feed(options);
@@ -89,7 +90,7 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
     render: function () {
         var feed = this.model;
         var extra_classes = this.extra_classes();
-        var $feed = $(_.template('<<%= list_type %> class="feed <% if (selected) { %>selected<% } %> <%= extra_classes %> <% if (highlighted) { %>NB-highlighted<% } %> <% if (toplevel) { %>NB-toplevel<% } %> <% if (disable_hover) { %>NB-no-hover<% } %>" data-id="<%= feed.id %>">\
+        var $feed = $(_.template('<<%= list_type %> class="feed <% if (selected) { %>selected<% } %> <%= extra_classes %> <% if (highlighted) { %>NB-highlighted<% } %> <% if (toplevel) { %>NB-toplevel<% } %> <% if (disable_hover) { %>NB-no-hover<% } %> <% if (site_color && site_is_light) { %>NB-fl-site-light<% } %>" data-id="<%= feed.id %>"<% if (site_color) { %> style="--fl-site: #<%= site_color %>"<% } %>>\
           <div class="feed_counts">\
           </div>\
           <% if (type == "story") { %>\
@@ -157,6 +158,9 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
           <span class="feed_title" dir="auto">\
             <%= feed.get("feed_title") %>\
           </span>\
+          <% if (type == "feed") { %>\
+              <span class="NB-feed-unread-line"><%= unread_line %></span>\
+          <% } %>\
           <div class="NB-feed-exception-icon"></div>\
           <div class="NB-feed-unfetched-icon"></div>\
           <div class="NB-feedlist-manage-icon" role="button"></div>\
@@ -183,6 +187,9 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
                 NEWSBLUR.reader.flags['classifier_filter']
             ),
             type: this.options.type,
+            site_color: this.site_color(),
+            site_is_light: !!(this.model.is_light && this.model.is_light()),
+            unread_line: this.options.type == 'feed' ? this.unread_line() : '',
             disable_hover: this.options.disable_hover,
             extra_classes: extra_classes,
             toplevel: this.options.depth == 0,
@@ -292,6 +299,33 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
         }
 
         return extra_classes;
+    },
+
+    // feed_title_view.js: the site's own color, which the Site color layouts of the feed list draw
+    // with (css/reader/feed_list_layouts.css reads it as --fl-site on the row).
+    site_color: function () {
+        var color = this.model.get('favicon_color');
+        return (/^[0-9a-f]{6}$/i).test(color || '') ? color : '';
+    },
+
+    // feed_title_view.js: the unread count written out under the site's name, which only the Large
+    // layout shows (css/reader/feed_list_layouts.css). One line for each feed list filter (Focus,
+    // Unread and hidden stories too), so the sidebar's unread_view_* class picks the one to show
+    // and changing the filter never has to redraw a row.
+    unread_line: function () {
+        // A saved tag or a saved search counts stories, not unread ones, so it gets no line.
+        if (!this.model.is_feed() && !this.model.is_social()) return '';
+        var counts = this.model.unread_counts();
+        if (this.model.is_feed() && !this.model.get('active')) {
+            return '<span class="NB-feed-unread-line-neutral">' + _.escape(gettext('Muted')) + '</span>';
+        }
+        var views = { positive: counts.ps, neutral: counts.ps + counts.nt, negative: counts.ps + counts.nt + counts.ng };
+        return _.map(views, function (count, view) {
+            var text = count ?
+                interpolate(ngettext('%(count)s unread', '%(count)s unread', count), { count: Inflector.commas(count) }, true) :
+                gettext('All read');
+            return '<span class="NB-feed-unread-line-' + view + (count ? ' NB-feed-unread-line-full' : '') + '">' + _.escape(text) + '</span>';
+        }).join('');
     },
 
     render_counts: function () {
