@@ -76,8 +76,11 @@ enum NotificationDeviceAnswer: Equatable {
     /// A report is out; another asked for meanwhile goes once it answers, with what is true then.
     private var reporting = false
     private var reportAgain = false
-    /// The token registration that is out, so the same one is not sent twice at once.
+    /// The token registration that is out: one at a time, so none of an older token answers after a newer one, or
+    /// after a forget.
     private var registeringRecord: [String: String]?
+    /// A token arrived while a registration was out: the token kept then, the newest, goes once that one answers.
+    private var registerAgain = false
     /// The system was asked for the token in this launch, so a token Apple changed is learned once per launch.
     private var askedForTokenThisLaunch = false
     /// From the start of sign out until the next feed list says who is signed in: a report now would give the
@@ -85,7 +88,7 @@ enum NotificationDeviceAnswer: Equatable {
     private var signingOut = false
     /// The sign out waiting on its forget, and which sign out it is, so a late answer or deadline of an earlier one
     /// never signs out a later one.
-    private var signOutWaiting: (() -> Void)?
+    private var signOutWaiting: ((String) -> Void)?
     private var signOutGeneration = 0
     /// The sign out whose forget waits for a request still out, so the server never takes the forget first and that
     /// request after it.
@@ -173,14 +176,25 @@ enum NotificationDeviceAnswer: Equatable {
         if changed { report() }
     }
 
+    /// The sign out request's path and query: the app's own `api=1`, and this install's id, so the server forgets the
+    /// device as it signs the account out (GET /reader/logout, apps/reader/views.py), forget sent before it or not.
+    static func signOutRequest(deviceId: String) -> String {
+        var request = URLComponents()
+        request.path = "/reader/logout"
+        request.queryItems = [URLQueryItem(name: "api", value: "1"), URLQueryItem(name: "device_id", value: deviceId)]
+        return request.string ?? "/reader/logout?api=1"
+    }
+
     /// Sign out: forgets this device while the login still holds, then signs out once the server answered, or after
     /// forgetDeadline whatever happened to it. A report or token registration still out goes first, so the server
     /// never takes the forget before it; if it has not answered by the deadline, sign out goes on without the forget.
-    /// What the server took is forgotten here too, so the next sign in reports again and registers the token again,
-    /// and nothing is reported or registered until then.
-    @objc(forgetThenSignOut:) func forget(thenSignOut signOut: @escaping () -> Void) {
+    /// Either way the sign out request signOut hears names this device (signOutRequest), so the server forgets it with
+    /// the sign out. What the server took is forgotten here too, so the next sign in reports again and registers the
+    /// token again, and nothing is reported or registered until then.
+    @objc(forgetThenSignOut:) func forget(thenSignOut signOut: @escaping (String) -> Void) {
         signingOut = true
         reportAgain = false
+        registerAgain = false
         store.set(nil, forKey: Self.reportedKey)
         store.set(nil, forKey: Self.reportedDateKey)
         store.set(nil, forKey: Self.registeredKey)
@@ -209,24 +223,32 @@ enum NotificationDeviceAnswer: Equatable {
         guard generation == signOutGeneration, let signOut = signOutWaiting else { return }
         signOutWaiting = nil
         forgetWaiting = nil
-        signOut()
+        signOut(Self.signOutRequest(deviceId: deviceId))
     }
 
     /// Puts this install's token in the signed in account's list on this server, which the story sender reads, unless
-    /// the server already took it for that account. The server takes it out again when the device is forgotten.
+    /// the server already took it for that account. The server takes it out again when the device is forgotten. One
+    /// registration is out at a time: a token that arrives meanwhile is kept and goes once that one answered, unless
+    /// sign out started.
     private func registerToken() {
         guard !signingOut, let account = system.account, !token.isEmpty else { return }
         let record = ["token": token, "account": account, "server": system.server ?? ""]
-        guard store.value(forKey: Self.registeredKey) as? [String: String] != record, registeringRecord != record else {
+        guard store.value(forKey: Self.registeredKey) as? [String: String] != record else { return }
+        guard registeringRecord == nil else {
+            if registeringRecord != record { registerAgain = true }
             return
         }
         registeringRecord = record
         // NotificationDevice.swift sends the token in upper case, as the app always registered it there.
         requests.post(Self.tokenPath, ["apns_token": token.uppercased()]) { [weak self] answer in
             guard let self else { return }
-            if self.registeringRecord == record { self.registeringRecord = nil }
+            self.registeringRecord = nil
             if answer == .answered, !self.signingOut, self.system.account == account {
                 self.store.set(record, forKey: Self.registeredKey)
+            }
+            if self.registerAgain {
+                self.registerAgain = false
+                self.registerToken()
             }
             self.sendForgetOnceNothingIsOut()
         }
@@ -274,9 +296,9 @@ enum NotificationDeviceAnswer: Equatable {
 /// NotificationDevice.swift keeps this install's id, its token and what the server took of them in a property list
 /// in Application Support marked as excluded from backup. A backup of the phone leaves it out, so a phone restored from
 /// that backup makes its own id and learns its own token from the system instead of taking another phone's, and the
-/// file goes when the app is deleted, as an install's id should. The first time an install opens it, an id user
-/// defaults already held is carried over, once; the token and records user defaults held are dropped, since a backup
-/// may have brought them from another phone.
+/// file goes when the app is deleted, as an install's id should. An install whose store has no id makes a new one.
+/// What this piece once kept in user defaults is removed and never read, since a backup may have brought it from
+/// another phone.
 @MainActor final class InstallOnlyStore: NotificationDeviceStore {
     private static let legacyKeys = [NotificationDevice.deviceIdKey, NotificationDevice.tokenKey,
                                      NotificationDevice.reportedKey, NotificationDevice.reportedDateKey]
@@ -292,20 +314,16 @@ enum NotificationDeviceAnswer: Equatable {
                                 legacyDefaults: .standard)
     }
 
+    /// legacyDefaults: the user defaults this piece once wrote to, whose keys are removed unread.
     init(url: URL, legacyDefaults: UserDefaults?) {
         self.url = url
+        if let legacyDefaults { Self.legacyKeys.forEach(legacyDefaults.removeObject(forKey:)) }
         if let data = try? Data(contentsOf: url),
            let stored = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] {
             values = stored
             return
         }
         values = [:]
-        if let legacyDefaults {
-            if let id = legacyDefaults.string(forKey: NotificationDevice.deviceIdKey), !id.isEmpty {
-                values[NotificationDevice.deviceIdKey] = id
-            }
-            Self.legacyKeys.forEach(legacyDefaults.removeObject(forKey:))
-        }
         save()
     }
 

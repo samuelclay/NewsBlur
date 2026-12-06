@@ -2995,10 +2995,10 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
 
 - (void)actuallyLogout {
     NSLog(@"Logging out...");
-    // NewsBlurAppDelegate.m forgets this device while the login still holds, then signs out (NotificationDevice.swift).
-    [NotificationDevice.shared forgetThenSignOut:^{
-        NSString *urlString = [NSString stringWithFormat:@"%@/reader/logout?api=1",
-                               self.url];
+    // NewsBlurAppDelegate.m forgets this device while the login still holds, then signs out with the request
+    // NotificationDevice.swift gives, which names this device so the server forgets it with the sign out.
+    [NotificationDevice.shared forgetThenSignOut:^(NSString *signOutRequest) {
+        NSString *urlString = [NSString stringWithFormat:@"%@%@", self.url, signOutRequest];
         [self GET:urlString parameters:nil success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
             [MBProgressHUD hideHUDForView:self.view animated:YES];
             [self showLogin];

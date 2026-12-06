@@ -175,7 +175,7 @@ import XCTest
         requests.sent.last?.done(.answered)
         let deviceId = try XCTUnwrap(reports.last?["device_id"])
         var signedOut = 0
-        device.forget { signedOut += 1 }
+        device.forget { _ in signedOut += 1 }
 
         let forget = try XCTUnwrap(requests.sent.last)
         XCTAssertEqual(forget.path, NotificationDevice.forgetPath)
@@ -194,40 +194,49 @@ import XCTest
     func test_aForgetThatFailsOrHangsStillSignsOut() {
         let failed = makeDevice()
         var signedOutAfterFailure = 0
-        failed.forget { signedOutAfterFailure += 1 }
+        failed.forget { _ in signedOutAfterFailure += 1 }
         requests.sent.last?.done(.failed)
         XCTAssertEqual(signedOutAfterFailure, 1)
 
         let hung = makeDevice(forgetDeadline: 0.2)
         let signedOut = expectation(description: "signed out although the forget never answered")
-        hung.forget { signedOut.fulfill() }
+        hung.forget { _ in signedOut.fulfill() }
         wait(for: [signedOut], timeout: SimulatorTestTiming.realWorkTimeout)
     }
 
     /// Rule: a forget never goes while a report is out, so the server cannot take it before that report; it goes once
     /// the report answered. When the report hangs past the sign out's bound, sign out goes on, and no forget follows
-    /// once the login is gone.
+    /// once the login is gone. Either way the sign out request names this device, so the server forgets it with the
+    /// sign out.
     func test_theForgetWaitsForAReportStillOut_andSignOutGoesOnWhenItHangs() throws {
         let device = makeDevice()
         device.signedIn()
         let report = try XCTUnwrap(requests.sent.last)
-        var signedOut = 0
-        device.forget { signedOut += 1 }
+        let deviceId = try XCTUnwrap(report.parameters["device_id"])
+        var signOutRequests: [String] = []
+        device.forget { signOutRequests.append($0) }
         XCTAssertFalse(requests.sent.contains { $0.path == NotificationDevice.forgetPath }, "The forget waits for the report")
         report.done(.answered)
         let forget = try XCTUnwrap(requests.sent.last)
         XCTAssertEqual(forget.path, NotificationDevice.forgetPath, "and goes once it answered")
-        XCTAssertEqual(signedOut, 0)
+        XCTAssertEqual(signOutRequests, [])
         forget.done(.answered)
-        XCTAssertEqual(signedOut, 1)
+        XCTAssertEqual(signOutRequests, ["/reader/logout?api=1&device_id=\(deviceId)"])
 
         let hangingRequests = DeviceRequests()
         let hanging = NotificationDevice(requests: hangingRequests, system: system, store: installStore("hanging.plist"),
                                          now: { [unowned self] in self.clock }, forgetDeadline: 0.2)
         hanging.signedIn()
+        let hangingId = try XCTUnwrap(hangingRequests.sent.first?.parameters["device_id"])
         let signedOutAnyway = expectation(description: "signed out although the report never answered")
-        hanging.forget { signedOutAnyway.fulfill() }
+        var hangingSignOut: String?
+        hanging.forget { request in
+            hangingSignOut = request
+            signedOutAnyway.fulfill()
+        }
         wait(for: [signedOutAnyway], timeout: SimulatorTestTiming.realWorkTimeout)
+        XCTAssertEqual(hangingSignOut, "/reader/logout?api=1&device_id=\(hangingId)",
+                       "The sign out request itself names the device the forget never reached")
         hangingRequests.sent.first?.done(.answered)
         XCTAssertFalse(hangingRequests.sent.contains { $0.path == NotificationDevice.forgetPath },
                        "No forget once the login is gone")
@@ -246,7 +255,7 @@ import XCTest
         XCTAssertEqual(tokenRegistrations, [["apns_token": "AB01FF7C"]])
 
         for (account, registrations) in [("priya", 2), ("maya", 3)] {
-            device.forget {}
+            device.forget { _ in }
             answerAll()
             system.account = account
             device.signedIn()
@@ -262,34 +271,65 @@ import XCTest
         XCTAssertEqual(tokenRegistrations.count, 3, "A second launch as the same account does not register it again")
     }
 
-    /// Rule: the install's id and token live in a store a backup leaves out. A fresh store makes a new id and reports
-    /// no token until the system hands one over, whatever user defaults held; an id user defaults held is carried over
-    /// once, and the token they held is dropped.
-    func test_theIdAndTokenLiveOutsideBackups_andAnOlderIdIsCarriedOverOnce() throws {
-        let suite = "NotificationDeviceTests-legacy-\(UUID().uuidString)"
-        let legacy = try XCTUnwrap(UserDefaults(suiteName: suite))
-        defer { legacy.removePersistentDomain(forName: suite) }
-        legacy.set("3F2A9C1E-OLD", forKey: NotificationDevice.deviceIdKey)
-        legacy.set("deadbeef", forKey: NotificationDevice.tokenKey)
+    /// Rule: the install's id and token live in a store a backup leaves out. Two installs started from copies of the
+    /// same user defaults, as a phone and one restored from its backup are, each make an id of their own and report no
+    /// token until the system hands one over; what user defaults held is removed and never read. An install keeps its
+    /// own id from launch to launch.
+    func test_theIdAndTokenLiveOutsideBackups_andTwoInstallsFromTheSameUserDefaultsGetTheirOwnIds() throws {
+        var ids: [String] = []
+        for install in ["phone", "restored"] {
+            let suite = "NotificationDeviceTests-legacy-\(install)-\(UUID().uuidString)"
+            let legacy = try XCTUnwrap(UserDefaults(suiteName: suite))
+            defer { legacy.removePersistentDomain(forName: suite) }
+            legacy.set("3F2A9C1E-OLD", forKey: NotificationDevice.deviceIdKey)
+            legacy.set("deadbeef", forKey: NotificationDevice.tokenKey)
 
-        let carried = installStore(legacy: legacy)
-        makeDevice(store: carried).signedIn()
-        XCTAssertEqual(reports.last?["device_id"], "3F2A9C1E-OLD", "The id this install had is kept")
-        XCTAssertEqual(reports.last?["push"], "", "A token user defaults held may be another phone's")
-        XCTAssertNil(legacy.object(forKey: NotificationDevice.deviceIdKey))
-        XCTAssertNil(legacy.object(forKey: NotificationDevice.tokenKey))
-        legacy.set("5B7D-LATER", forKey: NotificationDevice.deviceIdKey)
-        XCTAssertEqual(makeDevice(store: installStore(legacy: legacy)).deviceId, "3F2A9C1E-OLD", "Carried over once")
-        let saved = try carried.url.resourceValues(forKeys: [.isExcludedFromBackupKey])
-        XCTAssertEqual(saved.isExcludedFromBackup, true, "A backup leaves the store out")
+            let store = installStore("\(install).plist", legacy: legacy)
+            makeDevice(store: store).signedIn()
+            let id = try XCTUnwrap(reports.last?["device_id"])
+            XCTAssertNotEqual(id, "3F2A9C1E-OLD", "\(install): the id user defaults held is never read")
+            XCTAssertEqual(reports.last?["push"], "", "\(install): a token user defaults held may be another phone's")
+            XCTAssertNil(legacy.object(forKey: NotificationDevice.deviceIdKey), install)
+            XCTAssertNil(legacy.object(forKey: NotificationDevice.tokenKey), install)
+            XCTAssertEqual(makeDevice(store: installStore("\(install).plist", legacy: legacy)).deviceId, id,
+                           "\(install): the next launch keeps the install's own id")
+            let saved = try store.url.resourceValues(forKeys: [.isExcludedFromBackupKey])
+            XCTAssertEqual(saved.isExcludedFromBackup, true, "\(install): a backup leaves the store out")
+            ids.append(id)
+        }
+        XCTAssertNotEqual(ids[0], ids[1], "Two installs from the same user defaults get different ids")
 
-        let fresh = makeDevice(store: installStore("fresh.plist"))
-        fresh.signedIn()
-        XCTAssertNotEqual(reports.last?["device_id"], "3F2A9C1E-OLD", "A fresh store makes its own id")
-        XCTAssertEqual(reports.last?["push"], "")
         answerAll()
+        let fresh = makeDevice(store: installStore("phone.plist"))
         fresh.tokenArrived(Data([0x0C, 0xA7]))
         XCTAssertEqual(reports.last?["push"], "0ca7", "The token the system handed over is reported")
+    }
+
+    /// Rule: one token registration is out at a time. A token that arrives meanwhile goes once that one answered, the
+    /// newest of those waiting; once sign out starts, none waiting goes, the forget waits for the one out, and nothing
+    /// is registered after the forget.
+    func test_oneTokenRegistrationIsOutAtATime_andNoneGoesAfterTheForget() throws {
+        system.status = .authorized
+        let device = makeDevice()
+        device.signedIn()
+        answerAll()
+        device.tokenArrived(Data([0xAA, 0x01]))
+        device.tokenArrived(Data([0xBB, 0x02]))
+        XCTAssertEqual(tokenRegistrations, [["apns_token": "AA01"]], "The second token waits for the first registration")
+
+        device.tokenArrived(Data([0xCC, 0x03]))
+        let first = try XCTUnwrap(requests.sent.last { $0.path == NotificationDevice.tokenPath })
+        first.done(.answered)
+        XCTAssertEqual(tokenRegistrations, [["apns_token": "AA01"], ["apns_token": "CC03"]], "Then only the newest goes")
+
+        device.tokenArrived(Data([0xDD, 0x04]))
+        device.forget { _ in }
+        XCTAssertFalse(requests.sent.contains { $0.path == NotificationDevice.forgetPath }, "The forget waits for it")
+        answerAll()
+        let forgetIndex = try XCTUnwrap(requests.sent.firstIndex { $0.path == NotificationDevice.forgetPath })
+        XCTAssertEqual(tokenRegistrations.count, 2, "The token waiting at sign out is not registered")
+        XCTAssertFalse(requests.sent[forgetIndex...].contains { $0.path == NotificationDevice.tokenPath },
+                       "Nothing is registered after the forget")
     }
 
     /// Rule: while notifications are allowed, each launch asks the system for its token once, a token remembered or
