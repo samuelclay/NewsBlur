@@ -706,7 +706,11 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
     [self presentStyleArea:area sender:nil];
 }
 
-// BaseViewController.m: the Mac toolbar's two Style buttons (ToolbarDelegate.swift).
+// BaseViewController.m: the Mac toolbar's three Style buttons (ToolbarDelegate.swift).
+- (IBAction)showFeedsStyle:(id)sender {
+    [self presentStyleArea:ReaderAppearanceAreaFeeds sender:sender];
+}
+
 - (IBAction)showStoryTitlesStyle:(id)sender {
     [self presentStyleArea:ReaderAppearanceAreaTitles sender:sender];
 }

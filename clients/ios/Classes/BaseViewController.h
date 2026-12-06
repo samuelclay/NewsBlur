@@ -71,6 +71,7 @@
 - (IBAction)chooseFontSize:(id)sender;
 - (IBAction)chooseSpacing:(id)sender;
 - (IBAction)showReaderStyle:(id)sender;
+- (IBAction)showFeedsStyle:(id)sender;
 - (IBAction)showStoryTitlesStyle:(id)sender;
 - (IBAction)showStoryStyle:(id)sender;
 - (IBAction)chooseTheme:(id)sender;

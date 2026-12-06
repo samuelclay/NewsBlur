@@ -560,7 +560,7 @@ static BOOL NBBoolPreferenceValue(id value) {
         self.styleBarButton = [ReaderStyleButton barButtonItemForArea:ReaderAppearanceAreaFeeds
                                                                target:self action:@selector(showFeedListStyle:)];
         self.styleBarButton.title = nil;
-        self.styleBarButton.image = [ReaderStyleButton imageWithPointSize:self.isMac ? 15 : 20];
+        self.styleBarButton.image = [ReaderStyleButton imageWithPointSize:20];
         self.styleBarButton.tintColor = self.settingsBarButton.tintColor;
     }
 
@@ -597,9 +597,10 @@ static BOOL NBBoolPreferenceValue(id value) {
         self.addBarButton.sharesBackground = NO;
         intelligenceItem.sharesBackground = NO;
         self.settingsBarButton.sharesBackground = NO;
-        self.styleBarButton.sharesBackground = NO;
     }
-    self.feedViewToolbar.items = @[self.addBarButton, intelligenceItem, self.styleBarButton, self.settingsBarButton];
+    // FeedsObjCViewController.m: the Mac's sidebar can be 250pt wide, too narrow to add a button beside the filter,
+    // so the feed list's Style button is in the window toolbar instead (ToolbarDelegate.swift).
+    self.feedViewToolbar.items = @[self.addBarButton, intelligenceItem, self.settingsBarButton];
 #else
     if (@available(iOS 27.0, *)) {
         // FeedsObjCViewController.m keeps toolbar controls in one native group on both iPhone and iPad.
@@ -1145,9 +1146,8 @@ static BOOL NBBoolPreferenceValue(id value) {
     CGFloat allTextWidth = ceil([titles[0] sizeWithAttributes:@{NSFontAttributeName: font}].width);
     CGFloat selectedContentWidth = selected == 0 ? 0 : ceil([titles[selected] sizeWithAttributes:@{NSFontAttributeName: font}].width) + 18;
     NSInteger iconOnlyCount = selected == 0 ? 3 : 2;
-    // FeedsObjCViewController.m budgets the measured 32pt inner margins, three 36pt buttons (add, Style and
-    // settings) and three 12pt group gaps.
-    CGFloat availableWidth = MAX(0, toolbarWidth - 176);
+    // FeedsObjCViewController.m budgets the measured 32pt inner margins, two 36pt buttons and two 12pt group gaps.
+    CGFloat availableWidth = MAX(0, toolbarWidth - 128);
     CGFloat contentWidth = allTextWidth + selectedContentWidth + iconOnlyCount * 14;
     // FeedsObjCViewController.m reduces text only after all segment padding is exhausted for a longer translation.
     while (contentWidth > availableWidth && font.pointSize > 5.5) {
@@ -2230,7 +2230,7 @@ static BOOL NBBoolPreferenceValue(id value) {
 }
 
 // FeedsObjCViewController.m: the toolbar's Style button opens the Style screen (ReaderAppearanceView.swift) on the
-// feed list: a sheet on iPhone, a popover pointing at the button on iPad and the Mac.
+// feed list: a sheet on iPhone, a popover pointing at the button on iPad.
 - (IBAction)showFeedListStyle:(id)sender {
     if (sender == self.verticalStyleItem) {
         [ReaderStyleButton openArea:ReaderAppearanceAreaFeeds fromViewController:self sourceView:nil
