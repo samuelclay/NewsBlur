@@ -4038,10 +4038,34 @@
 
 - (void)tappedStory {
     [self revealTraversalControls];
+    [self revealStoryBars];
     if (self.autoscrollAvailable) {
         [self showAutoscrollBriefly:YES];
 //    } else if (self.allowFullscreen) {
 //        [self setNavigationBarHidden: !self.isNavigationBarHidden];
+    }
+}
+
+// StoryPagesObjCViewController.m: a tap on a story read full screen brings the story's bars back along with
+// the traversal buttons, exactly as scrolling up a little does (StoryDetailObjCViewController.m
+// scrollViewDidScroll). Scrolling on down hides both again, since the scroll handler starts over from here.
+- (void)revealStoryBars {
+    if (self.usesVerticalReaderToolbar || self.appDelegate.isMac || !self.doneInitialDisplay) return;
+    if (self.isCustomToolbarActive) {
+        if (self.toolbarScrollHandler.toolbarOffset <= 0) return;
+        [self.toolbarScrollHandler reset];
+        [UIView animateWithDuration:0.2 delay:0 options:UIViewAnimationOptionBeginFromCurrentState animations:^{
+            [self setToolbarOffset:0];
+        } completion:^(BOOL finished) {
+            [self updateStatusBarState];
+        }];
+    } else {
+        self.navBarFadeAccumulator = 0.0;
+        [UIView animateWithDuration:0.2 delay:0 options:UIViewAnimationOptionBeginFromCurrentState animations:^{
+            [self setNavigationBarFadeAlpha:1.0];
+        } completion:^(BOOL finished) {
+            [self updateStatusBarState];
+        }];
     }
 }
 

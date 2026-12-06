@@ -1599,8 +1599,13 @@ abstract class Reading :
         }
     }
 
+    // Reading.kt: a tap on a story read full screen brings the app bar back along with the traversal buttons,
+    // as scrolling up a little does. Scrolling on down hides both again.
     fun onStoryBlankTap(fragment: ReadingItemFragment) {
-        if (fragment === readingFragment) revealTraversalControls()
+        if (fragment !== readingFragment) return
+        revealTraversalControls()
+        if (parked || overlaysSuppressed || preparedPageNavigation?.isPreparing == true) return
+        if (toolbarVisibleFraction < 1f) binding.includeToolbar.root.setExpanded(true, true)
     }
 
     private fun revealTraversalControls() {
