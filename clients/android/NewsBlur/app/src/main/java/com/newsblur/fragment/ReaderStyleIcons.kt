@@ -54,10 +54,12 @@ object ReaderStyleIcons {
 
     private val SETTINGS =
         mapOf(
+            "fl_list" to R.drawable.ic_reader_style_list,
             "fl_lines" to R.drawable.ic_reader_style_title,
             "fl_folders" to R.drawable.ic_reader_style_folder,
             "fl_counts" to R.drawable.ic_reader_style_counts,
             ReaderAppearance.FEED_SPACING to R.drawable.ic_reader_style_density_comfortable,
+            "st_row" to R.drawable.ic_reader_style_list_stacked,
             // The story titles' weight keeps the name it had before every text had one.
             "st_title" to R.drawable.ic_reader_style_weight,
             "st_place" to R.drawable.ic_reader_style_place_below,

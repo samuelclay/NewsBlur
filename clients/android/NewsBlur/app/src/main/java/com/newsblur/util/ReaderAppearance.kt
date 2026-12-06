@@ -58,7 +58,7 @@ data class ReaderAppearanceGroup(
 
 /**
  * A named set of choices. Settings a preset does not name go back to their defaults. [family] is the labelled
- * row of the Style screen the preset sits in, for an area that groups its presets ([ReaderAppearance.presetFamilies]).
+ * row of the Style screen the preset sits in ([ReaderAppearance.presetFamilies]).
  */
 data class ReaderAppearancePreset(
     val name: String,
@@ -295,8 +295,9 @@ class ReaderAppearance(
 
         private val DEFAULTS =
             mapOf(
-                "fl_counts" to "square", "fl_lines" to "one", "fl_favicons" to "on", "fl_folders" to "regular",
-                "st_title" to "semibold", "st_size" to "m", "st_place" to "below", "st_meta" to "site", "st_site" to "on",
+                "fl_list" to "standard", "fl_counts" to "square", "fl_lines" to "one", "fl_favicons" to "on",
+                "fl_folders" to "regular",
+                "st_row" to "standard", "st_title" to "semibold", "st_size" to "m", "st_place" to "below", "st_meta" to "site", "st_site" to "on",
                 "st_author" to "on", "st_time" to "on", "st_dot" to "on",
                 "st_image" to "tall", "st_bar" to "inset", "st_read" to "fade",
                 "sd_header" to "standard", "sd_meta" to "inline", "sd_date" to "on", "sd_author" to "on",
@@ -340,18 +341,25 @@ class ReaderAppearance(
             when (area) {
                 ReaderAppearanceArea.FEEDS ->
                     listOf(
-                        ReaderAppearancePreset("standard", R.string.reader_style_preset_standard, emptyMap()),
-                        ReaderAppearancePreset("rounded", R.string.reader_style_preset_rounded, mapOf("fl_counts" to "round")),
+                        ReaderAppearancePreset("standard", R.string.reader_style_preset_standard, emptyMap(), family = "newsblur"),
+                        ReaderAppearancePreset(
+                            "rounded",
+                            R.string.reader_style_preset_rounded,
+                            mapOf("fl_counts" to "round"),
+                            family = "newsblur",
+                        ),
                         ReaderAppearancePreset(
                             "quiet",
                             R.string.reader_style_preset_minimal,
                             // Folder names step back. Here they are already at the regular weight, so they
                             // step back in color, where the web takes them from bold to medium.
                             mapOf("fl_counts" to "plain", "fl_fcolor" to "gray"),
+                            family = "newsblur",
                         ),
-                    )
-                // Seven rows that look nothing alike. Each names the preview, the image and the spacing too, so
-                // moving between presets always lands on the same row. Size stays the reader's own.
+                    ) + feedLayoutPresets
+                // Seven rows that look nothing alike, then one preset for every row layout. Each names the preview,
+                // the image and the spacing too, so moving between presets always lands on the same row. Size
+                // stays the reader's own.
                 ReaderAppearanceArea.TITLES ->
                     listOf(
                         ReaderAppearancePreset(
@@ -360,6 +368,7 @@ class ReaderAppearance(
                             // ReaderAppearance.kt: Standard keeps the large right image Android has always drawn,
                             // so a reader who changed nothing is on Standard; the web's Standard image is small.
                             mapOf(PREVIEW_TEXT to "medium", PREVIEW_IMAGE to "large_right", TITLE_SPACING to "comfortable"),
+                            family = "newsblur",
                         ),
                         ReaderAppearancePreset(
                             "headline",
@@ -368,6 +377,7 @@ class ReaderAppearance(
                                 "st_title" to "bold", "st_size" to "xl", "st_place" to "above", "st_meta" to "caps", "st_psize" to "l",
                                 "st_pcolor" to "dark", "st_bar" to "bar", PREVIEW_TEXT to "long", PREVIEW_IMAGE to "large_right",
                             ),
+                            family = "newsblur",
                         ),
                         ReaderAppearancePreset(
                             "magazine",
@@ -376,11 +386,13 @@ class ReaderAppearance(
                                 "st_title" to "bold", "st_size" to "l", "st_psize" to "m", "st_pcolor" to "dark",
                                 PREVIEW_TEXT to "long", PREVIEW_IMAGE to "large_left",
                             ),
+                            family = "newsblur",
                         ),
                         ReaderAppearancePreset(
                             "large",
                             R.string.reader_style_large,
                             mapOf("st_size" to "xl", "st_psize" to "l"),
+                            family = "newsblur",
                         ),
                         ReaderAppearancePreset(
                             "soft",
@@ -389,6 +401,7 @@ class ReaderAppearance(
                                 "st_title" to "medium", "st_color" to "gray", "st_psize" to "m", "st_pcolor" to "lighter",
                                 "st_mcolor" to "lighter", "st_meta" to "quiet", "st_bar" to "none",
                             ),
+                            family = "newsblur",
                         ),
                         ReaderAppearancePreset(
                             "compact",
@@ -398,6 +411,7 @@ class ReaderAppearance(
                                 "st_place" to "between", "st_meta" to "time", "st_image" to "square", "st_author" to "off",
                                 PREVIEW_TEXT to "short", PREVIEW_IMAGE to "small_left", TITLE_SPACING to "compact",
                             ),
+                            family = "newsblur",
                         ),
                         ReaderAppearancePreset(
                             "minimal",
@@ -406,8 +420,9 @@ class ReaderAppearance(
                                 "st_title" to "bold", "st_meta" to "quiet", "st_bar" to "hair", "st_read" to "weight",
                                 "st_author" to "off", PREVIEW_TEXT to "title", PREVIEW_IMAGE to "none", TITLE_SPACING to "compact",
                             ),
+                            family = "newsblur",
                         ),
-                    )
+                    ) + rowPresets
                 // The Story presets come in families. Standard, Bold, Magazine and Minimal keep the Standard
                 // header; every other preset is one header layout with the text choices that suit it.
                 ReaderAppearanceArea.DETAIL ->
@@ -446,27 +461,33 @@ class ReaderAppearance(
             }
 
         /**
-         * The labelled rows an area's presets are drawn in, or none when they share one row. The Story presets
-         * come in five: the reader's own look, plain reading layouts, ones borrowed from print, ones led by the
-         * site's color, and ones led by the story's image (the web's story_preset_groups).
+         * The labelled rows an area's presets are drawn in. The Story titles and Story presets come in five: the
+         * reader's own look, plain reading layouts, ones borrowed from print, ones led by the site's color, and
+         * ones led by the story's image (the web's story_preset_groups). The Feeds presets come in four: the
+         * reader's own look, plain lists, ones that change how folders and sites are built, and ones drawn with
+         * each site's color (the web's feed_preset_groups).
          */
-        fun presetFamilies(area: ReaderAppearanceArea): List<ReaderAppearancePresetFamily> =
-            if (area == ReaderAppearanceArea.DETAIL) {
+        fun presetFamilies(area: ReaderAppearanceArea): List<ReaderAppearancePresetFamily> {
+            // The reader's own name is the same in every language.
+            val newsblur = ReaderAppearancePresetFamily("newsblur", label = "NewsBlur")
+            val plain = ReaderAppearancePresetFamily("plain", R.string.reader_style_plain)
+            val color = ReaderAppearancePresetFamily("color", R.string.reader_style_site_color)
+            return if (area == ReaderAppearanceArea.FEEDS) {
+                listOf(newsblur, plain, ReaderAppearancePresetFamily("structure", R.string.reader_style_family_structure), color)
+            } else {
                 listOf(
-                    // The reader's own name is the same in every language.
-                    ReaderAppearancePresetFamily("newsblur", label = "NewsBlur"),
-                    ReaderAppearancePresetFamily("plain", R.string.reader_style_plain),
+                    newsblur,
+                    plain,
                     ReaderAppearancePresetFamily("print", R.string.reader_style_family_print),
-                    ReaderAppearancePresetFamily("color", R.string.reader_style_site_color),
+                    color,
                     ReaderAppearancePresetFamily("picture", R.string.reader_style_family_picture),
                 )
-            } else {
-                emptyList()
             }
+        }
 
         /**
          * One family's presets in the order its row shows them. The presets that keep the Standard header lead,
-         * so the NewsBlur row reads Standard, Bold, Magazine, Minimal and then Band.
+         * so the Story area's NewsBlur row reads Standard, Bold, Magazine, Minimal and then Band.
          */
         fun presets(
             area: ReaderAppearanceArea,
@@ -577,6 +598,212 @@ class ReaderAppearance(
                 )
             }
 
+        /**
+         * How a story's row is built in the story list (database/StoryRowLayoutStyle.kt, the web's
+         * css/reader/story_titles_rows.css): where the site and the time sit, what the row is drawn on, and
+         * what the image does. The names are the web's.
+         */
+        private val rowOptions =
+            listOf(
+                option("standard", R.string.reader_style_preset_standard),
+                option("reader", R.string.reader_style_header_reader),
+                option("inbox", R.string.reader_style_row_inbox),
+                option("timeline", R.string.reader_style_row_timeline),
+                option("quiet", R.string.reader_style_header_quiet),
+                option("terminal", R.string.reader_style_header_terminal),
+                option("front", R.string.reader_style_header_front),
+                option("gazette", R.string.reader_style_header_gazette),
+                option("section", R.string.reader_style_header_section),
+                option("dateline", R.string.reader_style_header_dateline),
+                option("index", R.string.reader_style_row_index),
+                option("tinted", R.string.reader_style_header_tinted),
+                option("chip", R.string.reader_style_row_chip),
+                option("block", R.string.reader_style_row_block),
+                option("cover", R.string.reader_style_header_cover),
+                option("banner", R.string.reader_style_row_banner),
+                option("card", R.string.reader_style_header_card),
+            )
+
+        /**
+         * The older choices each row layout's preset sets beside the layout itself (the web's title_row_sets).
+         * Every one names the preview's length and the image, as the first seven presets do. The web's presets
+         * also set List view to Stacked, a choice this app does not have: its rows are always stacked.
+         */
+        private val ROW_SETS =
+            mapOf(
+                "reader" to
+                    mapOf(
+                        "st_place" to "above", "st_meta" to "caps", "st_bar" to "none", "st_dot" to "off", "st_author" to "off",
+                        "st_image" to "square", PREVIEW_TEXT to "medium", PREVIEW_IMAGE to "small_right",
+                    ),
+                "inbox" to
+                    mapOf(
+                        "st_title" to "medium", "st_place" to "above", "st_meta" to "time", "st_bar" to "none", "st_author" to "off",
+                        PREVIEW_TEXT to "medium", PREVIEW_IMAGE to "none",
+                    ),
+                "timeline" to
+                    mapOf(
+                        "st_title" to "regular", "st_bar" to "none", "st_dot" to "off", PREVIEW_TEXT to "medium",
+                        PREVIEW_IMAGE to "large_right",
+                    ),
+                "quiet" to
+                    mapOf(
+                        "st_title" to "medium", "st_size" to "l", "st_place" to "between", "st_meta" to "quiet", "st_msize" to "s",
+                        "st_mcolor" to "lighter", "st_bar" to "none", "st_dot" to "off", "st_author" to "off", "st_read" to "soft",
+                        PREVIEW_TEXT to "title", PREVIEW_IMAGE to "none",
+                    ),
+                "terminal" to
+                    mapOf(
+                        "st_title" to "medium", "st_place" to "above", "st_meta" to "quiet", "st_msize" to "s", "st_bar" to "none",
+                        "st_dot" to "off", PREVIEW_TEXT to "title", PREVIEW_IMAGE to "none",
+                    ),
+                "front" to
+                    mapOf(
+                        "st_title" to "bold", "st_size" to "xl", "st_bar" to "none", "st_dot" to "off", PREVIEW_TEXT to "medium",
+                        PREVIEW_IMAGE to "large_right",
+                    ),
+                "gazette" to
+                    mapOf(
+                        "st_title" to "bold", "st_size" to "l", "st_psize" to "m", "st_meta" to "caps", "st_msize" to "s",
+                        "st_mcolor" to "black", "st_bar" to "none", "st_dot" to "off", PREVIEW_TEXT to "medium", PREVIEW_IMAGE to "none",
+                    ),
+                "section" to
+                    mapOf(
+                        "st_title" to "bold", "st_bar" to "none", "st_dot" to "off", "st_author" to "off", "st_image" to "square",
+                        PREVIEW_TEXT to "medium", PREVIEW_IMAGE to "small_right",
+                    ),
+                "dateline" to mapOf("st_bar" to "none", "st_dot" to "off", PREVIEW_TEXT to "medium", PREVIEW_IMAGE to "none"),
+                "index" to
+                    mapOf(
+                        "st_title" to "bold", "st_place" to "between", "st_bar" to "none", "st_dot" to "off", "st_author" to "off",
+                        PREVIEW_TEXT to "title", PREVIEW_IMAGE to "none",
+                    ),
+                "tinted" to
+                    mapOf(
+                        "st_place" to "above", "st_bar" to "none", "st_dot" to "off", "st_author" to "off", "st_image" to "square",
+                        PREVIEW_TEXT to "medium", PREVIEW_IMAGE to "small_right",
+                    ),
+                "chip" to
+                    mapOf(
+                        "st_place" to "above", "st_meta" to "time", "st_bar" to "none", "st_author" to "off", "st_image" to "square",
+                        PREVIEW_TEXT to "medium", PREVIEW_IMAGE to "small_right",
+                    ),
+                "block" to mapOf("st_dot" to "off", PREVIEW_TEXT to "short", PREVIEW_IMAGE to "none"),
+                "cover" to
+                    mapOf(
+                        "st_title" to "bold", "st_bar" to "none", "st_dot" to "off", "st_author" to "off", PREVIEW_TEXT to "title",
+                        PREVIEW_IMAGE to "large_right",
+                    ),
+                "banner" to
+                    mapOf(
+                        "st_bar" to "none", "st_dot" to "off", "st_author" to "off", PREVIEW_TEXT to "medium",
+                        PREVIEW_IMAGE to "large_right",
+                    ),
+                "card" to
+                    mapOf(
+                        "st_bar" to "none", "st_dot" to "off", "st_author" to "off", "st_image" to "square", PREVIEW_TEXT to "medium",
+                        PREVIEW_IMAGE to "large_right",
+                    ),
+            )
+
+        /** The family each row layout's preset is listed under (the web's title_row_groups). */
+        private val ROW_FAMILIES =
+            mapOf(
+                "reader" to "plain", "inbox" to "plain", "timeline" to "plain", "quiet" to "plain", "terminal" to "plain",
+                "front" to "print", "gazette" to "print", "section" to "print", "dateline" to "print", "index" to "print",
+                "tinted" to "color", "chip" to "color", "block" to "color",
+                "cover" to "picture", "banner" to "picture", "card" to "picture",
+            )
+
+        /** One preset for every row layout but Standard, under the layout's own name, at comfortable spacing. */
+        private val rowPresets =
+            rowOptions.drop(1).map { row ->
+                ReaderAppearancePreset(
+                    row.value,
+                    row.title,
+                    mapOf("st_row" to row.value, TITLE_SPACING to "comfortable") + ROW_SETS.getValue(row.value),
+                    family = ROW_FAMILIES.getValue(row.value),
+                )
+            }
+
+        /**
+         * How the feed list itself is drawn (util/FeedListLayoutStyle.kt, the web's
+         * css/reader/feed_list_layouts.css): where counts, icons and folders sit and what a site's own color
+         * does. The names are the web's.
+         */
+        private val feedLayoutOptions =
+            listOf(
+                option("standard", R.string.reader_style_preset_standard),
+                option("airy", R.string.reader_style_list_airy),
+                option("mail", R.string.reader_style_list_mail),
+                option("dots", R.string.reader_style_list_dots),
+                option("ledger", R.string.reader_style_header_ledger),
+                option("terminal", R.string.reader_style_header_terminal),
+                option("sidebar", R.string.reader_style_list_sidebar),
+                option("cards", R.string.reader_style_list_cards),
+                option("tree", R.string.reader_style_list_tree),
+                option("large", R.string.reader_style_large),
+                option("colordots", R.string.reader_style_list_colordots),
+                option("tintcounts", R.string.reader_style_list_tintcounts),
+                option("spine", R.string.reader_style_header_spine),
+            )
+
+        /** The text and count choices each feed list layout's preset sets beside the layout (the web's feed_layout_text). */
+        private val FEED_LAYOUT_TEXT =
+            mapOf(
+                "airy" to
+                    mapOf(
+                        "fl_ssize" to "l", "fl_scolor" to "black", "fl_sweight" to "regular", "fl_folders" to "caps", "fl_fsize" to "s",
+                        "fl_fcolor" to "light", "fl_counts" to "plain", "fl_cweight" to "regular",
+                    ),
+                "mail" to mapOf("fl_counts" to "plain"),
+                "dots" to emptyMap(),
+                "ledger" to
+                    mapOf(
+                        "fl_sweight" to "medium", "fl_favicons" to "off", "fl_folders" to "caps", "fl_fsize" to "s",
+                        "fl_counts" to "plain",
+                    ),
+                "terminal" to
+                    mapOf(
+                        "fl_sweight" to "regular", "fl_favicons" to "off", "fl_fcolor" to "black", "fl_fweight" to "semibold",
+                        "fl_counts" to "plain", "fl_cweight" to "regular",
+                    ),
+                "sidebar" to
+                    mapOf(
+                        "fl_scolor" to "black", "fl_sweight" to "medium", "fl_fsize" to "s", "fl_fcolor" to "light",
+                        "fl_fweight" to "semibold", "fl_counts" to "plain", "fl_cweight" to "medium",
+                    ),
+                "cards" to mapOf("fl_sweight" to "medium", "fl_fcolor" to "black", "fl_counts" to "round"),
+                "tree" to mapOf("fl_sweight" to "medium", "fl_counts" to "plain"),
+                "large" to
+                    mapOf(
+                        "fl_ssize" to "l", "fl_scolor" to "black", "fl_sweight" to "semibold", "fl_folders" to "caps", "fl_fsize" to "s",
+                        "fl_fcolor" to "light", "fl_counts" to "hidden",
+                    ),
+                "colordots" to mapOf("fl_sweight" to "medium", "fl_counts" to "plain"),
+                "tintcounts" to mapOf("fl_sweight" to "semibold", "fl_counts" to "round"),
+                "spine" to mapOf("fl_counts" to "plain"),
+            )
+
+        /** The family each feed list layout's preset is listed under (the web's feed_layout_groups). */
+        private val FEED_LAYOUT_FAMILIES =
+            mapOf(
+                "airy" to "plain", "mail" to "plain", "dots" to "plain", "ledger" to "plain", "terminal" to "plain",
+                "sidebar" to "structure", "cards" to "structure", "tree" to "structure", "large" to "structure",
+                "colordots" to "color", "tintcounts" to "color", "spine" to "color",
+            )
+
+        /** One preset for every feed list layout but Standard, under the layout's own name. */
+        private val feedLayoutPresets =
+            feedLayoutOptions.drop(1).map { layout ->
+                ReaderAppearancePreset(
+                    layout.value,
+                    layout.title,
+                    mapOf("fl_list" to layout.value) + FEED_LAYOUT_TEXT.getValue(layout.value),
+                    family = FEED_LAYOUT_FAMILIES.getValue(layout.value),
+                )
+            }
+
         private val LEGACY_TITLE_WEIGHTS = mapOf("quiet" to "semibold", "larger" to "bold")
 
         /** A setting's old value, the other setting it also decided, and what it decided there (legacyValue). */
@@ -632,6 +859,10 @@ class ReaderAppearance(
                 ReaderAppearanceArea.FEEDS ->
                     listOf(
                         ReaderAppearanceGroup(
+                            R.string.reader_style_group_feed_list,
+                            listOf(ReaderAppearanceSetting("fl_list", R.string.reader_style_layout, feedLayoutOptions)),
+                        ),
+                        ReaderAppearanceGroup(
                             R.string.reader_style_group_sites,
                             listOf(
                                 ReaderAppearanceSetting(
@@ -680,6 +911,10 @@ class ReaderAppearance(
                     )
                 ReaderAppearanceArea.TITLES ->
                     listOf(
+                        ReaderAppearanceGroup(
+                            R.string.reader_style_group_story_row,
+                            listOf(ReaderAppearanceSetting("st_row", R.string.reader_style_layout, rowOptions)),
+                        ),
                         ReaderAppearanceGroup(
                             R.string.reader_style_group_title,
                             // The title's size beside the rest of the row; the Text group's Size scales the whole row.

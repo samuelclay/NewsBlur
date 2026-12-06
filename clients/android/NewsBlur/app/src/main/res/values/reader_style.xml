@@ -131,6 +131,30 @@
     <string name="reader_style_header_band">Band</string>
     <string name="reader_style_header_longform">Longform</string>
     <string name="reader_style_header_night">Night</string>
+    <string name="reader_style_family_structure">Structure</string>
+    <string name="reader_style_group_story_row">Story row</string>
+    <string name="reader_style_group_feed_list">Feed list</string>
+    <string name="reader_style_row_inbox">Inbox</string>
+    <string name="reader_style_row_timeline">Timeline</string>
+    <string name="reader_style_row_index">Index</string>
+    <string name="reader_style_row_chip">Chip</string>
+    <string name="reader_style_row_block">Block</string>
+    <string name="reader_style_row_banner">Banner</string>
+    <string name="reader_style_list_airy">Airy</string>
+    <string name="reader_style_list_mail">Mail</string>
+    <string name="reader_style_list_dots">Dots</string>
+    <string name="reader_style_list_sidebar">Sidebar</string>
+    <string name="reader_style_list_cards">Cards</string>
+    <string name="reader_style_list_tree">Tree</string>
+    <string name="reader_style_list_colordots">Color dots</string>
+    <string name="reader_style_list_tintcounts">Tinted counts</string>
+    <!-- reader_style.xml: the line under a site's name in the Large feed list layout (FeedListLayoutStyle.kt). -->
+    <plurals name="feed_list_unread_line">
+        <item quantity="one">%d unread</item>
+        <item quantity="other">%d unread</item>
+    </plurals>
+    <string name="feed_list_all_read">All read</string>
+    <string name="feed_list_muted">Muted</string>
     <plurals name="story_header_min_read">
         <item quantity="one">%d min read</item>
         <item quantity="other">%d min read</item>

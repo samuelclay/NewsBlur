@@ -4,8 +4,10 @@ import android.content.SharedPreferences
 import com.newsblur.util.ListTextSize
 import com.newsblur.util.ReaderAppearance
 import com.newsblur.util.ReaderAppearanceArea
+import com.newsblur.util.FeedListLayout
 import com.newsblur.util.SpacingStyle
 import com.newsblur.util.StoryHeaderLayout
+import com.newsblur.util.StoryRowLayout
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
@@ -124,6 +126,59 @@ class Test_ReaderAppearance {
 
         appearance.applyPreset("bold", ReaderAppearanceArea.DETAIL)
         assertEquals("standard", appearance.value("sd_header"))
+    }
+
+    @Test
+    fun test_every_row_and_feed_list_layout_a_reader_can_choose_is_one_the_lists_can_draw() {
+        // A choice with no layout behind it would light up on the Style screen and draw the Standard list.
+        val rows = ReaderAppearance.groups(ReaderAppearanceArea.TITLES).flatMap { it.settings }.first { it.key == "st_row" }
+        rows.options.forEach { assertEquals(it.value, StoryRowLayout.of(it.value).value) }
+        assertEquals(StoryRowLayout.entries.size, rows.options.size)
+
+        val lists = ReaderAppearance.groups(ReaderAppearanceArea.FEEDS).flatMap { it.settings }.first { it.key == "fl_list" }
+        lists.options.forEach { assertEquals(it.value, FeedListLayout.of(it.value).value) }
+        assertEquals(FeedListLayout.entries.size, lists.options.size)
+    }
+
+    @Test
+    fun test_a_row_or_feed_list_layout_this_build_does_not_know_draws_as_standard() {
+        values["st_row"] = "broadsheet"
+        values["fl_list"] = "rolodex"
+
+        assertEquals(StoryRowLayout.STANDARD, StoryRowLayout.of(appearance.value("st_row")))
+        assertEquals(FeedListLayout.STANDARD, FeedListLayout.of(appearance.value("fl_list")))
+    }
+
+    @Test
+    fun test_a_row_layout_preset_changes_the_layout_and_an_older_preset_takes_it_back() {
+        appearance.applyPreset("compact", ReaderAppearanceArea.TITLES)
+        appearance.applyPreset("cover", ReaderAppearanceArea.TITLES)
+        assertEquals("cover", appearance.value("st_row"))
+        // Every layout preset is comfortable, so it undoes the spacing the preset before it set.
+        assertEquals(SpacingStyle.COMFORTABLE, appearance.titleSpacingStyle)
+
+        appearance.applyPreset("minimal", ReaderAppearanceArea.TITLES)
+        assertEquals("standard", appearance.value("st_row"))
+    }
+
+    @Test
+    fun test_a_feed_list_layout_preset_changes_the_layout_and_rounded_takes_it_back() {
+        appearance.applyPreset("ledger", ReaderAppearanceArea.FEEDS)
+        assertEquals("ledger", appearance.value("fl_list"))
+        assertEquals("off", appearance.value("fl_favicons"))
+
+        appearance.applyPreset("rounded", ReaderAppearanceArea.FEEDS)
+        assertEquals("standard", appearance.value("fl_list"))
+        assertEquals("on", appearance.value("fl_favicons"))
+    }
+
+    @Test
+    fun test_a_family_row_lists_the_older_presets_in_the_order_they_have_always_had() {
+        assertEquals(
+            listOf("standard", "headline", "magazine", "large", "soft", "compact", "minimal"),
+            ReaderAppearance.presets(ReaderAppearanceArea.TITLES, "newsblur").map { it.name },
+        )
+        assertEquals(listOf("standard", "rounded", "quiet"), ReaderAppearance.presets(ReaderAppearanceArea.FEEDS, "newsblur").map { it.name })
     }
 
     @Test

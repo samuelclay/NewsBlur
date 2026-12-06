@@ -292,41 +292,28 @@ private fun ReaderStyleScreen(
             LaunchedEffect(area) { scroll.scrollTo(0) }
             Column(modifier = Modifier.fillMaxWidth().verticalScroll(scroll).padding(top = 4.dp, bottom = 12.dp)) {
                 val current = remember(area, revision) { appearance.currentPreset(area)?.name }
-                val families = ReaderAppearance.presetFamilies(area)
-                if (families.isEmpty()) {
-                    StyleRowLayout(
-                        labelWidth = labelWidth,
-                        label = {
-                            RowLabel(ReaderStyleIcons.preset, stringResource(R.string.reader_style_preset), colors)
-                            // The reader's own mix has no preset to light up, so it is named here, as on the web.
-                            if (current == null) CustomLabel(colors, Modifier.padding(start = 20.dp))
-                        },
-                    ) {
-                        ReaderAppearance.presets(area).forEach { preset -> PresetPill(appearance, area, preset, current, colors) }
-                    }
-                } else {
-                    // ReaderStyleSheet.kt: presets in families (the Story area), as the web's Story menu has
-                    // them: a heading with Custom beside it, then one row for each family under its own name.
-                    Row(
-                        modifier = Modifier.padding(start = SIDE_PADDING, end = SIDE_PADDING, top = 5.dp, bottom = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        GroupTitle(stringResource(R.string.reader_style_presets), colors)
-                        if (current == null) CustomLabel(colors, Modifier.padding(start = 8.dp))
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(ROW_GAP)) {
-                        families.forEachIndexed { index, family ->
-                            if (index > 0) {
-                                Box(Modifier.padding(horizontal = SIDE_PADDING).fillMaxWidth().height(1.dp).background(colors.rule.copy(alpha = colors.rule.alpha * 0.6f)))
-                            }
-                            StyleRowLayout(
-                                labelWidth = labelWidth,
-                                label = {
-                                    RowLabel(ReaderStyleIcons.preset, family.label ?: stringResource(family.title), colors, isQuiet = true)
-                                },
-                            ) {
-                                ReaderAppearance.presets(area, family.name).forEach { preset -> PresetPill(appearance, area, preset, current, colors) }
-                            }
+                // ReaderStyleSheet.kt: presets in families, as the web's three menus have them: a heading with
+                // Custom beside it while the reader's own mix matches no preset, then one row for each family
+                // under its own name.
+                Row(
+                    modifier = Modifier.padding(start = SIDE_PADDING, end = SIDE_PADDING, top = 5.dp, bottom = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    GroupTitle(stringResource(R.string.reader_style_presets), colors)
+                    if (current == null) CustomLabel(colors, Modifier.padding(start = 8.dp))
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(ROW_GAP)) {
+                    ReaderAppearance.presetFamilies(area).forEachIndexed { index, family ->
+                        if (index > 0) {
+                            Box(Modifier.padding(horizontal = SIDE_PADDING).fillMaxWidth().height(1.dp).background(colors.rule.copy(alpha = colors.rule.alpha * 0.6f)))
+                        }
+                        StyleRowLayout(
+                            labelWidth = labelWidth,
+                            label = {
+                                RowLabel(ReaderStyleIcons.preset, family.label ?: stringResource(family.title), colors, isQuiet = true)
+                            },
+                        ) {
+                            ReaderAppearance.presets(area, family.name).forEach { preset -> PresetPill(appearance, area, preset, current, colors) }
                         }
                     }
                 }
